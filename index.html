@@ -3079,7 +3079,26 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-source-catalog .aw-hc-grid{margin:0}
 .aw-source-catalog #aw-catalog-save-status:empty{display:none}
 .aw-source-more{display:flex;justify-content:center}
-.aw-watch-return{margin-bottom:10px}
+.aw-watch-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.aw-watch-toolbar .chip{min-height:36px;margin:0}
+.aw-watch-toolbar [aria-pressed="true"]{background:var(--co);color:var(--coi);border-color:var(--co)}
+body:has(#aw-watch-view[data-cinema="true"]) :is(#app-nav,#menufab,#chatfab,#musicfab){display:none!important}
+body:has(#aw-watch-view[data-cinema="true"]) #study-layout{margin-inline:0!important;padding:0!important;max-width:none}
+#app:has(#aw-watch-view[data-cinema="true"]){width:100%;max-width:none;padding:0 0 max(20px,env(safe-area-inset-bottom))}
+#aw-watch-view[data-cinema="true"] :is(.aw-watch-chrome,.aw-watch-stage){background:var(--bg);border-radius:0}
+#aw-watch-view[data-cinema="true"] .aw-watch-chrome{display:none}
+#aw-watch-view[data-cinema="true"] .aw-watch-toolbar{padding:4px max(10px,env(safe-area-inset-right)) 4px max(10px,env(safe-area-inset-left));margin:0;background:var(--bg)}
+#aw-watch-view[data-cinema="true"] .aw-shell{gap:0}
+#aw-watch-view[data-cinema="true"] .aw-watch-stage{padding:0}
+#aw-watch-view[data-cinema="true"] .aw-watch-meta,#aw-watch-view[data-cinema="true"] #aw-watch-episodes{max-width:1040px;margin-inline:auto;padding:0 16px}
+#aw-watch-view[data-cinema="true"] .aw-watch-stage>:is(#aw-link-player,.aw-watch-loading):not(.aw-floating,:fullscreen,.aw-fs-fallback),
+#aw-watch-view[data-cinema="true"] .aw-pwrap:not(:fullscreen,.aw-fs-fallback)>.aw-player{width:100%!important;height:min(56.25vw,calc(100dvh - 46px));max-height:none!important;max-width:none!important;margin:0;border:0;border-radius:0;background:#000}
+#aw-watch-view[data-cinema="true"] #aw-link-player:not(.aw-floating,:fullscreen,.aw-fs-fallback)>#aw-episode-video{width:100%;height:100%;min-height:0!important;max-height:none!important;object-fit:contain}
+@media(orientation:landscape) and (max-height:600px){
+  body:has(#aw-watch-view) :is(#app-nav,#menufab,#chatfab,#musicfab){display:none!important}
+  body:has(#aw-watch-view) #study-layout{margin-inline:0!important;padding-bottom:env(safe-area-inset-bottom)!important}
+}
+.aw-start-sound{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap}
 @media(max-width:540px){.aw-card-actions .chip{min-height:44px}.aw-source-filters select{flex:1 1 auto}}
 
 .aw-catalog-spot .aw-catalog-save{margin-inline-start:6px}
@@ -3960,7 +3979,8 @@ select.ka-control{padding-inline-end:28px}
 .ggg-search-options input{width:1rem;height:1rem;flex:none;margin:0;accent-color:var(--co)}
 #ggg-connection-card:not([hidden]){display:contents}
 .ggg-connection:not([hidden]){display:grid;gap:10px;margin-top:12px}
-.ggg-connection h3{margin:0}
+.ggg-connection details>summary{cursor:pointer;font-weight:600}
+.ggg-connection details[open]>summary{margin-bottom:10px}
 .ggg-connection-form{display:grid;gap:8px}
 .ggg-connection-form>button{justify-self:start}
 .ggg-saved-filter{display:flex;gap:8px;align-items:center}
@@ -12991,12 +13011,9 @@ async function rhDeviceCheck(){
   }
   try{ctx&&ctx.close()}catch{}
   try{
-    const ok=await new Promise(r=>{
-      const el=new Audio();el.muted=true;
-      el.src='https://a.animethemes.moe/KimiNoNaWa-OP1.ogg';
-      el.oncanplay=()=>r(true);el.onerror=()=>r(false);
-      setTimeout(()=>r(false),8000);
-    });
+    const sound=await rhLoadAudio('https://a.animethemes.moe/KimiNoNaWa-OP1.ogg',AbortSignal.timeout(8000),true).catch(()=>null);
+    const ok=!!sound;
+    if(sound)rhReleaseAudio(sound);
     res.push({name:'Anime songs',ok:ok?true:null,
       detail:ok?'Anime openings load and play full length.':'Could not load an anime song now — check your internet. Other songs still work.'});
   }catch{res.push({name:'Anime songs',ok:null,detail:'Could not test anime song playback.'});}
@@ -13024,8 +13041,9 @@ function rhPlaceCircles(notes){
 function rhReleaseAudio(el){
   el.pause();el.removeAttribute('src');el.load();
 }
-function rhLoadAudio(url,signal){
+function rhLoadAudio(url,signal,probe=false){
   const el=new Audio();
+  if(probe)el.dataset.rhythmProbe='';
   el.preload='auto';
   return new Promise((resolve,reject)=>{
     const finish=(error)=>{
@@ -13044,7 +13062,7 @@ function rhLoadAudio(url,signal){
     el.src=url;
   });
 }
-async function rhPrepareTrack(track,ctx,diff,signal){
+async function rhPrepareTrack(track,ctx,diff,{signal,probe=false}={}){
   let abuf;
   try{
     let data;
@@ -13058,7 +13076,7 @@ async function rhPrepareTrack(track,ctx,diff,signal){
   }catch(error){
     if(signal?.aborted||error?.name==='TimeoutError')throw error;
     if(track.file)throw new Error('Could not read that audio file. Try another.');
-    const el=await rhLoadAudio(track.src,signal);
+    const el=await rhLoadAudio(track.src,signal,probe);
     const dur=Number.isFinite(el.duration)&&el.duration>5?el.duration:90;
     return {el,dur,notes:rhBuildGrid(dur,diff)};
   }
@@ -13086,7 +13104,7 @@ async function rhProbeSong(song){
     let fallback,reason;
     for(const track of matches.slice(0,2)){
       try{
-        const {el,notes}=await rhPrepareTrack(track,ctx,'normal');
+        const {el,notes}=await rhPrepareTrack(track,ctx,'normal',{probe:true});
         if(!el)return {status:'ready',reason:`Beat chart verified on Normal · ${notes.length} notes · ${track.full?'full track':'looped preview'}`,track};
         rhReleaseAudio(el);
         fallback||={status:'warn',reason:'Audio loads with a generated timing grid.',track};
@@ -13121,7 +13139,7 @@ async function rhStart(track,diff=RH.diff){
       const demo=rhBuildDemo(ctx,diff);
       abuf=demo.buf;notes=demo.notes;dur=demo.dur;
     }else{
-      ({abuf,notes,dur,el}=await rhPrepareTrack(track,ctx,diff,loading.abort.signal));
+      ({abuf,notes,dur,el}=await rhPrepareTrack(track,ctx,diff,{signal:loading.abort.signal}));
       if(!active()){if(el)rhReleaseAudio(el);return}
     }
     if(el){
@@ -18730,6 +18748,16 @@ function awSetStreamQualities(state,variants,change){
   state.changeQuality=change;
   state.paintQuality?.();
 }
+function awTryEpisodePlay(state){
+  void state.node.play().catch(error=>{
+    if(awEpisodePlayer!==state)return;
+    if(!state.seekTarget)clearTimeout(state.startTimer);
+    if(state.smartWatch&&error.name==='NotAllowedError'){
+      state.audioBlocked=true;
+      state.paintSoundPrompt?.();
+    }
+  });
+}
 function awRenderEpisodePlayer(){
   const node=app.querySelector('#aw-episode-video');
   if(!node){awStopEpisodePlayer();return}
@@ -18744,7 +18772,7 @@ function awRenderEpisodePlayer(){
       node.replaceWith(state.node);
       awBindLinkPlayer(state);
       AW.watchResume=null;
-      if(!paused)void state.node.play().catch(()=>{});
+      if(!paused)awTryEpisodePlay(state);
       return;
     }
     awClearParkedEpisode();
@@ -18878,9 +18906,7 @@ function awRenderEpisodePlayer(){
           if(state.seekTarget||(!node.paused&&Math.abs(node.currentTime-target)<.1))fail();
         },12000);
         if(paused)node.pause();
-        else void node.play().catch(()=>{
-          if(!failed&&awEpisodePlayer===state&&!state.seekTarget)clearTimeout(state.startTimer);
-        });
+        else awTryEpisodePlay(state);
         awWarmNextStream();
       };
       node.oncanplay=ready;
@@ -20483,7 +20509,7 @@ async function awHostedConfigReady(){
   }
   return awHostedConfig();
 }
-function awBindHostedSettings(section,reset){
+function awBindHostedSettings(section){
   const form=section.querySelector('#aw-host-form');
   const endpoint=form.elements.endpoint,token=form.elements.token;
   const note=form.querySelector('[role="status"]');
@@ -20509,7 +20535,7 @@ function awBindHostedSettings(section,reset){
       if(SY.user?.uid!==owner)return;
       if(config)localStorage.setItem(awHostKey(),JSON.stringify(config));
       else localStorage.removeItem(awHostKey());
-      reset();refresh();
+      refresh();
       if(!config)note.textContent=ref?'Connection cleared from your account.':'Connection cleared from this browser.';
     }catch{note.textContent='Could not update the hosted downloader connection. Check your connection and try again.'}
     finally{submit.disabled=clear.disabled=false}
@@ -21958,7 +21984,8 @@ function awFavoriteButton(){
 const awFloatToolsHTML=()=>`<div class="aw-float-tools"><button type="button" data-aw-float-drag aria-label="Move mini-player" title="Drag mini-player">⠿</button><button type="button" data-aw-float-restore aria-label="Restore video size" title="Restore video size">↙</button></div>`;
 function awLinkPlayerHTML(){
   return `<div class="compilation-player" id="aw-link-player" tabindex="0" aria-label="Video player">
-    <video id="aw-episode-video" playsinline autoplay preload="metadata"></video>
+    <video id="aw-episode-video" playsinline preload="metadata"></video>
+    <button type="button" class="btn aw-start-sound" id="aw-start-sound" hidden>Play with sound</button>
     ${awWatchLoadingHTML()}
     ${awFloatToolsHTML()}
     <div class="compilation-controls" role="group" aria-label="Video playback">
@@ -22087,7 +22114,14 @@ function awBindLinkPlayer(state){
     box.focus({preventScroll:true});
   };
   state.paintQuality();
-  const toggle=()=>{if(video.paused)void video.play().catch(()=>{});else video.pause()};
+  const startSound=box.querySelector('#aw-start-sound');
+  state.paintSoundPrompt=()=>{startSound.hidden=!state.audioBlocked||!video.paused};
+  startSound.onclick=()=>{
+    video.muted=false;
+    if(!video.volume)video.volume=1;
+    awTryEpisodePlay(state);
+  };
+  const toggle=()=>{if(video.paused)awTryEpisodePlay(state);else video.pause()};
   const seekTo=time=>{
     if(!Number.isFinite(video.duration)||video.duration<=0)return;
     const target=Math.max(0,Math.min(video.duration,time));
@@ -22113,11 +22147,14 @@ function awBindLinkPlayer(state){
     }
     play.innerHTML=video.paused?MUSIC_IC.play:MUSIC_IC.pause;
     play.setAttribute('aria-label',video.paused?'Play':'Pause');
-    mute.innerHTML=video.muted?WATCH_IC.muted:WATCH_IC.volume;
-    mute.setAttribute('aria-label',video.muted?'Unmute':'Mute');
-    mute.setAttribute('aria-pressed',String(video.muted));
+    const silent=video.muted||!video.volume;
+    mute.innerHTML=silent?WATCH_IC.muted:WATCH_IC.volume;
+    mute.setAttribute('aria-label',silent?'Unmute':'Mute');
+    mute.setAttribute('aria-pressed',String(silent));
     volume.value=video.muted?0:video.volume;
+    state.paintSoundPrompt();
   }
+  video.addEventListener('playing',()=>{state.audioBlocked=false;paint()},{signal});
   for(const event of ['timeupdate','durationchange','play','pause','ended','volumechange'])video.addEventListener(event,paint,{signal});
   play.onclick=toggle;
   let lastTouch=-Infinity;
@@ -22165,7 +22202,11 @@ function awBindLinkPlayer(state){
   seek.onchange=()=>{scrubbing=false;seekTo(Number(seek.value));paint()};
   seek.onblur=()=>{scrubbing=false;paint()};
   volume.oninput=()=>{video.muted=false;video.volume=Number(volume.value)};
-  mute.onclick=()=>{video.muted=!video.muted};
+  mute.onclick=()=>{
+    const silent=video.muted||!video.volume;
+    if(silent&&!video.volume)video.volume=1;
+    video.muted=!silent;
+  };
   control('fullscreen').onclick=()=>{
     if(box.classList.contains('aw-floating'))box.querySelector('[data-aw-float-restore]').click();
     awToggleFullscreen(box,video);
@@ -26709,6 +26750,20 @@ function awRenderSavedCompilations(owner){
 }
 let SWF_TAB='link',awFolderTab='choose';
 const awBrowsePositions=new Map();
+const awLandscape=matchMedia('(orientation:landscape) and (max-height:600px)');
+let awCinemaOverride=null;
+function awLayoutCinema(){
+  const view=document.getElementById('aw-watch-view');
+  if(!view)return;
+  const active=awCinemaOverride??awLandscape.matches;
+  view.dataset.cinema=String(active);
+  const toggle=view.querySelector('#aw-cinema');
+  toggle.setAttribute('aria-pressed',String(active));
+}
+awLandscape.addEventListener('change',()=>{
+  awCinemaOverride=null;
+  awLayoutCinema();
+});
 function awRememberBrowsePosition(){
   if(awBrowsePageActive()&&document.getElementById('aw-browse-source'))awBrowsePositions.set(AW.browseSource,window.scrollY);
 }
@@ -26790,28 +26845,42 @@ function smartWatchPage(){
     const cloud=awCloudVideoUrl(AW.videoInput);
     const downloadSource=cloud?awCloudMediaUrl(AW.streamUrl,cloud):epornerWatch||awDownloadUrl(AW.providerWatch||AW.videoInput);
     const fromLibrary=AW.browseSelection?.source==='library';
-    app.innerHTML=`${title}${tabs}<div class="aw-shell">
-      <div class="aw-watch-return"><button type="button" class="chip" data-a="swf-tab" data-v="${fromLibrary?'library':'link'}">← ${fromLibrary?'Back to Library':'Back to Browse'}</button></div>
-      <section class="zone aw-watch-stage">
-        ${awPlaybackStatusHTML()}${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
-        ${AW.streamMode==='embed'&&awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
-        <div class="aw-watch-actions">
-          ${AW.streamMode!=='episode'||!AW.streamUrl?`<div class="aw-watch-navigation" role="group" aria-label="Video navigation">
-            <button type="button" class="chip" id="aw-watch-previous" data-a="aw-watch-select" aria-label="Previous video" disabled>${MUSIC_IC.prev}<span>Previous</span></button>
-            <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
-          </div>`:''}
-          ${awFavoriteButton()}
-          ${cloud&&downloadSource?`<button type="button" class="btn" data-a="aw-cloud-export">Export video</button>`:''}
-          ${epornerWatch?`<button type="button" class="chip" data-a="aw-copy-download">Copy download link</button>`:''}
-          ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
+    app.innerHTML=`<div id="aw-watch-view" data-cinema="false">
+      <div class="aw-watch-chrome">${title}${tabs}</div>
+      <div class="aw-shell">
+        <div class="aw-watch-toolbar">
+          <button type="button" class="chip" data-a="swf-tab" data-v="${fromLibrary?'library':'link'}">← ${fromLibrary?'Back to Library':'Back to Browse'}</button>
+          <button type="button" id="aw-cinema" class="chip" aria-pressed="false">Cinema mode</button>
         </div>
-        ${epornerWatch?`<input id="aw-copy-download-url" aria-label="Download page link" value="${esc(epornerWatch)}" readonly hidden>
-          <div id="aw-copy-download-status" class="mut" role="status"></div>`:''}
-        ${cloud&&downloadSource?'<p id="aw-cloud-export-status" class="mut" role="status"></p>':''}
-        ${!cloud&&downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Export video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
-      </section>
-      <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
+        <section class="zone aw-watch-stage">
+          ${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
+          <div class="aw-watch-meta">
+            ${awPlaybackStatusHTML()}
+            ${awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
+            <div class="aw-watch-actions">
+              ${AW.streamMode!=='episode'||!AW.streamUrl?`<div class="aw-watch-navigation" role="group" aria-label="Video navigation">
+                <button type="button" class="chip" id="aw-watch-previous" data-a="aw-watch-select" aria-label="Previous video" disabled>${MUSIC_IC.prev}<span>Previous</span></button>
+                <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
+              </div>`:''}
+              ${awFavoriteButton()}
+              ${cloud&&downloadSource?`<button type="button" class="btn" data-a="aw-cloud-export">Export video</button>`:''}
+              ${epornerWatch?`<button type="button" class="chip" data-a="aw-copy-download">Copy download link</button>`:''}
+              ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
+            </div>
+            ${epornerWatch?`<input id="aw-copy-download-url" aria-label="Download page link" value="${esc(epornerWatch)}" readonly hidden>
+              <div id="aw-copy-download-status" class="mut" role="status"></div>`:''}
+            ${cloud&&downloadSource?'<p id="aw-cloud-export-status" class="mut" role="status"></p>':''}
+            ${!cloud&&downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Export video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
+          </div>
+        </section>
+        <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
+      </div>
     </div>`;
+    awLayoutCinema();
+    document.getElementById('aw-cinema').onclick=event=>{
+      awCinemaOverride=event.currentTarget.getAttribute('aria-pressed')!=='true';
+      awLayoutCinema();
+    };
     awBindVideoForm();
     awBindCtl();
     awBindWatchFloating();
@@ -26828,8 +26897,7 @@ function smartWatchPage(){
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
-    app.innerHTML=`${title}${tabs}<div class="aw-shell aw-settings-grid">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}${awDownloaderSettingsHTML()}</div>`;
-    awBindHostedSettings(document.getElementById('aw-downloader-settings'),()=>{});
+    app.innerHTML=`${title}${tabs}<div class="aw-shell">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}</div>`;
     return;
   }
   const folderTabs=!playing&&!pending?`<div class="set-tabs" role="tablist" aria-label="Folder sections">${[['choose','Choose videos'],['saved','Saved compilations']].map(([key,label])=>
@@ -27095,7 +27163,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=346; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=347; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -35550,7 +35618,9 @@ function connectionsSettingsHTML(){
       ${mgPriv?connectionServiceCard('lock','Private Catalog Worker','Manga (Private)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
       <div id="ggg-connection-card" hidden></div>
     </div>
-  </section><section id="ggg-connection-settings" class="zone ggg-connection" hidden></section>`;
+  </section>
+  ${bonusQuizOwner()?`<div class="gap"></div>${awDownloaderSettingsHTML()}`:''}
+  <section id="ggg-connection-settings" class="zone ggg-connection" hidden></section>`;
 }
 function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
@@ -35622,6 +35692,8 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(SETTAB==='notifications')SETTAB='features';
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
+  const hosted=app.querySelector('#aw-downloader-settings');
+  if(hosted)awBindHostedSettings(hosted);
   const connection=app.querySelector('#ggg-connection-settings');
   if(connection)void window.initMediaAnalytics?.(true)?.mountConnection(connection, app.querySelector('#ggg-connection-card'), connected=>
     connectionServiceCard('search','Web Search','Site discovery',
@@ -43858,10 +43930,10 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=21" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=24" defer></script>
+<script src="./js/analytics-media.js?v=25" defer></script>
 <script src="./js/ksing-analyzer.js?v=33" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
-<script src="./js/site-debug.js?v=2" defer></script>
+<script src="./js/site-debug.js?v=4" defer></script>
 </body>
 </html>

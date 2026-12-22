@@ -85,6 +85,7 @@
   // Hook runtime errors immediately on script load so errors on ANY page are caught
   window.addEventListener('error', e => {
     if (e.target && e.target !== window) {
+      if (e.target.matches?.('audio[data-rhythm-probe]')) return;
       const tag = e.target.tagName || 'RESOURCE';
       const url = e.target.src || e.target.href || '';
       if (url) pushLog('resource', `Failed to load <${tag.toLowerCase()}>: ${url}`, url);
@@ -170,7 +171,7 @@
     if (LOGS.length === 0) {
       add('Runtime', 'JavaScript Runtime Errors', 'ok', '0 uncaught errors or promise rejections captured.');
     } else {
-      add('Runtime', 'JavaScript Runtime Errors', 'fail', `${LOGS.length} error(s) captured. Latest: ${LOGS[0].msg.slice(0, 90)}`, 'Open the Runtime Errors tab below to inspect or export.');
+      add('Runtime', 'Runtime and Resource Errors', 'fail', `${LOGS.length} error(s) captured. Latest: ${LOGS[0].msg.slice(0, 90)}`, 'Open the Runtime Errors tab below to inspect or export.');
     }
 
     // 2. Core Modules & Scripts Loaded

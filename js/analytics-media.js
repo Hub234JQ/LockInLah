@@ -1135,7 +1135,8 @@ window.createMediaAnalytics = ({
     updateCard();
     cardSlot.hidden = false;
     slot.hidden = false;
-    slot.innerHTML = `<h3>Web search connection</h3>
+    slot.innerHTML = `<details>
+      <summary>Web search settings</summary>
       <form class="ggg-connection-form">
         <label for="ggg-search-key">Serper API key</label>
         <div class="ggg-input-row">
@@ -1144,7 +1145,8 @@ window.createMediaAnalytics = ({
         </div>
         <button type="button" class="chip" id="ggg-remove-search-key" hidden>Remove search key</button>
         <p class="mut ggg-message" role="status"></p>
-      </form>`;
+      </form>
+      </details>`;
     const form = slot.querySelector('form'), remove = slot.querySelector('#ggg-remove-search-key');
     const note = slot.querySelector('[role="status"]');
     const field = form.elements.key;
