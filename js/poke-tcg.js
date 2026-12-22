@@ -497,7 +497,7 @@
       .ptcg-box p{margin:0;font-size:13px}
       .ptcg-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
       .ptcg-deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
-      html.tb-open{overflow:hidden}
+      html:has(.tb){overflow:hidden}
       .ptcg-price{display:block;text-align:center;font-size:14px;font-weight:700;color:#facc15;min-height:20px}
       :root[data-theme=light] .ptcg-price{color:#92600a}
       .ptcg-rev-card .ptcg-price{font-size:20px;margin-top:4px}
@@ -1719,7 +1719,6 @@
     }));
 
     if (STATE.tab === 'battle') BT.wire(root);
-    document.documentElement.classList.toggle('tb-open', !!root.querySelector('.tb'));
     // Prices: what is on the screen first; everything when a total or a price order is shown.
     root.querySelectorAll('[data-tcg-price]').forEach(el => { if (!PRICES.has(el.dataset.tcgPrice)) priceEye ? priceEye.observe(el) : askPrice(el.dataset.tcgPrice); });
     if (STATE.tab === 'binder' && STATE.deckSubTab === 'owned' || STATE.sort === 'price' && STATE.tab === 'binder') ownedCards().forEach(c => askPrice(priceId(c)));
