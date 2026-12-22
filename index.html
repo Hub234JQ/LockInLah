@@ -16493,6 +16493,30 @@ function mgRenderLinkedManga({item,url},nav){
       :'<div class="row mg-link-actions"><button type="button" class="chip" data-a="mg-preview-link">Preview here</button></div><p class="mut">Use Open original if the site requires sign-in or verification.</p>'}
   </section>${nav}`;
 }
+async function mgCheckSourceLink(url,signal){
+  if(!url||mgRetiredSourceHome(url))return 'Paste a public HTTPS manga title or chapter link.';
+  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal});
+  const type=response.headers.get('content-type')||'';
+  const framePolicy=response.headers.get('content-security-policy')||'';
+  if(!response.ok||/^(?:deny|sameorigin)$/i.test(response.headers.get('x-frame-options')||'')||
+    /(?:^|;)\s*frame-ancestors\s+'(?:none|self)'\s*(?:;|$)/i.test(framePolicy)){
+    await response.body?.cancel();
+    return 'The site did not allow an in-site preview. Use Open link to review it on the original site.';
+  }
+  if(/^image\//i.test(type)&&/\.(?:png|jpe?g|webp|avif|gif)$/i.test(url.pathname)){
+    await response.body?.cancel();return '';
+  }
+  if(!/^text\/html\b/i.test(type)){
+    await response.body?.cancel();return 'The link did not return a manga page or supported image.';
+  }
+  const page=await awReadBrowserPage(response);
+  const title=page.querySelector('title')?.textContent||'';
+  if(!page.querySelector('.chapter-content img,.reading-content img,#reader img,.chapter-reader img,[data-chapter-pages] img')&&
+    !/\b(?:manga|manhwa|manhua|chapter|comic)\b/i.test(title+' '+url.pathname)){
+    return 'No manga title or chapter preview was detected. Try the direct chapter URL.';
+  }
+  return '';
+}
 
 function mgClearLinkCatalog(){
   MG.linkCatalog?.request?.abort();
@@ -17095,7 +17119,8 @@ function mangaPage(){
       </div>
       <form class="mg-source-add" id="mg-link-form">
         <input type="url" id="mg-cust-url" aria-label="Manga or chapter URL" placeholder="Paste a manga or chapter URL" required>
-        <button type="submit" class="btn" name="open">Open link</button>
+        <button type="submit" class="btn" name="check">Check &amp; add to Sources</button>
+        <button type="submit" class="btn alt" name="open">Open link</button>
         ${MG.addOpen?'<button type="submit" class="btn alt" name="save">Save link</button>':''}
         <p class="mut" id="mg-link-status" role="status">${esc(MG.addMsg)}</p>
       </form>
@@ -17196,7 +17221,27 @@ function mangaPage(){
     show();
   }
   const linkForm=document.getElementById('mg-link-form');
-  if(linkForm)linkForm.onsubmit=e=>{e.preventDefault();mangaAction(e.submitter?.name==='save'?'mg-cust-add':'mg-cust-open')};
+  if(linkForm)linkForm.onsubmit=async e=>{
+    e.preventDefault();
+    const action=e.submitter?.name;
+    if(action==='save'||action==='open'){mangaAction(action==='save'?'mg-cust-add':'mg-cust-open');return}
+    const field=document.getElementById('mg-cust-url'),status=document.getElementById('mg-link-status');
+    const url=awPastedURL(field.value.trim()),key=mgLinkKey();
+    if(!url){status.textContent='Enter a public HTTPS manga or chapter link.';return}
+    const buttons=[...linkForm.querySelectorAll('button')];
+    if(buttons.some(button=>button.disabled)||!canMediaAdmin())return;
+    buttons.forEach(button=>{button.disabled=true});
+    status.textContent='Checking manga link…';
+    let error='';
+    try{error=await mgCheckSourceLink(url,AbortSignal.timeout(8000))}
+    catch{error='The browser could not check this page. Try Open link or a direct chapter image.'}
+    if(!linkForm.isConnected||key!==mgLinkKey()||!canMediaAdmin())return;
+    buttons.forEach(button=>{button.disabled=false});
+    if(error){status.textContent=error;return}
+    MG.addMsg=mgSaveSourceLink(url.href).message;
+    MG.sourceFilter='';MG.sourcePage=0;mangaPage();
+    document.getElementById('mg-cust-url')?.focus({preventScroll:true});
+  };
   const lf=document.getElementById('mg-local-files'),ld=document.getElementById('mg-local-dir'),dr=document.getElementById('mg-drop');
   if(lf)lf.onchange=()=>mgOpenLocalFiles(lf.files);
   if(ld)ld.onchange=()=>mgOpenLocalFiles(ld.files);
@@ -17734,7 +17779,10 @@ const AW_CATALOG_EPISODES=[{
   id:'K_-AyV6wHX4',title:"Full Episode 21 | Yakitate!! JAPAN | It's Anime［Multi-Subs］",
   name:'Yakitate!! JAPAN',ep:21,ch:"It's Anime powered by REMOW",len:'',days:9999
 }];
+const awImportedKey=()=>SY.user&&!SY.user.isAnonymous?'rq-aw-imported:'+SY.user.uid:'';
+const awImportedVideos=()=>awImportedKey()?ls.get(awImportedKey(),[]):[];
 function awCatalogVideos(){
+  if(AW.faView==='imported')return awImportedVideos();
   if(AW.faView==='movies')return AW.movieList||[];
   if(AW.faView!=='latest')return AW.faList||[];
   const episodes=new Map((AW.ltList||[]).filter(video=>awEpisodeChannel(video.ch)).map(video=>[video.id,video]));
@@ -18486,10 +18534,16 @@ const AW_WATCH_PROVIDERS={
     render:awCloudCatalogHTML,bind:awBindCloudCatalog,
     items:awCloudVisibleItems,queue:awCloudVisibleItems,card:index=>awCloudVisibleItems()[index],
     load:()=>{if(awCloudCatalog.items===null&&!awCloudCatalog.error&&!awCloudCatalog.request)void awLoadCloudCatalog()}
+  },
+  imported:{
+    label:'Imported',form:'aw-imported-search',query:()=>AW.importedSearch||'',
+    render:awImportedWatchHTML,bind:awBindImportedWatch,
+    items:awImportedWatchRows,queue:awImportedWatchRows,card:index=>awImportedWatchRows()[index],
+    load:()=>{}
   }
 };
 const AW_BROWSE_SOURCES=Object.entries(AW_WATCH_PROVIDERS).map(([key,{label}])=>[key,label]);
-const AW_LIBRARY_SOURCES=AW_BROWSE_SOURCES;
+const AW_LIBRARY_SOURCES=AW_BROWSE_SOURCES.filter(([key])=>key!=='imported');
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
   ['all','All categories',''],['hentai','ggg-h','hentai'],['live','Live action',''],
@@ -19547,7 +19601,7 @@ function awDownloadSource(){
 const AW_VIDEO_EXTENSIONS={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-matroska':'mkv','video/ogg':'ogv'};
 const AW_BROWSER_SAVE_LIMIT=64*1024*1024;
 const awResponseType=response=>(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-function readVideoMetadata(url,signal){
+function readVideoMetadata(url,signal,crossOrigin=true){
   if(signal.aborted)return Promise.reject(signal.reason);
   return new Promise((resolve,reject)=>{
     const media=document.createElement('video');
@@ -19566,7 +19620,7 @@ function readVideoMetadata(url,signal){
     signal.addEventListener('abort',abort,{once:true});
     media.onloadedmetadata=()=>finish();
     media.onerror=()=>finish(new Error('This video format could not be played in this browser.'));
-    media.crossOrigin='anonymous';
+    if(crossOrigin)media.crossOrigin='anonymous';
     media.preload='metadata';
     media.src=url;
   });
@@ -21422,6 +21476,8 @@ async function awFillFavoriteImages(){
   }finally{awFillingFavoriteImages=false}
 }
 function awBrowseSelection(value=AW.videoInput){
+  const imported=awImportedWatchRows(false).find(item=>item.url===value);
+  if(imported)return imported;
   const url=awCloudVideoUrl(value)||awOfficialEmbed(awWebUrl(value))?.src;
   const selected=AW.browseSelection;
   if(selected?.owner===bonusQuizOwner()&&selected.item.url===url)return selected.item;
@@ -21429,7 +21485,7 @@ function awBrowseSelection(value=AW.videoInput){
 }
 function awFavoriteButton(){
   const item=awBrowseSelection();
-  if(!item)return '';
+  if(!item||!awFavoriteRows([item]).length)return '';
   const saved=awFavorites().some(row=>row.url===item.url);
   return `<div class="row"><button type="button" class="chip" data-a="aw-favorite" aria-pressed="${saved}">${saved?'Remove from Library':'Add to Library'}</button><span id="aw-favorite-status" class="mut" role="status"></span></div>`;
 }
@@ -21755,10 +21811,94 @@ async function awResolvePastedVideo(url,smart,signal){
   }
   return '';
 }
-function awPasteVideoHTML(){
+function awYouTubeChannel(url){
+  if(!url||!['youtube.com','www.youtube.com','m.youtube.com'].includes(url.hostname))return '';
+  const path=url.pathname.replace(/\/(?:videos|featured|shorts|streams|playlists)\/?$/i,'').replace(/\/$/,'');
+  return /^\/@[\w.-]{3,30}$|^\/channel\/UC[\w-]{22}$/.test(path)?path:'';
+}
+async function awVerifyImportedVideo(id,video,channel,signal){
+  const metadata=await window.videoAnalyzerEmbedMetadata?.(id,signal);
+  const title=typeof metadata?.title==='string'?metadata.title.trim().slice(0,200):'';
+  const frame=typeof metadata?.html==='string'?awParsePage(metadata.html).querySelector('iframe[src]'):null;
+  const embed=awPastedURL(frame?.getAttribute('src'));
+  if(!title||embed?.pathname!=='/embed/'+id||awYouTube(embed.href)?.id!==id)return null;
+  const author=awYouTubeChannel(awPastedURL(metadata.author_url));
+  if(channel&&(!author||(channel.startsWith('/@')?author.toLowerCase()!==channel.toLowerCase():author!==channel)))return null;
+  const ep=title.match(AW_EPISODE_NUMBER);
+  const name=/^(?:full\s+)?(?:episode|ep\.)\s*\d+\s*\|\s*([^|]+)/i.exec(title)?.[1].trim()||awSeriesName(title);
+  const ago=String(video?.ago||'').slice(0,40);
+  return {id,title,name,ep:ep&&!ep[2]?Number(ep[1]):0,ch:String(metadata.author_name||'YouTube').slice(0,120),
+    len:String(video?.len||'').slice(0,12),ago,days:awAgoDays(ago)};
+}
+async function awCheckCatalogLink(url,signal){
+  const channel=awYouTubeChannel(url),yt=awYouTube(url.href);
+  if(yt?.id){
+    const video=await awVerifyImportedVideo(yt.id,null,'',signal);
+    return video?[video]:[];
+  }
+  if(!channel)throw new Error('Paste a YouTube video or a channel link such as youtube.com/@ItsAnimeJP.');
+  const proxy=mgProxy();
+  if(!proxy)throw new Error('Connect the Manga & Media Worker in Settings to look up channel uploads.');
+  const query=channel.startsWith('/@')?channel.slice(1):channel.split('/').at(-1);
+  const response=await fetch(proxy+'/?yt='+encodeURIComponent(query+' anime full episode'),{signal});
+  if(!response.ok)throw new Error('The channel search service is unavailable. Try again shortly.');
+  const videos=await response.json();
+  if(!Array.isArray(videos))return [];
+  const candidates=[...new Map(videos.filter(video=>/^[\w-]{11}$/.test(video?.id||''))
+    .map(video=>[video.id,video])).values()].slice(0,12);
+  const verified=[];
+  for(let i=0;i<candidates.length&&!signal.aborted;i+=6){
+    const checks=await Promise.allSettled(candidates.slice(i,i+6).map(video=>awVerifyImportedVideo(video.id,video,channel,signal)));
+    verified.push(...checks.flatMap(check=>check.status==='fulfilled'&&check.value?[check.value]:[]));
+  }
+  if(!verified.length)signal.throwIfAborted();
+  return verified;
+}
+const awImportedWatchKey=owner=>'rq-watch-imported:'+owner;
+function awImportedWatchRows(filtered=true){
+  const owner=bonusQuizOwner();
+  const rows=owner?ls.get(awImportedWatchKey(owner),[]):[];
+  const query=filtered?(AW.importedSearch||'').toLowerCase():'';
+  return query?rows.filter(row=>[row.title,row.url].some(value=>value.toLowerCase().includes(query))):rows;
+}
+function awImportedWatchHTML(){
+  const rows=awImportedWatchRows();
+  return `<form id="aw-imported-search"></form>
+    <p class="mut" role="status">${esc(AW.importedStatus||'Paste a video or channel URL above and choose Check & add.')}</p>
+    <div class="aw-fa-grid">${rows.map((item,index)=>`<div class="aw-favorite-card">${awCardHTML('aw-browse-play',index,item.image,item.title,new URL(item.url).hostname,'')}<button type="button" class="chip" data-a="aw-watch-remove-import" data-v="${esc(item.url)}" aria-label="Remove ${esc(item.title)}">Remove</button></div>`).join('')}</div>`;
+}
+function awBindImportedWatch(){
+  document.getElementById('aw-imported-search').onsubmit=event=>{
+    event.preventDefault();AW.importedSearch=String(new FormData(event.target).get('query')||'').trim();smartWatchPage();
+  };
+}
+async function awCheckSmartLink(url,signal){
+  if(awYouTubeChannel(url)||awYouTube(url.href)?.id){
+    const videos=await awCheckCatalogLink(url,signal);
+    return videos.map(video=>({url:'https://www.youtube.com/watch?v='+video.id,title:video.title,
+      image:'https://i.ytimg.com/vi/'+video.id+'/mqdefault.jpg'}));
+  }
+  const playable=await awResolvePastedVideo(url,true,signal);
+  if(!playable)return [];
+  const media=awPastedURL(playable);
+  if(!media)return [];
+  const embed=awOfficialEmbed(media);
+  if(!embed&&!awCloudVideoUrl(media.href)){
+    if(/\.m3u8$/i.test(media.pathname)){
+      const response=await fetch(media,{credentials:'omit',redirect:'error',signal});
+      if(!response.ok){await response.body?.cancel();return []}
+      const manifest=await awReadLimited(response,1024*1024,'The playlist is too large to check.');
+      if(!/^#EXTM3U\b/.test((await new Blob(manifest).text()).trimStart()))return [];
+    }else if(!await readVideoMetadata(media.href,signal,false))return [];
+  }
+  const label=url.pathname.split('/').filter(Boolean).at(-1)?.replace(/[-_]+/g,' ')||url.hostname;
+  return [{url:media.href,title:label.slice(0,160),image:''}];
+}
+function awPasteVideoHTML(smart=false){
   return `<section class="zone"><form id="aw-paste-video" class="aw-video-form">
-    <input name="url" type="url" aria-label="Video URL" placeholder="Paste a video link…" required>
-    <button type="submit" class="btn">Play link</button>
+    <input name="url" type="url" aria-label="Video URL" placeholder="${smart?'Paste a video or YouTube channel URL…':'Paste a YouTube video or channel URL…'}" required>
+    <button type="submit" name="add" class="btn">Check &amp; add to Browse</button>
+    <button type="submit" name="play" class="btn alt">Play link</button>
   </form><div class="row"><p id="aw-paste-status" class="mut ggg-message" role="status"></p>
     <a id="aw-paste-original" class="chip" target="_blank" rel="noopener noreferrer" hidden>Open original ↗</a></div></section>`;
 }
@@ -21766,22 +21906,57 @@ function awBindPasteVideo(smart){
   const form=document.getElementById('aw-paste-video');
   if(!form)return;
   const status=document.getElementById('aw-paste-status'),original=document.getElementById('aw-paste-original');
-  const button=form.querySelector('button');
+  const buttons=[...form.querySelectorAll('button')];
   form.onsubmit=async event=>{
     event.preventDefault();
     const allowed=()=>smart?!!bonusQuizOwner():canMediaAdmin();
-    if(button.disabled||!allowed())return;
+    if(buttons.some(button=>button.disabled)||!allowed())return;
     const url=awPastedURL(form.elements.url.value.trim());
     original.hidden=true;
     if(!url){status.textContent='Enter a public HTTPS video link.';return}
-    button.disabled=true;
+    buttons.forEach(button=>{button.disabled=true});
     status.textContent='Checking link…';
     const uid=SY.user?.uid;
     const current=()=>form.isConnected&&SY.user?.uid===uid&&allowed();
+    if(event.submitter?.name==='add'||awYouTubeChannel(url)){
+      try{
+        if(smart){
+          const owner=bonusQuizOwner(),key=awImportedWatchKey(owner);
+          const videos=await awCheckSmartLink(url,AbortSignal.timeout(18000));
+          if(!current()||owner!==bonusQuizOwner())return;
+          if(!videos.length)throw new Error('No compatible video was found. Try a direct video or a supported video page.');
+          const existing=awImportedWatchRows(false),urls=new Set(existing.map(item=>item.url));
+          const added=videos.filter(item=>!urls.has(item.url));
+          if(existing.length+added.length>100)throw new Error('Imported is full. Remove a video and try again.');
+          ls.set(key,[...added,...existing]);
+          if(added.some(item=>!awImportedWatchRows(false).some(saved=>saved.url===item.url)))throw new Error('This browser could not save the imported videos.');
+          AW.importedStatus=added.length?`${added.length} ${added.length===1?'video':'videos'} added to Imported.`:'These videos are already in Imported.';
+          AW.browseSource='imported';AW.importedSearch='';smartWatchPage();return;
+        }
+        const key=awImportedKey();
+        if(!key)throw new Error('Sign in to add videos to Browse.');
+        const videos=await awCheckCatalogLink(url,AbortSignal.timeout(18000));
+        if(!current())return;
+        if(!videos.length)throw new Error('No matching upload could be confirmed as embeddable. Try a video URL or the channel’s @handle.');
+        const existing=awImportedVideos(),ids=new Set(existing.map(video=>video.id));
+        const added=videos.filter(video=>!ids.has(video.id));
+        if(existing.length+added.length>100)throw new Error('Imported is full. Remove a video and try again.');
+        ls.set(key,[...added,...existing]);
+        if(added.some(video=>!awImportedVideos().some(row=>row.id===video.id)))throw new Error('This browser could not save the imported videos.');
+        AW.faImportStatus=added.length?`${added.length} ${added.length===1?'video':'videos'} added to Imported.`:'These videos are already in Imported.';
+        AW.tab='catalog';AW.faView='imported';AW.faQ='';AW.faCh='';AW.faYear='';AW.faSort='';AW.faVisible=100;AW.faSeasonFilter=null;
+        animeWatchPage();window.scrollTo(0,0);
+      }catch(error){
+        if(current())status.textContent=error.name==='TimeoutError'?'The compatibility check timed out. Try again.':error.message||'Could not check this link.';
+      }finally{
+        buttons.forEach(button=>{button.disabled=false});
+      }
+      return;
+    }
     let playable='';
     try{playable=await awResolvePastedVideo(url,smart,AbortSignal.timeout(8000))}catch{}
     if(!current())return;
-    button.disabled=false;
+    buttons.forEach(button=>{button.disabled=false});
     if(!playable){
       status.textContent='This page did not expose a video the browser can play here. Try a direct video link or open the original.';
       original.href=url.href;original.hidden=false;return;
@@ -21890,7 +22065,7 @@ function animeWatchPage(){
   }else if(AW.tab==='full'){
     body='<section class="zone"><p class="mut">Choose an anime from Browse, Library, or History.</p><button type="button" class="btn" data-a="aw-tab" data-v="catalog">Browse anime</button></section>';
   }else if(AW.tab==='catalog'){
-    const latest=AW.faView==='latest',movies=AW.faView==='movies';
+    const latest=AW.faView==='latest',movies=AW.faView==='movies',imported=AW.faView==='imported';
     const fqq=(AW.faQ||'').trim(),fq=fqq.toLowerCase();
     if(movies){
       if(!AW.movieLoaded&&!AW.movieBusy){
@@ -21898,7 +22073,7 @@ function animeWatchPage(){
         else void awLoadMore();
       }
     }else if(latest){if(!AW.ltLoaded&&!AW.ltBusy)awLoadLatest()}
-    else if(!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
+    else if(!imported&&!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
     const src=awCatalogVideos();
     const faCats=[['','All'],['sub','Sub'],['dub','Dub'],['chinese','Chinese']];
     if(AW.faCh&&!AW_CAT_LABELS[AW.faCh])AW.faCh='';
@@ -21907,25 +22082,25 @@ function animeWatchPage(){
         const candidate=awEpisodeIdentity(x.name);
         return candidate.title===AW.faSeasonFilter.title&&(candidate.season||1)===AW.faSeasonFilter.season;
       }
-      return (!fq||x.title.toLowerCase().includes(fq))&&awMatchesChannel(x,AW.faCh)&&awMatchesYear(x,AW.faYear||'');
+      return (!fq||x.title.toLowerCase().includes(fq)||(imported&&x.ch.toLowerCase().includes(fq)))&&awMatchesChannel(x,AW.faCh)&&awMatchesYear(x,AW.faYear||'');
     });
     const so=AW.faSort||(latest?'new':'');
     if(so==='new')shown=[...shown].sort((a,b)=>a.days-b.days);else if(so==='old')shown=[...shown].sort((a,b)=>b.days-a.days);else if(so==='az')shown=[...shown].sort((a,b)=>a.name.localeCompare(b.name));else if(so==='long')shown=[...shown].sort((a,b)=>awSecs(b.len)-awSecs(a.len));
-    const faBar=`<div class="aw-fa-bar"><div class="aw-fa-seg" role="group" aria-label="View">${[['','Full series'],['latest','Episodes'],['movies','Movies']].map(([k,l])=>`<button type="button" class="chip${(AW.faView||'')===k?' on':''}" data-a="aw-fa-view" data-v="${k}" aria-pressed="${(AW.faView||'')===k}">${l}</button>`).join('')}</div>
+    const faBar=`<div class="aw-fa-bar"><div class="aw-fa-seg" role="group" aria-label="View">${[['','Full series'],['latest','Episodes'],['movies','Movies'],['imported','Imported']].map(([k,l])=>`<button type="button" class="chip${(AW.faView||'')===k?' on':''}" data-a="aw-fa-view" data-v="${k}" aria-pressed="${(AW.faView||'')===k}">${l}</button>`).join('')}</div>
       <select id="aw-fa-sort" aria-label="Sort">${[['','Sort: default'],['new','Newest'],['old','Oldest'],['az','A–Z'],['long','Longest']].filter(([k])=>!(latest&&k==='')).map(([k,l])=>`<option value="${k}"${so===k?' selected':''}>${l}</option>`).join('')}</select>
       <select id="aw-fa-ch" aria-label="Language">${faCats.map(([k,l])=>`<option value="${k}"${(AW.faCh||'')===k?' selected':''}>${l}</option>`).join('')}</select>
       <button type="button" id="aw-fa-yr-btn" class="chip aw-yr-btn${AW.faYear?' on':''}" aria-haspopup="dialog">${ic('calendar')}<span>${AW.faYear?esc(AW.faYear):'All years'}</span></button></div>`;
-    const busyNow=movies?AW.movieBusy:(latest?AW.ltBusy:AW.faBusy)||AW.epSearchBusy;
-    const load=awCatalogState(),limit=AW.faVisible||100,remote=!fqq&&!load.done;
+    const busyNow=!imported&&(movies?AW.movieBusy:(latest?AW.ltBusy:AW.faBusy)||AW.epSearchBusy);
+    const load=awCatalogState(),limit=AW.faVisible||100,remote=!imported&&!fqq&&!load.done;
     const manual=shown.length<=limit&&(load.retry||busyNow||AW.moreBusy);
     const canExtend=shown.length>limit||remote;
     catalogItems=shown;
-    body=`      <div class="mg-sec-h" style="margin:2px 0 10px"><p class="mut" style="margin:0;font-size:13px">Free anime from official YouTube channels. Turn on CC for subtitles.</p><span class="mut" style="white-space:nowrap;font-weight:600">${shown.length} found</span></div>
+    body=`      <div class="mg-sec-h" style="margin:2px 0 10px"><p class="mut" style="margin:0;font-size:13px">${imported?'Videos you added from YouTube.':'Free anime from official YouTube channels. Turn on CC for subtitles.'}</p><span class="mut" style="white-space:nowrap;font-weight:600">${shown.length} found</span></div>
       ${faBar}
-      ${!fqq?awCatalogHighlights(shown):''}
-      ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':movies?'Movies':latest?'Episodes':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
-      <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(awCatalogCard).join('')}</div>
-      ${!shown.length?`<p class="mut">${busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
+      ${imported?`<p class="mut" role="status">${esc(AW.faImportStatus||'Add a YouTube channel or video from Open link.')}</p>`:!fqq?awCatalogHighlights(shown):''}
+      ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':imported?'Imported videos':movies?'Movies':latest?'Episodes':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
+      <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(video=>imported?`<div class="aw-favorite-card">${awCatalogCard(video)}<button type="button" class="chip" data-a="aw-remove-import" data-v="${esc(video.id)}" aria-label="Remove ${esc(video.name)}">Remove</button></div>`:awCatalogCard(video)).join('')}</div>
+      ${!shown.length?`<p class="mut">${imported?'No imported videos match.':busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
       ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':'Load more'}</button></div>`:''}`;
 
   }else if(AW.tab==='library'&&AW.libraryTab==='history'){
@@ -22112,6 +22287,10 @@ function awAction(a,b){
     awOpenWatchVideo(AW_WATCH_PROVIDERS[AW.browseSource]?.card(Number(v)));
     return;
   }
+  if(a==='aw-watch-remove-import'&&awBrowsePageActive()&&AW.browseSource==='imported'&&bonusQuizOwner()){
+    ls.set(awImportedWatchKey(bonusQuizOwner()),awImportedWatchRows(false).filter(item=>item.url!==v));
+    AW.importedStatus='';smartWatchPage();return;
+  }
   if((a==='aw-watch-episode'||a==='aw-watch-select')&&awLinkPageActive()){
     awOpenWatchVideo(a==='aw-watch-episode'?awWatchEpisodes().find(item=>item.url===v):awWatchNeighbor(Number(v)));
     return;
@@ -22163,6 +22342,10 @@ function awAction(a,b){
     const x=awCatalogVideos().find(y=>y.id===v);if(!x)return;
     awWatch(x,!x.ep);return;
   }
+  if(a==='aw-remove-import'&&VIEW==='anime-watch'&&AW.tab==='catalog'&&AW.faView==='imported'&&awImportedKey()){
+    ls.set(awImportedKey(),awImportedVideos().filter(video=>video.id!==v));
+    AW.faImportStatus='';animeWatchPage();return;
+  }
   if(a==='aw-related-season'){
     const watch=AW.watch,season=Number(v);
     if(!watch||!awRelatedSeasons(watch).includes(season))return;
@@ -22208,7 +22391,7 @@ function awAction(a,b){
     if(lib[k])delete lib[k];else lib[k]={id:k,yt:x.id,title:x.name,cover:'https://i.ytimg.com/vi/'+x.id+'/mqdefault.jpg',status:'WATCHING',progress:0};
     awSaveLib(lib);animeWatchPage();return;
   }
-  if(a==='aw-fa-search'){AW.faSeasonFilter=null;const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;AW.faVisible=100;if(q&&AW.faView==='movies'){const language=AW.faCh==='dub'?' English dub':AW.faCh==='chinese'?' 劇場版':'';void awLoadAnimeMovies([q+' official anime movie'+language,q+' full movie'+language])}else if(q){const suffix=AW.faCh==='dub'?' English dub':AW.faCh==='chinese'?' 中文':'';const query=q+suffix;awLoadFullAnime(query);void awSearchEps(query)}else animeWatchPage();return}
+  if(a==='aw-fa-search'){AW.faSeasonFilter=null;const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;AW.faVisible=100;if(AW.faView==='imported'){animeWatchPage();return}if(q&&AW.faView==='movies'){const language=AW.faCh==='dub'?' English dub':AW.faCh==='chinese'?' 劇場版':'';void awLoadAnimeMovies([q+' official anime movie'+language,q+' full movie'+language])}else if(q){const suffix=AW.faCh==='dub'?' English dub':AW.faCh==='chinese'?' 中文':'';const query=q+suffix;awLoadFullAnime(query);void awSearchEps(query)}else animeWatchPage();return}
   if(a==='aw-hist-open'){
     const x=awHist()[+v];if(!x)return;
     if(String(x.m.id).startsWith('yt:')){AW.tab='full';const ep=+(String(x.lbl).match(/Ep (\d+)/)||[])[1]||0;awWatch({id:x.vid,title:x.m.title,name:x.m.title,ep,movie:x.lbl==='Movie'},!ep);return}
@@ -26093,7 +26276,7 @@ function smartWatchPage(){
         <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="Search videos…" aria-label="Search by title">
         <button type="submit" class="btn" form="${searchForm}">Search</button>
       </div></div>
-      ${awPasteVideoHTML()}
+      ${awPasteVideoHTML(true)}
       <div id="aw-browse-source" class="set-tabs" role="tablist" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
         `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
           aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${esc(sourceDisplayLabel("watch",owner,key,label))}</button>`).join('')}</div>
@@ -26439,7 +26622,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=332; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=333; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
