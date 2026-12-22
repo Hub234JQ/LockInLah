@@ -17716,8 +17716,20 @@ function awMovieQueries(channel='',year=''){
     channel==='chinese'?['Muse木棉花 劇場版','Ani-One中文官方動畫頻道 劇場版']:[];
   return [...new Set([...prefix,...AW_MOVIE_QUERIES])].map(query=>query+yearTag);
 }
-const awCatalogVideos=()=>AW.faView==='movies'?(AW.movieList||[]):
-  AW.faView==='latest'?(AW.ltList||[]).filter(v=>awEpisodeChannel(v.ch)):(AW.faList||[]);
+const AW_CATALOG_EPISODES=[{
+  id:'K_-AyV6wHX4',title:"Full Episode 21 | Yakitate!! JAPAN | It's Anime［Multi-Subs］",
+  name:'Yakitate!! JAPAN',ep:21,ch:"It's Anime powered by REMOW",len:'',days:9999
+}];
+function awCatalogVideos(){
+  if(AW.faView==='movies')return AW.movieList||[];
+  if(AW.faView!=='latest')return AW.faList||[];
+  const episodes=new Map((AW.ltList||[]).filter(video=>awEpisodeChannel(video.ch)).map(video=>[video.id,video]));
+  for(const episode of AW_CATALOG_EPISODES){
+    const found=episodes.get(episode.id);
+    episodes.set(episode.id,found?{...episode,len:found.len||episode.len,ago:found.ago,days:found.days??episode.days}:episode);
+  }
+  return [...episodes.values()];
+}
 function awMovieResult(video){
   if(!/^[\w-]{11}$/.test(video?.id||'')||!AW_MOVIE_CHANNEL.test(String(video.ch||'').trim())||
     typeof video.title!=='string'||!/^\d+(?::[0-5]\d){1,2}$/.test(video.len||''))return false;
@@ -17807,7 +17819,7 @@ function awBindAnimeCatalog(shown){
 const awCatalogName=video=>awAnimeTitle(video.name,video.title)+(video.ep?' · Ep '+awSeasonEpisode(video,video.ep):'');
 const awCatalogImage=video=>'https://i.ytimg.com/vi/'+encodeURIComponent(video.id)+'/mqdefault.jpg';
 function awCatalogCard(video){
-  return `<button type="button" class="aw-fa-card${AW.ytId===video.id?' on':''}" data-a="aw-fa-play" data-v="${esc(video.id)}" title="${esc(video.title)}"><span class="aw-fa-th"><img src="${awCatalogImage(video)}" alt="" loading="lazy"><span class="aw-fa-len">${esc(video.len)}</span></span><b>${esc(awCatalogName(video))}</b><span class="mut">${esc([awChannelLabel(video.ch),video.ago].filter(Boolean).join(' · '))}</span></button>`;
+  return `<button type="button" class="aw-fa-card${AW.ytId===video.id?' on':''}" data-a="aw-fa-play" data-v="${esc(video.id)}" title="${esc(video.title)}"><span class="aw-fa-th"><img src="${awCatalogImage(video)}" alt="" loading="lazy">${video.len?`<span class="aw-fa-len">${esc(video.len)}</span>`:''}</span><b>${esc(awCatalogName(video))}</b><span class="mut">${esc([awChannelLabel(video.ch),video.ago].filter(Boolean).join(' · '))}</span></button>`;
 }
 function awCatalogHighlights(shown){
   const first=shown[0];
@@ -26327,7 +26339,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=329; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=330; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
