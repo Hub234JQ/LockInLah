@@ -3865,6 +3865,17 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
   .ggg-web-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ggg-web-fields :is(.ggg-web-query,button){grid-column:1/-1}
 }
+@media(min-width:681px) and (pointer:fine){
+  .ggg-filters,#ggg-web-search{gap:8px}
+  .ggg-filters{padding:12px}
+  #ggg-web-search h3{font-size:1rem}
+  .ggg-web-fields{grid-template-columns:minmax(0,1fr) minmax(7rem,9rem) 6.5rem auto;gap:8px}
+  .ggg-web-fields label{font-size:12px;gap:4px}
+  .ggg-web-fields :is(input,select,button),.ggg-search-options .chip{height:28px;min-height:28px;padding:2px 10px;font-size:12px}
+  .ggg-web-fields select{padding-inline-end:26px}
+  .ggg-search-options label{min-height:28px;font-size:12px}
+  .ggg-search-options input{width:14px;height:14px}
+}
 #ggg-other-sites summary{color:var(--mut);cursor:pointer}
 #ggg-other-sites .ggg-candidates{margin-top:8px}
 .ggg-candidates{display:grid;gap:8px;padding:0;margin:0;list-style:none}
@@ -26298,7 +26309,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=326; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=327; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -42621,7 +42632,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=20" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=18" defer></script>
+<script src="./js/analytics-media.js?v=19" defer></script>
 <script src="./js/ksing-analyzer.js?v=27" defer></script>
 <script src="./js/video-analyzer.js?v=13" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>

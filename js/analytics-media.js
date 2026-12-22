@@ -418,13 +418,15 @@ window.createMediaAnalytics = ({
       if (refresh) panel?.render();
       else panel?.syncSearch();
     };
+    const searchId = searchIdentity(options);
+    const previousResults = state.resultsSearchId === searchId ? state.candidates : [];
+    state.resultsSearchId = searchId;
     state.resume = null;
     if (!resume) {
       state.candidates = [];
       state.storageMessage = '';
     }
     publish(resume ? 'Resuming search…' : 'Checking search access…', true);
-    const searchId = searchIdentity(options);
     const history = state.searches.get(searchId) || {page: 1, seen: new Set(), pending: [], signatures: new Set()};
     state.searches.set(searchId, history);
     const known = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
@@ -449,7 +451,13 @@ window.createMediaAnalytics = ({
           });
           if (!current() || endpoint.aborted) break;
           if (!signature || history.signatures.has(signature)) {
-            end = 'No more results from Serper.';
+            state.searches.delete(searchId);
+            if (!checked && previousResults.length) {
+              state.candidates = previousResults;
+              end = 'No new sites found. Showing the previous results. Search again to start from page 1.';
+            } else {
+              end = checked ? 'No more results from Serper.' : 'No sites matched this search. Try different keywords or a domain.';
+            }
             break;
           }
           history.signatures.add(signature);
@@ -842,6 +850,7 @@ window.createMediaAnalytics = ({
       view.candidateChecks?.forEach(request => request.abort());
       if (!key) {
         state.resume = null;
+        state.resultsSearchId = null;
         const integrated = integratedOrigins[type];
         const choices = [...new Set([integrated, ...state.imported.map(source => source.origin)])].filter(origin => origin &&
           (!host || domainOf(origin) === unprefixedHost(host)) &&
