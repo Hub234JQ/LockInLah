@@ -118,6 +118,7 @@ export async function receivePhoneAudio(room, context, onState) {
   let lastAudio = 0;
   let failedSince = 0;
   let connected = false;
+  let queued = 0.15;
 
   function setConnected(value) {
     if (connected === value || relay.signal.aborted) return;
@@ -139,6 +140,7 @@ export async function receivePhoneAudio(room, context, onState) {
     players.add(player);
     player.onended = () => { players.delete(player); player.disconnect(); };
     playAt = playAt < now ? now + 0.15 : playAt;
+    queued += (playAt - now - queued) * 0.1;
     player.start(playAt);
     playAt += buffer.duration;
   }
@@ -177,6 +179,8 @@ export async function receivePhoneAudio(room, context, onState) {
     stream: destination.stream,
     start: poll,
     resume: () => context.resume(),
+    // Seconds from voice to speaker: one 0.1 s packet, about 0.1 s of network, and the current queue.
+    delay: () => 0.2 + queued,
     close() {
       for (const player of players) player.stop();
       destination.stream.getTracks().forEach(track => track.stop());

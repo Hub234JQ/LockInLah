@@ -646,11 +646,23 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .mic-remote-shell{max-width:440px;margin:clamp(14px,5vh,44px) auto 0}
 .mic-remote-top,.mic-remote-actions{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .mic-remote-top h2{font-size:clamp(1.2rem,5vw,1.6rem);margin:0}
-.mic-remote-card{display:grid;gap:14px;margin-top:14px}
+.mic-remote-card{display:grid;gap:14px;margin-top:6px}
+.pm-stage{position:relative;height:clamp(230px,50dvh,430px);display:grid;place-items:center}
+.pm-stage::before{content:'';position:absolute;top:22%;left:50%;width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--p),transparent 68%);opacity:calc(.1 + var(--lv,0)*.6);transform:translate(-50%,-50%) scale(calc(1 + var(--lv,0)*.45))}
+.pm-wave{position:absolute;inset:0;width:100%;height:100%;color:var(--p)}
+.pm-mic{position:relative;height:88%;width:auto;filter:drop-shadow(0 14px 22px rgba(0,0,0,.4));transform:rotate(calc(var(--lv,0)*1.5deg)) scale(calc(1 + var(--lv,0)*.035))}
+.pm-inner{fill:var(--p);opacity:calc(var(--lv,0)*.75)}.pm-stripe{fill:var(--p)}
+.pm-led{fill:#4a4f5c}.pm-switch{transition:transform .15s}
+[data-state=live] .pm-led{fill:#4ade80;filter:drop-shadow(0 0 5px #4ade80)}[data-state=muted] .pm-led{fill:#ff6b62}[data-state=busy] .pm-led{fill:#fbbf24;animation:km-pulse 1s ease-in-out infinite}
+[data-state=live] .pm-switch{transform:translateY(-25px)}
+[data-state=muted] .pm-mic{opacity:.55}
+.pm-tap{position:absolute;top:0;bottom:0;left:50%;width:min(60%,230px);transform:translateX(-50%);background:none;border:0;border-radius:40px;cursor:pointer;-webkit-tap-highlight-color:transparent}.pm-tap:focus-visible{outline:3px solid var(--p)}.pm-tap:disabled{cursor:default}
+.pm-status{text-align:center;display:grid;gap:4px}.pm-status h3{color:var(--p)}
+@media(prefers-reduced-motion:reduce){.pm-mic,.pm-stage::before{transform:none}.pm-stage::before{transform:translate(-50%,-50%)}.pm-led{animation:none!important}}
 .mic-remote-card h3,.mic-remote-card p{margin:0}
 .mic-remote-code{font:600 1rem 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--co)}
 .mic-remote-meter{display:grid;gap:6px}.mic-remote-meter[hidden]{display:none}
-.mic-remote-actions{justify-content:flex-start}
+.mic-remote-actions{justify-content:center}.mic-remote-actions .btn,.mic-remote-actions .chip{min-height:46px;min-width:130px;justify-content:center}
 .mic-remote-new{border-top:1px solid var(--line);padding-top:9px}.mic-remote-new summary{cursor:pointer}
 .mic-remote-new form{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mic-remote-new input{flex:1 1 9rem;min-width:0;text-transform:uppercase}
 #km-relay-settings{display:grid;gap:10px}#km-relay-settings label{display:grid;gap:5px;min-width:0}#km-relay-settings input{text-transform:none;width:100%}#km-relay-settings [role=status]:empty{display:none}
@@ -3175,7 +3187,8 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .mob-prev-tab.ctr svg,.mob-prev-tab.ctr .svi{width:18px;height:18px;margin:0;display:block}
 .mob-prev-cap{font-size:11.5px;color:var(--mut);text-align:center}
 .kk-video-time{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
-.kk-video-time progress{flex:1;min-width:0;height:8px;accent-color:var(--co)}
+.kk-video-time input{flex:1;min-width:0;width:auto;height:24px;margin:0;padding:0;accent-color:var(--co);cursor:pointer}
+.kk-nextset{display:inline-flex}.kk-nextset .chip{border-radius:10px 0 0 10px}.kk-nextset select{width:auto;margin:0 0 0 -1px;min-height:32px;padding:4px 26px 4px 10px;font-size:12.5px;border-radius:0 10px 10px 0}@media(max-width:600px){.kk-nextset select{min-height:42px}}
 .kk-word-line span{color:var(--mut)}
 .kk-word-line span.sung{color:var(--co)}
 .kk-word-line span.now{color:transparent;background:linear-gradient(90deg,var(--co) var(--p,0%),var(--ink) var(--p,0%));-webkit-background-clip:text;background-clip:text;text-decoration:underline;text-decoration-color:var(--co)}
@@ -3788,11 +3801,31 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .fun-ed-grip{color:var(--mut);font-size:14px;letter-spacing:-1px;pointer-events:none;opacity:.75;flex:none;line-height:1}
 /* Hide page back buttons when opened directly from the sidebar */
 body.from-sidebar .backbtn:not([data-rev]){display:none!important}
-/* K Sing voice pitch panel: rock-steady layout (zero jumping/bouncing) + polished HUD */
+/* K Sing Pitch Match panel: rock-steady layout (zero jumping/bouncing) + polished HUD */
 #kk-voice-status{flex:1 0 100%;display:block;min-height:20px;line-height:20px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #kk-voice-panel{display:grid;gap:8px;margin-top:6px}
 #kk-voice-panel[hidden]{display:none}
-#kk-voice-panel .kk-input-level{display:inline-flex;align-items:center;gap:10px;min-height:22px;font-size:12.5px;color:var(--mut)}
+#kk-voice-status:empty{display:none}
+.kk-p1{--p:light-dark(#1d5fe0,#6ea8ff)}.kk-p2{--p:light-dark(#7c3aed,#c79bff)}
+strong.kk-p1,strong.kk-p2{color:var(--p)}
+.kk-match-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:34px}.kk-match-head>b{font:600 16px/1.2 'Space Grotesk',Inter,sans-serif}.kk-match-head>span{font-size:12.5px;flex:1;min-width:0}.kk-match-head .chip{flex:none;min-height:32px;padding:4px 10px;font-size:12.5px}
+.kk-singer{display:grid;grid-template-columns:150px 52px minmax(0,1fr) 72px;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--p) 9%,var(--bg));font-variant-numeric:tabular-nums}.kk-singer[hidden]{display:none}
+.kk-singer-id{display:grid;gap:3px;min-width:0}.kk-singer-id b{color:var(--p);font-size:14px}.kk-singer-id small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kk-singer-note{font:700 22px/1 'Space Grotesk',Inter,sans-serif;color:var(--p);text-align:center}
+.kk-singer .kk-tuner-dot{background:var(--mut);box-shadow:none}.kk-singer .kk-tuner-dot.ok{background:var(--p)}.kk-singer .kk-tuner-dot.off{background:transparent;border:3px solid var(--p)}
+.kk-level{display:block;height:4px;border-radius:9px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden}.kk-level i{display:block;height:100%;width:0;border-radius:9px;background:var(--p);transition:width .08s linear}
+@media(max-width:600px){.kk-singer{grid-template-columns:minmax(0,1fr) auto 64px;gap:8px 12px}.kk-singer .kk-tuner{grid-column:1/-1;grid-row:2}}
+.km-btn{display:inline-flex;align-items:center;gap:6px}
+#km-bd:focus{outline:none}.km-card{max-width:560px}
+.km-players{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.km-player{display:grid;gap:4px;text-align:left;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}.km-player b{color:var(--p);font-size:15px}.km-player small{font-size:12.5px;color:var(--mut)}
+.km-player[aria-pressed=true]{border-color:var(--p);background:color-mix(in srgb,var(--p) 14%,var(--bg))}.km-player:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.km-pair{display:flex;align-items:center;gap:20px;padding:6px 0}.km-pair .mic-qr{margin:0;flex:none}.km-steps{display:grid;gap:12px;min-width:0;flex:1}.km-steps ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;line-height:1.45}.km-steps p{margin:0}
+.km-code{display:flex;align-items:baseline;gap:10px;font-size:13px}.km-code .mic-code{color:var(--p);margin:0;font-size:24px;letter-spacing:4px}
+.km-status{display:flex;align-items:center;gap:8px;font-size:13.5px}.km-tip{font-size:12.5px}.km-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--p);animation:km-pulse 1.2s ease-in-out infinite}@keyframes km-pulse{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.km-dot{animation:none}}
+.km-done{display:grid;gap:8px;padding:10px 0;font-size:14px}.km-done>b{color:var(--p);font-size:16px}.km-mon{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.km-link{background:none;border:0;padding:6px 0;color:var(--mut);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+@media(max-width:520px){.km-pair{flex-direction:column;gap:12px}.km-steps{width:100%}}
 #kk-voice-panel .kk-hud{align-items:center;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--zone) 75%,var(--bg));border:1px solid var(--line);font-variant-numeric:tabular-nums}
 #kk-hud-note{min-width:64px;text-align:center;flex:none;font-variant-numeric:tabular-nums}
 #kk-hud-acc{min-width:68px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
@@ -10047,14 +10080,13 @@ const KK_RND_KEY='amlq-kk-random-cats',kkRndSeen=new Set(),kkRndCache=new Map();
 const kkRndCats=()=>{const saved=ls.get(KK_RND_KEY,[]);return Array.isArray(saved)?saved.filter(k=>Object.hasOwn(KK_RND,k)):[]};
 const kkRndOne=list=>list[Math.floor(Math.random()*list.length)];
 function kkRandomView(dis){
-  const on=kkRndCats(),type=on.length===1?on[0]:'',phone=!!KM.remoteStream;
+  const on=kkRndCats(),type=on.length===1?on[0]:'';
   return `<div class="kk-bar"><button class="btn alt" data-arc="kk-random"${dis||(KK.rolling||KK.searching?' disabled':'')}>${ic('shuffle')}${KK.rolling?'Finding…':'Random song'}</button>
       <select id="kk-rnd-type" aria-label="Type of random song"${dis||(KK.rolling?' disabled':'')}><option value="">Any type</option>${Object.entries(KK_RND).map(([k,c])=>`<option value="${k}"${k===type?' selected':''}>${c.label}</option>`).join('')}</select>
+      ${kmButton()}
       ${KK.readyOnly?`<button class="chip on" data-arc="kk-ready-only" aria-pressed="true" title="Show all songs"${dis}>Verified only ✕</button>`:''}
-      ${phone?'<button class="chip on" data-a="km-pair">Phone Mic connected</button>':''}
       <details class="xio kk-menu"><summary class="chip">More ▾</summary><div class="pf-menu">
         <button type="button" data-arc="kk-video-file"${dis}>Upload audio or video</button>
-        ${phone?'':`<button type="button" data-a="km-pair">Use phone as mic</button>`}
         ${KK.readyOnly?'':`<button type="button" data-arc="kk-ready-only" aria-pressed="false"${dis}>Verified songs only</button>`}</div></details>
       ${KK.rollMsg?`<span class="mut" role="status">${esc(KK.rollMsg)}</span>`:''}</div>`;
 }
@@ -11105,6 +11137,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
       const hits=guided?voice.guideHits:voice?.intonationHits;
       KK.result={complete:true,title:run.P.title,pct:samples>=12?Math.round((hits||0)*100/samples):null,
         metric:guided?'Melody pitch accuracy':'Pitch stability',
+        players:voice?.p2?kkSingers(voice).map(kkSingerScore):null,
         retry:()=>kkStartVideo(track,clip,tvPreview,0,!!voice)};
     }
     kkStop();kkRefresh();
@@ -11295,7 +11328,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
     run.raf=requestAnimationFrame(tick);
   };
   run.raf=requestAnimationFrame(tick);
-  if(!previewSeconds&&(enableVoice||kmInputs().length)){
+  if(!previewSeconds&&(enableVoice||KK.keepVoice||kmInputs().length)){
     const voice=app.querySelector('[data-arc="kk-voice"]');
     if(voice)void kkToggleVideoVoice(voice);
   }
@@ -11311,12 +11344,44 @@ function kkSkipIntro(run,elapsed,duration){
   if(run.element)run.element.currentTime=start;
   else run.player?.seekTo?.(start,true);
 }
+function kkSeek(run,to){
+  const length=run.element?.duration??run.player?.getDuration?.()??0,end=Number.isFinite(length)&&length>0?length-1:to;
+  const at=Math.max(0,Math.min(end,to));
+  run.lk='';run.lastLyricTime=null;run.progressStep=-1;run.introHandled=true;
+  if(run.element)run.element.currentTime=at;
+  else run.player?.seekTo?.(at,true);
+}
+/* Next song: a random one (follows the type picked beside Random song) or the next of your own songs. */
+const KK_NEXT_KEY='amlq-kk-next';
+function kkMySongs(){
+  const list=kkPlaylist(),keys=new Set(list.map(song=>song.key));
+  return [...list,...kkLoadList(KK_FAVS_KEY).filter(song=>!keys.has(song.key))];
+}
+const kkNextMode=()=>kkMySongs().length&&ls.get(KK_NEXT_KEY,kkPlaylist().length?'mine':'random')==='mine'?'mine':'random';
+function kkNextControl(){
+  const mode=kkNextMode(),count=kkMySongs().length;
+  return `<span class="kk-nextset"><button type="button" class="chip" data-arc="kk-next-song">Next song</button><select id="kk-next-mode" aria-label="Where the next song comes from"><option value="random"${mode==='random'?' selected':''}>Random</option><option value="mine"${mode==='mine'?' selected':''}${count?'':' disabled'}>My songs${count?'':' (none saved)'}</option></select></span>`;
+}
+async function kkNextSong(){
+  if(KK.starting||KK.rolling)return;
+  const track=KK.track;
+  KK.keepVoice=!!KK.run?.videoVoice;
+  if(kkNextMode()==='mine'){
+    const list=kkMySongs(),keys=[track?.key,track?.fullCandidate?.key,track?.themeFallback?.key];
+    KK.result=null;
+    return kkPlayQueued(list[(list.findIndex(song=>keys.includes(song.key))+1)%list.length]);
+  }
+  kkStop();KK.result=null;
+  await kkRandom();
+  if(KK.track===track||KK.run||KK.starting||KK.searching||VIEW!=='arcade'||ARC.game!=='karaoke')return;
+  return KK.track.kind==='theme'?kkPlayTheme(KK.track):kkStart();
+}
 function kkVideoProgress(run,elapsed,duration){
   const step=Math.floor(elapsed),total=Number.isFinite(duration)?Math.floor(duration):0;
   if(step===run.progressStep&&total===run.progressDuration)return;
   const bar=document.getElementById('kk-video-progress'),label=document.getElementById('kk-video-elapsed');
   if(!bar||!label)return;
-  bar.max=total||1;bar.value=step;
+  bar.max=total||1;if(!run.scrub)bar.value=step;
   const clock=seconds=>Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   label.textContent=clock(step)+(total?' / '+clock(total):'');
   run.progressStep=step;run.progressDuration=total;
@@ -11329,40 +11394,53 @@ function kkCloseVideoVoice(run){
   voice.stream?.getTracks().forEach(track=>track.stop());
   voice.ctx?.close().catch(()=>{});
 }
+/* One singer: their mic, pitch history, trail and score. Player 1 is run.videoVoice itself; Player 2 is run.videoVoice.p2. */
+const KK_ZERO={hits:0,total:0,streak:0,bestStreak:0,score:0,flatCnt:0,sharpCnt:0,guideHits:0,guideTotal:0,intonationHits:0,intonationTotal:0};
+const KK_PLAYER_INK=['#5b9dff','#c084fc'];
+function kkSinger(ctx){
+  const analyser=ctx.createAnalyser(),filter=ctx.createBiquadFilter();
+  analyser.fftSize=4096;filter.type='highpass';filter.frequency.value=65;filter.connect(analyser);
+  return {analyser,filter,buffer:new Float32Array(analyser.fftSize),input:null,source:null,ph:[],trail:[],...KK_ZERO};
+}
+function kkSingerInput(ctx,p,stream){
+  if(p.input===(stream||null))return;
+  p.source?.disconnect();p.source=null;p.input=stream||null;p.ph=[];p.trail=[];
+  if(stream){p.source=ctx.createMediaStreamSource(stream);p.source.connect(p.filter)}
+}
+const kkSingers=voice=>voice?[voice,voice.p2].filter(Boolean):[];
+function kkSingerScore(p){
+  const guided=p.guideTotal>=12,samples=guided?p.guideTotal:p.intonationTotal;
+  return samples>=12?Math.round((guided?p.guideHits:p.intonationHits)*100/samples):null;
+}
 async function kkToggleVideoVoice(button){
   const run=KK.run,status=document.getElementById('kk-voice-status'),panel=document.getElementById('kk-voice-panel');
   if(!run?.video||!status||!panel)return;
   if(run.videoVoice){
-    kkCloseVideoVoice(run);panel.hidden=true;status.textContent='';
+    KK.keepVoice=false;kkCloseVideoVoice(run);panel.hidden=true;status.textContent='';
     document.getElementById('kk-target-status').textContent='';
-    button.textContent='Show voice pitch';button.setAttribute('aria-pressed','false');
+    button.textContent='Show Pitch Match';button.setAttribute('aria-pressed','false');
     return;
   }
-  const phone=kmInputs()[0];
+  const phone=kmInput(0),second=kmInput(1);
   const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio||(!phone&&!navigator.mediaDevices?.getUserMedia)){status.textContent='Microphone input is unavailable here.';return}
+  if(!Audio||(!phone&&!second&&!navigator.mediaDevices?.getUserMedia)){status.textContent='Microphone input is unavailable here.';return}
   const voice=run.videoVoice={};
   button.disabled=true;status.textContent=phone?'Connecting phone microphone…':'Allow the microphone to show your pitch.';
   try{
     voice.ctx=new Audio();
-    const stream=phone||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
-    if(KK.run!==run||run.videoVoice!==voice){if(stream!==phone)stream.getTracks().forEach(track=>track.stop());return}
-    voice.primary=phone||null;voice.stream=stream===phone?null:stream;
+    // Player 1 is phone slot 1 or this device's mic. Player 2 can still sing when Player 1 has no mic.
+    let stream=phone;
+    if(!stream)try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}})}catch(error){if(!kmInput(1))throw error}
+    if(KK.run!==run||run.videoVoice!==voice){if(stream&&stream!==phone)stream.getTracks().forEach(track=>track.stop());return}
+    voice.stream=stream===phone?null:stream;
     await voice.ctx.resume();
     if(KK.run!==run||run.videoVoice!==voice)return;
-    const analyser=voice.ctx.createAnalyser();
-    analyser.fftSize=4096;
-    const filter=voice.filter=voice.ctx.createBiquadFilter();
-    filter.type='highpass';filter.frequency.value=65;
-    filter.connect(analyser);
-    voice.input=stream;
-    voice.source=voice.ctx.createMediaStreamSource(stream);
-    voice.source.connect(filter);
-    Object.assign(voice,{analyser,buffer:new Float32Array(analyser.fftSize),ph:[],hits:0,total:0,flatCnt:0,sharpCnt:0,idleT:0});
+    Object.assign(voice,kkSinger(voice.ctx),{idleT:0,p2:null});
+    kkSingerInput(voice.ctx,voice,stream);
     Object.assign(run,{trail:[],notes:run.notes||[],lo:45,hi:84});
     panel.hidden=false;
-    status.textContent='Listening for microphone input…';
-    button.textContent='Hide voice pitch';button.setAttribute('aria-pressed','true');
+    status.textContent='';
+    button.textContent='Hide Pitch Match';button.setAttribute('aria-pressed','true');
     const tStatus=document.getElementById('kk-target-status');
     if(run.element){
       /* Attach live real-time vocal-band song melody tracker directly to the playing <video>/<audio> */
@@ -11383,11 +11461,11 @@ async function kkToggleVideoVoice(button){
       if(tStatus)tStatus.textContent=voice.songAnalyser?'🎯 Matching live song melody…':'Loading song melody guide…';
       kkReadVideoGuide(run,voice,KK.track).then(ok=>{
         if(KK.run===run&&run.videoVoice===voice&&!ok&&tStatus){
-          tStatus.textContent=voice.songAnalyser?'🎯 Matching live song melody':'Voice pitch only · no song guide available';
+          tStatus.textContent=voice.songAnalyser?'🎯 Matching live song melody':'No melody guide for this song · sing steady notes to score';
         }
       });
     }else if(tStatus){
-      tStatus.textContent='Voice pitch only · no song guide available';
+      tStatus.textContent='No melody guide for this song · sing steady notes to score';
     }
   }catch(error){
     if(KK.run===run){
@@ -11458,48 +11536,69 @@ async function kkReadVideoGuide(run,voice,track){
     return true;
   }catch{return false}
 }
+/* Score one singer against the note that was playing when they sang it. Phone audio arrives late, so each mic
+   is compared (and drawn) at now minus its own delay. That keeps both lines on the same part of the song. */
+function kkSing(run,p,index,tNow,playing,hasNotes){
+  const phone=!!kmInput(index),at=tNow-(phone?kmLag(index):0.06);
+  p.analyser.getFloatTimeDomainData(p.buffer);
+  let energy=0;
+  for(const sample of p.buffer)energy+=sample*sample;
+  const level=p.input?Math.sqrt(energy/p.buffer.length):0;
+  const hz=level?kkPitch(p.buffer,p.analyser.context.sampleRate,0.15,0.004):0,raw=hz>60&&hz<1200?69+12*Math.log2(hz/440):0;
+  p.ph.push(raw);if(p.ph.length>3)p.ph.shift();
+  const heard=p.ph.filter(Boolean).sort((a,b)=>a-b),note=raw&&heard.length>=2?heard[heard.length>>1]:raw;
+  const target=hasNotes?run.notes.find(n=>at>=n.t&&at<n.t+n.dur):
+    playing?(run.liveNotes||[]).findLast(n=>at>=n.t-0.05&&at<n.t+n.dur):null;
+  let ok=false,cents=0,coach='';
+  if(note){
+    const goal=target?target.m+(run.octShift||0):Math.round(note);
+    const matched=target?note+12*Math.round((goal-note)/12):note;
+    cents=(matched-goal)*100;
+    ok=target?Math.abs(cents)<KK_LV.normal.tol:Math.abs(cents)<=25;
+    if(playing){
+      p.total++;
+      if(ok){p.hits++;p.streak++;p.bestStreak=Math.max(p.bestStreak,p.streak);p.score+=10*Math.min(4,1+Math.floor(p.streak/15))}
+      else{p.streak=0;if(cents<0)p.flatCnt++;else p.sharpCnt++}
+      if(target){p.guideTotal++;if(ok)p.guideHits++}
+      else if(!hasNotes){p.intonationTotal++;if(ok)p.intonationHits++}
+    }
+    coach=ok?(target?'On pitch':'Steady'):cents<0?'Sing higher ↑':'Sing lower ↓';
+    p.trail.push({t:at,m:matched,ok});
+  }
+  while(p.trail.length&&p.trail[0].t<tNow-2.6)p.trail.shift();
+  const row=document.getElementById('kk-p'+(index+1));
+  if(!row)return;
+  row.hidden=false;
+  const el=key=>row.querySelector('[data-k='+key+']'),set=(key,text)=>{const node=el(key);if(node.textContent!==text)node.textContent=text};
+  const track=p.input?.getAudioTracks()[0],device=phone?'Phone':'Laptop mic';
+  set('state',!track||track.readyState==='ended'?(index?'Phone disconnected':'No mic connected'):
+    track.muted||!track.enabled?device+' is muted':
+    note?coach:level<0.004?device+' · no sound yet':device+' · listening');
+  row.title=phone?'Phone Mic':track?.label||'';
+  set('note',note?kkName(note):'–');
+  el('level').style.width=Math.min(100,level*1000)+'%';
+  const dot=el('dot');
+  dot.style.left=(note?Math.max(6,Math.min(94,50+cents/60*44)):50)+'%';
+  dot.className='kk-tuner-dot'+(note?(ok?' ok':' off'):'');
+  const pct=p.total>=8?Math.round(p.hits/p.total*100)+'%':'–',small=p.score?p.score.toLocaleString()+' pts':'accuracy';
+  if(p.accShown!==pct+small){p.accShown=pct+small;el('acc').innerHTML=pct+'<small>'+small+'</small>'}
+}
 function kkVideoVoice(run,elapsed){
   const voice=run.videoVoice;
   if(!voice?.analyser)return;
   const now=performance.now();
   if(now-(voice.lastSample||0)<40)return;
   voice.lastSample=now;
-  const phones=kmInputs(),primary=phones[0]||voice.stream;
-  if(primary!==voice.input){
-    voice.source?.disconnect();voice.source=null;
-    voice.input=primary;voice.primary=phones[0]||null;
-    voice.ph=[];run.trail=[];
-    if(primary){
-      voice.source=voice.ctx.createMediaStreamSource(primary);
-      voice.source.connect(voice.filter);
-    }
-  }
-  const other=phones[1]||null;
-  const duet=document.getElementById('kk-duet-pitch');
-  if(duet){
-    duet.hidden=!other;
-    if(voice.duet?.stream!==other){
-      voice.duet?.source.disconnect();
-      voice.duet=null;
-      if(other){
-        const source=voice.ctx.createMediaStreamSource(other),analyser=voice.ctx.createAnalyser();
-        analyser.fftSize=4096;
-        source.connect(analyser);
-        voice.duet={stream:other,source,analyser,buffer:new Float32Array(4096)};
-      }
-    }
-    if(voice.duet){
-      const {analyser,buffer}=voice.duet;
-      analyser.getFloatTimeDomainData(buffer);
-      const hz=kkPitch(buffer,voice.ctx.sampleRate);
-      const label=hz?'Second mic · '+kkName(69+12*Math.log2(hz/440)):'Second mic · waiting for voice';
-      if(duet.textContent!==label)duet.textContent=label;
-    }
-  }
+  kkSingerInput(voice.ctx,voice,kmInput(0)||voice.stream);
+  const second=kmInput(1);
+  if(second&&!voice.p2)voice.p2=kkSinger(voice.ctx);
+  if(voice.p2)kkSingerInput(voice.ctx,voice.p2,second);
   const playing=run.element?!run.element.paused&&!run.buffering:run.player?.getPlayerState?.()===1;
   const hasNotes=!!run.notes?.length;
   let target=hasNotes?run.notes.find(note=>elapsed>=note.t&&elapsed<note.t+note.dur):null;
-  const tNow=playing?elapsed:(voice.idleT=(voice.idleT||0)+0.033);
+  const tNow=playing?elapsed:(voice.idleT=(voice.idleT||0)+0.04);
+  if(Math.abs(tNow-(voice.elapsed??tNow))>0.45){run.liveNotes=[];for(const p of kkSingers(voice))p.trail=[]}
+  voice.elapsed=tNow;
   /* Live real-time song melody pitch detection when no pre-decoded guide is present */
   if(!hasNotes&&playing&&voice.songAnalyser){
     voice.songAnalyser.getFloatTimeDomainData(voice.songBuf);
@@ -11522,71 +11621,9 @@ function kkVideoVoice(run,elapsed){
     const label=document.getElementById('kk-target-status');
     if(label&&label.textContent!==text)label.textContent=text;
   }
-  voice.analyser.getFloatTimeDomainData(voice.buffer);
-  let energy=0;
-  for(const sample of voice.buffer)energy+=sample*sample;
-  const level=Math.sqrt(energy/voice.buffer.length);
-  const meter=document.getElementById('kk-input-level');
-  if(meter)meter.value=Math.min(1,level*10);
-  const hz=kkPitch(voice.buffer,voice.ctx.sampleRate,0.15,0.004),rawNote=hz>60&&hz<1200?69+12*Math.log2(hz/440):0;
-  voice.ph.push(rawNote);if(voice.ph.length>3)voice.ph.shift();
-  const vs=voice.ph.filter(Boolean).sort((a,b)=>a-b);
-  const note=rawNote&&vs.length>=2?vs[vs.length>>1]:rawNote;
-  if(Math.abs(tNow-(voice.elapsed??tNow))>0.45)run.trail=[];
-  voice.elapsed=tNow;
-  let ok=true,coach='',centsOff=0;
-  const shift=run.octShift||0;
-  if(note){
-    if(target){
-      const tgtM=target.m+shift;
-      const matched=note+12*Math.round((tgtM-note)/12);
-      const diff=(matched-tgtM)*100;
-      centsOff=diff;
-      ok=Math.abs(diff)<KK_LV.normal.tol;
-      if(playing){
-        voice.total=(voice.total||0)+1;
-        if(ok){voice.hits=(voice.hits||0)+1;voice.streak=(voice.streak||0)+1;voice.bestStreak=Math.max(voice.bestStreak||0,voice.streak);voice.score=(voice.score||0)+10*Math.min(4,1+Math.floor(voice.streak/15))}
-        else{voice.streak=0;if(diff<0)voice.flatCnt=(voice.flatCnt||0)+1;else voice.sharpCnt=(voice.sharpCnt||0)+1}
-      }
-      if(playing){voice.guideTotal=(voice.guideTotal||0)+1;if(ok)voice.guideHits=(voice.guideHits||0)+1}
-      const acc=voice.total>=10?' · '+Math.round(voice.hits/voice.total*100)+'%':'';
-      coach=ok?'On pitch ✓'+acc:(diff<0?'Aim higher ↑':'Aim lower ↓')+acc;
-      run.trail.push({t:tNow,m:matched,ok});
-    }else{
-      const cents=Math.round((note-Math.round(note))*100);
-      centsOff=cents;
-      ok=Math.abs(cents)<=25;
-      if(playing){
-        voice.total=(voice.total||0)+1;
-        if(ok){voice.hits=(voice.hits||0)+1;voice.streak=(voice.streak||0)+1;voice.bestStreak=Math.max(voice.bestStreak||0,voice.streak);voice.score=(voice.score||0)+10*Math.min(4,1+Math.floor(voice.streak/15))}
-        else{voice.streak=0;if(cents<0)voice.flatCnt=(voice.flatCnt||0)+1;else voice.sharpCnt=(voice.sharpCnt||0)+1}
-      }
-      if(playing&&!hasNotes){voice.intonationTotal=(voice.intonationTotal||0)+1;if(ok)voice.intonationHits=(voice.intonationHits||0)+1}
-      coach=ok?'In tune ✓':cents<0?'Flat ↑':'Sharp ↓';
-      run.trail.push({t:tNow,m:note,ok});
-    }
-  }
-  while(run.trail.length&&run.trail[0].t<tNow-2.4)run.trail.shift();
-  const label=document.getElementById('kk-voice-status');
-  const input=primary?.getAudioTracks()[0];
-  const device=phones[0]?'Phone mic':input?.label||'System microphone';
-  const signal=!input||input.readyState==='ended'?'Disconnected':
-    input.muted||!input.enabled?'Muted':
-    note?kkName(note)+' · '+coach:
-    level<0.004?'No clear input · check mute and input volume':'Audio detected · hold a steady note';
-  const text=device+' · '+signal;
-  if(label&&label.textContent!==text)label.textContent=text;
-  const hNote=document.getElementById('kk-hud-note'),hDot=document.getElementById('kk-hud-dot'),hAcc=document.getElementById('kk-hud-acc');
-  if(hNote)hNote.textContent=note?kkName(note):'–';
-  if(hDot){
-    const pct=note?Math.max(6,Math.min(94,50+(centsOff/60)*44)):50;
-    hDot.style.left=pct+'%';
-    hDot.className='kk-tuner-dot'+(note?(ok?' ok':' off'):'');
-  }
-  if(hAcc){
-    const pctStr=voice.total>=8?Math.round(voice.hits/voice.total*100)+'%':'–';
-    hAcc.innerHTML=pctStr+'<small>accuracy</small>';
-  }
+  kkSingers(voice).forEach((p,i)=>kkSing(run,p,i,tNow,playing,hasNotes));
+  const add=document.getElementById('kk-add-p2');
+  if(add)add.hidden=!!voice.p2;
   kkDraw(tNow,target);
 }
 function kkPlayFallbackPreview(track){
@@ -11697,6 +11734,30 @@ function kkLoop(){
 }
 const kkRound=(c,x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
 /* the note line: bars are the notes to sing (height = pitch), dots are your voice; the white line is "now" */
+/* One line per player. Bright and thick on pitch, thin and faint off pitch. Player 2 is drawn thinner on top,
+   so both stay visible when they sing the same note. */
+function kkDrawSingers(c,R,now,X,Y,H){
+  c.lineCap='round';c.lineJoin='round';
+  kkSingers(R.videoVoice).forEach((p,i)=>{
+    const ink=KK_PLAYER_INK[i],wide=i?3:6;
+    let prev=null;
+    for(const point of p.trail){
+      const x=X(point.t),y=Math.max(6,Math.min(H-6,Y(point.m)));
+      if(prev&&point.t-prev.t<0.22){
+        c.save();c.strokeStyle=ink;c.globalAlpha=point.ok?1:.45;c.lineWidth=point.ok?wide:2;
+        if(point.ok){c.shadowColor=ink;c.shadowBlur=8}
+        c.beginPath();c.moveTo(prev.x,prev.y);c.lineTo(x,y);c.stroke();c.restore();
+      }
+      prev={x,y,t:point.t};
+    }
+    if(!prev||now-prev.t>0.75)return;
+    c.save();c.globalAlpha=now-prev.t>0.6?.5:1;
+    c.fillStyle=ink;c.beginPath();c.arc(prev.x,prev.y,i?6:8,0,7);c.fill();
+    c.fillStyle='#fff';c.font='700 11px Inter,sans-serif';c.textAlign='center';
+    c.fillText('P'+(i+1),prev.x,i?Math.min(H-4,prev.y+20):Math.max(11,prev.y-13));
+    c.restore();
+  });
+}
 function kkDraw(now,cur){
   const cv=document.getElementById('kk-cv'),R=KK.run;if(!cv||!R)return;
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth||600,H=cv.clientHeight||240;
@@ -11713,14 +11774,16 @@ function kkDraw(now,cur){
     const x=X(n.t),w=n.dur*pps;if(x>W||x+w<0)continue;
     const y=Y(n.m+(R.octShift||0)),past=n.t+n.dur<now,frac=n.tot?n.hit/n.tot:0,isCur=n===cur;
     c.save();
-    if(isCur){c.shadowColor='#7fa0ff';c.shadowBlur=14}
-    c.fillStyle=isCur?'#93b4ff':past&&!R.video?(frac>=.5?'#4fbf7f':'#8a6a6a'):'rgba(127,160,255,.38)';
+    // Pitch Match keeps blue and purple for the players, so its melody bars are pale gold.
+    if(isCur){c.shadowColor=R.video?'#ffd98a':'#7fa0ff';c.shadowBlur=14}
+    c.fillStyle=R.video?(isCur?'#ffe0a0':'rgba(255,224,160,.3)'):isCur?'#93b4ff':past?(frac>=.5?'#4fbf7f':'#8a6a6a'):'rgba(127,160,255,.38)';
     kkRound(c,x,y-8,Math.max(8,w-3),16,8);c.fill();
     c.restore();
   }
   /* Playhead line */
   const phGrad=c.createLinearGradient(0,0,0,H);phGrad.addColorStop(0,'rgba(255,255,255,.15)');phGrad.addColorStop(0.5,'rgba(255,255,255,.75)');phGrad.addColorStop(1,'rgba(255,255,255,.15)');
   c.strokeStyle=phGrad;c.lineWidth=2;c.beginPath();c.moveTo(nx,0);c.lineTo(nx,H);c.stroke();
+  if(R.video){kkDrawSingers(c,R,now,X,Y,H);return}
   /* Continuous glowing pitch ribbon */
   let prevP=null,lastActive=null;
   c.lineCap='round';c.lineJoin='round';
@@ -11756,22 +11819,6 @@ function kkDraw(now,cur){
     if(sp.life<=0){R._sparks.splice(i,1);continue}
     c.fillStyle=`rgba(134,239,172,${sp.life.toFixed(2)})`;
     c.beginPath();c.arc(sp.x,sp.y,2.4*sp.life,0,7);c.fill();
-  }
-  /* Live score, streak & rank badge inside top-right of canvas */
-  const v=R.videoVoice;
-  if(v&&(v.score||v.total>=6)){
-    const acc=v.total?Math.round((v.hits||0)/v.total*100):0;
-    const grade=acc>=90?'S':acc>=78?'A':acc>=62?'B':'C';
-    const streak=v.streak||0;
-    const hudTxt=`${(v.score||0).toLocaleString()} pts${streak>=5?' · 🔥 '+streak:''} · ${grade}`;
-    c.save();
-    c.font='700 12px Inter,sans-serif';
-    const tw=c.measureText(hudTxt).width+18;
-    c.fillStyle='rgba(15,20,36,.78)';kkRound(c,W-tw-10,8,tw,24,12);c.fill();
-    c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=1;c.stroke();
-    c.fillStyle=grade==='S'?'#5cf08a':grade==='A'?'#93c5fd':'#fde68a';
-    c.textAlign='right';c.fillText(hudTxt,W-19,24);
-    c.restore();
   }
   if(now<0){c.fillStyle='#fff';c.font='700 44px Inter,sans-serif';c.textAlign='center';c.fillText(String(Math.min(4,Math.ceil(-now/R.spb))),W/2,H/2+15)}
 }
@@ -12003,14 +12050,18 @@ function kkUpdateRomajiPanel(){
 function kkThemeRows(season,dis){
   return kkVisibleThemes(season).map(({th,ti})=>`<li><button data-arc="kk-theme" data-v="${KK.season}:${ti}" aria-pressed="${KK.track?.key===kkThemeKey(season,th)}"${dis}>${season.art?`<img src="${esc(season.art)}" alt="" width="38" height="46" loading="lazy">`:''}<span class="kk-rt"><b>${esc(th.title)}</b><small><span class="kk-tag">${esc(th.label)}</span> ${esc(th.artist)}</small>${kkReadyGuides.has(kkThemeKey(season,th))?'<small class="kk-ready">Video · timed lyrics · pitch guide</small>':kkRomajiReady(kkThemeKey(season,th))?'<small class="kk-ready">Timed romaji</small>':''}</span></button></li>`).join('');
 }
+function kkDuoResult(r){
+  const [a,b]=r.players,show=(p,i)=>`<strong class="kk-p${i+1}">Player ${i+1}: ${p==null?'no score':p+'%'}</strong>`;
+  return show(a,0)+' · '+show(b,1)+(a==null||b==null?'':a===b?' · Tie!':` · Player ${a>b?1:2} wins!`);
+}
 function kkHTML(){
   const R=KK.run,busy=!!(R||KK.starting),dis=busy?' disabled':'',r=KK.result,t=KK.track,L=KK.lyr,full=['youtube','video'].includes(t?.kind);
   const playlist=kkPlaylist(),next=kkNextTrack(playlist);
   const skip=next?`<button class="chip" data-arc="kk-next">Skip next · ${esc(next.title)}</button>`:'';
   if(r?.complete&&!R&&!KK.starting)return `<section class="kk-card kk-complete" aria-labelledby="kk-complete-title">
     <p class="mut">Song complete</p><h3 id="kk-complete-title">${esc(r.title)}</h3>
-    <p role="status">${r.pct==null?'No pitch score. Turn on Show voice pitch and sing into your mic when you retry.':`<strong>${r.pct}%</strong> · ${r.metric}${r.best&&r.pct?' · New best':''}`}</p>
-    <div class="kk-video-actions"><button class="btn" data-arc="kk-retry">Retry song</button>${skip}<button class="chip" data-arc="kk-songs">Back to songs</button></div>
+    <p role="status">${r.players?.some(p=>p!=null)?kkDuoResult(r):r.pct==null?'No pitch score. Turn on Pitch Match and sing into your mic when you retry.':`<strong>${r.pct}%</strong> · ${r.metric}${r.best&&r.pct?' · New best':''}`}</p>
+    <div class="kk-video-actions"><button class="btn" data-arc="kk-retry">Retry song</button>${kkNextControl()}<button class="chip" data-arc="kk-songs">Back to songs</button></div>
   </section>`;
   const chips=(act,cur,items,label)=>`<div class="aq-levels" role="group"${label?` aria-label="${label}"`:''}>${items.map(([k,l])=>`<button class="chip${String(k)===String(cur)?' on':''}" aria-pressed="${String(k)===String(cur)}" data-arc="${act}" data-v="${k}"${dis}>${l}</button>`).join('')}</div>`;
   const row=(x,attrs,sel)=>`<li><button ${attrs} class="${sel?'on':''}"${dis}>${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${kkRomajiReady(x.key)?'<small class="kk-ready">Timed romaji</small>':''}</span>${sel?'<span class="kk-sel">✓</span>':''}</button></li>`;
@@ -12052,13 +12103,16 @@ function kkHTML(){
         <button type="button" class="btn alt" data-arc="kk-lyrics-file"${dis}>Import LRC or TXT</button><input type="file" id="kk-lyrics-file" accept=".lrc,.txt,text/plain" hidden${dis}>
       </details></section>`;
   }
-  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b>${skip}</div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" aria-label="Local song"></audio>':R.clip?`<p class="mut kk-media-note">${t.kind==='preview'?'Song preview':'Audio recording'}</p><audio id="kk-clip" class="kk-clip" aria-label="Song preview"></audio>`:`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" playsinline></video>'}</div>`}${t.kind!=='youtube'&&!R.previewSeconds?'<p class="mut kk-media-note" id="kk-media-loading" role="status">Loading recording…</p>':''}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
+  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" aria-label="Local song"></audio>':R.clip?`<p class="mut kk-media-note">${t.kind==='preview'?'Song preview':'Audio recording'}</p><audio id="kk-clip" class="kk-clip" aria-label="Song preview"></audio>`:`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" playsinline></video>'}</div>`}${t.kind!=='youtube'&&!R.previewSeconds?'<p class="mut kk-media-note" id="kk-media-loading" role="status">Loading recording…</p>':''}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><input type="range" id="kk-video-progress" min="0" max="1" step="1" value="0" aria-label="Song position"><span class="mut" id="kk-video-elapsed">0:00</span></div>
     <div id="kk-video-lyrics">${kkLyricsView()}</div>
     <div class="kk-video-tools">
-      <button class="chip" data-arc="kk-play-toggle">Pause / play</button>
       <button class="chip" data-arc="kk-restart" title="Restart song from 0:00">↺ Restart</button>
-      <button class="chip" data-arc="kk-voice" aria-pressed="false">Voice pitch</button>
-      <button class="chip${KM.remoteStream?' on':''}" data-a="km-pair">${KM.remoteStream?'📱 Phone Mic On':'📱 Phone Mic'}</button>
+      <button class="chip" data-arc="kk-seek" data-v="-10" aria-label="Back 10 seconds">« 10s</button>
+      <button class="chip" data-arc="kk-play-toggle">Pause / play</button>
+      <button class="chip" data-arc="kk-seek" data-v="10" aria-label="Forward 10 seconds">10s »</button>
+      ${kkNextControl()}
+      <button class="chip" data-arc="kk-voice" aria-pressed="false">Show Pitch Match</button>
+      ${kmButton()}
       <span class="mut" id="kk-voice-status" role="status"></span>
     </div>
     <details class="kk-sing-options"><summary>Options &amp; Practice</summary>
@@ -12076,13 +12130,14 @@ function kkHTML(){
       </div>
     </details>
     <div id="kk-voice-panel" hidden>
-      <label class="kk-input-level">Mic input <meter id="kk-input-level" min="0" max="1" value="0"></meter></label>
-      <div class="kk-hud">
-        <div class="kk-hud-note" id="kk-hud-note">–</div>
-        <div class="kk-tuner"><div class="kk-tuner-lbl"><span>Flat ↑</span><span>In tune</span><span>↓ Sharp</span></div><div class="kk-tuner-track"><div class="kk-tuner-zone"></div><div class="kk-tuner-dot" id="kk-hud-dot"></div></div></div>
-        <div class="kk-hud-acc" id="kk-hud-acc">–<small>accuracy</small></div>
-      </div>
-      <p class="mut kk-media-note" id="kk-duet-pitch" hidden></p><p class="mut kk-media-note" id="kk-target-status" role="status"></p><canvas id="kk-cv" class="kk-cv" role="img" aria-label="Song and microphone pitch"></canvas>
+      <div class="kk-match-head"><b>Pitch Match</b><span class="mut" id="kk-target-status" role="status"></span><button type="button" class="chip" id="kk-add-p2" data-a="km-pair-2">+ Add Player 2</button></div>
+      ${[1,2].map(n=>`<div class="kk-singer kk-p${n}" id="kk-p${n}" role="group" aria-label="Player ${n}"${n===2?' hidden':''}>
+        <div class="kk-singer-id"><b>Player ${n}</b><small data-k="state">Listening</small><span class="kk-level" aria-hidden="true"><i data-k="level"></i></span></div>
+        <div class="kk-singer-note" data-k="note">–</div>
+        <div class="kk-tuner"><div class="kk-tuner-lbl"><span>Too low</span><span>On pitch</span><span>Too high</span></div><div class="kk-tuner-track"><div class="kk-tuner-zone"></div><div class="kk-tuner-dot" data-k="dot"></div></div></div>
+        <div class="kk-hud-acc" data-k="acc">–<small>accuracy</small></div>
+      </div>`).join('')}
+      <canvas id="kk-cv" class="kk-cv" role="img" aria-label="Song melody with each player's pitch line"></canvas>
     </div>`}${R.previewSeconds?'':`<div id="kk-romaji-panel" class="kk-romaji-panel">${kkRomajiPanel('',true)}</div>`}</section>`;
   if(R)return `<section class="kk-stage kk-live" aria-label="Singing">
     <div class="kk-live-head"><b>${esc(R.P.title)}</b>${skip}</div>
@@ -12095,14 +12150,15 @@ function kkHTML(){
       <span class="kk-stat"><small>Target</small><b id="kk-target">–</b></span></div>
   </section>`;
   return `${pick}
-    ${r?(r.coaching?`<div class="kk-report" role="status"><div class="kk-report-top"><span class="kk-report-stars" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</span><b>${r.pct}% on pitch · ${esc(r.title)}</b></div><p class="kk-report-tip">${esc(r.tip)}</p></div>`:`<div class="kk-result" role="status"><b aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</b> ${r.pct}% on pitch · ${esc(r.title)}${r.early?` (${r.notes} notes)`:''}${r.best&&r.pct?' · New best 🎉':''}</div>`):''}
+    ${r?(r.coaching?`<div class="kk-report" role="status"><div class="kk-report-top"><span class="kk-report-stars" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</span><b>${r.pct}% on pitch · ${esc(r.title)}</b></div>${r.players?.some(p=>p!=null)?`<p>${kkDuoResult(r)}</p>`:''}<p class="kk-report-tip">${esc(r.tip)}</p></div>`:`<div class="kk-result" role="status"><b aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</b> ${r.pct}% on pitch · ${esc(r.title)}${r.early?` (${r.notes} notes)`:''}${r.best&&r.pct?' · New best 🎉':''}</div>`):''}
     ${KK.msg?`<p class="mut" role="status">${esc(KK.msg)}</p>`:''}
-    <details class="kk-help"${KK.chartLoad||KK.chartMessage?' open':''}><summary>How it works</summary><p class="mut">Turn on Show voice pitch before singing to get a score at the end. Songs with a melody guide compare your voice with the target notes. Other songs measure how closely your voice holds a note. Microphone audio stays on this device.</p>${kkChartLibrary(dis)}</details>`;
+    <details class="kk-help"${KK.chartLoad||KK.chartMessage?' open':''}><summary>How it works</summary><p class="mut">Turn on Pitch Match before singing to get a score at the end. Player 1 is the blue line and Player 2 is the purple line. Songs with a melody guide compare your voice with the target notes. Other songs measure how closely your voice holds a note. Microphone audio stays on this device.</p>${kkChartLibrary(dis)}</details>`;
 }
 app.addEventListener('input',e=>{
   if(VIEW!=='arcade'||ARC.game!=='karaoke')return;
   const id=e.target.id,key={'kk-q':'q','kk-ttl':'ttl','kk-art':'art','kk-paste':'paste'}[id];
   if(key)KK[key]=e.target.value;
+  if(id==='kk-video-progress'){if(KK.run)KK.run.scrub=true;return}
   if(id==='kk-q'&&!KK.searching){
     if(!KK.q.trim()&&(KK.results||KK.anime)){KK.results=null;KK.anime=null;KK.season=0;KK.msg='';kkStopReadyScan();kkRefresh();document.getElementById('kk-q')?.focus();return}
     const button=app.querySelector('[data-arc="kk-search"]');
@@ -12114,6 +12170,8 @@ app.addEventListener('keydown',e=>{
 });
 app.addEventListener('change',event=>{
   if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run||KK.starting)return;
+  if(event.target.id==='kk-next-mode'){ls.set(KK_NEXT_KEY,event.target.value);return}
+  if(event.target.id==='kk-video-progress'){if(KK.run?.video){KK.run.scrub=false;kkSeek(KK.run,Number(event.target.value))}return}
   if(event.target.id==='kk-rnd-type'){ls.set(KK_RND_KEY,event.target.value?[event.target.value]:[]);KK.rollMsg='';return}
   if(event.target.id==='kk-season'){
     KK.season=Number(event.target.value);
@@ -12204,6 +12262,8 @@ app.addEventListener('click',e=>{
     return retry?retry():kkStart();
   }
   if(a==='kk-next')return kkPlayQueued(kkNextTrack());
+  if(a==='kk-next-song')return kkNextSong();
+  if(a==='kk-seek'&&KK.run?.video)return kkSeek(KK.run,(KK.run.element?.currentTime??KK.run.player?.getCurrentTime?.()??0)+Number(v));
   if(a==='kk-songs'||(a==='kk-stop'&&KK.result?.complete)){
     KK.result=null;arcPage();window.scrollTo(0,0);return;
   }
@@ -12223,6 +12283,7 @@ app.addEventListener('click',e=>{
     return kkRefresh();
   }
   if(a==='kk-stop'){
+    KK.keepVoice=false;
     const R=KK.run;
     if(R&&!R.video&&R.notes.some(n=>n.t+n.dur<=R.ctx.currentTime-R.t0))return kkFinish(true);
     if(R?.video&&R.videoVoice?.total>=12){
@@ -12232,7 +12293,7 @@ app.addEventListener('click',e=>{
         :vv.flatCnt>vv.sharpCnt*1.35?'You tended slightly flat (low) — try deeper breath support and lifting your tone on held notes.'
         :vv.sharpCnt>vv.flatCnt*1.35?'You tended slightly sharp (high) — relax your jaw and throat, and try slowing playback to 0.85×.'
         :'Nice practice run! Use Set Loop A/B at 0.85× speed to drill tricky lines until the tuner stays green.';
-      KK.result={coaching:true,title:R.P.title,pct,stars,notes:vv.total,tip};
+      KK.result={coaching:true,title:R.P.title,pct,stars,notes:vv.total,tip,players:vv.p2?kkSingers(vv).map(kkSingerScore):null};
     }
     kkStop();KK.msg=KK.result?.coaching?'':'Stopped.';arcPage();window.scrollTo(0,0);return;
   }
@@ -12251,7 +12312,7 @@ app.addEventListener('click',e=>{
   if(a==='kk-restart'&&KK.run?.video){
     const run=KK.run;
     run.lk='';run.lastLyricTime=null;run.trail=[];run._sparks=[];
-    if(run.videoVoice)Object.assign(run.videoVoice,{hits:0,total:0,streak:0,score:0,flatCnt:0,sharpCnt:0,guideHits:0,guideTotal:0,intonationHits:0,intonationTotal:0});
+    for(const p of kkSingers(run.videoVoice))Object.assign(p,KK_ZERO,{trail:[]});
     if(run.element){try{run.element.currentTime=0}catch{}void run.playMedia()}
     else if(run.player){run.waitForYouTube?.();run.player.seekTo?.(0,true);run.player.playVideo?.()}
     const tr=document.getElementById('kk-timed-transcript');if(tr)tr.scrollTo({top:0,behavior:'smooth'});
@@ -39501,6 +39562,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='note-new'){ntOpenEditModal()}
   else if(a==='note-open'){notePage();window.scrollTo(0,0)}
   else if(a==='km-pair'){kmOpenPairModal()}
+  else if(a==='km-pair-2'){kmSelected=1;kmOpenPairModal()}
   else if(a==='theme-custom-reset'){
     ls.set(THEME_CUSTOM_KEY,{accent:'#7c9cff',bg:'#0f1320',text:''});
     ls.set(THEME_KEY,'custom');applyTheme();settings();
@@ -42263,10 +42325,19 @@ const KM_DUO={...KM};
 const KM_REMOTE={...KM};
 let kmSelected=0;
 const kmSlots=[KM,KM_DUO];
-const kmInputs=()=>kmSlots.filter(slot=>slot.status==='connected'&&(!slot.pc||slot.pc.connectionState==='connected'))
-  .map(slot=>slot.remoteStream).filter(stream=>stream?.getAudioTracks().some(track=>track.readyState==='live'));
-const kmPairURL=code=>LIVE_SITE+'?mic='+encodeURIComponent(code);
-const kmAudioModule=()=>import('./js/phone-audio-relay.js?v=1');
+/* The live audio of one phone, or null. Slot 0 is always Player 1 and slot 1 is always Player 2. */
+const kmInput=index=>{
+  const slot=kmSlots[index],live=slot.status==='connected'&&(!slot.pc||slot.pc.connectionState==='connected');
+  return live&&slot.remoteStream?.getAudioTracks().some(track=>track.readyState==='live')?slot.remoteStream:null;
+};
+const kmInputs=()=>[kmInput(0),kmInput(1)].filter(Boolean);
+/* Estimated seconds between singing into a phone and hearing it here. */
+const kmLag=index=>Math.min(0.9,kmSlots[index].relay?.delay?.()??0.18);
+const kmButtonLabel=()=>{const count=kmInputs().length;return ic('mic')+(count===2?'2 Phone Mics on':count?'Phone Mic on':'Phone Mic')};
+const kmButton=()=>`<button type="button" class="chip km-btn${kmInputs().length?' on':''}" data-a="km-pair">${kmButtonLabel()}</button>`;
+let kmLastCount=0;
+const kmPairURL=(code,player=0)=>LIVE_SITE+'?mic='+encodeURIComponent(code)+(player?'&p='+player:'');
+const kmAudioModule=()=>import('./js/phone-audio-relay.js?v=2');
 const kmSettingsKey=owner=>'lil-phone-audio:'+owner;
 async function kmRelayConfig(){
   const owner=SY.user?.uid;
@@ -42350,11 +42421,17 @@ function kmWatch(ref,peer,apply,onError,session=KM){
   },()=>{if(session.pc===peer.pc)onError('Pairing access was lost. Start a new pairing.')});
 }
 function kmPaintButtons(){
+  const count=kmInputs().length;
   for(const button of app.querySelectorAll('[data-a=km-pair]')){
-    const count=kmInputs().length;
     button.classList.toggle('on',count>0);
-    button.textContent=count===2?'2 Phone Mics connected':count?'Phone Mic connected':'Phone Mic';
+    button.innerHTML=kmButtonLabel();
   }
+  // A phone that joins during a song opens Pitch Match, so the singer sees it working.
+  if(count>kmLastCount&&KK.run?.video&&!KK.run.previewSeconds&&!KK.run.videoVoice){
+    const button=app.querySelector('[data-arc="kk-voice"]');
+    if(button)void kkToggleVideoVoice(button);
+  }
+  kmLastCount=count;
 }
 function kmAttachHostAudio(session,stream){
   session.remoteStream=stream;
@@ -42479,41 +42556,67 @@ async function kmStartHost(session=KM){
 }
 function kmRenderModal(){
   const bd=document.getElementById('km-bd');if(!bd)return;
-  const session=kmSlots[kmSelected],url=kmPairURL(session.code);
-  bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" aria-label="Phone as Microphone">
-    <div class="ov-mhead"><h3>Phone microphones</h3><button type="button" class="ov-mx" data-km="close" aria-label="Close">✕</button></div>
-    <div class="row" role="group" aria-label="Phone microphone slots">
-      ${kmSlots.map((slot,index)=>`<button type="button" class="chip${index===kmSelected?' on':''}" data-km="slot" data-slot="${index}" aria-pressed="${index===kmSelected}">Phone ${index+1}${slot.status==='connected'?' · connected':''}</button>`).join('')}
+  const session=kmSlots[kmSelected],url=kmPairURL(session.code,kmSelected+1);
+  const n=kmSelected+1,on=session.status==='connected',other=kmSlots[1-kmSelected];
+  const busy=['waiting','Creating a pairing link…','Opening a Phone Mic relay room…','Phone found. Connecting audio…'].includes(session.status);
+  const sound=session.relay&&session.meterContext?.state!=='running'?'<button type="button" class="btn" data-km="audio">Allow sound from the phone</button>':'';
+  bd.innerHTML=`<div class="ov-mcard km-card" role="dialog" aria-modal="true" aria-label="Phone Mic">
+    <div class="ov-mhead"><h3>Phone Mic</h3><button type="button" class="ov-mx" data-km="close" aria-label="Close">✕</button></div>
+    <div class="km-players" role="group" aria-label="Players">
+      ${kmSlots.map((slot,index)=>`<button type="button" class="km-player kk-p${index+1}" data-km="slot" data-slot="${index}" aria-pressed="${index===kmSelected}"><b>Player ${index+1}</b><small>${slot.status==='connected'?'Connected':slot.code?'Waiting for phone':'No phone'}</small><span class="kk-level" aria-hidden="true"><i id="km-lv${index}"></i></span></button>`).join('')}
     </div>
-    ${session.status==='connected'?`
-      <p style="margin:0;color:var(--ok);font-weight:600;text-align:center">Phone connected</p>
-      ${session.relay&&session.meterContext?.state!=='running'?'<button type="button" class="chip" data-km="audio">Enable host audio</button>':''}
-      <p class="mut" style="margin:0;font-size:13px;text-align:center">Open Show voice pitch to see the microphone input.</p>
-      <label class="row" style="justify-content:center;gap:8px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="km-mon"${session.monitor?' checked':''}> Play this microphone through the host</label>
-      <div class="ov-mfoot"><button type="button" class="btn alt" style="color:var(--no)" data-km="disc">Disconnect</button><div class="ov-mfoot-r"><button type="button" class="btn" data-km="close">Done</button></div></div>
-    `:`
-      <p class="mut" style="margin:0;font-size:13px;text-align:center">Scan the code on your phone, then tap Start Mic.</p>
-      ${session.code?`<div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div><div class="mic-code">${esc(session.code)}</div>`:''}
-      ${session.relay&&session.meterContext?.state!=='running'?'<button type="button" class="chip" data-km="audio">Enable host audio</button>':''}
-      <p class="mut" style="margin:0;font-size:12.5px;text-align:center" role="status">${session.status==='waiting'?(session.relay?'Waiting for your phone on the audio relay…':'Waiting for your phone on a direct connection…'):esc(session.status)}</p>
-      ${SY.user&&!SY.user.isAnonymous?`<div class="row" style="justify-content:center;gap:6px;align-items:center;margin-top:2px"><span class="mut" style="font-size:12px">Audio relay locked</span><button type="button" class="chip" data-km="conn" style="min-height:26px;padding:2px 10px;font-size:11.5px">View Connections</button></div>`:''}
-      <div class="ov-mfoot">${session.code?'<button type="button" class="chip" data-km="copy">Copy link</button>':''}<div class="ov-mfoot-r">${!['waiting','Creating a pairing link…','Opening a Phone Mic relay room…','Phone found. Connecting audio…'].includes(session.status)?'<button type="button" class="btn" data-km="new">New pairing</button>':''}<button type="button" class="btn alt" data-km="close">Close</button></div></div>
-    `}
+    ${on?`<div class="km-done kk-p${n}"><b>Player ${n}'s phone is connected</b>
+        <span class="mut">Say something. The bar under Player ${n} should move.</span>${sound}
+        <label class="km-mon"><input type="checkbox" id="km-mon"${session.monitor?' checked':''}> Play this mic through the speakers</label></div>
+      <div class="ov-mfoot"><button type="button" class="chip" data-km="disc">Disconnect</button><div class="ov-mfoot-r">${other.status==='connected'?'':`<button type="button" class="chip" data-km="slot" data-slot="${1-kmSelected}">Add Player ${2-kmSelected}</button>`}<button type="button" class="btn" data-km="close">Done</button></div></div>`
+    :`<div class="km-pair kk-p${n}">
+        ${session.code?`<div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div>`:''}
+        <div class="km-steps">${session.code?`<ol><li>Scan this with <b>Player ${n}'s</b> phone camera.</li><li>Tap <b>Start Mic</b> and allow the microphone.</li></ol>
+          <div class="km-code"><span class="mut">Code</span><b class="mic-code">${esc(session.code)}</b></div>`:''}
+          <p class="km-status" role="status">${busy?'<span class="km-dot" aria-hidden="true"></span>':''}${session.status==='waiting'?'Waiting for the phone…':esc(session.status)}</p>${sound}
+          ${kmSelected===0?'<p class="mut km-tip">No phone? Player 1 sings into this laptop\'s mic.</p>':''}</div>
+      </div>
+      <div class="ov-mfoot">${SY.user&&!SY.user.isAnonymous?'<button type="button" class="km-link" data-km="conn">Connection settings</button>':''}<div class="ov-mfoot-r">${session.code?'<button type="button" class="chip" data-km="copy">Copy link</button>':''}${busy?'':'<button type="button" class="btn" data-km="new">Try again</button>'}</div></div>`}
   </div>`;
   if(session.code&&session.status!=='connected'){
     (async()=>{
       try{
         if(!QRLIB)QRLIB=(await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm')).default;
         const svg=await QRLIB.toString(url,{type:'svg',margin:1,errorCorrectionLevel:'M',color:{dark:'#000000',light:'#ffffff'}});
-        const box=document.getElementById('km-qr');if(box&&session===kmSlots[kmSelected]&&url===kmPairURL(session.code))box.innerHTML=svg;
+        const box=document.getElementById('km-qr');if(box&&session===kmSlots[kmSelected]&&url===kmPairURL(session.code,kmSelected+1))box.innerHTML=svg;
       }catch{}
     })();
   }
 }
+/* Live level bars in the Phone Mic window, so each player can check their mic before singing. */
+function kmWatchLevels(bd){
+  const buffer=new Float32Array(1024),meters=[null,null];
+  let shared=null;
+  const timer=setInterval(()=>{
+    if(!bd.isConnected){clearInterval(timer);meters.forEach(meter=>meter?.source.disconnect());shared?.close().catch(()=>{});return}
+    kmSlots.forEach((slot,index)=>{
+      const stream=kmInput(index);
+      if(meters[index]?.stream!==stream&&(stream||meters[index])){
+        meters[index]?.source.disconnect();meters[index]=null;
+        const context=stream&&(slot.meterContext||(shared||=kmAudioContext()));
+        if(context)try{
+          const source=context.createMediaStreamSource(stream),analyser=context.createAnalyser();
+          analyser.fftSize=1024;source.connect(analyser);meters[index]={stream,source,analyser};
+        }catch{}
+      }
+      const bar=document.getElementById('km-lv'+index);
+      if(!bar)return;
+      let sum=0;
+      if(meters[index]){meters[index].analyser.getFloatTimeDomainData(buffer);for(const sample of buffer)sum+=sample*sample}
+      bar.style.width=Math.min(100,Math.sqrt(sum/buffer.length)*1000)+'%';
+    });
+  },80);
+}
 async function kmOpenPairModal(){
   document.getElementById('km-bd')?.remove();
   const bd=document.createElement('div');bd.id='km-bd';bd.className='ov-mbd';
-  document.body.append(bd);
+  bd.tabIndex=-1;document.body.append(bd);bd.focus({preventScroll:true});
+  kmWatchLevels(bd);
   if(kmSlots[kmSelected].status==='idle'){void kmStartHost(kmSlots[kmSelected])}
   else{kmRenderModal()}
   bd.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();bd.remove();app.querySelector('[data-a=km-pair]')?.focus()}});
@@ -42541,7 +42644,7 @@ async function kmOpenPairModal(){
     const act=b.dataset.km;
     if(act==='close'){bd.remove();return}
     if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
-    if(act==='copy'&&session.code)navigator.clipboard?.writeText(kmPairURL(session.code)).then(()=>{b.textContent='Link copied'}).catch(()=>{b.textContent='Could not copy link'});
+    if(act==='copy'&&session.code)navigator.clipboard?.writeText(kmPairURL(session.code,kmSelected+1)).then(()=>{b.textContent='Link copied'}).catch(()=>{b.textContent='Could not copy link'});
     if(act==='slot'){
       kmSelected=Number(b.dataset.slot);
       const selected=kmSlots[kmSelected];
@@ -42550,22 +42653,54 @@ async function kmOpenPairModal(){
     }
     if(act==='audio')session.relay?.resume().then(kmRenderModal).catch(()=>{});
     if(act==='new')void kmStartHost(session);
-    if(act==='disc'){kmClose(session);bd.remove();kmPaintButtons()}
+    if(act==='disc'){kmClose(session);kmPaintButtons();bd.remove()}
   });
 }
+/* Sound bars around the mic's head. They grow with the voice. */
+function kmDrawWave(canvas,bins,lv){
+  const dpr=window.devicePixelRatio||1,W=canvas.clientWidth,H=canvas.clientHeight;
+  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
+  const c=canvas.getContext('2d'),mic=canvas.nextElementSibling,scale=mic.clientHeight/430,x=W/2,y=mic.offsetTop+92*scale,r=80*scale;
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  if(lv<.02)return;
+  c.strokeStyle=getComputedStyle(canvas).color;c.lineCap='round';c.lineWidth=4*scale+1;
+  for(let i=0;i<=44;i++){
+    const side=Math.abs(i-22),angle=-Math.PI/2+(i-22)/22*Math.PI*.72,size=4+bins[2+side]/255*lv*62*scale;
+    c.globalAlpha=.35+.65*lv;
+    c.beginPath();c.moveTo(x+Math.cos(angle)*r,y+Math.sin(angle)*r);c.lineTo(x+Math.cos(angle)*(r+size),y+Math.sin(angle)*(r+size));c.stroke();
+  }
+}
+const PM_MIC=`<svg class="pm-mic" viewBox="0 0 200 430" aria-hidden="true">
+  <defs>
+    <radialGradient id="pm-ball" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f4f6fb"/><stop offset=".45" stop-color="#9aa1b1"/><stop offset="1" stop-color="#3a3f4c"/></radialGradient>
+    <linearGradient id="pm-body"><stop offset="0" stop-color="#14161c"/><stop offset=".3" stop-color="#565c6b"/><stop offset=".48" stop-color="#30343f"/><stop offset="1" stop-color="#0b0c10"/></linearGradient>
+    <linearGradient id="pm-band"><stop offset="0" stop-color="#5d6474"/><stop offset=".35" stop-color="#fff"/><stop offset=".6" stop-color="#aab1c0"/><stop offset="1" stop-color="#4a505e"/></linearGradient>
+    <pattern id="pm-mesh" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H9M0 0V9" stroke="#20242e" stroke-width="2.6"/></pattern>
+    <clipPath id="pm-head"><path d="M30 92a70 70 0 0 1 140 0c0 26-9 46-22 62H52C39 138 30 118 30 92z"/></clipPath>
+  </defs>
+  <g clip-path="url(#pm-head)"><rect width="200" height="170" fill="url(#pm-ball)"/><rect class="pm-inner" width="200" height="170"/><rect width="200" height="170" fill="url(#pm-mesh)" opacity=".72"/><ellipse cx="74" cy="58" rx="26" ry="17" fill="#fff" opacity=".28" transform="rotate(-32 74 58)"/></g>
+  <rect x="28" y="96" width="144" height="13" rx="6" fill="url(#pm-band)"/>
+  <rect x="47" y="150" width="106" height="20" rx="7" fill="url(#pm-band)"/>
+  <path d="M52 170h96l-15 236a14 14 0 0 1-14 13H81a14 14 0 0 1-14-13z" fill="url(#pm-body)"/>
+  <rect class="pm-stripe" x="53.500" y="182" width="93" height="7"/>
+  <rect x="82" y="214" width="36" height="62" rx="18" fill="#08090c" stroke="#6a7080" stroke-width="1.500"/>
+  <rect class="pm-switch" x="87" y="244" width="26" height="27" rx="13" fill="url(#pm-band)"/>
+  <circle class="pm-led" cx="100" cy="302" r="6"/>
+</svg>`;
 function micRemotePage(code){
   VIEW='mic-remote';applyTheme();
   const c=String(code||'').toUpperCase();
-  app.innerHTML=`<main class="mic-remote-shell">
-    <header class="mic-remote-top"><h2>Phone Mic</h2><button type="button" class="chip" id="km-exit">Exit</button></header>
-    <section class="zone mic-remote-card" aria-label="Microphone connection">
-      <p>Pairing code <strong class="mic-remote-code">${esc(c)}</strong></p>
-      <div role="status"><h3 id="km-state">Ready to connect</h3><p id="km-rst" class="mut">Start the microphone to send your voice to the host.</p></div>
-      <div class="mic-remote-meter" id="km-level" hidden><span class="mut">Microphone level</span><div class="mic-meter" aria-hidden="true"><i id="km-lvl"></i></div></div>
+  const player=new URLSearchParams(location.search).get('mic')?.toUpperCase()===c&&new URLSearchParams(location.search).get('p')==='2'?2:1;
+  const known=new URLSearchParams(location.search).get('mic')?.toUpperCase()===c&&new URLSearchParams(location.search).has('p');
+  app.innerHTML=`<main class="mic-remote-shell kk-p${player}" data-state="idle">
+    <header class="mic-remote-top"><h2>${known?'Player '+player:'Phone Mic'}</h2><button type="button" class="chip" id="km-exit">Exit</button></header>
+    <section class="mic-remote-card" aria-label="Microphone">
+      <div class="pm-stage"><canvas id="km-wave" class="pm-wave" aria-hidden="true"></canvas>${PM_MIC}<button type="button" id="km-tap" class="pm-tap" aria-label="Start Mic"></button></div>
+      <div role="status" class="pm-status"><h3 id="km-state">Ready to sing</h3><p id="km-rst" class="mut">Tap the mic to start.</p></div>
       <div class="mic-remote-actions">
         <button type="button" class="btn" id="km-go">Start Mic</button>
         <button type="button" class="chip" id="km-mute" aria-pressed="false" hidden>Mute</button>
-        <button type="button" class="btn alt" id="km-stop" hidden>Disconnect</button>
+        <button type="button" class="chip" id="km-stop" hidden>Disconnect</button>
       </div>
       <details class="mic-remote-new"><summary>Use a new pairing code</summary>
         <form id="km-code-form"><input id="km-code-input" placeholder="6-character code" aria-label="New pairing code" maxlength="6" pattern="[A-Za-z0-9]{6}" autocomplete="off" required><button type="submit" class="chip">Use code</button></form>
@@ -42574,22 +42709,27 @@ function micRemotePage(code){
   </main>`;
   document.getElementById('app-nav').hidden=true;
   const node=id=>document.getElementById(id);
-  const state=node('km-state'),status=node('km-rst'),start=node('km-go'),mute=node('km-mute'),stop=node('km-stop'),meter=node('km-level'),level=node('km-lvl');
+  const state=node('km-state'),status=node('km-rst'),start=node('km-go'),mute=node('km-mute'),stop=node('km-stop'),shell=app.querySelector('.mic-remote-shell'),tap=node('km-tap');
   const show=(label,message)=>{
     state.textContent=label;status.textContent=message;
+    const now=shell.dataset.state=label==='Connected'?'live':label==='Muted'?'muted':/^(Connecting|Reconnecting|Microphone permission)$/.test(label)?'busy':'idle';
+    tap.setAttribute('aria-label',now==='live'?'Mute':now==='muted'?'Unmute':'Start Mic');
+    tap.disabled=now==='busy'||(now==='idle'&&start.hidden);
   };
   const inactive=retry=>{
     start.disabled=false;start.hidden=!retry;start.textContent='Try again';
-    mute.hidden=true;stop.hidden=true;meter.hidden=true;level.style.width='0%';
+    mute.hidden=true;stop.hidden=true;shell.style.setProperty('--lv',0);
+    node('km-wave').getContext('2d').clearRect(0,0,9999,9999);
   };
   const leave=async()=>{
     if(node('km-exit').disabled)return;
     node('km-exit').disabled=true;
     PENDING_MIC=null;
     await Promise.race([kmClose(KM_REMOTE),new Promise(resolve=>setTimeout(resolve,1000))]);
-    const url=new URL(location.href);url.searchParams.delete('mic');
+    const url=new URL(location.href);url.searchParams.delete('mic');url.searchParams.delete('p');
     location.replace(url.href);
   };
+  tap.onclick=()=>(mute.hidden?start:mute).click();
   node('km-exit').onclick=leave;
   node('km-code-form').onsubmit=async event=>{
     event.preventDefault();
@@ -42631,7 +42771,7 @@ function micRemotePage(code){
         void kmClose(KM_REMOTE);inactive(false);show('Disconnected',message+' Ask the host for a new code.');
       };
       const connected=()=>show(KM_REMOTE.muted?'Muted':'Connected',
-        KM_REMOTE.muted?'Unmute when you’re ready to sing.':'Sing into your phone. The host plays the song.');
+        KM_REMOTE.muted?'Tap the mic when you’re ready to sing.':'Sing into your phone. The laptop plays the song.');
       let refresh=()=>{};
       if(room.relay){
         if(!ctx?.audioWorklet)throw new Error('Open this link in Safari or Chrome to use the Phone Mic relay.');
@@ -42695,18 +42835,21 @@ function micRemotePage(code){
         const an=ctx.createAnalyser();an.fftSize=256;
         ctx.createMediaStreamSource(stream).connect(an);
         ctx.resume().catch(()=>{});
-        const buf=new Uint8Array(an.fftSize);
-        let last=0;
+        const buf=new Uint8Array(an.fftSize),bins=new Uint8Array(an.frequencyBinCount);
+        const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+        let last=0,lv=0;
         const tick=now=>{
           if(!current())return;
-          if(now-last>=60){
-            last=now;an.getByteTimeDomainData(buf);
+          if(now-last>=30){
+            last=now;an.getByteTimeDomainData(buf);an.getByteFrequencyData(bins);
             let peak=0;for(const value of buf)peak=Math.max(peak,Math.abs(value-128));
-            level.style.width=(KM_REMOTE.muted?0:Math.min(100,peak*2.5))+'%';
+            lv=KM_REMOTE.muted?0:Math.max(Math.min(1,peak/45),lv*.86);
+            shell.style.setProperty('--lv',lv.toFixed(3));
+            if(!calm)kmDrawWave(node('km-wave'),bins,lv);
           }
           KM_REMOTE.raf=requestAnimationFrame(tick);
         };
-        KM_REMOTE.raf=requestAnimationFrame(tick);meter.hidden=false;
+        KM_REMOTE.raf=requestAnimationFrame(tick);
       }catch{}
       mute.textContent='Mute';mute.setAttribute('aria-pressed','false');
       start.hidden=true;mute.hidden=false;stop.hidden=false;
@@ -42726,7 +42869,7 @@ function micRemotePage(code){
     KM_REMOTE.muted=!KM_REMOTE.muted;
     KM_REMOTE.localStream?.getAudioTracks().forEach(track=>track.enabled=!KM_REMOTE.muted);
     mute.textContent=KM_REMOTE.muted?'Unmute':'Mute';mute.setAttribute('aria-pressed',String(KM_REMOTE.muted));
-    if(KM_REMOTE.status==='connected'||KM_REMOTE.pc?.connectionState==='connected')show(KM_REMOTE.muted?'Muted':'Connected',KM_REMOTE.muted?'Unmute when you’re ready to sing.':'Sing into your phone. The host plays the song.');
+    if(KM_REMOTE.status==='connected'||KM_REMOTE.pc?.connectionState==='connected')show(KM_REMOTE.muted?'Muted':'Connected',KM_REMOTE.muted?'Tap the mic when you’re ready to sing.':'Sing into your phone. The laptop plays the song.');
   };
   stop.onclick=()=>{void kmClose(KM_REMOTE);inactive(false);show('Disconnected','Use a fresh code to connect again.')};
 }
