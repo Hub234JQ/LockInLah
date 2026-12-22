@@ -5,6 +5,35 @@ Each entry: date, what changed and why, files touched, the PR link, and how to v
 
 ---
 
+## 2026-12-22 PM (Asia/Singapore) — Shipped the deferred font preconnect to fonts.gstatic.com
+
+**What changed and why.** index.html was clean in the working tree today (no teammate
+uncommitted edits), so I applied the font preconnect I held back yesterday. The `<head>`
+already preconnects to `https://fonts.googleapis.com` (the font CSS) but not to
+`https://fonts.gstatic.com`, where the actual woff2 font files download. Without it the
+browser only opens the gstatic connection after it parses the font CSS, which delays first
+text paint. I added one line, right after the existing googleapis preconnect and before the
+font stylesheet `<link>`:
+
+```html
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+```
+
+Purely additive, head-only, behaviour-preserving (the Google-documented pairing). It does not
+change byte weight (~60 bytes); it speeds up *when* the fonts arrive so text paints sooner.
+
+**Files:** `index.html` (one line added in `<head>`), `docs/WILLY-LOG.md` (this entry).
+
+**Branch / compare URL:** `crew/mate/LockInLah` —
+https://github.com/Hub234JQ/LockInLah/compare/main...crew/mate/LockInLah
+
+**How to verify.**
+1. The `<head>` now has both preconnects: googleapis, then gstatic with `crossorigin`.
+2. DevTools → Network: the `fonts.gstatic.com` connection now opens alongside the googleapis
+   one (earlier font arrival). No visual or behaviour change.
+
+---
+
 ## 2026-12-22 (Asia/Singapore) — Found the safe homepage-speed win, but index.html was busy (held it, nothing shipped to it)
 
 **Milestone:** Homepage weight over the wire (gzipped) ≤ 500 KB. Live now: **~886 KB**
