@@ -50,11 +50,25 @@
       const v = appVer(); if (v) localStorage.setItem(VER_KEY, v);   // keep the version stamp current
     } catch {}
   }
+  // Pictures, songs and map tiles from other sites can fail for a moment. They are listed, but only faults in this site count as errors.
+  const isOutside = l => { if (l.type !== 'resource' && l.type !== 'outside') return false; try { return new URL(l.src || l.msg.split(': ').pop()).host !== location.host; } catch { return false; } };
+  const errors = () => LOGS.filter(l => !isOutside(l));
+  const outside = () => LOGS.filter(isOutside);
+  function retryOutside(el, url) {
+    const again = el.tagName === 'IMG' || el.id === 'song-audio';
+    if (!again || el.dataset.sdRetry === url || !navigator.onLine) return false;
+    el.dataset.sdRetry = url;
+    setTimeout(() => {
+      if (!el.isConnected || el.src !== url) return; // the page already moved on to a backup
+      if (el.tagName === 'IMG') el.src = url; else el.load();
+    }, 1500);
+    return true;
+  }
   function updateBadge() {
     const badge = document.getElementById('ana-health-badge');
     if (badge) {
-      badge.textContent = String(LOGS.length);
-      badge.style.display = LOGS.length ? 'inline-flex' : 'none';
+      badge.textContent = String(errors().length);
+      badge.style.display = errors().length ? 'inline-flex' : 'none';
     }
   }
   function pushLog(type, msg, src = '', stack = '') {
@@ -88,6 +102,15 @@
       if (e.target.matches?.('audio[data-rhythm-probe]')) return;
       const tag = e.target.tagName || 'RESOURCE';
       const url = e.target.src || e.target.href || '';
+      let other = false; try { other = !!url && new URL(url).host !== location.host; } catch {}
+      if (other && retryOutside(e.target, url)) return; // logged only if the second try fails too
+      if (other) {
+        const old = LOGS.findIndex(l => l.msg.endsWith(': ' + url));
+        const count = old < 0 ? 1 : (LOGS.splice(old, 1)[0].count || 1) + 1;
+        pushLog('outside', `Did not load <${tag.toLowerCase()}>: ${url}`, url);
+        LOGS[0].count = count; saveLogs();
+        return;
+      }
       if (url) pushLog('resource', `Failed to load <${tag.toLowerCase()}>: ${url}`, url);
       return;
     }
@@ -109,7 +132,7 @@
     return origConsoleError.apply(this, args);
   };
 
-  window.siteDebugErrorCount = () => LOGS.length;
+  window.siteDebugErrorCount = () => errors().length;
 
   const STATE = {
     running: false,
@@ -168,10 +191,16 @@
     };
 
     // 1. Runtime Error Log
-    if (LOGS.length === 0) {
+    const ERR = errors(), OUT = outside();
+    if (ERR.length === 0) {
       add('Runtime', 'JavaScript Runtime Errors', 'ok', '0 uncaught errors or promise rejections captured.');
     } else {
-      add('Runtime', 'Runtime and Resource Errors', 'fail', `${LOGS.length} error(s) captured. Latest: ${LOGS[0].msg.slice(0, 90)}`, 'Open the Runtime Errors tab below to inspect or export.');
+      add('Runtime', 'Runtime and Resource Errors', 'fail', `${ERR.length} error(s) captured. Latest: ${ERR[0].msg.slice(0, 90)}`, 'Open the Runtime Errors tab below to inspect or export.');
+    }
+    if (OUT.length) {
+      const hosts = {}; OUT.forEach(l => { try { const h = new URL(l.src || l.msg.split(': ').pop()).host; hosts[h] = (hosts[h] || 0) + 1; } catch {} });
+      const [host, n] = Object.entries(hosts).sort((a, b) => b[1] - a[1])[0] || ['', 0];
+      add('Network', 'Other sites', n >= 10 ? 'warn' : 'ok', `${OUT.length} picture, sound or map file(s) from other sites did not load for a moment. Most from ${host} (${n}).`, n >= 10 ? 'Open one of these files. If it opens, the other site was only busy.' : '');
     }
 
     // 2. Core Modules & Scripts Loaded
@@ -303,15 +332,18 @@
       `- **Generated:** ${new Date().toISOString()}`,
       `- **URL:** ${location.href}`,
       `- **Viewport:** ${STATE.env?.viewport || `${window.innerWidth}x${window.innerHeight}`}`,
-      `- **Summary:** ${problems.length} issue(s)/warning(s) · ${LOGS.length} runtime error(s) · ${STATE.storage?.totalKB || 0} KB storage used`,
+      `- **Summary:** ${problems.length} issue(s)/warning(s) · ${errors().length} runtime error(s) · ${outside().length} file(s) from other sites did not load · ${STATE.storage?.totalKB || 0} KB storage used`,
       ``,
       `## Needs Attention (${problems.length})`,
       ...(problems.length
         ? problems.map(c => `- [${c.status.toUpperCase()}] (${c.group}) **${c.name}**: ${c.detail}${c.fix ? ` — Tip: ${c.fix}` : ''}`)
         : ['- None — all audit checks passed.']),
       ``,
-      `## Runtime Errors (${LOGS.length})`,
-      ...(LOGS.length ? LOGS.map(l => `- [${new Date(l.ts).toISOString()}] (${l.type} ×${l.count || 1}) \`${l.msg}\`${l.src ? ` @ ${l.src}` : ''}${l.view ? ` (view: ${l.view})` : ''}`) : ['- None']),
+      `## Runtime Errors (${errors().length})`,
+      ...(errors().length ? errors().map(l => `- [${new Date(l.ts).toISOString()}] (${l.type} ×${l.count || 1}) \`${l.msg}\`${l.src ? ` @ ${l.src}` : ''}${l.view ? ` (view: ${l.view})` : ''}`) : ['- None']),
+      ``,
+      `## Other Sites (${outside().length}) - usually no code fix needed`,
+      ...(outside().length ? outside().map(l => `- [${new Date(l.ts).toISOString()}] (×${l.count || 1}) ${l.msg}`) : ['- None']),
       ``,
       `## All Checks (${STATE.checks.length})`,
       ...STATE.checks.map(c => `- [${c.status.toUpperCase()}] (${c.group}) ${c.name}: ${c.detail}`),
@@ -370,8 +402,8 @@
           </div>
           <div class="card" style="padding:11px 13px">
             <div class="mut" style="font-size:11px">Runtime Errors</div>
-            <div style="font-size:19px;font-weight:800;color:${LOGS.length ? '#f87171' : 'var(--ok)'}">${LOGS.length}</div>
-            <div class="mut" style="font-size:11px">${LOGS.length ? 'Export for AI to fix' : '0 errors captured'}</div>
+            <div style="font-size:19px;font-weight:800;color:${errors().length ? '#f87171' : 'var(--ok)'}">${errors().length}</div>
+            <div class="mut" style="font-size:11px">${errors().length ? 'Export for AI to fix' : outside().length ? outside().length + ' from other sites, not counted' : '0 errors captured'}</div>
           </div>
           <div class="card" style="padding:11px 13px">
             <div class="mut" style="font-size:11px">Storage Used</div>
@@ -422,7 +454,7 @@
           <div style="display:grid;gap:7px">
             ${LOGS.length ? LOGS.map(l => `<div class="card" style="padding:10px 12px;display:grid;gap:4px">
               <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">${esc(l.type.toUpperCase())}${l.count > 1 ? ` ×${l.count}` : ''}</span>
+                <span class="tag" style="font-size:11px;${isOutside(l) ? '' : 'border-color:#ef4444;color:#f87171'}">${isOutside(l) ? 'Other site' : esc(l.type.toUpperCase())}${l.count > 1 ? ` ×${l.count}` : ''}</span>
                 <span class="mut" style="font-size:11px">${new Date(l.ts).toLocaleString()}${l.view ? ` · view: ${esc(l.view)}` : ''}</span>
               </div>
               <div style="font-size:13px;font-weight:600;word-break:break-word">${esc(l.msg)}</div>
