@@ -22718,14 +22718,13 @@ function animeWatchPage(){
     return;
   }
   const canWatch=!!AW.watch&&!!AW.ytId;
-  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['link','Open link'],['library','Library & History'],['streams','Settings']];
+  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library & History'],['streams','Settings']];
+  if(AW.tab==='link')AW.tab='streams'; // the link box moved into Settings
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='catalog';
   let body='';
-  if(AW.tab==='link'){
+  if(AW.tab==='streams'){
     body=awPasteVideoHTML()+(AW.pastedVideo&&AW.videoInput===AW.pastedVideo?
-      `<section class="zone">${awPlaybackStatusHTML()}${awPlayerHTML()}</section>`:'');
-  }else if(AW.tab==='streams'){
-    body=`<section class="zone"><h3 style="margin:0 0 6px">Watch history</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Saved on this device only. ${awHist().length} item${awHist().length===1?'':'s'} now.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="mut" for="aw-hist-keep">Auto-delete after</label><select id="aw-hist-keep">${[['0','Never'],['7','7 days'],['30','30 days'],['90','90 days'],['365','1 year']].map(([v,l])=>`<option value="${v}"${(localStorage.getItem('amlq-aw-hist-keep')||'0')===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="chip" data-a="aw-hist-clear"${awHist().length?'':' disabled'}>Clear history now</button></div></section>`;
+      `<section class="zone">${awPlaybackStatusHTML()}${awPlayerHTML()}</section>`:'')+`<section class="zone"><h3 style="margin:0 0 6px">Watch history</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Saved on this device only. ${awHist().length} item${awHist().length===1?'':'s'} now.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="mut" for="aw-hist-keep">Auto-delete after</label><select id="aw-hist-keep">${[['0','Never'],['7','7 days'],['30','30 days'],['90','90 days'],['365','1 year']].map(([v,l])=>`<option value="${v}"${(localStorage.getItem('amlq-aw-hist-keep')||'0')===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="chip" data-a="aw-hist-clear"${awHist().length?'':' disabled'}>Clear history now</button></div></section>`;
   }else if(AW.tab==='full'&&AW.watch){
     const w=AW.watch,eps=awWatchEpisodeGrid(w),saved=awLib()['yt:'+w.id];
     body=`<div class="aw-watch">
@@ -22775,7 +22774,7 @@ function animeWatchPage(){
     catalogItems=shown;
     body=`      <div class="mg-sec-h" style="margin:2px 0 10px"><p class="mut" style="margin:0;font-size:13px">${imported?'Videos you added from YouTube.':'Free anime from official YouTube channels. Turn on CC for subtitles.'}</p><span class="mut" style="white-space:nowrap;font-weight:600">${shown.length} found</span></div>
       ${faBar}
-      ${imported?`<p class="mut" role="status">${esc(AW.faImportStatus||'Add a YouTube channel or video from Open link.')}</p>`:!fqq?awCatalogHighlights(shown):''}
+      ${imported?`<p class="mut" role="status">${esc(AW.faImportStatus||'Add a YouTube channel or video in Settings.')}</p>`:!fqq?awCatalogHighlights(shown):''}
       ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':imported?'Imported videos':movies?'Movies':latest?'Episodes':all?'All anime':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
       <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(video=>imported?`<div class="aw-favorite-card">${awCatalogCard(video)}<button type="button" class="chip" data-a="aw-remove-import" data-v="${esc(video.id)}" aria-label="Remove ${esc(video.name)}">Remove</button></div>`:awCatalogCard(video)).join('')}</div>
       ${!shown.length?`<p class="mut">${imported?'No imported videos match.':busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
@@ -27321,7 +27320,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=352; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=353; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38400,7 +38399,7 @@ function helpPage(tab){
   const pageStart=HELP_VER_PAGE*perPage,pageEnd=pageStart+perPage;
   const tabs=[['guide',`📖 Guide & Features${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
   const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===0?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
-  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · guide, available features and what changed</p></div></div>
+  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · guide, available features and what changed</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${HELP_TAB==='fb'?fbHTML():`<input id="help-q" class="help-q" type="search" placeholder="Search guide, features, or any version…" aria-label="Search guide and features" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p>
   <section class="help-grp${HELP_SEC_OPEN.feat?'':' collapsed'}" data-hgrp="feat">
@@ -38921,6 +38920,7 @@ function cmdCatalog(){
     {t:'Settings — AI',k:'openrouter gemini key model voice',cat:'Settings',ic:'zap',go:()=>{SETTAB='ai';settings()}},
     {t:'Settings — Connections',k:'relay server worker phone mic push manga',cat:'Settings',ic:'link',go:()=>{SETTAB='connections';settings()}},
     {t:'Settings — Account',k:'backup restore privacy delete',cat:'Settings',ic:'user',go:()=>{SETTAB='account';settings()}},
+    {t:'Guide me',k:'tutorial tour new user tasks how to start',cat:'Help',ic:'star',go:()=>window.startGuide?.()},
     {t:'Help — Guide',k:'how to use docs',cat:'Help',ic:'help',go:()=>{HELP_TAB='guide';helpPage()}},
     {t:'Help — What’s new',k:'changelog updates version',cat:'Help',ic:'star',go:()=>{HELP_TAB='new';helpPage()}},
     {t:'Help — Feedback',k:'bug report idea',cat:'Help',ic:'chat',go:()=>{HELP_TAB='feedback';helpPage()}}
@@ -40828,7 +40828,7 @@ async function registerAppAccount(form){
       tx.set(ref,{...data,lastSeen:fs.serverTimestamp()});
       return data;
     });
-    if(AUTH_SCREEN.user===user){activateAppRegistration(user,member);if(!ls.get('amlq-onboard-done',false))setTimeout(()=>openFolderOnboarding(member?.name||''),400)}
+    if(AUTH_SCREEN.user===user){activateAppRegistration(user,member);setTimeout(()=>{if(window.resumeGuide?.())return;if(!ls.get('amlq-onboard-done',false)){if(window.startGuide)startGuide(member?.name||'');else openFolderOnboarding(member?.name||'')}},600)}
   }catch(error){
     if(AUTH_SCREEN.user===user)syncStatus('Could not register ('+(error.code||'error')+'). Try again.');
   }finally{
@@ -44043,6 +44043,7 @@ async function ovSyncLinkFoldersBtn(){
   const hasAny=!!(FX.src?.kind==='handle'||LF.projDir||LF.ttDir||fH||pH||tH);
   btn.hidden=hasAny;
 }
+window.guideFinished=()=>ls.set('amlq-onboard-done',true);
 function openFolderOnboarding(userName=''){
   document.getElementById('ob-onboard-bd')?.remove();
   const can=canLinkFolders();
@@ -44209,7 +44210,7 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./js/sg-mrt.js?v=9" defer></script>
+<script src="./js/sg-mrt.js?v=10" defer></script>
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
@@ -44219,6 +44220,7 @@ if(!GATE)enterApp();
 <script src="./js/ksing-analyzer.js?v=33" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
+<script src="./js/guide.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=4" defer></script>
 </body>
 </html>
