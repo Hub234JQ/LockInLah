@@ -2,7 +2,8 @@
 window.createMediaAnalytics = ({
   session, isOpen, anime = false, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU, AW_CLOUD_ORIGIN, MG_OTHER_NINE,
   awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
-  awParsePage, awWebUrl, saveFile, readCsv, canAddManga, addManga, canAddAnime, addAnime, checkChannel, channelPath
+  awParsePage, awWebUrl, saveFile, readCsv, canAddManga, addManga, canAddAnime, addAnime, checkChannel, channelPath,
+  discoveryDestination, openDiscoveryLink
 }) => {
   let access, panel, workspace;
   const currentUser = () => {
@@ -658,7 +659,7 @@ window.createMediaAnalytics = ({
           </details>
         </section>
         <section id="ggg-saved-sites" role="tabpanel" aria-labelledby="ggg-saved-tab" hidden>
-          <header class="ggg-saved-heading">
+          <header class="card ggg-saved-heading">
             <div>
               <h3>Saved sources</h3>
               <p id="ggg-saved-count" class="mut ggg-message"></p>
@@ -779,13 +780,37 @@ window.createMediaAnalytics = ({
       }
     };
 
-    function copyLink(url) {
-      const line = document.createElement('div');
+    function sourceActions(info, url, category) {
+      const actions = document.createElement('div');
       const address = document.createElement('span');
       const button = document.createElement('button');
-      line.className = 'ggg-copy-link';
-      address.className = 'mut';
+      actions.className = 'ggg-source-actions';
+      address.className = 'ggg-source-url mut';
       address.textContent = url;
+      info.append(address);
+      const destination = discoveryDestination(category);
+      if (destination) {
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'btn';
+        open.textContent = 'Open in ' + destination;
+        open.onclick = async () => {
+          if (!active() || open.disabled) return;
+          open.disabled = true;
+          const status = get(state.tab === 'saved' ? 'saved-status' : 'discovery-status');
+          try {
+            if (!await confirmAccess(AbortSignal.timeout(8000)) || !active() ||
+                !openDiscoveryLink(category, url)) {
+              if (active()) status.textContent = 'Could not open this link with your current access.';
+            }
+          } catch {
+            if (active()) status.textContent = 'Could not open the destination. Try again.';
+          } finally {
+            open.disabled = false;
+          }
+        };
+        actions.append(open);
+      }
       button.type = 'button';
       button.className = 'chip';
       button.textContent = 'Copy URL';
@@ -802,8 +827,8 @@ window.createMediaAnalytics = ({
           button.textContent = 'URL selected';
         }
       };
-      line.append(address, button);
-      return line;
+      actions.append(button);
+      return actions;
     }
 
     function renderCandidates() {
@@ -814,9 +839,11 @@ window.createMediaAnalytics = ({
       unverified.replaceChildren();
       for (const candidate of ranked) {
         const row = document.createElement('li');
+        const info = document.createElement('div');
         const title = document.createElement('b');
         const label = candidate.title || candidate.url.hostname;
-        row.className = 'card';
+        row.className = 'card ggg-source-row';
+        info.className = 'ggg-source-info';
         const description = candidate.result?.message || 'Compatibility hasn’t been checked yet.';
         if (!discoveryRank(candidate, type)) {
           const check = document.createElement('button');
@@ -827,16 +854,17 @@ window.createMediaAnalytics = ({
           check.setAttribute('aria-label', 'Check compatibility for ' + label);
           check.disabled = !!candidate.checking;
           check.onclick = () => void checkCandidate(candidate);
-          row.append(check);
+          info.append(check);
         } else {
           title.textContent = label;
           title.title = description;
-          row.append(title);
+          info.append(title);
         }
         const note = document.createElement('p');
         note.className = 'mut ggg-message';
         note.textContent = description;
-        row.append(note, copyLink(candidate.url.href));
+        info.append(note);
+        row.append(info, sourceActions(info, candidate.url.href, type));
         (discoveryRank(candidate, type) ? list : unverified).append(row);
       }
       const count = unverified.childElementCount;
@@ -939,18 +967,20 @@ window.createMediaAnalytics = ({
       for (const source of shown) {
         const {origin, title: label, category, status} = source;
         const row = document.createElement('li'), title = document.createElement('b'), info = document.createElement('div');
-        const actions = document.createElement('div'), details = document.createElement('p');
+        const details = document.createElement('p');
         const remove = document.createElement('button');
         const more = document.createElement('details');
         const summary = document.createElement('summary');
         const options = document.createElement('div');
         const host = new URL(origin).hostname;
+        row.className = 'card ggg-source-row';
         info.className = 'ggg-source-info';
-        actions.className = 'ggg-source-actions';
         title.textContent = label || host;
         details.className = 'mut ggg-message';
-        details.textContent = [label && label !== host ? host : '', categoryLabel(category), statusLabels[status]].filter(Boolean).join(' · ');
-        info.append(title, details, copyLink(source.url));
+        const kind = youtubeVideoId(publicURL(source.url)) ? 'YouTube video' : categoryLabel(category);
+        details.textContent = [label && label !== host ? host : '', kind, statusLabels[status]].filter(Boolean).join(' · ');
+        info.append(title, details);
+        const actions = sourceActions(info, source.url, category);
         more.className = 'xio ggg-saved-more';
         summary.className = 'chip';
         summary.textContent = 'More';
