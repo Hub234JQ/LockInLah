@@ -559,6 +559,17 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-ed-tool{min-height:24px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 11px/1.2 inherit;cursor:pointer;transition:color .15s,border-color .15s}
 .nt-ed-tool:hover{color:var(--ink);border-color:color-mix(in srgb,var(--co) 45%,var(--line))}
 .nt-ed-cnt{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut);font-variant-numeric:tabular-nums}
+.nt-image-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.nt-image-head .nt-ed-lbl{margin:0}
+.nt-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.nt-images:empty,.nt-image-status:empty{display:none}
+.nt-image{min-width:0;margin:0;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.nt-image a{display:block}
+.nt-image img{display:block;width:100%;height:104px;object-fit:contain;border-radius:6px}
+.nt-image figcaption{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px;font-size:11.5px}
+.nt-image figcaption span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-image-status{margin:6px 0 0;font-size:12px}
+#nt-ed-bd .nt-modal,#nt-det-bd .nt-modal{overflow-y:auto!important}
 .nt-det-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--mut)}
 .nt-det-meta span{display:inline-flex;align-items:center;gap:5px}
 .nt-det-meta svg,.nt-det-meta .svi{margin:0!important;display:block!important;flex:none;opacity:.85}
@@ -26960,7 +26971,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=341; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=342; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41564,7 +41575,52 @@ async function ntWriteAiNotesFile(promptPerm=false){
   }catch{return false}
 }
 void ntLoadAiDir();
-const ntSave=a=>{ls.set(NT_KEY,a.slice(0,200));if(typeof ntQueuePushSync==='function')ntQueuePushSync();void ntWriteAiNotesFile(false)};
+const NT_IMAGE_TYPES=['image/png','image/jpeg','image/webp','image/gif','image/avif'];
+const NT_IMAGE_MAX=6,NT_IMAGE_BYTES=10*1024*1024;
+const ntImageRefs=note=>Array.isArray(note?.images)?note.images.filter(item=>typeof item?.id==='string'&&typeof item.name==='string'):[];
+async function ntImageStore(mode,run){
+  const db=await new Promise((resolve,reject)=>{
+    const req=indexedDB.open('lockinlah-note-images',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('images');
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction('images',mode);
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error);
+      run(tx.objectStore('images'));
+    });
+  }finally{db.close()}
+}
+async function ntReadImages(refs){
+  const blobs=new Map();
+  if(refs.length)await ntImageStore('readonly',store=>{
+    for(const {id} of refs){
+      const req=store.get(id);
+      req.onsuccess=()=>{
+        if(req.result instanceof Blob&&NT_IMAGE_TYPES.includes(req.result.type))blobs.set(id,req.result);
+      };
+    }
+  });
+  return blobs;
+}
+function ntDeleteImages(ids){
+  if(ids.length)void ntImageStore('readwrite',store=>ids.forEach(id=>store.delete(id))).catch(()=>{});
+}
+const ntSave=a=>{
+  const next=a.slice(0,200);
+  const oldImages=ntLoad().flatMap(ntImageRefs);
+  try{localStorage.setItem(NT_KEY,JSON.stringify(next))}catch{return false}
+  if(oldImages.length){
+    const kept=new Set(next.flatMap(ntImageRefs).map(image=>image.id));
+    ntDeleteImages(oldImages.map(image=>image.id).filter(id=>!kept.has(id)));
+  }
+  if(typeof ntQueuePushSync==='function')ntQueuePushSync();
+  void ntWriteAiNotesFile(false);
+  return true;
+};
 const ntLogLoad=()=>{const a=ls.get(NT_LOG_KEY,[]);return Array.isArray(a)?a:[]};
 const ntLinkTT=()=>true;
 function ntTimetableForDay(iso){
@@ -42263,10 +42319,28 @@ function ntConfirmToggle(id,nextDone,onDone){
     }
   );
 }
+function ntImageGallery(refs,blobs,urls,editable=false){
+  return refs.map(({id,name})=>{
+    const blob=blobs.get(id);
+    if(blob&&!urls.has(id))urls.set(id,URL.createObjectURL(blob));
+    const url=urls.get(id);
+    return `<figure class="nt-image">
+      ${url?`<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="Open ${esc(name)}"><img src="${esc(url)}" alt="${esc(name)}" decoding="async"></a>`:'<span class="mut">Image unavailable</span>'}
+      <figcaption><span title="${esc(name)}">${esc(name)}</span>${editable?`<button type="button" class="nt-ed-tool" data-ne="remove-image" data-image-id="${esc(id)}" aria-label="Remove ${esc(name)}">Remove</button>`:''}</figcaption>
+    </figure>`;
+  }).join('');
+}
 function ntOpenDetailModal(id){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
-  document.getElementById('nt-det-bd')?.remove();
+  document.getElementById('nt-det-bd')?.dispatchEvent(new Event('nt-close'));
   const bd=document.createElement('div');bd.id='nt-det-bd';bd.className='ov-mbd';
+  const refs=ntImageRefs(it),urls=new Map(),keys=new AbortController();
+  const close=()=>{
+    keys.abort();
+    bd.remove();
+    for(const url of urls.values())URL.revokeObjectURL(url);
+  };
+  bd.addEventListener('nt-close',close);
   const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
   const noteSvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   const clkSvg='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -42286,9 +42360,13 @@ function ntOpenDetailModal(id){
         ${it.notified&&!it.done?'<span>· Reminded</span>':''}
       </div>`:''}
     </div>
-    ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:'<p class="mut" style="margin:0;font-size:13px;padding:12px;border-radius:10px;border:1px dashed var(--line);text-align:center">No details yet — tap Edit to add notes or links.</p>'}
+    ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:refs.length?'':'<p class="mut" style="margin:0;font-size:13px;padding:12px;border-radius:10px;border:1px dashed var(--line);text-align:center">No details yet.</p>'}
+    ${refs.length?`<section aria-label="Attached images"><h4 class="nt-ed-lbl">Images</h4><div class="nt-images" aria-live="polite">Loading images…</div></section>`:''}
     <div class="ov-mfoot">
-      <button type="button" class="btn alt nt-ic" style="color:var(--no)" data-nd="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>
+      <div class="row" style="gap:6px;align-items:center">
+        <button type="button" class="btn alt nt-ic" style="color:var(--no)" data-nd="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>
+        <button type="button" class="chip nt-pre" data-nd="attach">${ic('plus')} Attach image</button>
+      </div>
       <div class="ov-mfoot-r">
         <button type="button" class="btn alt nt-ic" style="${it.done?'background:var(--okz);border-color:var(--ok);color:var(--ok)':''}" data-nd="toggle" title="${it.done?'Mark pending':'Mark done'}" aria-label="${it.done?'Mark pending':'Mark done'}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></button>
         <button type="button" class="btn nt-ic" data-nd="edit" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
@@ -42296,28 +42374,56 @@ function ntOpenDetailModal(id){
     </div>
   </div>`;
   document.body.append(bd);
+  if(refs.length){
+    const gallery=bd.querySelector('.nt-images');
+    ntReadImages(refs).then(blobs=>{
+      if(bd.isConnected)gallery.innerHTML=ntImageGallery(refs,blobs,urls);
+    },()=>{gallery.textContent='Could not load attached images.'});
+  }
   bd.addEventListener('click',ev=>{
-    if(ev.target===bd){bd.remove();return}
+    if(ev.target===bd){close();return}
     const b=ev.target.closest('[data-nd]');if(!b)return;
     const act=b.dataset.nd;
-    if(act==='close'){bd.remove();return}
-    if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
-    if(act==='del'){ntConfirmDel(id,()=>bd.remove());return}
-    if(act==='toggle'){ntConfirmToggle(id,null,()=>bd.remove());return}
-    if(act==='edit'){bd.remove();ntOpenEditModal(id)}
+    if(act==='close'){close();return}
+    if(act==='conn'){close();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
+    if(act==='del'){ntConfirmDel(id,close);return}
+    if(act==='toggle'){ntConfirmToggle(id,null,close);return}
+    if(act==='attach'){close();ntOpenEditModal(id,'',{pickImage:true,onSave:()=>ntOpenDetailModal(id)});return}
+    if(act==='edit'){close();ntOpenEditModal(id)}
   });
-  const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
-  document.addEventListener('keydown',onKey);
+  document.addEventListener('keydown',ev=>{
+    if(ev.key==='Escape'&&document.body.lastElementChild===bd)close();
+  },{signal:keys.signal});
 }
-function ntOpenEditModal(id,draftTitle=''){
+function ntOpenEditModal(id,draftTitle='',draft=null){
   const orig=id?ntLoad().find(x=>x.id===id):null;if(id&&!orig)return;
   const heading=orig?'Edit note':'New note';
   const opener=document.activeElement;
-  document.getElementById('nt-ed-bd')?.remove();
+  const previous=document.getElementById('nt-ed-bd');
+  previous?.dispatchEvent(new Event('nt-close'));
+  if(previous?.isConnected)return;
   const bd=document.createElement('div');bd.id='nt-ed-bd';bd.className='ov-mbd';
-  let edText=orig?.text||draftTitle,edDay=orig?.day||ntTodayIso(),edTime=orig?.time||'',edDesc=orig?.desc||'';
+  let edText=orig?.text||draftTitle,edDay=orig?.day??draft?.day??ntTodayIso();
+  let edTime=orig?.time??draft?.time??'',edDesc=orig?.desc??draft?.desc??'';
+  const noteId=id||crypto.randomUUID(),originalRefs=ntImageRefs(orig),urls=new Map();
+  let refs=[...originalRefs],savedBlobs=new Map();
+  const pendingBlobs=new Map();
+  let loading=refs.length>0,reading=false,saving=false,message='';
   const keys=new AbortController();
-  const close=()=>{keys.abort();bd.remove();if(opener?.isConnected)opener.focus()};
+  const close=()=>{
+    if(saving)return;
+    keys.abort();bd.remove();
+    for(const url of urls.values())URL.revokeObjectURL(url);
+    if(opener?.isConnected)opener.focus();
+  };
+  bd.addEventListener('nt-close',close);
+  const renderImages=()=>{
+    bd.querySelector('.nt-images').innerHTML=ntImageGallery(refs,new Map([...savedBlobs,...pendingBlobs]),urls,true);
+    bd.querySelector('.nt-image-status').textContent=message||(saving?'Saving note…':loading?'Loading images…':reading?'Checking images…':refs.length>=NT_IMAGE_MAX?'Image limit reached.':'');
+    bd.querySelector('[data-ne="attach"]').disabled=reading||saving||refs.length>=NT_IMAGE_MAX;
+    bd.querySelector('button[type="submit"]').disabled=reading||saving;
+    bd.querySelectorAll('[data-ne="remove-image"],[data-ne="del"]').forEach(button=>{button.disabled=saving});
+  };
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
   const noteSvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   const clkSvg='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -42351,6 +42457,12 @@ function ntOpenEditModal(id,draftTitle=''){
         </div>
         <textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea>
       </div>
+      <section aria-label="Image attachments">
+        <div class="nt-image-head"><h4 class="nt-ed-lbl">Images</h4><button type="button" class="chip nt-pre" data-ne="attach">${ic('plus')} Attach image</button></div>
+        <input id="ne-images" type="file" accept="${NT_IMAGE_TYPES.join(',')}" multiple hidden>
+        <div class="nt-images"></div>
+        <p class="mut nt-image-status" role="status"></p>
+      </section>
       <div class="ov-mfoot">
         ${orig?`<button type="button" class="btn alt nt-ic" style="color:var(--no)" data-ne="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>`:'<span></span>'}
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-ne="close">Cancel</button><button type="submit" class="btn">Save</button></div>
@@ -42359,26 +42471,75 @@ function ntOpenEditModal(id,draftTitle=''){
     const ta=bd.querySelector('#ne-desc'),cnt=bd.querySelector('#ne-cnt');
     ta?.addEventListener('input',()=>{if(cnt)cnt.textContent=`${ta.value.length}/1500`});
     ta?.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key==='Enter'){ev.preventDefault();bd.querySelector('#nt-ed-form')?.requestSubmit()}});
-    bd.querySelector('#nt-ed-form')?.addEventListener('submit',ev=>{
+    bd.querySelector('#nt-ed-form').addEventListener('submit',async ev=>{
       ev.preventDefault();
-      const t=(bd.querySelector('#ne-title')?.value||'').trim().slice(0,160);if(!t)return;
-      const dsc=(bd.querySelector('#ne-desc')?.value||'').trim().slice(0,1500);
-      const fields={text:t,day:edDay,time:edTime,desc:dsc};
-      if(orig){
-        const changedTime=edDay!==orig.day||edTime!==orig.time;
-        ntSave(ntLoad().map(x=>x.id===id?{...x,...fields,...(changedTime?{notified:false}:{})}:x));
-      }else ntSave([{...fields,id:crypto.randomUUID(),kind:'todo',done:false,notified:false,createdAt:Date.now()},...ntLoad()]);
-      close();
-      if(orig)notePage();
+      if(reading||saving)return;
+      const t=bd.querySelector('#ne-title').value.trim().slice(0,160);if(!t)return;
+      const dsc=bd.querySelector('#ne-desc').value.trim().slice(0,1500);
+      const fields={text:t,day:edDay,time:edTime,desc:dsc,images:refs};
+      const added=[...pendingBlobs];
+      let written=false;
+      saving=true;message='';renderImages();
+      try{
+        if(added.length){
+          await ntImageStore('readwrite',store=>added.forEach(([key,blob])=>store.put(blob,key)));
+          written=true;
+        }
+        const list=ntLoad();
+        const current=list.find(x=>x.id===id);
+        if(orig&&(!current||JSON.stringify(ntImageRefs(current))!==JSON.stringify(originalRefs))){
+          throw new Error('This note changed in another tab. Reopen it to edit its images.');
+        }
+        const changedTime=orig&&(edDay!==orig.day||edTime!==orig.time);
+        const next=orig?list.map(x=>x.id===id?{...x,...fields,...(changedTime?{notified:false}:{})}:x):
+          [{...fields,id:noteId,kind:'todo',done:false,notified:false,createdAt:Date.now()},...list];
+        if(!ntSave(next))throw new Error('Could not save the note. Check your browser storage and try again.');
+      }catch(error){
+        if(written)ntDeleteImages(added.map(([key])=>key));
+        message=written||!added.length?error.message:'Could not store the images. Check your browser storage and try again.';
+        saving=false;renderImages();
+        return;
+      }
+      saving=false;close();
+      if(draft?.onSave)draft.onSave();
+      else if(orig)notePage();
       else{
         const quickTitle=document.getElementById('ov-note-title'),status=document.getElementById('ov-note-status');
         if(quickTitle)quickTitle.value='';
         if(status)status.textContent='Note saved';
       }
     });
+    renderImages();
     ntBindFormatting(bd,'ne-desc');
   };
   render();document.body.append(bd);bd.querySelector(draftTitle?'#ne-desc':'#ne-title').focus();
+  if(loading)ntReadImages(originalRefs).then(blobs=>{savedBlobs=blobs},()=>{message='Could not load saved images.'}).finally(()=>{
+    loading=false;
+    if(bd.isConnected)renderImages();
+  });
+  bd.addEventListener('change',async ev=>{
+    if(ev.target.id!=='ne-images'||reading||saving)return;
+    const files=[...ev.target.files];
+    ev.target.value='';
+    if(!files.length)return;
+    const issues=new Set();
+    reading=true;message='';renderImages();
+    for(const file of files){
+      if(!bd.isConnected)return;
+      if(refs.length>=NT_IMAGE_MAX){issues.add('A note can have up to 6 images.');break}
+      if(!NT_IMAGE_TYPES.includes(file.type)){issues.add('Choose a PNG, JPEG, WebP, GIF, or AVIF image.');continue}
+      if(file.size>NT_IMAGE_BYTES){issues.add('Each image must be 10 MB or smaller.');continue}
+      const preview=new Image(),url=URL.createObjectURL(file);
+      try{preview.src=url;await preview.decode()}
+      catch{issues.add(`Could not read ${file.name} as an image.`);continue}
+      finally{URL.revokeObjectURL(url)}
+      if(!bd.isConnected)return;
+      const id=crypto.randomUUID();
+      pendingBlobs.set(id,file);
+      refs.push({id,name:file.name});
+    }
+    reading=false;message=[...issues].join(' ');renderImages();
+  });
   bd.addEventListener('click',ev=>{
     if(ev.target===bd){close();return}
     const b=ev.target.closest('[data-ne]');if(!b)return;
@@ -42386,7 +42547,18 @@ function ntOpenEditModal(id,draftTitle=''){
     edText=bd.querySelector('#ne-title')?.value??edText;
     edDesc=bd.querySelector('#ne-desc')?.value??edDesc;
     if(act==='close'){close();return}
-    if(act==='del'){close();ntSave(ntLoad().filter(x=>x.id!==id));notePage();return}
+    if(saving)return;
+    if(act==='attach'){bd.querySelector('#ne-images').click();return}
+    if(act==='remove-image'){
+      const key=b.dataset.imageId;
+      refs=refs.filter(ref=>ref.id!==key);
+      pendingBlobs.delete(key);
+      if(urls.has(key)){URL.revokeObjectURL(urls.get(key));urls.delete(key)}
+      message='';renderImages();
+      bd.querySelector('[data-ne="attach"]').focus();
+      return;
+    }
+    if(act==='del'){ntConfirmDel(id,close);return}
     if(act==='date'){calPick(edDay||ntTodayIso(),iso=>{edDay=iso;render()});return}
     if(act==='clear-date'){edDay='';edTime='';render();return}
     if(act==='time'){ntTimePick(edTime,tm=>{edTime=tm;render()});return}
@@ -42404,6 +42576,7 @@ function ntOpenEditModal(id,draftTitle=''){
     }
   });
   window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)close()},{signal:keys.signal});
+  if(draft?.pickImage)bd.querySelector('#ne-images').click();
 }
 const NT_PAGE={noDate:true,date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
 function notePage(){
@@ -42420,12 +42593,13 @@ function notePage(){
   const shiftDay=(iso,delta)=>{const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+delta);return ovIso(d)};
   const noteRowHTML=(it,showDate=true)=>{
     const pc=!it.done&&it.day?ntPrioCls(it.day):'';
+    const count=ntImageRefs(it).length;
     return `<li class="nt-row${it.done?' done':''}${pc}">
     <input type="checkbox" class="ov-done-cb" data-np-chk="${esc(it.id)}"${it.done?' checked':''} aria-label="Mark done">
     <div class="nt-row-b nt-click" data-np="view" data-v="${esc(it.id)}" role="button" tabindex="0" title="View details">
       <b>${esc(it.text)}</b>
       ${it.desc?`<span class="nt-row-desc">${esc(it.desc)}</span>`:''}
-      <small>${showDate&&it.day?`<span class="nt-tag${pc}">${esc(it.day===tod?'Today':fmtShort(it.day))}${!it.done&&it.day<tod?' · tick when done':''}</span>`:''}${it.time?`<span>🔔 ${esc(it.time==='23:59'?'23:59':ntFmtTime12(it.time)||it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small>
+      <small>${count?`<span>${count} image${count===1?'':'s'}</span>`:''}${showDate&&it.day?`<span class="nt-tag${pc}">${esc(it.day===tod?'Today':fmtShort(it.day))}${!it.done&&it.day<tod?' · tick when done':''}</span>`:''}${it.time?`<span>🔔 ${esc(it.time==='23:59'?'23:59':ntFmtTime12(it.time)||it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small>
     </div>
     <div class="nt-acts">
       <button type="button" class="btn alt nt-ic" style="${it.done?'background:var(--okz);border-color:var(--ok);color:var(--ok)':''}" data-np="toggle" data-v="${esc(it.id)}" title="${it.done?'Mark pending':'Mark done'}" aria-label="${it.done?'Mark pending':'Mark done'}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></button>
@@ -42464,6 +42638,7 @@ function notePage(){
         <button type="button" class="chip nt-pre${NT_PAGE.time==='23:59'?' on':''}" data-np="tpre" data-v="23:59">23:59</button>
         <button type="button" class="chip nt-pre${NT_PAGE.inHrs?' on':''}" data-np="pick-in" title="Remind in 1 to 12 hours">⏱ ${NT_PAGE.inHrs?`In ${NT_PAGE.inHrs} hr${NT_PAGE.inHrs>1?'s':''}`:'In 1 hr ▾'}</button>
         <button type="button" class="chip nt-pre${NT_PAGE.showDesc?' on':''}" data-np="toggle-desc" title="Add extra details">+ Details</button>
+        <button type="button" class="chip nt-pre" data-np="attach">${ic('plus')} Attach image</button>
       </div>
     </div>
   </form>`}
@@ -42531,6 +42706,17 @@ function notePage(){
       return;
     }
     if(act==='toggle-desc'){NT_PAGE.showDesc=!NT_PAGE.showDesc;notePage();return}
+    if(act==='attach'){
+      ntOpenEditModal(null,NT_PAGE.draftText,{
+        pickImage:true,
+        day:NT_PAGE.noDate&&!NT_PAGE.time?'':NT_PAGE.date,time:NT_PAGE.time,desc:NT_PAGE.draftDesc,
+        onSave(){
+          Object.assign(NT_PAGE,{time:'',inHrs:0,showDesc:false,draftText:'',draftDesc:''});
+          notePage();
+        }
+      });
+      return;
+    }
     if(act==='view'&&v){ntOpenDetailModal(v);return}
     if(act==='edit'&&v){ntOpenEditModal(v);return}
     if(act==='pick-date'){calPick(NT_PAGE.date,iso=>{NT_PAGE.date=iso;notePage()});return}
