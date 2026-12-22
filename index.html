@@ -26297,7 +26297,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=323; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=324; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -26307,7 +26307,7 @@ const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i)
 function updateBlocker(){
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
   if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
-  if(window.__analyticsScanning||window.mediaAnalytics?.searching?.())return 'Auto-update paused while Analytics is running.';
+  if(window.__analyticsScanning||window.mediaAnalytics?.searching?.()||window.animeSiteAnalytics?.searching?.())return 'Auto-update paused while Analytics is running.';
   const mediaPlaying=[...document.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended);
   const ytWatchPlaying=!!(document.getElementById('aw-yt-frame')&&(AWC.state===1||AWC.state===3));
   const embedWatchOpen=!!(VIEW==='anime-watch'&&typeof AW!=='undefined'&&AW?.streamMode==='embed'&&document.getElementById('aw-link-player')?.querySelector('iframe'));
@@ -34819,9 +34819,9 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
   const connection=app.querySelector('#ggg-connection-settings');
-  if(connection)void window.initMediaAnalytics?.()?.mountConnection(connection, app.querySelector('#ggg-connection-card'), connected=>
-    connectionServiceCard('search','Web Search','Catalog discovery',
-      'Uses your Serper connection to find sites.','https://google.serper.dev/search','',connected));
+  if(connection)void window.initMediaAnalytics?.(true)?.mountConnection(connection, app.querySelector('#ggg-connection-card'), connected=>
+    connectionServiceCard('search','Web Search','Site discovery',
+      'Uses your Serper connection to find sites in Analytics.','https://google.serper.dev/search','',connected));
 }
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
 function aiExportText(){
@@ -37510,10 +37510,11 @@ function currentTrailKey(){
   return VIEW;
 }
 window.getDailyQuizModules=()=>{try{return ovAllProjects().filter(p=>Array.isArray(p.qs)&&p.qs.length>0).map(p=>({id:p.id,name:p.name,labs:p.labs||[],qs:p.qs||[]}))}catch{return []}};
-window.initMediaAnalytics=()=>{
+window.initMediaAnalytics=(anime=false)=>{
   if(!window.createMediaAnalytics)return null;
-  return window.mediaAnalytics??=window.createMediaAnalytics({
-    session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,AW_CLOUD_ORIGIN,MG_OTHER_NINE,
+  const key=anime?'animeSiteAnalytics':'mediaAnalytics';
+  return window[key]??=window.createMediaAnalytics({
+    anime,session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,AW_CLOUD_ORIGIN,MG_OTHER_NINE,
     awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
     awParsePage,awWebUrl,saveFile
   });
@@ -37521,6 +37522,7 @@ window.initMediaAnalytics=()=>{
 window.setAppView=v=>{VIEW=v};
 function updateAppView(){
   if(VIEW!=='analytics')window.mediaAnalytics?.closePanel();
+  if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
     if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
@@ -39474,8 +39476,9 @@ function clearAppRegistrationWatch(){
   AUTH_SCREEN.unsub=null;
 }
 function handleGoogleSession(user){
-  if(SY.user?.uid!==user?.uid&&window.mediaAnalytics){
-    window.mediaAnalytics.stop();
+  if(SY.user?.uid!==user?.uid){
+    window.mediaAnalytics?.stop();
+    window.animeSiteAnalytics?.stop();
     if(VIEW==='analytics'){
       document.querySelector('[data-ana-tab="ggg"]')?.remove();
       document.querySelector('.ggg-analytics')?.remove();
@@ -42617,8 +42620,8 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=20" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=16" defer></script>
-<script src="./js/ksing-analyzer.js?v=26" defer></script>
+<script src="./js/analytics-media.js?v=17" defer></script>
+<script src="./js/ksing-analyzer.js?v=27" defer></script>
 <script src="./js/video-analyzer.js?v=12" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>

@@ -1149,6 +1149,7 @@
     if (ANA_TAB === 'ggg' && !showMedia) ANA_TAB = 'music';
     if (ANA_TAB === 'health' && !isSuper) ANA_TAB = 'music';
     media?.closePanel();
+    window.animeSiteAnalytics?.closePanel();
     const errCnt = typeof window.siteDebugErrorCount === 'function' ? window.siteDebugErrorCount() : 0;
     root.innerHTML = `<div class="gm-page" style="max-width:1020px;margin:0 auto;display:grid;gap:14px">
       <header class="dashboard-head gm-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -1182,8 +1183,13 @@
     if (ANA_TAB === 'music') {
       window.ksingAnalyzerMount(body);
     } else if (ANA_TAB === 'video') {
-      if (typeof window.videoAnalyzerMount === 'function') window.videoAnalyzerMount(body);
-      else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
+      const mountScanner = el => {
+        if (typeof window.videoAnalyzerMount === 'function') window.videoAnalyzerMount(el);
+        else el.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
+      };
+      const anime = window.initMediaAnalytics?.(true);
+      if (anime?.allowed()) anime.mount(body, mountScanner);
+      else mountScanner(body);
     } else if (ANA_TAB === 'ggg') {
       media.mount(body);
     } else if (ANA_TAB === 'health') {
