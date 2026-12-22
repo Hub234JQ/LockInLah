@@ -27,6 +27,9 @@ jobs:
       - name: Syntax-check K-Sing analyzer
         run: node --check js/ksing-analyzer.js
 
+      - name: Syntax-check index.html inline scripts
+        run: node tests/check-index-html.mjs
+
       - name: Run unit tests
         run: node --test
         working-directory: tests
