@@ -9880,28 +9880,49 @@ async function kkChart(store,genre){
     .map(x=>({...kkItunes(x),released:Date.parse(x.releaseDate)||0})).filter(song=>{const name=normT(song.title)+normT(song.artist);return song.dur>=60&&song.dur<=480&&!seen.has(name)&&seen.add(name)});
 }
 /* Ten new songs a day: recent chart releases that are not already in a top ten, shuffled by today's date. */
-function kkDailyPick(charts,day){
-  const top=new Set(Object.values(charts).flatMap(list=>list.slice(0,10).map(song=>song.key)));
-  const pool=[...new Map(Object.values(charts).flat().filter(song=>!top.has(song.key)).map(song=>[song.key,song])).values()];
+function kkDailyPick(songs,day,top){
+  const pool=[...new Map(songs.filter(song=>!top.has(song.key)).map(song=>[song.key,song])).values()];
   let seed=[...day].reduce((sum,char)=>(sum*31+char.charCodeAt(0))>>>0,7);
   const next=()=>{seed=(seed+0x6d2b79f5)>>>0;let t=seed;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296};
   const shuffled=list=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list};
   const fresh=pool.filter(song=>Date.now()-song.released<90*864e5),older=pool.filter(song=>!fresh.includes(song)).sort((a,b)=>b.released-a.released).slice(0,30);
-  return [...shuffled(fresh),...shuffled(older)].slice(0,10);
+  return [...shuffled(fresh),...shuffled(older)];
+}
+/* The first ten songs that really have a full recording. If the search service is down, songs are kept unchecked. */
+async function kkFullSongs(songs,search){
+  const found=[];
+  for(let i=0;i<songs.length&&found.length<10;i+=5){
+    const checked=await Promise.all(songs.slice(i,i+5).map(async song=>{
+      if(search.failed>3)return song;
+      try{const video=await kkFindRecording(song);return video&&{...song,youtube:video.id}}
+      catch{search.failed++;return song}
+    }));
+    found.push(...checked.filter(Boolean));
+  }
+  return found.slice(0,10);
 }
 async function kkLoadShelves(){
   const day=kkToday();
   if(KK_SHELF.state==='loading'||KK_SHELF.day===day&&KK_SHELF.data)return;
   const saved=ls.get(KK_SHELF_KEY,null);
-  if(saved?.day===day&&saved.v===2&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
+  if(saved?.day===day&&saved.v===3&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
   KK_SHELF.state='loading';
   const names=Object.keys(KK_CHARTS),results=await Promise.allSettled(names.map(name=>kkChart(KK_CHARTS[name][1],KK_CHARTS[name][2])));
   const charts=Object.fromEntries(names.map((name,i)=>[name,results[i].value||[]]).filter(([,list])=>list.length));
   if(!Object.keys(charts).length){KK_SHELF.state='failed';return kkPaintShelves()}
-  const slim=song=>kkSlimTrack(song),data={daily:kkDailyPick(charts,day).map(slim)};
-  for(const name of Object.keys(charts)){data[name]=charts[name].slice(0,10).map(slim);data['new-'+name]=kkDailyPick({[name]:charts[name]},day).map(slim)}
-  Object.assign(KK_SHELF,{state:'',day,data});
-  if(results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:2,day,data});
+  const data={},pool=[],search={failed:0};
+  Object.assign(KK_SHELF,{day,data});
+  await Promise.all(Object.keys(charts).map(async name=>{
+    const top=await kkFullSongs(charts[name],search);
+    data[name]=top.map(kkSlimTrack);kkPaintShelves();
+    const fresh=await kkFullSongs(kkDailyPick(charts[name],day,new Set(top.map(song=>song.key))),search);
+    data['new-'+name]=fresh.map(kkSlimTrack);pool.push([name,fresh]);kkPaintShelves();
+  }));
+  // Charts finish in any order; sort them so the day's mix is the same on every visit.
+  const mixed=pool.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),shown=new Set(Object.keys(charts).flatMap(name=>data[name].map(song=>song.key)));
+  data.daily=kkDailyPick(mixed,day,shown).slice(0,10).map(kkSlimTrack);
+  KK_SHELF.state='';
+  if(!search.failed&&results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:3,day,data});
   kkPaintShelves();
 }
 function kkPaintShelves(){const box=document.getElementById('kk-shelves');if(box&&!KK.run)box.innerHTML=kkShelvesInner(KK.starting?' disabled':'')}
@@ -9914,17 +9935,18 @@ function kkShelvesInner(dis){
   const data=KK_SHELF.day===kkToday()?KK_SHELF.data:null,recent=kkRecentSongs();
   const cards=(id,songs)=>songs.map((song,i)=>kkCard({song,act:'kk-shelf',v:id+':'+i,on:KK.track?.key===song.key},dis)).join('');
   const again=recent.length?kkShelf('recent','Sing again',cards('recent',recent)):'';
+  const waiting=(id,title)=>KK_SHELF.state==='loading'?kkShelf(id,title,'<li class="kk-tile kk-wait"><span class="kk-art"></span></li>'.repeat(6)):'';
   if(!data)return KK_SHELF.state==='failed'?again+'<p class="mut">Could not load today\'s songs. <button type="button" class="chip" data-arc="kk-shelf-retry">Try again</button></p>':
     kkShelf('daily','New songs today','<li class="kk-tile kk-wait"><span class="kk-art"></span></li>'.repeat(6))+again;
   /* A type picked in the filter shows only that type's songs. */
   const cats=kkRndCats(),type=cats.length===1?cats[0]:'';
   if(type){
     const label=KK_RND[type].label,fresh=data['new-'+type]||[],top=data[type]||[];
-    return (top.length?kkShelf(type,KK_CHARTS[type][0],cards(type,top),true):'')+(fresh.length?kkShelf('new-'+type,`New ${label} songs today`,cards('new-'+type,fresh),true):'')||
+    return (top.length?kkShelf(type,KK_CHARTS[type][0],cards(type,top),true):waiting(type,KK_CHARTS[type][0]))+(fresh.length?kkShelf('new-'+type,`New ${label} songs today`,cards('new-'+type,fresh),true):waiting('new-'+type,`New ${label} songs today`))||
       `<p class="mut">Could not load ${label} songs today. Try Random song or search instead.</p>`;
   }
-  return (data.daily?.length?kkShelf('daily','New songs today',cards('daily',data.daily)):'')+again+
-    Object.entries(KK_CHARTS).map(([id,[title]])=>data[id]?.length?kkShelf(id,title,cards(id,data[id])):'').join('');
+  return (data.daily?.length?kkShelf('daily','New songs today',cards('daily',data.daily)):waiting('daily','New songs today'))+again+
+    Object.entries(KK_CHARTS).map(([id,[title]])=>data[id]?.length?kkShelf(id,title,cards(id,data[id])):waiting(id,title)).join('');
 }
 function kkShelvesView(dis){
   if(KK.searching||KK.anime?.length||KK.results?.length||KK.readyOnly)return '';
@@ -11147,9 +11169,58 @@ function kkSearchRecordingMatch(track,video){
   if(duration<60||duration>900||track.dur>60&&Math.abs(track.dur-duration)>Math.max(15,track.dur*.08))return null;
   return {id:video.id,duration};
 }
+const kkCredits=artist=>String(artist||'').replace(/[(（][^)）]*[)）]/g,' ').split(/\s*(?:[&＆,，、《》\/／×]|\bfeat\.?\s|\band\s|\bwith\s)\s*/i).map(kkArtistKey).filter(name=>name.length>1);
+const kkShortTitle=title=>String(title||'').replace(/[(（\[【『〜~].*$/,'').replace(/\s*[-–]\s.*$/,'').trim()||String(title||'');
+const KK_NOT_SONG=/\b(?:cover(?:ed)?|reaction|karaoke|instrumental|sped up|slowed|nightcore|remix|live|teaser|trailer|preview|tutorial|lesson|piano|guitar|dance practice|behind|making|1\s*hour|10\s*hours?|loop|shorts?|review|8d|mashup|fancam|stage)\b|カラオケ|歌ってみた|弾いてみた|翻唱|伴奏|試聴|ティザー|現場|现场|초단|직캠/i;
+/* Traditional and simplified Chinese titles differ in some characters, so compare how many they share. */
+const kkHanAlike=(a,b)=>/\p{Script=Han}/u.test(a)&&[...a].filter(char=>b.includes(char)).length>=[...a].length*.5;
+/* Choose the full recording of a song from search results by its title, singer and length. */
+function kkPickRecording(track,videos,excluded){
+  const full=[track.title,track.native].filter(Boolean),names=[...new Set(full.flatMap(title=>[kkSongName(kkClean(title)),kkSongName(kkShortTitle(title))]))].filter(Boolean),credits=kkCredits(track.artist);
+  let best=null;
+  videos.forEach((video,order)=>{
+    const id=video?.id,text=String(video?.title||''),channel=String(video?.ch||''),length=awSecs(video?.len);
+    if(!/^[\w-]{11}$/.test(id||'')||excluded?.has(id)||length<55||length>900)return;
+    const odd=text.match(KK_NOT_SONG)?.[0];
+    if(odd&&!full.some(title=>title.toLowerCase().includes(odd.toLowerCase())))return;
+    const name=kkSongName(text),by=kkArtistKey(channel)+' '+kkArtistKey(text),off=Math.abs(length-track.dur);
+    const exact=names.includes(kkSongName(kkClean(kkYouTubeSong({title:text,author:channel}).title)))||names.includes(kkSongName(kkClean(text)));
+    const titled=exact||names.some(title=>(title.length>3||title.length>1&&/[^\x00-\x7f]/.test(title))&&name.includes(title));
+    const sung=credits.some(credit=>by.includes(credit)),fits=length>track.dur*.75&&length<track.dur*1.7+20;
+    if(!(titled&&sung&&fits||titled&&off<=3||sung&&off<=2&&names.some(title=>kkHanAlike(title,name))))return;
+    const score=(titled?4:0)+(exact?2:0)+(sung?4:0)+(off<=3?4:off<=12?2:0)+(/topic$/i.test(channel)?1:0)-order*.05;
+    if(!best||score>best.score)best={id,duration:length,score};
+  });
+  return best;
+}
+async function kkSearchVideos(query){
+  const response=await fetch(mgProxy()+'/?yt='+encodeURIComponent(query),{credentials:'omit',signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw new Error('search');
+  const videos=await response.json();
+  return Array.isArray(videos)?videos:[];
+}
+/* Some videos may only be watched on YouTube itself; those cannot play here. */
+async function kkCanEmbed(id){
+  try{return ![400,401,403,404].includes((await fetch('https://www.youtube.com/oembed?'+new URLSearchParams({format:'json',url:'https://www.youtube.com/watch?v='+id}),{credentials:'omit',signal:AbortSignal.timeout(5000)})).status)}catch{return true}
+}
+/* Full recording of a song whose length is known. Tries simpler searches when the first finds nothing. */
+async function kkFindRecording(track,excluded){
+  const skip=new Set(excluded),artist=String(track.artist||'').replace(/[(（][^)）]*[)）]/g,' ').split(/\s*[&＆,，、《]\s*/)[0].trim(),short=kkShortTitle(kkClean(track.title));
+  for(const query of new Set([[track.artist,kkClean(track.title)].filter(Boolean).join(' ')+' official audio',artist+' '+short,short+' '+artist+' topic',short])){
+    const videos=await kkSearchVideos(query);
+    for(let i=0;i<3;i++){
+      const found=kkPickRecording(track,videos,skip);
+      if(!found)break;
+      if(await kkCanEmbed(found.id))return found;
+      skip.add(found.id);
+    }
+  }
+  return null;
+}
 async function kkSearchOfficialRecording(track,excluded){
   const proxy=mgProxy();
   if(!proxy||!(track.title||track.native))return null;
+  if(track.dur>50&&track.artist)return kkFindRecording(track,excluded);
   const qBase=[track.artist||'',kkClean(track.native||track.title)].filter(Boolean).join(' ');
   const query=qBase+' official audio';
   const response=await fetch(proxy+'/?yt='+encodeURIComponent(query),{signal:AbortSignal.timeout(6500)});
@@ -11230,7 +11301,6 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
         }
       }
       candidate.fullUnavailable=true;
-      if(kkPlayFallbackPreview(track.fullCandidate))return;
       KK.track=track.fullCandidate;KK.track.fullUnavailable=true;void kkFindLyrics(KK.track);
       KK.msg='No playable full recording was found for this song.';kkRefresh();return;
     }
@@ -11745,13 +11815,6 @@ function kkVideoVoice(run,elapsed){
   if(add)add.hidden=!!voice.p2;
   kkDraw(tNow,target);
 }
-function kkPlayFallbackPreview(track){
-  if(track.kind!=='preview'||!safeMediaUrl(track.src))return false;
-  KK.track=track;
-  void kkFindLyrics(track);
-  void kkStartVideo(track,track.src);
-  return true;
-}
 async function kkStartFullMatch(track,attemptedRecordings=new Set()){
   KK.starting=true;KK.msg='Looking for a full recording…';kkRefresh();
   let official=[kkKnownOfficialRecording(track),track.officialRecording]
@@ -11767,7 +11830,6 @@ async function kkStartFullMatch(track,attemptedRecordings=new Set()){
   KK.starting=false;
   if(KK.track!==track||VIEW!=='arcade'||ARC.game!=='karaoke')return;
   if(!id)track.fullUnavailable=true;
-  if(!id&&kkPlayFallbackPreview(track))return;
   if(!id){KK.msg=track.videoFailed||track.audioFailed?kkFullPlaybackMessage():'No playable full recording was found for this song.';kkRefresh();return}
   track.youtube=id;
   if(official)track.officialRecording=official;
