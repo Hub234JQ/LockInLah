@@ -9877,7 +9877,7 @@ async function kkChart(store,genre){
   const rank=new Map(ids.map((id,i)=>[id,i])),seen=new Set();
   return (found.results||[]).filter(x=>rank.has(String(x.trackId))&&/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(x.previewUrl||'')&&x.trackExplicitness!=='explicit'&&!KK_JUNK.test(x.trackName+' '+x.artistName))
     .sort((a,b)=>rank.get(String(a.trackId))-rank.get(String(b.trackId)))
-    .map(x=>({...kkItunes(x),released:Date.parse(x.releaseDate)||0})).filter(song=>{const name=normT(song.title)+normT(song.artist);return song.dur>=60&&song.dur<=480&&!seen.has(name)&&seen.add(name)});
+    .map(x=>({...kkItunes(x),released:Date.parse(x.releaseDate)||0})).filter(song=>{const name=kkSongName(song.title)+kkSongName(song.artist);return song.dur>=60&&song.dur<=480&&!seen.has(name)&&seen.add(name)});
 }
 /* Ten new songs a day: recent chart releases that are not already in a top ten, shuffled by today's date. */
 function kkDailyPick(songs,day,top){
@@ -9905,7 +9905,7 @@ async function kkLoadShelves(){
   const day=kkToday();
   if(KK_SHELF.state==='loading'||KK_SHELF.day===day&&KK_SHELF.data)return;
   const saved=ls.get(KK_SHELF_KEY,null);
-  if(saved?.day===day&&saved.v===3&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
+  if(saved?.day===day&&saved.v===4&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
   KK_SHELF.state='loading';
   const names=Object.keys(KK_CHARTS),results=await Promise.allSettled(names.map(name=>kkChart(KK_CHARTS[name][1],KK_CHARTS[name][2])));
   const charts=Object.fromEntries(names.map((name,i)=>[name,results[i].value||[]]).filter(([,list])=>list.length));
@@ -9922,7 +9922,7 @@ async function kkLoadShelves(){
   const mixed=pool.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),shown=new Set(Object.keys(charts).flatMap(name=>data[name].map(song=>song.key)));
   data.daily=kkDailyPick(mixed,day,shown).slice(0,10).map(kkSlimTrack);
   KK_SHELF.state='';
-  if(!search.failed&&results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:3,day,data});
+  if(!search.failed&&results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:4,day,data});
   kkPaintShelves();
 }
 function kkPaintShelves(){const box=document.getElementById('kk-shelves');if(box&&!KK.run)box.innerHTML=kkShelvesInner(KK.starting?' disabled':'')}
