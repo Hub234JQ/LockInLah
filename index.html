@@ -2963,7 +2963,8 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .rh-hud small{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .rh-cv{width:100%;height:min(420px,54dvh);display:block;border-radius:14px;border:1px solid var(--line);background:#0a0d16;touch-action:none;transition:box-shadow .25s,border-color .25s}
 .rh-cv.fever{border-color:#f472b6;box-shadow:0 0 22px rgba(244,114,182,.35)}
-@media(max-width:600px){.rh-cv{height:min(300px,38dvh)}.rh-pad{min-height:58px}}
+.rh-circles .rh-cv{height:min(560px,70dvh);touch-action:manipulation}
+@media(max-width:600px){.rh-cv{height:min(300px,38dvh)}.rh-pad{min-height:58px}.rh-circles .rh-cv{height:min(440px,60dvh)}}
  .rh-pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;touch-action:none;user-select:none}
 .rh-pad{min-height:66px;border-radius:14px;border:2px solid var(--lc,var(--co));background:color-mix(in srgb,var(--lc,var(--co)) 16%,var(--bg));color:var(--ink);font:700 16px/1 'Space Grotesk',Inter,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .06s,background .06s;touch-action:none;-webkit-tap-highlight-color:transparent}
 .rh-pad.hit{transform:scale(.94);background:color-mix(in srgb,var(--lc,var(--co)) 52%,var(--bg));box-shadow:0 0 18px color-mix(in srgb,var(--lc,var(--co)) 55%,transparent)}
@@ -12281,6 +12282,7 @@ app.addEventListener('click',e=>{
   if(a==='rh-search')return rhSearch();
   if(a==='rh-quick'){RH.q=v||'';return rhSearch()}
   if(a==='rh-diff'){RH.diff=RH_DIFF[v]?v:'normal';RH.result=null;return arcPage()}
+  if(a==='rh-mode'){RH.mode=v==='circles'?'circles':'lanes';ls.set('amlq-rh-mode',RH.mode);RH.result=null;return arcPage()}
   if(a==='rh-sfx'){RH.sfx=!RH.sfx;ls.set('amlq-rh-sfx',RH.sfx);return arcPage()}
   if(a==='rh-off'){RH._userOffset=v!=='reset';RH.offset=v==='reset'?0:Math.max(-150,Math.min(150,RH.offset+Number(v)));ls.set('amlq-rh-off',RH.offset);ls.set('amlq-rh-offset-manual',RH._userOffset);return arcPage()}
   if(a==='rh-calibrate')return rhCalibrate();
@@ -12296,6 +12298,7 @@ app.addEventListener('pointerdown',e=>{
   if(VIEW!=='arcade')return;
   const m=e.target.closest('[data-arc="mi-cell"]');
   if(m&&e.pointerType!=='mouse'){clearTimeout(arcHold);arcHold=setTimeout(()=>{arcLong=true;miFlag(+m.dataset.v);arcPage()},450);return}
+  if(ARC.game==='rhythm'&&RH.run?.mode==='circles'&&e.button===0&&e.target.closest('#rh-cv')){e.preventDefault();rhTapCircle(e.timeStamp);return}
   const rh=e.target.closest('[data-rh-lane]');
   if(rh&&ARC.game==='rhythm'&&RH.run&&e.button===0){e.preventDefault();RH_PTR.set(e.pointerId,Number(rh.dataset.rhLane));rhTap(Number(rh.dataset.rhLane),e.timeStamp);return}
   const k=e.target.closest('[data-arc="bd-key"]');
@@ -12309,7 +12312,7 @@ document.addEventListener('keydown',e=>{
   if(VIEW!=='arcade'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   if(ARC.game==='rhythm'&&RH.run){
     const lm={d:0,D:0,f:1,F:1,j:2,J:2,k:3,K:3};
-    if(Object.hasOwn(lm,e.key)){e.preventDefault();if(!e.repeat)rhTap(lm[e.key],e.timeStamp);return}
+    if(Object.hasOwn(lm,e.key)){e.preventDefault();if(!e.repeat){if(RH.run.mode==='circles')rhTapCircle(e.timeStamp);else rhTap(lm[e.key],e.timeStamp)}return}
     if(e.key==='Escape'){e.preventDefault();if(!e.repeat)void rhPause(!RH.run.paused);return}
   }
   if(ARC.game==='blocks'&&BD?.started&&!BD.over){const map={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rot',x:'rot',X:'rot',z:'rotl',Z:'rotl',c:'hold',C:'hold',Shift:'hold',' ':'drop',p:'pause',P:'pause',Escape:'pause'};const a=map[e.key];if(a){e.preventDefault();bdAct(a);if(a==='pause')bdDraw()}return}
@@ -12329,7 +12332,7 @@ const RH_DIFF={
   normal:{label:'Normal',minGap:0.22,speed:1.35,dbl:0.04,sub:2,pct:0.55,hold:0.45,win:[0.065,0.125,0.19],miss:7,fail:true},
   hard:{label:'Hard',minGap:0.12,speed:1.05,dbl:0.1,sub:4,pct:0.6,hold:0.4,win:[0.05,0.1,0.16],miss:9,fail:true}
 };
-const RH={q:'',searching:false,loading:null,settingsOpen:false,checkOpen:false,checking:false,check:null,checkVerdict:'',results:[],diff:'normal',track:null,run:null,result:null,msg:'',sfx:ls.get('amlq-rh-sfx',false)===true,offset:Number(ls.get('amlq-rh-off',0))||0,_userOffset:ls.get('amlq-rh-offset-manual',false)===true};
+const RH={q:'',searching:false,loading:null,settingsOpen:false,checkOpen:false,checking:false,check:null,checkVerdict:'',results:[],diff:'normal',mode:ls.get('amlq-rh-mode','lanes')==='circles'?'circles':'lanes',track:null,run:null,result:null,msg:'',sfx:ls.get('amlq-rh-sfx',false)===true,offset:Number(ls.get('amlq-rh-off',0))||0,_userOffset:ls.get('amlq-rh-offset-manual',false)===true};
 function rhClickSfx(ctx,lane){
   if(!RH.sfx||!ctx)return;
   try{
@@ -12566,6 +12569,21 @@ async function rhDeviceCheck(){
     :'All good — your device runs the rhythm game well.';
   RH.check=res;RH.checking=false;arcPage();
 }
+// Circle (osu-style) mode: give each note a spot on the field (0..1), spaced from the
+// last one so circles don't stack. Holds become plain taps here.
+function rhPlaceCircles(notes){
+  let px=0.5,py=0.5,ang=Math.random()*Math.PI*2;
+  for(const n of notes){
+    delete n.end;
+    // step a random-ish distance in a turning direction, bounce off the margins
+    ang+=(Math.random()-0.5)*2.2;
+    const step=0.18+Math.random()*0.16;
+    let x=px+Math.cos(ang)*step,y=py+Math.sin(ang)*step;
+    if(x<0.12||x>0.88){ang=Math.PI-ang;x=Math.max(0.12,Math.min(0.88,x))}
+    if(y<0.14||y>0.86){ang=-ang;y=Math.max(0.14,Math.min(0.86,y))}
+    n.cx=x;n.cy=y;px=x;py=y;
+  }
+}
 async function rhStart(track,diff=RH.diff){
   rhStop();
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -12633,7 +12651,9 @@ async function rhStart(track,diff=RH.diff){
     }
     RH.msg='';
     RH.loading=null;
-    RH.run={ctx,src,el,t0,dur,notes,diff,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,hp:100,held:[null,null,null,null],holdsOk:0,holds:notes.filter(n=>n.end).length,
+    const mode=RH.mode;
+    if(mode==='circles')rhPlaceCircles(notes);
+    RH.run={ctx,src,el,t0,dur,notes,diff,mode,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,hp:100,held:[null,null,null,null],holdsOk:0,holds:mode==='circles'?0:notes.filter(n=>n.end).length,
       cursor:0,flash:[-Infinity,-Infinity,-Infinity,-Infinity],bursts:[],judge:null,raf:0};
     arcPage();
     app.querySelector('.rh-stage')?.scrollIntoView({block:'start'});
@@ -12707,6 +12727,35 @@ function rhTap(lane,stamp){
   r.bursts.push({lane,col,at:performance.now()});
   r.judge={lbl,col,at:performance.now(),combo:r.combo,timing:bestD<=W[0]?'':now<best.t?'Early':'Late'};
 }
+// osu-style tap: hit the earliest circle inside the timing window (position is just visual).
+function rhTapCircle(stamp){
+  const r=RH.run;if(!r||r.paused||r.transition)return;
+  const now=rhTime(r,stamp)+RH.offset/1000,W=(RH_DIFF[r.diff]||RH_DIFF.normal).win;
+  let best=null,bestD=1;
+  for(let i=r.cursor;i<r.notes.length;i++){
+    const n=r.notes[i];
+    if(n.t>now+W[2])break;
+    if(n.hit||n.missed)continue;
+    const d=Math.abs(n.t-now);
+    if(d<bestD){bestD=d;best=n}
+  }
+  if(!best||bestD>W[2])return;
+  best.hit=true;
+  rhClickSfx(r.ctx,best.lane%4);
+  let pts=0,lbl='GOOD',col='#38bdf8';
+  if(bestD<=W[0]){pts=300;lbl='PERFECT';col='#5cf08a';r.perfect++;r.hp=Math.min(100,r.hp+2)}
+  else if(bestD<=W[1]){pts=200;lbl='GREAT';col='#a78bfa';r.great++;r.hp=Math.min(100,r.hp+1)}
+  else{pts=100;lbl='GOOD';col='#38bdf8';r.good++}
+  if(best.accent)pts+=80;
+  r.combo++;if(r.combo>r.maxCombo)r.maxCombo=r.combo;
+  const feverMul=r.combo>=15?1.25:1;
+  r.score+=Math.round(pts*(1+Math.min(r.combo,50)*0.02)*feverMul);
+  // burst at the circle's screen spot
+  const cv=document.getElementById('rh-cv');
+  if(cv){const Wd=cv.clientWidth||460,H=cv.clientHeight||460,R=Math.max(20,Math.min(Wd,H)*0.072);
+    r.bursts.push({col,at:performance.now(),x:8+R+best.cx*(Wd-16-2*R),y:8+R+best.cy*(H-16-2*R)});}
+  r.judge={lbl,col,at:performance.now(),combo:r.combo,timing:bestD<=W[0]?'':now<best.t?'Early':'Late'};
+}
 function rhHoldDone(r,n,ok){
   n.holding=false;n.done=true;r.held[n.lane]=null;
   if(ok){r.holdsOk++;r.combo++;if(r.combo>r.maxCombo)r.maxCombo=r.combo;r.score+=Math.round(120*(n.end-n.t)*(1+Math.min(r.combo,50)*0.02));r.judge={lbl:'HOLD!',col:'#fbbf24',at:performance.now(),combo:r.combo};r.bursts.push({lane:n.lane,col:'#fbbf24',at:performance.now()})}
@@ -12748,9 +12797,63 @@ function rhLoop(){
     document.getElementById('rh-acc').textContent=done?Math.round(((r.perfect+r.great*0.75+r.good*0.5)/done)*100)+'%':'–';
     document.getElementById('rh-cv').classList.toggle('fever',r.combo>=15);
   }
-  rhDraw(now,elapsed);
+  if(r.mode==='circles')rhDrawCircles(now,elapsed);else rhDraw(now,elapsed);
   if(elapsed>=r.dur+0.4){rhFinish();return}
   r.raf=requestAnimationFrame(rhLoop);
+}
+// osu-style: each note is a circle that appears early with a big "approach ring" that
+// shrinks to meet it at the note's time. Tap when the ring meets the circle.
+function rhDrawCircles(now,elapsed){
+  const cv=document.getElementById('rh-cv'),r=RH.run;if(!cv||!r)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2),W=cv.clientWidth||460,H=cv.clientHeight||460;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0a0d16');bg.addColorStop(1,'#141020');
+  c.fillStyle=bg;c.fillRect(0,0,W,H);
+  const tNow=performance.now();
+  const approach=(RH_DIFF[r.diff]||RH_DIFF.normal).speed; // seconds the ring takes to close
+  const R=Math.max(20,Math.min(W,H)*0.072);               // circle radius in px
+  const px=n=>8+R+n.cx*(W-16-2*R), py=n=>8+R+n.cy*(H-16-2*R);
+  const motion=!window.matchMedia||!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // draw upcoming circles far -> near so nearer ones sit on top
+  for(let i=Math.min(r.notes.length-1,r.cursor+6);i>=r.cursor;i--){
+    const n=r.notes[i];if(!n||n.hit||n.missed)continue;
+    const dt=n.t-now;if(dt>approach||dt<-0.25)continue;
+    const x=px(n),y=py(n),col=RH_LANES[n.lane%4];
+    const prog=Math.max(0,Math.min(1,1-dt/approach)); // 0 far -> 1 at hit time
+    // approach ring shrinks from 2.6R to R
+    const ring=R*(2.6-1.6*prog);
+    c.save();c.globalAlpha=0.25+0.6*prog;c.strokeStyle=col;c.lineWidth=3;c.shadowColor=col;c.shadowBlur=motion?10:0;
+    c.beginPath();c.arc(x,y,ring,0,Math.PI*2);c.stroke();c.restore();
+    // circle body
+    c.save();c.shadowColor=col;c.shadowBlur=motion?14:0;
+    c.fillStyle=col;c.globalAlpha=0.9;c.beginPath();c.arc(x,y,R,0,Math.PI*2);c.fill();
+    c.globalAlpha=1;c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.arc(x,y,R*0.34,0,Math.PI*2);c.fill();c.restore();
+    // key hint letter
+    c.fillStyle='#0a0d16';c.font=`800 ${Math.round(R*0.8)}px "Space Grotesk",Inter,sans-serif`;c.textAlign='center';c.textBaseline='middle';
+    c.fillText(RH_KEYS[n.lane%4],x,y+1);c.textBaseline='alphabetic';
+  }
+  // hit bursts at the circle position
+  r.bursts=r.bursts.filter(b=>tNow-b.at<320);
+  for(const b of r.bursts){
+    const p=(tNow-b.at)/320,ease=1-Math.pow(1-p,3),x=b.x??W/2,y=b.y??H/2;
+    c.save();c.globalAlpha=(1-p)*0.9;c.strokeStyle=b.col;c.lineWidth=3;c.shadowColor=b.col;c.shadowBlur=12;
+    c.beginPath();c.arc(x,y,R*0.6+ease*R*1.3,0,Math.PI*2);c.stroke();c.restore();
+    if(motion&&p<0.7){c.save();c.globalAlpha=(1-p/0.7)*0.9;c.fillStyle=b.col;for(let s=0;s<5;s++){const a=p*4+s*1.25,d=ease*R*1.4;c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,2.4*(1-p),0,Math.PI*2);c.fill()}c.restore();}
+  }
+  // judgement text
+  if(elapsed<0){c.fillStyle='#fff';c.font='800 48px "Space Grotesk",Inter,sans-serif';c.textAlign='center';c.fillText(String(Math.ceil(-elapsed)),W/2,H/2);}
+  else if(r.judge&&tNow-r.judge.at<460){
+    const t=(tNow-r.judge.at)/460,a=Math.max(0,1-t),pop=tNow-r.judge.at;
+    const scale=motion?(pop<90?0.6+0.6*(pop/90):1.15-0.15*Math.min(1,(pop-90)/120)):1;
+    c.save();c.globalAlpha=a;c.textAlign='center';c.translate(W/2,46);c.scale(scale,scale);
+    c.fillStyle=r.judge.col;c.shadowColor=r.judge.col;c.shadowBlur=motion?14:0;c.font='800 26px "Space Grotesk",Inter,sans-serif';
+    c.fillText(r.judge.timing?r.judge.lbl+' · '+r.judge.timing:r.judge.lbl,0,0);c.restore();
+    if(r.judge.combo>=3){c.save();c.globalAlpha=a;c.textAlign='center';c.fillStyle=r.judge.combo>=25?'#fbbf24':'#fff';c.font='800 16px Inter,sans-serif';c.fillText(r.judge.combo+' COMBO',W/2,72);c.restore();}
+  }
+  // progress + hp bars (same as lanes)
+  const prog=Math.max(0,Math.min(1,elapsed/Math.max(1,r.dur)));c.fillStyle='#a78bfa';c.fillRect(0,0,W*prog,4);
+  const hp=Math.max(0,r.hp)/100;c.fillStyle='rgba(255,255,255,.12)';c.fillRect(W-12,12,6,H-60);c.fillStyle=hp>0.5?'#5cf08a':hp>0.25?'#fbbf24':'#f87171';c.fillRect(W-12,12+(H-60)*(1-hp),6,(H-60)*hp);
 }
 function rhDraw(now,elapsed){
   const cv=document.getElementById('rh-cv'),r=RH.run;if(!cv||!r)return;
@@ -12845,14 +12948,17 @@ function rhMount(){
 function rhHTML(){
   const r=RH.run,res=RH.result;
   if(r){
-    return `<div class="rh-stage">
+    const circles=r.mode==='circles';
+    return `<div class="rh-stage${circles?' rh-circles':''}">
       <div class="kk-live-head"><b>${esc(RH.track?.title||'Anime Rhythm')}</b><div class="rh-actions row"><button type="button" class="chip" data-arc="rh-pause">${r.paused?'Resume':'Pause'}</button><button type="button" class="chip" data-arc="rh-stop">Exit</button></div></div>
       <div class="rh-hud"><div><b id="rh-score">0</b><small>Score</small></div><div><b id="rh-combo">0×</b><small>Combo</small></div><div><b id="rh-acc">100%</b><small>Accuracy</small></div></div>
       <div class="rh-playfield">
-        <canvas id="rh-cv" class="rh-cv" role="img" aria-label="Four lanes. Tap when a note reaches the line."></canvas>
+        <canvas id="rh-cv" class="rh-cv" role="img" aria-label="${circles?'Tap each circle when its ring shrinks to it.':'Four lanes. Tap when a note reaches the line.'}"></canvas>
         <div id="rh-pause-layer" class="rh-pause-layer"${r.paused?'':' hidden'}><button type="button" class="btn" data-arc="rh-pause">Resume game</button></div>
       </div>
-      <div class="rh-pads">${RH_LANES.map((col,i)=>`<button type="button" class="rh-pad" aria-label="Lane ${i+1}, key ${RH_KEYS[i]}" data-rh-lane="${i}" style="--lc:${col}">${RH_KEYS[i]}</button>`).join('')}</div>
+      ${circles
+        ?`<p class="mut" style="text-align:center;margin:8px 0 0;font-size:12.5px">Tap each circle when the ring closes in. Keys <b>D F J K</b> also hit the next circle.</p>`
+        :`<div class="rh-pads">${RH_LANES.map((col,i)=>`<button type="button" class="rh-pad" aria-label="Lane ${i+1}, key ${RH_KEYS[i]}" data-rh-lane="${i}" style="--lc:${col}">${RH_KEYS[i]}</button>`).join('')}</div>`}
     </div>`;
   }
   if(RH.loading)return `<section class="rh-res"><b>${esc(RH.track.title)}</b><p class="mut" role="status">Preparing the rhythm track…</p><button type="button" class="chip" data-arc="rh-stop">Cancel</button></section>`;
@@ -12863,6 +12969,10 @@ function rhHTML(){
   return `${resHTML}<section class="kk-card rh-setup">
     <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Search a song, then tap the note when it hits the line. Hold long notes to the end. Keys <b>D F J K</b>. Anime songs play full; others are short clips.</p></div></div>
     <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search songs or artists" value="${esc(RH.q)}" aria-label="Search songs or artists"><button type="button" class="btn alt" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'Searching…':'Search'}</button></div>
+    <div class="row"><span class="mut">Mode</span><div class="aq-levels" role="group" aria-label="Game mode">
+      <button type="button" class="chip${RH.mode==='lanes'?' on':''}" data-arc="rh-mode" data-v="lanes" aria-pressed="${RH.mode==='lanes'}">⬇ Lanes (D F J K)</button>
+      <button type="button" class="chip${RH.mode==='circles'?' on':''}" data-arc="rh-mode" data-v="circles" aria-pressed="${RH.mode==='circles'}">◎ Circles (tap)</button>
+    </div></div>
     <div class="row"><span class="mut">Difficulty</span><div class="aq-levels" role="group" aria-label="Song difficulty">${diffChips}</div></div>
     ${RH.msg?`<p class="mut kk-note" role="status">${esc(RH.msg)}</p>`:''}
     ${listHTML}
