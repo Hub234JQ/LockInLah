@@ -14037,6 +14037,17 @@ function mgLinkUrl(value){
 const MG_RETIRED_SOURCE_HOSTS=new Set(['www.mangahere.cc','mangahere.cc','mangaplus.shueisha.co.jp','comix.ws','www.comix.ws']);
 const mgRetiredSourceHome=url=>url?.pathname==='/'&&!url.search&&MG_RETIRED_SOURCE_HOSTS.has(url.hostname);
 const mgCustomSources=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
+function mgSaveSourceLink(value,title=''){
+  const url=mgLinkUrl(value);
+  if(!url)return {message:'Enter a valid HTTP or HTTPS link without login credentials.'};
+  if(mgRetiredSourceHome(url))return {message:'This website has no chapter integration. You can save an individual title or chapter URL.'};
+  if(mgCustomSources().some(item=>mgLinkUrl(item.url)?.href===url.href))return {message:'This link is already saved.'};
+  const name=title.trim().slice(0,80)||(url.pathname==='/'?url.hostname:url.pathname.split('/').filter(Boolean).slice(-2).join(' / ').replace(/[_-]/g,' ').slice(0,80));
+  const key=mgLinkKey(),id='cust:'+crypto.randomUUID();
+  ls.set(key,[...ls.get(key,[]),{id,name,url:url.href,added:Date.now()}]);
+  return ls.get(key,[]).some(link=>link.id===id)?
+    {ok:true,message:'Link saved.'}:{message:'This browser could not save the link.'};
+}
 function mgAllSources(){
   const proxy=mgProxy();
   const saved=mgCustomSources().filter(source=>source.feed||!mgRetiredSourceHome(mgLinkUrl(source.url)));
@@ -22209,13 +22220,8 @@ function mangaAction(a,b){
     const field=document.getElementById('mg-cust-url');
     const status=document.getElementById('mg-link-status');
     if(!field||!status)return;
-    const url=mgLinkUrl(field.value.trim());
-    if(!url){status.textContent='Enter a valid HTTP or HTTPS link without login credentials.';field.focus();return}
-    if(mgRetiredSourceHome(url)){status.textContent='This website has no chapter integration. You can save an individual title or chapter URL.';field.focus();return}
-    if(mgAllSources().some(item=>item.custom&&mgLinkUrl(item.url)?.href===url.href)){status.textContent='This link is already saved.';return}
-    const name=url.pathname==='/'?url.hostname:url.pathname.split('/').filter(Boolean).slice(-2).join(' / ').replace(/[_-]/g,' ').slice(0,80);
-    const key=mgLinkKey();
-    ls.set(key,[...ls.get(key,[]),{id:'cust:'+crypto.randomUUID(),name,url:url.href,added:Date.now()}]);
+    const result=mgSaveSourceLink(field.value.trim());
+    if(!result.ok){status.textContent=result.message;field.focus();return}
     MG.sourceFilter='';MG.sourcePage=0;
     MG.addMsg='Link saved.';
     mangaPage();document.getElementById('mg-cust-url')?.focus();
@@ -26339,7 +26345,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=330; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=331; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -37558,7 +37564,18 @@ window.initMediaAnalytics=(anime=false)=>{
   return window[key]??=window.createMediaAnalytics({
     anime,session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,AW_CLOUD_ORIGIN,MG_OTHER_NINE,
     awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
-    awParsePage,awWebUrl,saveFile
+    awParsePage,awWebUrl,saveFile,readCsv:ovCsvRows,
+    canAddManga:()=>!!mgOtherOwner(),addManga:mgSaveSourceLink,
+    canAddAnime:canMediaAdmin,addAnime:({id,title,channel})=>{
+      const lib=awLib(),key='yt:'+id;
+      if(lib[key])return 'This episode is already in your Anime Watch library.';
+      const episode=title.match(AW_EPISODE_NUMBER);
+      const name=/^(?:full\s+)?(?:episode|ep\.)\s*\d+\s*\|\s*([^|]+)/i.exec(title)?.[1].trim()||awSeriesName(title);
+      lib[key]={id:key,yt:id,title:name,rawTitle:title,cover:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg',
+        status:'WATCHING',progress:0,ep:Number(episode?.[1])||0,ch:channel,full:!episode};
+      awSaveLib(lib);
+      return awLib()[key]?'Added to Anime Watch → Library & History.':'This browser could not save the episode.';
+    }
   });
 };
 window.setAppView=v=>{VIEW=v};
@@ -42662,7 +42679,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=20" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=20" defer></script>
+<script src="./js/analytics-media.js?v=21" defer></script>
 <script src="./js/ksing-analyzer.js?v=28" defer></script>
 <script src="./js/video-analyzer.js?v=14" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>

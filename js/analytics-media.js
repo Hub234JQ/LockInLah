@@ -2,7 +2,7 @@
 window.createMediaAnalytics = ({
   session, isOpen, anime = false, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU, AW_CLOUD_ORIGIN, MG_OTHER_NINE,
   awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
-  awParsePage, awWebUrl, saveFile
+  awParsePage, awWebUrl, saveFile, readCsv, canAddManga, addManga, canAddAnime, addAnime
 }) => {
   let access, panel, workspace;
   const currentUser = () => {
@@ -191,6 +191,11 @@ window.createMediaAnalytics = ({
   }
 
   const sourcesKey = uid => (anime ? 'lil-anime-discovered-sites:' : 'lil-media-discovered-sites:') + uid;
+  const sourceIdentity = source => {
+    const video = anime && youtubeVideoId(publicURL(source.url));
+    if (video) return 'youtube:' + video;
+    return source.category === 'ggg-manga' && source.url !== source.origin+'/' ? source.url : domainOf(source.origin);
+  };
   function sourceRecord(value) {
     const origin = siteOrigin(typeof value === 'string' ? value : value?.origin);
     if (!origin) return null;
@@ -198,7 +203,8 @@ window.createMediaAnalytics = ({
     if (anime && outsideAnimeScope(page || new URL(origin), value?.title || '')) return null;
     return {
       origin,
-      url: page?.origin === origin ? origin + page.pathname + (anime && youtubeVideoId(page) ? page.search : '') : origin + '/',
+      url: page?.origin === origin ? origin + page.pathname +
+        ((anime && youtubeVideoId(page)) || value?.category === 'ggg-manga' ? page.search : '') : origin + '/',
       title: typeof value?.title === 'string' ? value.title.trim().slice(0, 150) : '',
       category: Object.hasOwn(discoveryTypes, value?.category) ? value.category : '',
       status: ['verified', 'unsupported', 'partial', 'issue'].includes(value?.status) ? value.status :
@@ -214,10 +220,10 @@ window.createMediaAnalytics = ({
       for (const item of saved) {
         const source = sourceRecord(item);
         if (!source) continue;
-        const domain = domainOf(source.origin);
-        if (integratedDomains.has(domain)) continue;
-        const previous = sites.get(domain);
-        if (!previous || (!previous.category && source.category)) sites.set(domain, source);
+        if (integratedDomains.has(domainOf(source.origin))) continue;
+        const id = sourceIdentity(source);
+        const previous = sites.get(id);
+        if (!previous || (!previous.category && source.category)) sites.set(id, source);
         if (sites.size === 30) break;
       }
       return [...sites.values()];
@@ -228,6 +234,24 @@ window.createMediaAnalytics = ({
     return sourceRecord({
       origin: candidate.origin, url: candidate.url.href, title: candidate.title,
       category, status: candidate.result?.status
+    });
+  }
+
+  function csvSources(text) {
+    const [header, ...rows] = readCsv(text.replace(/^\uFEFF/, ''));
+    const columns = header?.map(column => column.trim().toLowerCase()) || [];
+    const fields = ['site_url', 'result_url', 'title', 'category'];
+    if (fields.some(field => columns.indexOf(field) < 0 || columns.indexOf(field) !== columns.lastIndexOf(field))) {
+      throw new Error('Choose a Saved sources CSV exported from Analytics.');
+    }
+    const [originColumn, urlColumn, titleColumn, categoryColumn] = fields.map(field => columns.indexOf(field));
+    return rows.map(row => {
+      if (row.length !== columns.length) return null;
+      const origin = siteOrigin(row[originColumn].trim());
+      const url = publicURL(row[urlColumn].trim());
+      const category = row[categoryColumn].trim();
+      if (!origin || !url || url.origin !== origin || (category && !Object.hasOwn(discoveryTypes, category))) return null;
+      return sourceRecord({origin, url: url.href, title: row[titleColumn], category: anime ? 'anime' : category});
     });
   }
 
@@ -378,7 +402,8 @@ window.createMediaAnalytics = ({
         /\b(?:trailer|teaser|clip|preview|reaction|review|recap)\b/i.test(title) || adultResult.test(title)) {
       return {status: 'partial', message: 'No public YouTube episode embed was confirmed for this result.'};
     }
-    return {status: 'verified', message: 'YouTube lists a public embed for this anime episode.'};
+    return {status: 'verified', title, channel: String(metadata.author_name || '').slice(0, 120),
+      message: 'YouTube lists a public embed for this anime episode.'};
   }
 
   async function checkLink(url, title, kind, signal, follow = true) {
@@ -609,6 +634,8 @@ window.createMediaAnalytics = ({
                 <select id="ggg-saved-category" aria-label="Category"><option value="all">All categories</option>${categoryOptions}<option value="">Uncategorized</option></select>
               </label>`}
               <button id="ggg-export-saved" type="button" class="btn alt" disabled>Export all (CSV)</button>
+              <button id="ggg-import-saved" type="button" class="btn alt">Import CSV</button>
+              <input id="ggg-import-file" type="file" accept=".csv,text/csv" hidden>
             </div>
           </header>
           <p id="ggg-saved-empty" class="mut ggg-message">Search Discover sites to save sources with verified media samples.</p>
@@ -680,6 +707,42 @@ window.createMediaAnalytics = ({
     const exportButton = get('export-saved');
     exportButton.onclick = () => {
       if (active() && state.imported.length) exportSavedSources(state.imported);
+    };
+    const importButton = get('import-saved'), importFile = get('import-file');
+    importButton.onclick = () => importFile.click();
+    importFile.onchange = async () => {
+      const file = importFile.files?.[0];
+      importFile.value = '';
+      if (!file || !active()) return;
+      importButton.disabled = true;
+      const note = get('saved-status');
+      try {
+        if (file.size > 256 * 1024) throw new Error('Choose a CSV smaller than 256 KB.');
+        const rows = csvSources(await file.text());
+        if (!active() || !await confirmAccess(AbortSignal.timeout(8000)) || !active()) return;
+        const ids = new Set(state.imported.map(sourceIdentity));
+        const additions = [];
+        let duplicates = 0, invalid = 0, full = 0;
+        for (const source of rows) {
+          if (!source) { invalid++; continue; }
+          const id = sourceIdentity(source);
+          if (ids.has(id) || integratedDomains.has(domainOf(source.origin))) { duplicates++; continue; }
+          if (state.imported.length + additions.length >= 30) { full++; continue; }
+          ids.add(id);
+          additions.push(source);
+        }
+        if (additions.length && !storeSites(state, [...state.imported, ...additions])) {
+          note.textContent = 'This browser could not save the imported sources.';
+          return;
+        }
+        render();
+        note.textContent = [`${additions.length} imported for review`, duplicates && `${duplicates} already saved or integrated`,
+          invalid && `${invalid} invalid or for another catalog`, full && `${full} skipped because Saved is full`].filter(Boolean).join(' · ') + '.';
+      } catch (error) {
+        if (active()) note.textContent = error.message || 'Could not read the CSV.';
+      } finally {
+        importButton.disabled = false;
+      }
     };
 
     function renderCandidates() {
@@ -847,7 +910,7 @@ window.createMediaAnalytics = ({
         remove.onclick = () => {
           if (!active()) return;
           const index = [...sources.children].indexOf(row);
-          if (!storeSites(state, state.imported.filter(site => site.origin !== origin))) return;
+          if (!storeSites(state, state.imported.filter(site => site !== source))) return;
           render();
           get('saved-status').textContent = `${host} removed.`;
           const next = sources.children[Math.min(index, sources.children.length - 1)];
@@ -872,6 +935,36 @@ window.createMediaAnalytics = ({
         };
         if (!anime) actions.append(select);
         actions.append(check);
+        const videoId = anime && youtubeVideoId(publicURL(source.url));
+        const mangaLink = !anime && category === 'ggg-manga' && canAddManga();
+        if ((videoId && canAddAnime()) || mangaLink) {
+          const add = document.createElement('button');
+          add.type = 'button';
+          add.className = 'chip';
+          add.textContent = videoId ? 'Add to Anime Watch' : 'Add to Manga';
+          add.onclick = async () => {
+            if (!active() || add.disabled) return;
+            add.disabled = true;
+            const note = get('saved-status');
+            try {
+              const signal = AbortSignal.timeout(14000);
+              if (!await confirmAccess(signal) || !active() || !state.imported.includes(source)) return;
+              if (videoId) {
+                const result = await inspectAnimeEmbed(videoId, signal);
+                if (!active() || !state.imported.includes(source) || !canAddAnime()) return;
+                note.textContent = result.status === 'verified' ? addAnime({id: videoId, ...result}) : result.message;
+              } else if (canAddManga()) {
+                const result = addManga(source.url, source.title);
+                note.textContent = result.ok ? 'Added to Manga → Browse → Sources.' : result.message;
+              }
+            } catch {
+              if (active()) note.textContent = 'Could not add this link. Try again.';
+            } finally {
+              add.disabled = false;
+            }
+          };
+          actions.append(add);
+        }
         actions.append(search, remove);
         row.append(info, actions);
         sources.append(row);
