@@ -9893,19 +9893,20 @@ async function kkLoadShelves(){
   const day=kkToday();
   if(KK_SHELF.state==='loading'||KK_SHELF.day===day&&KK_SHELF.data)return;
   const saved=ls.get(KK_SHELF_KEY,null);
-  if(saved?.day===day&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
+  if(saved?.day===day&&saved.v===2&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
   KK_SHELF.state='loading';
   const names=Object.keys(KK_CHARTS),results=await Promise.allSettled(names.map(name=>kkChart(KK_CHARTS[name][1],KK_CHARTS[name][2])));
   const charts=Object.fromEntries(names.map((name,i)=>[name,results[i].value||[]]).filter(([,list])=>list.length));
   if(!Object.keys(charts).length){KK_SHELF.state='failed';return kkPaintShelves()}
   const slim=song=>kkSlimTrack(song),data={daily:kkDailyPick(charts,day).map(slim)};
-  for(const name of Object.keys(charts))data[name]=charts[name].slice(0,10).map(slim);
+  for(const name of Object.keys(charts)){data[name]=charts[name].slice(0,10).map(slim);data['new-'+name]=kkDailyPick({[name]:charts[name]},day).map(slim)}
   Object.assign(KK_SHELF,{state:'',day,data});
-  if(results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{day,data});
+  if(results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:2,day,data});
   kkPaintShelves();
 }
 function kkPaintShelves(){const box=document.getElementById('kk-shelves');if(box&&!KK.run)box.innerHTML=kkShelvesInner(KK.starting?' disabled':'')}
-function kkShelf(id,title,cards){
+function kkShelf(id,title,cards,grid=false){
+  if(grid)return `<section class="kk-shelf" aria-labelledby="kk-sh-${id}"><div class="kk-shelf-head"><h3 id="kk-sh-${id}">${title}</h3></div><ul class="kk-tiles kk-wrap">${cards}</ul></section>`;
   return `<section class="kk-shelf" aria-labelledby="kk-sh-${id}"><div class="kk-shelf-head"><h3 id="kk-sh-${id}">${title}</h3><span class="kk-arrows"><button type="button" data-arc="kk-shelf-move" data-v="-1" aria-label="Scroll ${title} left">${kkChevron(-1)}</button><button type="button" data-arc="kk-shelf-move" data-v="1" aria-label="Scroll ${title} right">${kkChevron(1)}</button></span></div><ul class="kk-tiles">${cards}</ul></section>`;
 }
 const kkRecentSongs=()=>kkLoadList(KK_REC_KEY);
@@ -9915,6 +9916,13 @@ function kkShelvesInner(dis){
   const again=recent.length?kkShelf('recent','Sing again',cards('recent',recent)):'';
   if(!data)return KK_SHELF.state==='failed'?again+'<p class="mut">Could not load today\'s songs. <button type="button" class="chip" data-arc="kk-shelf-retry">Try again</button></p>':
     kkShelf('daily','New songs today','<li class="kk-tile kk-wait"><span class="kk-art"></span></li>'.repeat(6))+again;
+  /* A type picked in the filter shows only that type's songs. */
+  const cats=kkRndCats(),type=cats.length===1?cats[0]:'';
+  if(type){
+    const label=KK_RND[type].label,fresh=data['new-'+type]||[],top=data[type]||[];
+    return (top.length?kkShelf(type,KK_CHARTS[type][0],cards(type,top),true):'')+(fresh.length?kkShelf('new-'+type,`New ${label} songs today`,cards('new-'+type,fresh),true):'')||
+      `<p class="mut">Could not load ${label} songs today. Try Random song or search instead.</p>`;
+  }
   return (data.daily?.length?kkShelf('daily','New songs today',cards('daily',data.daily)):'')+again+
     Object.entries(KK_CHARTS).map(([id,[title]])=>data[id]?.length?kkShelf(id,title,cards(id,data[id])):'').join('');
 }
@@ -12301,7 +12309,10 @@ app.addEventListener('change',event=>{
   if(event.target.id==='kk-next-mode'){ls.set(KK_NEXT_KEY,event.target.value);return}
   if(event.target.id==='kk-video-progress'){if(KK.run?.video){KK.run.scrub=false;kkSeek(KK.run,Number(event.target.value))}return}
   if(KK.run||KK.starting)return;
-  if(event.target.id==='kk-rnd-type'){ls.set(KK_RND_KEY,event.target.value?[event.target.value]:[]);KK.rollMsg='';return}
+  if(event.target.id==='kk-rnd-type'){ls.set(KK_RND_KEY,event.target.value?[event.target.value]:[]);KK.rollMsg='';
+    // Leave any search behind and show the chosen type's songs.
+    kkStopReadyScan();Object.assign(KK,{readyOnly:false,q:'',results:null,anime:null,season:0,allSeasons:false,msg:''});
+    kkRefresh();document.getElementById('kk-rnd-type')?.focus({preventScroll:true});return}
   if(event.target.id==='kk-chart-files'){
     const files=[...(event.target.files||[])];event.target.value='';
     if(files.length)kkImportChart(files);
