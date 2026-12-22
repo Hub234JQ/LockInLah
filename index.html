@@ -2939,14 +2939,14 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 @media(max-width:600px){.kk-track .kk-video-actions .btn{flex:1 1 auto}.kk-track .kk-video-actions .btn:not(.alt){flex-basis:100%}}
 .kk-video-stage .kk-video-frame{max-width:120vh;max-width:120svh}
 .kk-video-frame{aspect-ratio:16/9;width:100%;min-width:0;background:#000;margin:8px auto;border-radius:10px;overflow:hidden}
-.kk-video-frame[hidden]{display:none}.kk-video-frame{position:relative}#kk-youtube-video,#kk-youtube-video iframe{pointer-events:none}.kk-shield{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:none;cursor:pointer}.kk-shield:hover{background:none}.kk-shield:focus-visible{outline:3px solid var(--co);outline-offset:-3px}
+.kk-video-frame[hidden]{display:none}.kk-video-frame{position:relative}#kk-youtube-video,#kk-youtube-video iframe{pointer-events:none}.kk-shield{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:none;cursor:pointer}.kk-shield:hover{background:none}.kk-open #kk-youtube-video,.kk-open #kk-youtube-video iframe{pointer-events:auto}.kk-open .kk-shield{display:none}.kk-shield:focus-visible{outline:3px solid var(--co);outline-offset:-3px}
 .kk-seasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.kk-seasons .chip{min-height:38px;padding:6px 14px;font-size:14px}.kk-season-name{margin:20px 0 0;font:600 17px/1.3 'Space Grotesk',Inter,sans-serif}.kk-video-stage .kk-video-frame video{object-fit:contain}.kk-video-frame :is(video,iframe,#kk-youtube-video){width:100%;height:100%;display:block;border:0}
 .kk-player-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;margin:6px 0}
 .kk-player-note>a{margin-left:auto}
 .kk-live-head b{min-width:0;overflow-wrap:anywhere}
 .kk-playlist{padding-inline-start:24px;margin:8px 0}.kk-playlist li{margin-block:6px}.kk-playlist li button{margin-inline-end:6px}.kk-complete h3{margin:8px 0}
 .kk-input-level{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--mut)}
-.kk-video-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}.kk-transport{display:flex;align-items:center;gap:6px;margin-right:auto}.kk-transport button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}.kk-transport button:hover{background:color-mix(in srgb,var(--co) 16%,transparent)}.kk-transport button:focus-visible{outline:2px solid var(--co);outline-offset:2px}.kk-transport svg{width:26px;height:26px;display:block}.kk-transport .kk-main,.kk-transport .kk-main:hover{background:var(--co);color:var(--bg)}.kk-nextfrom{display:flex;align-items:center;gap:8px;font-size:13px}.kk-nextfrom select{width:auto;margin:0;min-height:36px;font-size:13px}
+.kk-video-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}.kk-transport{display:flex;align-items:center;gap:6px;margin-right:auto}.kk-transport button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}.kk-transport button:hover{background:color-mix(in srgb,var(--co) 16%,transparent)}.kk-transport button:focus-visible{outline:2px solid var(--co);outline-offset:2px}.kk-transport svg{width:26px;height:26px;display:block}.kk-transport .kk-main,.kk-transport .kk-main:hover{background:var(--co);color:var(--bg)}@media(max-width:600px){.kk-video-tools .kk-transport{width:100%;justify-content:center;gap:14px;margin:0}.kk-video-tools>.chip{flex:1}}.kk-nextfrom{display:flex;align-items:center;gap:8px;font-size:13px}.kk-nextfrom select{width:auto;margin:0;min-height:36px;font-size:13px}
 .kk-video-tools .chip{font-size:12.5px;min-height:32px;padding:4px 10px}
 .kk-practice-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}
 .kk-practice-bar .mut{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -9894,7 +9894,7 @@ async function kkFullSongs(songs,search){
   for(let i=0;i<songs.length&&found.length<10;i+=5){
     const checked=await Promise.all(songs.slice(i,i+5).map(async song=>{
       if(search.failed>3)return song;
-      try{const video=await kkFindRecording(song);return video&&{...song,youtube:video.id}}
+      try{const video=await kkFindRecording(song);return video&&{...song,youtube:video.id,dur:video.duration}}
       catch{search.failed++;return song}
     }));
     found.push(...checked.filter(Boolean));
@@ -9905,7 +9905,7 @@ async function kkLoadShelves(){
   const day=kkToday();
   if(KK_SHELF.state==='loading'||KK_SHELF.day===day&&KK_SHELF.data)return;
   const saved=ls.get(KK_SHELF_KEY,null);
-  if(saved?.day===day&&saved.v===4&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
+  if(saved?.day===day&&saved.v===5&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
   KK_SHELF.state='loading';
   const names=Object.keys(KK_CHARTS),results=await Promise.allSettled(names.map(name=>kkChart(KK_CHARTS[name][1],KK_CHARTS[name][2])));
   const charts=Object.fromEntries(names.map((name,i)=>[name,results[i].value||[]]).filter(([,list])=>list.length));
@@ -9922,7 +9922,7 @@ async function kkLoadShelves(){
   const mixed=pool.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),shown=new Set(Object.keys(charts).flatMap(name=>data[name].map(song=>song.key)));
   data.daily=kkDailyPick(mixed,day,shown).slice(0,10).map(kkSlimTrack);
   KK_SHELF.state='';
-  if(!search.failed&&results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:4,day,data});
+  if(!search.failed&&results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:5,day,data});
   kkPaintShelves();
 }
 function kkPaintShelves(){const box=document.getElementById('kk-shelves');if(box&&!KK.run)box.innerHTML=kkShelvesInner(KK.starting?' disabled':'')}
@@ -11378,11 +11378,24 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
       clearTimeout(run.readyTimer);
       run.readyTimer=setTimeout(()=>{
         if(KK.run!==run)return;
+        // An ad before the song reports "buffering" while its time moves. Let it finish instead of giving up on the song.
+        const state=run.player?.getPlayerState?.(),at=run.player?.getCurrentTime?.()||0;
+        if(at!==(run.waitAt||0)){run.waitAt=at;kkYouTubeStatus(run,'Ad playing. Your song starts after it.');waitForYouTube();return}
+        // Phones can block a video from starting by itself; a tap on the video starts it.
+        if([-1,2,5].includes(state)){kkPlayIcon(false);kkYouTubeStatus(run,'Tap the video to start.');return}
         if(track.fullCandidate||track.themeFallback)fail();
         else kkYouTubeStatus(run,'The video is taking longer to load. Try Pause / play or open it on YouTube.');
       },12000);
     };
     run.waitForYouTube=waitForYouTube;
+    // Until the song itself plays, taps go to the video (Play, Skip ad) and the lyrics wait.
+    const hold=on=>{
+      run.hold=on;clearTimeout(run.openTimer);
+      const frame=app.querySelector('.kk-video-frame');
+      if(!on)frame?.classList.remove('kk-open');
+      else run.openTimer=setTimeout(()=>{if(KK.run===run&&run.hold)frame?.classList.add('kk-open')},run.started?1500:0);
+    };
+    hold(true);
     const setVideoSong=target=>{
       if(track.title){
         const duration=target.getDuration?.()||0;
@@ -11420,6 +11433,8 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
         onStateChange:({target,data})=>{
           if(KK.run!==run||run.youtubeError)return;
           if(data>=0&&data<3)kkPlayIcon(data===1);
+          if(data===1)run.started=true;
+          if(data===3)hold(true);else if(data===1||data===2&&run.started)hold(false);
           if(data===1){
             clearTimeout(run.readyTimer);
             setVideoSong(target);
@@ -11438,7 +11453,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
         },
         onAutoplayBlocked:()=>{
           clearTimeout(run.readyTimer);
-          kkPlayIcon(false);kkYouTubeStatus(run,'Press play below to start.');
+          kkPlayIcon(false);kkYouTubeStatus(run,'Tap the video to start.');
         },
         onError:({target,data})=>{
           if(KK.run!==run)return;
@@ -11463,7 +11478,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
   const tick=()=>{
     if(KK.run!==run)return;
     if(VIEW!=='arcade'||ARC.game!=='karaoke'){kkStop();return}
-    const elapsed=run.element?.currentTime??run.player?.getCurrentTime?.()??0;
+    const elapsed=run.hold?run.position||0:run.element?.currentTime??run.player?.getCurrentTime?.()??0;
     if(previewSeconds&&elapsed>=previewSeconds){finish();return}
     if(elapsed>0&&!run.youtubeError)run.position=elapsed;
     if(!previewSeconds&&run.loopA!=null&&run.loopB!=null&&elapsed>=run.loopB){
@@ -11502,7 +11517,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
         run.lyricsRendered=KK.lyr;run.lk='';
       }
       const duration=run.element?.duration??run.player?.getDuration?.()??0;
-      kkSkipIntro(run,elapsed,duration);
+      if(!run.hold)kkSkipIntro(run,elapsed,duration);
       kkVideoProgress(run,elapsed,duration);
       kkLyricReal(elapsed,duration);
       kkVideoVoice(run,elapsed);
