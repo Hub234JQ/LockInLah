@@ -3188,7 +3188,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .mob-prev-cap{font-size:11.5px;color:var(--mut);text-align:center}
 .kk-video-time{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
 .kk-video-time input{flex:1;min-width:0;width:auto;height:24px;margin:0;padding:0;accent-color:var(--co);cursor:pointer}
-.kk-nextset{display:inline-flex}.kk-nextset .chip{border-radius:10px 0 0 10px}.kk-nextset select{width:auto;margin:0 0 0 -1px;min-height:32px;padding:4px 26px 4px 10px;font-size:12.5px;border-radius:0 10px 10px 0}@media(max-width:600px){.kk-nextset select{min-height:42px}}
+.kk-nextset{display:inline-flex}.kk-nextset .chip{border-radius:10px 0 0 10px}.kk-nextset select{width:112px;margin:0 0 0 -1px;min-height:32px;padding:4px 26px 4px 10px;font-size:12.5px;border-radius:0 10px 10px 0}@media(max-width:600px){.kk-nextset select{min-height:42px}}
 .kk-word-line span{color:var(--mut)}
 .kk-word-line span.sung{color:var(--co)}
 .kk-word-line span.now{color:transparent;background:linear-gradient(90deg,var(--co) var(--p,0%),var(--ink) var(--p,0%));-webkit-background-clip:text;background-clip:text;text-decoration:underline;text-decoration-color:var(--co)}
@@ -11753,8 +11753,9 @@ function kkDrawSingers(c,R,now,X,Y,H){
     if(!prev||now-prev.t>0.75)return;
     c.save();c.globalAlpha=now-prev.t>0.6?.5:1;
     c.fillStyle=ink;c.beginPath();c.arc(prev.x,prev.y,i?6:8,0,7);c.fill();
-    c.fillStyle='#fff';c.font='700 11px Inter,sans-serif';c.textAlign='center';
-    c.fillText('P'+(i+1),prev.x,i?Math.min(H-4,prev.y+20):Math.max(11,prev.y-13));
+    c.font='700 12px Inter,sans-serif';c.textAlign='left';
+    // Side by side labels stay readable when both players sing close notes.
+    c.fillText('P'+(i+1),prev.x+12+i*20,prev.y+4);
     c.restore();
   });
 }
@@ -42337,7 +42338,7 @@ const kmButtonLabel=()=>{const count=kmInputs().length;return ic('mic')+(count==
 const kmButton=()=>`<button type="button" class="chip km-btn${kmInputs().length?' on':''}" data-a="km-pair">${kmButtonLabel()}</button>`;
 let kmLastCount=0;
 const kmPairURL=(code,player=0)=>LIVE_SITE+'?mic='+encodeURIComponent(code)+(player?'&p='+player:'');
-const kmAudioModule=()=>import('./js/phone-audio-relay.js?v=2');
+const kmAudioModule=()=>import('./js/phone-audio-relay.js?v=3');
 const kmSettingsKey=owner=>'lil-phone-audio:'+owner;
 async function kmRelayConfig(){
   const owner=SY.user?.uid;
@@ -42660,7 +42661,7 @@ async function kmOpenPairModal(){
 function kmDrawWave(canvas,bins,lv){
   const dpr=window.devicePixelRatio||1,W=canvas.clientWidth,H=canvas.clientHeight;
   if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
-  const c=canvas.getContext('2d'),mic=canvas.nextElementSibling,scale=mic.clientHeight/430,x=W/2,y=mic.offsetTop+92*scale,r=80*scale;
+  const c=canvas.getContext('2d'),box=canvas.getBoundingClientRect(),mic=canvas.nextElementSibling.getBoundingClientRect(),scale=mic.height/430,x=W/2,y=mic.top-box.top+92*scale,r=82*scale;
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
   if(lv<.02)return;
   c.strokeStyle=getComputedStyle(canvas).color;c.lineCap='round';c.lineWidth=4*scale+1;

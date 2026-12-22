@@ -179,8 +179,8 @@ export async function receivePhoneAudio(room, context, onState) {
     stream: destination.stream,
     start: poll,
     resume: () => context.resume(),
-    // Seconds from voice to speaker: one 0.1 s packet, about 0.1 s of network, and the current queue.
-    delay: () => 0.2 + queued,
+    // Seconds from voice to pitch reading: packet, network and analysis (about 0.33 s, measured), then the current queue.
+    delay: () => 0.33 + queued,
     close() {
       for (const player of players) player.stop();
       destination.stream.getTracks().forEach(track => track.stop());
