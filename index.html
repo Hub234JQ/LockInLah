@@ -2946,7 +2946,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-live-head b{min-width:0;overflow-wrap:anywhere}
 .kk-playlist{padding-inline-start:24px;margin:8px 0}.kk-playlist li{margin-block:6px}.kk-playlist li button{margin-inline-end:6px}.kk-complete h3{margin:8px 0}
 .kk-input-level{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--mut)}
-.kk-video-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kk-video-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}.kk-transport{display:flex;align-items:center;gap:6px;margin-right:auto}.kk-transport button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}.kk-transport button:hover{background:color-mix(in srgb,var(--co) 16%,transparent)}.kk-transport button:focus-visible{outline:2px solid var(--co);outline-offset:2px}.kk-transport svg{width:26px;height:26px;display:block}.kk-transport .kk-main,.kk-transport .kk-main:hover{background:var(--co);color:var(--bg)}.kk-nextfrom{display:flex;align-items:center;gap:8px;font-size:13px}.kk-nextfrom select{width:auto;margin:0;min-height:36px;font-size:13px}
 .kk-video-tools .chip{font-size:12.5px;min-height:32px;padding:4px 10px}
 .kk-practice-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}
 .kk-practice-bar .mut{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -11340,10 +11340,10 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
     const clearMediaWait=()=>{
       clearTimeout(run.readyTimer);run.readyTimer=null;
     };
-    media.addEventListener('play',()=>waitForMedia('Loading recording…'));
+    media.addEventListener('play',()=>{kkPlayIcon(true);waitForMedia('Loading recording…')});
     media.addEventListener('waiting',()=>{run.buffering=true;waitForMedia('Buffering recording…')});
     media.addEventListener('playing',()=>{run.buffering=false;clearMediaWait();showStatus('')});
-    media.addEventListener('pause',clearMediaWait);
+    media.addEventListener('pause',()=>{kkPlayIcon(false);clearMediaWait()});
     media.addEventListener('timeupdate',()=>{
       if(media.currentTime>0&&media.readyState>=HTMLMediaElement.HAVE_FUTURE_DATA){
         clearMediaWait();showStatus('');
@@ -11419,13 +11419,14 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
         },
         onStateChange:({target,data})=>{
           if(KK.run!==run||run.youtubeError)return;
+          if(data>=0&&data<3)kkPlayIcon(data===1);
           if(data===1){
             clearTimeout(run.readyTimer);
             setVideoSong(target);
             kkYouTubeStatus(run,'');
           }else if(data===2){
             clearTimeout(run.readyTimer);
-            kkYouTubeStatus(run,'Paused.');
+            kkYouTubeStatus(run,'');
           }else if(data===3){
             kkYouTubeStatus(run,'Buffering video…');
           }else if(data===0){
@@ -11437,7 +11438,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
         },
         onAutoplayBlocked:()=>{
           clearTimeout(run.readyTimer);
-          kkYouTubeStatus(run,'Use Pause / play below to start.');
+          kkPlayIcon(false);kkYouTubeStatus(run,'Press play below to start.');
         },
         onError:({target,data})=>{
           if(KK.run!==run)return;
@@ -11539,10 +11540,21 @@ function kkMySongs(){
   return [...list,...kkLoadList(KK_FAVS_KEY).filter(song=>!keys.has(song.key))];
 }
 const kkNextMode=()=>kkMySongs().length&&ls.get(KK_NEXT_KEY,kkPlaylist().length?'mine':'random')==='mine'?'mine':'random';
-function kkNextControl(){
-  const mode=kkNextMode(),count=kkMySongs().length;
-  return `<span class="kk-nextset"><button type="button" class="chip" data-arc="kk-next-song">Next song</button><select id="kk-next-mode" aria-label="Where the next song comes from"><option value="random"${mode==='random'?' selected':''}>Random</option><option value="mine"${mode==='mine'?' selected':''}${count?'':' disabled'}>My songs${count?'':' (none saved)'}</option></select></span>`;
+/* Player icons: back/forward 10 s, pause/play and next. */
+const kkIcon10=way=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g${way>0?' transform="matrix(-1 0 0 1 24 0)"':''}><path d="M4.500 8.500A9 9 0 1 1 3 13"/><path d="M4 3.500v5h5"/></g><text x="12" y="16.200" text-anchor="middle" font-size="8" font-weight="700" font-family="Inter,sans-serif" fill="currentColor" stroke="none">10</text></svg>`;
+const kkIconFill=path=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
+const KK_ICON={back:kkIcon10(-1),forward:kkIcon10(1),play:kkIconFill('M8 5v14l11-7z'),pause:kkIconFill('M7 5h3.500v14H7zM13.500 5H17v14h-3.500z'),next:kkIconFill('M6 5v14l9.500-7zM16.500 5H19v14h-2.500z')};
+function kkPlayIcon(playing){
+  const button=document.getElementById('kk-play-btn'),label=playing?'Pause':'Play';
+  if(!button||button.title===label)return;
+  button.innerHTML=playing?KK_ICON.pause:KK_ICON.play;button.title=label;button.setAttribute('aria-label',label);
 }
+const kkNextFrom=()=>`<label class="mut kk-nextfrom">Next song from ${kkNextSelect()}</label>`;
+function kkNextSelect(){
+  const count=kkMySongs().length,mode=kkNextMode();
+  return `<select id="kk-next-mode" aria-label="Where the next song comes from"><option value="random"${mode==='random'?' selected':''}>Random</option><option value="mine"${mode==='mine'?' selected':''}${count?'':' disabled'}>My songs${count?'':' (none saved)'}</option></select>`;
+}
+function kkNextControl(){return `<span class="kk-nextset"><button type="button" class="chip" data-arc="kk-next-song">Next song</button>${kkNextSelect()}</span>`}
 async function kkNextSong(){
   if(KK.starting||KK.rolling)return;
   const track=KK.track;
@@ -11607,7 +11619,7 @@ async function kkToggleVideoVoice(button){
   if(run.videoVoice){
     KK.keepVoice=false;kkCloseVideoVoice(run);panel.hidden=true;status.textContent='';
     document.getElementById('kk-target-status').textContent='';
-    button.textContent='Show Pitch Match';button.setAttribute('aria-pressed','false');
+    button.classList.remove('on');button.setAttribute('aria-pressed','false');
     return;
   }
   const phone=kmInput(0),second=kmInput(1);
@@ -11629,7 +11641,7 @@ async function kkToggleVideoVoice(button){
     Object.assign(run,{trail:[],notes:run.notes||[],lo:45,hi:84});
     panel.hidden=false;
     status.textContent='';
-    button.textContent='Hide Pitch Match';button.setAttribute('aria-pressed','true');
+    button.classList.add('on');button.setAttribute('aria-pressed','true');
     const tStatus=document.getElementById('kk-target-status');
     if(run.element){
       /* Attach live real-time vocal-band song melody tracker directly to the playing <video>/<audio> */
@@ -12302,18 +12314,20 @@ function kkHTML(){
   }
   if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" aria-label="Local song"></audio>':R.clip?`<p class="mut kk-media-note">${t.kind==='preview'?'Song preview':'Audio recording'}</p><audio id="kk-clip" class="kk-clip" aria-label="Song preview"></audio>`:`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div><button type="button" class="kk-shield" data-arc="kk-play-toggle" aria-label="Pause or play"></button>':'<video id="kk-local-video" playsinline></video>'}</div>`}${t.kind!=='youtube'&&!R.previewSeconds?'<p class="mut kk-media-note" id="kk-media-loading" role="status">Loading recording…</p>':''}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><input type="range" id="kk-video-progress" min="0" max="1" step="1" value="0" aria-label="Song position"><span class="mut" id="kk-video-elapsed">0:00</span></div>
     <div class="kk-video-tools">
-      <button class="chip" data-arc="kk-restart" title="Restart song from 0:00">↺ Restart</button>
-      <button class="chip" data-arc="kk-seek" data-v="-10" aria-label="Back 10 seconds">« 10s</button>
-      <button class="chip" data-arc="kk-play-toggle">Pause / play</button>
-      <button class="chip" data-arc="kk-seek" data-v="10" aria-label="Forward 10 seconds">10s »</button>
-      ${kkNextControl()}
-      <button class="chip" data-arc="kk-voice" aria-pressed="false">Show Pitch Match</button>
+      <div class="kk-transport">
+        <button type="button" data-arc="kk-seek" data-v="-10" aria-label="Back 10 seconds" title="Back 10 seconds">${KK_ICON.back}</button>
+        <button type="button" class="kk-main" id="kk-play-btn" data-arc="kk-play-toggle" aria-label="Pause" title="Pause">${KK_ICON.pause}</button>
+        <button type="button" data-arc="kk-seek" data-v="10" aria-label="Forward 10 seconds" title="Forward 10 seconds">${KK_ICON.forward}</button>
+        <button type="button" data-arc="kk-next-song" aria-label="Next song" title="Next song">${KK_ICON.next}</button>
+      </div>
+      <button type="button" class="chip" data-arc="kk-voice" aria-pressed="false">Pitch Match</button>
       ${kmButton()}
       <span class="mut" id="kk-voice-status" role="status"></span>
     </div>
     <div id="kk-video-lyrics">${kkLyricsView()}</div>
-    <details class="kk-sing-options"><summary>Options &amp; Practice</summary>
+    <details class="kk-sing-options"><summary>Options</summary>
       <div class="kk-practice-bar">
+        <div class="kk-practice-set">${kkNextFrom()}<button type="button" class="chip" data-arc="kk-restart">Restart song</button></div>
         <div class="kk-practice-set">
           ${R.previewSeconds?'':`<button class="chip${ls.get(KK_SKIP_INTRO_KEY,false)?' on':''}" data-arc="kk-skip-intro" aria-pressed="${!!ls.get(KK_SKIP_INTRO_KEY,false)}" title="Start two seconds before the first timed lyric">Skip intros</button>`}
           <button type="button" class="chip${KK.trOn?' on':''}" data-arc="kk-tr" aria-pressed="${KK.trOn}">${KK.trOn?'Translation: On':'Translation: Off'}</button>
