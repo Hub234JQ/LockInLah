@@ -9535,7 +9535,7 @@ async function chOnlineCreate(invite,inviteName){
   chNew('online',CH?.level||2);const st=CH;
   const id=chGameId(),fs=SY.fs;
   try{await fs.setDoc(chRef(id),{w:SY.user.uid,b:'',wName:myNick(),bName:'',invite:invite||'',board:st.b.map(x=>x||''),turn:'w',castle:st.castle,ep:-1,last:null,moves:0,status:'waiting',result:'',expiresAt:fs.Timestamp.fromMillis(Date.now()+24*3600000)})}
-  catch(e){alert('Could not create the game ('+(e?.code||'error')+'). The Firestore rules may need publishing.');return}
+  catch(e){alert(e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':'Could not create the game ('+(e?.code||'error')+'). Try again.');return}
   if(CH!==st)return;
   if(invite){frRememberOpen({id,game:'chess',uid:invite,name:inviteName});void frSendInvite(invite,'chess',chLink(id))}
   chOnlineListen(id,'w',inviteName||'');VIEW='chess';chessPage();window.scrollTo(0,0);
@@ -9668,7 +9668,7 @@ async function chOnlinePush(st,move){
   }catch(error){
     if(CH!==st||o.pending!==expected)return;
     o.pending=null;
-    o.err=error.message==='stale-move'?'The board changed. Check the position and try again.':'Your move did not send. Try it again.';
+    o.err=error.message==='stale-move'?'The board changed. Check the position and try again.':error.code==='resource-exhausted'?'Today’s free limit for online games is used up. Your game is saved. Carry on after about 4 pm.':'Your move did not send. Try it again.';
     if(VIEW==='chess')chessPage();
   }
 }
@@ -27442,7 +27442,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=362; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=363; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40564,16 +40564,16 @@ function syncLocalValue(id){if(!id.startsWith('proj~'))return localStorage.getIt
 function syncKnownReady(uid){
   const since=lsr(SYNC_SINCE,null),known=lsr(SYNC_KNOWN,null);
   if(!known||since?.uid!==uid||!(since.t>0)||Date.now()-since.full>SYNC_FULL_MS||since.t>Date.now()+6e4)return null;
-  const m=lsr(SMETA,{}),dead=new Set(lsr(DEADKEY,[])),pushed={};
+  const m=lsr(SMETA,{}),dead=new Set(lsr(DEADKEY,[])),pushed={},stale=[];
   for(const [id,k] of Object.entries(known)){
     const proj=id.startsWith('proj~');
     if(k.del||(!proj&&!syncable(id)))continue;
     const value=syncLocalValue(id);
     if(syncHash(value)===k.h){pushed[id]=value;continue}
     if(proj?(dead.has(id.slice(5))||(value!=null&&(m[PKEY]||0)>k.t)):(m[id]||0)>k.t){pushed[id]=undefined;continue} // changed here since: it is sent as usual
-    return null;
+    if(stale.push(id)>60)return null; // a few items that do not match are read one by one
   }
-  return {since,known,pushed};
+  return {since,known,pushed,stale};
 }
 const DEADKEY='amlq-sync-deleted',RESTORE_PROJECTS='amlq-sync-project-restore';
 const projectRestorePending=id=>lsr(RESTORE_PROJECTS,[]).includes(id);
@@ -40710,7 +40710,7 @@ async function syncStart(){
   if(!user)return;
   const F=SY.fs,col=F.collection(SY.db,'users',user.uid,'kv');syncStatus('Syncing…');
   const started=Date.now(),part=syncKnownReady(user.uid);
-  let snap;try{snap=await F.getDocs(part?F.query(col,F.where('t','>',part.since.t-SYNC_SLACK)):col)}catch(e){if(SY.user===user)syncStatus(syncErrorText(e));return}
+  let snap,extra=[];try{[snap,extra]=await Promise.all([F.getDocs(part?F.query(col,F.where('t','>',part.since.t-SYNC_SLACK)):col),Promise.all((part?.stale||[]).map(id=>F.getDoc(sref(id))))])}catch(e){if(SY.user===user)syncStatus(syncErrorText(e));return}
   if(SY.user!==user)return;
   const migrateManga=(remote,changed)=>{
     for(const part of ['library','progress']){
@@ -40720,7 +40720,7 @@ async function syncStart(){
       if(saved&&Object.keys(saved).length){ls.set(key,saved);changed.push(key)}
     }
   };
-  const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});
+  const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});extra.forEach(d=>{if(d.exists())remote[d.id]??=d.data();else if(localStorage.getItem(d.id)!==null)SY.queue.add(d.id)});
   if(part)for(const [id,value] of Object.entries(part.pushed)){if(!(id in SY.pushed))SY.pushed[id]=value;if(value===undefined&&!id.startsWith('proj~'))SY.queue.add(id)}
   else{rawSet(SYNC_SINCE,null);rawSet(SYNC_KNOWN,'{}');syncKnownNew={}}
   for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
