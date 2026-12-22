@@ -2955,6 +2955,22 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-report-stars{color:#e0b84c;font-size:22px;letter-spacing:2px}
 .kk-report-tip{margin:0;font-size:13.5px;color:var(--ink);line-height:1.45}
 .kk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.kk-bar .btn,.kk-bar select,.kk-bar .chip{flex:none;width:auto;margin:0;min-height:40px;font-size:14px}.kk-bar .btn{padding:6px 14px}.kk-bar select{padding:6px 32px 6px 12px}.kk-bar .kk-menu{margin-left:auto}.kk-bar .kk-menu>summary{display:inline-flex;align-items:center}.kk-menu .pf-menu button{white-space:nowrap}.kk-anime .kk-season{margin:12px 0 0}@media(max-width:600px){.kk-bar{gap:5px}.kk-bar .btn,.kk-bar select,.kk-bar .chip{font-size:13px}.kk-bar .btn,.kk-bar .chip{padding:6px 9px}.kk-bar select{padding:6px 24px 6px 9px;max-width:92px}}
+.kk-shelf{margin-top:26px}.kk-shelf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.kk-shelf-head h3{margin:0;font:700 21px/1.2 'Space Grotesk',Inter,sans-serif}.kk-listpage .kk-list+.kk-shelf-head{margin-top:26px}
+.kk-arrows{display:flex;gap:8px}.kk-arrows button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:22px;line-height:1;cursor:pointer;padding:0 0 3px}.kk-arrows button:hover{background:var(--bg)}
+.kk-tiles{list-style:none;margin:0;padding:0 0 8px;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.kk-tiles.kk-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;margin-top:14px}
+.kk-tile{position:relative;flex:0 0 164px;min-width:0;scroll-snap-align:start}.kk-wrap .kk-tile{max-width:200px}
+.kk-tile-play,.kk-tile-text,.kk-list-play{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%}.kk-tile-play:focus-visible,.kk-tile-text:focus-visible,.kk-list-play:focus-visible{outline:2px solid var(--co);outline-offset:3px;border-radius:10px}
+.kk-art{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--mut)}.kk-art img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.kk-playmark{position:absolute;right:10px;bottom:10px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.68);color:#fff;font-size:18px}.kk-playmark svg{fill:currentColor;margin-left:2px}
+.kk-tile-play:hover img,.kk-list-play:hover img{filter:brightness(.72)}.kk-tile-play:hover .kk-playmark,.kk-tile.on .kk-playmark{background:var(--co);color:var(--coi)}
+.kk-tile-add{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.68);color:#fff;font:600 18px/1 Inter,sans-serif;cursor:pointer}.kk-tile-add[aria-pressed=true]{background:var(--co);color:var(--coi)}.kk-tile-add:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.kk-tile-text{padding-top:9px}.kk-tile-text b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}.kk-tile-text small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px;font-size:12.5px;line-height:1.35;color:var(--mut)}.kk-tile-text small.kk-ready{color:var(--ok)}.kk-tile-text:hover b{text-decoration:underline}.kk-tile .kk-tag{display:inline-block;font-size:10px;min-width:0;padding:1px 5px}
+.kk-wait .kk-art{animation:km-pulse 1.4s ease-in-out infinite}
+.kk-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}.kk-list li{display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px}.kk-list li:hover{background:var(--zone)}.kk-list-play{display:flex;align-items:center;gap:14px;flex:1;min-width:0}.kk-list .kk-art{flex:none;width:56px}.kk-list .kk-playmark{inset:0;width:auto;height:auto;border-radius:0;opacity:0}.kk-list-play:hover .kk-playmark,.kk-list-play:focus-visible .kk-playmark{opacity:1;background:rgba(0,0,0,.5);color:#fff}
+.kk-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center}.kk-x:hover{color:var(--no);background:var(--bg)}
+@media(max-width:600px){.kk-tile{flex-basis:138px}.kk-tiles{gap:12px}.kk-tiles.kk-wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.kk-shelf-head h3{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.kk-wait .kk-art{animation:none}}
 .kk-short{display:flex;align-items:center;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}.kk-short>.mut{flex:none;min-width:46px;font-size:13px}.kk-short .chip{flex:none;max-width:210px;min-height:34px;padding:4px 12px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kk-shelf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .kk-shelf>.mut{font-size:12px;font-weight:600}
@@ -9504,14 +9520,14 @@ const arcBits=m=>{let n=0;while(m){m&=m-1;n++}return n};
 /* Sudoku, Mines and Block Drop share one "Puzzles" tile; tabs switch between them */
 const ARC_PUZ=['sudoku','mines','blocks'],ARC_LAST='amlq-arcade-last';
 const arcPuzLast=()=>{const g=ls.get(ARC_LAST,'');return ARC_PUZ.includes(g)?g:'sudoku'};
-function arcOpen(game){if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();if(ARC.game==='karaoke'&&game!=='karaoke'){kkStop();kkStopWarmup()}ARC.game=game;arcPage();window.scrollTo(0,0)}
+function arcOpen(game){KK.tab='';if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();if(ARC.game==='karaoke'&&game!=='karaoke'){kkStop();kkStopWarmup()}ARC.game=game;arcPage();window.scrollTo(0,0)}
 function arcPage(){
   VIEW='arcade';const g=ARC.game,back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const puz=ARC_PUZ.includes(g),mus=['karaoke','rhythm'].includes(g);if(puz)ls.set(ARC_LAST,g);
   const tabs=puz
     ?`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`
     :mus
-    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','K Sing'],['rhythm','zap','Rhythm']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
+    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','K Sing'],['list','star','Playlist'],['rhythm','zap','Rhythm']].map(([k,i,l])=>{const on=k===(g==='karaoke'&&KK.tab==='list'?'list':g);return `<button class="chip${on?' on':''}" role="tab" aria-selected="${on}" ${k==='list'?'data-arc="kk-tab"':`data-arc="open" data-v="${k}"`}>${ic(i)}${l}</button>`}).join('')}</div>`
     :'';
   const singing=g==='karaoke'&&(KK.run||KK.result?.complete);
   const backAction=singing?'data-arc="kk-stop"':'data-a="games"';
@@ -9825,12 +9841,95 @@ async function kkPlayQueued(track){
   if(KK.track.kind==='theme')return kkPlayTheme(KK.track);
   return kkStart();
 }
-function kkPlaylistView(list,disabled){
-  if(!list.length)return '';
-  return `<details class="kk-more" open><summary>Playlist (${list.length})</summary>
-    <ol class="kk-playlist">${list.map((track,i)=>`<li><button class="chip" data-arc="kk-queue-play" data-v="${i}"${disabled}>${esc(track.title)}${track.artist?` · ${esc(track.artist)}`:''}</button><button class="chip" data-arc="kk-queue-remove" data-v="${i}" aria-label="Remove ${esc(track.title)} from playlist"${disabled}>Remove</button></li>`).join('')}</ol></details>`;
+/* Playlist tab: the queue, then saved songs. */
+function kkListPage(dis){
+  const list=kkPlaylist(),keys=new Set(list.map(song=>song.key)),saved=kkLoadList(KK_FAVS_KEY).filter(song=>!keys.has(song.key));
+  const rows=(songs,kind)=>`<ol class="kk-list">${songs.map((song,i)=>`<li><button type="button" class="kk-list-play" data-arc="kk-list-play" data-v="${esc(song.key)}" aria-label="Sing ${esc(song.title)}"${dis}>${kkArt(song)}<span class="kk-rt"><b>${esc(song.title)}</b><small>${esc(song.artist||song.note||'')}</small></span></button>${kind==='saved'?`<button type="button" class="chip" data-arc="kk-card-add" data-v="${esc(song.key)}"${dis}>Add to playlist</button>`:`<button type="button" class="kk-x" data-arc="kk-queue-remove" data-v="${i}" aria-label="Remove ${esc(song.title)} from playlist" title="Remove"${dis}>${ic('trash')}</button>`}</li>`).join('')}</ol>`;
+  return `<section class="kk-card kk-listpage"><div class="kk-shelf-head"><h3>My playlist</h3>${list.length?`<button type="button" class="btn" data-arc="kk-list-play" data-v="${esc(list[0].key)}"${dis}>${ic('play')}Play</button>`:''}</div>
+    ${KK.msg?`<p class="mut" role="status">${esc(KK.msg)}</p>`:''}
+    ${list.length?rows(list,'list'):'<p class="mut">Nothing here yet. Press + on a song picture to add it.</p>'}
+    ${saved.length?`<div class="kk-shelf-head"><h3>Saved songs</h3></div>${rows(saved,'saved')}`:''}</section>`;
 }
-const kkClock=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0');
+/* ----- Song pictures and shelves. The picture sings the song at once; the text opens its details. ----- */
+const kkBigArt=url=>String(url||'').replace(/\/\d+x\d+bb\./,'/300x300bb.');
+const kkArt=song=>`<span class="kk-art">${song.art?`<img src="${esc(kkBigArt(song.art))}" alt="" loading="lazy">`:ic('music')}<span class="kk-playmark" aria-hidden="true">${ic('play')}</span></span>`;
+function kkCard({song,act,v,sub,tag='',on=false},dis){
+  const queued=kkPlaylist().some(item=>item.key===song.key);
+  return `<li class="kk-tile${on?' on':''}"><button type="button" class="kk-tile-play" data-arc="kk-card-play" data-act="${act}" data-v="${esc(String(v))}" aria-label="Sing ${esc(song.title)}"${dis}>${kkArt(song)}</button>
+    ${song.key&&act==='kk-shelf'?`<button type="button" class="kk-tile-add" data-arc="kk-card-add" data-v="${esc(song.key)}" aria-pressed="${queued}" aria-label="${queued?'In playlist':`Add ${esc(song.title)} to playlist`}" title="${queued?'In playlist':'Add to playlist'}"${dis}>${queued?'✓':'+'}</button>`:''}
+    <button type="button" class="kk-tile-text" data-arc="${act}" data-v="${esc(String(v))}" title="Song details"${dis}><b>${esc(song.title)}</b><small>${tag?`<span class="kk-tag">${esc(tag)}</span> `:''}${esc(sub??song.artist)}</small>${kkReadyGuides.has(song.key)?'<small class="kk-ready">Lyrics and pitch guide</small>':kkRomajiReady(song.key)?'<small class="kk-ready">Timed romaji</small>':''}</button></li>`;
+}
+/* Top songs come from Apple's public charts: [store, genre id]. They are read once a day on each device. */
+const KK_CHARTS={anime:['Top anime songs','jp',29],kpop:['Top K-Pop','us',51],jpop:['Top J-Pop','jp',27],english:['Top English pop','us',14],mandarin:['Top Mandarin','tw',1253]};
+const KK_SHELF_KEY='amlq-kk-shelves',KK_SHELF={state:'',day:'',data:null};
+const kkToday=()=>{const now=new Date();return [now.getFullYear(),now.getMonth()+1,now.getDate()].join('-')};
+async function kkChart(store,genre){
+  const get=async url=>{const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});if(!response.ok)throw new Error('chart');return response.json()};
+  const feed=await get(`https://itunes.apple.com/${store}/rss/topsongs/limit=50/genre=${genre}/json`);
+  const ids=[].concat(feed.feed?.entry||[]).map(entry=>entry.id?.attributes?.['im:id']).filter(id=>/^\d+$/.test(id||''));
+  if(!ids.length)return [];
+  const found=await get('https://itunes.apple.com/lookup?'+new URLSearchParams({id:ids.join(','),country:store,lang:'en_us'}));
+  const rank=new Map(ids.map((id,i)=>[id,i])),seen=new Set();
+  return (found.results||[]).filter(x=>rank.has(String(x.trackId))&&/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(x.previewUrl||'')&&x.trackExplicitness!=='explicit'&&!KK_JUNK.test(x.trackName+' '+x.artistName))
+    .sort((a,b)=>rank.get(String(a.trackId))-rank.get(String(b.trackId)))
+    .map(x=>({...kkItunes(x),released:Date.parse(x.releaseDate)||0})).filter(song=>{const name=normT(song.title)+normT(song.artist);return song.dur>=60&&song.dur<=480&&!seen.has(name)&&seen.add(name)});
+}
+/* Ten new songs a day: recent chart releases that are not already in a top ten, shuffled by today's date. */
+function kkDailyPick(charts,day){
+  const top=new Set(Object.values(charts).flatMap(list=>list.slice(0,10).map(song=>song.key)));
+  const pool=[...new Map(Object.values(charts).flat().filter(song=>!top.has(song.key)).map(song=>[song.key,song])).values()];
+  let seed=[...day].reduce((sum,char)=>(sum*31+char.charCodeAt(0))>>>0,7);
+  const next=()=>{seed=(seed+0x6d2b79f5)>>>0;let t=seed;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296};
+  const shuffled=list=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list};
+  const fresh=pool.filter(song=>Date.now()-song.released<90*864e5),older=pool.filter(song=>!fresh.includes(song)).sort((a,b)=>b.released-a.released).slice(0,30);
+  return [...shuffled(fresh),...shuffled(older)].slice(0,10);
+}
+async function kkLoadShelves(){
+  const day=kkToday();
+  if(KK_SHELF.state==='loading'||KK_SHELF.day===day&&KK_SHELF.data)return;
+  const saved=ls.get(KK_SHELF_KEY,null);
+  if(saved?.day===day&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
+  KK_SHELF.state='loading';
+  const names=Object.keys(KK_CHARTS),results=await Promise.allSettled(names.map(name=>kkChart(KK_CHARTS[name][1],KK_CHARTS[name][2])));
+  const charts=Object.fromEntries(names.map((name,i)=>[name,results[i].value||[]]).filter(([,list])=>list.length));
+  if(!Object.keys(charts).length){KK_SHELF.state='failed';return kkPaintShelves()}
+  const slim=song=>kkSlimTrack(song),data={daily:kkDailyPick(charts,day).map(slim)};
+  for(const name of Object.keys(charts))data[name]=charts[name].slice(0,10).map(slim);
+  Object.assign(KK_SHELF,{state:'',day,data});
+  if(results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{day,data});
+  kkPaintShelves();
+}
+function kkPaintShelves(){const box=document.getElementById('kk-shelves');if(box&&!KK.run)box.innerHTML=kkShelvesInner(KK.starting?' disabled':'')}
+function kkShelf(id,title,cards){
+  return `<section class="kk-shelf" aria-labelledby="kk-sh-${id}"><div class="kk-shelf-head"><h3 id="kk-sh-${id}">${title}</h3><span class="kk-arrows"><button type="button" data-arc="kk-shelf-move" data-v="-1" aria-label="Scroll ${title} left">‹</button><button type="button" data-arc="kk-shelf-move" data-v="1" aria-label="Scroll ${title} right">›</button></span></div><ul class="kk-tiles">${cards}</ul></section>`;
+}
+const kkRecentSongs=()=>kkLoadList(KK_REC_KEY);
+function kkShelvesInner(dis){
+  const data=KK_SHELF.day===kkToday()?KK_SHELF.data:null,recent=kkRecentSongs();
+  const cards=(id,songs)=>songs.map((song,i)=>kkCard({song,act:'kk-shelf',v:id+':'+i,on:KK.track?.key===song.key},dis)).join('');
+  const again=recent.length?kkShelf('recent','Sing again',cards('recent',recent)):'';
+  if(!data)return KK_SHELF.state==='failed'?again+'<p class="mut">Could not load today\'s songs. <button type="button" class="chip" data-arc="kk-shelf-retry">Try again</button></p>':
+    kkShelf('daily','New songs today','<li class="kk-tile kk-wait"><span class="kk-art"></span></li>'.repeat(6))+again;
+  return (data.daily?.length?kkShelf('daily','New songs today',cards('daily',data.daily)):'')+again+
+    Object.entries(KK_CHARTS).map(([id,[title]])=>data[id]?.length?kkShelf(id,title,cards(id,data[id])):'').join('');
+}
+function kkShelvesView(dis){
+  if(KK.searching||KK.anime?.length||KK.results?.length||KK.readyOnly)return '';
+  if(KK_SHELF.day!==kkToday()&&KK_SHELF.state!=='failed')queueMicrotask(()=>void kkLoadShelves());
+  return `<div id="kk-shelves">${kkShelvesInner(dis)}</div>`;
+}
+function kkShelfSong(v){
+  const [id,i]=String(v).split(':');
+  return (id==='recent'?kkRecentSongs():KK_SHELF.data?.[id])?.[Number(i)];
+}
+const kkSongByKey=key=>[kkPlaylist(),kkLoadList(KK_FAVS_KEY),kkRecentSongs(),...Object.values(KK_SHELF.data||{})].flat().find(song=>song.key===key);
+/* Start a song from a picture. When no full recording exists, show the song's details so a link or file can be added. */
+async function kkSingNow(track){
+  if(!track||KK.starting)return;
+  KK.result=null;KK.msg='';
+  await kkPlayQueued(track);
+  if(!KK.run&&VIEW==='arcade'&&ARC.game==='karaoke'&&KK.track?.fullUnavailable){KK.tab='';kkRefresh();app.querySelector('.kk-track')?.scrollIntoView({block:'nearest'})}
+}
 const KK_JUNK=/karaoke|orgel|music box|instrumental|backing ?track|originally performed|8.?bit|lullaby|piano ver|cover|remix|nightcore|acapella|a cappella/i;
 function kkItunes(x){return {key:'it'+x.trackId,title:String(x.trackName||'Song').slice(0,120),artist:String(x.artistName||'').slice(0,80),kind:'preview',src:x.previewUrl,dur:(x.trackTimeMillis||0)/1000,art:/^https:\/\/is\d*-ssl\.mzstatic\.com\//.test(x.artworkUrl100||'')?x.artworkUrl100:''}}
 async function kkItunesSearch(term,limit=25,country=''){
@@ -9877,7 +9976,7 @@ async function kkAnimeSearch(raw){
       });
     const title=String(c.title.english||c.title.romaji||'').slice(0,100);
     const first=list.some(other=>[other.title?.english,other.title?.romaji].some(name=>name&&normT(name).startsWith(normT(title)+' season ')));
-    const art=c.coverImage?.medium||c.coverImage?.large||'';
+    const art=c.coverImage?.large||c.coverImage?.medium||'';
     const unique=new Map();
     for(const song of themes){
       const key=song.label+':'+kkSongName(song.title);
@@ -10090,15 +10189,7 @@ function kkRandomView(dis){
         ${KK.readyOnly?'':`<button type="button" data-arc="kk-ready-only" aria-pressed="false"${dis}>Verified songs only</button>`}</div></details>
       ${KK.rollMsg?`<span class="mut" role="status">${esc(KK.rollMsg)}</span>`:''}</div>`;
 }
-/* One row of shortcuts, only before a search: saved songs, then recent ones; popular anime for someone with neither. */
-function kkShortcuts(dis,t){
-  if(KK.searching||KK.anime?.length||KK.results?.length)return '';
-  const favs=kkLoadList(KK_FAVS_KEY),recs=kkLoadList(KK_REC_KEY).filter(x=>!favs.some(f=>f.key===x.key)).slice(0,4);
-  const line=(label,html)=>`<div class="kk-short"><span class="mut">${label}</span>${html}</div>`;
-  const songs=(list,act)=>list.map((x,i)=>`<button class="chip${t&&t.key===x.key?' on':''}" data-arc="${act}" data-v="${i}" title="${esc(x.title)}"${dis}>${esc(x.title)}</button>`).join('');
-  if(!favs.length&&!recs.length)return line('Try',KK_QUICK.slice(0,4).map(x=>`<button class="chip" data-arc="kk-quick" data-v="${esc(x)}"${dis}>${esc(x)}</button>`).join(''));
-  return (favs.length?line('Saved',songs(favs.slice(0,8),'kk-open-fav')):'')+(recs.length?line('Recent',songs(recs,'kk-open-rec')):'');
-}
+
 async function kkRandomFind(cat){
   const name=kkRndOne(KK_RND[cat].list),cacheKey=cat+':'+name;
   let found=kkRndCache.get(cacheKey);
@@ -10288,7 +10379,7 @@ function kkReadyStatus(season){
 }
 function kkUpdateReadyResults(){
   if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run)return;
-  const season=KK.anime?.[KK.season],status=document.getElementById('kk-ready-status'),list=app.querySelector('.kk-themes');
+  const season=KK.anime?.[KK.season],status=document.getElementById('kk-ready-status'),list=app.querySelector('.kk-anime .kk-tiles');
   if(status)status.textContent=kkReadyStatus(season);
   if(!season||!list)return;
   const focused=list.contains(document.activeElement)?document.activeElement.dataset.v:null;
@@ -11371,10 +11462,15 @@ async function kkNextSong(){
     KK.result=null;
     return kkPlayQueued(list[(list.findIndex(song=>keys.includes(song.key))+1)%list.length]);
   }
-  kkStop();KK.result=null;
-  await kkRandom();
-  if(KK.track===track||KK.run||KK.starting||KK.searching||VIEW!=='arcade'||ARC.game!=='karaoke')return;
-  return KK.track.kind==='theme'?kkPlayTheme(KK.track):kkStart();
+  kkStop();KK.result=null;KK.tab='';
+  // Some random songs have no full recording, so try up to three.
+  for(let i=0,last=track;i<3;i++){
+    await kkRandom();
+    if(KK.track===last||KK.run||KK.starting||KK.searching||VIEW!=='arcade'||ARC.game!=='karaoke')return;
+    last=KK.track;
+    await (last.kind==='theme'?kkPlayTheme(last):kkStart());
+    if(KK.run||!KK.track?.fullUnavailable)return;
+  }
 }
 function kkVideoProgress(run,elapsed,duration){
   const step=Math.floor(elapsed),total=Number.isFinite(duration)?Math.floor(duration):0;
@@ -12049,7 +12145,8 @@ function kkUpdateRomajiPanel(){
   if(panel.innerHTML!==content)panel.innerHTML=content;
 }
 function kkThemeRows(season,dis){
-  return kkVisibleThemes(season).map(({th,ti})=>`<li><button data-arc="kk-theme" data-v="${KK.season}:${ti}" aria-pressed="${KK.track?.key===kkThemeKey(season,th)}"${dis}>${season.art?`<img src="${esc(season.art)}" alt="" width="38" height="46" loading="lazy">`:''}<span class="kk-rt"><b>${esc(th.title)}</b><small><span class="kk-tag">${esc(th.label)}</span> ${esc(th.artist)}</small>${kkReadyGuides.has(kkThemeKey(season,th))?'<small class="kk-ready">Video · timed lyrics · pitch guide</small>':kkRomajiReady(kkThemeKey(season,th))?'<small class="kk-ready">Timed romaji</small>':''}</span></button></li>`).join('');
+  return kkVisibleThemes(season).map(({th,ti})=>{const key=kkThemeKey(season,th);
+    return kkCard({song:{key,title:th.title,artist:th.artist,art:season.art},act:'kk-theme',v:KK.season+':'+ti,tag:th.label,on:KK.track?.key===key},dis)}).join('');
 }
 function kkDuoResult(r){
   const [a,b]=r.players,show=(p,i)=>`<strong class="kk-p${i+1}">Player ${i+1}: ${p==null?'no score':p+'%'}</strong>`;
@@ -12064,21 +12161,20 @@ function kkHTML(){
     <p role="status">${r.players?.some(p=>p!=null)?kkDuoResult(r):r.pct==null?'No pitch score. Turn on Pitch Match and sing into your mic when you retry.':`<strong>${r.pct}%</strong> · ${r.metric}${r.best&&r.pct?' · New best':''}`}</p>
     <div class="kk-video-actions"><button class="btn" data-arc="kk-retry">Retry song</button>${kkNextControl()}<button class="chip" data-arc="kk-songs">Back to songs</button></div>
   </section>`;
+  if(KK.tab==='list'&&!R)return kkListPage(dis);
   const chips=(act,cur,items,label)=>`<div class="aq-levels" role="group"${label?` aria-label="${label}"`:''}>${items.map(([k,l])=>`<button class="chip${String(k)===String(cur)?' on':''}" aria-pressed="${String(k)===String(cur)}" data-arc="${act}" data-v="${k}"${dis}>${l}</button>`).join('')}</div>`;
   const row=(x,attrs,sel)=>`<li><button ${attrs} class="${sel?'on':''}"${dis}>${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}</small>${kkRomajiReady(x.key)?'<small class="kk-ready">Timed romaji</small>':''}</span>${sel?'<span class="kk-sel">✓</span>':''}</button></li>`;
   const season=KK.anime?.[KK.season];
   const an=season?`<div class="kk-anime">
       ${KK.anime.length>1?`<label class="field kk-season"><span class="sr-only">Season or title</span><select id="kk-season"${dis}>${KK.anime.map((a,i)=>`<option value="${i}" ${i===KK.season?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`:`<div class="kk-ahead"><b>${esc(season.name)}</b></div>`}
-      <ul class="kk-themes">${kkThemeRows(season,dis)}</ul></div>`:'';
+      <ul class="kk-tiles kk-wrap">${kkThemeRows(season,dis)}</ul></div>`:'';
   let pick=`<section class="kk-card kk-find">
       <div class="kk-searchrow"><input id="kk-q" type="search" maxlength="2048" placeholder="Search song or YouTube URL" value="${esc(KK.q)}" aria-label="Search for an anime or song, or paste a YouTube link"${dis}><button class="btn" data-arc="kk-search"${dis||(KK.searching?' disabled':'')}>${KK.searching?'…':kkSearchVideoId(KK.q.trim())?'Use video':'Search'}</button></div>
       ${kkRandomView(dis)}
-      ${kkShortcuts(dis,t)}
       ${KK.readyOnly?`<p class="mut kk-note" id="kk-ready-status" role="status">${kkReadyStatus(season)}</p>`:''}
-      ${kkPlaylistView(playlist,dis)}
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
       ${an}
-      ${(!KK.readyOnly||!season)&&KK.results?.length?`<details class="kk-more" ${season?.themes?.length?'':'open'}><summary>${season?`More songs (${kkVisibleResults().length})`:`Songs (${kkVisibleResults().length})`}</summary><ul class="kk-results">${kkVisibleResults().map(({track,index})=>row(track,`data-arc="kk-pick" data-v="${index}"`,t&&t.key===track.key)).join('')}</ul></details>`:''}
+      ${(!KK.readyOnly||!season)&&KK.results?.length?`<details class="kk-more" ${season?.themes?.length?'':'open'}><summary>${season?`More songs (${kkVisibleResults().length})`:`Songs (${kkVisibleResults().length})`}</summary><ul class="kk-tiles kk-wrap">${kkVisibleResults().map(({track,index})=>kkCard({song:track,act:'kk-pick',v:index,on:t?.key===track.key},dis)).join('')}</ul></details>`:''}
       ${!t&&!KK.searching&&KK.results&&KK.q.trim()&&!kkSearchVideoId(KK.q.trim())?`<p class="mut kk-note">Not here? <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(KK.q.trim())}" target="_blank" rel="noopener noreferrer">Find it on YouTube ↗</a> and paste the link above.</p>`:''}</section>
       <input id="kk-video-file" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.mp4,.webm,audio/*,video/mp4,video/webm" hidden${dis}>`;
   if(t){
@@ -12153,6 +12249,7 @@ function kkHTML(){
   return `${pick}
     ${r?(r.coaching?`<div class="kk-report" role="status"><div class="kk-report-top"><span class="kk-report-stars" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</span><b>${r.pct}% on pitch · ${esc(r.title)}</b></div>${r.players?.some(p=>p!=null)?`<p>${kkDuoResult(r)}</p>`:''}<p class="kk-report-tip">${esc(r.tip)}</p></div>`:`<div class="kk-result" role="status"><b aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</b> ${r.pct}% on pitch · ${esc(r.title)}${r.early?` (${r.notes} notes)`:''}${r.best&&r.pct?' · New best 🎉':''}</div>`):''}
     ${KK.msg?`<p class="mut" role="status">${esc(KK.msg)}</p>`:''}
+    ${kkShelvesView(dis)}
     <details class="kk-help"${KK.chartLoad||KK.chartMessage?' open':''}><summary>How it works</summary><p class="mut">Turn on Pitch Match before singing to get a score at the end. Player 1 is the blue line and Player 2 is the purple line. Songs with a melody guide compare your voice with the target notes. Other songs measure how closely your voice holds a note. Microphone audio stays on this device.</p>${kkChartLibrary(dis)}</details>`;
 }
 app.addEventListener('input',e=>{
@@ -12265,6 +12362,26 @@ app.addEventListener('click',e=>{
   }
   if(a==='kk-next')return kkPlayQueued(kkNextTrack());
   if(a==='kk-next-song')return kkNextSong();
+  if(a==='kk-tab'){arcOpen('karaoke');KK.tab='list';KK.msg='';return arcPage()}
+  if(a==='kk-list-play'){ls.set(KK_NEXT_KEY,'mine');return kkSingNow(kkSongByKey(v))}
+  if(a==='kk-shelf'){const song=kkShelfSong(v);if(song&&!KK.run&&!KK.starting){void kkOpenSavedTrack(song);app.querySelector('.kk-track')?.scrollIntoView({block:'nearest'})}return}
+  if(a==='kk-shelf-retry'){KK_SHELF.state='';kkPaintShelves();return kkLoadShelves()}
+  if(a==='kk-shelf-move'){const list=b.closest('.kk-shelf').querySelector('.kk-tiles');list.scrollBy({left:Number(v)*list.clientWidth*.85,behavior:'smooth'});return}
+  if(a==='kk-card-add'){
+    const song=kkSongByKey(v),list=kkPlaylist();if(!song)return;
+    ls.set(KK_PLAYLIST_KEY,list.some(item=>item.key===song.key)?list.filter(item=>item.key!==song.key):[...list,kkSlimTrack(song)]);
+    if(KK.tab==='list')return kkRefresh();
+    const on=!list.some(item=>item.key===song.key);
+    for(const button of app.querySelectorAll('.kk-tile-add'))if(button.dataset.v===v){button.textContent=on?'✓':'+';button.setAttribute('aria-pressed',on);button.title=on?'In playlist':'Add to playlist';button.setAttribute('aria-label',on?'In playlist':'Add to playlist')}
+    return;
+  }
+  if(a==='kk-card-play'&&!KK.run&&!KK.starting){
+    if(b.dataset.act==='kk-shelf')return kkSingNow(kkShelfSong(v));
+    if(b.dataset.act==='kk-pick'){const song=KK.results?.[+v];return song&&kkSingNow(song)}
+    const [season,theme]=String(v).split(':').map(Number);
+    kkThemePick(season,theme);
+    return KK.track?.kind==='theme'?kkPlayTheme(KK.track):undefined;
+  }
   if(a==='kk-seek'&&KK.run?.video)return kkSeek(KK.run,(KK.run.element?.currentTime??KK.run.player?.getCurrentTime?.()??0)+Number(v));
   if(a==='kk-songs'||(a==='kk-stop'&&KK.result?.complete)){
     KK.result=null;arcPage();window.scrollTo(0,0);return;
