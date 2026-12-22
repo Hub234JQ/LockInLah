@@ -559,13 +559,11 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-ed-tool{min-height:24px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 11px/1.2 inherit;cursor:pointer;transition:color .15s,border-color .15s}
 .nt-ed-tool:hover{color:var(--ink);border-color:color-mix(in srgb,var(--co) 45%,var(--line))}
 .nt-ed-cnt{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut);font-variant-numeric:tabular-nums}
-.nt-image-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-.nt-image-head .nt-ed-lbl{margin:0}
-.nt-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px}
+.nt-images{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .nt-images:empty,.nt-image-status:empty{display:none}
 .nt-image{min-width:0;margin:0;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .nt-image a{display:block}
-.nt-image img{display:block;width:100%;height:104px;object-fit:contain;border-radius:6px}
+.nt-image img{display:block;max-width:100%;height:auto;margin-inline:auto}
 .nt-image figcaption{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px;font-size:11.5px}
 .nt-image figcaption span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nt-image-status{margin:6px 0 0;font-size:12px}
@@ -27073,7 +27071,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=342; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=343; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -29974,6 +29972,12 @@ function overviewPage(){
   </section>`;
   const quickNote=app.querySelector('#ov-note-quick');
   quickNote.onsubmit=ev=>{ev.preventDefault();ntOpenEditModal(null,quickNote.querySelector('input').value.trim())};
+  quickNote.addEventListener('paste',ev=>{
+    const images=ntClipboardImages(ev.clipboardData);
+    if(!images.length)return;
+    ev.preventDefault();
+    ntOpenEditModal(null,quickNote.querySelector('input').value.trim(),{focusDetails:true,images});
+  });
   showSelectedProject(app.querySelector('.ov-sw-bar'));
   OV.msg='';ovHint();ovUpdateImport();if(typeof ovSyncLinkFoldersBtn==='function')void ovSyncLinkFoldersBtn();if(timelineView==='sem'&&OV.mode==='weeks')ovCenterNowWeek();if(timelineView==='week')ovCenterTodayClass();
 }
@@ -42421,6 +42425,13 @@ function ntConfirmToggle(id,nextDone,onDone){
     }
   );
 }
+function ntClipboardImages(data){
+  const files=Array.from(data?.files||[]).filter(file=>file.type.startsWith('image/'));
+  if(files.length)return files;
+  return Array.from(data?.items||[])
+    .filter(item=>item.kind==='file'&&item.type.startsWith('image/'))
+    .map(item=>item.getAsFile()).filter(Boolean);
+}
 function ntImageGallery(refs,blobs,urls,editable=false){
   return refs.map(({id,name})=>{
     const blob=blobs.get(id);
@@ -42463,11 +42474,11 @@ function ntOpenDetailModal(id){
       </div>`:''}
     </div>
     ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:refs.length?'':'<p class="mut" style="margin:0;font-size:13px;padding:12px;border-radius:10px;border:1px dashed var(--line);text-align:center">No details yet.</p>'}
-    ${refs.length?`<section aria-label="Attached images"><h4 class="nt-ed-lbl">Images</h4><div class="nt-images" aria-live="polite">Loading images…</div></section>`:''}
+    ${refs.length?`<section aria-label="Images"><h4 class="nt-ed-lbl">Images</h4><div class="nt-images" aria-live="polite">Loading images…</div></section>`:''}
     <div class="ov-mfoot">
       <div class="row" style="gap:6px;align-items:center">
         <button type="button" class="btn alt nt-ic" style="color:var(--no)" data-nd="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>
-        <button type="button" class="chip nt-pre" data-nd="attach">${ic('plus')} Attach image</button>
+        <button type="button" class="chip nt-pre" data-nd="paste-image">Paste image</button>
       </div>
       <div class="ov-mfoot-r">
         <button type="button" class="btn alt nt-ic" style="${it.done?'background:var(--okz);border-color:var(--ok);color:var(--ok)':''}" data-nd="toggle" title="${it.done?'Mark pending':'Mark done'}" aria-label="${it.done?'Mark pending':'Mark done'}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></button>
@@ -42480,7 +42491,7 @@ function ntOpenDetailModal(id){
     const gallery=bd.querySelector('.nt-images');
     ntReadImages(refs).then(blobs=>{
       if(bd.isConnected)gallery.innerHTML=ntImageGallery(refs,blobs,urls);
-    },()=>{gallery.textContent='Could not load attached images.'});
+    },()=>{gallery.textContent='Could not load saved images.'});
   }
   bd.addEventListener('click',ev=>{
     if(ev.target===bd){close();return}
@@ -42490,7 +42501,7 @@ function ntOpenDetailModal(id){
     if(act==='conn'){close();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='del'){ntConfirmDel(id,close);return}
     if(act==='toggle'){ntConfirmToggle(id,null,close);return}
-    if(act==='attach'){close();ntOpenEditModal(id,'',{pickImage:true,onSave:()=>ntOpenDetailModal(id)});return}
+    if(act==='paste-image'){close();ntOpenEditModal(id,'',{focusDetails:true,onSave:()=>ntOpenDetailModal(id)});return}
     if(act==='edit'){close();ntOpenEditModal(id)}
   });
   document.addEventListener('keydown',ev=>{
@@ -42522,7 +42533,6 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
   const renderImages=()=>{
     bd.querySelector('.nt-images').innerHTML=ntImageGallery(refs,new Map([...savedBlobs,...pendingBlobs]),urls,true);
     bd.querySelector('.nt-image-status').textContent=message||(saving?'Saving note…':loading?'Loading images…':reading?'Checking images…':refs.length>=NT_IMAGE_MAX?'Image limit reached.':'');
-    bd.querySelector('[data-ne="attach"]').disabled=reading||saving||refs.length>=NT_IMAGE_MAX;
     bd.querySelector('button[type="submit"]').disabled=reading||saving;
     bd.querySelectorAll('[data-ne="remove-image"],[data-ne="del"]').forEach(button=>{button.disabled=saving});
   };
@@ -42557,11 +42567,10 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
             <span class="nt-ed-cnt" id="ne-cnt">${edDesc.length}/1500</span>
           </div>
         </div>
-        <textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea>
+        <textarea id="ne-desc" aria-describedby="ne-paste-hint" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea>
       </div>
-      <section aria-label="Image attachments">
-        <div class="nt-image-head"><h4 class="nt-ed-lbl">Images</h4><button type="button" class="chip nt-pre" data-ne="attach">${ic('plus')} Attach image</button></div>
-        <input id="ne-images" type="file" accept="${NT_IMAGE_TYPES.join(',')}" multiple hidden>
+      <section aria-label="Pasted images">
+        <p id="ne-paste-hint" class="mut" style="margin:0 0 6px;font-size:12px">Paste a copied image into Details.</p>
         <div class="nt-images"></div>
         <p class="mut nt-image-status" role="status"></p>
       </section>
@@ -42614,16 +42623,13 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
     renderImages();
     ntBindFormatting(bd,'ne-desc');
   };
-  render();document.body.append(bd);bd.querySelector(draftTitle?'#ne-desc':'#ne-title').focus();
+  render();document.body.append(bd);bd.querySelector(draft?.focusDetails||draftTitle?'#ne-desc':'#ne-title').focus();
   if(loading)ntReadImages(originalRefs).then(blobs=>{savedBlobs=blobs},()=>{message='Could not load saved images.'}).finally(()=>{
     loading=false;
     if(bd.isConnected)renderImages();
   });
-  bd.addEventListener('change',async ev=>{
-    if(ev.target.id!=='ne-images'||reading||saving)return;
-    const files=[...ev.target.files];
-    ev.target.value='';
-    if(!files.length)return;
+  const pasteImages=async files=>{
+    if(!files.length||reading||saving)return;
     const issues=new Set();
     reading=true;message='';renderImages();
     for(const file of files){
@@ -42638,9 +42644,15 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
       if(!bd.isConnected)return;
       const id=crypto.randomUUID();
       pendingBlobs.set(id,file);
-      refs.push({id,name:file.name});
+      refs.push({id,name:file.name&&file.name!=='image.png'?file.name:'Pasted image'});
     }
-    reading=false;message=[...issues].join(' ');renderImages();
+    reading=false;message=[...issues].join(' ')||'Image pasted. Save to keep it.';renderImages();
+  };
+  bd.addEventListener('paste',ev=>{
+    const files=ntClipboardImages(ev.clipboardData);
+    if(!files.length)return;
+    ev.preventDefault();
+    void pasteImages(files);
   });
   bd.addEventListener('click',ev=>{
     if(ev.target===bd){close();return}
@@ -42650,14 +42662,13 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
     edDesc=bd.querySelector('#ne-desc')?.value??edDesc;
     if(act==='close'){close();return}
     if(saving)return;
-    if(act==='attach'){bd.querySelector('#ne-images').click();return}
     if(act==='remove-image'){
       const key=b.dataset.imageId;
       refs=refs.filter(ref=>ref.id!==key);
       pendingBlobs.delete(key);
       if(urls.has(key)){URL.revokeObjectURL(urls.get(key));urls.delete(key)}
       message='';renderImages();
-      bd.querySelector('[data-ne="attach"]').focus();
+      bd.querySelector('#ne-desc').focus();
       return;
     }
     if(act==='del'){ntConfirmDel(id,close);return}
@@ -42678,7 +42689,7 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
     }
   });
   window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)close()},{signal:keys.signal});
-  if(draft?.pickImage)bd.querySelector('#ne-images').click();
+  if(draft?.images)void pasteImages(draft.images);
 }
 const NT_PAGE={noDate:true,date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
 function notePage(){
@@ -42740,7 +42751,7 @@ function notePage(){
         <button type="button" class="chip nt-pre${NT_PAGE.time==='23:59'?' on':''}" data-np="tpre" data-v="23:59">23:59</button>
         <button type="button" class="chip nt-pre${NT_PAGE.inHrs?' on':''}" data-np="pick-in" title="Remind in 1 to 12 hours">⏱ ${NT_PAGE.inHrs?`In ${NT_PAGE.inHrs} hr${NT_PAGE.inHrs>1?'s':''}`:'In 1 hr ▾'}</button>
         <button type="button" class="chip nt-pre${NT_PAGE.showDesc?' on':''}" data-np="toggle-desc" title="Add extra details">+ Details</button>
-        <button type="button" class="chip nt-pre" data-np="attach">${ic('plus')} Attach image</button>
+        <button type="button" class="chip nt-pre" data-np="paste-image">Paste image</button>
       </div>
     </div>
   </form>`}
@@ -42774,6 +42785,20 @@ function notePage(){
       </div>
     </section>
   </div>`}`;
+  const openPasteEditor=(images=[])=>ntOpenEditModal(null,NT_PAGE.draftText,{
+    focusDetails:true,images,
+    day:NT_PAGE.noDate&&!NT_PAGE.time?'':NT_PAGE.date,time:NT_PAGE.time,desc:NT_PAGE.draftDesc,
+    onSave(){
+      Object.assign(NT_PAGE,{time:'',inHrs:0,showDesc:false,draftText:'',draftDesc:''});
+      notePage();
+    }
+  });
+  app.querySelector('#np-form')?.addEventListener('paste',ev=>{
+    const images=ntClipboardImages(ev.clipboardData);
+    if(!images.length)return;
+    ev.preventDefault();
+    openPasteEditor(images);
+  });
   app.querySelector('#np-form')?.addEventListener('submit',ev=>{
     ev.preventDefault();
     const txt=(document.getElementById('np-text')?.value||'').trim().slice(0,160);if(!txt)return;
@@ -42808,17 +42833,7 @@ function notePage(){
       return;
     }
     if(act==='toggle-desc'){NT_PAGE.showDesc=!NT_PAGE.showDesc;notePage();return}
-    if(act==='attach'){
-      ntOpenEditModal(null,NT_PAGE.draftText,{
-        pickImage:true,
-        day:NT_PAGE.noDate&&!NT_PAGE.time?'':NT_PAGE.date,time:NT_PAGE.time,desc:NT_PAGE.draftDesc,
-        onSave(){
-          Object.assign(NT_PAGE,{time:'',inHrs:0,showDesc:false,draftText:'',draftDesc:''});
-          notePage();
-        }
-      });
-      return;
-    }
+    if(act==='paste-image'){openPasteEditor();return}
     if(act==='view'&&v){ntOpenDetailModal(v);return}
     if(act==='edit'&&v){ntOpenEditModal(v);return}
     if(act==='pick-date'){calPick(NT_PAGE.date,iso=>{NT_PAGE.date=iso;notePage()});return}
