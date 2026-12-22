@@ -475,6 +475,9 @@
       .ptcg-tools{display:flex;align-items:center;gap:10px;min-width:0}
       .ptcg-tools input{flex:1 1 180px;min-width:0;width:auto;margin:0;min-height:42px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px}
       .ptcg-tools>div{flex:0 1 auto;min-width:0}
+      .ptcg-pickers{display:flex;gap:8px}.ptcg-page .ptcg-pickers :is(select,.chip){min-height:42px;margin:0;width:auto;white-space:nowrap}
+      .ptcg-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.ptcg-filters label{display:grid;gap:5px;margin:0;font-size:13px;color:var(--mut)}.ptcg-page .ptcg-filters select{width:100%;min-height:42px;margin:0}.ptcg-fltend{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+      .ptcg-manage{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.ptcg-page .ptcg-manage :is(.chip,.btn){min-height:40px;margin:0}.ptcg-manage>:first-child{margin-right:auto}.ptcg-page .ptcg-danger{background:#dc2626;border-color:#dc2626;color:#fff}
       .ptcg-scroll{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
       .ptcg-scroll::-webkit-scrollbar{display:none}
       .ptcg-page .ptcg-scroll .chip,.ptcg-page .ptcg-acts :is(.chip,.btn){flex:none;margin:0;min-height:38px;padding:4px 12px;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}
@@ -533,6 +536,7 @@
         .ptcg-page{gap:10px}.ptcg-top h2{font-size:22px!important}.ptcg-stats{gap:10px}
         .ptcg-tabs{width:100%}.ptcg-page .ptcg-tabs .chip{flex:1 1 auto;justify-content:center;min-height:42px;padding:5px 8px}
         .card.ptcg-panel{padding:10px;gap:12px}
+        .ptcg-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ptcg-pickers select{flex:1;min-width:0}.ptcg-page .ptcg-pickers :is(select,.chip),.ptcg-page .ptcg-filters select{min-height:44px;font-size:16px}
         .ptcg-tools{flex-direction:column;align-items:stretch}.ptcg-tools input{flex:none;min-height:44px;font-size:16px}
         .ptcg-page .ptcg-scroll .chip,.ptcg-page .ptcg-acts :is(.chip,.btn),.ptcg-page .ptcg-foot,.ptcg-page .ptcg-step .chip{min-height:42px}
         .ptcg-box{padding:10px}.ptcg-box .ptcg-bar{flex-direction:column;align-items:stretch}.ptcg-box .ptcg-acts .btn{flex:1}
@@ -719,6 +723,8 @@
     tab: 'packs', // packs | binder | battle
     era: 'all', // all | mega | sv
     filterType: 'All',
+    flt: { mon: '', rar: '', set: '', stage: '', range: '', dup: false }, sort: 'new', fltOpen: false,
+    manage: false, picked: new Set(), ask: '', undo: null,
     deckSubTab: 'decks', // decks | binders | owned
     ownedQ: '',
     stagePack: null, // selected pack ready to rip
@@ -737,6 +743,27 @@
     joinCode: '',
     battle: null
   };
+
+  const isAdmin = () => { try { return ['admin', 'superadmin'].includes(accountRole()); } catch { return false; } };
+  /* Admins only, and only their own cards. Undo stays until another delete or until the page is closed. */
+  function deleteCards(what) {
+    if (!isAdmin()) return;
+    const save = JSON.stringify(SAVE);
+    let n = 0;
+    if (what === 'dup') {
+      Object.keys(SAVE.owned).forEach(id => { if (SAVE.owned[id] > 1) { n += SAVE.owned[id] - 1; SAVE.owned[id] = 1; } });
+    } else {
+      const ids = what === 'all' ? Object.keys(SAVE.owned) : [...STATE.picked];
+      ids.forEach(id => { if (SAVE.owned[id]) n += SAVE.owned[id]; delete SAVE.owned[id]; delete SAVE.liveCards[id]; });
+      if (!Object.keys(SAVE.owned).length) SAVE.owned = Object.fromEntries(DEFAULT_DECK.map(id => [id, 2]));
+    }
+    // Decks and binders can only hold cards that are still owned.
+    SAVE.decks.forEach(d => { const used = {}; d.cards = d.cards.filter(id => { used[id] = (used[id] || 0) + 1; return used[id] <= (SAVE.owned[id] || 0); }); });
+    SAVE.binders.forEach(b => { b.cards = b.cards.filter(id => SAVE.owned[id]); });
+    STATE.undo = { save, msg: `Deleted ${n} card${n === 1 ? '' : 's'}.` };
+    STATE.picked.clear(); STATE.ask = '';
+    persist();
+  }
 
   const TCGDEX_TYPE_MAP = {
     Fire: 'Fire', Water: 'Water', Grass: 'Grass', Lightning: 'Electric',
@@ -1775,7 +1802,6 @@
           </section>`;
       }
     } else if (STATE.tab === 'binder') {
-      const types = ['All', ...Object.keys(TYPES)];
       const seenIds = new Set();
       const allOwnedPool = [...Object.values(SAVE.liveCards || {}), ...CARDS].filter(c => {
         if (!c || !SAVE.owned[c.id] || seenIds.has(c.id)) return false;
@@ -1783,10 +1809,45 @@
         return true;
       });
       const q = STATE.ownedQ.trim().toLowerCase();
+      const F = STATE.flt, numOf = c => parseInt(String(c.num || '').replace(/^\D+/, ''), 10) || 0;
+      const RARITY = ['Common', 'Rare', 'Holo', 'EX', 'SIR', 'Crown'], RAR_NAME = { Common: 'Common', Rare: 'Uncommon', Holo: 'Rare', EX: 'ex', SIR: 'Illustration', Crown: 'Gold' };
+      const isMon = c => c.type !== 'Trainer';
+      const setName = code => (STATE.liveSets || []).find(x => x.id.toUpperCase() === code)?.name || code;
+      const [lo, hi] = F.range ? F.range.split('-').map(Number) : [0, 0];
       const filteredOwned = allOwnedPool.filter(c =>
         (STATE.filterType === 'All' || c.type === STATE.filterType) &&
-        (!q || c.name.toLowerCase().includes(q) || String(c.setCode || '').toLowerCase().includes(q))
+        (!F.mon || c.name === F.mon) && (!F.rar || c.rar === F.rar) && (!F.set || (c.setCode || 'Starter') === F.set) &&
+        (!F.stage || (isMon(c) && c.stage === F.stage)) && (!F.range || (numOf(c) >= lo && numOf(c) <= hi)) && (!F.dup || SAVE.owned[c.id] > 1) &&
+        (!q || c.name.toLowerCase().includes(q) || String(c.setCode || '').toLowerCase().includes(q) || setName(c.setCode).toLowerCase().includes(q))
       );
+      const age = new Map(Object.keys(SAVE.liveCards || {}).map((id, n) => [id, n + 1]));
+      const byName = (a, b) => a.name.localeCompare(b.name) || numOf(a) - numOf(b);
+      const SORTS = {
+        new: ['Newest first', (a, b) => (age.get(b.id) || 0) - (age.get(a.id) || 0)],
+        num: ['Card number', (a, b) => String(a.setCode || '').localeCompare(String(b.setCode || '')) || numOf(a) - numOf(b)],
+        dex: ['Pokédex number', (a, b) => isMon(b) - isMon(a) || (a.dex || 9999) - (b.dex || 9999) || byName(a, b)],
+        name: ['Name A to Z', byName],
+        rar: ['Rarest first', (a, b) => RARITY.indexOf(b.rar) - RARITY.indexOf(a.rar) || byName(a, b)],
+        qty: ['Most copies', (a, b) => SAVE.owned[b.id] - SAVE.owned[a.id] || byName(a, b)]
+      };
+      filteredOwned.sort(SORTS[STATE.sort][1]);
+      const tally = f => { const m = new Map(); allOwnedPool.forEach(c => { const k = f(c); if (k) m.set(k, (m.get(k) || 0) + 1); }); return m; };
+      const pick = (key, label, any, m, now, name = k => k, order = (a, b) => String(a).localeCompare(String(b))) => `<label>${label}<select data-tcg-sel="${key}"><option value="">${any}</option>${[...m.keys()].sort(order).map(k => `<option value="${esc(k)}"${now === String(k) ? ' selected' : ''}>${esc(name(k))} (${m.get(k)})</option>`).join('')}</select></label>`;
+      const ranges = tally(c => { const n = numOf(c); if (!n) return ''; const a = Math.floor((n - 1) / 50) * 50 + 1; return `${a}-${a + 49}`; });
+      const fltOn = [STATE.filterType !== 'All', F.mon, F.rar, F.set, F.stage, F.range, F.dup].filter(Boolean).length;
+      const canManage = isAdmin();
+      if (!canManage) STATE.manage = false;
+      const spare = allOwnedPool.reduce((n, c) => n + Math.max(0, SAVE.owned[c.id] - 1), 0);
+      const ASK = {
+        picked: `Delete ${STATE.picked.size} selected card${STATE.picked.size === 1 ? '' : 's'}, with every copy?`,
+        dup: `Delete ${spare} extra cop${spare === 1 ? 'y' : 'ies'} and keep one of each card?`,
+        all: 'Delete every card you have? You get the 12 starter cards back.'
+      };
+      const manageHTML = STATE.manage ? `<div class="ptcg-manage">
+          ${STATE.ask ? `<b>${ASK[STATE.ask]}</b><button type="button" class="btn ptcg-danger" id="tcg-del-yes">Delete</button><button type="button" class="chip" id="tcg-del-no">Cancel</button>`
+          : `<b>${STATE.picked.size} selected</b><button type="button" class="chip" id="tcg-pick-all">Select all shown</button><button type="button" class="chip" data-tcg-ask="picked"${STATE.picked.size ? '' : ' disabled'}>Delete selected</button><button type="button" class="chip" data-tcg-ask="dup"${spare ? '' : ' disabled'}>Delete extra copies</button><button type="button" class="chip" data-tcg-ask="all">Delete all</button>`}
+        </div>` : '';
+      const undoHTML = STATE.undo ? `<div class="ptcg-manage" role="status"><span>${esc(STATE.undo.msg)}</span><button type="button" class="chip" id="tcg-undo">Undo</button></div>` : '';
       const curDeck = getActiveDeck();
       const curBinder = getActiveBinder();
       const deckCounts = {};
@@ -1858,13 +1919,26 @@
 
           <div class="ptcg-tools">
             <input type="search" id="tcg-owned-q" value="${esc(STATE.ownedQ)}" placeholder="Search your cards" aria-label="Search your cards">
-            <div class="ptcg-scroll">
-              ${types.map(t => `<button type="button" class="chip${STATE.filterType === t ? ' on' : ''}" data-tcg-flt="${t}">${t}</button>`).join('')}
+            <div class="ptcg-pickers">
+              <select data-tcg-sort aria-label="Sort cards">${Object.entries(SORTS).map(([id, [name]]) => `<option value="${id}"${STATE.sort === id ? ' selected' : ''}>${name}</option>`).join('')}</select>
+              <button type="button" class="chip${fltOn ? ' on' : ''}" id="tcg-flt-open" aria-expanded="${STATE.fltOpen}">Filters${fltOn ? ` <span class="project-count">${fltOn}</span>` : ''}</button>
+              ${canManage ? `<button type="button" class="chip${STATE.manage ? ' on' : ''}" id="tcg-manage" aria-pressed="${STATE.manage}">${STATE.manage ? 'Done' : 'Manage'}</button>` : ''}
             </div>
           </div>
+          ${STATE.fltOpen ? `<div class="ptcg-filters">
+            ${pick('mon', 'Pokémon', 'Any Pokémon', tally(c => isMon(c) && c.name), F.mon)}
+            ${pick('type', 'Type', 'Any type', tally(c => c.type), STATE.filterType)}
+            ${pick('range', 'Card number', 'Any number', ranges, F.range, k => k.replace('-', ' to '), (a, b) => parseInt(a, 10) - parseInt(b, 10))}
+            ${pick('set', 'Pack', 'Any pack', tally(c => c.setCode || 'Starter'), F.set, setName, (a, b) => setName(a).localeCompare(setName(b)))}
+            ${pick('rar', 'Rarity', 'Any rarity', tally(c => c.rar), F.rar, k => RAR_NAME[k] || k, (a, b) => RARITY.indexOf(a) - RARITY.indexOf(b))}
+            ${pick('stage', 'Stage', 'Any stage', tally(c => isMon(c) && c.stage), F.stage)}
+            <div class="ptcg-fltend"><button type="button" class="chip${F.dup ? ' on' : ''}" id="tcg-flt-dup" aria-pressed="${F.dup}">More than one copy</button>${fltOn ? '<button type="button" class="chip" id="tcg-flt-clear">Clear filters</button>' : ''}</div>
+          </div>` : ''}
+          ${manageHTML}${undoHTML}
+          <p class="mut" style="margin:0;font-size:13px">${filteredOwned.length === allOwnedPool.length ? `${allOwnedPool.length} cards` : `${filteredOwned.length} of ${allOwnedPool.length} cards`}</p>
 
           <div class="ptcg-cards">
-            ${filteredOwned.map(c => cardHTML(c, { count: SAVE.owned[c.id], footer: STATE.deckSubTab === 'decks' ? deckStepper(c) : STATE.deckSubTab === 'binders' ? binderToggle(c) : '' })).join('') || '<p class="mut ptcg-empty">No cards match.</p>'}
+            ${filteredOwned.map(c => cardHTML(c, { count: SAVE.owned[c.id], footer: STATE.manage ? `<button type="button" class="chip ptcg-foot${STATE.picked.has(c.id) ? ' on' : ''}" data-tcg-pick="${esc(c.id)}" aria-pressed="${STATE.picked.has(c.id)}">${STATE.picked.has(c.id) ? 'Selected' : 'Select'}</button>` : STATE.deckSubTab === 'decks' ? deckStepper(c) : STATE.deckSubTab === 'binders' ? binderToggle(c) : '' })).join('') || '<p class="mut ptcg-empty">No cards match.</p>'}
           </div>
         </section>`;
     } else {
@@ -2108,7 +2182,22 @@
     root.querySelector('#tcg-pick-pack')?.addEventListener('click', () => { STATE.opened = null; STATE.stagePack = null; tcgPage(); });
     root.querySelector('#tcg-go-battle')?.addEventListener('click', () => { STATE.tab = 'battle'; startBattle(); });
 
-    root.querySelectorAll('[data-tcg-flt]').forEach(b => b.addEventListener('click', () => { STATE.filterType = b.dataset.tcgFlt; tcgPage(); }));
+    root.querySelectorAll('[data-tcg-sel]').forEach(b => b.addEventListener('change', () => {
+      if (b.dataset.tcgSel === 'type') STATE.filterType = b.value || 'All'; else STATE.flt[b.dataset.tcgSel] = b.value;
+      tcgPage(); document.querySelector(`[data-tcg-sel="${b.dataset.tcgSel}"]`)?.focus({ preventScroll: true });
+    }));
+    root.querySelector('[data-tcg-sort]')?.addEventListener('change', e => { STATE.sort = e.target.value; tcgPage(); });
+    const on = (id, fn) => root.querySelector(id)?.addEventListener('click', () => { fn(); tcgPage(); });
+    on('#tcg-flt-open', () => { STATE.fltOpen = !STATE.fltOpen; });
+    on('#tcg-flt-dup', () => { STATE.flt.dup = !STATE.flt.dup; });
+    on('#tcg-flt-clear', () => { STATE.filterType = 'All'; STATE.flt = { mon: '', rar: '', set: '', stage: '', range: '', dup: false }; });
+    on('#tcg-manage', () => { STATE.manage = !STATE.manage; STATE.picked.clear(); STATE.ask = ''; });
+    on('#tcg-pick-all', () => root.querySelectorAll('[data-tcg-pick]').forEach(b => STATE.picked.add(b.dataset.tcgPick)));
+    on('#tcg-del-no', () => { STATE.ask = ''; });
+    on('#tcg-del-yes', () => deleteCards(STATE.ask));
+    on('#tcg-undo', () => { if (STATE.undo) { SAVE = JSON.parse(STATE.undo.save); Object.values(SAVE.liveCards || {}).forEach(c => { CARD_BY_ID[c.id] = c; }); STATE.undo = null; persist(); } });
+    root.querySelectorAll('[data-tcg-ask]').forEach(b => b.addEventListener('click', () => { STATE.ask = b.dataset.tcgAsk; tcgPage(); }));
+    root.querySelectorAll('[data-tcg-pick]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.tcgPick; if (!STATE.picked.delete(id)) STATE.picked.add(id); tcgPage(); }));
     root.querySelectorAll('[data-tcg-dsub]').forEach(b => b.addEventListener('click', () => { STATE.deckSubTab = b.dataset.tcgDsub; tcgPage(); }));
     root.querySelector('#tcg-owned-q')?.addEventListener('input', e => {
       STATE.ownedQ = e.target.value;
