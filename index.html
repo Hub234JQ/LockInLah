@@ -43598,10 +43598,12 @@ function frOpenNudgeModal(uid,name){
     }catch(e){FR.msg='Could not send nudge ('+(e?.code||'error')+').';friendsPage()}
   });
 }
+/* Folders are linked on a laptop. Android Chrome has the folder picker too, so check the device as well. */
+const canLinkFolders=()=>typeof window.showDirectoryPicker==='function'&&!/Android|iPhone|iPad/i.test(navigator.userAgent);
 async function ovSyncLinkFoldersBtn(){
   const btn=document.getElementById('ov-link-folders');
   if(!btn)return;
-  if(typeof window.showDirectoryPicker!=='function'){btn.hidden=true;return}
+  if(!canLinkFolders()){btn.hidden=true;return}
   const getH=async k=>typeof lfGetHandle==='function'?await lfGetHandle(k).catch(()=>null):null;
   const [fH,pH,tH]=await Promise.all([getH('files-root'),getH('projects-root'),getH('timetable-dir')]);
   const hasAny=!!(FX.src?.kind==='handle'||LF.projDir||LF.ttDir||fH||pH||tH);
@@ -43609,7 +43611,7 @@ async function ovSyncLinkFoldersBtn(){
 }
 function openFolderOnboarding(userName=''){
   document.getElementById('ob-onboard-bd')?.remove();
-  const can=typeof window.showDirectoryPicker==='function';
+  const can=canLinkFolders();
   const bd=document.createElement('div');bd.id='ob-onboard-bd';bd.className='ov-mbd';
   const draw=async()=>{
     const pid=typeof tkPid==='function'?tkPid():'';
