@@ -838,16 +838,20 @@
           ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
-    const subTabs = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <div class="project-strip" role="tablist" aria-label="Music scanner views" style="width:fit-content">
+    const subTabs = `<div class="ka-toolbar">
+      <div class="project-strip analytics-nav" role="tablist" aria-label="Music scanner views">
         <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-ka-view="scanner">Live <span class="project-count">${list.length}</span></button>
         <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-ka-view="history">Saved Scans <span class="project-count">${SCANS.length}</span></button>
       </div>
-      ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+      ${STATE.view === 'scanner' ? `<div class="ka-scan-actions">
+        <label class="ka-scan-count">
+          Songs to scan
+          <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="All">
+        </label>
         ${STATE.scanning
-          ? `<button type="button" class="btn alt" id="ka-stop" style="min-height:34px;padding:4px 12px;font-size:12.5px">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
-          : `<button type="button" class="btn" id="ka-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px"${scanTarget > 0 ? '' : ' disabled'}>▶ Scan (${scanTarget})</button>
-             <details class="xio"><summary class="chip ov-ic" title="More actions" aria-label="More actions" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
+          ? `<button type="button" class="btn alt ka-control" id="ka-stop">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
+          : `<button type="button" class="btn ka-control" id="ka-scan-flt"${scanTarget > 0 ? '' : ' disabled'}>▶ Scan (${scanTarget})</button>
+             <details class="xio"><summary class="chip ka-control ka-menu-trigger" title="Scan actions" aria-label="Scan actions">⋯</summary><div class="pf-menu" role="menu">
                <button role="menuitem" id="ka-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Songs'}</button>
                <button role="menuitem" id="ka-scan-force"${filtered.length ? '' : ' disabled'}>Re-scan All (${filtered.length})</button>
                <button role="menuitem" id="ka-dl-csv"${checked ? '' : ' disabled'}>Export All as CSV</button>
@@ -923,25 +927,21 @@
         <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Playable</div><b style="font-size:17px">${checked ? passRate + '%' : '—'}</b></div>
       </div>
 
-      <div class="card" style="padding:12px;display:grid;gap:10px">
-        <form id="ka-topic-form" class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-          <input id="ka-q" name="topic" type="search" value="${esc(STATE.q)}" placeholder="Filter list or find online (artist, game, studio, VA)…" style="flex:1 1 220px;height:40px;box-sizing:border-box;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
-          <button type="submit" class="btn alt" style="height:40px;padding:0 15px;font-size:12.5px;white-space:nowrap"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : '+ Find Online'}</button>
+      <div class="card ka-filters">
+        <form id="ka-topic-form" class="ka-search-row">
+          <input id="ka-q" class="ka-control" name="topic" type="search" value="${esc(STATE.q)}" aria-label="Filter songs or search online" placeholder="Filter songs or search online…">
+          <button type="submit" class="btn alt ka-control"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : 'Find online'}</button>
         </form>
-        <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div class="chips" style="gap:7px">${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-ka-st="${k}" style="height:30px;padding:0 15px;font-size:13px;border-radius:999px;display:inline-flex;align-items:center">${l}</button>`).join('')}</div>
-          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-            <select id="ka-cat-sel" aria-label="Genre" style="height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<option value="${c}"${STATE.cat === c ? ' selected' : ''}>${c === 'All' ? 'All Genres' : c}</option>`).join('')}</select>
-            <label class="ka-scan-pill" style="display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:12.5px;color:var(--mut);box-sizing:border-box;cursor:text" title="Songs to scan">
-              <span>Scan</span>
-              <input id="ka-custom-limit" class="ka-num" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="All" aria-label="Number of songs to scan" title="Type how many songs to scan" style="width:38px;height:100%;box-sizing:border-box;border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink);font-size:13px;font-weight:700;text-align:center;outline:none;padding:0 0 0 8px;margin:0;appearance:textfield;-moz-appearance:textfield;flex:none">
-            </label>
-            <button type="button" class="chip${STATE.moreOpen || !isAllYears ? ' on' : ''}" id="ka-more-toggle" style="height:30px;padding:0 15px;font-size:12.5px;border-radius:999px;display:inline-flex;align-items:center">${!isAllYears ? esc(yearLabel) : 'More'} ${STATE.moreOpen ? '▴' : '▾'}</button>
+        <div class="ka-toolbar">
+          <div class="ka-filter-options" role="group" aria-label="Scan status">${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-ka-st="${k}">${l}</button>`).join('')}</div>
+          <div class="ka-filter-options">
+            <select id="ka-cat-sel" class="ka-control" aria-label="Genre">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<option value="${c}"${STATE.cat === c ? ' selected' : ''}>${c === 'All' ? 'All genres' : c}</option>`).join('')}</select>
+            <button type="button" class="chip ka-control${STATE.moreOpen || !isAllYears ? ' on' : ''}" id="ka-more-toggle" aria-expanded="${STATE.moreOpen}">${!isAllYears ? esc(yearLabel) : 'More filters'} ${STATE.moreOpen ? '▴' : '▾'}</button>
           </div>
         </div>
         ${STATE.moreOpen ? `<div style="display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--line)">
           <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+            <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
               <span class="mut" style="font-size:12px;font-weight:600;white-space:nowrap">Year</span>
               <input id="ka-yfrom" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From" aria-label="Start year" style="width:82px;min-height:32px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
               <span class="mut" style="font-size:12px">–</span>
@@ -1083,14 +1083,23 @@
     });
     el.querySelector('#ka-custom-limit')?.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
     el.querySelector('#ka-cat-sel')?.addEventListener('change', e => { STATE.cat = e.target.value; STATE.listShown = 5; rerender(); });
-    el.querySelector('#ka-more-toggle')?.addEventListener('click', () => { STATE.moreOpen = !STATE.moreOpen; rerender(); });
-    el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.kaSt; STATE.listShown = 5; rerender(); }));
+    el.querySelector('#ka-more-toggle')?.addEventListener('click', () => {
+      STATE.moreOpen = !STATE.moreOpen; rerender();
+      el.querySelector('#ka-more-toggle')?.focus({preventScroll: true});
+    });
+    el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => {
+      STATE.statusFlt = b.dataset.kaSt; STATE.listShown = 5; rerender();
+      el.querySelector('[data-ka-st][aria-pressed="true"]')?.focus({preventScroll: true});
+    }));
     el.querySelector('#ka-show-more')?.addEventListener('click', () => { STATE.listShown += 10; rerender(); });
     el.querySelector('#ka-show-all')?.addEventListener('click', () => { STATE.listShown = filtered.length; rerender(); });
     el.querySelector('#ka-show-less')?.addEventListener('click', () => { STATE.listShown = 5; rerender(); });
     el.querySelector('#ka-q')?.addEventListener('input', e => {
-      STATE.q = e.target.value; rerender();
-      const inp = document.getElementById('ka-q'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      const {value, selectionStart, selectionEnd} = e.target;
+      STATE.q = value; rerender();
+      const input = el.querySelector('#ka-q');
+      input?.focus({preventScroll: true});
+      input?.setSelectionRange(selectionStart, selectionEnd);
     });
 
     el.querySelector('#ka-topic-form')?.addEventListener('submit', e => {
@@ -1160,7 +1169,7 @@
             <p class="mut" style="margin:0;font-size:12.5px">Music &amp; Video scanners and live Site Health diagnostics</p>
           </div>
         </div>
-        <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content">
+        <div class="project-strip analytics-nav" role="tablist" aria-label="Analytics sections">
           <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
           <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
           ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
