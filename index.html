@@ -701,6 +701,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 #km-relay-settings{display:grid;gap:10px}#km-relay-settings label{display:grid;gap:5px;min-width:0}#km-relay-settings input{text-transform:none;width:100%}#km-relay-settings [role=status]:empty{display:none}
 body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-hico .svi{margin:0;width:17px;height:17px;display:block;vertical-align:0}
+.unsaved-card{width:min(400px,100%)!important;height:auto!important;min-height:0!important}.unsaved-card h3,.unsaved-card p{margin:0}.unsaved-card p{margin:6px 0 16px}.unsaved-acts{display:flex;flex-wrap:wrap;gap:8px}.unsaved-acts .btn{flex:1 1 auto;margin:0;white-space:nowrap}
 .ov-mbd{position:fixed;inset:0;z-index:1200;background:rgba(6,8,16,.68);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
 .ov-mcard{width:100%;max-width:540px;max-height:92dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:15px 18px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:10px}
 .ov-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -29885,6 +29886,23 @@ function ovDetailPage(id,pid,from){
   const onKey=ev2=>{if(ev2.key==='Escape'){ovCloseDetailModal();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
+/* Ask before an editor pop-up closes with changes that are not saved. */
+function askUnsaved(bd,onSave,onLeave){
+  if(bd.querySelector('.unsaved-bd'))return;
+  const back=document.activeElement,box=document.createElement('div');box.className='ov-mbd unsaved-bd';
+  box.innerHTML=`<div class="ov-mcard unsaved-card" role="alertdialog" aria-modal="true" aria-labelledby="unsaved-t"><h3 id="unsaved-t">Save your changes?</h3><p class="mut">You edited this but haven’t saved it.</p>
+    <div class="unsaved-acts"><button type="button" class="btn" data-un="save">Save</button><button type="button" class="btn alt" data-un="leave">Don’t save</button><button type="button" class="btn alt" data-un="stay">Keep editing</button></div></div>`;
+  const stay=()=>{box.remove();if(back?.isConnected)back.focus()};
+  box.addEventListener('click',ev=>{
+    ev.stopPropagation();
+    const act=ev.target===box?'stay':ev.target.closest('[data-un]')?.dataset.un;if(!act)return;
+    if(act==='stay'){stay();return}
+    box.remove();if(act==='save')onSave();else onLeave();
+  });
+  box.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape'){ev.preventDefault();stay()}
+    if(ev.key==='Tab'){const all=[...box.querySelectorAll('button')],i=all.indexOf(document.activeElement);ev.preventDefault();all[(i+(ev.shiftKey?-1:1)+all.length)%all.length].focus()}});
+  bd.append(box);box.querySelector('button').focus();
+}
 function ovCloseModal(){
   document.getElementById('ov-modal-bd')?.remove();
   OV.edit=null;OV.form=false;OV.prefillDate='';
@@ -29933,6 +29951,8 @@ function ovOpenModal(e,allMode){
   </div>`;
   document.body.append(bd);
   ovHint();
+  const values=()=>JSON.stringify([...bd.querySelectorAll('input,select,textarea')].map(el=>el.value)),first=values();
+  const leave=()=>{if(values()===first)ovCloseModal();else askUnsaved(bd,()=>bd.querySelector('[data-ovm="save"]').click(),ovCloseModal)};
   const titleEl=bd.querySelector('#ov-title'),dateEl=bd.querySelector('#ov-date'),kindEl=bd.querySelector('#ov-kind'),pickEl=bd.querySelector('#ov-dpick');
   titleEl?.focus();
   dateEl?.addEventListener('input',ovHint);
@@ -29940,11 +29960,11 @@ function ovOpenModal(e,allMode){
   kindEl?.addEventListener('change',()=>{const m=bd.querySelector('#ov-tmeta');if(m)m.hidden=kindEl.value!=='test'});
   pickEl?.addEventListener('change',()=>{if(dateEl&&pickEl.value){dateEl.value=ovNice(pickEl.value);ovHint()}});
   bd.addEventListener('keydown',ev=>{
-    if(ev.key==='Escape'){ev.preventDefault();ovCloseModal()}
+    if(ev.key==='Escape'){ev.preventDefault();leave()}
     else if(ev.key==='Enter'&&(ev.target.id==='ov-title'||ev.target.id==='ov-date')){ev.preventDefault();ovSaveForm(allMode)}
   });
   bd.addEventListener('click',ev=>{
-    if(ev.target===bd){ovCloseModal();return}
+    if(ev.target===bd){leave();return}
     const mpBtn=ev.target.closest('[data-mpv]');
     if(mpBtn){
       const grp=mpBtn.closest('[data-mp]'),hid=bd.querySelector('#'+grp.dataset.mp);
@@ -29967,7 +29987,7 @@ function ovOpenModal(e,allMode){
     }
     const btn=ev.target.closest('[data-ovm]');if(!btn)return;
     const act=btn.dataset.ovm;
-    if(act==='close')ovCloseModal();
+    if(act==='close')leave();
     else if(act==='save')ovSaveForm(allMode);
     else if(act==='cal'){const cur=ovParseDate(dateEl?.value||'')||v.date||'';calPick(cur,iso=>{if(dateEl){dateEl.value=ovNice(iso);ovHint()}if(pickEl)pickEl.value=iso})}
     else if(act==='del'&&e){
@@ -31391,9 +31411,12 @@ function obsidianDraw(state){
         btn.textContent=anyFolded?'Collapse all':'Expand all';
       });
     }
+    if(ed)bd.addEventListener('input',()=>{ed.dirty=true});
     bd.addEventListener('click',ev=>{
-      if(ev.target===bd){state.openPath=null;state.note=null;state.editor=null;bd.remove();return}
+      const out=()=>{state.openPath=null;state.note=null;state.editor=null;bd.remove()};
       const actBtn=ev.target.closest('[data-a]');
+      if(ed?.dirty&&(ev.target===bd||actBtn?.dataset.a==='obs-ed-cancel')){ev.preventDefault();ev.stopPropagation();askUnsaved(bd,()=>obsidianAction('obs-ed-save',''),out);return}
+      if(ev.target===bd){out();return}
       if(actBtn&&actBtn.dataset.a.startsWith('obs-')){ev.preventDefault();obsidianAction(actBtn.dataset.a,actBtn.dataset.v||'')}
     });
   }
@@ -42912,6 +42935,9 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
     if(opener?.isConnected)opener.focus();
   };
   bd.addEventListener('nt-close',close);
+  const values=()=>JSON.stringify([(bd.querySelector('#ne-title')?.value??edText).trim(),(bd.querySelector('#ne-desc')?.value??edDesc).trim(),edDay,edTime,refs.map(ref=>ref.id)]);
+  let first='';
+  const leave=()=>{if(saving)return;if(values()===first)close();else askUnsaved(bd,()=>bd.querySelector('#nt-ed-form').requestSubmit(),close)};
   const renderImages=()=>{
     bd.querySelector('.nt-images').innerHTML=ntImageGallery(refs,new Map([...savedBlobs,...pendingBlobs]),urls,true);
     bd.querySelector('.nt-image-status').textContent=message||(saving?'Saving note…':loading?'Loading images…':reading?'Checking images…':refs.length>=NT_IMAGE_MAX?'Image limit reached.':'');
@@ -43005,7 +43031,7 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
     renderImages();
     ntBindFormatting(bd,'ne-desc');
   };
-  render();document.body.append(bd);bd.querySelector(draft?.focusDetails||draftTitle?'#ne-desc':'#ne-title').focus();
+  render();first=values();document.body.append(bd);bd.querySelector(draft?.focusDetails||draftTitle?'#ne-desc':'#ne-title').focus();
   if(loading)ntReadImages(originalRefs).then(blobs=>{savedBlobs=blobs},()=>{message='Could not load saved images.'}).finally(()=>{
     loading=false;
     if(bd.isConnected)renderImages();
@@ -43037,12 +43063,12 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
     void pasteImages(files);
   });
   bd.addEventListener('click',ev=>{
-    if(ev.target===bd){close();return}
+    if(ev.target===bd){leave();return}
     const b=ev.target.closest('[data-ne]');if(!b)return;
     const act=b.dataset.ne;
     edText=bd.querySelector('#ne-title')?.value??edText;
     edDesc=bd.querySelector('#ne-desc')?.value??edDesc;
-    if(act==='close'){close();return}
+    if(act==='close'){leave();return}
     if(saving)return;
     if(act==='remove-image'){
       const key=b.dataset.imageId;
@@ -43070,7 +43096,7 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
       ta.dispatchEvent(new Event('input',{bubbles:true}));
     }
   });
-  window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)close()},{signal:keys.signal});
+  window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)leave()},{signal:keys.signal});
   if(draft?.images)void pasteImages(draft.images);
 }
 const NT_PAGE={noDate:true,date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
