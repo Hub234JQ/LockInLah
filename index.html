@@ -1953,6 +1953,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fr-row .adm-act{display:flex;align-items:center;gap:6px;flex:none}
 .fr-chatbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px}.fr-chatbtn .svi{margin:0}
 .fr-ico{width:38px;height:38px;padding:0!important;justify-content:center}.fr-ico .svi{margin:0}
+.nt-keys{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.nt-keys .chip{margin:0;min-height:36px;padding:4px 12px}.nt-keys .chip:disabled{opacity:.45}.nt-keys kbd{font:600 11.5px Inter,sans-serif;color:var(--mut);margin-left:4px}.nt-find{display:flex;align-items:center;gap:6px;flex:1 1 100%}.nt-find[hidden]{display:none}.nt-find input{flex:1;min-width:0;margin:0}.nt-find span{font-size:13px;color:var(--mut);white-space:nowrap}mark.nt-hit{background:#fde047;color:#111;border-radius:3px}mark.nt-hit.on{background:#fb923c}@media (hover:none){.nt-keys kbd{display:none}}
+/* play menus, games in the chat, invites */
+.fr-row{position:relative}.fr-menu{position:relative}.fr-menu>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;margin:0;cursor:pointer}.fr-menu>summary::-webkit-details-marker{display:none}.fr-menu>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:4px;min-width:190px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--zone);box-shadow:0 14px 34px rgba(0,0,0,.35)}.fr-menu>div .chip{margin:0;min-height:42px;justify-content:flex-start;gap:10px}.fr-x2{color:var(--no)}
+.fr-linkbox{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.fr-linkbox .btn{margin:0}
+.fr-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;border-bottom:1px solid var(--line)}.fr-games button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 12px;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.fr-games button:hover{border-color:var(--co)}.fr-games span{grid-row:1/3;font-size:22px;color:var(--co);display:grid}.fr-games b{font-size:15px}.fr-games small{color:var(--mut);font-size:13px}
+.fr-invite{display:flex;align-items:center;gap:12px;min-width:min(250px,60vw)}.fr-invite>span{font-size:24px;display:grid}.fr-invite>div{flex:1;min-width:0}.fr-invite small{text-align:left!important;font-size:13px!important;opacity:.85!important;margin:0!important}.fr-invite .btn{margin:0;min-height:40px;padding:6px 16px}.fr-bub.me .fr-invite .btn{background:var(--coi);color:var(--co)}.fr-result{margin:4px 0}
+@media (max-width:620px){.fr-games{display:flex;overflow-x:auto;padding:8px;scrollbar-width:none}.fr-games button{flex:0 0 auto}.fr-linkbox .row,.fr-linkbox .btn{width:100%}.fr-linkbox .btn{justify-content:center}.fr-row{flex-wrap:wrap}.fr-row>.fr-open{flex:1 1 60%}.fr-row .adm-act{width:100%}.fr-row .adm-act>*:not(:last-child){flex:1}.fr-row .fr-menu:last-child{flex:none}.fr-menu>summary{width:100%;justify-content:center;min-height:42px}.fr-row .fr-chatbtn{width:auto!important;min-height:42px;padding:6px 14px!important}.fr-row .fr-chatbtn span{display:inline!important}}
 /* invite + add in one card */
 .fr-addbox{display:grid;grid-template-columns:1fr 1fr;gap:0}
 .fr-half{padding:2px 18px}.fr-half:first-child{padding-left:0;border-right:1px solid var(--line)}.fr-half:last-child{padding-right:0}
@@ -5802,6 +5809,7 @@ const ICONS={
   music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   shuffle:'<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
   tv:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/>',
+  cards:'<rect x="8" y="3" width="12" height="16" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h9"/>',
   pawn:'<circle cx="12" cy="6" r="3"/><path d="M10 9.5 8.5 17h7L14 9.5M6 21h12M7.5 17h9l.5 4h-10z"/>',
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
@@ -7555,7 +7563,7 @@ function editQuizSet(set,base=false){
   document.body.append(dialog);dialog.showModal();
 }
 
-function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){const c=PENDING_CHESS;PENDING_CHESS=null;chOnlineJoin(c);return}if(signedUser()&&PENDING_FRIEND){FR.rows=null;FR.msg='';friendsPage();return}if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
+function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){const c=PENDING_CHESS;PENDING_CHESS=null;chOnlineJoin(c);return}if(signedUser()&&PENDING_TCG&&typeof window.tcgOnlineJoin==='function'){const c=PENDING_TCG;PENDING_TCG=null;window.tcgOnlineJoin(c);return}if(signedUser()&&PENDING_FRIEND){FR.rows=null;FR.msg='';friendsPage();return}if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
   if(quizSetId&&!currentQuizSet())useQuizSet('');
   if(S?.mode){
     const regular=ls.get(quizKey()+':s',null);
@@ -8004,6 +8012,7 @@ async function startLiveGame(action){
       const room={host:user.uid,total:bank.length,seconds:game.kind==='anime'?20:(quizSeconds()||15),phase:'lobby',round:'',index:-1,expiresAt};
       const {code,collection}=await createLiveQuizRoom(game.kind,room);
       saveLivePlan({code,bank,kind:game.kind,collection,at:Date.now()});
+      if(FR.quizFor){const uid=FR.quizFor;FR.quizFor='';void frSendInvite(uid,'quiz',liveJoinURL(code))}
       if(liveGame===game)listenLive(code,bank,room,false,collection);
       return;
     }
@@ -9257,14 +9266,15 @@ function chAiTurn(){
 
 /* ---------- Friends (friend code + invite link) and online chess ---------- */
 const CHESS_RESUME='rq-online-chess';
-let PENDING_VIEW=null,PENDING_FRIEND=null,PENDING_CHESS=null,FR={rows:null,invites:[],code:'',msg:'',busy:false},CHG={name:'',status:'',busy:false};
+let PENDING_VIEW=null,PENDING_FRIEND=null,PENDING_CHESS=null,PENDING_TCG=null,FR={rows:null,invites:[],code:'',msg:'',busy:false},CHG={name:'',status:'',busy:false};
 try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('chess'),vw=q.get('view');if(vw&&/^[a-z0-9]{12}$/.test(vw))PENDING_VIEW=vw;
   if(f&&/^[A-Za-z0-9]{6}$/.test(f))PENDING_FRIEND=f.toUpperCase();
   const previous=JSON.parse(sessionStorage.getItem(CHESS_RESUME)||'null');
   if(c&&/^[a-z0-9]{10}$/.test(c))PENDING_CHESS=c;
   else if(previous?.until>Date.now()&&/^[a-z0-9]{10}$/.test(previous.id)&&!f&&!q.has('join')&&(!tabView||tabView.view==='chess'))PENDING_CHESS=previous.id;
   if(PENDING_CHESS===previous?.id)CHG.name=previous.name||'';
-  if(f||c){const u=new URL(location.href);u.searchParams.delete('friend');u.searchParams.delete('chess');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
+  const t=q.get('tcg');if(t&&/^[a-z0-9]{10}$/.test(t))PENDING_TCG=t;
+  if(f||c||t){const u=new URL(location.href);u.searchParams.delete('tcg');u.searchParams.delete('friend');u.searchParams.delete('chess');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 const FCODE_KEY='amlq-friend-code';
 const signedUser=()=>!!(SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db);
 const myNick=()=>(firstName(SY.user?.displayName)||'Player').replace(/[^A-Za-z0-9 _-]/g,'').slice(0,24)||'Player';
@@ -9289,8 +9299,8 @@ async function friendsLoad(){
     FR.invites=inv?inv.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.expiresAt?.toMillis?.()||0)>Date.now()):[];
     FR.tcgInvites=tcgInv?tcgInv.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.expiresAt?.toMillis?.()||0)>Date.now()):[];
     if(FR.chat==='__first')FR.chat=FR.rows.length===1?FR.rows[0].uid:null;
-    frLoadLast();
-  }catch(e){FR.msg='Could not load friends ('+(e?.code||'error')+'). If this keeps happening, the Firestore rules may need publishing.';FR.rows=FR.rows||[]}
+    frLoadLast();void frSettleOpen();
+  }catch(e){FR.msg=e?.code==='resource-exhausted'?'Friends are resting: today’s free database limit is used up. They come back at about 4 pm.':'Could not load friends ('+(e?.code||'error')+'). If this keeps happening, the Firestore rules may need publishing.';FR.rows=FR.rows||[]}
   FR.busy=false;
   if(PENDING_FRIEND){const c=PENDING_FRIEND;PENDING_FRIEND=null;return friendAdd(c)}
   if(VIEW==='friends')friendsPage();else if(VIEW==='chess'&&CH?.mode==='online'&&!CH.started)chessPage();
@@ -9329,12 +9339,13 @@ function friendsPage(){
   const inv=(FR.invites.length?`<section class="zone fr-inv"><p class="lbl" style="margin:0 0 8px">♟️ Chess challenges</p><div class="adm-list">${FR.invites.map(g=>`<div class="adm-row">${av(g.wName)}<div class="adm-who"><b>${esc(g.wName||'A friend')}</b><span class="mut">challenged you to chess</span></div><div class="adm-act"><button class="btn" data-a="fr-accept" data-v="${esc(g.id)}">Play</button></div></div>`).join('')}</div></section><div class="gap"></div>`:'')
     +((FR.tcgInvites||[]).length?`<section class="zone fr-inv"><p class="lbl" style="margin:0 0 8px">🎴 Pokémon TCG challenges</p><div class="adm-list">${FR.tcgInvites.map(g=>`<div class="adm-row">${av(g.p1Name)}<div class="adm-who"><b>${esc(g.p1Name||'A friend')}</b><span class="mut">challenged you to a Pokémon TCG battle</span></div><div class="adm-act"><button class="btn" data-a="fr-tcg-accept" data-v="${esc(g.id)}">Battle</button></div></div>`).join('')}</div></section><div class="gap"></div>`:'');
   const since=r=>{const d=r.at?.toDate?.();return d?'Friends since '+d.toLocaleDateString([],{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'Friend'};
+  const playBtn=(r,g,cls='')=>`<button class="${cls||'chip'}" data-a="fr-play" data-game="${g.id}" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}">${ic(g.icon)} ${g.name}</button>`;
   /* chat with one friend */
   const chatFriend=FR.chat&&(FR.rows||[]).find(r=>r.uid===FR.chat);
   if(chatFriend){
     const n=chatFriend.name||'Friend';
-    app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="fr-chat-close" title="Back to Friends" aria-label="Back to Friends"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${av(n)}<div><h2 class="fr-chat-name">${esc(n)}</h2><p class="mut" style="margin:0;font-size:13px">${esc(since(chatFriend))}</p></div></div>${FEAT.games?`<div class="row" style="gap:6px"><button class="chip" data-a="fr-challenge" data-uid="${esc(chatFriend.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess">${ic('pawn')} Chess</button><button class="chip" data-a="fr-tcg-challenge" data-uid="${esc(chatFriend.uid)}" data-name="${esc(n)}" title="Battle ${esc(n)} in Pokémon TCG">🎴 TCG</button></div>`:''}</div>
-      <section class="zone fr-chat"><div id="fr-msgs" class="fr-msgs" role="log" aria-live="polite" aria-label="Messages with ${esc(n)}"><p class="mut fr-chat-empty">Loading messages…</p></div>
+    app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="fr-chat-close" title="Back to Friends" aria-label="Back to Friends"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${av(n)}<div><h2 class="fr-chat-name">${esc(n)}</h2><p class="mut" style="margin:0;font-size:13px">${esc(since(chatFriend))}</p></div></div><button class="chip" data-a="fr-nudge" data-uid="${esc(chatFriend.uid)}" data-name="${esc(n)}">${ic('bell')} Nudge</button></div>
+      <section class="zone fr-chat">${FEAT.games?`<div class="fr-games" aria-label="Games to play together">${FR_GAMES.map(g=>{const c=frScore(chatFriend.uid,g.id);return `<button data-a="fr-play" data-game="${g.id}" data-uid="${esc(chatFriend.uid)}" data-name="${esc(n)}"><span>${ic(g.icon)}</span><b>${g.name}</b><small>${g.id==='quiz'?'Host a quiz':c.w+c.l+c.d?`${c.w} won, ${c.l} lost${c.d?`, ${c.d} drawn`:''}`:'Not played yet'}</small></button>`}).join('')}</div>`:''}<div id="fr-msgs" class="fr-msgs" role="log" aria-live="polite" aria-label="Messages with ${esc(n)}"><p class="mut fr-chat-empty">Loading messages…</p></div>
       <form id="fr-send" class="fr-send"><input id="fr-text" maxlength="1000" placeholder="Message ${esc(n)}" aria-label="Message ${esc(n)}" autocomplete="off"><button class="btn" type="submit" aria-label="Send">Send</button></form></section>`;
     document.getElementById('fr-send').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('fr-text');frChatSend(input.value);input.value='';input.focus()});
     frChatStart(chatFriend.uid);frChatPaint();
@@ -9344,13 +9355,14 @@ function friendsPage(){
   if(FRCHAT.uid)frChatStop();
   const row=r=>{const n=r.name||'Friend',unread=FR.last?.[r.uid];
     if(FR.del===r.uid)return `<div class="fr-row fr-confirm" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>Remove ${esc(n)}?</b><span class="mut">You can add them again with their code.</span></div><div class="adm-act"><button class="chip fr-danger" data-a="fr-remove-yes" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Remove</button><button class="chip" data-a="fr-remove-no">Cancel</button></div></div>`;
-    return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(String(unread).slice(0,70)):esc(since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button><button class="chip fr-ico" data-a="fr-nudge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Send ${esc(n)} a playful study nudge" aria-label="Nudge ${esc(n)}">${ic('bell')}</button>${FEAT.games?`<button class="chip fr-ico" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess" aria-label="Challenge ${esc(n)} to chess">${ic('pawn')}</button><button class="chip fr-ico" data-a="fr-tcg-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Battle ${esc(n)} in Pokémon TCG" aria-label="Battle ${esc(n)} in Pokémon TCG">🎴</button>`:''}<button class="chip fr-ico fr-x" data-a="fr-remove" data-uid="${esc(r.uid)}" title="Remove friend" aria-label="Remove ${esc(n)}">✕</button></div></div>`};
+    return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(frInviteOf(unread)?'Invited you to play '+frInviteOf(unread).name:String(unread).slice(0,70)):esc(frScoreLine(r.uid)||since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button>${FEAT.games?`<details class="sem-filter fr-menu"><summary class="chip">${ic('gamepad')} Play</summary><div>${FR_GAMES.map(g=>playBtn(r,g)).join('')}</div></details>`:''}<details class="sem-filter fr-menu"><summary class="chip fr-ico" title="More" aria-label="More for ${esc(n)}">⋯</summary><div><button class="chip" data-a="fr-nudge" data-uid="${esc(r.uid)}" data-name="${esc(n)}">${ic('bell')} Nudge</button><button class="chip fr-x2" data-a="fr-remove" data-uid="${esc(r.uid)}">${ic('trash')} Remove</button></div></details></div></div>`};
   const list=FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
     :FR.rows.length?`<div class="fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
     :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0">Share your invite link below. When they open it and sign in, you're friends.</p></div>`;
   app.innerHTML=head+`${FR.msg?`<p class="fr-msg" role="status">${esc(FR.msg)}</p>`:''}${inv}
     <section class="zone"><div class="fr-list-head"><h3 style="margin:0">Your friends${FR.rows?.length?` <span class="mut" style="font-weight:600">· ${FR.rows.length}</span>`:''}</h3>${FR.rows?.length>3?'<input id="fr-search" class="adm-q" type="search" placeholder="Search friends" aria-label="Search friends" autocomplete="off">':''}</div>${list}</section>
     <div class="gap"></div>
+    ${FEAT.games?`<section class="zone fr-linkbox"><div><h3 style="margin:0">Play with anyone</h3><p class="mut" style="margin:2px 0 0;font-size:13.5px">Send a link. They pick a nickname and play, with no account.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-a="fr-link" data-game="tcg">${ic('cards')} Pokémon cards</button><button class="btn" data-a="fr-link" data-game="chess">${ic('pawn')} Chess</button></div></section><div class="gap"></div>`:''}
     <section class="zone fr-addbox">
       <div class="fr-half"><p class="lbl">Your code</p><div class="fr-codeline"><span class="fr-code" aria-label="Your friend code">${FR.code?esc(FR.code):'······'}</span><button class="chip fr-ico" data-a="fr-copycode" ${FR.code?'':'disabled'} title="Copy code" aria-label="Copy code">${ic('copy')}</button></div>
         <div class="row"><button class="btn" data-a="fr-copylink" ${link?'':'disabled'}>${ic('link')} Copy invite link</button>${navigator.share?`<button class="chip" data-a="fr-share" ${link?'':'disabled'}>${ic('share')} Share</button>`:''}</div></div>
@@ -9359,6 +9371,87 @@ function friendsPage(){
   document.getElementById('fr-add-form')?.addEventListener('submit',e=>{e.preventDefault();friendAdd(document.getElementById('fr-code').value)});
   document.getElementById('fr-search')?.addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let shown=0;app.querySelectorAll('.fr-row').forEach(el=>{const ok=!q||el.dataset.name.includes(q);el.hidden=!ok;if(ok)shown++});const none=app.querySelector('.fr-none');if(none)none.hidden=shown>0});
 }
+/* ---------- Games with friends: invites in the chat, and the score of every round ----------
+   Each player's own device writes down the result once per match, so the same match can never count twice. */
+const FR_GAMES=[{id:'tcg',name:'Pokémon cards',icon:'cards'},{id:'chess',name:'Chess',icon:'pawn'},{id:'quiz',name:'Live quiz',icon:'gamepad'}];
+const FR_REC='amlq-fr-record',FR_OPEN='amlq-fr-open',FR_STAKE=50;
+const frRecs=()=>{const x=ls.get(FR_REC,{});return x&&typeof x==='object'&&!Array.isArray(x)?x:{}};
+function frScore(uid,game){
+  const t=frRecs()[uid]?.t||{},sum={w:0,l:0,d:0};
+  Object.keys(t).forEach(g=>{if(!game||g===game)for(const k of 'wld')sum[k]+=Number(t[g][k])||0});
+  return sum;
+}
+const frScoreLine=uid=>{const c=frScore(uid);return c.w+c.l+c.d?`${c.w} won, ${c.l} lost${c.d?`, ${c.d} drawn`:''} against them`:''};
+async function frIsFriend(uid){
+  if(!uid||!signedUser())return false;
+  if((FR.rows||[]).some(r=>r.uid===uid))return true;
+  if(FR.rows)return false;
+  try{return (await SY.fs.getDoc(SY.fs.doc(SY.db,'friends',SY.user.uid,'list',uid))).exists()}catch{return false}
+}
+/* The winner gets 50 coins and the loser loses 50 (or what they have left). Only between friends. */
+async function frRecordResult({game,room,uid,name,result}){
+  if(!signedUser()||!room||!await frIsFriend(uid))return null;
+  frForgetOpen(room);
+  const all=frRecs(),r=all[uid]||{t:{},g:[]};r.t||={};r.g=Array.isArray(r.g)?r.g:[];
+  let one=r.g.find(x=>x.id===room);
+  if(!one){
+    let c=0;
+    if(result==='w')c=addCoins(FR_STAKE);
+    if(result==='l'){c=-Math.min(FR_STAKE,coins());if(c)spendCoins(-c)}
+    const t=r.t[game]||={w:0,l:0,d:0};t[result]++;
+    one={id:room,game,r:result,at:Date.now(),c};
+    r.g=[one,...r.g].slice(0,30);if(name)r.name=String(name).slice(0,24);
+    all[uid]=r;ls.set(FR_REC,all);
+  }
+  const k=frScore(uid,game);
+  return {coins:one.c,score:`You ${k.w} – ${k.l} ${r.name||name||'Friend'}`};
+}
+/* Matches still open on this device. If one ended while the page was closed, its result is added next time. */
+const frOpen=()=>{const x=ls.get(FR_OPEN,[]);return Array.isArray(x)?x:[]};
+function frRememberOpen(m){ls.set(FR_OPEN,[{...m,at:Date.now()},...frOpen().filter(x=>x.id!==m.id)].slice(0,8))}
+function frForgetOpen(id){const x=frOpen();if(x.some(m=>m.id===id))ls.set(FR_OPEN,x.filter(m=>m.id!==id))}
+async function frSettleOpen(){
+  for(const m of frOpen()){
+    if(Date.now()-m.at>36*3600000){frForgetOpen(m.id);continue}
+    if(CH?.online?.id===m.id)continue;
+    try{
+      const me=SY.user.uid,d=(await SY.fs.getDoc(SY.fs.doc(SY.db,m.game==='tcg'?'tcgGames':'chessGames',m.id))).data();
+      if(!d){frForgetOpen(m.id);continue}
+      let won='';
+      if(m.game==='tcg'){if(d.status!=='done')continue;won=d.winner===(d.p1===me?'p1':'p2')?'w':'l'}
+      else{if(d.status!=='over')continue;const w=/^White/.test(d.result)?d.w:/^Black/.test(d.result)?d.b:'';won=!w?'d':w===me?'w':'l'}
+      await frRecordResult({game:m.game,room:m.id,uid:m.uid,name:m.name,result:won});
+    }catch{return}
+  }
+}
+/* An invite is a normal chat message with a game link; the chat shows it as a card. */
+async function frSendInvite(uid,game,url){
+  const g=FR_GAMES.find(x=>x.id===game);if(!uid||!g||!signedUser())return;
+  try{await SY.fs.addDoc(SY.fs.collection(SY.db,'chats',chatId(uid),'messages'),{from:SY.user.uid,text:`Let’s play ${g.name}! ${url}`,at:SY.fs.serverTimestamp()})}catch{}
+}
+function frInviteOf(text){
+  const m=/https?:\/\/\S*[?&](tcg|chess|join)=([A-Za-z0-9]{6,10})\s*$/.exec(String(text||''));if(!m)return null;
+  const g=FR_GAMES.find(x=>x.id===(m[1]==='join'?'quiz':m[1]));
+  return g&&new RegExp(m[1]==='join'?'^[A-Z0-9]{6}$':'^[a-z0-9]{10}$').test(m[2])?{...g,code:m[2]}:null;
+}
+function frInviteHTML(m,mine){
+  const g=frInviteOf(m.text);if(!g)return '';
+  const uid=FRCHAT.uid,done=(frRecs()[uid]?.g||[]).find(x=>x.id===g.code),old=Date.now()-(m.at?.toMillis?.()||Date.now())>(g.id==='quiz'?4:24)*3600000;
+  const end=done?(done.r==='w'?'You won':done.r==='l'?'You lost':'Draw')+(done.c?`, ${done.c>0?'+':'−'}${Math.abs(done.c)} coins`:''):old?'Ended':'';
+  return `<div class="fr-invite"><span>${ic(g.icon)}</span><div><b>${g.name}</b><small>${end||(mine?'You sent an invite':'Wants to play with you')}</small></div>${end||mine&&g.id==='quiz'?'':`<button class="btn" data-a="fr-join" data-game="${g.id}" data-v="${esc(g.code)}">${mine?'Open':'Join'}</button>`}</div>`;
+}
+function frPlay(game,uid='',name=''){
+  if(game==='tcg')return window.tcgOnlineCreate?.(uid,name);
+  if(game==='chess')return chOnlineCreate(uid,name);
+  if(!liveAccess()){FR.msg='Live quiz is not open for your account.';FR.chat=null;return friendsPage()}
+  FR.quizFor=uid;openLiveGame('','school');
+}
+window.tcgMatchClosed=uid=>{
+  if(GUEST){GUEST=false;CHG.status='';VIEW='gate';return gate()}
+  if(uid&&(FR.rows||[]).some(r=>r.uid===uid)){FR.chat=uid;friendsPage();return}
+  window.tcgPage();
+};
+Object.assign(window,{myNick,signedUser});
 /* friend chat: chats/{uidA_uidB}/messages, live while the chat is open */
 const CHAT_SEEN='lil-chat-seen';
 const chatId=uid=>[SY.user.uid,uid].sort().join('_');
@@ -9382,7 +9475,7 @@ function frChatPaint(){
   box.innerHTML=FRCHAT.msgs.length?FRCHAT.msgs.map(m=>{
     const t=m.at?.toDate?.(),mine=m.from===me,day=t?t.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}):'';
     const sep=day&&day!==lastDay?`<p class="fr-day">${esc(day)}</p>`:'';if(day)lastDay=day;
-    return `${sep}<div class="fr-bub${mine?' me':''}"><p>${esc(m.text)}</p><small>${t?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sending…'}</small></div>`}).join('')
+    return `${sep}<div class="fr-bub${mine?' me':''}">${frInviteHTML(m,mine)||`<p>${esc(m.text)}</p>`}<small>${t?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sending…'}</small></div>`}).join('')
     :`<p class="mut fr-chat-empty">No messages yet. Say hi 👋</p>`;
   box.scrollTop=box.scrollHeight;
   const seen=ls.get(CHAT_SEEN,{});seen[chatId(FRCHAT.uid)]=Date.now();ls.set(CHAT_SEEN,seen);
@@ -9418,6 +9511,8 @@ function friendsAction(a,b){
   if(a==='fr-remove-no'){FR.del=null;return friendsPage()}
   if(a==='fr-remove-yes')return friendRemove(b.dataset.uid,b.dataset.name);
   if(a==='fr-share'&&FR.code){navigator.share?.({title:'Add me on LockInLah',text:'Add me as a friend on LockInLah (code '+FR.code+')',url:siteURL()+'?friend='+FR.code}).catch(()=>{});return}
+  if(a==='fr-play'||a==='fr-link')return frPlay(b.dataset.game,b.dataset.uid,b.dataset.name);
+  if(a==='fr-join')return b.dataset.game==='tcg'?window.tcgOnlineJoin?.(b.dataset.v):b.dataset.game==='chess'?chOnlineJoin(b.dataset.v):openLiveGame(b.dataset.v,undefined,{joinOnly:true,autoJoin:true});
   if(a==='fr-challenge')return chOnlineCreate(b.dataset.uid,b.dataset.name);
   if(a==='fr-nudge-mute'){ls.set('amlq-nudge-mute',!ls.get('amlq-nudge-mute',false));return friendsPage()}
   if(a==='fr-nudge')return frOpenNudgeModal(b.dataset.uid,b.dataset.name||'Friend');
@@ -9442,6 +9537,7 @@ async function chOnlineCreate(invite,inviteName){
   try{await fs.setDoc(chRef(id),{w:SY.user.uid,b:'',wName:myNick(),bName:'',invite:invite||'',board:st.b.map(x=>x||''),turn:'w',castle:st.castle,ep:-1,last:null,moves:0,status:'waiting',result:'',expiresAt:fs.Timestamp.fromMillis(Date.now()+24*3600000)})}
   catch(e){alert('Could not create the game ('+(e?.code||'error')+'). The Firestore rules may need publishing.');return}
   if(CH!==st)return;
+  if(invite){frRememberOpen({id,game:'chess',uid:invite,name:inviteName});void frSendInvite(invite,'chess',chLink(id))}
   chOnlineListen(id,'w',inviteName||'');VIEW='chess';chessPage();window.scrollTo(0,0);
 }
 async function chOnlineJoin(id,name){
@@ -9519,6 +9615,7 @@ function chOnlineListen(id,me,inviteName){
     if(!current||!Number.isSafeInteger(room.moves)||room.moves<0){
       o.err='Could not read this game position.';if(VIEW==='chess')chessPage();return;
     }
+    o.uid=(me==='w'?room.b:room.w)||o.uid;
     Object.assign(o,{status:room.status,wName:room.wName||o.wName,bName:room.bName||o.bName,result:room.result});
     const until=room.expiresAt?.toMillis?.();
     if(until&&o.until!==until){o.until=until;chRememberRoom(o)}
@@ -9541,21 +9638,33 @@ function chOnlineListen(id,me,inviteName){
       o.moves=room.moves;o.loaded=true;o.pending=null;o.err='';
     }
     if(room.status==='over'&&!st.over)st.over=room.result||'Game over';
+    if(st.over&&!st.paid&&o.uid){st.paid=true;const w=st.over.startsWith('White')?'w':st.over.startsWith('Black')?'b':'';
+      void frRecordResult({game:'chess',room:id,uid:o.uid,name:me==='w'?o.bName:o.wName,result:!w?'d':w===me?'w':'l'}).then(r=>{if(r&&CH===st){st.friendResult=r;if(VIEW==='chess')chessPage()}})}
     if(!chPlayQueued()&&VIEW==='chess')chessPage();
   },()=>{if(CH!==st)return;o.status='gone';o.pending=null;if(VIEW==='chess')chessPage()});
+}
+/* Mobile data drops for a few seconds at a time: wait for the connection and try again before giving up. */
+async function netRetry(run){
+  for(let i=0;;i++){
+    try{return await run()}
+    catch(e){
+      if(i>=4||e?.message==='stale-move'||['permission-denied','resource-exhausted','not-found'].includes(e?.code))throw e;
+      await new Promise(done=>{if(navigator.onLine)return setTimeout(done,700*2**i);addEventListener('online',done,{once:true});setTimeout(done,20000)});
+    }
+  }
 }
 async function chOnlinePush(st,move){
   const o=st.online,fs=SY.fs,ref=chRef(o.id),uid=SY.user?.uid,expected=o.moves;
   o.pending=expected;o.err='';
   if(VIEW==='chess')chessPage();
   try{
-    await fs.runTransaction(SY.db,async tx=>{
+    await netRetry(()=>fs.runTransaction(SY.db,async tx=>{
       const room=(await tx.get(ref)).data();
       if(!room||room.status!=='playing'||room.moves!==expected||room[room.turn]!==uid||room.turn!==o.me)throw new Error('stale-move');
       const current=chReadPosition(room),legal=current&&chFindMove(current,move);
       if(!legal)throw new Error('stale-move');
       tx.update(ref,chRoomMove(room,current,legal));
-    });
+    }));
   }catch(error){
     if(CH!==st||o.pending!==expected)return;
     o.pending=null;
@@ -9587,19 +9696,25 @@ function chOnlineActs(){
 }
 function chGuestPage(){
   VIEW='gate';RV=null;applyTheme();
-  app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:480px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">LockInLah</p><h2 style="font-size:24px;margin-bottom:6px">♟️ You're invited to play chess</h2>
-    <p class="mut" style="margin:0 0 14px">Pick a nickname and join. No account needed.</p>
+  app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:480px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">LockInLah</p><h2 style="font-size:24px;margin-bottom:6px">${PENDING_TCG?"You're invited to a Pokémon card match":"You're invited to play chess"}</h2>
+    <p class="mut" style="margin:0 0 14px">Pick a nickname and join. No account needed.${PENDING_TCG?' You get a ready-made deck.':''}</p>
     <label class="lbl" for="chg-name">Nickname</label><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="chg-name" class="adm-q" style="margin:0" maxlength="24" value="${esc(CHG.name)}" autocomplete="nickname"><button class="btn" data-a="fr-chess-guest" ${CHG.busy?'disabled':''}>${CHG.busy?'Joining…':'Join game'}</button></div>
     <p class="mut" role="status" style="min-height:1.2em;margin:8px 0 0">${esc(CHG.status)}</p>
     <p class="mut" style="font-size:13px;margin:8px 0 0">Have an account? <button class="kp-leave" data-a="syncin">Sign in with Google</button></p></section>`;
 }
 async function chGuestJoin(){
-  if(CHG.busy||!PENDING_CHESS)return;
+  if(CHG.busy||!(PENDING_CHESS||PENDING_TCG))return;
   CHG.name=(document.getElementById('chg-name')?.value||'').trim().replace(/[^A-Za-z0-9 _-]/g,'').slice(0,24);
   if(CHG.name.length<2){CHG.status='Enter a nickname of at least two letters.';return chGuestPage()}
   CHG.busy=true;CHG.status='Connecting…';chGuestPage();
   try{await syncLoad();if(!SY.user){const c=await SY.au.signInAnonymously(SY.auth);SY.user=c.user}}
   catch(e){CHG.busy=false;CHG.status='Could not connect ('+(e?.code||'error')+').';return chGuestPage()}
+  if(PENDING_TCG){
+    const id=PENDING_TCG;GUEST=true;PENDING_TCG=null;
+    try{await window.tcgOnlineJoin(id,CHG.name);CHG.status=''}
+    catch(e){GUEST=false;PENDING_TCG=id;CHG.status=e.message||'Could not join.';VIEW='gate'}
+    CHG.busy=false;if(PENDING_TCG)chGuestPage();return;
+  }
   GUEST=true;const id=PENDING_CHESS;
   await chOnlineJoin(id,CHG.name);
   if(CH?.online){PENDING_CHESS=null;CHG.busy=false}
@@ -23378,7 +23493,7 @@ function chessPage(){
       :`
         <div class="ch-card ch-status-card" aria-live="polite"><div class="ch-status-top">${st.over?'<span class="ch-turn-dot over" aria-hidden="true">🏁</span>':`<span class="ch-turn-dot ${st.turn}" title="${st.turn==='w'?'White':'Black'} to move" aria-hidden="true"></span>`}<p class="ch-msg ch-status">${msg}</p></div>
           <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
-          ${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
+          ${st.friendResult?`<p class="fr-result"><b>${esc(st.friendResult.score)}</b>${st.friendResult.coins?` · ${st.friendResult.coins>0?'+':'−'}${Math.abs(st.friendResult.coins)} coins`:''}</p>`:''}${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
       </div></div></section>`}`;
   if(is4d){
     const host=document.getElementById('ch-4d-host');
@@ -27327,7 +27442,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=357; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=358; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38738,7 +38853,7 @@ function updateAppView(){
   if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null||songMediaWait)stopSongPreview()}
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
-  if(locked&&!['boot','gate','live','tkview','mic-remote'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
+  if(locked&&!['boot','gate','live','tkview','mic-remote'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(VIEW==='tcg'&&GUEST&&window.tcgInMatch?.())&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
   if(VIEW==='tracker'&&!trackerUser())return trackerPage(); /* signed out while on the Tracker */
   if(VIEW!=='live'&&!(VIEW==='chess'&&GUEST))document.body.classList.remove('kp-on');
   updateNavigation();
@@ -41649,7 +41764,8 @@ let ENTERED=false;
 function gate(){
   if(PENDING_VIEW&&tkViewOpen())return;
   if(GUEST&&CH?.online){VIEW='chess';return chessPage()}
-  if(PENDING_CHESS&&!AUTH_SCREEN.user)return chGuestPage();
+  if(GUEST&&window.tcgInMatch?.()){VIEW='tcg';return window.tcgPage()}
+  if((PENDING_CHESS||PENDING_TCG)&&!AUTH_SCREEN.user)return chGuestPage();
   if(PENDING_JOIN&&!AUTH_SCREEN.user){pauseMusic();applyTheme();takePendingJoin();return}
   if(liveGame?.joinOnly&&VIEW==='live')return;
   if(GUEST){pauseMusic();applyTheme();if(liveGame&&VIEW==='live')return drawLiveGame();}
@@ -42077,10 +42193,10 @@ function enterApp(){
   const flash=sessionStorage.getItem('amlq-flash');
   if(flash){sessionStorage.removeItem('amlq-flash');IMPMSG=flash;projects();if(flash.startsWith('Backup restored:'))fileResult('Backup restore',flash);return}
   if(PENDING_TRACKER){PENDING_TRACKER=false;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}trackerPage();return}
-  if(location.hash==='#ov-tl'&&!PENDING_JOIN&&!PENDING_CHESS){
+  if(location.hash==='#ov-tl'&&!PENDING_JOIN&&!PENDING_CHESS&&!PENDING_TCG){
     landing();requestAnimationFrame(()=>document.getElementById('ov-tl')?.scrollIntoView());return;
   }
-  if(PENDING_VIEW)tkViewOpen();else if(PENDING_JOIN||PENDING_CHESS||PENDING_FRIEND||spotOpen||!restoreTabView())landing();
+  if(PENDING_VIEW)tkViewOpen();else if(PENDING_JOIN||PENDING_CHESS||PENDING_TCG||PENDING_FRIEND||spotOpen||!restoreTabView())landing();
 }
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
 /* ---------- Today/Tomorrow Notes, To-Dos & Reminder Notifications (NT) ---------- */
@@ -42153,7 +42269,52 @@ async function ntReadImages(refs){
 function ntDeleteImages(ids){
   if(ids.length)void ntImageStore('readwrite',store=>ids.forEach(id=>store.delete(id))).catch(()=>{});
 }
+/* Undo for notes: every saved change to a note's words, date or done mark can be stepped back. Kept until the page is closed. */
+const NT_HIST=new Map(),NT_KEEP=['text','desc','day','time','done'];let ntStepping=false;
+const ntSnap=it=>Object.fromEntries(NT_KEEP.map(k=>[k,it[k]??'']));
+function ntTrack(next){
+  if(ntStepping||!Array.isArray(next))return;
+  const now=new Map(next.map(x=>[x.id,x]));
+  for(const old of ntLoad()){
+    const it=now.get(old.id);if(!it||JSON.stringify(ntSnap(it))===JSON.stringify(ntSnap(old)))continue;
+    const h=NT_HIST.get(old.id)||{back:[],fwd:[]};h.back=[...h.back,ntSnap(old)].slice(-50);h.fwd=[];NT_HIST.set(old.id,h);
+  }
+}
+function ntStep(id,redo){
+  const h=NT_HIST.get(id),it=ntLoad().find(x=>x.id===id),from=redo?h?.fwd:h?.back;if(!it||!from?.length)return false;
+  const snap=from.pop();(redo?h.back:h.fwd).push(ntSnap(it));
+  ntStepping=true;try{ntSave(ntLoad().map(x=>x.id===id?{...x,...snap}:x))}finally{ntStepping=false}
+  return true;
+}
+const NT_KEYS=[['undo','Undo','Ctrl+Z'],['redo','Redo','Ctrl+Y'],['all','Select all','Ctrl+A'],['find','Find','Ctrl+F']];
+const ntKeysHTML=()=>`<div class="nt-keys" role="toolbar" aria-label="Note tools">${NT_KEYS.map(([k,n,key])=>`<button type="button" class="chip" data-nk="${k}" title="${n} (${key})">${n} <kbd>${key}</kbd></button>`).join('')}<div class="nt-find" hidden><input type="search" placeholder="Find in this note" aria-label="Find in this note"><span role="status"></span><button type="button" class="chip" data-nk="prev" aria-label="Previous match">↑</button><button type="button" class="chip" data-nk="next" aria-label="Next match">↓</button><button type="button" class="chip" data-nk="nofind" aria-label="Close find">✕</button></div></div>`;
+/* Buttons and keyboard shortcuts for the open note. do: {undo, redo, all, find(text, step) -> [current, total], can(redo)} */
+function ntBindKeys(bd,signal,on){
+  const bar=()=>bd.querySelector('.nt-find'),paint=()=>{for(const k of ['undo','redo']){const b=bd.querySelector(`[data-nk=${k}]`);if(b)b.disabled=!on.can(k==='redo')}};
+  const look=step=>{const box=bar(),q=box.querySelector('input').value,[n,total]=on.find(q,step);box.querySelector('span').textContent=q?total?`${n} of ${total}`:'No match':''};
+  const run=k=>{
+    if(k==='find'){bar().hidden=false;bar().querySelector('input').select();return}
+    if(k==='nofind'){bar().hidden=true;on.find('',0);return}
+    if(k==='prev'||k==='next')return look(k==='next'?1:-1);
+    on[k]();paint();
+  };
+  bd.addEventListener('click',e=>{const b=e.target.closest('[data-nk]');if(b){e.stopPropagation();run(b.dataset.nk)}},{signal});
+  bd.addEventListener('input',e=>{if(e.target.closest('.nt-find'))look(0);else paint()},{signal});
+  window.addEventListener('keydown',e=>{
+    if(document.body.lastElementChild!==bd)return;
+    const finding=e.target.closest?.('.nt-find');
+    if(finding&&e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();return look(e.shiftKey?-1:1)}
+    if(e.key==='Escape'&&bar()&&!bar().hidden){e.preventDefault();e.stopImmediatePropagation();return run('nofind')}
+    if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+    const k=e.key.toLowerCase(),cmd=k==='f'?'find':finding?'':k==='z'?(e.shiftKey?'redo':'undo'):k==='y'?'redo':k==='a'?'all':'';
+    if(k==='s'&&on.save){e.preventDefault();e.stopImmediatePropagation();return on.save()}
+    if(!cmd)return;
+    e.preventDefault();e.stopImmediatePropagation();run(cmd);
+  },{signal,capture:true});
+  paint();
+}
 const ntSave=a=>{
+  ntTrack(a);
   const next=a.slice(0,200);
   const oldImages=ntLoad().flatMap(ntImageRefs);
   try{localStorage.setItem(NT_KEY,JSON.stringify(next))}catch{return false}
@@ -42946,6 +43107,7 @@ function ntOpenDetailModal(id){
         ${it.notified&&!it.done?'<span>· Reminded</span>':''}
       </div>`:''}
     </div>
+    ${ntKeysHTML()}
     ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:refs.length?'':'<p class="mut" style="margin:0;font-size:13px;padding:12px;border-radius:10px;border:1px dashed var(--line);text-align:center">No details yet.</p>'}
     ${refs.length?`<section aria-label="Images"><h4 class="nt-ed-lbl">Images</h4><div class="nt-images" aria-live="polite">Loading images…</div></section>`:''}
     <div class="ov-mfoot">
@@ -42981,6 +43143,22 @@ function ntOpenDetailModal(id){
   document.addEventListener('keydown',ev=>{
     if(ev.key==='Escape'&&document.body.lastElementChild===bd)close();
   },{signal:keys.signal});
+  const body=()=>bd.querySelector('.nt-det-body'),step=redo=>{if(!ntStep(id,redo))return;if(VIEW==='note')notePage();ntOpenDetailModal(id)};
+  let at=0;
+  ntBindKeys(bd,keys.signal,{
+    can:redo=>!!(redo?NT_HIST.get(id)?.fwd:NT_HIST.get(id)?.back)?.length,undo:()=>step(false),redo:()=>step(true),
+    all(){const el=body();if(!el)return;const range=document.createRange();range.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(range)},
+    find(q,move){
+      const el=body();if(!el)return [0,0];
+      el.querySelectorAll('mark.nt-hit').forEach(m=>m.replaceWith(...m.childNodes));el.normalize();
+      if(!q)return [0,0];
+      const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[],low=q.toLowerCase();while(walk.nextNode())nodes.push(walk.currentNode);
+      for(let node of nodes)for(let i;(i=node.data.toLowerCase().indexOf(low))>=0;){const hit=node.splitText(i),rest=hit.splitText(q.length),m=document.createElement('mark');m.className='nt-hit';hit.replaceWith(m);m.append(hit);node=rest}
+      const hits=[...el.querySelectorAll('mark.nt-hit')];if(!hits.length)return [0,0];
+      at=move?(at+move+hits.length)%hits.length:0;hits[at].classList.add('on');hits[at].scrollIntoView({block:'center'});
+      return [at+1,hits.length];
+    }
+  });
 }
 function ntOpenEditModal(id,draftTitle='',draft=null){
   const orig=id?ntLoad().find(x=>x.id===id):null;if(id&&!orig)return;
@@ -43045,6 +43223,7 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
             <span class="nt-ed-cnt" id="ne-cnt">${edDesc.length}/1500</span>
           </div>
         </div>
+        ${ntKeysHTML()}
         <textarea id="ne-desc" aria-describedby="ne-paste-hint" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea>
       </div>
       <section aria-label="Pasted images">
@@ -43167,6 +43346,28 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
     }
   });
   window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)leave()},{signal:keys.signal});
+  /* Undo in the editor covers typing, the Bullet and Task buttons, and the title. Quick typing counts as one step. */
+  const field=k=>bd.querySelector(k==='t'?'#ne-title':'#ne-desc'),snap=k=>({t:field('t').value,d:field('d').value,k,c:field(k).selectionEnd});
+  let past=[],future=[],last=snap('d'),typed=0,findAt=0;
+  bd.addEventListener('input',ev=>{
+    const k=ev.target===field('t')?'t':ev.target===field('d')?'d':'';if(!k)return;
+    if(Date.now()-typed>600||k!==last.k)past.push(last);
+    typed=Date.now();if(past.length>200)past.shift();future=[];last=snap(k);
+  },{signal:keys.signal});
+  const travel=(from,to)=>{if(!from.length)return;to.push(last);last=from.pop();field('t').value=last.t;field('d').value=last.d;const el=field(last.k);el.focus();el.setSelectionRange(last.c,last.c);typed=0;const n=bd.querySelector('#ne-cnt');if(n)n.textContent=`${last.d.length}/1500`};
+  ntBindKeys(bd,keys.signal,{
+    can:redo=>!!(redo?future:past).length,undo:()=>travel(past,future),redo:()=>travel(future,past),
+    all(){const el=document.activeElement===field('t')?field('t'):field('d');el.focus();el.select()},
+    save(){bd.querySelector('#nt-ed-form').requestSubmit()},
+    find(q,move){
+      const el=field('d'),low=el.value.toLowerCase(),hits=[];if(!q)return [0,0];
+      for(let i=low.indexOf(q.toLowerCase());i>=0;i=low.indexOf(q.toLowerCase(),i+q.length))hits.push(i);
+      if(!hits.length)return [0,0];
+      findAt=move?(findAt+move+hits.length)%hits.length:0;
+      const input=document.activeElement;el.focus();el.setSelectionRange(hits[findAt],hits[findAt]+q.length);input?.focus?.();
+      return [findAt+1,hits.length];
+    }
+  });
   if(draft?.images)void pasteImages(draft.images);
 }
 const NT_PAGE={noDate:true,date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
@@ -44017,7 +44218,7 @@ if(GATE){
   if(PENDING_MIC){
     micRemotePage(PENDING_MIC);
     syncLoad();
-  }else if(hadSession&&!PENDING_VIEW&&!PENDING_JOIN&&!PENDING_CHESS){
+  }else if(hadSession&&!PENDING_VIEW&&!PENDING_JOIN&&!PENDING_CHESS&&!PENDING_TCG){
     /* Keep signed-in users off the Sign-in/Register screen while Firebase restores the session */
     VIEW='boot';applyTheme();
     app.innerHTML='<div style="min-height:60dvh;display:grid;place-items:center"><p class="mut" style="display:flex;align-items:center;gap:10px;font-size:14px"><img src="./icons/icon-64.png" width="24" height="24" alt="" style="border-radius:6px">Restoring your session…</p></div>';
@@ -44198,12 +44399,6 @@ function openFolderOnboarding(userName=''){
 (function handleShareTarget(){
   try{
     const u=new URL(location.href),t=u.searchParams.get('share_title')||'',tx=u.searchParams.get('share_text')||'',l=u.searchParams.get('share_url')||'',pg=u.searchParams.get('page')||'';
-    const tcgRoom=u.searchParams.get('tcg')||'';
-    if(/^[a-z0-9]{10}$/.test(tcgRoom)){
-      u.searchParams.delete('tcg');
-      history.replaceState(null,'',u.pathname+u.search+u.hash);
-      setTimeout(()=>{if(typeof window.tcgOnlineJoin==='function')window.tcgOnlineJoin(tcgRoom)},900);
-    }
     if(pg==='mrt'){
       u.searchParams.delete('page');
       history.replaceState(null,'',u.pathname+u.search+u.hash);
@@ -44275,13 +44470,15 @@ if(!GATE)enterApp();
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
-<script src="./js/poke-tcg.js?v=24" defer></script>
+<script src="./js/tcg-rules.js?v=1" defer></script>
+<script src="./js/tcg-battle.js?v=1" defer></script>
+<script src="./js/poke-tcg.js?v=25" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=26" defer></script>
 <script src="./js/ksing-analyzer.js?v=33" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
-<script src="./js/site-debug.js?v=6" defer></script>
+<script src="./js/site-debug.js?v=7" defer></script>
 </body>
 </html>

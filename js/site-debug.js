@@ -411,8 +411,12 @@
     if (onUpdate) onUpdate();
   }
 
-  function exportReport() {
+  // One file with every tab: Overview, Security, Code, Common problems, Errors and Storage.
+  async function exportReport() {
     if (!isOwner()) return;
+    if (!STATE.checks.length) await runAudit();
+    const strip = x => String(x).replace(/<[^>]+>/g, '');
+    const full = area => { const cs = STATE.checks.filter(c => (c.area || 'site') === area); return cs.length ? cs.flatMap(c => [`### [${c.status.toUpperCase()}] ${c.name}`, c.detail, ...(c.fix ? [`- **How to improve:** ${c.fix}`] : []), ...(c.prevent ? [`- **How to prevent it:** ${c.prevent}`] : []), ...(c.tech ? [`- **Technical:** ${c.tech}`] : []), ...(c.link ? [`- **Link:** ${c.link}`] : []), '']) : ['- Not checked.', '']; };
     const problems = STATE.checks.filter(c => c.status === 'fail' || c.status === 'warn');
     const lines = [
       `# LockInLah Site Health & Debug Report`,
@@ -428,15 +432,21 @@
         ? problems.map(c => `- [${c.status.toUpperCase()}] (${c.group}) **${c.name}**: ${c.detail}${c.tech ? ` [${c.tech}]` : ''}${c.fix ? ` — Tip: ${c.fix}` : ''}`)
         : ['- None — all audit checks passed.']),
       ``,
+      `# Tab: Security`, ``, ...full('security'),
+      `# Tab: Code`, ``, ...full('code'),
+      `## How the site is built`, ...MAP.map(([n, t, c]) => `- **${strip(n)}**: ${strip(t)} (\`${strip(c)}\`)`), ``,
+      `# Tab: Common problems`, ``,
+      ...COMMON.flatMap(([n, why, how, tech]) => [`### ${strip(n)}`, strip(why), `- **How to prevent it:** ${strip(how)}`, `- **Technical:** ${strip(tech)}`, '']),
+      `# Tab: Errors`, ``,
       `## Runtime Errors (${errors().length})`,
       ...(errors().length ? errors().map(l => `- [${new Date(l.ts).toISOString()}] (${l.type} ×${l.count || 1}) \`${l.msg}\`${l.src ? ` @ ${l.src}` : ''}${l.view ? ` (view: ${l.view})` : ''}`) : ['- None']),
       ``,
       `## Other Sites (${outside().length}) - usually no code fix needed`,
       ...(outside().length ? outside().map(l => `- [${new Date(l.ts).toISOString()}] (×${l.count || 1}) ${l.msg}`) : ['- None']),
       ``,
-      `## All Checks (${STATE.checks.length})`,
-      ...STATE.checks.map(c => `- [${c.status.toUpperCase()}] (${c.group}) ${c.name}: ${c.detail}`),
-      ``,
+      `# Tab: Overview, running checks`, ``, ...full('site'),
+      `# Tab: Storage`, ``,
+      `- **Page elements:** ${STATE.env?.domNodes ?? '?'} · **Load time:** ${STATE.env?.loadMs || '?'} · **Memory:** ${STATE.env?.heap || '?'}`,
       `## Top localStorage Keys (${STATE.storage?.totalKB || 0} KB total)`,
       ...(STATE.storage?.top || []).map(k => `- \`${k.key}\`: ${(k.bytes / 1024).toFixed(1)} KB`)
     ];

@@ -213,8 +213,11 @@
   ];
 
   const CARD_BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
+  const RULES = window.TCG_RULES;
+  RULES.cards.forEach(c => { CARD_BY_ID[c.id] ||= c; });
+  // The game's own version of a card wins: it carries the effect the rules use.
+  const playCard = id => RULES.BY[id] || CARD_BY_ID[id];
   const MON_CARDS = CARDS.filter(c => c.type !== 'Trainer');
-  const TRAINERS = CARDS.filter(c => c.type === 'Trainer');
 
   const PACKS = [
     // Mega Evolution Era (Recent & Upcoming)
@@ -246,10 +249,10 @@
         ? raw.owned
         : Object.fromEntries(DEFAULT_DECK.map(id => [id, 2]));
       const baseDeck = Array.isArray(raw.deck) && raw.deck.length
-        ? raw.deck.filter(id => CARD_BY_ID[id]).slice(0, 12)
+        ? raw.deck.filter(id => CARD_BY_ID[id]).slice(0, 60)
         : DEFAULT_DECK.slice();
       const decks = Array.isArray(raw.decks) && raw.decks.length
-        ? raw.decks.map(d => ({ id: d.id || ('d-' + Math.random().toString(36).slice(2, 6)), name: String(d.name || 'Deck').slice(0, 28), cards: Array.isArray(d.cards) ? d.cards.filter(id => CARD_BY_ID[id]).slice(0, 12) : [] }))
+        ? raw.decks.map(d => ({ id: d.id || ('d-' + Math.random().toString(36).slice(2, 6)), name: String(d.name || 'Deck').slice(0, 28), cards: Array.isArray(d.cards) ? d.cards.filter(id => CARD_BY_ID[id]).slice(0, 60) : [] }))
         : [{ id: 'deck-main', name: 'Main Deck', cards: baseDeck }];
       const activeDeckId = decks.some(d => d.id === raw.activeDeckId) ? raw.activeDeckId : decks[0].id;
       const binders = Array.isArray(raw.binders) && raw.binders.length
@@ -265,6 +268,7 @@
         deck: activeDeck.cards.slice(),
         binders,
         activeBinderId,
+        starter: Number(raw.starter) || 0,
         wins: Number(raw.wins) || 0,
         packs: Number(raw.packs) || 0
       };
@@ -285,6 +289,22 @@
   }
 
   let SAVE = loadSave();
+  /* Everyone owns the cards of the seven starter decks, one deck for each element. */
+  function giveStarters(save) {
+    RULES.STARTERS.forEach(d => {
+      const n = {};
+      d.cards.forEach(id => { if (!RULES.isEnergy(RULES.BY[id])) n[id] = (n[id] || 0) + 1; });
+      Object.entries(n).forEach(([id, k]) => { save.owned[id] = Math.max(save.owned[id] || 0, k); });
+    });
+  }
+  if (!SAVE.starter) {
+    giveStarters(SAVE);
+    // The old 12-card starter deck goes away if it was never changed; decks the player built stay.
+    const old = DEFAULT_DECK.slice().sort().join();
+    SAVE.decks = [...RULES.STARTERS.map(d => ({ id: d.id, name: d.name, cards: d.cards.slice() })), ...SAVE.decks.filter(d => d.cards.slice().sort().join() !== old)];
+    SAVE.activeDeckId = 'starter-fire';
+    SAVE.starter = 1;
+  }
   // One wallet for the whole site: the same coins as every other game.
   const wallet = () => (typeof window.coins === 'function' ? window.coins() : 0);
   if (!SAVE.liveCards || typeof SAVE.liveCards !== 'object') SAVE.liveCards = {};
@@ -383,15 +403,6 @@
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
-
   function ensureStyle() {
     if (document.getElementById('pocket-tcg-css')) return;
     const st = document.createElement('style');
@@ -485,7 +496,15 @@
       .ptcg-box{display:grid;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);grid-template-columns:minmax(0,1fr)}
       .ptcg-box p{margin:0;font-size:13px}
       .ptcg-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-      .ptcg-deck{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+      .ptcg-deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+      html.tb-open{overflow:hidden}
+      .ptcg-price{display:block;text-align:center;font-size:14px;font-weight:700;color:#facc15;min-height:20px}
+      :root[data-theme=light] .ptcg-price{color:#92600a}
+      .ptcg-rev-card .ptcg-price{font-size:20px;margin-top:4px}
+      .ptcg-box h4{margin:0 0 8px;font-size:15px}
+      .ptcg-plan{display:grid;gap:10px}.ptcg-plan-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ptcg-plan-top b{font-size:17px}.ptcg-plan-top span{color:var(--mut)}.ptcg-plan-top .btn{margin:0 0 0 auto}.ptcg-plan ul{margin:0;padding-left:20px;font-size:14px;display:grid;gap:4px}
+      .ptcg-todos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ptcg-todo{display:grid;grid-template-columns:1fr auto;gap:6px 10px;margin:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--zone);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ptcg-todo small{color:var(--mut);font-size:13px}.ptcg-todo>small,.ptcg-todo>i{grid-column:1/-1}.ptcg-todo>i{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.ptcg-todo u{display:block;height:100%;background:#facc15}.ptcg-todo.ok u{background:#4ade80}
+      .ptcg-energy{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:8px}.ptcg-en{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:12px}.ptcg-en>span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c);color:#10141f}.ptcg-en svg{width:18px;height:18px}.ptcg-en b{flex:1;font-size:14px}.ptcg-en strong{min-width:20px;text-align:center}.ptcg-page .ptcg-en .chip{margin:0;width:40px;min-height:40px;padding:0;justify-content:center;font-size:18px}
       .ptcg-thumb{position:relative;aspect-ratio:63/88;padding:0;border:0;border-radius:7px;overflow:hidden;background:#111827;cursor:pointer}
       .ptcg-thumb img{width:100%;height:100%;object-fit:cover;display:block}
       .ptcg-thumb b,.ptcg-thumb i{position:absolute;padding:1px 5px;border-radius:999px;background:rgba(0,0,0,.8);color:#fff;font:700 11px/1.4 Inter,sans-serif}
@@ -540,7 +559,7 @@
         .ptcg-tools{flex-direction:column;align-items:stretch}.ptcg-tools input{flex:none;min-height:44px;font-size:16px}
         .ptcg-page .ptcg-scroll .chip,.ptcg-page .ptcg-acts :is(.chip,.btn),.ptcg-page .ptcg-foot,.ptcg-page .ptcg-step .chip{min-height:42px}
         .ptcg-box{padding:10px}.ptcg-box .ptcg-bar{flex-direction:column;align-items:stretch}.ptcg-box .ptcg-acts .btn{flex:1}
-        .ptcg-deck{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.ptcg-thumb i{opacity:1}
+        .ptcg-deck{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.ptcg-todos{grid-template-columns:1fr}.ptcg-thumb i{opacity:1}
         .ptcg-cards,.ptcg-packs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ptcg-packs .ptcg-pack{height:204px}
         .ptcg-mat{padding:9px;gap:8px}.ptcg-mat .ptcg-acts .chip{padding:4px 9px!important}
         .ptcg-turn{display:grid;gap:0}
@@ -672,6 +691,7 @@
           ${opts.count ? `<span style="position:absolute;bottom:8px;right:8px;z-index:6;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff">×${opts.count}</span>` : ''}
           ${picHTML(card, true, false)}
         </div>
+        ${opts.price === false ? '' : priceHTML(card)}
         ${opts.footer || ''}
       </div>`;
     }
@@ -723,7 +743,7 @@
     tab: 'packs', // packs | binder | battle
     era: 'all', // all | mega | sv
     filterType: 'All',
-    flt: { mon: '', rar: '', set: '', stage: '', range: '', dup: false }, sort: 'new', fltOpen: false,
+    flt: { kind: '', mon: '', rar: '', set: '', stage: '', range: '', dup: false }, sort: 'new', fltOpen: false,
     manage: false, picked: new Set(), ask: '', undo: null,
     deckSubTab: 'decks', // decks | binders | owned
     ownedQ: '',
@@ -755,10 +775,10 @@
     } else {
       const ids = what === 'all' ? Object.keys(SAVE.owned) : [...STATE.picked];
       ids.forEach(id => { if (SAVE.owned[id]) n += SAVE.owned[id]; delete SAVE.owned[id]; delete SAVE.liveCards[id]; });
-      if (!Object.keys(SAVE.owned).length) SAVE.owned = Object.fromEntries(DEFAULT_DECK.map(id => [id, 2]));
+      if (what === 'all') giveStarters(SAVE);
     }
     // Decks and binders can only hold cards that are still owned.
-    SAVE.decks.forEach(d => { const used = {}; d.cards = d.cards.filter(id => { used[id] = (used[id] || 0) + 1; return used[id] <= (SAVE.owned[id] || 0); }); });
+    SAVE.decks.forEach(d => { const used = {}; d.cards = d.cards.filter(id => { if (RULES.isEnergy(CARD_BY_ID[id])) return true; used[id] = (used[id] || 0) + 1; return used[id] <= (SAVE.owned[id] || 0); }); });
     SAVE.binders.forEach(b => { b.cards = b.cards.filter(id => SAVE.owned[id]); });
     STATE.undo = { save, msg: `Deleted ${n} card${n === 1 ? '' : 's'}.` };
     STATE.picked.clear(); STATE.ask = '';
@@ -820,8 +840,8 @@
       <span style="font-size:9.5px;font-weight:800;letter-spacing:.12em;opacity:.82">${esc(String(code || '').toUpperCase())}</span>
     </div>`;
   }
-  // The saved list shows at once; a fresh one is fetched in the background every hour, so new packs appear by themselves.
-  const LIVE_REFRESH_MS = 3600000, NEW_PACK_MS = 14 * 86400000;
+  // The saved list shows at once. A fresh one is fetched each time the page is opened, so new packs appear by themselves.
+  const LIVE_REFRESH_MS = 60000, NEW_PACK_MS = 14 * 86400000;
   let liveAt = 0, liveSeen = {}, liveTried = 0;
   const isNewPack = id => Date.now() - (liveSeen[id] || 0) < NEW_PACK_MS;
   function getCachedLiveSets() {
@@ -834,7 +854,7 @@
   async function loadLiveSets() {
     if (STATE.liveLoading) return;
     if (!STATE.liveSets) STATE.liveSets = getCachedLiveSets();
-    if (STATE.liveSets && (Date.now() - liveAt < LIVE_REFRESH_MS || Date.now() - liveTried < 300000)) return;
+    if (STATE.liveSets && (Date.now() - liveAt < LIVE_REFRESH_MS)) return;
     liveTried = Date.now();
     const before = STATE.liveSets;
     STATE.liveLoading = true;
@@ -857,7 +877,6 @@
       if (changed && typeof VIEW !== 'undefined' && VIEW === 'tcg' && STATE.tab === 'packs' && !STATE.ripping && !STATE.stagePack && !STATE.opened && document.activeElement?.id !== 'tcg-live-q') window.tcgPage();
     }
   }
-  setInterval(() => { if (typeof VIEW !== 'undefined' && VIEW === 'tcg' && !document.hidden) void loadLiveSets(); }, 600000);
   async function prefetchLiveSet(setId) {
     if (!setId || STATE.liveSetCache[setId]) return STATE.liveSetCache[setId] || null;
     try {
@@ -1095,587 +1114,80 @@
     window.tcgPage();
   }
 
-  function mkUnit(card) {
-    if (!card) return null;   // guard: never crash the battle on a missing card
-    return { card, hp: card.hp, energy: 0, status: '', playedTurn: 0 };
-  }
-
-  // A guaranteed Basic Pokémon to fall back on, so a battle can always start.
-  function anyBasic() {
-    return MON_CARDS.find(c => c.stage === 'Basic') || CARDS.find(c => c.type !== 'Trainer' && c.stage === 'Basic') || CARDS[0];
-  }
-
-  function buildPlayableDeck(ids) {
-    let list = ids.map(id => CARD_BY_ID[id]).filter(Boolean);
-    // Ensure at least 3 Basics so the opening hand always works, even for a small deck.
-    const starters = ['c01', 'c06', 'c11', 'c16'];
-    while (list.filter(c => c.type !== 'Trainer' && c.stage === 'Basic').length < 3) {
-      const add = starters.shift();
-      if (!add) break;
-      if (CARD_BY_ID[add]) list.push(CARD_BY_ID[add]);
-    }
-    if (!list.length) list = [anyBasic()];
-    return shuffle(list);
-  }
-
-  function drawOpening(deck) {
-    const bIdx = deck.findIndex(c => c.type !== 'Trainer' && c.stage === 'Basic');
-    const firstBasic = bIdx >= 0 ? deck.splice(bIdx, 1)[0] : anyBasic();
-    const hand = deck.splice(0, 4);
-    return { active: mkUnit(firstBasic), bench: [], hand, deck };
-  }
-
-  function startBattle() {
-    const ownCards = (getActiveDeck()?.cards || SAVE.deck || []);
-    const usingOwnDeck = ownCards.length >= 1;
-    const pDeck = buildPlayableDeck(usingOwnDeck ? ownCards : DEFAULT_DECK);
-    const aiDeck = buildPlayableDeck(shuffle(CARDS.map(c => c.id)).slice(0, 12));
-    const pSide = drawOpening(pDeck);
-    const aiSide = drawOpening(aiDeck);
-    // Give AI 1 bench basic if available in hand
-    const aiBenchIdx = aiSide.hand.findIndex(c => c.type !== 'Trainer' && c.stage === 'Basic');
-    if (aiBenchIdx >= 0) aiSide.bench.push(mkUnit(aiSide.hand.splice(aiBenchIdx, 1)[0]));
-
-    STATE.battle = {
-      turnNum: 1,
-      turn: 'player',
-      p: pSide,
-      ai: aiSide,
-      pPrizes: 0,
-      aiPrizes: 0,
-      energyLeft: 1,
-      supporterUsed: false,
-      psyUsed: false,
-      dmgBonus: 0,
-      log: usingOwnDeck
-        ? 'Battle start! Tap a card in your hand to play it, or drag it onto your side.'
-        : 'Using a starter deck — build your own 12-card deck in the Binder tab first! Drag a hand card onto the field to play it.',
-      hitTarget: null,
-      winner: null
-    };
-    window.tcgPage();
-  }
-
-  function calcMoveDamage(attacker, defender, mv, benchCount, bonus) {
-    let dmg = mv.d + (bonus || 0);
-    let note = '';
-    if (mv.fx === 'bench30') {
-      dmg = Math.max(30, benchCount * 30) + (bonus || 0);
-    } else if (mv.fx === 'extra50' && attacker.energy >= 5) {
-      dmg += 60; note += ' (+60 surge!)';
-    } else if (mv.fx === 'flip4x50' || mv.fx === 'flip4x40') {
-      const per = mv.fx === 'flip4x50' ? 50 : 40;
-      let heads = 0; for (let i = 0; i < 4; i++) if (Math.random() < 0.5) heads++;
-      dmg = heads * per + (heads > 0 ? (bonus || 0) : 0);
-      note += ` (${heads}/4 Heads)`;
-    } else if (mv.fx === 'flipStreak') {
-      let heads = 0; while (Math.random() < 0.5 && heads < 6) heads++;
-      dmg = heads * 20 + (heads > 0 ? (bonus || 0) : 0);
-      note += ` (${heads} Heads)`;
-    }
-    if (dmg > 0 && TYPES[defender.card.type]?.weak === attacker.card.type) {
-      dmg += 20; note += ' (Weakness +20!)';
-    }
-    return { dmg, note };
-  }
-
-  function applyBetweenTurnStatus(side, label) {
-    if (!side.active || !side.active.status) return '';
-    if (side.active.status === 'Burned') {
-      side.active.hp = Math.max(0, side.active.hp - 20);
-      const cured = Math.random() < 0.5;
-      if (cured) side.active.status = '';
-      return ` ${label} took 20 Burn dmg${cured ? ' (cured!)' : ''}.`;
-    }
-    if (side.active.status === 'Paralyzed') {
-      side.active.status = '';
-    }
-    return '';
-  }
-
-  function handleKO(isPlayerAttack) {
-    const B = STATE.battle;
-    const defSide = isPlayerAttack ? B.ai : B.p;
-    if (!defSide.active || defSide.active.hp > 0) return '';
-    const pts = defSide.active.card.rar === 'EX' ? 2 : 1;
-    const koName = defSide.active.card.name;
-    if (isPlayerAttack) B.pPrizes += pts; else B.aiPrizes += pts;
-    if (defSide.bench.length > 0) {
-      defSide.active = defSide.bench.shift();
-    } else {
-      defSide.active = null;
-    }
-    if (B.pPrizes >= 3 || !B.ai.active) {
-      B.winner = 'player';
-      SAVE.wins++;
-      window.addCoins?.(65);
-      persist();
-      sfx('win');
-      return ` ${koName} KO'd (+${pts} pt)! You win +65 Coins!`;
-    }
-    if (B.aiPrizes >= 3 || !B.p.active) {
-      B.winner = 'ai';
-      window.addCoins?.(20);
-      persist();
-      return ` ${koName} KO'd! Opponent wins (+20 Coins).`;
-    }
-    return ` ${koName} KO'd (+${pts} Prize pt)!`;
-  }
-
-  function executeAttack(isPlayer, mvNum) {
-    const B = STATE.battle;
-    const atkSide = isPlayer ? B.p : B.ai;
-    const defSide = isPlayer ? B.ai : B.p;
-    const atk = atkSide.active, def = defSide.active;
-    if (!atk || !def) return;
-    if (atk.status === 'Paralyzed') {
-      B.log = `${atk.card.name} is Paralyzed and can't attack!`;
-      atk.status = '';
-      return;
-    }
-    const mv = mvNum === 2 && atk.card.m2 ? atk.card.m2 : atk.card.m1;
-    const { dmg, note } = calcMoveDamage(atk, def, mv, atkSide.bench.length, isPlayer ? B.dmgBonus : 0);
-    def.hp = Math.max(0, def.hp - dmg);
-    B.hitTarget = isPlayer ? 'ai' : 'player';   // which side was hit
-    B.attacker = isPlayer ? 'player' : 'ai';    // which side lunged
-    B.lastDmg = dmg;                            // for the floating number
-    sfx('hit');
-
-    let msg = `${atk.card.name} used ${mv.n} for ${dmg} dmg${note}!`;
-    if (mv.fx === 'discard1') atk.energy = Math.max(0, atk.energy - 1);
-    else if (mv.fx === 'discard2') atk.energy = Math.max(0, atk.energy - 2);
-    else if (mv.fx === 'discardAll') atk.energy = 0;
-    else if (mv.fx === 'heal20') { atk.hp = Math.min(atk.card.hp, atk.hp + 20); msg += ' Healed 20 HP.'; }
-    else if (mv.fx === 'heal30') { atk.hp = Math.min(atk.card.hp, atk.hp + 30); msg += ' Healed 30 HP.'; }
-    else if (mv.fx === 'recoil20') { atk.hp = Math.max(10, atk.hp - 20); msg += ' Took 20 recoil.'; }
-    else if (mv.fx === 'burn' && Math.random() < 0.5) { def.status = 'Burned'; msg += ' Opponent Burned!'; }
-    else if (mv.fx === 'para' && Math.random() < 0.5) { def.status = 'Paralyzed'; msg += ' Opponent Paralyzed!'; }
-    else if ((mv.fx === 'snipe20' || mv.fx === 'snipe40') && defSide.bench.length) {
-      const sn = mv.fx === 'snipe40' ? 40 : 20;
-      const bTarget = defSide.bench[0];
-      bTarget.hp = Math.max(0, bTarget.hp - sn);
-      msg += ` Sniped ${bTarget.card.name} on bench for ${sn}!`;
-      if (bTarget.hp <= 0) {
-        defSide.bench.shift();
-        if (isPlayer) B.pPrizes += bTarget.card.rar === 'EX' ? 2 : 1;
-        else B.aiPrizes += bTarget.card.rar === 'EX' ? 2 : 1;
-        msg += ` Bench ${bTarget.card.name} KO'd!`;
-      }
-    }
-
-    msg += handleKO(isPlayer);
-    B.log = msg;
-  }
-
-  function endPlayerTurn() {
-    const B = STATE.battle;
-    if (!B || B.winner) return;
-    if (STATE.online) {
-      if (!tcgIsMyTurn(B)) return;
-      B.log = 'Turn ended.';
-      void tcgOnlinePush(true);
-      window.tcgPage();
-      return;
-    }
-    B.turn = 'ai';
-    B.dmgBonus = 0;
-    window.tcgPage();
-    setTimeout(runAITurn, 650);
-  }
-
-  function runAITurn() {
-    const B = STATE.battle;
-    if (!B || B.winner) return;
-    // Draw 1
-    if (B.ai.deck.length) B.ai.hand.push(B.ai.deck.shift());
-    // Play a Basic to bench if space
-    if (B.ai.bench.length < 3) {
-      const bi = B.ai.hand.findIndex(c => c.type !== 'Trainer' && c.stage === 'Basic');
-      if (bi >= 0) B.ai.bench.push(mkUnit(B.ai.hand.splice(bi, 1)[0]));
-    }
-    // Evolve active if possible
-    const evoIdx = B.ai.hand.findIndex(c => c.from && B.ai.active && c.from === B.ai.active.card.name);
-    if (evoIdx >= 0) {
-      const evo = B.ai.hand.splice(evoIdx, 1)[0];
-      const dmgTaken = B.ai.active.card.hp - B.ai.active.hp;
-      B.ai.active.card = evo;
-      B.ai.active.hp = Math.max(10, evo.hp - dmgTaken);
-      sfx('evolve');
-    }
-    // Attach 1 energy to AI active
-    if (B.ai.active) B.ai.active.energy++;
-    // Attack with strongest affordable move
-    if (B.ai.active) {
-      const can2 = B.ai.active.card.m2 && B.ai.active.energy >= B.ai.active.card.m2.c;
-      const can1 = B.ai.active.energy >= B.ai.active.card.m1.c;
-      if (can2) executeAttack(false, 2);
-      else if (can1) executeAttack(false, 1);
-      else B.log = `Opponent attached Energy to ${B.ai.active.card.name}.`;
-    }
-    if (!B.winner) {
-      B.log += applyBetweenTurnStatus(B.p, 'Your Active');
-      if (B.p.active && B.p.active.hp <= 0) B.log += handleKO(false);
-    }
-    if (!B.winner) {
-      B.turnNum++;
-      B.turn = 'player';
-      B.energyLeft = 1;
-      B.supporterUsed = false;
-      B.psyUsed = false;
-      if (B.p.deck.length) B.p.hand.push(B.p.deck.shift());
-    }
-    window.tcgPage();
-    setTimeout(() => { if (STATE.battle === B) { B.hitTarget = null; B.attacker = null; B.lastDmg = 0; } }, 1050);
-  }
-
-  function playHandCard(idx) {
-    const B = STATE.battle;
-    if (!B || B.winner || !tcgIsMyTurn(B)) return;
-    const mySide = tcgMyBattleSide(B), oppSide = tcgOppBattleSide(B);
-    if (!mySide) return;
-    const c = (mySide.hand || [])[idx];
-    if (!c) return;
-    if (c.type === 'Trainer') {
-      if (c.stage === 'Supporter') {
-        if (B.supporterUsed) { B.log = 'Only 1 Supporter Trainer allowed per turn.'; tcgPage(); return; }
-        if (oppSide?.active?.card.name === 'Gengar ex') { B.log = 'Gengar ex Shadowy Spellbind blocks Supporters!'; tcgPage(); return; }
-        B.supporterUsed = true;
-      }
-      (mySide?.hand || []).splice(idx, 1);
-      if (c.trFx === 'draw2') {
-        for (let i = 0; i < 2; i++) if (mySide.deck.length) (mySide?.hand || []).push(mySide.deck.shift());
-        B.log = "Professor's Research: Drew 2 cards!";
-      } else if (c.trFx === 'heal30' && mySide.active) {
-        mySide.active.hp = Math.min(mySide.active.card.hp, mySide.active.hp + 30);
-        B.log = `Potion healed ${mySide.active.card.name} for +30 HP!`;
-      } else if (c.trFx === 'pokeball') {
-        const bi = mySide.deck.findIndex(x => x.type !== 'Trainer' && x.stage === 'Basic');
-        if (bi >= 0) { const found = mySide.deck.splice(bi, 1)[0]; (mySide?.hand || []).push(found); B.log = `Poké Ball found ${found.name}!`; }
-        else B.log = 'Poké Ball: No Basic cards left in deck.';
-      } else if (c.trFx === 'dmg20') {
-        B.dmgBonus += 20;
-        B.log = 'Giovanni: +20 damage to your attack this turn!';
-      } else if (c.trFx === 'sabrina') {
-        if ((oppSide?.bench || []).length) {
-          const old = oppSide?.active;
-          oppSide.active = (oppSide?.bench || []).shift();
-          (oppSide?.bench || []).push(old);
-          B.log = `Sabrina forced opponent to switch to ${oppSide?.active.card.name}!`;
-        } else B.log = 'Sabrina: Opponent has no Bench to switch.';
-      }
-      sfx('energy');
-      if (STATE.online) void tcgOnlinePush(false);
-      tcgPage();
-      return;
-    }
-
-    // Basic -> Bench
-    if (c.stage === 'Basic') {
-      if ((mySide?.bench || []).length >= 3) { B.log = 'Bench is full (max 3).'; tcgPage(); return; }
-      const u = mkUnit((mySide?.hand || []).splice(idx, 1)[0]);
-      u.playedTurn = B.turnNum;
-      (mySide?.bench || []).push(u);
-      B.log = `Played ${c.name} onto your Bench!`;
-      sfx('energy');
-      if (STATE.online) void tcgOnlinePush(false);
-      tcgPage();
-      return;
-    }
-
-    // Evolution -> Active or matching Bench
-    const targets = [mySide.active, ...(mySide?.bench || [])].filter(u => u && u.card.name === c.from);
-    if (!targets.length) {
-      B.log = `Need ${c.from} in play to evolve into ${c.name}.`;
-      tcgPage();
-      return;
-    }
-    const tgt = targets[0];
-    const dmgTaken = tgt.card.hp - tgt.hp;
-    tgt.card = (mySide?.hand || []).splice(idx, 1)[0];
-    tgt.hp = Math.max(10, tgt.card.hp - dmgTaken);
-    tgt.status = '';
-    B.log = `Evolved ${c.from} into ${tgt.card.name}!`;
-    sfx('evolve');
-    if (STATE.online) void tcgOnlinePush(false);
-    tcgPage();
-  }
-
-  // Drag a hand card onto your play field to play it (touch + mouse). A tap still works.
-  function wireHandDrag(card, root) {
-    card.addEventListener('pointerdown', e => {
-      if (e.button != null && e.button !== 0) return;
-      const B = STATE.battle;
-      if (!B || B.winner || !tcgIsMyTurn(B)) return;
-      const idx = Number(card.dataset.tcgHand);
-      const startX = e.clientX, startY = e.clientY;
-      let ghost = null, dragging = false;
-      const zones = [...root.querySelectorAll('.ptcg-drop')];
-      const move = ev => {
-        const dx = ev.clientX - startX, dy = ev.clientY - startY;
-        if (!dragging && Math.hypot(dx, dy) < 8) return;
-        if (!dragging) {
-          dragging = true;
-          card.setPointerCapture?.(ev.pointerId);
-          ghost = card.cloneNode(true);
-          Object.assign(ghost.style, { position: 'fixed', left: '0', top: '0', width: card.offsetWidth + 'px', pointerEvents: 'none', zIndex: 9999, opacity: '.92', transform: 'rotate(-3deg) scale(1.05)', transition: 'none' });
-          ghost.classList.add('ptcg-drag-ghost');
-          document.body.appendChild(ghost);
-          card.style.opacity = '.3';
-          zones.forEach(z => z.classList.add('ptcg-drop-armed'));
-        }
-        ghost.style.transform = `translate(${ev.clientX - card.offsetWidth / 2}px, ${ev.clientY - 60}px) rotate(-3deg) scale(1.05)`;
-        const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.ptcg-drop');
-        zones.forEach(z => z.classList.toggle('ptcg-drop-over', z === over));
-      };
-      const up = ev => {
-        document.removeEventListener('pointermove', move);
-        document.removeEventListener('pointerup', up);
-        document.removeEventListener('pointercancel', up);
-        zones.forEach(z => z.classList.remove('ptcg-drop-armed', 'ptcg-drop-over'));
-        if (ghost) ghost.remove();
-        card.style.opacity = '';
-        if (!dragging || ev.type === 'pointercancel') return;   // a tap (the click handler takes it) or a scroll
-        const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.ptcg-drop');
-        if (over) playHandCard(idx);           // dropped on the field: play it (type decides Active/Bench)
-      };
-      document.addEventListener('pointermove', move);
-      document.addEventListener('pointerup', up);
-      document.addEventListener('pointercancel', up);
-    });
-  }
-
-  /* ---------- Real-time Online Vs Friend Battle (Firestore tcgGames/{id}) ---------- */
-  function tcgRoomId() {
-    const a = 'abcdefghijkmnpqrstuvwxyz23456789';
-    return Array.from(crypto.getRandomValues(new Uint8Array(10)), n => a[n % 32]).join('');
-  }
-  function tcgOnlineStop() {
-    try { STATE.online?.unsub?.(); } catch {}
-    STATE.online = null;
-  }
-  function tcgStripCard(c) {
-    if (!c) return null;
-    return {
-      id: c.id, dex: c.dex || 25, name: c.name, type: c.type, stage: c.stage, from: c.from || '',
-      hp: c.hp || 90, ret: c.ret || 1, rar: c.rar || 'Common', ptcg: c.ptcg || '',
-      imgHi: c.imgHi || '', imgLo: c.imgLo || '', tx: c.tx || '', trFx: c.trFx || '',
-      ability: c.ability || null, m1: c.m1 || { n: 'Tackle', c: 1, d: 40 }, m2: c.m2 || null
-    };
-  }
-  function tcgSerializeSide(side) {
-    if (!side) return null;
-    const su = u => u ? { card: tcgStripCard(u.card), hp: u.hp, energy: u.energy || 0, status: u.status || '', playedTurn: u.playedTurn || 0 } : null;
-    return {
-      active: su(side.active),
-      bench: (side.bench || []).map(su).filter(Boolean),
-      hand: (side.hand || []).map(tcgStripCard).filter(Boolean),
-      deck: (side.deck || []).map(tcgStripCard).filter(Boolean)
-    };
-  }
-  function tcgMyBattleSide(B) {
-    if (!STATE.online) return B.p;
-    return STATE.online.role === 'p1' ? B.p : B.ai;
-  }
-  function tcgOppBattleSide(B) {
-    if (!STATE.online) return B.ai;
-    return STATE.online.role === 'p1' ? B.ai : B.p;
-  }
-  function tcgIsMyTurn(B) {
-    if (!B || B.winner) return false;
-    if (!STATE.online) return B.turn === 'player';
-    return STATE.online.status === 'playing' && B.turn === STATE.online.role;
-  }
-  function tcgSerializeBattle(B) {
-    return JSON.stringify({
-      turnNum: B.turnNum,
-      p: tcgSerializeSide(B.p),
-      ai: tcgSerializeSide(B.ai),
-      pPrizes: B.pPrizes || 0,
-      aiPrizes: B.aiPrizes || 0,
-      energyLeft: B.energyLeft ?? 1,
-      supporterUsed: !!B.supporterUsed,
-      psyUsed: !!B.psyUsed,
-      dmgBonus: B.dmgBonus || 0,
-      lastDmg: B.lastDmg || 0,
-      hitTarget: B.hitTarget || null,
-      attacker: B.attacker || null
-    });
-  }
-  async function tcgOnlinePush(endTurn = false) {
-    const on = STATE.online, B = STATE.battle;
-    if (!on || !B || !window.SY || !window.SY.db || !window.SY.fs) return;
-    if (endTurn) {
-      const oppRole = on.role === 'p1' ? 'p2' : 'p1';
-      B.turn = oppRole;
-      B.turnNum++;
-      B.energyLeft = 1;
-      B.supporterUsed = false;
-      B.psyUsed = false;
-      B.dmgBonus = 0;
-      const nextSide = oppRole === 'p1' ? B.p : B.ai;
-      if (nextSide && nextSide.deck?.length) nextSide.hand.push(nextSide.deck.shift());
-    }
-    const winCode = B.winner ? ((on ? B.winner === on.role : B.winner === 'player') ? 'p1' : B.winner === 'ai' ? 'p2' : B.winner) : '';
-    const nextMoves = (on.moves || 0) + 1;
-    on.moves = nextMoves;
+  /* ---------- Market prices ----------
+     Asked for again on every visit, straight from TCGdex (TCGplayer and Cardmarket prices, updated each day). */
+  const PRICES = new Map();          // card id -> { sgd, src, at } or null when nobody sells it
+  let rate = null, rateAsked = 0, priceQueue = [], priceBusy = 0;
+  async function loadRate() {
+    if (Date.now() - rateAsked < 3600000) return; rateAsked = Date.now();
     try {
-      await window.SY.fs.updateDoc(window.SY.fs.doc(window.SY.db, 'tcgGames', on.id), {
-        turn: B.turn,
-        status: winCode ? 'done' : 'playing',
-        winner: winCode,
-        log: String(B.log || '').slice(0, 290),
-        state: tcgSerializeBattle(B),
-        moves: nextMoves
-      });
-    } catch (e) {
-      on.err = e?.code === 'permission-denied'
-        ? 'Publish firestore/firestore.rules in Firebase Console to enable Online TCG Battles.'
-        : (e?.message || 'Sync error');
-      window.tcgPage();
+      const d = await (await fetch('https://api.frankfurter.dev/v1/latest?base=SGD&symbols=USD,EUR', { signal: AbortSignal.timeout(8000) })).json();
+      rate = { USD: 1 / d.rates.USD, EUR: 1 / d.rates.EUR };
+    } catch { rateAsked = 0; }
+    paintPrices();
+  }
+  function priceId(c) {
+    if (String(c.id).startsWith('live:')) return c.id.slice(5);
+    const m = /\/en\/[^/]+\/([^/]+)\/([^/]+)\/low\.webp$/.exec(tcgdexPic(c.ptcg, 'low'));
+    return m ? `${m[1]}-${m[2]}` : '';
+  }
+  function readPrice(d) {
+    const tp = d.pricing?.tcgplayer, cm = d.pricing?.cardmarket;
+    const kinds = tp ? ['normal', 'holofoil', 'unlimited', 'unlimited-holofoil', 'reverse-holofoil', ...Object.keys(tp)] : [];
+    const kind = kinds.find(k => tp[k]?.marketPrice > 0);
+    if (kind) return { n: tp[kind].marketPrice, cur: 'USD', src: 'TCGplayer market price', at: tp.updated };
+    const n = cm && (cm.trend || cm.avg7 || cm.avg || cm['trend-holo'] || cm['avg-holo']);
+    return n > 0 ? { n, cur: 'EUR', src: 'Cardmarket trend price', at: cm.updated } : null;
+  }
+  const inSGD = p => p && rate ? p.n * rate[p.cur] : null;
+  const money = p => { const v = inSGD(p); return v != null ? 'S$' + v.toFixed(2) : (p.cur === 'USD' ? 'US$' : '€') + p.n.toFixed(2); };
+  const priceText = id => !PRICES.has(id) ? 'Checking price…' : PRICES.get(id) === undefined ? 'Price not available' : PRICES.get(id) ? money(PRICES.get(id)) : 'No market price';
+  const priceTip = id => { const p = PRICES.get(id); return p ? `${p.src}: ${p.cur === 'USD' ? 'US$' : '€'}${p.n.toFixed(2)}${p.at ? ', updated ' + new Date(p.at).toLocaleDateString([], { day: 'numeric', month: 'short' }) : ''}` : ''; };
+  const priceHTML = c => { const id = priceId(c); return id ? `<span class="ptcg-price" data-tcg-price="${esc(id)}" title="${esc(priceTip(id))}">${priceText(id)}</span>` : ''; };
+  function paintPrices() {
+    document.querySelectorAll('[data-tcg-price]').forEach(el => { const id = el.dataset.tcgPrice; el.textContent = priceText(id); el.title = priceTip(id); });
+    const sum = document.querySelector('[data-tcg-worth]');
+    if (sum) sum.textContent = worthText(sum.dataset.tcgWorth === 'pack' ? (STATE.opened || []).map(x => [x.card, 1]) : ownedCards().map(c => [c, SAVE.owned[c.id]]));
+  }
+  function worthText(list) {
+    let total = 0, known = 0, asked = 0;
+    list.forEach(([c, n]) => { const id = priceId(c); if (!id) return; asked++; if (PRICES.has(id)) known++; const v = inSGD(PRICES.get(id)); if (v) total += v * n; });
+    return !rate || !asked ? '' : known < asked ? `S$${total.toFixed(2)} so far (${known} of ${asked} checked)` : `S$${total.toFixed(2)} in total`;
+  }
+  let paintSoon = 0;
+  function askPrice(id) { if (!id || PRICES.has(id) || priceQueue.includes(id)) return; priceQueue.push(id); pumpPrices(); }
+  function pumpPrices() {
+    while (priceBusy < 6 && priceQueue.length) {
+      const id = priceQueue.shift(); priceBusy++;
+      fetch('https://api.tcgdex.net/v2/en/cards/' + encodeURIComponent(id), { signal: AbortSignal.timeout(9000), cache: 'no-cache' })
+        .then(x => { if (!x.ok) throw 0; return x.json(); }).then(d => PRICES.set(id, readPrice(d))).catch(() => PRICES.set(id, undefined))
+        .finally(() => { priceBusy--; clearTimeout(paintSoon); paintSoon = setTimeout(() => { paintPrices(); if (STATE.sort === 'price' && !priceBusy && !priceQueue.length && document.querySelector('.ptcg-cards')) window.tcgPage(); }, 120); pumpPrices(); });
     }
   }
-  function tcgOnlineSubscribe(id, role) {
-    if (!window.SY || !window.SY.db || !window.SY.fs) return;
-    const ref = window.SY.fs.doc(window.SY.db, 'tcgGames', id);
-    const unsub = window.SY.fs.onSnapshot(ref, snap => {
-      if (!snap.exists()) {
-        if (STATE.online && STATE.online.id === id) {
-          STATE.online.err = 'Match room closed.';
-          window.tcgPage();
-        }
-        return;
-      }
-      const d = snap.data();
-      if (!STATE.online || STATE.online.id !== id) return;
-      STATE.online.status = d.status || 'waiting';
-      STATE.online.moves = Number(d.moves) || 0;
-      STATE.online.oppName = role === 'p1' ? (d.p2Name || 'Friend') : (d.p1Name || 'Host');
-      try {
-        const parsed = JSON.parse(d.state || '{}');
-        if (parsed && parsed.p) {
-          STATE.battle = {
-            ...parsed,
-            turn: d.turn || 'p1',
-            winner: d.winner || null,
-            log: d.log || ''
-          };
-        }
-      } catch {}
-      if (typeof VIEW !== 'undefined' && VIEW === 'tcg') window.tcgPage();
-    }, err => {
-      if (STATE.online && STATE.online.id === id) {
-        STATE.online.err = err?.code || 'Disconnected';
-        window.tcgPage();
-      }
-    });
-    if (STATE.online) STATE.online.unsub = unsub;
-  }
+  // Only cards on the screen are looked up, unless the list is sorted by price or the total is wanted.
+  const priceEye = 'IntersectionObserver' in window ? new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { priceEye.unobserve(e.target); askPrice(e.target.dataset.tcgPrice); } }), { rootMargin: '200px' }) : null;
+  const ownedCards = () => { const seen = new Set(); return [...Object.values(SAVE.liveCards || {}), ...CARDS, ...RULES.cards].filter(c => c && SAVE.owned[c.id] && !seen.has(c.id) && seen.add(c.id)); };
 
-  window.tcgOnlineCreate = async function tcgOnlineCreate(inviteUid = '', inviteName = '', hostNick = '') {
-    if (typeof signedUser === 'function' && !signedUser()) {
-      alert('Sign in with Google to battle a friend online.');
-      return;
-    }
-    if (!window.SY || !window.SY.db || !window.SY.fs || !window.SY.user) {
-      alert('Cloud sync is not ready yet. Please try again in a moment.');
-      return;
-    }
-    tcgOnlineStop();
-    const ad = getActiveDeck();
-    const myDeck = buildPlayableDeck(ad.cards.length >= 6 ? ad.cards : DEFAULT_DECK);
-    const p1Side = drawOpening(myDeck);
-    const id = tcgRoomId();
-    const myName = (hostNick || (typeof myNick === 'function' ? myNick() : '') || window.SY.user.displayName || 'Player 1').slice(0, 24);
-    const initB = {
-      turnNum: 1, turn: 'p1', p: p1Side, ai: null, pPrizes: 0, aiPrizes: 0,
-      energyLeft: 1, supporterUsed: false, psyUsed: false, dmgBonus: 0,
-      log: inviteName ? `Waiting for ${inviteName} to join…` : 'Waiting for friend to join…',
-      hitTarget: null, winner: null
-    };
-    STATE.tab = 'battle';
-    STATE.battle = initB;
-    STATE.online = { id, role: 'p1', oppName: inviteName || 'Friend', status: 'waiting', unsub: null, err: '', moves: 0 };
-    try {
-      await window.SY.fs.setDoc(window.SY.fs.doc(window.SY.db, 'tcgGames', id), {
-        p1: window.SY.user.uid,
-        p2: '',
-        p1Name: String(myName).slice(0, 24),
-        p2Name: '',
-        invite: String(inviteUid || ''),
-        turn: 'p1',
-        status: 'waiting',
-        winner: '',
-        log: initB.log,
-        state: tcgSerializeBattle(initB),
-        moves: 0,
-        expiresAt: window.SY.fs.Timestamp.fromMillis(Date.now() + 24 * 3600000)
-      });
-      tcgOnlineSubscribe(id, 'p1');
-    } catch (e) {
-      STATE.online.err = e?.code === 'permission-denied'
-        ? 'Publish firestore/firestore.rules in Firebase Console to enable Online TCG Battles.'
-        : (e?.message || 'Could not create battle room.');
-    }
-    window.tcgPage();
-  };
-
-  window.tcgOnlineJoin = async function tcgOnlineJoin(roomId) {
-    const id = String(roomId || '').trim().toLowerCase();
-    if (!/^[a-z0-9]{10}$/.test(id)) {
-      alert('Enter a valid 10-character TCG room code.');
-      return;
-    }
-    if (typeof signedUser === 'function' && !signedUser()) {
-      alert('Sign in with Google to join an online TCG battle.');
-      return;
-    }
-    if (!window.SY || !window.SY.db || !window.SY.fs || !window.SY.user) return;
-    tcgOnlineStop();
-    STATE.tab = 'battle';
-    try {
-      const ref = window.SY.fs.doc(window.SY.db, 'tcgGames', id);
-      const snap = await window.SY.fs.getDoc(ref);
-      if (!snap.exists()) { alert('TCG battle room not found or expired.'); return; }
-      const d = snap.data();
-      const me = window.SY.user.uid;
-      if (d.p1 === me) {
-        STATE.online = { id, role: 'p1', oppName: d.p2Name || 'Friend', status: d.status, unsub: null, err: '', moves: Number(d.moves) || 0 };
-        tcgOnlineSubscribe(id, 'p1');
-        window.tcgPage();
-        return;
-      }
-      if (d.p2 && d.p2 !== me) { alert('This battle room is already full.'); return; }
-      const parsed = JSON.parse(d.state || '{}');
-      const myName = typeof myNick === 'function' ? myNick() : (window.SY.user.displayName || 'Player 2').slice(0, 24);
-      if (!d.p2) {
-        const ad = getActiveDeck();
-        const myDeck = buildPlayableDeck(ad.cards.length >= 6 ? ad.cards : DEFAULT_DECK);
-        const p2Side = drawOpening(myDeck);
-        parsed.ai = tcgSerializeSide(p2Side);
-        const newLog = `${myName} joined! ${d.p1Name || 'Host'} goes first.`;
-        await window.SY.fs.updateDoc(ref, {
-          p2: me,
-          p2Name: String(myName).slice(0, 24),
-          status: 'playing',
-          state: JSON.stringify(parsed),
-          log: newLog
-        });
-      }
-      if (parsed && parsed.p) STATE.battle = { ...parsed, turn: d.turn || 'p1', winner: d.winner || null, log: d.log || 'Joining match…' };
-      STATE.online = { id, role: 'p2', oppName: d.p1Name || 'Host', status: 'playing', unsub: null, err: '', moves: Number(d.moves) || 0 };
-      tcgOnlineSubscribe(id, 'p2');
-      window.tcgPage();
-    } catch (e) {
-      alert(e?.code === 'permission-denied' ? 'Publish firestore/firestore.rules in Firebase Console first.' : ('Could not join room: ' + (e?.message || e)));
-    }
-  };
+  /* ---------- Matches: js/tcg-battle.js ---------- */
+  const BT = window.TCG_BATTLE({
+    esc, picHTML, sfx, redraw: () => { if (typeof VIEW === 'undefined' || VIEW === 'tcg') window.tcgPage(); }, get: playCard,
+    decks: () => SAVE.decks, activeDeck: getActiveDeck,
+    setDeck: id => { SAVE.activeDeckId = id; persist(); },
+    openDeck: () => { STATE.tab = 'binder'; STATE.deckSubTab = 'decks'; window.tcgPage(); },
+    won: () => { SAVE.wins++; persist(); },
+    showBattle: () => { STATE.tab = 'battle'; window.tcgPage(); }
+  });
+  window.tcgOnlineCreate = (uid = '', name = '') => BT.create(uid, name);
+  window.tcgOnlineJoin = (id, guestName = '') => BT.join(id, guestName);
+  window.tcgInMatch = () => BT.playing();
 
   window.tcgPage = function tcgPage() {
     ensureStyle();
     if (typeof setAppView === 'function') setAppView('tcg'); else if (typeof VIEW !== 'undefined') VIEW = 'tcg';
-    void loadLiveSets();
     const root = document.getElementById('app');
     if (!root) return;
+    if (!root.querySelector('.ptcg-page')) PRICES.clear();
+    if (!STATE.liveSets || !root.querySelector('.ptcg-page')) { void loadLiveSets(); void loadRate(); }
 
     const ownedCount = Object.keys(SAVE.owned).length;
     let bodyHTML = '';
@@ -1709,7 +1221,6 @@
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
               <button type="button" class="btn" id="tcg-rip-btn"${STATE.liveRippingBusy || wallet() < PACK_COST ? ' disabled' : ''}>${STATE.liveRippingBusy ? 'Loading 10 Official Cards…' : wallet() < PACK_COST ? `🪙 Need ${PACK_COST} coins` : `✦ Rip Pack · 🪙 ${PACK_COST}`}</button>
-              <button type="button" class="btn alt" id="tcg-stage-back">Change Set</button>
             </div>
             <p class="mut" style="font-size:12px;margin:0;text-align:center">${wallet() < PACK_COST ? `You have 🪙 ${wallet().toLocaleString()}. Win battles to earn more coins.` : `Opening a pack costs 🪙 ${PACK_COST}. You have 🪙 ${wallet().toLocaleString()}.`}</p>
             ${STATE.liveErr ? `<p style="color:#f87171;font-size:12.5px;margin:0;text-align:center">${esc(STATE.liveErr)}</p>` : ''}
@@ -1741,11 +1252,10 @@
             <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
               <div>
                 <h3 style="margin:0">${esc(pk.name)} — Pack Results</h3>
-                <p class="mut" style="margin:2px 0 0;font-size:12.5px">All ${STATE.opened.length} cards added to your collection · Scroll horizontally to view →</p>
+                <p class="mut" style="margin:2px 0 0;font-size:12.5px">All ${STATE.opened.length} cards are in your collection. <b data-tcg-worth="pack"></b></p>
               </div>
               <div class="row" style="gap:8px;flex-wrap:wrap">
                 <button type="button" class="btn" id="tcg-rip-again">Open Another</button>
-                <button type="button" class="btn alt" id="tcg-pick-pack">Change Set</button>
               </div>
             </div>
             <div id="tcg-pull-strip" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch">
@@ -1802,12 +1312,7 @@
           </section>`;
       }
     } else if (STATE.tab === 'binder') {
-      const seenIds = new Set();
-      const allOwnedPool = [...Object.values(SAVE.liveCards || {}), ...CARDS].filter(c => {
-        if (!c || !SAVE.owned[c.id] || seenIds.has(c.id)) return false;
-        seenIds.add(c.id);
-        return true;
-      });
+      const allOwnedPool = ownedCards();
       const q = STATE.ownedQ.trim().toLowerCase();
       const F = STATE.flt, numOf = c => parseInt(String(c.num || '').replace(/^\D+/, ''), 10) || 0;
       const RARITY = ['Common', 'Rare', 'Holo', 'EX', 'SIR', 'Crown'], RAR_NAME = { Common: 'Common', Rare: 'Uncommon', Holo: 'Rare', EX: 'ex', SIR: 'Illustration', Crown: 'Gold' };
@@ -1816,7 +1321,7 @@
       const [lo, hi] = F.range ? F.range.split('-').map(Number) : [0, 0];
       const filteredOwned = allOwnedPool.filter(c =>
         (STATE.filterType === 'All' || c.type === STATE.filterType) &&
-        (!F.mon || c.name === F.mon) && (!F.rar || c.rar === F.rar) && (!F.set || (c.setCode || 'Starter') === F.set) &&
+        (!F.kind || isMon(c)) && (!F.mon || c.name === F.mon) && (!F.rar || c.rar === F.rar) && (!F.set || (c.setCode || 'Starter') === F.set) &&
         (!F.stage || (isMon(c) && c.stage === F.stage)) && (!F.range || (numOf(c) >= lo && numOf(c) <= hi)) && (!F.dup || SAVE.owned[c.id] > 1) &&
         (!q || c.name.toLowerCase().includes(q) || String(c.setCode || '').toLowerCase().includes(q) || setName(c.setCode).toLowerCase().includes(q))
       );
@@ -1828,20 +1333,21 @@
         dex: ['Pokédex number', (a, b) => isMon(b) - isMon(a) || (a.dex || 9999) - (b.dex || 9999) || byName(a, b)],
         name: ['Name A to Z', byName],
         rar: ['Rarest first', (a, b) => RARITY.indexOf(b.rar) - RARITY.indexOf(a.rar) || byName(a, b)],
+        price: ['Highest price', (a, b) => (inSGD(PRICES.get(priceId(b))) || 0) - (inSGD(PRICES.get(priceId(a))) || 0) || byName(a, b)],
         qty: ['Most copies', (a, b) => SAVE.owned[b.id] - SAVE.owned[a.id] || byName(a, b)]
       };
       filteredOwned.sort(SORTS[STATE.sort][1]);
       const tally = f => { const m = new Map(); allOwnedPool.forEach(c => { const k = f(c); if (k) m.set(k, (m.get(k) || 0) + 1); }); return m; };
       const pick = (key, label, any, m, now, name = k => k, order = (a, b) => String(a).localeCompare(String(b))) => `<label>${label}<select data-tcg-sel="${key}"><option value="">${any}</option>${[...m.keys()].sort(order).map(k => `<option value="${esc(k)}"${now === String(k) ? ' selected' : ''}>${esc(name(k))} (${m.get(k)})</option>`).join('')}</select></label>`;
       const ranges = tally(c => { const n = numOf(c); if (!n) return ''; const a = Math.floor((n - 1) / 50) * 50 + 1; return `${a}-${a + 49}`; });
-      const fltOn = [STATE.filterType !== 'All', F.mon, F.rar, F.set, F.stage, F.range, F.dup].filter(Boolean).length;
+      const fltOn = [STATE.filterType !== 'All', F.kind, F.mon, F.rar, F.set, F.stage, F.range, F.dup].filter(Boolean).length;
       const canManage = isAdmin();
       if (!canManage) STATE.manage = false;
       const spare = allOwnedPool.reduce((n, c) => n + Math.max(0, SAVE.owned[c.id] - 1), 0);
       const ASK = {
         picked: `Delete ${STATE.picked.size} selected card${STATE.picked.size === 1 ? '' : 's'}, with every copy?`,
         dup: `Delete ${spare} extra cop${spare === 1 ? 'y' : 'ies'} and keep one of each card?`,
-        all: 'Delete every card you have? You get the 12 starter cards back.'
+        all: 'Delete every card you have? You keep the starter deck cards.'
       };
       const manageHTML = STATE.manage ? `<div class="ptcg-manage">
           ${STATE.ask ? `<b>${ASK[STATE.ask]}</b><button type="button" class="btn ptcg-danger" id="tcg-del-yes">Delete</button><button type="button" class="chip" id="tcg-del-no">Cancel</button>`
@@ -1852,12 +1358,19 @@
       const curBinder = getActiveBinder();
       const deckCounts = {};
       curDeck.cards.forEach(id => { deckCounts[id] = (deckCounts[id] || 0) + 1; });
-      const uniqueDeckIds = Object.keys(deckCounts);
+      const copies = c => curDeck.cards.filter(id => CARD_BY_ID[id]?.name === c.name).length;
+      const check = RULES.checkDeck(curDeck.cards, playCard), starter = RULES.STARTERS.find(d => d.id === curDeck.id);
+      const group = kind => Object.keys(deckCounts).filter(id => CARD_BY_ID[id] && RULES.kindOf(playCard(id)) === kind);
+      const todo = (kind, name, [lo, hi], words) => {
+        const n = check.n[kind], ok = n >= lo && n <= hi, say = n < lo ? `Add ${lo - n} more` : n > hi ? `${n - hi} more than needed` : 'Good';
+        return `<button type="button" class="ptcg-todo${ok ? ' ok' : ''}" data-tcg-want="${kind}"><b>${name}</b><span>${n} <small>of ${lo}–${hi}</small></span><i><u style="width:${Math.min(100, n / lo * 100)}%"></u></i><small>${say}${ok ? '' : `. ${words}`}</small></button>`;
+      };
+      const thumbs = kind => group(kind).map(id => { const c = CARD_BY_ID[id]; return `<button type="button" class="ptcg-thumb" data-tcg-deck-sub="${esc(id)}" title="Remove one ${esc(c.name)}" aria-label="Remove one ${esc(c.name)}, ${deckCounts[id]} in deck">${BT.face(c)}<b>×${deckCounts[id]}</b><i aria-hidden="true">−</i></button>`; }).join('');
 
       const deckStepper = c => {
         const inD = deckCounts[c.id] || 0;
         const maxC = Math.min(4, SAVE.owned[c.id] || 1);
-        const canAdd = curDeck.cards.length < 12 && inD < maxC;
+        const canAdd = curDeck.cards.length < 60 && inD < maxC && copies(c) < 4;
         if (!inD) return `<button type="button" class="chip ptcg-foot" data-tcg-deck-add="${esc(c.id)}"${canAdd ? '' : ' disabled'}>Add to deck</button>`;
         return `<div class="ptcg-step">
           <button type="button" class="chip" data-tcg-deck-sub="${esc(c.id)}" aria-label="Remove one ${esc(c.name)}">−</button>
@@ -1881,23 +1394,23 @@
             <div class="ptcg-box">
               <div class="ptcg-bar">
                 <div class="ptcg-scroll">
-                  ${SAVE.decks.map(d => `<button type="button" class="chip${d.id === curDeck.id ? ' on' : ''}" data-tcg-deck-sel="${esc(d.id)}">${esc(d.name)} <span class="project-count">${d.cards.length}/12</span></button>`).join('')}
+                  ${SAVE.decks.map(d => `<button type="button" class="chip${d.id === curDeck.id ? ' on' : ''}" data-tcg-deck-sel="${esc(d.id)}">${esc(d.name)} <span class="project-count">${d.cards.length}</span></button>`).join('')}
                   <button type="button" class="chip" id="tcg-deck-new">+ New</button>
                 </div>
                 <div class="ptcg-acts">
                   <button type="button" class="chip" id="tcg-deck-ren" title="Rename deck" aria-label="Rename deck">${icon('pen')}</button>
-                  ${SAVE.decks.length > 1 ? `<button type="button" class="chip" id="tcg-deck-del" title="Delete deck" aria-label="Delete deck">${icon('bin')}</button>` : ''}
+                  ${starter ? (curDeck.cards.slice().sort().join() === starter.cards.slice().sort().join() ? '' : '<button type="button" class="chip" id="tcg-deck-reset">Reset</button>') : `<button type="button" class="chip" id="tcg-deck-del" title="Delete deck" aria-label="Delete deck">${icon('bin')}</button>`}
                   <button type="button" class="btn" id="tcg-go-battle">Battle</button>
                 </div>
               </div>
-              <div class="ptcg-deck">
-                ${uniqueDeckIds.map(id => {
-                  const c = CARD_BY_ID[id];
-                  return c ? `<button type="button" class="ptcg-thumb" data-tcg-deck-sub="${esc(id)}" title="Remove ${esc(c.name)}" aria-label="Remove one ${esc(c.name)}">${picHTML(c)}${deckCounts[id] > 1 ? `<b>×${deckCounts[id]}</b>` : ''}<i aria-hidden="true">✕</i></button>` : '';
-                }).join('')}
-                ${'<span class="ptcg-thumb ptcg-gap"></span>'.repeat(Math.max(0, 12 - curDeck.cards.length))}
+              <div class="ptcg-plan">
+                <div class="ptcg-plan-top"><b>${check.ok ? 'Ready to battle' : 'What to put in'}</b><span>${check.total} of 60 cards</span>${check.ok ? '' : '<button type="button" class="btn" id="tcg-deck-fill">Fill for me</button>'}</div>
+                ${check.ok ? '' : `<ul>${check.problems.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`}
+                <div class="ptcg-todos">${todo('mon', 'Pokémon', RULES.ADVICE.mon, 'Start with Basics, then what they evolve into.')}${todo('tr', 'Trainers', RULES.ADVICE.tr, 'They draw cards, heal and find Pokémon.')}${todo('en', 'Energy', RULES.ADVICE.en, 'Pokémon need it to attack.')}</div>
               </div>
-              <p class="mut">${curDeck.cards.length >= 12 ? 'Deck full. Tap a card above to remove it.' : `Add ${12 - curDeck.cards.length} more from your cards below. Up to 4 copies of each.`}</p>
+              ${[['mon', 'Pokémon'], ['tr', 'Trainers']].map(([k, name]) => check.n[k] ? `<div><h4>${name} <span class="mut">${check.n[k]}</span></h4><div class="ptcg-deck">${thumbs(k)}</div></div>` : '').join('')}
+              <div><h4>Energy <span class="mut">${check.n.en}</span></h4><div class="ptcg-energy">${RULES.ELEMENTS.map(el => { const id = 'en-' + el.toLowerCase(), n = deckCounts[id] || 0; return `<div class="ptcg-en" style="--c:${BT.COLOR[el]}"><span>${BT.glyph(el)}</span><b>${el}</b><button type="button" class="chip" data-tcg-en-sub="${id}" aria-label="Remove ${el} Energy"${n ? '' : ' disabled'}>−</button><strong>${n}</strong><button type="button" class="chip" data-tcg-en-add="${id}" aria-label="Add ${el} Energy"${check.total < 60 ? '' : ' disabled'}>+</button></div>`; }).join('')}</div></div>
+              <p class="mut">Tap a card to take one out. Up to 4 copies of a card. Energy has no limit.</p>
             </div>
           ` : STATE.deckSubTab === 'binders' ? `
             <div class="ptcg-box">
@@ -1935,121 +1448,18 @@
             <div class="ptcg-fltend"><button type="button" class="chip${F.dup ? ' on' : ''}" id="tcg-flt-dup" aria-pressed="${F.dup}">More than one copy</button>${fltOn ? '<button type="button" class="chip" id="tcg-flt-clear">Clear filters</button>' : ''}</div>
           </div>` : ''}
           ${manageHTML}${undoHTML}
-          <p class="mut" style="margin:0;font-size:13px">${filteredOwned.length === allOwnedPool.length ? `${allOwnedPool.length} cards` : `${filteredOwned.length} of ${allOwnedPool.length} cards`}</p>
+          <p class="mut" style="margin:0;font-size:13px">${filteredOwned.length === allOwnedPool.length ? `${allOwnedPool.length} cards` : `${filteredOwned.length} of ${allOwnedPool.length} cards`} · <span data-tcg-worth="all"></span></p>
 
           <div class="ptcg-cards">
             ${filteredOwned.map(c => cardHTML(c, { count: SAVE.owned[c.id], footer: STATE.manage ? `<button type="button" class="chip ptcg-foot${STATE.picked.has(c.id) ? ' on' : ''}" data-tcg-pick="${esc(c.id)}" aria-pressed="${STATE.picked.has(c.id)}">${STATE.picked.has(c.id) ? 'Selected' : 'Select'}</button>` : STATE.deckSubTab === 'decks' ? deckStepper(c) : STATE.deckSubTab === 'binders' ? binderToggle(c) : '' })).join('') || '<p class="mut ptcg-empty">No cards match.</p>'}
           </div>
         </section>`;
-    } else {
-      if (!STATE.battle) {
-        if (!STATE.online) { startBattle(); return; }
-        STATE.battle = { turnNum: 1, turn: 'p1', p: null, ai: null, pPrizes: 0, aiPrizes: 0, energyLeft: 1, supporterUsed: false, psyUsed: false, dmgBonus: 0, log: 'Connecting to match…', hitTarget: null, winner: null };
-      }
-      const on = STATE.online;
-      const B = STATE.battle;
-      const mySide = on ? (on.role === 'p1' ? B.p : B.ai) : B.p;
-      const oppSide = on ? (on.role === 'p1' ? B.ai : B.p) : B.ai;
-      const myPrizes = on ? (on.role === 'p1' ? B.pPrizes : B.aiPrizes) : B.pPrizes;
-      const oppPrizes = on ? (on.role === 'p1' ? B.aiPrizes : B.pPrizes) : B.aiPrizes;
-      const myTurn = tcgIsMyTurn(B);
-      const pl = mySide?.active, ai = oppSide?.active;
-      const canM1 = myTurn && pl && pl.energy >= pl.card.m1.c;
-      const canM2 = myTurn && pl && pl.card.m2 && pl.energy >= pl.card.m2.c;
-      const hasGardevoir = mySide ? [mySide.active, ...(mySide.bench || [])].some(u => u && u.card.name === 'Gardevoir') : false;
-      const orbs = (n, col) => `<span style="color:${col}">${[0, 1, 2].map(i => `<i class="ptcg-orb${i < n ? ' on' : ''}"></i>`).join('')}</span>`;
-      const handAction = c => {
-        if (!myTurn || !mySide) return '';
-        if (c.type === 'Trainer') {
-          if (c.stage === 'Supporter' && (B.supporterUsed || oppSide?.active?.card.name === 'Gengar ex')) return '';
-          return 'Use';
-        }
-        if (c.stage === 'Basic') return (mySide.bench || []).length < 3 ? 'Play' : '';
-        return [mySide.active, ...(mySide.bench || [])].some(u => u && u.card.name === c.from) ? 'Evolve!' : '';
-      };
-      const activeTile = (u, side) => {
-        if (!u) return `<div class="ptcg-active-card ptcg-ko">KO'd</div>`;
-        const dmg = Math.max(0, u.card.hp - u.hp);
-        const wasHit = B.hitTarget === side;
-        const isAttacker = B.attacker === side;
-        const lungeCls = isAttacker ? (side === 'ai' ? ' ptcg-lunge-ai' : ' ptcg-lunge-pl') : '';
-        const hitCls = wasHit ? ' ptcg-hit' : '';
-        const faintCls = u.hp <= 0 ? ' ptcg-faint' : '';
-        return `<div class="ptcg-active-card ${side === 'ai' ? 'ai' : 'pl'}${hitCls}${lungeCls}${faintCls}">
-          ${picHTML(u.card, true)}
-          <span class="ptcg-hp-pill">${u.hp}/${u.card.hp}</span>
-          ${dmg > 0 ? `<span class="ptcg-dmg-badge">-${dmg}</span>` : ''}
-          ${u.energy > 0 ? `<span class="ptcg-en-badge">⚡${u.energy}</span>` : ''}
-          ${u.status ? `<span style="position:absolute;bottom:6px;right:6px;padding:1px 6px;border-radius:999px;background:#f97316;color:#fff;font-size:9.5px;font-weight:900">${esc(u.status)}</span>` : ''}
-          ${wasHit && B.lastDmg > 0 ? `<span class="ptcg-dmg-float">-${B.lastDmg}</span>` : ''}
-        </div>`;
-      };
-      const oppName = on ? esc(on.oppName || 'Friend') : 'AI';
-      const benchTile = (u, i, mine) => {
-        if (!u) return '<div class="ptcg-slot"></div>';
-        const inner = `${picHTML(u.card)}<span class="ptcg-bcard-hud"><span>${u.hp}</span><span>⚡${u.energy}</span></span>`;
-        return mine ? `<button type="button" class="ptcg-bcard" data-tcg-bench="${i}" title="${esc(u.card.name)}: tap to add energy, or to swap in">${inner}</button>`
-          : `<div class="ptcg-bcard" title="${esc(u.card.name)}">${inner}</div>`;
-      };
-      const benchRow = (side, name, prizes, col, mine) => `
-          <div class="ptcg-side ${mine ? 'pl ptcg-drop' : 'ai'}">
-            <div class="ptcg-who"><b>${name}</b><span title="Prizes won">${orbs(prizes, col)}</span><small>Deck ${(side?.deck || []).length}</small></div>
-            <div class="ptcg-bench-row" aria-label="${name} bench">${[0, 1, 2].map(i => benchTile((side?.bench || [])[i], i, mine)).join('')}</div>
-          </div>`;
-      const attack = (mv, n, can) => `<button type="button" class="btn" id="tcg-atk-${n}"${can ? '' : ' disabled'}><span>${esc(mv.n)} <b>${mv.d}</b></span><small>⚡${mv.c}</small></button>`;
-      const turnText = B.winner ? 'Match over' : on?.status === 'waiting' ? 'Waiting for friend…' : myTurn ? 'Your turn' : `${oppName}'s turn`;
-      bodyHTML = `
-        <section class="ptcg-mat">
-          <div class="ptcg-bar">
-            <div class="ptcg-turn"><b class="${myTurn && !B.winner ? 'on' : ''}">${turnText}</b><span>Turn ${B.turnNum}</span></div>
-            <div class="ptcg-acts">
-              ${on ? `<button type="button" class="chip" id="tcg-copy-room">Copy invite</button>
-                <button type="button" class="chip" id="tcg-leave-online">Leave</button>`
-                : `<button type="button" class="chip" id="tcg-vs-friend">Play a friend</button>
-                <button type="button" class="chip" id="tcg-join-room">Join</button>
-                ${B.winner ? '' : '<button type="button" class="chip" id="tcg-new-battle">Restart</button>'}`}
-            </div>
-          </div>
-          ${on?.err ? `<div class="ptcg-err">${esc(on.err)}</div>` : ''}
-          <div class="ptcg-log ptcg-pop" role="status">${esc(B.log)}</div>
-          ${benchRow(oppSide, oppName, oppPrizes, '#f87171', false)}
-          <div class="ptcg-duel">
-            <div class="ptcg-fighter ptcg-drop">
-              ${activeTile(pl, 'player')}
-              <b>${pl ? esc(pl.card.name) : ''}</b>
-            </div>
-            <span class="ptcg-vs" aria-hidden="true">VS</span>
-            <div class="ptcg-fighter">
-              ${activeTile(ai, 'ai')}
-              <b>${ai ? esc(ai.card.name) : ''}</b>
-            </div>
-            <div class="ptcg-moves">
-              ${B.winner ? '<button type="button" class="btn" id="tcg-new-battle">Play again</button>' : `
-                <button type="button" class="btn alt" id="tcg-attach"${B.energyLeft <= 0 || !myTurn ? ' disabled' : ''}>⚡ ${B.energyLeft > 0 ? 'Add energy' : 'Energy used'}</button>
-                ${hasGardevoir ? `<button type="button" class="btn alt" id="tcg-psy"${B.psyUsed || !myTurn ? ' disabled' : ''}>Psy Shadow +1⚡</button>` : ''}
-                ${pl ? attack(pl.card.m1, 1, canM1) : ''}
-                ${pl && pl.card.m2 ? attack(pl.card.m2, 2, canM2) : ''}
-                <button type="button" class="btn alt" id="tcg-end-turn"${!myTurn ? ' disabled' : ''}>End turn</button>`}
-            </div>
-            ${ai ? `<div class="ptcg-foe"><small>${oppName}'s attacks</small>${[ai.card.m1, ai.card.m2].filter(Boolean).map(mv => `<span>${esc(mv.n)} <b>${mv.d}</b></span>`).join('')}</div>` : ''}
-          </div>
-          ${benchRow(mySide, 'You', myPrizes, '#4ade80', true)}
-          ${!B.winner ? `<div class="ptcg-hand-fan" aria-label="Your hand">
-              ${(mySide?.hand || []).map((c, idx) => {
-                const act = myTurn ? handAction(c) : '';
-                return `<button type="button" class="ptcg-hcard${act ? ' playable' : ''}" data-tcg-hand="${idx}" title="${esc(c.name)}">
-                  ${picHTML(c)}
-                  ${act ? `<span class="ptcg-hcard-tag">${act}</span>` : ''}
-                </button>`;
-              }).join('') || '<span class="mut">No cards in hand</span>'}
-          </div>` : ''}
-        </section>`;
-    }
+    } else bodyHTML = BT.html();
 
     const tab = (id, label, count = '') => `<button type="button" class="chip${STATE.tab === id ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === id}" data-tcg-tab="${id}">${label}${count ? ` <span class="project-count">${count}</span>` : ''}</button>`;
     root.innerHTML = `<div class="gm-page ptcg-page">
       <header class="dashboard-head ptcg-top">
-        <button type="button" class="backbtn" data-a="games" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="backbtn" ${STATE.tab === 'packs' && (STATE.stagePack || STATE.opened) ? 'id="tcg-back-packs" title="Back to packs" aria-label="Back to packs"' : 'data-a="games" title="Back to Games" aria-label="Back to Games"'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <h2>Pocket TCG</h2>
         <div class="ptcg-stats">
           <span class="ptcg-coins" title="Your coins">${icon('coin')}${wallet().toLocaleString()}</span>
@@ -2073,7 +1483,6 @@
 
     root.querySelectorAll('[data-tcg-tab]').forEach(b => b.addEventListener('click', () => {
       STATE.tab = b.dataset.tcgTab;
-      if (STATE.tab === 'battle' && !STATE.battle) { startBattle(); return; }
       tcgPage();
     }));
 
@@ -2131,7 +1540,6 @@
     };
 
     root.querySelector('#tcg-rip-btn')?.addEventListener('click', triggerRip);
-    root.querySelector('#tcg-stage-back')?.addEventListener('click', () => { STATE.stagePack = null; tcgPage(); });
 
     // Interactive swipe-to-rip across the top seal (mobile & desktop)
     const capEl = root.querySelector('#tcg-cap');
@@ -2179,8 +1587,8 @@
         }
       }, { passive: false });
     }
-    root.querySelector('#tcg-pick-pack')?.addEventListener('click', () => { STATE.opened = null; STATE.stagePack = null; tcgPage(); });
-    root.querySelector('#tcg-go-battle')?.addEventListener('click', () => { STATE.tab = 'battle'; startBattle(); });
+    root.querySelector('#tcg-back-packs')?.addEventListener('click', () => { if (STATE.ripping) return; STATE.opened = null; STATE.stagePack = null; tcgPage(); window.scrollTo(0, 0); });
+    root.querySelector('#tcg-go-battle')?.addEventListener('click', () => { STATE.tab = 'battle'; tcgPage(); });
 
     root.querySelectorAll('[data-tcg-sel]').forEach(b => b.addEventListener('change', () => {
       if (b.dataset.tcgSel === 'type') STATE.filterType = b.value || 'All'; else STATE.flt[b.dataset.tcgSel] = b.value;
@@ -2190,7 +1598,7 @@
     const on = (id, fn) => root.querySelector(id)?.addEventListener('click', () => { fn(); tcgPage(); });
     on('#tcg-flt-open', () => { STATE.fltOpen = !STATE.fltOpen; });
     on('#tcg-flt-dup', () => { STATE.flt.dup = !STATE.flt.dup; });
-    on('#tcg-flt-clear', () => { STATE.filterType = 'All'; STATE.flt = { mon: '', rar: '', set: '', stage: '', range: '', dup: false }; });
+    on('#tcg-flt-clear', () => { STATE.filterType = 'All'; STATE.flt = { kind: '', mon: '', rar: '', set: '', stage: '', range: '', dup: false }; });
     on('#tcg-manage', () => { STATE.manage = !STATE.manage; STATE.picked.clear(); STATE.ask = ''; });
     on('#tcg-pick-all', () => root.querySelectorAll('[data-tcg-pick]').forEach(b => STATE.picked.add(b.dataset.tcgPick)));
     on('#tcg-del-no', () => { STATE.ask = ''; });
@@ -2241,11 +1649,22 @@
       const d = getActiveDeck();
       const cur = d.cards.filter(x => x === id).length;
       const maxC = Math.min(4, SAVE.owned[id] || 1);
-      if (d.cards.length < 12 && cur < maxC) {
+      if (d.cards.length < 60 && cur < maxC && d.cards.filter(x => CARD_BY_ID[x]?.name === CARD_BY_ID[id].name).length < 4) {
         d.cards.push(id);
         persist();
         tcgPage();
       }
+    }));
+    const editDeck = fn => { const y = window.scrollY; fn(getActiveDeck()); persist(); tcgPage(); window.scrollTo(0, y); };
+    root.querySelector('#tcg-deck-fill')?.addEventListener('click', () => editDeck(d => { d.cards = RULES.fillDeck(d.cards, SAVE.owned, playCard); }));
+    root.querySelector('#tcg-deck-reset')?.addEventListener('click', () => editDeck(d => { d.cards = RULES.STARTERS.find(x => x.id === d.id).cards.slice(); }));
+    root.querySelectorAll('[data-tcg-en-add]').forEach(b => b.addEventListener('click', () => editDeck(d => { if (d.cards.length < 60) d.cards.push(b.dataset.tcgEnAdd); })));
+    root.querySelectorAll('[data-tcg-en-sub]').forEach(b => b.addEventListener('click', () => editDeck(d => { const i = d.cards.lastIndexOf(b.dataset.tcgEnSub); if (i >= 0) d.cards.splice(i, 1); })));
+    root.querySelectorAll('[data-tcg-want]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.tcgWant;
+      if (k === 'en') { document.querySelector('.ptcg-energy')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      STATE.filterType = k === 'tr' ? 'Trainer' : 'All'; STATE.flt = { kind: k === 'mon' ? 'mon' : '', mon: '', rar: '', set: '', stage: '', range: '', dup: false };
+      tcgPage(); document.querySelector('.ptcg-cards')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }));
     root.querySelectorAll('[data-tcg-deck-sub]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.tcgDeckSub;
@@ -2298,84 +1717,11 @@
       tcgPage();
     }));
 
-    root.querySelectorAll('#tcg-new-battle').forEach(b => b.addEventListener('click', () => { tcgOnlineStop(); startBattle(); }));
-    root.querySelector('#tcg-vs-friend')?.addEventListener('click', () => { void window.tcgOnlineCreate(); });
-    root.querySelector('#tcg-join-room')?.addEventListener('click', () => {
-      const code = prompt('Enter 10-character TCG Battle room code:');
-      if (code && code.trim()) void window.tcgOnlineJoin(code.trim());
-    });
-    root.querySelector('#tcg-copy-room')?.addEventListener('click', async e => {
-      if (!STATE.online?.id) return;
-      const url = location.origin + location.pathname + '?tcg=' + STATE.online.id;
-      try { await navigator.clipboard.writeText(url); e.currentTarget.textContent = '✓ Invite Link Copied!'; }
-      catch { prompt('Copy invite link:', url); }
-    });
-    root.querySelector('#tcg-leave-online')?.addEventListener('click', () => { tcgOnlineStop(); startBattle(); });
-    if (STATE.battle && !STATE.battle.winner) {
-      const B = STATE.battle;
-      const mySide = tcgMyBattleSide(B);
-      const isP1 = STATE.online ? STATE.online.role === 'p1' : true;
-      root.querySelector('#tcg-attach')?.addEventListener('click', () => {
-        if (B.energyLeft <= 0 || !tcgIsMyTurn(B) || !mySide?.active) return;
-        mySide.active.energy++;
-        B.energyLeft--;
-        B.log = `Attached ⚡ Energy to ${mySide.active.card.name}.`;
-        sfx('energy');
-        if (STATE.online) void tcgOnlinePush(false);
-        tcgPage();
-      });
-      root.querySelector('#tcg-psy')?.addEventListener('click', () => {
-        if (B.psyUsed || !tcgIsMyTurn(B) || !mySide?.active) return;
-        mySide.active.energy++;
-        B.psyUsed = true;
-        B.log = `Gardevoir Psy Shadow attached +1 ⚡ to ${mySide.active.card.name}!`;
-        sfx('energy');
-        if (STATE.online) void tcgOnlinePush(false);
-        tcgPage();
-      });
-      root.querySelector('#tcg-atk-1')?.addEventListener('click', () => {
-        if (!tcgIsMyTurn(B) || !mySide?.active || mySide.active.energy < mySide.active.card.m1.c) return;
-        executeAttack(isP1, 1);
-        if (!B.winner) endPlayerTurn(); else { if (STATE.online) void tcgOnlinePush(false); tcgPage(); }
-      });
-      root.querySelector('#tcg-atk-2')?.addEventListener('click', () => {
-        if (!tcgIsMyTurn(B) || !mySide?.active || !mySide.active.card.m2 || mySide.active.energy < mySide.active.card.m2.c) return;
-        executeAttack(isP1, 2);
-        if (!B.winner) endPlayerTurn(); else { if (STATE.online) void tcgOnlinePush(false); tcgPage(); }
-      });
-      root.querySelector('#tcg-end-turn')?.addEventListener('click', endPlayerTurn);
-      root.querySelectorAll('[data-tcg-hand]').forEach(b => {
-        b.addEventListener('click', () => playHandCard(Number(b.dataset.tcgHand)));
-        wireHandDrag(b, root);   // drag the card onto the play field to play it (touch + mouse)
-      });
-      root.querySelectorAll('[data-tcg-bench]').forEach(b => b.addEventListener('click', () => {
-        if (!tcgIsMyTurn(B) || !mySide) return;
-        const i = Number(b.dataset.tcgBench);
-        const u = (mySide.bench || [])[i];
-        if (!u) return;
-        if (B.energyLeft > 0) {
-          u.energy++;
-          B.energyLeft--;
-          B.log = `Attached ⚡ Energy to benched ${u.card.name}. (Tap again to Retreat Active)`;
-          sfx('energy');
-          if (STATE.online) void tcgOnlinePush(false);
-          tcgPage();
-          return;
-        }
-        if (mySide.active && mySide.active.energy >= mySide.active.card.ret) {
-          mySide.active.energy -= mySide.active.card.ret;
-          const old = mySide.active;
-          mySide.active = mySide.bench.splice(i, 1)[0];
-          mySide.bench.push(old);
-          B.log = `Retreated ${old.card.name} (cost ${old.card.ret}⚡) → ${mySide.active.card.name} is now Active!`;
-          sfx('energy');
-          if (STATE.online) void tcgOnlinePush(false);
-          tcgPage();
-        } else if (mySide.active) {
-          B.log = `Need ${mySide.active.card.ret}⚡ on ${mySide.active.card.name} to Retreat.`;
-          tcgPage();
-        }
-      }));
-    }
+    if (STATE.tab === 'battle') BT.wire(root);
+    document.documentElement.classList.toggle('tb-open', !!root.querySelector('.tb'));
+    // Prices: what is on the screen first; everything when a total or a price order is shown.
+    root.querySelectorAll('[data-tcg-price]').forEach(el => { if (!PRICES.has(el.dataset.tcgPrice)) priceEye ? priceEye.observe(el) : askPrice(el.dataset.tcgPrice); });
+    if (STATE.tab === 'binder' && STATE.deckSubTab === 'owned' || STATE.sort === 'price' && STATE.tab === 'binder') ownedCards().forEach(c => askPrice(priceId(c)));
+    paintPrices();
   };
 })();
