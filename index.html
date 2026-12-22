@@ -9520,7 +9520,7 @@ const arcBits=m=>{let n=0;while(m){m&=m-1;n++}return n};
 /* Sudoku, Mines and Block Drop share one "Puzzles" tile; tabs switch between them */
 const ARC_PUZ=['sudoku','mines','blocks'],ARC_LAST='amlq-arcade-last';
 const arcPuzLast=()=>{const g=ls.get(ARC_LAST,'');return ARC_PUZ.includes(g)?g:'sudoku'};
-function arcOpen(game){KK.tab='';if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();if(ARC.game==='karaoke'&&game!=='karaoke'){kkStop();kkStopWarmup()}ARC.game=game;arcPage();window.scrollTo(0,0)}
+function arcOpen(game){KK.tab='';if(!KK.run)KK.result=null;if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();if(ARC.game==='karaoke'&&game!=='karaoke'){kkStop();kkStopWarmup()}ARC.game=game;arcPage();window.scrollTo(0,0)}
 function arcPage(){
   VIEW='arcade';const g=ARC.game,back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const puz=ARC_PUZ.includes(g),mus=['karaoke','rhythm'].includes(g);if(puz)ls.set(ARC_LAST,g);
