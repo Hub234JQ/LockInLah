@@ -14041,12 +14041,14 @@ function mgSaveSourceLink(value,title=''){
   const url=mgLinkUrl(value);
   if(!url)return {message:'Enter a valid HTTP or HTTPS link without login credentials.'};
   if(mgRetiredSourceHome(url))return {message:'This website has no chapter integration. You can save an individual title or chapter URL.'};
-  if(mgCustomSources().some(item=>mgLinkUrl(item.url)?.href===url.href))return {message:'This link is already saved.'};
+  const existing=mgCustomSources().find(item=>mgLinkUrl(item.url)?.href===url.href);
+  if(existing)return {item:existing,message:'This link is already saved.'};
   const name=title.trim().slice(0,80)||(url.pathname==='/'?url.hostname:url.pathname.split('/').filter(Boolean).slice(-2).join(' / ').replace(/[_-]/g,' ').slice(0,80));
   const key=mgLinkKey(),id='cust:'+crypto.randomUUID();
-  ls.set(key,[...ls.get(key,[]),{id,name,url:url.href,added:Date.now()}]);
+  const item={id,name,url:url.href,added:Date.now()};
+  ls.set(key,[...ls.get(key,[]),item]);
   return ls.get(key,[]).some(link=>link.id===id)?
-    {ok:true,message:'Link saved.'}:{message:'This browser could not save the link.'};
+    {ok:true,item,message:'Link saved.'}:{message:'This browser could not save the link.'};
 }
 function mgAllSources(){
   const proxy=mgProxy();
@@ -17091,11 +17093,12 @@ function mangaPage(){
         <input type="search" id="mg-source-filter" aria-label="Find a source" placeholder="Find a source…" value="${esc(MG.sourceFilter||'')}">
         <button type="button" class="chip" data-a="mg-add-toggle" aria-pressed="${MG.addOpen}">${MG.addOpen?'Done':'Manage sources'}</button>
       </div>
-      ${MG.addOpen?`<form class="mg-source-add" id="mg-link-form">
+      <form class="mg-source-add" id="mg-link-form">
         <input type="url" id="mg-cust-url" aria-label="Manga or chapter URL" placeholder="Paste a manga or chapter URL" required>
-        <button type="submit" class="btn">Add link</button>
+        <button type="submit" class="btn" name="open">Open link</button>
+        ${MG.addOpen?'<button type="submit" class="btn alt" name="save">Save link</button>':''}
         <p class="mut" id="mg-link-status" role="status">${esc(MG.addMsg)}</p>
-      </form>`:''}
+      </form>
       <div class="mg-source-grid" id="mg-source-grid">${sources.map(source=>{
         const id=esc(source.id), on=!dis.has(source.id), pinned=pins.includes(source.id);
         return `<article class="mg-src-item" data-source-name="${esc(source.name+' '+source.lang)}">
@@ -17193,7 +17196,7 @@ function mangaPage(){
     show();
   }
   const linkForm=document.getElementById('mg-link-form');
-  if(linkForm)linkForm.onsubmit=e=>{e.preventDefault();mangaAction('mg-cust-add')};
+  if(linkForm)linkForm.onsubmit=e=>{e.preventDefault();mangaAction(e.submitter?.name==='save'?'mg-cust-add':'mg-cust-open')};
   const lf=document.getElementById('mg-local-files'),ld=document.getElementById('mg-local-dir'),dr=document.getElementById('mg-drop');
   if(lf)lf.onchange=()=>mgOpenLocalFiles(lf.files);
   if(ld)ld.onchange=()=>mgOpenLocalFiles(ld.files);
@@ -21716,6 +21719,82 @@ function awVideoForm(){
     <button type="submit" class="btn">Play link</button>
   </form>`;
 }
+function awPastedURL(value,base){
+  try{
+    const url=awWebUrl(new URL(value,base).href);
+    if(url?.protocol==='https:'&&!url.port&&/\.[a-z]{2,}$/i.test(url.hostname)&&
+      !/\.(?:local|localhost|internal|lan|test)$/i.test(url.hostname))return url;
+  }catch{}
+  return null;
+}
+const awDirectVideoPath=url=>/\.(?:mp4|webm|m3u8)$/i.test(url.pathname);
+async function awResolvePastedVideo(url,smart,signal){
+  if(awYouTube(url.href)||awDirectVideoPath(url))return url.href;
+  if(smart){
+    const embed=awOfficialEmbed(url);
+    if(embed)return embed.src;
+    if(awCloudVideoUrl(url.href))return url.href;
+    const host=url.hostname.replace(/^www\./,'');
+    const eporner=host==='eporner.com'&&url.pathname.match(/^\/video-([a-z0-9]{5,32})(?:\/|$)/i)?.[1];
+    const hentaicity=host==='hentaicity.com'&&url.pathname.match(/^\/video\/[^/]+-([a-z0-9]{5,64})\.html$/i)?.[1];
+    if(eporner)return AW_EPORNER+'embed/'+eporner+'/';
+    if(hentaicity)return AW_HENTAICITY_HOME+'embed/'+hentaicity;
+  }
+  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal});
+  if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||'')){
+    await response.body?.cancel();return '';
+  }
+  const page=await awReadBrowserPage(response);
+  for(const node of page.querySelectorAll('video[src],video source[src],meta[property="og:video:secure_url"],meta[property="og:video:url"],iframe[src]')){
+    const media=awPastedURL(node.getAttribute('src')||node.getAttribute('content'),url.href);
+    if(!media)continue;
+    if(node.tagName!=='IFRAME'&&awDirectVideoPath(media))return media.href;
+    if(awYouTube(media.href)&&(node.tagName!=='IFRAME'||media.pathname.startsWith('/embed/')))return media.href;
+    const embed=smart&&awOfficialEmbed(media);
+    if(embed)return embed.src;
+  }
+  return '';
+}
+function awPasteVideoHTML(){
+  return `<section class="zone"><form id="aw-paste-video" class="aw-video-form">
+    <input name="url" type="url" aria-label="Video URL" placeholder="Paste a video link…" required>
+    <button type="submit" class="btn">Play link</button>
+  </form><div class="row"><p id="aw-paste-status" class="mut ggg-message" role="status"></p>
+    <a id="aw-paste-original" class="chip" target="_blank" rel="noopener noreferrer" hidden>Open original ↗</a></div></section>`;
+}
+function awBindPasteVideo(smart){
+  const form=document.getElementById('aw-paste-video');
+  if(!form)return;
+  const status=document.getElementById('aw-paste-status'),original=document.getElementById('aw-paste-original');
+  const button=form.querySelector('button');
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const allowed=()=>smart?!!bonusQuizOwner():canMediaAdmin();
+    if(button.disabled||!allowed())return;
+    const url=awPastedURL(form.elements.url.value.trim());
+    original.hidden=true;
+    if(!url){status.textContent='Enter a public HTTPS video link.';return}
+    button.disabled=true;
+    status.textContent='Checking link…';
+    const uid=SY.user?.uid;
+    const current=()=>form.isConnected&&SY.user?.uid===uid&&allowed();
+    let playable='';
+    try{playable=await awResolvePastedVideo(url,smart,AbortSignal.timeout(8000))}catch{}
+    if(!current())return;
+    button.disabled=false;
+    if(!playable){
+      status.textContent='This page did not expose a video the browser can play here. Try a direct video link or open the original.';
+      original.href=url.href;original.hidden=false;return;
+    }
+    if(smart){
+      awOpenWatchVideo({url:playable,title:url.hostname});
+    }else{
+      AW.watch=null;AW.watchEps=[];AW.sel=null;
+      AW.pastedVideo=playable;
+      awPlayVideoInput(playable);
+    }
+  };
+}
 const awPlaybackStatusHTML=()=>`<p id="aw-playback-status" class="mut" role="status"${AW.playErr&&!awWatchIsLoading()?'':' hidden'}>${awWatchIsLoading()?'':esc(AW.playErr)}</p>${awLinkPageActive()?`<button id="aw-playback-retry" type="button" class="chip" data-a="aw-hc-retry"${AW.playRetry?'':' hidden'}>Retry playback</button>`:''}`;
 const awLocalVideoHTML=()=>`<button type="button" class="chip" id="aw-choose-video">Open video file</button><input id="aw-local-video" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>`;
 function awBindVideoForm(){
@@ -21790,10 +21869,13 @@ function animeWatchPage(){
     return;
   }
   const canWatch=!!AW.watch&&!!AW.ytId;
-  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library & History'],['streams','Settings']];
+  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['link','Open link'],['library','Library & History'],['streams','Settings']];
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='catalog';
   let body='';
-  if(AW.tab==='streams'){
+  if(AW.tab==='link'){
+    body=awPasteVideoHTML()+(AW.pastedVideo&&AW.videoInput===AW.pastedVideo?
+      `<section class="zone">${awPlaybackStatusHTML()}${awPlayerHTML()}</section>`:'');
+  }else if(AW.tab==='streams'){
     body=`<section class="zone"><h3 style="margin:0 0 6px">Watch history</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Saved on this device only. ${awHist().length} item${awHist().length===1?'':'s'} now.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="mut" for="aw-hist-keep">Auto-delete after</label><select id="aw-hist-keep">${[['0','Never'],['7','7 days'],['30','30 days'],['90','90 days'],['365','1 year']].map(([v,l])=>`<option value="${v}"${(localStorage.getItem('amlq-aw-hist-keep')||'0')===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="chip" data-a="aw-hist-clear"${awHist().length?'':' disabled'}>Clear history now</button></div></section>`;
   }else if(AW.tab==='full'&&AW.watch){
     const w=AW.watch,eps=awWatchEpisodeGrid(w),saved=awLib()['yt:'+w.id];
@@ -21864,6 +21946,7 @@ function animeWatchPage(){
     ${body}
   </div>`;
   bindMediaDirectory();
+  awBindPasteVideo(false);
   awBindVideoForm();
   awBindCtl();
   awBindAnimeLibrary();
@@ -22216,11 +22299,20 @@ function mangaAction(a,b){
   }
   else if(a==='mg-add-toggle'){MG.addOpen=!MG.addOpen;MG.addMsg='';mangaPage()}
   else if(a==='mg-src-toggle'){const d=mgDisabled(),i=d.indexOf(v);if(i>=0)d.splice(i,1);else d.push(v);mgSaveDisabled(d);mangaPage()}
-  else if(a==='mg-cust-add'){
+  else if(a==='mg-cust-add'||a==='mg-cust-open'){
     const field=document.getElementById('mg-cust-url');
     const status=document.getElementById('mg-link-status');
     if(!field||!status)return;
+    if(a==='mg-cust-open'&&!awPastedURL(field.value.trim())){
+      status.textContent='Enter a public HTTPS manga or chapter link.';field.focus();return;
+    }
     const result=mgSaveSourceLink(field.value.trim());
+    if(a==='mg-cust-open'&&result.item){
+      const url=mgLinkUrl(result.item.url);
+      mgClearLinkCatalog();MG.addOpen=false;MG.addMsg='';
+      MG.linked={item:result.item,url,key:mgLinkKey(),preview:true};
+      mgPush('linked');mangaPage();window.scrollTo(0,0);return;
+    }
     if(!result.ok){status.textContent=result.message;field.focus();return}
     MG.sourceFilter='';MG.sourcePage=0;
     MG.addMsg='Link saved.';
@@ -26001,12 +26093,14 @@ function smartWatchPage(){
         <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="Search videos…" aria-label="Search by title">
         <button type="submit" class="btn" form="${searchForm}">Search</button>
       </div></div>
+      ${awPasteVideoHTML()}
       <div id="aw-browse-source" class="set-tabs" role="tablist" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
         `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
           aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${esc(sourceDisplayLabel("watch",owner,key,label))}</button>`).join('')}</div>
       <div id="aw-browse-panel" role="tabpanel" aria-labelledby="aw-browse-source-${source}">
         ${provider.render()}
       </div></div>`;
+    awBindPasteVideo(true);
     const sourceTabs=document.getElementById('aw-browse-source');
     const changeSource=next=>{
       if(next===source)return;
@@ -26345,7 +26439,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=331; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=332; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
