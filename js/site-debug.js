@@ -141,8 +141,11 @@
     storage: null,
     env: null,
     subTab: 'checks', // 'checks' | 'errors' | 'storage'
-    notice: ''
+    notice: '',
+    deep: false // false = simple words, true = technical detail
   };
+  // Only the owner account may open or run this page. Other admins cannot.
+  const isOwner = () => { try { return accountRole() === 'superadmin'; } catch { return false; } };
 
   function measureStorage() {
     let totalBytes = 0;
@@ -179,8 +182,90 @@
     }
   }
 
+  const PROJECT_DB = 'https://firestore.googleapis.com/v1/projects/revision-quiz-aab03/databases/(default)/documents/';
+  const REPO_API = 'https://api.github.com/repos/Hub234JQ/LockInLah/';
+  const getJson = async url => { const r = await fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); };
+
+  /* Security and code checks. Each one is measured now, on this page; anything that cannot be measured says so ('skip'). */
+  async function auditSafety(guard, online) {
+    // 1. Can a stranger read private data? Ask the database with no sign-in at all.
+    if (online) {
+      const names = ['admins', 'members', 'feedback', 'users'];
+      const got = await Promise.all(names.map(n => fetch(PROJECT_DB + n + '?pageSize=1', { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(r => r.status, () => 0)));
+      const open = names.filter((n, i) => got[i] === 200), full = got.includes(429), blocked = got.every(c => c === 401 || c === 403);
+      const tech = 'Unsigned REST reads: ' + names.map((n, i) => `${n} ${got[i] || 'no reply'}`).join(', ') + '. 403 means firestore.rules refused it.';
+      guard('security', 'Private data is locked', open.length ? 'fail' : blocked ? 'ok' : 'skip',
+        open.length ? `A stranger can read: ${open.join(', ')}.` : blocked ? 'A stranger who is not signed in cannot read the lists of admins, members, feedback or users.' : full ? 'Could not test, because today’s free database limit is used up.' : 'Could not test. The database did not answer clearly.',
+        { tech, fix: open.length ? 'Publish the latest firestore.rules in Firebase Console → Firestore → Rules.' : '', prevent: 'After changing firestore.rules, publish them and run this check again.' });
+      guard('site', 'Daily database limit', full ? 'fail' : got.some(Boolean) ? 'ok' : 'skip', full ? 'Used up. Sign-in checks, sync and leaderboards wait until about 4 pm Singapore time.' : got.some(Boolean) ? 'Not used up.' : 'Could not test.',
+        { tech: 'HTTP 429 RESOURCE_EXHAUSTED from Firestore. The free allowance is 50,000 reads a day and resets at midnight Pacific time.', prevent: 'Read only what changed, and close extra tabs of the site.' });
+    } else guard('security', 'Private data is locked', 'skip', 'Could not test while offline.');
+
+    // 2. Automatic tests on GitHub
+    try {
+      const runs = (await getJson(REPO_API + 'actions/runs?branch=main&per_page=20')).workflow_runs || [];
+      const last = part => runs.find(r => r.name.startsWith(part) && r.status === 'completed');
+      const say = (area, part, name, good, bad, prevent) => {
+        const r = last(part);
+        guard(area, name, !r ? 'skip' : r.conclusion === 'success' ? 'ok' : 'fail', !r ? 'No finished run found.' : r.conclusion === 'success' ? good : bad,
+          { tech: r ? `${r.name}: ${r.conclusion}, ${new Date(r.created_at).toLocaleString()}, commit ${r.head_sha.slice(0, 7)}` : '', link: r?.html_url, prevent });
+      };
+      say('security', 'Security Scan', 'Security scan', 'GitHub’s latest scan run for leaked keys and unsafe code finished without failing.', 'The latest scan run failed. Open it to see why.', 'Read the result after each upload. Never paste a key into the code.');
+      say('code', 'Tests', 'Automatic tests', 'The latest tests passed.', 'The latest tests failed. Open them to see which one.', 'Fix a failed test before adding anything new.');
+    } catch (e) {
+      guard('security', 'Security scan', 'skip', 'Could not reach GitHub.', { tech: String(e.message || e) });
+      guard('code', 'Automatic tests', 'skip', 'Could not reach GitHub.', { tech: String(e.message || e) });
+    }
+
+    // 3. The page file itself
+    let html = '';
+    try { const r = await fetch('./index.html', { cache: 'force-cache', signal: AbortSignal.timeout(15000) }); if (r.ok) html = await r.text(); } catch {}
+    if (html) {
+      const keys = [['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/], ['GitHub token', /\bgh[pousr]_[A-Za-z0-9]{30,}/], ['AI key', /\bsk-[A-Za-z0-9_-]{24,}/], ['Groq key', /\bgsk_[A-Za-z0-9]{30,}/], ['Slack token', /\bxox[bap]-[A-Za-z0-9-]{20,}/], ['AWS key', /\bAKIA[A-Z0-9]{16}\b/]].filter(([, re]) => re.test(html)).map(([n]) => n);
+      guard('security', 'No secret keys in the page', keys.length ? 'fail' : 'ok', keys.length ? `Looks like a ${keys.join(', ')} is in the page. Everyone can read it.` : 'No known kind of secret key was found in the main page.',
+        { tech: 'Pattern scan of index.html only. The Firebase web key (AIza…) is meant to be public; firestore.rules protects the data.', fix: keys.length ? 'Cancel that key where it was made, make a new one, and keep it out of the code.' : '', prevent: 'Keep keys on the server (Cloudflare Worker secrets), never in the page.' });
+      const mb = html.length / 1048576, lines = html.split('\n').length, empty = (html.match(/catch\s*(\(\w*\))?\s*\{\s*\}/g) || []).length;
+      guard('code', 'Size of the main file', mb > 1.5 ? 'warn' : 'ok', `${mb.toFixed(1)} MB in one file, about ${lines.toLocaleString()} lines.${mb > 1.5 ? ' It works, but it loads slower on phones, and two people editing can clash.' : ''}`,
+        { tech: 'index.html holds the markup, styles and one inline script. Newer features already live in js/.', fix: mb > 1.5 ? 'Move one big feature at a time into its own file in js/, and load it only when its page opens.' : '', prevent: 'Put every new feature in its own js/ file.' });
+      guard('code', 'Hidden errors', empty > 60 ? 'warn' : 'ok', `${empty} places ignore an error without saying anything.`, { tech: `${empty} empty catch blocks in index.html. Fine for optional things such as storage or sound; risky around saving.`, fix: empty > 60 ? 'Start with the code that saves or syncs: show a message when it fails.' : '', prevent: 'When saving fails, always tell the user.' });
+    } else { guard('security', 'No secret keys in the page', 'skip', 'Could not read the page file.'); guard('code', 'Size of the main file', 'skip', 'Could not read the page file.'); }
+
+    // 4. Browser protections
+    guard('security', 'Safe connection', location.protocol === 'https:' ? 'ok' : 'warn', location.protocol === 'https:' ? 'Everything between the user and the site is encrypted.' : 'This copy is not on https.', { tech: `${location.protocol} · secure context: ${window.isSecureContext}`, prevent: 'GitHub Pages does this for you. Keep “Enforce HTTPS” on.' });
+    const csp = !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]');
+    guard('security', 'List of allowed websites', csp ? 'ok' : 'warn', csp ? 'The browser only runs code from places on your list.' : 'The browser has no list of which websites may run code here. If bad code got in, nothing would stop it.', { tech: 'No Content-Security-Policy. The large inline script makes a strict one hard until more code moves into js/.'.replace(/^No/, csp ? 'Has a' : 'No'), fix: csp ? '' : 'Do this after the main file is split up: add a Content-Security-Policy that lists the sites you use.', prevent: 'Add a new outside website only when you need it.' });
+    const outsideScripts = [...document.scripts].filter(x => x.src && new URL(x.src).host !== location.host), loose = outsideScripts.filter(x => !x.integrity);
+    guard('security', 'Code from other websites', loose.length ? 'warn' : 'ok', !outsideScripts.length ? 'No script tags from other websites are on this page right now.' : loose.length ? `${loose.length} of ${outsideScripts.length} outside scripts are not checked for changes.` : `All ${outsideScripts.length} outside scripts are checked for changes.`,
+      { tech: (loose.length ? 'Missing integrity: ' + [...new Set(loose.map(x => new URL(x.src).host))].join(', ') + '. ' : '') + 'Tools loaded with import(), such as Firebase and PDF.js, cannot be checked here. They use fixed versions.', fix: loose.length ? 'Add an integrity code to those scripts, or keep a copy in js/.' : '', prevent: 'Always use a fixed version number, never “latest”.' });
+    let saved = 0; try { for (let i = 0; i < localStorage.length; i++) if (/\b(sk-[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{30,})/.test(localStorage.getItem(localStorage.key(i)) || '')) saved++; } catch {}
+    guard('security', 'AI keys saved on this device', saved ? 'warn' : 'ok', saved ? `${saved} saved item(s) hold an AI key. Anyone using this browser could copy it.` : 'No AI keys are saved in this browser.', { tech: 'Checked localStorage. Keys are never shown or exported here.', fix: saved ? 'Remove the key in Settings on shared computers, and set a usage limit on it.' : '', prevent: 'Sign out on shared computers.' });
+    const files = [...document.scripts].filter(x => x.src && new URL(x.src).host === location.host);
+    guard('code', 'Features in their own files', files.length >= 8 ? 'ok' : 'warn', `${files.length} features have their own file, so one can be fixed without touching the others.`, { tech: files.map(x => new URL(x.src).pathname.split('/').pop()).join(', '), prevent: 'One feature, one file.' });
+    const nav = performance.getEntriesByType?.('navigation')?.[0], ready = nav?.domContentLoadedEventEnd;
+    if (ready) guard('code', 'Opening speed', ready < 3000 ? 'ok' : 'warn', `The page was ready in ${(ready / 1000).toFixed(1)} seconds on this device.`, { tech: `domContentLoaded ${Math.round(ready)} ms. This one visit only; a first visit without saved files is slower.`, fix: ready < 3000 ? '' : 'Splitting the main file helps the most.' });
+  }
+
+  // How the site is put together, and problems it has really had.
+  const MAP = [
+    ['Page', 'What people see and click.', 'index.html: markup, styles, main script'],
+    ['Features', 'Map, Pokémon, quizzes and others, one file each.', 'js/*.js, loaded with ?v= numbers'],
+    ['Offline copy', 'Keeps the site opening fast, even with no internet.', 'sw.js service worker, app-shell cache'],
+    ['Accounts and saved work', 'Google sign-in and each person’s own data.', 'Firebase Auth + Firestore, guarded by firestore.rules'],
+    ['Helper server', 'Fetches things a browser is not allowed to fetch itself.', 'Cloudflare Worker, origin checks']
+  ];
+  const COMMON = [
+    ['Sync stops for everyone', 'The free database allows a set number of reads each day. Reading everything on each visit uses it up.', 'Read only what changed. Keep logs and lists that can be fetched again out of sync.', 'Firestore 429 RESOURCE_EXHAUSTED'],
+    ['People still see the old version', 'The phone keeps a saved copy of the site and shows that first.', 'Raise the version number with every upload.', 'APP_SHELL_VERSION in index.html must match shell-vNNN in sw.js, plus ?v= on changed js files'],
+    ['Stuck on “Loading…”', 'One mistake at start-up stops everything after it.', 'Run the page check before uploading, then open the live site once.', 'node tests/check-index-html.mjs; a const read before its line runs throws'],
+    ['Pictures or songs do not load', 'They come from other websites, which can be busy or gone.', 'Try again once, then show a backup.', 'Listed as “Other site” under Errors and not counted'],
+    ['A secret key leaks', 'The code is public. A key typed into it can be copied within minutes.', 'Keep keys on the server. If one leaks, cancel it first and clean up after.', 'Gitleaks scan in security-scan.yml; old commits keep the key'],
+    ['Someone types code as their name', 'Without cleaning, the page could run it for other people.', 'Clean all text people type before showing it.', 'Stored XSS; pass user text through esc() before innerHTML'],
+    ['A button is hidden but still works', 'Hiding a page does not protect its data.', 'Lock the data in the database rules, not only on the page.', 'Client role checks can be edited; firestore.rules cannot'],
+    ['Two people overwrite each other', 'Two AIs or people change the same file at once.', 'Get the latest version before uploading, and upload small changes.', 'git fetch, git rebase origin/main, then push']
+  ];
+
   async function runAudit(onUpdate) {
-    if (STATE.running) return;
+    if (STATE.running || !isOwner()) return;
     STATE.running = true;
     STATE.notice = '';
     if (onUpdate) onUpdate();
@@ -189,6 +274,7 @@
     const add = (group, name, status, detail, fix = '') => {
       checks.push({ group, name, status, detail, fix });
     };
+    const guard = (area, name, status, detail, more = {}) => checks.push({ group: area === 'security' ? 'Security' : 'Code', area, name, status, detail, ...more });
 
     // 1. Runtime Error Log
     const ERR = errors(), OUT = outside();
@@ -302,6 +388,8 @@
         lrc.ok ? '' : 'K-Sing synced lyrics may fall back to alternate sources.');
     }
 
+    await auditSafety(guard, online);
+
     // Environment snapshot
     const mem = performance && performance.memory
       ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} MB / ${(performance.memory.jsHeapSizeLimit / 1048576).toFixed(0)} MB`
@@ -324,7 +412,8 @@
   }
 
   function exportReport() {
-    const problems = STATE.checks.filter(c => c.status !== 'ok');
+    if (!isOwner()) return;
+    const problems = STATE.checks.filter(c => c.status === 'fail' || c.status === 'warn');
     const lines = [
       `# LockInLah Site Health & Debug Report`,
       `> **TASK FOR AI:** Inspect the FAIL/WARN checks and Runtime Errors below in the \`LockInLah\` repo, fix the root cause in code, verify with \`node --check\`, bump \`sw.js\` cache version, and \`git pull --rebase\` before pushing to \`main\`.`,
@@ -336,7 +425,7 @@
       ``,
       `## Needs Attention (${problems.length})`,
       ...(problems.length
-        ? problems.map(c => `- [${c.status.toUpperCase()}] (${c.group}) **${c.name}**: ${c.detail}${c.fix ? ` — Tip: ${c.fix}` : ''}`)
+        ? problems.map(c => `- [${c.status.toUpperCase()}] (${c.group}) **${c.name}**: ${c.detail}${c.tech ? ` [${c.tech}]` : ''}${c.fix ? ` — Tip: ${c.fix}` : ''}`)
         : ['- None — all audit checks passed.']),
       ``,
       `## Runtime Errors (${errors().length})`,
@@ -361,95 +450,60 @@
   }
 
   window.siteDebugMount = function siteDebugMount(el) {
-    if (!el) return;
+    if (!el || !isOwner()) return;
+    const LOOK = { ok: ['Good', '✓'], warn: ['Improve', '!'], fail: ['Fix now', '✕'], skip: ['Not checked', '–'] };
+    const badge = st => `<span class="sdx-badge ${st}"><i aria-hidden="true">${LOOK[st][1]}</i>${LOOK[st][0]}</span>`;
+    const RANK = { fail: 0, warn: 1, skip: 2, ok: 3 };
+    const row = c => `<details class="sdx-row ${c.status}"${STATE.deep ? ' open' : ''}><summary><span><b>${esc(c.name)}</b><span class="mut">${esc(c.detail)}</span></span>${badge(c.status)}</summary><dl>
+      ${c.fix ? `<dt>How to improve</dt><dd>${esc(c.fix)}</dd>` : ''}${c.prevent ? `<dt>How to prevent it</dt><dd>${esc(c.prevent)}</dd>` : ''}${c.tech ? `<dt>Technical</dt><dd class="tech">${esc(c.tech)}</dd>` : ''}${c.link ? `<dt>Open</dt><dd><a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">See it on GitHub</a></dd>` : ''}${!c.fix && !c.prevent && !c.tech ? '<dd>Nothing to do.</dd>' : ''}</dl></details>`;
+    const list = cs => `<div class="sdx-list">${[...cs].sort((a, b) => RANK[a.status] - RANK[b.status]).map(row).join('') || '<p class="mut">Checking…</p>'}</div>`;
+    const of = area => STATE.checks.filter(c => (c.area || 'site') === area);
     const render = () => {
-      const okList = STATE.checks.filter(c => c.status === 'ok');
-      const issueList = STATE.checks.filter(c => c.status !== 'ok');
-      const okCnt = okList.length;
-      const warnCnt = STATE.checks.filter(c => c.status === 'warn').length;
-      const failCnt = STATE.checks.filter(c => c.status === 'fail').length;
-      const score = STATE.checks.length ? Math.round(((okCnt + warnCnt * 0.5) / STATE.checks.length) * 100) : 100;
-      const healthLabel = failCnt > 0 ? `${failCnt} issue${failCnt === 1 ? '' : 's'} to fix` : (warnCnt > 0 ? `${warnCnt} warning${warnCnt === 1 ? '' : 's'}` : 'All systems healthy');
-      const healthColor = failCnt > 0 ? '#f87171' : (warnCnt > 0 ? '#fbbf24' : 'var(--ok)');
+      if (!el.isConnected || !isOwner()) return;
+      const todo = STATE.checks.filter(c => c.status === 'fail' || c.status === 'warn');
+      const tile = (tab, name, cs, extra) => {
+        const worst = cs.some(c => c.status === 'fail') ? 'fail' : cs.some(c => c.status === 'warn') ? 'warn' : cs.some(c => c.status === 'skip') || !cs.length ? 'skip' : 'ok';
+        const good = cs.filter(c => c.status === 'ok').length, seen = cs.filter(c => c.status !== 'skip').length;
+        return `<button type="button" class="sdx-tile" data-sd-tab="${tab}"><span class="mut">${name}</span><b>${cs.length ? `${good} of ${seen} good` : '…'}</b>${cs.length ? badge(worst) : ''}<small class="mut">${extra}</small></button>`;
+      };
+      const TABS = [['checks', 'Overview'], ['security', 'Security'], ['code', 'Code'], ['learn', 'Common problems'], ['errors', `Errors <span class="project-count">${LOGS.length}</span>`], ['storage', 'Storage']];
 
-      const statusBadge = st => st === 'ok'
-        ? '<span class="tag" style="font-size:11px;background:var(--okz);color:var(--ok)">✓ Pass</span>'
-        : st === 'warn'
-          ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Warn</span>'
-          : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
-
-      el.innerHTML = `<div style="display:grid;gap:12px">
-        <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div class="project-strip" role="tablist" aria-label="Debug views" style="width:fit-content">
-            <button type="button" class="chip${STATE.subTab === 'checks' ? ' on' : ''}" role="tab" aria-selected="${STATE.subTab === 'checks'}" data-sd-tab="checks">Overview</button>
-            <button type="button" class="chip${STATE.subTab === 'errors' ? ' on' : ''}" role="tab" aria-selected="${STATE.subTab === 'errors'}" data-sd-tab="errors">Errors <span class="project-count">${LOGS.length}</span></button>
-            <button type="button" class="chip${STATE.subTab === 'storage' ? ' on' : ''}" role="tab" aria-selected="${STATE.subTab === 'storage'}" data-sd-tab="storage">Storage</button>
-          </div>
-          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-            <button type="button" class="btn" id="sd-run" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.running ? ' disabled' : ''}>${STATE.running ? 'Checking…' : '▶ Check Site'}</button>
-            <button type="button" class="btn alt" id="sd-export" style="min-height:34px;padding:4px 12px;font-size:12.5px">Export for AI</button>
-            ${LOGS.length ? `<button type="button" class="chip" id="sd-clear-logs" style="min-height:34px;padding:4px 10px;font-size:12px">Clear Errors</button>` : ''}
-          </div>
-        </div>
-
-        ${STATE.notice ? `<div class="mut" style="font-size:12.5px;color:var(--ac)">${esc(STATE.notice)}</div>` : ''}
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
-          <div class="card" style="padding:11px 13px;border-color:${healthColor}">
-            <div class="mut" style="font-size:11px">Site Health</div>
-            <div style="font-size:19px;font-weight:800;color:${healthColor}">${score}%</div>
-            <div class="mut" style="font-size:11px">${healthLabel}</div>
-          </div>
-          <div class="card" style="padding:11px 13px">
-            <div class="mut" style="font-size:11px">Runtime Errors</div>
-            <div style="font-size:19px;font-weight:800;color:${errors().length ? '#f87171' : 'var(--ok)'}">${errors().length}</div>
-            <div class="mut" style="font-size:11px">${errors().length ? 'Export for AI to fix' : outside().length ? outside().length + ' from other sites, not counted' : '0 errors captured'}</div>
-          </div>
-          <div class="card" style="padding:11px 13px">
-            <div class="mut" style="font-size:11px">Storage Used</div>
-            <div style="font-size:19px;font-weight:800">${STATE.storage ? STATE.storage.totalKB + ' KB' : '—'}</div>
-            <div class="mut" style="font-size:11px">${STATE.storage ? STATE.storage.pct + '% of 5 MB' : 'Calculating…'}</div>
+      el.innerHTML = `<style>
+        .sdx{display:grid;gap:14px}.sdx-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.sdx-top .project-strip{max-width:100%;overflow-x:auto}.sdx-acts{display:flex;gap:8px;flex-wrap:wrap}.sdx-acts button{min-height:40px;margin:0}
+        .sdx-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sdx-tile{display:grid;justify-items:start;gap:6px;margin:0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card,var(--zone));color:var(--ink);font:inherit;text-align:left;cursor:pointer}.sdx-tile:hover{border-color:var(--co)}.sdx-tile b{font-size:22px}
+        .sdx-badge{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:13px;font-weight:700}.sdx-badge i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-style:normal;font-size:12px;color:#0b1614}.sdx-badge.ok{color:var(--ok)}.sdx-badge.ok i{background:var(--ok)}.sdx-badge.warn{color:#fbbf24}.sdx-badge.warn i{background:#fbbf24}.sdx-badge.fail{color:#f87171}.sdx-badge.fail i{background:#f87171}.sdx-badge.skip{color:var(--mut)}.sdx-badge.skip i{background:var(--mut)}
+        .sdx-list{display:grid;border:1px solid var(--line);border-radius:16px;background:var(--card,var(--zone));overflow:hidden}.sdx-row+.sdx-row{border-top:1px solid var(--line)}.sdx-row summary{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px;padding:12px 16px;cursor:pointer;list-style:none}.sdx-row summary::-webkit-details-marker{display:none}.sdx-row summary:hover{background:color-mix(in srgb,var(--co) 7%,transparent)}.sdx-row summary>span:first-child{display:grid;gap:3px;min-width:0}.sdx-row b{font-size:15px}.sdx-row .mut{font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
+        .sdx-row dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;margin:0;padding:2px 16px 16px;font-size:13.5px;line-height:1.5}.sdx-row dt{color:var(--mut)}.sdx-row dd{margin:0;overflow-wrap:anywhere}.sdx-row dd.tech{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+        .sdx h3{margin:6px 0 0;font-size:17px}.sdx-map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}.sdx-map li{display:grid;align-content:start;gap:5px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card,var(--zone));font-size:13.5px;line-height:1.4}.sdx-map code{font-size:12px;overflow-wrap:anywhere;color:var(--mut)}
+        @media(max-width:700px){.sdx-tiles{grid-template-columns:1fr}.sdx-tile{grid-template-columns:1fr auto;align-items:center}.sdx-tile small{grid-column:1/-1}.sdx-map{grid-template-columns:1fr}.sdx-row dl{grid-template-columns:1fr;gap:2px}.sdx-row dd{margin-bottom:8px}.sdx-row summary{align-items:flex-start}}
+      </style><div class="sdx">
+        <div class="sdx-top">
+          <div class="project-strip" role="tablist" aria-label="Site Health">${TABS.map(([id, name]) => `<button type="button" class="chip${STATE.subTab === id ? ' on' : ''}" role="tab" aria-selected="${STATE.subTab === id}" data-sd-tab="${id}">${name}</button>`).join('')}</div>
+          <div class="sdx-acts">
+            <button type="button" class="chip${STATE.deep ? ' on' : ''}" id="sd-deep" aria-pressed="${STATE.deep}">Technical</button>
+            <button type="button" class="btn" id="sd-run"${STATE.running ? ' disabled' : ''}>${STATE.running ? 'Checking…' : 'Check again'}</button>
+            <button type="button" class="btn alt" id="sd-export">Export for AI</button>
+            ${STATE.subTab === 'errors' && LOGS.length ? '<button type="button" class="chip" id="sd-clear-logs">Clear errors</button>' : ''}
           </div>
         </div>
-
+        ${STATE.notice ? `<div class="mut" role="status">${esc(STATE.notice)}</div>` : ''}
         ${STATE.subTab === 'checks' ? `
-          ${issueList.length ? `<div style="display:grid;gap:7px">
-            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <span style="font-size:12.5px;font-weight:700;color:#f87171">Needs Attention (${issueList.length})</span>
-              <span class="mut" style="font-size:11.5px">Click <b>Export for AI</b> above and drop the file to any AI to fix</span>
-            </div>
-            ${issueList.map(c => `<div class="card" style="padding:10px 12px;border-color:${c.status === 'fail' ? 'rgba(239,68,68,.45)' : 'rgba(251,191,36,.45)'};display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-              <div style="min-width:0;flex:1 1 220px">
-                <div style="font-size:13.5px;font-weight:700">${esc(c.name)} <span class="mut" style="font-weight:400;font-size:11.5px">· ${esc(c.group)}</span></div>
-                <div class="mut" style="font-size:12px;margin-top:2px">${esc(c.detail)}</div>
-                ${c.fix ? `<div style="font-size:11.5px;color:var(--ac);margin-top:3px">${esc(c.fix)}</div>` : ''}
-              </div>
-              <div>${statusBadge(c.status)}</div>
-            </div>`).join('')}
-          </div>` : `<div class="card" style="padding:14px 16px;border-color:rgba(34,197,94,.4);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <div><b style="color:var(--ok)">✓ Everything looks healthy</b><div class="mut" style="font-size:12px;margin-top:2px">All ${okCnt} site checks passed with 0 runtime errors. Nothing to export right now.</div></div>
-          </div>`}
-
-          ${okCnt ? `<details class="card" style="padding:10px 13px">
-            <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--mut)">✓ ${okCnt} Passing Checks (click to view)</summary>
-            <div style="display:grid;gap:6px;margin-top:10px">
-              ${okList.map(c => `<div style="padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                <div style="min-width:0;flex:1 1 200px">
-                  <div style="font-size:13px;font-weight:600">${esc(c.name)} <span class="mut" style="font-weight:400;font-size:11.5px">· ${esc(c.group)}</span></div>
-                  <div class="mut" style="font-size:11.5px">${esc(c.detail)}</div>
-                </div>
-                ${statusBadge(c.status)}
-              </div>`).join('')}
-            </div>
-          </details>` : ''}
-
-          <div class="card" style="padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <div class="mut" style="font-size:12px"><b>CodeRabbit PR Review:</b> comment <code>@coderabbitai review</code> on any PR</div>
-            <div class="row" style="gap:6px;flex-wrap:wrap">
-              <button type="button" class="chip" id="sd-copy-cr" style="min-height:28px;padding:2px 10px;font-size:11.5px">Copy command</button>
-              <a href="https://github.com/Hub234JQ/LockInLah/actions" target="_blank" rel="noopener noreferrer" class="chip" style="min-height:28px;padding:2px 10px;font-size:11.5px;text-decoration:none">GitHub Actions ↗</a>
-            </div>
+          <div class="sdx-tiles">
+            ${tile('security', 'Security', of('security'), 'Is the data safe?')}
+            ${tile('code', 'Code', of('code'), 'Is it well built?')}
+            ${tile('errors', 'Running', of('site'), `${errors().length} error${errors().length === 1 ? '' : 's'} caught${outside().length ? `, ${outside().length} from other sites` : ''}`)}
           </div>
+          <h3>What to do next</h3>
+          ${todo.length ? list(todo) : `<div class="card"><p class="mut" style="margin:0">${STATE.running || !STATE.checks.length ? 'Checking…' : 'Nothing to fix right now.'}</p></div>`}
+          <details class="card"><summary style="cursor:pointer">All running checks</summary><div style="margin-top:12px">${list(of('site'))}</div></details>
+          <p class="mut" style="margin:0;font-size:13px">Only your owner account can open this page; other admins cannot. These are quick checks from the browser and do not prove the site is fully secure.</p>
+        ` : STATE.subTab === 'security' ? list(of('security')) : STATE.subTab === 'code' ? `
+          ${list(of('code'))}
+          <h3>How the site is built</h3>
+          <ol class="sdx-map">${MAP.map(([n, t, c]) => `<li><b>${n}</b><span class="mut">${t}</span>${STATE.deep ? `<code>${c}</code>` : ''}</li>`).join('')}</ol>
+          <a href="https://github.com/Hub234JQ/LockInLah/actions" target="_blank" rel="noopener noreferrer" class="chip" style="justify-self:start">Open GitHub Actions</a>
+        ` : STATE.subTab === 'learn' ? `
+          <div class="sdx-list">${COMMON.map(([n, why, how, tech]) => `<details class="sdx-row"${STATE.deep ? ' open' : ''}><summary><span><b>${n}</b><span class="mut">${why}</span></span></summary><dl><dt>How to prevent it</dt><dd>${how}</dd><dt>Technical</dt><dd class="tech">${esc(tech)}</dd></dl></details>`).join('')}</div>
         ` : STATE.subTab === 'errors' ? `
           <div style="display:grid;gap:7px">
             ${LOGS.length ? LOGS.map(l => `<div class="card" style="padding:10px 12px;display:grid;gap:4px">
@@ -487,20 +541,15 @@
         STATE.subTab = b.dataset.sdTab;
         render();
       }));
+      el.querySelector('#sd-deep')?.addEventListener('click', () => { STATE.deep = !STATE.deep; render(); });
       el.querySelector('#sd-run')?.addEventListener('click', () => runAudit(render));
       el.querySelector('#sd-export')?.addEventListener('click', exportReport);
       el.querySelector('#sd-clear-logs')?.addEventListener('click', () => {
         LOGS = [];
         saveLogs();
-        const badge = document.getElementById('ana-health-badge');
-        if (badge) { badge.textContent = '0'; badge.style.display = 'none'; }
+        updateBadge();
         STATE.notice = 'Cleared runtime error log.';
         runAudit(render);
-      });
-      el.querySelector('#sd-copy-cr')?.addEventListener('click', () => {
-        navigator.clipboard?.writeText('@coderabbitai review').catch(() => {});
-        STATE.notice = 'Copied "@coderabbitai review" — paste it on any GitHub PR to trigger CodeRabbit.';
-        render();
       });
     };
 

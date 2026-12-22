@@ -258,7 +258,6 @@
       const activeBinderId = binders.some(b => b.id === raw.activeBinderId) ? raw.activeBinderId : binders[0].id;
       const activeDeck = decks.find(d => d.id === activeDeckId) || decks[0];
       return {
-        coins: Number.isFinite(raw.coins) ? raw.coins : 160,
         owned,
         liveCards,
         decks,
@@ -272,7 +271,6 @@
     } catch {
       const def = DEFAULT_DECK.slice();
       return {
-        coins: 160,
         owned: Object.fromEntries(DEFAULT_DECK.map(id => [id, 2])),
         liveCards: {},
         decks: [{ id: 'deck-main', name: 'Main Deck', cards: def }],
@@ -287,6 +285,8 @@
   }
 
   let SAVE = loadSave();
+  // One wallet for the whole site: the same coins as every other game.
+  const wallet = () => (typeof window.coins === 'function' ? window.coins() : 0);
   if (!SAVE.liveCards || typeof SAVE.liveCards !== 'object') SAVE.liveCards = {};
   Object.values(SAVE.liveCards).forEach(c => { if (c && c.id && !CARD_BY_ID[c.id]) CARD_BY_ID[c.id] = c; });
   function getActiveDeck() {
@@ -466,6 +466,7 @@
       .ptcg-stats{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:700;color:var(--ink)}
       .ptcg-stats>*{display:inline-flex;align-items:center;gap:6px}
       .ptcg-coins{color:#facc15}
+      .ptcg-new{position:absolute;top:10px;right:10px;z-index:2;padding:3px 9px;border-radius:999px;background:#facc15;color:#1c1917;font-size:11.5px;font-weight:800}
       .ptcg-stats svg,.ptcg-acts svg{display:block;margin:0}
       .ptcg-stats button{width:40px;height:40px;justify-content:center;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
       .ptcg-stats button:hover{background:color-mix(in srgb,var(--co) 16%,transparent)}
@@ -792,36 +793,44 @@
       <span style="font-size:9.5px;font-weight:800;letter-spacing:.12em;opacity:.82">${esc(String(code || '').toUpperCase())}</span>
     </div>`;
   }
+  // The saved list shows at once; a fresh one is fetched in the background every hour, so new packs appear by themselves.
+  const LIVE_REFRESH_MS = 3600000, NEW_PACK_MS = 14 * 86400000;
+  let liveAt = 0, liveSeen = {}, liveTried = 0;
+  const isNewPack = id => Date.now() - (liveSeen[id] || 0) < NEW_PACK_MS;
   function getCachedLiveSets() {
     try {
       const c = JSON.parse(localStorage.getItem(LIVE_SETS_CACHE_KEY) || 'null');
-      if (c && Array.isArray(c.sets) && c.sets.length && Date.now() - c.at < 86400000) return c.sets;
+      if (c && Array.isArray(c.sets) && c.sets.length) { liveAt = c.at || 0; liveSeen = c.seen || {}; return c.sets; }
     } catch {}
     return null;
   }
   async function loadLiveSets() {
-    if (STATE.liveSets || STATE.liveLoading) return;
-    const cached = getCachedLiveSets();
-    if (cached) {
-      STATE.liveSets = cached;
-      return;
-    }
+    if (STATE.liveLoading) return;
+    if (!STATE.liveSets) STATE.liveSets = getCachedLiveSets();
+    if (STATE.liveSets && (Date.now() - liveAt < LIVE_REFRESH_MS || Date.now() - liveTried < 300000)) return;
+    liveTried = Date.now();
+    const before = STATE.liveSets;
     STATE.liveLoading = true;
     STATE.liveErr = '';
     try {
-      const r = await fetch('https://api.tcgdex.net/v2/en/sets', { signal: AbortSignal.timeout(9000) });
+      const r = await fetch('https://api.tcgdex.net/v2/en/sets', { signal: AbortSignal.timeout(9000), cache: 'no-cache' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const arr = await r.json();
       if (!Array.isArray(arr)) throw new Error('Invalid set list');
       STATE.liveSets = arr.filter(x => x && x.id && x.name && (x.cardCount?.total || 0) >= 5).reverse();
-      try { localStorage.setItem(LIVE_SETS_CACHE_KEY, JSON.stringify({ at: Date.now(), sets: STATE.liveSets })); } catch {}
+      if (before) { const old = new Set(before.map(x => x.id)); STATE.liveSets.forEach(x => { if (!old.has(x.id)) liveSeen[x.id] = Date.now(); }); }
+      liveAt = Date.now();
+      try { localStorage.setItem(LIVE_SETS_CACHE_KEY, JSON.stringify({ at: liveAt, sets: STATE.liveSets, seen: liveSeen })); } catch {}
     } catch (e) {
-      STATE.liveErr = 'Could not load official sets (' + (e.message || 'offline') + ').';
+      if (!before) STATE.liveErr = 'Could not load official sets (' + (e.message || 'offline') + ').';
     } finally {
       STATE.liveLoading = false;
-      if (typeof VIEW !== 'undefined' && VIEW === 'tcg') window.tcgPage();
+      // Redraw only if the list changed, and never while a pack is being opened or a search is being typed.
+      const changed = !before || before.map(x => x.id).join() !== (STATE.liveSets || []).map(x => x.id).join();
+      if (changed && typeof VIEW !== 'undefined' && VIEW === 'tcg' && STATE.tab === 'packs' && !STATE.ripping && !STATE.stagePack && !STATE.opened && document.activeElement?.id !== 'tcg-live-q') window.tcgPage();
     }
   }
+  setInterval(() => { if (typeof VIEW !== 'undefined' && VIEW === 'tcg' && !document.hidden) void loadLiveSets(); }, 600000);
   async function prefetchLiveSet(setId) {
     if (!setId || STATE.liveSetCache[setId]) return STATE.liveSetCache[setId] || null;
     try {
@@ -1172,14 +1181,14 @@
     if (B.pPrizes >= 3 || !B.ai.active) {
       B.winner = 'player';
       SAVE.wins++;
-      SAVE.coins += 65;
+      window.addCoins?.(65);
       persist();
       sfx('win');
       return ` ${koName} KO'd (+${pts} pt)! You win +65 Coins!`;
     }
     if (B.aiPrizes >= 3 || !B.p.active) {
       B.winner = 'ai';
-      SAVE.coins += 20;
+      window.addCoins?.(20);
       persist();
       return ` ${koName} KO'd! Opponent wins (+20 Coins).`;
     }
@@ -1637,11 +1646,7 @@
   window.tcgPage = function tcgPage() {
     ensureStyle();
     if (typeof setAppView === 'function') setAppView('tcg'); else if (typeof VIEW !== 'undefined') VIEW = 'tcg';
-    if (!STATE.liveSets && !STATE.liveLoading) {
-      const c = getCachedLiveSets();
-      if (c) STATE.liveSets = c;
-      else void loadLiveSets();
-    }
+    void loadLiveSets();
     const root = document.getElementById('app');
     if (!root) return;
 
@@ -1676,10 +1681,10 @@
               </div>
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
-              <button type="button" class="btn" id="tcg-rip-btn"${STATE.liveRippingBusy || SAVE.coins < PACK_COST ? ' disabled' : ''}>${STATE.liveRippingBusy ? 'Loading 10 Official Cards…' : SAVE.coins < PACK_COST ? `🪙 Need ${PACK_COST} coins` : `✦ Rip Pack · 🪙 ${PACK_COST}`}</button>
+              <button type="button" class="btn" id="tcg-rip-btn"${STATE.liveRippingBusy || wallet() < PACK_COST ? ' disabled' : ''}>${STATE.liveRippingBusy ? 'Loading 10 Official Cards…' : wallet() < PACK_COST ? `🪙 Need ${PACK_COST} coins` : `✦ Rip Pack · 🪙 ${PACK_COST}`}</button>
               <button type="button" class="btn alt" id="tcg-stage-back">Change Set</button>
             </div>
-            <p class="mut" style="font-size:12px;margin:0;text-align:center">${SAVE.coins < PACK_COST ? `You have 🪙 ${SAVE.coins.toLocaleString()}. Win battles to earn more coins.` : `Opening a pack costs 🪙 ${PACK_COST}. You have 🪙 ${SAVE.coins.toLocaleString()}.`}</p>
+            <p class="mut" style="font-size:12px;margin:0;text-align:center">${wallet() < PACK_COST ? `You have 🪙 ${wallet().toLocaleString()}. Win battles to earn more coins.` : `Opening a pack costs 🪙 ${PACK_COST}. You have 🪙 ${wallet().toLocaleString()}.`}</p>
             ${STATE.liveErr ? `<p style="color:#f87171;font-size:12.5px;margin:0;text-align:center">${esc(STATE.liveErr)}</p>` : ''}
           </section>`;
       } else if (STATE.opened && STATE.revealIdx < STATE.opened.length) {
@@ -1758,6 +1763,7 @@
               if (!matchLive.length) return '<p class="mut ptcg-empty">No packs found.</p>';
               return `<div class="ptcg-packs">
                   ${visLive.map(st => `<button type="button" class="ptcg-pack" data-tcg-pack="live:${esc(st.id)}" style="background:${eraGrad(st.id)}" title="${esc(st.name)} · ${st.cardCount?.total || '?'} cards in the set">
+                      ${isNewPack(st.id) ? '<span class="ptcg-new">New</span>' : ''}
                       ${st.logo ? `<img class="ptcg-pack-logo" src="${esc(st.logo)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}
                       <span class="ptcg-pack-art"><img src="${ART_URL(setMascotDex(st.id))}" alt="" loading="lazy"></span>
                       <b>${esc(st.name)}</b><small>${livePackSize(st.id, st.cardCount?.total)} cards · ${PACK_COST} coins</small>
@@ -1972,7 +1978,7 @@
         <button type="button" class="backbtn" data-a="games" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <h2>Pocket TCG</h2>
         <div class="ptcg-stats">
-          <span class="ptcg-coins" title="Your coins">${icon('coin')}${SAVE.coins.toLocaleString()}</span>
+          <span class="ptcg-coins" title="Your coins">${icon('coin')}${wallet().toLocaleString()}</span>
           <span title="Battles won">${icon('cup')}${SAVE.wins}</span>
           <button type="button" id="tcg-mute" title="${SFX_MUTED ? 'Turn sound on' : 'Turn sound off'}" aria-label="${SFX_MUTED ? 'Turn sound on' : 'Turn sound off'}">${icon(SFX_MUTED ? 'muted' : 'sound')}</button>
         </div>
@@ -2022,8 +2028,8 @@
 
     const triggerRip = () => {
       if (STATE.ripping || !STATE.stagePack || STATE.liveRippingBusy) return;
-      if (SAVE.coins < PACK_COST) { STATE.liveErr = `Not enough coins — a pack costs ${PACK_COST}. Win battles to earn more.`; tcgPage(); return; }
-      SAVE.coins -= PACK_COST;   // charge for the pack
+      if (wallet() < PACK_COST) { STATE.liveErr = `Not enough coins — a pack costs ${PACK_COST}. Win battles to earn more.`; tcgPage(); return; }
+      if (!window.spendCoins?.(PACK_COST)) return;   // charge for the pack
       persist();
       STATE.ripping = true;
       const pkEl = root.querySelector('#tcg-big-pack');

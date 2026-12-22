@@ -404,6 +404,11 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-nav{display:inline-flex;align-items:center;gap:4px}
 .sem-nav button{min-height:34px;padding:4px 10px;font-size:12.5px}
 .sem-nav .svi{margin:0;width:15px;height:15px}
+.sem-view-acts .tt-sq{font-size:13px;font-weight:600;gap:6px}
+.sem-nav{gap:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}.sem-nav .tt-sq{border:0;border-radius:0!important;background:none}.sem-nav .tt-sq:hover{background:color-mix(in srgb,var(--co) 14%,transparent)}
+.sem-view-acts .sem-reload{width:36px;min-width:36px;padding:0!important;border-radius:50%!important}.sem-view-acts .sem-reload .svi{width:16px;height:16px}.sem-reload:active .svi{transform:rotate(180deg);transition:transform .25s ease}
+.sem-filter{position:relative}.sem-filter summary{list-style:none}.sem-filter summary::-webkit-details-marker{display:none}.sem-filter>div{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;gap:2px;min-width:178px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--zone);box-shadow:0 14px 34px rgba(0,0,0,.4)}.sem-filter>div button{display:flex;align-items:center;gap:10px;min-height:42px;margin:0;padding:6px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.sem-filter>div button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--co) 14%,transparent)}.sem-filter>div button::before{content:"";flex:none;width:18px;height:18px;border:2px solid var(--line);border-radius:5px}.sem-filter>div button[aria-pressed=true]::before{border-color:var(--co);background:radial-gradient(circle,var(--coi) 0 3px,var(--co) 3.5px)}
+@media(max-width:600px){.sem-view-acts .sem-reload{width:44px;min-width:44px}.sem-filter>div{right:auto;left:0}}
 .sem-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 14px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--co) 45%,var(--line)) transparent}
 .sem-wk{flex:0 0 308px;min-height:220px;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .sem-wk.now{border-color:var(--co);box-shadow:0 0 0 1px color-mix(in srgb,var(--co) 45%,transparent)}
@@ -1159,10 +1164,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel:not(.music-pinned){backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity 1.8s cubic-bezier(.22,1,.36,1),translate 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),box-shadow .5s ease,border-color .5s ease,visibility 0s}
 #music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
-#music-panel.music-pinned[style*="left:"]{transform:scale(1)}
+#music-panel.music-pinned:is([style*="left:"],[style*="inset:"]){transform:scale(1)}
 #music-panel.music-pinned.dragging{transition:none;translate:none;cursor:grabbing}
 #music-panel.music-pinned.music-auto-hidden{opacity:0;translate:0 -18px;transform:translateX(-50%) scale(.94);visibility:hidden;pointer-events:none;transition-delay:0s,0s,0s,0s,0s,.28s}
-#music-panel.music-pinned[style*="left:"].music-auto-hidden{transform:scale(.94)}
+#music-panel.music-pinned:is([style*="left:"],[style*="inset:"]).music-auto-hidden{transform:scale(.94)}
 @starting-style{#music-panel.music-pinned:not(.music-auto-hidden){opacity:0;translate:0 -16px;transform:translateX(-50%) scale(.94)}}
 #music-panel.music-pinned .calculator-head{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 7px;background:none;border:0;cursor:grab;touch-action:none}
 #music-panel.music-pinned #music-title{flex:1;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -27322,7 +27327,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=355; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=356; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -28923,7 +28928,7 @@ function ovSemesterHTML(items,timetable){
   const outside=curMode==='weeks'?items.filter(e=>e.date<startIso||e.date>endIso).length:0;
   const pend=!!OV.pending;
   const modeToggle=`<div class="project-strip compact-view-switch" role="group" aria-label="Display mode"><button type="button" class="chip${curMode==='weeks'?' on':''}" aria-pressed="${curMode==='weeks'}" data-a="${modeAct}" data-v="weeks">Calendar</button><button type="button" class="chip${curMode==='list'?' on':''}" aria-pressed="${curMode==='list'}" data-a="${modeAct}" data-v="list">${esc(uiLbl('list'))}</button></div>`;
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts sem-view-acts">${modeToggle}<button type="button" class="tt-sq${pend?' on':''}" data-a="ov-pending" aria-pressed="${pend}" title="Show only pending (not done) items">Pending</button><button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts sem-view-acts">${modeToggle}<details class="sem-filter"><summary class="tt-sq${pend||det?' on':''}" aria-label="Filter timeline">Filter</summary><div><button type="button" data-a="ov-pending" aria-pressed="${pend}">Pending only</button><button type="button" data-a="ov-detail" aria-pressed="${det}">Show details</button></div></details>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq sem-reload" data-a="${loadAct}" title="Reload Y2S2 schedule" aria-label="Reload Y2S2 schedule">${ic('refresh')}</button></div></div>
   ${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}
   ${outside?`<p class="ov-outside-term">${outside} event${outside===1?'':'s'} outside these weeks <button type="button" class="tt-sq" data-a="${modeAct}" data-v="list">View in list</button></p>`:''}`;
 }
@@ -39012,6 +39017,7 @@ document.addEventListener('keydown',e=>{
     cmdOpen();
   }else if(e.key==='Escape'&&CMD.open){e.preventDefault();cmdClose()}
 });
+document.addEventListener('click',e=>{document.querySelectorAll('.sem-filter[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 // Pull-down-to-open-search gesture removed (too easy to trigger by accident).
 // The command palette still opens from the search button and Ctrl/Cmd+K.
 function animateTabsAndPage(){
@@ -40427,9 +40433,33 @@ const APP_REG_CACHE='amlq-sync-app-registration';
 let offlineAppSession=false;
 const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:false,unsub:null};
 const CDB={on:false,col:null,busy:false,first:true,unsub:null};
-const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash','amlq-chatpos'].includes(k)&&
+/* Logs and lists that can be fetched again stay on the device: syncing them wasted the free daily database limit. */
+const SYNC_LOCAL=['amlq-est','amlq-flash','amlq-chatpos','amlq-debug-log-v1','amlq-debug-log-ver','amlq-kk-shelves','amlq-tcgdex-sets-v1','amlq-guide-step'];
+const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!SYNC_LOCAL.includes(k)&&
   (!k.startsWith(MG_OTHER_DATA_PREFIX)||(!CDB.on&&SY.user&&!SY.user.isAnonymous&&mgOtherAccountDataKey(k,SY.user.uid)));
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
+/* What the server already has: {id:{t,h,del}}. Lets a page load read only the items changed since the last visit. */
+const SYNC_KNOWN='amlq-sync-known',SYNC_SINCE='amlq-sync-since',SYNC_FULL_MS=3*864e5,SYNC_SLACK=36e5;
+const syncHash=v=>v==null?'':v.length+':'+pageHash(v);
+let syncKnownNew={};
+function syncKnow(id,value,t){syncKnownNew[id]=value==null?{t,del:true}:{t,h:syncHash(value)}}
+function syncKnownSave(){if(!Object.keys(syncKnownNew).length||!SY.user)return;rawSet(SYNC_KNOWN,JSON.stringify({...lsr(SYNC_KNOWN,{}),...syncKnownNew}));syncKnownNew={}}
+function syncLocalValue(id){if(!id.startsWith('proj~'))return localStorage.getItem(id);const p=PROJS.find(x=>x.id===id.slice(5));if(!p)return null;const j=JSON.stringify(p);return j.length>900000?JSON.stringify({...p,files:{}}):j}
+/* The known list, or null when something is missing here and everything must be read again. */
+function syncKnownReady(uid){
+  const since=lsr(SYNC_SINCE,null),known=lsr(SYNC_KNOWN,null);
+  if(!known||since?.uid!==uid||!(since.t>0)||Date.now()-since.full>SYNC_FULL_MS||since.t>Date.now()+6e4)return null;
+  const m=lsr(SMETA,{}),dead=new Set(lsr(DEADKEY,[])),pushed={};
+  for(const [id,k] of Object.entries(known)){
+    const proj=id.startsWith('proj~');
+    if(k.del||(!proj&&!syncable(id)))continue;
+    const value=syncLocalValue(id);
+    if(syncHash(value)===k.h){pushed[id]=value;continue}
+    if(proj?(dead.has(id.slice(5))||(value!=null&&(m[PKEY]||0)>k.t)):(m[id]||0)>k.t){pushed[id]=undefined;continue} // changed here since: it is sent as usual
+    return null;
+  }
+  return {since,known,pushed};
+}
 const DEADKEY='amlq-sync-deleted',RESTORE_PROJECTS='amlq-sync-project-restore';
 const projectRestorePending=id=>lsr(RESTORE_PROJECTS,[]).includes(id);
 function finishProjectRestore(id){
@@ -40454,14 +40484,15 @@ async function syncPush(){
   let retry=false;
   SY.writing=flushSync(keys,user).catch(e=>{
     if(SY.user!==user)return;
-    retry=true;keys.forEach(k=>SY.queue.add(k));
-    syncStatus('Could not sync ('+(e.code||'error')+'). Will retry.');
+    retry=e.code==='resource-exhausted'?9e5:15000;keys.forEach(k=>SY.queue.add(k));
+    syncStatus(syncErrorText(e));
   }).finally(()=>{
     SY.writing=null;
-    if(SY.user&&SY.queue.size){clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,retry?15000:2500)}
+    if(SY.user&&SY.queue.size){clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,retry||2500)}
   });
   return SY.writing;
 }
+const syncErrorText=e=>e?.code==='resource-exhausted'?'Today’s sync limit is used up. Your work is saved on this device and syncs again after about 4 pm.':'Could not sync ('+(e?.code||'error')+'). Your work is saved on this device.';
 async function flushSync(keys,user){
   const t=Date.now(),pending=new Map();
   const put=(id,value)=>{
@@ -40487,14 +40518,17 @@ async function flushSync(keys,user){
     await batch.commit();
     if(SY.user!==user)return;
     for(const [id,value] of chunk){
+      syncKnow(id,value,t);
       if(value===null&&id.startsWith('proj~'))delete SY.pushed[id];else{SY.pushed[id]=value;if(id.startsWith('proj~'))finishProjectRestore(id.slice(5))}
     }
   }
+  syncKnownSave();
   syncStatus('Synced ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
 }
 /* apply one remote doc to this device; returns what changed */
 function syncApply(id,d){
   if(!d)return false;
+  if(SY.user&&!CDB.on)syncKnow(id,d.del?null:d.v,d.t);
   if(id.startsWith('proj~')){
     const pid=id.slice(5),i=PROJS.findIndex(p=>p.id===pid);
     if(i>=0&&projectRestorePending(pid)){
@@ -40560,7 +40594,8 @@ async function syncStart(){
   const user=SY.user;
   if(!user)return;
   const F=SY.fs,col=F.collection(SY.db,'users',user.uid,'kv');syncStatus('Syncing…');
-  let snap;try{snap=await F.getDocs(col)}catch(e){if(SY.user===user)syncStatus('Could not reach the sync database ('+(e.code||'error')+').');return}
+  const started=Date.now(),part=syncKnownReady(user.uid);
+  let snap;try{snap=await F.getDocs(part?F.query(col,F.where('t','>',part.since.t-SYNC_SLACK)):col)}catch(e){if(SY.user===user)syncStatus(syncErrorText(e));return}
   if(SY.user!==user)return;
   const migrateManga=(remote,changed)=>{
     for(const part of ['library','progress']){
@@ -40571,7 +40606,10 @@ async function syncStart(){
     }
   };
   const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});
+  if(part)for(const [id,value] of Object.entries(part.pushed)){if(!(id in SY.pushed))SY.pushed[id]=value;if(value===undefined&&!id.startsWith('proj~'))SY.queue.add(id)}
+  else{rawSet(SYNC_SINCE,null);rawSet(SYNC_KNOWN,'{}');syncKnownNew={}}
   for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+  if(part)for(const [id,k] of Object.entries(part.known))remote[id]??={t:k.t,del:!!k.del};
   let needsMangaMigration=!!snap.metadata?.fromCache;
   if(!needsMangaMigration)migrateManga(remote,ch);
   if(ovRecoverOrphanProjects())ch.push('proj');
@@ -40585,7 +40623,10 @@ async function syncStart(){
   syncRefresh(ch);coinsCatchUp(remote);
   if(SY.status==='Syncing…')syncStatus('Synced ✓');
   if(SY.unsub)SY.unsub();
-  SY.unsub=F.onSnapshot(col,{includeMetadataChanges:needsMangaMigration},s=>{
+  if(!snap.metadata?.fromCache){
+    syncKnownSave();rawSet(SYNC_SINCE,JSON.stringify({uid:user.uid,t:started,full:part?part.since.full:started}));
+  }
+  SY.unsub=F.onSnapshot(needsMangaMigration?col:F.query(col,F.where('t','>',started-6e5)),{includeMetadataChanges:needsMangaMigration},s=>{
     if(SY.user!==user)return;
     const c=[];
     s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
@@ -40593,8 +40634,9 @@ async function syncStart(){
       const current={};s.forEach(d=>{current[d.id]=d.data()});
       migrateManga(current,c);needsMangaMigration=false;
     }
+    syncKnownSave();
     if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}
-  },e=>syncStatus('Sync stopped ('+(e.code||'error')+'). Reload the page.'));
+  },e=>syncStatus(syncErrorText(e)));
 }
 /* ---------- claude.ai version: progress saved in the viewer's own claude.ai account ---------- */
 const cenc=k=>k.replace(/[^A-Za-z0-9-]/g,c=>'_'+c.charCodeAt(0).toString(16)+'_'),cdec=k=>k.replace(/_([0-9a-f]+)_/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
@@ -40644,7 +40686,7 @@ async function cdbStart(){
   try{CDB.unsub=CDB.col.onSnapshot(onSnap,e=>syncStatus('Could not load saved progress ('+((e&&e.message)||'error')+').'))}
   catch(e){try{onSnap(await CDB.col.get())}catch(x){syncStatus('Could not load saved progress.')}}
 }
-function syncStop(){if(SY.unsub)SY.unsub();SY.unsub=null;SY.queue.clear();SY.pushed={};SY.projectDeletes.clear()}
+function syncStop(){syncKnownNew={};if(SY.unsub)SY.unsub();SY.unsub=null;SY.queue.clear();SY.pushed={};SY.projectDeletes.clear()}
 function syncLoad(){
   if(SY.ready||!FIREBASE)return Promise.resolve();
   return syncLoad.pending??=(loadSync().finally(()=>{syncLoad.pending=null}));
@@ -44233,13 +44275,13 @@ if(!GATE)enterApp();
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
-<script src="./js/poke-tcg.js?v=22" defer></script>
+<script src="./js/poke-tcg.js?v=23" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=26" defer></script>
 <script src="./js/ksing-analyzer.js?v=33" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
-<script src="./js/site-debug.js?v=5" defer></script>
+<script src="./js/site-debug.js?v=6" defer></script>
 </body>
 </html>
