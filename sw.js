@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v340';
+const CACHE = 'revision-quiz-app-shell-v341';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
@@ -152,17 +152,20 @@ self.addEventListener('fetch', event => {
     const key = path === privacy ? privacy : index;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      try {
+      const saved = await cache.match(key);
+      const latest = (async () => {
         // no-cache: always ask the server, so an update is never hidden by the browser's HTTP cache
         const response = await fetch(new Request(request, { cache: 'no-cache' }));
-        if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
-          await cache.put(key, response.clone()).catch(() => {});
-          return response;
-        }
-        return await cache.match(key) || response;
-      } catch {
-        return await cache.match(key) || Response.error();
-      }
+        if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return saved || response;
+        const stored = cache.put(key, response.clone()).catch(() => {});
+        // With a saved copy to fall back on, wait for the whole page so a stalled download cannot leave it half loaded.
+        if (saved) await stored;
+        return response;
+      })().catch(() => saved || Response.error());
+      if (!saved) return latest;
+      event.waitUntil(latest);
+      // Slow or stalled network: open the saved copy. The page then finds the new version by itself.
+      return Promise.race([latest, new Promise(resolve => setTimeout(() => resolve(saved), 4000))]);
     })());
   } else if (assets.has(url.href)) {
     event.respondWith((async () => {

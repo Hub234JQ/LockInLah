@@ -35,7 +35,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="./icons/icon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: calm study tool, plain words, no fuss.
    IDEA: a lab notebook. Each question is a cell from your teacher's labs, with its code shown the way Jupyter shows it.
@@ -647,9 +647,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .mic-remote-top,.mic-remote-actions{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .mic-remote-top h2{font-size:clamp(1.2rem,5vw,1.6rem);margin:0}
 .mic-remote-card{display:grid;gap:14px;margin-top:6px}
-.pm-stage{position:relative;height:clamp(230px,50dvh,430px);display:grid;place-items:center}
+.pm-stage{position:relative;margin-top:34px;height:clamp(230px,50dvh,430px);display:grid;place-items:center}
 .pm-stage::before{content:'';position:absolute;top:22%;left:50%;width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--p),transparent 68%);opacity:calc(.1 + var(--lv,0)*.6);transform:translate(-50%,-50%) scale(calc(1 + var(--lv,0)*.45))}
-.pm-wave{position:absolute;inset:0;width:100%;height:100%;color:var(--p)}
+.pm-wave{position:absolute;left:0;top:-80px;width:100%;height:calc(100% + 80px);pointer-events:none;color:var(--p)}
 .pm-mic{position:relative;height:88%;width:auto;filter:drop-shadow(0 14px 22px rgba(0,0,0,.4));transform:rotate(calc(var(--lv,0)*1.5deg)) scale(calc(1 + var(--lv,0)*.035))}
 .pm-inner{fill:var(--p);opacity:calc(var(--lv,0)*.75)}.pm-stripe{fill:var(--p)}
 .pm-led{fill:#4a4f5c}.pm-switch{transition:transform .15s}
@@ -26960,7 +26960,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=340; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=341; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40393,7 +40393,7 @@ async function checkAppRegistration(user){
     if(!navigator.onLine&&cached?.uid===user.uid){checkAppRegistration(user);return}
     AUTH_SCREEN.retry=true;
     syncStatus('Could not check your registration. Check your connection and try again.');
-    if(VIEW==='gate')gate();
+    if(VIEW==='gate'||VIEW==='boot')gate();
   }
 }
 async function registerAppAccount(form){
@@ -43238,6 +43238,17 @@ if(GATE){
     /* Keep signed-in users off the Sign-in/Register screen while Firebase restores the session */
     VIEW='boot';applyTheme();
     app.innerHTML='<div style="min-height:60dvh;display:grid;place-items:center"><p class="mut" style="display:flex;align-items:center;gap:10px;font-size:14px"><img src="./icons/icon-64.png" width="24" height="24" alt="" style="border-radius:6px">Restoring your session…</p></div>';
+    /* Phones can leave the sign-in check hanging after the app wakes up. Reload once by itself, then offer buttons. */
+    const BOOT_RETRY='amlq-boot-retry';
+    setTimeout(()=>{
+      if(VIEW!=='boot')return;
+      let tried=true;
+      try{tried=Date.now()-Number(sessionStorage.getItem(BOOT_RETRY)||0)<120000;sessionStorage.setItem(BOOT_RETRY,Date.now())}catch{}
+      if(!tried&&navigator.onLine){location.reload();return}
+      app.innerHTML='<div style="min-height:60dvh;display:grid;place-items:center"><div style="text-align:center"><p role="status">This is taking longer than usual. Check your internet, then try again.</p><div class="row" style="justify-content:center"><button type="button" class="btn" id="boot-again">Try again</button><button type="button" class="chip" id="boot-signin">Go to sign in</button></div></div></div>';
+      document.getElementById('boot-again').onclick=()=>location.reload();
+      document.getElementById('boot-signin').onclick=()=>gate();
+    },10000);
     syncLoad().then(async()=>{
       if(!SY.ready&&VIEW==='boot'){gate();return}
       try{await SY.auth?.authStateReady?.()}catch{}
