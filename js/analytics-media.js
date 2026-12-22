@@ -1065,7 +1065,7 @@ window.createMediaAnalytics = ({
           const add = document.createElement('button');
           add.type = 'button';
           add.className = 'chip';
-          add.textContent = videoId ? 'Add to Anime Watch' : 'Add to Manga';
+          add.textContent = videoId ? 'Add to Anime Watch' : 'Add to Other manga';
           add.onclick = async () => {
             if (!active() || add.disabled) return;
             add.disabled = true;

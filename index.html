@@ -3053,6 +3053,12 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .rh-stats b{color:var(--ink)}
 /* ---------- Anime Watch (Stream-first AniList browser, tracker & player) ---------- */
 .aw-shell{display:flex;flex-direction:column;gap:12px}
+.aw-source-labels h3{margin:0 0 4px}.aw-source-labels p{margin:0 0 12px}
+.aw-source-labels .row{margin-top:12px;gap:8px}.aw-source-labels .row p{margin:0}
+.aw-source-labels small{font-size:.8em;font-weight:400}
+.aw-link-filter{gap:8px;align-items:end}.aw-link-filter label{display:grid;gap:4px}
+.aw-favorite-card label{display:grid;gap:4px;min-width:0}
+#aw-paste-video select{width:auto;max-width:100%}
 .aw-download-summary{margin:12px 0 8px;overflow-wrap:anywhere}
 .aw-download-summary p{margin:4px 0 0}
 .aw-download-choice{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -3651,7 +3657,20 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-source-grid .mg-src-item[hidden],#mg-source-pages[hidden],#mg-source-empty[hidden]{display:none}
 .mg-source-grid .mg-src-tx b,.mg-source-grid .mg-src-tx small{white-space:normal;overflow-wrap:anywhere}
 .mg-source-actions,.mg-source-add{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.mg-source-add{margin-bottom:14px}
+.mg-source-manager{margin-bottom:14px}
+.mg-source-manager>summary{cursor:pointer;font-weight:650}
+.mg-source-add{margin-top:10px}
+.mg-source-add select{width:auto;max-width:100%}
+.mg-search-layout{display:grid;gap:9px;padding:12px;margin:0 0 14px}
+.mg-search-layout :is(.mg-search,.mg-src-row,.mg-browse-filters,.mg-search-scopes){margin:0;min-width:0}
+.mg-search-layout .mg-search{width:100%}
+.mg-search-layout .mg-search-scopes .chip{min-height:36px;padding:4px 10px}
+.mg-private-links{display:grid;gap:8px;margin:0 0 12px}
+.mg-private-links h3{margin:0}
+.mg-private-links .row{gap:8px}
+.mg-source-warning{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px}
+.mg-private-links .chip{white-space:normal;overflow-wrap:anywhere;text-align:left}
+@media(max-width:600px){.mg-search-layout .mg-search-scopes .chip{min-height:44px}.mg-source-add input{flex-basis:100%}}
 .mg-source-add input,#mg-source-filter{flex:1 1 180px;width:auto}
 .mg-source-add p{flex-basis:100%;margin:0}
 .mg-source-add p:empty{display:none}
@@ -14535,19 +14554,52 @@ function mgLinkUrl(value){
 }
 const MG_RETIRED_SOURCE_HOSTS=new Set(['www.mangahere.cc','mangahere.cc','mangaplus.shueisha.co.jp','comix.ws','www.comix.ws']);
 const mgRetiredSourceHome=url=>url?.pathname==='/'&&!url.search&&MG_RETIRED_SOURCE_HOSTS.has(url.hostname);
-const mgCustomSources=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
-function mgSaveSourceLink(value,title=''){
+const mgRegularSavedLinks=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
+function mgLinkCategory(url,text=''){
+  if(!url)return '';
+  const host=url.hostname.replace(/^www\./i,'');
+  const privateHosts=Object.keys(MG_OTHER_SOURCE_LABELS);
+  const config=mgOtherOwner()?mgOtherConfig():{};
+  for(const value of [config.provider,config.additional,config.gallery,config.reader]){
+    const domain=mgLinkUrl(value)?.hostname.replace(/^www\./i,'');
+    if(domain)privateHosts.push(domain);
+  }
+  if(privateHosts.some(domain=>host===domain||host.endsWith('.'+domain))||
+     /hentai|(?:^|[\W_])(?:porn(?:ographic)?|nsfw|adult|explicit|18\+)(?:$|[\W_])/i.test(host+' '+url.pathname+' '+text))return 'other';
+  if(['mangadex.org','mangapill.com','weebcentral.com','anilist.co','mangaplus.shueisha.co.jp'].includes(host))return 'regular';
+  return '';
+}
+const mgCustomSources=()=>mgRegularSavedLinks().filter(item=>mgLinkCategory(mgLinkUrl(item.url))!=='other');
+function mgPrivateSourceLinks(owner=mgOtherOwner()){
+  if(!owner||owner!==mgOtherOwner())return [];
+  const links=ls.get(mgOtherDataKey(owner,'sources'),[]);
+  const legacy=ls.get(mgLinkKey(),[]).filter(item=>mgLinkCategory(mgLinkUrl(item.url))==='other');
+  return [...new Map([...legacy,...links].map(item=>[item.url,item])).values()];
+}
+function mgSaveSourceLink(value,title='',category=''){
+
   const url=mgLinkUrl(value);
   if(!url)return {message:'Enter a valid HTTP or HTTPS link without login credentials.'};
   if(mgRetiredSourceHome(url))return {message:'This website has no chapter integration. You can save an individual title or chapter URL.'};
-  const existing=mgCustomSources().find(item=>mgLinkUrl(item.url)?.href===url.href);
-  if(existing)return {item:existing,message:'This link is already saved.'};
+  const detected=mgLinkCategory(url);
+  category=detected==='other'?'other':category||detected;
+  if(category!=='regular'&&category!=='other')return {message:'Choose Manga or Other manga for this link.'};
+  const owner=mgOtherOwner();
+  if(category==='other'&&!owner)return {message:'Other manga is unavailable for this account.'};
+  if(category==='regular'&&mgPrivateSourceLinks(owner).some(item=>item.url===url.href))
+    return {message:'This link is already saved in Other manga.'};
+  const dest=category==='other'?'Other manga':'Manga';
+  const existing=(category==='other'?mgPrivateSourceLinks(owner):mgCustomSources()).find(item=>mgLinkUrl(item.url)?.href===url.href);
+  if(existing)return {item:existing,message:`This link is already saved in ${dest}.`};
   const name=title.trim().slice(0,80)||(url.pathname==='/'?url.hostname:url.pathname.split('/').filter(Boolean).slice(-2).join(' / ').replace(/[_-]/g,' ').slice(0,80));
-  const key=mgLinkKey(),id='cust:'+crypto.randomUUID();
+  const key=category==='other'?mgOtherDataKey(owner,'sources'):mgLinkKey(),id='cust:'+crypto.randomUUID();
   const item={id,name,url:url.href,added:Date.now()};
   ls.set(key,[...ls.get(key,[]),item]);
-  return ls.get(key,[]).some(link=>link.id===id)?
-    {ok:true,item,message:'Link saved.'}:{message:'This browser could not save the link.'};
+  const saved=ls.get(key,[]).some(link=>link.id===id);
+  if(saved&&category==='other')ls.set(mgLinkKey(),ls.get(mgLinkKey(),[]).filter(link=>link.url!==url.href));
+  return saved?
+    {ok:true,item,message:`Source added to ${dest}.`}:{message:'This browser could not save the link.'};
+
 }
 function mgAllSources(){
   const proxy=mgProxy();
@@ -14651,7 +14703,7 @@ async function mgGalleryFetch(origin,path,query=''){
   if(query)url.searchParams.set('s',query);
   const response=await fetch(url,{
     credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(15000)
-  }).catch(()=>{throw new Error('Could not connect to the gallery catalog.')});
+  }).catch(error=>{throw new Error(error.name==='TimeoutError'?'The connection timed out.':'The browser could not connect to this catalog.')});
   if(!response.ok)throw new Error(`The gallery catalog returned HTTP ${response.status}.`);
   return response.text();
 }
@@ -14683,13 +14735,13 @@ function sourceDisplayLabel(area,owner,key,fallback){
   return (owner&&ls.get(sourceLabelsKey(area,owner),{})?.[key])||fallback;
 }
 function sourceLabelSettingsHTML(area,owner,rows){
-  return `<section class="zone mg-other-providers">
-    <h3>Source labels</h3>
-    ${area==='watch'?'<div class="aw-settings-fields">':''}${rows.map(([key,label])=>`<label>${esc(label)}
-      <input type="text" maxlength="32" name="${esc(key)}" value="${esc(sourceDisplayLabel(area,owner,key,''))}" placeholder="${esc(label)}"></label>`).join('')}
-    ${area==='watch'?'</div>':'<div class="gap"></div>'}
-    <button type="button" class="chip" data-a="${area==='manga'?'mg':'aw'}-source-labels">Save labels</button>
-    <p class="mut" role="status">${area==='watch'?'Blank restores the default.':'Labels are saved on this device. Leave a field blank to use its default.'}</p>
+  return `<section class="zone mg-other-providers aw-source-labels">
+    <h3>Rename sources</h3>
+    <p class="mut">These names appear in Browse on this device. Clear a field and save to use the default name again.</p>
+    <div class="aw-settings-fields">${rows.map(([key,label])=>`<label><span>${esc(label)} <small class="mut">Default name</small></span>
+      <input type="text" maxlength="32" name="${esc(key)}" value="${esc(sourceDisplayLabel(area,owner,key,''))}" placeholder="Optional custom name"></label>`).join('')}</div>
+    <div class="row"><button type="button" class="btn" data-a="${area==='manga'?'mg':'aw'}-source-labels">Save labels</button>
+    <p class="mut" role="status"></p></div>
   </section>`;
 }
 function saveSourceLabels(area,owner,button){
@@ -14736,7 +14788,7 @@ async function mgSearchOtherTitles(q,append){
     const parts=[],next={},failed=[];
     for(const [i,result] of results.entries()){
       const [format,origin]=jobs[i];
-      if(result.status==='rejected'){failed.push(mgOtherSourceName(origin));continue}
+      if(result.status==='rejected'){failed.push(mgOtherSourceName(origin)+' · '+(result.reason?.message||'The request failed.'));continue}
       const {entries,nextPage,galleryItems}=result.value,page=cursors[format]?.page||1;
       parts.push(entries.map(({slug,title,cover})=>({
         id:'other:'+format+':'+slug,src:'other',owner,format,origin,slug,title,cover,srcTag:mgOtherSourceName(origin)
@@ -14750,7 +14802,7 @@ async function mgSearchOtherTitles(q,append){
       if(item&&!byId.has(item.id))byId.set(item.id,item);
     }
     MG.results=[...byId.values()];MG.otherSearchPages=next;MG.hasMore=Object.keys(next).length>0;
-    MG.otherSearchNotice=failed.length?'Could not reach '+failed.join(', ')+'.':'';
+    MG.otherSearchNotice=failed.join(' ');
     if(!MG.results.length&&!parts.length&&failed.length)MG.err=MG.otherSearchNotice;
     else if(!MG.results.length)MG.err='No matching titles.';
   }catch(error){if(current())MG.err=error.message||'Search failed.'}
@@ -16976,6 +17028,24 @@ function mangaCardHTML(m,idx,fromLib,rank){
     </button>
   </article>`;
 }
+function mgOpenSavedLink(item,owner=''){
+  const url=mgLinkUrl(item.url);
+  if(!url||owner&&owner!==mgOtherOwner())return;
+  mgClearLinkCatalog();
+  MG.linked={item,url,key:mgLinkKey(),owner,preview:true};
+  mgPush('linked');mangaPage();window.scrollTo(0,0);
+}
+function mgPrivateLinksHTML(){
+  const links=mgPrivateSourceLinks();
+  if(!links.length)return '';
+  return `<section class="card mg-private-links">
+    <h3>Saved sources</h3>
+    ${links.map(item=>`<div class="row">
+      <button type="button" class="chip" data-a="mg-open-private-link" data-v="${esc(item.id)}">${esc(item.name)}</button>
+      <button type="button" class="chip" data-a="mg-remove-private-link" data-v="${esc(item.id)}" aria-label="Remove ${esc(item.name)}">${ic('trash')}</button>
+    </div>`).join('')}
+  </section>`;
+}
 function mgRenderLinkedManga({item,url},nav){
   const websiteOnly=MG_RETIRED_SOURCE_HOSTS.has(url.hostname);
   const address=esc(url.href);
@@ -16993,28 +17063,29 @@ function mgRenderLinkedManga({item,url},nav){
   </section>${nav}`;
 }
 async function mgCheckSourceLink(url,signal){
-  if(!url||mgRetiredSourceHome(url))return 'Paste a public HTTPS manga title or chapter link.';
+  if(!url||mgRetiredSourceHome(url))return {error:'Paste a public HTTPS manga title or chapter link.'};
   const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal});
   const type=response.headers.get('content-type')||'';
   const framePolicy=response.headers.get('content-security-policy')||'';
   if(!response.ok||/^(?:deny|sameorigin)$/i.test(response.headers.get('x-frame-options')||'')||
     /(?:^|;)\s*frame-ancestors\s+'(?:none|self)'\s*(?:;|$)/i.test(framePolicy)){
     await response.body?.cancel();
-    return 'The site did not allow an in-site preview. Use Open link to review it on the original site.';
+    return {error:'The site did not allow an in-site preview. Use Open link to review it on the original site.'};
   }
   if(/^image\//i.test(type)&&/\.(?:png|jpe?g|webp|avif|gif)$/i.test(url.pathname)){
-    await response.body?.cancel();return '';
+    await response.body?.cancel();return {category:mgLinkCategory(url)};
   }
   if(!/^text\/html\b/i.test(type)){
-    await response.body?.cancel();return 'The link did not return a manga page or supported image.';
+    await response.body?.cancel();return {error:'The link did not return a manga page or supported image.'};
   }
   const page=await awReadBrowserPage(response);
   const title=page.querySelector('title')?.textContent||'';
   if(!page.querySelector('.chapter-content img,.reading-content img,#reader img,.chapter-reader img,[data-chapter-pages] img')&&
     !/\b(?:manga|manhwa|manhua|chapter|comic)\b/i.test(title+' '+url.pathname)){
-    return 'No manga title or chapter preview was detected. Try the direct chapter URL.';
+    return {error:'No manga title or chapter preview was detected. Try the direct chapter URL.'};
   }
-  return '';
+  const rating=page.querySelector('meta[name=rating],meta[property="og:rating"]')?.content||'';
+  return {title,category:mgLinkCategory(url,title+' '+rating)};
 }
 
 function mgClearLinkCatalog(){
@@ -17334,11 +17405,13 @@ function mgSearchSuggestionsHTML(recents,popular=[]){
 function mgOtherSearchHTML(formats){
   const source=MG.otherSearchSource||'all';
   const recents=mgOtherSearchRecents(mgOtherOwner());
-  const lookup=mgBrowseSearchBar('Type any Other manga title…','Search Other manga')+mgSearchScopes(true)+
-    mgSearchSourcesHTML(formats.map(([id,origin])=>({id,name:mgOtherSourceName(origin)})),source,'mg-other-search-source');
-  const notice=MG.err?`<div class="mg-err-box" role="alert"><p class="mut">${esc(MG.err)}</p>${MG.otherSearchNotice===MG.err?'<button type="button" class="chip" data-a="mg-retry">Try again</button>':''}</div>`:
-    MG.otherSearchNotice?`<p class="mut" role="status">${esc(MG.otherSearchNotice)}</p>`:'';
-  return lookup+notice+(MG.results.length?mgBrowseHTML({name:'Other manga'}):
+  const lookup=mgBrowseTabs()+`<section class="card mg-search-layout">${mgSearchScopes(true)}${mgSearchFormHTML('Search Other manga…','Search Other manga')}
+    ${mgSearchSourcesHTML(formats.map(([id,origin])=>({id,name:mgOtherSourceName(origin)})),source,'mg-other-search-source')}</section>`;
+  const failure=MG.otherSearchNotice;
+  const notice=`${failure?`<div class="card mg-source-warning" role="status"><span>${esc(failure)}</span>
+      <button type="button" class="chip" data-a="mg-retry">Try again</button></div>`:''}
+    ${MG.err&&MG.err!==failure?`<p class="mut" role="status">${esc(MG.err)}</p>`:''}`;
+  return lookup+mgPrivateLinksHTML()+notice+(MG.results.length?mgBrowseHTML({name:'Other manga'}):
     MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:
     !MG.q?mgSearchSuggestionsHTML(recents):'');
 }
@@ -17355,7 +17428,7 @@ function mangaPage(){
       `<button type="button"${cur===id?' class="on" aria-current="page"':''} data-a="mg-tab" data-v="${id}"><span class="mg-bni">${ic(icon)}</span>${label}</button>`
     ).join('')}
   </nav>`;
-  if(MG.linked?.key===mgLinkKey()){mgRenderLinkedManga(MG.linked,bnav('browse'));return}
+  if(MG.linked?.key===mgLinkKey()&&(!MG.linked.owner||MG.linked.owner===mgOtherOwner())){mgRenderLinkedManga(MG.linked,bnav('browse'));return}
   MG.linked=null;
   if(MG.linkCatalog&&MG.linkCatalog.key!==mgLinkKey())mgClearLinkCatalog();
   mgWatchOtherSync();
@@ -17575,6 +17648,7 @@ function mangaPage(){
     ${MG.err&&!MG.results.length?`<div class="mg-err-box" role="alert">${/Worker code/i.test(MG.err)?`<b>Your Manga Worker needs an update</b><p class="mut">Copy the new code, then in Cloudflare open your Worker → Edit code → paste over everything → Deploy. Then tap Try again.</p><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="mg-proxy-copy">Copy Worker code</button><button type="button" class="chip" data-a="mg-retry">Try again</button></div>${MG.setupMsg?`<p class="mut" role="status">${esc(MG.setupMsg)}</p>`:''}`:`<b>${/fetch|network|load failed/i.test(MG.err)?'Could not reach the source':'Nothing to show'}</b><p class="mut">${/fetch|network|load failed/i.test(MG.err)?'Check your internet, or the Manga Worker in More.':esc(MG.err)}</p><button type="button" class="btn" data-a="mg-retry">Try again</button>`}</div>`:MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
     ${MG.results.length?mgBrowseHTML(grouped?(mgRegularSources().find(source=>source.id===MG.source)||sObj):sObj)
       :(MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:(MG.err?'':'<p class="mut">Type a manga title above and press Search.</p>'))}`;
+    if(other&&MG.browseTab!=='search')body=mgPrivateLinksHTML()+body;
     if(other&&MG.browseTab==='search')headTitle='Browse';
   }else{
     const sub=mgBrowseTabs();
@@ -17600,9 +17674,9 @@ function mangaPage(){
       if(!MG.catalogStarted&&!MG.busy)queueMicrotask(()=>{
         if(VIEW==='manga'&&MG.tab==='browse'&&MG.browseTab==='search'&&!MG.activeSrc&&!MG.catalogStarted)void mgDoSearch(MG.q);
       });
-      body=mgBrowseSearchBar('Search manga…','Search manga',sub)+mgSearchScopes(false)+
-        mgSearchSourcesHTML(enabled.map(({id,name})=>({id,name:name.replace(' Catalog','')})),MG.source,'mg-src')+
-        mgBrowseFiltersHTML()+
+      body=sub+`<section class="card mg-search-layout">${mgSearchScopes(false)}${mgSearchFormHTML('Search manga…')}
+        ${mgSearchSourcesHTML(enabled.map(({id,name})=>({id,name:name.replace(' Catalog','')})),MG.source,'mg-src')}
+        ${mgBrowseFiltersHTML()}</section>`+
         `${!MG.results.length&&!MG.busy?mgSearchSuggestionsHTML(recs,MG_POPULAR_Q):''}
       ${MG.err&&!MG.results.length?`<div class="mg-err-box" role="alert">${/Worker code/i.test(MG.err)?`<b>Your Manga Worker needs an update</b><p class="mut">Copy the new code, then in Cloudflare open your Worker → Edit code → paste over everything → Deploy. Then tap Try again.</p><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="mg-proxy-copy">Copy Worker code</button><button type="button" class="chip" data-a="mg-retry">Try again</button></div>${MG.setupMsg?`<p class="mut" role="status">${esc(MG.setupMsg)}</p>`:''}`:`<b>${/fetch|network|load failed/i.test(MG.err)?'Could not reach the source':'Nothing to show'}</b><p class="mut">${/fetch|network|load failed/i.test(MG.err)?'Check your internet, or the Manga Worker in More.':esc(MG.err)}</p><button type="button" class="btn" data-a="mg-retry">Try again</button>`}</div>`:MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
       ${MG.results.length?mgBrowseHTML({name:MG.source==='all'?'all sources':(mgAllSources().find(x=>x.id===MG.source)?.name||'this source')}):(MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:'')}`;
@@ -17616,13 +17690,20 @@ function mangaPage(){
         <input type="search" id="mg-source-filter" aria-label="Find a source" placeholder="Find a source…" value="${esc(MG.sourceFilter||'')}">
         <button type="button" class="chip" data-a="mg-add-toggle" aria-pressed="${MG.addOpen}">${MG.addOpen?'Done':'Manage sources'}</button>
       </div>
-      <form class="mg-source-add" id="mg-link-form">
-        <input type="url" id="mg-cust-url" aria-label="Manga or chapter URL" placeholder="Paste a manga or chapter URL" value="${esc(discoveryLinkValue('manga'))}" required>
-        <button type="submit" class="btn" name="check">Check &amp; add to Sources</button>
-        <button type="submit" class="btn alt" name="open">Open link</button>
-        ${MG.addOpen?'<button type="submit" class="btn alt" name="save">Save link</button>':''}
-        <p class="mut" id="mg-link-status" role="status">${esc(MG.addMsg)}</p>
-      </form>
+      ${MG.addOpen?`<details class="card mg-source-manager"${MG.addSourceOpen?' open':''}>
+        <summary>Add new source</summary>
+        <form class="mg-source-add" id="mg-link-form">
+          <input type="url" id="mg-cust-url" aria-label="Manga or chapter URL" placeholder="Paste a manga or chapter URL" value="${esc(discoveryLinkValue('manga'))}" required>
+          <select id="mg-source-destination" aria-label="Source destination">
+            <option value="">Detect destination</option><option value="regular">Manga</option>
+            ${mgOtherOwner()?'<option value="other">Other manga</option>':''}
+          </select>
+          <button type="submit" class="btn" name="check">Check &amp; add</button>
+          <button type="submit" class="btn alt" name="open">Open link</button>
+          <button type="submit" class="chip" name="save">Save link only</button>
+          <p class="mut" id="mg-link-status" role="status">${esc(MG.addMsg)}</p>
+        </form>
+      </details>`:''}
       <div class="mg-source-grid" id="mg-source-grid">${sources.map(source=>{
         const id=esc(source.id), on=!dis.has(source.id), pinned=pins.includes(source.id);
         return `<article class="mg-src-item" data-source-name="${esc(source.name+' '+source.lang)}">
@@ -17720,29 +17801,45 @@ function mangaPage(){
     show();
   }
   const linkForm=document.getElementById('mg-link-form');
-  linkForm?.addEventListener('input',event=>editDiscoveryLink('manga',event.target.value));
-  if(linkForm)linkForm.onsubmit=async e=>{
-    e.preventDefault();
-    const action=e.submitter?.name;
-    if(action==='save'||action==='open'){mangaAction(action==='save'?'mg-cust-add':'mg-cust-open');return}
-    const field=document.getElementById('mg-cust-url'),status=document.getElementById('mg-link-status');
-    const url=awPastedURL(field.value.trim()),key=mgLinkKey();
-    if(!url){status.textContent='Enter a public HTTPS manga or chapter link.';return}
-    const buttons=[...linkForm.querySelectorAll('button')];
-    if(buttons.some(button=>button.disabled)||!canMediaAdmin())return;
-    buttons.forEach(button=>{button.disabled=true});
-    status.textContent='Checking manga link…';
-    let error='';
-    try{error=await mgCheckSourceLink(url,AbortSignal.timeout(8000))}
-    catch{error='The browser could not check this page. Try Open link or a direct chapter image.'}
-    if(!linkForm.isConnected||key!==mgLinkKey()||!canMediaAdmin())return;
-    buttons.forEach(button=>{button.disabled=false});
-    if(error){status.textContent=error;return}
-    MG.addMsg=mgSaveSourceLink(url.href).message;
-    editDiscoveryLink('manga','');
-    MG.sourceFilter='';MG.sourcePage=0;mangaPage();
-    document.getElementById('mg-cust-url')?.focus({preventScroll:true});
-  };
+  if(linkForm){
+    const destination=document.getElementById('mg-source-destination');
+    destination.value=mgOtherOwner()&&discoveryLinkValue('manga')?'other':MG.addDestination||'';
+    linkForm.closest('details').ontoggle=event=>{MG.addSourceOpen=event.currentTarget.open};
+    destination.onchange=()=>{MG.addDestination=destination.value};
+    linkForm.querySelector('input').oninput=event=>editDiscoveryLink('manga',event.target.value);
+    linkForm.onsubmit=async event=>{
+      event.preventDefault();
+      const opening=event.submitter?.name==='open';
+      const field=document.getElementById('mg-cust-url'),status=document.getElementById('mg-link-status');
+      const url=awPastedURL(field.value.trim()),key=mgLinkKey();
+      if(!url){status.textContent='Enter a public HTTPS manga or chapter link.';return}
+      const controls=[...linkForm.querySelectorAll('button,input,select')];
+      if(controls.some(control=>control.disabled)||!canMediaAdmin())return;
+      const picked=destination.value;
+      let result={category:mgLinkCategory(url)};
+      if(!opening&&event.submitter?.name!=='save'){
+        controls.forEach(control=>{control.disabled=true});
+        status.textContent='Checking manga link…';
+        try{result=await mgCheckSourceLink(url,AbortSignal.timeout(8000))}
+        catch{result={error:'The browser could not check this page. Try Open link or a direct chapter image.'}}
+        finally{controls.forEach(control=>{control.disabled=false})}
+      }
+      if(!linkForm.isConnected||key!==mgLinkKey()||!canMediaAdmin())return;
+      if(result.error){status.textContent=result.error;return}
+      const category=result.category==='other'?'other':picked||result.category;
+      if(!category){status.textContent='Choose Manga or Other manga for this source.';destination.focus();return}
+      if(category==='other'&&!mgOtherOwner()){status.textContent='Other manga is unavailable for this account.';return}
+      if(opening){
+        mgOpenSavedLink({name:result.title||url.hostname,url:url.href},category==='other'?mgOtherOwner():'');
+        return;
+      }
+      const saved=mgSaveSourceLink(url.href,result.title,category);
+      if(!saved.ok){status.textContent=saved.message;return}
+      MG.addMsg=saved.message;MG.addSourceOpen=true;
+      editDiscoveryLink('manga','');MG.sourceFilter='';MG.sourcePage=0;
+      mangaPage();document.getElementById('mg-cust-url')?.focus({preventScroll:true});
+    };
+  }
   const lf=document.getElementById('mg-local-files'),ld=document.getElementById('mg-local-dir'),dr=document.getElementById('mg-drop');
   if(lf)lf.onchange=()=>mgOpenLocalFiles(lf.files);
   if(ld)ld.onchange=()=>mgOpenLocalFiles(ld.files);
@@ -19046,7 +19143,7 @@ const AW_WATCH_PROVIDERS={
     load:()=>{if(awCloudCatalog.items===null&&!awCloudCatalog.error&&!awCloudCatalog.request)void awLoadCloudCatalog()}
   },
   imported:{
-    label:'Imported',form:'aw-imported-search',query:()=>AW.importedSearch||'',
+    label:'Added links',form:'aw-imported-search',query:()=>AW.importedSearch||'',
     render:awImportedWatchHTML,bind:awBindImportedWatch,
     items:awImportedWatchRows,queue:awImportedWatchRows,card:index=>awImportedWatchRows()[index],
     load:()=>{}
@@ -22381,22 +22478,61 @@ async function awCheckCatalogLink(url,signal,sampleLimit=12){
   return verified;
 }
 const awImportedWatchKey=owner=>'rq-watch-imported:'+owner;
+const AW_LINK_COLLECTIONS=[['general','General video'],['animation','Adult animation'],['adult','Adult video']];
+function awLinkCollection(row){
+  if(AW_LINK_COLLECTIONS.some(([id])=>id===row.collection))return row.collection;
+  const url=awPastedURL(row.url),text=(url?.hostname||'')+' '+(url?.pathname||'')+' '+(row.title||'');
+  if(/hentai/i.test(text)||(/(?:adult|nsfw|porn)/i.test(text)&&/animat|anime|cartoon/i.test(text)))return 'animation';
+  if(/porn|nsfw|adult/i.test(text)||url?.hostname.replace(/^www\./,'')===new URL(AW_EPORNER).hostname.replace(/^www\./,''))return 'adult';
+  return 'general';
+}
 function awImportedWatchRows(filtered=true){
   const owner=bonusQuizOwner();
   const rows=owner?ls.get(awImportedWatchKey(owner),[]):[];
-  const query=filtered?(AW.importedSearch||'').toLowerCase():'';
-  return query?rows.filter(row=>[row.title,row.url].some(value=>value.toLowerCase().includes(query))):rows;
+  if(!filtered)return rows;
+  const query=(AW.importedSearch||'').toLowerCase();
+  return rows.filter(row=>(!AW.linkCollection||awLinkCollection(row)===AW.linkCollection)&&
+    (!query||[row.title,row.url].some(value=>value.toLowerCase().includes(query))));
 }
 function awImportedWatchHTML(){
   const rows=awImportedWatchRows();
   return `<form id="aw-imported-search"></form>
-    <p class="mut" role="status">${esc(AW.importedStatus||'Paste a video or channel URL above and choose Check & add.')}</p>
-    <div class="aw-fa-grid">${rows.map((item,index)=>`<div class="aw-favorite-card">${awCardHTML('aw-browse-play',index,item.image,item.title,new URL(item.url).hostname,'')}<button type="button" class="chip" data-a="aw-watch-remove-import" data-v="${esc(item.url)}" aria-label="Remove ${esc(item.title)}">Remove</button></div>`).join('')}</div>`;
+    <div class="row aw-link-filter"><label>Collection
+      <select id="aw-link-collection"><option value="">All collections</option>${AW_LINK_COLLECTIONS.map(([id,label])=>
+        `<option value="${id}"${AW.linkCollection===id?' selected':''}>${label}</option>`).join('')}</select></label>
+      <button type="button" class="chip" data-a="swf-tab" data-v="downloads">Add a video link</button></div>
+    <p class="mut" role="status">${esc(AW.importedStatus||(!rows.length?'No links in this collection.':''))}</p>
+    <div class="aw-fa-grid">${rows.map((item,index)=>`<div class="aw-favorite-card">
+      ${awCardHTML('aw-browse-play',index,item.image,item.title,new URL(item.url).hostname,'')}
+      <label>Move to <select data-aw-move-link="${esc(item.url)}" aria-label="Move ${esc(item.title)} to collection">${AW_LINK_COLLECTIONS.map(([id,label])=>
+        `<option value="${id}"${awLinkCollection(item)===id?' selected':''}>${label}</option>`).join('')}</select></label>
+      <button type="button" class="chip" data-a="aw-watch-remove-import" data-v="${esc(item.url)}" aria-label="Remove ${esc(item.title)}">Remove</button>
+    </div>`).join('')}</div>`;
 }
 function awBindImportedWatch(){
   document.getElementById('aw-imported-search').onsubmit=event=>{
     event.preventDefault();AW.importedSearch=String(new FormData(event.target).get('query')||'').trim();smartWatchPage();
   };
+  document.getElementById('aw-link-collection').onchange=event=>{
+    AW.linkCollection=event.target.value;AW.importedStatus='';smartWatchPage();
+    document.getElementById('aw-link-collection')?.focus({preventScroll:true});
+  };
+  app.querySelectorAll('[data-aw-move-link]').forEach(select=>select.onchange=()=>{
+    const owner=bonusQuizOwner(),collection=select.value;
+    if(!owner||!AW_LINK_COLLECTIONS.some(([id])=>id===collection))return;
+    const rows=awImportedWatchRows(false);
+    if(!rows.some(item=>item.url===select.dataset.awMoveLink))return;
+    ls.set(awImportedWatchKey(owner),rows.map(item=>item.url===select.dataset.awMoveLink?{...item,collection}:item));
+    if(!awImportedWatchRows(false).some(item=>item.url===select.dataset.awMoveLink&&item.collection===collection)){
+      AW.importedStatus='This browser could not move the link.';
+    }else{
+      AW.linkCollection=collection;
+      AW.importedStatus='Moved to '+AW_LINK_COLLECTIONS.find(([id])=>id===collection)[1]+'.';
+    }
+    smartWatchPage();
+    const moved=[...app.querySelectorAll('[data-aw-move-link]')].find(field=>field.dataset.awMoveLink===select.dataset.awMoveLink);
+    moved?.focus({preventScroll:true});
+  });
 }
 async function awCheckSmartLink(url,signal){
   if(awYouTubeChannel(url)||awYouTube(url.href)?.id){
@@ -22418,12 +22554,14 @@ async function awCheckSmartLink(url,signal){
     }else if(!await readVideoMetadata(media.href,signal,false))return [];
   }
   const label=url.pathname.split('/').filter(Boolean).at(-1)?.replace(/[-_]+/g,' ')||url.hostname;
-  return [{url:media.href,title:label.slice(0,160),image:''}];
+  return [{url:media.href,title:label.slice(0,160),image:'',collection:awLinkCollection({url:url.href,title:label})}];
 }
 function awPasteVideoHTML(smart=false){
-  return `<section class="zone"><form id="aw-paste-video" class="aw-video-form">
+  return `<section class="zone">${smart?'<h3>Add a video link</h3><p class="mut">Check and save a link to a collection, or play it once without saving.</p>':''}<form id="aw-paste-video" class="aw-video-form">
     <input name="url" type="url" aria-label="Video URL" value="${esc(discoveryLinkValue(smart?'watch':'anime'))}" placeholder="${smart?'Paste a video or YouTube channel URL…':'Paste a YouTube video or channel URL…'}" required>
-    <button type="submit" name="add" class="btn">Check &amp; add to Browse</button>
+    ${smart?`<select name="collection" aria-label="Save to collection"><option value="">Detect collection</option>
+      ${AW_LINK_COLLECTIONS.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select>`:''}
+    <button type="submit" name="add" class="btn">Check &amp; add${smart?'':' to Browse'}</button>
     <button type="submit" name="play" class="btn alt">Play link</button>
   </form><div class="row"><p id="aw-paste-status" class="mut ggg-message" role="status"></p>
     <a id="aw-paste-original" class="chip" target="_blank" rel="noopener noreferrer" hidden>Open original ↗</a></div></section>`;
@@ -22454,12 +22592,18 @@ function awBindPasteVideo(smart){
           if(!current()||owner!==bonusQuizOwner())return;
           if(!videos.length)throw new Error('No compatible video was found. Try a direct video or a supported video page.');
           const existing=awImportedWatchRows(false),urls=new Set(existing.map(item=>item.url));
-          const added=videos.filter(item=>!urls.has(item.url));
-          if(existing.length+added.length>100)throw new Error('Imported is full. Remove a video and try again.');
+          const chosen=form.elements.collection.value;
+          const added=videos.filter(item=>!urls.has(item.url)).map(item=>({
+            ...item,collection:chosen||awLinkCollection(item)
+          }));
+          if(existing.length+added.length>100)throw new Error('The link list is full. Remove a video and try again.');
           ls.set(key,[...added,...existing]);
           if(added.some(item=>!awImportedWatchRows(false).some(saved=>saved.url===item.url)))throw new Error('This browser could not save the imported videos.');
-          AW.importedStatus=added.length?`${added.length} ${added.length===1?'video':'videos'} added to Imported.`:'These videos are already in Imported.';
-          editDiscoveryLink(destination,'');AW.browseSource='imported';AW.importedSearch='';smartWatchPage();return;
+          const first=added[0]||existing.find(item=>videos.some(video=>video.url===item.url));
+          AW.linkCollection=first?awLinkCollection(first):'';
+          const name=AW_LINK_COLLECTIONS.find(([id])=>id===AW.linkCollection)?.[1];
+          AW.importedStatus=added.length?`Added ${added.length} ${added.length===1?'video':'videos'} to ${name}.`:'These links are already saved.';
+          editDiscoveryLink(destination,'');AW.browseSource='imported';AW.importedSearch='';SWF_TAB='link';smartWatchPage();return;
         }
         const key=awImportedKey();
         if(!key)throw new Error('Sign in to add videos to Browse.');
@@ -22468,11 +22612,11 @@ function awBindPasteVideo(smart){
         if(!videos.length)throw new Error('No matching upload could be confirmed as embeddable. Try a video URL or the channel’s @handle.');
         const existing=awImportedVideos(),ids=new Set(existing.map(video=>video.id));
         const added=videos.filter(video=>!ids.has(video.id));
-        if(existing.length+added.length>100)throw new Error('Imported is full. Remove a video and try again.');
+        if(existing.length+added.length>100)throw new Error('The added links list is full. Remove a video and try again.');
         ls.set(key,[...added,...existing]);
         if(added.some(video=>!awImportedVideos().some(row=>row.id===video.id)))throw new Error('This browser could not save the imported videos.');
-        AW.faImportStatus=added.length?`${added.length} ${added.length===1?'video':'videos'} added to Imported.`:'These videos are already in Imported.';
-        editDiscoveryLink(destination,'');AW.tab='catalog';AW.faView='imported';AW.faQ='';AW.faCh='';AW.faYear='';AW.faSort='';AW.faVisible=100;AW.faSeasonFilter=null;
+        AW.faImportStatus=added.length?`${added.length} ${added.length===1?'video':'videos'} added to Browse.`:'These videos are already in Browse.';
+        editDiscoveryLink(destination,'');AW.tab='catalog';AW.faView='all';AW.faQ='';AW.faCh='';AW.faYear='';AW.faSort='';AW.faVisible=100;AW.faSeasonFilter=null;
         animeWatchPage();window.scrollTo(0,0);
       }catch(error){
         if(current())status.textContent=error.name==='TimeoutError'?'The compatibility check timed out. Try again.':error.message||'Could not check this link.';
@@ -22619,7 +22763,7 @@ function animeWatchPage(){
     });
     const so=AW.faSort||(latest?'new':'');
     if(so==='new')shown=[...shown].sort((a,b)=>a.days-b.days);else if(so==='old')shown=[...shown].sort((a,b)=>b.days-a.days);else if(so==='az')shown=[...shown].sort((a,b)=>a.name.localeCompare(b.name));else if(so==='long')shown=[...shown].sort((a,b)=>awSecs(b.len)-awSecs(a.len));
-    const faBar=`<div class="aw-fa-bar"><select id="aw-fa-kind" aria-label="Type">${[['all','All types'],['','Full series'],['latest','Episodes'],['movies','Movies'],['imported','Imported']].map(([k,l])=>`<option value="${k}"${(AW.faView||'')===k?' selected':''}>${l}</option>`).join('')}</select>
+    const faBar=`<div class="aw-fa-bar"><select id="aw-fa-kind" aria-label="Type">${[['all','All types'],['','Full series'],['latest','Episodes'],['movies','Movies'],['imported','Added links']].map(([k,l])=>`<option value="${k}"${(AW.faView||'')===k?' selected':''}>${l}</option>`).join('')}</select>
       <select id="aw-fa-sort" aria-label="Sort">${[['','Sort: default'],['new','Newest'],['old','Oldest'],['az','A–Z'],['long','Longest']].filter(([k])=>!(latest&&k==='')).map(([k,l])=>`<option value="${k}"${so===k?' selected':''}>${l}</option>`).join('')}</select>
       <select id="aw-fa-ch" aria-label="Language">${faCats.map(([k,l])=>`<option value="${k}"${(AW.faCh||'')===k?' selected':''}>${l}</option>`).join('')}</select>
       <button type="button" id="aw-fa-yr-btn" class="chip aw-yr-btn${AW.faYear?' on':''}" aria-haspopup="dialog">${ic('calendar')}<span>${AW.faYear?esc(AW.faYear):'All years'}</span></button></div>`;
@@ -23016,26 +23160,17 @@ function mangaAction(a,b){
   }
   else if(a==='mg-add-toggle'){MG.addOpen=!MG.addOpen;MG.addMsg='';mangaPage()}
   else if(a==='mg-src-toggle'){const d=mgDisabled(),i=d.indexOf(v);if(i>=0)d.splice(i,1);else d.push(v);mgSaveDisabled(d);mangaPage()}
-  else if(a==='mg-cust-add'||a==='mg-cust-open'){
-    const field=document.getElementById('mg-cust-url');
-    const status=document.getElementById('mg-link-status');
-    if(!field||!status)return;
-    if(a==='mg-cust-open'&&!awPastedURL(field.value.trim())){
-      status.textContent='Enter a public HTTPS manga or chapter link.';field.focus();return;
-    }
-    const result=mgSaveSourceLink(field.value.trim());
-    if(a==='mg-cust-open'&&result.item){
-      const url=mgLinkUrl(result.item.url);
-      editDiscoveryLink('manga','');
-      mgClearLinkCatalog();MG.addOpen=false;MG.addMsg='';
-      MG.linked={item:result.item,url,key:mgLinkKey(),preview:true};
-      mgPush('linked');mangaPage();window.scrollTo(0,0);return;
-    }
-    if(!result.ok){status.textContent=result.message;field.focus();return}
-    editDiscoveryLink('manga','');
-    MG.sourceFilter='';MG.sourcePage=0;
-    MG.addMsg='Link saved.';
-    mangaPage();document.getElementById('mg-cust-url')?.focus();
+  else if(a==='mg-open-private-link'&&mgOtherOwner()){
+    const item=mgPrivateSourceLinks().find(entry=>entry.id===v);
+    if(item)mgOpenSavedLink(item,mgOtherOwner());
+  }
+  else if(a==='mg-remove-private-link'&&mgOtherOwner()){
+    const item=mgPrivateSourceLinks().find(entry=>entry.id===v);
+    if(!item)return;
+    const key=mgOtherDataKey(mgOtherOwner(),'sources');
+    ls.set(key,ls.get(key,[]).filter(entry=>entry.url!==item.url));
+    ls.set(mgLinkKey(),ls.get(mgLinkKey(),[]).filter(entry=>entry.url!==item.url));
+    mangaPage();
   }
   else if(a==='mg-cust-del'){
     for(const key of [mgLinkKey(),MG_CUST_KEY]){
@@ -23080,7 +23215,7 @@ function mangaAction(a,b){
   else if(a==='mg-close-catalog'||a==='mg-catalog-add'){
     mgClearLinkCatalog();
     if(history.state?.mg==='link-catalog')history.replaceState({mg:'hub'},'');
-    MG.addOpen=a==='mg-catalog-add';MG.addMsg='';mangaPage();
+    MG.addOpen=MG.addSourceOpen=a==='mg-catalog-add';MG.addMsg='';mangaPage();
     if(MG.addOpen)document.getElementById('mg-cust-url')?.focus();
   }
   else if(a==='mg-close-link'){
@@ -26827,14 +26962,12 @@ function smartWatchPage(){
         <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="Search videos…" aria-label="Search by title">
         <button type="submit" class="btn" form="${searchForm}">Search</button>
       </div></div>
-      ${awPasteVideoHTML(true)}
       <div id="aw-browse-source" class="set-tabs" role="tablist" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
         `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
           aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${esc(sourceDisplayLabel("watch",owner,key,label))}</button>`).join('')}</div>
       <div id="aw-browse-panel" role="tabpanel" aria-labelledby="aw-browse-source-${source}">
         ${provider.render()}
       </div></div>`;
-    awBindPasteVideo(true);
     const sourceTabs=document.getElementById('aw-browse-source');
     const changeSource=next=>{
       if(next===source)return;
@@ -26920,7 +27053,8 @@ function smartWatchPage(){
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
-    app.innerHTML=`${title}${tabs}<div class="aw-shell">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}</div>`;
+    app.innerHTML=`${title}${tabs}<div class="aw-shell">${awPasteVideoHTML(true)}${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}</div>`;
+    awBindPasteVideo(true);
     return;
   }
   const folderTabs=!playing&&!pending?`<div class="set-tabs" role="tablist" aria-label="Folder sections">${[['choose','Choose videos'],['saved','Saved compilations']].map(([key,label])=>
@@ -27186,7 +27320,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=349; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=350; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38419,7 +38553,7 @@ function editDiscoveryLink(destination,value){
 }
 function discoveryDestination(anime,category){
   if(anime)return canMediaAdmin()?['anime','Anime Watch']:null;
-  if(category==='ggg-manga')return mgOtherOwner()?['manga','Manga']:null;
+  if(category==='ggg-manga')return mgOtherOwner()?['manga','Other manga']:null;
   return bonusQuizOwner()?['watch','Smart Watch Folder']:null;
 }
 function openDiscoveryLink(anime,category,value){
@@ -38430,15 +38564,22 @@ function openDiscoveryLink(anime,category,value){
     if(SY.user?.uid!==uid||discoveryDestination(anime,category)?.[0]!==destination)return;
     discoveryLinkDraft={uid,destination,url:url.href};
     const field=document.querySelector(destination==='manga'?'#mg-cust-url':'#aw-paste-video input[name=url]');
-    if(field){field.value=url.href;field.focus({preventScroll:true})}
+    if(field){
+      field.value=url.href;
+      if(destination==='watch'){
+        const choice=field.form.elements.collection;
+        if(choice)choice.value=category==='ggg-video'?'animation':category==='p'?'adult':'';
+      }
+      field.focus({preventScroll:true});
+    }
   };
   if(destination==='watch'){
-    SWF_TAB='link';openUnlimitedQuiz(true,false,fill);
+    SWF_TAB='downloads';openUnlimitedQuiz(true,false,fill);
   }else if(destination==='anime'){
     AW.tab='link';AW.sel=null;openNavPage('anime-watch');fill();
   }else{
     mgOtherReset();mgClearLinkCatalog();MG.linked=null;MG.cur=null;MG.activeSrc=null;
-    MG.tab='browse';MG.browseTab='sources';MG.source='all';
+    MG.tab='browse';MG.browseTab='sources';MG.source='all';MG.addOpen=MG.addSourceOpen=true;MG.addDestination='other';
     openNavPage('manga');fill();
   }
   return true;
@@ -38494,11 +38635,11 @@ window.initMediaAnalytics=(anime=false)=>{
       }
       const watched=bonusQuizOwner()?[...awImportedWatchRows(false),...awFavorites()]:[];
       return {urls:[...watched.flatMap(video=>[video.url,video.channelUrl]),
-        ...(mgOtherOwner()?mgCustomSources().map(source=>source.url):[])],channels:watched.map(video=>video.ch)};
+        ...mgPrivateSourceLinks().map(source=>source.url)],channels:watched.map(video=>video.ch)};
     },
     discoveryDestination:category=>discoveryDestination(anime,category)?.[1]||'',
     openDiscoveryLink:(category,url)=>openDiscoveryLink(anime,category,url),
-    canAddManga:()=>!!mgOtherOwner(),addManga:mgSaveSourceLink,
+    canAddManga:()=>!!mgOtherOwner(),addManga:(url,title)=>mgSaveSourceLink(url,title,'other'),
     canAddAnime:canMediaAdmin,addAnime:({id,title,channel})=>{
       const lib=awLib(),key='yt:'+id;
       if(lib[key])return 'This episode is already in your Anime Watch library.';
@@ -44039,7 +44180,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=22" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=25" defer></script>
+<script src="./js/analytics-media.js?v=26" defer></script>
 <script src="./js/ksing-analyzer.js?v=33" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
