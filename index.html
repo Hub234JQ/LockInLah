@@ -12330,16 +12330,16 @@ const RH_DIFF={
   normal:{label:'Normal',minGap:0.22,speed:1.35,dbl:0.04,sub:2,pct:0.55,hold:0.45,win:[0.065,0.125,0.19],miss:7,fail:true},
   hard:{label:'Hard',minGap:0.12,speed:1.05,dbl:0.1,sub:4,pct:0.6,hold:0.4,win:[0.05,0.1,0.16],miss:9,fail:true}
 };
-const RH={q:'',searching:false,loading:null,settingsOpen:false,checkOpen:false,checking:false,check:null,checkVerdict:'',results:[],diff:'normal',track:null,run:null,result:null,msg:'',sfx:ls.get('amlq-rh-sfx',true)!==false,offset:Number(ls.get('amlq-rh-off',0))||0,_userOffset:ls.get('amlq-rh-offset-manual',false)===true};
+const RH={q:'',searching:false,loading:null,settingsOpen:false,checkOpen:false,checking:false,check:null,checkVerdict:'',results:[],diff:'normal',track:null,run:null,result:null,msg:'',sfx:ls.get('amlq-rh-sfx',false)===true,offset:Number(ls.get('amlq-rh-off',0))||0,_userOffset:ls.get('amlq-rh-offset-manual',false)===true};
 function rhClickSfx(ctx,lane){
   if(!RH.sfx||!ctx)return;
   try{
     const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;
-    o.type='triangle';
+    o.type='sine';                       // softer than triangle
     o.frequency.setValueAtTime([523.25,659.25,783.99,987.77][lane]||660,t);
-    o.frequency.exponentialRampToValueAtTime(180,t+0.055);
-    g.gain.setValueAtTime(0.14,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.06);
-    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.065);
+    o.frequency.exponentialRampToValueAtTime(300,t+0.04);
+    g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.045);  // quieter, shorter
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.05);
   }catch{}
 }
 function rhStop(){
