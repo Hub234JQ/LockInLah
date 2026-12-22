@@ -86,6 +86,8 @@
   let EXTRA = loadJson(EXTRA_KEY, []);
   let SCANS = loadJson(SCANS_KEY, []);
   const allItems = () => [...EXTRA, ...BASE_CATALOG];
+  const reportKey = item => JSON.stringify([norm(item.title), norm(item.source), item.type || '']);
+  const issueReports = () => window.analyticsIssueReports(SCANS, allItems(), CACHE, reportKey);
   window.videoAnalyzerKnownSources = () => ({
     urls: allItems().filter(item => item.type === 'Site').map(item => item.url),
     channels: allItems().filter(item => item.type === 'Channel').map(item => item.title.replace(/\s*\(Official YT\)$/i, ''))
@@ -275,7 +277,7 @@
   }
 
   async function scanList(items, label) {
-    if (STATE.scanning || !items.length) return;
+    if (STATE.scanning || STATE.verifyingId || !items.length) return;
     STATE.scanning = true;
     STATE.recentScan.clear();
     window.__analyticsScanning = true;
@@ -291,7 +293,7 @@
         const res = await probeVideo(it);
         CACHE[it.id] = res;
         STATE.recentScan.add(it.id);
-        runItems.push({ title: it.title, source: it.source, type: it.type, year: it.year, ...res });
+        runItems.push({ id: it.id, scanUrl: it.url, query: it.query, mode: it.mode, title: it.title, source: it.source, type: it.type, year: it.year, ...res });
         STATE.doneCount++;
         saveJson(CACHE_KEY, CACHE);
         rerender();
@@ -313,7 +315,7 @@
       });
       if (SCANS.length > 25) SCANS = SCANS.slice(0, 25);
       saveJson(SCANS_KEY, SCANS);
-      STATE.newMsg = `Saved scan (${runItems.length} items: ${ready} Playable, ${warn} Partial, ${fail} Issues) to Saved Scans!`;
+      STATE.newMsg = warn || fail ? `Scan complete: ${warn} Partial · ${fail} Issues in Saved Scans.` : 'Scan complete. No partial videos or issues.';
     }
     rerender();
   }
@@ -322,9 +324,8 @@
   async function verifyVideoFixes(scanId) {
     const sc = SCANS.find(x => x.id === scanId);
     if (!sc || STATE.verifyingId || STATE.scanning) return;
-    const targets = sc.items.map((item, i) => ({ item, i })).filter(t => t.item.status !== 'ready');
+    const targets = issueReports().find(report => report.id === scanId)?.targets || [];
     if (!targets.length) return;
-    const beforeBad = targets.length;
     STATE.verifyingId = scanId;
     STATE.verifyDone = 0;
     STATE.verifyTotal = targets.length;
@@ -335,9 +336,10 @@
     const workers = Array.from({ length: Math.min(6, targets.length) }, async () => {
       while (idx < targets.length) {
         const { item, i } = targets[idx++];
-        const match = all.find(v => v.title === item.title && v.source === item.source) || item;
-        const res = await probeItem(match);
-        sc.items[i] = { ...item, ...res };
+        const match = all.find(video => item.id ? video.id === item.id : reportKey(video) === reportKey(item)) ||
+          {...item, url: item.scanUrl || (item.type === 'Site' ? item.url : '')};
+        const res = await probeVideo(match);
+        sc.items[i] = { ...item, ...res, id: match.id || item.id };
         if (match.id) CACHE[match.id] = res;
         STATE.verifyDone++;
         rerender();
@@ -349,14 +351,6 @@
       STATE.verifyingId = '';
       window.__analyticsScanning = false;
     }
-    sc.ready = sc.items.filter(x => x.status === 'ready').length;
-    sc.warn = sc.items.filter(x => x.status === 'warn').length;
-    sc.fail = sc.items.filter(x => x.status === 'fail').length;
-    const nowBad = sc.warn + sc.fail;
-    const fixedCnt = Math.max(0, beforeBad - nowBad);
-    sc.verifyNote = nowBad === 0
-      ? `✓ All ${beforeBad} issue${beforeBad === 1 ? '' : 's'} fixed! 100% Playable.`
-      : `Verified: ${fixedCnt} fixed · ${nowBad} still remaining.`;
     saveJson(CACHE_KEY, CACHE);
     saveJson(SCANS_KEY, SCANS);
     rerender();
@@ -368,27 +362,27 @@
     if (/No video|not found/i.test(r)) {
       return {
         code: 'NO_VIDEO_FOUND',
-        file: 'LockInLah/js/video-analyzer.js (probeItem) + Cloudflare Worker /?yt=',
+        file: 'LockInLah/js/video-analyzer.js (probeVideo) + Cloudflare Worker /?yt=',
         fix: `YouTube search returned no full episode for "${x.title}" (${x.source}). Broaden query keywords or verify the channel still hosts this title.`
       };
     }
     if (/Embed|restricted/i.test(r) || !x.embedOk) {
       return {
         code: 'EMBED_RESTRICTED',
-        file: 'LockInLah/js/video-analyzer.js (probeItem) + LockInLah/index.html (watchPlayer)',
+        file: 'LockInLah/js/video-analyzer.js (probeVideo) + LockInLah/index.html (watchPlayer)',
         fix: `Video/URL (${x.url || x.title}) blocks iframe embedding or region-locks playback. Pick an alternate official channel upload or open externally.`
       };
     }
     if (/Timeout|Unreachable|HTTP|CORS/i.test(r)) {
       return {
         code: 'SITE_OR_API_UNREACHABLE',
-        file: 'LockInLah/js/video-analyzer.js (probeItem) + Cloudflare Worker',
+        file: 'LockInLah/js/video-analyzer.js (probeVideo) + Cloudflare Worker',
         fix: `Source "${x.source}" (${x.url || ''}) failed reachability check (${r}). Verify domain status or route through Cloudflare Worker proxy.`
       };
     }
     return {
       code: 'VIDEO_PARTIAL_OR_ISSUE',
-      file: 'LockInLah/js/video-analyzer.js (probeItem)',
+      file: 'LockInLah/js/video-analyzer.js (probeVideo)',
       fix: `Inspect "${x.title}" (${x.source}): ${r}. Check duration parsing (parseLen) and embeddability.`
     };
   }
@@ -405,7 +399,7 @@
       'SUMMARY',
       'AI_INSTRUCTIONS',
       `LockInLah Video Scan (${items.length} items)`,
-      `${fCnt} fail · ${wCnt} warn · ${rCnt} ready`,
+      `${fCnt} fail · ${wCnt} warn${rCnt ? ` · ${rCnt} ready` : ''}`,
       'All',
       new Date().toISOString().slice(0, 10),
       'Zero-context AI handoff report',
@@ -537,10 +531,11 @@
           ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
+    const reports = issueReports();
     const subTabs = `<div class="ka-toolbar">
       <div class="project-strip analytics-nav" role="tablist" aria-label="Video scanner views">
         <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-va-view="scanner">Live <span class="project-count">${list.length}</span></button>
-        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-va-view="history">Saved Scans <span class="project-count">${SCANS.length}</span></button>
+        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-va-view="history">Saved Scans <span class="project-count">${reports.length}</span></button>
       </div>
       ${STATE.view === 'scanner' ? `<div class="ka-scan-actions">
         <label class="ka-scan-count">Videos to scan
@@ -563,19 +558,18 @@
         <div class="card" style="padding:14px;display:grid;gap:10px">
           <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div>
-              <h3 style="margin:0 0 2px">Saved Video Scans (${SCANS.length})</h3>
-              <p class="mut" style="margin:0;font-size:12.5px">Every video &amp; channel scan saves here automatically. Export any run to CSV.</p>
+              <h3 style="margin:0 0 2px">Saved Video Scans (${reports.length})</h3>
+              <p class="mut" style="margin:0;font-size:12.5px">Each unresolved video or source appears once, using its latest check.</p>
             </div>
-            ${SCANS.length ? `<button type="button" class="btn alt" id="va-clear-scans" style="min-height:32px;padding:4px 10px;font-size:12px">Clear All</button>` : ''}
+            ${reports.length ? `<button type="button" class="btn alt" id="va-clear-scans" style="min-height:32px;padding:4px 10px;font-size:12px">Clear All</button>` : ''}
           </div>
-          ${SCANS.length ? SCANS.map(sc => {
-            const pct = sc.total ? Math.round(((sc.ready + sc.warn) / sc.total) * 100) : 0;
+          ${reports.length ? reports.map(sc => {
             const dt = new Date(sc.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             return `<div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px">
               <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <div>
                   <b style="font-size:14px">${esc(sc.label)}</b>
-                  <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#4ade80">✓ ${sc.ready} Playable</span> · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span> · <b>${pct}% working</b></div>
+                  <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span></div>
                 </div>
                 <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
                   ${(sc.fail + sc.warn) > 0
@@ -585,14 +579,13 @@
                   <button type="button" class="chip" data-va-sc-del="${sc.id}" style="min-height:30px;padding:3px 9px;font-size:12px" title="Delete scan">✕</button>
                 </div>
               </div>
-              ${sc.verifyNote ? `<div style="font-size:12px;color:${(sc.fail + sc.warn) === 0 ? 'var(--ok)' : 'var(--ac)'}">${esc(sc.verifyNote)}</div>` : ''}
               ${sc.fail || sc.warn ? `<details data-va-sc-det="${sc.id}"${STATE.openScans.has(sc.id) ? ' open' : ''}><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial item${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
                 <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
-                  ${sc.items.filter(x => x.status !== 'ready').map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.source)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
+                  ${sc.items.map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.source)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
                 </div>
               </details>` : ''}
             </div>`;
-          }).join('') : '<p class="mut" style="margin:6px 0">No saved scans yet. Run a scan and it will appear here automatically.</p>'}
+          }).join('') : '<p class="mut" style="margin:6px 0">No partial videos or issues to review.</p>'}
         </div>
       </div>`;
 
@@ -600,7 +593,7 @@
       el.querySelector('#va-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved video scans?')) { SCANS = []; saveJson(SCANS_KEY, SCANS); rerender(); } });
       el.querySelectorAll('[data-va-sc-verify]').forEach(b => b.addEventListener('click', () => verifyVideoFixes(b.dataset.vaScVerify)));
       el.querySelectorAll('[data-va-sc-csv]').forEach(b => b.addEventListener('click', () => {
-        const sc = SCANS.find(x => x.id === b.dataset.vaScCsv);
+        const sc = issueReports().find(x => x.id === b.dataset.vaScCsv);
         if (sc) downloadCSV(`video-${sc.id}.csv`, sc.items);
       }));
       el.querySelectorAll('[data-va-sc-det]').forEach(d => d.addEventListener('toggle', () => {

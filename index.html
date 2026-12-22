@@ -26767,7 +26767,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=336; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=339; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38014,6 +38014,36 @@ function openDiscoveryLink(anime,category,value){
   }
   return true;
 }
+window.analyticsIssueReports=(scans,catalog,cache,itemKey)=>{
+  const ids=new Map(catalog.map(item=>[itemKey(item),item.id]));
+  const latest=new Map();
+  for(const scan of scans){
+    for(const [i,item] of (scan.items||[]).entries()){
+      const key=itemKey(item);
+      const id=item.id||ids.get(key);
+      const scanTime=Number(item.at)||Date.parse(scan.at)||0;
+      const cached=id&&cache[id];
+      const current=cached&&Number(cached.at)>=scanTime;
+      const at=current?Number(cached.at):scanTime;
+      const previous=latest.get(key);
+      if(!previous||at>previous.at)latest.set(key,{scan,item:current?{...item,...cached}:item,i,at});
+    }
+  }
+  const reports=new Map();
+  for(const {scan,item,i} of latest.values()){
+    if(item.status!=='warn'&&item.status!=='fail')continue;
+    if(!reports.has(scan.id))reports.set(scan.id,[]);
+    reports.get(scan.id).push({item,i});
+  }
+  return scans.flatMap(scan=>{
+    const targets=reports.get(scan.id);
+    if(!targets?.length)return [];
+    const items=targets.map(target=>target.item);
+    const warn=items.filter(item=>item.status==='warn').length;
+    const label=String(scan.label||'Scan').replace(/\s*\(\d+(?: songs)?\)$/,'');
+    return [{id:scan.id,label,at:scan.at,targets,items,warn,fail:items.length-warn}];
+  });
+};
 window.initMediaAnalytics=(anime=false)=>{
   if(!window.createMediaAnalytics)return null;
   const key=anime?'animeSiteAnalytics':'mediaAnalytics';
@@ -43236,8 +43266,8 @@ if(!GATE)enterApp();
 <script src="./js/poke-tcg.js?v=20" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=24" defer></script>
-<script src="./js/ksing-analyzer.js?v=29" defer></script>
-<script src="./js/video-analyzer.js?v=16" defer></script>
+<script src="./js/ksing-analyzer.js?v=30" defer></script>
+<script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>
 </body>

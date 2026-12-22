@@ -127,6 +127,8 @@
   let CACHE = loadCache();
   let EXTRA_SONGS = loadExtra();
   let SCANS = loadScans();
+  const reportKey = item => JSON.stringify([norm(item.title), norm(item.artist)]);
+  const issueReports = () => window.analyticsIssueReports(SCANS, allSongs(), CACHE, reportKey);
   function saveCache() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(CACHE)); } catch {}
   }
@@ -457,7 +459,7 @@
   }
 
   async function scanList(songs, label) {
-    if (STATE.scanning || !songs.length) return;
+    if (STATE.scanning || STATE.verifyingId || !songs.length) return;
     STATE.scanning = true;
     STATE.recentScan.clear();
     window.__analyticsScanning = true;
@@ -473,7 +475,7 @@
         const res = await probeSong(s);
         CACHE[s.id] = res;
         STATE.recentScan.add(s.id);
-        runItems.push({ title: s.title, artist: s.artist, year: s.year, cat: s.cat, ...res });
+        runItems.push({ id: s.id, title: s.title, artist: s.artist, year: s.year, cat: s.cat, ...res });
         STATE.doneCount++;
         saveCache();
         rerender();
@@ -494,7 +496,7 @@
         items: runItems
       });
       saveScans();
-      STATE.newMsg = `Saved scan (${runItems.length} songs: ${ready} Ready, ${warn} Partial, ${fail} Issues) to Saved Scans!`;
+      STATE.newMsg = warn || fail ? `Scan complete: ${warn} Partial · ${fail} Issues in Saved Scans.` : 'Scan complete. No partial songs or issues.';
     }
     rerender();
   }
@@ -503,9 +505,8 @@
   async function verifyScanFixes(scanId) {
     const sc = SCANS.find(x => x.id === scanId);
     if (!sc || STATE.verifyingId || STATE.scanning) return;
-    const targets = sc.items.map((item, i) => ({ item, i })).filter(t => t.item.status !== 'ready');
+    const targets = issueReports().find(report => report.id === scanId)?.targets || [];
     if (!targets.length) return;
-    const beforeBad = targets.length;
     STATE.verifyingId = scanId;
     STATE.verifyDone = 0;
     STATE.verifyTotal = targets.length;
@@ -516,9 +517,9 @@
     const workers = Array.from({ length: Math.min(6, targets.length) }, async () => {
       while (idx < targets.length) {
         const { item, i } = targets[idx++];
-        const match = all.find(s => s.title === item.title && s.artist === item.artist) || { id: item.id || ('v-' + i), title: item.title, artist: item.artist, year: item.year, cat: item.cat };
+        const match = all.find(song => item.id ? song.id === item.id : reportKey(song) === reportKey(item)) || item;
         const res = await probeSong(match);
-        sc.items[i] = { ...item, ...res };
+        sc.items[i] = { ...item, ...res, id: match.id || item.id };
         if (match.id) CACHE[match.id] = res;
         STATE.verifyDone++;
         rerender();
@@ -530,14 +531,6 @@
       STATE.verifyingId = '';
       window.__analyticsScanning = false;
     }
-    sc.ready = sc.items.filter(x => x.status === 'ready').length;
-    sc.warn = sc.items.filter(x => x.status === 'warn').length;
-    sc.fail = sc.items.filter(x => x.status === 'fail').length;
-    const nowBad = sc.warn + sc.fail;
-    const fixedCnt = Math.max(0, beforeBad - nowBad);
-    sc.verifyNote = nowBad === 0
-      ? `✓ All ${beforeBad} issue${beforeBad === 1 ? '' : 's'} fixed! 100% Ready.`
-      : `Verified: ${fixedCnt} fixed · ${nowBad} still remaining.`;
     saveCache();
     saveScans();
     rerender();
@@ -639,7 +632,7 @@
       'SUMMARY',
       'AI_INSTRUCTIONS',
       `LockInLah K-Sing Scan (${items.length} songs)`,
-      `${fCnt} fail · ${wCnt} warn · ${rCnt} ready`,
+      `${fCnt} fail · ${wCnt} warn${rCnt ? ` · ${rCnt} ready` : ''}`,
       new Date().toISOString().slice(0, 10),
       'All',
       'Zero-context AI handoff report',
@@ -844,10 +837,11 @@
           ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
+    const reports = issueReports();
     const subTabs = `<div class="ka-toolbar">
       <div class="project-strip analytics-nav" role="tablist" aria-label="Music scanner views">
         <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-ka-view="scanner">Live <span class="project-count">${list.length}</span></button>
-        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-ka-view="history">Saved Scans <span class="project-count">${SCANS.length}</span></button>
+        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-ka-view="history">Saved Scans <span class="project-count">${reports.length}</span></button>
       </div>
       ${STATE.view === 'scanner' ? `<div class="ka-scan-actions">
         <label class="ka-scan-count">
@@ -871,19 +865,18 @@
         <div class="card" style="padding:14px;display:grid;gap:10px">
           <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div>
-              <h3 style="margin:0 0 2px">Saved Scan Reports (${SCANS.length})</h3>
-              <p class="mut" style="margin:0;font-size:12.5px">Every scan run is stored here automatically. Export any run to CSV to review or fix issues.</p>
+              <h3 style="margin:0 0 2px">Saved Scan Reports (${reports.length})</h3>
+              <p class="mut" style="margin:0;font-size:12.5px">Each unresolved song appears once, using its latest check.</p>
             </div>
-            ${SCANS.length ? `<button type="button" class="btn alt" id="ka-clear-scans" style="min-height:32px;padding:4px 10px;font-size:12px">Clear All</button>` : ''}
+            ${reports.length ? `<button type="button" class="btn alt" id="ka-clear-scans" style="min-height:32px;padding:4px 10px;font-size:12px">Clear All</button>` : ''}
           </div>
-          ${SCANS.length ? SCANS.map(sc => {
-            const pct = sc.total ? Math.round(((sc.ready + sc.warn) / sc.total) * 100) : 0;
+          ${reports.length ? reports.map(sc => {
             const dt = new Date(sc.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             return `<div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px">
               <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <div>
                   <b style="font-size:14px">${esc(sc.label)}</b>
-                  <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#4ade80">✓ ${sc.ready} Ready</span> · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span> · <b>${pct}% playable</b></div>
+                  <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span></div>
                 </div>
                 <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
                   ${(sc.fail + sc.warn) > 0
@@ -893,14 +886,13 @@
                   <button type="button" class="chip" data-ka-sc-del="${sc.id}" style="min-height:30px;padding:3px 9px;font-size:12px" title="Delete scan">✕</button>
                 </div>
               </div>
-              ${sc.verifyNote ? `<div style="font-size:12px;color:${(sc.fail + sc.warn) === 0 ? 'var(--ok)' : 'var(--ac)'}">${esc(sc.verifyNote)}</div>` : ''}
               ${sc.fail || sc.warn ? `<details data-ka-sc-det="${sc.id}"${STATE.openScans.has(sc.id) ? ' open' : ''}><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial song${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
                 <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
-                  ${sc.items.filter(x => x.status !== 'ready').map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.artist)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
+                  ${sc.items.map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.artist)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
                 </div>
               </details>` : ''}
             </div>`;
-          }).join('') : '<p class="mut" style="margin:6px 0">No saved scans yet. Run a scan in Live Scanner and it will appear here automatically.</p>'}
+          }).join('') : '<p class="mut" style="margin:6px 0">No partial songs or issues to review.</p>'}
         </div>
       </div>`;
 
@@ -908,7 +900,7 @@
       el.querySelector('#ka-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved scan reports?')) { SCANS = []; saveScans(); rerender(); } });
       el.querySelectorAll('[data-ka-sc-verify]').forEach(b => b.addEventListener('click', () => verifyScanFixes(b.dataset.kaScVerify)));
       el.querySelectorAll('[data-ka-sc-csv]').forEach(b => b.addEventListener('click', () => {
-        const sc = SCANS.find(x => x.id === b.dataset.kaScCsv);
+        const sc = issueReports().find(x => x.id === b.dataset.kaScCsv);
         if (sc) downloadFile(`ksing-${sc.id}.csv`, scanToCSV(sc.items), 'text/csv;charset=utf-8');
       }));
       el.querySelectorAll('[data-ka-sc-det]').forEach(d => d.addEventListener('toggle', () => {
