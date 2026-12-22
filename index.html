@@ -4060,6 +4060,62 @@ select.ka-control{padding-inline-end:28px}
 @media(max-width:600px),(pointer:coarse){
   .ggg-source-actions :is(.chip,.btn),.ggg-saved-controls :is(.chip,select){min-height:44px}
 }
+/* ---------- phone layouts (kept last so the wider-screen rules above cannot win) ---------- */
+.nt-page-title h2 .svi,.nt-page-title h2 svg{margin:0}
+.nt-keys:has(.nt-find[hidden]){display:none}
+.nt-image{position:relative;padding:0;overflow:hidden}
+.nt-image-x{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#000b;color:#fff;font-size:14px;line-height:1;cursor:pointer}.nt-image-x:hover{background:var(--no)}
+#nt-ed-bd .nt-images{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#nt-ed-bd .nt-image img{width:100%;height:130px;object-fit:cover}
+#nt-ed-bd section:has(.nt-images:empty):has(.nt-image-status:empty){display:none}
+:is(#nt-ed-bd,#nt-det-bd) .ov-mfoot{position:sticky;bottom:0;z-index:2;margin-top:0;padding-block:10px;background:var(--zone)}
+@media(max-width:760px){
+  .fx-wrap,.fx-wrap.side-off{grid-template-columns:minmax(0,1fr)}
+  .fx-crumb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.fx-crumb>*{flex:none}
+  .fx-tab{max-width:62vw}
+}
+@media(max-width:600px){
+  /* the round menu button: smaller, out of the way while you scroll down, and never on top of the last row */
+  #menufab{width:48px;height:48px;font-size:20px;right:12px;transition:transform .2s,opacity .2s}
+  body.fab-away #menufab:not(.open):not(.dragging){transform:translateY(24px) scale(.6);opacity:0;pointer-events:none}
+  body:has(#menufab:not([hidden])) .wrap{padding-bottom:76px}
+  /* Timetable */
+  .wrap:has(#tt-tl) .lf-bar{display:none}
+  #tt-tl{padding:12px}
+  .tt-fbar{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .tt-fbar .tt-seg{order:1;width:100%;min-width:0}.tt-fbar .tt-fgrp{order:2;width:auto;flex-wrap:nowrap}.tt-fbar .tt-project-tabs{order:3}
+  .tt-fbar .tt-seg>button{flex:1;padding:5px 4px!important;font-size:12.5px!important}
+  .tt-fbar .tt-project-search{flex:none;width:44px;min-height:44px;padding:0;justify-content:center}.tt-fbar .tt-project-search span{display:none}.tt-fbar .tt-project-search .svi{margin:0}
+  .tt-fbar .tt-fgrp .tt-sq{width:44px;min-height:44px;padding:0}
+  .sem-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px 6px;margin-top:0}
+  .sem-bar .sem-view-acts{display:contents}
+  .sem-bar .sem-filter{grid-area:1/2}.sem-bar .sem-reload{grid-area:1/3}
+  .sem-bar .compact-view-switch{grid-row:2;grid-column:1;justify-self:start}.sem-bar .sem-nav{grid-row:2;grid-column:2/-1;justify-self:end}
+  .sem-bar .sem-filter>div{left:auto;right:-50px}
+  /* Alerts: three tabs that fit their words and numbers */
+  .nt-modal .nt-tabs{grid-template-columns:auto auto auto!important}
+  .nt-modal .nt-tabs>button{padding:5px 4px!important;font-size:12px!important;gap:5px;min-width:0}
+  /* Note */
+  .nt-add-meta .nt-grp{max-width:100%;min-width:0;flex-wrap:wrap}
+  .nt-add-meta .nt-grp .nt-pre{padding-inline:9px}
+  .nt-day-card{padding:12px}
+  .nt-day-card .nt-acts{display:none}
+  .nt-day-card .nt-row{flex-wrap:nowrap;align-items:center}
+  .nt-day-card .nt-row:has(.nt-click)::after{content:"›";flex:none;color:var(--mut);font-size:20px;line-height:1}
+  /* Chess setup: view choice, settings, then the preview */
+  .ch-setup{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .ch-setup .ch-board-area{display:contents}
+  .ch-setup .ch-board-area>.row{order:1;margin:0!important}.ch-setup .ch-side{order:2}.ch-setup .ch-preview-title{order:3;margin:6px 0 0}
+  .ch-setup .ch-board-area>:not(.row):not(.ch-preview-title){order:4;width:min(100%,360px)!important;margin-inline:auto}
+  .ch-board-area>.row .chips{display:grid;grid-template-columns:1fr 1fr 1.3fr;width:100%}.ch-board-area>.row .chip{min-height:40px!important;padding:3px 4px!important;font-size:12.5px!important;justify-content:center}
+  .ch-themes{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.ch-themes button{min-height:38px}
+  .ch-seg button{min-height:42px}
+  .ch-appearance-title h3,.ch-game-options h3{font-size:16px}
+  /* K Sing: two even rows of controls */
+  .kk-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kk-bar>:is(.btn,select,.chip,.kk-menu){width:100%;max-width:none;min-height:44px;margin:0;justify-content:center}
+  .kk-bar .kk-menu>summary{width:100%;min-height:44px;justify-content:center}
+  .kk-bar>span{grid-column:1/-1}
+}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -12496,7 +12552,7 @@ function kkHTML(){
       ${KK.anime.length>1?`${kkSeasonButtons(dis)}`:`<div class="kk-ahead"><b>${esc(season.name)}</b></div>`}
       ${kkAllSeasons()?kkSeasonOrder().map(i=>{const rows=kkThemeRows(KK.anime[i],dis,i);return rows?`<h3 class="kk-season-name">${esc(KK.anime[i].name)}</h3><ul class="kk-tiles kk-wrap">${rows}</ul>`:''}).join(''):`<ul class="kk-tiles kk-wrap">${kkThemeRows(season,dis)}</ul>`}</div>`:'';
   let pick=`<section class="kk-card kk-find">
-      <div class="kk-searchrow"><input id="kk-q" type="search" maxlength="2048" placeholder="Search song or YouTube URL" value="${esc(KK.q)}" aria-label="Search for an anime or song, or paste a YouTube link"${dis}><button class="btn" data-arc="kk-search"${dis||(KK.searching?' disabled':'')}>${KK.searching?'…':kkSearchVideoId(KK.q.trim())?'Use video':'Search'}</button></div>
+      <div class="kk-searchrow"><input id="kk-q" type="search" maxlength="2048" placeholder="${innerWidth<=600?'Song name or link':'Search song or YouTube URL'}" value="${esc(KK.q)}" aria-label="Search for an anime or song, or paste a YouTube link"${dis}><button class="btn" data-arc="kk-search"${dis||(KK.searching?' disabled':'')}>${KK.searching?'…':kkSearchVideoId(KK.q.trim())?'Use video':'Search'}</button></div>
       ${kkRandomView(dis)}
       ${KK.readyOnly?`<p class="mut kk-note" id="kk-ready-status" role="status">${kkReadyStatus(season)}</p>`:''}
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
@@ -12743,7 +12799,7 @@ app.addEventListener('click',e=>{
         :'Nice practice run! Use Set Loop A/B at 0.85× speed to drill tricky lines until the tuner stays green.';
       KK.result={coaching:true,title:R.P.title,pct,stars,notes:vv.total,tip,players:vv.p2?kkSingers(vv).map(kkSingerScore):null};
     }
-    kkStop();KK.msg=KK.result?.coaching?'':'Stopped.';arcPage();window.scrollTo(0,0);return;
+    kkStop();KK.msg='';arcPage();window.scrollTo(0,0);return;
   }
   if(a==='kk-hide-video'&&KK.run?.video){
     const frame=app.querySelector('.kk-video-frame');
@@ -27442,7 +27498,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=363; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=364; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34716,6 +34772,9 @@ function menuFab(){
   if(fab.hidden)toggleFabMenu(false);
   placeMenuLauncher(fab);
 }
+/* phones: tuck the round button away while reading down the page, bring it back on the way up */
+let fabLastY=0;
+addEventListener('scroll',()=>{const y=Math.max(0,scrollY);if(Math.abs(y-fabLastY)<8)return;document.body.classList.toggle('fab-away',y>fabLastY&&y>60&&innerHeight+y<document.documentElement.scrollHeight-4);fabLastY=y},{passive:true});
 function placeMenuLauncher(fab=document.getElementById('menufab')){
   if(!fab)return;
   const docked=false;
@@ -42286,8 +42345,7 @@ function ntStep(id,redo){
   ntStepping=true;try{ntSave(ntLoad().map(x=>x.id===id?{...x,...snap}:x))}finally{ntStepping=false}
   return true;
 }
-const NT_KEYS=[['undo','Undo','Ctrl+Z'],['redo','Redo','Ctrl+Y'],['all','Select all','Ctrl+A'],['find','Find','Ctrl+F']];
-const ntKeysHTML=()=>`<div class="nt-keys" role="toolbar" aria-label="Note tools">${NT_KEYS.map(([k,n,key])=>`<button type="button" class="chip" data-nk="${k}" title="${n} (${key})">${n} <kbd>${key}</kbd></button>`).join('')}<div class="nt-find" hidden><input type="search" placeholder="Find in this note" aria-label="Find in this note"><span role="status"></span><button type="button" class="chip" data-nk="prev" aria-label="Previous match">↑</button><button type="button" class="chip" data-nk="next" aria-label="Next match">↓</button><button type="button" class="chip" data-nk="nofind" aria-label="Close find">✕</button></div></div>`;
+const ntKeysHTML=()=>`<div class="nt-keys" role="toolbar" aria-label="Note tools"><div class="nt-find" hidden><input type="search" placeholder="Find in this note" aria-label="Find in this note"><span role="status"></span><button type="button" class="chip" data-nk="prev" aria-label="Previous match">↑</button><button type="button" class="chip" data-nk="next" aria-label="Next match">↓</button><button type="button" class="chip" data-nk="nofind" aria-label="Close find">✕</button></div></div>`;
 /* Buttons and keyboard shortcuts for the open note. do: {undo, redo, all, find(text, step) -> [current, total], can(redo)} */
 function ntBindKeys(bd,signal,on){
   const bar=()=>bd.querySelector('.nt-find'),paint=()=>{for(const k of ['undo','redo']){const b=bd.querySelector(`[data-nk=${k}]`);if(b)b.disabled=!on.can(k==='redo')}};
@@ -42968,7 +43026,7 @@ function ntBindFormatting(root,id){
     field.dispatchEvent(new Event('input',{bubbles:true}));
   });
 }
-const NT_DETAILS_HINT='Paste a link, or start a line with -, 1., or - [ ]';
+const NT_DETAILS_HINT='Add details, or paste a link or image';
 function ntDetailsHTML(text){
   const inline=line=>{
     const links=/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+)/gi;
@@ -43038,7 +43096,7 @@ function ntImageGallery(refs,blobs,urls,editable=false){
     const url=urls.get(id);
     return `<figure class="nt-image">
       ${url?`<button type="button" class="nt-image-open" aria-label="Expand ${esc(name)}" aria-haspopup="dialog"><img src="${esc(url)}" alt="${esc(name)}" decoding="async"></button>`:'<span class="mut">Image unavailable</span>'}
-      <figcaption><span title="${esc(name)}">${esc(name)}</span>${editable?`<button type="button" class="nt-ed-tool" data-ne="remove-image" data-image-id="${esc(id)}" aria-label="Remove ${esc(name)}">Remove</button>`:''}</figcaption>
+      ${editable?`<button type="button" class="nt-image-x" data-ne="remove-image" data-image-id="${esc(id)}" aria-label="Remove ${esc(name)}" title="Remove image">✕</button>`:''}
     </figure>`;
   }).join('');
 }
@@ -43113,7 +43171,6 @@ function ntOpenDetailModal(id){
     <div class="ov-mfoot">
       <div class="row" style="gap:6px;align-items:center">
         <button type="button" class="btn alt nt-ic" style="color:var(--no)" data-nd="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>
-        <button type="button" class="chip nt-pre" data-nd="paste-image">Paste image</button>
       </div>
       <div class="ov-mfoot-r">
         <button type="button" class="btn alt nt-ic" style="${it.done?'background:var(--okz);border-color:var(--ok);color:var(--ok)':''}" data-nd="toggle" title="${it.done?'Mark pending':'Mark done'}" aria-label="${it.done?'Mark pending':'Mark done'}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></button>
@@ -43137,7 +43194,6 @@ function ntOpenDetailModal(id){
     if(act==='conn'){close();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='del'){ntConfirmDel(id,close);return}
     if(act==='toggle'){ntConfirmToggle(id,null,close);return}
-    if(act==='paste-image'){close();ntOpenEditModal(id,'',{focusDetails:true,onSave:()=>ntOpenDetailModal(id)});return}
     if(act==='edit'){close();ntOpenEditModal(id)}
   });
   document.addEventListener('keydown',ev=>{
@@ -43224,10 +43280,9 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
           </div>
         </div>
         ${ntKeysHTML()}
-        <textarea id="ne-desc" aria-describedby="ne-paste-hint" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea>
+        <textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea>
       </div>
       <section aria-label="Pasted images">
-        <p id="ne-paste-hint" class="mut" style="margin:0 0 6px;font-size:12px">Paste a copied image into Details.</p>
         <div class="nt-images"></div>
         <p class="mut nt-image-status" role="status"></p>
       </section>
@@ -43401,7 +43456,7 @@ function notePage(){
   </li>`;
   };
   app.innerHTML=`<div class="dashboard-head nt-page-head">
-    <div class="nt-page-title"><h2>${ic('file')} Note</h2><p class="mut">Daily notes, reminders, and Timetable deadlines</p></div>
+    <div class="nt-page-title"><h2>${ic('file')} Note</h2><p class="mut">Notes, reminders and deadlines</p></div>
     <div class="project-strip compact-view-switch nt-page-views" role="group" aria-label="Note view">
       <button type="button" class="chip${NT_PAGE.showHistory?'':' on'}" aria-pressed="${!NT_PAGE.showHistory}" data-np="tab-cur">Current</button>
       <button type="button" class="chip${NT_PAGE.showHistory?' on':''}" aria-pressed="${NT_PAGE.showHistory}" data-np="tab-hist">History <span class="project-count">${historyList.length}</span></button>
@@ -43428,7 +43483,6 @@ function notePage(){
         <button type="button" class="chip nt-pre${NT_PAGE.time==='23:59'?' on':''}" data-np="tpre" data-v="23:59">23:59</button>
         <button type="button" class="chip nt-pre${NT_PAGE.inHrs?' on':''}" data-np="pick-in" title="Remind in 1 to 12 hours">⏱ ${NT_PAGE.inHrs?`In ${NT_PAGE.inHrs} hr${NT_PAGE.inHrs>1?'s':''}`:'In 1 hr ▾'}</button>
         <button type="button" class="chip nt-pre${NT_PAGE.showDesc?' on':''}" data-np="toggle-desc" title="Add extra details">+ Details</button>
-        <button type="button" class="chip nt-pre" data-np="paste-image">Paste image</button>
       </div>
     </div>
   </form>`}
@@ -43514,7 +43568,6 @@ function notePage(){
       return;
     }
     if(act==='toggle-desc'){NT_PAGE.showDesc=!NT_PAGE.showDesc;notePage();return}
-    if(act==='paste-image'){openPasteEditor();return}
     if(act==='view'&&v){ntOpenDetailModal(v);return}
     if(act==='edit'&&v){ntOpenEditModal(v);return}
     if(act==='pick-date'){calPick(NT_PAGE.date,iso=>{NT_PAGE.date=iso;notePage()});return}
@@ -44466,7 +44519,8 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./js/sg-mrt.js?v=10" defer></script>
+<script src="./js/sg-mrt-classic.js?v=1" defer></script>
+<script src="./js/sg-mrt.js?v=11" defer></script>
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>

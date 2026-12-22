@@ -218,9 +218,10 @@
     }).filter(p => { const k = p.name + p.sub; if (seen.has(k)) return false; seen.add(k); return true; });
   }
   function locate() {
+    askCompass();
     return new Promise((res, rej) => {
       if (!navigator.geolocation) return rej(new Error('This browser cannot share a location.'));
-      navigator.geolocation.getCurrentPosition(p => { S.me = { kind: 'me', name: 'My location', sub: '', lat: p.coords.latitude, lng: p.coords.longitude }; showMe(); res(S.me); },
+      navigator.geolocation.getCurrentPosition(p => { S.me = { kind: 'me', name: 'My location', sub: '', lat: p.coords.latitude, lng: p.coords.longitude }; showMe(); startLive(); res(S.me); },
         e => rej(new Error(e.code === 1 ? 'Location is blocked. Allow it in your browser, or type a place.' : 'Could not find your location. Try again or type a place.')), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
     });
   }
@@ -254,8 +255,11 @@
 .dm-bus{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,.8fr)) 40px;align-items:center;gap:6px;min-height:64px;padding:6px 4px 6px 14px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.dm-bushead{min-height:0;padding-block:0;border-color:transparent;background:none;font-size:12px;color:var(--mut);text-align:center}.dm-bushead span:first-child{text-align:left}.dm-busno{display:block;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.dm-busno b{display:block;font-size:20px;line-height:1.1}.dm-busno small{display:block;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dm-eta{display:grid;justify-items:center;gap:5px}.dm-eta b{font-size:17px}.dm-eta i{display:block;width:80%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.dm-eta u{display:block;height:100%}.dm-bus .dm-ib{width:40px}
 .dm-fl{position:absolute;right:10px;z-index:500;display:grid;gap:6px}.dm-fl.t{top:10px}.dm-fl.b{bottom:26px}.dm-fl button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--zone);color:var(--ink);cursor:pointer}.dm-hint{position:absolute;left:50%;top:12px;z-index:500;transform:translateX(-50%);max-width:calc(100% - 130px);padding:8px 14px;border-radius:12px;background:var(--co);color:var(--coi);font-size:13.5px;font-weight:650;text-align:center}
 .dm-map .leaflet-container .leaflet-control-attribution{background:color-mix(in srgb,var(--zone) 85%,transparent);color:var(--mut);font-size:10px}.dm-map .leaflet-container .leaflet-control-attribution a{color:inherit}.dm-map .leaflet-container{font:inherit}.dm-pin{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1f7a3d;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0007}.dm-pin svg{width:14px;height:14px}.dm-pin.sel{transform:scale(1.35);background:#d97706}.dm-pin.a{background:#1f7a3d}.dm-pin.b{background:#d42e12}.dm-medot{width:16px;height:16px;border-radius:50%;background:#2f7bff;border:3px solid #fff;box-shadow:0 0 0 6px #2f7bff40}.dm-map .leaflet-tooltip{border:0;border-radius:8px;font-weight:600}
-.dm-rail .dm-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top" "map"}.dm-rail .dm-list{position:absolute}.dm-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.dm-svg:active{cursor:grabbing}.dm-svg .s{cursor:pointer}.dm-stcard{position:absolute;left:12px;bottom:12px;z-index:5;width:min(400px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;display:grid;gap:10px;box-shadow:0 8px 30px #0006}.dm-railbar{display:flex;flex-wrap:wrap;gap:8px}.dm-railbar .dm-find{flex:1 1 220px}
+.dm-rail .dm-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top" "map"}.dm-rail .dm-list{position:absolute}.dm-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.dm-svg:active{cursor:grabbing}.dm-svg .s{cursor:pointer}.dm-stcard{position:absolute;left:12px;bottom:12px;z-index:5;width:min(400px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;display:grid;gap:10px;box-shadow:0 8px 30px #0006}.dm-railbar{display:flex;flex-wrap:wrap;gap:8px}.dm-railbar .dm-find{flex:1 1 220px}.dm-seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.dm-seg button{min-height:38px;padding:2px 16px;border:0;border-radius:11px;background:none;color:var(--mut);font-size:13.5px;font-weight:650;cursor:pointer;white-space:nowrap}.dm-seg button[aria-pressed=true]{background:var(--co);color:var(--coi)}.dm-railbar [data-dm=png]{margin-left:auto}
+.dm-me{position:relative;width:100px;height:100px}.dm-me .dm-medot{position:absolute;left:39px;top:39px;box-sizing:border-box;width:22px;height:22px}.dm-cone{position:absolute;inset:0;transition:transform .2s linear}.dm-cone[hidden]{display:none}
+.dm-classic .dm-body{display:grid;grid-template-rows:auto auto;height:auto}.dm-classic .dm-map{height:auto!important;min-height:0;border:0;border-radius:0;background:none;overflow:visible}.mc{display:grid;gap:10px}.mc-pick{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) minmax(0,1fr);gap:8px}.dm-page .mc-pick :is(select,input){width:100%;min-width:0;min-height:44px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background-color:var(--zone);color:var(--ink);font-size:14px}.mc-b{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--zone);color:var(--ink);cursor:pointer}.mc-lines{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.mc-lines .chip{flex:none}.mc-stage{position:relative;height:max(420px,calc(100dvh - 330px));border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}#mrt-svg{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#mrt-svg:active{cursor:grabbing}.mc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mut);font-size:13px}
 @media(max-width:860px){.dm-body{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"top" "map" "list";height:auto}.dm-map{height:44dvh;min-height:280px}.dm-list{overflow:visible}.dm-typing .dm-map{display:none}.dm-rail .dm-map{height:max(380px,calc(100dvh - 300px))}.dm-rail .dm-list{display:none}}
+@media(max-width:600px){.mc-pick{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}.mc-pick input{grid-column:1/-1}.mc-stage{height:max(340px,calc(100dvh - 400px))}.dm-railbar [data-dm=png] span{display:none}.dm-railbar .dm-seg{flex:1}.dm-rail:not(.dm-classic) .dm-find{order:5;flex-basis:100%}}
 @media(max-width:480px){.dm-tabs button{flex-direction:column;gap:2px;font-size:11.5px;min-height:52px;padding:4px 2px}.dm-modes button{flex-direction:column;gap:1px;font-size:11.5px;min-height:50px}}`;
 
   const TABS = [['dir', 'dir', 'Directions'], ['near', 'near', 'Nearby'], ['saved', 'heart', 'Saved'], ['rail', 'map', 'MRT Map']];
@@ -266,7 +270,7 @@
     if (typeof setAppView === 'function') setAppView('mrt'); else if (typeof VIEW !== 'undefined') VIEW = 'mrt';
     const app = document.getElementById('app'); if (!app) return;
     if (!document.getElementById('dm-css')) { const s = document.createElement('style'); s.id = 'dm-css'; s.textContent = CSS; document.head.append(s); }
-    if (map) { map.remove(); map = null; }
+    if (map) { map.remove(); map = null; } stopLive();
     app.innerHTML = `<div class="dm-page"><header class="dm-head"><button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back">${ic('back')}</button><h2>Direction Map</h2></header>
       <div class="dm-tabs" role="tablist" aria-label="Direction Map">${TABS.map(([k, i, l]) => `<button type="button" role="tab" data-dm="tab" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>
       <div class="dm-body"><div class="dm-top"></div><div class="dm-list" aria-live="polite"></div><div class="dm-map"></div></div></div>`;
@@ -281,10 +285,11 @@
     loadNet().then(() => { if (root?.isConnected) { drawList(); showStops(); if (S.tab === 'dir' && S.from && S.to && !S.trips) void go(); } }, () => { S.err = 'Could not load bus data. Check your connection, then reopen this page.'; if (root?.isConnected) drawList(); });
   };
   function draw() {
-    root.classList.toggle('dm-rail', S.tab === 'rail');
+    root.classList.toggle('dm-rail', S.tab === 'rail'); root.classList.toggle('dm-classic', S.tab === 'rail' && style() === 'classic');
     root.querySelectorAll('.dm-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === S.tab));
     drawTop(); drawList(); void drawMap();
   }
+  const style = () => store.get('amlq-mrt-style', 'classic') === 'lta' ? 'lta' : 'classic';
   function drawTop() {
     const top = $('.dm-top');
     if (S.tab === 'dir') {
@@ -294,7 +299,8 @@
     } else if (S.tab === 'near') {
       top.innerHTML = `<div class="dm-find">${ic('search')}<input data-find type="search" autocomplete="off" aria-label="Search buses and bus stops" placeholder="Search buses and bus stops" value="${esc(S.find)}"><button type="button" class="dm-ib" data-dm="locate" aria-label="Stops near me">${ic('gps')}</button></div>`;
     } else if (S.tab === 'rail') {
-      top.innerHTML = `<div class="dm-railbar"><div class="dm-find">${ic('search')}<input data-find type="search" list="dm-stations" autocomplete="off" aria-label="Find a station" placeholder="Find a station"><datalist id="dm-stations">${ST.map(s => `<option value="${esc(s.name)}">${s.codes.join(' ')}</option>`).join('')}</datalist><span></span></div><button type="button" class="dm-chip" data-dm="theme" aria-label="Switch light or dark map">${ic('sun')}</button><button type="button" class="dm-chip main" data-dm="png">${ic('down')}Download image</button></div>`;
+      const lta = style() === 'lta';
+      top.innerHTML = `<div class="dm-railbar"><div class="dm-seg" role="group" aria-label="Map style">${[['classic', 'Classic'], ['lta', 'LTA style']].map(([k, l]) => `<button type="button" data-dm="style" data-v="${k}" aria-pressed="${style() === k}">${l}</button>`).join('')}</div>${lta ? `<div class="dm-find">${ic('search')}<input data-find type="search" list="dm-stations" autocomplete="off" aria-label="Find a station" placeholder="Find a station"><datalist id="dm-stations">${ST.map(s => `<option value="${esc(s.name)}">${s.codes.join(' ')}</option>`).join('')}</datalist><span></span></div><button type="button" class="dm-chip" data-dm="theme" aria-label="Switch light or dark map">${ic('sun')}</button>` : ''}<button type="button" class="dm-chip" data-dm="png" aria-label="Download image">${ic('down')}<span>Download</span></button></div>`;
     } else top.innerHTML = '';
   }
   const hitRow = (p, i) => `<button type="button" class="dm-row" data-dm="hit" data-v="${i}">${ic(p.kind === 'mrt' ? 'train' : p.kind === 'stop' ? 'bus' : p.kind === 'me' ? 'gps' : 'pin')}<span><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span><span></span></button>`;
@@ -420,7 +426,7 @@
     stop(v) { void openStop(v); },
     svc(v, b) { const stop = b.dataset.stop || '', rs = NET.svcs[v]?.routes; if (!rs) return; S.svc = { no: v, stop, dir: Math.max(0, rs.findIndex(r => r.includes(stop) && r.at(-1) !== stop)) }; drawList(); $('.dm-list').scrollTop = 0; void showSvc(); },
     dir() { S.svc.dir = 1 - S.svc.dir; drawList(); void showSvc(); },
-    async locate() { S.err = ''; S.find = ''; S.stop = S.svc = null; drawTop(); try { const m = await locate(); map?.setView([m.lat, m.lng], 17); } catch (e) { S.err = e.message; } if (S.tab !== 'rail') drawList(); },
+    async locate() { S.err = ''; S.find = ''; S.stop = S.svc = null; drawTop(); try { const m = await locate(); map?.setView([m.lat, m.lng], 17); S.follow = true; } catch (e) { S.err = e.message; } if (S.tab !== 'rail') drawList(); },
     here(v) { const n = NET.nodes[NET.idx.get(S.stop)]; S.tab = 'dir'; S.stop = null; draw(); setPlace(v, { kind: 'stop', name: n.name, sub: n.code + ' · ' + n.road, lat: n.lat, lng: n.lng, id: n.code }); if (v === 'to' && !S.from) $('#dm-from').focus(); },
     sthere(v) { const s = ST.find(x => x.id === S.st); S.tab = 'dir'; S.st = null; draw(); setPlace(v, { kind: 'mrt', name: s.name, sub: s.codes.join(' · '), lat: s.lat, lng: s.lng, id: s.id }); if (v === 'to' && !S.from) $('#dm-from').focus(); },
     ststop(v) { S.tab = 'near'; S.st = null; draw(); void openStop(v); },
@@ -429,6 +435,7 @@
     saveroute() { const v = saved(), i = v.routes.findIndex(sameRoute); if (i >= 0) v.routes.splice(i, 1); else v.routes.unshift({ from: S.from, to: S.to }); save(v); drawList(); },
     delroute(i) { const v = saved(); v.routes.splice(+i, 1); save(v); drawList(); },
     async route(i) { const r = saved().routes[+i]; S.tab = 'dir'; S.from = r.from; S.to = r.to; S.mode = 'transit'; if (r.from.kind === 'me') { try { S.from = await locate(); } catch { /* use the saved spot */ } } draw(); void go(); },
+    style(v) { store.set('amlq-mrt-style', v); S.st = null; draw(); },
     theme() { S.theme = railDark() ? 'light' : 'dark'; void drawMap(); },
     png() { void savePng(); },
     zin() { zoomRail(1.35); }, zout() { zoomRail(1 / 1.35); }, zfit() { S.z = 1; S.x = S.y = 0; placeRail(); },
@@ -461,24 +468,65 @@
   }
   async function drawMap() {
     const box = $('.dm-map');
-    if (S.tab === 'rail') { if (map) { map.remove(); map = null; } drawRail(box); return; }
+    if (S.tab === 'rail') { if (map) { map.remove(); map = null; } stopLive(); if (style() === 'classic' && window.mrtClassic) window.mrtClassic(box); else drawRail(box); return; }
     if (map && box.querySelector('.dm-lf')) { setTimeout(() => map?.invalidateSize(), 30); showPath(); showStops(); hint(); return; }
     box.innerHTML = '<div class="dm-lf"></div>';
     try { await leaflet(); } catch { box.innerHTML = '<p class="dm-note" style="padding:16px">The map needs an internet connection. Routes still work below.</p>'; return; }
     if (!root?.isConnected || S.tab === 'rail' || map || !box.isConnected) return;
     const L = window.L;
     map = L.map(box.querySelector('.dm-lf'), { zoomControl: false, minZoom: 11, maxZoom: 19, maxBounds: [[1.1, 103.5], [1.55, 104.2]] }).setView([1.352, 103.82], 12);
-    L.tileLayer(`https://www.onemap.gov.sg/maps/tiles/${isDark() ? 'Night' : 'Default'}/{z}/{x}/{y}.png`, { minZoom: 11, maxZoom: 19, attribution: '<a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener">OneMap</a> © contributors · <a href="https://www.sla.gov.sg/" target="_blank" rel="noopener">SLA</a> · © OpenStreetMap' }).addTo(map);
+    /* sharp screens: OneMap's high-density tiles, one zoom level deeper at half size */
+    const sharp = window.devicePixelRatio > 1.25;
+    L.tileLayer(`https://www.onemap.gov.sg/maps/tiles/${isDark() ? 'Night' : 'Default'}${sharp ? '_HD' : ''}/{z}/{x}/{y}.png`, { ...(sharp ? { tileSize: 128, zoomOffset: 1 } : {}), minZoom: 11, maxZoom: 19, attribution: '<a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener">OneMap</a> © contributors · <a href="https://www.sla.gov.sg/" target="_blank" rel="noopener">SLA</a> · © OpenStreetMap' }).addTo(map);
     map.attributionControl.setPrefix('');
     layer = L.layerGroup().addTo(map); pins = L.layerGroup().addTo(map); meDot = null;
-    map.on('moveend', showStops);
+    map.on('moveend', showStops); map.on('dragstart', () => { S.follow = false; });
     map.on('click', e => { if (S.pick) setPlace(S.pick, { kind: 'pin', name: 'Pinned place', sub: e.latlng.lat.toFixed(4) + ', ' + e.latlng.lng.toFixed(4), lat: e.latlng.lat, lng: e.latlng.lng }); });
-    box.insertAdjacentHTML('beforeend', `<div class="dm-fl b"><button type="button" data-dm="locate" aria-label="My location">${ic('gps')}</button></div>`);
-    showMe(); showPath(); showStops(); hint();
+    box.insertAdjacentHTML('beforeend', `<div class="dm-fl t"><button type="button" data-dm="locate" aria-label="My location">${ic('gps')}</button></div>`);
+    showMe(); showPath(); showStops(); hint(); if (S.live) startLive();
   }
   function hint() { const box = $('.dm-map'); box?.querySelector('.dm-hint')?.remove(); if (S.pick) box?.insertAdjacentHTML('beforeend', `<button type="button" class="dm-hint" data-dm="unpick" style="border:0">Tap the map to set your ${S.pick === 'from' ? 'start' : 'destination'} · Cancel</button>`); }
   const pin = (cls, i) => window.L.divIcon({ className: '', html: `<span class="dm-pin ${cls}">${ic(i)}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-  function showMe() { if (!map || !S.me) return; meDot?.remove(); meDot = window.L.marker([S.me.lat, S.me.lng], { icon: window.L.divIcon({ className: '', html: '<div class="dm-medot"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false }).addTo(map); }
+  function showMe() {
+    if (!map || !S.me) return;
+    const at = [S.me.lat, S.me.lng];
+    if (meDot) meDot.setLatLng(at);
+    else meDot = window.L.marker(at, { icon: window.L.divIcon({ className: '', html: '<div class="dm-me"><svg class="dm-cone" viewBox="0 0 100 100" aria-hidden="true" hidden><defs><radialGradient id="dm-cg"><stop offset=".15" stop-color="#2f7bff" stop-opacity=".85"/><stop offset="1" stop-color="#2f7bff" stop-opacity="0"/></radialGradient></defs><path d="M50 50L22 4A54 54 0 0 1 78 4Z" fill="url(#dm-cg)"/><path d="M50 26l8 13H42z" fill="#2f7bff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><div class="dm-medot"></div></div>', iconSize: [100, 100], iconAnchor: [50, 50] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
+    turn();
+  }
+
+  /* live location: the dot follows you and the arrow shows where the phone points */
+  let watch = null, facing = null, shown = 0, compass = false;
+  function turn() {
+    const cone = meDot?.getElement()?.querySelector('.dm-cone'); if (!cone || facing == null) return;
+    shown += ((facing - shown) % 360 + 540) % 360 - 180; /* the short way round */
+    cone.removeAttribute('hidden'); cone.style.transform = `rotate(${shown}deg)`;
+  }
+  function onTurn(e) {
+    if (!root?.isConnected) { stopLive(); return; }
+    const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null); if (h == null || Number.isNaN(h)) return;
+    const next = (h + (screen.orientation?.angle ?? 0) + 360) % 360; compass = true;
+    if (facing != null && Math.abs(((next - facing) % 360 + 540) % 360 - 180) < 2) return;
+    facing = next; turn();
+  }
+  function askCompass() { /* iPhone only gives the compass after a tap and a yes */
+    const D = window.DeviceOrientationEvent; if (D?.requestPermission) D.requestPermission().then(r => { if (r === 'granted') startLive(); }, () => {});
+  }
+  function startLive() {
+    S.live = true;
+    window.addEventListener('deviceorientationabsolute', onTurn); window.addEventListener('deviceorientation', onTurn);
+    if (watch != null || !navigator.geolocation) return;
+    watch = navigator.geolocation.watchPosition(p => {
+      if (!root?.isConnected) { stopLive(); return; }
+      const c = p.coords; S.me = { ...S.me, kind: 'me', name: 'My location', sub: '', lat: c.latitude, lng: c.longitude };
+      if (!compass && c.heading != null && !Number.isNaN(c.heading) && c.speed > 0.7) facing = c.heading;
+      showMe(); if (S.follow && map) map.panTo([c.latitude, c.longitude]);
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 2000 });
+  }
+  function stopLive() {
+    if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; compass = false; facing = null;
+    window.removeEventListener('deviceorientationabsolute', onTurn); window.removeEventListener('deviceorientation', onTurn);
+  }
   function showStops() {
     if (!map || !pins) return; pins.clearLayers(); if (!NET || S.svc || S.trip || (map.getZoom() < 16 && !S.stop)) return;
     const b = map.getBounds().pad(0.1); let k = 0;
@@ -528,7 +576,7 @@
   }
 
   /* ---------- rail map: our own drawing, laid out from a few corner points per line ---------- */
-  const VB = [0, -170, 1760, 1400];
+  const VB = [-10, -110, 1780, 1310];
   const RING = { CC15: 0, CC14: 17, CC13: 34, CC12: 47, CC11: 58, CC10: 70, CC9: 84, CC8: 95, CC7: 105, CC6: 115, CC5: 124.5, CC4: 134, CC34: 149, CC33: 167.2, CC32: 180, CC31: 192, CC30: 204, CC29: 216, CC28: 227, CC27: 237, CC26: 247, CC25: 256, CC24: 265, CC23: 274, CC22: 283, CC21: 294, CC20: 305, CC19: 316, CC17: 333, CC16: 347 };
   const SEG = [
     ['NS1 NS2 NS3 NS4', '300,559 300,300'], ['NS4 NS5 NS7', '300,300 300,150'], ['NS7 NS8 NS9', '300,150 300,130 350,80 520,80'], ['NS9 NS10 NS11 NS12', '520,80 770,80'], ['NS12 NS13 NS14 NS15 NS16 NS17', '770,80 810,80 850,120 850,280'],
@@ -570,7 +618,7 @@
     return GEO = { pos, paths };
   }
   function railSVG(dark, view = '') {
-    const { pos, paths } = layout(), c = dark ? { sea: '#0d1117', land: '#1b1f27', ink: '#eef1f8', mut: '#a4adbf', bar: '#000' } : { sea: '#d9e9f1', land: '#ffffff', ink: '#14181f', mut: '#5b6472', bar: '#2b2926' };
+    const { pos, paths } = layout(), c = dark ? { land: '#12161d', ink: '#eef1f8', mut: '#a4adbf' } : { land: '#ffffff', ink: '#14181f', mut: '#5b6472' };
     const font = 'font-family="Inter,Arial,sans-serif"', col = k => LINES[k].color, box = (code, x, y, first, last) => { const k = code.replace(/\d.*/, ''), n = code.slice(k.length); return `<path d="${pill(x, y, first, last)}" fill="${col(k)}"/><text x="${x + 15}" y="${y + 11.3}" text-anchor="middle" font-size="9" font-weight="700" fill="${k === 'CC' ? '#241600' : '#fff'}">${k} ${n}</text>`; };
     const pill = (x, y, a, b) => { const l = a ? 5 : 0, r = b ? 5 : 0; return `M${x + l} ${y}H${x + 30 - r}q${r} 0 ${r} ${r}V${y + 16 - r}q0 ${r} ${-r} ${r}H${x + l}q${-l} 0 ${-l} ${-l}V${y + l}q0 ${-l} ${l} ${-l}Z`; };
     let names = '', lines = `<circle cx="850" cy="640" r="360" fill="none" stroke="${col('CC')}" stroke-width="6"/>`, st = '';
@@ -584,16 +632,15 @@
       names += `<g class="s" data-st="${s.id}">${rows.map((r, i) => `<text x="${x}" y="${y + i * lh}" text-anchor="${an}" font-size="${fs}" font-weight="${big ? 700 : 500}" fill="${c.ink}" stroke="${c.land}" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(r)}</text>`).join('')}</g>`;
     }
     const key = [['NS', 'North South'], ['EW', 'East West'], ['NE', 'North East'], ['CC', 'Circle'], ['DT', 'Downtown'], ['TE', 'Thomson-East Coast'], ['BP', 'LRT']];
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="dm-svg" viewBox="${VB.join(' ')}" ${font} role="img" aria-label="Singapore MRT and LRT map"><rect x="-4000" y="-4000" width="10000" height="10000" fill="${c.sea}"/><g class="v" ${view}>
-      <path d="M-10 230Q-10 150 60 120L300 20Q400 -60 520 -60H1060L1130 -96H1500Q1580 -96 1620 -20L1735 330Q1752 400 1752 480V640Q1752 690 1700 700L1500 760L1230 1030Q1200 1050 1150 1050H990Q940 1100 880 1080L560 1010Q500 990 460 930L380 760Q360 720 300 710L80 690Q0 670 -10 600Z" fill="${c.land}"/>${lines}${st}${names}
-      <rect x="0" y="-170" width="1760" height="66" fill="${c.bar}"/><text x="32" y="-127" font-size="28" font-weight="700" fill="#fff">Singapore MRT &amp; LRT Map</text><text x="1728" y="-129" text-anchor="end" font-size="15" fill="#fff">LockInLah · not to scale · station data © LTA</text>
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="dm-svg" viewBox="${VB.join(' ')}" ${font} role="img" aria-label="Singapore MRT and LRT map. Station data from LTA. Not to scale."><rect x="-4000" y="-4000" width="10000" height="10000" fill="${c.land}"/><g class="v" ${view}>
+      ${lines}${st}${names}
       ${key.map(([k, n], i) => `<rect x="${50 + i * 240}" y="1150" width="34" height="18" rx="5" fill="${col(k)}"/><text x="${67 + i * 240}" y="1163" text-anchor="middle" font-size="11" font-weight="700" fill="${k === 'CC' ? '#241600' : '#fff'}">${k === 'BP' ? 'LRT' : k}</text><text x="${92 + i * 240}" y="1164.5" font-size="15" fill="${c.ink}">${n}${k === 'BP' ? '' : ' Line'}</text>`).join('')}</g></svg>`;
   }
   const railDark = () => (S.theme ||= isDark() ? 'dark' : 'light') === 'dark';
   function drawRail(box) {
     box.innerHTML = railSVG(railDark()) + `<div class="dm-fl t"><button type="button" data-dm="zin" aria-label="Zoom in">${ic('plus')}</button><button type="button" data-dm="zout" aria-label="Zoom out">${ic('minus')}</button><button type="button" data-dm="zfit" aria-label="Show whole map">${ic('fit')}</button></div>`;
     const svg = box.querySelector('svg'), pts = new Map(); let moved = 0, last = null;
-    if (S.z === 1 && box.clientWidth < 700 && !S.x) { S.z = 2.6; centre(850, 640); }
+    if (S.z === 1 && box.clientWidth < 700) { S.z = 2.6; centre(850, 640); }
     placeRail();
     const mid = () => { const a = [...pts.values()]; return { x: a.reduce((s, p) => s + p.x, 0) / a.length, y: a.reduce((s, p) => s + p.y, 0) / a.length, d: a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0 }; };
     svg.addEventListener('pointerdown', e => { if (!pts.size) moved = 0; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = mid(); });
@@ -620,13 +667,13 @@
       ${near.length ? near.map(([n, m]) => stopRow(NET.nodes[n], m).replace('data-dm="stop"', 'data-dm="ststop"')).join('') : ''}</section>`);
   }
   async function savePng() {
-    const b = $('[data-dm=png]'), was = b.innerHTML; b.disabled = true; b.textContent = 'Making image…';
+    const b = $('[data-dm=png]'), classic = style() === 'classic', W = classic ? 2800 : VB[2] * 2, H = classic ? 1800 : VB[3] * 2, was = b.innerHTML; b.disabled = true; b.textContent = 'Making image…';
     try {
-      const svg = railSVG(railDark()).replace('<svg ', `<svg width="${VB[2] * 2}" height="${VB[3] * 2}" `), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
+      const svg = classic ? window.mrtClassicSVG() : railSVG(railDark()).replace('<svg ', `<svg width="${W}" height="${H}" `), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
       img.src = url; await img.decode();
-      const c = document.createElement('canvas'); c.width = VB[2] * 2; c.height = VB[3] * 2; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
       const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (!blob) throw new Error('image');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `singapore-mrt-map-${S.theme}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `singapore-mrt-map-${classic ? 'classic' : S.theme}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       b.innerHTML = was;
     } catch { b.textContent = 'Could not make the image'; setTimeout(() => { if (b.isConnected) b.innerHTML = was; }, 2500); }
     b.disabled = false;
