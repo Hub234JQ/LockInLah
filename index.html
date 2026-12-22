@@ -1613,7 +1613,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:1020px){.adm-directory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:660px){.adm-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
-.adm-pages-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:start}.adm-pages{margin:0;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.adm-pages h4{margin:0 0 4px;padding:0 10px;font-size:14px}.adm-pages button{display:block;width:100%;min-height:38px;margin:0;padding:6px 10px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.adm-pages button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--co) 16%,transparent)}@media(max-width:600px){.adm-pages-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adm-pages button{min-height:42px}}
+.adm-pages-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.adm-pages-head h3{margin:0;white-space:nowrap}.adm-pages-head input{width:min(240px,60%);min-height:42px;margin:0;font-size:16px}.adm-pages{margin:0;padding:12px 0 4px}.adm-pages h4{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--mut)}.adm-pages>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}.adm-pages button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;margin:0;padding:7px 12px 7px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.adm-pages button:is(:hover,:focus-visible){border-color:var(--co)}.adm-pages i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--co)}.adm-pages i svg{width:18px;height:18px;margin:0}.adm-pages span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.adm-pages [hidden]{display:none!important}.dashboard-head:has([data-a="adm-load"]){flex-wrap:nowrap}@media(max-width:600px){.adm-pages>div{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-pages button{font-size:13px;gap:8px}}
 .adm-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}.adm-anime-section{margin-top:14px}.adm-anime-section h3{margin:0}.adm-account-id code{overflow-wrap:anywhere}
 .adm-access-list{border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 .adm-access-list summary{padding:12px;min-height:44px;cursor:pointer;font-weight:700}
@@ -6819,7 +6819,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily 5-Min Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'SG Transport',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily 5-Min Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -6831,7 +6831,7 @@ function appGuideCtx(){
   let prog='';try{const all=count(B.filter(q=>!q.g).map(q=>q.id));prog='Quiz progress in this project (saved on this device): '+(all.c+all.w)+' of '+all.t+' questions tried, '+all.c+' right, '+all.w+' wrong.'+LABS.map(([k])=>{const x=count(B.filter(q=>q.l===k&&!q.g).map(q=>q.id));return x.c+x.w?' '+k+': '+x.c+' right, '+x.w+' wrong of '+x.t+'.':''}).join('')}catch(e){}
   let notesTxt='';try{if(typeof ntLoad==='function'){const list=ntLoad().slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.createdAt||0)-(a.createdAt||0)).slice(0,20);if(list.length)notesTxt='\nUser\'s saved Notes (My Note — you can read, summarize, and help with these):\n'+list.map(n=>`- [${n.done?'Done':'Pending'}] ${n.text}${n.day?' ('+n.day+(n.time?' '+n.time:'')+')':''}${n.desc?'\n  '+n.desc.replace(/\n+/g,'\n  '):''}`).join('\n').slice(0,4000)}}catch(e){}
   return '\n\nApp guide (the LockInLah website the student is using). Use it to answer questions about the website, its pages, features, saved notes and the student’s progress. If the guide does not cover it, say so and suggest Help → Feedback.\n'
-    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz (including Daily 5-Min Quiz & Unlimited), Tracker, Note, Fun Hub (Games: Anime quiz, Chess, Pocket TCG, Puzzles, K Sing; Entertainment: Manga, Anime; Offline Tools: Language Learning, Analytics, Guitar & Chords, SG MRT Map), Profile (coins, friends, leaderboard, settings), Help (guide, app features, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
+    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz (including Daily 5-Min Quiz & Unlimited), Tracker, Note, Fun Hub (Games: Anime quiz, Chess, Pocket TCG, Puzzles, K Sing; Entertainment: Manga, Anime; Offline Tools: Language Learning, Analytics, Guitar & Chords, Direction Map), Profile (coins, friends, leaderboard, settings), Help (guide, app features, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
     +'The student is on: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+'. Project: '+(typeof PNAME!=='undefined'?PNAME:'')+(labs?'. Topics in this project: '+labs:'')+'.\n'+(prog?prog+'\n':'')
     +guide+(news?'\nRecent changes:\n'+news:'')+notesTxt+(TK_GUIDE_TXT&&!ASKQ?.tk?'\nTracker guide:\n'+TK_GUIDE_TXT.slice(0,2500):'');
 }
@@ -13539,7 +13539,7 @@ function rhHTML(){
     </details>
   </section>`;
 }
-const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'SG Transport',desc:'MRT map, route finder & live bus arrivals.'}];
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'Direction Map',desc:'MRT map, route finder & live bus arrivals.'}];
 const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
 const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',guitar:'#f59e0b',mrt:'#10b981',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
 function gameTileHTML(a,icon,name,desc,key=a,last=''){
@@ -13569,7 +13569,7 @@ function funAllCatalog(){
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
-    {id:'mrt',a:'mrt',ic:'map',name:'SG Transport',desc:'MRT map & route + live bus arrivals',color:'#10b981',cat:'Tool'},
+    {id:'mrt',a:'mrt',ic:'map',name:'Direction Map',desc:'Bus, MRT and walking directions',color:'#10b981',cat:'Tool'},
     {id:'overview',a:'nav:overview',ic:'folder',name:'Project overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
     {id:'home',a:'nav:home',ic:'book',name:'Quiz (Study)',desc:'Practice questions & Unlimited mode',color:'#818cf8',cat:'Page'},
     {id:'proj',a:'nav:proj',ic:'folder',name:'Projects',desc:'Manage all your study modules',color:'#38bdf8',cat:'Page'},
@@ -13821,7 +13821,7 @@ function funOverviewPage(){
       ${guest?`<button type="button" class="ov-scard" data-a="see-login" style="text-align:left;cursor:pointer">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} Entertainment</h3><span class="tag">Sign in</span></div>
         <div class="ov-scard-val">Locked</div>
-        <p class="ov-scard-sub">Sign in to unlock Manga, Anime, Guitar &amp; SG MRT Map.</p>
+        <p class="ov-scard-sub">Sign in to unlock Manga, Anime, Guitar &amp; Direction Map.</p>
         <div class="ov-scard-foot"><span>Sign in</span></div>
       </button>`:`<button type="button" class="ov-scard" data-fun-open="${esc(entFolder?.id||'entertainment')}" style="text-align:left;cursor:pointer">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} ${esc(entFolder?.name||'Entertainment')}</h3><span class="tag">${entCount}</span></div>
@@ -38357,7 +38357,7 @@ const HELP_GUIDE=[
   ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
   ['🗓','Timeline (tests and deadlines)',['On the Project or Timetable page, add any test or deadline with natural dates like <i>23/11</i>, <i>23 Nov 2026</i>, <i>next Fri</i>, or <i>week 6 Sun</i>.','<b>Import timetable</b> reads semester lesson plan PDFs, screenshots, photos, and CSV spreadsheets, then lets you tick and edit rows before saving.','If a plan only lists "Week 8", set <b>Week 1 starts on</b> and all dates fill in automatically. Turn on notifications in <b>Settings → Features</b> for reminders.']],
   ['📋','Tracker & Friends',['Use <b>Tracker</b> to keep a to-do list and project steps, or scan a linked project folder to auto-build tasks.','Open <b>Friends</b> to add friends by code/link, chat, compare leaderboards, and send a playful <b>🔔 Nudge</b> when a friend has been inactive.']],
-  ['🎮','Games & Offline Tools',['<b>Anime</b>: Anime Quiz (scenes, openings, characters), <b>K Sing</b> karaoke with live lyrics & Phone Mic, and 4-lane Anime Rhythm.','<b>Chess & 3D Chess</b>: Classic Chess (solo, local, or online) plus <b>3D Chess</b> with 3-level vertical Raumschach (5×5×3) and 3D-camera 8×8 modes.','<b>Guitar & Chords</b>: Interactive fretboard chord library with Web Audio strum/arpeggio playback, progression trainer, and live mic guitar tuner (100% offline).','<b>SG MRT Map</b>: Offline interactive Singapore MRT map (NSL, EWL, NEL, CCL, DTL, TEL) with station search and shortest-route transfer finder.','<b>Manga</b> & <b>Puzzles</b>: Mihon-style Manga reader (Library, Browse, Local CBZ/ZIP) plus Sudoku, Mines, and Block Drop.']],
+  ['🎮','Games & Offline Tools',['<b>Anime</b>: Anime Quiz (scenes, openings, characters), <b>K Sing</b> karaoke with live lyrics & Phone Mic, and 4-lane Anime Rhythm.','<b>Chess & 3D Chess</b>: Classic Chess (solo, local, or online) plus <b>3D Chess</b> with 3-level vertical Raumschach (5×5×3) and 3D-camera 8×8 modes.','<b>Guitar & Chords</b>: Interactive fretboard chord library with Web Audio strum/arpeggio playback, progression trainer, and live mic guitar tuner (100% offline).','<b>Direction Map</b>: Bus, MRT and walking directions with live bus times, plus a Singapore MRT map (NSL, EWL, NEL, CCL, DTL, TEL) with station search and shortest-route transfer finder.','<b>Manga</b> & <b>Puzzles</b>: Mihon-style Manga reader (Library, Browse, Local CBZ/ZIP) plus Sudoku, Mines, and Block Drop.']],
   ['🎵','Music, Themes & AI (Revi)',['Open the floating <b>Music</b> player to search YouTube Music, browse playlists side-by-side on desktop, or connect Spotify/ListenBrainz. Auto-updates pause automatically while music or video is playing.','Customize your look in <b>Profile → Settings → Look</b>, including your own <b>Custom Palette</b> with automatic readable text contrast.','Configure <b>Revi AI</b> in <b>Settings → AI</b> to ask questions about any page, PDF, or file you are viewing, or generate new quiz questions from your notes.']],
   ['💬','Feedback & Data',['Found a bug or have an idea? Open <b>Help → Feedback</b> and track its status below the form.','Your local files stay on your device unless you sync or pin them. Use <b>Export / Import</b> on Quiz or <b>Settings → Account</b> to back up or switch accounts safely.']]
 ];
@@ -39110,7 +39110,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','SG MRT Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
 ];
 function navAddablePages(){
@@ -41401,11 +41401,12 @@ function adminDashPanel(users,onlineCount,newFeedback){
 }
 function adminPagesPanel(){
   const pages=sitePages();
-  return `<div class="adm-directory-head"><h3>${pages.length} pages</h3></div>
-    <div class="adm-pages-grid">${['New',...Object.keys(PAGE_GROUPS)].map(group=>{
+  const icon=new Map(NAV_ADDABLE_PAGES.map(([id,,name])=>[id,name]));
+  return `<div class="adm-pages-head"><h3>${pages.length} pages</h3><input type="search" id="adm-page-find" placeholder="Find a page" aria-label="Find a page" autocomplete="off"></div>
+    ${['New',...Object.keys(PAGE_GROUPS)].map(group=>{
       const list=pages.filter(page=>page.group===group);
-      return list.length?`<section class="adm-pages"><h4>${group} <span class="mut">${list.length}</span></h4>${list.map(page=>`<button type="button" data-a="adm-open-page" data-v="${esc(page.id)}">${esc(page.name)}</button>`).join('')}</section>`:'';
-    }).join('')}</div>`;
+      return list.length?`<section class="adm-pages"><h4>${group}</h4><div>${list.map(page=>`<button type="button" data-a="adm-open-page" data-v="${esc(page.id)}"><i>${ic(icon.get(page.id)||'file')}</i><span>${esc(page.name)}</span></button>`).join('')}</div></section>`:'';
+    }).join('')}<p class="mut" id="adm-page-none" hidden>No page found.</p>`;
 }
 function adminPage(){
   VIEW='admin';
@@ -41458,6 +41459,7 @@ function adminPage(){
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}<p class="mut" role="status">${esc(ADM.msg)}</p>`;
   app.querySelector('.adm-side [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
+  const find=app.querySelector('#adm-page-find');if(find)find.oninput=()=>{const q=find.value.trim().toLowerCase();let any=false;app.querySelectorAll('.adm-pages').forEach(box=>{let n=0;box.querySelectorAll('button').forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(q);if(!b.hidden)n++});box.hidden=!n;any||=!!n});app.querySelector('#adm-page-none').hidden=any};
   const period=app.querySelector('#adm-days');if(period)period.onchange=()=>{ADM_USE.days=Number(period.value);adminPage()};
   mountBonusLibrary();
   ownerLinksMount();
@@ -44200,7 +44202,7 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./js/sg-mrt.js?v=8" defer></script>
+<script src="./js/sg-mrt.js?v=9" defer></script>
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
