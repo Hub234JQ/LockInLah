@@ -1953,7 +1953,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fr-row .adm-act{display:flex;align-items:center;gap:6px;flex:none}
 .fr-chatbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px}.fr-chatbtn .svi{margin:0}
 .fr-ico{width:38px;height:38px;padding:0!important;justify-content:center}.fr-ico .svi{margin:0}
-.nt-keys{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.nt-keys .chip{margin:0;min-height:36px;padding:4px 12px}.nt-keys .chip:disabled{opacity:.45}.nt-keys kbd{font:600 11.5px Inter,sans-serif;color:var(--mut);margin-left:4px}.nt-find{display:flex;align-items:center;gap:6px;flex:1 1 100%}.nt-find[hidden]{display:none}.nt-find input{flex:1;min-width:0;margin:0}.nt-find span{font-size:13px;color:var(--mut);white-space:nowrap}mark.nt-hit{background:#fde047;color:#111;border-radius:3px}mark.nt-hit.on{background:#fb923c}@media (hover:none){.nt-keys kbd{display:none}}
+.nt-keys{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.nt-keys .chip{margin:0;min-height:36px;padding:4px 8px;font-size:14px}.nt-keys .chip:disabled{opacity:.45}.nt-keys kbd{font:600 11.5px Inter,sans-serif;color:var(--mut);margin-left:4px}.nt-find{display:flex;align-items:center;gap:6px;flex:1 1 100%}.nt-find[hidden]{display:none}.nt-find input{flex:1;min-width:0;margin:0}.nt-find span{font-size:13px;color:var(--mut);white-space:nowrap}mark.nt-hit{background:#fde047;color:#111;border-radius:3px}mark.nt-hit.on{background:#fb923c}@media (hover:none){.nt-keys kbd{display:none}}
 /* play menus, games in the chat, invites */
 .fr-row{position:relative}.fr-menu{position:relative}.fr-menu>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;margin:0;cursor:pointer}.fr-menu>summary::-webkit-details-marker{display:none}.fr-menu>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:4px;min-width:190px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--zone);box-shadow:0 14px 34px rgba(0,0,0,.35)}.fr-menu>div .chip{margin:0;min-height:42px;justify-content:flex-start;gap:10px}.fr-x2{color:var(--no)}
 .fr-linkbox{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.fr-linkbox .btn{margin:0}
@@ -27442,7 +27442,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=360; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=361; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -43348,7 +43348,7 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
   window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)leave()},{signal:keys.signal});
   /* Undo in the editor covers typing, the Bullet and Task buttons, and the title. Quick typing counts as one step. */
   const field=k=>bd.querySelector(k==='t'?'#ne-title':'#ne-desc'),snap=k=>({t:field('t').value,d:field('d').value,k,c:field(k).selectionEnd});
-  let past=[],future=[],last=snap('d'),typed=0,findAt=0;
+  let past=[],future=[],last=snap('d'),typed=0,findAt=0;bd.addEventListener('click',ev=>{if(ev.target.closest('[data-ne^=ins]'))typed=0},{signal:keys.signal,capture:true});
   bd.addEventListener('input',ev=>{
     const k=ev.target===field('t')?'t':ev.target===field('d')?'d':'';if(!k)return;
     if(Date.now()-typed>600||k!==last.k)past.push(last);
