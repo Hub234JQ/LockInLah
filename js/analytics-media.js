@@ -403,7 +403,13 @@ window.createMediaAnalytics = ({
     return additions.length && storeSites(state, [...state.imported, ...additions]) ? additions.length : 0;
   }
 
-  async function runSearch(state, {key, query, type, host, limit, until}) {
+  const searchIdentity = ({type, query, host}) => JSON.stringify([type, query.toLowerCase().replace(/\s+/g, ' '), host]);
+  const sameSearch = (left, right) => searchIdentity(left) === searchIdentity(right) &&
+    left.until === right.until && (left.until || left.limit === right.limit);
+
+  async function runSearch(state, options) {
+    const {key, query, type, host, limit, until} = options;
+    const resume = state.resume && sameSearch(state.resume.options, options) ? state.resume : null;
     const request = state.search = new AbortController();
     const current = () => workspace === state && allowed() && state.uid === currentUser()?.uid && state.search === request;
     const publish = (message, refresh = false) => {
@@ -412,16 +418,20 @@ window.createMediaAnalytics = ({
       if (refresh) panel?.render();
       else panel?.syncSearch();
     };
-    state.candidates = [];
-    state.storageMessage = '';
-    publish('Checking search access…', true);
-    const searchId = JSON.stringify([type, query.toLowerCase().replace(/\s+/g, ' '), host]);
-    const history = state.searches.get(searchId) || {page: 1, seen: new Set(), pending: []};
+    state.resume = null;
+    if (!resume) {
+      state.candidates = [];
+      state.storageMessage = '';
+    }
+    publish(resume ? 'Resuming search…' : 'Checking search access…', true);
+    const searchId = searchIdentity(options);
+    const history = state.searches.get(searchId) || {page: 1, seen: new Set(), pending: [], signatures: new Set()};
     state.searches.set(searchId, history);
-    const signatures = new Set();
     const known = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
     const endpoint = request.signal;
-    let checked = 0, verified = 0, saved = 0, end = '';
+    let checked = state.candidates.length;
+    let verified = state.candidates.filter(candidate => candidate.result?.status === 'verified').length;
+    let saved = resume?.saved || 0, end = '';
     try {
       if (!await confirmAccess(endpoint)) {
         if (!endpoint.aborted) publish('Could not verify media access with Firebase.');
@@ -430,14 +440,19 @@ window.createMediaAnalytics = ({
       while (current() && !endpoint.aborted && (until ? verified === 0 : checked < limit)) {
         if (!history.pending.length) {
           publish(`${checked} checked. Searching Serper page ${history.page}…`);
-          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(7500)]);
-          const {candidates, signature} = await searchWebPage(query, type, host, key, history.page, signal);
+          const fetchPage = () => searchWebPage(query, type, host, key, history.page,
+            AbortSignal.any([endpoint, AbortSignal.timeout(12000)]));
+          const {candidates, signature} = await fetchPage().catch(error => {
+            if (error.name !== 'TimeoutError' || endpoint.aborted) throw error;
+            publish(`${checked} checked. Retrying Serper page ${history.page}…`);
+            return fetchPage();
+          });
           if (!current() || endpoint.aborted) break;
-          if (!signature || signatures.has(signature)) {
+          if (!signature || history.signatures.has(signature)) {
             end = 'No more results from Serper.';
             break;
           }
-          signatures.add(signature);
+          history.signatures.add(signature);
           history.page++;
           for (const candidate of candidates) {
             const domain = domainOf(candidate.origin);
@@ -465,7 +480,12 @@ window.createMediaAnalytics = ({
       }
     } catch (error) {
       if (current() && !endpoint.aborted) {
-        end = error.name === 'TimeoutError' ? 'Serper took too long to respond. Search again to resume.' : error.message || 'Web search failed.';
+        if (error.name === 'TimeoutError') {
+          state.resume = {options: {query, type, host, limit, until}, saved};
+          end = `Serper timed out twice on page ${history.page}. Resume search to continue from that page.`;
+        } else {
+          end = error.message || 'Web search failed.';
+        }
       }
     } finally {
       if (current()) {
@@ -585,7 +605,15 @@ window.createMediaAnalytics = ({
     webForm.elements.kind.value = state.discoveryType;
     webForm.elements.limit.value = state.resultLimit;
     webForm.elements.until.checked = state.untilVerified;
-    webForm.elements.until.onchange = () => view.syncSearch();
+    function searchOptions() {
+      const fields = webForm.elements;
+      const options = {query: fields.q.value.trim(), type: fields.kind.value, host: state.discoveryHost,
+        limit: Number(fields.limit.value), until: fields.until.checked};
+      const previous = state.resume?.options;
+      if (!options.host && previous && sameSearch(previous, {...options, host: previous.host})) options.host = previous.host;
+      return options;
+    }
+    webForm.oninput = () => view.syncSearch();
     get('stop-search').onclick = () => state.search?.abort();
     view.syncSearch = () => {
       if (!active()) return;
@@ -593,7 +621,9 @@ window.createMediaAnalytics = ({
       const fields = webForm.elements;
       fields.kind.disabled = fields.q.disabled = fields.until.disabled = busy;
       fields.limit.disabled = busy || fields.until.checked;
-      webForm.querySelector('button[type="submit"]').disabled = busy;
+      const submit = webForm.querySelector('button[type="submit"]');
+      submit.disabled = busy;
+      submit.textContent = state.resume && sameSearch(state.resume.options, searchOptions()) ? 'Resume search' : 'Search sites';
       get('stop-search').hidden = !busy;
       get('search-hint').hidden = !fields.until.checked;
       webStatus.textContent = state.webStatus || '';
@@ -799,12 +829,9 @@ window.createMediaAnalytics = ({
     webForm.onsubmit = event => {
       event.preventDefault();
       if (!active() || state.search) return;
-      const query = webForm.elements.q.value.trim();
-      const type = webForm.elements.kind.value;
-      const limit = Number(webForm.elements.limit.value);
-      const until = webForm.elements.until.checked;
+      const options = searchOptions();
+      const {query, type, host, limit, until} = options;
       if (!Object.hasOwn(discoveryTypes, type) || (!until && (!Number.isInteger(limit) || limit < 1 || limit > 1000))) return;
-      const host = state.discoveryHost;
       state.discoveryHost = '';
       get('other-sites').open = false;
       state.discoveryType = type;
@@ -814,6 +841,7 @@ window.createMediaAnalytics = ({
       const key = readSearchKey(state.uid);
       view.candidateChecks?.forEach(request => request.abort());
       if (!key) {
+        state.resume = null;
         const integrated = integratedOrigins[type];
         const choices = [...new Set([integrated, ...state.imported.map(source => source.origin)])].filter(origin => origin &&
           (!host || domainOf(origin) === unprefixedHost(host)) &&
@@ -824,7 +852,7 @@ window.createMediaAnalytics = ({
         render();
         return;
       }
-      void runSearch(state, {key, query, type, host, limit, until});
+      void runSearch(state, {key, ...options});
     };
 
     view.render = render;
