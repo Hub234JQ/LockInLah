@@ -1152,7 +1152,8 @@
   function worthText(list) {
     let total = 0, known = 0, asked = 0;
     list.forEach(([c, n]) => { const id = priceId(c); if (!id) return; asked++; if (PRICES.has(id)) known++; const v = inSGD(PRICES.get(id)); if (v) total += v * n; });
-    return !rate || !asked ? '' : known < asked ? `S$${total.toFixed(2)} so far (${known} of ${asked} checked)` : `S$${total.toFixed(2)} in total`;
+    const sum = 'S$' + total.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return !rate || !asked ? '' : known < asked ? `${sum} so far (${known} of ${asked} checked)` : `Worth ${sum}`;
   }
   let paintSoon = 0;
   function askPrice(id) { if (!id || PRICES.has(id) || priceQueue.includes(id)) return; priceQueue.push(id); pumpPrices(); }
