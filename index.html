@@ -42690,8 +42690,8 @@ const PM_MIC=`<svg class="pm-mic" viewBox="0 0 200 430" aria-hidden="true">
 function micRemotePage(code){
   VIEW='mic-remote';applyTheme();
   const c=String(code||'').toUpperCase();
-  const player=new URLSearchParams(location.search).get('mic')?.toUpperCase()===c&&new URLSearchParams(location.search).get('p')==='2'?2:1;
-  const known=new URLSearchParams(location.search).get('mic')?.toUpperCase()===c&&new URLSearchParams(location.search).has('p');
+  const link=new URLSearchParams(location.search),player=link.get('p')==='2'?2:1;
+  const known=link.has('p');
   app.innerHTML=`<main class="mic-remote-shell kk-p${player}" data-state="idle">
     <header class="mic-remote-top"><h2>${known?'Player '+player:'Phone Mic'}</h2><button type="button" class="chip" id="km-exit">Exit</button></header>
     <section class="mic-remote-card" aria-label="Microphone">
@@ -42736,7 +42736,7 @@ function micRemotePage(code){
     const next=node('km-code-input').value.trim().toUpperCase();
     if(!/^[A-Z0-9]{6}$/.test(next))return;
     await kmClose(KM_REMOTE);
-    if(start.isConnected&&!node('km-exit').disabled){PENDING_MIC=next;micRemotePage(next)}
+    if(start.isConnected&&!node('km-exit').disabled){const url=new URL(location.href);url.searchParams.delete('p');history.replaceState(history.state,'',url.href);PENDING_MIC=next;micRemotePage(next)}
   };
   start.onclick=async()=>{
     const attempt=++KM_REMOTE.attempt,current=()=>KM_REMOTE.attempt===attempt&&VIEW==='mic-remote'&&start.isConnected;
