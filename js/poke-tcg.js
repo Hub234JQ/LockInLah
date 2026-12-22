@@ -517,6 +517,9 @@
       .ptcg-step b{flex:1;text-align:center;font-size:12.5px;white-space:nowrap}
       .ptcg-page .ptcg-step .chip{width:40px;min-height:38px;padding:0;margin:0;justify-content:center;font-size:17px}
       .ptcg-empty{grid-column:1/-1;margin:0;padding:24px;text-align:center}
+      img[data-tcg-alts]:not([data-ok]){object-position:-9999px 0;background:linear-gradient(100deg,#1e293b 35%,#334155 50%,#1e293b 65%) 0 0/220% 100%;animation:ptcgWait 1.3s linear infinite}
+      @keyframes ptcgWait{from{background-position:180% 0}to{background-position:-40% 0}}
+      @media(prefers-reduced-motion:reduce){img[data-tcg-alts]:not([data-ok]){animation:none}}
       .ptcg-noart{display:grid;place-items:center;width:100%;height:100%;padding:4px;text-align:center;font-size:11px;font-weight:700;color:#e2e8f0;box-sizing:border-box}
       .ptcg-packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
       .ptcg-packs .ptcg-pack{min-height:0;height:228px;padding:14px 10px 12px;gap:4px;justify-content:flex-end;font-family:inherit}
@@ -632,17 +635,62 @@
     const set = series + (series === 'sv' ? num.padStart(2, '0') : num) + (part ? '.' + part : '');
     return `https://assets.tcgdex.net/en/${series === 'xyp' ? 'xy' : series}/${set}/${padded ? no.padStart(3, '0') : no}/${quality}.webp`;
   }
+  /* the same card's address on the other site: .../sv/sv03.5/007 is sv3pt5/7 */
+  function ptcgId(url) {
+    const m = /\/en\/(?:sv|swsh|sm|xy|bw|me)\/([a-z]+)(\d+)(?:\.(\d))?\/([^/]+)\//.exec(url || '');
+    return m ? `${m[1]}${Number(m[2])}${m[3] ? 'pt' + m[3] : ''}/${m[4].replace(/^0+(?=\d)/, '')}` : '';
+  }
+  const SHARP = /\/high\.webp$/, SHARP_ASKED = new Set();
+  /* pokemontcg.io answers an unknown card with a plain card back of this size */
+  const notFound = img => img.naturalWidth === 640 && img.naturalHeight === 892 && /pokemontcg/.test(img.src);
+  const PIC_OK = new Set(); // addresses that have loaded on this visit
   function cardPics(c, big) {
     const live = big ? [c.imgHi, c.imgLo] : [c.imgLo, c.imgHi];
-    const scans = c.ptcg ? [`https://images.pokemontcg.io/${c.ptcg}.png`, tcgdexPic(c.ptcg, big ? 'high' : 'low')] : [];
-    return [...new Set([...live, ...scans].filter(Boolean))];
+    const id = c.ptcg || ptcgId(c.imgHi || c.imgLo);
+    const scans = id ? [`https://images.pokemontcg.io/${id}.png`] : []; // the quicker of the two sites
+    if (c.ptcg) live.push(tcgdexPic(c.ptcg, big ? 'high' : 'low'));
+    const list = [...new Set([...scans, ...live].filter(Boolean))];
+    const rank = u => PIC_OK.has(u) ? (SHARP.test(u) ? 2 : 1) : 0;
+    return list.sort((a, b) => rank(b) - rank(a));
   }
   function picHTML(c, big = false, art = true) {
-    const list = cardPics(c, big);
+    const list = cardPics(c, big).filter(u => big || !SHARP.test(u) || PIC_OK.has(u));
     if (art && c.dex) list.push(ART_URL(c.dex));
     if (!list.length) return `<span class="ptcg-noart">${esc(c.name)}</span>`;
-    return `<img src="${esc(list[0])}" data-tcg-alts="${esc(list.slice(1).join(' '))}" alt="${esc(c.name)}" loading="lazy" draggable="false">`;
+    return `<img src="${esc(list[0])}" data-tcg-alts="${esc(list.slice(1).join(' '))}" alt="${esc(c.name)}"${PIC_OK.has(list[0]) ? ' data-ok' : ''} loading="lazy" draggable="false">`;
   }
+  document.addEventListener('load', e => {
+    const img = e.target;
+    if (!img?.matches?.('img[data-tcg-alts]')) return;
+    if (notFound(img)) { img.dispatchEvent(new Event('error')); return; }
+    PIC_OK.add(img.src); img.dataset.ok = '';
+    /* the quick picture is small: swap in the sharp one once it has arrived */
+    const sharp = img.dataset.tcgAlts.split(' ').find(u => SHARP.test(u));
+    if (!sharp || SHARP.test(img.src) || SHARP_ASKED.has(sharp)) return;
+    SHARP_ASKED.add(sharp);
+    const big = new Image();
+    big.onload = () => {
+      PIC_OK.add(sharp);
+      document.querySelectorAll('img[data-tcg-alts]').forEach(x => { if (x.dataset.tcgAlts.split(' ').includes(sharp)) x.src = sharp; });
+    };
+    big.src = sharp;
+  }, true);
+  /* A picture still not finished after 4 seconds: fetch the backup beside it and show whichever is ready first. */
+  setInterval(() => {
+    if (document.hidden) return;
+    for (const img of document.querySelectorAll('img[data-tcg-alts]:not([data-ok])')) {
+      const box = img.getBoundingClientRect();
+      if (img.complete || !box.width || box.bottom < 0 || box.top > innerHeight) continue;
+      const waited = Number(img.dataset.wait || 0) + 1;
+      img.dataset.wait = waited;
+      if (waited % 4) continue;
+      const next = img.dataset.tcgAlts.split(' ').filter(u => /tcgdex|pokemontcg/.test(u))[waited / 4 - 1];
+      if (!next) continue;
+      const spare = new Image();
+      spare.onload = () => { if (!notFound(spare) && img.isConnected && !('ok' in img.dataset)) img.src = next; };
+      spare.src = next;
+    }
+  }, 1000);
   document.addEventListener('error', e => {
     const img = e.target;
     if (!img?.matches?.('img[data-tcg-alts]')) return;
@@ -995,7 +1043,7 @@
           m2: null
         };
         // Preload card scan immediately in browser cache
-        if (card.imgHi) { const im = new Image(); im.src = card.imgHi; }
+        if (card.imgHi) { const im = new Image(); im.src = cardPics(card, true)[0]; }
         SAVE.liveCards[card.id] = card;
         CARD_BY_ID[card.id] = card;
         return card;

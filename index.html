@@ -17139,11 +17139,50 @@ document.addEventListener('keydown',e=>{
     else if(e.key===' '){e.preventDefault();mgStepPage(1)}
   }
 });
+/* covers found on AniList for MangaDex titles: {key: address, or '' when there is none} */
+const MG_COV_KEY='amlq-mg-covers';
+const mgCovKey=m=>m.alId?'a'+m.alId:mgNormTitle(m.title||'').slice(0,80);
+let mgCovSaved=null,mgCovTimer=0;const mgCovQueue=new Map();
+function mgCovMap(){return mgCovSaved||(mgCovSaved=ls.get(MG_COV_KEY,{})||{})}
+function mgCovAsk(key,m){
+  if(mgCovQueue.has(key))return;
+  mgCovQueue.set(key,{title:String(m.title||'').slice(0,120),alId:Number(m.alId)||0,busy:false});
+  clearTimeout(mgCovTimer);mgCovTimer=setTimeout(mgCovRun,200);
+}
+async function mgCovRun(){
+  const batch=[...mgCovQueue].filter(([,x])=>!x.busy).slice(0,10);
+  if(!batch.length)return;
+  batch.forEach(([,x])=>{x.busy=true});
+  const vars={},defs=[],parts=[];
+  batch.forEach(([,x],i)=>{
+    defs.push(x.alId?`$v${i}:Int`:`$v${i}:String`);vars['v'+i]=x.alId||x.title;
+    parts.push(`m${i}:Page(perPage:3){media(${x.alId?'id':'search'}:$v${i},type:MANGA${x.alId?'':',isAdult:false'}){title{romaji english native} synonyms coverImage{large}}}`);
+  });
+  try{
+    const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:AbortSignal.timeout(9000),body:JSON.stringify({query:`query(${defs.join()}){${parts.join(' ')}}`,variables:vars})});
+    if(!r.ok)throw 0;
+    const data=(await r.json()).data||{},map=mgCovMap();
+    batch.forEach(([key,x],i)=>{
+      const list=data['m'+i]?.media||[],want=mgNormTitle(x.title);
+      const hit=x.alId?list[0]:list.find(a=>[a.title?.romaji,a.title?.english,a.title?.native,...(a.synonyms||[])].some(t=>t&&mgNormTitle(t)===want));
+      map[key]=hit?.coverImage?.large||'';mgCovQueue.delete(key);
+      if(map[key])document.querySelectorAll('[data-mg-find]').forEach(el=>{if(el.dataset.mgFind===key)el.outerHTML=mgCoverHTML({title:x.title,cover:map[key]})});
+    });
+    const keys=Object.keys(map);keys.slice(0,Math.max(0,keys.length-600)).forEach(k=>delete map[k]);
+    ls.set(MG_COV_KEY,map);
+    if([...mgCovQueue.values()].some(x=>!x.busy))mgCovTimer=setTimeout(mgCovRun,900);
+  }catch{setTimeout(()=>batch.forEach(([key])=>mgCovQueue.delete(key)),60000)} // busy: ask again on a later view
+}
 function mgCoverHTML(m){
   const cov=mgSafeUrl(m.cover);
   const ph=`<span class="mg-cov-ph"><span>${esc(m.title)}</span></span>`;
   if(!cov)return ph;
-  /* MangaDex blocks Cloudflare, but serves covers directly when no Referer is sent (img has referrerpolicy=no-referrer) */
+  /* MangaDex no longer lets other sites show its covers, so the same title's AniList cover is used */
+  if(mgHostIs(cov,'uploads.mangadex.org')){
+    const key=mgCovKey(m),found=mgCovMap()[key];
+    if(!found){if(found!==''&&key)mgCovAsk(key,m);return ph.replace('<span ',`<span data-mg-find="${esc(key)}" `)}
+    return mgCoverHTML({...m,cover:found});
+  }
   const url=cov;
   return `<img class="mg-cov" src="${esc(url)}" alt="${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=mg-cov-ph><span>'+this.alt.replace(/</g,'&lt;')+'</span></span>'">`;
 }
@@ -27498,7 +27537,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=364; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=365; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40608,7 +40647,7 @@ let offlineAppSession=false;
 const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:false,unsub:null};
 const CDB={on:false,col:null,busy:false,first:true,unsub:null};
 /* Logs and lists that can be fetched again stay on the device: syncing them wasted the free daily database limit. */
-const SYNC_LOCAL=['amlq-est','amlq-flash','amlq-chatpos','amlq-debug-log-v1','amlq-debug-log-ver','amlq-kk-shelves','amlq-tcgdex-sets-v1','amlq-guide-step'];
+const SYNC_LOCAL=['amlq-est','amlq-flash','amlq-chatpos','amlq-debug-log-v1','amlq-debug-log-ver','amlq-kk-shelves','amlq-mg-covers','amlq-tcgdex-sets-v1','amlq-guide-step'];
 const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!SYNC_LOCAL.includes(k)&&
   (!k.startsWith(MG_OTHER_DATA_PREFIX)||(!CDB.on&&SY.user&&!SY.user.isAnonymous&&mgOtherAccountDataKey(k,SY.user.uid)));
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
@@ -44520,16 +44559,16 @@ if(!GATE)enterApp();
     </article>
 </template>
 <script src="./js/sg-mrt-classic.js?v=1" defer></script>
-<script src="./js/sg-mrt.js?v=11" defer></script>
+<script src="./js/sg-mrt.js?v=12" defer></script>
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/tcg-rules.js?v=1" defer></script>
 <script src="./js/tcg-battle.js?v=2" defer></script>
-<script src="./js/poke-tcg.js?v=27" defer></script>
+<script src="./js/poke-tcg.js?v=28" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=26" defer></script>
-<script src="./js/ksing-analyzer.js?v=33" defer></script>
+<script src="./js/ksing-analyzer.js?v=34" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/guide.js?v=2" defer></script>

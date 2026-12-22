@@ -118,6 +118,7 @@
   }
   let EXTRA_SONGS = loadExtra();
   let activeScans = 0;
+  window.ksProbeSong = song => probeSong(song);
   window.musicAnalyticsBusy = () => activeScans > 0;
 
   function allSongs() {
@@ -147,6 +148,17 @@
   function norm(s) {
     return String(s || '').toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+/g, '');
   }
+  /* The lyrics service allows about one request a second. Songs scanned together take turns, and everyone waits when it says stop. */
+  let lrcNext = 0;
+  const lrcTurn = async () => {
+    for (;;) {
+      const now = Date.now();
+      if (now >= lrcNext) { lrcNext = now + 900; return; }
+      await new Promise(r => setTimeout(r, lrcNext - now + Math.random() * 60));
+    }
+  };
+  /* songs that need no more work: ready, or there are no lyrics to find */
+  const settled = r => r?.status === 'ready' || r?.status === 'nolyrics';
   function parseLen(lenStr) {
     const parts = String(lenStr || '').split(':').map(Number);
     if (parts.some(Number.isNaN)) return 0;
@@ -182,17 +194,30 @@
     const cleanTitle = song.title.replace(/\s*[\(\[][^)\]]*[\)\]]/g, '').trim() || song.title;
     const primaryAr = song.artist.replace(/\s*(?:feat\.?|ft\.?|&|,|×|\bx\b).*$/i, '').trim() || song.artist;
 
+    /* The song's real length (Apple's catalogue). It tells a full recording from a trailer, a remix or another artist's song. */
+    const loose = (a, b) => !!a && !!b && (a.includes(b) || b.includes(a));
+    let songDur = Number(song.dur) || 0;
+    if (!songDur) {
+      try {
+        const r = await fetch('https://itunes.apple.com/search?' + new URLSearchParams({ term: `${cleanTitle} ${primaryAr}`, media: 'music', limit: 5, country: song.cat === 'Anime/J-Pop' ? 'jp' : 'sg' }), { signal: AbortSignal.timeout(5000), credentials: 'omit' });
+        const hit = r.ok ? ((await r.json()).results || []).find(x => loose(norm(x.trackName), norm(cleanTitle)) && loose(norm(x.artistName), norm(primaryAr))) : null;
+        songDur = Math.round((hit?.trackTimeMillis || 0) / 1000);
+      } catch { /* length unknown: the older checks still run */ }
+    }
+
     let ytId = '', ytDur = 0, ytTitle = '', ytList = [], ytEmbedOk = false, ytErr = '', ytEmbedBlocked = false;
-    const isBadYtTitle = t => /\b(?:reaction|tutorial|lesson|1\s*hour|10\s*hours?|24\s*hours?|shorts?|teaser|preview|trailer|podcast|extended|slowed|reverb|nightcore|loop|sped\s*up)\b/i.test(t || '');
+    const isBadYtTitle = t => /\b(?:reaction|tutorial|lesson|1\s*hour|10\s*hours?|24\s*hours?|shorts?|teaser|preview|trailer|podcast|extended|slowed|reverb|nightcore|loop|sped\s*up)\b|トレーラー|ティザー|予告/i.test(t || '')
+      || [/\bcover(?:ed)?\b|歌ってみた/i, /\bkaraoke\b|\binstrumental\b|カラオケ/i, /\blive\b/i, /\bremix\b/i].some(re => re.test(t || '') && !re.test(song.title));
     const pickYtFrom = (arr, targetDur = 0) => {
       if (!Array.isArray(arr) || !arr.length) return null;
       const exp = norm(cleanTitle);
       const valid = arr.filter(v => /^[\w-]{11}$/.test(v?.id) && !isBadYtTitle(v.title));
       const inRange = (v, minD, maxD) => { const d = parseLen(v.len); return !d || (d >= minD && d <= maxD); };
       if (targetDur > 60) {
+        const about = v => Math.abs(parseLen(v.len) - targetDur), ar = norm(primaryAr);
         const exact = valid
-          .filter(v => { const d = parseLen(v.len); return d >= 75 && d <= 660 && Math.abs(d - targetDur) <= 15; })
-          .sort((a, b) => Math.abs(parseLen(a.len) - targetDur) - Math.abs(parseLen(b.len) - targetDur));
+          .filter(v => { const vt = norm(v.title), d = about(v); return parseLen(v.len) && (d <= 15 && loose(vt, exp) || d <= 4 && ar && norm(v.title + ' ' + (v.ch || '')).includes(ar)); })
+          .sort((a, b) => about(a) - about(b));
         if (exact[0]) return exact[0];
       }
       const matchHit = (minD, maxD) => valid.find(v => {
@@ -206,15 +231,15 @@
       const r = await fetch(`${proxy}/?yt=${encodeURIComponent(q1)}`, { signal: AbortSignal.timeout(7000) });
       let list = r.ok ? await r.json() : [];
       if (!Array.isArray(list)) list = [];
-      let hit = pickYtFrom(list);
+      let hit = pickYtFrom(list, songDur);
       // Fallback YouTube query without "official audio" if first query missed or returned only Shorts/loops
-      if (!hit || (parseLen(hit.len) > 0 && (parseLen(hit.len) < 75 || parseLen(hit.len) > 660))) {
+      if (!hit || (parseLen(hit.len) > 0 && (parseLen(hit.len) < 75 || parseLen(hit.len) > 660)) || (songDur && Math.abs(parseLen(hit.len) - songDur) > 15)) {
         try {
           const r2 = await fetch(`${proxy}/?yt=${encodeURIComponent(`${primaryAr} ${cleanTitle}`.trim())}`, { signal: AbortSignal.timeout(6500) });
           const list2 = r2.ok ? await r2.json() : [];
           if (Array.isArray(list2) && list2.length) {
             list = [...list, ...list2];
-            const hit2 = pickYtFrom(list2);
+            const hit2 = pickYtFrom(list, songDur);
             if (hit2) hit = hit2;
           }
         } catch {}
@@ -244,7 +269,7 @@
       ytErr = 'YouTube check timed out';
     }
 
-    let lrcType = 'none', lrcDur = 0, delta = null, lrcErr = '', lrcSource = '';
+    let lrcType = 'none', lrcDur = 0, delta = null, lrcErr = '', lrcSource = '', lrcDown = false, noLyrics = false;
     // Signed drift (YT duration − LRC duration). delta stays the absolute value used
     // everywhere else; signedDelta only records DIRECTION so the Partial timing-drift
     // hint can say which way to nudge. Positive = video longer than the lyric track
@@ -252,13 +277,15 @@
     let signedDelta = null;
     try {
       const fetchLrc = async (url, ms) => {
-        for (let attempt = 0; attempt < 2; attempt++) {
+        for (let attempt = 0; attempt < 4; attempt++) {
+          await lrcTurn();
           try {
             const r = await fetch(url, { signal: AbortSignal.timeout(ms), credentials: 'omit' });
-            if (r.status === 429 || r.status >= 500) { await new Promise(w => setTimeout(w, 450)); continue; }
-            return r.ok ? await r.json() : null;
-          } catch { if (attempt === 0) await new Promise(w => setTimeout(w, 300)); }
+            if (r.status !== 429 && r.status < 500) return r.ok ? await r.json() : null;
+            lrcNext = Math.max(lrcNext, Date.now() + Math.min(15000, Number(r.headers.get('retry-after')) * 1000 || 2500 * (attempt + 1)));
+          } catch { /* too slow: one more try */ }
         }
+        lrcDown = true;
         return null;
       };
       let best = null, sawInstrumental = /\binstrumental\b/i.test(song.title || '');
@@ -267,6 +294,36 @@
         if (j?.instrumental) sawInstrumental = true;
         if (j && j.syncedLyrics && !j.instrumental) best = j;
       }
+      // Next: LyricsPlus (Apple Music / QQ Music / Deezer / Musixmatch). It has no request limit, so it goes before the LRCLIB searches.
+      if (!best || !best.syncedLyrics) {
+        const lpTitles = [cleanTitle];
+        if (ytTitle) {
+          for (const m of ytTitle.matchAll(/[「『]([^」』]{2,50})[」』]/g)) {
+            const qt = m[1].trim().split(/\s*[-–—/|]\s*/)[0].trim();
+            if (qt && !lpTitles.includes(qt)) lpTitles.push(qt);
+          }
+        }
+        for (const lpt of lpTitles) {
+          try {
+            const lpParams = new URLSearchParams({ title: lpt, artist: primaryAr });
+            if (ytDur > 20) lpParams.set('duration', String(Math.round(ytDur)));
+            const lpRes = await fetch('https://lyricsplus.binimum.org/v2/lyrics/get?' + lpParams, { signal: AbortSignal.timeout(5500), credentials: 'omit' });
+            if (lpRes.ok) {
+              const lpJson = await lpRes.json();
+              const lines = Array.isArray(lpJson?.lyrics) ? lpJson.lyrics.filter(x => x && String(x.text || '').trim()) : [];
+              if (lines.length >= 4) {
+                const last = lines[lines.length - 1];
+                const lpDur = Math.round(((Number(last.time) || 0) + (Number(last.duration) || 0)) / 1000);
+                // lpDur is where the last line ends, not the song's length: an outro after it is normal.
+                const ref = songDur || ytDur, outro = ref - lpDur;
+                best = { syncedLyrics: '[00:00.00] ok', duration: ref && outro >= -5 && outro <= Math.max(60, ref * 0.3) ? ref : lpDur || ref };
+                lrcSource = lpJson?.metadata?.source || 'LyricsPlus';
+                break;
+              }
+            }
+          } catch {}
+        }
+      }
       if (!best) {
         const arNorm = norm(primaryAr);
         const arMatch = x => arNorm && (norm(x.artistName).includes(arNorm) || arNorm.includes(norm(x.artistName)));
@@ -274,7 +331,10 @@
         const pickFromArr = arr => {
           if (!Array.isArray(arr)) return null;
           if (arr.some(x => x.instrumental)) sawInstrumental = true;
-          const valid = arr.filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics));
+          // Another artist's song with the same name is not this song, unless the length says it is (artist written in another script).
+          const ref = songDur || ytDur;
+          const valid = arr.filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics) &&
+            (arMatch(x) || (ref && Math.abs((x.duration || 0) - ref) <= 4 && (loose(norm(x.trackName), norm(cleanTitle)) || loose(norm(x.trackName), norm(ytTitle))))));
           valid.sort((a, b) =>
             (Number(arMatch(b)) - Number(arMatch(a))) ||
             (Number(!!b.syncedLyrics) - Number(!!a.syncedLyrics)) ||
@@ -327,12 +387,11 @@
               if (bareQt && bareQt !== qt) { variants.push(`${bareQt} ${primaryAr}`.trim()); variants.push(bareQt); }
             }
           }
-          // Artist + title swapped order (helps when LRCLIB indexes "Artist Title").
-          variants.push(`${primaryAr} ${cleanTitle}`.trim());
           // De-duplicate against the two queries already tried.
           const tried = new Set([`${cleanTitle} ${primaryAr}`.trim(), cleanTitle]);
           for (const q of variants) {
             if (!q || tried.has(q)) continue;
+            if (tried.size > 4) break;
             tried.add(q);
             const vArr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q }), 7000);
             best = pickFromArr(vArr);
@@ -340,35 +399,7 @@
           }
         }
       }
-      lrcSource = best ? 'LRCLIB' : '';
-      // 2nd synced-lyrics fallback: LyricsPlus (Apple Music / QQ Music / Deezer / Musixmatch) when LRCLIB misses or only has plain lyrics
-      if (!best || !best.syncedLyrics) {
-        const lpTitles = [cleanTitle];
-        if (ytTitle) {
-          for (const m of ytTitle.matchAll(/[「『]([^」』]{2,50})[」』]/g)) {
-            const qt = m[1].trim().split(/\s*[-–—/|]\s*/)[0].trim();
-            if (qt && !lpTitles.includes(qt)) lpTitles.push(qt);
-          }
-        }
-        for (const lpt of lpTitles) {
-          try {
-            const lpParams = new URLSearchParams({ title: lpt, artist: primaryAr });
-            if (ytDur > 20) lpParams.set('duration', String(Math.round(ytDur)));
-            const lpRes = await fetch('https://lyricsplus.binimum.org/v2/lyrics/get?' + lpParams, { signal: AbortSignal.timeout(5500), credentials: 'omit' });
-            if (lpRes.ok) {
-              const lpJson = await lpRes.json();
-              const lines = Array.isArray(lpJson?.lyrics) ? lpJson.lyrics.filter(x => x && String(x.text || '').trim()) : [];
-              if (lines.length >= 4) {
-                const last = lines[lines.length - 1];
-                const lpDur = Math.round(((Number(last.time) || 0) + (Number(last.duration) || 0)) / 1000);
-                best = { syncedLyrics: '[00:00.00] ok', duration: lpDur || ytDur || 0 };
-                lrcSource = lpJson?.metadata?.source || 'LyricsPlus';
-                break;
-              }
-            }
-          } catch {}
-        }
-      }
+      if (best && !lrcSource) lrcSource = 'LRCLIB';
       if (best) {
         lrcType = best.syncedLyrics ? 'synced' : 'plain';
         lrcDur = Math.round(Number(best.duration) || 0);
@@ -393,7 +424,8 @@
           }
         }
       } else {
-        lrcErr = sawInstrumental ? 'Instrumental (no lyrics)' : 'No lyrics on LRCLIB';
+        noLyrics = sawInstrumental || !lrcDown;
+        lrcErr = sawInstrumental ? 'Instrumental, no words to sing' : lrcDown ? 'Lyrics service did not answer, scan again' : 'No lyrics published yet';
       }
     } catch {
       lrcErr = 'LRCLIB timed out';
@@ -423,6 +455,10 @@
       // Issue. Only reached when ytEmbedOk is false, so no Ready song is downgraded.
       status = 'warn';
       reason = 'Embed restricted — playable via Open on YouTube';
+    } else if (noLyrics && ytId) {
+      /* Nothing is broken: this music has no words, or nobody has published them. */
+      status = 'nolyrics';
+      reason = lrcErr;
     } else {
       status = 'fail';
       reason = [ytErr, lrcErr].filter(Boolean).join(' · ') || 'Missing video or lyrics';
@@ -569,6 +605,7 @@
 
     function diagnoseForAI(x) {
       if (x.status === 'ready') return { code: 'OK', file: '', fix: 'No action needed' };
+      if (x.status === 'nolyrics') return { code: 'NO_LYRICS', file: '', fix: 'Nothing to fix: no words in this music, or no lyrics published yet' };
       const r = String(x.reason || '');
       const dur = Number(x.ytDur) || 0;
       const lrcD = Number(x.lrcDur) || 0;
@@ -644,8 +681,8 @@
 
     function scanToCSV(items) {
       const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const order = { fail: 0, warn: 1, ready: 2 };
-      const sorted = [...items].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
+      const order = { fail: 0, warn: 1, ready: 2, nolyrics: 3 };
+      const sorted = [...items].sort((a, b) => (order[a.status] ?? 4) - (order[b.status] ?? 4));
       if (rhythm) {
         const fields = ['Status', 'Title', 'Artist', 'Year', 'Category', 'Reason', 'Audio URL'];
         return [fields.join(','), ...sorted.map(x =>
@@ -703,16 +740,21 @@
         try {
           const r = await fetch(`https://itunes.apple.com/${reg.code}/rss/topsongs/limit=100/json`, { signal: AbortSignal.timeout(8000) });
           const j = r.ok ? await r.json() : null;
-          const entries = j?.feed?.entry || [];
+          const entries = [].concat(j?.feed?.entry || []), idOf = e => e?.id?.attributes?.['im:id'];
+          const durs = new Map();
+          try {
+            const lr = await fetch('https://itunes.apple.com/lookup?' + new URLSearchParams({ id: entries.map(idOf).filter(Boolean).join(','), country: reg.code }), { signal: AbortSignal.timeout(8000), credentials: 'omit' });
+            for (const x of lr.ok ? (await lr.json()).results || [] : []) durs.set(String(x.trackId), Math.round((x.trackTimeMillis || 0) / 1000));
+          } catch { /* the scan looks the length up itself */ }
           for (const e of entries) {
             const title = String(e?.['im:name']?.label || '').trim();
             const artist = String(e?.['im:artist']?.label || '').trim();
-            if (!title || !artist) continue;
+            if (!title || !artist || /instrumental|karaoke|orgel|music box|オルゴール|カラオケ/i.test(title)) continue;
             const key = catalogKey({title, artist});
             if (existing.has(key)) continue;
             existing.add(key);
             const yr = Number(String(e?.['im:releaseDate']?.label || '').slice(0, 4)) || 2025;
-            added.push({ id: slug + '-ext-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: reg.cat });
+            added.push({ id: slug + '-ext-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: reg.cat, dur: durs.get(String(idOf(e))) || 0 });
             if (added.length >= want) break;
           }
         } catch {}
@@ -781,7 +823,7 @@
           if (existing.has(key)) continue;
           existing.add(key);
           const yr = Number(String(e.releaseDate || '').slice(0, 4)) || new Date().getFullYear();
-          added.push({ id: slug + '-srch-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: songCategory(title, artist), tag: term });
+          added.push({ id: slug + '-srch-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: songCategory(title, artist), tag: term, dur: Math.round((e.trackTimeMillis || 0) / 1000) });
           if (added.length >= 20) break;
         }
       }
@@ -829,10 +871,11 @@
         if (yMin && s.year < yMin) return false;
         if (yMax && s.year > yMax) return false;
         const r = CACHE[s.id];
-        if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(s.id)) return false;
+        if (STATE.statusFlt === 'pending' && settled(r) && !STATE.recentScan.has(s.id)) return false;
         if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
         if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
         if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
+        if (STATE.statusFlt === 'nolyrics' && r?.status !== 'nolyrics') return false;
         if (STATE.statusFlt === 'unchecked' && r) return false;
         if (STATE.q) {
           const q = STATE.q.toLowerCase();
@@ -840,7 +883,7 @@
         }
         return true;
       });
-      const isPending = s => !CACHE[s.id] || CACHE[s.id].status !== 'ready';
+      const isPending = s => !settled(CACHE[s.id]);
       const pendingAll = filteredAll.filter(isPending);
       const skippedReady = filteredAll.length - pendingAll.length;
       const displayOrder = STATE.statusFlt === 'pending' && STATE.recentScan.size ?
@@ -857,6 +900,8 @@
           ? '<span class="tag" style="font-size:11px;background:var(--okz);color:var(--ok)">✓ Ready</span>'
           : r.status === 'warn'
             ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
+            : r.status === 'nolyrics'
+            ? '<span class="tag" style="font-size:11px;color:var(--mut)">No lyrics</span>'
             : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
       const reports = issueReports();
@@ -953,7 +998,7 @@
             <button type="submit" class="btn alt ka-control"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : 'Find online'}</button>
           </form>
           <div class="ka-toolbar">
-            <div class="ka-filter-options" role="group" aria-label="Scan status">${[['pending', 'Pending'], ['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-ka-st="${k}">${l}</button>`).join('')}</div>
+            <div class="ka-filter-options" role="group" aria-label="Scan status">${[['pending', 'Pending'], ['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ...(rhythm ? [] : [['nolyrics', 'No lyrics']]), ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-ka-st="${k}">${l}</button>`).join('')}</div>
             <div class="ka-filter-options">
               <select id="ka-cat-sel" class="ka-control" aria-label="Genre">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<option value="${c}"${STATE.cat === c ? ' selected' : ''}>${c === 'All' ? 'All genres' : c}</option>`).join('')}</select>
               <button type="button" class="chip ka-control${STATE.moreOpen || !isAllYears ? ' on' : ''}" id="ka-more-toggle" aria-expanded="${STATE.moreOpen}">${!isAllYears ? esc(yearLabel) : 'More filters'} ${STATE.moreOpen ? '▴' : '▾'}</button>
@@ -1014,11 +1059,12 @@
           if (mn && s.year < mn) return false;
           if (mx && s.year > mx) return false;
           const r = CACHE[s.id];
-          if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(s.id)) return false;
+          if (STATE.statusFlt === 'pending' && settled(r) && !STATE.recentScan.has(s.id)) return false;
           if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
           if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
           if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
-          if (STATE.statusFlt === 'unchecked' && r) return false;
+          if (STATE.statusFlt === 'nolyrics' && r?.status !== 'nolyrics') return false;
+        if (STATE.statusFlt === 'unchecked' && r) return false;
           if (STATE.q) {
             const q = STATE.q.toLowerCase();
             if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q) && !String(s.tag || '').toLowerCase().includes(q)) return false;
@@ -1028,7 +1074,7 @@
       };
       // Smart scan order: still-unfixed (fail/warn) first, then unchecked; skip already-Ready songs.
       const getSmartPool = curAll => {
-        const unfixed = curAll.filter(s => CACHE[s.id] && CACHE[s.id].status !== 'ready');
+        const unfixed = curAll.filter(s => CACHE[s.id] && !settled(CACHE[s.id]));
         const unch = curAll.filter(s => !CACHE[s.id]);
         return [...unfixed, ...unch];
       };

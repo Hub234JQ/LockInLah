@@ -477,7 +477,7 @@
     map = L.map(box.querySelector('.dm-lf'), { zoomControl: false, minZoom: 11, maxZoom: 19, maxBounds: [[1.1, 103.5], [1.55, 104.2]] }).setView([1.352, 103.82], 12);
     /* sharp screens: OneMap's high-density tiles, one zoom level deeper at half size */
     const sharp = window.devicePixelRatio > 1.25;
-    L.tileLayer(`https://www.onemap.gov.sg/maps/tiles/${isDark() ? 'Night' : 'Default'}${sharp ? '_HD' : ''}/{z}/{x}/{y}.png`, { ...(sharp ? { tileSize: 128, zoomOffset: 1 } : {}), minZoom: 11, maxZoom: 19, attribution: '<a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener">OneMap</a> © contributors · <a href="https://www.sla.gov.sg/" target="_blank" rel="noopener">SLA</a> · © OpenStreetMap' }).addTo(map);
+    L.tileLayer(`https://www.onemap.gov.sg/maps/tiles/${isDark() ? 'Night' : 'Default'}${sharp ? '_HD' : ''}/{z}/{x}/{y}.png`, { ...(sharp ? { tileSize: 128, zoomOffset: 1 } : {}), bounds: [[1.15, 103.55], [1.49, 104.45]], minZoom: 11, maxZoom: 19, attribution: '<a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener">OneMap</a> © contributors · <a href="https://www.sla.gov.sg/" target="_blank" rel="noopener">SLA</a> · © OpenStreetMap' }).addTo(map);
     map.attributionControl.setPrefix('');
     layer = L.layerGroup().addTo(map); pins = L.layerGroup().addTo(map); meDot = null;
     map.on('moveend', showStops); map.on('dragstart', () => { S.follow = false; });
