@@ -2942,6 +2942,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-report-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .kk-report-stars{color:#e0b84c;font-size:22px;letter-spacing:2px}
 .kk-report-tip{margin:0;font-size:13.5px;color:var(--ink);line-height:1.45}
+.kk-random .btn{flex:none;min-height:36px;padding:6px 14px;font-size:14px}
 .kk-shelf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .kk-shelf>.mut{font-size:12px;font-weight:600}
 .kk-shelf .chip{min-height:30px;padding:4px 10px;font-size:12.5px}
@@ -10034,6 +10035,53 @@ function kkThemePick(ai,ti){
     note:anime.name+' '+song.label,anime:true,tvClip:song.clip,tvAudio:song.audio,art:anime.art,native:song.native,youtube:song.youtube,checkedGuide:kkReadyGuides.get(kkThemeKey(anime,song))});
   app.querySelector('.kk-track')?.scrollIntoView({block:'nearest'});
 }
+/* Random song: choose any mix of categories (none = everything). Anime picks a real opening/ending; the rest pick a song by a known artist. */
+const KK_RND={
+  anime:{label:'Anime',list:[...KK_QUICK,'My Hero Academia','Haikyu!!','Hunter x Hunter','Fullmetal Alchemist Brotherhood','Sword Art Online','Death Note','Fairy Tail','Black Clover','Blue Lock','Dandadan','Mob Psycho 100','Kaguya-sama Love is War','Your Lie in April','Noragami','Bocchi the Rock!','Dr. Stone','Vinland Saga','Code Geass','Steins;Gate','Toradora!','Solo Leveling','The Apothecary Diaries','Horimiya','Angel Beats!']},
+  jpop:{label:'J-Pop',list:['YOASOBI','Aimyon','Kenshi Yonezu','Official HIGE DANdism','Ado','Yorushika','Aimer','RADWIMPS','Vaundy','King Gnu','Fujii Kaze','Mrs. GREEN APPLE','Hikaru Utada']},
+  kpop:{label:'K-Pop',list:['BTS','BLACKPINK','TWICE','NewJeans','IVE','LE SSERAFIM','aespa','Stray Kids','IU','Red Velvet','EXO','BIGBANG','ITZY','i-dle','ENHYPEN','TAEYEON','DAY6']},
+  english:{label:'English',list:['Taylor Swift','Ed Sheeran','Adele','Bruno Mars','Coldplay','Billie Eilish','Olivia Rodrigo','Maroon 5','Imagine Dragons','OneRepublic','Shawn Mendes','Dua Lipa','Queen','ABBA','Lady Gaga','Katy Perry','Charlie Puth','Sam Smith','One Direction','Lewis Capaldi']},
+  mandarin:{label:'Mandarin',list:['Jay Chou','JJ Lin','Eric Chou','G.E.M.','Teresa Teng','aMEI','David Tao','Wang Leehom','Hebe Tien','Faye Wong','WeiBird','Joker Xue']}
+};
+const KK_RND_KEY='amlq-kk-random-cats',kkRndSeen=new Set(),kkRndCache=new Map();
+const kkRndCats=()=>{const saved=ls.get(KK_RND_KEY,[]);return Array.isArray(saved)?saved.filter(k=>Object.hasOwn(KK_RND,k)):[]};
+const kkRndOne=list=>list[Math.floor(Math.random()*list.length)];
+function kkRandomView(dis){
+  const on=kkRndCats();
+  return `<div class="kk-quick kk-random" role="group" aria-label="Random song"><button class="btn" data-arc="kk-random" title="${on.length?'Random song from the chosen types':'Random song from every type'}"${dis||(KK.rolling||KK.searching?' disabled':'')}>${ic('shuffle')}${KK.rolling?'Finding…':'Random song'}</button>${Object.entries(KK_RND).map(([k,c])=>`<button class="chip${on.includes(k)?' on':''}" data-arc="kk-random-cat" data-v="${k}" aria-pressed="${on.includes(k)}"${dis||(KK.rolling?' disabled':'')}>${c.label}</button>`).join('')}<span class="mut" role="status">${KK.rollMsg?esc(KK.rollMsg):on.length?'':'Any type'}</span></div>`;
+}
+async function kkRandomFind(cat){
+  const name=kkRndOne(KK_RND[cat].list),cacheKey=cat+':'+name;
+  let found=kkRndCache.get(cacheKey);
+  if(!found){
+    if(cat==='anime')found=await kkAnimeSearch(name);
+    else{
+      const want=normT(name);
+      found=(await kkItunesSearch(name,50)).filter(x=>String(x.artistName||'').split(/\s*[,&]\s*|\s+(?:feat\.?|x)\s+/i).some(part=>normT(part)===want)&&!KK_JUNK.test(x.trackName+' '+x.artistName)&&!/\b(live|remaster|interlude|intro|outro|skit|commentary|voice memo|mix)\b/i.test(x.trackName)).map(kkItunes).filter(x=>x.dur>=90&&x.dur<=420);
+    }
+    if(found.length)kkRndCache.set(cacheKey,found);
+  }
+  const all=cat==='anime'?found.flatMap((a,ai)=>(a.themes||[]).map((th,ti)=>({key:kkThemeKey(a,th),ai,ti}))):found.map(track=>({key:track.key,track}));
+  const fresh=all.filter(x=>!kkRndSeen.has(x.key)&&x.key!==KK.track?.key);
+  return fresh.length?{...kkRndOne(fresh),anime:cat==='anime'?found:null}:null;
+}
+async function kkRandom(){
+  if(KK.rolling||KK.searching||KK.run||KK.starting)return;
+  const on=kkRndCats(),cats=on.length?on:Object.keys(KK_RND),track=KK.track,anime=KK.anime;
+  const changed=()=>KK.searching||KK.track!==track||KK.anime!==anime||KK.run||KK.starting||VIEW!=='arcade'||ARC.game!=='karaoke';
+  KK.rolling=true;KK.rollMsg='';kkRefresh();
+  let hit=null,failed=false;
+  for(let i=0;i<4&&!hit&&!changed();i++){try{hit=await kkRandomFind(kkRndOne(cats))}catch{failed=true}}
+  KK.rolling=false;
+  if(changed()){if(VIEW==='arcade'&&ARC.game==='karaoke'&&!KK.run&&!KK.starting)kkRefresh();return}
+  if(!hit){KK.rollMsg=failed?'Could not reach the song search. Try again.':'No new song found. Try again.';return kkRefresh()}
+  kkRndSeen.add(hit.key);
+  if(kkRndSeen.size>200)kkRndSeen.delete(kkRndSeen.values().next().value);
+  kkStopReadyScan();KK.readyOnly=false;KK.q='';KK.results=null;KK.anime=hit.anime;KK.season=hit.ai||0;
+  if(hit.anime)kkThemePick(hit.ai,hit.ti);else void kkPickTrack(hit.track);
+  app.querySelector('[data-arc="kk-random"]')?.focus({preventScroll:true});
+  app.querySelector('.kk-track')?.scrollIntoView({block:'nearest'});
+}
 /* load the song, read its melody, and look for lyrics at the same time */
 async function kkPickTrack(t){
   kkStopSample();
@@ -11955,6 +12003,7 @@ function kkHTML(){
       <ul class="kk-themes">${kkThemeRows(season,dis)}</ul></div>`:'';
   let pick=`<section class="kk-card kk-find">
       <div class="kk-searchrow"><input id="kk-q" type="search" maxlength="2048" placeholder="Search song or YouTube URL" value="${esc(KK.q)}" aria-label="Search for an anime or song, or paste a YouTube link"${dis}><button class="btn" data-arc="kk-search"${dis||(KK.searching?' disabled':'')}>${KK.searching?'…':kkSearchVideoId(KK.q.trim())?'Use video':'Search'}</button></div>
+      ${kkRandomView(dis)}
       <div class="kk-quick"><span class="mut">Popular anime</span>${KK_QUICK.slice(0,5).map(x=>`<button class="chip" data-arc="kk-quick" data-v="${esc(x)}"${dis}>${esc(x)}</button>`).join('')}</div>
       ${(()=>{const favs=kkLoadList(KK_FAVS_KEY),recs=kkLoadList(KK_REC_KEY).filter(x=>!favs.some(f=>f.key===x.key)).slice(0,4);let sh='';if(favs.length)sh+=`<div class="kk-shelf"><span class="mut">★ Saved</span>${favs.slice(0,8).map((x,i)=>`<button class="chip${t&&t.key===x.key?' on':''}" data-arc="kk-open-fav" data-v="${i}"${dis}>${esc(x.title)}</button>`).join('')}</div>`;if(recs.length)sh+=`<div class="kk-shelf"><span class="mut">Recent</span>${recs.map((x,i)=>`<button class="chip${t&&t.key===x.key?' on':''}" data-arc="kk-open-rec" data-v="${i}"${dis}>${esc(x.title)}</button>`).join('')}</div>`;return sh})()}
       <div class="kk-filter"><button class="chip${KK.readyOnly?' on':''}" data-arc="kk-ready-only" aria-pressed="${KK.readyOnly}"${dis}>Verified songs</button>
@@ -12273,6 +12322,11 @@ app.addEventListener('click',e=>{
   if(a==='kk-fav'&&KK.track)return kkToggleFav(KK.track);
   if(a==='kk-open-fav'){const fav=kkLoadList(KK_FAVS_KEY)[+v];if(fav)return kkOpenSavedTrack(fav);return}
   if(a==='kk-open-rec'){const favs=kkLoadList(KK_FAVS_KEY);const rec=kkLoadList(KK_REC_KEY).filter(x=>!favs.some(f=>f.key===x.key))[+v];if(rec)return kkOpenSavedTrack(rec);return}
+  if(a==='kk-random')return kkRandom();
+  if(a==='kk-random-cat'){
+    const on=kkRndCats();ls.set(KK_RND_KEY,on.includes(v)?on.filter(k=>k!==v):[...on,v]);KK.rollMsg='';
+    kkRefresh();app.querySelector(`[data-arc="kk-random-cat"][data-v="${v}"]`)?.focus({preventScroll:true});return;
+  }
   if(a==='kk-quick'){KK.q=v||'';return kkSearch()}
   if(a==='kk-theme'){const [ai,ti]=String(v).split(':').map(Number);return kkThemePick(ai,ti)}
   if(a==='kk-tr'){
