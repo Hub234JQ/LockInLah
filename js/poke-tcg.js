@@ -460,6 +460,91 @@
       .ptcg-hcard img{width:100%;height:100%;object-fit:cover;display:block}
       .ptcg-hcard-tag{position:absolute;top:4px;right:4px;padding:1px 6px;border-radius:999px;background:#fde047;color:#0f172a;font-size:9px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.5)}
       @media(max-width:560px){.ptcg-side-row{grid-template-columns:50px minmax(0,1fr) 50px;gap:5px}.ptcg-back{width:42px;height:58px;font-size:14px}.ptcg-active-card{width:112px}.ptcg-hcard{flex:0 0 82px}}
+      .ptcg-page{max-width:1080px;margin:0 auto;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+      .dashboard-head.ptcg-top{margin:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:12px}
+      .ptcg-top h2{margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .ptcg-stats{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:700;color:var(--ink)}
+      .ptcg-stats>*{display:inline-flex;align-items:center;gap:6px}
+      .ptcg-coins{color:#facc15}
+      .ptcg-stats svg,.ptcg-acts svg{display:block;margin:0}
+      .ptcg-stats button{width:40px;height:40px;justify-content:center;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+      .ptcg-stats button:hover{background:color-mix(in srgb,var(--co) 16%,transparent)}
+      .ptcg-tabs{width:fit-content}
+      .card.ptcg-panel{padding:14px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+      .ptcg-tools{display:flex;align-items:center;gap:10px;min-width:0}
+      .ptcg-tools input{flex:1 1 180px;min-width:0;width:auto;margin:0;min-height:42px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px}
+      .ptcg-tools>div{flex:0 1 auto;min-width:0}
+      .ptcg-scroll{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+      .ptcg-scroll::-webkit-scrollbar{display:none}
+      .ptcg-page .ptcg-scroll .chip,.ptcg-page .ptcg-acts :is(.chip,.btn){flex:none;margin:0;min-height:38px;padding:4px 12px;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+      .ptcg-page .ptcg-acts{display:flex;gap:6px;flex:none}
+      .ptcg-box{display:grid;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);grid-template-columns:minmax(0,1fr)}
+      .ptcg-box p{margin:0;font-size:13px}
+      .ptcg-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+      .ptcg-deck{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+      .ptcg-thumb{position:relative;aspect-ratio:63/88;padding:0;border:0;border-radius:7px;overflow:hidden;background:#111827;cursor:pointer}
+      .ptcg-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+      .ptcg-thumb b,.ptcg-thumb i{position:absolute;padding:1px 5px;border-radius:999px;background:rgba(0,0,0,.8);color:#fff;font:700 11px/1.4 Inter,sans-serif}
+      .ptcg-thumb b{left:3px;bottom:3px}.ptcg-thumb i{right:3px;top:3px;opacity:0}
+      .ptcg-thumb:is(:hover,:focus-visible) i{opacity:1}
+      .ptcg-gap{border:1.5px dashed var(--line);background:none;cursor:default}
+      .ptcg-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px 12px}
+      .ptcg-page .ptcg-foot{width:100%;justify-content:center;min-height:38px;margin:0;font-size:13px}
+      .ptcg-step{display:flex;align-items:center;gap:4px}
+      .ptcg-step b{flex:1;text-align:center;font-size:12.5px;white-space:nowrap}
+      .ptcg-page .ptcg-step .chip{width:40px;min-height:38px;padding:0;margin:0;justify-content:center;font-size:17px}
+      .ptcg-empty{grid-column:1/-1;margin:0;padding:24px;text-align:center}
+      .ptcg-noart{display:grid;place-items:center;width:100%;height:100%;padding:4px;text-align:center;font-size:11px;font-weight:700;color:#e2e8f0;box-sizing:border-box}
+      .ptcg-packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+      .ptcg-packs .ptcg-pack{min-height:0;height:228px;padding:14px 10px 12px;gap:4px;justify-content:flex-end;font-family:inherit}
+      .ptcg-pack-logo{height:40px;max-width:88%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));flex:none}
+      .ptcg-pack-art{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+      .ptcg-pack-art img{height:100%;max-height:124px;max-width:90%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+      .ptcg-pack>b{font-size:14.5px;line-height:1.2;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+      .ptcg-pack>small{font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+      .ptcg-page .ptcg-more{justify-self:center}
+      .ptcg-rates summary{cursor:pointer;font-size:13px;color:var(--mut)}.ptcg-rates p{margin:6px 0 0;font-size:13px}
+      .ptcg-mat{grid-template-columns:minmax(0,1fr)}
+      .ptcg-turn{display:flex;align-items:baseline;gap:8px;font-size:12.5px;color:#cbd5e1;white-space:nowrap}
+      .ptcg-turn b{font-size:15px;color:#f1f5f9}.ptcg-turn b.on{color:#4ade80}
+      .ptcg-mat .ptcg-acts .chip{background:rgba(15,23,42,.7);color:#e2e8f0;border-color:rgba(148,163,184,.35)}
+      .ptcg-log{padding:8px 12px;border-radius:10px;background:rgba(15,23,42,.82);color:#f1f5f9;font-size:13.5px;font-weight:600;text-align:center}
+      .ptcg-err{padding:8px 12px;border-radius:10px;background:rgba(239,68,68,.2);border:1px solid #ef4444;color:#fecaca;font-size:13px}
+      .ptcg-side{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr) 96px;align-items:center;padding:7px 12px;border-radius:12px;background:rgba(0,0,0,.28)}
+      .ptcg-who{display:grid;gap:3px;font-size:13px;color:#e2e8f0;min-width:0}.ptcg-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptcg-who small{font-size:12px;color:#cbd5e1}
+      .ptcg-bench-row{display:flex;justify-content:center;gap:10px}
+      .ptcg-bench-row .ptcg-slot,.ptcg-bench-row .ptcg-bcard{width:62px;height:86px;min-height:0;max-height:none;aspect-ratio:auto;margin:0;box-sizing:border-box;flex:none}
+      .ptcg-side.ai .ptcg-bcard{cursor:default}
+      .ptcg-bcard-hud{font-size:11px}
+      .ptcg-duel{position:relative;z-index:1;display:grid;grid-template-columns:minmax(150px,210px) auto 28px auto minmax(150px,210px);grid-template-areas:"moves me vs foe info";justify-content:center;align-items:center;gap:16px;padding:4px 0}
+      .ptcg-fighter{display:grid;justify-items:center;gap:5px;font-size:13.5px;color:#f1f5f9;text-align:center;grid-area:foe}
+      .ptcg-fighter.ptcg-drop{grid-area:me}
+      .ptcg-fighter .ptcg-active-card{width:148px}
+      .ptcg-ko{display:grid;place-items:center;color:#94a3b8;font-weight:700}
+      .ptcg-hp-pill,.ptcg-dmg-badge,.ptcg-en-badge{font-size:12px}
+      .ptcg-vs{grid-area:vs;font-weight:900;color:#94a3b8;text-align:center}
+      .ptcg-moves{grid-area:moves;display:grid;gap:7px}
+      .ptcg-page .ptcg-moves .btn{margin:0;width:100%;min-height:40px;padding:5px 12px;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.2}
+      .ptcg-moves .btn small{font-size:12px;opacity:.85;white-space:nowrap}
+      .ptcg-foe{grid-area:info;display:grid;gap:4px;font-size:13px;color:#e2e8f0}.ptcg-foe small{font-size:12px;color:#fca5a5}
+      .ptcg-hcard{touch-action:pan-x}.ptcg-hcard-tag{font-size:11px}
+      @media(max-width:700px){
+        .ptcg-page{gap:10px}.ptcg-top h2{font-size:22px!important}.ptcg-stats{gap:10px}
+        .ptcg-tabs{width:100%}.ptcg-page .ptcg-tabs .chip{flex:1 1 auto;justify-content:center;min-height:42px;padding:5px 8px}
+        .card.ptcg-panel{padding:10px;gap:12px}
+        .ptcg-tools{flex-direction:column;align-items:stretch}.ptcg-tools input{flex:none;min-height:44px;font-size:16px}
+        .ptcg-page .ptcg-scroll .chip,.ptcg-page .ptcg-acts :is(.chip,.btn),.ptcg-page .ptcg-foot,.ptcg-page .ptcg-step .chip{min-height:42px}
+        .ptcg-box{padding:10px}.ptcg-box .ptcg-bar{flex-direction:column;align-items:stretch}.ptcg-box .ptcg-acts .btn{flex:1}
+        .ptcg-deck{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.ptcg-thumb i{opacity:1}
+        .ptcg-cards,.ptcg-packs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ptcg-packs .ptcg-pack{height:204px}
+        .ptcg-mat{padding:9px;gap:8px}.ptcg-mat .ptcg-acts .chip{padding:4px 9px!important}
+        .ptcg-turn{display:grid;gap:0}
+        .ptcg-side{grid-template-columns:68px minmax(0,1fr);padding:6px 8px}
+        .ptcg-bench-row{gap:7px;justify-content:flex-end}.ptcg-bench-row .ptcg-slot,.ptcg-bench-row .ptcg-bcard{width:52px;height:72px}
+        .ptcg-duel{grid-template-columns:1fr 22px 1fr;grid-template-areas:"me vs foe" "moves moves moves";gap:8px}.ptcg-foe{display:none}
+        .ptcg-fighter .ptcg-active-card{width:112px}
+        .ptcg-moves{grid-template-columns:1fr 1fr}.ptcg-page .ptcg-moves .btn{min-height:44px}.ptcg-moves .btn:only-child{grid-column:1/-1}
+      }
       .ptcg-hp{height:7px;flex:0 0 7px;border-radius:999px;background:rgba(0,0,0,.4);overflow:hidden}
       .ptcg-hp>i{display:block;height:100%;transition:width .28s ease}
       .ptcg-bench{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -504,6 +589,51 @@
     document.head.appendChild(st);
   }
 
+  const ICON = {
+    cards: '<rect x="8" y="3" width="12" height="16" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h9"/>',
+    coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.500h4.500a2 2 0 0 1 0 4H10"/>',
+    cup: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 15v5M8.500 20h7"/>',
+    sound: '<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+    muted: '<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
+    pen: '<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>',
+    bin: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>'
+  };
+  const icon = name => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+
+  /* Card pictures come from two sites. If one is down or slow to answer, the next address is tried. */
+  function tcgdexPic(ptcg, quality) {
+    const [, series, num, part, no] = /^([a-z]+)(\d*)(?:pt(\d))?\/(.+)$/i.exec(ptcg || '') || [];
+    if (!series) return '';
+    const padded = series === 'sv' || series === 'swsh';
+    const set = series + (series === 'sv' ? num.padStart(2, '0') : num) + (part ? '.' + part : '');
+    return `https://assets.tcgdex.net/en/${series === 'xyp' ? 'xy' : series}/${set}/${padded ? no.padStart(3, '0') : no}/${quality}.webp`;
+  }
+  function cardPics(c, big) {
+    const live = big ? [c.imgHi, c.imgLo] : [c.imgLo, c.imgHi];
+    const scans = c.ptcg ? [tcgdexPic(c.ptcg, big ? 'high' : 'low'), `https://images.pokemontcg.io/${c.ptcg}.png`] : [];
+    return [...new Set([...live, ...scans].filter(Boolean))];
+  }
+  function picHTML(c, big = false, art = true) {
+    const list = cardPics(c, big);
+    if (art && c.dex) list.push(ART_URL(c.dex));
+    if (!list.length) return `<span class="ptcg-noart">${esc(c.name)}</span>`;
+    return `<img src="${esc(list[0])}" data-tcg-alts="${esc(list.slice(1).join(' '))}" alt="${esc(c.name)}" loading="lazy" draggable="false">`;
+  }
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!img?.matches?.('img[data-tcg-alts]')) return;
+    const [next, ...rest] = img.dataset.tcgAlts.split(' ').filter(Boolean);
+    if (next) { img.dataset.tcgAlts = rest.join(' '); img.src = next; return; }
+    const wrap = img.closest('.ptcg-real-wrap'), c = wrap && CARD_BY_ID[wrap.dataset.tcgInspect];
+    if (c) {
+      wrap.outerHTML = cardHTML({ ...c, ptcg: '', imgHi: '', imgLo: '' }, { count: STATE.tab === 'binder' ? SAVE.owned[c.id] : 0 });
+      return;
+    }
+    const name = document.createElement('span');
+    name.className = 'ptcg-noart'; name.textContent = img.alt;
+    img.replaceWith(name);
+  }, true);
+
   function cardImg(card, fallbackSym) {
     if (!card.dex) return `<span style="font-size:38px">${fallbackSym || '🎴'}</span>`;
     return `<img src="${ART_URL(card.dex)}" alt="${esc(card.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span style="display:none;font-size:36px">${fallbackSym || '✨'}</span>`;
@@ -531,13 +661,11 @@
 
     // Show exact original official Pokémon TCG card scan in Packs & Binder!
     if ((card.ptcg || card.imgHi) && opts.hp == null) {
-      const scanHi = card.imgHi || `https://images.pokemontcg.io/${card.ptcg}_hires.png`;
-      const scanStd = card.imgLo || `https://images.pokemontcg.io/${card.ptcg}.png`;
       return `<div style="display:flex;flex-direction:column;gap:6px;height:100%">
         <div class="ptcg-real-wrap${rarCls}" data-tcg-inspect="${esc(card.id)}">
           ${newBadge}
           ${opts.count ? `<span style="position:absolute;bottom:8px;right:8px;z-index:6;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff">×${opts.count}</span>` : ''}
-          <img src="${scanHi}" data-std="${scanStd}" alt="${esc(card.name)}" loading="lazy">
+          ${picHTML(card, true, false)}
         </div>
         ${opts.footer || ''}
       </div>`;
@@ -984,7 +1112,7 @@
       psyUsed: false,
       dmgBonus: 0,
       log: usingOwnDeck
-        ? 'Battle start! Drag a card from your hand onto the field to play it, or tap it.'
+        ? 'Battle start! Tap a card in your hand to play it, or drag it onto your side.'
         : 'Using a starter deck — build your own 12-card deck in the Binder tab first! Drag a hand card onto the field to play it.',
       hitTarget: null,
       winner: null
@@ -1266,15 +1394,17 @@
       const up = ev => {
         document.removeEventListener('pointermove', move);
         document.removeEventListener('pointerup', up);
+        document.removeEventListener('pointercancel', up);
         zones.forEach(z => z.classList.remove('ptcg-drop-armed', 'ptcg-drop-over'));
         if (ghost) ghost.remove();
         card.style.opacity = '';
-        if (!dragging) return;                 // was a tap; the click handler takes it
+        if (!dragging || ev.type === 'pointercancel') return;   // a tap (the click handler takes it) or a scroll
         const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.ptcg-drop');
         if (over) playHandCard(idx);           // dropped on the field: play it (type decides Active/Bench)
       };
       document.addEventListener('pointermove', move);
       document.addEventListener('pointerup', up);
+      document.addEventListener('pointercancel', up);
     });
   }
 
@@ -1592,19 +1722,11 @@
           </section>`;
       } else {
         bodyHTML = `
-          <section class="card" style="padding:16px;display:grid;gap:14px">
-            <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-              <div>
-                <h3 style="margin:0">Choose an Expansion Pack</h3>
-                <p class="mut" style="margin:2px 0 0;font-size:12.5px">Real TCG hit rates: ex 13.5% (1/7) · SIR 3.1% (1/32) · Gold 1.85% (1/54) · God Pack 0.05% · Opened: <b>${SAVE.packs}</b></p>
-              </div>
-              <div class="project-strip" role="tablist" aria-label="Expansion era" style="width:fit-content">
-                <button type="button" class="chip${STATE.era === 'all' ? ' on' : ''}" data-tcg-era="all">All${STATE.liveSets ? ` <span class="project-count">${STATE.liveSets.length}</span>` : ''}</button>
-                <button type="button" class="chip${STATE.era === 'anniv' ? ' on' : ''}" data-tcg-era="anniv">✨ Anniversary</button>
-                <button type="button" class="chip${STATE.era === 'mega' ? ' on' : ''}" data-tcg-era="mega">Mega Evolution</button>
-                <button type="button" class="chip${STATE.era === 'sv' ? ' on' : ''}" data-tcg-era="sv">Scarlet &amp; Violet</button>
-                <button type="button" class="chip${STATE.era === 'swsh' ? ' on' : ''}" data-tcg-era="swsh">Sword &amp; Shield</button>
-                <button type="button" class="chip${STATE.era === 'classic' ? ' on' : ''}" data-tcg-era="classic">Classic</button>
+          <section class="card ptcg-panel">
+            <div class="ptcg-tools">
+              <input type="search" id="tcg-live-q" value="${esc(STATE.liveQ)}" placeholder="Search packs" aria-label="Search packs">
+              <div class="project-strip" role="tablist" aria-label="Series">
+                ${[['all', 'All'], ['anniv', 'Anniversary'], ['mega', 'Mega'], ['sv', 'Scarlet &amp; Violet'], ['swsh', 'Sword &amp; Shield'], ['classic', 'Classic']].map(([id, name]) => `<button type="button" class="chip${STATE.era === id ? ' on' : ''}" data-tcg-era="${id}">${name}</button>`).join('')}
               </div>
             </div>
             ${(() => {
@@ -1615,13 +1737,10 @@
               if (!allLive.length) {
                 // Offline fallback to built-in sets
                 const off = PACKS.filter(p => STATE.era === 'all' || p.era === STATE.era);
-                return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px">${off.map(p => `
+                return `<div class="ptcg-packs">${off.map(p => `
                   <button type="button" class="ptcg-pack" data-tcg-pack="${p.id}" style="background:${p.grad}">
-                    <div class="row" style="width:100%;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;opacity:.92"><span>${esc(p.code)}</span><span>${esc(p.date)}</span></div>
-                    <img src="https://images.pokemontcg.io/${p.logo}/logo.png" alt="${esc(p.name)}" style="max-height:44px;max-width:88%;object-fit:contain" onerror="this.style.display='none'">
-                    <img src="${ART_URL(p.dex)}" alt="${esc(p.name)}" style="height:96px;object-fit:contain">
-                    <div style="font-size:14px;font-weight:900;text-align:center">${esc(p.name)}</div>
-                    <span style="padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11px;font-weight:800">Open (${p.cards || 10} Cards)</span>
+                    <span class="ptcg-pack-art"><img src="${ART_URL(p.dex)}" alt="" loading="lazy"></span>
+                    <b>${esc(p.name)}</b><small>${p.cards || 10} cards · ${PACK_COST} coins</small>
                   </button>`).join('')}</div>`;
               }
               const q = STATE.liveQ.trim().toLowerCase();
@@ -1636,31 +1755,17 @@
                 if (er === 'swsh') return 'linear-gradient(155deg,#14532d,#0f766e,#2dd4bf)';
                 return 'linear-gradient(155deg,#451a03,#b45309,#f59e0b)';
               };
-              return `<div style="display:grid;gap:10px">
-                <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-                  <input type="search" id="tcg-live-q" value="${esc(STATE.liveQ)}" placeholder="Search ${byEra.length} official sets (e.g. 30th Celebration, Delta Reign, 151, Base Set)…" style="flex:1 1 240px;min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
-                  <span class="mut" style="font-size:12px">${matchLive.length} sets</span>
+              if (!matchLive.length) return '<p class="mut ptcg-empty">No packs found.</p>';
+              return `<div class="ptcg-packs">
+                  ${visLive.map(st => `<button type="button" class="ptcg-pack" data-tcg-pack="live:${esc(st.id)}" style="background:${eraGrad(st.id)}" title="${esc(st.name)} · ${st.cardCount?.total || '?'} cards in the set">
+                      ${st.logo ? `<img class="ptcg-pack-logo" src="${esc(st.logo)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}
+                      <span class="ptcg-pack-art"><img src="${ART_URL(setMascotDex(st.id))}" alt="" loading="lazy"></span>
+                      <b>${esc(st.name)}</b><small>${livePackSize(st.id, st.cardCount?.total)} cards · ${PACK_COST} coins</small>
+                    </button>`).join('')}
                 </div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px">
-                  ${visLive.map(st => {
-                    const pCnt = livePackSize(st.id, st.cardCount?.total);
-                    return `<button type="button" class="ptcg-pack" data-tcg-pack="live:${esc(st.id)}" style="background:${eraGrad(st.id)};min-height:190px;padding:12px">
-                      <div class="row" style="width:100%;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;opacity:.9">
-                        <span>${esc(st.id.toUpperCase())}</span>
-                        <span>${st.cardCount?.total || '?'} cards</span>
-                      </div>
-                      <div style="height:40px;display:flex;align-items:center;justify-content:center;width:100%">
-                        ${st.logo ? `<img src="${esc(st.logo)}.webp" alt="${esc(st.name)}" loading="lazy" style="max-height:38px;max-width:88%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;width:100%;justify-content:center">${packEmblemHTML(st.name, st.id)}</div>` : packEmblemHTML(st.name, st.id)}
-                      </div>
-                      <img src="${ART_URL(setMascotDex(st.id))}" alt="" loading="lazy" style="height:84px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));pointer-events:none">
-                      <div style="font-size:13.5px;font-weight:800;line-height:1.2;text-align:center">${esc(st.name)}</div>
-                      <span style="padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11px;font-weight:800">Open (${pCnt} Cards)</span>
-                    </button>`;
-                  }).join('')}
-                </div>
-                ${matchLive.length > visLive.length ? `<div style="text-align:center"><button type="button" class="chip" id="tcg-live-more" style="min-height:34px;padding:4px 16px">Load more sets (${matchLive.length - visLive.length} more)</button></div>` : ''}
-              </div>`;
+                ${matchLive.length > visLive.length ? `<button type="button" class="chip ptcg-more" id="tcg-live-more">Show more (${matchLive.length - visLive.length})</button>` : ''}`;
             })()}
+            <details class="ptcg-rates"><summary>Pull rates</summary><p class="mut">ex 13.5% (1 in 7) · SIR 3.1% (1 in 32) · Gold 1.85% (1 in 54) · God Pack 0.05%. You have opened ${SAVE.packs} packs.</p></details>
           </section>`;
       }
     } else if (STATE.tab === 'binder') {
@@ -1681,92 +1786,79 @@
       const deckCounts = {};
       curDeck.cards.forEach(id => { deckCounts[id] = (deckCounts[id] || 0) + 1; });
       const uniqueDeckIds = Object.keys(deckCounts);
-      const totalCopiesOwned = Object.values(SAVE.owned).reduce((a, b) => a + (Number(b) || 0), 0);
 
       const deckStepper = c => {
         const inD = deckCounts[c.id] || 0;
         const maxC = Math.min(4, SAVE.owned[c.id] || 1);
         const canAdd = curDeck.cards.length < 12 && inD < maxC;
-        return `<div class="row" style="gap:4px;align-items:center;width:100%">
-          <button type="button" class="chip" data-tcg-deck-sub="${esc(c.id)}" style="min-height:30px;padding:2px 10px;font-size:13px;font-weight:800"${inD > 0 ? '' : ' disabled'}>−</button>
-          <span style="flex:1;text-align:center;font-size:11.5px;font-weight:700">${inD > 0 ? `${inD} in Deck` : '0 in Deck'}</span>
-          <button type="button" class="btn" data-tcg-deck-add="${esc(c.id)}" style="min-height:30px;padding:2px 10px;font-size:13px;font-weight:800"${canAdd ? '' : ' disabled'}>+</button>
+        if (!inD) return `<button type="button" class="chip ptcg-foot" data-tcg-deck-add="${esc(c.id)}"${canAdd ? '' : ' disabled'}>Add to deck</button>`;
+        return `<div class="ptcg-step">
+          <button type="button" class="chip" data-tcg-deck-sub="${esc(c.id)}" aria-label="Remove one ${esc(c.name)}">−</button>
+          <b>${inD} in deck</b>
+          <button type="button" class="chip" data-tcg-deck-add="${esc(c.id)}" aria-label="Add one ${esc(c.name)}"${canAdd ? '' : ' disabled'}>+</button>
         </div>`;
       };
 
       const binderToggle = c => {
         const inB = curBinder.cards.includes(c.id);
-        return `<button type="button" class="chip${inB ? ' on' : ''}" data-tcg-binder-tog="${esc(c.id)}" style="width:100%;justify-content:center;min-height:30px;font-size:11.5px">${inB ? `✓ In ${esc(curBinder.name)}` : `+ Add to ${esc(curBinder.name)}`}</button>`;
+        return `<button type="button" class="chip ptcg-foot${inB ? ' on' : ''}" data-tcg-binder-tog="${esc(c.id)}" aria-pressed="${inB}">${inB ? 'In binder' : 'Add to binder'}</button>`;
       };
 
       bodyHTML = `
-        <section class="card" style="padding:16px;display:grid;gap:14px">
-          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-            <div class="project-strip" role="tablist" aria-label="Deck views" style="width:fit-content">
-              <button type="button" class="chip${STATE.deckSubTab === 'decks' ? ' on' : ''}" data-tcg-dsub="decks">My Decks <span class="project-count">${SAVE.decks.length}</span></button>
-              <button type="button" class="chip${STATE.deckSubTab === 'binders' ? ' on' : ''}" data-tcg-dsub="binders">Binders <span class="project-count">${SAVE.binders.length}</span></button>
-              <button type="button" class="chip${STATE.deckSubTab === 'owned' ? ' on' : ''}" data-tcg-dsub="owned">Owned Cards <span class="project-count">${allOwnedPool.length}</span></button>
-            </div>
-            <span class="mut" style="font-size:12px">${allOwnedPool.length} unique · ${totalCopiesOwned} total cards</span>
+        <section class="card ptcg-panel">
+          <div class="project-strip ptcg-tabs" role="tablist" aria-label="Card views">
+            ${[['decks', 'Decks', SAVE.decks.length], ['binders', 'Binders', SAVE.binders.length], ['owned', 'All cards', allOwnedPool.length]].map(([id, name, n]) => `<button type="button" class="chip${STATE.deckSubTab === id ? ' on' : ''}" role="tab" aria-selected="${STATE.deckSubTab === id}" data-tcg-dsub="${id}">${name} <span class="project-count">${n}</span></button>`).join('')}
           </div>
 
           ${STATE.deckSubTab === 'decks' ? `
-            <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:10px">
-              <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-                  ${SAVE.decks.map(d => `<button type="button" class="chip${d.id === curDeck.id ? ' on' : ''}" data-tcg-deck-sel="${esc(d.id)}" style="min-height:32px;padding:4px 11px;font-size:12.5px">${esc(d.name)} <span class="project-count">${d.cards.length}/12</span></button>`).join('')}
-                  <button type="button" class="chip" id="tcg-deck-new" style="min-height:32px;padding:4px 10px;font-size:12px">+ New Deck</button>
+            <div class="ptcg-box">
+              <div class="ptcg-bar">
+                <div class="ptcg-scroll">
+                  ${SAVE.decks.map(d => `<button type="button" class="chip${d.id === curDeck.id ? ' on' : ''}" data-tcg-deck-sel="${esc(d.id)}">${esc(d.name)} <span class="project-count">${d.cards.length}/12</span></button>`).join('')}
+                  <button type="button" class="chip" id="tcg-deck-new">+ New</button>
                 </div>
-                <div class="row" style="gap:6px;flex-wrap:wrap">
-                  <button type="button" class="chip" id="tcg-deck-ren" style="min-height:30px;padding:3px 10px;font-size:12px">Rename</button>
-                  ${SAVE.decks.length > 1 ? `<button type="button" class="chip" id="tcg-deck-del" style="min-height:30px;padding:3px 10px;font-size:12px;color:#f87171">Delete</button>` : ''}
-                  <button type="button" class="btn" id="tcg-go-battle" style="min-height:30px;padding:3px 12px;font-size:12px">▶ Battle (${curDeck.cards.length}/12)</button>
+                <div class="ptcg-acts">
+                  <button type="button" class="chip" id="tcg-deck-ren" title="Rename deck" aria-label="Rename deck">${icon('pen')}</button>
+                  ${SAVE.decks.length > 1 ? `<button type="button" class="chip" id="tcg-deck-del" title="Delete deck" aria-label="Delete deck">${icon('bin')}</button>` : ''}
+                  <button type="button" class="btn" id="tcg-go-battle">Battle</button>
                 </div>
               </div>
-              <div class="mut" style="font-size:12px"><b>${esc(curDeck.name)}</b> · Up to 4 duplicate copies per card (based on copies you own). Tap + / − below to build your 12-card deck.</div>
-              ${uniqueDeckIds.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">
+              <div class="ptcg-deck">
                 ${uniqueDeckIds.map(id => {
                   const c = CARD_BY_ID[id];
-                  if (!c) return '';
-                  return `<span class="tag" style="font-size:11.5px;display:inline-flex;align-items:center;gap:5px;padding:3px 8px"><b>${esc(c.name)}</b> <span style="color:var(--ac);font-weight:800">×${deckCounts[id]}</span><button type="button" data-tcg-deck-sub="${esc(id)}" style="background:none;border:0;color:var(--mut);cursor:pointer;padding:0 2px;font-size:12px" title="Remove 1 copy">✕</button></span>`;
+                  return c ? `<button type="button" class="ptcg-thumb" data-tcg-deck-sub="${esc(id)}" title="Remove ${esc(c.name)}" aria-label="Remove one ${esc(c.name)}">${picHTML(c)}${deckCounts[id] > 1 ? `<b>×${deckCounts[id]}</b>` : ''}<i aria-hidden="true">✕</i></button>` : '';
                 }).join('')}
-              </div>` : '<p class="mut" style="margin:0;font-size:12px">Deck is empty — add cards below!</p>'}
+                ${'<span class="ptcg-thumb ptcg-gap"></span>'.repeat(Math.max(0, 12 - curDeck.cards.length))}
+              </div>
+              <p class="mut">${curDeck.cards.length >= 12 ? 'Deck full. Tap a card above to remove it.' : `Add ${12 - curDeck.cards.length} more from your cards below. Up to 4 copies of each.`}</p>
             </div>
           ` : STATE.deckSubTab === 'binders' ? `
-            <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:10px">
-              <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-                  ${SAVE.binders.map(b => `<button type="button" class="chip${b.id === curBinder.id ? ' on' : ''}" data-tcg-binder-sel="${esc(b.id)}" style="min-height:32px;padding:4px 11px;font-size:12.5px">📘 ${esc(b.name)} <span class="project-count">${b.cards.length}</span></button>`).join('')}
-                  <button type="button" class="chip" id="tcg-binder-new" style="min-height:32px;padding:4px 10px;font-size:12px">+ New Binder</button>
+            <div class="ptcg-box">
+              <div class="ptcg-bar">
+                <div class="ptcg-scroll">
+                  ${SAVE.binders.map(b => `<button type="button" class="chip${b.id === curBinder.id ? ' on' : ''}" data-tcg-binder-sel="${esc(b.id)}">${esc(b.name)} <span class="project-count">${b.cards.length}</span></button>`).join('')}
+                  <button type="button" class="chip" id="tcg-binder-new">+ New</button>
                 </div>
-                <div class="row" style="gap:6px;flex-wrap:wrap">
-                  <button type="button" class="chip" id="tcg-binder-ren" style="min-height:30px;padding:3px 10px;font-size:12px">Rename</button>
-                  ${SAVE.binders.length > 1 ? `<button type="button" class="chip" id="tcg-binder-del" style="min-height:30px;padding:3px 10px;font-size:12px;color:#f87171">Delete</button>` : ''}
+                <div class="ptcg-acts">
+                  <button type="button" class="chip" id="tcg-binder-ren" title="Rename binder" aria-label="Rename binder">${icon('pen')}</button>
+                  ${SAVE.binders.length > 1 ? `<button type="button" class="chip" id="tcg-binder-del" title="Delete binder" aria-label="Delete binder">${icon('bin')}</button>` : ''}
                 </div>
               </div>
-              <div class="mut" style="font-size:12px">Organize your favorite cards into custom Binders. Showing cards in <b>${esc(curBinder.name)}</b> first — tap any card's button to add or remove it.</div>
-              ${curBinder.cards.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px">
-                ${curBinder.cards.map(id => CARD_BY_ID[id]).filter(Boolean).map(c => cardHTML(c, { count: SAVE.owned[c.id], footer: binderToggle(c) })).join('')}
-              </div>` : '<p class="mut" style="margin:0;font-size:12.5px">This binder is empty. Add cards from your Owned Collection below!</p>'}
+              ${curBinder.cards.length ? `<div class="ptcg-deck">
+                ${curBinder.cards.map(id => CARD_BY_ID[id]).filter(Boolean).map(c => `<button type="button" class="ptcg-thumb" data-tcg-binder-tog="${esc(c.id)}" title="Remove ${esc(c.name)}" aria-label="Remove ${esc(c.name)} from binder">${picHTML(c)}<i aria-hidden="true">✕</i></button>`).join('')}
+              </div>` : '<p class="mut">This binder is empty. Add cards from below.</p>'}
             </div>
           ` : ''}
 
-          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <input type="search" id="tcg-owned-q" value="${esc(STATE.ownedQ)}" placeholder="Search owned cards by name or set…" style="flex:1 1 200px;min-height:34px;padding:5px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
-            <div class="chips" style="gap:5px">
-              ${types.map(t => `<button type="button" class="chip${STATE.filterType === t ? ' on' : ''}" data-tcg-flt="${t}" style="min-height:28px;padding:2px 10px;font-size:12px">${t}</button>`).join('')}
+          <div class="ptcg-tools">
+            <input type="search" id="tcg-owned-q" value="${esc(STATE.ownedQ)}" placeholder="Search your cards" aria-label="Search your cards">
+            <div class="ptcg-scroll">
+              ${types.map(t => `<button type="button" class="chip${STATE.filterType === t ? ' on' : ''}" data-tcg-flt="${t}">${t}</button>`).join('')}
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px">
-            ${filteredOwned.map(c => {
-              const foot = STATE.deckSubTab === 'decks'
-                ? deckStepper(c)
-                : STATE.deckSubTab === 'binders'
-                  ? binderToggle(c)
-                  : `<div style="display:grid;gap:4px">${deckStepper(c)}${binderToggle(c)}</div>`;
-              return cardHTML(c, { count: SAVE.owned[c.id], footer: foot });
-            }).join('') || '<p class="mut" style="text-align:center;padding:18px;grid-column:1/-1">No owned cards match this filter.</p>'}
+          <div class="ptcg-cards">
+            ${filteredOwned.map(c => cardHTML(c, { count: SAVE.owned[c.id], footer: STATE.deckSubTab === 'decks' ? deckStepper(c) : STATE.deckSubTab === 'binders' ? binderToggle(c) : '' })).join('') || '<p class="mut ptcg-empty">No cards match.</p>'}
           </div>
         </section>`;
     } else {
@@ -1795,9 +1887,8 @@
         if (c.stage === 'Basic') return (mySide.bench || []).length < 3 ? 'Play' : '';
         return [mySide.active, ...(mySide.bench || [])].some(u => u && u.card.name === c.from) ? 'Evolve!' : '';
       };
-      const scanSrc = c => c.imgLo || c.imgHi || (c.ptcg ? `https://images.pokemontcg.io/${c.ptcg}.png` : ART_URL(c.dex || 25));
       const activeTile = (u, side) => {
-        if (!u) return `<div class="ptcg-slot" style="width:128px;height:178px">KO'd</div>`;
+        if (!u) return `<div class="ptcg-active-card ptcg-ko">KO'd</div>`;
         const dmg = Math.max(0, u.card.hp - u.hp);
         const wasHit = B.hitTarget === side;
         const isAttacker = B.attacker === side;
@@ -1805,7 +1896,7 @@
         const hitCls = wasHit ? ' ptcg-hit' : '';
         const faintCls = u.hp <= 0 ? ' ptcg-faint' : '';
         return `<div class="ptcg-active-card ${side === 'ai' ? 'ai' : 'pl'}${hitCls}${lungeCls}${faintCls}">
-          <img src="${scanSrc(u.card)}" alt="${esc(u.card.name)}">
+          ${picHTML(u.card, true)}
           <span class="ptcg-hp-pill">${u.hp}/${u.card.hp}</span>
           ${dmg > 0 ? `<span class="ptcg-dmg-badge">-${dmg}</span>` : ''}
           ${u.energy > 0 ? `<span class="ptcg-en-badge">⚡${u.energy}</span>` : ''}
@@ -1813,133 +1904,86 @@
           ${wasHit && B.lastDmg > 0 ? `<span class="ptcg-dmg-float">-${B.lastDmg}</span>` : ''}
         </div>`;
       };
+      const oppName = on ? esc(on.oppName || 'Friend') : 'AI';
+      const benchTile = (u, i, mine) => {
+        if (!u) return '<div class="ptcg-slot"></div>';
+        const inner = `${picHTML(u.card)}<span class="ptcg-bcard-hud"><span>${u.hp}</span><span>⚡${u.energy}</span></span>`;
+        return mine ? `<button type="button" class="ptcg-bcard" data-tcg-bench="${i}" title="${esc(u.card.name)}: tap to add energy, or to swap in">${inner}</button>`
+          : `<div class="ptcg-bcard" title="${esc(u.card.name)}">${inner}</div>`;
+      };
+      const benchRow = (side, name, prizes, col, mine) => `
+          <div class="ptcg-side ${mine ? 'pl ptcg-drop' : 'ai'}">
+            <div class="ptcg-who"><b>${name}</b><span title="Prizes won">${orbs(prizes, col)}</span><small>Deck ${(side?.deck || []).length}</small></div>
+            <div class="ptcg-bench-row" aria-label="${name} bench">${[0, 1, 2].map(i => benchTile((side?.bench || [])[i], i, mine)).join('')}</div>
+          </div>`;
+      const attack = (mv, n, can) => `<button type="button" class="btn" id="tcg-atk-${n}"${can ? '' : ' disabled'}><span>${esc(mv.n)} <b>${mv.d}</b></span><small>⚡${mv.c}</small></button>`;
+      const turnText = B.winner ? 'Match over' : on?.status === 'waiting' ? 'Waiting for friend…' : myTurn ? 'Your turn' : `${oppName}'s turn`;
       bodyHTML = `
         <section class="ptcg-mat">
-          <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;z-index:2">
-            <div class="row" style="gap:10px;align-items:center;font-size:12px;font-weight:700;color:#e2e8f0;flex-wrap:wrap">
-              <span>Turn ${B.turnNum}</span>
-              <span>You ${orbs(myPrizes, '#4ade80')}</span>
-              <span>${on ? esc(on.oppName || 'Friend') : 'AI'} ${orbs(oppPrizes, '#f87171')}</span>
-              ${on ? `<span class="tag" style="font-size:10.5px;background:${myTurn ? 'var(--okz)' : 'rgba(255,255,255,.12)'};color:${myTurn ? 'var(--ok)' : '#e2e8f0'}">${on.status === 'waiting' ? 'Waiting for friend…' : myTurn ? 'Your Turn!' : esc(on.oppName) + "'s Turn"}</span>` : ''}
-            </div>
-            <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-              ${on ? `<button type="button" class="chip" id="tcg-copy-room" style="min-height:28px;padding:2px 10px;font-size:11.5px">Copy Invite (${esc(on.id)})</button>
-                <button type="button" class="btn alt" id="tcg-leave-online" style="min-height:28px;padding:2px 10px;font-size:11.5px">Leave Match</button>`
-                : `<button type="button" class="chip" id="tcg-vs-friend" style="min-height:28px;padding:2px 10px;font-size:11.5px">👥 Battle Friend</button>
-                <button type="button" class="chip" id="tcg-join-room" style="min-height:28px;padding:2px 10px;font-size:11.5px">Join Code</button>
-                <button type="button" class="btn alt" id="tcg-new-battle" style="min-height:28px;padding:2px 10px;font-size:11.5px">New Match</button>`}
+          <div class="ptcg-bar">
+            <div class="ptcg-turn"><b class="${myTurn && !B.winner ? 'on' : ''}">${turnText}</b><span>Turn ${B.turnNum}</span></div>
+            <div class="ptcg-acts">
+              ${on ? `<button type="button" class="chip" id="tcg-copy-room">Copy invite</button>
+                <button type="button" class="chip" id="tcg-leave-online">Leave</button>`
+                : `<button type="button" class="chip" id="tcg-vs-friend">Play a friend</button>
+                <button type="button" class="chip" id="tcg-join-room">Join</button>
+                ${B.winner ? '' : '<button type="button" class="chip" id="tcg-new-battle">Restart</button>'}`}
             </div>
           </div>
-          ${on?.err ? `<div style="padding:8px 12px;border-radius:10px;background:rgba(239,68,68,.2);border:1px solid #ef4444;color:#fecaca;font-size:12px">${esc(on.err)}</div>` : ''}
-          <div class="ptcg-pop" style="padding:7px 11px;border-radius:10px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.35);color:#f1f5f9;font-size:12.5px;font-weight:600;text-align:center;z-index:2">${esc(B.log)}</div>
-
-          <!-- TOP: Opponent Prizes · Opponent Bench · Opponent Deck -->
-          <div class="ptcg-side-row">
-            <div class="ptcg-pile"><div class="ptcg-back red">🏆</div><span>Prizes: ${3 - myPrizes}</span></div>
-            <div class="ptcg-bench-strip ai">
-              ${[0, 1, 2].map(i => {
-                const u = (oppSide?.bench || [])[i];
-                if (!u) return `<div class="ptcg-slot">Bench</div>`;
-                return `<div class="ptcg-bcard" style="cursor:default"><img src="${scanSrc(u.card)}" alt="${esc(u.card.name)}"><div class="ptcg-bcard-hud"><span>${u.hp}</span><span>⚡${u.energy}</span></div></div>`;
-              }).join('')}
-            </div>
-            <div class="ptcg-pile"><div class="ptcg-back red">🃏</div><span>Deck: ${(oppSide?.deck || []).length}</span></div>
-          </div>
-
-          <!-- CENTER STADIUM: Opponent Active vs Your Active -->
-          <div class="ptcg-center-arena">
-            <div class="ptcg-active-wrap">
-              ${activeTile(ai, 'ai')}
-              ${ai ? `<div style="font-size:11.5px;color:#cbd5e1;max-width:150px">
-                <b style="color:#fca5a5;display:block">${esc(ai.card.name)}</b>
-                <span>${esc(ai.card.m1.n)} (${ai.card.m1.d})</span>
-                ${ai.card.m2 ? `<span style="display:block">${esc(ai.card.m2.n)} (${ai.card.m2.d})</span>` : ''}
-              </div>` : ''}
-            </div>
-            <div style="width:70%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.45),transparent)"></div>
-            <div class="ptcg-active-wrap ptcg-drop">
+          ${on?.err ? `<div class="ptcg-err">${esc(on.err)}</div>` : ''}
+          <div class="ptcg-log ptcg-pop" role="status">${esc(B.log)}</div>
+          ${benchRow(oppSide, oppName, oppPrizes, '#f87171', false)}
+          <div class="ptcg-duel">
+            <div class="ptcg-fighter ptcg-drop">
               ${activeTile(pl, 'player')}
-              ${!B.winner ? `<div style="display:grid;gap:6px;min-width:155px">
-                <button type="button" class="btn alt" id="tcg-attach" style="min-height:32px;padding:4px 10px;font-size:12px"${B.energyLeft <= 0 || !myTurn ? ' disabled' : ''}>⚡ Attach Energy (${B.energyLeft})</button>
-                ${hasGardevoir ? `<button type="button" class="btn alt" id="tcg-psy" style="min-height:32px;padding:4px 10px;font-size:12px"${B.psyUsed || !myTurn ? ' disabled' : ''}>🔮 Psy Shadow (+1⚡)</button>` : ''}
-                ${pl ? `<button type="button" class="btn" id="tcg-atk-1" style="min-height:32px;padding:4px 10px;font-size:12px"${canM1 ? '' : ' disabled'}>${esc(pl.card.m1.n)} · ${pl.card.m1.d}</button>` : ''}
-                ${pl && pl.card.m2 ? `<button type="button" class="btn" id="tcg-atk-2" style="min-height:32px;padding:4px 10px;font-size:12px"${canM2 ? '' : ' disabled'}>${esc(pl.card.m2.n)} · ${pl.card.m2.d}</button>` : ''}
-                <button type="button" class="btn alt" id="tcg-end-turn" style="min-height:30px;padding:3px 10px;font-size:11.5px"${!myTurn ? ' disabled' : ''}>End Turn</button>
-              </div>` : `<button type="button" class="btn" id="tcg-new-battle">Play Again</button>`}
+              <b>${pl ? esc(pl.card.name) : ''}</b>
             </div>
-          </div>
-
-          <!-- BOTTOM: Your Prizes · Your Bench · Your Deck -->
-          <div class="ptcg-side-row">
-            <div class="ptcg-pile"><div class="ptcg-back">🏆</div><span>Prizes: ${3 - oppPrizes}</span></div>
-            <div class="ptcg-bench-strip pl ptcg-drop">
-              ${[0, 1, 2].map(i => {
-                const u = (mySide?.bench || [])[i];
-                if (!u) return `<div class="ptcg-slot">Bench</div>`;
-                return `<button type="button" class="ptcg-bcard" data-tcg-bench="${i}" title="Tap to attach energy or retreat into Active"><img src="${scanSrc(u.card)}" alt="${esc(u.card.name)}"><div class="ptcg-bcard-hud"><span>${u.hp}</span><span>⚡${u.energy}</span></div></button>`;
-              }).join('')}
+            <span class="ptcg-vs" aria-hidden="true">VS</span>
+            <div class="ptcg-fighter">
+              ${activeTile(ai, 'ai')}
+              <b>${ai ? esc(ai.card.name) : ''}</b>
             </div>
-            <div class="ptcg-pile"><div class="ptcg-back">🃏</div><span>Deck: ${(mySide?.deck || []).length}</span></div>
+            <div class="ptcg-moves">
+              ${B.winner ? '<button type="button" class="btn" id="tcg-new-battle">Play again</button>' : `
+                <button type="button" class="btn alt" id="tcg-attach"${B.energyLeft <= 0 || !myTurn ? ' disabled' : ''}>⚡ ${B.energyLeft > 0 ? 'Add energy' : 'Energy used'}</button>
+                ${hasGardevoir ? `<button type="button" class="btn alt" id="tcg-psy"${B.psyUsed || !myTurn ? ' disabled' : ''}>Psy Shadow +1⚡</button>` : ''}
+                ${pl ? attack(pl.card.m1, 1, canM1) : ''}
+                ${pl && pl.card.m2 ? attack(pl.card.m2, 2, canM2) : ''}
+                <button type="button" class="btn alt" id="tcg-end-turn"${!myTurn ? ' disabled' : ''}>End turn</button>`}
+            </div>
+            ${ai ? `<div class="ptcg-foe"><small>${oppName}'s attacks</small>${[ai.card.m1, ai.card.m2].filter(Boolean).map(mv => `<span>${esc(mv.n)} <b>${mv.d}</b></span>`).join('')}</div>` : ''}
           </div>
-
-          <!-- YOUR HAND FAN (Real official card scans!) -->
-          ${!B.winner ? `<div style="border-top:1px solid rgba(148,163,184,.2);padding-top:6px">
-            <div class="ptcg-hand-fan">
-              ${(mySide?.hand || []).length ? (mySide?.hand || []).map((c, idx) => {
+          ${benchRow(mySide, 'You', myPrizes, '#4ade80', true)}
+          ${!B.winner ? `<div class="ptcg-hand-fan" aria-label="Your hand">
+              ${(mySide?.hand || []).map((c, idx) => {
                 const act = myTurn ? handAction(c) : '';
                 return `<button type="button" class="ptcg-hcard${act ? ' playable' : ''}" data-tcg-hand="${idx}" title="${esc(c.name)}">
-                  <img src="${scanSrc(c)}" alt="${esc(c.name)}">
+                  ${picHTML(c)}
                   ${act ? `<span class="ptcg-hcard-tag">${act}</span>` : ''}
                 </button>`;
-              }).join('') : '<span class="mut" style="font-size:12px">Hand empty</span>'}
-            </div>
+              }).join('') || '<span class="mut">No cards in hand</span>'}
           </div>` : ''}
         </section>`;
     }
 
-    root.innerHTML = `<div class="gm-page" style="max-width:1020px;margin:0 auto;display:grid;gap:14px">
-      <header class="dashboard-head gm-head">
-        <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
-          <button type="button" class="backbtn" data-a="games" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div>
-            <h2 style="margin:0">Pocket TCG</h2>
-            <p class="mut" style="margin:0;font-size:12.5px">Open themed booster packs · Collect ex cards · Evolve, play Trainers &amp; battle</p>
-          </div>
-        </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <button type="button" class="chip" id="tcg-mute" title="${SFX_MUTED ? 'Unmute sound' : 'Mute sound'}">${SFX_MUTED ? '🔇 Muted' : '🔊 Sound'}</button>
-          <span class="chip" style="pointer-events:none;color:#facc15;border-color:#facc15" title="Your coins">🪙 ${SAVE.coins.toLocaleString()}</span>
-          <span class="chip" style="pointer-events:none">🃏 ${ownedCount} Owned</span>
-          <span class="chip" style="pointer-events:none">🏆 ${SAVE.wins} Wins</span>
+    const tab = (id, label, count = '') => `<button type="button" class="chip${STATE.tab === id ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === id}" data-tcg-tab="${id}">${label}${count ? ` <span class="project-count">${count}</span>` : ''}</button>`;
+    root.innerHTML = `<div class="gm-page ptcg-page">
+      <header class="dashboard-head ptcg-top">
+        <button type="button" class="backbtn" data-a="games" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h2>Pocket TCG</h2>
+        <div class="ptcg-stats">
+          <span class="ptcg-coins" title="Your coins">${icon('coin')}${SAVE.coins.toLocaleString()}</span>
+          <span title="Battles won">${icon('cup')}${SAVE.wins}</span>
+          <button type="button" id="tcg-mute" title="${SFX_MUTED ? 'Turn sound on' : 'Turn sound off'}" aria-label="${SFX_MUTED ? 'Turn sound on' : 'Turn sound off'}">${icon(SFX_MUTED ? 'muted' : 'sound')}</button>
         </div>
       </header>
 
-      <div class="project-strip" role="tablist" aria-label="Pocket TCG sections" style="width:fit-content">
-        <button type="button" class="chip${STATE.tab === 'packs' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'packs'}" data-tcg-tab="packs">Open Packs</button>
-        <button type="button" class="chip${STATE.tab === 'binder' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'binder'}" data-tcg-tab="binder">Deck <span class="project-count">${getActiveDeck().cards.length}/12</span></button>
-        <button type="button" class="chip${STATE.tab === 'battle' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'battle'}" data-tcg-tab="battle">Battle</button>
+      <div class="project-strip ptcg-tabs" role="tablist" aria-label="Pocket TCG sections">
+        ${tab('packs', 'Packs')}${tab('binder', 'Cards', String(ownedCount))}${tab('battle', 'Battle')}
       </div>
 
       ${bodyHTML}
     </div>`;
-
-    // Try standard-res official scan first if _hires fails, then fallback to authentic card frame
-    root.querySelectorAll('.ptcg-real-wrap img').forEach(img => {
-      img.addEventListener('error', () => {
-        if (img.dataset.std && !img.dataset.triedStd) {
-          img.dataset.triedStd = '1';
-          img.src = img.dataset.std;
-          return;
-        }
-        const wrap = img.closest('.ptcg-real-wrap');
-        const cid = wrap?.dataset.tcgInspect;
-        const c = CARD_BY_ID[cid];
-        if (wrap && c) {
-          const clone = { ...c, ptcg: '' };
-          wrap.outerHTML = cardHTML(clone, { count: STATE.tab === 'binder' ? SAVE.owned[c.id] : 0 });
-        }
-      });
-    });
 
     root.querySelector('#tcg-mute')?.addEventListener('click', () => {
       SFX_MUTED = !SFX_MUTED;
