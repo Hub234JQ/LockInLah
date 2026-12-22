@@ -12170,9 +12170,10 @@ app.addEventListener('keydown',e=>{
   if(VIEW==='arcade'&&ARC.game==='karaoke'&&e.key==='Enter'&&e.target.id==='kk-q'){e.preventDefault();kkSubmit()}
 });
 app.addEventListener('change',event=>{
-  if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run||KK.starting)return;
+  if(VIEW!=='arcade'||ARC.game!=='karaoke')return;
   if(event.target.id==='kk-next-mode'){ls.set(KK_NEXT_KEY,event.target.value);return}
   if(event.target.id==='kk-video-progress'){if(KK.run?.video){KK.run.scrub=false;kkSeek(KK.run,Number(event.target.value))}return}
+  if(KK.run||KK.starting)return;
   if(event.target.id==='kk-rnd-type'){ls.set(KK_RND_KEY,event.target.value?[event.target.value]:[]);KK.rollMsg='';return}
   if(event.target.id==='kk-season'){
     KK.season=Number(event.target.value);
