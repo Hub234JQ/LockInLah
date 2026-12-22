@@ -3663,8 +3663,8 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-source-add{margin-top:10px}
 .mg-source-add select{width:auto;max-width:100%}
 .mg-search-layout{display:grid;gap:9px;padding:12px;margin:0 0 14px}
-.mg-search-layout :is(.mg-search,.mg-src-row,.mg-browse-filters,.mg-search-scopes){margin:0;min-width:0}
-.mg-search-layout .mg-search{width:100%}
+.mg-search-toolbar{margin-bottom:10px}
+.mg-search-layout :is(.mg-src-row,.mg-browse-filters,.mg-search-scopes){margin:0;min-width:0}
 .mg-search-layout .mg-search-scopes .chip{min-height:36px;padding:4px 10px}
 .mg-private-links{display:grid;gap:8px;margin:0 0 12px}
 .mg-private-links h3{margin:0}
@@ -17361,9 +17361,9 @@ function bindMediaDirectory(){
     }finally{fileInput.value='';choose.disabled=false}
   };
 }
-function mgBrowseTabs(){
-  return `<div class="mg-subtabs" role="group" aria-label="Browse manga">
-    ${[['sources','Sources'],['search','Search'],['local','Local']].map(([id,label])=>`<button type="button" class="${MG.browseTab===id?'on':''}" data-a="mg-btab" data-v="${id}" aria-pressed="${MG.browseTab===id}">${label}</button>`).join('')}
+function mgBrowseTabs(inToolbar=false){
+  return `<div class="${inToolbar?'set-tabs aw-tabs':'mg-subtabs'}" role="group" aria-label="Browse manga">
+    ${[['sources','Sources'],['search','Search'],['local','Local']].map(([id,label])=>`<button type="button" class="${inToolbar?'chip ':''}${MG.browseTab===id?'on':''}" data-a="mg-btab" data-v="${id}" aria-pressed="${MG.browseTab===id}">${label}</button>`).join('')}
   </div>`;
 }
 function mgSearchScopes(other){
@@ -17379,8 +17379,8 @@ function mgSearchFormHTML(placeholder,aria='Search manga',compact=false){
     <button type="submit" class="btn" ${MG.busy?'disabled':''}>${MG.busy?'Searching…':'Search'}</button>
   </form>`;
 }
-function mgBrowseSearchBar(placeholder,aria='Search manga',tabs=mgBrowseTabs()){
-  return `<div class="aw-tabs-bar">${tabs}${mgSearchFormHTML(placeholder,aria,true)}</div>`;
+function mgBrowseSearchBar(placeholder,aria='Search manga'){
+  return `<div class="aw-tabs-bar mg-search-toolbar">${mgBrowseTabs(true)}${mgSearchFormHTML(placeholder,aria,true)}</div>`;
 }
 function mgBrowseFiltersHTML(){
   const genres=MG_GENRES.map(genre=>[genre,genre]);
@@ -17406,7 +17406,7 @@ function mgSearchSuggestionsHTML(recents,popular=[]){
 function mgOtherSearchHTML(formats){
   const source=MG.otherSearchSource||'all';
   const recents=mgOtherSearchRecents(mgOtherOwner());
-  const lookup=mgBrowseTabs()+`<section class="card mg-search-layout">${mgSearchScopes(true)}${mgSearchFormHTML('Search Other manga…','Search Other manga')}
+  const lookup=mgBrowseSearchBar('Search Other manga…','Search Other manga')+`<section class="card mg-search-layout">${mgSearchScopes(true)}
     ${mgSearchSourcesHTML(formats.map(([id,origin])=>({id,name:mgOtherSourceName(origin)})),source,'mg-other-search-source')}</section>`;
   const failure=MG.otherSearchNotice;
   const notice=`${failure?`<div class="card mg-source-warning" role="status"><span>${esc(failure)}</span>
@@ -17675,7 +17675,7 @@ function mangaPage(){
       if(!MG.catalogStarted&&!MG.busy)queueMicrotask(()=>{
         if(VIEW==='manga'&&MG.tab==='browse'&&MG.browseTab==='search'&&!MG.activeSrc&&!MG.catalogStarted)void mgDoSearch(MG.q);
       });
-      body=sub+`<section class="card mg-search-layout">${mgSearchScopes(false)}${mgSearchFormHTML('Search manga…')}
+      body=mgBrowseSearchBar('Search manga…')+`<section class="card mg-search-layout">${mgSearchScopes(false)}
         ${mgSearchSourcesHTML(enabled.map(({id,name})=>({id,name:name.replace(' Catalog','')})),MG.source,'mg-src')}
         ${mgBrowseFiltersHTML()}</section>`+
         `${!MG.results.length&&!MG.busy?mgSearchSuggestionsHTML(recs,MG_POPULAR_Q):''}
@@ -27321,7 +27321,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=350; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=351; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
