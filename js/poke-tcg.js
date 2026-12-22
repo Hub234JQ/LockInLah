@@ -610,7 +610,7 @@
   }
   function cardPics(c, big) {
     const live = big ? [c.imgHi, c.imgLo] : [c.imgLo, c.imgHi];
-    const scans = c.ptcg ? [tcgdexPic(c.ptcg, big ? 'high' : 'low'), `https://images.pokemontcg.io/${c.ptcg}.png`] : [];
+    const scans = c.ptcg ? [`https://images.pokemontcg.io/${c.ptcg}.png`, tcgdexPic(c.ptcg, big ? 'high' : 'low')] : [];
     return [...new Set([...live, ...scans].filter(Boolean))];
   }
   function picHTML(c, big = false, art = true) {
