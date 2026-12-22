@@ -134,8 +134,19 @@ window.createMediaAnalytics = ({
     } catch { return ''; }
   }
 
-  async function searchWebPage(query, type, host, key, page, signal) {
-    const scoped = [host ? 'site:' + host : '', query, discoveryTypes[type]].filter(Boolean).join(' ');
+  function youtubeVideoId(url) {
+    if (!url) return '';
+    const host = unprefixedHost(url.hostname);
+    const id = host === 'youtu.be' ? url.pathname.slice(1) :
+      ['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)
+        ? url.pathname === '/watch' ? url.searchParams.get('v') : /^\/embed\/([\w-]{11})$/.exec(url.pathname)?.[1]
+        : '';
+    return id && /^[\w-]{11}$/.test(id) ? id : '';
+  }
+
+  async function searchWebPage(query, type, host, key, page, signal, episodes = false) {
+    const scope = episodes ? 'site:youtube.com/watch official anime full episode -trailer -hentai -porn -nsfw' : discoveryTypes[type];
+    const scoped = [host ? 'site:' + host : '', query, scope].filter(Boolean).join(' ');
     let response;
     try {
       response = await fetch('https://google.serper.dev/search', {
@@ -164,9 +175,12 @@ window.createMediaAnalytics = ({
     const organic = Array.isArray(payload.organic) ? payload.organic.slice(0, 10) : [];
     const candidates = [];
     for (const item of organic) {
-      const url = typeof item?.link === 'string' ? publicURL(item.link) : null;
+      let url = typeof item?.link === 'string' ? publicURL(item.link) : null;
       if (!url || (host && unprefixedHost(url.hostname) !== unprefixedHost(host))) continue;
       if (anime && outsideAnimeScope(url, [item.title, item.snippet].join(' '))) continue;
+      const videoId = anime ? youtubeVideoId(url) : '';
+      if (episodes && !videoId) continue;
+      if (videoId && !host) url = new URL('https://www.youtube.com/watch?v=' + videoId);
       url.hash = '';
       candidates.push({
         origin: url.origin, url, title: typeof item.title === 'string' ? item.title.trim().slice(0, 150) : ''
@@ -184,7 +198,7 @@ window.createMediaAnalytics = ({
     if (anime && outsideAnimeScope(page || new URL(origin), value?.title || '')) return null;
     return {
       origin,
-      url: page?.origin === origin ? origin + page.pathname : origin + '/',
+      url: page?.origin === origin ? origin + page.pathname + (anime && youtubeVideoId(page) ? page.search : '') : origin + '/',
       title: typeof value?.title === 'string' ? value.title.trim().slice(0, 150) : '',
       category: Object.hasOwn(discoveryTypes, value?.category) ? value.category : '',
       status: ['verified', 'unsupported', 'partial', 'issue'].includes(value?.status) ? value.status :
@@ -354,8 +368,23 @@ window.createMediaAnalytics = ({
     }
   }
 
+  async function inspectAnimeEmbed(id, signal) {
+    const metadata = await window.videoAnalyzerEmbedMetadata?.(id, signal);
+    const title = String(metadata?.title || '');
+    const frame = typeof metadata?.html === 'string' ?
+      awParsePage(metadata.html).querySelector('iframe[src]')?.getAttribute('src') : '';
+    if (!frame || youtubeVideoId(publicURL(frame)) !== id ||
+        !/\b(?:episode|ep\.?\s*\d+|full anime)\b/i.test(title) ||
+        /\b(?:trailer|teaser|clip|preview|reaction|review|recap)\b/i.test(title) || adultResult.test(title)) {
+      return {status: 'partial', message: 'No public YouTube episode embed was confirmed for this result.'};
+    }
+    return {status: 'verified', message: 'YouTube lists a public embed for this anime episode.'};
+  }
+
   async function checkLink(url, title, kind, signal, follow = true) {
     if (anime && outsideAnimeScope(url, title)) return {status: 'unsupported', gone: true, message: 'This page falls outside anime discovery.'};
+    const youtubeId = anime ? youtubeVideoId(url) : '';
+    if (youtubeId) return inspectAnimeEmbed(youtubeId, signal);
     const response = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal});
     if (!response.ok) {
       await response.body?.cancel();
@@ -441,16 +470,23 @@ window.createMediaAnalytics = ({
       }
       while (current() && !endpoint.aborted && (until ? verified === 0 : checked < limit)) {
         if (!history.pending.length) {
-          publish(`${checked} checked. Searching Serper page ${history.page}…`);
+          publish(history.episodes ? `${checked} checked. Looking for public anime episode embeds…` :
+            `${checked} checked. Searching Serper page ${history.page}…`);
           const fetchPage = () => searchWebPage(query, type, host, key, history.page,
-            AbortSignal.any([endpoint, AbortSignal.timeout(12000)]));
-          const {candidates, signature} = await fetchPage().catch(error => {
+            AbortSignal.any([endpoint, AbortSignal.timeout(12000)]), history.episodes);
+          const {candidates, signature} = history.episodes && history.page > 1 ? {} : await fetchPage().catch(error => {
             if (error.name !== 'TimeoutError' || endpoint.aborted) throw error;
             publish(`${checked} checked. Retrying Serper page ${history.page}…`);
             return fetchPage();
           });
           if (!current() || endpoint.aborted) break;
           if (!signature || history.signatures.has(signature)) {
+            if (anime && until && !host && !history.episodes && !known.has('youtube.com')) {
+              history.episodes = true;
+              history.page = 1;
+              history.signatures.clear();
+              continue;
+            }
             state.searches.delete(searchId);
             if (!checked && previousResults.length) {
               state.candidates = previousResults;
@@ -464,7 +500,7 @@ window.createMediaAnalytics = ({
           history.page++;
           for (const candidate of candidates) {
             const domain = domainOf(candidate.origin);
-            const match = host ? candidate.url.href : domain;
+            const match = host || history.episodes ? candidate.url.href : domain;
             if (history.seen.has(match) || (!host && known.has(domain))) continue;
             history.seen.add(match);
             history.pending.push(candidate);
@@ -474,9 +510,11 @@ window.createMediaAnalytics = ({
         const batch = history.pending.slice(0, until ? 1 : Math.min(8, limit - checked));
         publish(`${checked} checked. Verifying ${batch.length} ${batch.length===1?'site':'sites'}…`);
         await Promise.all(batch.map(async candidate => {
-          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(2800)]);
+          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(anime ? 6500 : 2800)]);
           try { candidate.result = await inspectCandidate(candidate, type, signal, false); }
-          catch { /* A timed-out candidate remains unverified. */ }
+          catch {
+            if (anime && !endpoint.aborted) candidate.result = {status: 'partial', message: 'The browser did not finish checking this sample. Select it to retry.'};
+          }
         }));
         if (!current() || endpoint.aborted) break;
         history.pending.splice(0, batch.length);
@@ -499,7 +537,7 @@ window.createMediaAnalytics = ({
       if (current()) {
         state.search = null;
         if (endpoint.aborted || end || checked) {
-          const noun = host ? 'page' : 'site';
+          const noun = host || history.episodes ? 'result' : 'site';
           const count = `${checked} ${noun}${checked === 1 ? '' : 's'} checked · ${verified} verified.`;
           const savedNotice = saved ? ` ${saved} saved under ${categoryLabel(type)}.` : '';
           const summary = endpoint.aborted ? 'Search stopped.' : until && verified ? 'Found a verified result.' : end;
@@ -549,7 +587,7 @@ window.createMediaAnalytics = ({
                 <label><input name="until" type="checkbox"> Keep searching until one verifies</label>
                 <button id="ggg-stop-search" type="button" class="chip" hidden>Stop search</button>
               </div>
-              <p class="mut ggg-message" id="ggg-search-hint" hidden>Continues until a sample passes, Serper runs out of results, or you stop. Each page uses a Serper request.</p>
+              <p class="mut ggg-message" id="ggg-search-hint" hidden>${anime ? 'Searches sites first, then checks for public episode embeds if needed. Each page uses a Serper request.' : 'Continues until a sample passes, Serper runs out of results, or you stop. Each page uses a Serper request.'}</p>
               <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
             </form>
             <p class="mut ggg-message" id="ggg-discovery-status" role="status"></p>
@@ -670,6 +708,12 @@ window.createMediaAnalytics = ({
           title.textContent = label;
           title.title = description;
           row.append(title);
+        }
+        if (anime) {
+          const note = document.createElement('p');
+          note.className = 'mut ggg-message';
+          note.textContent = description;
+          row.append(note);
         }
         (discoveryRank(candidate, type) ? list : unverified).append(row);
       }

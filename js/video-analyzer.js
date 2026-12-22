@@ -108,6 +108,16 @@
     return '';
   }
 
+  window.videoAnalyzerEmbedMetadata = async (id, signal) => {
+    if (!/^[\w-]{11}$/.test(id)) return null;
+    const url = 'https://www.youtube.com/watch?v=' + id;
+    const response = await fetch('https://noembed.com/embed?url=' + encodeURIComponent(url),
+      {credentials: 'omit', referrerPolicy: 'no-referrer', signal});
+    if (!response.ok) throw new Error('Embed check failed');
+    const data = await response.json();
+    return data && !data.error && data.title ? data : null;
+  };
+
   async function probeSite(item) {
     const t0 = performance.now();
     try {
@@ -194,21 +204,16 @@
     let embedOk = false;
     if (ytId) {
       try {
-        const oe = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + ytId)}`, { signal: AbortSignal.timeout(5500) });
-        if (oe.ok) {
-          const j = await oe.json();
-          if (j && !j.error && j.title) {
-            embedOk = true;
-            if (!ytTitle) ytTitle = j.title;
-            if (!ytChannel && j.author_name) ytChannel = j.author_name;
-          } else {
-            ytErr = 'Embed disabled by uploader';
-          }
+        const j = await window.videoAnalyzerEmbedMetadata(ytId, AbortSignal.timeout(5500));
+        if (j) {
+          embedOk = true;
+          if (!ytTitle) ytTitle = j.title;
+          if (!ytChannel && j.author_name) ytChannel = j.author_name;
         } else {
-          ytErr = 'Embed check failed';
+          ytErr = 'Embed disabled by uploader';
         }
-      } catch {
-        ytErr = 'Embed check timed out';
+      } catch (error) {
+        ytErr = error.name === 'TimeoutError' ? 'Embed check timed out' : 'Embed check failed';
       }
     }
 
