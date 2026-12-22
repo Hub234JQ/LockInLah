@@ -146,7 +146,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .aw-watch-top{margin:0 0 10px}
   .aw-watch-info{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px}.aw-watch-t{flex:1;min-width:200px}.aw-watch-t h3{margin:0 0 4px;font-size:20px;line-height:1.25}.aw-watch-t p{margin:0;font-size:13.5px}
   .aw-watch-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .aw-fa-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.aw-fa-seg{display:flex;flex-wrap:wrap;gap:6px;margin-right:auto}.aw-fa-bar select{min-height:38px;max-width:180px}.aw-list-q{flex:1;min-width:160px;min-height:38px}
+  .aw-fa-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.aw-fa-bar select{min-height:38px;max-width:180px}.aw-list-q{flex:1;min-width:160px;min-height:38px}
   .aw-catalog-spot .mg-spot-bg{width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover}
   .aw-spot-image{width:clamp(100px,28vw,310px);aspect-ratio:16/9;object-fit:cover;border-radius:12px}
   .aw-catalog-top .mg-top-cov{width:clamp(122px,18vw,230px);aspect-ratio:16/9}
@@ -1567,12 +1567,28 @@ body.chat-open #menufab:not(.open){z-index:40}
 .adm-nav-group p{margin:0 0 4px 2px;font-size:12px;font-weight:700;color:var(--mut)}
 .adm-nav-group .set-tabs{margin:0;flex-wrap:wrap}
 .adm-nav-group .chip{display:inline-flex;align-items:center;gap:5px}
-/* Single flat admin tab bar: one wrapping row with thin dividers between groups */
-.adm-bar2{margin-bottom:16px}
-.adm-bar2 .set-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;padding:6px;border-radius:14px;border:1px solid var(--line);background:var(--zone)}
-.adm-bar2 .set-tabs .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;white-space:nowrap}
-.adm-sep{flex:none;align-self:stretch;width:1px;margin:4px 4px;background:var(--line)}
-@media(max-width:600px){.adm-bar2 .set-tabs{flex-wrap:nowrap;overflow-x:auto;width:auto;scrollbar-width:thin}.adm-sep{margin:4px 2px}}.adm-retention{max-width:740px;overflow-wrap:anywhere}.adm-retention ol{padding-inline-start:1.4em}.adm-retention li+li{margin-top:12px}
+.adm-shell{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:start}.adm-main{min-width:0;margin:0}
+.adm-side{position:sticky;top:12px;display:grid;gap:2px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}
+.adm-side button{display:flex;align-items:center;gap:10px;min-height:42px;margin:0;padding:6px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;white-space:nowrap;cursor:pointer}
+.adm-side button:hover{background:color-mix(in srgb,var(--co) 14%,transparent)}.adm-side button[aria-current]{background:var(--co);color:var(--coi);font-weight:700}
+.adm-side svg{flex:none;margin:0;width:18px;height:18px}.adm-side b{margin-left:auto;font-size:12px}
+.adm-people{width:fit-content;margin-bottom:14px}
+.adm-dash{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.adm-dash>p{margin:0;font-size:13px}
+.adm-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.adm-kpi{display:grid;gap:2px;margin:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--zone);color:var(--ink);font:inherit;text-align:left}button.adm-kpi{cursor:pointer}button.adm-kpi:hover{border-color:var(--co)}
+.adm-kpi b{font-size:26px;line-height:1.1}.adm-kpi span{font-size:13px;color:var(--mut)}
+.adm-box{min-width:0;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-box h3{margin:0 0 10px;font-size:16px}.adm-box p{margin:0}
+.adm-box-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.adm-box-head h3{margin:0}.adm-box-head select{width:auto;margin:0;min-height:38px;font-size:13px}
+.adm-chart{display:flex;align-items:stretch;gap:2px;height:150px;border-bottom:1px solid var(--line)}
+.adm-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}.adm-col:hover{background:color-mix(in srgb,var(--co) 10%,transparent)}
+.adm-col b{font-size:12px}.adm-col i{display:block;flex-shrink:1;width:min(100%,28px);background:var(--co);border-radius:4px 4px 0 0}
+.adm-axis{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--mut)}.adm-axis span{flex:1;text-align:center}.adm-axis span:nth-last-child(2):first-child{text-align:left}.adm-axis span:nth-last-child(2):first-child+span{text-align:right}
+.adm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.adm-bars{list-style:none;display:grid;gap:9px;margin:0;padding:0}.adm-bars li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}.adm-bars span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adm-bars i{grid-column:1/-1;height:6px;border-radius:0 4px 4px 0;background:var(--co)}
+.adm-setup{padding:14px 16px;border:1px solid var(--co);border-radius:14px;background:var(--zone)}.adm-setup p{margin:4px 0 10px;font-size:14px}.adm-setup .row{gap:8px}
+@media(max-width:900px){.adm-shell{grid-template-columns:minmax(0,1fr);gap:12px}.adm-side{position:static;display:flex;overflow-x:auto;scrollbar-width:none;padding:5px}.adm-side button{flex:none}}
+@media(max-width:600px){.adm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-two{grid-template-columns:minmax(0,1fr)}.adm-people{width:100%}.adm-people .chip{flex:1;justify-content:center}.adm-axis{font-size:11px}}
+.adm-retention{max-width:740px;overflow-wrap:anywhere}.adm-retention ol{padding-inline-start:1.4em}.adm-retention li+li{margin-top:12px}
 .adm-directory-head,.adm-directory-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
 .adm-directory-head{margin-bottom:12px}
 .adm-directory-head h3{margin:0}
@@ -5788,6 +5804,7 @@ const ICONS={
   clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',clip:'<path d="m20.5 11.5-8.3 8.3a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
   code:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
   link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
@@ -17742,7 +17759,7 @@ function mangaPage(){
 }
 /* ---------- Anime Watch (Stream-first AniList Browser, 2-Way Sync & In-Site Player) ---------- */
 const AW_LIB_KEY='amlq-aw-lib',AW_LIB_FOLDERS_KEY='amlq-aw-lib-folders',AW_API_KEY='amlq-aw-api';
-const AW={tab:'catalog',cat:'TRENDING_DESC',q:'',items:[],loaded:false,browseRequest:0,busy:false,err:'',sel:null,eps:[],epBusy:false,epErr:'',curEp:null,streamUrl:'',streamMode:'trailer',subDub:'sub',themes:[],alBusy:false,alMsg:'',ytId:'',ytList:'',apiTest:'',episodeRequest:0,playRequest:0,playErr:'',sources:[],licensed:[],videoInput:'',localUrl:''};
+const AW={tab:'catalog',faView:'all',cat:'TRENDING_DESC',q:'',items:[],loaded:false,browseRequest:0,busy:false,err:'',sel:null,eps:[],epBusy:false,epErr:'',curEp:null,streamUrl:'',streamMode:'trailer',subDub:'sub',themes:[],alBusy:false,alMsg:'',ytId:'',ytList:'',apiTest:'',episodeRequest:0,playRequest:0,playErr:'',sources:[],licensed:[],videoInput:'',localUrl:''};
 const awLib=()=>ls.get(AW_LIB_KEY,{});
 const awSaveLib=o=>ls.set(AW_LIB_KEY,o);
 function awWebUrl(value){
@@ -18266,6 +18283,7 @@ const AW_CATALOG_EPISODES=[{
 const awImportedKey=()=>SY.user&&!SY.user.isAnonymous?'rq-aw-imported:'+SY.user.uid:'';
 const awImportedVideos=()=>awImportedKey()?ls.get(awImportedKey(),[]):[];
 function awCatalogVideos(){
+  if(AW.faView==='all')return [...new Map([...(AW.faList||[]),...(AW.ltList||[]).filter(video=>awEpisodeChannel(video.ch)),...(AW.movieList||[]),...awImportedVideos()].map(video=>[video.id,video])).values()];
   if(AW.faView==='imported')return awImportedVideos();
   if(AW.faView==='movies')return AW.movieList||[];
   if(AW.faView!=='latest')return AW.faList||[];
@@ -18292,7 +18310,7 @@ async function awLoadAnimeMovies(queries){
   if(!proxy){AW.movieErr='Set up the Manga Worker in Manga → More to find movies.';return}
   if(AW.movieBusy)return;
   AW.movieBusy=true;AW.movieErr='';
-  if(VIEW==='anime-watch'&&AW.tab==='catalog'&&AW.faView==='movies')animeWatchPage();
+  if(VIEW==='anime-watch'&&AW.tab==='catalog'&&['movies','all'].includes(AW.faView))animeWatchPage();
   try{
     const results=await Promise.allSettled(queries.map(query=>fetch(proxy+'/?yt='+encodeURIComponent(query),
       {signal:AbortSignal.timeout(12000)}).then(async response=>{
@@ -18313,7 +18331,7 @@ async function awLoadAnimeMovies(queries){
     if(results.every(result=>result.status==='rejected'))AW.movieErr='Could not load movies. Try again.';
   }finally{
     AW.movieBusy=false;
-    if(VIEW==='anime-watch'&&AW.tab==='catalog'&&AW.faView==='movies')animeWatchPage();
+    if(VIEW==='anime-watch'&&AW.tab==='catalog'&&['movies','all'].includes(AW.faView))animeWatchPage();
   }
 }
 async function awLoadMore(){
@@ -22576,7 +22594,7 @@ function animeWatchPage(){
   }else if(AW.tab==='full'){
     body='<section class="zone"><p class="mut">Choose an anime from Browse, Library, or History.</p><button type="button" class="btn" data-a="aw-tab" data-v="catalog">Browse anime</button></section>';
   }else if(AW.tab==='catalog'){
-    const latest=AW.faView==='latest',movies=AW.faView==='movies',imported=AW.faView==='imported';
+    const latest=AW.faView==='latest',movies=AW.faView==='movies',imported=AW.faView==='imported',all=AW.faView==='all';
     const fqq=(AW.faQ||'').trim(),fq=fqq.toLowerCase();
     if(movies){
       if(!AW.movieLoaded&&!AW.movieBusy){
@@ -22585,6 +22603,10 @@ function animeWatchPage(){
       }
     }else if(latest){if(!AW.ltLoaded&&!AW.ltBusy)awLoadLatest()}
     else if(!imported&&!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
+    if(all&&!fqq){
+      if(!AW.ltLoaded&&!AW.ltBusy)awLoadLatest();
+      if(!AW.movieLoaded&&!AW.movieBusy)void awLoadAnimeMovies(awMovieQueries('','').slice(0,4));
+    }
     const src=awCatalogVideos();
     const faCats=[['','All'],['sub','Sub'],['dub','Dub'],['chinese','Chinese']];
     if(AW.faCh&&!AW_CAT_LABELS[AW.faCh])AW.faCh='';
@@ -22597,7 +22619,7 @@ function animeWatchPage(){
     });
     const so=AW.faSort||(latest?'new':'');
     if(so==='new')shown=[...shown].sort((a,b)=>a.days-b.days);else if(so==='old')shown=[...shown].sort((a,b)=>b.days-a.days);else if(so==='az')shown=[...shown].sort((a,b)=>a.name.localeCompare(b.name));else if(so==='long')shown=[...shown].sort((a,b)=>awSecs(b.len)-awSecs(a.len));
-    const faBar=`<div class="aw-fa-bar"><div class="aw-fa-seg" role="group" aria-label="View">${[['','Full series'],['latest','Episodes'],['movies','Movies'],['imported','Imported']].map(([k,l])=>`<button type="button" class="chip${(AW.faView||'')===k?' on':''}" data-a="aw-fa-view" data-v="${k}" aria-pressed="${(AW.faView||'')===k}">${l}</button>`).join('')}</div>
+    const faBar=`<div class="aw-fa-bar"><select id="aw-fa-kind" aria-label="Type">${[['all','All types'],['','Full series'],['latest','Episodes'],['movies','Movies'],['imported','Imported']].map(([k,l])=>`<option value="${k}"${(AW.faView||'')===k?' selected':''}>${l}</option>`).join('')}</select>
       <select id="aw-fa-sort" aria-label="Sort">${[['','Sort: default'],['new','Newest'],['old','Oldest'],['az','A–Z'],['long','Longest']].filter(([k])=>!(latest&&k==='')).map(([k,l])=>`<option value="${k}"${so===k?' selected':''}>${l}</option>`).join('')}</select>
       <select id="aw-fa-ch" aria-label="Language">${faCats.map(([k,l])=>`<option value="${k}"${(AW.faCh||'')===k?' selected':''}>${l}</option>`).join('')}</select>
       <button type="button" id="aw-fa-yr-btn" class="chip aw-yr-btn${AW.faYear?' on':''}" aria-haspopup="dialog">${ic('calendar')}<span>${AW.faYear?esc(AW.faYear):'All years'}</span></button></div>`;
@@ -22609,7 +22631,7 @@ function animeWatchPage(){
     body=`      <div class="mg-sec-h" style="margin:2px 0 10px"><p class="mut" style="margin:0;font-size:13px">${imported?'Videos you added from YouTube.':'Free anime from official YouTube channels. Turn on CC for subtitles.'}</p><span class="mut" style="white-space:nowrap;font-weight:600">${shown.length} found</span></div>
       ${faBar}
       ${imported?`<p class="mut" role="status">${esc(AW.faImportStatus||'Add a YouTube channel or video from Open link.')}</p>`:!fqq?awCatalogHighlights(shown):''}
-      ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':imported?'Imported videos':movies?'Movies':latest?'Episodes':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
+      ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':imported?'Imported videos':movies?'Movies':latest?'Episodes':all?'All anime':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
       <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(video=>imported?`<div class="aw-favorite-card">${awCatalogCard(video)}<button type="button" class="chip" data-a="aw-remove-import" data-v="${esc(video.id)}" aria-label="Remove ${esc(video.name)}">Remove</button></div>`:awCatalogCard(video)).join('')}</div>
       ${!shown.length?`<p class="mut">${imported?'No imported videos match.':busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
       ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':'Load more'}</button></div>`:''}`;
@@ -22648,6 +22670,7 @@ function animeWatchPage(){
     const so=document.getElementById('aw-'+k+'-sort');if(so)so.onchange=()=>{AW[k+'Sort']=so.value;animeWatchPage()};
     const f=document.getElementById('aw-'+k+'-f');if(f)f.onchange=()=>{AW[k+'F']=f.value;animeWatchPage()};
   }
+  const fkind=document.getElementById('aw-fa-kind');if(fkind)fkind.onchange=()=>{if(AW.faSeasonFilter)AW.faQ='';AW.faSeasonFilter=null;AW.faVisible=100;AW.faView=fkind.value;AW.faSort='';animeWatchPage()};
   const fso=document.getElementById('aw-fa-sort');if(fso)fso.onchange=()=>{AW.faSort=fso.value;AW.faVisible=100;animeWatchPage()};
   const fch=document.getElementById('aw-fa-ch');if(fch)fch.onchange=()=>{AW.faCh=fch.value;AW.faVisible=100;animeWatchPage();if(AW.faCh&&!awCatalogState().cursor)void awLoadMore()};
   const fyr=document.getElementById('aw-fa-yr-btn');if(fyr)fyr.onclick=()=>{awOpenYearPicker(awCatalogVideos())};
@@ -27163,7 +27186,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=347; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=348; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38510,6 +38533,7 @@ function updateAppView(){
     PREV_VIEW_FOR_BACK=VIEW;
   }
   ensureContextualBackBtn();
+  try{usagePage()}catch{} // USAGE is not ready during start-up
   if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
   if(watchSceneJob&&watchSceneJob.owner!==bonusQuizOwner()){
     watchSceneJob.controller?.abort();
@@ -38872,6 +38896,9 @@ function updateNavigation(){
   const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;
   const eico=document.getElementById('nav-edit-ico');if(eico)eico.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
+  const adminButton=nav.querySelector('.nav-destinations [data-page="admin"]');
+  if(!ISADMIN||mobileNav.matches||NAV_ED.on)adminButton?.remove();
+  else if(!adminButton)nav.querySelector('.nav-destinations')?.insertAdjacentHTML('beforeend',`<button type="button" data-page="admin" title="Admin">${navIcoHTML('shield')}Admin</button>`);
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
   const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg'].includes(VIEW)?VIEW:['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
@@ -39437,7 +39464,7 @@ function openNavPage(page){
   else if(page==='friends'){FR.rows=null;FR.msg='';FR.chat=null;friendsPage();window.scrollTo(0,0)}
   else if(page==='leaderboard'){leaderboard();window.scrollTo(0,0)}
   else if(page==='watch-folder'&&bonusQuizOwner()){openUnlimitedQuiz(true);window.scrollTo(0,0)}
-  else if(page==='admin'&&ISADMIN){adminPage();window.scrollTo(0,0)}
+  else if(page==='admin'&&ISADMIN){if(ADM.rows)adminPage();else void adminLoad();window.scrollTo(0,0)}
   else if(page==='settings')settings();
   else if(page==='profile')profile();
   else if(page==='help')helpPage();
@@ -39967,12 +39994,15 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     app.querySelector('[data-a="auth-screen"][aria-pressed="true"]')?.focus({preventScroll:true});
   }
   else if(a==='auth-retry'&&AUTH_SCREEN.user)checkAppRegistration(AUTH_SCREEN.user)
-  else if(a==='admin'||a==='adm-load'){adminLoad();if(a==='admin')window.scrollTo(0,0)}
+  else if(a==='admin'||a==='adm-load'){if(a==='adm-load'){ADM_USE.rows=null;FBA.rows=null}adminLoad();if(a==='admin')window.scrollTo(0,0)}
   else if(a==='adm-feat'){
     const feature=ADMIN_FEATURES.find(f=>f.key===b.dataset.v);
     if(!ISADMIN||!feature||(feature.manager&&!ANIME_MANAGER))return;
     ls.set(featKey(feature.key),!feat(feature.key));
     adminPage();app.querySelector(`[data-a="adm-feat"][data-v="${feature.key}"]`)?.focus({preventScroll:true});
+  }
+  else if(a==='adm-copy-rules'){
+    fetch('./firestore/firestore.rules',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(text=>navigator.clipboard.writeText(text)).then(()=>{b.textContent='Copied'},()=>{b.textContent='Could not copy'});
   }
   else if(a==='adm-open-page'){openNavPage(b.dataset.v)}
   else if(a==='adm-tab'){
@@ -40687,6 +40717,7 @@ async function syncDeleteAccount(){
     await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'animeLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'coinsLeaderboard',user.uid)).catch(()=>{});
+    await usageDelete(user.uid).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'members',user.uid)).catch(()=>{});
     await au.deleteUser(user);
   }catch(e){syncStatus('Could not finish deleting your account. Check your connection and try again. ('+(e?.code||e?.message||'error')+')');syncStart();return}
@@ -40887,6 +40918,44 @@ async function memberPing(){
   memberPing.at=Date.now();
   try{await SY.fs.setDoc(memberRef(user.uid),{email:maskEmail(user.email),lastSeen:SY.fs.serverTimestamp()},{merge:true})}
   catch{}
+}
+/* Usage counts for the admin dashboard: which pages and buttons were used, one small record per account per day.
+   Only page names and button codes from the site's own code are saved, never text, titles, searches or file names. */
+const USAGE={pages:{},clicks:{},visits:0,at:0,page:'',off:false,saving:false};
+const USAGE_SKIP=['admin','signin','gate','boot','mic-remote','bonus-quiz','restricted-anime','watch-folder'];
+const usageDay=(ms=Date.now())=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const usageOn=()=>!!SY.user&&!!SY.fs&&!SY.user.isAnonymous&&!USAGE.off&&!navigator.globalPrivacyControl;
+function usagePage(){
+  const key=currentTrailKey(),page=key.startsWith('fun-folder:')?(key==='fun-folder:games'?'games':'entertainment'):key;
+  if(!usageOn()){USAGE.page='';return}
+  if(page===USAGE.page)return;
+  USAGE.page=page;
+  if(!/^[a-z0-9-]{2,30}$/.test(page)||USAGE_SKIP.includes(page))return;
+  if(Date.now()-USAGE.at>30*60000)USAGE.visits++;
+  USAGE.at=Date.now();USAGE.pages[page]=(USAGE.pages[page]||0)+1;
+}
+document.addEventListener('click',event=>{
+  if(!event.isTrusted||!usageOn()||USAGE_SKIP.includes(USAGE.page)||!/^[a-z0-9-]{2,30}$/.test(USAGE.page))return;
+  const button=event.target.closest?.('[data-a],[data-arc]'),code=button?.dataset.arc||button?.dataset.a||'';
+  USAGE.at=Date.now();
+  if(!/^[a-z][a-z0-9-]{1,29}$/.test(code)||button.classList.contains('backbtn'))return;
+  const key=USAGE.page+'~'+code;
+  if(USAGE.clicks[key]||Object.keys(USAGE.clicks).length<40)USAGE.clicks[key]=(USAGE.clicks[key]||0)+1;
+},true);
+async function usageSave(){
+  if(!usageOn()||USAGE.saving||!(USAGE.visits||Object.keys(USAGE.pages).length||Object.keys(USAGE.clicks).length))return;
+  const {fs,db,user}=SY,day=usageDay(),plus=counts=>Object.fromEntries(Object.entries(counts).map(([key,n])=>[key,fs.increment(n)]));
+  const data={uid:user.uid,day,visits:fs.increment(USAGE.visits),pages:plus(USAGE.pages),clicks:plus(USAGE.clicks),at:fs.serverTimestamp()};
+  USAGE.visits=0;USAGE.pages={};USAGE.clicks={};USAGE.saving=true;
+  try{await fs.setDoc(fs.doc(db,'siteUsage',user.uid+'_'+day),data,{merge:true})}
+  catch(error){if(error?.code==='permission-denied')USAGE.off=true}
+  finally{USAGE.saving=false}
+}
+setInterval(()=>{if(document.visibilityState==='visible')void usageSave()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void usageSave()});
+async function usageDelete(uid){
+  const {fs,db}=SY,found=await fs.getDocs(fs.query(fs.collection(db,'siteUsage'),fs.where('uid','==',uid)));
+  await Promise.all(found.docs.map(doc=>fs.deleteDoc(doc.ref)));
 }
 const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
@@ -41127,6 +41196,44 @@ function sitePages(){
     .filter(id=>!PAGE_NOT_PAGES.includes(id)&&(id!=='watch-folder'||bonusQuizOwner())&&fabPageAvailable(id)&&routes.has(id))
     .map(id=>({id,name:title(id),group:Object.keys(PAGE_GROUPS).find(group=>PAGE_GROUPS[group].includes(id))||'New'}));
 }
+const ADM_USE={rows:null,busy:false,err:'',days:7};
+async function adminUsageLoad(){
+  if(!ISADMIN||ADM_USE.busy)return;
+  ADM_USE.busy=true;ADM_USE.err='';
+  try{
+    const {fs,db}=SY,cut=usageDay(Date.now()-89*864e5);
+    const [now,old]=await Promise.all([fs.getDocs(fs.query(fs.collection(db,'siteUsage'),fs.where('day','>=',cut))),
+      fs.getDocs(fs.query(fs.collection(db,'siteUsage'),fs.where('day','<',cut))).catch(()=>null)]);
+    ADM_USE.rows=now.docs.map(doc=>doc.data());
+    old?.docs.forEach(doc=>fs.deleteDoc(doc.ref).catch(()=>{}));
+  }catch(error){ADM_USE.rows=[];ADM_USE.err=error?.code||'error'}
+  ADM_USE.busy=false;
+  if(VIEW==='admin'&&(ADM.tab||'dash')==='dash')adminPage();
+}
+const usageWords=code=>{const text=code.replace(/^(?:kk|km|mg|aw-fa|aw|adm|tcg|tk|nt|ov|fx|ch|rh|obs|fr|arc|mc)-/,'').replace(/-/g,' ');return text.charAt(0).toUpperCase()+text.slice(1)};
+function adminDashPanel(users,onlineCount,newFeedback){
+  if(ADM_USE.rows==null&&!ADM_USE.busy)void adminUsageLoad();
+  if(FBA.rows==null&&!FBA.busy)void fbAdminLoad();
+  const me=SY.user?.uid,days=Array.from({length:ADM_USE.days},(_,i)=>usageDay(Date.now()-(ADM_USE.days-1-i)*864e5));
+  const rows=(ADM_USE.rows||[]).filter(row=>row.uid!==me&&days.includes(row.day));
+  const visits=days.map(day=>rows.filter(row=>row.day===day).reduce((sum,row)=>sum+(Number(row.visits)||0),0)),top=Math.max(1,...visits);
+  const total=visits.reduce((sum,n)=>sum+n,0),people=new Set(rows.map(row=>row.uid)).size;
+  const add=field=>{const sum={};rows.forEach(row=>Object.entries(row[field]||{}).forEach(([key,n])=>{sum[key]=(sum[key]||0)+(Number(n)||0)}));return Object.entries(sum).sort((a,b)=>b[1]-a[1]).slice(0,8)};
+  const names=new Map(NAV_ADDABLE_PAGES.map(([id,name])=>[id,name])),name=id=>names.get(id)||PAGE_EXTRA_NAMES[id]||VIEW_NAME[id]||usageWords(id);
+  const label=day=>new Date(day+'T12:00').toLocaleDateString([],{day:'numeric',month:'short'});
+  const card=(n,text,tab)=>`<${tab?`button type="button" data-a="adm-tab" data-v="${tab}"`:'div'} class="adm-kpi"><b>${n}</b><span>${text}</span></${tab?'button':'div'}>`;
+  const bars=(title,list,text)=>`<section class="adm-box"><h3>${title}</h3>${list.length?`<ol class="adm-bars">${list.map(([key,n])=>`<li><span>${esc(text(key))}</span><b>${n}</b><i style="width:${Math.max(2,n/list[0][1]*100)}%"></i></li>`).join('')}</ol>`:'<p class="mut">Nothing yet.</p>'}</section>`;
+  const wait=ADM_USE.rows==null,num=n=>wait?'…':ADM_USE.err?'–':n;
+  return `<div class="adm-dash">
+    ${ADM_USE.err?`<div class="adm-setup" role="status"><b>${ADM_USE.err==='permission-denied'?'Turn on visit counts':'Could not load visit counts'}</b><p>${ADM_USE.err==='permission-denied'?'Firebase is blocking them until you add one rule. Copy the full rules, replace the text in Firebase, then press Publish.':'Check your connection, then press Refresh.'}</p>${ADM_USE.err==='permission-denied'?`<div class="row"><button type="button" class="btn" data-a="adm-copy-rules">Copy rules</button><a class="chip" href="https://console.firebase.google.com/project/revision-quiz-aab03/firestore/rules" target="_blank" rel="noopener noreferrer">Open Firebase</a></div>`:''}</div>`:''}
+    <div class="adm-kpis">${card(onlineCount,'Online now','online')}${card(users,'Accounts','users')}${card(num(people),'Visitors')}${card(num(total),'Visits')}${card(newFeedback,'Open feedback','feedback')}</div>
+    <section class="adm-box"><div class="adm-box-head"><h3>Visits per day</h3><select id="adm-days" aria-label="Period">${[7,30,90].map(n=>`<option value="${n}"${ADM_USE.days===n?' selected':''}>Last ${n} days</option>`).join('')}</select></div>
+      <div class="adm-chart" role="img" aria-label="${esc(days.map((day,i)=>label(day)+': '+visits[i]).join(', '))}">${days.map((day,i)=>`<div class="adm-col" title="${label(day)}: ${visits[i]} ${visits[i]===1?'visit':'visits'}">${ADM_USE.days===7?`<b>${visits[i]||''}</b>`:''}<i style="height:${visits[i]/top*100}%"></i></div>`).join('')}</div>
+      <div class="adm-axis">${ADM_USE.days===7?days.map(day=>`<span>${label(day)}</span>`).join(''):`<span>${label(days[0])}</span><span>${label(days.at(-1))}</span>`}</div></section>
+    <div class="adm-two">${bars('Most opened pages',add('pages'),name)}${bars('Most clicked',add('clicks'),key=>{const [page,code]=key.split('~');return usageWords(code||'')+' · '+name(page)})}</div>
+    <p class="mut">Counts signed-in accounts, not guests. Your own visits are left out. Records are kept for 90 days.</p>
+  </div>`;
+}
 function adminPagesPanel(){
   const pages=sitePages();
   return `<div class="adm-directory-head"><h3>${pages.length} pages</h3></div>
@@ -41145,8 +41252,8 @@ function adminPage(){
   const canManageVideos=!!bonusLibraryOwner();
   if(ADM.tab==='bonus-videos'&&!canManageVideos)ADM.tab='features';
   const isOwner=accountRole()==='superadmin';
-  if(['links','retention'].includes(ADM.tab)&&!isOwner)ADM.tab='online';
-  const tab=ADM.tab||'online';
+  if(['links','retention'].includes(ADM.tab)&&!isOwner)ADM.tab='dash';
+  const tab=ADM.tab||'dash';
   const fbOpenN=(FBA.rows||[]).filter(fbOpen).length;
   const admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
   const stat=(n,t,ic)=>`<div class="adm-stat"><span class="adm-ic">${ic}</span><div><b>${n}</b><span>${t}</span></div></div>`;
@@ -41164,28 +41271,29 @@ function adminPage(){
         ${tab==='users'?`<button class="adm-delete" data-a="adm-registration" data-uid="${esc(r.uid)}">Remove registration</button>`:''}</div>`}
     </article>`;
   };
-  const tb=(k,label)=>`<button class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${label}</button>`;
+  const side=(k,icon,label,on=tab===k,count=0)=>`<button type="button"${on?' aria-current="page"':''} data-a="adm-tab" data-v="${k}">${ic(icon)}<span>${label}</span>${count?`<b>${count}</b>`:''}</button>`;
   const directory=tab==='users'?users:tab==='admins'?admins:tab==='online'?[...onU,...onA]:null;
   const directoryTitle=tab==='users'?'Users':tab==='admins'?'Admins':'Online accounts';
-  const panel=tab==='links'?ownerLinksPanel():tab==='pages'?adminPagesPanel():tab==='retention'?adminRetentionPanel():tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()
+  const panel=tab==='dash'?adminDashPanel(rows.filter(r=>seen(r)).length,rows.filter(online).length,fbOpenN):tab==='links'?ownerLinksPanel():tab==='pages'?adminPagesPanel():tab==='retention'?adminRetentionPanel():tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()
     :tab==='features'?`<div class="adm-directory-head"><div><h3>Add-ons</h3><p class="mut">Preferences are saved to your account.</p></div></div>
       <div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{
         const on=feat(f.key);
         return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`;
       }).join('')}</div>`
-    :`<div class="adm-directory-head"><div><h3>${directoryTitle}</h3>${tab==='online'?'<p class="mut">Active in the last 5 minutes</p>':''}</div>
+    :`<div class="project-strip adm-people" role="group" aria-label="Accounts">${[['online','Online',onU.length+onA.length],['users','Users',users.length],['admins','Admins',admins.length]].map(([k,l,n])=>`<button type="button" class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${l} <span class="project-count">${n}</span></button>`).join('')}</div>
+      <div class="adm-directory-head"><div><h3>${directoryTitle}</h3>${tab==='online'?'<p class="mut">Active in the last 5 minutes</p>':''}</div>
         ${directory.length?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts" value="${esc(ADM.accountQuery||'')}">`:''}</div>
       <div id="adm-directory-results" tabindex="-1"></div>`;
-  const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<nav class="adm-bar2" aria-label="Admin sections">
-      <div class="set-tabs" role="tablist">
-        ${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}
-        ${tb('feedback','💬 Feedback'+(fbOpenN?' ('+fbOpenN+')':''))}${accountRole()==='superadmin'?tb('links','🔐 Links'):''}
-        ${tb('pages',ic('folder')+' Pages ('+sitePages().length+')')}${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Watch Folder'):''}${isOwner?tb('retention','Retention'):''}
-      </div>
+  const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<div class="adm-shell"><nav class="adm-side" aria-label="Admin sections">
+      ${side('dash','chart','Dashboard')}${side('online','users','Accounts',['online','users','admins'].includes(tab))}${side('feedback','chat','Feedback',tab==='feedback',fbOpenN)}
+      ${side('pages','folder','Pages')}${isOwner?side('links','lock','Links'):''}${canManageVideos?side('bonus-videos','film','Watch Folder'):''}
+      ${side('features','gear','Add-ons')}${isOwner?side('retention','calendar','Retention'):''}
     </nav>
-    <section class="zone">${panel}</section>`;
+    <section class="${tab==='dash'?'':'zone'} adm-main">${panel}</section></div>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}<p class="mut" role="status">${esc(ADM.msg)}</p>`;
+  app.querySelector('.adm-side [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
+  const period=app.querySelector('#adm-days');if(period)period.onchange=()=>{ADM_USE.days=Number(period.value);adminPage()};
   mountBonusLibrary();
   ownerLinksMount();
   const results=app.querySelector('#adm-directory-results');
@@ -41476,7 +41584,7 @@ function restoreTabView(){
       settings();break;
     case 'admin':
       if(state.adminTab==='anime-access')ADM.tab='features';
-      else if(['online','users','admins','feedback','links','pages','features','bonus-videos','retention'].includes(state.adminTab))ADM.tab=state.adminTab;
+      else if(['dash','online','users','admins','feedback','links','pages','features','bonus-videos','retention'].includes(state.adminTab))ADM.tab=state.adminTab;
       adminPage();break;
     case 'profile': profile();break;
     case 'help': helpPage();break;
