@@ -314,6 +314,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .project-strip .chip:not(.on){background:transparent}.project-strip .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}
 .tk-swbar{margin-top:12px;width:max-content}
 .project-strip .project-count{font-size:.8em;opacity:.82;font-variant-numeric:tabular-nums}
+.compact-view-switch{width:fit-content;padding:3px;border-radius:12px;flex:none}
+.project-strip.compact-view-switch .chip{min-height:28px;padding:3px 10px;line-height:1.2}
+@media(max-width:600px){.project-strip.compact-view-switch .chip{min-height:44px}}
 .tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .nt-tabs,.tt-seg{display:inline-flex!important;align-items:center;gap:4px!important;padding:4px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--bg)!important;width:fit-content;max-width:100%;overflow-x:auto}
 .nt-tabs>button,.tt-seg>button{border:1px solid transparent!important;border-radius:10px!important;min-height:36px!important;padding:5px 13px!important;font-size:13px!important;white-space:nowrap;flex:0 0 auto}
@@ -395,6 +398,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .sem-bar .mut{font-size:12.5px;margin:0}
 .sem-bar-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sem-view-acts{max-width:100%;min-width:0}
+.sem-view-acts .tt-sq{min-height:36px}
+@media(max-width:600px){.sem-view-acts .tt-sq{min-height:44px}}
 .sem-nav{display:inline-flex;align-items:center;gap:4px}
 .sem-nav button{min-height:34px;padding:4px 10px;font-size:12.5px}
 .sem-nav .svi{margin:0;width:15px;height:15px}
@@ -488,6 +494,17 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-title-col h2>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ov-title-col .mut{margin:0!important;font-size:12.5px;line-height:1.25}
 .nt-dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#f2a654;color:#0b1020;font:700 10.5px/17px Inter,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.nt-page-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"title views alerts";align-items:center;gap:8px;margin-bottom:12px;--nt-head-control:36px}
+.nt-page-title{grid-area:title;min-width:0}
+.nt-page-title h2{display:flex;align-items:center;gap:8px;margin:0;line-height:1.2}
+.nt-page-title p{margin:3px 0 0;font-size:13px}
+.nt-page-views{grid-area:views}
+.nt-page-head>.ov-hico{grid-area:alerts;justify-self:end;width:var(--nt-head-control);height:var(--nt-head-control);min-width:var(--nt-head-control)!important;min-height:var(--nt-head-control)!important;flex:none}
+.nt-page-head>.ov-hico .svi{width:18px;height:18px;margin:0}
+.nt-page-head .nt-dot{top:-3px;right:-3px;border:1px solid var(--bg);line-height:15px;box-shadow:none}
+@media(max-width:600px){
+  .nt-page-head{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title alerts" "views views";row-gap:10px;--nt-head-control:44px}
+}
 .nt-modal{max-width:480px!important;gap:14px!important}
 .nt-head-t{display:inline-flex;align-items:center;gap:10px}
 .nt-head-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--co) 15%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 28%,var(--line));color:var(--co);flex:none;line-height:0}
@@ -27078,7 +27095,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=344; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=345; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -28678,8 +28695,8 @@ function ovSemesterHTML(items,timetable){
   const endIso=ovIso(end);
   const outside=curMode==='weeks'?items.filter(e=>e.date<startIso||e.date>endIso).length:0;
   const pend=!!OV.pending;
-  const modeToggle=`<div class="tt-seg" role="group" aria-label="Display mode"><button type="button" class="${curMode==='weeks'?'on':''}" data-a="${modeAct}" data-v="weeks">Calendar</button><button type="button" class="${curMode==='list'?'on':''}" data-a="${modeAct}" data-v="list">${esc(uiLbl('list'))}</button></div>`;
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="tt-sq${pend?' on':''}" data-a="ov-pending" aria-pressed="${pend}" title="Show only pending (not done) items">Pending</button><button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>
+  const modeToggle=`<div class="project-strip compact-view-switch" role="group" aria-label="Display mode"><button type="button" class="chip${curMode==='weeks'?' on':''}" aria-pressed="${curMode==='weeks'}" data-a="${modeAct}" data-v="weeks">Calendar</button><button type="button" class="chip${curMode==='list'?' on':''}" aria-pressed="${curMode==='list'}" data-a="${modeAct}" data-v="list">${esc(uiLbl('list'))}</button></div>`;
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts sem-view-acts">${modeToggle}<button type="button" class="tt-sq${pend?' on':''}" data-a="ov-pending" aria-pressed="${pend}" title="Show only pending (not done) items">Pending</button><button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>
   ${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}
   ${outside?`<p class="ov-outside-term">${outside} event${outside===1?'':'s'} outside these weeks <button type="button" class="tt-sq" data-a="${modeAct}" data-v="list">View in list</button></p>`:''}`;
 }
@@ -39544,7 +39561,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
   else if(a==='timetable-open'){if(VIEW==='overview'&&OV.allProjs)TT.proj='all';timetablePage();window.scrollTo(0,0)}
   else if(a==='tt-view'){TT.view=b.dataset.v==='classes'?'classes':'sem';ls.set('amlq-tt-view',TT.view);timetablePage()}
-  else if(a==='tt-mode'){TT.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-tt-mode',TT.mode);timetablePage()}
+  else if(a==='tt-mode'){TT.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-tt-mode',TT.mode);timetablePage();app.querySelector('.sem-view-acts [aria-pressed="true"]')?.focus({preventScroll:true})}
   else if(a==='tt-kind'){TT.kind=['all','tests','projects'].includes(b.dataset.v)?b.dataset.v:'all';ls.set('amlq-tt-kind',TT.kind);timetablePage()}
   else if(a==='sem-toggle-off'){ovToggleOffWeek(Number(b.dataset.v))}
   else if(a==='tt-relink')ovRelinkReview();
@@ -39733,7 +39750,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-switch')switchOverviewProject(b.dataset.v);
   else if(a==='ov-open-quiz'){openScheduledQuiz(true);window.scrollTo(0,0)}
   else if(a==='ov-pick-quiz'||a==='ov-pick-tracker')ovChooseProject(a==='ov-pick-quiz'?'quiz':'tracker');
-  else if(a==='ov-mode'){OV.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-ov-mode',OV.mode);overviewPage()}
+  else if(a==='ov-mode'){OV.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-ov-mode',OV.mode);overviewPage();app.querySelector('.sem-view-acts [aria-pressed="true"]')?.focus({preventScroll:true})}
   else if(a==='ov-load-y2s2'){
     const cur=ovLoad(),owned=ovLoadAll().filter(e=>e._projectId===(tkPid()||'aml'));
     const filtered=OV_Y2S2_PRESET.filter(p=>ovBelongsToProject(p,PNAME));
@@ -41779,9 +41796,9 @@ function ntPendingCount(){
   const ttItems=ntLinkTT()?[...ntTimetableForDay(tod),...ntTimetableForDay(tmr)].filter(e=>!ovIsDone(e)).length:0;
   return items+ttItems;
 }
-function ntBellBtnHTML(){
+function ntBellBtnHTML(icon='🔔'){
   const n=ntUnreadAlertCount();
-  return `<button class="btn alt ov-hico" data-a="nt-open" title="Alerts &amp; notifications" aria-label="Alerts and notifications">🔔${n?`<span class="nt-dot">${n>99?'99+':n}</span>`:''}</button>`;
+  return `<button type="button" class="btn alt ov-hico" data-a="nt-open" title="Alerts &amp; notifications" aria-label="Alerts and notifications">${icon}${n?`<span class="nt-dot">${n>99?'99+':n}</span>`:''}</button>`;
 }
 function ntBeep(){
   try{
@@ -42765,15 +42782,13 @@ function notePage(){
     </div>
   </li>`;
   };
-  app.innerHTML=`<div class="dashboard-head ov-head-row" style="margin-bottom:12px">
-    <div style="min-width:0"><h2 style="margin:0;display:flex;align-items:center;gap:8px">${ic('file')} Note</h2><p class="mut" style="margin:3px 0 0;font-size:13px">Daily notes, reminders, and Timetable deadlines</p></div>
-    <div class="row" style="gap:8px;flex-wrap:nowrap">
-      <div class="tt-seg" role="tablist" aria-label="Note view">
-        <button type="button" class="${!NT_PAGE.showHistory?'on':''}" data-np="tab-cur">Current</button>
-        <button type="button" class="${NT_PAGE.showHistory?'on':''}" data-np="tab-hist">History (${historyList.length})</button>
-      </div>
-      ${ntBellBtnHTML()}
+  app.innerHTML=`<div class="dashboard-head nt-page-head">
+    <div class="nt-page-title"><h2>${ic('file')} Note</h2><p class="mut">Daily notes, reminders, and Timetable deadlines</p></div>
+    <div class="project-strip compact-view-switch nt-page-views" role="group" aria-label="Note view">
+      <button type="button" class="chip${NT_PAGE.showHistory?'':' on'}" aria-pressed="${!NT_PAGE.showHistory}" data-np="tab-cur">Current</button>
+      <button type="button" class="chip${NT_PAGE.showHistory?' on':''}" aria-pressed="${NT_PAGE.showHistory}" data-np="tab-hist">History <span class="project-count">${historyList.length}</span></button>
     </div>
+    ${ntBellBtnHTML(ic('bell'))}
   </div>
   ${NT_PAGE.showHistory?'':`<form class="nt-add" id="np-form" style="margin-bottom:14px;background:var(--zone)">
     <div class="nt-add-row">
@@ -42865,8 +42880,12 @@ function notePage(){
     if(act==='nodate'){NT_PAGE.noDate=!NT_PAGE.noDate;if(!NT_PAGE.noDate)NT_PAGE.date=tod;notePage();return}
     if(act==='goto'&&v){NT_PAGE.date=v;NT_PAGE.showHistory=false;notePage();return}
     if(act==='pending'){NT_PAGE.pendingOnly=!NT_PAGE.pendingOnly;notePage();return}
-    if(act==='tab-cur'){NT_PAGE.showHistory=false;notePage();return}
-    if(act==='tab-hist'){NT_PAGE.showHistory=true;notePage();return}
+    if(act==='tab-cur'||act==='tab-hist'){
+      NT_PAGE.showHistory=act==='tab-hist';
+      notePage();
+      app.querySelector('.nt-page-views [aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
     if(act==='open-ev'&&v){const [pid,eid]=v.split('|');if(eid&&typeof ovDetailPage==='function')ovDetailPage(eid,pid||'',VIEW);return}
     if(act==='history'){NT_PAGE.showHistory=!NT_PAGE.showHistory;notePage();return}
     if(act==='clear-hist'){
