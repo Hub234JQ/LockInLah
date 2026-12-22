@@ -27321,7 +27321,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=351; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=352; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39061,9 +39061,8 @@ function updateNavigation(){
   const eico=document.getElementById('nav-edit-ico');if(eico)eico.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
   const adminButton=nav.querySelector('.nav-destinations [data-page="admin"]');
-  let adminReady=false;try{adminReady=ISADMIN}catch{} // not set yet while the page is starting
-  if(!adminReady||mobileNav.matches||NAV_ED.on)adminButton?.remove();
-  else if(!adminButton)nav.querySelector('.nav-destinations')?.insertAdjacentHTML('beforeend',`<button type="button" data-page="admin" title="Admin">${navIcoHTML('shield')}Admin</button>`);
+  if(adminButton)adminButton.hidden=!navIsAdmin();
+  else if(navIsAdmin()&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
   const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg'].includes(VIEW)?VIEW:['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
@@ -39141,7 +39140,14 @@ const navDefaultLayout=()=>[
   ]},
   {id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}
 ];
-function navGetLayout(){
+/* Admin sits in the saved sidebar order like any page, but only admins ever see it. */
+function navIsAdmin(){try{return !!ISADMIN}catch{return false}} // not set yet while the page is starting
+function navPutAdmin(lay){
+  if(navIsAdmin()&&!navFindById(lay,'p-admin'))lay.push({id:'p-admin',type:'page',page:'admin',label:'Admin',icon:'shield'});
+  return lay;
+}
+const navGetLayout=()=>navPutAdmin(navSavedLayout());
+function navSavedLayout(){
   const saved=ls.get(NAV_LAYOUT_KEY,null);
   if(Array.isArray(saved)&&saved.length){
     const lay=JSON.parse(JSON.stringify(saved));
@@ -39219,9 +39225,10 @@ function navRender(){
   const isMob=mobileNav.matches&&!NAV_ED.on;
   const mobSaved=isMob?ls.get('amlq-mobile-nav',null):null;
   const mobList=isMob?(Array.isArray(mobSaved)&&mobSaved.length?mobSaved:['overview','fun','profile']):null;
-  const items=NAV_ED.on?NAV_ED.draft:(mobList?mobList.map(p=>{
-    const lay=navGetLayout();
-    const sec=lay.find(x=>x.type==='section'&&x.page===p);
+  const shown=it=>it.page!=='admin'||navIsAdmin();
+  const items=NAV_ED.on?NAV_ED.draft.filter(shown):(mobList?mobList.map(p=>{
+    // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
+    const sec=navDefaultLayout().find(x=>x.type==='section'&&x.page===p)||navGetLayout().find(x=>x.type==='section'&&x.page===p);
     if(sec)return sec;
     const meta=navAddablePages().find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:p==='overview'?['overview','Project','folder']:p==='profile'?['profile','Profile','user']:null);
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
@@ -39240,13 +39247,13 @@ function navRender(){
     const lblHTML=it=>NAV_ED.renId===it.id
       ?`<input class="nav-ren-in" id="nav-ren-in" type="text" aria-label="Name for ${esc(it.label)}" maxlength="24" value="${esc(it.label)}" data-ren-id="${esc(it.id)}">`
       :navRenameButton(it);
-    const navLocked=it=>!!it&&(it.id==='sec-project'||it.id==='sec-fun'||it.id==='p-profile'||['overview','fun','profile'].includes(it.page));
+    const navLocked=it=>!!it&&(it.id==='sec-project'||it.id==='sec-fun'||it.id==='p-profile'||['overview','fun','profile','admin'].includes(it.page));
     const delBtn=(it,kind)=>navLocked(it)?'':`<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove ${kind}" aria-label="Remove ${esc(it.label)}">✕</button>`;
     dest.innerHTML=items.map(it=>{
       if(it.type==='section'){
         return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}" data-nav-sec="${esc(it.id)}" draggable="false">
           <div class="nav-item-row" data-drop-id="${esc(it.id)}" data-drop-sec="${esc(it.id)}">${lblHTML(it)}${delBtn(it,'folder')}</div>
-          <div class="nav-sub" data-drop-sec="${esc(it.id)}" style="padding-left:10px;min-height:14px">${(it.items||[]).map(ch=>`<div class="nav-item-row" data-nav-id="${esc(ch.id)}" data-drop-id="${esc(ch.id)}" draggable="false">${lblHTML(ch)}${delBtn(ch,'page')}</div>`).join('')||'<div class="mut" style="font-size:11.5px;padding:4px 8px">Drop pages into folder</div>'}</div>
+          <div class="nav-sub" data-drop-sec="${esc(it.id)}" style="padding-left:10px;min-height:14px">${(it.items||[]).filter(shown).map(ch=>`<div class="nav-item-row" data-nav-id="${esc(ch.id)}" data-drop-id="${esc(ch.id)}" draggable="false">${lblHTML(ch)}${delBtn(ch,'page')}</div>`).join('')||'<div class="mut" style="font-size:11.5px;padding:4px 8px">Drop pages into folder</div>'}</div>
         </div>`;
       }
       return `<div class="nav-item-row" data-nav-id="${esc(it.id)}" data-drop-id="${esc(it.id)}" draggable="false">${lblHTML(it)}${delBtn(it,'page')}</div>`;
@@ -39530,7 +39537,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
       document.getElementById('nav-edit-ico')?.focus();return;
     }
     if(act==='reset'){
-      NAV_ED.draft=navDefaultLayout();NAV_ED.addMode='';navRender();
+      NAV_ED.draft=navPutAdmin(navDefaultLayout());NAV_ED.addMode='';navRender();
       const status=document.querySelector('.nav-edit-status');
       status.hidden=false;status.textContent='Save changes to apply the default layout.';
       document.querySelector('[data-nav-ed="reset"]')?.focus();return;
@@ -39554,7 +39561,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(button.dataset.navDel){
     if(NAV_ED.on&&NAV_ED.draft){
       const t=navFindById(NAV_ED.draft,button.dataset.navDel);
-      const locked=!!t&&(t.id==='sec-project'||t.id==='sec-fun'||t.id==='p-profile'||['overview','fun','profile'].includes(t.page));
+      const locked=!!t&&(t.id==='sec-project'||t.id==='sec-fun'||t.id==='p-profile'||['overview','fun','profile','admin'].includes(t.page));
       if(t&&!locked){navFindAndRemove(NAV_ED.draft,button.dataset.navDel);navRender()}
     }
     return;
