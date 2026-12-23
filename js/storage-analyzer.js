@@ -1,13 +1,28 @@
 /* LockInLah — Local Storage & File Size Checker (Laptop Auto-Sync + Mobile, 100% private in-browser) */
 (function () {
   const CATS = [
+    { id: 'game', label: 'Games & Apps', color: '#fb923c', exts: new Set(['pak','uasset','ucas','utoc','unity3d','assets','bundle','dll','exe','msi','pck','vpk','bsa','ba2','rpf','cas','bin','dat','so','pdb','lib','jar']) },
+    { id: 'vm', label: 'VMs & AI Models', color: '#c084fc', exts: new Set(['vhdx','vhd','vmdk','vdi','iso','img','gguf','safetensors','ckpt','onnx','pt','pth','ollama']) },
     { id: 'video', label: 'Videos', color: '#f472b6', exts: new Set(['mp4','mkv','mov','avi','webm','flv','wmv','m4v','ts','3gp','mpeg','mpg']) },
     { id: 'image', label: 'Images', color: '#38bdf8', exts: new Set(['jpg','jpeg','png','webp','gif','heic','heif','bmp','svg','avif','raw','cr2','nef','dng','psd','tif','tiff']) },
-    { id: 'archive', label: 'Archives & Apps', color: '#fbbf24', exts: new Set(['zip','rar','7z','tar','gz','bz2','xz','iso','exe','msi','dmg','pkg','apk','xapk','deb','appimage','vhdx','vmdk']) },
+    { id: 'archive', label: 'Archives', color: '#fbbf24', exts: new Set(['zip','rar','7z','tar','gz','bz2','xz','dmg','pkg','apk','xapk','deb','appimage','cab','nupkg','whl']) },
     { id: 'audio', label: 'Audio', color: '#a78bfa', exts: new Set(['mp3','wav','flac','m4a','aac','ogg','opus','wma','aiff']) },
     { id: 'doc', label: 'Docs & Code', color: '#4ade80', exts: new Set(['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','md','csv','json','xml','html','css','js','ts','py','java','c','cpp','cs','go','rs','sql','log']) },
     { id: 'other', label: 'Other', color: '#94a3b8', exts: new Set() }
   ];
+
+  const EXT_HINT = {
+    '.pak': 'Game asset archive', '.ucas': 'Unreal Engine game data', '.utoc': 'Unreal Engine index',
+    '.pck': 'Game resource pack', '.bundle': 'Unity/Game asset bundle', '.assets': 'Game assets',
+    '.vhdx': 'Docker / WSL virtual disk', '.vmdk': 'Virtual machine disk', '.iso': 'OS / disc image',
+    '.gguf': 'Local LLM / Ollama model', '.safetensors': 'AI model weights',
+    '.mp4': 'Video file', '.mkv': 'HD Video', '.mov': 'QuickTime Video', '.avi': 'Video',
+    '.zip': 'Compressed archive', '.7z': '7-Zip archive', '.rar': 'RAR archive',
+    '.exe': 'Windows app / installer', '.msi': 'Windows installer', '.dll': 'App library',
+    '.pdf': 'PDF document', '.png': 'Image', '.jpg': 'Photo', '.jpeg': 'Photo', '.psd': 'Photoshop file',
+    '.mp3': 'Audio', '.wav': 'Uncompressed audio', '.flac': 'Lossless audio',
+    '.log': 'Log file (usually safe to clean)', '.tmp': 'Temporary file (safe to clean)', '.nupkg': 'NuGet package cache', '.whl': 'Python wheel cache'
+  };
 
   /* Tiny IndexedDB helper to persist the linked storage-scan.json FileSystemFileHandle */
   const IDB_NAME = 'amlq-storage-scan-db';
@@ -67,7 +82,8 @@
     folders: [],
     dupes: [],
     catTotals: {},
-    tab: 'folders',
+    extTotals: [],
+    tab: 'types',
     catFlt: 'all',
     dirFlt: '',
     q: '',
@@ -106,13 +122,14 @@
     catch { return ''; }
   }
 
+  function classifyExt(extRaw) {
+    const ext = String(extRaw || '').replace(/^\./, '').toLowerCase();
+    for (const c of CATS) { if (c.exts.has(ext)) return c.id; }
+    return 'other';
+  }
   function classify(name) {
     const dot = String(name || '').lastIndexOf('.');
-    const ext = dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
-    for (const c of CATS) {
-      if (c.exts.has(ext)) return c.id;
-    }
-    return 'other';
+    return classifyExt(dot >= 0 ? name.slice(dot + 1) : '');
   }
 
   function finalizeAnalysis(files, rootName) {
@@ -120,6 +137,7 @@
     const catTotals = {};
     CATS.forEach(c => { catTotals[c.id] = { bytes: 0, count: 0 }; });
     const dupeMap = new Map();
+    const extMap = new Map();
 
     let totalBytes = 0;
     for (const f of files) {
@@ -127,6 +145,11 @@
       const ct = catTotals[f.cat] || catTotals.other;
       ct.bytes += f.size;
       ct.count++;
+      const dot = f.name.lastIndexOf('.');
+      const ext = dot >= 0 ? f.name.slice(dot).toLowerCase() : '(no ext)';
+      const ex = extMap.get(ext) || { ext, size: 0, count: 0 };
+      ex.size += f.size; ex.count++;
+      extMap.set(ext, ex);
 
       const parts = f.path.split('/');
       parts.pop();
@@ -171,6 +194,7 @@
     STATE.folders = folders;
     STATE.dupes = dupes;
     STATE.catTotals = catTotals;
+    STATE.extTotals = Array.from(extMap.values()).sort((a, b) => b.size - a.size).slice(0, 40);
     STATE.scannedFiles = files.length;
     STATE.scannedBytes = totalBytes;
     STATE.dirFlt = '';
@@ -265,12 +289,33 @@
         size: Number(fd.size) || 0,
         count: Number(fd.count) || 0
       })).sort((a, b) => b.size - a.size) : [];
+      const extTotals = Array.isArray(data.extTotals)
+        ? data.extTotals.map(e => ({ ext: String(e.ext || '(no ext)'), size: Number(e.size) || 0, count: Number(e.count) || 0 })).sort((a, b) => b.size - a.size)
+        : (() => {
+            const m = new Map();
+            for (const f of files) {
+              const dot = f.name.lastIndexOf('.');
+              const ext = dot >= 0 ? f.name.slice(dot).toLowerCase() : '(no ext)';
+              const ex = m.get(ext) || { ext, size: 0, count: 0 };
+              ex.size += f.size; ex.count++; m.set(ext, ex);
+            }
+            return Array.from(m.values()).sort((a, b) => b.size - a.size);
+          })();
       const catTotals = {};
       CATS.forEach(c => { catTotals[c.id] = { bytes: 0, count: 0 }; });
-      for (const f of files) {
-        const ct = catTotals[f.cat] || catTotals.other;
-        ct.bytes += f.size;
-        ct.count++;
+      if (Array.isArray(data.extTotals) && data.extTotals.length) {
+        for (const e of extTotals) {
+          const cid = classifyExt(e.ext);
+          const ct = catTotals[cid] || catTotals.other;
+          ct.bytes += e.size;
+          ct.count += e.count;
+        }
+      } else {
+        for (const f of files) {
+          const ct = catTotals[f.cat] || catTotals.other;
+          ct.bytes += f.size;
+          ct.count++;
+        }
       }
       const dupeMap = new Map();
       for (const f of files) {
@@ -294,13 +339,14 @@
       STATE.folders = folders;
       STATE.dupes = dupes;
       STATE.catTotals = catTotals;
+      STATE.extTotals = extTotals;
       STATE.scannedFiles = Number(data.totalFiles) || files.length;
       STATE.scannedBytes = Number(data.totalBytes) || files.reduce((a, b) => a + b.size, 0);
       STATE.dirFlt = '';
       STATE.catFlt = 'all';
       STATE.q = '';
       STATE.shown = 25;
-      STATE.tab = folders.length ? 'folders' : 'files';
+      STATE.tab = extTotals.length ? 'types' : (folders.length ? 'folders' : 'files');
       STATE.err = '';
     } catch (e) {
       STATE.err = 'Invalid scan JSON file: ' + (e?.message || 'parse error');
@@ -372,7 +418,7 @@
     const canFilePicker = typeof window.showOpenFilePicker === 'function';
     const hasData = STATE.files.length > 0 || STATE.folders.length > 0;
     const totalWasted = STATE.dupes.reduce((a, d) => a + d.wasted, 0);
-    const barDenom = STATE.files.reduce((a, b) => a + b.size, 0) || STATE.scannedBytes || 1;
+    const barDenom = Object.values(STATE.catTotals).reduce((a, c) => a + (c?.bytes || 0), 0) || STATE.scannedBytes || 1;
     const folderDenom = STATE.driveUsed || STATE.scannedBytes || 1;
 
     let filteredFiles = STATE.files;
@@ -394,6 +440,7 @@
     const visFiles = filteredFiles.slice(0, STATE.shown);
     const visFolders = STATE.folders.slice(0, STATE.shown);
     const visDupes = STATE.dupes.slice(0, STATE.shown);
+    const visTypes = STATE.extTotals.slice(0, STATE.shown);
 
     const barSegs = hasData && barDenom > 0
       ? CATS.map(c => {
@@ -467,6 +514,7 @@
 
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <div class="project-strip" role="tablist" aria-label="Storage views" style="width:fit-content">
+            <button type="button" class="chip${STATE.tab === 'types' ? ' on' : ''}" data-st-tab="types">File Types <span class="project-count">${STATE.extTotals.length}</span></button>
             <button type="button" class="chip${STATE.tab === 'folders' ? ' on' : ''}" data-st-tab="folders">Biggest Folders <span class="project-count">${STATE.folders.length}</span></button>
             <button type="button" class="chip${STATE.tab === 'files' ? ' on' : ''}" data-st-tab="files">Biggest Files <span class="project-count">${filteredFiles.length}</span></button>
             <button type="button" class="chip${STATE.tab === 'dupes' ? ' on' : ''}" data-st-tab="dupes">Duplicates <span class="project-count">${STATE.dupes.length}</span></button>
@@ -488,7 +536,30 @@
         </div>` : ''}
 
         <div style="display:grid;gap:7px">
-          ${STATE.tab === 'folders' ? (
+          ${STATE.tab === 'types' ? (
+            visTypes.map(t => {
+              const cid = classifyExt(t.ext);
+              const catObj = CATS.find(c => c.id === cid) || CATS[CATS.length - 1];
+              const pct = Math.min(100, Math.max(1, Math.round((t.size / barDenom) * 100)));
+              const hint = EXT_HINT[t.ext] || catObj.label;
+              return `<div class="card" style="padding:10px 12px;display:grid;gap:6px">
+                <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div style="min-width:0;flex:1 1 200px">
+                    <div class="row" style="gap:7px;align-items:center;flex-wrap:wrap">
+                      <b style="font-size:13.5px;font-family:monospace">${esc(t.ext)}</b>
+                      <span class="tag" style="font-size:10.5px;border-color:${catObj.color};color:${catObj.color}">${esc(hint)}</span>
+                    </div>
+                    <div class="mut" style="font-size:11.5px;margin-top:2px">${t.count.toLocaleString()} file${t.count === 1 ? '' : 's'} · ${pct}% of tracked types</div>
+                  </div>
+                  <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">
+                    <b style="font-size:13.5px;color:${catObj.color};white-space:nowrap">${fmtBytes(t.size)}</b>
+                    ${t.ext !== '(no ext)' ? `<button type="button" class="chip" data-st-open-ext="${esc(t.ext)}" style="min-height:28px;padding:2px 10px;font-size:11.5px">View</button>` : ''}
+                  </div>
+                </div>
+                <div style="height:5px;border-radius:999px;background:var(--bg);overflow:hidden"><div style="width:${pct}%;height:100%;background:${catObj.color}"></div></div>
+              </div>`;
+            }).join('') || '<p class="mut" style="text-align:center;padding:16px">No file types found.</p>'
+          ) : STATE.tab === 'folders' ? (
             visFolders.map(fd => {
               const pct = Math.min(100, Math.max(1, Math.round((fd.size / folderDenom) * 100)));
               return `<div class="card" style="padding:10px 12px;display:grid;gap:6px">
@@ -540,7 +611,7 @@
           )}
 
           ${(() => {
-            const totalLen = STATE.tab === 'folders' ? STATE.folders.length : STATE.tab === 'files' ? filteredFiles.length : STATE.dupes.length;
+            const totalLen = STATE.tab === 'types' ? STATE.extTotals.length : STATE.tab === 'folders' ? STATE.folders.length : STATE.tab === 'files' ? filteredFiles.length : STATE.dupes.length;
             return totalLen > STATE.shown ? `<div style="text-align:center;margin-top:4px"><button type="button" class="chip" id="st-more" style="min-height:32px;padding:4px 16px;font-size:12.5px">Show more (${totalLen - STATE.shown} hidden)</button></div>` : '';
           })()}
         </div>
@@ -635,6 +706,7 @@
       rerender();
     }));
     el.querySelectorAll('[data-st-open-dir]').forEach(b => b.addEventListener('click', () => { STATE.dirFlt = b.dataset.stOpenDir; STATE.tab = 'files'; STATE.shown = 25; rerender(); }));
+    el.querySelectorAll('[data-st-open-ext]').forEach(b => b.addEventListener('click', () => { STATE.q = b.dataset.stOpenExt; STATE.dirFlt = ''; STATE.catFlt = 'all'; STATE.tab = 'files'; STATE.shown = 25; rerender(); }));
     el.querySelector('#st-clear-dir')?.addEventListener('click', () => { STATE.dirFlt = ''; rerender(); });
     el.querySelector('#st-q')?.addEventListener('input', e => {
       STATE.q = e.target.value;
