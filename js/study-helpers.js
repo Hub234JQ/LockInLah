@@ -166,6 +166,8 @@
     return { mod: main.slice(0, 32), kind: kind && !main.includes(kind) && kind !== loc ? kind : '', loc: loc.slice(0, 40) };
   }
   function readClasses(items) {
+    /* the picture reader often sees the S of a module code as a dollar sign: $T0502, S$T0502 */
+    items = items.map(i => ({ ...i, s: String(i.s).replace(/S?\$(?=[A-Z]{1,3}\d{3})/g, 'S') }));
     const cells = items.map(i => ({ ...i, s: String(i.s).trim() })).filter(i => i.s), table = readTable(items), list = readList(cells);
     return list.length > table.length ? list.sort((a, b) => a.day - b.day || a.s - b.s).slice(0, 60) : table;
   }

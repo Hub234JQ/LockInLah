@@ -70,3 +70,8 @@ test('table picture clean-up: white text on a colour becomes dark on white, line
   assert.ok(v(101, 95) < 60); assert.equal(v(200, 95), 255); assert.equal(v(200, 20), 255);
   const b = boxAt(110, 95); assert.deepEqual([b.x0, b.x1, b.y0, b.y1], [50, 349, 40, 159]);
 });
+
+test('module codes read with a dollar sign still count', () => {
+  const cells = '109,-23 Mon ; 215,-23 Tue ; 319,-23 Wed ; 426,-23 Thu ; 531,-23 Fri ; 10,-49 08:00 ; 288,-49 S$T2413 ; 287,-65 T2134 ; 10,-96 09:00 ; 77,-96 S$T0502 ; 498,-96 ST2413 ; 76,-113 T2031 ; 498,-113 T2132 ; 11,-144 10:00 ; 182,-144 LC0851 ; 182,-160 LT19A ; 11,-192 11:00 ; 393,-192 $T0510 ; 392,-208 T1631 ; 11,-239 12:00 ; 11,-287 13:00 ; 11,-334 14:00 ; 11,-382 15:00'.split(' ; ').map(c => { const [, x, y, s] = /^(\d+),(-\d+) (.*)$/.exec(c); return { p: 1, x: +x, y: +y, s }; });
+  assert.deepEqual([...STUDY.readClasses(cells)].map(c => c.day + ' ' + c.mod), ['1 ST0502', '2 LC0851', '3 ST2413', '4 ST0510', '5 ST2413']);
+});
