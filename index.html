@@ -1604,21 +1604,21 @@ body.chat-open #menufab:not(.open){z-index:40}
 .adm-directory-head .adm-q{flex:1 1 16rem;min-width:0;margin:0}
 .adm-directory-footer{margin-bottom:8px;font-size:13px}
 .adm-directory-footer button{min-height:44px}
-.adm-directory-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.adm-directory-grid .adm-row{min-width:0;display:flex;flex-flow:column;align-items:stretch;justify-content:flex-start;gap:8px;background:var(--bg)}
-.adm-card-top{display:flex;align-items:center;gap:6px}
-.adm-card-top .adm-av{width:32px;height:32px}
-.adm-card-top b{min-width:0;font-size:14px;overflow-wrap:anywhere}
-.adm-directory-grid .tag{font-size:11px;padding:2px 6px}
-.adm-directory-grid .adm-who{font-size:13px}
+.adm-directory-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.adm-directory-grid .adm-row{min-width:0;display:flex;flex-flow:column;align-items:stretch;justify-content:flex-start;gap:10px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.adm-card-top{display:flex;align-items:center;gap:10px}
+.adm-card-top .adm-av{width:36px;height:36px;font-size:14px}
+.adm-card-top b{min-width:0;font-size:14.5px;overflow-wrap:anywhere}
+.adm-directory-grid .tag{font-size:11px;padding:2px 8px}
+.adm-directory-grid .adm-who{font-size:12.5px;gap:4px}
+.adm-directory-grid .adm-who>.mut:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adm-directory-grid .adm-who b{font-size:14px}
-.adm-directory-grid .adm-act .chip{width:100%;white-space:normal;padding-inline:6px}
-.adm-directory-grid .adm-act{display:grid;gap:2px;margin-top:auto}
-.adm-delete{border:0;border-radius:8px;padding:6px;min-height:36px;background:transparent;color:var(--mut);font-size:12px;cursor:pointer}
+.adm-directory-grid .adm-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.adm-directory-grid .adm-act .chip{flex:1 1 auto;justify-content:center;min-height:34px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.adm-delete{border:0;border-radius:8px;padding:6px 10px;min-height:34px;background:transparent;color:var(--mut);font-size:12px;cursor:pointer;width:100%}
 .adm-delete:hover,.adm-delete:focus-visible{color:var(--no);background:var(--zone)}
 
-@media(max-width:1020px){.adm-directory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:660px){.adm-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.adm-directory-grid{grid-template-columns:1fr}}
 .aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 .adm-pages-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.adm-pages-head h3{margin:0;white-space:nowrap}.adm-pages-head input{width:min(240px,60%);min-height:42px;margin:0;font-size:16px}.adm-pages{margin:0;padding:12px 0 4px}.adm-pages h4{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--mut)}.adm-pages>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}.adm-pages button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;margin:0;padding:7px 12px 7px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.adm-pages button:is(:hover,:focus-visible){border-color:var(--co)}.adm-pages i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--co)}.adm-pages i svg{width:18px;height:18px;margin:0}.adm-pages span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.adm-pages [hidden]{display:none!important}.dashboard-head:has([data-a="adm-load"]){flex-wrap:nowrap}@media(max-width:600px){.adm-pages>div{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-pages button{font-size:13px;gap:8px}}
 .adm-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}.adm-anime-section{margin-top:14px}.adm-anime-section h3{margin:0}.adm-account-id code{overflow-wrap:anywhere}
@@ -27679,7 +27679,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=387; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=388; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41993,9 +41993,9 @@ function adminPage(){
       ${side('pages','folder','Pages')}${isOwner?side('links','lock','Links'):''}${canManageVideos?side('bonus-videos','film','Watch Folder'):''}
       ${side('features','gear','Add-ons')}${isOwner?side('retention','calendar','Retention'):''}
     </nav>
-    <section class="${tab==='dash'?'':'zone'} adm-main">${panel}</section></div>`;
+    <section class="${tab==='dash'?'':'zone'} adm-main">${ADM.msg?`<div role="status" style="margin-bottom:12px;padding:9px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--co) 45%,var(--line));background:color-mix(in srgb,var(--co) 10%,var(--bg));font-size:12.5px">${esc(ADM.msg)}</div>`:''}${panel}</section></div>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}<p class="mut" role="status">${esc(ADM.msg)}</p>`;
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}`;
   app.querySelector('.adm-side [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
   const find=app.querySelector('#adm-page-find');if(find)find.oninput=()=>{const q=find.value.trim().toLowerCase();let any=false;app.querySelectorAll('.adm-pages').forEach(box=>{let n=0;box.querySelectorAll('button').forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(q);if(!b.hidden)n++});box.hidden=!n;any||=!!n});app.querySelector('#adm-page-none').hidden=any};
   const period=app.querySelector('#adm-days');if(period)period.onchange=()=>{ADM_USE.days=Number(period.value);adminPage()};
@@ -44905,7 +44905,7 @@ if(!GATE)enterApp();
 <script src="./js/analytics-media.js?v=27" defer></script>
 <script src="./js/ksing-analyzer.js?v=35" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
-<script src="./js/storage-analyzer.js?v=10" defer></script>
+<script src="./js/storage-analyzer.js?v=11" defer></script>
 <script src="./js/anime-jutsu.js?v=2" defer></script>
 <script src="./js/study-helpers.js?v=4" defer></script>
 <script src="./js/fog-mirror.js?v=2" defer></script>

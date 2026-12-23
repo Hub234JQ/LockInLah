@@ -525,6 +525,7 @@
                    ${STATE.linkedHandle ? `<button role="menuitem" id="st-reload-only">Reload Saved JSON</button><button role="menuitem" id="st-change-link">Change Linked File…</button>` : ''}
                    <button role="menuitem" id="st-pick-dir">Scan a Folder</button>
                    <button role="menuitem" id="st-pick-files">Pick Files (Mobile)</button>
+                   <button role="menuitem" id="st-hide-sys">${STATE.hideSystem ? 'Show System / App Files' : 'Hide System / App Files'}</button>
                    ${STATE.linkedHandle ? `<button role="menuitem" id="st-unlink" style="color:#f87171">Unlink Auto-Scan</button>` : ''}
                    ${STATE.est ? `<div style="padding:6px 10px;font-size:11px;color:var(--mut);border-top:1px solid var(--line);margin-top:4px">Site cache: ${fmtBytes(STATE.est.usage)}</div>` : ''}
                  </div></details>`}
@@ -570,7 +571,6 @@
             <button type="button" class="chip${STATE.tab === 'dupes' ? ' on' : ''}" data-st-tab="dupes">Duplicates <span class="project-count">${filteredDupes.length}</span></button>
           </div>
           <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-            <button type="button" class="chip${STATE.hideSystem ? ' on' : ''}" id="st-hide-sys" style="min-height:30px;padding:2px 10px;font-size:12px" title="Hide Windows, Program Files & app binaries">${STATE.hideSystem ? '✓ ' : ''}Hide System/App</button>
             <button type="button" class="chip${STATE.safeOnly ? ' on' : ''}" id="st-safe-only" style="min-height:30px;padding:2px 10px;font-size:12px" title="Show only caches, temp files & old installers">🧹 Safe to Clean${safeFilesCount ? ` (${fmtBytes(safeBytesTotal)})` : ''}</button>
             ${STATE.tab === 'files' ? `<input id="st-q" type="search" value="${esc(STATE.q)}" placeholder="Search…" style="min-height:30px;padding:3px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px;width:140px">
             <select id="st-sort" aria-label="Sort files" style="min-height:30px;padding:3px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
