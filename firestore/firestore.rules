@@ -21,28 +21,66 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid == request.auth.uid;
     }
 
-    function userPermFlagAllowed(p, flag) {
-      return p.get('suspended', false) != true && p.get(flag, true) != false;
+    function validOptBool(d, key) {
+      return !(key in d) || d[key] is bool;
     }
 
-    // Default-allow users without a custom userPermissions doc; super admins are never locked out.
+    function validFeaturePerms(d) {
+      return validOptBool(d, 'study')
+        && validOptBool(d, 'tracker')
+        && validOptBool(d, 'files')
+        && validOptBool(d, 'notes')
+        && validOptBool(d, 'ai')
+        && validOptBool(d, 'manga')
+        && validOptBool(d, 'anime')
+        && validOptBool(d, 'ksing')
+        && validOptBool(d, 'games')
+        && validOptBool(d, 'tcg')
+        && validOptBool(d, 'chess')
+        && validOptBool(d, 'jutsu')
+        && validOptBool(d, 'fog')
+        && validOptBool(d, 'puzzles')
+        && validOptBool(d, 'tools')
+        && validOptBool(d, 'analytics')
+        && validOptBool(d, 'friends')
+        && validOptBool(d, 'multiplayer')
+        && validOptBool(d, 'leaderboard')
+        && validOptBool(d, 'feedback')
+        && (!('updatedAt' in d) || d.updatedAt is timestamp || (d.updatedAt is int && d.updatedAt >= 0))
+        && 'by' in d && d.by == request.auth.uid;
+    }
+
+    function userPermDocExists() {
+      return exists(/databases/$(database)/documents/userPermissions/$(request.auth.uid));
+    }
+
+    function userPermDoc() {
+      return get(/databases/$(database)/documents/userPermissions/$(request.auth.uid)).data;
+    }
+
+    function roleUserPermAllowed(flag) {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        || !exists(/databases/$(database)/documents/rolePermissions/user)
+        || get(/databases/$(database)/documents/rolePermissions/user).data.get(flag, true) != false;
+    }
+
+    function userPermFlagAllowed(p, flag) {
+      return p.get('suspended', false) != true
+        && (flag in p ? p[flag] == true : roleUserPermAllowed(flag));
+    }
+
+    // Enforce per-user overrides and rolePermissions/user defaults; super admins are never locked out.
     function userPermAllowed(flag) {
       return request.auth != null && (
-        !exists(/databases/$(database)/documents/userPermissions/$(request.auth.uid))
-        || isSuperAdmin()
-        || userPermFlagAllowed(
-          get(/databases/$(database)/documents/userPermissions/$(request.auth.uid)).data,
-          flag
-        )
+        isSuperAdmin()
+        || (userPermDocExists()
+            ? userPermFlagAllowed(userPermDoc(), flag)
+            : roleUserPermAllowed(flag))
       );
     }
 
     // Per-user feature permissions & suspension flags managed exclusively by the super admin.
     match /userPermissions/{uid} {
-      function validOptBool(d, key) {
-        return !(key in d) || d[key] is bool;
-      }
-
       function validUserPermissions(d) {
         return d.keys().hasOnly([
             'suspended', 'study', 'tracker', 'files', 'notes', 'ai',
@@ -51,28 +89,7 @@ service cloud.firestore {
             'leaderboard', 'feedback', 'updatedAt', 'by'
           ])
           && validOptBool(d, 'suspended')
-          && validOptBool(d, 'study')
-          && validOptBool(d, 'tracker')
-          && validOptBool(d, 'files')
-          && validOptBool(d, 'notes')
-          && validOptBool(d, 'ai')
-          && validOptBool(d, 'manga')
-          && validOptBool(d, 'anime')
-          && validOptBool(d, 'ksing')
-          && validOptBool(d, 'games')
-          && validOptBool(d, 'tcg')
-          && validOptBool(d, 'chess')
-          && validOptBool(d, 'jutsu')
-          && validOptBool(d, 'fog')
-          && validOptBool(d, 'puzzles')
-          && validOptBool(d, 'tools')
-          && validOptBool(d, 'analytics')
-          && validOptBool(d, 'friends')
-          && validOptBool(d, 'multiplayer')
-          && validOptBool(d, 'leaderboard')
-          && validOptBool(d, 'feedback')
-          && (!('updatedAt' in d) || d.updatedAt is timestamp || (d.updatedAt is int && d.updatedAt >= 0))
-          && 'by' in d && d.by == request.auth.uid;
+          && validFeaturePerms(d);
       }
 
       allow get: if (googleAccount() && request.auth.uid == uid) || isSuperAdmin();
@@ -80,6 +97,26 @@ service cloud.firestore {
       allow create, update: if isSuperAdmin() && uid != request.auth.uid
         && validUserPermissions(request.resource.data);
       allow delete: if isSuperAdmin() && uid != request.auth.uid;
+    }
+
+    // Role-level default feature permissions ('guest', 'user', 'admin') managed exclusively by the super admin.
+    match /rolePermissions/{role} {
+      function validRolePermissions(d) {
+        return d.keys().hasOnly([
+            'study', 'tracker', 'files', 'notes', 'ai',
+            'manga', 'anime', 'ksing', 'games', 'tcg', 'chess', 'jutsu',
+            'fog', 'puzzles', 'tools', 'analytics', 'friends', 'multiplayer',
+            'leaderboard', 'feedback', 'updatedAt', 'by'
+          ])
+          && validFeaturePerms(d);
+      }
+
+      allow get: if role in ['guest', 'user', 'admin'];
+      allow list: if isSuperAdmin();
+      allow create, update: if isSuperAdmin()
+        && role in ['guest', 'user', 'admin']
+        && validRolePermissions(request.resource.data);
+      allow delete: if isSuperAdmin();
     }
 
     // Set the owner UID from the Firebase console. The website cannot assign a manager.
