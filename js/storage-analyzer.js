@@ -136,6 +136,7 @@
     catTotals: {},
     extTotals: [],
     tab: 'folders',
+    chartType: 'pie',
     catFlt: 'all',
     hideSystem: true,    // Hide system/installed app files by default so you focus on cleanable items!
     safeOnly: false,     // 1-click "Safe to Clean" filter
@@ -496,13 +497,84 @@
     const visTypes = STATE.extTotals.slice(0, STATE.shown);
     const visDupes = filteredDupes.slice(0, STATE.shown);
 
+    const scanAgeDays = STATE.scannedAt ? (Date.now() - STATE.scannedAt) / 86400000 : 999;
+    const isStale = scanAgeDays >= 10;
+    const activeCats = CATS.map(c => ({
+      ...c,
+      bytes: STATE.catTotals[c.id]?.bytes || 0,
+      count: STATE.catTotals[c.id]?.count || 0
+    })).filter(c => c.bytes > 0).sort((a, b) => b.bytes - a.bytes);
+
     const barSegs = hasData && barDenom > 0
-      ? CATS.map(c => {
-          const b = STATE.catTotals[c.id]?.bytes || 0;
-          const pct = (b / barDenom) * 100;
-          return pct > 0.4 ? `<div title="${c.label}: ${fmtBytes(b)} (${pct.toFixed(1)}%)" style="width:${pct.toFixed(2)}%;background:${c.color};height:100%"></div>` : '';
+      ? activeCats.map(c => {
+          const pct = (c.bytes / barDenom) * 100;
+          return pct > 0.4 ? `<button type="button" data-st-cat="${c.id}" title="${c.label}: ${fmtBytes(c.bytes)} (${pct.toFixed(1)}%)" style="width:${pct.toFixed(2)}%;background:${c.color};height:100%;border:0;padding:0;cursor:pointer;opacity:${STATE.catFlt === 'all' || STATE.catFlt === c.id ? '1' : '.35'};transition:opacity .15s"></button>` : '';
         }).join('')
       : '';
+
+    const buildPieSVG = () => {
+      const r = 64, cx = 82, cy = 82, circ = 2 * Math.PI * r;
+      let offset = 0;
+      const slices = activeCats.map(c => {
+        const frac = c.bytes / barDenom;
+        const len = Math.max(1.5, frac * circ);
+        const sel = STATE.catFlt === c.id;
+        const dim = STATE.catFlt !== 'all' && !sel;
+        const dash = `${len.toFixed(2)} ${(circ - len).toFixed(2)}`;
+        const el = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c.color}" stroke-width="${sel ? 24 : 20}" stroke-dasharray="${dash}" stroke-dashoffset="${(-offset).toFixed(2)}" data-st-cat="${c.id}" data-st-pie-lbl="${esc(c.label)}" data-st-pie-val="${esc(fmtBytes(c.bytes))}" data-st-pie-pct="${(frac * 100).toFixed(1)}%" style="cursor:pointer;opacity:${dim ? '.3' : '1'};transition:stroke-width .15s,opacity .15s"><title>${esc(c.label)}: ${fmtBytes(c.bytes)} (${(frac * 100).toFixed(1)}%)</title></circle>`;
+        offset += frac * circ;
+        return el;
+      }).join('');
+      const selCat = activeCats.find(c => c.id === STATE.catFlt);
+      const centerTop = selCat ? selCat.label : 'Scanned';
+      const centerVal = selCat ? fmtBytes(selCat.bytes) : fmtBytes(barDenom);
+      const centerPct = selCat ? ((selCat.bytes / barDenom) * 100).toFixed(1) + '%' : activeCats.length + ' types';
+      return `<div style="display:grid;grid-template-columns:168px minmax(0,1fr);gap:14px;align-items:center" class="st-pie-wrap">
+        <div style="position:relative;width:164px;height:164px;margin:0 auto">
+          <svg viewBox="0 0 164 164" width="164" height="164" style="transform:rotate(-90deg);overflow:visible">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--bg)" stroke-width="20"/>
+            ${slices}
+          </svg>
+          <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;padding:18px">
+            <span id="st-pie-lbl" class="mut" style="font-size:11px;line-height:1.1">${esc(centerTop)}</span>
+            <b id="st-pie-val" style="font-size:15px;line-height:1.25">${esc(centerVal)}</b>
+            <span id="st-pie-pct" class="mut" style="font-size:10.5px">${esc(centerPct)}</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px">
+          <button type="button" data-st-cat="all" style="text-align:left;padding:8px 11px;border-radius:10px;border:1px solid ${STATE.catFlt === 'all' ? 'var(--co)' : 'var(--line)'};background:${STATE.catFlt === 'all' ? 'color-mix(in srgb,var(--co) 16%,var(--bg))' : 'var(--bg)'};color:var(--ink);cursor:pointer;display:grid;gap:2px">
+            <span style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:var(--co);flex:none"></span>All Categories</span>
+            <span class="mut" style="font-size:11px">${fmtBytes(barDenom)} · 100%</span>
+          </button>
+          ${activeCats.map(c => {
+            const pct = ((c.bytes / barDenom) * 100).toFixed(1);
+            const sel = STATE.catFlt === c.id;
+            return `<button type="button" data-st-cat="${c.id}" style="text-align:left;padding:8px 11px;border-radius:10px;border:1px solid ${sel ? c.color : 'var(--line)'};background:${sel ? 'color-mix(in srgb,' + c.color + ' 16%,var(--bg))' : 'var(--bg)'};color:var(--ink);cursor:pointer;display:grid;gap:2px">
+              <span style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="width:8px;height:8px;border-radius:999px;background:${c.color};flex:none"></span>${c.label}</span>
+              <span class="mut" style="font-size:11px;white-space:nowrap">${fmtBytes(c.bytes)} · ${pct}%</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>`;
+    };
+
+    const buildBarChart = () => {
+      const maxB = activeCats[0]?.bytes || 1;
+      return `<div style="display:grid;gap:6px">
+        ${activeCats.map(c => {
+          const wPct = Math.max(2, Math.round((c.bytes / maxB) * 100));
+          const share = ((c.bytes / barDenom) * 100).toFixed(1);
+          const sel = STATE.catFlt === c.id;
+          return `<button type="button" data-st-cat="${c.id}" style="text-align:left;padding:6px 9px;border-radius:9px;border:1px solid ${sel ? c.color : 'var(--line)'};background:${sel ? 'color-mix(in srgb,' + c.color + ' 14%,var(--bg))' : 'var(--bg)'};color:var(--ink);cursor:pointer;display:grid;gap:4px">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;font-size:12px">
+              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700"><span style="width:8px;height:8px;border-radius:999px;background:${c.color}"></span>${c.label} <span class="mut" style="font-weight:400;font-size:11px">(${c.count.toLocaleString()} files)</span></span>
+              <span style="font-weight:700;white-space:nowrap">${fmtBytes(c.bytes)} <span class="mut" style="font-weight:400">(${share}%)</span></span>
+            </div>
+            <div style="height:7px;border-radius:999px;background:var(--zone);overflow:hidden"><div style="width:${wPct}%;height:100%;background:${c.color};border-radius:999px;transition:width .25s"></div></div>
+          </button>`;
+        }).join('')}
+      </div>`;
+    };
 
     const openBtn = path => isWinPath(path)
       ? `<a href="${explorerHref(path)}" class="chip" style="min-height:28px;padding:2px 10px;font-size:11.5px;text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Open in Windows File Explorer">📂 Open</a>`
@@ -520,9 +592,9 @@
           <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
             ${STATE.scanning
               ? `<button type="button" class="btn alt" id="st-stop" style="min-height:34px;padding:4px 12px;font-size:12.5px">⏹ Stop</button>`
-              : `<button type="button" class="btn" id="st-link-json" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.rescanning ? ' disabled' : ''}>${STATE.rescanning ? '⏳ Rescanning PC…' : STATE.linkedHandle ? (STATE.linkedNeedsPerm ? '↻ Load Latest' : '↻ Rescan PC') : '🔗 Link Scan'}</button>
+              : `<button type="button" class="btn" id="st-link-json" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.rescanning ? ' disabled' : ''}>${STATE.rescanning ? '⏳ Rescanning PC…' : !STATE.linkedHandle ? '🔗 Link Scan' : STATE.linkedNeedsPerm ? '↻ Load Latest' : isStale ? '↻ Rescan PC' : '↻ Reload'}</button>
                  <details class="xio"><summary class="chip ov-ic" title="More options" aria-label="More options" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
-                   ${STATE.linkedHandle ? `<button role="menuitem" id="st-reload-only">Reload Saved JSON</button><button role="menuitem" id="st-change-link">Change Linked File…</button>` : ''}
+                   ${STATE.linkedHandle ? `${!isStale ? '<button role="menuitem" id="st-force-rescan">Rescan PC Now</button>' : '<button role="menuitem" id="st-reload-only">Reload Saved JSON</button>'}<button role="menuitem" id="st-change-link">Change Linked File…</button>` : ''}
                    <button role="menuitem" id="st-pick-dir">Scan a Folder</button>
                    <button role="menuitem" id="st-pick-files">Pick Files (Mobile)</button>
                    <button role="menuitem" id="st-hide-sys">${STATE.hideSystem ? 'Show System / App Files' : 'Hide System / App Files'}</button>
@@ -549,16 +621,22 @@
           </div>
         </div>` : ''}
 
-        ${barSegs ? `<div style="display:grid;gap:8px;padding-top:4px;border-top:1px solid var(--line)">
-          <div style="height:10px;border-radius:999px;overflow:hidden;display:flex;background:var(--bg);border:1px solid var(--line)">${barSegs}</div>
-          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center">
-            <button type="button" class="chip${STATE.catFlt === 'all' ? ' on' : ''}" data-st-cat="all" style="min-height:26px;padding:1px 9px;font-size:11.5px">All</button>
-            ${CATS.map(c => {
-              const ct = STATE.catTotals[c.id] || { bytes: 0, count: 0 };
-              if (!ct.count) return '';
-              return `<button type="button" class="chip${STATE.catFlt === c.id ? ' on' : ''}" data-st-cat="${c.id}" style="min-height:26px;padding:1px 9px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:999px;background:${c.color};display:inline-block"></span>${c.label} <span style="opacity:.78">${fmtBytes(ct.bytes)}</span></button>`;
-            }).join('')}
+        ${activeCats.length ? `<div style="display:grid;gap:10px;padding-top:6px;border-top:1px solid var(--line)">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="mut" style="font-size:11.5px;font-weight:600">Storage Breakdown · click any category to filter files</span>
+            <div class="project-strip" role="group" aria-label="Chart view" style="width:fit-content">
+              <button type="button" class="chip${STATE.chartType === 'pie' ? ' on' : ''}" data-st-chart="pie" style="min-height:24px;padding:1px 9px;font-size:11px">Pie</button>
+              <button type="button" class="chip${STATE.chartType === 'bar' ? ' on' : ''}" data-st-chart="bar" style="min-height:24px;padding:1px 9px;font-size:11px">Bar</button>
+              <button type="button" class="chip${STATE.chartType === 'strip' ? ' on' : ''}" data-st-chart="strip" style="min-height:24px;padding:1px 9px;font-size:11px">Strip</button>
+            </div>
           </div>
+          ${STATE.chartType === 'pie' ? buildPieSVG() : STATE.chartType === 'bar' ? buildBarChart() : `<div style="display:grid;gap:8px">
+            <div style="height:11px;border-radius:999px;overflow:hidden;display:flex;background:var(--bg);border:1px solid var(--line)">${barSegs}</div>
+            <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="chip${STATE.catFlt === 'all' ? ' on' : ''}" data-st-cat="all" style="min-height:26px;padding:1px 9px;font-size:11.5px">All</button>
+              ${activeCats.map(c => `<button type="button" class="chip${STATE.catFlt === c.id ? ' on' : ''}" data-st-cat="${c.id}" style="min-height:26px;padding:1px 9px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:999px;background:${c.color};display:inline-block"></span>${c.label} <span style="opacity:.78">${fmtBytes(c.bytes)}</span></button>`).join('')}
+            </div>
+          </div>`}
         </div>` : ''}
       </div>
 
@@ -737,10 +815,20 @@
     el.querySelector('#st-stop')?.addEventListener('click', () => { STATE.abort = true; });
     el.querySelector('#st-link-json')?.addEventListener('click', () => {
       if (!STATE.linkedHandle) void pickAndLinkJson();
-      else if (STATE.linkedNeedsPerm) void readLinkedScan(true);
+      else if (STATE.linkedNeedsPerm || !isStale) void readLinkedScan(true);
       else void triggerPcRescan();
     });
     el.querySelector('#st-reload-only')?.addEventListener('click', () => void readLinkedScan(true));
+    el.querySelector('#st-force-rescan')?.addEventListener('click', () => void triggerPcRescan());
+    el.querySelectorAll('[data-st-chart]').forEach(b => b.addEventListener('click', () => { STATE.chartType = b.dataset.stChart; rerender(); }));
+    el.querySelectorAll('[data-st-pie-lbl]').forEach(sl => {
+      sl.addEventListener('mouseenter', () => {
+        const l = el.querySelector('#st-pie-lbl'), v = el.querySelector('#st-pie-val'), p = el.querySelector('#st-pie-pct');
+        if (l) l.textContent = sl.dataset.stPieLbl;
+        if (v) v.textContent = sl.dataset.stPieVal;
+        if (p) p.textContent = sl.dataset.stPiePct;
+      });
+    });
     el.querySelector('#st-change-link')?.addEventListener('click', () => void pickAndLinkJson());
     el.querySelector('#st-unlink')?.addEventListener('click', async () => {
       STATE.linkedHandle = null; STATE.linkedName = ''; STATE.linkedNeedsPerm = false;
