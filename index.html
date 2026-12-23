@@ -27808,7 +27808,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=400; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=401; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -27828,6 +27828,7 @@ function updateBlocker(){
      (VIEW==='mic-remote'&&KM.localStream))return 'Paused until your session ends.';
   return '';
 }
+const UPD_FROM_KEY='rq-updated-from';
 async function doUpdateReload(automatic=false){
   if(UPD.reloading)return;UPD.reloading=true;stopUpdateAuto();
   const lastActivity=UPD.idleAt;
@@ -27838,11 +27839,12 @@ async function doUpdateReload(automatic=false){
     return;
   }
   ls.set('amlq-just-updated',1);
+  try{sessionStorage.setItem(UPD_FROM_KEY,String(APP_SHELL_VERSION))}catch{}
   location.reload();
 }
 function stopUpdateAuto(){if(UPD.tick){clearInterval(UPD.tick);UPD.tick=null}}
 function syncUpdatePop(){
-  const p=document.querySelector('.upd-pop');if(!p)return;
+  const p=document.querySelector('.upd-pop:not(.upd-done)');if(!p)return;
   const on=updAutoOn(),sub=p.querySelector('.upd-tx small'),bar=p.querySelector('.upd-bar i');
   if(!sub)return;
   const blocker=updateBlocker();
@@ -27889,6 +27891,7 @@ async function checkForUpdate(onReturn=false){
 const UPD_SHOWN_KEY='rq-update-shown-at';
 const updShownLately=()=>{try{return Date.now()-Number(localStorage.getItem(UPD_SHOWN_KEY)||0)<12*3600000}catch{return false}};
 function showUpdate(){
+  document.querySelector('.upd-done')?.remove();
   let p=document.querySelector('.upd-pop');
   const hidden=!p||p.hidden,fresh=UPD.version!==UPD.shownFor,count=Math.max(1,(UPD.version||0)-APP_SHELL_VERSION);
   if(hidden&&(!fresh||accountRole()!=='superadmin'&&updShownLately()))return;
@@ -27913,6 +27916,18 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdat
 window.addEventListener('focus',checkUpdateOnReturn);
 window.addEventListener('pageshow',checkUpdateOnReturn);
 window.addEventListener('online',checkUpdateOnReturn);
+/* after the page reloaded for an update: say how many were added. It waits for you to come back, then goes 8 seconds after your first move */
+function showUpdated(){
+  let from=0;try{from=Number(sessionStorage.getItem(UPD_FROM_KEY)||0);sessionStorage.removeItem(UPD_FROM_KEY)}catch{}
+  const n=from?APP_SHELL_VERSION-from:0;if(n<1)return;
+  const p=document.createElement('div');p.className='upd-pop upd-done';p.setAttribute('role','status');
+  p.innerHTML=`<span class="upd-ic">${ic('check')}</span><span class="upd-tx"><b>${n===1?'1 update added':n+' updates added'}</b><small>You have the latest version.</small></span><span class="upd-acts"><button type="button" class="btn">OK</button></span>`;
+  p.querySelector('button').onclick=()=>p.remove();
+  document.body.append(p);
+  const seen=()=>{for(const e of ['pointermove','pointerdown','keydown'])document.removeEventListener(e,seen,true);setTimeout(()=>p.remove(),8000)};
+  setTimeout(()=>{for(const e of ['pointermove','pointerdown','keydown'])document.addEventListener(e,seen,true)},1000);
+}
+showUpdated();
 setInterval(checkForUpdate,2*60000);checkForUpdate();
 /* Update notification state: tracks all unread versions in CHANGES since last seen, cleared after closing Alerts */
 function getUnreadUpdates(){
