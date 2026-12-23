@@ -7586,6 +7586,9 @@ function openScheduledQuiz(preferNext=false){
   home();
 }
 /* the quiz name is the menu: every quiz of this project, past ones and New quiz */
+/* the outside-click rule may close the list before the icon's own click runs, so remember how it was on press */
+let quizListWasOpen=false;
+addEventListener('click',e=>{if(e.target.closest?.('.quiz-ico'))quizListWasOpen=!!document.querySelector('.quiz-pick')?.open},true);
 function quizPickHTML(quizzes,title){
   const tab=({id,name,date,past})=>`<button type="button" role="menuitemradio" class="${id===quizSetId?'on':''}" aria-checked="${id===quizSetId}" data-a="quiz-set-select" data-v="${esc(id)}"><span>${esc(name)}</span>${date?`<time datetime="${date}">${esc(quizDateLabel(date))}</time>`:''}</button>`;
   if(ls.get(KEY+':main-hidden',false))quizzes=quizzes.filter(quiz=>quiz.id);
@@ -7740,7 +7743,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   const title=quizSetId?selected.name:PROJ?PNAME:baseQuizName();
   const dateLine=selected.date?` · <time datetime="${selected.date}">${selected.past?'Past quiz':'Test'} ${esc(quizDateLabel(selected.date))}</time>`:'';
   /* same header as the Project page: icon, project name, one line below it */
-  let h=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="backbtn" data-a="overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="btn alt ov-hico quiz-ico" data-a="overview" title="Project overview" aria-label="Project overview">${ic('book')}</button><div class="ov-title-col">${quizPickHTML(quizzes,PNAME)}<p class="mut">${esc(title===PNAME?baseQuizName():title)} · ${all.c+all.w} of ${all.t} tried${dateLine}</p></div></div><div class="row quiz-top">${quizFolderAllowed()?`<button type="button" class="btn alt" data-a="quiz-bank-add" title="Add files or questions" aria-label="Add questions">${ic('plus')}<span>Add</span></button>`:''}<button type="button" class="btn alt" data-a="start-setup" title="Settings: limit, order, timer, daily quiz" aria-label="Quiz settings">${ic('gear')}<span>Settings</span></button>${quizMoreHTML(quizzes,all)}</div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  let h=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="backbtn" data-a="overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="btn alt ov-hico quiz-ico" data-a="quiz-list" title="Change quiz" aria-label="Change quiz">${ic('book')}</button><div class="ov-title-col">${quizPickHTML(quizzes,PNAME)}<p class="mut">${esc(title===PNAME?baseQuizName():title)} · ${all.c+all.w} of ${all.t} tried${dateLine}</p></div></div><div class="row quiz-top">${quizFolderAllowed()?`<button type="button" class="btn alt" data-a="quiz-bank-add" title="Add files or questions" aria-label="Add questions">${ic('plus')}<span>Add</span></button>`:''}<button type="button" class="btn alt" data-a="start-setup" title="Settings: limit, order, timer, daily quiz" aria-label="Quiz settings">${ic('gear')}<span>Settings</span></button>${quizMoreHTML(quizzes,all)}</div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
   h+=quizFolderHTML();
   if(!quizSetId&&ls.get(KEY+':main-hidden',false)){app.innerHTML=h+`<section class="card"><h3>No quizzes</h3><p class="mut">Tap the quiz name, then New quiz.</p></section>`;return}
   if(separateQuiz&&!LABS.length){
@@ -27734,7 +27737,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=392; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=393; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40249,6 +40252,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='noLabs'){CFG.labs=[];save();home()}
   else if(['test2','code','sprint'].includes(a)&&!PROJ)openPractice(a);
   else if(a==='start-setup')startSetup();
+  else if(a==='quiz-list'){const d=app.querySelector('.quiz-pick'),open=!quizListWasOpen;setTimeout(()=>{if(d?.isConnected)d.open=open},0)}
   else if(a==='quiz-start')quizStart();
   else if(a==='quiz-unlimited')quizStartUnlimited();
   else if(a==='quiz-unlim-end'){if(S?.unlimited){S.ids=S.ids.slice(0,Math.max(1,S.i+(S.res[S.ids[S.i]]?1:0)));S.done=true;save();result()}}
