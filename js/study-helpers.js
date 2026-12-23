@@ -246,7 +246,7 @@
     const chain = id => { const out = []; for (let i = 0; id && ST[id] && i < 8; i++) { out.unshift(ST[id]); id = ST[id].base; } return out; };
     const ABS = {}, NUM = {}; for (const a of kids(nums, 'abstractNum')) ABS[val(a, 'abstractNumId')] = kids(a, 'lvl').map(l => ({ f: val(kid(l, 'numFmt')) || 'decimal', t: val(kid(l, 'lvlText')) || '', s: Number(val(kid(l, 'start')) || 1), ind: kid(kid(l, 'pPr'), 'ind') }));
     for (const n of kids(nums, 'num')) NUM[val(n, 'numId')] = ABS[val(kid(n, 'abstractNumId'))];
-    const counts = {};
+    const counts = {}, order = new Map([...doc.getElementsByTagName('*')].filter(x => x.localName === 'p' && (x.namespaceURI || '').includes('wordprocessingml')).map((x, i) => [x, i])); // paragraph numbers, used when the file is edited
     const runCss = props => { const o = {}; for (const r of props) if (r) for (const x of r.children) { const v = val(x); switch (x.localName) {
       case 'b': o['font-weight'] = on(x) ? '700' : '400'; break; case 'i': o['font-style'] = on(x) ? 'italic' : 'normal'; break;
       case 'u': o.u = on(x); break; case 'strike': o.s = on(x); break; case 'caps': if (on(x)) o['text-transform'] = 'uppercase'; break;
@@ -290,7 +290,7 @@
         mark = def.f === 'bullet' ? '•◦▪'[lvl % 3] : def.f === 'none' ? '' : def.t.replace(/%(\d)/g, (m, k) => alphaNum(c[k - 1] ?? L[k - 1]?.s ?? 1, L[k - 1]?.f || 'decimal'));
         const l = val(def.ind, 'left') || val(def.ind, 'start') || 720 * (lvl + 1); if (!kid(pp, 'ind')) o['margin-left'] = pt(l) + 'pt'; o['text-indent'] = '-18pt'; }
       const body = inline(p, o), h = /^heading ([1-6])/.exec(name) || (name === 'title' && [0, 1]), tag = h ? 'h' + h[1] : 'p';
-      return `<${tag} style="${esc(css(o))}">${mark ? `<span class="wd-mark">${esc(mark)}</span>` : ''}${body || '<br>'}</${tag}>`;
+      return `<${tag} style="${esc(css(o))}"${order.has(p) ? ` data-p="${order.get(p)}"` : ''}>${mark ? `<span class="wd-mark">${esc(mark)}</span>` : ''}${body || '<br>'}</${tag}>`;
     }
     function table(t) {
       const grid = kids(kid(t, 'tblGrid'), 'gridCol').map(c => Number(val(c, 'w')) || 0), sum = grid.reduce((a, b) => a + b, 0), rows = kids(t, 'tr'), open = {};

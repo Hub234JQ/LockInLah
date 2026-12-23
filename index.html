@@ -516,7 +516,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-head-ic svg,.nt-head-ic .svi,.nt-row-ic svg,.nt-row-ic .svi{margin:0!important;display:block!important;flex:none}
 .nt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 /* Make the Alerts tabs fill the whole bar (override the generic .nt-tabs inline-flex rule above) */
-.nt-modal .nt-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important;gap:4px!important;overflow:visible!important}
+.nt-rem{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.nt-rem .nt-cfg-row{border:0;padding:0}.nt-rem small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.nt-sw{appearance:none;-webkit-appearance:none;flex:none;width:42px!important;height:24px!important;min-height:0!important;margin:0;padding:0!important;border-radius:99px!important;border:1px solid var(--line)!important;background:var(--bg)!important;position:relative;cursor:pointer;transition:background .15s}.nt-sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}.nt-sw:checked{background:var(--co)!important;border-color:var(--co)!important}.nt-sw:checked::after{transform:translateX(18px);background:var(--coi,#111)}
+.nt-modal .nt-tabs{display:grid!important;grid-template-columns:auto auto auto auto!important;width:100%!important;gap:4px!important;overflow:visible!important}
 .nt-modal .nt-tabs>button{flex:1 1 auto!important;justify-content:center!important;white-space:nowrap}
 .nt-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 12.5px/1.2 inherit;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden}
 .nt-tabs button:hover{color:var(--ink)}
@@ -2473,6 +2475,11 @@ body.fx-focus .fx-wrap{grid-template-columns:1fr!important}
 body.fx-focus .fx-main{height:calc(100vh - 28px);max-height:calc(100vh - 28px)}
 .fx-view>.tt-seg{align-self:flex-start;flex:0 0 auto!important;display:inline-flex!important}
 .fx-none{padding:12px 8px;display:grid;gap:8px;justify-items:start;font-size:13.5px}.fx-none p{margin:0}
+.ofv-deck{display:grid;gap:16px;padding-top:12px}.ofv-slide{width:min(100%,max(260px,calc((100dvh - 200px)*var(--r))));margin:0 auto;content-visibility:auto;contain-intrinsic-size:auto 420px}.ofv-n{display:block;font-size:11.5px;color:var(--mut);margin:0 0 4px}
+@font-face{font-family:OfvAptos;src:local('Segoe UI');size-adjust:97.5%}@font-face{font-family:OfvAptos;font-weight:700;src:local('Segoe UI Bold');size-adjust:95.5%}
+.ofv-c{position:relative;container-type:inline-size;overflow:hidden;border-radius:4px;box-shadow:0 4px 18px rgba(0,0,0,.35);color:#000;font-weight:400;color-scheme:light}.ofv-sh,.ofv-tx,.ofv-sh>svg,.ofv-flip{position:absolute;margin:0}.ofv-sh>svg{left:0;top:0;overflow:visible;display:block;max-width:none}.ofv-tx,.ofv-flip{inset:0}.ofv-tx{display:flex;flex-direction:column;box-sizing:border-box}.ofv-pic{overflow:hidden}.ofv-c .ofv-pic img{position:absolute;max-width:none;max-height:none;margin:0;border-radius:0;display:block}
+.ofv-c p{margin:0;flex:none;white-space:var(--ws,pre-wrap);overflow-wrap:break-word;color:inherit;font-weight:inherit;letter-spacing:normal}.ofv-tx>p:first-child,.ofv-tb p:first-child{margin-top:0!important}.ofv-c p[data-b]::before{content:attr(data-b);display:inline-block;width:var(--bw);text-indent:0;color:var(--bc,inherit);font-size:var(--bz,1em)}.ofv-c a{color:inherit}.ofv-tb{border-collapse:collapse;table-layout:fixed;margin:0}.ofv-c .ofv-tb td{border:0 solid;box-sizing:border-box}.ofv-no{position:absolute;inset:0;display:grid;place-items:center;text-align:center;border:1px dashed #999;color:#666;font-size:12px;background:#f4f4f4}
+.ofv-edit [contenteditable]:not([contenteditable=false]){cursor:text;outline:1px dashed color-mix(in srgb,#2f6fed 45%,transparent);outline-offset:1px;min-height:1.2em;min-width:1em;white-space:pre-wrap;border-radius:2px}.ofv-edit [contenteditable]:not([contenteditable=false]):hover{outline-color:#2f6fed}.ofv-edit [contenteditable]:not([contenteditable=false]):focus{outline:2px solid #2f6fed;background:rgba(47,111,237,.08)}.ofv-edit .ofv-tx[data-hint]>p:first-child:empty::after{content:attr(data-hint)}.ofv-tip{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
 .wd-wrap{background:color-mix(in srgb,var(--bg) 70%,#808080 12%);padding:16px;border-radius:10px;overflow-x:auto}
 .wd-page{background:#fff;color:#111;margin:0 auto;padding:var(--wd-y) var(--wd-x);box-sizing:border-box;box-shadow:0 2px 14px rgba(0,0,0,.35);font-family:Calibri,Carlito,Arial,sans-serif;font-size:11pt;line-height:1.3;overflow-wrap:anywhere;min-height:420px}
 .wd-page p,.wd-page h1,.wd-page h2,.wd-page h3,.wd-page h4,.wd-page h5,.wd-page h6{margin:0 0 6pt;color:inherit;font-family:inherit;letter-spacing:normal;font-weight:400}.wd-page h1{font-size:18pt}.wd-page h2{font-size:14pt}.wd-page h3{font-size:12pt}.wd-page a{color:#0563c1}
@@ -2484,7 +2491,7 @@ body.fx-focus .fx-main{height:calc(100vh - 28px);max-height:calc(100vh - 28px)}
 .fx-view{min-width:0;padding:14px;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;overflow:auto}
 .fx-vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .fx-vbar-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1;flex-wrap:wrap}.fx-vbar-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;position:relative}
-.fx-vbar .tt-seg{flex:0 0 auto!important;display:inline-flex!important;white-space:nowrap}.fx-vbar .tt-seg button{padding:5px 10px!important;white-space:nowrap}
+.fx-vbar .tt-seg{flex:0 0 auto!important;display:inline-flex!important;align-items:center;white-space:nowrap;height:28px;min-height:0;padding:2px!important;border-radius:8px;box-sizing:border-box}.fx-vbar .tt-seg button{display:inline-flex;align-items:center;height:22px!important;min-height:0!important;padding:0 9px!important;border-radius:6px;font-size:12px;white-space:nowrap}.fx-vbar .fx-vbtn{height:28px;min-height:28px;padding:0 9px;font-size:12px;border-radius:8px}.fx-vbar .fx-vbtn.ico{width:28px;padding:0}
 .fx-crumb{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--mut);flex-wrap:wrap;min-width:0}.fx-crumb button{border:0;background:none;color:var(--mut);font:inherit;padding:2px 5px;border-radius:6px;cursor:pointer}.fx-crumb button:hover{color:var(--ink);background:var(--zone)}.fx-crumb b{color:var(--ink);font-size:13.5px;word-break:break-word}
 .fx-vbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer}.fx-vbtn:hover{border-color:var(--co);color:var(--co)}.fx-vbtn.ico{width:32px;padding:0;flex:none}.fx-vbtn.on{background:color-mix(in srgb,var(--co) 16%,transparent);border-color:var(--co);color:var(--co)}.fx-vbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-vbtn.del:hover{border-color:var(--no);color:var(--no)}
 .fx-menu-wrap{position:relative}.fx-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:175px;padding:5px;border-radius:12px;border:1px solid var(--line);background:var(--zone);box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:40;display:grid;gap:2px}.fx-menu[hidden]{display:none!important}
@@ -2495,7 +2502,7 @@ mark.fx-mark{background:rgba(250,204,21,.32);color:inherit;border-radius:3px;pad
 .fx-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}.fx-split .fx-ta,.fx-split .fx-split-pv{min-height:460px;max-height:calc(100vh - 280px);overflow:auto}
 .fx-ta{width:100%;min-height:460px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone));color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.55;resize:vertical;box-sizing:border-box;tab-size:2}.fx-ta:focus{outline:none;border-color:var(--co)}
 .fx-split-pv{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--zone))}
-.fx-frame{width:100%;flex:1 1 auto;min-height:0;height:100%;border:0;border-radius:10px;background:#fff}.fx-img{max-width:100%;max-height:75vh;border-radius:10px;display:block;margin:0 auto}.fx-code{margin:0;max-height:calc(100vh - 210px);overflow:auto;font-size:12.5px;line-height:1.48;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone))}.fx-ln{display:block;white-space:pre}.fx-ln i{display:inline-block;width:3.2em;margin-right:10px;color:var(--mut);font-style:normal;text-align:right;user-select:none}.fx-md{line-height:1.65}.fx-md h3,.fx-md h4,.fx-md h5{margin:14px 0 6px}.fx-md blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid var(--line);color:var(--mut)}.fx-wl{color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}.fx-slide{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.fx-slide p{margin:4px 0}.fx-slide img{max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;display:block}.fx-sn{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px}.fx-sheets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fx-view:fullscreen{overflow:auto;padding:14px;background:var(--bg,#111)}.fx-view:fullscreen .fx-frame,.fx-view:fullscreen .fx-code{height:calc(100vh - 90px);max-height:none}.fx-tbl{border-collapse:collapse;font-size:12.5px}.fx-tbl td{border:1px solid var(--line);padding:4px 9px;white-space:nowrap}
+.fx-frame{width:100%;flex:1 1 auto;min-height:0;height:100%;border:0;border-radius:10px;background:#fff}.fx-img{max-width:100%;max-height:75vh;border-radius:10px;display:block;margin:0 auto}.fx-code{margin:0;max-height:calc(100vh - 210px);overflow:auto;font-size:12.5px;line-height:1.48;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone))}.fx-ln{display:block;white-space:pre}.fx-ln i{display:inline-block;width:3.2em;margin-right:10px;color:var(--mut);font-style:normal;text-align:right;user-select:none}.fx-md{line-height:1.65}.fx-md h3,.fx-md h4,.fx-md h5{margin:14px 0 6px}.fx-md blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid var(--line);color:var(--mut)}.fx-wl{color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}.fx-sheets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fx-view:fullscreen{overflow:auto;padding:14px;background:var(--bg,#111)}.fx-view:fullscreen .fx-frame,.fx-view:fullscreen .fx-code{height:calc(100vh - 90px);max-height:none}.fx-tbl{border-collapse:collapse;font-size:12.5px}.fx-tbl td{border:1px solid var(--line);padding:4px 9px;white-space:nowrap}
 .fx-home{display:flex;flex-direction:column;gap:14px;padding:8px 4px;flex:1;justify-content:center}.fx-home.has-rec{justify-content:flex-start}
 .fx-empty{text-align:center;padding:34px 16px;display:grid;gap:8px;justify-items:center}.fx-empty p{margin:0;color:var(--mut);font-size:13.5px;max-width:340px}
 .fx-recents{display:grid;gap:2px;max-width:860px}.fx-home h3{font-size:17px;padding:0 10px}.fx-rrow small{grid-column:2;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-rrow{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:1px 10px;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;width:100%}.fx-rrow:hover{background:color-mix(in srgb,var(--zone) 70%,var(--co) 12%);border-color:var(--line)}
@@ -4159,8 +4166,8 @@ select.ka-control{padding-inline-end:28px}
   .sem-bar .compact-view-switch{grid-row:2;grid-column:1;justify-self:start}.sem-bar .sem-nav{grid-row:2;grid-column:2/-1;justify-self:end}
   .sem-bar .sem-filter>div{left:auto;right:-50px}
   /* Alerts: three tabs that fit their words and numbers */
-  .nt-modal .nt-tabs{grid-template-columns:auto auto auto!important}
-  .nt-modal .nt-tabs>button{padding:5px 4px!important;font-size:12px!important;gap:5px;min-width:0}
+  .nt-modal .nt-tabs{grid-template-columns:auto auto auto auto!important}
+  .nt-modal .nt-tabs>button{padding:5px 2px!important;font-size:11.5px!important;gap:3px;min-width:0}.nt-modal .nt-tabs .nt-cnt{min-width:16px;height:16px;padding:0 3px;font-size:10px}
   /* Note */
   .nt-add-meta .nt-grp{max-width:100%;min-width:0;flex-wrap:wrap}
   .nt-add-meta .nt-grp .nt-pre{padding-inline:9px}
@@ -27823,7 +27830,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=402; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=403; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -27831,6 +27838,7 @@ const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
 const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
 function updateBlocker(){
+  if(typeof FX!=='undefined'&&FX.draft?.dirty)return 'Paused until you save your file.';
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
   if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
   if(window.__analyticsScanning||window.musicAnalyticsBusy?.()||window.mediaAnalytics?.searching?.()||window.animeSiteAnalytics?.searching?.())return 'Auto-update paused while Analytics is running.';
@@ -32659,6 +32667,7 @@ function fxCrumbHTML(path){
 async function fxShow(path,scroll=true){
   const box=document.getElementById('fx-view');if(!box)return;
   if(FX.url){URL.revokeObjectURL(FX.url);FX.url=null}
+  for(const u of FX.officeUrls||[])URL.revokeObjectURL(u);FX.officeUrls=[];
   FX.sel=path;
   if(!FX.tabs.includes(path))FX.tabs.push(path);
   FX.recent=[path,...FX.recent.filter(x=>x!==path)].slice(0,12);
@@ -32667,10 +32676,10 @@ async function fxShow(path,scroll=true){
   if(tabsEl)tabsEl.outerHTML=fxTabsHTML();
   else{const main=document.querySelector('.fx-main');if(main&&FX.tabs.length)main.insertAdjacentHTML('afterbegin',fxTabsHTML())}
   const name=fxBase(path),isMd=fxIsMd(name),canEditText=fxIsEditable(name)&&(FX.src?.kind==='handle'||(FX.src?.kind==='cloud'&&isMd));
-  const isStar=FX.stars.has(path),isPin=FX.pins.has(path);
+  const canEditOffice=/\.(pptx|docx)$/i.test(name)&&FX.src?.kind==='handle'&&!!window.OFFICE,isStar=FX.stars.has(path),isPin=FX.pins.has(path);
   const vbar=(sizeText='',fileBytes=0)=>{
     const dirty=FX.draft?.path===path&&FX.draft?.dirty;
-    const modeSeg=canEditText&&!isMd?`<div class="tt-seg" role="group" aria-label="Editor mode">
+    const modeSeg=(canEditText&&!isMd)||canEditOffice?`<div class="tt-seg" role="group" aria-label="Editor mode">
       <button type="button" class="${FX.editMode==='view'?'on':''}" data-fxm="view">Read</button>
       <button type="button" class="${FX.editMode==='edit'?'on':''}" data-fxm="edit">Edit</button>
     </div>`:(isMd&&FX.editMode!=='view'?`<button type="button" class="fx-vbtn" data-fxm="view">Done</button>`:'');
@@ -32681,7 +32690,7 @@ async function fxShow(path,scroll=true){
       <div class="fx-vbar-l">${fxCrumbHTML(path)}${sizeText?`<span class="mut" style="font-size:12px">· ${esc(sizeText)}</span>`:''}</div>
       <div class="fx-vbar-r">
         ${modeSeg}
-        ${canEditText&&FX.editMode!=='view'?`<button type="button" class="fx-vbtn${dirty?' pri':''}" id="fx-save" title="Save (Ctrl+S)">${dirty?'Save •':'Saved'}</button>`:''}
+        ${(canEditText||canEditOffice)&&FX.editMode!=='view'?`<button type="button" class="fx-vbtn${dirty?' pri':''}" id="fx-save" title="Save (Ctrl+S)">${dirty?'Save •':'Saved'}</button>`:''}
         ${canPin?`<button type="button" class="fx-vbtn${isPin?' on':''}" data-a="fx-pin" data-v="${esc(path)}" title="${isPin?'Unpin from mobile':'Save copy for mobile'}">${isPin?'📌 Pinned':'📌 Mobile'}</button>`:''}
         <button type="button" class="fx-vbtn ico fx-desk-only" id="fx-fs" title="Full screen">⛶</button>
         ${/\.pdf$/i.test(name)||FX_IMG.test(name)?`<button type="button" class="fx-vbtn ico fx-desk-only" id="fx-newtab" title="Open in new tab">${ic('link')}</button>`:''}
@@ -32691,6 +32700,7 @@ async function fxShow(path,scroll=true){
             <button type="button" data-a="fx-find-open">${ic('search')}<span>Find in file (Ctrl+F)</span></button>
             ${canEditText&&fxCanUndo(path)?`<button type="button" data-a="fx-undo">${ic('undo')}<span>Undo (Ctrl+Z)</span></button>`:''}
             ${canEditText&&fxCanRevert(path)?`<button type="button" data-a="fx-revert">${ic('reset')}<span>Revert to original</span></button>`:''}
+            ${FX.officeOrig?.has(path)?`<button type="button" data-a="fx-office-revert" data-v="${esc(path)}">${ic('reset')}<span>Revert to original</span></button>`:''}
             ${isMd&&canEditText?`<button type="button" data-fxm="${FX.editMode==='view'?'edit':'view'}">${ic('code')}<span>${FX.editMode==='view'?'Raw Markdown':'Live Read View'}</span></button>`:''}
             <button type="button" data-a="fx-star" data-v="${esc(path)}">${ic('star')}<span>${isStar?'Unstar':'Star file'}</span></button>
             ${isMd?`<a href="${obsUri}">${ic('obsidian')}<span>Open in Obsidian</span></a>
@@ -32724,7 +32734,8 @@ async function fxShow(path,scroll=true){
   FX.lastFile=f;
   FX.url=URL.createObjectURL(f);
   const size=fxFmtBytes(f.size);
-  if(!canEditText&&FX.editMode!=='view')FX.editMode='view';
+  if(!canEditText&&(!canEditOffice||FX.editMode!=='edit')&&FX.editMode!=='view')FX.editMode='view';
+  if(canEditOffice)FX.draft={path,office:FX.editMode==='edit'?{at:f.lastModified}:null,dirty:false};
   let body='',rawText=null;
   try{
     if(canEditText){
@@ -32802,7 +32813,10 @@ async function fxShow(path,scroll=true){
   box.innerHTML=vbar(size,f.size)+(FX.find.open?fxFindBarHTML():'')+body;
   if(FX.find.open)fxBindFindBar();
   /* Wire viewer controls */
-  box.querySelectorAll('[data-fxm]').forEach(b=>b.onclick=()=>{FX.editMode=b.dataset.fxm;fxShow(path,false)});
+  box.querySelectorAll('[data-fxm]').forEach(b=>b.onclick=async()=>{
+    if(FX.draft?.office&&FX.draft.dirty&&!await fxSaveOffice(true))return; // Read saves first, so typed words are never lost
+    FX.editMode=b.dataset.fxm;fxShow(path,false)});
+  if(canEditOffice&&FX.draft?.office)await fxStartOffice(path,name,f);
   const toggleFs=()=>{
     FX.expanded=!FX.expanded;
     document.body.classList.toggle('fx-focus',FX.expanded);
@@ -32987,6 +33001,7 @@ async function fxHydrateMdImages(root){
 
 async function fxSaveActive(quiet=false,skipHist=false){
   if(!FX.draft||!FX.src?.write)return;
+  if('office' in FX.draft)return fxSaveOffice(quiet);
   const {path,text}=FX.draft;
   if(!skipHist)fxPushHist(path,text);
   try{
@@ -33161,20 +33176,47 @@ async function fxUploadFiles(fileList,targetDir=''){
 }
 
 const fxCode=t=>String(t).replace(/\r\n?/g,'\n').split('\n').map((l,i)=>`<span class="fx-ln"><i>${i+1}</i>${typeof hlLine==='function'?hlLine(l):esc(l)}</span>`).join('');
+/* editing PowerPoint and Word files: only the words change, everything else in the file stays as it was */
+const fxOfficeKind=name=>/\.pptx$/i.test(name)?'pptx':'docx',fxOfficeZip=async f=>{if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;return JSZIP.loadAsync(f)};
+async function fxStartOffice(path,name,f){
+  const el=document.querySelector('#fx-view .ofv-deck,#fx-view .wd-page'),draft=FX.draft;if(!el)return;
+  const kind=fxOfficeKind(name),docs=await OFFICE.readParts(el,kind,await fxOfficeZip(f));if(FX.draft!==draft||!el.isConnected)return;
+  const n=OFFICE.startEdit(el,kind,docs,()=>{draft.dirty=true;const sb=document.getElementById('fx-save');if(sb){sb.textContent='Save •';sb.classList.add('pri')}});
+  document.querySelector('#fx-view .fx-vbar')?.insertAdjacentHTML('afterend',`<p class="ofv-tip">${n?'Click any text to change it. <b>Save</b> writes to the file on your computer.':'No text to edit in this file.'}</p>`);
+}
+async function fxSaveOffice(quiet=false){
+  const d=FX.draft,el=document.querySelector('#fx-view .ofv-deck,#fx-view .wd-page');if(!d?.office||!d.dirty||!el)return true;
+  if(d.saving)return false;d.saving=true;
+  const sb=document.getElementById('fx-save');if(sb)sb.textContent='Saving…';
+  try{
+    const f=await FX.src.file(d.path);
+    if(f.lastModified!==d.office.at)throw new Error('this file was changed in another app after you opened it. Copy your new text, then open the file again.');
+    const before=await f.arrayBuffer(),out=await OFFICE.saveEdit(el,fxOfficeKind(d.path),await fxOfficeZip(before));
+    if(out.changes){FX.officeOrig??=new Map();if(!FX.officeOrig.has(d.path))FX.officeOrig.set(d.path,before);await FX.src.write(d.path,out.blob)}
+    d.dirty=false;
+    if(!quiet&&FX.sel===d.path){
+      const scr=[...document.querySelectorAll('#fx-view,.fx-main')].map(x=>[x,x.scrollTop]),y=scrollY;await fxShow(d.path,false);for(const [x,t] of scr)x.scrollTop=t;scrollTo(0,y);
+      const b=document.getElementById('fx-save');if(b){b.textContent='Saved ✓'}
+    }
+    return true;
+  }catch(e){
+    const open=/NoModificationAllowed|InvalidState|NotReadable/.test(e?.name||'');if(sb)sb.textContent='Save •';
+    showModal('Not saved',open?'The file is open in another app. Close it in PowerPoint or Word, then press Save again. Your text is still here.':'Could not save: '+(e?.message||e),'OK',()=>{});
+    return false;
+  }finally{d.saving=false}
+}
+async function fxRevertOffice(path){
+  const was=FX.officeOrig?.get(path);if(!was)return;
+  try{await FX.src.write(path,new Blob([was]));FX.officeOrig.delete(path);FX.draft=null;fxShow(path,false)}catch(e){showModal('Not reverted','Close the file in PowerPoint or Word, then try again. '+(e?.message||''),'OK',()=>{})}
+}
+addEventListener('beforeunload',e=>{if(FX.draft?.office&&FX.draft.dirty)e.preventDefault()});
 async function fxOffice(f,name){
   if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
   const zip=await JSZIP.loadAsync(f),xml=async p=>{const e=zip.file(p);return e?new DOMParser().parseFromString(await e.async('text'),'application/xml'):null};
   const txt=(doc,tag)=>[...doc.getElementsByTagName(tag)].map(n=>n.textContent).join('');
-  if(/\.pptx$/i.test(name)){
-    const slides=Object.keys(zip.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);
-    const out=[];for(const [i,k] of slides.entries()){const d=await xml(k);const paras=[...d.getElementsByTagName('a:p')].map(p=>txt(p,'a:t')).filter(s=>s.trim());
-      const rels=await xml(k.replace('slides/','slides/_rels/')+'.rels');const imgs=[];
-      if(rels)for(const r of rels.getElementsByTagName('Relationship')){const t=r.getAttribute('Target')||'';if(/media\//.test(t)){const e=zip.file('ppt/'+t.replace(/^\.\.\//,''));if(e&&imgs.length<3)imgs.push(URL.createObjectURL(await e.async('blob')))}}
-      out.push(`<div class="fx-slide"><span class="fx-sn">Slide ${i+1}</span>${paras.length?`<b>${esc(paras[0])}</b>${paras.slice(1).map(p=>`<p>${esc(p)}</p>`).join('')}`:'<p class="mut">(no text)</p>'}${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`)}
-    return `<p class="mut" style="margin:0 0 8px">${slides.length} slides · text and images</p>`+out.join('');
-  }
+  if(/\.pptx$/i.test(name)){const w=await OFFICE.slidesHTML(zip);FX.officeUrls=w.urls;return w.html}
   if(/\.docx$/i.test(name)&&window.STUDY){
-    const w=await STUDY.wordHTML(zip);
+    const w=await STUDY.wordHTML(zip);FX.officeUrls=w.urls;
     return `<div class="wd-wrap">${w.html}</div>`;
   }
   if(/\.docx$/i.test(name)){const d=await xml('word/document.xml');const ps=[...d.getElementsByTagName('w:p')].map(p=>txt(p,'w:t'));return `<div class="fx-md">${ps.map(p=>p.trim()?`<p>${esc(p)}</p>`:'').join('')||'<p class="mut">(no text)</p>'}</div>`}
@@ -33192,6 +33234,8 @@ async function fxOffice(f,name){
 }
 
 async function fxAction(a,b){
+  if(a==='fx-office-revert')return showModal('Revert to original?','This puts the file back to how it was before your first edit here.','Revert',()=>fxRevertOffice(b.dataset.v));
+  if(FX.draft?.office&&FX.draft.dirty&&/^fx-(tab|file|crumb|close|tab-x|ren-file|move-file|cloud|pick)/.test(a)&&!await fxSaveOffice(true))return;
   if(a==='fx-pick')return fxPick();
   if(a==='fx-regrant'){
     const h=FX.need;
@@ -33346,7 +33390,7 @@ function fxRunFind(q){
   const term=q.trim();
   if(!term){if(cnt)cnt.textContent='';return}
   const view=document.getElementById('fx-view');if(!view)return;
-  const targets=view.querySelectorAll('#fx-md-view, .fx-md, .fx-code, .fx-slide, .fx-tbl');
+  const targets=view.querySelectorAll('#fx-md-view, .fx-md, .fx-code, .ofv-c, .wd-page, .fx-tbl');
   const roots=targets.length?[...targets]:[view];
   const low=term.toLowerCase(),marks=[];
   for(const root of roots){
@@ -39774,7 +39818,7 @@ function navSavedLayout(){
   }
   return navDefaultLayout();
 }
-const NAV_ED={on:false,draft:null,addMode:'',newPg:'overview',drag:null,renId:null,holdTimer:null,rendered:false};
+const NAV_ED={on:false,draft:null,addMode:'',newPg:'overview',drag:null,renId:null,rendered:false};
 function navFindById(list,id){
   for(const x of list){
     if(x.id===id)return x;
@@ -39865,7 +39909,6 @@ function navRender(){
   if(!bar){bar=document.createElement('div');bar.id='nav-edit-bar';bar.className='nav-edit-bar';dest.after(bar)}
   if(!NAV_ED.on){
     bar.hidden=true;bar.innerHTML='';
-    navBindHold(dest);
   }else{
     bar.hidden=false;bar.style.borderTop='';bar.style.paddingTop='';
     const secs=items.filter(x=>x.type==='section');
@@ -39921,20 +39964,6 @@ function navRender(){
   }
   updateNavigation();
   animateTabsAndPage();
-}
-function navBindHold(dest){
-  const cancel=()=>{if(NAV_ED.holdTimer){clearTimeout(NAV_ED.holdTimer);NAV_ED.holdTimer=null}};
-  dest.onpointerdown=e=>{
-    if(mobileNav.matches||signedOutVisitor()||NAV_ED.on)return;
-    if(!e.target.closest('button[data-page]'))return;
-    cancel();
-    NAV_ED.holdTimer=setTimeout(()=>{
-      NAV_ED.holdTimer=null;
-      NAV_ED.on=true;NAV_ED.draft=navGetLayout();NAV_ED.addMode='';NAV_ED.renId=null;
-      navRender();
-    },450);
-  };
-  dest.onpointerup=cancel;dest.onpointerleave=cancel;dest.onpointercancel=cancel;
 }
 function navEnsureRendered(){if(!NAV_ED.rendered)navRender()}
 function navAddDraftItem(){
@@ -42554,6 +42583,7 @@ if(appCanInstall()){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{UPD.last=0;checkUpdateOnReturn()});
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data==='open-notifs'&&SY.user&&!SY.user.isAnonymous){ntOpenModal('notifs');return}
+    if(event.data==='open-daily-quiz'&&ENTERED&&typeof dailyQuizPage==='function'){VIEW='daily-quiz';dailyQuizPage();window.scrollTo(0,0);return}
     if(event.data==='open-timeline'&&SY.user&&!SY.user.isAnonymous){timetablePage()}
   });
 }
@@ -42687,6 +42717,10 @@ function enterApp(){
   const flash=sessionStorage.getItem('amlq-flash');
   if(flash){sessionStorage.removeItem('amlq-flash');IMPMSG=flash;projects();if(flash.startsWith('Backup restored:'))fileResult('Backup restore',flash);return}
   if(PENDING_TRACKER){PENDING_TRACKER=false;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}trackerPage();return}
+  if(location.hash==='#daily-quiz'&&!PENDING_JOIN&&!PENDING_CHESS&&!PENDING_TCG&&typeof dailyQuizPage==='function'){
+    try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+    VIEW='daily-quiz';dailyQuizPage();window.scrollTo(0,0);return;
+  }
   if(location.hash==='#ov-tl'&&!PENDING_JOIN&&!PENDING_CHESS&&!PENDING_TCG){
     landing();requestAnimationFrame(()=>document.getElementById('ov-tl')?.scrollIntoView());return;
   }
@@ -42855,8 +42889,8 @@ function ntUnreadAlertCount(){
   const m=ls.get(NT_BELL_KEY,'all');
   const upd=typeof getUnreadUpdates==='function'?getUnreadUpdates().length:0;
   const dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
-  const dqCnt=dq&&dq.remaining>0&&m==='all'?1:0;
-  return (m==='notes'?0:ntUpcomingTimetable().length)+(m==='tt'?0:ntUpcomingNotes().length)+upd+dqCnt;
+  const dqCnt=dq&&dq.remaining>0&&(m==='all'||m==='rem')?1:0;
+  return (m==='all'||m==='tt'?ntUpcomingTimetable().length:0)+(m==='all'||m==='notes'?ntUpcomingNotes().length:0)+upd+dqCnt;
 }
 function ntPendingCount(){
   const tod=ntTodayIso(),tmr=ntTmrIso();
@@ -42864,6 +42898,7 @@ function ntPendingCount(){
   const ttItems=ntLinkTT()?[...ntTimetableForDay(tod),...ntTimetableForDay(tmr)].filter(e=>!ovIsDone(e)).length:0;
   return items+ttItems;
 }
+function ntRefreshBell(){document.querySelectorAll('[data-a="nt-open"]').forEach(x=>{const n=ntUnreadAlertCount();x.querySelector('.nt-dot')?.remove();if(n)x.insertAdjacentHTML('beforeend',`<span class="nt-dot">${n>99?'99+':n}</span>`)})}
 function ntBellBtnHTML(icon='🔔'){
   const n=ntUnreadAlertCount();
   return `<button type="button" class="btn alt ov-hico" data-a="nt-open" title="Alerts &amp; notifications" aria-label="Alerts and notifications">${icon}${n?`<span class="nt-dot">${n>99?'99+':n}</span>`:''}</button>`;
@@ -42951,6 +42986,7 @@ function ntB64uToU8(b64u){
   for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
   return out;
 }
+const dqNotifKey=day=>`dq@${day}@09:00@0`;
 function ntBuildPushSchedule(){
   const nowMs=Date.now(),leads=ntLeadMins(),out=[];
   const pushFor=(uid,title,sub,dateIso,timeStr,openDest)=>{
@@ -42969,6 +43005,11 @@ function ntBuildPushSchedule(){
       pushFor('t-'+(e._pid||'')+'-'+(e.id||e.title),e.title,`${e._pname?e._pname+' · ':''}${OV_KINDS[e.kind]||'Event'}`,e.date,e.time||'','timeline');
     }
   }
+  /* daily quiz: 9:00 AM on the next 7 days; today is left out once it is done */
+  try{const dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
+    if(dq?.total)for(let i=0;i<7;i++){const at=new Date();at.setDate(at.getDate()+i);at.setHours(9,0,0,0);if(at.getTime()<nowMs||(!i&&!dq.remaining))continue;
+      const day=`${at.getFullYear()}-${String(at.getMonth()+1).padStart(2,'0')}-${String(at.getDate()).padStart(2,'0')}`;
+      out.push({key:dqNotifKey(day),fireAt:at.getTime(),title:`🔥 Daily ${dqMin()}-Min Quiz`,body:'Your daily quiz is ready. Tap to start.',open:'daily-quiz'})}}catch{}
   return out.sort((a,b)=>a.fireAt-b.fireAt).slice(0,120);
 }
 let NT_PUSH_SYNC_T=null;
@@ -43035,7 +43076,7 @@ function ntCheckReminders(){
   try{const tod=ntTodayIso(),h=new Date().getHours(),open=ntLoad().filter(x=>!x.done&&((x.day&&x.day<tod)||(!x.day&&(x.createdAt||0)<Date.now()-864e5)));
     if(h>=9&&open.length&&ls.get('amlq-nt-nudge','')!==tod){ls.set('amlq-nt-nudge',tod);void ntFireBrowserNotif(open.length===1?'1 note still open':open.length+' notes still open','Finished any? Tick them done: '+open.slice(0,3).map(x=>x.text).join(', ')+(open.length>3?'…':''),{tag:'lil-nt-nudge',open:'note'})}}catch{}
   try{const tod=ntTodayIso(),h=new Date().getHours(),dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
-    if(h>=9&&dq&&dq.remaining>0&&ls.get('amlq-dq-nudge','')!==tod){ls.set('amlq-dq-nudge',tod);void ntFireBrowserNotif(`🔥 Daily ${dqMin()}-Min Quiz (${dq.remaining} module${dq.remaining===1?'':'s'} left)`,`Keep your ${dq.streak?dq.streak+'-day ':'learning '}streak alive! Tap to start ${dq.modulesLeft[0]?.name||'today\'s quiz'}.`,{tag:'lil-dq-nudge',open:'daily-quiz'})}}catch{}
+    if(h>=9&&dq&&dq.remaining>0&&ls.get('amlq-dq-nudge','')!==tod){ls.set('amlq-dq-nudge',tod);void ntFireBrowserNotif(`🔥 Daily ${dqMin()}-Min Quiz (${dq.remaining} module${dq.remaining===1?'':'s'} left)`,`Keep your ${dq.streak?dq.streak+'-day ':'learning '}streak alive! Tap to start ${dq.modulesLeft[0]?.name||'today\'s quiz'}.`,{tag:'rem-'+dqNotifKey(tod),open:'daily-quiz'})}}catch{}
   const nowMs=Date.now();
   const leads=ntLeadMins();
   const sentObj=ls.get(NT_SENT_KEY,{});
@@ -43137,7 +43178,7 @@ function ntPrioCls(iso){
 function ntOpenModal(startFilter='all'){
   document.getElementById('nt-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
-  let tab=['all','tt','notes'].includes(startFilter)?startFilter:ls.get(NT_BELL_KEY,'all');
+  let tab=['all','tt','notes','rem'].includes(startFilter)?startFilter:ls.get(NT_BELL_KEY,'all');
   let showCfg=false, multiple=ntLeadMins().length>1;
   const fmtWhen=iso=>{
     const d=ovIn(iso);
@@ -43166,11 +43207,11 @@ function ntOpenModal(startFilter='all'){
       nid:it.id
     }));
     const allItems=[...ttItems,...noteItems].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
-    const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:allItems;
+    const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:tab==='rem'?[]:allItems;
     const leads=ntLeadMins();
     const unreadUpds=typeof getUnreadUpdates==='function'?getUnreadUpdates():[];
     const dqSt=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
-    const dqCardHTML=dqSt&&dqSt.remaining>0&&tab==='all'?`<li class="nt-row nt-card-click" data-nt="open-daily" style="cursor:pointer;border-left:3px solid #22c55e;background:color-mix(in srgb,#22c55e 8%,var(--bg))">
+    const dqCardHTML=dqSt&&dqSt.remaining>0&&(tab==='all'||tab==='rem')?`<li class="nt-row nt-card-click" data-nt="open-daily" style="cursor:pointer;border-left:3px solid #22c55e;background:color-mix(in srgb,#22c55e 8%,var(--bg))">
       <span class="nt-row-ic" aria-hidden="true" style="background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.35);color:#4ade80">🔥</span>
       <div class="nt-row-b">
         <div class="nt-row-top"><b>Daily ${dqMin()}-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
@@ -43179,6 +43220,10 @@ function ntOpenModal(startFilter='all'){
       </div>
       <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </li>`:'';
+    const dqDue=dqSt&&dqSt.remaining>0?1:0,remHTML=tab!=='rem'?'':`<div class="nt-rem">
+      <label class="nt-cfg-row"><span><b>Daily quiz reminder</b><small>${dqMin()?'Every day at 9:00 AM until you finish it':'Off'}</small></span><input type="checkbox" role="switch" class="nt-sw" id="nt-dq-on"${dqMin()?' checked':''}></label>
+      ${dqMin()?`<div class="nt-add-meta" role="group" aria-label="Quiz length">${DQ_MINS.filter(([m])=>m).map(([m,l])=>`<button type="button" class="chip nt-pre${dqMin()===m?' on':''}" data-nt="set-dq" data-v="${m}" aria-pressed="${dqMin()===m}">${l}</button>`).join('')}</div>`:''}
+    </div>`;
     const updCardHTML=dqCardHTML+(unreadUpds.length&&tab==='all'?unreadUpds.map((chg,idx)=>`<li class="nt-row" style="border-left:3px solid var(--co);background:color-mix(in srgb,var(--co) 8%,var(--bg));align-items:flex-start;cursor:default">
       <span aria-hidden="true" style="margin-top:2px">✨</span>
       <div class="nt-row-b" style="gap:4px">
@@ -43208,7 +43253,7 @@ function ntOpenModal(startFilter='all'){
         </div>
         <div class="nt-cfg-grp">
           <span class="nt-cfg-lbl">Bell count shows</span>
-          <div class="nt-add-meta">${[['all','All'],['tt','Test / Project'],['notes','My Note']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
+          <div class="nt-add-meta">${[['all','All'],['tt','Test / Project'],['notes','My Note'],['rem','Reminder']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
           <span class="nt-cfg-lbl">Timetable range</span>
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
@@ -43226,8 +43271,9 @@ function ntOpenModal(startFilter='all'){
         <button type="button" role="tab" aria-selected="${tab==='all'}" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all"><span>All</span><span class="nt-cnt">${allItems.length+unreadUpds.length+(dqCardHTML?1:0)}</span></button>
         <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Test / Project</span><span class="nt-cnt">${ttItems.length}</span></button>
         <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>My Note</span><span class="nt-cnt">${noteItems.length}</span></button>
+        <button type="button" role="tab" aria-selected="${tab==='rem'}" class="${tab==='rem'?'on':''}" data-nt="atab" data-v="rem"><span>Reminder</span><span class="nt-cnt">${dqDue}</span></button>
       </div>
-      <ul class="nt-list">${updCardHTML}${shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
+      ${remHTML}<ul class="nt-list">${updCardHTML}${tab==='rem'?(updCardHTML?'':`<li class="nt-empty"><span>${!dqMin()?'Daily quiz reminder is off':dqSt?.total?'Daily quiz done for today 🎉':'No daily quiz yet'}</span><small>${!dqMin()?'Turn it on above to see it here and in the bell.':dqSt?.total?'It comes back tomorrow.':'Add questions to a project first.'}</small></li>`):shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
         <span class="nt-row-ic" aria-hidden="true">${svgIc}</span>
         <div class="nt-row-b">
           <div class="nt-row-top"><b>${esc(x.title)}</b><span class="nt-tag${pc}" style="flex:none">${esc(x.when)}</span></div>
@@ -43252,6 +43298,10 @@ function ntOpenModal(startFilter='all'){
       multiple=ev.target.checked;
       if(!multiple){ls.set(NT_LEAD_KEY,[ntLeadMins()[0]]);ntQueuePushSync()}
       render();
+    }
+    if(ev.target.id==='nt-dq-on'){
+      if(ev.target.checked)ls.set(DQ_MIN_KEY,Number(ls.get('amlq-dq-last',5))||5);else{ls.set('amlq-dq-last',dqMin()||5);ls.set(DQ_MIN_KEY,0)}
+      render();ntRefreshBell();ntQueuePushSync();bd.querySelector('#nt-dq-on')?.focus();
     }
     if(ev.target.id==='nt-pause-brk'){
       ls.set(NT_BRK_KEY,ev.target.checked);
@@ -43294,8 +43344,8 @@ function ntOpenModal(startFilter='all'){
       ntQueuePushSync();
       return;
     }
-    if(act==='set-dq'){ls.set(DQ_MIN_KEY,Number(b.dataset.v)||0);render();return}
-    if(act==='set-bell'){ls.set(NT_BELL_KEY,['all','tt','notes'].includes(b.dataset.v)?b.dataset.v:'all');tab=ls.get(NT_BELL_KEY,'all');render();document.querySelectorAll('[data-a="nt-open"]').forEach(x=>{const n=ntUnreadAlertCount();x.querySelector('.nt-dot')?.remove();if(n)x.insertAdjacentHTML('beforeend',`<span class="nt-dot">${n>99?'99+':n}</span>`)});return}
+    if(act==='set-dq'){ls.set(DQ_MIN_KEY,Number(b.dataset.v)||0);render();ntRefreshBell();ntQueuePushSync();return}
+    if(act==='set-bell'){ls.set(NT_BELL_KEY,['all','tt','notes','rem'].includes(b.dataset.v)?b.dataset.v:'all');tab=ls.get(NT_BELL_KEY,'all');render();ntRefreshBell();return}
     if(act==='set-days'){
       ls.set(NT_DAYS_KEY,+b.dataset.v||14);
       render();
@@ -45034,18 +45084,19 @@ if(!GATE)enterApp();
 <script src="./js/sg-mrt-classic.js?v=1" defer></script>
 <script src="./js/sg-mrt.js?v=12" defer></script>
 <script src="./js/guitar-chords.js?v=4" defer></script>
-<script src="./js/chess-3d-view.js?v=6" defer></script>
+<script src="./js/chess-3d-view.js?v=7" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
-<script src="./js/tcg-rules.js?v=3" defer></script>
-<script src="./js/tcg-battle.js?v=4" defer></script>
-<script src="./js/poke-tcg.js?v=29" defer></script>
+<script src="./js/tcg-rules.js?v=4" defer></script>
+<script src="./js/tcg-battle.js?v=5" defer></script>
+<script src="./js/poke-tcg.js?v=30" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=27" defer></script>
 <script src="./js/ksing-analyzer.js?v=35" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/storage-analyzer.js?v=11" defer></script>
 <script src="./js/anime-jutsu.js?v=2" defer></script>
-<script src="./js/study-helpers.js?v=4" defer></script>
+<script src="./js/study-helpers.js?v=5" defer></script>
+<script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=2" defer></script>
 <script src="./js/admin-permissions.js?v=3" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>

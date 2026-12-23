@@ -154,6 +154,8 @@
     /^your benched pokemon have any damage counters/.test(w) ? 'benchHurt' : /same type as any of your opponent's pokemon in play/.test(w) ? 'sameType' : /^this pokemon and your opponent's active pokemon have the same amount of energy/.test(w) ? 'sameEn' :
     (m = /^any of your (?:(\w+) )?pokemon were knocked out by damage from an attack during your opponent's last turn/.exec(w)) && !m[1] ? 'koLast' : m ? 'koLast_' + typ(m[1]) : /^the defending pokemon is a basic pokemon/.test(w) ? 'foeBasic' : ''); };
   const MORE_LINE = [
+    [/^put (\d+) damage counters? on your opponent's active pokemon for each card in your hand/, m => [`dotHand${m[1] * 10}`]], [/^put (\d+) damage counters? on your opponent's active pokemon\.?$/, m => [`dot${m[1] * 10}`]],
+    [/^move (\d+) energy from this pokemon to 1 of your benched/, m => ['moveEn' + m[1]]], [/^switch 1 of your opponent's benched pokemon with their active/, () => ['push']],
     [/^this pokemon recovers from all special conditions/, () => ['cureSelf']], [/^knock out your opponent's active|your opponent's active pokemon is knocked out/, () => ['koFoe']], [/^both active pokemon are knocked out/, () => ['koFoe', 'koMe']],
     [/^you may attach any number of basic energy cards from your hand/, () => ['giveAll']], [/^move all energy from this pokemon to (1 of )?your benched/, () => ['moveEn9']], [/^move an energy from this pokemon to/, () => ['moveEn1']],
     [/^(?:you may )?put (an|\d+) energy attached to your opponent's active (stage 2 )?pokemon into their hand/, m => [(m[2] ? '?foeStage2:' : '') + 'bounceEn' + count(m[1])]], [/^you may move an energy from your opponent's active pokemon to/, () => ['shiftEn1']], [/^put an energy attached to this pokemon into your hand/, () => ['takeEn1']],
@@ -190,7 +192,7 @@
   function readText(text) {
     if (!text) return '';
     if (READ.has(text)) return READ.get(text);
-    const raw = String(text).normalize('NFKC').replace(/[’‘]/g, "'").replace(/é/gi, 'e').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    const raw = String(text).normalize('NFKC').replace(/[’‘]/g, "'").replace(/é/gi, 'e').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().replace(/\bplace (?=(?:up to )?\d+ (?:more )?damage counters?)/g, 'put ');
     for (const [r, to] of MORE_ALL) { const m = r.exec(raw); if (m) { const code = to(m).join(';'); READ.set(text, code); return code; } }
     const lines = raw.split(/(?<=[.!])\s+/);
     const t = raw.replace(/\{\w\} ?|\b(grass|fire|water|lightning|psychic|fighting|darkness|metal|basic|colorless) (?=energy)/gi, ' ').replace(/\s+/g, ' ').toLowerCase();
@@ -230,7 +232,7 @@
       if ((m = /draw cards until you have (\d+)/.exec(s))) add('drawTo' + m[1]); else if ((m = /^(?:if [a-z ]+, )?(?:you may )?draw (a|\d+) cards?/.exec(s))) add('draw' + count(m[1]));
       if (/(defending|opponent's active) pokemon can't retreat/.test(s)) add('trap');
       if (/(defending|opponent's active) pokemon can't (use attacks|attack)/.test(s)) add('stun');
-      if (/this pokemon can't (attack|use attacks|use [a-z' -]+)\.?$/.test(s) && /next turn/.test(s)) add('rest');
+      if (/this pokemon can't (attack|use attacks|use [a-z' -]+)\.?$/.test(s) && /next turn/.test(s)) add(/this pokemon can't use (?!attacks)/.test(s) ? 'restOne' : 'rest'); // "can't use Flare Strike" stops that attack only
       if ((m = /this pokemon takes (\d+) less damage/.exec(s)) || (m = /defending pokemon's attacks do (\d+) less damage/.exec(s))) add('guard' + m[1]); else if (/prevent all (damage|effects)/.test(s) && /this pokemon/.test(s) && !/from (basic|evolution|pokemon|stage)/.test(s)) add('guard9999');
       if ((m = /discard the top (?:(\d+) )?cards? of your opponent's deck/.exec(s))) add('mill' + count(m[1])); else if ((m = /discard the top (?:(\d+) )?cards? of your deck/.exec(s))) add('milk' + count(m[1]));
       if ((m = /discard (a|\d+) (?:random )?cards? from your opponent's hand/.exec(s)) || (m = /opponent discards (a|\d+) cards? from their hand/.exec(s))) add('rip' + count(m[1]));
@@ -292,7 +294,7 @@
   const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const unit = (card, turn) => ({ card, under: [], dmg: 0, en: [], status: '', since: turn, guard: 0, trap: 0, lock: 0, taxA: 0, taxR: 0 });
   // Effects with a turn number on them. They end when the Pokémon leaves the Active Spot or evolves.
-  const CALM = { boostAt: 0, limpAt: 0, softAt: 0, noWeakAt: 0, guardBasicAt: 0, dazeAt: 0, thornAt: 0, doomAt: 0 };
+  const CALM = { boostAt: 0, limpAt: 0, softAt: 0, noWeakAt: 0, guardBasicAt: 0, dazeAt: 0, thornAt: 0, doomAt: 0, lockOneAt: 0 };
   // A Pokémon can be Poisoned and Burned together, but only one of Asleep, Confused and Paralyzed. The newest wins.
   const TURNED = ['Asleep', 'Confused', 'Paralyzed'], sick = (u, x) => (u.status || '').split(' + ').includes(x), cure = (u, x) => { u.status = (u.status || '').split(' + ').filter(y => y && y !== x).join(' + '); };
   function hurtWith(u, x) { if (TURNED.includes(x)) TURNED.forEach(y => cure(u, y)); cure(u, x); u.status = [...(u.status ? [u.status] : []), x].join(' + '); }
@@ -313,6 +315,8 @@
     if (auto) { autoSetup(B, 'p1'); if (B.p2) { autoSetup(B, 'p2'); start(B, rnd); } }
     return B;
   }
+  // Every coin is written down, so the board can show it being flipped.
+  const toss = (B, rnd, jinx) => { const h = rnd() < .5 && !jinx; (B.flips ||= []).push(h ? 1 : 0); return h; };
   const say = (B, text) => { B.log.push(text); if (B.log.length > 40) B.log.shift(); };
   const show = (B, fx) => { B.fx = { ...fx, id: ++B.fxId }; };
   const best = c => Math.max(c.m1?.d || 0, c.m2?.d || 0);
@@ -324,7 +328,7 @@
     }
     for (let i = S.hand.findIndex(isBasic); i >= 0 && S.bench.length < 3; i = S.hand.findIndex(isBasic)) S.bench.push(unit(S.hand.splice(i, 1)[0], 0));
   }
-  function start(B, rnd) { B.phase = 'play'; begin(B, B.first, rnd); }
+  function start(B, rnd) { B.phase = 'play'; B.flips = [B.first === 'p1' ? 1 : 0]; B.flipWhy = 'first'; begin(B, B.first, rnd); }
   function win(B, s, why) { if (B.winner) return; B.phase = 'over'; B.winner = s; B.why = why; }
   function draw(S, n) { let k = 0; while (k < n && S.deck.length) { S.hand.push(S.deck.shift()); k++; } return k; }
   function begin(B, s) {
@@ -450,6 +454,7 @@
     if (B.turnNum === 1) return { ok: false, why: 'No attack on the very first turn' };
     for (const x of ['Paralyzed', 'Asleep']) if (sick(u, x)) return { ok: false, why: x };
     if (u.lock && u.lock >= B.turnNum) return { ok: false, why: 'Can’t attack this turn' };
+    if (u.lockOneAt === B.turnNum && u.lockOne === n) return { ok: false, why: `Can’t use ${m.n} this turn` };
     if (S.lowLockAt === B.turnNum && u.en.length <= S.lowLock) return { ok: false, why: `Needs more than ${S.lowLock} Energy this turn` };
     if (/(^|;)opening/.test(fxOf(m)) && !(B.first !== s && S.turns === 1)) return { ok: false, why: 'Only on your first turn, when you go second' };
     if (!canPay(u, m)) { const k = m.c + (u.taxA || 0) - u.en.length; return { ok: false, why: `Needs ${k} more Energy` }; }
@@ -499,8 +504,8 @@
     for (const s of ['p1', 'p2']) {
       const u = B[s].active; if (!u) continue;
       if (sick(u, 'Poisoned')) { u.dmg += 10; say(B, `${u.card.name} takes 10 from Poison.`); }
-      if (sick(u, 'Burned')) { u.dmg += 20; const ok = rnd() < .5; if (ok) cure(u, 'Burned'); say(B, `${u.card.name} takes 20 from Burn${ok ? ' and is cured' : ''}.`); }
-      if (sick(u, 'Asleep')) { const ok = rnd() < .5; if (ok) cure(u, 'Asleep'); say(B, `${u.card.name} ${ok ? 'woke up' : 'is still asleep'}.`); }
+      if (sick(u, 'Burned')) { u.dmg += 20; const ok = toss(B, rnd); if (ok) cure(u, 'Burned'); say(B, `${u.card.name} takes 20 from Burn${ok ? ' and is cured' : ''}.`); }
+      if (sick(u, 'Asleep')) { const ok = toss(B, rnd); if (ok) cure(u, 'Asleep'); say(B, `${u.card.name} ${ok ? 'woke up' : 'is still asleep'}.`); }
       if (sick(u, 'Paralyzed') && B.turn === s) cure(u, 'Paralyzed');
     }
   }
@@ -518,7 +523,7 @@
 
   function attack(B, s, n, rnd) {
     const S = B[s], F = B[other(s)], u = S.active, def = F.active; let m = n === 2 ? u.card.m2 : u.card.m1, fx = fxOf(m); const num = parseInt(fx.replace(/^\D+/, ''), 10) || 0;
-    const coin = () => rnd() < .5 && S.jinxAt !== B.turnNum;
+    const coin = () => toss(B, rnd, S.jinxAt === B.turnNum);
     if (/(^|:)copy$/.test(fx)) { const x = copied(def), hit = fx === 'copy' || coin(); m = { n: m.n, c: m.c, d: hit && x ? x.d : 0 }; fx = hit && x ? fxOf(x) : ''; }
     let d = m.d, note = '', ops = [];
     if (sick(u, 'Confused') && !coin()) {
@@ -574,6 +579,7 @@
       else if (/^guard/.test(op)) { u.guard = num; extra.push(num > 999 ? 'safe next turn' : `takes ${num} less next turn`); }
       else if (op === 'trap') { def.trap = B.turnNum + 1; extra.push(`${def.card.name} can’t retreat next turn`); }
       else if (op === 'stun') { def.lock = B.turnNum + 1; extra.push(`${def.card.name} can’t attack next turn`); }
+      else if (op === 'restOne') { u.lockOne = n; u.lockOneAt = B.turnNum + 2; extra.push(`it can’t use ${m.n} next turn`); }
       else if (op === 'rest') { u.lock = B.turnNum + 2; extra.push('it must rest next turn'); }
       else if (op === 'taxA1') { def.taxA = 1; extra.push(`${def.card.name} needs 1 more Energy to attack`); }
       else if (op === 'taxR1') { def.taxR = 1; extra.push(`${def.card.name} needs 1 more Energy to retreat`); }
@@ -616,6 +622,7 @@
     const grab = (from, n, ok) => { let k = 0; for (let i = from.length - 1; i >= 0 && k < n; i--) if (ok(from[i])) { S.hand.push(from.splice(i, 1)[0]); k++; } return k; };
     const item = c => isTrainer(c) && c.stage !== 'Supporter', sup = c => isTrainer(c) && c.stage === 'Supporter';
     const run = {
+      dot() { def.dmg += num; extra.push(`${num} more on ${def.card.name}`); }, dotHand() { const n = num * S.hand.length; def.dmg += n; extra.push(`${n} on ${def.card.name}`); },
       ok() {}, pierce() {}, opening() {}, copy() {}, mayAway() {}, mayPay() {},
       cureSelf() { u.status = ''; }, koFoe() { def.dmg = Math.max(def.dmg, def.card.hp || 60); extra.push(`${def.card.name} is knocked out`); }, koMe() { u.dmg = Math.max(u.dmg, u.card.hp || 60); },
       koBench() { const x = F.bench.filter(y => isBasic(y.card)).sort((a, b) => isEx(b.card) - isEx(a.card) || hpLeft(b) - hpLeft(a))[0]; if (x) { x.dmg = Math.max(x.dmg, x.card.hp || 60); extra.push(`${x.card.name} is knocked out`); } },
@@ -626,7 +633,7 @@
       selfHurt() { const n = selfHurt(u, num) * 10; u.dmg += n; extra.push(`took ${n} itself`); },
       flood() { let k = 0; for (let i = Math.min(num, S.deck.length) - 1; i >= 0 && S.bench.length < BENCH; i--) if (isBasic(S.deck[i])) { S.bench.push(unit(S.deck.splice(i, 1)[0], T)); k++; } shuffle(S.deck, rnd); extra.push(`${k} joined the bench`); },
       nestName() { let k = 0; while (k < num && S.bench.length < BENCH) { const i = S.deck.findIndex(c => isBasic(c) && c.name.toLowerCase() === arg); if (i < 0) break; S.bench.push(unit(S.deck.splice(i, 1)[0], T)); k++; } shuffle(S.deck, rnd); extra.push(`${k} joined the bench`); },
-      luckyDraw() { let k = 0; while (k < 10 && S.jinxAt !== T && rnd() < .5) k++; extra.push(`drew ${draw(S, k)}`); },
+      luckyDraw() { let k = 0; while (k < 10 && toss(B, rnd, S.jinxAt === T)) k++; extra.push(`drew ${draw(S, k)}`); },
       tuck() { for (let i = 0; i < num && F.hand.length; i++) F.deck.push(F.hand.splice(Math.floor(rnd() * F.hand.length), 1)[0]); shuffle(F.deck, rnd); extra.push('hand cards went back to the deck'); },
       peek() { extra.push(`their hand: ${F.hand.map(c => c.name).join(', ') || 'empty'}`); },
       ripBest() { const v = c => sup(c) ? 300 : isTrainer(c) ? 150 : isMon(c) ? best(c) : 5, x = [...F.hand].sort((a, b) => v(b) - v(a))[0]; if (x) { F.discard.push(F.hand.splice(F.hand.indexOf(x), 1)[0]); extra.push(`${x.name} discarded`); } },
@@ -672,6 +679,12 @@
 
   /* Do one thing. Returns '' when done, or the reason it is not allowed. */
   function act(B, s, a, rnd = Math.random) {
+    B.flips = []; B.flipWhy = '';
+    const err = move(B, s, a, rnd);
+    if (B.flips.length) B.flipId = (B.flipId || 0) + 1;
+    return err;
+  }
+  function move(B, s, a, rnd) {
     const S = B[s], F = B[other(s)];
     if (B.winner) return 'The match is over.';
     if (a.t === 'promote') {
@@ -714,7 +727,7 @@
     else if (fx === 'gust') { swapIn(F, a.to); text += `${F.active.card.name} has to fight.`; }
     else if (fx === 'nest') { const x = S.deck.splice(pickAt, 1)[0]; S.bench.push(unit(x, B.turnNum)); shuffle(S.deck, rnd); text += `${x.name} joins the bench.`; }
     else if (fx === 'ball' || fx === 'ballSure') {
-      if (fx === 'ball' && rnd() >= .5) text += 'tails, nothing found.';
+      if (fx === 'ball' && !toss(B, rnd)) text += 'tails, nothing found.';
       else { let i = pickAt; if (i < 0) i = wanted(B, s, isMon); const x = S.deck.splice(i, 1)[0]; S.hand.push(x); shuffle(S.deck, rnd); text += `${fx === 'ball' ? 'heads! ' : ''}found ${x.name}.`; }
     } else if (fx === 'findEnergy') { S.hand.push(S.deck.splice(pickAt, 1)[0]); shuffle(S.deck, rnd); text += 'found an Energy.'; }
     else if (fx === 'salvage2') text += `took back ${salvage(S, 2)} Energy.`;
@@ -812,7 +825,7 @@
     if (B.promote.length) return 'The other player is choosing a new Pokémon.';
     if (B.turn !== s) return 'Watch what the other player does.';
     const uses = S.hand.map((c, i) => ({ c, ...handUse(B, s, i) })).filter(x => x.ok);
-    if (uses.some(x => isEnergy(x.c))) return 'Attach an Energy: tap an Energy card, then a Pokémon.';
+    if (uses.some(x => isEnergy(x.c))) return 'Attach an Energy: tap an Energy circle, then a Pokémon.';
     if (uses.some(x => isMon(x.c) && !isBasic(x.c))) return 'You can evolve: tap the glowing Pokémon in your hand.';
     if (uses.some(x => isBasic(x.c)) && S.bench.length < 2) return 'Put a Basic Pokémon on your bench so you always have a backup.';
     if ([1, 2].some(n => attackUse(B, s, n).ok)) return uses.some(x => isTrainer(x.c)) ? 'Use any Trainer cards you want, then attack. Attacking ends your turn.' : 'Attack! It ends your turn.';

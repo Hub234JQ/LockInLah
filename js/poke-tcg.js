@@ -825,12 +825,42 @@
       ids.forEach(id => { if (SAVE.owned[id]) n += SAVE.owned[id]; delete SAVE.owned[id]; delete SAVE.liveCards[id]; });
       if (what === 'all') giveStarters(SAVE);
     }
-    // Decks and binders can only hold cards that are still owned.
-    SAVE.decks.forEach(d => { const used = {}; d.cards = d.cards.filter(id => { if (RULES.isEnergy(CARD_BY_ID[id])) return true; used[id] = (used[id] || 0) + 1; return used[id] <= (SAVE.owned[id] || 0); }); });
-    SAVE.binders.forEach(b => { b.cards = b.cards.filter(id => SAVE.owned[id]); });
+    trimDecks();
     STATE.undo = { save, msg: `Deleted ${n} card${n === 1 ? '' : 's'}.` };
     STATE.picked.clear(); STATE.ask = '';
     persist();
+  }
+  // Decks and binders can only hold cards that are still owned.
+  function trimDecks() {
+    SAVE.decks.forEach(d => { const used = {}; d.cards = d.cards.filter(id => { if (RULES.isEnergy(CARD_BY_ID[id])) return true; used[id] = (used[id] || 0) + 1; return used[id] <= (SAVE.owned[id] || 0); }); });
+    SAVE.binders.forEach(b => { b.cards = b.cards.filter(id => SAVE.owned[id]); });
+  }
+
+  /* Selling cards for coins: S$1 of market price = 10 coins, at least 1. Each rarity has a top price, so opening packs and selling them can't make free coins.
+     The free starter deck copies can't be sold. */
+  const SELL_TOP = { Common: 5, Rare: 8, Holo: 20, EX: 40, SIR: 120, Crown: 200 }, SELL_NO_PRICE = { Common: 1, Rare: 2, Holo: 4, EX: 10, SIR: 30, Crown: 50 };
+  const STARTER_COPIES = (() => { const x = { owned: {} }; giveStarters(x); return x.owned; })();
+  const spareOf = id => Math.max(0, (SAVE.owned[id] || 0) - (STARTER_COPIES[id] || 0));
+  function sellPrice(c) {
+    const p = PRICES.get(priceId(c)), v = p ? p.n * (rate || { USD: 1.3, EUR: 1.5 })[p.cur] : 0;
+    return v > 0 ? Math.max(1, Math.min(SELL_TOP[c.rar] || 5, Math.round(v * 10))) : SELL_NO_PRICE[c.rar] || 1;
+  }
+  function sellList(what) { // [card, copies to sell]
+    const ids = what === 'picked' ? [...STATE.picked] : Object.keys(SAVE.owned);
+    return ids.map(id => [CARD_BY_ID[id], what === 'dup' ? Math.min(spareOf(id), Math.max(0, (SAVE.owned[id] || 0) - 1)) : spareOf(id)]).filter(([c, n]) => c && n > 0);
+  }
+  function sellSum(what) {
+    const list = sellList(what), wait = list.filter(([c]) => { const id = priceId(c); return id && !PRICES.has(id); }).length;
+    return { list, wait, n: list.reduce((t, x) => t + x[1], 0), coins: list.reduce((t, [c, n]) => t + sellPrice(c) * n, 0) };
+  }
+  const sellText = q => q.wait ? `Checking prices… ${q.list.length - q.wait} of ${q.list.length}` : `Sell ${q.n} card${q.n === 1 ? '' : 's'} for ${q.coins.toLocaleString()} coin${q.coins === 1 ? '' : 's'}?`;
+  function sellCards(what) {
+    const q = sellSum(what); if (q.wait || !q.n || typeof window.addCoins !== 'function') return;
+    const save = JSON.stringify(SAVE);
+    q.list.forEach(([c, n]) => { SAVE.owned[c.id] -= n; if (SAVE.owned[c.id] <= 0) { delete SAVE.owned[c.id]; delete SAVE.liveCards[c.id]; } });
+    trimDecks(); persist(); window.addCoins(q.coins);
+    STATE.undo = { save, coins: q.coins, msg: `Sold ${q.n} card${q.n === 1 ? '' : 's'} for ${q.coins.toLocaleString()} coins.` };
+    STATE.picked.clear(); STATE.ask = '';
   }
 
   const TCGDEX_TYPE_MAP = {
@@ -1194,6 +1224,8 @@
   const priceHTML = c => { const id = priceId(c); return id ? `<span class="ptcg-price" data-tcg-price="${esc(id)}" title="${esc(priceTip(id))}">${priceText(id)}</span>` : ''; };
   function paintPrices() {
     document.querySelectorAll('[data-tcg-price]').forEach(el => { const id = el.dataset.tcgPrice; el.textContent = priceText(id); el.title = priceTip(id); });
+    const sell = document.querySelector('[data-tcg-sell]');
+    if (sell) { const q = sellSum(sell.dataset.tcgSell); sell.textContent = sellText(q); const b = document.getElementById('tcg-sell-yes'); if (b) b.disabled = !!q.wait || !q.n; }
     const sum = document.querySelector('[data-tcg-worth]');
     if (sum) sum.textContent = worthText(sum.dataset.tcgWorth === 'pack' ? (STATE.opened || []).map(x => [x.card, 1]) : ownedCards().map(c => [c, SAVE.owned[c.id]]));
   }
@@ -1390,17 +1422,18 @@
       const pick = (key, label, any, m, now, name = k => k, order = (a, b) => String(a).localeCompare(String(b))) => `<label>${label}<select data-tcg-sel="${key}"><option value="">${any}</option>${[...m.keys()].sort(order).map(k => `<option value="${esc(k)}"${now === String(k) ? ' selected' : ''}>${esc(name(k))} (${m.get(k)})</option>`).join('')}</select></label>`;
       const ranges = tally(c => { const n = numOf(c); if (!n) return ''; const a = Math.floor((n - 1) / 50) * 50 + 1; return `${a}-${a + 49}`; });
       const fltOn = [STATE.filterType !== 'All', F.kind, F.mon, F.rar, F.set, F.stage, F.range, F.dup].filter(Boolean).length;
-      const canManage = isAdmin();
-      if (!canManage) STATE.manage = false;
+      const canDelete = isAdmin(), spareSell = { picked: sellSum('picked').n, dup: sellSum('dup').n, all: sellSum('all').n };
       const spare = allOwnedPool.reduce((n, c) => n + Math.max(0, SAVE.owned[c.id] - 1), 0);
       const ASK = {
         picked: `Delete ${STATE.picked.size} selected card${STATE.picked.size === 1 ? '' : 's'}, with every copy?`,
         dup: `Delete ${spare} extra cop${spare === 1 ? 'y' : 'ies'} and keep one of each card?`,
         all: 'Delete every card you have? You keep the starter deck cards.'
       };
+      const sellBtn = (k, label) => `<button type="button" class="chip" data-tcg-ask="sell-${k}"${spareSell[k] ? '' : ' disabled'}>${label}</button>`;
       const manageHTML = STATE.manage ? `<div class="ptcg-manage">
-          ${STATE.ask ? `<b>${ASK[STATE.ask]}</b><button type="button" class="btn ptcg-danger" id="tcg-del-yes">Delete</button><button type="button" class="chip" id="tcg-del-no">Cancel</button>`
-          : `<b>${STATE.picked.size} selected</b><button type="button" class="chip" id="tcg-pick-all">Select all shown</button><button type="button" class="chip" data-tcg-ask="picked"${STATE.picked.size ? '' : ' disabled'}>Delete selected</button><button type="button" class="chip" data-tcg-ask="dup"${spare ? '' : ' disabled'}>Delete extra copies</button><button type="button" class="chip" data-tcg-ask="all">Delete all</button>`}
+          ${STATE.ask.startsWith('sell-') ? `<span><b data-tcg-sell="${STATE.ask.slice(5)}">${sellText(sellSum(STATE.ask.slice(5)))}</b><br><small class="mut">${STATE.ask === 'sell-dup' ? 'You keep one of each card.' : 'Sold cards also leave your decks and binders. Starter deck cards stay.'}</small></span><button type="button" class="btn" id="tcg-sell-yes"${sellSum(STATE.ask.slice(5)).wait ? ' disabled' : ''}>Sell</button><button type="button" class="chip" id="tcg-del-no">Cancel</button>`
+          : STATE.ask ? `<b>${ASK[STATE.ask]}</b><button type="button" class="btn ptcg-danger" id="tcg-del-yes">Delete</button><button type="button" class="chip" id="tcg-del-no">Cancel</button>`
+          : `<b>${STATE.picked.size} selected</b><button type="button" class="chip" id="tcg-pick-all">Select all shown</button>${sellBtn('picked', 'Sell selected')}${sellBtn('dup', 'Sell extra copies')}${sellBtn('all', 'Sell all')}${canDelete ? `<button type="button" class="chip" data-tcg-ask="picked"${STATE.picked.size ? '' : ' disabled'}>Delete selected</button><button type="button" class="chip" data-tcg-ask="dup"${spare ? '' : ' disabled'}>Delete extra copies</button><button type="button" class="chip" data-tcg-ask="all">Delete all</button>` : ''}`}
         </div>` : '';
       const undoHTML = STATE.undo ? `<div class="ptcg-manage" role="status"><span>${esc(STATE.undo.msg)}</span><button type="button" class="chip" id="tcg-undo">Undo</button></div>` : '';
       const curDeck = getActiveDeck();
@@ -1484,7 +1517,7 @@
             <div class="ptcg-pickers">
               <select data-tcg-sort aria-label="Sort cards">${Object.entries(SORTS).map(([id, [name]]) => `<option value="${id}"${STATE.sort === id ? ' selected' : ''}>${name}</option>`).join('')}</select>
               <button type="button" class="chip${fltOn ? ' on' : ''}" id="tcg-flt-open" aria-expanded="${STATE.fltOpen}">Filters${fltOn ? ` <span class="project-count">${fltOn}</span>` : ''}</button>
-              ${canManage ? `<button type="button" class="chip${STATE.manage ? ' on' : ''}" id="tcg-manage" aria-pressed="${STATE.manage}">${STATE.manage ? 'Done' : 'Manage'}</button>` : ''}
+              <button type="button" class="chip${STATE.manage ? ' on' : ''}" id="tcg-manage" aria-pressed="${STATE.manage}">${STATE.manage ? 'Done' : canDelete ? 'Sell or delete' : 'Sell cards'}</button>
             </div>
           </div>
           ${STATE.fltOpen ? `<div class="ptcg-filters">
@@ -1562,6 +1595,7 @@
       if (STATE.ripping || !STATE.stagePack || STATE.liveRippingBusy) return;
       if (wallet() < PACK_COST) { STATE.liveErr = `Not enough coins — a pack costs ${PACK_COST}. Win battles to earn more.`; tcgPage(); return; }
       if (!window.spendCoins?.(PACK_COST)) return;   // charge for the pack
+      STATE.undo = null; // an undo now would take the new cards away
       persist();
       STATE.ripping = true;
       const pkEl = root.querySelector('#tcg-big-pack');
@@ -1652,8 +1686,9 @@
     on('#tcg-pick-all', () => root.querySelectorAll('[data-tcg-pick]').forEach(b => STATE.picked.add(b.dataset.tcgPick)));
     on('#tcg-del-no', () => { STATE.ask = ''; });
     on('#tcg-del-yes', () => deleteCards(STATE.ask));
-    on('#tcg-undo', () => { if (STATE.undo) { SAVE = JSON.parse(STATE.undo.save); Object.values(SAVE.liveCards || {}).forEach(c => { CARD_BY_ID[c.id] = c; }); STATE.undo = null; persist(); } });
-    root.querySelectorAll('[data-tcg-ask]').forEach(b => b.addEventListener('click', () => { STATE.ask = b.dataset.tcgAsk; tcgPage(); }));
+    on('#tcg-sell-yes', () => sellCards(STATE.ask.slice(5)));
+    on('#tcg-undo', () => { if (STATE.undo?.coins && !window.spendCoins?.(STATE.undo.coins)) { STATE.undo.msg = `You need ${STATE.undo.coins.toLocaleString()} coins to undo the sale.`; return; } if (STATE.undo) { SAVE = JSON.parse(STATE.undo.save); Object.values(SAVE.liveCards || {}).forEach(c => { CARD_BY_ID[c.id] = c; }); STATE.undo = null; persist(); } });
+    root.querySelectorAll('[data-tcg-ask]').forEach(b => b.addEventListener('click', () => { STATE.ask = b.dataset.tcgAsk; if (STATE.ask.startsWith('sell-')) { loadRate(); sellList(STATE.ask.slice(5)).forEach(([c]) => askPrice(priceId(c))); } tcgPage(); }));
     root.querySelectorAll('[data-tcg-pick]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.tcgPick; if (!STATE.picked.delete(id)) STATE.picked.add(id); tcgPage(); }));
     root.querySelectorAll('[data-tcg-dsub]').forEach(b => b.addEventListener('click', () => { STATE.deckSubTab = b.dataset.tcgDsub; tcgPage(); }));
     root.querySelector('#tcg-owned-q')?.addEventListener('input', e => {

@@ -299,7 +299,55 @@
       return flip ? 63 - k : k;
     }
     const [ex, ey, ez] = (() => { const y1 = dist * sp, z0 = dist * cp; return [z0 * syw, y1, z0 * cyw]; })();
-    return { project, toCamZ, pickBoardSquare, eye: [ex, ey, ez] };
+    return { project, toCamZ, pickBoardSquare, eye: [ex, ey, ez], view: { cyw, syw, cp, sp, dist, fov, cx, cy } };
+  }
+
+  /* The pieces are drawn by the graphics card, so turning the board stays smooth. Same shapes, colours and light as the plain drawing below, which is kept for devices without it. */
+  let GL = null, glOff = false;
+  function triangles(f) { // cut a face into triangles; the horse's head bends inwards, so corners are cut one by one
+    const n = f.v.length; if (n < 5) return Array.from({ length: n - 2 }, (_, i) => [0, i + 1, i + 2]);
+    const l = Math.hypot(f.n[0], f.n[2]) || 1, P = f.v.map(q => [(q[0] * f.n[2] - q[2] * f.n[0]) / l, q[1]]), cr = (a, b, c) => (P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[b][1] - P[a][1]) * (P[c][0] - P[a][0]);
+    const dir = P.reduce((t, a, i) => { const b = P[(i + 1) % n]; return t + a[0] * b[1] - b[0] * a[1]; }, 0) > 0 ? 1 : -1, left = P.map((_, i) => i), out = [];
+    for (let guard = 0; left.length > 3 && guard < 200; guard++) { let cut = false;
+      for (let i = 0; i < left.length; i++) { const a = left[(i + left.length - 1) % left.length], b = left[i], c = left[(i + 1) % left.length]; if (cr(a, b, c) * dir <= 0 || left.some(q => q !== a && q !== b && q !== c && cr(a, b, q) * dir >= 0 && cr(b, c, q) * dir >= 0 && cr(c, a, q) * dir >= 0)) continue; out.push([a, b, c]); left.splice(i, 1); cut = true; break; }
+      if (!cut) break; }
+    for (let i = 1; i < left.length - 1; i++) out.push([left[0], left[i], left[i + 1]]);
+    return out;
+  }
+  function startGL() {
+    if (GL || glOff) return GL;
+    try {
+      const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true }); if (!gl) throw 0;
+      const make = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, make(gl.VERTEX_SHADER, `precision highp float;
+        attribute vec3 v,n,c;attribute vec2 k;uniform vec3 at,eye,base;uniform vec4 rot,lens;uniform vec2 size;uniform float turn,shine,dist;varying vec3 col;
+        void main(){vec3 t=vec3(turn,1.,turn),N=n*t,C=c*t+at,p=v*t+at,E=eye-C,L=normalize(vec3(-.5,.8,.5));
+          if(dot(N,E)<=0.){gl_Position=vec4(0.,0.,9.,1.);col=vec3(0.);return;}
+          float g=pow(max(0.,dot(N,normalize(L+normalize(E)))),24.)*shine*k.x,b=(.5+.56*pow(dot(N,L)*.5+.5,1.4))*k.x;col=min(base*b+g,1.);
+          float x=p.x*rot.x-p.z*rot.y,z=-(p.x*rot.y+p.z*rot.x),y=p.y*rot.z+z*rot.w,w=-p.y*rot.w+z*rot.z+dist,f=2.*lens.x;
+          gl_Position=vec4((2.*lens.y/size.x-1.)*w+x*f/size.x,(1.-2.*lens.z/size.y)*w+y*f/size.y,(w-k.y)*1.1-4.4,w);}`));
+      gl.attachShader(pr, make(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 col;void main(){gl_FragColor=vec4(col,1.);}'));
+      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link'); gl.useProgram(pr);
+      const data = [], part = {}; for (const t in MESHES) { const from = data.length / 11; for (const f of MESHES[t]) for (const tri of triangles(f)) for (const i of tri) data.push(...f.v[i], ...f.n, ...f.c, f.k, f.top ? .05 : 0); part[t] = [from, data.length / 11 - from]; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      [['v', 3, 0], ['n', 3, 12], ['c', 3, 24], ['k', 2, 36]].forEach(([a, n, o]) => { const i = gl.getAttribLocation(pr, a); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, o); });
+      const U = {}; for (const u of ['at', 'eye', 'base', 'rot', 'lens', 'size', 'turn', 'shine', 'dist']) U[u] = gl.getUniformLocation(pr, u);
+      gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
+      cv.addEventListener('webglcontextlost', () => { GL = null; });
+      GL = { cv, gl, U, part };
+    } catch { glOff = true; }
+    return GL;
+  }
+  function piecesByGL(ctx, pieces, cam, flip, W, H, dpr) {
+    const g = startGL(); if (!g || g.gl.isContextLost()) return false;
+    const { cv, gl, U, part } = g, v = cam.view, w = Math.round(W * dpr), h = Math.round(H * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform3fv(U.eye, cam.eye); gl.uniform4f(U.rot, v.cyw, v.syw, v.cp, v.sp); gl.uniform4f(U.lens, v.fov, v.cx, v.cy, 0); gl.uniform2f(U.size, W, H); gl.uniform1f(U.dist, v.dist);
+    for (const p of pieces) { const white = p.piece[0] === 'w', [from, n] = part[p.piece[1]] || part.P;
+      gl.uniform3f(U.at, p.wx, p.lift, p.wz); gl.uniform1f(U.turn, white === !flip ? 1 : -1); gl.uniform1f(U.shine, white ? .1 : .26); gl.uniform3fv(U.base, white ? [246 / 255, 238 / 255, 224 / 255] : [86 / 255, 78 / 255, 108 / 255]); gl.drawArrays(gl.TRIANGLES, from, n); }
+    ctx.drawImage(cv, 0, 0, W, H); return true;
   }
 
   window.renderReal3DChess = function renderReal3DChess(canvas, opts) {
@@ -422,6 +470,10 @@
       ctx.closePath();
     };
 
+    if (!isAnime && !window.CHESS_NO_GL) {
+      for (const p of pieces) { ringPts(p.wx + 0.07, p.wz + 0.07, 0.35, 0.012, 10); ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fill(); if (sel === p.idx) { ringPts(p.wx, p.wz, 0.42, 0.016, 12); ctx.strokeStyle = 'rgba(96,165,250,.92)'; ctx.lineWidth = 2.2; ctx.stroke(); } }
+      if (piecesByGL(ctx, pieces, cam, flip, W, H, dpr)) { canvas._ch3dPick = (px, py) => cam.pickBoardSquare(px, py, flip); return; }
+    }
     for (const p of pieces) {
       // Soft elliptical ground shadow
       ringPts(p.wx + 0.07, p.wz + 0.07, 0.35, 0.012, 10);

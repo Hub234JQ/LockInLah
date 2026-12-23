@@ -22,7 +22,7 @@
     const pip = (el, big) => `<i class="tb-pip${big ? ' big' : ''}" style="--c:${COLOR[el] || COLOR.Any}" title="${esc(el)} Energy">${glyph(el)}</i>`;
 
     /* Energy has no scan to show, so it is drawn. Everything else uses the real card picture. */
-    const face = (c, big) => R.isEnergy(c) ? `<span class="tb-en" style="--c:${COLOR[R.energyOf(c)] || COLOR.Any}"><b>${esc(R.energyOf(c))}</b>${glyph(R.energyOf(c))}<small>Energy</small></span>` : picHTML(c, big);
+    const face = (c, big) => R.isEnergy(c) ? `<span class="tb-en" style="--c:${COLOR[R.energyOf(c)] || COLOR.Any}"><b>${esc(R.energyOf(c))}</b>${glyph(R.energyOf(c))}</span>` : picHTML(c, big);
 
     const openRoom = () => { try { const r = JSON.parse(sessionStorage.getItem(ROOM_KEY) || 'null'); return r && r.until > Date.now() ? r.id : ''; } catch { return ''; } };
     /* ---------- Lobby ---------- */
@@ -127,9 +127,22 @@
           ${sideHTML(M.me, T, fresh)}
         </div>
         <div class="tb-info">${infoHTML()}</div>
-        <div class="tb-hand" aria-label="Your hand">${mine().hand.map((c, i) => { const u = R.handUse(B, M.me, i), on = M.pick?.h === i; return `<button type="button" class="tb-hcard${u.ok && myTurn() ? ' ok' : ''}${on ? ' on' : ''}" data-tb-hand="${i}" aria-pressed="${on}" aria-label="${esc(c.name)}">${face(c)}</button>`; }).join('') || '<span class="mut">No cards in hand</span>'}</div>
-        ${sheetHTML()}${B.winner ? endHTML() : ''}
+        <div class="tb-cards">${orbsHTML()}<div class="tb-hand" aria-label="Your hand">${mine().hand.map((c, i) => { if (R.isEnergy(c)) return ''; const u = R.handUse(B, M.me, i), on = M.pick?.h === i; return `<button type="button" class="tb-hcard${u.ok && myTurn() ? ' ok' : ''}${on ? ' on' : ''}" data-tb-hand="${i}" aria-pressed="${on}" aria-label="${esc(c.name)}">${face(c)}</button>`; }).join('') || '<span class="mut">No cards in hand</span>'}</div></div>
+        ${coinsHTML()}${sheetHTML()}${B.winner ? endHTML() : ''}
       </section>`;
+    }
+    // Energy in hand: one round token for each type with a number, kept apart from the cards.
+    function orbsHTML() {
+      const groups = new Map(); mine().hand.forEach((c, i) => { if (R.isEnergy(c)) groups.set(c.id, [...(groups.get(c.id) || []), i]); });
+      return groups.size ? `<div class="tb-orbs" aria-label="Your Energy">${[...groups.values()].map(list => { const i = list.includes(M.pick?.h) ? M.pick.h : list[0], c = mine().hand[i], el = R.energyOf(c), on = M.pick?.h === i, ok = R.handUse(M.B, M.me, i).ok && myTurn(); return `<button type="button" class="tb-orb${ok ? ' ok' : ''}${on ? ' on' : ''}" style="--c:${COLOR[el] || COLOR.Any}" data-tb-hand="${i}" aria-pressed="${on}" aria-label="${esc(c.name)}, ${list.length} in hand" title="${esc(c.name)}">${glyph(el)}${list.length > 1 ? `<b>${list.length}</b>` : ''}</button>`; }).join('')}</div>` : '';
+    }
+    /* The coins of the last move: they spin, land on heads (Poké Ball side) or tails, then fade. */
+    const FLIP_MS = 2600;
+    function coinsHTML() {
+      const B = M.B, list = (B.flips || []).slice(0, 10), t = Date.now() - (M.flipAt || 0);
+      if (!list.length || M.flipSeen !== B.flipId || t > FLIP_MS) return '';
+      const h = list.filter(Boolean).length, text = B.flipWhy === 'first' ? (B.first === M.me ? 'You go first' : `${foeName()} goes first`) : list.length === 1 ? (h ? 'Heads!' : 'Tails') : `${h} of ${list.length} heads`;
+      return `<div class="tb-flip" role="status" style="--ago:${-t}ms"><div>${list.map((x, i) => `<span class="tb-coin ${x ? 'h' : 't'}" style="--i:${i}"><i class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0z" fill="#ef4444"/><path d="M3 12a9 9 0 0 0 18 0z" fill="#fff"/><path d="M3 12h18" stroke="#1f2937" stroke-width="1.6"/><circle cx="12" cy="12" r="9" fill="none" stroke="#1f2937" stroke-width="1.4"/><circle cx="12" cy="12" r="2.8" fill="#fff" stroke="#1f2937" stroke-width="1.4"/></svg></i><i class="b">T</i></span>`).join('')}</div><b>${esc(text)}</b></div>`;
     }
     function sheetHTML() {
       const s = M.sheet; if (!s) return '';
@@ -177,11 +190,12 @@
     function stop() { clearTimeout(M.timer); M.B = null; M.pick = null; M.sheet = null; }
     function sound() { const f = M.B?.fx; if (!f || f.id === M.heard) return; M.heard = f.id; sfx(f.kind === 'attack' ? 'hit' : f.kind === 'evolve' ? 'evolve' : 'energy'); }
     function after() {
+      if (M.B?.flips?.length && M.flipSeen !== M.B.flipId) { M.flipSeen = M.B.flipId; M.flipAt = Date.now(); sfx('energy'); }
       sound(); store();
       if (M.B?.winner) finish();
       redraw();
       clearTimeout(M.timer);
-      if (!M.on && M.B && !M.B.winner && M.B.phase === 'play' && (M.B.promote.includes('p2') || (!M.B.promote.length && M.B.turn === 'p2'))) M.timer = setTimeout(botStep, M.B.fx?.kind === 'attack' ? 1250 : 800);
+      if (!M.on && M.B && !M.B.winner && M.B.phase === 'play' && (M.B.promote.includes('p2') || (!M.B.promote.length && M.B.turn === 'p2'))) M.timer = setTimeout(botStep, Math.max(M.B.fx?.kind === 'attack' ? 1250 : 800, (M.flipAt || 0) + FLIP_MS - 300 - Date.now()));
     }
     function botStep() {
       const B = M.B; if (!B || B.winner || M.on) return;
@@ -236,7 +250,7 @@
             const dx = ev.clientX - sx, dy = ev.clientY - sy;
             if (Math.hypot(dx, dy) < 9) return;
             if (!u.ok || (e.pointerType === 'touch' && Math.abs(dx) > Math.abs(dy))) return done(); // sideways swipe scrolls the hand
-            ghost = card.cloneNode(true); ghost.className = 'tb-hcard tb-ghost'; ghost.style.width = card.offsetWidth + 'px'; root.querySelector('.tb').append(ghost); card.style.opacity = '.25';
+            ghost = card.cloneNode(true); ghost.className = (R.isEnergy(mine().hand[h]) ? 'tb-orb' : 'tb-hcard') + ' tb-ghost'; ghost.style.width = card.offsetWidth + 'px'; root.querySelector('.tb').append(ghost); card.style.opacity = '.25';
             if (u.targets) u.targets.forEach(t => root.querySelector(`[data-tb-unit="${u.need === 'foe' ? foe() : M.me}:${t}"]`)?.classList.add('can'));
           }
           ev.preventDefault(); ghost.style.transform = `translate(${ev.clientX - card.offsetWidth / 2}px,${ev.clientY - 70}px) rotate(-3deg)`;
@@ -421,6 +435,13 @@
       .tb-dmg{position:absolute;left:50%;top:30%;z-index:7;font:900 40px 'Space Grotesk',Inter,sans-serif;color:#ff6b6b;text-shadow:0 2px 0 #5f0000,0 0 16px #000;pointer-events:none;animation:tbDmg 1.200s ease forwards}@keyframes tbDmg{0%{opacity:0;transform:translate(-50%,16px) scale(.5)}25%{opacity:1;transform:translate(-50%,0) scale(1.200)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px)}}
       .tb-say{flex:1 1 100%;text-align:center;font-size:14px;color:#d5deec;min-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .tb-info{display:flex;align-items:center;justify-content:center;gap:10px;min-height:42px;font-size:15px;font-weight:600}.tb-info :is(.btn,.chip){margin:0;min-height:40px;padding:6px 16px}.tb-info span b{color:#fde047}
+      .tb-flip{position:absolute;inset:0;z-index:15;display:grid;place-content:center;justify-items:center;gap:14px;pointer-events:none;animation:tbflipout 2.6s var(--ago) both}.tb-flip>div{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:min(92vw,560px);perspective:700px}.tb-flip>b{padding:7px 18px;border-radius:20px;background:rgba(8,12,28,.9);border:1px solid rgba(253,224,71,.6);color:#fde047;font-size:20px;animation:tbflipword 2.6s var(--ago) both}
+      .tb-coin{position:relative;width:min(92px,17vw);aspect-ratio:1;transform-style:preserve-3d;animation:tbcoin 1.2s calc(var(--ago) + var(--i)*70ms) cubic-bezier(.3,.1,.3,1) both}.tb-coin.h{--end:1800deg}.tb-coin.t{--end:1980deg}.tb-coin i{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:4px solid #b45309;background:radial-gradient(circle at 35% 30%,#fef3c7,#fbbf24 55%,#d97706);color:#78350f;font:800 34px system-ui;box-shadow:0 10px 26px rgba(0,0,0,.5)}.tb-coin svg{width:74%}.tb-coin .b{transform:rotateX(180deg)}
+      @keyframes tbcoin{0%{transform:translateY(60px) rotateX(0)}45%{transform:translateY(-120px) rotateX(calc(var(--end)*.55))}100%{transform:none;transform:rotateX(var(--end))}}@keyframes tbflipout{0%,86%{opacity:1}100%{opacity:0;visibility:hidden}}@keyframes tbflipword{0%,46%{opacity:0;transform:scale(.7)}54%,100%{opacity:1;transform:none}}
+      @media(prefers-reduced-motion:reduce){.tb-coin{animation-duration:1ms}}
+      .tb-cards{display:flex;align-items:center;gap:10px;min-width:0}.tb-cards{justify-content:center}.tb-cards .tb-hand{flex:0 1 auto;min-width:0}.tb-orbs{flex:none;display:flex;flex-flow:column wrap;gap:8px;max-height:128px;padding:8px 2px 2px}
+      .tb-orb{position:relative;display:grid;place-items:center;width:52px;height:52px;margin:0;padding:0;border:2px solid rgba(255,255,255,.35);border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 60%,color-mix(in srgb,var(--c) 70%,#000));color:#10141f;cursor:pointer;touch-action:none}.tb-orb svg{width:28px;height:28px}.tb-orb b{position:absolute;right:-5px;bottom:-4px;min-width:21px;padding:0 5px;border-radius:11px;background:#0b1020;color:#fff;border:1px solid rgba(255,255,255,.45);font-size:12.500px;line-height:19px;text-align:center}.tb-orb.ok{border-color:#fde047;box-shadow:0 0 12px rgba(253,224,71,.4)}.tb-orb.on{border-color:#fff;box-shadow:0 0 0 3px #fff}
+      .tb-hcard:has(>.tb-en){display:grid;place-items:center;border-color:transparent;background:none;box-shadow:none}.tb-hcard>.tb-en,.tb-pile .tb-en,.tb-big .tb-en{border-radius:50%;height:auto;aspect-ratio:1}.tb-pile .tb-en b{display:none}.tb-big:has(.tb-en){display:grid;place-items:center}
       .tb-hand{display:flex;gap:8px;justify-content:safe center;overflow-x:auto;padding:8px 4px 2px;scrollbar-width:none}.tb-hand::-webkit-scrollbar{display:none}
       .tb-hcard{position:relative;flex:none;display:block;width:var(--hw,90px);aspect-ratio:63/88;margin:0;padding:0;border:2px solid rgba(255,255,255,.28);border-radius:9px;background:#0f172a;overflow:hidden;cursor:pointer;touch-action:pan-x;transition:transform .15s}.tb-hcard img{width:100%;height:100%;object-fit:cover;display:block}.tb-hcard.ok{border-color:#fde047;box-shadow:0 0 12px rgba(253,224,71,.35)}.tb-hcard.on{transform:translateY(-7px);border-color:#fff;box-shadow:0 0 0 2px #fff}.tb-ghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;box-shadow:0 18px 40px #000}
       .tb-en{display:grid;place-items:center;align-content:center;gap:4px;width:100%;height:100%;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--c) 80%,#fff),color-mix(in srgb,var(--c) 75%,#000));color:#10141f;font-size:12px}.tb-en svg{width:46%;height:auto}.tb-en small{font-weight:600}
@@ -432,7 +453,8 @@
         .tb-duel{grid-template-columns:1fr auto 24px auto 1fr;grid-template-areas:". me vs foe ." "moves moves moves moves moves";gap:8px;align-content:center}.tb-moves{grid-area:moves;width:100%;justify-self:stretch;gap:5px}.tb-duel>.tb-card:nth-of-type(1){grid-area:me}.tb-vs{grid-area:vs}.tb-vs+.tb-card{grid-area:foe}.tb-foeinfo{display:none}.tb-ring{top:34%;width:52vw}
         .tb-atk{padding:5px 10px;gap:0 8px}.tb-atk small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-atk strong{font-size:17px}.tb-turnbtns .chip,.tb-info :is(.btn,.chip){min-height:42px}.tb-info{font-size:14px;line-height:1.300}.tb-say{font-size:13px;white-space:normal;max-height:34px}.tb-shout{font-size:20px;top:34%}.tb-dmg{font-size:30px}
         .front .tb-hp{height:20px;top:-9px}.front .tb-hp b{font-size:13px}.tb-status{font-size:11px;padding:1px 7px}.tb-sheet>.look{grid-template-columns:1fr}.tb-big{width:min(190px,46vw);margin:0 auto}.tb-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.tb-decks{grid-template-columns:1fr 1fr}.tb-deck{padding:6px;gap:8px}.tb-deck img{width:38px}.tb-go>*{flex:1 1 100%;justify-content:center}}
-      @media(prefers-reduced-motion:reduce){.tb *{animation-duration:.01ms!important;transition:none!important}.tb-shout{display:none}}`;
+      @media(prefers-reduced-motion:reduce){.tb *{animation-duration:.01ms!important;transition:none!important}.tb-shout{display:none}.tb .tb-flip,.tb .tb-flip>b{animation-duration:2.6s!important}}
+      .tb:has(.tb-flip) :is(.tb-shout,.tb-dmg,.lunge,.struck){animation-delay:1.3s;animation-fill-mode:both}`;
       document.head.append(st);
     }
     return { html, wire, create, join, face, COLOR, glyph, playing: () => !!(M.B || M.on), inMatch: () => !!M.B && !!M.B.p2, exit: () => { if (M.on) { M.sheet = { kind: 'leave' }; redraw(); } else { store(); stop(); redraw(); } } };
