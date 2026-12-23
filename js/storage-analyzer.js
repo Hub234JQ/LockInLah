@@ -1,34 +1,85 @@
-/* LockInLah — Local Storage & File Size Checker (Laptop & Mobile, 100% private in-browser) */
+/* LockInLah — Local Storage & File Size Checker (Laptop Auto-Sync + Mobile, 100% private in-browser) */
 (function () {
   const CATS = [
     { id: 'video', label: 'Videos', color: '#f472b6', exts: new Set(['mp4','mkv','mov','avi','webm','flv','wmv','m4v','ts','3gp','mpeg','mpg']) },
     { id: 'image', label: 'Images', color: '#38bdf8', exts: new Set(['jpg','jpeg','png','webp','gif','heic','heif','bmp','svg','avif','raw','cr2','nef','dng','psd','tif','tiff']) },
-    { id: 'archive', label: 'Archives & Apps', color: '#fbbf24', exts: new Set(['zip','rar','7z','tar','gz','bz2','xz','iso','exe','msi','dmg','pkg','apk','xapk','deb','appimage']) },
+    { id: 'archive', label: 'Archives & Apps', color: '#fbbf24', exts: new Set(['zip','rar','7z','tar','gz','bz2','xz','iso','exe','msi','dmg','pkg','apk','xapk','deb','appimage','vhdx','vmdk']) },
     { id: 'audio', label: 'Audio', color: '#a78bfa', exts: new Set(['mp3','wav','flac','m4a','aac','ogg','opus','wma','aiff']) },
     { id: 'doc', label: 'Docs & Code', color: '#4ade80', exts: new Set(['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','md','csv','json','xml','html','css','js','ts','py','java','c','cpp','cs','go','rs','sql','log']) },
     { id: 'other', label: 'Other', color: '#94a3b8', exts: new Set() }
   ];
 
+  /* Tiny IndexedDB helper to persist the linked storage-scan.json FileSystemFileHandle */
+  const IDB_NAME = 'amlq-storage-scan-db';
+  const IDB_STORE = 'handles';
+  function openHandleDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function saveLinkedHandle(handle) {
+    try {
+      const db = await openHandleDB();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(handle, 'scanJson');
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    } catch {}
+  }
+  async function loadLinkedHandle() {
+    try {
+      const db = await openHandleDB();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const r = tx.objectStore(IDB_STORE).get('scanJson');
+        r.onsuccess = () => res(r.result || null);
+        r.onerror = () => rej(r.error);
+      });
+    } catch { return null; }
+  }
+  async function clearLinkedHandle() {
+    try {
+      const db = await openHandleDB();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete('scanJson');
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    } catch {}
+  }
+
   const STATE = {
     scanning: false,
     abort: false,
     rootName: '',
+    scannedAt: 0,
+    driveUsed: 0,
+    driveFree: 0,
+    driveTotal: 0,
     scannedFiles: 0,
     scannedBytes: 0,
     skippedErrors: 0,
-    files: [],       // { name, path, dir, size, mtime, cat }
-    folders: [],     // { path, size, count }
-    dupes: [],       // { key, name, size, count, wasted, paths[] }
+    files: [],
+    folders: [],
+    dupes: [],
     catTotals: {},
-    tab: 'folders',  // 'folders' | 'files' | 'dupes'
+    tab: 'folders',
     catFlt: 'all',
     dirFlt: '',
     q: '',
-    sort: 'size',    // 'size' | 'oldest' | 'newest'
+    sort: 'size',
     shown: 25,
     err: '',
-    est: null,       // { usage, quota }
-    copiedCmd: false
+    est: null,
+    copiedCmd: false,
+    linkedHandle: null,
+    linkedName: '',
+    linkedNeedsPerm: false,
+    autoChecked: false
   };
 
   let MOUNT_EL = null;
@@ -47,6 +98,12 @@
     if (!ms) return '—';
     try { return new Date(ms).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }); }
     catch { return '—'; }
+  }
+
+  function fmtDateTime(ms) {
+    if (!ms) return '';
+    try { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+    catch { return ''; }
   }
 
   function classify(name) {
@@ -71,21 +128,18 @@
       ct.bytes += f.size;
       ct.count++;
 
-      // Roll up size into every parent folder level so top-level & nested hogs both stand out
       const parts = f.path.split('/');
-      parts.pop(); // remove filename
+      parts.pop();
       let acc = '';
       if (!parts.length) {
         const cur = folderMap.get('(root)') || { path: '(root)', size: 0, count: 0 };
-        cur.size += f.size;
-        cur.count++;
+        cur.size += f.size; cur.count++;
         folderMap.set('(root)', cur);
       } else {
         for (let i = 0; i < parts.length; i++) {
           acc = acc ? acc + '/' + parts[i] : parts[i];
           const cur = folderMap.get(acc) || { path: acc, size: 0, count: 0 };
-          cur.size += f.size;
-          cur.count++;
+          cur.size += f.size; cur.count++;
           folderMap.set(acc, cur);
         }
       }
@@ -102,20 +156,17 @@
     const dupes = [];
     for (const g of dupeMap.values()) {
       if (g.paths.length > 1) {
-        dupes.push({
-          key: g.key,
-          name: g.name,
-          size: g.size,
-          count: g.paths.length,
-          wasted: g.size * (g.paths.length - 1),
-          paths: g.paths
-        });
+        dupes.push({ key: g.key, name: g.name, size: g.size, count: g.paths.length, wasted: g.size * (g.paths.length - 1), paths: g.paths });
       }
     }
     dupes.sort((a, b) => b.wasted - a.wasted);
     files.sort((a, b) => b.size - a.size);
 
     STATE.rootName = rootName;
+    STATE.scannedAt = Date.now();
+    STATE.driveUsed = 0;
+    STATE.driveFree = 0;
+    STATE.driveTotal = 0;
     STATE.files = files;
     STATE.folders = folders;
     STATE.dupes = dupes;
@@ -155,19 +206,10 @@
             try {
               const f = await entry.getFile();
               const size = Number(f.size) || 0;
-              files.push({
-                name,
-                path: rel,
-                dir: prefix || '(root)',
-                size,
-                mtime: Number(f.lastModified) || 0,
-                cat: classify(name)
-              });
+              files.push({ name, path: rel, dir: prefix || '(root)', size, mtime: Number(f.lastModified) || 0, cat: classify(name) });
               STATE.scannedFiles++;
               STATE.scannedBytes += size;
-            } catch {
-              STATE.skippedErrors++;
-            }
+            } catch { STATE.skippedErrors++; }
           }
           if (performance.now() - lastPaint > 160) {
             lastPaint = performance.now();
@@ -175,9 +217,7 @@
             await new Promise(r => setTimeout(r, 0));
           }
         }
-      } catch {
-        STATE.skippedErrors++;
-      }
+      } catch { STATE.skippedErrors++; }
     }
 
     try {
@@ -203,36 +243,11 @@
       const rawPath = f.webkitRelativePath || f.name;
       const rel = rawPath.startsWith(rootName + '/') ? rawPath.slice(rootName.length + 1) : rawPath;
       const slash = rel.lastIndexOf('/');
-      return {
-        name: f.name,
-        path: rel,
-        dir: slash >= 0 ? rel.slice(0, slash) : '(root)',
-        size: Number(f.size) || 0,
-        mtime: Number(f.lastModified) || 0,
-        cat: classify(f.name)
-      };
+      return { name: f.name, path: rel, dir: slash >= 0 ? rel.slice(0, slash) : '(root)', size: Number(f.size) || 0, mtime: Number(f.lastModified) || 0, cat: classify(f.name) };
     });
     finalizeAnalysis(files, rootName);
     rerender();
   }
-
-  function updateProgress() {
-    if (!MOUNT_EL) return;
-    const el = MOUNT_EL.querySelector('#st-progress');
-    if (el) el.textContent = `Scanning "${STATE.rootName}"… ${STATE.scannedFiles.toLocaleString()} files · ${fmtBytes(STATE.scannedBytes)}`;
-  }
-
-  async function refreshEstimate() {
-    try {
-      if (navigator.storage?.estimate) {
-        const est = await navigator.storage.estimate();
-        STATE.est = { usage: Number(est.usage) || 0, quota: Number(est.quota) || 0 };
-        if (MOUNT_EL && !STATE.scanning) rerender();
-      }
-    } catch {}
-  }
-
-  const WIN_PS_CMD = `$out="$env:USERPROFILE\\Desktop\\lockinlah-storage-scan.json"; $roots=@("$env:USERPROFILE\\Downloads","$env:USERPROFILE\\Videos","$env:USERPROFILE\\Pictures","$env:USERPROFILE\\Documents","$env:USERPROFILE\\Desktop","$env:USERPROFILE\\OneDrive","$env:LOCALAPPDATA","$env:APPDATA","C:\\Program Files","C:\\Program Files (x86)"); $folders=@(); $big=@(); foreach($r in $roots){ if(!(Test-Path $r)){continue}; Write-Host "Scanning $r ..." -ForegroundColor Cyan; $sum=0L; $cnt=0; Get-ChildItem $r -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $sum+=$_.Length; $cnt++; if($_.Length -ge 20MB){ $big+=[pscustomobject]@{name=$_.Name;path=$_.FullName;dir=$_.DirectoryName;size=$_.Length;mtime=[int64](($_.LastWriteTimeUtc-[datetime]'1970-01-01').TotalMilliseconds)} } }; $gb=[math]::Round($sum/1GB,2); Write-Host ("  -> {0} GB ({1} files)" -f $gb,$cnt) -ForegroundColor Green; $folders+=[pscustomobject]@{path=$r;size=$sum;count=$cnt} }; $big=$big|Sort-Object size -Descending|Select-Object -First 400; $folders=$folders|Sort-Object size -Descending; [pscustomobject]@{rootName="Windows C: Deep Scan";totalBytes=($folders|Measure-Object size -Sum).Sum;totalFiles=($folders|Measure-Object count -Sum).Sum;folders=$folders;files=$big}|ConvertTo-Json -Depth 4|Set-Content $out -Encoding UTF8; Write-Host "Saved report to $out — import it in LockInLah Storage!" -ForegroundColor Yellow`;
 
   function importScanJson(text) {
     try {
@@ -271,6 +286,10 @@
       }
       dupes.sort((a, b) => b.wasted - a.wasted);
       STATE.rootName = String(data.rootName || 'Imported Drive Scan');
+      STATE.scannedAt = Number(data.scannedAt) || Date.now();
+      STATE.driveUsed = Number(data.driveUsed) || 0;
+      STATE.driveFree = Number(data.driveFree) || 0;
+      STATE.driveTotal = Number(data.driveTotal) || 0;
       STATE.files = files;
       STATE.folders = folders;
       STATE.dupes = dupes;
@@ -289,6 +308,56 @@
     rerender();
   }
 
+  async function readLinkedScan(requestPerm = false) {
+    const h = STATE.linkedHandle;
+    if (!h) return;
+    try {
+      let perm = await h.queryPermission?.({ mode: 'read' });
+      if (perm !== 'granted' && requestPerm) {
+        perm = await h.requestPermission?.({ mode: 'read' });
+      }
+      if (perm !== 'granted') {
+        STATE.linkedNeedsPerm = true;
+        rerender();
+        return;
+      }
+      STATE.linkedNeedsPerm = false;
+      const f = await h.getFile();
+      importScanJson(await f.text());
+    } catch (e) {
+      STATE.err = 'Could not read linked scan file: ' + (e?.message || 'permission needed');
+      rerender();
+    }
+  }
+
+  async function initAutoLinked() {
+    if (STATE.autoChecked) return;
+    STATE.autoChecked = true;
+    const h = await loadLinkedHandle();
+    if (!h) return;
+    STATE.linkedHandle = h;
+    STATE.linkedName = h.name || 'storage-scan.json';
+    await readLinkedScan(false);
+  }
+
+  function updateProgress() {
+    if (!MOUNT_EL) return;
+    const el = MOUNT_EL.querySelector('#st-progress');
+    if (el) el.textContent = `Scanning "${STATE.rootName}"… ${STATE.scannedFiles.toLocaleString()} files · ${fmtBytes(STATE.scannedBytes)}`;
+  }
+
+  async function refreshEstimate() {
+    try {
+      if (navigator.storage?.estimate) {
+        const est = await navigator.storage.estimate();
+        STATE.est = { usage: Number(est.usage) || 0, quota: Number(est.quota) || 0 };
+        if (MOUNT_EL && !STATE.scanning) rerender();
+      }
+    } catch {}
+  }
+
+  const WIN_PS_CMD = `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\OneDrive\\Desktop\\My Work\\LockInLah-Data\\scan-storage.ps1"`;
+
   function rerender() {
     if (MOUNT_EL) window.storageAnalyzerMount(MOUNT_EL);
   }
@@ -297,17 +366,23 @@
     MOUNT_EL = el;
     if (!el) return;
     if (!STATE.est && navigator.storage?.estimate) void refreshEstimate();
+    if (!STATE.autoChecked) void initAutoLinked();
 
     const canDirPicker = typeof window.showDirectoryPicker === 'function';
-    const hasData = STATE.files.length > 0;
+    const canFilePicker = typeof window.showOpenFilePicker === 'function';
+    const hasData = STATE.files.length > 0 || STATE.folders.length > 0;
     const totalWasted = STATE.dupes.reduce((a, d) => a + d.wasted, 0);
+    const barDenom = STATE.files.reduce((a, b) => a + b.size, 0) || STATE.scannedBytes || 1;
+    const folderDenom = STATE.driveUsed || STATE.scannedBytes || 1;
 
-    // Filtered files for Largest Files tab
     let filteredFiles = STATE.files;
     if (STATE.catFlt !== 'all') filteredFiles = filteredFiles.filter(f => f.cat === STATE.catFlt);
     if (STATE.dirFlt) {
-      const df = STATE.dirFlt;
-      filteredFiles = filteredFiles.filter(f => df === '(root)' ? f.dir === '(root)' : (f.dir === df || f.dir.startsWith(df + '/')));
+      const dfNorm = STATE.dirFlt.replace(/\\/g, '/').toLowerCase();
+      filteredFiles = filteredFiles.filter(f => {
+        const dNorm = String(f.dir || '').replace(/\\/g, '/').toLowerCase();
+        return dfNorm === '(root)' ? dNorm === '(root)' : (dNorm === dfNorm || dNorm.startsWith(dfNorm + '/'));
+      });
     }
     if (STATE.q.trim()) {
       const q = STATE.q.trim().toLowerCase();
@@ -320,13 +395,15 @@
     const visFolders = STATE.folders.slice(0, STATE.shown);
     const visDupes = STATE.dupes.slice(0, STATE.shown);
 
-    const barSegs = hasData && STATE.scannedBytes > 0
+    const barSegs = hasData && barDenom > 0
       ? CATS.map(c => {
           const b = STATE.catTotals[c.id]?.bytes || 0;
-          const pct = (b / STATE.scannedBytes) * 100;
+          const pct = (b / barDenom) * 100;
           return pct > 0.3 ? `<div title="${c.label}: ${fmtBytes(b)} (${pct.toFixed(1)}%)" style="width:${pct.toFixed(2)}%;background:${c.color};height:100%"></div>` : '';
         }).join('')
       : '';
+
+    const drivePct = STATE.driveTotal > 0 ? Math.min(100, Math.round((STATE.driveUsed / STATE.driveTotal) * 100)) : 0;
 
     el.innerHTML = `<div style="display:grid;gap:12px">
       <div class="card" style="padding:14px;display:grid;gap:10px">
@@ -335,40 +412,58 @@
             <h3 style="margin:0 0 2px">Storage &amp; File Checker</h3>
             <p class="mut" style="margin:0;font-size:12.5px">Find the biggest folders, heavy files, and duplicates. 100% local — nothing is uploaded.</p>
           </div>
-          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="row" style="gap:7px;flex-wrap:wrap;align-items:center">
             ${STATE.scanning
               ? `<button type="button" class="btn alt" id="st-stop" style="min-height:36px;padding:5px 14px;font-size:12.5px">⏹ Stop Scan</button>`
-              : `<button type="button" class="btn" id="st-pick-dir" style="min-height:36px;padding:5px 14px;font-size:12.5px">📁 Scan Folder</button>
-                 <button type="button" class="btn alt" id="st-pick-files" style="min-height:36px;padding:5px 13px;font-size:12.5px">📄 Pick Files</button>
-                 <button type="button" class="btn alt" id="st-import-json" style="min-height:36px;padding:5px 13px;font-size:12.5px">📥 Import Scan JSON</button>`}
+              : `<button type="button" class="btn" id="st-link-json" style="min-height:36px;padding:5px 13px;font-size:12.5px">${STATE.linkedHandle ? '↻ Refresh Linked Scan' : '🔗 Link Auto-Scan JSON'}</button>
+                 <button type="button" class="btn alt" id="st-pick-dir" style="min-height:36px;padding:5px 13px;font-size:12.5px">📁 Scan Folder</button>
+                 <button type="button" class="btn alt" id="st-pick-files" style="min-height:36px;padding:5px 12px;font-size:12.5px">📄 Pick Files</button>`}
             <input type="file" id="st-dir-fallback" webkitdirectory directory multiple style="display:none">
             <input type="file" id="st-files-in" multiple style="display:none">
             <input type="file" id="st-json-in" accept=".json,application/json" style="display:none">
           </div>
         </div>
+        ${STATE.linkedHandle ? `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:12px">
+          <span class="mut">🔗 Auto-sync linked: <b style="color:var(--ink)">${esc(STATE.linkedName)}</b>${STATE.scannedAt ? ` · Last scan: ${esc(fmtDateTime(STATE.scannedAt))}` : ''}</span>
+          <div class="row" style="gap:6px;align-items:center">
+            ${STATE.linkedNeedsPerm ? `<button type="button" class="btn" id="st-reload-linked" style="min-height:28px;padding:2px 11px;font-size:11.5px">↻ Load Latest Scan</button>` : ''}
+            <button type="button" class="chip" id="st-change-link" style="min-height:28px;padding:2px 10px;font-size:11.5px">Change</button>
+            <button type="button" class="chip" id="st-unlink" style="min-height:28px;padding:2px 9px;font-size:11.5px" title="Unlink">✕</button>
+          </div>
+        </div>` : ''}
         ${STATE.scanning ? `<div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--ac);font-weight:600" id="st-progress">Scanning "${esc(STATE.rootName)}"… ${STATE.scannedFiles.toLocaleString()} files · ${fmtBytes(STATE.scannedBytes)}</div>` : ''}
         ${STATE.err ? `<div style="padding:9px 12px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#f87171;font-size:12.5px">${esc(STATE.err)}</div>` : ''}
       </div>
+
+      ${STATE.driveTotal > 0 ? `<div class="card" style="padding:12px 14px;display:grid;gap:7px">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px">
+          <b>💻 Windows C: Drive — ${fmtBytes(STATE.driveUsed)} used of ${fmtBytes(STATE.driveTotal)} (${drivePct}% full)</b>
+          <span style="font-weight:700;color:${drivePct >= 88 ? '#f87171' : drivePct >= 75 ? '#fbbf24' : 'var(--ok)'}">${fmtBytes(STATE.driveFree)} free</span>
+        </div>
+        <div style="height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden">
+          <div style="width:${drivePct}%;height:100%;background:${drivePct >= 88 ? '#ef4444' : drivePct >= 75 ? '#f59e0b' : 'var(--ac)'}"></div>
+        </div>
+      </div>` : ''}
 
       ${hasData ? `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
           <div class="card" style="padding:10px 12px"><div class="mut" style="font-size:11px">Scanned (${esc(STATE.rootName)})</div><b style="font-size:18px;color:var(--ac)">${fmtBytes(STATE.scannedBytes)}</b></div>
           <div class="card" style="padding:10px 12px"><div class="mut" style="font-size:11px">Files</div><b style="font-size:18px">${STATE.scannedFiles.toLocaleString()}</b></div>
-          <div class="card" style="padding:10px 12px"><div class="mut" style="font-size:11px">Folders</div><b style="font-size:18px">${STATE.folders.length.toLocaleString()}</b></div>
+          <div class="card" style="padding:10px 12px"><div class="mut" style="font-size:11px">Folders Tracked</div><b style="font-size:18px">${STATE.folders.length.toLocaleString()}</b></div>
           <div class="card" style="padding:10px 12px;border-color:${totalWasted > 0 ? 'color-mix(in srgb,#fbbf24 45%,var(--line))' : 'var(--line)'}"><div class="mut" style="font-size:11px">Duplicate Waste</div><b style="font-size:18px;color:${totalWasted > 0 ? '#fbbf24' : 'var(--ok)'}">${fmtBytes(totalWasted)}</b></div>
         </div>
 
-        <div class="card" style="padding:12px;display:grid;gap:9px">
+        ${barSegs ? `<div class="card" style="padding:12px;display:grid;gap:9px">
           <div style="height:12px;border-radius:999px;overflow:hidden;display:flex;background:var(--bg);border:1px solid var(--line)">${barSegs}</div>
           <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-            <button type="button" class="chip${STATE.catFlt === 'all' ? ' on' : ''}" data-st-cat="all" style="min-height:28px;padding:2px 10px;font-size:12px">All · ${fmtBytes(STATE.scannedBytes)}</button>
+            <button type="button" class="chip${STATE.catFlt === 'all' ? ' on' : ''}" data-st-cat="all" style="min-height:28px;padding:2px 10px;font-size:12px">All Files</button>
             ${CATS.map(c => {
               const ct = STATE.catTotals[c.id] || { bytes: 0, count: 0 };
               if (!ct.count) return '';
               return `<button type="button" class="chip${STATE.catFlt === c.id ? ' on' : ''}" data-st-cat="${c.id}" style="min-height:28px;padding:2px 10px;font-size:12px;display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:${c.color};display:inline-block"></span>${c.label} · ${fmtBytes(ct.bytes)}</button>`;
             }).join('')}
           </div>
-        </div>
+        </div>` : ''}
 
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <div class="project-strip" role="tablist" aria-label="Storage views" style="width:fit-content">
@@ -395,12 +490,12 @@
         <div style="display:grid;gap:7px">
           ${STATE.tab === 'folders' ? (
             visFolders.map(fd => {
-              const pct = STATE.scannedBytes ? Math.max(1, Math.round((fd.size / STATE.scannedBytes) * 100)) : 0;
+              const pct = Math.min(100, Math.max(1, Math.round((fd.size / folderDenom) * 100)));
               return `<div class="card" style="padding:10px 12px;display:grid;gap:6px">
                 <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div style="min-width:0;flex:1 1 220px">
                     <div style="font-size:13px;font-weight:700;word-break:break-word">📁 ${esc(fd.path)}</div>
-                    <div class="mut" style="font-size:11.5px">${fd.count.toLocaleString()} file${fd.count === 1 ? '' : 's'} · ${pct}% of scan</div>
+                    <div class="mut" style="font-size:11.5px">${fd.count.toLocaleString()} file${fd.count === 1 ? '' : 's'} · ${pct}%</div>
                   </div>
                   <div class="row" style="gap:8px;align-items:center;flex-wrap:nowrap">
                     <b style="font-size:13.5px;color:var(--ac);white-space:nowrap">${fmtBytes(fd.size)}</b>
@@ -412,7 +507,7 @@
             }).join('') || '<p class="mut" style="text-align:center;padding:16px">No folders found.</p>'
           ) : STATE.tab === 'files' ? (
             visFiles.map(f => {
-              const pct = STATE.scannedBytes ? Math.min(100, Math.max(1, Math.round((f.size / STATE.scannedBytes) * 100))) : 0;
+              const pct = Math.min(100, Math.max(1, Math.round((f.size / (filteredFiles[0]?.size || 1)) * 100)));
               const catObj = CATS.find(c => c.id === f.cat) || CATS[CATS.length - 1];
               return `<div class="card" style="padding:10px 12px;display:grid;gap:5px">
                 <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -451,15 +546,15 @@
         </div>
       ` : `
         <div class="card" style="padding:16px;display:grid;gap:10px">
-          <div style="font-size:13.5px;font-weight:700">How to check what's taking up space</div>
+          <div style="font-size:13.5px;font-weight:700">Auto-Sync Your Laptop Storage</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:12.5px">
             <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
-              <b>💻 On Laptop (Chrome / Edge)</b>
-              <p class="mut" style="margin:4px 0 0">Chrome blocks <code>C:\</code> and <code>Users</code> roots ("contains system files"). Pick a subfolder (e.g. <code>Videos</code>, <code>Pictures</code>, <code>My Work</code>) — or run the <b>Windows C: Deep Scan</b> below and click <b>Import Scan JSON</b> to see your whole PC!</p>
+              <b>💻 On Laptop (Auto-Updated Daily)</b>
+              <p class="mut" style="margin:4px 0 0">Click <b>🔗 Link Auto-Scan JSON</b> once and select <code>My Work\\LockInLah-Data\\storage-scan.json</code>. Windows refreshes it daily in the background, and this page loads the latest report automatically.</p>
             </div>
             <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
               <b>📱 On Mobile (Android / iPhone)</b>
-              <p class="mut" style="margin:4px 0 0">Mobile browsers block full-phone scans for privacy, so use <b>Pick Files</b> to sort large photos/videos/downloads — or check <i>Settings → Storage</i> for app caches (WhatsApp, TikTok, etc.).</p>
+              <p class="mut" style="margin:4px 0 0">Mobile browsers block full-phone scans for privacy, so use <b>📄 Pick Files</b> to sort large photos/videos/downloads — or check <i>Settings → Storage</i> for app caches.</p>
             </div>
           </div>
         </div>
@@ -471,22 +566,54 @@
             <b>Browser Storage (this site):</b>
             <span class="mut" style="margin-left:6px">${STATE.est ? `${fmtBytes(STATE.est.usage)} used of ${fmtBytes(STATE.est.quota)} quota` : 'Checking…'}</span>
           </div>
-          <button type="button" class="chip" id="st-copy-ps" style="min-height:30px;padding:3px 11px;font-size:12px">${STATE.copiedCmd ? '✓ Copied Windows C: Scan Command' : '💻 Copy Windows C: Deep Scan Command'}</button>
+          <button type="button" class="chip" id="st-copy-ps" style="min-height:30px;padding:3px 11px;font-size:12px">${STATE.copiedCmd ? '✓ Copied Manual Refresh Command' : '💻 Copy Manual Refresh Command'}</button>
         </div>
-        <div class="mut" style="font-size:11.5px">Browsers block reading <code>C:\Windows</code> &amp; hidden <code>AppData</code> folders directly. Paste the copied command into Windows PowerShell to see the top 20 biggest folders in your entire user profile (read-only).</div>
+        <div class="mut" style="font-size:11.5px">Scheduled daily scan saves to <code>OneDrive\\Desktop\\My Work\\LockInLah-Data\\storage-scan.json</code>. You can also double-click <code>Run-Storage-Scan.bat</code> in that folder anytime to refresh immediately.</div>
       </div>
     </div>`;
 
+    const pickAndLinkJson = async () => {
+      if (canFilePicker) {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            multiple: false,
+            types: [{ description: 'LockInLah Storage Scan JSON', accept: { 'application/json': ['.json'] } }]
+          });
+          if (!handle) return;
+          STATE.linkedHandle = handle;
+          STATE.linkedName = handle.name || 'storage-scan.json';
+          STATE.linkedNeedsPerm = false;
+          await saveLinkedHandle(handle);
+          await readLinkedScan(true);
+        } catch (e) {
+          if (e?.name !== 'AbortError') el.querySelector('#st-json-in')?.click();
+        }
+      } else {
+        el.querySelector('#st-json-in')?.click();
+      }
+    };
+
     el.querySelector('#st-stop')?.addEventListener('click', () => { STATE.abort = true; });
+    el.querySelector('#st-link-json')?.addEventListener('click', () => {
+      if (STATE.linkedHandle) void readLinkedScan(true);
+      else void pickAndLinkJson();
+    });
+    el.querySelector('#st-reload-linked')?.addEventListener('click', () => void readLinkedScan(true));
+    el.querySelector('#st-change-link')?.addEventListener('click', () => void pickAndLinkJson());
+    el.querySelector('#st-unlink')?.addEventListener('click', async () => {
+      STATE.linkedHandle = null;
+      STATE.linkedName = '';
+      STATE.linkedNeedsPerm = false;
+      await clearLinkedHandle();
+      rerender();
+    });
     el.querySelector('#st-pick-dir')?.addEventListener('click', async () => {
       if (canDirPicker) {
         try {
           const handle = await window.showDirectoryPicker({ mode: 'read' });
           void scanDirectoryHandle(handle);
         } catch (e) {
-          if (e?.name !== 'AbortError') {
-            el.querySelector('#st-dir-fallback')?.click();
-          }
+          if (e?.name !== 'AbortError') el.querySelector('#st-dir-fallback')?.click();
         }
       } else {
         el.querySelector('#st-dir-fallback')?.click();
@@ -495,30 +622,19 @@
     el.querySelector('#st-pick-files')?.addEventListener('click', () => el.querySelector('#st-files-in')?.click());
     el.querySelector('#st-dir-fallback')?.addEventListener('change', e => scanFileList(e.target.files, 'Selected Folder'));
     el.querySelector('#st-files-in')?.addEventListener('change', e => scanFileList(e.target.files, 'Selected Files'));
-    el.querySelector('#st-import-json')?.addEventListener('click', () => el.querySelector('#st-json-in')?.click());
     el.querySelector('#st-json-in')?.addEventListener('change', async e => {
       const f = e.target.files?.[0];
-      if (!f) return;
-      importScanJson(await f.text());
+      if (f) importScanJson(await f.text());
     });
 
-    el.querySelectorAll('[data-st-tab]').forEach(b => b.addEventListener('click', () => {
-      STATE.tab = b.dataset.stTab;
-      STATE.shown = 25;
-      rerender();
-    }));
+    el.querySelectorAll('[data-st-tab]').forEach(b => b.addEventListener('click', () => { STATE.tab = b.dataset.stTab; STATE.shown = 25; rerender(); }));
     el.querySelectorAll('[data-st-cat]').forEach(b => b.addEventListener('click', () => {
       STATE.catFlt = b.dataset.stCat;
       if (STATE.catFlt !== 'all') STATE.tab = 'files';
       STATE.shown = 25;
       rerender();
     }));
-    el.querySelectorAll('[data-st-open-dir]').forEach(b => b.addEventListener('click', () => {
-      STATE.dirFlt = b.dataset.stOpenDir;
-      STATE.tab = 'files';
-      STATE.shown = 25;
-      rerender();
-    }));
+    el.querySelectorAll('[data-st-open-dir]').forEach(b => b.addEventListener('click', () => { STATE.dirFlt = b.dataset.stOpenDir; STATE.tab = 'files'; STATE.shown = 25; rerender(); }));
     el.querySelector('#st-clear-dir')?.addEventListener('click', () => { STATE.dirFlt = ''; rerender(); });
     el.querySelector('#st-q')?.addEventListener('input', e => {
       STATE.q = e.target.value;
