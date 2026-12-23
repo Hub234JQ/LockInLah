@@ -27653,7 +27653,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=380; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=381; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -29068,7 +29068,7 @@ async function ovImportWeeklyClasses(files){
     };
     for(const f of supported){
       setProg('Reading '+f.name+'…');
-      const res=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await ovPdfRows(f,recognize):await ovImageRows(f,recognize,!!window.STUDY?.cleanTable);
+      const res=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await ovPdfRows(f,recognize):{items:await ovImageRows(f,recognize,!!window.STUDY?.cleanTable)}; // pictures come back as a plain list
       const raw=ovImpRaw(res.items).slice(0,14000);
       if(raw)chunks.push(`FILE: ${f.name}\n${raw}`);
       try{for(const c of window.STUDY?.readClasses(res.items)||[])grid.push(c)}catch(e){}
