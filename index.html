@@ -27653,10 +27653,10 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=379; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=380; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
-const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
+const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
 const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
@@ -27724,22 +27724,23 @@ async function checkForUpdate(onReturn=false){
     const html=await r.text();
     if(!html.includes('function checkForUpdate('))return;
     const version=Number(html.match(/const APP_SHELL_VERSION=(\d+)/)?.[1]||0);
-    const hash=pageHash(html);
-    if((version&&version!==APP_SHELL_VERSION)||(UPD.base!=null&&hash!==UPD.base)){
+    if(version>APP_SHELL_VERSION){ // only a higher number is new: GitHub can still serve an older copy for a few minutes
       UPD.ready=true;
       showUpdate();
     }
-    UPD.base=hash;
   }catch{}
   finally{UPD.checking=false}
 }
-/* a new version: a small popup at the top on every screen size; "Later" hides it for 30 minutes; optional 5s inactive auto-reload */
+/* a new version: a small popup at the top on every screen size; shown at most once in 12 hours, because opening the site always loads the newest version anyway; optional 5s inactive auto-reload */
+const UPD_SHOWN_KEY='rq-update-shown-at';
+const updShownLately=()=>{try{return Date.now()-Number(localStorage.getItem(UPD_SHOWN_KEY)||0)<12*3600000}catch{return false}};
 function showUpdate(){
-  if(UPD.later&&Date.now()<UPD.later)return;
   let p=document.querySelector('.upd-pop');
+  if((!p||p.hidden)&&updShownLately())return;
+  try{localStorage.setItem(UPD_SHOWN_KEY,String(Date.now()))}catch{}
   if(!p){p=document.createElement('div');p.className='upd-pop';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
     p.innerHTML='<span class="upd-ic">'+ic('update')+'</span><span class="upd-tx"><b>New version ready</b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="chip" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
-    p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+30*60000;p.hidden=true;stopUpdateAuto();setTimeout(showUpdate,30*60000)};
+    p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+12*3600000;p.hidden=true;stopUpdateAuto()};
     document.body.append(p)}
   p.hidden=false;
   if(updAutoOn())startUpdateAuto();else syncUpdatePop();

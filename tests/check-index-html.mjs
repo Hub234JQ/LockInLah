@@ -50,6 +50,16 @@ while ((m = scriptRx.exec(html))) {
   }
 }
 
+// (3) a bad merge once put the page live twice with conflict markers in it, and
+//     index.html and sw.js with different version numbers keep the update popup coming back
+const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+for (const [name, text] of [['index.html', html], ['sw.js', sw]]) {
+  if (/^(<{7}|>{7}) /m.test(text)) { failed++; console.error(`\u2717 ${name} still has merge conflict markers`); }
+}
+if ((html.match(/const APP_SHELL_VERSION=\d/g) || []).length !== 1) { failed++; console.error('\u2717 index.html must hold the page once'); }
+const pageVersion = html.match(/const APP_SHELL_VERSION=(\d+)/)?.[1], cacheVersion = sw.match(/app-shell-v(\d+)/)?.[1];
+if (pageVersion !== cacheVersion) { failed++; console.error(`\u2717 APP_SHELL_VERSION is ${pageVersion} but sw.js is v${cacheVersion}`); }
+
 if (failed) {
   console.error(`\nindex.html: ${failed} problem(s) found. Likely a UTF-8 encoding corruption \u2014 re-save the file as UTF-8.`);
   process.exit(1);
