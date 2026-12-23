@@ -3175,7 +3175,11 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-source-more{display:flex;justify-content:center}
 .aw-watch-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .aw-watch-toolbar .chip{min-height:36px;margin:0}
-.aw-watch-toolbar [aria-pressed="true"]{background:var(--co);color:var(--coi);border-color:var(--co)}
+.aw-cinema-row{display:flex;justify-content:flex-end;padding-top:6px}
+.aw-cinema-row .chip{min-height:36px;margin:0}
+#aw-cinema[aria-pressed="true"]{background:var(--co);color:var(--coi);border-color:var(--co)}
+#aw-cinema svg{display:block;width:20px;height:20px}
+#aw-link-player:is(.aw-floating,:fullscreen,.aw-fs-fallback) #aw-cinema{display:none}
 body:has(#aw-watch-view[data-cinema="true"]) :is(#app-nav,#menufab,#chatfab,#musicfab){display:none!important}
 body:has(#aw-watch-view[data-cinema="true"]) #study-layout{margin-inline:0!important;padding:0!important;max-width:none}
 #app:has(#aw-watch-view[data-cinema="true"]){width:100%;max-width:none;padding:0 0 max(20px,env(safe-area-inset-bottom))}
@@ -3186,7 +3190,13 @@ body:has(#aw-watch-view[data-cinema="true"]) #study-layout{margin-inline:0!impor
 #aw-watch-view[data-cinema="true"] .aw-watch-stage{padding:0}
 #aw-watch-view[data-cinema="true"] .aw-watch-meta,#aw-watch-view[data-cinema="true"] #aw-watch-episodes{max-width:1040px;margin-inline:auto;padding:0 16px}
 #aw-watch-view[data-cinema="true"] .aw-watch-stage>:is(#aw-link-player,.aw-watch-loading):not(.aw-floating,:fullscreen,.aw-fs-fallback),
-#aw-watch-view[data-cinema="true"] .aw-pwrap:not(:fullscreen,.aw-fs-fallback)>.aw-player{width:100%!important;height:min(56.25vw,calc(100dvh - 46px));max-height:none!important;max-width:none!important;margin:0;border:0;border-radius:0;background:#000}
+#aw-watch-view[data-cinema="true"] .aw-pwrap:not(:fullscreen,.aw-fs-fallback)>.aw-player{width:100%!important;height:min(56.25vw,78dvh);max-height:none!important;max-width:none!important;margin:0;border:0;border-radius:0;background:#000}
+#aw-watch-view[data-cinema="true"] .aw-watch-meta{padding-top:12px}
+@media(orientation:landscape) and (max-height:600px){
+  #aw-watch-view[data-cinema="true"] .aw-watch-stage>:is(#aw-link-player,.aw-watch-loading):not(.aw-floating,:fullscreen,.aw-fs-fallback){height:calc(100dvh - 54px)}
+  #aw-watch-view[data-cinema="true"] .aw-watch-stage>.aw-player#aw-link-player:not(.aw-floating,:fullscreen,.aw-fs-fallback),
+  #aw-watch-view[data-cinema="true"] .aw-pwrap:not(:fullscreen,.aw-fs-fallback)>.aw-player{height:calc(100dvh - 118px)}
+}
 #aw-watch-view[data-cinema="true"] #aw-link-player:not(.aw-floating,:fullscreen,.aw-fs-fallback)>#aw-episode-video{width:100%;height:100%;min-height:0!important;max-height:none!important;object-fit:contain}
 @media(orientation:landscape) and (max-height:600px){
   body:has(#aw-watch-view) :is(#app-nav,#menufab,#chatfab,#musicfab){display:none!important}
@@ -19371,6 +19381,12 @@ function awRenderEpisodePlayer(){
         awRedrawPlayback();
         return;
       }
+      if(embed?.src.startsWith(AW_EPORNER+'embed/')){
+        awStopEpisodePlayer();
+        awUseEpornerEmbed(embed);
+        awRedrawPlayback();
+        return;
+      }
       if(state.smartWatch)AW.failedWatchPosition=state.requestedSeek||resume||null;
       status(awLinkPageActive()?'The video could not start. Retry playback to request a fresh stream.'
         :'This source could not play here. Try another link or open it on the original site.',awLinkPageActive());
@@ -20567,6 +20583,32 @@ async function awPlayHentaiCity(embed,resume=null){
   if(!inSmartWatch||awLinkPageActive())awRedrawPlayback();
   else if(awBrowsePageActive())awUpdateHentaiCityCatalog();
 }
+function awUseEpornerEmbed(embed){
+  AW.streamMode='embed';
+  AW.streamUrl=embed.src;
+  AW.sources=[];
+  AW.playErr='Using the provider player for this video.';
+  AW.playRetry=false;
+}
+async function awPlayEpornerVideo(embed){
+  const request=AW.playRequest,owner=bonusQuizOwner();
+  AW.streamMode='episode';
+  AW.playErr='Loading video…';
+  awRedrawPlayback();
+  try{
+    const {files}=await awFindBrowserVideos(embed.watch,AbortSignal.timeout(3500));
+    if(AW.playRequest!==request||bonusQuizOwner()!==owner)return;
+    AW.sources=files.filter(file=>/^https:\/\//i.test(file.url)&&/\.(mp4|webm)$/i.test(file.filename));
+    if(AW.sources.length){
+      AW.streamUrl=AW.sources[0].url;
+      AW.playErr='';
+    }else awUseEpornerEmbed(embed);
+  }catch{
+    if(AW.playRequest!==request||bonusQuizOwner()!==owner)return;
+    awUseEpornerEmbed(embed);
+  }
+  if(awLinkPageActive())awRedrawPlayback();
+}
 function awPlayVideoInput(value,resume=null){
   if(awLinkPageActive()){
     awClearParkedEpisode();
@@ -20582,6 +20624,7 @@ function awPlayVideoInput(value,resume=null){
   AW.ytId='';AW.ytList='';
   if(awLinkPageActive()&&bonusQuizOwner()&&awCloudVideoUrl(value))return void awPlayCloudVideo(awCloudVideoUrl(value),resume);
   if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/'))return void awPlayHentaiCity(embed,resume);
+  if(awLinkPageActive()&&bonusQuizOwner()&&embed?.src.startsWith(AW_EPORNER+'embed/'))return void awPlayEpornerVideo(embed);
   if(yt){
     AW.ytId=yt.id;AW.ytList=yt.playlist;AW.streamMode='yt';
   }else if(embed){
@@ -22526,6 +22569,7 @@ function awLinkPlayerHTML(){
           <select id="aw-link-quality" aria-label="Playback quality" hidden></select>
           <button type="button" id="aw-link-mute" aria-label="Mute">${WATCH_IC.volume}</button>
           <input type="range" id="aw-link-volume" aria-label="Volume" min="0" max="1" step="0.01">
+          ${awCinemaButton(true)}
           <button type="button" id="aw-link-fullscreen" aria-label="Fullscreen">${WATCH_IC.fullscreen}</button>
         </div>
       </div>
@@ -24041,15 +24085,25 @@ const animeAccessRef=uid=>SY.fs.doc(SY.db,'restrictedAnimeAccess',uid);
 const animeCatalogRef=()=>SY.fs.doc(SY.db,'restrictedAnimeContent','catalog');
 function canOpenUnlimitedQuiz(){return true}
 const SWF_WARN_UNTIL_KEY='amlq-swf-ok-until';
+const SWF_PROMPT_KEY='amlq-swf-prompt';
+const SWF_PROMPT_OPTIONS=[['timed','Ask after 30 minutes'],['always','Always ask'],['never','Never ask']];
+function swfPromptMode(){
+  const mode=ls.get(SWF_PROMPT_KEY,'timed');
+  return SWF_PROMPT_OPTIONS.some(([value])=>value===mode)?mode:'timed';
+}
 function openUnlimitedQuiz(bonus=false,confirmed=false,onOpen){
   if(!canOpenUnlimitedQuiz())return;
-  if(bonus&&!confirmed&&VIEW!=='bonus-quiz'&&Number(ls.get(SWF_WARN_UNTIL_KEY,0))<=Date.now()){
+  const prompt=bonus&&!confirmed&&VIEW!=='bonus-quiz'?swfPromptMode():'never';
+  if(prompt==='always'||(prompt==='timed'&&!(Number(ls.get(SWF_WARN_UNTIL_KEY,0))>Date.now()))){
     showModal(
       'Open Smart Watch Folder?',
-      'Are you sure you want to go to Smart Watch Folder? You won’t be asked again for 30 minutes.',
+      prompt==='timed'?'You can reopen the folder for 30 minutes without another prompt.':'Do you want to open the folder?',
       'Yes, open',
-      ()=>{ls.set(SWF_WARN_UNTIL_KEY,Date.now()+30*60000);openUnlimitedQuiz(true,true,onOpen);window.scrollTo(0,0)},
-      false,undefined,'Cancel'
+      ()=>{
+        if(prompt==='timed')ls.set(SWF_WARN_UNTIL_KEY,Date.now()+30*60000);
+        openUnlimitedQuiz(true,true,onOpen);
+        window.scrollTo(0,0);
+      }
     );
     return;
   }
@@ -26808,6 +26862,7 @@ const WATCH_IC={
   muted:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="m16 10 4 4m0-4-4 4"/></svg>',
   fullscreen:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>',
   exit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>',
+  cinema:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" style="fill:none" stroke="currentColor" stroke-width="1.8"/></svg>',
   replay:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>'
 };
 const BONUS_EXPORT_QUALITIES={
@@ -27332,13 +27387,15 @@ let SWF_TAB='link',awFolderTab='choose';
 const awBrowsePositions=new Map();
 const awLandscape=matchMedia('(orientation:landscape) and (max-height:600px)');
 let awCinemaOverride=null;
+function awCinemaButton(inPlayer=false){
+  return `<button type="button" id="aw-cinema"${inPlayer?'':' class="chip"'} aria-label="Cinema mode" title="Cinema mode" aria-pressed="false">${inPlayer?WATCH_IC.cinema:'Cinema mode'}</button>`;
+}
 function awLayoutCinema(){
   const view=document.getElementById('aw-watch-view');
   if(!view)return;
   const active=awCinemaOverride??awLandscape.matches;
   view.dataset.cinema=String(active);
-  const toggle=view.querySelector('#aw-cinema');
-  toggle.setAttribute('aria-pressed',String(active));
+  view.querySelector('#aw-cinema')?.setAttribute('aria-pressed',String(active));
 }
 awLandscape.addEventListener('change',()=>{
   awCinemaOverride=null;
@@ -27428,11 +27485,11 @@ function smartWatchPage(){
       <div class="aw-shell">
         <div class="aw-watch-toolbar">
           <button type="button" class="chip" data-a="swf-tab" data-v="${fromLibrary?'library':'link'}">← ${fromLibrary?'Back to Library':'Back to Browse'}</button>
-          <button type="button" id="aw-cinema" class="chip" aria-pressed="false">Cinema mode</button>
         </div>
         <section class="zone aw-watch-stage">
           ${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
           <div class="aw-watch-meta">
+            ${AW.streamMode!=='episode'&&AW.streamUrl&&['embed','yt'].includes(AW.streamMode)?`<div class="aw-cinema-row">${awCinemaButton()}</div>`:''}
             ${awPlaybackStatusHTML()}
             ${awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
             <div class="aw-watch-actions">
@@ -27456,10 +27513,10 @@ function smartWatchPage(){
       </div>
     </div>`;
     awLayoutCinema();
-    document.getElementById('aw-cinema').onclick=event=>{
-      awCinemaOverride=event.currentTarget.getAttribute('aria-pressed')!=='true';
+    document.getElementById('aw-cinema')?.addEventListener('click',()=>{
+      awCinemaOverride=document.getElementById('aw-watch-view').dataset.cinema!=='true';
       awLayoutCinema();
-    };
+    });
     awBindVideoForm();
     awBindCtl();
     awBindWatchFloating();
@@ -36333,6 +36390,11 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(SETTAB==='notifications')SETTAB='features';
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
+  const watchPrompt=app.querySelector('#swf-prompt-mode');
+  if(watchPrompt)watchPrompt.onchange=()=>{
+    ls.set(SWF_PROMPT_KEY,watchPrompt.value);
+    ls.del(SWF_WARN_UNTIL_KEY);
+  };
   const hosted=app.querySelector('#aw-downloader-settings');
   if(hosted)awBindHostedSettings(hosted);
   const connection=app.querySelector('#ggg-connection-settings');
@@ -42496,7 +42558,17 @@ function featCardsHTML(cards){
   }).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`;
 }
 function featuresSettings(){
-  return `<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle and configure features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
+  const prompt=swfPromptMode();
+  const watchPrompt=bonusQuizOwner()?`<div class="gap"></div><section class="zone">
+    <div class="set-row">
+      <div><h3><label for="swf-prompt-mode">Smart Watch Folder confirmation</label></h3>
+        <p class="mut" id="swf-prompt-help">Choose when this browser asks before opening the folder.</p></div>
+      <select id="swf-prompt-mode" aria-describedby="swf-prompt-help">
+        ${SWF_PROMPT_OPTIONS.map(([value,label])=>`<option value="${value}"${value===prompt?' selected':''}>${label}</option>`).join('')}
+      </select>
+    </div>
+  </section>`:'';
+  return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle and configure features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
     <div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
 }
 app.addEventListener('input',e=>{
