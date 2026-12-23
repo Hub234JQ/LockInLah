@@ -275,7 +275,7 @@
 
   function importScanJson(text) {
     try {
-      const data = JSON.parse(text);
+      const data = JSON.parse(String(text || "").replace(/^\uFEFF/, ""));
       const files = Array.isArray(data.files) ? data.files.map(f => ({
         name: String(f.name || ''),
         path: String(f.path || f.name || ''),
@@ -696,6 +696,7 @@
     el.querySelector('#st-json-in')?.addEventListener('change', async e => {
       const f = e.target.files?.[0];
       if (f) importScanJson(await f.text());
+      e.target.value = '';
     });
 
     el.querySelectorAll('[data-st-tab]').forEach(b => b.addEventListener('click', () => { STATE.tab = b.dataset.stTab; STATE.shown = 25; rerender(); }));
