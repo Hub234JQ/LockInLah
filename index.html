@@ -6933,7 +6933,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily 5-Min Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily 5-Min Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -13851,6 +13851,7 @@ function funAllCatalog(){
     {id:'anime-watch',a:'anime-watch',ic:'tv',name:'Anime',desc:'Catalog, trailers, episodes & watch history.',color:'#f472b6',cat:'Entertainment'},
     ...(bonusQuizOwner()?[{id:'watch-folder',a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa',cat:'Entertainment'}]:[]),
     {id:'tcg',a:'tcg',ic:'star',name:'Pocket TCG',desc:'Themed booster packs, evolutions, Trainers & battles',color:'#f97316',cat:'Game'},
+    {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Jutsu Cam',desc:'60 FPS hand-tracking · Rasengan, Chidori & Domain Expansion',color:'#a855f7',cat:'Game'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
@@ -30458,7 +30459,7 @@ function timetablePage(){
   const L=uiLbls();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><h2>🗓 Timetable</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div></div>
     <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timetable view"><button type="button" role="tab" aria-selected="${TT.view==='sem'}" class="chip${TT.view==='sem'?' on':''}" data-a="tt-view" data-v="sem">${esc(L.sem)}</button><button type="button" role="tab" aria-selected="${TT.view==='classes'}" class="chip${TT.view==='classes'?' on':''}" data-a="tt-view" data-v="classes">${esc(L.classes)}</button></div><input type="file" id="tt-imp-file" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden><button class="btn ov-hico" data-a="tt-new" title="Add date" aria-label="Add date">＋</button><details class="xio"><summary class="chip ov-ic" aria-label="More timetable options" title="More">⋯</summary><div class="pf-menu" role="menu"><label role="menuitem" for="tt-imp-file" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px">${ic('file')}<span>${TT.view==='classes'?'Import class timetable':'Import timetable (PDF/CSV)'}</span></label>${ovRelinkMenuItem(allEvRaw.filter(e=>TT.proj==='all'||e._projectId===TT.proj))}<button role="menuitem" data-a="tt-settings">⚙️ Display settings</button></div></details></div></div>
-  <div class="lf-bar"><div class="lf-bar-info"><b>${LF.ttName?`Linked Timetable folder: ${esc(LF.ttName)}`:'Timetable folder'}</b>${lfDefault(LF_DEF_TT_PATH,'lf-copy-tt').tx||(LF.ttName?'':'<span class="lf-path">Pick the folder that holds your timetable files.</span>')}</div><div class="lf-bar-acts">${lfDefault(LF_DEF_TT_PATH,'lf-copy-tt').bt}${LF.ttName?`<button type="button" class="chip ov-ic" data-a="lf-tt-open" title="Browse files in Timetable folder" aria-label="Browse files in Timetable folder">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tt-pick" title="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}" aria-label="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}">${ic('folder')}</button>${LF.ttName?'<button type="button" class="chip ov-ic" data-a="lf-tt-unlink" title="Unlink timetable folder" aria-label="Unlink timetable folder">✕</button>':''}</div></div>
+  ${onTablet()&&!LF.ttName?'':`<div class="lf-bar"><div class="lf-bar-info"><b>${LF.ttName?`Linked Timetable folder: ${esc(LF.ttName)}`:'Timetable folder'}</b>${lfDefault(LF_DEF_TT_PATH,'lf-copy-tt').tx||(LF.ttName?'':'<span class="lf-path">Pick the folder that holds your timetable files.</span>')}</div><div class="lf-bar-acts">${lfDefault(LF_DEF_TT_PATH,'lf-copy-tt').bt}${LF.ttName?`<button type="button" class="chip ov-ic" data-a="lf-tt-open" title="Browse files in Timetable folder" aria-label="Browse files in Timetable folder">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tt-pick" title="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}" aria-label="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}">${ic('folder')}</button>${LF.ttName?'<button type="button" class="chip ov-ic" data-a="lf-tt-unlink" title="Unlink timetable folder" aria-label="Unlink timetable folder">✕</button>':''}</div></div>`}
   ${LF.ttPanel?(()=>{const prev=new Set((ls.get('amlq-tt-imp-files',[])||[]).map(x=>String(x||'').toLowerCase()));return `<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Import from ${esc(LF.ttName||'Timetable folder')} (${LF.ttFiles.length})</b><div class="row" style="gap:6px">${LF.ttFiles.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tt-impsel">Import selected</button>':''}<button type="button" class="chip" data-a="lf-tt-close">Close</button></div></div>${LF.ttFiles.length?`<div class="lf-checklist">${LF.ttFiles.map((f,i)=>{const done=prev.has(f.name.toLowerCase());return `<label class="lf-chk"><input type="checkbox" data-lf-ttf="${i}"${done?'':' checked'}><span title="${esc(f.rel)}">${esc(f.name)}</span><small>${done?'imported':'new'}</small></label>`}).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, CSV, or image files found in this folder.</p>'}</div>`})():''}
   <section class="zone ov-tlz" id="tt-tl">
     ${TT.view==='classes'?'':`<div class="tt-fbar">
@@ -33457,9 +33458,9 @@ function quizFolderHTML(){
       <button type="button" class="chip ov-ic" data-a="quiz-folder-close" aria-label="Close" title="Close"${disabled}>✕</button>
     </div>
     <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-      <button type="button" class="btn alt" data-a="${name?'quiz-folder-scan':'quiz-folder-pick'}"${disabled} style="min-height:34px;padding:5px 12px;font-size:13px">${ic(name?'refresh':'folder')} ${name?'Scan folder':'Link folder'}</button>
+      ${onTablet()?'':`<button type="button" class="btn alt" data-a="${name?'quiz-folder-scan':'quiz-folder-pick'}"${disabled} style="min-height:34px;padding:5px 12px;font-size:13px">${ic(name?'refresh':'folder')} ${name?'Scan folder':'Link folder'}</button>`}
       <button type="button" class="chip" data-a="quiz-upload-form"${disabled} style="min-height:34px;padding:5px 12px;font-size:13px">Upload files</button>
-      ${name?`<button type="button" class="chip" data-a="quiz-folder-pick"${disabled} title="Change linked folder" style="min-height:34px;padding:5px 10px;font-size:12.5px;border-color:transparent;background:transparent;color:var(--mut)">Change folder</button>`:''}
+      ${name&&!onTablet()?`<button type="button" class="chip" data-a="quiz-folder-pick"${disabled} title="Change linked folder" style="min-height:34px;padding:5px 10px;font-size:12.5px;border-color:transparent;background:transparent;color:var(--mut)">Change folder</button>`:''}
       ${QF.files.length?`<button type="button" class="btn" data-a="quiz-folder-use"${disabled} style="min-height:34px;padding:5px 13px;font-size:13px;margin-left:auto">Import selected</button>`:''}
     </div>
     ${QF.msg?`<p class="mut" role="status">${esc(QF.msg)}</p>`:''}
@@ -33470,7 +33471,7 @@ function quizFolderHTML(){
       const status=same?'imported':record?'updated':match?'topic exists':'new';
       const selected=f.checked??(!same&&(!match||!!record));
       return `<label class="lf-chk"><input type="checkbox" data-quiz-folder-file="${i}"${selected?' checked':''}${disabled}><span title="${esc(f.rel)}">${esc(f.rel)}</span><small>${status}</small></label>`;
-    }).join('')}</div>`:!QF.msg?`<p class="mut" style="font-size:12.5px">${QF.scanned?'This folder has no supported files.':'Scan your linked folder or upload notes/slides to generate questions.'}</p>`:''}
+    }).join('')}</div>`:!QF.msg?`<p class="mut" style="font-size:12.5px">${QF.scanned?'This folder has no supported files.':onTablet()?'Upload notes or slides to make questions.':'Scan your linked folder or upload notes/slides to generate questions.'}</p>`:''}
   </section>`;
 }
 function quizFolderList(name,entries){
@@ -33580,7 +33581,7 @@ function projects(){
   if(!(NPFORM||tgt||MAN)){
     const lfSubHTML=LF.projPanel?`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${LF.projSubs.length?`Choose folders from ${esc(LF.projName||'linked folder')} (${LF.projSubs.length})`:`${esc(LF.projName||'This folder')} has no folders inside`}</b><div class="row" style="gap:6px">${LF.projSubs.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-create-projs">Create selected</button>':''}<button type="button" class="chip" data-a="lf-proj-close">Close</button></div></div>${LF.projSubs.length?`<div class="lf-checklist">${LF.projSubs.map(s=>{const has=PROJS.some(p=>p.name.toLowerCase()===s.name.toLowerCase())||(s.name.toUpperCase()==='AML'&&AMLON);return `<label class="lf-chk"><input type="checkbox" data-lf-sub="${esc(s.name)}"${has?'':' checked'}><span title="${esc(s.name)}">${esc(s.name)}</span><small>${has?'exists':'new'}</small></label>`}).join('')}</div>`:`<p class="mut" style="margin:0;font-size:12.5px">Each folder inside becomes one project. Pick the folder one level up, or use this folder as a single project.</p>${LF.projDir?`<div><button type="button" class="btn alt" style="min-height:34px;padding:4px 12px;font-size:12.5px" data-a="lf-one-proj">Make one project from “${esc(LF.projName)}”</button></div>`:''}`}</div>`:'';
     h=`<div class="top"><h2 style="margin:0">📁 ${esc(uiLbl('project'))}</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn ov-hico" data-a="npnew" title="New project" aria-label="New project">＋</button></div></div><input type="file" id="lf-proj-fallback" webkitdirectory multiple hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG||LF.msg)}</p><div class="gap"></div>
-    <div class="lf-bar"><div class="lf-bar-info"><b>${LF.projName?`Linked Project folder: ${esc(LF.projName)}`:'Project folder'}</b>${lfDefault(LF_DEF_PROJ_PATH,'lf-copy-proj').tx||(LF.projName?'':'<span class="lf-path">Pick a folder with one subfolder for each module.</span>')}</div><div class="lf-bar-acts">${lfDefault(LF_DEF_PROJ_PATH,'lf-copy-proj').bt}${LF.projName?`<button type="button" class="chip ov-ic" data-a="lf-reopen-projs" title="Sync project subfolders" aria-label="Sync project subfolders">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-pick-projs" title="${LF.projName?'Change Project folder':'Link Project folder'}" aria-label="${LF.projName?'Change Project folder':'Link Project folder'}">${ic('folder')}</button></div></div>
+    ${onTablet()?'':`<div class="lf-bar"><div class="lf-bar-info"><b>${LF.projName?`Linked Project folder: ${esc(LF.projName)}`:'Project folder'}</b>${lfDefault(LF_DEF_PROJ_PATH,'lf-copy-proj').tx||(LF.projName?'':'<span class="lf-path">Pick a folder with one subfolder for each module.</span>')}</div><div class="lf-bar-acts">${lfDefault(LF_DEF_PROJ_PATH,'lf-copy-proj').bt}${LF.projName?`<button type="button" class="chip ov-ic" data-a="lf-reopen-projs" title="Sync project subfolders" aria-label="Sync project subfolders">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-pick-projs" title="${LF.projName?'Change Project folder':'Link Project folder'}" aria-label="${LF.projName?'Change Project folder':'Link Project folder'}">${ic('folder')}</button></div></div>`}
     ${lfSubHTML}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px"><h2 style="font-size:22px;margin:0">My projects</h2><button type="button" class="chip ov-ic" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button></div><div class="pj-grid">`;LF.msg='';
     const orderedCards=ovSortProjects([...(AMLON?[{id:'aml',name:AML_NAME(),custom:false}]:[]),...PROJS.map(p=>({id:p.id,name:p.name,custom:true}))]);
     orderedCards.forEach(c=>{h+=card(c.id,c.name,c.custom)});
@@ -37996,6 +37997,7 @@ function tkFsAuto(p){
 function tkFileBarHTML(p){
   const inp='<input type="file" id="tk-fsin" accept=".md,.markdown,.txt" hidden>';
   const file=p?.fsync,need=p&&TK_FS.need===p.id,busy=TK_FS.busy?' disabled':'';
+  if(!file&&onTablet())return inp;
   return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info">
     <b>${file?'Synced file: '+esc(file.name):'Tracker auto-sync'}</b>
     <span class="lf-path">${file?(need?'Allow access to update this file':'Last change '+esc(tkWhen(file.at))):'Link a folder with Tracker Markdown files'}</span></div>
@@ -39539,7 +39541,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Jutsu Cam','zap'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
 ];
 function navAddablePages(){
@@ -40055,6 +40057,7 @@ function openNavPage(page){
   else if(page==='chess3d'&&typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}
   else if(page==='chess4d'&&typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
+  else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
   else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}
   else if(page==='daily-quiz'&&typeof dailyQuizPage==='function'){VIEW='daily-quiz';dailyQuizPage();window.scrollTo(0,0)}
   else if(page==='analytics'&&typeof analyticsPage==='function'){VIEW='analytics';analyticsPage();window.scrollTo(0,0)}
@@ -40257,6 +40260,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='daily-quiz'){if(typeof dailyQuizPage==='function'){VIEW='daily-quiz';dailyQuizPage();window.scrollTo(0,0)}}
   else if(a==='analytics'){if(typeof analyticsPage==='function'){VIEW='analytics';analyticsPage();window.scrollTo(0,0)}}
   else if(a==='tcg'){if(typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}}
+  else if(a==='jutsu'){if(typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}}
   else if(a==='chess4d'){if(typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}}
   else if(a==='chess3d'){if(typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
@@ -42308,8 +42312,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
@@ -44627,7 +44631,9 @@ function frOpenNudgeModal(uid,name){
   });
 }
 /* Folders are linked on a laptop. Android Chrome has the folder picker too, so check the device as well. */
-const canLinkFolders=()=>typeof window.showDirectoryPicker==='function'&&!/Android|iPhone|iPad/i.test(navigator.userAgent);
+/* Tablets often ask for the desktop site and then say they are Linux or a Mac, so a touch screen counts too. */
+function onTablet(){const ua=navigator.userAgent;return /Android|iPhone|iPad/i.test(ua)||(navigator.maxTouchPoints>1&&/Linux|Macintosh/i.test(ua)&&!/CrOS/i.test(ua)&&!matchMedia('(hover:hover) and (pointer:fine)').matches)||(navigator.maxTouchPoints>1&&/Macintosh/i.test(ua))}
+const canLinkFolders=()=>typeof window.showDirectoryPicker==='function'&&!onTablet();
 async function ovSyncLinkFoldersBtn(){
   const btn=document.getElementById('ov-link-folders');
   if(!btn)return;
@@ -44851,6 +44857,7 @@ if(!GATE)enterApp();
 <script src="./js/ksing-analyzer.js?v=35" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/storage-analyzer.js?v=7" defer></script>
+<script src="./js/anime-jutsu.js?v=1" defer></script>
 <script src="./js/study-helpers.js?v=3" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
