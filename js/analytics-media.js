@@ -103,8 +103,7 @@ window.createMediaAnalytics = ({
   } : {
     'ggg-video': 'hentai anime video streaming catalog',
     p: 'live-action adult video streaming catalog',
-    'ggg-manga': 'hentai manga doujinshi reading catalog',
-    youtube: 'official streaming video YouTube channel site:youtube.com -hentai -porn -nsfw'
+    'ggg-manga': 'hentai manga doujinshi reading catalog'
   };
   const privateOrigins = {
     'ggg-video': siteOrigin(AW_HENTAICITY_HOME),
@@ -120,6 +119,9 @@ window.createMediaAnalytics = ({
   const integratedDomains = anime ? new Set() : privateDomains;
   const categoryLabel = category => category === 'youtube' ? 'YouTube channels' : category === 'anime' ? 'Anime sites' : category;
   const categoryOptions = Object.keys(discoveryTypes).map(category => `<option value="${category}">${categoryLabel(category)}</option>`).join('');
+  // Older saved records and CSV exports can still contain the retired discovery category.
+  const savedCategory = category => category === 'youtube' || Object.hasOwn(discoveryTypes, category);
+  const savedCategoryOptions = categoryOptions + (anime ? '' : `<option value="youtube">${categoryLabel('youtube')}</option>`);
   const adultResult = /hentai|porn|\b(?:nsfw|xxx|doujinshi)\b|adult[ -]+(?:video|streaming|animation)/i;
   const outsideAnimeScope = (url, text) => privateDomains.has(domainOf(url.origin)) || adultResult.test(url.href + ' ' + text);
 
@@ -244,7 +246,7 @@ window.createMediaAnalytics = ({
       url: page?.origin === origin ? origin + page.pathname +
         ((anime && youtubeVideoId(page)) || value?.category === 'ggg-manga' ? page.search : '') : origin + '/',
       title: typeof value?.title === 'string' ? value.title.trim().slice(0, 150) : '',
-      category: channelURL(page) ? 'youtube' : Object.hasOwn(discoveryTypes, value?.category) ? value.category : '',
+      category: channelURL(page) ? 'youtube' : savedCategory(value?.category) ? value.category : '',
       status: ['verified', 'unsupported', 'partial', 'issue'].includes(value?.status) ? value.status :
         value?.status === 'ready' ? 'partial' : 'unchecked'
     };
@@ -288,7 +290,7 @@ window.createMediaAnalytics = ({
       const origin = siteOrigin(row[originColumn].trim());
       const url = publicURL(row[urlColumn].trim());
       const category = row[categoryColumn].trim();
-      if (!origin || !url || url.origin !== origin || (category && !Object.hasOwn(discoveryTypes, category))) return null;
+      if (!origin || !url || url.origin !== origin || (category && !savedCategory(category))) return null;
       return sourceRecord({origin, url: url.href, title: row[titleColumn], category: anime && !category ? 'anime' : category});
     });
   }
@@ -700,7 +702,7 @@ window.createMediaAnalytics = ({
             </div>
             <div class="ggg-saved-controls">
               <label class="ggg-saved-filter">Category
-                <select id="ggg-saved-category" aria-label="Category"><option value="all">All categories</option>${categoryOptions}<option value="">Uncategorized</option></select>
+                <select id="ggg-saved-category" aria-label="Category"><option value="all">All categories</option>${savedCategoryOptions}<option value="">Uncategorized</option></select>
               </label>
               <button id="ggg-export-saved" type="button" class="chip" disabled>Export CSV</button>
               <button id="ggg-import-saved" type="button" class="chip">Import CSV</button>
@@ -1025,7 +1027,7 @@ window.createMediaAnalytics = ({
         more.append(summary, options);
         const select = document.createElement('select');
         select.setAttribute('aria-label', 'Category for ' + (label || host));
-        select.innerHTML = '<option value="">Uncategorized</option>' + categoryOptions;
+        select.innerHTML = '<option value="">Uncategorized</option>' + savedCategoryOptions;
         select.value = category;
         select.onchange = () => {
           if (active() && storeSites(state, state.imported.map(entry => entry === source ? {...entry, category: select.value} : entry))) render();
