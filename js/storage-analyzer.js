@@ -232,7 +232,62 @@
     } catch {}
   }
 
-  const WIN_PS_CMD = `Get-ChildItem "$env:USERPROFILE" -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { $s=(Get-ChildItem $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; [pscustomobject]@{GB=[math]::Round($s/1GB,2); Folder=$_.FullName} } | Sort-Object GB -Descending | Select-Object -First 20 | Format-Table -AutoSize`;
+  const WIN_PS_CMD = `$out="$env:USERPROFILE\\Desktop\\lockinlah-storage-scan.json"; $roots=@("$env:USERPROFILE\\Downloads","$env:USERPROFILE\\Videos","$env:USERPROFILE\\Pictures","$env:USERPROFILE\\Documents","$env:USERPROFILE\\Desktop","$env:USERPROFILE\\OneDrive","$env:LOCALAPPDATA","$env:APPDATA","C:\\Program Files","C:\\Program Files (x86)"); $folders=@(); $big=@(); foreach($r in $roots){ if(!(Test-Path $r)){continue}; Write-Host "Scanning $r ..." -ForegroundColor Cyan; $sum=0L; $cnt=0; Get-ChildItem $r -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $sum+=$_.Length; $cnt++; if($_.Length -ge 20MB){ $big+=[pscustomobject]@{name=$_.Name;path=$_.FullName;dir=$_.DirectoryName;size=$_.Length;mtime=[int64](($_.LastWriteTimeUtc-[datetime]'1970-01-01').TotalMilliseconds)} } }; $gb=[math]::Round($sum/1GB,2); Write-Host ("  -> {0} GB ({1} files)" -f $gb,$cnt) -ForegroundColor Green; $folders+=[pscustomobject]@{path=$r;size=$sum;count=$cnt} }; $big=$big|Sort-Object size -Descending|Select-Object -First 400; $folders=$folders|Sort-Object size -Descending; [pscustomobject]@{rootName="Windows C: Deep Scan";totalBytes=($folders|Measure-Object size -Sum).Sum;totalFiles=($folders|Measure-Object count -Sum).Sum;folders=$folders;files=$big}|ConvertTo-Json -Depth 4|Set-Content $out -Encoding UTF8; Write-Host "Saved report to $out — import it in LockInLah Storage!" -ForegroundColor Yellow`;
+
+  function importScanJson(text) {
+    try {
+      const data = JSON.parse(text);
+      const files = Array.isArray(data.files) ? data.files.map(f => ({
+        name: String(f.name || ''),
+        path: String(f.path || f.name || ''),
+        dir: String(f.dir || '(root)'),
+        size: Number(f.size) || 0,
+        mtime: Number(f.mtime) || 0,
+        cat: classify(f.name || '')
+      })).sort((a, b) => b.size - a.size) : [];
+      const folders = Array.isArray(data.folders) ? data.folders.map(fd => ({
+        path: String(fd.path || ''),
+        size: Number(fd.size) || 0,
+        count: Number(fd.count) || 0
+      })).sort((a, b) => b.size - a.size) : [];
+      const catTotals = {};
+      CATS.forEach(c => { catTotals[c.id] = { bytes: 0, count: 0 }; });
+      for (const f of files) {
+        const ct = catTotals[f.cat] || catTotals.other;
+        ct.bytes += f.size;
+        ct.count++;
+      }
+      const dupeMap = new Map();
+      for (const f of files) {
+        if (f.size < 1024) continue;
+        const dk = f.name.toLowerCase() + '|' + f.size;
+        let g = dupeMap.get(dk);
+        if (!g) { g = { key: dk, name: f.name, size: f.size, paths: [] }; dupeMap.set(dk, g); }
+        g.paths.push(f.path);
+      }
+      const dupes = [];
+      for (const g of dupeMap.values()) {
+        if (g.paths.length > 1) dupes.push({ key: g.key, name: g.name, size: g.size, count: g.paths.length, wasted: g.size * (g.paths.length - 1), paths: g.paths });
+      }
+      dupes.sort((a, b) => b.wasted - a.wasted);
+      STATE.rootName = String(data.rootName || 'Imported Drive Scan');
+      STATE.files = files;
+      STATE.folders = folders;
+      STATE.dupes = dupes;
+      STATE.catTotals = catTotals;
+      STATE.scannedFiles = Number(data.totalFiles) || files.length;
+      STATE.scannedBytes = Number(data.totalBytes) || files.reduce((a, b) => a + b.size, 0);
+      STATE.dirFlt = '';
+      STATE.catFlt = 'all';
+      STATE.q = '';
+      STATE.shown = 25;
+      STATE.tab = folders.length ? 'folders' : 'files';
+      STATE.err = '';
+    } catch (e) {
+      STATE.err = 'Invalid scan JSON file: ' + (e?.message || 'parse error');
+    }
+    rerender();
+  }
 
   function rerender() {
     if (MOUNT_EL) window.storageAnalyzerMount(MOUNT_EL);
@@ -284,9 +339,11 @@
             ${STATE.scanning
               ? `<button type="button" class="btn alt" id="st-stop" style="min-height:36px;padding:5px 14px;font-size:12.5px">⏹ Stop Scan</button>`
               : `<button type="button" class="btn" id="st-pick-dir" style="min-height:36px;padding:5px 14px;font-size:12.5px">📁 Scan Folder</button>
-                 <button type="button" class="btn alt" id="st-pick-files" style="min-height:36px;padding:5px 13px;font-size:12.5px">📄 Pick Files</button>`}
+                 <button type="button" class="btn alt" id="st-pick-files" style="min-height:36px;padding:5px 13px;font-size:12.5px">📄 Pick Files</button>
+                 <button type="button" class="btn alt" id="st-import-json" style="min-height:36px;padding:5px 13px;font-size:12.5px">📥 Import Scan JSON</button>`}
             <input type="file" id="st-dir-fallback" webkitdirectory directory multiple style="display:none">
             <input type="file" id="st-files-in" multiple style="display:none">
+            <input type="file" id="st-json-in" accept=".json,application/json" style="display:none">
           </div>
         </div>
         ${STATE.scanning ? `<div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--ac);font-weight:600" id="st-progress">Scanning "${esc(STATE.rootName)}"… ${STATE.scannedFiles.toLocaleString()} files · ${fmtBytes(STATE.scannedBytes)}</div>` : ''}
@@ -398,7 +455,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:12.5px">
             <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
               <b>💻 On Laptop (Chrome / Edge)</b>
-              <p class="mut" style="margin:4px 0 0">Click <b>Scan Folder</b> and pick <code>Downloads</code>, <code>Videos</code>, <code>Desktop</code>, or your User folder. We'll rank the biggest folders, files, and duplicates instantly.</p>
+              <p class="mut" style="margin:4px 0 0">Chrome blocks <code>C:\</code> and <code>Users</code> roots ("contains system files"). Pick a subfolder (e.g. <code>Videos</code>, <code>Pictures</code>, <code>My Work</code>) — or run the <b>Windows C: Deep Scan</b> below and click <b>Import Scan JSON</b> to see your whole PC!</p>
             </div>
             <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
               <b>📱 On Mobile (Android / iPhone)</b>
@@ -438,6 +495,12 @@
     el.querySelector('#st-pick-files')?.addEventListener('click', () => el.querySelector('#st-files-in')?.click());
     el.querySelector('#st-dir-fallback')?.addEventListener('change', e => scanFileList(e.target.files, 'Selected Folder'));
     el.querySelector('#st-files-in')?.addEventListener('change', e => scanFileList(e.target.files, 'Selected Files'));
+    el.querySelector('#st-import-json')?.addEventListener('click', () => el.querySelector('#st-json-in')?.click());
+    el.querySelector('#st-json-in')?.addEventListener('change', async e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      importScanJson(await f.text());
+    });
 
     el.querySelectorAll('[data-st-tab]').forEach(b => b.addEventListener('click', () => {
       STATE.tab = b.dataset.stTab;
