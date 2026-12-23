@@ -149,10 +149,12 @@
     linkedHandle: null,
     linkedName: '',
     linkedNeedsPerm: false,
-    autoChecked: false
+    autoChecked: false,
+    rescanning: false
   };
 
   let MOUNT_EL = null;
+  let RESCAN_POLL = 0;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const isWinPath = p => /^[A-Za-z]:\\/.test(String(p || ''));
   const explorerHref = p => 'lockinlah-open://' + encodeURIComponent(String(p || '').replace(/\\/g, '/'));
@@ -370,6 +372,51 @@
     }
   }
 
+  async function triggerPcRescan() {
+    if (STATE.rescanning) return;
+    let baseMtime = 0;
+    if (STATE.linkedHandle) {
+      try {
+        let perm = await STATE.linkedHandle.queryPermission?.({ mode: 'read' });
+        if (perm !== 'granted') perm = await STATE.linkedHandle.requestPermission?.({ mode: 'read' });
+        if (perm === 'granted') {
+          const f0 = await STATE.linkedHandle.getFile();
+          baseMtime = f0.lastModified || 0;
+          importScanJson(await f0.text());
+        }
+      } catch {}
+    }
+    STATE.rescanning = true;
+    rerender();
+    // Trigger background Windows scan via our registered lockinlah-open://rescan protocol
+    const a = document.createElement('a');
+    a.href = 'lockinlah-open://rescan';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    clearInterval(RESCAN_POLL);
+    let tries = 0;
+    RESCAN_POLL = setInterval(async () => {
+      tries++;
+      if (!STATE.rescanning || !STATE.linkedHandle || tries > 90) {
+        clearInterval(RESCAN_POLL);
+        STATE.rescanning = false;
+        if (MOUNT_EL) rerender();
+        return;
+      }
+      try {
+        const f = await STATE.linkedHandle.getFile();
+        if (f.lastModified && f.lastModified !== baseMtime) {
+          clearInterval(RESCAN_POLL);
+          STATE.rescanning = false;
+          importScanJson(await f.text());
+        }
+      } catch {}
+    }, 3000);
+  }
+
   async function initAutoLinked() {
     if (STATE.autoChecked) return;
     STATE.autoChecked = true;
@@ -473,9 +520,9 @@
           <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
             ${STATE.scanning
               ? `<button type="button" class="btn alt" id="st-stop" style="min-height:34px;padding:4px 12px;font-size:12.5px">⏹ Stop</button>`
-              : `<button type="button" class="btn" id="st-link-json" style="min-height:34px;padding:4px 14px;font-size:12.5px">${STATE.linkedHandle ? (STATE.linkedNeedsPerm ? '↻ Load Latest' : '↻ Refresh') : '🔗 Link Scan'}</button>
+              : `<button type="button" class="btn" id="st-link-json" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.rescanning ? ' disabled' : ''}>${STATE.rescanning ? '⏳ Rescanning PC…' : STATE.linkedHandle ? (STATE.linkedNeedsPerm ? '↻ Load Latest' : '↻ Rescan PC') : '🔗 Link Scan'}</button>
                  <details class="xio"><summary class="chip ov-ic" title="More options" aria-label="More options" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
-                   ${STATE.linkedHandle ? `<button role="menuitem" id="st-change-link">Change Linked File…</button>` : ''}
+                   ${STATE.linkedHandle ? `<button role="menuitem" id="st-reload-only">Reload Saved JSON</button><button role="menuitem" id="st-change-link">Change Linked File…</button>` : ''}
                    <button role="menuitem" id="st-pick-dir">Scan a Folder</button>
                    <button role="menuitem" id="st-pick-files">Pick Files (Mobile)</button>
                    ${STATE.linkedHandle ? `<button role="menuitem" id="st-unlink" style="color:#f87171">Unlink Auto-Scan</button>` : ''}
@@ -488,6 +535,7 @@
         </div>
 
         ${STATE.scanning ? `<div style="padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--ac);font-weight:600" id="st-progress">Scanning "${esc(STATE.rootName)}"… ${STATE.scannedFiles.toLocaleString()} files · ${fmtBytes(STATE.scannedBytes)}</div>` : ''}
+        ${STATE.rescanning ? `<div style="padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--ac);font-weight:600">⏳ Rescanning your C: drive in the background (~1–2 min) — this page will auto-update as soon as it finishes!</div>` : ''}
         ${STATE.err ? `<div style="padding:9px 11px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#f87171;font-size:12.5px">${esc(STATE.err)}</div>` : ''}
 
         ${STATE.driveTotal > 0 ? `<div style="display:grid;gap:6px">
@@ -688,9 +736,11 @@
 
     el.querySelector('#st-stop')?.addEventListener('click', () => { STATE.abort = true; });
     el.querySelector('#st-link-json')?.addEventListener('click', () => {
-      if (STATE.linkedHandle) void readLinkedScan(true);
-      else void pickAndLinkJson();
+      if (!STATE.linkedHandle) void pickAndLinkJson();
+      else if (STATE.linkedNeedsPerm) void readLinkedScan(true);
+      else void triggerPcRescan();
     });
+    el.querySelector('#st-reload-only')?.addEventListener('click', () => void readLinkedScan(true));
     el.querySelector('#st-change-link')?.addEventListener('click', () => void pickAndLinkJson());
     el.querySelector('#st-unlink')?.addEventListener('click', async () => {
       STATE.linkedHandle = null; STATE.linkedName = ''; STATE.linkedNeedsPerm = false;
