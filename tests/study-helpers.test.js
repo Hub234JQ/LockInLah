@@ -26,6 +26,11 @@ test('a right answer in other words passes', () => {
   assert.ok(r.correct, JSON.stringify(r)); assert.equal(r.tip, '');
   assert.ok(S.gradeShort({ question: 'What is overfitting?', points: ['The model memorises the training data', 'It performs poorly on new unseen data'] }, 'the model memorizes training data and performs badly on unseen data').correct);
 });
+test('same-meaning words count, opposite meaning does not', () => {
+  const over = { points: ['Learns noise in training data', 'Does badly on new data'] };
+  assert.ok(S.gradeShort(over, 'The model memorises noise from the training set so it performs poorly on unseen data.').correct);
+  assert.equal(S.gradeShort(over, 'It works well on the exam.').correct, false);
+});
 test('wrong, empty and half answers do not pass', () => {
   assert.ok(!S.gradeShort(isnull, 'It is about databases').correct);
   assert.ok(!S.gradeShort(isnull, '').correct);
