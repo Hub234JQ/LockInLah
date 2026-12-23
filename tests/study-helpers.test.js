@@ -51,3 +51,22 @@ test('class timetable with days down the side and times inside', () => {
   assert.deepEqual(r.map(c => [c.day, c.s, c.e, c.mod]), [[1, 540, 660, 'ST1501'], [2, 840, 960, 'ST1502']]);
 });
 test('text with no days gives no classes', () => { assert.deepEqual(S.readClasses([{ p: 1, x: 1, y: 1, s: 'hello' }]), []); });
+test('class timetable shown as a phone list', () => {
+  const it = (x, y, s) => ({ p: 1, x, y: -y, s });
+  const r = S.readClasses([it(20, 20, 'Monday'), it(20, 50, '09:00'), it(90, 50, '- 11:00'), it(20, 70, 'ST0502 LAB'), it(20, 90, 'T2031'), it(20, 130, 'Tuesday'), it(20, 160, '14:00 16:00'), it(80, 163, '-'), it(20, 180, 'LC0851'), it(20, 200, 'ONLINE')]);
+  assert.deepEqual(r, [{ day: 1, s: 540, e: 660, mod: 'ST0502 LAB', kind: '', loc: 'T2031' }, { day: 2, s: 840, e: 960, mod: 'LC0851', kind: '', loc: 'ONLINE' }]);
+});
+test('a tall box lasts until its bottom edge, and a missing time label is filled in', () => {
+  const it = (x, y, s, box) => ({ p: 1, x, y: -y, s, box }), tall = { x0: 90, x1: 185, y0: -40, y1: -160 };
+  const r = S.readClasses([it(100, 20, 'Mon'), it(200, 20, 'Tue'), it(300, 20, 'Wed'), it(10, 90, '1000'), it(10, 130, '1100'), it(10, 170, '1200'), it(10, 210, '1300'), it(100, 50, 'ST0502', tall), it(100, 62, 'T2031', tall)]);
+  assert.deepEqual(r.map(c => [c.day, c.s, c.e, c.mod, c.loc]), [[1, 540, 720, 'ST0502', 'T2031']]);
+});
+test('table picture clean-up: white text on a colour becomes dark on white, lines go', () => {
+  const w = 400, h = 200, d = new Uint8ClampedArray(w * h * 4).fill(255), put = (x, y, c) => d.set([...c, 255], (y * w + x) * 4);
+  for (let y = 40; y < 160; y++) for (let x = 50; x < 350; x++) put(x, y, [30, 100, 200]);
+  for (let x = 0; x < w; x++) { put(x, 20, [90, 90, 90]); put(x, 21, [90, 90, 90]); }
+  for (let y = 90; y < 104; y++) for (let x = 100; x < 104; x++) put(x, y, [255, 255, 255]);
+  const boxAt = S.cleanTable(d, w, h), v = (x, y) => d[(y * w + x) * 4];
+  assert.ok(v(101, 95) < 60); assert.equal(v(200, 95), 255); assert.equal(v(200, 20), 255);
+  const b = boxAt(110, 95); assert.deepEqual([b.x0, b.x1, b.y0, b.y1], [50, 349, 40, 159]);
+});

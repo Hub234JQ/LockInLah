@@ -119,7 +119,57 @@
   }
   const timeOf = t => { const r = rangeOf(t); if (r) return { s: r.s, e: r.e }; const m = ONE.exec(t), h = HOUR.exec(t); let s = m ? mins(m[1], m[2], m[3]) : h ? mins(h[1], 0, h[2]) : null; if (s == null) return null; if (s < 420) s += 720; return s <= 1380 ? { s, e: 0 } : null; };
   const CODE = /\b[A-Z]{2,4}\d{3,4}[A-Z]?\b/, KIND = /\b(LEC|LECTURE|TUT|TUTORIAL|LAB|PRA|PRACTICAL|PEM|SEM|WORKSHOP|E-?LEARNING)\b/i;
+  /* Makes a timetable picture easy to read: every box becomes white, grid lines go, text turns dark (also white text on a colour).
+     data is RGBA and is changed in place. Returns boxAt(x, y): the box around that point, used to see how long a class is. */
+  function cleanTable(data, w, h) {
+    const n = w * h, id = new Int32Array(n), stack = new Int32Array(n), regions = [null];
+    for (let start = 0; start < n; start++) {
+      if (id[start]) continue;
+      const k = regions.length, q = start * 4, r = data[q], g = data[q + 1], b = data[q + 2], R = { r, g, b, n: 0, x0: w, x1: 0, y0: h, y1: 0 };
+      let top = 0; stack[top++] = start; id[start] = k;
+      while (top) {
+        const i = stack[--top], x = i % w, y = (i - x) / w; R.n++;
+        if (x < R.x0) R.x0 = x; if (x > R.x1) R.x1 = x; if (y < R.y0) R.y0 = y; if (y > R.y1) R.y1 = y;
+        for (let s = 0; s < 4; s++) {
+          if (s === 0 ? !x : s === 1 ? x === w - 1 : s === 2 ? !y : y === h - 1) continue;
+          const j = s === 0 ? i - 1 : s === 1 ? i + 1 : s === 2 ? i - w : i + w; if (id[j]) continue;
+          const p = j * 4; if (Math.abs(data[p] - r) + Math.abs(data[p + 1] - g) + Math.abs(data[p + 2] - b) < 36) { id[j] = k; stack[top++] = j; }
+        }
+      }
+      const rw = R.x1 - R.x0 + 1, rh = R.y1 - R.y0 + 1;
+      R.back = R.n > 1200 && Math.min(rw, rh) > 24 && R.n > rw * rh * .2; R.line = !R.back && (rw > 150 || rh > 150); regions.push(R);
+    }
+    for (let y = 0; y < h; y++) { let back = null; for (let x = 0; x < w; x++) {
+      const i = y * w + x, R = regions[id[i]], p = i * 4; let v = 255;
+      if (R.back) back = R; else if (!R.line && back) v = 255 - Math.min(255, (Math.abs(data[p] - back.r) + Math.abs(data[p + 1] - back.g) + Math.abs(data[p + 2] - back.b)) * .7);
+      data[p] = data[p + 1] = data[p + 2] = v; data[p + 3] = 255;
+    } }
+    return (x, y) => { x = Math.round(x); y = Math.round(y); if (y < 0 || y >= h) return null; for (let k = 2; k < 40 && x - k >= 0; k++) { const R = regions[id[y * w + x - k]]; if (R?.back) return R; } return null; };
+  }
+  /* A list, as on a phone: a day, then times with the module and room under them. */
+  function readList(cells) {
+    const rows = []; for (const c of [...cells].sort((a, b) => a.p - b.p || b.y - a.y)) { const r = rows.at(-1); if (r && r.p === c.p && Math.abs(r.y - c.y) < 9) r.c.push(c); else rows.push({ p: c.p, y: c.y, c: [c] }); }
+    const out = []; let day = 0, cur = null;
+    for (const r of rows) {
+      let s = r.c.sort((a, b) => a.x - b.x).map(c => c.s).join(' ').trim(); const m = DAY.exec(s);
+      if (m) { day = DAYS.indexOf(m[1].toLowerCase()) + 1; cur = null; s = s.slice(m[0].length).trim(); } else if (/^(sat|sun)(urday|day)?\b/i.test(s)) { day = 0; cur = null; continue; }
+      if (!day) continue;
+      const two = /(\d{1,2}[:.]\d{2}(?: ?[ap]m)?)\s+(\d{1,2}[:.]\d{2}(?: ?[ap]m)?)/i.exec(s), t = rangeOf(s) || (two && rangeOf(`${two[1]} - ${two[2]}`));
+      if (t) { cur = { day, s: t.s, e: t.e, lines: [] }; out.push(cur); s = s.replace(t.text, ' ').replace(two ? two[0] : t.text, ' ').trim(); }
+      s = s.replace(/^[\s,;:·|()-]+|[\s,;:·|(-]+$/g, ''); if (cur && /[A-Za-z]{2}|\d{2}/.test(s) && cur.lines.length < 4) cur.lines.push(s);
+    }
+    return out.filter(c => /[A-Za-z]{2}/.test(c.lines.join(' ')) && !/^(lunch|break|recess|free)\b/i.test(c.lines[0])).map(c => ({ day: c.day, s: c.s, e: c.e, ...describe(c.lines) }));
+  }
+  function describe(lines) {
+    const all = lines.join(' '), code = CODE.exec(all)?.[0], main = lines.find(l => code && l.includes(code)) || lines[0], kind = KIND.exec(all)?.[0] || '';
+    const rest = lines.filter(l => l !== main), loc = rest.find(l => /\d/.test(l) && l.length < 26 && !KIND.test(l)) || rest.find(l => /^(online|e-?learning|ms teams|zoom)$/i.test(l)) || '';
+    return { mod: main.slice(0, 32), kind: kind && !main.includes(kind) && kind !== loc ? kind : '', loc: loc.slice(0, 40) };
+  }
   function readClasses(items) {
+    const cells = items.map(i => ({ ...i, s: String(i.s).trim() })).filter(i => i.s), table = readTable(items), list = readList(cells);
+    return list.length > table.length ? list.sort((a, b) => a.day - b.day || a.s - b.s).slice(0, 60) : table;
+  }
+  function readTable(items) {
     const cells = items.map(i => ({ ...i, s: String(i.s).trim(), c: i.x + String(i.s).length * 2.6 })).filter(i => i.s);
     const heads = [];
     for (const c of cells) { const m = DAY.exec(c.s); if (m && c.s.length < 40) heads.push({ ...c, d: DAYS.indexOf(m[1].toLowerCase()) + 1 }); }
@@ -133,24 +183,37 @@
     const headY = Math.min(...days.map(d => d.y)), leftX = Math.min(...days.map(d => d.x));
     const step = days.length > 1 ? Math.abs(across ? (days.at(-1).c - days[0].c) : (days[0].y - days.at(-1).y)) / Math.max(1, days.at(-1).d - days[0].d || days.length - 1) : 90;
     const axis = page.filter(c => across ? c.y < headY - 2 && c.c < days[0].c - step * .5 : c.y > days[0].y + 3 && c.x > leftX + 8).map(c => ({ ...c, t: timeOf(c.s) })).filter(c => c.t).sort((a, b) => across ? b.y - a.y : a.c - b.c);
+    // A time label the reader missed is filled in from the even spacing of the others.
+    const at = a => across ? -a.y : a.c, gaps = axis.slice(1).map((a, i) => at(a) - at(axis[i])).sort((a, b) => a - b), g = gaps[gaps.length >> 1] || 0;
+    if (axis.length > 2 && g > 8) {
+      const mid = axis.slice(1).map((a, i) => a.t.s - axis[i].t.s).sort((a, b) => a - b)[gaps.length >> 1], put = (a, k) => ({ ...a, y: across ? a.y - g * k : a.y, c: across ? a.c : a.c + g * k, t: { s: a.t.s + mid * k, e: a.t.e ? a.t.e + mid * k : 0 }, made: true });
+      if (mid >= 15) {
+        for (let i = axis.length - 1; i > 0; i--) { const k = Math.round((at(axis[i]) - at(axis[i - 1])) / g); if (k > 1 && k < 6 && axis[i].t.s - axis[i - 1].t.s === mid * k) for (let j = k - 1; j > 0; j--) axis.splice(i, 0, put(axis[i - 1], j)); }
+        while (axis[0].t.s - mid >= 420 && (across ? axis[0].y + g < headY - g * .4 : axis[0].c - g > leftX + g * .6)) axis.unshift(put(axis[0], -1));
+      }
+    }
     const slot = pos => { if (!axis.length) return null; let k = 0; axis.forEach((a, i) => { if (Math.abs((across ? a.y : a.c) - pos) < Math.abs((across ? axis[k].y : axis[k].c) - pos)) k = i; }); const a = axis[k], n = axis[k + 1]; return { s: a.t.s, e: a.t.e || n?.t.s || a.t.s + 60 }; };
+    // A box taller (or wider) than one slot: count the time labels beside it.
+    const gapOf = axis.length > 1 ? Math.abs(across ? axis[0].y - axis.at(-1).y : axis[0].c - axis.at(-1).c) / (axis.length - 1) : 0;
+    const inBox = b => { if (!b || !gapOf || (across ? b.x1 - b.x0 > step * 1.6 || b.y0 - b.y1 > gapOf * 7 : b.y0 - b.y1 > step * 1.6 || b.x1 - b.x0 > gapOf * 7)) return null;
+      const list = axis.filter(a => across ? a.y <= b.y0 + gapOf * .3 && a.y > b.y1 + gapOf * .3 : a.c >= b.x0 - gapOf * .3 && a.c < b.x1 - gapOf * .3); if (!list.length) return null;
+      const z = list.at(-1), next = axis[axis.indexOf(z) + 1]; return { s: list[0].t.s, e: z.t.e || next?.t.s || z.t.s + 60 }; };
     for (const d of days) {
       const mine = page.filter(c => !DAY.test(c.s) || rangeOf(c.s)).filter(c => across
         ? c.y < headY - 2 && Math.abs(c.c - d.c) < step / 2
         : c.x > leftX + 8 && !axis.some(a => a.x === c.x && a.y === c.y) && Math.abs(c.y - d.y) <= step / 2 + 2).sort((a, b) => across ? b.y - a.y || a.x - b.x : a.c - b.c || b.y - a.y);
       let cur = null; const blocks = [];
       for (const c of mine) {
-        const r = rangeOf(c.s), code = CODE.test(c.s), gap = cur && (across ? cur.last.y - c.y > 30 : Math.abs(c.c - cur.last.c) > Math.max(34, step * .4));
+        const same = cur && c.box && cur.last.box === c.box && inBox(c.box);
+        const r = rangeOf(c.s), code = CODE.test(c.s), gap = cur && !same && c.box && cur.last.box && c.box !== cur.last.box && inBox(c.box) ? true : cur && !same && (across ? cur.last.y - c.y > 30 : Math.abs(c.c - cur.last.c) > Math.max(34, step * .4));
         if (!cur || gap || (r && cur.r) || (code && cur.code && !(r && !cur.r))) { cur = { lines: [], first: c }; blocks.push(cur); }
         if (r) cur.r = r; if (code) cur.code = true;
         cur.lines.push(r ? c.s.replace(r.text, ' ').trim() : c.s); cur.last = c;
       }
       for (const b of blocks) {
         const lines = b.lines.flatMap(l => l.split(/\s*[|\n]\s*/)).map(l => l.replace(/^[\s,;:·()-]+|[\s,;:·(-]+$/g, '')).filter(l => /[A-Za-z]{2}|\d{2}/.test(l) && !ONE.test(l)), all = lines.join(' ');
-        const t = b.r || slot(across ? (b.first.y + b.last.y) / 2 : b.first.c); if (!lines.length || !t || !/[A-Za-z]{2}/.test(all) || /^(lunch|break|recess|free)\b/i.test(all)) continue;
-        const code = CODE.exec(all)?.[0], main = lines.find(l => code && l.includes(code)) || lines[0], kind = KIND.exec(all)?.[0] || '';
-        const loc = lines.filter(l => l !== main).find(l => /\d/.test(l) && l.length < 26 && !KIND.test(l)) || '';
-        out.push({ day: d.d, s: t.s, e: t.e, mod: main.slice(0, 32), kind: kind && !main.includes(kind) ? kind : '', loc: loc.slice(0, 40) });
+        const t = b.r || inBox(b.first.box) || slot(across ? (b.first.y + b.last.y) / 2 : b.first.c); if (!lines.length || !t || !(/[A-Za-z]{3}/.test(all) || CODE.test(all)) || /^(lunch|break|recess|free)\b/i.test(all)) continue;
+        out.push({ day: d.d, s: t.s, e: t.e, ...describe(lines) });
       }
     }
     out.sort((a, b) => a.day - b.day || a.s - b.s);
@@ -240,7 +303,7 @@
     return { html: `<div class="wd-page" style="max-width:${w}pt;--wd-x:${side}pt;--wd-y:${top}pt;${esc(css(base))}">${blocks(body) || '<p>(This Word file is empty)</p>'}</div>`, urls: Object.values(imgs) };
   }
 
-  const api = { readReply, gradeShort, readClasses, wordHTML };
+  const api = { readReply, gradeShort, readClasses, cleanTable, wordHTML };
   root.STUDY = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

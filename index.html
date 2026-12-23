@@ -27646,7 +27646,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=375; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=376; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -29060,7 +29060,7 @@ async function ovImportWeeklyClasses(files){
     };
     for(const f of supported){
       setProg('Reading '+f.name+'…');
-      const res=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await ovPdfRows(f,recognize):await ovImageRows(f,recognize);
+      const res=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await ovPdfRows(f,recognize):await ovImageRows(f,recognize,!!window.STUDY?.cleanTable);
       const raw=ovImpRaw(res.items).slice(0,14000);
       if(raw)chunks.push(`FILE: ${f.name}\n${raw}`);
       try{for(const c of window.STUDY?.readClasses(res.items)||[])grid.push(c)}catch(e){}
@@ -29376,7 +29376,7 @@ function ovOcrCells(tsv,width,page,xOffset=0,yOffset=0){
     return cells;
   });
 }
-async function ovImageRows(file,recognize){
+async function ovImageRows(file,recognize,tidy){
   const bitmap=await createImageBitmap(file).catch(()=>{throw new Error('Could not open this image. Use PNG, JPEG or WebP.')});
   const canvas=document.createElement('canvas');
   try{
@@ -29386,7 +29386,16 @@ async function ovImageRows(file,recognize){
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    return await recognize(canvas,1);
+    if(!tidy)return await recognize(canvas,1);
+    /* class timetables: read a cleaned copy first, and note the box around each text so long classes keep their full time */
+    const image=ctx.getImageData(0,0,canvas.width,canvas.height),plain=ctx.getImageData(0,0,canvas.width,canvas.height),boxAt=window.STUDY.cleanTable(image.data,canvas.width,canvas.height);
+    const box=rows=>{const z=canvas.width/612,seen=new Map();for(const c of rows){const r=boxAt(c.x*z+10,-c.y*z-4);if(r&&!seen.has(r))seen.set(r,{x0:r.x0/z,x1:r.x1/z,y0:-r.y0/z,y1:-r.y1/z});if(r)c.box=seen.get(r)}return rows};
+    ctx.putImageData(image,0,0);
+    const first=box(await recognize(canvas,1)),found=window.STUDY.readClasses(first).length;
+    if(found>=8)return first;
+    ctx.putImageData(plain,0,0);
+    const second=box(await recognize(canvas,1));
+    return window.STUDY.readClasses(second).length>found?second:first;
   }finally{bitmap.close();canvas.width=canvas.height=0}
 }
 async function ovPdfRows(file,recognize){
@@ -44834,15 +44843,15 @@ if(!GATE)enterApp();
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=6" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
-<script src="./js/tcg-rules.js?v=2" defer></script>
-<script src="./js/tcg-battle.js?v=3" defer></script>
+<script src="./js/tcg-rules.js?v=3" defer></script>
+<script src="./js/tcg-battle.js?v=4" defer></script>
 <script src="./js/poke-tcg.js?v=29" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=27" defer></script>
 <script src="./js/ksing-analyzer.js?v=35" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/storage-analyzer.js?v=7" defer></script>
-<script src="./js/study-helpers.js?v=2" defer></script>
+<script src="./js/study-helpers.js?v=3" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

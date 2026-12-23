@@ -119,3 +119,34 @@ test('starter cards use their real effects', () => {
   B = board({ ...get('live:sv03.5-003').m1 }); R.act(B, 'p1', { t: 'attack', n: 1 }, tails); assert.match(B.p2.active.status, /Confused.*Poisoned/);
   B = board({ ...get('live:sv03.5-125').m1 }, { bench: [{ name: 'Magmar' }] }); R.act(B, 'p1', { t: 'attack', n: 1 }, tails); assert.equal(B.p2.active.dmg, 50);
 });
+test('more printed effects: conditions, knock-outs, next-turn effects, moving cards', () => {
+  const go = (tx, d, rnd, o, set) => { const B = board({ n: 'A', c: 1, d, tx }, o); set?.(B); assert.equal(R.act(B, 'p1', { t: 'attack', n: 1 }, rnd), '', tx); return B; };
+  const hurt = (...a) => go(...a).p2.active.dmg;
+  // conditions
+  const three = 'If you don’t have exactly 3 cards in your hand, this attack does nothing.';
+  assert.equal(R.readText(three), '?!hand3:nothing');
+  assert.equal(R.readText('If you don’t have Uxie and Azelf on your Bench, this attack does nothing.'), '?!benched_uxie&azelf:nothing');
+  const cards = n => B => { B.p1.hand = [...Array(n)].map(() => get('en-water')); };
+  assert.equal(hurt(three, 90, tails, {}, cards(3)), 90); assert.equal(hurt(three, 90, tails, {}, cards(2)), 0);
+  const last = 'If any of your Pokémon were Knocked Out by damage from an attack during your opponent’s last turn, this attack does 90 more damage.';
+  assert.equal(hurt(last, 10, tails), 10); assert.equal(hurt(last, 10, tails, {}, B => { B.p1.koAt = B.turnNum - 1; }), 100);
+  // cards used up
+  let B = go('Discard up to 2 Basic Water Energy cards from your hand. This attack does 140 damage for each card you discarded in this way.', 0, tails, {}, cards(1));
+  assert.equal(B.p2.active.dmg, 140); assert.equal(B.p1.discard.length, 1); assert.equal(B.p1.hand.length, 0);
+  // knock-outs and counters
+  const prizes = go('Flip 2 coins. If both of them are heads, your opponent’s Active Pokémon is Knocked Out.', 0, heads);
+  assert.equal(prizes.promote.includes('p2') || prizes.p2.bench.length < 2, true);
+  assert.equal(hurt('Flip 2 coins. If both of them are heads, your opponent’s Active Pokémon is Knocked Out.', 0, tails), 0);
+  // next turn
+  B = go('During your opponent’s next turn, if the Defending Pokémon tries to attack, your opponent flips a coin. If tails, that attack doesn’t happen.', 10, tails);
+  B.p2.active.card = { ...B.p2.active.card, m1: { n: 'Hit', c: 0, d: 20 } }; R.act(B, 'p2', { t: 'attack', n: 1 }, tails); assert.equal(B.p1.active.dmg, 0); assert.equal(B.turn, 'p1');
+  R.act(B, 'p1', { t: 'end' }, tails); R.act(B, 'p2', { t: 'attack', n: 1 }, tails); assert.equal(B.p1.active.dmg, 20);
+  B = go('During your opponent’s next turn, if this Pokémon is damaged by an attack (even if this Pokémon is Knocked Out), put 6 damage counters on the Attacking Pokémon.', 10, tails);
+  B.p2.active.card = { ...B.p2.active.card, hp: 500, m1: { n: 'Hit', c: 0, d: 20 } }; R.act(B, 'p2', { t: 'attack', n: 1 }, tails); assert.equal(B.p2.active.dmg, 70);
+  B = go('During your next turn, attacks used by this Pokémon do 120 more damage to your opponent’s Active Pokémon.', 10, tails); B.p2.active.card = { ...B.p2.active.card, hp: 900 };
+  R.act(B, 'p2', { t: 'end' }, tails); R.act(B, 'p1', { t: 'attack', n: 1 }, tails); assert.equal(B.p2.active.dmg, 140);
+  // moving
+  B = go('Move all Energy from this Pokémon to 1 of your Benched Pokémon.', 10, tails, { bench: [{ name: 'Pal' }] }); assert.equal(B.p1.active.en.length, 0); assert.equal(B.p1.bench[0].en.length, 6);
+  B = go('Put this Pokémon and all attached cards into your hand.', 10, tails, { bench: [{ name: 'Pal' }] }, B => { B.p1.hand = []; }); assert.equal(B.p1.hand.length, 4); assert.deepEqual(B.promote, ['p1']);
+  assert.equal(R.readText('Discard a Stadium in play.'), 'ok');
+});
