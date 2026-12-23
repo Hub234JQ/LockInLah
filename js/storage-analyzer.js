@@ -541,11 +541,18 @@
             <span id="st-pie-pct" class="mut" style="font-size:10.5px">${esc(centerPct)}</span>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px">
-          <button type="button" class="chip${STATE.catFlt === 'all' ? ' on' : ''}" data-st-cat="all" style="min-height:30px;padding:3px 10px;font-size:12px;justify-content:space-between"><span>All Categories</span><span style="opacity:.78">${fmtBytes(barDenom)}</span></button>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px">
+          <button type="button" data-st-cat="all" style="text-align:left;padding:8px 11px;border-radius:10px;border:1px solid ${STATE.catFlt === 'all' ? 'var(--co)' : 'var(--line)'};background:${STATE.catFlt === 'all' ? 'color-mix(in srgb,var(--co) 16%,var(--bg))' : 'var(--bg)'};color:var(--ink);cursor:pointer;display:grid;gap:2px">
+            <span style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:999px;background:var(--co);flex:none"></span>All Categories</span>
+            <span class="mut" style="font-size:11px">${fmtBytes(barDenom)} · 100%</span>
+          </button>
           ${activeCats.map(c => {
             const pct = ((c.bytes / barDenom) * 100).toFixed(1);
-            return `<button type="button" class="chip${STATE.catFlt === c.id ? ' on' : ''}" data-st-cat="${c.id}" style="min-height:30px;padding:3px 10px;font-size:12px;justify-content:space-between;gap:6px"><span style="display:inline-flex;align-items:center;gap:6px;min-width:0"><span style="width:8px;height:8px;border-radius:999px;background:${c.color};flex:none"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.label}</span></span><span style="opacity:.78;white-space:nowrap">${fmtBytes(c.bytes)} · ${pct}%</span></button>`;
+            const sel = STATE.catFlt === c.id;
+            return `<button type="button" data-st-cat="${c.id}" style="text-align:left;padding:8px 11px;border-radius:10px;border:1px solid ${sel ? c.color : 'var(--line)'};background:${sel ? 'color-mix(in srgb,' + c.color + ' 16%,var(--bg))' : 'var(--bg)'};color:var(--ink);cursor:pointer;display:grid;gap:2px">
+              <span style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="width:8px;height:8px;border-radius:999px;background:${c.color};flex:none"></span>${c.label}</span>
+              <span class="mut" style="font-size:11px;white-space:nowrap">${fmtBytes(c.bytes)} · ${pct}%</span>
+            </button>`;
           }).join('')}
         </div>
       </div>`;
