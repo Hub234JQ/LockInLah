@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import S from '../js/study-helpers.js';
+
+const good = '[\n  {\n    "t": "s",\n    "q": "Write SQL for product_code",\n    "c": "# table\\n# code | price",\n    "a": "SELECT product_code",\n    "k": [\n      "WHERE selling_price > 15"\n    ],\n    "l": "S1"\n  }\n]';
+test('a clean reply, a fenced reply and an object with questions are all read', () => {
+  assert.equal(S.readReply(good).items.length, 1);
+  assert.equal(S.readReply('Here you go:\n```json\n' + good + '\n```\nDone!').items.length, 1);
+  assert.equal(S.readReply('{"questions":' + good + '}').items.length, 1);
+});
+test('a reply copied with &#x20; and \\ at line ends is read', () => {
+  const messy = good.split('\n').map(l => l.replace(/^ +/, m => '&#x20;' + m.slice(1)).replace(/_/g, '\\_') + '\\').join('\n').replace(/\\$/, '');
+  const r = S.readReply(messy);
+  assert.equal(r.items[0].q, 'Write SQL for product_code');
+  assert.equal(r.items[0].c, '# table\n# code | price');
+});
+test('trailing commas, real line breaks and a cut-off reply', () => {
+  assert.equal(S.readReply('[{"q":"a\nb","a":1,},]').items[0].q, 'a\nb');
+  const cut = S.readReply('[{"q":"one"},{"q":"two"},{"q":"thr');
+  assert.equal(cut.items.length, 2); assert.ok(cut.cut);
+  assert.equal(S.readReply('Sorry, I cannot do that.').items, null);
+});
+const isnull = { question: 'Explain the difference between IS NULL and IS NOT NULL.', points: ['IS NULL checks for the absence of a value.', 'IS NOT NULL checks for the presence of a value.', 'IS NULL selects RQ8996 and RQ7601.', 'IS NOT NULL selects HG4953 and DT4732.'] };
+test('a right answer in other words passes', () => {
+  const r = S.gradeShort(isnull, 'IS NULL finds rows with no value, which are RQ8996 and RQ7601, while IS NOT NULL finds rows where a value is present: HG4953 and DT4732');
+  assert.ok(r.correct, JSON.stringify(r)); assert.equal(r.tip, '');
+  assert.ok(S.gradeShort({ question: 'What is overfitting?', points: ['The model memorises the training data', 'It performs poorly on new unseen data'] }, 'the model memorizes training data and performs badly on unseen data').correct);
+});
+test('wrong, empty and half answers do not pass', () => {
+  assert.ok(!S.gradeShort(isnull, 'It is about databases').correct);
+  assert.ok(!S.gradeShort(isnull, '').correct);
+  const half = S.gradeShort(isnull, 'IS NULL selects RQ8996 and RQ7601');
+  assert.ok(!half.correct); assert.equal(half.points[2].s, 2); assert.match(half.tip, /while/);
+  assert.ok(!S.gradeShort({ points: ['WHERE selling_price > 15'] }, 'WHERE selling_price < 15').correct);
+  assert.ok(!S.gradeShort({ points: ['The variable cannot be changed'] }, 'The variable can be changed').correct);
+});
+test('class timetable with days across the top', () => {
+  const it = (x, y, s) => ({ p: 1, x, y: -y, s });
+  const r = S.readClasses([it(100, 20, 'Monday'), it(200, 20, 'Tuesday'), it(300, 20, 'Wednesday'), it(10, 50, '0900'), it(10, 80, '1000'), it(10, 110, '1100'),
+    it(100, 48, 'ST0502'), it(100, 56, 'T2032'), it(100, 78, 'ST0502'), it(100, 86, 'T2032'), it(300, 110, 'ST0503 LAB')]);
+  assert.deepEqual(r.map(c => [c.day, c.s, c.e, c.mod, c.loc]), [[1, 540, 660, 'ST0502', 'T2032'], [3, 660, 720, 'ST0503 LAB', '']]);
+});
+test('class timetable with days down the side and times inside', () => {
+  const it = (x, y, s) => ({ p: 1, x, y: -y, s });
+  const r = S.readClasses([it(10, 50, 'MON'), it(10, 100, 'TUE'), it(80, 46, '09:00 - 11:00'), it(80, 54, 'ST1501'), it(200, 46, '1pm'), it(80, 100, '2:00pm - 4:00pm'), it(80, 108, 'ST1502')]);
+  assert.deepEqual(r.map(c => [c.day, c.s, c.e, c.mod]), [[1, 540, 660, 'ST1501'], [2, 840, 960, 'ST1502']]);
+});
+test('text with no days gives no classes', () => { assert.deepEqual(S.readClasses([{ p: 1, x: 1, y: 1, s: 'hello' }]), []); });

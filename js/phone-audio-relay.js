@@ -165,7 +165,7 @@ export async function receivePhoneAudio(room, context, onState) {
       } catch (error) {
         if (relay.signal.aborted) return;
         failedSince ||= Date.now();
-        if ([403, 404, 410].includes(error.status) || Date.now() - failedSince > 16000) {
+        if ([403, 404, 410].includes(error.status) || Date.now() - failedSince > 60000) {
           onState('ended');
           return;
         }
@@ -194,7 +194,7 @@ export async function sendPhoneAudio(connection, context, stream, onState, activ
   if (!context.audioWorklet) throw new Error('Open this code in a browser that supports microphone audio over HTTPS.');
   await context.audioWorklet.addModule(new URL('phone-audio-capture.js?v=1', import.meta.url));
   if (!active()) return;
-  const input = context.createMediaStreamSource(stream);
+  let input = context.createMediaStreamSource(stream);
   const processor = new AudioWorkletNode(context, 'phone-audio-capture', {outputChannelCount: [1]});
   const silent = context.createGain();
   silent.gain.value = 0;
@@ -226,7 +226,7 @@ export async function sendPhoneAudio(connection, context, stream, onState, activ
         report('connected');
       } catch (error) {
         failedSince ||= Date.now();
-        if ([403, 404, 410].includes(error.status) || Date.now() - failedSince > 16000) {
+        if ([403, 404, 410].includes(error.status) || Date.now() - failedSince > 60000) {
           report('ended');
           break;
         }
@@ -242,6 +242,8 @@ export async function sendPhoneAudio(connection, context, stream, onState, activ
     void send();
   };
   return {
+    // A new microphone stream after a phone call or another app took the old one.
+    swap(next) { input.disconnect(); input = context.createMediaStreamSource(next); input.connect(processor); },
     close() {
       processor.port.onmessage = null;
       input.disconnect();

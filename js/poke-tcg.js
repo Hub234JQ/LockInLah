@@ -1076,7 +1076,7 @@
           if (!card) return;
           const isTr = d.category === 'Trainer' || d.category === 'Energy';
           const atk0 = d.attacks?.[0], atk1 = d.attacks?.[1];
-          const parseDmg = v => parseInt(String(v || '0').replace(/\D+/g, ''), 10) || 40;
+          const parseDmg = v => parseInt(String(v || '0').replace(/\D+/g, ''), 10) || 0;
           const isSecret = parseInt(d.localId, 10) > officialCount;
           card.type = isTr ? 'Trainer' : (TCGDEX_TYPE_MAP[d.types?.[0]] || 'Electric');
           card.stage = isTr ? (d.trainerType || 'Trainer') : (d.stage || 'Basic');

@@ -1,63 +1,69 @@
 /* LockInLah — Fast Real 3D Sculpted Chess Renderer (Backface Culled, Precomputed Normals, Hover & Coordinates) */
 (function () {
-  /* Lathe profiles [radius, height] for authentic 3D Staunton-style chess pieces */
-  const PROFILES = {
-    P: [[0.33, 0], [0.33, 0.08], [0.24, 0.16], [0.14, 0.30], [0.12, 0.50], [0.20, 0.56], [0.13, 0.60], [0.20, 0.74], [0.13, 0.85], [0.01, 0.89]],
-    R: [[0.35, 0], [0.35, 0.10], [0.27, 0.18], [0.21, 0.30], [0.19, 0.72], [0.28, 0.80], [0.28, 0.98], [0.20, 0.98], [0.01, 0.90]],
-    N: [[0.35, 0], [0.35, 0.10], [0.27, 0.18], [0.20, 0.34], [0.18, 0.56], [0.25, 0.76], [0.14, 0.94], [0.01, 0.98]],
-    B: [[0.35, 0], [0.35, 0.10], [0.26, 0.18], [0.16, 0.36], [0.15, 0.62], [0.23, 0.72], [0.18, 0.90], [0.09, 1.06], [0.01, 1.14]],
-    Q: [[0.37, 0], [0.37, 0.11], [0.29, 0.20], [0.18, 0.40], [0.16, 0.74], [0.27, 0.86], [0.20, 0.96], [0.29, 1.14], [0.11, 1.22], [0.01, 1.30]],
-    K: [[0.38, 0], [0.38, 0.12], [0.30, 0.22], [0.19, 0.42], [0.17, 0.80], [0.28, 0.92], [0.22, 1.04], [0.26, 1.18], [0.10, 1.26], [0.01, 1.42]]
-  };
-
-  /* Precompute quad vertices + unit face normals once at startup for blazing-fast rendering */
-  function buildLatheMesh(type, segs = 10) {
-    const prof = PROFILES[type] || PROFILES.P;
-    const faces = [];
-    const pushQuad = (v0, v1, v2, v3) => {
-      const ax = v1[0] - v0[0], ay = v1[1] - v0[1], az = v1[2] - v0[2];
-      const bx = v2[0] - v0[0], by = v2[1] - v0[1], bz = v2[2] - v0[2];
-      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      faces.push({ v: [v0, v1, v2, v3], n: [nx / nl, ny / nl, nz / nl] });
-    };
+  /* Staunton pieces, built once. A face is {v: points, n: outward direction, k: darkness (1 = piece colour)}. Pieces look towards -z. */
+  const SEG = 16, TAU = Math.PI * 2;
+  const unitV = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+  // Turned parts: [radius, height] from the bottom up.
+  function lathe(out, prof, dark) {
     for (let i = 0; i < prof.length - 1; i++) {
       const [r0, y0] = prof[i], [r1, y1] = prof[i + 1];
-      for (let s = 0; s < segs; s++) {
-        const a0 = (s / segs) * Math.PI * 2;
-        const a1 = ((s + 1) / segs) * Math.PI * 2;
-        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-        const skew0 = type === 'N' && y0 > 0.5 ? 0.15 * (y0 - 0.5) : 0;
-        const skew1 = type === 'N' && y1 > 0.5 ? 0.15 * (y1 - 0.5) : 0;
-        pushQuad(
-          [r0 * c0, y0, r0 * s0 + skew0],
-          [r0 * c1, y0, r0 * s1 + skew0],
-          [r1 * c1, y1, r1 * s1 + skew1],
-          [r1 * c0, y1, r1 * s0 + skew1]
-        );
+      for (let s = 0; s < SEG; s++) {
+        const a0 = s / SEG * TAU, a1 = (s + 1) / SEG * TAU, am = (a0 + a1) / 2, at = (r, y, a) => [r * Math.cos(a), y, r * Math.sin(a)];
+        out.push({ v: [at(r0, y0, a0), at(r0, y0, a1), at(r1, y1, a1), at(r1, y1, a0)], n: unitV((y1 - y0) * Math.cos(am), r0 - r1, (y1 - y0) * Math.sin(am)), k: dark && dark(s, y0) ? .3 : 1 });
       }
     }
-    if (type === 'K') {
-      const addBox = (cx, cy, cz, wx, wy, wz) => {
-        const x0 = cx - wx, x1 = cx + wx, y0 = cy - wy, y1 = cy + wy, z0 = cz - wz, z1 = cz + wz;
-        pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
-        pushQuad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]);
-        pushQuad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]);
-        pushQuad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]);
-        pushQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
-      };
-      addBox(0, 1.38, 0, 0.045, 0.12, 0.045);
-      addBox(0, 1.40, 0, 0.11, 0.04, 0.045);
-    }
-    return faces;
   }
-
+  const ball = (y, r, from = -.8) => Array.from({ length: 8 }, (_, i) => { const a = from + (Math.PI / 2 - from) * i / 7; return [Math.max(.001, r * Math.cos(a)), y + r * Math.sin(a)]; });
+  function box(out, cx, cy, cz, wx, wy, wz) {
+    const p = (a, b, c) => [cx + a * wx, cy + b * wy, cz + c * wz];
+    [[[1, 0, 0], [1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]], [[-1, 0, 0], [-1, -1, -1], [-1, 1, -1], [-1, 1, 1], [-1, -1, 1]], [[0, 1, 0], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]], [[0, 0, 1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[0, 0, -1], [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]]]
+      .forEach(([n, ...v]) => out.push({ v: v.map(q => p(...q)), n, k: 1 }));
+  }
+  const FOOT = [[.34, 0], [.355, .05], [.34, .1], [.28, .13], [.29, .17], [.22, .22]];
+  function build(type) {
+    const out = [];
+    if (type === 'P') lathe(out, [...FOOT, [.14, .32], [.105, .46], [.18, .5], [.18, .53], [.1, .55], ...ball(.68, .16)]);
+    if (type === 'R') {
+      lathe(out, [...FOOT, [.2, .3], [.175, .58], [.25, .64], [.265, .68], [.265, .78], [.17, .78], [.17, .74], [.001, .74]]);
+      for (let i = 0; i < 6; i++) { // battlements
+        const a0 = i / 6 * TAU, a1 = a0 + TAU / 6 * .62, am = (a0 + a1) / 2, at = (r, y, a) => [r * Math.cos(a), y, r * Math.sin(a)], O = .265, I = .17, lo = .78, hi = .93;
+        const add = (n, ...v) => out.push({ v, n, k: 1 });
+        for (const [b0, b1] of [[a0, am], [am, a1]]) { const bm = (b0 + b1) / 2;
+          add([Math.cos(bm), 0, Math.sin(bm)], at(O, lo, b0), at(O, lo, b1), at(O, hi, b1), at(O, hi, b0));
+          add([-Math.cos(bm), 0, -Math.sin(bm)], at(I, lo, b0), at(I, lo, b1), at(I, hi, b1), at(I, hi, b0));
+          add([0, 1, 0], at(O, hi, b0), at(O, hi, b1), at(I, hi, b1), at(I, hi, b0)); }
+        add([Math.sin(a0), 0, -Math.cos(a0)], at(O, lo, a0), at(I, lo, a0), at(I, hi, a0), at(O, hi, a0));
+        add([-Math.sin(a1), 0, Math.cos(a1)], at(O, lo, a1), at(I, lo, a1), at(I, hi, a1), at(O, hi, a1));
+      }
+    }
+    if (type === 'N') { // a horse's head, cut from the side view: [forward, height]
+      lathe(out, [...FOOT, [.23, .26], [.001, .27]]);
+      const H = [[-.19, .25], [-.24, .42], [-.23, .6], [-.17, .77], [-.08, .89], [-.03, 1.02], [.04, .91], [.12, .85], [.22, .73], [.33, .6], [.35, .52], [.3, .46], [.22, .48], [.13, .54], [.06, .5], [.09, .4], [.17, .31], [.18, .25]];
+      const T = 1.0, cz = .02, cy = .6, ct = Math.cos(T), st = Math.sin(T), rot = (x, y, z) => [x * ct - z * st, y, -(x * st + z * ct)];
+      const area = H.reduce((n, p, i) => { const q = H[(i + 1) % H.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1;
+      const ins = ([z, y]) => [cz + (z - cz) * .86, y < .3 ? y : cy + (y - cy) * .92], thick = y => y < .45 ? .15 : .115;
+      for (const side of [1, -1]) {
+        out.push({ v: H.map(p => { const [z, y] = ins(p); return rot(side * thick(y), y, z); }), n: rot(side, 0, 0), k: 1 });
+        H.forEach((p, i) => { const q = H[(i + 1) % H.length], a = ins(p), b = ins(q), nz = (q[1] - p[1]) * area, ny = -(q[0] - p[0]) * area, l = Math.hypot(nz, ny) || 1; out.push({ v: [rot(side * thick(p[1]) * .5, p[1], p[0]), rot(side * thick(q[1]) * .5, q[1], q[0]), rot(side * thick(b[1]), b[1], b[0]), rot(side * thick(a[1]), a[1], a[0])], n: unitV(...rot(side * .7, ny / l, nz / l)), k: 1 }); });
+        const mark = (list, k) => out.push({ v: list.map(([z, y]) => rot(side * (thick(y) + .004), y, z)), n: rot(side, 0, 0), k, top: 1 });
+        mark([[.07, .74], [.1, .765], [.135, .745], [.1, .72]], .2); mark([[.27, .565], [.29, .575], [.3, .555], [.28, .545]], .25);
+        for (const y of [.5, .62, .74]) mark([[-.2, y], [-.09, y + .035], [-.09, y + .055], [-.195, y + .03]], .62);
+      }
+      H.forEach((p, i) => { const q = H[(i + 1) % H.length], nz = (q[1] - p[1]) * area, ny = -(q[0] - p[0]) * area, a = thick(p[1]) * .5, b = thick(q[1]) * .5; out.push({ v: [rot(a, p[1], p[0]), rot(b, q[1], q[0]), rot(-b, q[1], q[0]), rot(-a, p[1], p[0])], n: unitV(...rot(0, ny, nz)), k: 1 }); });
+    }
+    if (type === 'B') lathe(out, [...FOOT, [.15, .34], [.11, .58], [.19, .63], [.19, .66], [.12, .68], [.12, .71], [.165, .78], [.175, .85], [.155, .93], [.11, 1.01], [.05, 1.08], ...ball(1.12, .05)], (s, y) => (s === 1 || s === 9) && y > .77 && y < 1);
+    if (type === 'Q') {
+      lathe(out, [...FOOT, [.17, .34], [.12, .7], [.21, .75], [.21, .78], [.14, .81], [.14, .86], [.17, .98], [.235, 1.1], [.17, 1.1], [.12, 1.12], [.06, 1.15], ...ball(1.2, .055)]);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, w = TAU / 16, at = (r, y, b) => [r * Math.cos(b), y, r * Math.sin(b)], tip = at(.245, 1.2, a), o0 = at(.235, 1.1, a - w), o1 = at(.235, 1.1, a + w), m = at(.17, 1.1, a);
+        out.push({ v: [o0, o1, tip], n: [Math.cos(a), 0, Math.sin(a)], k: 1 }, { v: [o0, m, tip], n: unitV(-Math.cos(a + 1), .1, -Math.sin(a + 1)), k: 1 }, { v: [o1, m, tip], n: unitV(-Math.cos(a - 1), .1, -Math.sin(a - 1)), k: 1 }); }
+    }
+    if (type === 'K') { lathe(out, [...FOOT, [.18, .34], [.13, .74], [.22, .79], [.22, .82], [.15, .85], [.15, .9], [.18, 1.02], [.225, 1.13], [.2, 1.17], [.1, 1.21], [.05, 1.24], [.001, 1.25]]); box(out, 0, 1.35, 0, .035, .12, .035); box(out, 0, 1.37, 0, .1, .035, .035); }
+    for (const f of out) f.c = f.v.reduce((s, p) => [s[0] + p[0], s[1] + p[1], s[2] + p[2]], [0, 0, 0]).map(x => x / f.v.length);
+    return out;
+  }
   const MESHES = {};
-  for (const k of Object.keys(PROFILES)) MESHES[k] = buildLatheMesh(k, 10);
-
-  const LIGHT = [-0.45, 0.82, -0.35];
-  const LN = Math.hypot(LIGHT[0], LIGHT[1], LIGHT[2]);
-  const LX = LIGHT[0] / LN, LY = LIGHT[1] / LN, LZ = LIGHT[2] / LN;
+  for (const k of 'PRNBQK') MESHES[k] = build(k);
+  const [LX, LY, LZ] = unitV(-.5, .8, .5);
 
   const ANIME_PALETTE = {
     w: {
@@ -292,7 +298,8 @@
       const k = r * 8 + c;
       return flip ? 63 - k : k;
     }
-    return { project, toCamZ, pickBoardSquare };
+    const [ex, ey, ez] = (() => { const y1 = dist * sp, z0 = dist * cp; return [z0 * syw, y1, z0 * cyw]; })();
+    return { project, toCamZ, pickBoardSquare, eye: [ex, ey, ez] };
   }
 
   window.renderReal3DChess = function renderReal3DChess(canvas, opts) {
@@ -452,7 +459,7 @@
         continue;
       }
 
-      const baseRgb = isW ? [246, 238, 224] : [78, 72, 98];
+      const baseRgb = isW ? [246, 238, 224] : [86, 78, 108];
 
       if (sel === p.idx) {
         ringPts(p.wx, p.wz, 0.42, 0.016, 12);
@@ -461,39 +468,23 @@
         ctx.stroke();
       }
 
-      const mesh = MESHES[type] || MESHES.P;
-      const dirFlip = (isW ? -1 : 1) * (flip ? -1 : 1);
-      const tris = [];
-
-      for (let i = 0; i < mesh.length; i++) {
-        const f = mesh[i];
-        const v = f.v;
-        const p0 = cam.project(p.wx + v[0][0], v[0][1] + p.lift, p.wz + v[0][2] * dirFlip);
-        const p1 = cam.project(p.wx + v[1][0], v[1][1] + p.lift, p.wz + v[1][2] * dirFlip);
-        const p2 = cam.project(p.wx + v[2][0], v[2][1] + p.lift, p.wz + v[2][2] * dirFlip);
-        const p3 = cam.project(p.wx + v[3][0], v[3][1] + p.lift, p.wz + v[3][2] * dirFlip);
-
-        // Screen-space backface culling (~50% polygon reduction!)
-        const cross = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
-        if ((dirFlip > 0 ? cross < 0 : cross > 0) && type !== 'K') continue;
-
-        const avgZ = (p0[2] + p1[2] + p2[2] + p3[2]) * 0.25;
-        const dot = Math.abs(f.n[0] * LX + f.n[1] * LY + f.n[2] * dirFlip * LZ);
-        let shade, spec;
-        if (isAnime) {
-          shade = dot > 0.72 ? 1.06 : dot > 0.36 ? 0.84 : 0.62;
-          spec = dot > 0.88 ? 0.24 : 0;
-        } else {
-          shade = (isW ? 0.56 : 0.48) + dot * (isW ? 0.44 : 0.62);
-          spec = dot > 0.82 ? (dot - 0.82) * 1.15 : 0;
-        }
-        tris.push({ z: avgZ, p0, p1, p2, p3, fill: shadeRgb(baseRgb, shade, spec) });
+      // White looks up the board and Black looks down it; the board can be turned round for Black.
+      const turn = isW === !flip ? 1 : -1, draw = [];
+      for (const f of MESHES[type] || MESHES.P) {
+        const nx = f.n[0] * turn, ny = f.n[1], nz = f.n[2] * turn;
+        const wx = p.wx + f.c[0] * turn, wy = f.c[1] + p.lift, wz = p.wz + f.c[2] * turn;
+        const ex = cam.eye[0] - wx, ey = cam.eye[1] - wy, ez = cam.eye[2] - wz;
+        if (nx * ex + ny * ey + nz * ez <= 0) continue; // facing away
+        const lit = nx * LX + ny * LY + nz * LZ, el = Math.hypot(ex, ey, ez), hx = LX + ex / el, hy = LY + ey / el, hz = LZ + ez / el;
+        const gloss = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / (Math.hypot(hx, hy, hz) || 1)), 24);
+        draw.push({ z: cam.toCamZ(wx, wy, wz) - (f.top ? .05 : 0), f, fill: shadeRgb(baseRgb, (.5 + .56 * (lit * .5 + .5) ** 1.4) * f.k, gloss * (isW ? .1 : .26) * f.k) });
       }
-      tris.sort((a, b) => b.z - a.z);
-      const strokeCol = isAnime ? (isW ? 'rgba(42,20,38,.26)' : 'rgba(255,255,255,.15)') : null;
-      for (let i = 0; i < tris.length; i++) {
-        const t = tris[i];
-        drawQuad(t.p0, t.p1, t.p2, t.p3, t.fill, strokeCol);
+      draw.sort((a, b) => b.z - a.z);
+      ctx.lineWidth = .7; ctx.lineJoin = 'round';
+      for (const t of draw) {
+        ctx.beginPath();
+        t.f.v.forEach((q, i) => { const s = cam.project(p.wx + q[0] * turn, q[1] + p.lift, p.wz + q[2] * turn); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
+        ctx.closePath(); ctx.fillStyle = ctx.strokeStyle = t.fill; ctx.fill(); ctx.stroke();
       }
     }
     canvas._ch3dPick = (px, py) => cam.pickBoardSquare(px, py, flip);

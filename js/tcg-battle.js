@@ -136,14 +136,14 @@
       const close = '<button type="button" class="chip" id="tb-close">Close</button>';
       if (s.kind === 'log') return `<div class="tb-sheet"><div><header><h3>What happened</h3>${close}</header><ol class="tb-loglist">${[...M.B.log].reverse().map(x => `<li>${esc(x)}</li>`).join('')}</ol></div></div>`;
       if (s.kind === 'leave') return `<div class="tb-sheet"><div class="small"><h3>Leave this match?</h3><p>${M.on?.friend ? 'Leaving counts as a loss, and you lose 50 coins.' : 'Leaving ends the match for both of you.'}</p><div class="tb-go"><button type="button" class="btn" id="tb-giveup">Leave</button><button type="button" class="chip" id="tb-close">Keep playing</button></div></div></div>`;
-      if (s.kind === 'pile') return `<div class="tb-sheet"><div><header><h3>${s.s === M.me ? 'Your' : esc(foeName()) + '’s'} used cards</h3>${close}</header><div class="tb-grid">${[...M.B[s.s].discard].reverse().map(c => `<span class="tb-hcard">${face(c)}</span>`).join('') || '<p class="mut">Nothing here yet.</p>'}</div></div></div>`;
+      if (s.kind === 'pile') return `<div class="tb-sheet"><div><header><h3>${s.s === M.me ? 'Your' : esc(foeName()) + '’s'} used cards</h3>${close}</header><div class="tb-grid">${[...M.B[s.s].discard].reverse().map((c, i) => `<button type="button" class="tb-hcard" data-tb-seen="${i}" aria-label="${esc(c.name)}, see details">${face(c)}</button>`).join('') || '<p class="mut">Nothing here yet.</p>'}</div></div></div>`;
       if (s.kind === 'deck') {
         const use = R.handUse(M.B, M.me, M.pick?.h ?? -1), seen = new Set(), S = mine(), list = !use.ok ? [] : S.deck.filter(c => use.pool(c) && !seen.has(c.id) && seen.add(c.id));
         const helps = c => c.from && [S.active, ...S.bench].some(u => u && u.card.name === c.from);
         return `<div class="tb-sheet"><div><header><h3>Choose a card from your deck</h3>${close}</header><div class="tb-grid">${list.sort((a, b) => helps(b) - helps(a) || R.isBasic(b) - R.isBasic(a) || a.name.localeCompare(b.name)).map(c => `<button type="button" class="tb-hcard${helps(c) ? ' ok' : ''}" data-tb-find="${esc(c.id)}" aria-label="${esc(c.name)}">${face(c)}</button>`).join('')}</div></div></div>`;
       }
-      const c = s.card, u = s.unit, line = m => m && m.n ? `<li><b>${esc(m.n)}</b> <span>${m.c} Energy${m.d ? `, ${m.d} damage` : ''}</span>${m.tx ? `<small>${esc(m.tx)}</small>` : ''}</li>` : '';
-      return `<div class="tb-sheet"><div class="look"><span class="tb-big">${face(c, true)}</span><div><header><h3>${esc(c.name)}</h3>${close}</header>${R.isMon(c) ? `<p>${esc(c.stage)}${c.from ? ` from ${esc(c.from)}` : ''} · ${u ? `${R.hpLeft(u)} of ${c.hp}` : c.hp} HP · weak to ${esc(R.WEAK[c.type] || 'nothing')}</p><ul>${line(c.m1)}${line(c.m2)}</ul>` : `<p>${esc(R.isEnergy(c) ? 'Attach one each turn. Any Energy works for any attack.' : R.trainerFx(c)[1])}</p>`}<p class="mut">This game uses simpler words and rules than the printed card.</p></div></div></div>`;
+      const c = s.card, u = s.unit, shut = s.back ? '<button type="button" class="chip" id="tb-back">‹ Used cards</button>' : close, line = m => m && m.n ? `<li><b>${esc(m.n)}</b> <span>${m.c} Energy${m.d ? `, ${m.d} damage` : ''}</span>${m.tx ? `<small>${esc(m.tx)}</small>${R.fxOf(m) ? '' : '<small class="mut">This extra effect is not used in this game.</small>'}` : ''}</li>` : '';
+      return `<div class="tb-sheet"><div class="look"><span class="tb-big">${face(c, true)}</span><div><header><h3>${esc(c.name)}</h3>${shut}</header>${R.isMon(c) ? `<p>${esc(c.stage)}${c.from ? ` from ${esc(c.from)}` : ''} · ${u ? `${R.hpLeft(u)} of ${c.hp}` : c.hp} HP · weak to ${esc(R.WEAK[c.type] || 'nothing')}</p><ul>${line(c.m1)}${line(c.m2)}</ul>` : `<p>${esc(R.isEnergy(c) ? 'Attach one each turn. Any Energy works for any attack.' : R.trainerFx(c)[1])}</p>`}<p class="mut">This game uses simpler words and rules than the printed card.</p></div></div></div>`;
     }
     function endHTML() {
       const B = M.B, won = B.winner === M.me;
@@ -280,6 +280,8 @@
       on('#tb-cancel', cancel); on('#tb-copy', copy); on('#tb-share', () => navigator.share ? navigator.share({ title: 'Pocket TCG', text: 'Play a Pokémon card match with me. No account needed.', url: roomLink() }).catch(() => {}) : copy());
       each('[data-tb-atk]', b => doIt({ t: 'attack', n: Number(b.dataset.tbAtk) }));
       each('[data-tb-pile]', b => { M.sheet = { kind: 'pile', s: b.dataset.tbPile }; redraw(); });
+      each('[data-tb-seen]', b => { const s = M.sheet; M.sheet = { kind: 'card', card: [...M.B[s.s].discard].reverse()[Number(b.dataset.tbSeen)], back: s }; if (M.sheet.card) redraw(); });
+      on('#tb-back', () => { M.sheet = M.sheet.back; redraw(); });
       each('[data-tb-find]', b => doIt({ t: 'hand', h: M.pick.h, pick: b.dataset.tbFind }));
       each('[data-tb-unit]', b => tapUnit(b.dataset.tbUnit));
       root.querySelectorAll('[data-tb-hand]').forEach(b => {

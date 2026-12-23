@@ -15,18 +15,18 @@
   const MON = [
     [1, 'Bulbasaur', 'Grass', '', 70, 2, ['Leech Seed', 2, 20, 'heal20', 'Heal 20 from this Pokémon.']],
     [2, 'Ivysaur', 'Grass', 'Bulbasaur', 100, 3, ['Leech Seed', 2, 30, 'heal20', 'Heal 20 from this Pokémon.'], ['Vine Whip', 3, 80]],
-    [3, 'Venusaur ex', 'Grass', 'Ivysaur', 340, 4, ['Dangerous Toxwhip', 3, 150, 'poison', 'The other Pokémon is Poisoned.']],
+    [3, 'Venusaur ex', 'Grass', 'Ivysaur', 340, 4, ['Dangerous Toxwhip', 3, 150, 'st.Confused;st.Poisoned', 'The other Pokémon is Confused and Poisoned.']],
     [43, 'Oddish', 'Grass', '', 60, 1, ['Razor Leaf', 2, 20]],
     [44, 'Gloom', 'Grass', 'Oddish', 70, 1, ['Drool', 2, 30]],
     [4, 'Charmander', 'Fire', '', 70, 1, ['Steady Firebreathing', 2, 30]],
     [5, 'Charmeleon', 'Fire', 'Charmander', 100, 2, ['Combustion', 1, 20], ['Fire Blast', 3, 90, 'discard1', 'Discard 1 Energy from this Pokémon.']],
     [6, 'Charizard ex', 'Fire', 'Charmeleon', 330, 2, ['Brave Wing', 1, 60, 'hurt100', '+100 if this Pokémon is damaged.'], ['Explosive Vortex', 4, 330, 'discard3', 'Discard 3 Energy from this Pokémon.']],
     [37, 'Vulpix', 'Fire', '', 70, 1, ['Super Singe', 2, 20, 'burn', 'Coin heads: the other Pokémon is Burned.']],
-    [38, 'Ninetales ex', 'Fire', 'Vulpix', 260, 2, ['Heat Wave', 1, 30, 'burnSure', 'The other Pokémon is Burned.'], ['Mirrored Flames', 2, 80]],
+    [38, 'Ninetales ex', 'Fire', 'Vulpix', 260, 2, ['Heat Wave', 1, 30, 'burnSure', 'The other Pokémon is Burned.'], ['Mirrored Flames', 2, 80, 'if.sameHand+140', '+140 if both players hold the same number of cards.']],
     [45, 'Vileplume', 'Grass', 'Gloom', 140, 2, ['Solar Beam', 3, 90]],
-    [58, 'Growlithe', 'Fire', '', 80, 2, ['Vaporize', 1, 10]],
-    [59, 'Arcanine', 'Fire', 'Growlithe', 150, 4, ['Torrid Torrent', 1, 30, 'salvage2', 'Take up to 2 Energy from your discard pile.'], ['Dynamite Fang', 4, 240, 'discard2', 'Discard 2 Energy from this Pokémon.']],
-    [131, 'Lapras', 'Water', '', 110, 1, ['Hop on My Back', 1, 0, 'take2', 'Draw 2 cards.'], ['Aqua Edge', 3, 90]],
+    [58, 'Growlithe', 'Fire', '', 80, 2, ['Vaporize', 1, 10, 'zapWater', 'Discard a Water Energy from the other Pokémon.']],
+    [59, 'Arcanine', 'Fire', 'Growlithe', 150, 4, ['Torrid Torrent', 1, 30, 'reviveFire2', 'Attach up to 2 Fire Energy from your discard pile to this Pokémon.'], ['Dynamite Fang', 4, 240, 'discard2', 'Discard 2 Energy from this Pokémon.']],
+    [131, 'Lapras', 'Water', '', 110, 1, ['Hop on My Back', 1, 0, 'findmon2', 'Take 2 Pokémon from your deck.'], ['Aqua Edge', 3, 90]],
     [144, 'Articuno', 'Water', '', 120, 2, ['Blizzard', 3, 110, 'spread10', 'Also 10 to each Pokémon on the other bench.']],
     [145, 'Zapdos ex', 'Electric', '', 200, 2, ['Multishot Lightning', 3, 120, 'snipeHurt90', 'Also 90 to a damaged Pokémon on the other bench.']],
     [7, 'Squirtle', 'Water', '', 60, 1, ['Withdraw', 1, 0, 'guardFlip', 'Coin heads: take no damage next turn.'], ['Skull Bash', 2, 20]],
@@ -38,9 +38,9 @@
     [26, 'Raichu', 'Electric', 'Pikachu', 120, 1, ['Thunder', 3, 180, 'recoil50', 'Also 50 to itself.']],
     [81, 'Magnemite', 'Electric', '', 60, 1, ['Tiny Charge', 1, 10], ['Big Explosion', 2, 60, 'recoil60', 'Also 60 to itself.']],
     [82, 'Magneton', 'Electric', 'Magnemite', 90, 2, ['Head Bolt', 3, 60]],
-    [125, 'Electabuzz', 'Electric', '', 90, 2, ['Electro Combo', 1, 10], ['Light Punch', 2, 30]],
+    [125, 'Electabuzz', 'Electric', '', 90, 2, ['Electro Combo', 1, 10, 'with40|Magmar', '+40 if Magmar is on your bench.'], ['Light Punch', 2, 30]],
     [63, 'Abra', 'Psychic', '', 50, 1, ['Psyshot', 1, 20]],
-    [64, 'Kadabra', 'Psychic', 'Abra', 80, 1, ['Teleportation Attack', 1, 30]],
+    [64, 'Kadabra', 'Psychic', 'Abra', 80, 1, ['Teleportation Attack', 1, 30, 'hop', 'Swap with a Pokémon on your bench.']],
     [65, 'Alakazam ex', 'Psychic', 'Kadabra', 310, 1, ['Mind Jack', 2, 90, 'foeBench30', '+30 for each Pokémon on the other bench.'], ['Dimensional Hand', 2, 120]],
     [96, 'Drowzee', 'Psychic', '', 80, 2, ['Zen Headbutt', 2, 30]],
     [97, 'Hypno', 'Psychic', 'Drowzee', 110, 2, ['Super Psy Bolt', 3, 110]],
@@ -51,8 +51,8 @@
     [75, 'Graveler', 'Fighting', 'Geodude', 110, 3, ['Rock Cannon', 1, 40, 'streak40', 'Flip until tails: 40 for each heads.'], ['Heavy Impact', 3, 60]],
     [23, 'Ekans', 'Dark', '', 70, 2, ['Acid Spray', 2, 30, 'zapFlip', 'Coin heads: discard an Energy from the other Pokémon.']],
     [24, 'Arbok ex', 'Dark', 'Ekans', 270, 2, ['Bind Down', 2, 70, 'trap', 'The other Pokémon can’t retreat next turn.'], ['Menacing Fangs', 3, 150, 'rip2', 'The other player discards 2 cards.']],
-    [88, 'Grimer', 'Dark', '', 80, 2, ['Gummy Press', 1, 10]],
-    [89, 'Muk', 'Dark', 'Grimer', 150, 4, ['Sticky Jail', 1, 30], ['Sludge Bomb', 4, 180]],
+    [88, 'Grimer', 'Dark', '', 80, 2, ['Gummy Press', 1, 10, 'taxR1', 'The other Pokémon needs 1 more Energy to retreat next turn.']],
+    [89, 'Muk', 'Dark', 'Grimer', 150, 4, ['Sticky Jail', 1, 30, 'taxR1;taxA1', 'Next turn the other Pokémon needs 1 more Energy to attack and to retreat.'], ['Sludge Bomb', 4, 180]],
     [41, 'Zubat', 'Dark', '', 40, 1, ['Bite', 1, 10]]
   ];
   const STAGE2 = new Set([3, 6, 9, 45, 65, 68]);
@@ -104,6 +104,76 @@
     return c.stage === 'Supporter' ? ['draw3', 'Draw 3 cards.'] : c.stage === 'Tool' ? ['heal30', 'Heal 30 from one of your Pokémon.'] : ['draw1', 'Draw 1 card.'];
   }
 
+  /* ---------- Attack words ----------
+     Pack cards come with the printed words only. readText turns the words into short codes that attack() understands.
+     A code can start with h: (coin is heads) or t: (coin is tails). Words it does not know are left out. */
+  const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5 };
+  const count = t => NUMBER[t] || parseInt(t, 10) || 1;
+  const EACH = [
+    [/energy attached to this pokemon/, 'myEn'], [/energy attached to your opponent's active/, 'foeEn'], [/energy attached to all of your pokemon/, 'allEn'], [/energy attached to all of your opponent's pokemon/, 'foeAllEn'], [/energy attached to both active/, 'bothEn'],
+    [/of your opponent's benched pokemon|pokemon on your opponent's bench/, 'foeBench'], [/of your benched pokemon|pokemon on your bench/, 'bench'], [/^benched pokemon/, 'bothBench'], [/of your pokemon in play/, 'mine'],
+    [/damage counter on this pokemon/, 'myHurt'], [/damage counter on your opponent's active/, 'foeHurt'],
+    [/prize card (your opponent has|that your opponent has) taken/, 'lost'], [/prize card (you have|that you have) taken/, 'taken'],
+    [/card in your opponent's hand/, 'foeHand'], [/card in your hand/, 'hand'], [/energy card in your discard/, 'binEn'], [/pokemon in your discard/, 'binMon'],
+    [/in your opponent's active pokemon's retreat cost/, 'foeRet']
+  ];
+  const IFS = [
+    [/this pokemon has any damage counters/, 'hurt'], [/this pokemon has no damage counters/, 'fresh'], [/opponent's active pokemon already has any damage counters/, 'foeHurt'],
+    [/opponent's active pokemon is an? (pokemon ex|.*pokemon v|evolution pokemon|basic pokemon)/, m => /basic/.test(m[1]) ? 'foeBasic' : /evolution/.test(m[1]) ? 'foeEvo' : 'foeEx'],
+    [/opponent's active pokemon is (now )?affected by a special condition/, 'foeSick'], [/opponent's active pokemon is (poisoned|burned|asleep|confused|paralyzed)/, m => 'foe' + m[1][0].toUpperCase() + m[1].slice(1)],
+    [/same number of cards in your hand/, 'sameHand'], [/a stadium/, 'never'], [/evolved from .* during this turn/, 'justEvolved'], [/has any .*energy attached/, 'hasEn'], [/moved from your bench to the active spot this turn/, 'moved']
+  ];
+  const READ = new Map();
+  function readText(text) {
+    if (!text) return '';
+    if (READ.has(text)) return READ.get(text);
+    const t = String(text).normalize('NFKC').replace(/[’‘]/g, "'").replace(/é/gi, 'e').replace(/\([^)]*\)/g, ' ').replace(/\{\w\} ?|\b(grass|fire|water|lightning|psychic|fighting|darkness|metal|basic|colorless) (?=energy)/gi, ' ').replace(/\s+/g, ' ').toLowerCase();
+    const out = []; let flips = 0;
+    for (const line of t.split(/(?<=[.!])\s+/)) {
+      let s = line.trim(), pre = '', m; if (!s) continue;
+      if ((m = /flip (a|\d+) coins?( until you get tails)?/.exec(s))) { flips = m[2] ? 99 : /for each/.test(s) ? 1 : count(m[1]); if (/^flip [^,.]*\.?$/.test(s)) continue; }
+      if (/^if (heads|both of them are heads|all of them are heads|either)/.test(s)) pre = /both|all/.test(s) ? 'b:' : 'h:'; else if (/^if tails/.test(s)) pre = 't:';
+      const add = c => out.push(pre + c);
+      if ((m = /(\d+)( more)? damage for each heads/.exec(s))) { out.push(`${flips === 99 ? 'streak' : 'coins' + (flips || 1)}${m[2] ? '+' : '*'}${m[1]}`); continue; }
+      if ((m = /(\d+) (more |less )?damage for each (.+)/.exec(s)) && !/benched pokemon.* also/.test(s)) { const e = EACH.find(([r]) => r.test(m[3])); if (e) add(`each.${e[1]}${/more/.test(m[2]) ? '+' : /less/.test(m[2]) ? '-' : '*'}${m[1]}`); continue; }
+      if ((m = /does (\d+) more damage/.exec(s))) {
+        if (pre) add('+' + m[1]);
+        else { let w; const hit = IFS.find(([r]) => (w = r.exec(s))), name = /if (?:you have )?([a-z' .-]+?) (?:is )?on your bench/.exec(s); if (hit) add(`if.${typeof hit[1] === 'function' ? hit[1](w) : hit[1]}+${m[1]}`); else if (name) add(`with${m[1]}|${name[1].replace(/^you have /, '')}`); }
+        continue;
+      }
+      if (/this attack does nothing/.test(s)) { if (pre) add('nothing'); continue; }
+      if ((!pre && /^if (?!you do)/.test(s)) || /stadium/.test(s)) continue;
+      if (/weakness/.test(s) && /isn't affected|not affected/.test(s) && !/bench/.test(s)) add('flat');
+      if ((m = /(\d+) damage to (each|\d+|a) of (your opponent's|your) (benched )?pokemon/.exec(s))) add((m[3] === 'your' ? 'mybench' : m[2] === 'each' ? (m[4] ? 'spread' : 'sweep') : m[4] ? (count(m[2]) > 1 ? `snipe${count(m[2])}x` : 'snipe') : count(m[2]) > 1 ? `pick${count(m[2])}x` : 'pick') + m[1]);
+      if ((m = /put (\d+) damage counters? on (?:1 of )?your opponent's pokemon/.exec(s)) && !/for each/.test(s)) add('pick' + m[1] * 10);
+      if ((m = /(\d+) damage to itself/.exec(s))) add('recoil' + m[1]);
+      for (const x of s.matchAll(/(opponent's active pokemon|this pokemon|both active pokemon|your active pokemon) (?:is|are) now ([a-z ,]+)/g)) for (const w of x[2].match(/asleep|burned|confused|paralyzed|poisoned/g) || []) { const S = w[0].toUpperCase() + w.slice(1); if (!/^(this|your)/.test(x[1])) add('st.' + S); if (!/^opp/.test(x[1])) add('me.' + S); }
+      if ((m = /heal (\d+|all) damage from (this pokemon|each of your|1 of your)/.exec(s))) add((m[2][0] === 't' ? 'heal' : m[2][0] === 'e' ? 'cureAll' : 'cureOne') + (m[1] === 'all' ? 999 : m[1]));
+      else if (/heal from this pokemon the same amount/.test(s)) add('drain');
+      if (/energy/.test(s)) {
+        if ((m = /discard (all|an|a|up to \d+|\d+) [^.]*energy from this pokemon/.exec(s)) || (/^discard all energy/.test(s) && !/opponent/.test(s) && (m = ['', 'all']))) add(m[1] === 'all' ? 'discardAll' : 'discard' + count(m[1].replace('up to ', '')));
+        else if ((m = /discard (all|an|a|\d+) [^.]*energy from (your opponent's active|1 of your opponent's)/.exec(s))) add('zap' + (m[1] === 'all' ? 9 : count(m[1])));
+        else if ((m = /attach (an|a|up to \d+|\d+) [^.]*energy cards? from your (discard pile|hand)/.exec(s))) add((m[2] === 'hand' ? 'give' : 'revive') + count(m[1].replace('up to ', '')));
+        else if ((m = /search your deck for (an|a|up to \d+|\d+) [^.]*energy cards?[^.]*attach/.exec(s))) add('charge' + count(m[1].replace('up to ', '')));
+        else if ((m = /search your deck for (an|a|up to \d+|\d+) [^.]*energy cards?/.exec(s))) add('findEn' + count(m[1].replace('up to ', '')));
+        else if ((m = /put (an|a|up to \d+|\d+) [^.]*energy cards? from your discard pile into your hand/.exec(s))) add('salvage' + count(m[1].replace('up to ', '')));
+      }
+      if ((m = /search your deck for (an|a|up to \d+|\d+) [^.]*pokemon[^.]*(bench|hand)/.exec(s))) add((m[2] === 'bench' ? 'nest' : 'findmon') + count(m[1].replace('up to ', '')));
+      else if ((m = /search your deck for (a|up to \d+|\d+) cards?/.exec(s))) add('seek' + count(m[1].replace('up to ', '')));
+      if ((m = /draw cards until you have (\d+)/.exec(s))) add('drawTo' + m[1]); else if ((m = /^(?:if [a-z ]+, )?(?:you may )?draw (a|\d+) cards?/.exec(s))) add('draw' + count(m[1]));
+      if (/(defending|opponent's active) pokemon can't retreat/.test(s)) add('trap');
+      if (/(defending|opponent's active) pokemon can't (use attacks|attack)/.test(s)) add('stun');
+      if (/this pokemon can't (attack|use attacks|use [a-z' -]+)\.?$/.test(s) && /next turn/.test(s)) add('rest');
+      if ((m = /this pokemon takes (\d+) less damage/.exec(s)) || (m = /defending pokemon's attacks do (\d+) less damage/.exec(s))) add('guard' + m[1]); else if (/prevent all (damage|effects)/.test(s) && /this pokemon/.test(s) && !/from (basic|evolution|pokemon|stage)/.test(s)) add('guard9999');
+      if ((m = /discard the top (?:(\d+) )?cards? of your opponent's deck/.exec(s))) add('mill' + count(m[1])); else if ((m = /discard the top (?:(\d+) )?cards? of your deck/.exec(s))) add('milk' + count(m[1]));
+      if ((m = /discard (a|\d+) (?:random )?cards? from your opponent's hand/.exec(s)) || (m = /opponent discards (a|\d+) cards? from their hand/.exec(s))) add('rip' + count(m[1]));
+      if (/switch this pokemon with/.test(s)) add('hop'); else if (/switch (out|in) [^.]*opponent|opponent switches/.test(s)) add('push');
+      if (/attacks [^.]*cost [^.]*more/.test(s)) add('taxA1'); if (/retreat cost [^.]*more/.test(s)) add('taxR1');
+    }
+    const code = out.join(';'); READ.set(text, code); return code;
+  }
+  const fxOf = m => m ? m.fx || readText(m.tx) : '';
+
   /* ---------- Decks ---------- */
   function checkDeck(ids, get) {
     const list = ids.map(get).filter(Boolean), n = { mon: 0, tr: 0, en: 0 }, names = {};
@@ -153,7 +223,10 @@
   /* ---------- Match ---------- */
   const other = s => s === 'p1' ? 'p2' : 'p1';
   const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const unit = (card, turn) => ({ card, under: [], dmg: 0, en: [], status: '', since: turn, guard: 0, trap: 0 });
+  const unit = (card, turn) => ({ card, under: [], dmg: 0, en: [], status: '', since: turn, guard: 0, trap: 0, lock: 0, taxA: 0, taxR: 0 });
+  // A Pokémon can be Poisoned and Burned together, but only one of Asleep, Confused and Paralyzed. The newest wins.
+  const TURNED = ['Asleep', 'Confused', 'Paralyzed'], sick = (u, x) => (u.status || '').split(' + ').includes(x), cure = (u, x) => { u.status = (u.status || '').split(' + ').filter(y => y && y !== x).join(' + '); };
+  function hurtWith(u, x) { if (TURNED.includes(x)) TURNED.forEach(y => cure(u, y)); cure(u, x); u.status = [...(u.status ? [u.status] : []), x].join(' + '); }
   const hpLeft = u => Math.max(0, (u.card.hp || 60) - u.dmg);
   const all = S => [S.active, ...S.bench].filter(Boolean);
   const at = (S, to) => to === 'a' ? S.active : S.bench[to];
@@ -192,15 +265,15 @@
     S.turns++;
     if (!draw(S, 1)) win(B, other(s), 'The other deck ran out of cards.');
   }
-  const canPay = (u, m) => !!m && u.en.length >= m.c;
+  const canPay = (u, m) => !!m && u.en.length >= m.c + (u.taxA || 0);
   const has = (S, name) => all(S).some(u => u.card.name === name);
-  const retreatCost = (S) => !S.active ? 0 : S.active.card.stage === 'Basic' && has(S, 'Latias ex') ? 0 : (S.active.card.ret ?? 1);
+  const retreatCost = (S) => !S.active ? 0 : S.active.card.stage === 'Basic' && has(S, 'Latias ex') ? 0 : (S.active.card.ret ?? 1) + (S.active.taxR || 0);
 
   /* Damage an attack is expected to do. Used for the numbers on the buttons and by the computer. */
   function estimate(B, s, u, m, def) {
     if (!m || !def) return 0;
-    const S = B[s], F = B[other(s)], fx = m.fx || '';
-    let d = m.d;
+    const S = B[s], F = B[other(s)], fx = fxOf(m);
+    let d = m.d, p = 1;
     if (fx === 'bench30') d = Math.max(30, S.bench.length * 30);
     else if (fx === 'extra50') d += u.en.length >= 5 ? 60 : 0;
     else if (fx === 'flip4x50') d = 100; else if (fx === 'flip4x40') d = 80;
@@ -209,12 +282,35 @@
     else if (fx === 'hurt100') d += u.dmg > 0 ? 100 : 0;
     else if (fx === 'foeBench30') d += F.bench.length * 30;
     else if (fx === 'cannons') d = 140 * Math.min(2, S.hand.filter(isEnergy).length);
-    return hit(S, u, def, d);
+    else for (const op of fx.split(';')) { const w = /^[ht]:/.test(op) ? .5 : /^b:/.test(op) ? .25 : 1, o = op.replace(/^[htb]:/, ''); if (o === 'nothing') p *= 1 - w; else { const x = power(B, s, u, def, o, d, null); d += (x - d) * w; } }
+    if (sick(u, 'Confused')) p *= .5;
+    return Math.round(hit(S, u, def, d, fx.includes('flat')) * p);
   }
-  function hit(S, u, def, d) {
+  /* Damage after one code. flip is null when guessing (the average is used), else a function that says heads or tails. */
+  function power(B, s, u, def, op, d, flip, notes = []) {
+    const S = B[s], F = B[other(s)]; let m;
+    if ((m = /^(coins(\d+)|streak)([*+])(\d+)$/.exec(op))) {
+      let h = 0; if (!flip) h = m[2] ? m[2] / 2 : 1; else if (m[2]) { for (let i = 0; i < m[2]; i++) if (flip()) h++; } else while (h < 10 && flip()) h++;
+      if (flip) notes.push(`${h}${m[2] ? ' of ' + m[2] : ''} heads`);
+      return (m[3] === '+' ? d : 0) + h * m[4];
+    }
+    if ((m = /^\+(\d+)$/.exec(op))) return d + +m[1];
+    if ((m = /^with(\d+)\|(.+)$/.exec(op))) return d + (S.bench.some(x => x.card.name.toLowerCase() === m[2].toLowerCase()) ? +m[1] : 0);
+    if ((m = /^pick(\d+)$/.exec(op))) return d;
+    if ((m = /^each\.(\w+)([*+-])(\d+)$/.exec(op))) {
+      const n = { myEn: () => u.en.length, foeEn: () => def.en.length, allEn: () => all(S).reduce((a, x) => a + x.en.length, 0), foeAllEn: () => all(F).reduce((a, x) => a + x.en.length, 0), bothEn: () => u.en.length + def.en.length, foeBench: () => F.bench.length, bench: () => S.bench.length, bothBench: () => S.bench.length + F.bench.length, mine: () => all(S).length, myHurt: () => u.dmg / 10, foeHurt: () => def.dmg / 10, lost: () => B.need - F.prizes.length, taken: () => B.need - S.prizes.length, foeHand: () => F.hand.length, hand: () => S.hand.length, binEn: () => S.discard.filter(isEnergy).length, binMon: () => S.discard.filter(isMon).length, foeRet: () => def.card.ret ?? 1 }[m[1]]?.() || 0;
+      return m[2] === '*' ? n * m[3] : Math.max(0, d + (m[2] === '-' ? -1 : 1) * n * m[3]);
+    }
+    if ((m = /^if\.(\w+)\+(\d+)$/.exec(op))) {
+      const ok = { hurt: () => u.dmg > 0, fresh: () => !u.dmg, foeHurt: () => def.dmg > 0, foeEx: () => isEx(def.card), foeBasic: () => isBasic(def.card), foeEvo: () => !isBasic(def.card), foeSick: () => !!def.status, foePoisoned: () => sick(def, 'Poisoned'), foeBurned: () => sick(def, 'Burned'), foeAsleep: () => sick(def, 'Asleep'), foeConfused: () => sick(def, 'Confused'), foeParalyzed: () => sick(def, 'Paralyzed'), sameHand: () => S.hand.length === F.hand.length, justEvolved: () => u.under.length > 0 && u.since === B.turnNum, hasEn: () => u.en.length > 0, moved: () => u.movedAt === B.turnNum }[m[1]]?.();
+      return ok ? d + +m[2] : d;
+    }
+    return d;
+  }
+  function hit(S, u, def, d, flat) {
     if (d <= 0) return 0;
     d += S.bonus || 0;
-    if (WEAK[def.card.type] === u.card.type) d *= 2;
+    if (!flat && WEAK[def.card.type] === u.card.type) d *= 2;
     if (def.card.type === 'Dragon' && has(S, "Lillie's Clefairy ex")) d += 30;
     return Math.max(0, d - (def.guard || 0));
   }
@@ -256,9 +352,9 @@
     const S = B[s], u = S?.active, m = u && (n === 2 ? u.card.m2 : u.card.m1);
     if (!m || !m.n || B.phase !== 'play' || B.turn !== s || B.promote.length) return { ok: false, why: '' };
     if (B.turnNum === 1) return { ok: false, why: 'No attack on the very first turn' };
-    if (u.status === 'Paralyzed') return { ok: false, why: 'Paralyzed' };
-    if (u.status === 'Asleep') return { ok: false, why: 'Asleep' };
-    if (!canPay(u, m)) { const k = m.c - u.en.length; return { ok: false, why: `Needs ${k} more Energy` }; }
+    for (const x of ['Paralyzed', 'Asleep']) if (sick(u, x)) return { ok: false, why: x };
+    if (u.lock && u.lock >= B.turnNum) return { ok: false, why: 'Can’t attack this turn' };
+    if (!canPay(u, m)) { const k = m.c + (u.taxA || 0) - u.en.length; return { ok: false, why: `Needs ${k} more Energy` }; }
     return { ok: true };
   }
   function retreatUse(B, s) {
@@ -272,7 +368,7 @@
     return S.active.en.length >= cost ? { ok: true, cost } : { ok: false, why: `Needs ${cost} Energy`, cost };
   }
 
-  function swapIn(S, k) { const old = S.active; S.active = S.bench[k]; S.bench[k] = old; if (old) { old.status = ''; old.trap = 0; old.guard = 0; } }
+  function swapIn(S, k, turn) { const old = S.active; S.active = S.bench[k]; S.bench[k] = old; if (turn) S.active.movedAt = turn; if (old) Object.assign(old, { status: '', trap: 0, guard: 0, lock: 0, taxA: 0, taxR: 0 }); }
   const dropUnit = (S, u) => { S.discard.push(u.card, ...u.under, ...u.en.map(e => BY['en-' + e.toLowerCase()] || BY['en-fire'])); };
 
   /* Knock-outs on both sides: discard, take prizes, then ask for a new Active Pokémon. */
@@ -303,16 +399,16 @@
   function checkup(B, rnd) {
     for (const s of ['p1', 'p2']) {
       const u = B[s].active; if (!u) continue;
-      if (u.status === 'Poisoned') { u.dmg += 10; say(B, `${u.card.name} takes 10 from Poison.`); }
-      if (u.status === 'Burned') { u.dmg += 20; const ok = rnd() < .5; if (ok) u.status = ''; say(B, `${u.card.name} takes 20 from Burn${ok ? ' and is cured' : ''}.`); }
-      if (u.status === 'Asleep' && rnd() < .5) { u.status = ''; say(B, `${u.card.name} woke up.`); }
-      if (u.status === 'Paralyzed' && B.turn === s) u.status = '';
+      if (sick(u, 'Poisoned')) { u.dmg += 10; say(B, `${u.card.name} takes 10 from Poison.`); }
+      if (sick(u, 'Burned')) { u.dmg += 20; const ok = rnd() < .5; if (ok) cure(u, 'Burned'); say(B, `${u.card.name} takes 20 from Burn${ok ? ' and is cured' : ''}.`); }
+      if (sick(u, 'Asleep')) { const ok = rnd() < .5; if (ok) cure(u, 'Asleep'); say(B, `${u.card.name} ${ok ? 'woke up' : 'is still asleep'}.`); }
+      if (sick(u, 'Paralyzed') && B.turn === s) cure(u, 'Paralyzed');
     }
   }
   function endTurn(B, rnd) {
     const s = B.turn;
     checkup(B, rnd); settle(B, s);
-    all(B[s]).forEach(u => { u.trap = 0; });
+    all(B[s]).forEach(u => { u.trap = 0; u.taxA = 0; u.taxR = 0; });
     // "Next turn" protection ends when the other player's turn is over.
     all(B[other(s)]).forEach(u => { u.guard = 0; });
     if (B.winner) return;
@@ -320,8 +416,12 @@
   }
 
   function attack(B, s, n, rnd) {
-    const S = B[s], F = B[other(s)], u = S.active, m = n === 2 ? u.card.m2 : u.card.m1, def = F.active, fx = m.fx || '', num = parseInt(fx.replace(/^\D+/, ''), 10) || 0;
-    const coin = () => rnd() < .5; let d = m.d, note = '';
+    const S = B[s], F = B[other(s)], u = S.active, m = n === 2 ? u.card.m2 : u.card.m1, def = F.active, fx = fxOf(m), num = parseInt(fx.replace(/^\D+/, ''), 10) || 0;
+    const coin = () => rnd() < .5; let d = m.d, note = '', ops = [];
+    if (sick(u, 'Confused') && !coin()) {
+      u.dmg += 30; show(B, { kind: 'attack', by: s, name: 'Confused!', dmg: 0, weak: false, type: u.card.type });
+      say(B, `${u.card.name} is Confused (tails): the attack failed and it took 30 itself.`); return finish(B, s, rnd);
+    }
     if (fx === 'bench30') d = Math.max(30, S.bench.length * 30);
     else if (fx === 'extra50') d += u.en.length >= 5 ? 60 : 0;
     else if (/^flip4x/.test(fx)) { let h = 0; for (let i = 0; i < 4; i++) if (coin()) h++; d = h * (fx === 'flip4x50' ? 50 : 40); note = `${h} of 4 heads`; }
@@ -330,42 +430,78 @@
     else if (fx === 'hurt100') d += u.dmg > 0 ? 100 : 0;
     else if (fx === 'foeBench30') d += F.bench.length * 30;
     else if (fx === 'cannons') { let k = 0; for (let i = S.hand.length - 1; i >= 0 && k < 2; i--) if (isEnergy(S.hand[i])) { S.discard.push(S.hand.splice(i, 1)[0]); k++; } d = 140 * k; note = `${k} Energy discarded`; }
-    const weak = d > 0 && WEAK[def.card.type] === u.card.type;
-    d = hit(S, u, def, d);
+    else {
+      const notes = []; let first = null, second = null;
+      const flip = () => { if (first === null) { first = coin(); notes.push(first ? 'heads' : 'tails'); } return first; }, both = () => { if (second === null) { const a = coin(), b = coin(); second = a && b; notes.push(`${a + b} of 2 heads`); } return second; };
+      for (const op of fx.split(';')) if (!op) continue; else if (op[1] !== ':' || (op[0] === 'h' ? flip() : op[0] === 't' ? !flip() : both())) ops.push(op.replace(/^[htb]:/, ''));
+      if (ops.includes('nothing')) { d = 0; ops = []; }
+      for (const op of ops) d = power(B, s, u, def, op, d, coin, notes);
+      note = notes.join(', ');
+    }
+    const flat = ops.includes('flat'), weak = d > 0 && !flat && WEAK[def.card.type] === u.card.type;
+    d = hit(S, u, def, d, flat);
     if (def.card.name === 'Pikachu ex' && def.dmg === 0 && d >= def.card.hp) d = def.card.hp - 10;
     def.dmg += d;
     const extra = [];
-    if (/^discard\d/.test(fx)) { for (const e of u.en.splice(-num)) S.discard.push(BY['en-' + e.toLowerCase()] || BY['en-fire']); }
-    else if (fx === 'discardAll') { for (const e of u.en.splice(0)) S.discard.push(BY['en-' + e.toLowerCase()] || BY['en-fire']); }
-    else if (/^heal/.test(fx)) { u.dmg = Math.max(0, u.dmg - num); extra.push(`healed ${num}`); }
-    else if (/^recoil/.test(fx)) { u.dmg += num; extra.push(`took ${num} itself`); }
-    else if (fx === 'burn' || fx === 'para' || fx === 'zapFlip' || fx === 'guardFlip') {
-      const h = coin(); note = h ? 'heads' : 'tails';
-      if (h && fx === 'burn') def.status = 'Burned';
-      if (h && fx === 'para') def.status = 'Paralyzed';
-      if (h && fx === 'zapFlip' && def.en.length) F.discard.push(BY['en-' + def.en.pop().toLowerCase()] || BY['en-fire']);
-      if (h && fx === 'guardFlip') u.guard = 9999;
-    } else if (fx === 'burnSure') def.status = 'Burned';
-    else if (fx === 'poison') def.status = 'Poisoned';
-    else if (fx === 'guard30') u.guard = 30;
-    else if (fx === 'trap') def.trap = B.turnNum + 1;
-    else if (/^mill/.test(fx)) F.discard.push(...F.deck.splice(0, num));
-    else if (fx === 'rip2') for (let i = 0; i < 2 && F.hand.length; i++) F.discard.push(F.hand.splice(Math.floor(rnd() * F.hand.length), 1)[0]);
-    else if (fx === 'charge') { const i = S.deck.findIndex(isEnergy); if (i >= 0) { u.en.push(energyOf(S.deck.splice(i, 1)[0])); shuffle(S.deck, rnd); extra.push('gained 1 Energy'); } }
-    else if (/^salvage/.test(fx)) salvage(S, num);
-    else if (fx === 'take2') extra.push(`drew ${draw(S, 2)}`);
-    else if (fx === 'spread10') F.bench.forEach(t => { t.dmg += 10; });
-    else if (fx === 'snipeHurt90') { const t = F.bench.filter(x => x.dmg > 0).sort((a, b) => hpLeft(a) - hpLeft(b))[0]; if (t) { t.dmg += 90; extra.push(`90 to ${t.card.name}`); } }
-    else if (/^snipe/.test(fx) && F.bench.length) { const t = F.bench.reduce((a, b) => hpLeft(b) < hpLeft(a) ? b : a); t.dmg += num; extra.push(`${num} to ${t.card.name}`); }
-    if (def.status && def.status !== 'Paralyzed' && /burn|poison/i.test(fx)) extra.push(`${def.card.name} is ${def.status}`);
-    if (def.status === 'Paralyzed' && fx === 'para') extra.push(`${def.card.name} is Paralyzed`);
+    const bin = (side, list) => { for (const e of list) side.discard.push(BY['en-' + e.toLowerCase()] || BY['en-fire']); return list.length; };
+    const fall = x => { hurtWith(def, x); extra.push(`${def.card.name} is ${x}`); }, take = (n, pool) => { let k = 0; while (k < n) { const i = wanted(B, s, pool); if (i < 0) break; S.hand.push(S.deck.splice(i, 1)[0]); k++; } if (k) shuffle(S.deck, rnd); return k; };
+    if (fx === 'burn' || fx === 'para' || fx === 'zapFlip' || fx === 'guardFlip') {
+      const h = coin(); note = h ? 'heads' : 'tails'; ops = h ? [{ burn: 'st.Burned', para: 'st.Paralyzed', zapFlip: 'zap1', guardFlip: 'guard9999' }[fx]] : [];
+    } else if (!ops.length && fx && !fx.includes(';') && !fx.includes(':')) ops = [fx];
+    for (const op of ops) {
+      const num = parseInt(/\d+/.exec(op)?.[0], 10) || 0; let x;
+      if (op === 'burnSure') fall('Burned'); else if (op === 'poison') fall('Poisoned');
+      else if (op.startsWith('st.')) fall(op.slice(3));
+      else if (op.startsWith('me.')) { hurtWith(u, op.slice(3)); extra.push(`${u.card.name} is ${op.slice(3)}`); }
+      else if (op === 'discardAll') bin(S, u.en.splice(0));
+      else if (/^discard\d/.test(op)) bin(S, u.en.splice(-num));
+      else if (op === 'zapWater') { const i = def.en.indexOf('Water'); if (i >= 0) { bin(F, def.en.splice(i, 1)); extra.push('1 Water Energy discarded'); } }
+      else if (/^zap\d/.test(op)) { const n = bin(F, def.en.splice(-num)); if (n) extra.push(`${n} Energy discarded`); }
+      else if (/^heal/.test(op)) { const n = Math.min(u.dmg, num); u.dmg -= n; extra.push(`healed ${n}`); }
+      else if (op === 'drain') { const n = Math.min(u.dmg, d); u.dmg -= n; extra.push(`healed ${n}`); }
+      else if (/^cureAll/.test(op)) { all(S).forEach(y => { y.dmg = Math.max(0, y.dmg - num); }); extra.push('healed its team'); }
+      else if (/^cureOne/.test(op)) { const y = all(S).sort((a, b) => b.dmg - a.dmg)[0]; y.dmg = Math.max(0, y.dmg - num); extra.push(`healed ${y.card.name}`); }
+      else if (/^recoil/.test(op)) { u.dmg += num; extra.push(`took ${num} itself`); }
+      else if (/^guard/.test(op)) { u.guard = num; extra.push(num > 999 ? 'safe next turn' : `takes ${num} less next turn`); }
+      else if (op === 'trap') { def.trap = B.turnNum + 1; extra.push(`${def.card.name} can’t retreat next turn`); }
+      else if (op === 'stun') { def.lock = B.turnNum + 1; extra.push(`${def.card.name} can’t attack next turn`); }
+      else if (op === 'rest') { u.lock = B.turnNum + 2; extra.push('it must rest next turn'); }
+      else if (op === 'taxA1') { def.taxA = 1; extra.push(`${def.card.name} needs 1 more Energy to attack`); }
+      else if (op === 'taxR1') { def.taxR = 1; extra.push(`${def.card.name} needs 1 more Energy to retreat`); }
+      else if (/^mill/.test(op)) F.discard.push(...F.deck.splice(0, num));
+      else if (/^milk/.test(op)) S.discard.push(...S.deck.splice(0, num));
+      else if (/^rip/.test(op)) for (let i = 0; i < num && F.hand.length; i++) F.discard.push(F.hand.splice(Math.floor(rnd() * F.hand.length), 1)[0]);
+      else if (/^charge/.test(op)) { let n = 0; for (let k = 0; k < (num || 1); k++) { const i = S.deck.findIndex(isEnergy); if (i < 0) break; u.en.push(energyOf(S.deck.splice(i, 1)[0])); n++; } if (n) { shuffle(S.deck, rnd); extra.push(`gained ${n} Energy`); } }
+      else if (/^revive/.test(op)) { let n = 0; const only = /^reviveFire/.test(op); for (let i = S.discard.length - 1; i >= 0 && n < num; i--) if (isEnergy(S.discard[i]) && (!only || energyOf(S.discard[i]) === 'Fire')) { u.en.push(energyOf(S.discard.splice(i, 1)[0])); n++; } extra.push(`gained ${n} Energy`); }
+      else if (/^give/.test(op)) { let n = 0; for (let i = S.hand.length - 1; i >= 0 && n < num; i--) if (isEnergy(S.hand[i])) { u.en.push(energyOf(S.hand.splice(i, 1)[0])); n++; } extra.push(`gained ${n} Energy`); }
+      else if (/^salvage/.test(op)) extra.push(`took back ${salvage(S, num)} Energy`);
+      else if (/^findmon/.test(op)) extra.push(`took ${take(num, isMon)} Pokémon from the deck`);
+      else if (/^findEn/.test(op)) extra.push(`took ${take(num, isEnergy)} Energy from the deck`);
+      else if (/^seek/.test(op)) extra.push(`took ${take(num, () => true)} from the deck`);
+      else if (/^nest/.test(op)) { let n = 0; while (n < num && S.bench.length < BENCH) { const i = wanted(B, s, isBasic); if (i < 0) break; S.bench.push(unit(S.deck.splice(i, 1)[0], B.turnNum)); n++; } shuffle(S.deck, rnd); extra.push(`${n} joined the bench`); }
+      else if (/^drawTo/.test(op)) extra.push(`drew ${draw(S, Math.max(0, num - S.hand.length))}`);
+      else if (/^draw/.test(op)) extra.push(`drew ${draw(S, num)}`);
+      else if (/^spread/.test(op)) { F.bench.forEach(t => { t.dmg += num; }); if (F.bench.length) extra.push(`${num} to each on the bench`); }
+      else if (/^sweep/.test(op)) all(F).forEach(t => { t.dmg += num; });
+      else if (/^mybench/.test(op)) S.bench.forEach(t => { t.dmg += num; });
+      else if (op === 'snipeHurt90') { const t = F.bench.filter(y => y.dmg > 0).sort((a, b) => hpLeft(a) - hpLeft(b))[0]; if (t) { t.dmg += 90; extra.push(`90 to ${t.card.name}`); } }
+      else if ((x = /^snipe(?:(\d)x)?(\d+)$/.exec(op))) [...F.bench].sort((a, b) => hpLeft(a) - hpLeft(b)).slice(0, x[1] || 1).forEach(t => { t.dmg += +x[2]; extra.push(`${x[2]} to ${t.card.name}`); });
+      else if ((x = /^pick(\d)x(\d+)$/.exec(op))) [def, ...[...F.bench].sort((a, b) => hpLeft(a) - hpLeft(b))].slice(0, x[1]).forEach(t => { t.dmg += +x[2]; extra.push(`${x[2]} to ${t.card.name}`); });
+      else if (/^pick/.test(op)) { const list = all(F), t = list.filter(y => hpLeft(y) <= num).sort((a, b) => isEx(b.card) - isEx(a.card))[0] || def; t.dmg += num; extra.push(`${num} to ${t.card.name}`); }
+      else if (op === 'hop' && S.bench.length && hpLeft(u) > 0) { swapIn(S, strongest(B, s), B.turnNum); extra.push(`${S.active.card.name} comes out`); }
+      else if (op === 'push' && F.bench.length && hpLeft(def) > 0) { swapIn(F, strongest(B, other(s))); extra.push(`${F.active.card.name} comes out`); }
+    }
     show(B, { kind: 'attack', by: s, name: m.n, dmg: d, weak, type: u.card.type });
     say(B, `${u.card.name} used ${m.n}${d ? ` for ${d}` : ''}${weak ? ' (weakness ×2)' : ''}${note ? ` (${note})` : ''}${extra.length ? ', ' + extra.join(', ') : ''}.`);
+    finish(B, s, rnd);
+  }
+  function finish(B, s, rnd) {
+    const S = B[s], F = B[other(s)];
     settle(B, s);
     if (!B.winner) {
       // Poison and burn are counted after the attack, before the other player starts.
       const wait = [...B.promote]; checkup(B, rnd); const p = B.promote; settle(B, s); B.promote = [...new Set([...wait, ...p, ...B.promote])].filter(x => !B[x].active);
-      all(S).forEach(x => { x.trap = 0; }); all(F).forEach(x => { x.guard = 0; });
+      all(S).forEach(x => { if (x.trap <= B.turnNum) x.trap = 0; x.taxA = 0; x.taxR = 0; }); all(F).forEach(x => { x.guard = 0; });
       if (!B.winner) { if (B.promote.length) B.next = other(s); else begin(B, other(s)); }
     }
   }
@@ -388,7 +524,7 @@
     if (a.t === 'retreat') {
       const u = retreatUse(B, s); if (!u.ok) return u.why || 'Not now.'; if (!S.bench[a.to]) return 'Pick a Pokémon from your bench.';
       const name = S.active.card.name; S.active.en.splice(-u.cost, u.cost).forEach(e => S.discard.push(BY['en-' + e.toLowerCase()] || BY['en-fire']));
-      swapIn(S, a.to); S.retreated = true; show(B, { kind: 'move', by: s }); say(B, `${name} went back. ${S.active.card.name} comes out.`); return '';
+      swapIn(S, a.to, B.turnNum); S.retreated = true; show(B, { kind: 'move', by: s }); say(B, `${name} went back. ${S.active.card.name} comes out.`); return '';
     }
     if (a.t === 'psy') { if (S.psyUsed || B.turn !== s || !has(S, 'Gardevoir')) return 'Not now.'; const i = S.discard.findIndex(isEnergy); if (i < 0) return 'No Energy in your discard pile.'; S.active.en.push(energyOf(S.discard.splice(i, 1)[0])); S.psyUsed = true; show(B, { kind: 'energy', by: s, to: 'a' }); say(B, `Gardevoir gave ${S.active.card.name} an Energy.`); return ''; }
     if (a.t !== 'hand') return 'Unknown move.';
@@ -404,14 +540,14 @@
       if (B.phase === 'setup' && !S.active) S.active = u; else S.bench.push(u);
       show(B, { kind: 'play', by: s }); if (B.phase !== 'setup') say(B, `${c.name} joins the bench.`); return '';
     }
-    if (isMon(c)) { const u = at(S, a.to); say(B, `${u.card.name} evolved into ${c.name}!`); u.under.push(u.card); u.card = c; u.since = B.turnNum; u.status = ''; show(B, { kind: 'evolve', by: s, to: a.to }); return ''; }
+    if (isMon(c)) { const u = at(S, a.to); say(B, `${u.card.name} evolved into ${c.name}!`); u.under.push(u.card); u.card = c; Object.assign(u, { since: B.turnNum, status: '', trap: 0, guard: 0, lock: 0, taxA: 0, taxR: 0 }); show(B, { kind: 'evolve', by: s, to: a.to }); return ''; }
     if (c.stage === 'Supporter') S.supporterUsed = true;
     const [fx] = trainerFx(c); let text = `${c.name}: `;
     if (fx === 'draw7') { S.discard.push(...S.hand.splice(0)); text += `drew ${draw(S, 7)} new cards.`; }
     else if (fx === 'redraw5') { S.deck.push(...S.hand.splice(0)); shuffle(S.deck, rnd); text += `drew ${draw(S, 5)} new cards.`; }
     else if (/^draw/.test(fx)) text += `drew ${draw(S, Number(fx.slice(4)))}.`;
     else if (fx === 'heal30') { const u = at(S, a.to); u.dmg = Math.max(0, u.dmg - 30); text += `healed ${u.card.name}.`; }
-    else if (fx === 'switch') { swapIn(S, a.to); text += `${S.active.card.name} comes out.`; }
+    else if (fx === 'switch') { swapIn(S, a.to, B.turnNum); text += `${S.active.card.name} comes out.`; }
     else if (fx === 'gust') { swapIn(F, a.to); text += `${F.active.card.name} has to fight.`; }
     else if (fx === 'nest') { const x = S.deck.splice(pickAt, 1)[0]; S.bench.push(unit(x, B.turnNum)); shuffle(S.deck, rnd); text += `${x.name} joins the bench.`; }
     else if (fx === 'ball' || fx === 'ballSure') {
@@ -440,8 +576,8 @@
     const u = S.active, foe = F.active, uses = S.hand.map((c, i) => ({ c, i, ...handUse(B, s, i) })).filter(x => x.ok);
     const by = fx => uses.find(x => isTrainer(x.c) && trainerFx(x.c)[0] === fx);
     const moves = [1, 2].filter(n => attackUse(B, s, n).ok).map(n => { const m = n === 2 ? u.card.m2 : u.card.m1; return { n, m, d: estimate(B, s, u, m, foe) }; });
-    const cost = m => (m.fx || '').startsWith('discard') ? 25 : (m.fx || '').startsWith('recoil') ? (hpLeft(u) <= parseInt(m.fx.slice(6), 10) ? 200 : 20) : 0;
-    const value = x => { const k = x.d >= hpLeft(foe); return (k ? 1000 : Math.min(x.d, hpLeft(foe))) - cost(x.m) + (/poison|burnSure|charge|salvage|guard|take2/.test(x.m.fx || '') ? 15 : 0); };
+    const cost = m => { const x = fxOf(m), r = /recoil(\d+)/.exec(x); return (/discard/.test(x) ? 25 : 0) + (r ? (hpLeft(u) <= +r[1] ? 200 : 20) : 0) + (/rest|me\./.test(x) ? 20 : 0); };
+    const value = x => { const k = x.d >= hpLeft(foe); return (k ? 1000 : Math.min(x.d, hpLeft(foe))) - cost(x.m) + (/poison|burnSure|charge|salvage|guard|findmon|revive|st\.|trap|stun|seek|spread|snipe/.test(fxOf(x.m)) ? 15 : 0); };
     const top = moves.sort((a, b) => value(b) - value(a))[0];
     if (easy && rnd() < .28) return top ? { t: 'attack', n: moves[Math.floor(rnd() * moves.length)].n } : { t: 'end' };
 
@@ -455,7 +591,7 @@
     const doomed = threat >= hpLeft(u);
     const en = uses.find(x => isEnergy(x.c));
     if (en) {
-      const gap = x => { const ms = [x.card.m1, x.card.m2].filter(m => m && (m.d > 0 || m.fx)); const big = Math.max(...ms.map(m => m.c)); return big - x.en.length; };
+      const gap = x => { const ms = [x.card.m1, x.card.m2].filter(m => m && (m.d > 0 || fxOf(m))); const big = Math.max(...ms.map(m => m.c)); return big - x.en.length; };
       let to = 'a';
       const needNow = moves.length === 0 || gap(u) > 0;
       if (S.bench.length && (!needNow || (hard && doomed && u.en.length + 1 < Math.min(...[u.card.m1, u.card.m2].filter(Boolean).map(m => m.c))))) {
@@ -523,7 +659,7 @@
   /* Online rooms have a size limit, so each card is stored once and the piles only hold ids. */
   function pack(B) {
     const dict = {};
-    const id = c => { if (!BY[c.id]) dict[c.id] ||= { id: c.id, dex: c.dex, name: c.name, type: c.type, stage: c.stage, from: c.from || '', hp: c.hp, ret: c.ret, rar: c.rar, ptcg: c.ptcg || '', imgHi: c.imgHi || '', imgLo: c.imgLo || '', trFx: c.trFx || '', m1: c.m1 && { n: c.m1.n, c: c.m1.c, d: c.m1.d, fx: c.m1.fx || '' }, m2: c.m2 && { n: c.m2.n, c: c.m2.c, d: c.m2.d, fx: c.m2.fx || '' } }; return c.id; };
+    const id = c => { if (!BY[c.id]) dict[c.id] ||= { id: c.id, dex: c.dex, name: c.name, type: c.type, stage: c.stage, from: c.from || '', hp: c.hp, ret: c.ret, rar: c.rar, ptcg: c.ptcg || '', imgHi: c.imgHi || '', imgLo: c.imgLo || '', trFx: c.trFx || '', m1: c.m1 && { n: c.m1.n, c: c.m1.c, d: c.m1.d, fx: fxOf(c.m1) }, m2: c.m2 && { n: c.m2.n, c: c.m2.c, d: c.m2.d, fx: fxOf(c.m2) } }; return c.id; };
     const un = u => u && { ...u, card: id(u.card), under: u.under.map(id) };
     const side = S => S && { ...S, active: un(S.active), bench: S.bench.map(un), hand: S.hand.map(id), deck: S.deck.map(id), discard: S.discard.map(id), prizes: S.prizes.map(id) };
     const out = { ...B, p1: side(B.p1), p2: side(B.p2), log: B.log.slice(-8) };
@@ -536,7 +672,7 @@
     const { dict, ...rest } = B; return { ...rest, p1: side(B.p1), p2: side(B.p2) };
   }
 
-  const api = { ELEMENTS, WEAK, DECK_SIZE, BENCH, COPIES, ADVICE, cards, BY, STARTERS, isEnergy, isMon, isBasic, isTrainer, isEx, kindOf, energyOf, trainerFx, checkDeck, fillDeck, create, autoSetup, start, newSide, act, handUse, attackUse, retreatUse, estimate, hpLeft, botMove, hint, pack, unpack, other };
+  const api = { ELEMENTS, WEAK, DECK_SIZE, BENCH, COPIES, ADVICE, cards, BY, STARTERS, isEnergy, isMon, isBasic, isTrainer, isEx, readText, fxOf, kindOf, energyOf, trainerFx, checkDeck, fillDeck, create, autoSetup, start, newSide, act, handUse, attackUse, retreatUse, estimate, hpLeft, botMove, hint, pack, unpack, other };
   root.TCG_RULES = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

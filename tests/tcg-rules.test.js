@@ -68,3 +68,54 @@ test('online state survives saving and fits the room limit', () => {
   const B = play(9, 'hard', 'hard', 1, 4); const t = R.pack(B);
   assert.ok(t.length < 20000, String(t.length)); assert.equal(R.pack(R.unpack(t)), t);
 });
+
+/* ---------- Attack words ---------- */
+const board = (a, b = {}) => {
+  const d = R.STARTERS[0].cards.map(get), B = R.create({ deck1: d, deck2: d, first: 'p1', rnd: seeded(3) }), mk = o => ({ card: { id: 'x', name: 'Test', type: 'Dragon', stage: 'Basic', from: '', hp: 200, ret: 1, m1: null, m2: null, ...o.card }, under: [], dmg: 0, en: ['Fire', 'Fire', 'Fire'], status: '', since: 0, guard: 0, trap: 0, lock: 0, taxA: 0, taxR: 0, ...o.u });
+  R.autoSetup(B, 'p1'); R.autoSetup(B, 'p2'); R.start(B, seeded(3)); B.turnNum = 3; B.turn = 'p1';
+  B.p1.active = mk({ card: { name: 'Hero', type: 'Fire', m1: a }, u: b.u }); B.p2.active = mk({ card: { name: 'Foe', m1: { n: 'Hit', c: 1, d: 20 } }, u: b.foe });
+  B.p1.bench = (b.bench || []).map(card => mk({ card })); B.p2.bench = [mk({ card: { name: 'Bench' } }), mk({ card: { name: 'Bench2' } })]; return B;
+};
+const heads = () => .1, tails = () => .9;
+test('printed attack words are turned into effects', () => {
+  const eq = (tx, code) => assert.equal(R.readText(tx), code, tx);
+  eq('Flip a coin. If heads, your opponent’s Active Pokémon is now Paralyzed.', 'h:st.Paralyzed');
+  eq('Flip 2 coins. This attack does 30 damage for each heads.', 'coins2*30');
+  eq('Flip a coin. If tails, this attack does nothing.', 't:nothing');
+  eq('Your opponent’s Active Pokémon is now Burned and Confused.', 'st.Burned;st.Confused');
+  eq('Discard 2 Energy from this Pokémon.', 'discard2');
+  eq('This attack does 20 more damage for each Energy attached to your opponent’s Active Pokémon.', 'each.foeEn+20');
+  eq('This attack also does 30 damage to 1 of your opponent’s Benched Pokémon.', 'snipe30');
+  eq('If a Stadium is in play, this attack also does 30 damage to each of your opponent’s Benched Pokémon.', '');
+  eq('Something nobody has seen before.', '');
+});
+test('conditions: poison and burn stack, asleep and confused replace each other', () => {
+  const B = board({ n: 'Mix', c: 1, d: 10, tx: 'Your opponent’s Active Pokémon is now Asleep, Burned, and Poisoned.' });
+  assert.equal(R.act(B, 'p1', { t: 'attack', n: 1 }, tails), '');
+  assert.equal(B.p2.active.status, 'Asleep + Burned + Poisoned'); assert.equal(B.p2.active.dmg, 10 + 10 + 20);
+  assert.match(R.act(B, 'p2', { t: 'attack', n: 1 }, tails), /Asleep/);
+  assert.equal(R.retreatUse(B, 'p2').ok, false);
+});
+test('confused: tails hurts itself, heads attacks', () => {
+  const m = { n: 'Hit', c: 1, d: 50 }; let B = board(m, { u: { status: 'Confused' } });
+  R.act(B, 'p1', { t: 'attack', n: 1 }, tails); assert.equal(B.p1.active.dmg, 30); assert.equal(B.p2.active.dmg, 0); assert.equal(B.turn, 'p2');
+  B = board(m, { u: { status: 'Confused' } }); R.act(B, 'p1', { t: 'attack', n: 1 }, heads); assert.equal(B.p1.active.dmg, 0); assert.equal(B.p2.active.dmg, 50);
+});
+test('coins, energy, bench and rest effects do what the card says', () => {
+  const go = (tx, d, rnd, o) => { const B = board({ n: 'A', c: 1, d, tx }, o); assert.equal(R.act(B, 'p1', { t: 'attack', n: 1 }, rnd), ''); return B; };
+  assert.equal(go('Flip a coin. If tails, this attack does nothing.', 90, tails).p2.active.dmg, 0);
+  assert.equal(go('Flip 3 coins. This attack does 40 damage for each heads.', 40, heads).p2.active.dmg, 120);
+  assert.equal(go('This attack does 20 more damage for each Energy attached to this Pokémon.', 10, tails).p2.active.dmg, 70);
+  assert.equal(go('Discard 2 Energy from this Pokémon.', 10, tails).p1.active.en.length, 1);
+  assert.deepEqual(go('This attack also does 30 damage to each of your opponent’s Benched Pokémon.', 10, tails).p2.bench.map(u => u.dmg), [30, 30]);
+  assert.equal(go('Switch this Pokémon with 1 of your Benched Pokémon.', 10, tails, { bench: [{ name: 'Pal' }] }).p1.active.card.name, 'Pal');
+  const B = go('During your next turn, this Pokémon can’t attack.', 10, tails);
+  R.act(B, 'p2', { t: 'end' }, tails); assert.match(R.act(B, 'p1', { t: 'attack', n: 1 }, tails), /Can’t attack/);
+  R.act(B, 'p1', { t: 'end' }, tails); R.act(B, 'p2', { t: 'end' }, tails); assert.equal(R.act(B, 'p1', { t: 'attack', n: 1 }, tails), '');
+});
+test('starter cards use their real effects', () => {
+  let B = board({ ...get('live:sv03.5-089').m1 }); R.act(B, 'p1', { t: 'attack', n: 1 }, tails);
+  B.p2.active.en = ['Fire']; assert.match(R.act(B, 'p2', { t: 'attack', n: 1 }, tails), /1 more Energy/); assert.equal(R.retreatUse(B, 'p2').cost, 2);
+  B = board({ ...get('live:sv03.5-003').m1 }); R.act(B, 'p1', { t: 'attack', n: 1 }, tails); assert.match(B.p2.active.status, /Confused.*Poisoned/);
+  B = board({ ...get('live:sv03.5-125').m1 }, { bench: [{ name: 'Magmar' }] }); R.act(B, 'p1', { t: 'attack', n: 1 }, tails); assert.equal(B.p2.active.dmg, 50);
+});

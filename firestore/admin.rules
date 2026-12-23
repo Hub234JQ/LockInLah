@@ -23,10 +23,10 @@ match /admins/{uid} {
     && uid != request.auth.uid
     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['catalogAccess'])
     && request.resource.data.catalogAccess is bool;
-  // An admin can remove other admins, never themselves and never the super admin (the owner in restrictedAnimeControl/manager).
+  // Only the super admin (the owner in restrictedAnimeControl/manager) can remove an admin, and never themselves.
   allow delete: if isAdmin() && uid != request.auth.uid
-        && (!exists(/databases/$(database)/documents/restrictedAnimeControl/manager)
-          || get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid != uid);
+    && exists(/databases/$(database)/documents/restrictedAnimeControl/manager)
+    && get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid == request.auth.uid;
 }
 
 // Members: each signed-in user keeps one small record (first name, email, last seen).
