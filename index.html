@@ -1681,7 +1681,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-source-group .mut{font-weight:400}
 #bonus-quiz .aq-group>.lbl{margin-top:0}
 .aq-levels.folder-quiz-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
-#bonus-quiz{max-width:46rem}
+.aw-folder-shell{width:100%;max-width:56rem;margin-inline:auto}
 .folder-quiz-modes .chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border-radius:12px;padding:12px 16px;text-align:left;font-weight:600}
 .folder-quiz-modes .chip small{font-weight:400;opacity:.85}
 .bonus-source-group h5{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 8px}
@@ -2250,6 +2250,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-watch-navigation svg{width:16px;height:16px;flex:none;fill:currentColor}
 .aw-watch-navigation .chip:not(:disabled) svg{color:#fff}
 .aw-watch-actions .aw-float-button{margin:0}
+#aw-watch-episodes:empty{display:none}
 @media(max-width:480px){
   .aw-watch-navigation{flex:1 0 100%;margin-inline-end:0}
   .aw-watch-navigation .chip{flex:1;min-width:0}
@@ -3175,8 +3176,6 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-source-more{display:flex;justify-content:center}
 .aw-watch-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .aw-watch-toolbar .chip{min-height:36px;margin:0}
-.aw-cinema-row{display:flex;justify-content:flex-end;padding-top:6px}
-.aw-cinema-row .chip{min-height:36px;margin:0}
 #aw-cinema[aria-pressed="true"]{background:var(--co);color:var(--coi);border-color:var(--co)}
 #aw-cinema svg{display:block;width:20px;height:20px}
 #aw-link-player:is(.aw-floating,:fullscreen,.aw-fs-fallback) #aw-cinema{display:none}
@@ -3188,14 +3187,13 @@ body:has(#aw-watch-view[data-cinema="true"]) #study-layout{margin-inline:0!impor
 #aw-watch-view[data-cinema="true"] .aw-watch-toolbar{padding:4px max(10px,env(safe-area-inset-right)) 4px max(10px,env(safe-area-inset-left));margin:0;background:var(--bg)}
 #aw-watch-view[data-cinema="true"] .aw-shell{gap:0}
 #aw-watch-view[data-cinema="true"] .aw-watch-stage{padding:0}
-#aw-watch-view[data-cinema="true"] .aw-watch-meta,#aw-watch-view[data-cinema="true"] #aw-watch-episodes{max-width:1040px;margin-inline:auto;padding:0 16px}
+#aw-watch-view[data-cinema="true"] .aw-watch-meta,#aw-watch-view[data-cinema="true"] #aw-watch-episodes{width:min(100%,1040px);margin-inline:auto;padding:0 16px}
 #aw-watch-view[data-cinema="true"] .aw-watch-stage>:is(#aw-link-player,.aw-watch-loading):not(.aw-floating,:fullscreen,.aw-fs-fallback),
 #aw-watch-view[data-cinema="true"] .aw-pwrap:not(:fullscreen,.aw-fs-fallback)>.aw-player{width:100%!important;height:min(56.25vw,78dvh);max-height:none!important;max-width:none!important;margin:0;border:0;border-radius:0;background:#000}
 #aw-watch-view[data-cinema="true"] .aw-watch-meta{padding-top:12px}
 @media(orientation:landscape) and (max-height:600px){
-  #aw-watch-view[data-cinema="true"] .aw-watch-stage>:is(#aw-link-player,.aw-watch-loading):not(.aw-floating,:fullscreen,.aw-fs-fallback){height:calc(100dvh - 54px)}
-  #aw-watch-view[data-cinema="true"] .aw-watch-stage>.aw-player#aw-link-player:not(.aw-floating,:fullscreen,.aw-fs-fallback),
-  #aw-watch-view[data-cinema="true"] .aw-pwrap:not(:fullscreen,.aw-fs-fallback)>.aw-player{height:calc(100dvh - 118px)}
+  #aw-watch-view[data-cinema="true"] .aw-watch-stage>:is(#aw-link-player,.aw-watch-loading):not(.aw-floating,:fullscreen,.aw-fs-fallback),
+  #aw-watch-view[data-cinema="true"] .aw-pwrap:not(:fullscreen,.aw-fs-fallback)>.aw-player{height:calc(100dvh - 54px)}
 }
 #aw-watch-view[data-cinema="true"] #aw-link-player:not(.aw-floating,:fullscreen,.aw-fs-fallback)>#aw-episode-video{width:100%;height:100%;min-height:0!important;max-height:none!important;object-fit:contain}
 @media(orientation:landscape) and (max-height:600px){
@@ -3689,6 +3687,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .aw-settings-fields label[hidden]{display:none}
 .aw-settings-fields input{min-width:0;width:100%;margin:0}
 .aw-host-address{grid-column:1/-1}
+#aw-host-form .aw-host-status:not(:empty){margin-top:6px}
 @media(max-width:760px){.aw-settings-grid{grid-template-columns:minmax(0,1fr)}}
 .mg-r-drawer{position:fixed;top:60px;left:12px;bottom:76px;z-index:1220;width:min(310px,calc(100vw - 24px));background:rgba(20,22,32,.96);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px;box-shadow:0 18px 44px rgba(0,0,0,.65);backdrop-filter:blur(12px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}
 .mg-r-drawer button{all:unset;box-sizing:border-box;flex:none;cursor:pointer;padding:10px 12px;min-height:40px;border-radius:10px;font-size:13.5px;line-height:1.3;color:#fff;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -19674,15 +19673,30 @@ function awShuffleCatalog(items){
 function awP1Episode(title){
   const text=String(title||'').normalize('NFKC').replace(/^watch\s+/i,'').trim();
   const explicit=text.match(/^(.*?)[\s._([–—-]+(?:episode|epis[oó]dio|cap[ií]tulo|ep\.?)[\s.#-]*(\d{1,3})(?!\d)(?!\s*(?:[-–/&+]|and\b|to\b)\s*\d)/i);
-  const parsed=explicit?awSeriesEpisode(explicit[1].trim()+' ep '+explicit[2]):awSeriesEpisode(text);
-  if(!parsed||(!explicit&&/\d\s*[-–/&+]\s*\d+$/.test(text)))return null;
-  return parsed;
+  return explicit?awSeriesEpisode(explicit[1].trim()+' ep '+explicit[2]):null;
+}
+function awP1EpisodeEligible(title,keywords=''){
+  const tags=title+' '+keywords;
+  return !!awP1Episode(title)&&/\b(?:hentai|anime)\b/i.test(tags)&&!awEpisodeExcluded(tags);
+}
+function awEpisodeExcluded(text){
+  return AW_P1_MIXED_FORMAT.test(text)||AW_P1_COMPILATION.test(text)||
+    /\b(?:fan[ -]?service|trailers?|previews?|highlights?|clips?|livestreams?|webcam|stripchat|fan[ -]made|parod(?:y|ies))\b/i.test(text);
+}
+function awWatchEpisode(item){
+  if(!item)return null;
+  if(item.url.startsWith(AW_EPORNER)){
+    if(item.source!=='jav'&&(item.seriesEpisode??awP1EpisodeEligible(item.title)))return awP1Episode(item.title);
+  }else if(item.url.startsWith(AW_HENTAICITY_HOME)&&!awEpisodeExcluded(item.title)){
+    return awSeriesEpisode(item.title);
+  }
+  return null;
 }
 function awP1SeriesItems(items){
   const groups=new Map();
   const cards=[];
   for(const item of items){
-    const episode=awP1Episode(item.title);
+    const episode=awWatchEpisode(item);
     if(!episode){cards.push(item);continue}
     let group=groups.get(episode.key);
     if(!group){
@@ -19867,7 +19881,8 @@ async function awLoadEpornerCatalog(source){
         seen.add(url);
         const date=typeof video.added==='string'?video.added.replace(' ','T'):'';
         const uploaded=/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(date)&&Number.isFinite(Date.parse(date))?date:'';
-        pending.push({source:state.category==='jav'?'jav':source,uploaded,title:video.title.trim().slice(0,160),url,image:awEpornerImage(video.default_thumb?.src),
+        const seriesEpisode=!fanservice&&!['jav','live'].includes(state.category)&&tag!=='compilation'&&awP1EpisodeEligible(video.title,keywords);
+        pending.push({source:state.category==='jav'?'jav':source,seriesEpisode,uploaded,title:video.title.trim().slice(0,160),url,image:awEpornerImage(video.default_thumb?.src),
           duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
       }
       searches.shift();
@@ -20293,30 +20308,25 @@ async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted,{backgr
 const awEpisodeSearches=new Map();
 function awSeriesEpisode(title){
   const text=String(title||'').trim();
-  const match=text.match(/^(.*?)[\s._([\-]+(?:episode|ep\.?|part|pt\.?)[\s.#-]*(\d{1,3})\s*[)\]]?$/i)||
-    text.match(/^(.*?)[\s._-]+(\d{1,3})$/);
+  const match=text.match(/^(.*?)[\s._([–—-]+(?:episode|ep\.?)[\s.#-]*(\d{1,3})\s*[)\]]?$/i);
   if(!match||!match[1].trim()||Number(match[2])<1)return null;
   const name=match[1].trim();
   return {name,key:name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g,' '),number:Number(match[2])};
 }
 function awWatchEpisodes(){
-  if(awCloudVideoUrl(AW.videoInput))return [];
-  const selected=awBrowseSelection();
-  if(AW.videoInput?.startsWith(AW_EPORNER)){
-    const series=awP1Episode(selected?.title);
-    if(!series)return [];
+  const selected=awBrowseSelection(),series=awWatchEpisode(selected);
+  if(!series)return [];
+  if(AW.videoInput.startsWith(AW_EPORNER)){
     const byUrl=new Map();
     for(const item of [...(awEpornerCatalogs.eporner.items||[]),...(AW.browseSelection?.catalog||[]),
       ...(awP1EpisodeSearches.get(series.key)?.items||[]),selected]){
-      if(item.url.startsWith(AW_EPORNER)&&awP1Episode(item.title)?.key===series.key)byUrl.set(item.url,item);
+      if(item.url.startsWith(AW_EPORNER)&&awWatchEpisode(item)?.key===series.key)byUrl.set(item.url,item);
     }
     return awP1SeriesItems([...byUrl.values()])[0]?.seriesEpisodes||[];
   }
-  const series=awSeriesEpisode(selected?.title);
-  if(!series)return [];
   const found=new Map();
   for(const item of [...(AW.hentaiCity?.items||[]),...(awEpisodeSearches.get(series.key)?.items||[]),selected]){
-    const episode=awSeriesEpisode(item.title);
+    const episode=awWatchEpisode(item);
     if(episode?.key!==series.key)continue;
     if(!found.has(episode.number)||item.url===selected.url)found.set(episode.number,{...item,number:episode.number});
   }
@@ -20340,12 +20350,11 @@ function awWatchNeighbor(offset){
   if(episode)return episode;
   const index=catalog.findIndex(item=>item.url===AW.videoInput);
   if(index>=0){
-    const parse=AW.videoInput.startsWith(AW_EPORNER)?awP1Episode:awSeriesEpisode;
-    const series=parse(awBrowseSelection()?.title);
+    const series=awWatchEpisode(awBrowseSelection());
     return catalog.slice(offset<0?0:index+1,offset<0?index:undefined)
       .filter(item=>{
         if(!series)return true;
-        const candidate=parse(item.title);
+        const candidate=awWatchEpisode(item);
         return candidate?.key!==series.key||(candidate.number-series.number)*offset>0;
       })
       .at(offset<0?-1:0);
@@ -20359,9 +20368,11 @@ function awWatchNeighbor(offset){
 }
 function awWatchEpisodesHTML(){
   const p1=AW.videoInput.startsWith(AW_EPORNER);
-  const episodes=awWatchEpisodes(),series=(p1?awP1Episode:awSeriesEpisode)(awBrowseSelection()?.title);
+  const series=awWatchEpisode(awBrowseSelection());
+  if(!series)return '';
+  const episodes=awWatchEpisodes();
   const current=episodes.find(item=>item.number===series?.number);
-  if(!series||(episodes.length<2&&series.number<2&&!current?.alternates?.length))return '';
+  if(episodes.length<2&&series.number<2&&!current?.alternates?.length)return '';
   const missing=Array.from({length:Math.min(12,series.number-1)},(_,index)=>index+1)
     .filter(number=>!episodes.some(item=>item.number===number));
   const lookup=(p1?awP1EpisodeSearches:awEpisodeSearches).get(series.key);
@@ -20377,7 +20388,7 @@ function awWatchEpisodesHTML(){
 }
 const awP1EpisodeSearches=new Map();
 async function awFindP1Episodes(){
-  const selected=awBrowseSelection(),series=awP1Episode(selected?.title);
+  const selected=awBrowseSelection(),series=awWatchEpisode(selected);
   if(!series||awP1EpisodeSearches.has(series.key))return;
   const entry={items:[],done:false};
   awP1EpisodeSearches.set(series.key,entry);
@@ -20388,14 +20399,16 @@ async function awFindP1Episodes(){
     if(!response.ok)throw new Error('Episode search failed');
     const {videos}=await response.json();
     for(const video of videos){
-      if(typeof video.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(video.id)||awP1Episode(video.title)?.key!==series.key)continue;
-      entry.items.push({source:selected.source,title:video.title.slice(0,160),url:AW_EPORNER+'embed/'+video.id+'/',
+      const keywords=typeof video.keywords==='string'?video.keywords:'';
+      if(typeof video.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(video.id)||typeof video.title!=='string'||
+        !awP1EpisodeEligible(video.title,keywords)||awP1Episode(video.title)?.key!==series.key)continue;
+      entry.items.push({source:selected.source,seriesEpisode:true,title:video.title.slice(0,160),url:AW_EPORNER+'embed/'+video.id+'/',
         image:awEpornerImage(video.default_thumb?.src),duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
     }
   }catch{entry.items=[]}
   finally{
     entry.done=true;
-    if(awLinkPageActive()&&AW.videoInput.startsWith(AW_EPORNER)&&awP1Episode(awBrowseSelection()?.title)?.key===series.key){
+    if(awLinkPageActive()&&AW.videoInput.startsWith(AW_EPORNER)&&awWatchEpisode(awBrowseSelection())?.key===series.key){
       const panel=document.getElementById('aw-watch-episodes');
       if(panel)panel.innerHTML=awWatchEpisodesHTML();
       awUpdateWatchQueueButtons();
@@ -20410,15 +20423,15 @@ app.addEventListener('change',event=>{
   }
 });
 async function awFindWatchEpisodes(){
-  if(awCloudVideoUrl(AW.videoInput))return;
-  if(AW.videoInput?.startsWith(AW_EPORNER))return awFindP1Episodes();
-  const series=awSeriesEpisode(awBrowseSelection()?.title);
-  if(!series||!AW.streamUrl||awEpisodeSearches.has(series.key))return;
+  const series=awWatchEpisode(awBrowseSelection());
+  if(!series)return;
+  if(AW.videoInput.startsWith(AW_EPORNER))return awFindP1Episodes();
+  if(!AW.streamUrl||awEpisodeSearches.has(series.key))return;
   const entry={items:[],done:false};
   awEpisodeSearches.set(series.key,entry);
-  const active=()=>awLinkPageActive()&&awSeriesEpisode(awBrowseSelection()?.title)?.key===series.key;
+  const active=()=>awLinkPageActive()&&awWatchEpisode(awBrowseSelection())?.key===series.key;
   const tried=new Set();
-  const parse=page=>awHentaiCityItems(page).filter(item=>awSeriesEpisode(item.title)?.key===series.key);
+  const parse=page=>awHentaiCityItems(page).filter(item=>awWatchEpisode(item)?.key===series.key);
   async function find(query){
     if(!active())return;
     const search=new URL('customsearch.php',AW_HENTAICITY_HOME);
@@ -20587,7 +20600,7 @@ function awUseEpornerEmbed(embed){
   AW.streamMode='embed';
   AW.streamUrl=embed.src;
   AW.sources=[];
-  AW.playErr='Using the provider player for this video.';
+  AW.playErr='';
   AW.playRetry=false;
 }
 async function awPlayEpornerVideo(embed){
@@ -21322,14 +21335,15 @@ function awDownloadFormHTML(source){
   `;
 }
 function awDownloaderSettingsHTML(){
-  return `<section class="zone" id="aw-downloader-settings"><h3>Hosted downloader</h3>
+  return `<section class="feat-card" id="aw-downloader-settings" aria-labelledby="aw-downloader-heading">
+        <div class="feat-card-h">${ic('link')}<h4 id="aw-downloader-heading">Hosted downloader</h4></div>
         <form id="aw-host-form">
           <div class="aw-settings-fields">
             <label class="aw-host-address">Downloader address<input name="endpoint" type="url" placeholder="https://downloads.example.com" required readonly></label>
-            <label>Access key<input name="token" type="password" autocomplete="off" required></label>
+            <label class="aw-host-address">Access key<input name="token" type="password" autocomplete="off" required></label>
           </div>
           <div class="row"><button type="submit" class="chip">Save connection</button><button type="button" class="chip" hidden>Clear connection</button></div>
-          <p class="mut" role="status"></p>
+          <p class="mut aw-host-status" role="status"></p>
         </form>
   </section>`;
 }
@@ -21374,6 +21388,7 @@ function awFavoriteSource(item){
 }
 function awFavoriteRecord(item){
   return {url:item.url,source:awFavoriteSource(item),title:item.title.slice(0,160),duration:item.duration||'',
+    ...(typeof item.seriesEpisode==='boolean'?{seriesEpisode:item.seriesEpisode}:{}),
     image:awFavoriteImage(item.image),uploaded:item.uploaded||'',folder:typeof item.folder==='string'?item.folder.slice(0,60):''};
 }
 function awFavorites(owner=bonusQuizOwner()){
@@ -27485,11 +27500,11 @@ function smartWatchPage(){
       <div class="aw-shell">
         <div class="aw-watch-toolbar">
           <button type="button" class="chip" data-a="swf-tab" data-v="${fromLibrary?'library':'link'}">← ${fromLibrary?'Back to Library':'Back to Browse'}</button>
+          ${AW.streamUrl&&['embed','yt'].includes(AW.streamMode)?awCinemaButton():''}
         </div>
         <section class="zone aw-watch-stage">
           ${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
           <div class="aw-watch-meta">
-            ${AW.streamMode!=='episode'&&AW.streamUrl&&['embed','yt'].includes(AW.streamMode)?`<div class="aw-cinema-row">${awCinemaButton()}</div>`:''}
             ${awPlaybackStatusHTML()}
             ${awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
             <div class="aw-watch-actions">
@@ -27537,22 +27552,22 @@ function smartWatchPage(){
     awBindPasteVideo(true);
     return;
   }
-  const folderTabs=!playing&&!pending?`<div class="set-tabs" role="tablist" aria-label="Folder sections">${[['choose','Choose videos'],['saved','Saved compilations']].map(([key,label])=>
-    `<button type="button" class="chip${key===awFolderTab?' on':''}" role="tab" aria-selected="${key===awFolderTab}" data-a="swf-folder-tab" data-v="${key}">${label}</button>`).join('')}</div><div class="gap"></div>`:'';
+  const folderTabs=!playing&&!pending?`<div class="aw-folder-shell"><div class="set-tabs" role="tablist" aria-label="Folder sections">${[['choose','Choose videos'],['saved','Saved compilations']].map(([key,label])=>
+    `<button type="button" class="chip${key===awFolderTab?' on':''}" role="tab" aria-selected="${key===awFolderTab}" data-a="swf-folder-tab" data-v="${key}">${label}</button>`).join('')}</div></div><div class="gap"></div>`:'';
   if(!playing&&!pending&&awFolderTab==='choose'&&watchLive&&!watchLive.host){
     app.innerHTML=`${title}${tabs}${folderTabs}<div id="aw-live-watch-inline"></div>`;
     document.getElementById('aw-live-watch-inline').append(watchLive.dialog);
     return;
   }
   if(!playing&&!pending&&awFolderTab==='saved'){
-    app.innerHTML=`${title}${tabs}${folderTabs}<section class="zone" id="aw-saved-compilations"></section>`;
+    app.innerHTML=`${title}${tabs}${folderTabs}<section class="zone aw-folder-shell" id="aw-saved-compilations"></section>`;
     awRenderSavedCompilations(owner);
     return;
   }
   const body=playing?watchPlayerHTML(run):pending
     ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
     :bonusQuizSetup();
-  app.innerHTML=`${title}${tabs}${folderTabs}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
+  app.innerHTML=`${title}${tabs}${folderTabs}<section class="zone${playing?'':' aw-folder-shell'}">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
   if(bonusPlayer)playWatchPlaylist(run);
   renderBonusExport();
@@ -27800,7 +27815,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=395; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=396; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36309,15 +36324,15 @@ function connectionsSettingsHTML(){
       <h3 style="margin:0 0 2px">Connected Services &amp; Relays</h3>
       <p class="mut" style="margin:0;font-size:12.5px">Background servers and Cloudflare Workers powering LockInLah. Locked to prevent accidental edits — click Copy URL anytime.</p>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">
       ${connectionServiceCard('mic','Phone Mic Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}
       ${connectionServiceCard('bell','Push Worker','Alerts &amp; Nudges','Delivers reminders even when the app is closed.',pushUrl,'<button type="button" class="chip nt-ic" data-a="conn-push-sync" title="Sync push reminders" aria-label="Sync push reminders" style="width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none">'+ic('refresh').replace('class="svi"','class="svi" style="margin:0!important"')+'</button>')}
       ${connectionServiceCard('book','Manga &amp; Media Worker','Manga, K-Sing &amp; Video','Loads online manga chapters, YouTube lookups &amp; scans.',mgOnline)}
       ${mgPriv?connectionServiceCard('lock','Private Catalog Worker','Manga (Private)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
       <div id="ggg-connection-card" hidden></div>
+      ${bonusQuizOwner()?awDownloaderSettingsHTML():''}
     </div>
   </section>
-  ${bonusQuizOwner()?`<div class="gap"></div>${awDownloaderSettingsHTML()}`:''}
   <section id="ggg-connection-settings" class="zone ggg-connection" hidden></section>`;
 }
 function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
