@@ -507,7 +507,7 @@
             ${CATS.map(c => {
               const ct = STATE.catTotals[c.id] || { bytes: 0, count: 0 };
               if (!ct.count) return '';
-              return `<button type="button" class="chip${STATE.catFlt === c.id ? ' on' : ''}" data-st-cat="${c.id}" style="min-height:26px;padding:1px 9px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:999px;background:${c.color};display:inline-block"></span>${c.label} <span class="mut">${fmtBytes(ct.bytes)}</span></button>`;
+              return `<button type="button" class="chip${STATE.catFlt === c.id ? ' on' : ''}" data-st-cat="${c.id}" style="min-height:26px;padding:1px 9px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:999px;background:${c.color};display:inline-block"></span>${c.label} <span style="opacity:.78">${fmtBytes(ct.bytes)}</span></button>`;
             }).join('')}
           </div>
         </div>` : ''}
