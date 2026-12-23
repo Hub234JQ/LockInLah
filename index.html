@@ -27815,7 +27815,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=396; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=397; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -28705,7 +28705,8 @@ function ovOpenOrderModal(){
     const act=b.dataset.ord,val=b.dataset.v||'';
     if(act==='close'){bd.remove();return}
     if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
-    if(act==='reset'){ls.set('amlq-proj-sort','default');ls.set('amlq-proj-pins',[]);refresh();render();return}
+    if(act==='reset'){
+      ls.set('amlq-nav-admin-hidden',false);ls.set('amlq-proj-sort','default');ls.set('amlq-proj-pins',[]);refresh();render();return}
     if(act==='sort'){ls.set('amlq-proj-sort',val||'default');refresh();render();return}
     if(act==='pin'&&val){
       const pins=new Set(Array.isArray(ls.get('amlq-proj-pins',[]))?ls.get('amlq-proj-pins',[]):[]);
@@ -39687,7 +39688,7 @@ const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Jutsu Cam','zap'],['fog','Fog Mirror','sparkles'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
-  ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
+  ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
   const base=NAV_ADDABLE_PAGES.filter(([page])=>page!=='watch-folder'||bonusQuizOwner());
@@ -39720,7 +39721,7 @@ const navDefaultLayout=()=>[
 /* Admin sits in the saved sidebar order like any page, but only admins ever see it. */
 function navIsAdmin(){try{return !!ISADMIN}catch{return false}} // not set yet while the page is starting
 function navPutAdmin(lay){
-  if(navIsAdmin()&&!navFindById(lay,'p-admin'))lay.push({id:'p-admin',type:'page',page:'admin',label:'Admin',icon:'shield'});
+  if(navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!lay.some(x=>x.page==='admin'||(x.items||[]).some(c=>c.page==='admin')))lay.push({id:'p-admin',type:'page',page:'admin',label:'Admin',icon:'shield'});
   return lay;
 }
 const navGetLayout=()=>navPutAdmin(navSavedLayout());
@@ -39824,7 +39825,7 @@ function navRender(){
     const lblHTML=it=>NAV_ED.renId===it.id
       ?`<input class="nav-ren-in" id="nav-ren-in" type="text" aria-label="Name for ${esc(it.label)}" maxlength="24" value="${esc(it.label)}" data-ren-id="${esc(it.id)}">`
       :navRenameButton(it);
-    const navLocked=it=>!!it&&(it.id==='sec-project'||it.id==='sec-fun'||it.id==='p-profile'||['overview','fun','profile','admin'].includes(it.page));
+    const navLocked=it=>!!it&&(it.id==='sec-project'||it.id==='sec-fun'||it.id==='p-profile'||['overview','fun','profile'].includes(it.page));
     const delBtn=(it,kind)=>navLocked(it)?'':`<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove ${kind}" aria-label="Remove ${esc(it.label)}">✕</button>`;
     dest.innerHTML=items.map(it=>{
       if(it.type==='section'){
@@ -40109,7 +40110,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
       document.querySelector('[data-nav-ed="add-sec"]')?.focus();return;
     }
     if(act==='save'||act==='cancel'){
-      if(act==='save')ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);
+      if(act==='save'){const hasAdm=NAV_ED.draft.some(x=>x.page==='admin'||(x.items||[]).some(c=>c.page==='admin'));ls.set('amlq-nav-admin-hidden',!hasAdm);ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);}
       NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';NAV_ED.renId=null;navRender();
       document.getElementById('nav-edit-ico')?.focus();return;
     }
@@ -45023,7 +45024,7 @@ if(!GATE)enterApp();
 <script src="./js/anime-jutsu.js?v=2" defer></script>
 <script src="./js/study-helpers.js?v=4" defer></script>
 <script src="./js/fog-mirror.js?v=2" defer></script>
-<script src="./js/admin-permissions.js?v=1" defer></script>
+<script src="./js/admin-permissions.js?v=2" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

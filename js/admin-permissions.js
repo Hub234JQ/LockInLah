@@ -298,93 +298,72 @@
     const selUser = rows.find(r => r.uid === UI.selUid) || null;
     if (selUser && !UI.draft) UI.draft = normalizedDraft(UI.byUid[selUser.uid]);
 
-    el.innerHTML = `<div style="display:grid;gap:14px">
+    el.innerHTML = `<div style="display:grid;gap:12px">
       <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <div>
           <h3 style="margin:0 0 2px">User Permissions</h3>
-          <p class="mut" style="margin:0;font-size:12.5px">Control exactly what each account can view &amp; use. Social/Cloud rules are enforced server-side in Firestore.</p>
+          <p class="mut" style="margin:0;font-size:12px">Control what each account can view &amp; use · Social/Cloud rules are enforced server-side.</p>
         </div>
-        <button type="button" class="chip" id="perm-reload" style="min-height:32px;padding:3px 11px;font-size:12px"${UI.loading ? ' disabled' : ''}>${UI.loading ? 'Loading…' : '↻ Reload'}</button>
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+          ${selUser && UI.draft ? `<button type="button" class="btn alt" id="perm-reset" style="min-height:32px;padding:3px 11px;font-size:12px"${UI.saving ? ' disabled' : ''}>Reset</button>
+          <button type="button" class="btn" id="perm-save" style="min-height:32px;padding:3px 15px;font-size:12.5px"${UI.saving ? ' disabled' : ''}>${UI.saving ? 'Saving…' : 'Save Permissions'}</button>` : ''}
+          <button type="button" class="chip" id="perm-reload" style="min-height:32px;padding:3px 10px;font-size:12px" title="Reload permissions"${UI.loading ? ' disabled' : ''}>${UI.loading ? '…' : '↻'}</button>
+        </div>
       </div>
 
-      ${UI.err ? `<div style="padding:10px 12px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#f87171;font-size:12.5px">${esc(UI.err)}</div>` : ''}
-      ${UI.msg ? `<div style="padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok);font-size:12.5px">${esc(UI.msg)}</div>` : ''}
+      ${UI.err ? `<div style="padding:9px 12px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#f87171;font-size:12.5px">${esc(UI.err)}</div>` : ''}
+      ${UI.msg ? `<div style="padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok);font-size:12.5px">${esc(UI.msg)}</div>` : ''}
 
-      <div style="display:grid;grid-template-columns:minmax(210px,260px) minmax(0,1fr);gap:14px;align-items:start" class="adm-perm-grid">
-        <div style="display:grid;gap:8px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--bg)">
-          <input id="perm-q" type="search" value="${esc(UI.q)}" placeholder="Search user…" style="min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:12.5px;width:100%">
-          <div style="display:grid;gap:5px;max-height:460px;overflow-y:auto">
-            ${filtered.map(r => {
-              const saved = UI.byUid[r.uid];
-              const susp = saved?.suspended === true;
-              const offCnt = countRestricted(saved);
-              const isSel = r.uid === UI.selUid;
-              return `<button type="button" data-perm-uid="${esc(r.uid)}" style="text-align:left;padding:9px 10px;border-radius:10px;border:1px solid ${isSel ? 'var(--co)' : 'var(--line)'};background:${isSel ? 'color-mix(in srgb,var(--co) 14%,var(--zone))' : 'var(--zone)'};color:var(--ink);cursor:pointer;display:grid;gap:3px">
-                <div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap">
-                  <b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name || 'Unnamed')}</b>
-                  ${susp ? `<span class="tag" style="font-size:10px;border-color:#ef4444;color:#f87171">Locked</span>`
-                    : offCnt > 0 ? `<span class="tag" style="font-size:10px;border-color:#fbbf24;color:#fbbf24">${offCnt} off</span>`
-                    : `<span class="tag" style="font-size:10px;color:var(--mut)">Default</span>`}
-                </div>
-                <span class="mut" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.email || r.uid)}</span>
-              </button>`;
-            }).join('') || '<p class="mut" style="font-size:12px;margin:8px 4px">No other accounts found yet.</p>'}
+      ${rows.length ? `<div style="padding:11px 13px;border-radius:13px;border:1px solid var(--line);background:var(--bg);display:grid;gap:10px">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="mut" style="font-size:12px;font-weight:600">Account:</span>
+            ${rows.length <= 6
+              ? rows.map(r => {
+                  const saved = UI.byUid[r.uid];
+                  const susp = saved?.suspended === true;
+                  const offCnt = countRestricted(saved);
+                  const isSel = r.uid === UI.selUid;
+                  const st = susp ? ' · Locked' : offCnt > 0 ? ` · ${offCnt} off` : '';
+                  return `<button type="button" class="chip${isSel ? ' on' : ''}" data-perm-uid="${esc(r.uid)}" style="min-height:30px;padding:2px 11px;font-size:12px">${esc(r.name || 'Unnamed')}${st}</button>`;
+                }).join('')
+              : `<select id="perm-user-sel" aria-label="Select account" style="min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:12.5px;min-width:210px">${rows.map(r => `<option value="${esc(r.uid)}"${r.uid === UI.selUid ? ' selected' : ''}>${esc(r.name || 'Unnamed')} (${esc(r.email || r.uid)})</option>`).join('')}</select>`}
           </div>
+          ${selUser && UI.draft ? `<div class="row" style="gap:5px;align-items:center;flex-wrap:wrap">
+            <span class="mut" style="font-size:11.5px">Preset:</span>
+            <button type="button" class="chip" data-perm-preset="standard" style="min-height:26px;padding:1px 9px;font-size:11.5px">Standard</button>
+            <button type="button" class="chip" data-perm-preset="studyOnly" style="min-height:26px;padding:1px 9px;font-size:11.5px">Study Only</button>
+            <button type="button" class="chip" data-perm-preset="noGames" style="min-height:26px;padding:1px 9px;font-size:11.5px">No Games</button>
+            <button type="button" class="chip" data-perm-preset="locked" style="min-height:26px;padding:1px 9px;font-size:11.5px;color:#f87171">Lock</button>
+          </div>` : ''}
         </div>
-
-        ${selUser && UI.draft ? `<div style="display:grid;gap:12px">
-          <div style="padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;gap:10px">
-            <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-              <div>
-                <b style="font-size:16px">${esc(selUser.name || 'Unnamed')}</b>
-                <div class="mut" style="font-size:12px">${esc(selUser.email || selUser.uid)}</div>
-              </div>
-              <div class="row" style="gap:6px;flex-wrap:wrap">
-                <button type="button" class="btn alt" id="perm-reset" style="min-height:34px;padding:4px 11px;font-size:12px"${UI.saving ? ' disabled' : ''}>Reset Default</button>
-                <button type="button" class="btn" id="perm-save" style="min-height:34px;padding:4px 16px;font-size:12.5px"${UI.saving ? ' disabled' : ''}>${UI.saving ? 'Saving…' : 'Save Permissions'}</button>
-              </div>
-            </div>
-
-            <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px solid var(--line)">
-              <span class="mut" style="font-size:11.5px;margin-right:2px">Quick preset:</span>
-              <button type="button" class="chip" data-perm-preset="standard" style="min-height:28px;padding:2px 10px;font-size:11.5px">Standard</button>
-              <button type="button" class="chip" data-perm-preset="studyOnly" style="min-height:28px;padding:2px 10px;font-size:11.5px">Study Only</button>
-              <button type="button" class="chip" data-perm-preset="noGames" style="min-height:28px;padding:2px 10px;font-size:11.5px">No Games</button>
-              <button type="button" class="chip" data-perm-preset="locked" style="min-height:28px;padding:2px 10px;font-size:11.5px;color:#f87171">Lock Account</button>
-            </div>
+        ${selUser && UI.draft ? `<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)">
+          <div style="font-size:12.5px">
+            <b style="color:${UI.draft.suspended ? '#f87171' : 'var(--ink)'}">⛔ Suspend Account</b>
+            <span class="tag" style="font-size:10px;margin-left:5px;border-color:#4ade80;color:#4ade80">🔒 Server</span>
+            <span class="mut" style="font-size:11.5px;margin-left:6px">Blocks entire app &amp; rejects all cloud writes</span>
           </div>
+          <button type="button" class="adm-switch ${UI.draft.suspended ? 'on' : ''}" role="switch" aria-checked="${UI.draft.suspended}" data-perm-tog="suspended"><i></i></button>
+        </div>` : ''}
+      </div>` : `<div style="padding:20px;border-radius:13px;border:1px solid var(--line);background:var(--bg);text-align:center"><p class="mut" style="margin:0">No other accounts registered yet.</p></div>`}
 
-          <div class="adm-toggle" style="border-color:${UI.draft.suspended ? '#ef4444' : 'var(--line)'};background:${UI.draft.suspended ? 'rgba(239,68,68,.1)' : 'var(--bg)'}">
-            <div>
-              <b style="color:${UI.draft.suspended ? '#f87171' : 'var(--ink)'}">⛔ Suspend / Lock Account <span class="tag" style="font-size:10px;margin-left:4px;border-color:#4ade80;color:#4ade80">🔒 Server</span></b>
-              <span class="mut">Immediately blocks the entire app and rejects all cloud writes in Firestore.</span>
-            </div>
-            <button type="button" class="adm-switch ${UI.draft.suspended ? 'on' : ''}" role="switch" aria-checked="${UI.draft.suspended}" data-perm-tog="suspended"><i></i></button>
+      ${selUser && UI.draft ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;align-items:start;opacity:${UI.draft.suspended ? '.45' : '1'}">
+        ${PERM_GROUPS.map(grp => `<div style="padding:11px 12px;border-radius:13px;border:1px solid var(--line);background:var(--bg);display:grid;gap:6px">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:6px;padding-bottom:5px;border-bottom:1px solid var(--line)">
+            <b style="font-size:13px">${esc(grp.title)}</b>
+            ${grp.server ? `<span class="tag" style="font-size:10px;border-color:#4ade80;color:#4ade80">🔒 Server</span>` : `<span class="tag" style="font-size:10px;color:var(--mut)">App</span>`}
           </div>
-
-          ${PERM_GROUPS.map(grp => `<div style="padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px;opacity:${UI.draft.suspended ? '.45' : '1'}">
-            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <div class="row" style="gap:6px;align-items:center">
-                <b style="font-size:13.5px">${esc(grp.title)}</b>
-                ${grp.server ? `<span class="tag" style="font-size:10px;border-color:#4ade80;color:#4ade80">🔒 Server-enforced</span>` : `<span class="tag" style="font-size:10px;color:var(--mut)">App guard</span>`}
-              </div>
-              <span class="mut" style="font-size:11.5px">${esc(grp.desc)}</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px">
-              ${grp.items.map(it => {
-                const on = !!UI.draft[it.key];
-                return `<div class="adm-toggle" style="padding:9px 11px;border-radius:11px;background:var(--zone)">
-                  <div style="min-width:0">
-                    <b style="font-size:13px">${esc(it.label)}</b>
-                    <span class="mut" style="font-size:11.5px">${esc(it.desc)}</span>
-                  </div>
-                  <button type="button" class="adm-switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-perm-tog="${it.key}"${UI.draft.suspended ? ' disabled' : ''}><i></i></button>
-                </div>`;
-              }).join('')}
-            </div>
-          </div>`).join('')}
-        </div>` : `<div style="padding:24px;border-radius:14px;border:1px solid var(--line);background:var(--bg);text-align:center"><p class="mut" style="margin:0">Select an account on the left to configure permissions.</p></div>`}
-      </div>
+          <div style="display:grid;gap:5px">
+            ${grp.items.map(it => {
+              const on = !!UI.draft[it.key];
+              return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:4px 2px" title="${esc(it.desc)}">
+                <span style="font-size:12.5px;font-weight:600;min-width:0">${esc(it.label)}</span>
+                <button type="button" class="adm-switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(it.label)}" data-perm-tog="${it.key}"${UI.draft.suspended ? ' disabled' : ''} style="transform:scale(.88);transform-origin:right center"><i></i></button>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`).join('')}
+      </div>` : ''}
     </div>`;
 
     el.querySelector('#perm-reload')?.addEventListener('click', () => { UI.loaded = false; void loadAllPermissions(); });
@@ -394,6 +373,7 @@
       const inp = document.getElementById('perm-q');
       if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     });
+    el.querySelector('#perm-user-sel')?.addEventListener('change', e => { UI.selUid = e.target.value; UI.draft = normalizedDraft(UI.byUid[UI.selUid]); UI.msg = ''; UI.err = ''; rerender(); });
     el.querySelectorAll('[data-perm-uid]').forEach(b => b.addEventListener('click', () => {
       UI.selUid = b.dataset.permUid;
       UI.draft = normalizedDraft(UI.byUid[UI.selUid]);
