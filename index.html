@@ -2589,7 +2589,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .quiz-set-context{color:var(--mut);font-size:14px;font-weight:600;margin:0 0 4px}
 .quiz-pick>summary{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px}.quiz-pick>summary h2{min-width:0;overflow-wrap:anywhere;margin:0}.quiz-pick>summary svg{flex:none;color:var(--mut);transition:transform .15s}.quiz-pick[open]>summary svg{transform:rotate(180deg)}
 .quiz-pick .pf-menu{left:0;right:auto;width:min(300px,calc(100vw - 96px));max-height:60vh;overflow:auto}.quiz-pick .pf-menu button span{min-width:0;overflow-wrap:anywhere}.quiz-pick .pf-menu time{margin-left:auto;flex:none;font-size:12.5px;color:var(--mut)}.quiz-pick .pf-menu .on{font-weight:700;color:var(--co)}.quiz-pick .pf-menu small{padding:8px 12px 2px}.quiz-pick .pf-menu hr{width:100%;margin:6px 0;border:0;border-top:1px solid var(--line)}
-body:not(.from-sidebar) .quiz-ico{display:none}.quiz-name{display:flex;align-items:center;gap:4px;min-width:0}.quiz-name .quiz-pick{min-width:0}.quiz-top{flex-wrap:nowrap}@media(max-width:600px){.quiz-top .btn>span{display:none}.quiz-top .btn{min-width:44px!important;height:44px!important;justify-content:center;padding:0!important}}.quiz-top .btn{display:inline-flex;align-items:center;gap:7px;min-height:44px!important}.quiz-top .svi{width:18px;height:18px}.quiz-top .pf-menu{min-width:230px}.quiz-top .pf-menu .svi{width:18px;height:18px}.quiz-top .pf-menu button:disabled{opacity:.5}
+body:not(.from-sidebar) .quiz-ico{display:none!important}.quiz-name{display:flex;align-items:center;gap:4px;min-width:0}.quiz-name .quiz-pick{min-width:0}.quiz-top{flex-wrap:nowrap}@media(max-width:600px){.quiz-top .btn>span{display:none}.quiz-top .btn{min-width:44px!important;height:44px!important;justify-content:center;padding:0!important}}.quiz-top .btn{display:inline-flex;align-items:center;gap:7px;min-height:44px!important}.quiz-top .svi{width:18px;height:18px}.quiz-top .pf-menu{min-width:230px}.quiz-top .pf-menu .svi{width:18px;height:18px}.quiz-top .pf-menu button:disabled{opacity:.5}
 .quiz-filter{margin-top:14px}.quiz-filter>summary{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;min-height:44px;padding:4px 14px 4px 10px;border:1.5px solid var(--line);border-radius:10px;list-style:none;cursor:pointer}.quiz-filter>summary::-webkit-details-marker{display:none}.quiz-filter>summary svg{flex:none;transition:transform .15s}.quiz-filter[open]>summary svg{transform:rotate(90deg)}.quiz-filter .chips{margin:10px 0 0}.quiz-filter{margin-bottom:12px}
 .quiz-past{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
 .quiz-past summary{min-height:44px;padding:10px 0;color:var(--mut);cursor:pointer;font-weight:650}
@@ -27878,48 +27878,49 @@ function startUpdateAuto(){
   document.addEventListener('mousemove',()=>{const n=Date.now();if(n-lastMove>400){lastMove=n;markActive()}},{passive:true});}
 async function checkForUpdate(onReturn=false){
   const now=Date.now();
-  if(UPD.ready||UPD.checking||!/^https?:$/.test(location.protocol)||now-UPD.last<(onReturn?5000:60000))return;
+  if(UPD.checking||!/^https?:$/.test(location.protocol)||now-UPD.last<(onReturn?5000:60000))return;
   UPD.last=now;UPD.checking=true;
   try{
-    const r=await fetch(location.pathname+'?v='+now,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
+    /* sw.js is tiny and always carries the same number as the page, so this stays cheap even with an update waiting */
+    const r=await fetch('./sw.js?v='+now,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
     if(!r.ok)return;
-    const html=await r.text();
-    if(!html.includes('function checkForUpdate('))return;
-    const version=Number(html.match(/const APP_SHELL_VERSION=(\d+)/)?.[1]||0);
+    const version=Number((await r.text()).match(/app-shell-v(\d+)/)?.[1]||0);
     if(version>APP_SHELL_VERSION){ // only a higher number is new: GitHub can still serve an older copy for a few minutes
-      UPD.ready=true;
+      UPD.ready=true;UPD.version=Math.max(version,UPD.version||0);
       showUpdate();
     }
   }catch{}
   finally{UPD.checking=false}
 }
-/* a new version: a small popup at the top on every screen size; shown at most once in 12 hours, because opening the site always loads the newest version anyway; optional 5s inactive auto-reload */
+/* a new version: a small popup at the top that says how many updates are waiting. The owner sees it for every release; everyone else at most once in 12 hours. Later hides it until the next release. */
 const UPD_SHOWN_KEY='rq-update-shown-at';
 const updShownLately=()=>{try{return Date.now()-Number(localStorage.getItem(UPD_SHOWN_KEY)||0)<12*3600000}catch{return false}};
 function showUpdate(){
   let p=document.querySelector('.upd-pop');
-  if((!p||p.hidden)&&updShownLately())return;
+  const hidden=!p||p.hidden,fresh=UPD.version!==UPD.shownFor,count=Math.max(1,(UPD.version||0)-APP_SHELL_VERSION);
+  if(hidden&&(!fresh||accountRole()!=='superadmin'&&updShownLately()))return;
+  if(!hidden&&!fresh)return;
+  UPD.shownFor=UPD.version;UPD.later=0;
   try{localStorage.setItem(UPD_SHOWN_KEY,String(Date.now()))}catch{}
   if(!p){p=document.createElement('div');p.className='upd-pop';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
-    p.innerHTML='<span class="upd-ic">'+ic('update')+'</span><span class="upd-tx"><b>New version ready</b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="chip" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
+    p.innerHTML='<span class="upd-ic">'+ic('update')+'</span><span class="upd-tx"><b></b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="chip" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
     p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+12*3600000;p.hidden=true;stopUpdateAuto()};
     document.body.append(p)}
+  p.querySelector('.upd-tx b').textContent=count===1?'1 update ready':count+' updates ready';
   p.hidden=false;
   if(updAutoOn())startUpdateAuto();else syncUpdatePop();
 }
 /* refresh the browser's own copy first, or a reload within ~10 min can show the old page again */
 document.addEventListener('click',e=>{if(!e.target.closest('[data-upd]'))return;doUpdateReload()});
 function checkUpdateOnReturn(){
-  if(UPD.ready){
-    if(document.querySelector('.upd-pop[hidden]'))showUpdate();
-    else syncUpdatePop();
-  }else void checkForUpdate(true);
+  if(UPD.ready)syncUpdatePop();
+  void checkForUpdate(true);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdateOnReturn()});
 window.addEventListener('focus',checkUpdateOnReturn);
 window.addEventListener('pageshow',checkUpdateOnReturn);
 window.addEventListener('online',checkUpdateOnReturn);
-setInterval(checkForUpdate,5*60000);checkForUpdate();
+setInterval(checkForUpdate,2*60000);checkForUpdate();
 /* Update notification state: tracks all unread versions in CHANGES since last seen, cleared after closing Alerts */
 function getUnreadUpdates(){
   if(typeof CHANGES==='undefined'||!CHANGES.length)return [];
