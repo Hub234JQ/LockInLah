@@ -402,7 +402,7 @@
     } catch {}
   }
 
-  const WIN_PS_CMD = `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\OneDrive\\Desktop\\My Work\\LockInLah-Data\\scan-storage.ps1"`;
+  const WIN_PS_CMD = `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\\OneDrive\\Desktop\\My Work\\Personal Project\\Website\\StorageScanner\\scan-storage.ps1"`;
 
   function rerender() {
     if (MOUNT_EL) window.storageAnalyzerMount(MOUNT_EL);
@@ -621,7 +621,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:12.5px">
             <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
               <b>💻 On Laptop (Auto-Updated Daily)</b>
-              <p class="mut" style="margin:4px 0 0">Click <b>🔗 Link Auto-Scan JSON</b> once and select <code>My Work\\LockInLah-Data\\storage-scan.json</code>. Windows refreshes it daily in the background, and this page loads the latest report automatically.</p>
+              <p class="mut" style="margin:4px 0 0">Click <b>🔗 Link Auto-Scan JSON</b> once and select <code>Website\\StorageScanner\\storage-scan.json</code>. Windows refreshes it daily in the background, and this page loads the latest report automatically.</p>
             </div>
             <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
               <b>📱 On Mobile (Android / iPhone)</b>
@@ -639,7 +639,7 @@
           </div>
           <button type="button" class="chip" id="st-copy-ps" style="min-height:30px;padding:3px 11px;font-size:12px">${STATE.copiedCmd ? '✓ Copied Manual Refresh Command' : '💻 Copy Manual Refresh Command'}</button>
         </div>
-        <div class="mut" style="font-size:11.5px">Scheduled daily scan saves to <code>OneDrive\\Desktop\\My Work\\LockInLah-Data\\storage-scan.json</code>. You can also double-click <code>Run-Storage-Scan.bat</code> in that folder anytime to refresh immediately.</div>
+        <div class="mut" style="font-size:11.5px">Scheduled daily scan saves to <code>OneDrive\\Desktop\\My Work\\Personal Project\\Website\\StorageScanner\\storage-scan.json</code>. You can also double-click <code>Run-Storage-Scan.bat</code> in that folder anytime to refresh immediately.</div>
       </div>
     </div>`;
 
