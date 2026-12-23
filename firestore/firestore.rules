@@ -14,6 +14,74 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid == request.auth.uid;
     }
 
+    function isSuperAdmin() {
+      return googleAccount()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/restrictedAnimeControl/manager)
+        && get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid == request.auth.uid;
+    }
+
+    function userPermFlagAllowed(p, flag) {
+      return p.get('suspended', false) != true && p.get(flag, true) != false;
+    }
+
+    // Default-allow users without a custom userPermissions doc; super admins are never locked out.
+    function userPermAllowed(flag) {
+      return request.auth != null && (
+        !exists(/databases/$(database)/documents/userPermissions/$(request.auth.uid))
+        || isSuperAdmin()
+        || userPermFlagAllowed(
+          get(/databases/$(database)/documents/userPermissions/$(request.auth.uid)).data,
+          flag
+        )
+      );
+    }
+
+    // Per-user feature permissions & suspension flags managed exclusively by the super admin.
+    match /userPermissions/{uid} {
+      function validOptBool(d, key) {
+        return !(key in d) || d[key] is bool;
+      }
+
+      function validUserPermissions(d) {
+        return d.keys().hasOnly([
+            'suspended', 'study', 'tracker', 'files', 'notes', 'ai',
+            'manga', 'anime', 'ksing', 'games', 'tcg', 'chess', 'jutsu',
+            'fog', 'puzzles', 'tools', 'analytics', 'friends', 'multiplayer',
+            'leaderboard', 'feedback', 'updatedAt', 'by'
+          ])
+          && validOptBool(d, 'suspended')
+          && validOptBool(d, 'study')
+          && validOptBool(d, 'tracker')
+          && validOptBool(d, 'files')
+          && validOptBool(d, 'notes')
+          && validOptBool(d, 'ai')
+          && validOptBool(d, 'manga')
+          && validOptBool(d, 'anime')
+          && validOptBool(d, 'ksing')
+          && validOptBool(d, 'games')
+          && validOptBool(d, 'tcg')
+          && validOptBool(d, 'chess')
+          && validOptBool(d, 'jutsu')
+          && validOptBool(d, 'fog')
+          && validOptBool(d, 'puzzles')
+          && validOptBool(d, 'tools')
+          && validOptBool(d, 'analytics')
+          && validOptBool(d, 'friends')
+          && validOptBool(d, 'multiplayer')
+          && validOptBool(d, 'leaderboard')
+          && validOptBool(d, 'feedback')
+          && (!('updatedAt' in d) || d.updatedAt is timestamp || (d.updatedAt is int && d.updatedAt >= 0))
+          && 'by' in d && d.by == request.auth.uid;
+      }
+
+      allow get: if (googleAccount() && request.auth.uid == uid) || isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create, update: if isSuperAdmin() && uid != request.auth.uid
+        && validUserPermissions(request.resource.data);
+      allow delete: if isSuperAdmin() && uid != request.auth.uid;
+    }
+
     // Set the owner UID from the Firebase console. The website cannot assign a manager.
     match /restrictedAnimeControl/manager {
       allow get: if googleAccount() && resource.data.uid == request.auth.uid;
@@ -98,8 +166,8 @@ service cloud.firestore {
 
       allow list: if signedIn() && request.query.limit <= 20;
       allow get, delete: if owner();
-      allow create: if owner() && validEntry();
-      allow update: if owner() && validEntry()
+      allow create: if owner() && userPermAllowed('leaderboard') && validEntry();
+      allow update: if owner() && userPermAllowed('leaderboard') && validEntry()
         && request.resource.data.points >= resource.data.points;
     }
 
@@ -126,9 +194,9 @@ service cloud.firestore {
 
       allow list: if signedIn() && request.query.limit <= 20;
       allow get, delete: if owner();
-      allow create: if owner() && validEntry();
+      allow create: if owner() && userPermAllowed('leaderboard') && validEntry();
       // Coins can go down too (spent on Reveal more).
-      allow update: if owner() && validEntry();
+      allow update: if owner() && userPermAllowed('leaderboard') && validEntry();
     }
 
     match /animeLeaderboard/{uid} {
@@ -155,8 +223,8 @@ service cloud.firestore {
 
       allow list: if signedIn() && request.query.limit <= 20;
       allow get, delete: if owner();
-      allow create: if owner() && validEntry();
-      allow update: if owner() && validEntry()
+      allow create: if owner() && userPermAllowed('leaderboard') && validEntry();
+      allow update: if owner() && userPermAllowed('leaderboard') && validEntry()
         && request.resource.data.points >= resource.data.points;
     }
 
@@ -184,8 +252,8 @@ service cloud.firestore {
 
       allow list: if signedIn() && request.query.limit <= 20;
       allow get, delete: if owner();
-      allow create: if owner() && validEntry();
-      allow update: if owner() && validEntry()
+      allow create: if owner() && userPermAllowed('leaderboard') && validEntry();
+      allow update: if owner() && userPermAllowed('leaderboard') && validEntry()
         && request.resource.data.points >= resource.data.points;
     }
 
@@ -213,8 +281,8 @@ service cloud.firestore {
 
       allow list: if signedIn() && request.query.limit <= 20;
       allow get, delete: if owner();
-      allow create: if owner() && validEntry();
-      allow update: if owner() && validEntry()
+      allow create: if owner() && userPermAllowed('leaderboard') && validEntry();
+      allow update: if owner() && userPermAllowed('leaderboard') && validEntry()
         && request.resource.data.points >= resource.data.points;
     }
 
@@ -246,6 +314,7 @@ service cloud.firestore {
       // A signed-in user may read a room only by its code. Room enumeration is denied.
       allow get: if signedIn() && (resource == null || request.time < resource.data.expiresAt);
       allow create: if signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && userPermAllowed('multiplayer')
         && ((quizRooms == 'liveRooms' && code.matches('^[A-Z0-9]{6}$'))
           || (quizRooms == 'animeQuizRooms' && code.matches('^0[A-Z0-9]{5}$'))
           || (quizRooms == 'studyQuizRooms' && code.matches('^1[A-Z0-9]{5}$')))
@@ -258,7 +327,7 @@ service cloud.firestore {
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.time
         && request.resource.data.expiresAt <= request.time + duration.value(4, 'h');
-      allow update: if signedIn() && request.time < resource.data.expiresAt
+      allow update: if signedIn() && userPermAllowed('multiplayer') && request.time < resource.data.expiresAt
         && request.auth.uid == resource.data.host
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['phase', 'round', 'index', 'question', 'solution', 'deadline']);
@@ -266,19 +335,19 @@ service cloud.firestore {
       match /players/{uid} {
         allow get: if active() && (request.auth.uid == uid || host() || member());
         allow list: if active() && (host() || member());
-        allow create: if active() && room().phase == 'lobby' && request.auth.uid == uid
+        allow create: if active() && userPermAllowed('multiplayer') && room().phase == 'lobby' && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['name', 'scores'])
           && request.resource.data.name is string
           && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 24
           && request.resource.data.scores == {};
-        allow update: if active() && host() && room().phase == 'scoring'
+        allow update: if active() && userPermAllowed('multiplayer') && host() && room().phase == 'scoring'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['scores']);
       }
 
       match /rounds/{round}/answers/{uid} {
         allow get: if active() && (host() || request.auth.uid == uid);
         allow list: if active() && host();
-        allow create: if active() && member() && request.auth.uid == uid
+        allow create: if active() && userPermAllowed('multiplayer') && member() && request.auth.uid == uid
           && room().phase == 'question' && room().round == round && request.time < room().deadline
           && request.resource.data.keys().hasOnly(['choice'])
           && request.resource.data.choice is int && request.resource.data.choice >= 0 && request.resource.data.choice <= 3;
@@ -370,8 +439,8 @@ service cloud.firestore {
           && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24;
       }
       allow get: if google();
-      allow create: if google() && code.matches('^[A-Z0-9]{6}$') && valid();
-      allow update: if google() && resource.data.uid == request.auth.uid && valid();
+      allow create: if google() && userPermAllowed('friends') && code.matches('^[A-Z0-9]{6}$') && valid();
+      allow update: if google() && userPermAllowed('friends') && resource.data.uid == request.auth.uid && valid();
       allow delete: if google() && resource.data.uid == request.auth.uid;
     }
 
@@ -388,7 +457,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/friendCodes/$(c)).data.uid == owner;
       }
       allow read: if google() && request.auth.uid == owner;
-      allow create, update: if google() && owner != fid
+      allow create, update: if google() && userPermAllowed('friends') && owner != fid
         && (request.auth.uid == owner || (request.auth.uid == fid && knowsOwnersCode()))
         && request.resource.data.keys().hasOnly(['name', 'at', 'code'])
         && request.resource.data.name is string
@@ -410,7 +479,7 @@ service cloud.firestore {
         return ids[0] == request.auth.uid ? ids[1] : ids[0];
       }
       allow read: if inChat();
-      allow create: if inChat()
+      allow create: if inChat() && userPermAllowed('friends')
         && exists(/databases/$(database)/documents/friends/$(request.auth.uid)/list/$(otherId()))
         && exists(/databases/$(database)/documents/friends/$(otherId())/list/$(request.auth.uid))
         && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
@@ -432,6 +501,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.invite == request.auth.uid;
       allow create: if signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && userPermAllowed('multiplayer')
         && id.matches('^[a-z0-9]{10}$')
         && request.resource.data.keys().hasOnly(['w', 'b', 'wName', 'bName', 'invite', 'board', 'turn', 'castle', 'ep', 'last', 'moves', 'status', 'result', 'expiresAt'])
         && request.resource.data.w == request.auth.uid && request.resource.data.b == ''
@@ -439,7 +509,7 @@ service cloud.firestore {
         && request.resource.data.wName is string && request.resource.data.wName.size() <= 24
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt <= request.time + duration.value(2, 'd');
-      allow update: if signedIn() && request.time < resource.data.expiresAt && (
+      allow update: if signedIn() && userPermAllowed('multiplayer') && request.time < resource.data.expiresAt && (
         // join as Black
         (resource.data.status == 'waiting' && resource.data.b == '' && request.auth.uid != resource.data.w
           && (resource.data.invite == '' || resource.data.invite == request.auth.uid)
@@ -486,6 +556,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.invite == request.auth.uid;
       allow create: if signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && userPermAllowed('multiplayer')
         && id.matches('^[a-z0-9]{10}$')
         && validTcgGame(request.resource.data)
         && request.resource.data.p1 == request.auth.uid && request.resource.data.p2 == ''
@@ -493,7 +564,7 @@ service cloud.firestore {
         && request.resource.data.turn == 'p1' && request.resource.data.winner == ''
         && request.resource.data.p2Name == ''
         && request.resource.data.expiresAt <= request.time + duration.value(2, 'd');
-      allow update: if signedIn() && request.time < resource.data.expiresAt
+      allow update: if signedIn() && userPermAllowed('multiplayer') && request.time < resource.data.expiresAt
         && validTcgGame(request.resource.data) && (
         // join as p2
         (resource.data.p2 == '' && resource.data.status == 'waiting' && request.auth.uid != resource.data.p1
@@ -612,6 +683,7 @@ service cloud.firestore {
       allow list: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
       allow create: if request.auth != null
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && userPermAllowed('feedback')
         && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'text', 'page', 'ver', 'ua', 'status', 'at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.kind in ['bug', 'idea', 'other']
