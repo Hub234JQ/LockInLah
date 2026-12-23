@@ -82,6 +82,8 @@
     return Math.abs(h);
   }
 
+  const minutes = () => window.dailyQuizMinutes?.() || 5;
+
   function pickDailyTopic(mod) {
     const labs = Array.isArray(mod.labs) && mod.labs.length ? mod.labs : [['ALL', mod.name]];
     const idx = hashDay(todayIso() + ':' + mod.id) % labs.length;
@@ -141,6 +143,13 @@
     else {
       const m2 = pick(mcqs, 4, used);
       if (m2) steps.push({ kind: 'mcq', label: 'Quick Recall (MCQ)', q: m2 });
+    }
+
+    // the chosen length sets how many questions come before the last step
+    const want = { 3: 1, 5: 3, 10: 7, 15: 11 }[minutes()] || 3;
+    steps.length = Math.min(steps.length, want);
+    for (let n = 5, more; steps.length < want && (more = pick(pool.filter(q => (q.t === 's' ? q.a : Array.isArray(q.o) && q.o.length >= 2)), n, used) || pick(mcqs, n, used)); n++) {
+      steps.push(more.t === 's' ? { kind: 'saq', label: 'Short Answer (SAQ)', q: more } : { kind: 'mcq', label: 'Quick Recall (MCQ)', q: more });
     }
 
     // Final signature step: Feynman "Explain in Your Own Words"
@@ -206,7 +215,7 @@
       selected: new Set(),
       textAns: '',
       xp: 0,
-      secsLeft: 300,
+      secsLeft: minutes() * 60,
       done: false,
       timer: setInterval(() => {
         if (!SESSION || SESSION.done) return;
@@ -251,7 +260,7 @@
               <span class="chip" style="pointer-events:none">✓ ${st.done}/${st.total} modules today</span>
             </div>
             <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
-              ${nextMod ? `<button type="button" class="btn" id="dq-next-mod">Next: ${esc(nextMod.name)} (5 min)</button>` : ''}
+              ${nextMod ? `<button type="button" class="btn" id="dq-next-mod">Next: ${esc(nextMod.name)} (${minutes()} min)</button>` : ''}
               <button type="button" class="btn alt" id="dq-back-hub">Daily Hub</button>
             </div>
           </section>
@@ -414,7 +423,7 @@
         <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
           <button type="button" class="backbtn" data-a="home" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div>
-            <h2 style="margin:0">Daily 5-Min Quiz</h2>
+            <h2 style="margin:0">Daily ${minutes()}-Min Quiz</h2>
             <p class="mut" style="margin:0;font-size:12.5px">Bite-sized daily understanding per module · MCQ, Code, SAQ &amp; Own Words</p>
           </div>
         </div>
@@ -428,7 +437,7 @@
         <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
             <h3 style="margin:0;font-size:16px">${st.remaining === 0 && st.total ? '🎉 All modules completed today!' : `Today's Goal: ${st.done} of ${st.total} modules done`}</h3>
-            <p class="mut" style="margin:2px 0 0;font-size:12.5px">${st.remaining > 0 ? `${st.remaining} module${st.remaining === 1 ? '' : 's'} left (~5 min each) to keep your streak strong.` : 'Awesome consistency! You can replay any module anytime.'}</p>
+            <p class="mut" style="margin:2px 0 0;font-size:12.5px">${st.remaining > 0 ? `${st.remaining} module${st.remaining === 1 ? '' : 's'} left (~${minutes()} min each) to keep your streak strong.` : 'Awesome consistency! You can replay any module anytime.'}</p>
           </div>
           ${st.modulesLeft.length ? `<button type="button" class="btn" id="dq-quick-start">▶ Start ${esc(st.modulesLeft[0].name)}</button>` : ''}
         </div>
@@ -445,10 +454,10 @@
                 <b style="font-size:15.5px;display:block">${esc(m.name)}</b>
                 <span class="mut" style="font-size:12px">Today: ${esc(topic.name)}</span>
               </div>
-              <span class="tag" style="${isDone ? 'background:var(--okz);color:var(--ok)' : ''}">${isDone ? '✓ Done' : '5 min'}</span>
+              <span class="tag" style="${isDone ? 'background:var(--okz);color:var(--ok)' : ''}">${isDone ? '✓ Done' : minutes() + ' min'}</span>
             </div>
             <p class="mut" style="margin:0;font-size:12px">MCQ · Code/Applied · SAQ · Explain in your own words</p>
-            <button type="button" class="btn${isDone ? ' alt' : ''}" data-dq-start="${esc(m.id)}" style="margin-top:auto">${isDone ? 'Practice Again' : 'Start 5-Min Quiz'}</button>
+            <button type="button" class="btn${isDone ? ' alt' : ''}" data-dq-start="${esc(m.id)}" style="margin-top:auto">${isDone ? 'Practice Again' : `Start ${minutes()}-Min Quiz`}</button>
           </div>`;
         }).join('')}
       </div>` : `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">No modules with quiz questions found yet. Import or create a project quiz first!</p></section>`}

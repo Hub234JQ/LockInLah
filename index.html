@@ -2576,6 +2576,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .quiz-set-context{color:var(--mut);font-size:14px;font-weight:600;margin:0 0 4px}
 .quiz-date-line{color:var(--mut);font-size:14px;margin:4px 0 0}
 .quiz-date-line.past{font-weight:650}
+.quiz-pick>summary{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px}.quiz-pick>summary h2{min-width:0;overflow-wrap:anywhere;margin:0}.quiz-pick>summary svg{flex:none;color:var(--mut);transition:transform .15s}.quiz-pick[open]>summary svg{transform:rotate(180deg)}
+.quiz-pick .pf-menu{left:0;right:auto;width:min(300px,calc(100vw - 96px));max-height:60vh;overflow:auto}.quiz-pick .pf-menu button span{min-width:0;overflow-wrap:anywhere}.quiz-pick .pf-menu time{margin-left:auto;flex:none;font-size:12.5px;color:var(--mut)}.quiz-pick .pf-menu .on{font-weight:700;color:var(--co)}.quiz-pick .pf-menu small{padding:8px 12px 2px}.quiz-pick .pf-menu hr{width:100%;margin:6px 0;border:0;border-top:1px solid var(--line)}
+.quiz-top{flex-wrap:nowrap}.quiz-top .btn{display:inline-flex;align-items:center;gap:7px;min-height:44px!important}.quiz-top .svi{width:18px;height:18px}.quiz-top .pf-menu{min-width:230px}.quiz-top .pf-menu .svi{width:18px;height:18px}.quiz-top .pf-menu button:disabled{opacity:.5}
+.quiz-filter{margin-top:14px}.quiz-filter>summary{display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;cursor:pointer}.quiz-filter>summary::-webkit-details-marker{display:none}.quiz-filter>summary svg{flex:none;transition:transform .15s}.quiz-filter[open]>summary svg{transform:rotate(90deg)}.quiz-filter .chips{margin:4px 0 10px}
 .quiz-past{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
 .quiz-past summary{min-height:44px;padding:10px 0;color:var(--mut);cursor:pointer;font-weight:650}
 .quiz-past .chips{margin:0 0 10px}
@@ -6101,7 +6105,6 @@ function loadQuizSession(){
   CFG=saved&&Array.isArray(saved.labs)?saved:{labs:topics,pool:'all',type:'mix',n:quizSetId?'all':20};
   if(!quizSetId){
     CFG.labs=[...new Set([...CFG.labs,...topics.filter(code=>!CFG.known?.includes(code))])];
-    if(!saved&&CFG.labs.length>1)CFG.labs=[];
     if(saved&&!CFG.known&&CFG.labs.length>1)CFG.labs=[];
   }
   if(separateQuiz&&saved)CFG.labs=[...new Set([...CFG.labs,...topics.filter(code=>!CFG.known?.includes(code))])];
@@ -6933,7 +6936,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily 5-Min Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',fog:'Fog Mirror',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',fog:'Fog Mirror',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -6945,7 +6948,7 @@ function appGuideCtx(){
   let prog='';try{const all=count(B.filter(q=>!q.g).map(q=>q.id));prog='Quiz progress in this project (saved on this device): '+(all.c+all.w)+' of '+all.t+' questions tried, '+all.c+' right, '+all.w+' wrong.'+LABS.map(([k])=>{const x=count(B.filter(q=>q.l===k&&!q.g).map(q=>q.id));return x.c+x.w?' '+k+': '+x.c+' right, '+x.w+' wrong of '+x.t+'.':''}).join('')}catch(e){}
   let notesTxt='';try{if(typeof ntLoad==='function'){const list=ntLoad().slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.createdAt||0)-(a.createdAt||0)).slice(0,20);if(list.length)notesTxt='\nUser\'s saved Notes (My Note — you can read, summarize, and help with these):\n'+list.map(n=>`- [${n.done?'Done':'Pending'}] ${n.text}${n.day?' ('+n.day+(n.time?' '+n.time:'')+')':''}${n.desc?'\n  '+n.desc.replace(/\n+/g,'\n  '):''}`).join('\n').slice(0,4000)}}catch(e){}
   return '\n\nApp guide (the LockInLah website the student is using). Use it to answer questions about the website, its pages, features, saved notes and the student’s progress. If the guide does not cover it, say so and suggest Help → Feedback.\n'
-    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz (including Daily 5-Min Quiz & Unlimited), Tracker, Note, Fun Hub (Games: Anime quiz, Chess, Pocket TCG, Puzzles, K Sing; Entertainment: Manga, Anime; Offline Tools: Language Learning, Analytics, Guitar & Chords, Direction Map), Profile (coins, friends, leaderboard, settings), Help (guide, app features, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
+    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz (with Unlimited; the short Daily Quiz is in Alerts, the bell), Tracker, Note, Fun Hub (Games: Anime quiz, Chess, Pocket TCG, Puzzles, K Sing; Entertainment: Manga, Anime; Offline Tools: Language Learning, Analytics, Guitar & Chords, Direction Map), Profile (coins, friends, leaderboard, settings), Help (guide, app features, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
     +'The student is on: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+'. Project: '+(typeof PNAME!=='undefined'?PNAME:'')+(labs?'. Topics in this project: '+labs:'')+'.\n'+(prog?prog+'\n':'')
     +guide+(news?'\nRecent changes:\n'+news:'')+notesTxt+(TK_GUIDE_TXT&&!ASKQ?.tk?'\nTracker guide:\n'+TK_GUIDE_TXT.slice(0,2500):'');
 }
@@ -7567,18 +7570,33 @@ function openScheduledQuiz(preferNext=false){
   }
   home();
 }
-function quizSetsHTML(quizzes){
-  const tab=({id,name,date,past})=>`<button type="button" class="chip${id===quizSetId?' on':''}" aria-pressed="${id===quizSetId}" data-a="quiz-set-select" data-v="${esc(id)}">${esc(name)}${past?` <time datetime="${date}">${esc(quizDateLabel(date))}</time>`:''}</button>`;
+/* the quiz name is the menu: every quiz of this project, past ones and New quiz */
+function quizPickHTML(quizzes,title){
+  const tab=({id,name,date,past})=>`<button type="button" role="menuitemradio" class="${id===quizSetId?'on':''}" aria-checked="${id===quizSetId}" data-a="quiz-set-select" data-v="${esc(id)}"><span>${esc(name)}</span>${date?`<time datetime="${date}">${esc(quizDateLabel(date))}</time>`:''}</button>`;
   if(ls.get(KEY+':main-hidden',false))quizzes=quizzes.filter(quiz=>quiz.id);
   const upcoming=quizzes.filter(quiz=>!quiz.past).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   const past=quizzes.filter(quiz=>quiz.past).sort((a,b)=>b.date.localeCompare(a.date));
-  return `<div class="quiz-sets"><div class="chips" role="group" aria-label="Quizzes in ${esc(PNAME)}">
-    ${upcoming.map(tab).join('')}
-    <button type="button" class="chip" data-a="quiz-set-add">${ic('plus')}New quiz</button></div>
-    <div class="chips">${quizFolderAllowed()?'<button type="button" class="chip" data-a="quiz-bank-add">Add questions</button>':''}${!quizSetId&&ls.get(KEY+':main-hidden',false)?'':`<button type="button" class="chip" data-a="quiz-set-edit">${quizSetId?'Edit quiz':quizzes[0]?.date?'Edit test date':'Set test date'}</button>`}</div>
-  </div>
-  ${past.length?`<details class="quiz-past"${past.some(quiz=>quiz.id===quizSetId)?' open':''}><summary>Past quizzes (${past.length})</summary><div class="chips" role="group" aria-label="Past quizzes">${past.map(tab).join('')}</div></details>`:''}`;
+  return `<details class="xio quiz-pick"><summary title="Change quiz" aria-label="${esc(title)}. Change quiz"><h2>${esc(title)}</h2><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+    <div class="pf-menu" role="menu" aria-label="Quizzes in ${esc(PNAME)}">${upcoming.map(tab).join('')}${past.length?`<small class="mut">Past quizzes</small>${past.map(tab).join('')}`:''}<hr><button type="button" role="menuitem" data-a="quiz-set-add">${ic('plus')}New quiz</button></div></details>`;
 }
+/* everything that is not needed to start a quiz */
+function quizMoreHTML(quizzes,all){
+  const hiddenMain=!quizSetId&&ls.get(KEY+':main-hidden',false);
+  return `<details class="xio"><summary class="btn alt ov-hico" title="More" aria-label="More quiz options">⋯</summary><div class="pf-menu" role="menu">
+    ${hiddenMain?'':`<button role="menuitem" data-a="quiz-set-edit">${ic('pencil')}${quizSetId?'Edit quiz':quizzes[0]?.date?'Edit test date':'Set test date'}</button>`}
+    ${FEAT.games?`<button role="menuitem" data-a="live-game" title="Host or join a live quiz">${ic('radio')}Live</button>`:''}
+    ${SAMPLE&&LABS.length?`<button role="menuitem" data-a="quiz-gen" ${GENNING||!CFG.labs.length?'disabled':''} title="Generate new questions with AI">${ic('sparkle')}AI questions</button>`:''}
+    ${all.w&&FEAT.ai&&SAMPLE?'<button role="menuitem" data-a="ai-mistakes" title="Revi looks at your wrong answers and explains them">💡 Ask AI about my mistakes</button>':''}
+    <button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>
+    ${separateQuiz?'':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}
+    <button role="menuitem" data-a="projects" title="See, add or switch projects">📁 Projects</button></div></details>`;
+}
+/* daily quiz: it lives in Alerts. The number of minutes, or 0 for off */
+const DQ_MIN_KEY='amlq-dq-min',DQ_MINS=[[0,'Off'],[3,'3 min'],[5,'5 min'],[10,'10 min'],[15,'15 min']];
+const dqMin=()=>{const v=Number(ls.get(DQ_MIN_KEY,5));return DQ_MINS.some(([m])=>m===v)?v:5};
+window.dailyQuizMinutes=()=>dqMin()||5;
+let QUIZ_FILTER_OPEN=false;
+document.addEventListener('toggle',e=>{if(e.target?.matches?.('.quiz-filter'))QUIZ_FILTER_OPEN=e.target.open},true);
 function useQuizSet(id){
   if(id&&!quizSets().some(set=>set.id===id))return false;
   if(quizSetId!==id){
@@ -7594,7 +7612,7 @@ function selectQuizSet(id,addQuestions=false){
   if(!useQuizSet(id))return;
   STARTMSG='';
   if(addQuestions)quizFolderShow();else home();
-  app.querySelector('[data-a=quiz-set-select][aria-pressed=true]')?.focus({preventScroll:true});
+  app.querySelector('.quiz-pick>summary')?.focus({preventScroll:true});
 }
 function editQuizSet(set,base=false){
   closeModal();
@@ -7706,30 +7724,30 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   const quizzes=projectQuizzes(KEY,tkPid()),selected=quizzes.find(quiz=>quiz.id===quizSetId);
   const title=quizSetId?selected.name:PROJ?PNAME:baseQuizName();
   const dateLine=selected.date?`<p class="quiz-date-line${selected.past?' past':''}">${selected.past?'Past quiz':'Test date'} · <time datetime="${selected.date}">${esc(quizDateLabel(selected.date))}</time></p>`:'';
-  let h=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div>${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h2>${esc(title)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p>${dateLine}</div></div><div class="row">${all.w?`<button class="btn" data-a="ai-mistakes" title="${FEAT.ai&&SAMPLE?'Revi looks at your wrong answers and explains them':'Copy your results to paste into any AI'}">💡 ${FEAT.ai&&SAMPLE?'Ask AI about my mistakes':'Copy my results for AI'}</button>`:''}${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>${separateQuiz?'<button role="menuitem" data-a="quiz-bank-add">📥 Import questions</button>':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}</div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
-  h+=quizSetsHTML(quizzes)+quizFolderHTML();
-  if(!quizSetId&&ls.get(KEY+':main-hidden',false)){app.innerHTML=h+`<section class="card"><h3>No quizzes</h3><p class="mut">Tap New quiz to make one.</p></section>`;return}
+  let h=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div style="min-width:0">${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}${quizPickHTML(quizzes,title)}<p class="mut">${all.c+all.w} of ${all.t} questions tried</p>${dateLine}</div></div><div class="row quiz-top">${quizFolderAllowed()?`<button type="button" class="btn alt" data-a="quiz-bank-add" title="Add files or questions">${ic('plus')}Add</button>`:''}<button type="button" class="btn alt" data-a="start-setup" title="Settings: limit, order, timer, daily quiz">${ic('gear')}Settings</button>${quizMoreHTML(quizzes,all)}</div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  h+=quizFolderHTML();
+  if(!quizSetId&&ls.get(KEY+':main-hidden',false)){app.innerHTML=h+`<section class="card"><h3>No quizzes</h3><p class="mut">Tap the quiz name, then New quiz.</p></section>`;return}
   if(separateQuiz&&!LABS.length){
-    app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or import a LockInLah question file for this quiz.</p></section>`;
+    app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or a LockInLah question file.</p>${QF.open?'':'<button type="button" class="btn" data-a="quiz-bank-add" style="margin-top:12px">＋ Add files</button>'}</section>`;
     return;
   }
   const resumeItems=continueItems();
   const cfgAt=h.length;
   h+=`<section class="card study-config"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><p class="lbl" style="margin:0">${UNIT}</p>${topics.length>1?`<button type="button" class="chip${CFG.labs.length===topics.length?' on':''}" data-a="labs-all" style="min-height:28px;padding:3px 10px;font-size:12px">${CFG.labs.length===topics.length?'Clear all':'Select all'}</button>`:''}</div><div class="labs">`+topics.map(([k,name])=>{const x=count(B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id));return`<button class="lab${separateQuiz?' topic-name':''} ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${esc(separateQuiz?name:k)}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
-  h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
-  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
-  <div class="gap"></div><p class="mut set-sum">${CFG.labs.length?esc(quizSetSummary()):topics.length?'Pick a topic above to start.':'Edit this quiz set to add topics.'}</p><div class="row quiz-go">
-    <button class="btn qg-btn" data-a="quiz-start" ${CFG.labs.length?'':'disabled'} title="Start a new quiz" aria-label="Start">${ic('play')}<span>Start</span></button>
-    <button class="btn alt qg-btn" data-a="daily-quiz" title="5-min daily understanding quiz per module (MCQ, Code, SAQ &amp; Own Words)" aria-label="Daily 5-min quiz"><span>🔥 Daily 5-Min</span></button>
+  const picked=[{m:'Single answer',x:'Multiple answers',s:'SAQ'}[CFG.type],CFG.pool==='wrong'?'only my wrong ones':CFG.pool==='right'?'only my correct ones':''].filter(Boolean).join(' · ')||'All';
+  const canGo=resumeItems.length||resumeAny();
+  h+=`<details class="quiz-filter"${QUIZ_FILTER_OPEN?' open':''}><summary><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Type</b><span class="mut">${esc(picked)}</span></summary>
+  <div class="chips">${ch('type','mix','All')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
+  <div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div></details>
+  <p class="mut set-sum">${CFG.labs.length?esc(quizSetSummary()):topics.length?'Pick a topic above to start.':'Edit this quiz set to add topics.'}</p><div class="row quiz-go">
+    ${canGo?`<button class="btn qg-btn" data-a="resume-any" title="Resume where you stopped" aria-label="Resume"${resumeItems.length?' aria-expanded="false" aria-controls="quiz-resume-list"':''}>${ic('resume')}<span>Resume</span></button>`:''}
+    <button class="btn${canGo?' alt':''} qg-btn" data-a="quiz-start" ${CFG.labs.length?'':'disabled'} title="Start a new quiz" aria-label="${canGo?'Start new':'Start'}">${ic('play')}<span>${canGo?'Start new':'Start'}</span></button>
     <button class="btn alt qg-btn" data-a="quiz-unlimited" ${CFG.labs.length?'':'disabled'} title="Endless quiz stream with streak multiplier and coins" aria-label="Unlimited quiz"><span>∞ Unlimited</span></button>
-    <button class="btn alt qg-btn" data-a="resume-any" ${resumeItems.length||resumeAny()?'':'disabled'} title="${resumeAny()?'Resume where you stopped':'Nothing to resume yet'}" aria-label="Resume"${resumeItems.length?' aria-expanded="false" aria-controls="quiz-resume-list"':''}>${ic('resume')}<span>Resume</span></button>
-    <button class="btn alt qg-btn" data-a="start-setup" title="Settings: limit, order, timer" aria-label="Settings">${ic('gear')}<span>Settings</span></button>
-    ${SAMPLE?`<button class="btn alt qg-btn" data-a="quiz-gen" ${GENNING||!CFG.labs.length?'disabled':''} title="Generate new questions with AI" aria-label="Generate with AI">${ic('sparkle')}<span>AI</span></button>`:''}
   </div>${resumeItems.length?`<div id="quiz-resume-list" hidden>${continueRows(resumeItems)}</div>`:''}${genBox()}${STARTMSG?`<p class="mut" role="status" style="margin:10px 0 0">${esc(STARTMSG)}</p>`:''}`;STARTMSG='';
   h+='</section>';
   /* a project made without files: its Study part is empty until files are added */
-  if(PROJ&&!LABS.length)h=h.slice(0,cfgAt)+`<section class="card"><h3 style="margin:0 0 6px">📚 No study files yet</h3><p class="mut" style="margin:0 0 12px">Add notes, slides or PDFs and the AI writes quiz questions from them.</p><div class="row"><button class="btn" data-addto="${esc(PROJ.id)}">＋ Add files</button>${trackerUser()?'<button class="btn alt" data-a="tracker-open">📋 Open the tracker</button>':''}</div></section>`;
+  if(PROJ&&!LABS.length)h=h.slice(0,cfgAt)+`<section class="card"><h3 style="margin:0 0 6px">📚 No study files yet</h3><p class="mut" style="margin:0 0 12px">Add notes, slides or PDFs and the AI writes quiz questions from them.</p><div class="row"><button class="btn" data-addto="${esc(PROJ.id)}">＋ Add files</button></div></section>`;
   h+=status();
   app.innerHTML=h;
 }
@@ -27660,7 +27678,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=382; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=383; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36709,13 +36727,14 @@ function startSetup(){
   const dialog=document.createElement('dialog');
   MODAL=dialog;dialog.className='start-dialog';dialog.setAttribute('aria-labelledby','start-title');
   const chip=(k,v,l,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-set="${k}" data-v="${v}">${l}</button>`;
-  const d={n:CFG.n||20,order:CFG.order||'shuffle',reset:!!CFG.reset,timer:quizSeconds()};
+  const d={n:CFG.n||20,order:CFG.order||'shuffle',reset:!!CFG.reset,timer:quizSeconds(),dq:dqMin()};
   dialog.innerHTML=`<h2 id="start-title" tabindex="-1" autofocus>Quiz settings</h2>
     <p class="mut">Saved for next time. Press Start on the Quiz page to begin.</p>
     <div class="start-timer"><b>🔢 Question limit</b><div class="chips">${[10,20,30,'all'].map(v=>chip('n',v,v==='all'?'All':v,d.n===v)).join('')}</div></div>
     <details class="set-more" ${CFG.mix&&mixTotal(CFG.mix)?'open':''}><summary>Or set counts by type</summary><p class="mut" style="margin:6px 0">Leave blank to use the limit above.</p>${mixFields('start',CFG.mix||{})}</details>
     <div class="start-timer"><b>🔀 Order</b><div class="chips">${chip('order','shuffle','Shuffled',d.order!=='lab')}${chip('order','lab','In lab order',d.order==='lab')}</div></div>
     <div class="start-timer"><b>⏱️ Timer per question</b><div class="chips">${[[0,'Off'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min']].map(([v,l])=>chip('timer',v,l,d.timer===v)).join('')}</div></div>
+    <div class="start-timer"><b>🔥 Daily quiz reminder</b><p class="mut" style="margin:2px 0 6px">Shows in Alerts (the bell) once a day.</p><div class="chips">${DQ_MINS.map(([v,l])=>chip('dq',v,l,d.dq===v)).join('')}</div></div>
     <p class="mut" role="status"></p>
     <div class="row start-actions">
       <button class="btn" data-start-choice="save">Save</button>
@@ -36727,7 +36746,7 @@ function startSetup(){
     const choice=e.target.closest('[data-start-choice]')?.dataset.startChoice;
     if(e.target===dialog||choice==='cancel'){closeModal();return}
     const sb=e.target.closest('[data-set]');
-    if(sb){const k=sb.dataset.set,v=sb.dataset.v;d[k]=k==='n'?(v==='all'?'all':+v):k==='reset'?v==='1':k==='timer'?+v:v;dialog.querySelectorAll(`[data-set="${k}"]`).forEach(x=>{const on=x===sb;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});return}
+    if(sb){const k=sb.dataset.set,v=sb.dataset.v;d[k]=k==='n'?(v==='all'?'all':+v):k==='reset'?v==='1':k==='timer'||k==='dq'?+v:v;dialog.querySelectorAll(`[data-set="${k}"]`).forEach(x=>{const on=x===sb;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});return}
     if(!choice)return;
     const inputs=[...dialog.querySelectorAll('[data-mix=start]')];
     const status=dialog.querySelector('[role=status]');
@@ -36735,7 +36754,7 @@ function startSetup(){
     if(inputs.some(input=>!input.validity.valid)){status.textContent='Enter whole numbers from 0 to 30.';return}
     const counts=Object.fromEntries(inputs.map(input=>[input.dataset.mixType,Number(input.value)]));
     if(hasCounts&&!mixTotal(counts)){status.textContent='Choose at least one question, or clear the counts.';return}
-    CFG.n=d.n;CFG.order=d.order;delete CFG.reset;CFG.mix=hasCounts?counts:null;ls.set(quizTimerKey(),d.timer||0);
+    CFG.n=d.n;CFG.order=d.order;delete CFG.reset;CFG.mix=hasCounts?counts:null;ls.set(quizTimerKey(),d.timer||0);ls.set(DQ_MIN_KEY,d.dq);
     save();closeModal();if(VIEW==='home')home();
   });
   document.body.append(dialog);dialog.showModal();
@@ -38796,7 +38815,7 @@ const CHANGES=[
 ];
 const HELP_GUIDE=[
   ['🚀','Getting started',['Sign in with Google so your progress, themes, and notes sync across devices.','Link your local study folders during the welcome setup (or anytime from <b>Settings → Features → Link local folders</b>) to open notes, PDFs, and timetables right away.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides, or lab files.','The <b>Project</b> page shows your progress, next to-do, and upcoming timeline.']],
-  ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','To practise mistakes, choose <b>Only my wrong ones</b> first. Use <b>Import questions</b> to scan your linked folder or upload files directly into a quiz.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
+  ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','Tap the quiz name to change quiz or make a new one. Tap <b>Add</b> to upload files into a quiz. <b>Settings</b> has the question limit, order and timer.','To practise mistakes, open <b>Type</b> and choose <b>Only my wrong ones</b>.','The short <b>Daily Quiz</b> is in <b>Alerts</b> (the bell). Choose 3, 5, 10 or 15 minutes, or Off, in <b>Settings</b> on the Quiz page.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
   ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
   ['🗓','Timeline (tests and deadlines)',['On the Project or Timetable page, add any test or deadline with natural dates like <i>23/11</i>, <i>23 Nov 2026</i>, <i>next Fri</i>, or <i>week 6 Sun</i>.','<b>Import timetable</b> reads semester lesson plan PDFs, screenshots, photos, and CSV spreadsheets, then lets you tick and edit rows before saving.','If a plan only lists "Week 8", set <b>Week 1 starts on</b> and all dates fill in automatically. Turn on notifications in <b>Settings → Features</b> for reminders.']],
   ['📋','Tracker & Friends',['Use <b>Tracker</b> to keep a to-do list and project steps, or scan a linked project folder to auto-build tasks.','Open <b>Friends</b> to add friends by code/link, chat, compare leaderboards, and send a playful <b>🔔 Nudge</b> when a friend has been inactive.']],
@@ -39008,7 +39027,15 @@ function currentTrailKey(){
   }
   return VIEW;
 }
-window.getDailyQuizModules=()=>{try{return ovAllProjects().filter(p=>Array.isArray(p.qs)&&p.qs.length>0).map(p=>({id:p.id,name:p.name,labs:p.labs||[],qs:p.qs||[]}))}catch{return []}};
+/* one module per project: its main questions and those of its own separate quizzes */
+window.getDailyQuizModules=()=>{try{
+  const own=[...(AMLON?[{id:'aml',name:AML_NAME(),labs:AML_LABS,qs:AML_B}]:[]),...PROJS];
+  return own.map(p=>{
+    const key=p.id==='aml'?'amlq-lab-v1':'amlq-p-'+p.id,banks=quizSets(key).filter(x=>x.separate).map(x=>quizMaterials(quizSetKey(key,x.id)));
+    if(!ls.get(key+':main-hidden',false))banks.unshift({labs:p.labs||[],qs:p.qs||[]});
+    return {id:p.id,name:p.name,labs:banks.flatMap(b=>b.labs),qs:banks.flatMap(b=>b.qs)};
+  }).filter(p=>p.qs.length);
+}catch{return []}};
 let discoveryLinkDraft;
 function discoveryLinkValue(destination){
   const draft=discoveryLinkDraft;
@@ -42688,7 +42715,7 @@ const NT_BELL_KEY='amlq-nt-bell';
 function ntUnreadAlertCount(){
   const m=ls.get(NT_BELL_KEY,'all');
   const upd=typeof getUnreadUpdates==='function'?getUnreadUpdates().length:0;
-  const dq=typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
+  const dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
   const dqCnt=dq&&dq.remaining>0&&m==='all'?1:0;
   return (m==='notes'?0:ntUpcomingTimetable().length)+(m==='tt'?0:ntUpcomingNotes().length)+upd+dqCnt;
 }
@@ -42868,8 +42895,8 @@ function ntCheckReminders(){
   if(!ENTERED||VIEW==='gate')return;
   try{const tod=ntTodayIso(),h=new Date().getHours(),open=ntLoad().filter(x=>!x.done&&((x.day&&x.day<tod)||(!x.day&&(x.createdAt||0)<Date.now()-864e5)));
     if(h>=9&&open.length&&ls.get('amlq-nt-nudge','')!==tod){ls.set('amlq-nt-nudge',tod);void ntFireBrowserNotif(open.length===1?'1 note still open':open.length+' notes still open','Finished any? Tick them done: '+open.slice(0,3).map(x=>x.text).join(', ')+(open.length>3?'…':''),{tag:'lil-nt-nudge',open:'note'})}}catch{}
-  try{const tod=ntTodayIso(),h=new Date().getHours(),dq=typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
-    if(h>=9&&dq&&dq.remaining>0&&ls.get('amlq-dq-nudge','')!==tod){ls.set('amlq-dq-nudge',tod);void ntFireBrowserNotif(`🔥 Daily 5-Min Quiz (${dq.remaining} module${dq.remaining===1?'':'s'} left)`,`Keep your ${dq.streak?dq.streak+'-day ':'learning '}streak alive! Tap to start ${dq.modulesLeft[0]?.name||'today\'s quiz'}.`,{tag:'lil-dq-nudge',open:'daily-quiz'})}}catch{}
+  try{const tod=ntTodayIso(),h=new Date().getHours(),dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
+    if(h>=9&&dq&&dq.remaining>0&&ls.get('amlq-dq-nudge','')!==tod){ls.set('amlq-dq-nudge',tod);void ntFireBrowserNotif(`🔥 Daily ${dqMin()}-Min Quiz (${dq.remaining} module${dq.remaining===1?'':'s'} left)`,`Keep your ${dq.streak?dq.streak+'-day ':'learning '}streak alive! Tap to start ${dq.modulesLeft[0]?.name||'today\'s quiz'}.`,{tag:'lil-dq-nudge',open:'daily-quiz'})}}catch{}
   const nowMs=Date.now();
   const leads=ntLeadMins();
   const sentObj=ls.get(NT_SENT_KEY,{});
@@ -43003,12 +43030,12 @@ function ntOpenModal(startFilter='all'){
     const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:allItems;
     const leads=ntLeadMins();
     const unreadUpds=typeof getUnreadUpdates==='function'?getUnreadUpdates():[];
-    const dqSt=typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
+    const dqSt=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
     const dqCardHTML=dqSt&&dqSt.remaining>0&&tab==='all'?`<li class="nt-row nt-card-click" data-nt="open-daily" style="cursor:pointer;border-left:3px solid #22c55e;background:color-mix(in srgb,#22c55e 8%,var(--bg))">
       <span class="nt-row-ic" aria-hidden="true" style="background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.35);color:#4ade80">🔥</span>
       <div class="nt-row-b">
-        <div class="nt-row-top"><b>Daily 5-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
-        <div class="nt-row-sub">${dqSt.streak?`${dqSt.streak}-day streak · `:''}Next: ${esc(dqSt.modulesLeft[0]?.name||'Module')} (~5 min)</div>
+        <div class="nt-row-top"><b>Daily ${dqMin()}-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
+        <div class="nt-row-sub">${dqSt.streak?`${dqSt.streak}-day streak · `:''}Next: ${esc(dqSt.modulesLeft[0]?.name||'Module')} (~${dqMin()} min)</div>
         <div class="nt-row-meta"><span>MCQ · Code · SAQ · Explain in your own words</span></div>
       </div>
       <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -43045,6 +43072,10 @@ function ntOpenModal(startFilter='all'){
           <div class="nt-add-meta">${[['all','All'],['tt','Test / Project'],['notes','My Note']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
           <span class="nt-cfg-lbl">Timetable range</span>
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
+        </div>
+        <div class="nt-cfg-grp">
+          <span class="nt-cfg-lbl">🔥 Daily quiz reminder</span>
+          <div class="nt-add-meta">${DQ_MINS.map(([m,l])=>`<button type="button" class="chip nt-pre${dqMin()===m?' on':''}" data-nt="set-dq" data-v="${m}" aria-pressed="${dqMin()===m}">${l}</button>`).join('')}</div>
         </div>
         <label class="nt-cfg-row"><span>Pause during semester break (Wk 10–11)</span><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}></label>
       </div>
@@ -43124,6 +43155,7 @@ function ntOpenModal(startFilter='all'){
       ntQueuePushSync();
       return;
     }
+    if(act==='set-dq'){ls.set(DQ_MIN_KEY,Number(b.dataset.v)||0);render();return}
     if(act==='set-bell'){ls.set(NT_BELL_KEY,['all','tt','notes'].includes(b.dataset.v)?b.dataset.v:'all');tab=ls.get(NT_BELL_KEY,'all');render();document.querySelectorAll('[data-a="nt-open"]').forEach(x=>{const n=ntUnreadAlertCount();x.querySelector('.nt-dot')?.remove();if(n)x.insertAdjacentHTML('beforeend',`<span class="nt-dot">${n>99?'99+':n}</span>`)});return}
     if(act==='set-days'){
       ls.set(NT_DAYS_KEY,+b.dataset.v||14);
@@ -44876,7 +44908,7 @@ if(!GATE)enterApp();
 <script src="./js/anime-jutsu.js?v=2" defer></script>
 <script src="./js/study-helpers.js?v=4" defer></script>
 <script src="./js/fog-mirror.js?v=1" defer></script>
-<script src="./js/daily-quiz.js?v=1" defer></script>
+<script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
 </body>
