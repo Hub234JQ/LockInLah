@@ -1,0 +1,547 @@
+/* LockInLah — Fog Mirror (60 FPS Frosted Glass Cam · Pinch to Draw · Palm Wipe · Breath to Fog) */
+(function () {
+  const STATE = {
+    camOn: false,
+    micOn: false,
+    loadingAI: false,
+    aiReady: false,
+    aiErr: '',
+    facing: 'user',
+    mirror: true,
+    autoFog: false,
+    breathLevel: 0,      // 0..1 live mic breath intensity
+    handsCount: 0,
+    gestureMode: '',     // 'draw' | 'wipe' | ''
+    fps: 0,
+    brushSize: 18
+  };
+
+  let handLandmarker = null;
+  let camStream = null;
+  let micStream = null;
+  let audioCtx = null;
+  let analyser = null;
+  let freqData = null;
+  let rafId = 0;
+  let lastVideoTime = -1;
+  let frameCount = 0;
+  let fpsStamp = performance.now();
+  let lastHandRes = null;
+
+  // Offscreen canvases for 60 FPS realistic frosted glass + fog mask
+  let maskCanvas = null, maskCtx = null;
+  let blurCanvas = null, blurCtx = null;
+  let compCanvas = null, compCtx = null;
+  let steamBrush = null;
+
+  // Smooth per-hand drawing positions for continuous wet strokes
+  const handPrev = [
+    { x: 0, y: 0, active: false, mode: '' },
+    { x: 0, y: 0, active: false, mode: '' }
+  ];
+  let mouseDown = false;
+  let mousePrev = null;
+
+  // Subtle realistic water droplets sliding down drawn lines
+  const drops = [];
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+  function ensureOffscreens(w, h) {
+    if (!maskCanvas) {
+      maskCanvas = document.createElement('canvas');
+      maskCtx = maskCanvas.getContext('2d');
+      blurCanvas = document.createElement('canvas');
+      blurCtx = blurCanvas.getContext('2d');
+      compCanvas = document.createElement('canvas');
+      compCtx = compCanvas.getContext('2d');
+      // Soft radial steam puff sprite
+      steamBrush = document.createElement('canvas');
+      steamBrush.width = steamBrush.height = 128;
+      const sx = steamBrush.getContext('2d');
+      const g = sx.createRadialGradient(64, 64, 6, 64, 64, 64);
+      g.addColorStop(0, 'rgba(255,255,255,0.42)');
+      g.addColorStop(0.55, 'rgba(255,255,255,0.18)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      sx.fillStyle = g;
+      sx.fillRect(0, 0, 128, 128);
+    }
+    if (maskCanvas.width !== w || maskCanvas.height !== h) {
+      // Preserve existing fog mask if resizing
+      const old = maskCanvas.width > 0 && maskCanvas.height > 0 ? maskCanvas.toDataURL() : null;
+      maskCanvas.width = w; maskCanvas.height = h;
+      compCanvas.width = w; compCanvas.height = h;
+      // Tiny downscaled canvas (1/14 res) makes buttery frosted glass blur at 60 FPS!
+      blurCanvas.width = Math.max(24, Math.round(w / 14));
+      blurCanvas.height = Math.max(18, Math.round(h / 14));
+      fillFullFog();
+      if (old) {
+        const im = new Image();
+        im.onload = () => { maskCtx.clearRect(0, 0, w, h); maskCtx.drawImage(im, 0, 0, w, h); };
+        im.src = old;
+      }
+    }
+  }
+
+  function fillFullFog() {
+    if (!maskCtx || !maskCanvas) return;
+    maskCtx.save();
+    maskCtx.globalCompositeOperation = 'source-over';
+    maskCtx.fillStyle = 'rgba(255,255,255,0.96)';
+    maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+    maskCtx.restore();
+    drops.length = 0;
+  }
+
+  function clearAllFog() {
+    if (!maskCtx || !maskCanvas) return;
+    maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+    drops.length = 0;
+  }
+
+  function addSteamPuff(cx, cy, radius, strength = 0.35) {
+    if (!maskCtx || !steamBrush) return;
+    maskCtx.save();
+    maskCtx.globalCompositeOperation = 'source-over';
+    maskCtx.globalAlpha = Math.min(1, strength);
+    maskCtx.drawImage(steamBrush, cx - radius, cy - radius, radius * 2, radius * 2);
+    maskCtx.restore();
+  }
+
+  function carveStroke(x1, y1, x2, y2, radius, soft = false) {
+    if (!maskCtx) return;
+    maskCtx.save();
+    maskCtx.globalCompositeOperation = 'destination-out';
+    maskCtx.lineCap = 'round';
+    maskCtx.lineJoin = 'round';
+    if (soft) {
+      // Wide palm wipe — soft feathered edge
+      const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / (radius * 0.35)));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = x1 + (x2 - x1) * t;
+        const y = y1 + (y2 - y1) * t;
+        const g = maskCtx.createRadialGradient(x, y, radius * 0.25, x, y, radius);
+        g.addColorStop(0, 'rgba(0,0,0,0.85)');
+        g.addColorStop(0.65, 'rgba(0,0,0,0.42)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        maskCtx.fillStyle = g;
+        maskCtx.beginPath(); maskCtx.arc(x, y, radius, 0, Math.PI * 2); maskCtx.fill();
+      }
+    } else {
+      // Crisp wet finger stroke (just like drawing on a steamy bathroom mirror!)
+      maskCtx.strokeStyle = 'rgba(0,0,0,1)';
+      maskCtx.lineWidth = radius * 2;
+      maskCtx.beginPath();
+      maskCtx.moveTo(x1, y1);
+      maskCtx.lineTo(x2, y2);
+      maskCtx.stroke();
+
+      // Occasional realistic water droplet rolling down from wet stroke
+      if (Math.random() < 0.09 && drops.length < 24) {
+        drops.push({ x: x2 + (Math.random() - 0.5) * radius, y: y2, vy: 0.4 + Math.random() * 0.8, r: 2.5 + Math.random() * 2.5, life: 1 });
+      }
+    }
+    maskCtx.restore();
+  }
+
+  /* ---------- MediaPipe GPU Hand Tracking ---------- */
+  async function ensureAI() {
+    if (handLandmarker) return true;
+    if (STATE.loadingAI) return false;
+    STATE.loadingAI = true;
+    STATE.aiErr = '';
+    updateHud();
+    try {
+      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+      const fileset = await vision.FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+      );
+      const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+      try {
+        handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+          runningMode: 'VIDEO', numHands: 2,
+          minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+        });
+      } catch {
+        handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+          runningMode: 'VIDEO', numHands: 2
+        });
+      }
+      STATE.aiReady = true;
+      STATE.loadingAI = false;
+      updateHud();
+      return true;
+    } catch (e) {
+      STATE.loadingAI = false;
+      STATE.aiErr = 'Could not load Hand AI: ' + (e?.message || 'check internet');
+      updateHud();
+      return false;
+    }
+  }
+
+  function dist2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function toPx(pt, w, h) { return { x: (STATE.mirror ? (1 - pt.x) : pt.x) * w, y: pt.y * h }; }
+
+  function classifyHandAction(lm) {
+    const wrist = lm[0];
+    const handSize = Math.max(0.06, dist2(wrist, lm[9]));
+    const pinchDist = dist2(lm[4], lm[8]); // Thumb tip (4) to Index tip (8)
+
+    // 1. PINCH -> Draw crisp line through fog at midpoint of thumb & index!
+    if (pinchDist < handSize * 0.42) {
+      return {
+        mode: 'draw',
+        pt: { x: (lm[4].x + lm[8].x) * 0.5, y: (lm[4].y + lm[8].y) * 0.5 },
+        size: handSize
+      };
+    }
+
+    // 2. OPEN PALM (4 main fingers extended) -> Wide soft mirror wipe!
+    const ext = (tip, pip) => dist2(lm[tip], wrist) > dist2(lm[pip], wrist) * 1.15;
+    if (ext(8, 6) && ext(12, 10) && ext(16, 14) && ext(20, 18)) {
+      const palm = {
+        x: (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) * 0.2,
+        y: (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) * 0.2
+      };
+      return { mode: 'wipe', pt: palm, size: handSize };
+    }
+    return { mode: '', pt: lm[8], size: handSize };
+  }
+
+  /* ---------- Microphone Breath-to-Fog Detector ---------- */
+  async function startMic() {
+    if (STATE.micOn) return;
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      const src = audioCtx.createMediaStreamSource(micStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.65;
+      src.connect(analyser);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      STATE.micOn = true;
+      updateHud();
+    } catch {
+      STATE.micOn = false;
+    }
+  }
+
+  function stopMic() {
+    if (micStream) { try { micStream.getTracks().forEach(t => t.stop()); } catch {} micStream = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch {} audioCtx = null; }
+    analyser = null; freqData = null; STATE.micOn = false; STATE.breathLevel = 0;
+  }
+
+  function sampleBreath() {
+    if (!STATE.micOn || !analyser || !freqData) { STATE.breathLevel = 0; return 0; }
+    analyser.getByteFrequencyData(freqData);
+    // Breath/blowing creates broadband airy noise across 300Hz–2800Hz (bins ~4..34 at 48kHz)
+    let sum = 0;
+    const start = 4, end = Math.min(36, freqData.length);
+    for (let i = start; i < end; i++) sum += freqData[i];
+    const avg = sum / ((end - start) * 255);
+    // Threshold above normal room hum
+    const lvl = Math.max(0, Math.min(1, (avg - 0.085) * 3.8));
+    STATE.breathLevel = STATE.breathLevel * 0.65 + lvl * 0.35;
+    return STATE.breathLevel;
+  }
+
+  function stopAll() {
+    cancelAnimationFrame(rafId); rafId = 0;
+    if (camStream) { try { camStream.getTracks().forEach(t => t.stop()); } catch {} camStream = null; }
+    stopMic();
+    STATE.camOn = false; STATE.handsCount = 0; STATE.fps = 0; lastHandRes = null;
+  }
+
+  async function startCamera() {
+    stopAll();
+    STATE.aiErr = '';
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: STATE.facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } },
+        audio: false
+      });
+      STATE.camOn = true;
+      window.fogMirrorPage();
+      const vid = document.getElementById('fog-video');
+      if (vid) { vid.srcObject = camStream; await vid.play().catch(() => {}); }
+      void ensureAI();
+      void startMic(); // Enable breath-to-fog automatically (gracefully ignored if mic denied)
+      startLoop();
+    } catch (e) {
+      STATE.camOn = false;
+      STATE.aiErr = 'Camera unavailable (' + (e?.message || 'denied') + '). You can still draw with mouse/touch!';
+      window.fogMirrorPage();
+    }
+  }
+
+  function updateHud() {
+    const hud = document.getElementById('fog-hud');
+    if (hud) {
+      const modeTxt = STATE.gestureMode === 'draw' ? '👌 Drawing' : STATE.gestureMode === 'wipe' ? '✋ Wiping' : STATE.breathLevel > 0.14 ? '💨 Fogging…' : (STATE.aiReady ? 'Ready' : STATE.loadingAI ? 'Loading AI…' : 'Touch / Mouse');
+      hud.textContent = `${STATE.handsCount}/2 hands · ${STATE.fps} FPS · ${modeTxt}`;
+    }
+    const bar = document.getElementById('fog-breath-bar');
+    if (bar) bar.style.width = Math.round(STATE.breathLevel * 100) + '%';
+  }
+
+  function startLoop() {
+    cancelAnimationFrame(rafId);
+    const loop = () => {
+      const canvas = document.getElementById('fog-canvas');
+      if (!canvas) { stopAll(); return; }
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const vid = document.getElementById('fog-video');
+      const now = performance.now();
+
+      const cw = canvas.clientWidth || 720;
+      const ch = canvas.clientHeight || 460;
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      ensureOffscreens(cw, ch);
+
+      frameCount++;
+      if (now - fpsStamp >= 450) {
+        STATE.fps = Math.round((frameCount * 1000) / (now - fpsStamp));
+        frameCount = 0; fpsStamp = now;
+        updateHud();
+      }
+
+      // 1. Draw crisp live mirror reflection onto main canvas
+      ctx.save();
+      if (STATE.camOn && vid && vid.readyState >= 2) {
+        if (STATE.mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
+        const vw = vid.videoWidth || cw, vh = vid.videoHeight || ch;
+        const sc = Math.max(cw / vw, ch / vh);
+        const dw = vw * sc, dh = vh * sc;
+        ctx.drawImage(vid, (cw - dw) * 0.5, (ch - dh) * 0.5, dw, dh);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, cw, ch);
+        bg.addColorStop(0, '#1e293b'); bg.addColorStop(1, '#334155');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+      }
+      ctx.restore();
+
+      // 2. Hand Tracking -> Pinch to Draw / Open Palm to Wipe
+      if (STATE.camOn && handLandmarker && vid && vid.readyState >= 2 && vid.currentTime !== lastVideoTime) {
+        lastVideoTime = vid.currentTime;
+        try {
+          lastHandRes = handLandmarker.detectForVideo(vid, now);
+          STATE.handsCount = lastHandRes?.landmarks?.length || 0;
+        } catch {}
+      }
+
+      const lms = lastHandRes?.landmarks || [];
+      let curMode = '';
+      const cursors = [];
+      for (let i = 0; i < 2; i++) {
+        const lm = lms[i];
+        const prev = handPrev[i];
+        if (!lm) { prev.active = false; prev.mode = ''; continue; }
+        const act = classifyHandAction(lm);
+        const pt = toPx(act.pt, cw, ch);
+        if (act.mode) {
+          curMode = act.mode;
+          const smoothX = prev.active && prev.mode === act.mode ? prev.x + (pt.x - prev.x) * 0.55 : pt.x;
+          const smoothY = prev.active && prev.mode === act.mode ? prev.y + (pt.y - prev.y) * 0.55 : pt.y;
+          const rad = act.mode === 'wipe' ? Math.max(44, act.size * Math.min(cw, ch) * 0.42) : STATE.brushSize;
+          if (prev.active && prev.mode === act.mode) {
+            carveStroke(prev.x, prev.y, smoothX, smoothY, rad, act.mode === 'wipe');
+          } else {
+            carveStroke(smoothX, smoothY, smoothX + 0.5, smoothY + 0.5, rad, act.mode === 'wipe');
+          }
+          prev.x = smoothX; prev.y = smoothY; prev.active = true; prev.mode = act.mode;
+          cursors.push({ x: smoothX, y: smoothY, mode: act.mode, rad });
+        } else {
+          prev.active = false; prev.mode = '';
+          cursors.push({ x: pt.x, y: pt.y, mode: 'hover', rad: 10 });
+        }
+      }
+      STATE.gestureMode = curMode;
+
+      // 3. Mic Breath -> Puff Warm Steam Fog onto Mirror!
+      const breath = sampleBreath();
+      if (breath > 0.14) {
+        const puffs = breath > 0.45 ? 3 : 1;
+        for (let i = 0; i < puffs; i++) {
+          const rx = cw * (0.5 + (Math.random() - 0.5) * 0.46);
+          const ry = ch * (0.52 + (Math.random() - 0.5) * 0.36);
+          const rad = (70 + breath * 130) * (0.8 + Math.random() * 0.4);
+          addSteamPuff(rx, ry, rad, 0.12 + breath * 0.25);
+        }
+        updateHud();
+      } else if (STATE.autoFog) {
+        maskCtx.save();
+        maskCtx.globalCompositeOperation = 'source-over';
+        maskCtx.fillStyle = 'rgba(255,255,255,0.004)';
+        maskCtx.fillRect(0, 0, cw, ch);
+        maskCtx.restore();
+      }
+
+      // 4. Water droplets slowly trickling down carved trails
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        const ny = d.y + d.vy;
+        carveStroke(d.x, d.y, d.x, ny, d.r, false);
+        d.y = ny; d.vy = Math.min(2.2, d.vy + 0.015); d.life -= 0.007;
+        if (d.life <= 0 || d.y > ch + 10) drops.splice(i, 1);
+      }
+
+      // 5. Render Realistic Frosted Glass Fog Layer (downscale blur -> masked composite -> 60 FPS!)
+      blurCtx.drawImage(canvas, 0, 0, blurCanvas.width, blurCanvas.height);
+
+      compCtx.clearRect(0, 0, cw, ch);
+      compCtx.globalCompositeOperation = 'source-over';
+      compCtx.drawImage(maskCanvas, 0, 0);
+      compCtx.globalCompositeOperation = 'source-in';
+      compCtx.imageSmoothingEnabled = true;
+      compCtx.imageSmoothingQuality = 'high';
+      compCtx.drawImage(blurCanvas, 0, 0, cw, ch);
+      // Milky steam tint over blurred reflection (matches real foggy glass!)
+      compCtx.fillStyle = 'rgba(232, 240, 248, 0.44)';
+      compCtx.fillRect(0, 0, cw, ch);
+
+      // Composite frosted mirror onto crisp reflection
+      ctx.drawImage(compCanvas, 0, 0);
+
+      // Draw subtle glowing water droplets on top
+      if (drops.length) {
+        ctx.save();
+        for (const d of drops) {
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 0.85, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Subtle clean finger indicator dot (just like the reference screenshot!)
+      for (const c of cursors) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.mode === 'wipe' ? c.rad * 0.65 : c.mode === 'draw' ? STATE.brushSize * 0.55 : 7, 0, Math.PI * 2);
+        ctx.strokeStyle = c.mode === 'draw' ? 'rgba(255,255,255,0.9)' : c.mode === 'wipe' ? 'rgba(186,230,253,0.7)' : 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = c.mode === 'draw' ? 2.5 : 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+  }
+
+  window.fogMirrorPage = function fogMirrorPage() {
+    if (typeof setAppView === 'function') setAppView('fog'); else if (typeof VIEW !== 'undefined') VIEW = 'fog';
+    const root = document.getElementById('app');
+    if (!root) return;
+
+    root.innerHTML = `<div class="gm-page" style="max-width:960px;margin:0 auto;display:grid;gap:12px">
+      <header class="dashboard-head gm-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap;min-width:0">
+          <button type="button" class="backbtn" id="fog-back" data-a="games" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div style="min-width:0">
+            <h2 style="margin:0">Fog Mirror</h2>
+            <p class="mut" style="margin:0;font-size:12px">👌 Pinch to draw · ✋ Open palm to wipe · 💨 Breathe into mic to fog up</p>
+          </div>
+        </div>
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="chip" id="fog-refog" style="min-height:32px;padding:3px 11px;font-size:12px">🌫️ Fog Up</button>
+          <button type="button" class="chip" id="fog-clear" style="min-height:32px;padding:3px 11px;font-size:12px">✨ Clear</button>
+          <button type="button" class="chip" id="fog-snap" style="min-height:32px;padding:3px 11px;font-size:12px">📸 Snap</button>
+        </div>
+      </header>
+
+      <section class="card" style="padding:10px;display:grid;gap:10px">
+        <div style="position:relative;border-radius:14px;overflow:hidden;background:#1e293b;border:1px solid var(--line);aspect-ratio:16/10;min-height:300px;max-height:70vh">
+          <video id="fog-video" playsinline muted style="display:none"></video>
+          <canvas id="fog-canvas" style="width:100%;height:100%;display:block;touch-action:none;cursor:crosshair"></canvas>
+
+          <div id="fog-hud" style="position:absolute;top:10px;left:10px;padding:4px 10px;border-radius:999px;background:rgba(15,23,42,0.68);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.16);color:#f8fafc;font-size:11.5px;font-weight:700;font-family:monospace">
+            ${STATE.handsCount}/2 hands · ${STATE.fps} FPS · ${STATE.aiReady ? 'Ready' : 'Touch / Mouse'}
+          </div>
+
+          ${STATE.micOn ? `<div style="position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:999px;background:rgba(15,23,42,0.68);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.16);display:flex;align-items:center;gap:6px;font-size:11px;color:#e2e8f0">
+            <span>💨 Breath</span>
+            <div style="width:48px;height:5px;border-radius:999px;background:rgba(255,255,255,0.2);overflow:hidden"><div id="fog-breath-bar" style="width:0%;height:100%;background:#7dd3fc;transition:width .08s"></div></div>
+          </div>` : ''}
+
+          ${!STATE.camOn ? `<div style="position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;pointer-events:none">
+            <div style="max-width:340px;display:grid;gap:10px;justify-items:center;pointer-events:auto;padding:18px;border-radius:16px;background:rgba(15,23,42,0.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.14)">
+              <div style="font-size:34px">🪞👌💨</div>
+              <b style="font-size:16px;color:#fff">Turn on Camera &amp; Mic</b>
+              <p style="margin:0;font-size:12.5px;color:#cbd5e1">Pinch to draw on the steamy mirror, wave an open palm to wipe clear, and blow into the mic to fog it up!</p>
+              <button type="button" class="btn" id="fog-start-cam" style="min-height:38px;padding:6px 20px;font-size:13px">📷 Start Mirror</button>
+            </div>
+          </div>` : ''}
+
+          <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;padding:5px 9px;border-radius:999px;background:rgba(15,23,42,0.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.14)">
+            <button type="button" class="${STATE.camOn ? 'btn alt' : 'btn'}" id="fog-cam-toggle" style="min-height:30px;padding:3px 12px;font-size:12px">${STATE.camOn ? '⏹ Stop' : '📷 Mirror'}</button>
+            <button type="button" class="chip${STATE.micOn ? ' on' : ''}" id="fog-mic-toggle" style="min-height:30px;padding:3px 10px;font-size:12px">💨 Mic</button>
+            <button type="button" class="chip${STATE.autoFog ? ' on' : ''}" id="fog-auto" style="min-height:30px;padding:3px 10px;font-size:12px" title="Gradually re-fog over time">Auto-Fog</button>
+            <button type="button" class="chip" id="fog-flip" style="min-height:30px;padding:3px 9px;font-size:12px" title="Flip Camera">🔄</button>
+          </div>
+        </div>
+
+        ${STATE.aiErr ? `<div style="padding:8px 12px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#f87171;font-size:12.5px">${esc(STATE.aiErr)}</div>` : ''}
+      </section>
+    </div>`;
+
+    if (STATE.camOn && camStream) {
+      const vid = document.getElementById('fog-video');
+      if (vid && vid.srcObject !== camStream) { vid.srcObject = camStream; vid.play().catch(() => {}); }
+    }
+    startLoop();
+
+    // Mouse / Touch drawing support directly on the mirror canvas!
+    const canvas = document.getElementById('fog-canvas');
+    if (canvas) {
+      const getPos = e => {
+        const rect = canvas.getBoundingClientRect();
+        return { x: (e.clientX - rect.left) * (canvas.width / rect.width), y: (e.clientY - rect.top) * (canvas.height / rect.height) };
+      };
+      canvas.addEventListener('pointerdown', e => {
+        mouseDown = true;
+        canvas.setPointerCapture?.(e.pointerId);
+        mousePrev = getPos(e);
+        carveStroke(mousePrev.x, mousePrev.y, mousePrev.x + 0.5, mousePrev.y + 0.5, STATE.brushSize, false);
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!mouseDown || !mousePrev) return;
+        const p = getPos(e);
+        carveStroke(mousePrev.x, mousePrev.y, p.x, p.y, STATE.brushSize, false);
+        mousePrev = p;
+      });
+      const stopDraw = () => { mouseDown = false; mousePrev = null; };
+      canvas.addEventListener('pointerup', stopDraw);
+      canvas.addEventListener('pointercancel', stopDraw);
+    }
+
+    root.querySelector('#fog-back')?.addEventListener('click', stopAll);
+    root.querySelector('#fog-start-cam')?.addEventListener('click', startCamera);
+    root.querySelector('#fog-cam-toggle')?.addEventListener('click', () => { if (STATE.camOn) { stopAll(); fogMirrorPage(); } else void startCamera(); });
+    root.querySelector('#fog-mic-toggle')?.addEventListener('click', async () => {
+      if (STATE.micOn) { stopMic(); fogMirrorPage(); }
+      else { await startMic(); fogMirrorPage(); }
+    });
+    root.querySelector('#fog-auto')?.addEventListener('click', () => { STATE.autoFog = !STATE.autoFog; fogMirrorPage(); });
+    root.querySelector('#fog-flip')?.addEventListener('click', () => {
+      STATE.facing = STATE.facing === 'user' ? 'environment' : 'user';
+      STATE.mirror = STATE.facing === 'user';
+      if (STATE.camOn) void startCamera();
+    });
+    root.querySelector('#fog-refog')?.addEventListener('click', fillFullFog);
+    root.querySelector('#fog-clear')?.addEventListener('click', clearAllFog);
+    root.querySelector('#fog-snap')?.addEventListener('click', () => {
+      const c = document.getElementById('fog-canvas');
+      if (!c) return;
+      const a = document.createElement('a');
+      a.download = `fog-mirror-${Date.now()}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    });
+  };
+})();
