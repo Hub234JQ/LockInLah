@@ -2260,6 +2260,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-watch-loading-icon{width:34px;height:34px;border:3px solid rgba(255,255,255,.32);border-top-color:#fff;border-radius:50%;animation:aw-watch-spin .8s linear infinite}
 @keyframes aw-watch-spin{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.aw-watch-loading-icon{animation:none}}
+.media-loading-badge{position:fixed;right:24px;bottom:138px;z-index:46;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--zone);color:var(--co);pointer-events:none;box-shadow:0 6px 18px #0004}
+.media-loading-badge[hidden]{display:none}
+.media-loading-badge .aw-watch-loading-icon{width:21px;height:21px;border-width:2px;border-color:var(--line);border-top-color:currentColor}
+@media(max-width:600px),(max-width:960px) and (max-height:500px){.media-loading-badge{right:14px;bottom:calc(128px + env(safe-area-inset-bottom,0px))}}
 .aw-video-form{display:flex;gap:8px;flex-wrap:wrap}
 .aw-video-form input{flex:1 1 180px;min-width:0}
 .aw-file-row,.media-directory>.row{flex-wrap:wrap}
@@ -3191,6 +3195,9 @@ body:has(#aw-watch-view[data-cinema="true"]) #study-layout{margin-inline:0!impor
   body:has(#aw-watch-view) #study-layout{margin-inline:0!important;padding-bottom:env(safe-area-inset-bottom)!important}
 }
 .aw-start-sound{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap}
+.aw-player-notice{position:absolute;inset:0 0 64px;z-index:3;display:grid;place-content:center;justify-items:center;gap:8px;padding:12px;text-align:center;background:#090a0dc9;color:#fff}
+.aw-player-notice[hidden]{display:none}
+.aw-player-notice p{margin:0;color:inherit}
 @media(max-width:540px){.aw-card-actions .chip{min-height:44px}.aw-source-filters select{flex:1 1 auto}}
 
 .aw-catalog-spot .aw-catalog-save{margin-inline-start:6px}
@@ -17079,6 +17086,7 @@ function mgRenderReader(){
       <button type="button" class="mg-r-btn" data-mg-r="fs" aria-label="Fullscreen">⛶</button>
     </div>
     <div class="mg-r-body" id="mg-r-body">${body}</div>
+    ${r.loading?mediaLoadingBadge('Loading chapter pages…'):''}
     <span class="mg-r-pill" id="mg-r-pill">${tot?`${r.page+1} / ${tot}`:''}</span>
     <div class="mg-r-bot">
       <button type="button" class="mg-r-btn" data-mg-r="prev-ch" ${hasPrev?'':'disabled'} title="Previous chapter">⏮</button>
@@ -17885,6 +17893,7 @@ function mangaPage(){
     </section>
     <section class="mg-ch-wrap">${chHTML}</section>
     ${contIdx>=0?`<button type="button" class="mg-fab mg-icon-action" data-a="mg-read" data-v="${contIdx}" aria-label="${pr.last?.chId?'Resume reading':'Start reading'}" title="${pr.last?.chId?'Resume reading':'Start reading'}">${ic('play')}</button>`:''}
+    ${MG.chBusy?mediaLoadingBadge('Loading chapters…'):''}
     ${bnav(MG.tab)}`;
     const langSel=document.getElementById('mg-lang');
     if(langSel)langSel.onchange=()=>{MG.lang=langSel.value;mgLoadChapters()};
@@ -18102,6 +18111,7 @@ function mangaPage(){
     <h2>${esc(headTitle)}</h2>
   </div>
   ${body}
+  ${MG.tab==='browse'&&(MG.busy||MG.moreBusy)?mediaLoadingBadge(MG.q?'Searching manga…':'Loading manga…'):''}
   ${bnav(MG.tab)}`;
 
   bindMediaDirectory();
@@ -19209,6 +19219,8 @@ const AW_WATCH_LOADING_MESSAGES=new Set([
   'Reconnecting at the last position…','Reconnecting at the requested position…','Switching playback quality…'
 ]);
 const awWatchIsLoading=()=>awLinkPageActive()&&!AW.playRetry&&AW_WATCH_LOADING_MESSAGES.has(AW.playErr);
+const mediaLoadingBadge=(message,{hidden=false,playback=false}={})=>`<div class="media-loading-badge" role="status"${playback?' data-media-playback-loading':''}${hidden?' hidden':''}>
+  <span class="aw-watch-loading-icon" aria-hidden="true"></span><span class="sr-only">${esc(message)}</span></div>`;
 function awWatchLoadingHTML(placeholder=false){
   return `<div id="aw-watch-loading" class="aw-watch-loading${placeholder?' aw-player':''}" role="status"${awWatchIsLoading()?'':' hidden'}>
     <span class="aw-watch-loading-icon" aria-hidden="true"></span><span>Loading video…</span></div>`;
@@ -19222,6 +19234,10 @@ function awSetPlaybackStatus(message,retry=false){
   if(status){status.textContent=loading?'':message;status.hidden=loading||!message}
   const overlay=document.getElementById('aw-watch-loading');
   if(overlay)overlay.hidden=!loading;
+  const notice=app.querySelector('.aw-player-notice');
+  if(notice)notice.hidden=!retry;
+  const badge=app.querySelector('[data-media-playback-loading]');
+  if(badge)badge.hidden=!!retry||!AW_WATCH_LOADING_MESSAGES.has(message);
   if(awLinkPageActive())awRememberWatch();
 }
 function awSetStreamQualities(state,variants,change){
@@ -19301,6 +19317,7 @@ function awRenderEpisodePlayer(){
     node.addEventListener('seeked',finishSeek);
     node.addEventListener('playing',finishSeek);
   }
+  let resume=state.seekTarget||(state.smartWatch&&AW.watchResume?.key===state.key?AW.watchResume:null);
   async function next(){
     if(awEpisodePlayer!==state)return;
     const source=options[++state.index],index=state.index;
@@ -19345,14 +19362,16 @@ function awRenderEpisodePlayer(){
         awRedrawPlayback();
         return;
       }
-      status(awLinkPageActive()?'The stream could not start. Retry to request a fresh stream.'
+      if(state.smartWatch)AW.failedWatchPosition=state.requestedSeek||resume||null;
+      status(awLinkPageActive()?'The video could not start. Retry playback to request a fresh stream.'
         :'This source could not play here. Try another link or open it on the original site.',awLinkPageActive());
       return;
     }
     const hls=source.hls||/\.m3u8(?:[?#]|$)/i.test(source.url);
     const native=!!node.canPlayType('application/vnd.apple.mpegurl');
     const engines=hls?(native?['native','hls.js']:['hls.js']):['native'];
-    let attempt=0,resume=state.seekTarget||(AW.watchResume?.key===state.key&&awLinkPageActive()?AW.watchResume:null);
+    let attempt=0;
+    if(state.seekTarget)resume=state.seekTarget;
     async function start(){
       if(awEpisodePlayer!==state||state.index!==index)return;
       const engine=engines[attempt++];
@@ -19678,6 +19697,7 @@ function awProviderCatalogHTML({id,form,query,filters='',shuffle='',note='',card
     ${awCatalogCardsHTML(cards,AW.videoInput,action,disabled)}
     ${error||(!cards.length&&!busy)?`<p class="mut" role="status">${esc(error||empty)}</p>`:''}
     ${more?`<div class="aw-source-more">${more}</div>`:''}
+    ${busy?mediaLoadingBadge(query?'Searching videos…':'Loading videos…'):''}
   </section>`;
 }
 function awEpornerCatalogHTML(){
@@ -19928,7 +19948,7 @@ async function awLoadHentaiCity(more=false){
 
   }catch(error){
     state.error=error.message==='The hosted downloader is unavailable for this source.'
-      ?'Allow the ggg1 source in your hosted downloader to load this catalog.':error.message||'Could not load the ggg1 catalog.';
+      ?'Allow this source in your hosted downloader, then retry.':error.message||'Could not load the catalog.';
   }finally{
     state.loading=false;
     if(AW.hentaiCity===state){
@@ -20064,15 +20084,21 @@ async function awReadCloudPage(url,signal){
   }
   return awReadBrowserPage(response);
 }
-async function awReadCloudVideo(url,signal){
+async function awReadCloudSources(url,signal){
   if(!awCloudVideoUrl(url))throw new Error('Invalid video page.');
   const page=await awReadCloudPage(url,signal);
+  const sources=new Map();
   for(const node of page.querySelectorAll('video source[src],video[src]')){
-    const source=awCloudMediaUrl(node.getAttribute('src'),url);
-    if(source)return source;
+    if(node.closest('[data-hc-ad]'))continue;
+    const media=awCloudMediaUrl(node.getAttribute('src'),url);
+    if(media&&!sources.has(media))sources.set(media,{
+      url:media,preferred:node.hasAttribute('default'),height:Number(node.getAttribute('res'))||0
+    });
   }
-  throw new Error('This page did not offer a direct MP4.');
+  if(!sources.size)throw new Error('This page did not offer a direct MP4.');
+  return [...sources.values()].sort((a,b)=>Number(b.preferred)-Number(a.preferred)||b.height-a.height);
 }
+const awReadCloudVideo=async(url,signal)=>(await awReadCloudSources(url,signal))[0].url;
 function awCloudItems(page){
   const items=new Map();
   for(const link of page.querySelectorAll('a[href^="/video/"]')){
@@ -20182,10 +20208,11 @@ async function awPlayCloudVideo(url,resume){
   AW.playErr='Loading video…';
   awRedrawPlayback();
   try{
-    const stream=await awReadCloudVideo(url,AbortSignal.timeout(12000));
+    const sources=await awReadCloudSources(url,AbortSignal.timeout(12000));
     if(!current())return;
-    AW.streamUrl=stream;
-    if(resume)AW.watchResume={...resume,key:stream};
+    AW.sources=sources;
+    AW.streamUrl=sources[0].url;
+    if(resume)AW.watchResume={...resume,key:AW.streamUrl};
     AW.playErr='';
   }catch(error){
     if(!current())return;
@@ -20235,7 +20262,7 @@ async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted,{backgr
   const ready=awHostedConfigReady();
   try{return await readDirect(signal)}catch{}
   const config=await ready;
-  if(!config?.endpoint||!config.token)throw new Error('Connect the hosted downloader in Smart Watch Folder → Settings to load this source.');
+  if(!config?.endpoint||!config.token)throw new Error('Connect the hosted downloader in Settings → Connections to load this source.');
   return readHost(config,signal);
 }
 const awEpisodeSearches=new Map();
@@ -20410,7 +20437,7 @@ function awRememberWatch(){
   if(!awLinkPageActive()||!AW.videoInput)return;
   const resume=AW.watchResume||awWatchSession?.resume;
   awWatchSession={owner:bonusQuizOwner(),videoInput:AW.videoInput,streamUrl:AW.streamUrl,streamMode:AW.streamMode,
-    providerWatch:AW.providerWatch,browseSelection:AW.browseSelection,playErr:AW.playErr,playRetry:AW.playRetry,failedWatchPosition:AW.failedWatchPosition,reconnectTried:AW.reconnectTried,
+    sources:AW.sources,providerWatch:AW.providerWatch,browseSelection:AW.browseSelection,playErr:AW.playErr,playRetry:AW.playRetry,failedWatchPosition:AW.failedWatchPosition,reconnectTried:AW.reconnectTried,
     resume:resume?.key===AW.streamUrl?resume:null};
 }
 function awRememberWatchPosition(state){
@@ -22473,6 +22500,7 @@ function awLinkPlayerHTML(){
     <video id="aw-episode-video" playsinline preload="metadata"></video>
     <button type="button" class="btn aw-start-sound" id="aw-start-sound" hidden>Play with sound</button>
     ${awWatchLoadingHTML()}
+    ${awPlaybackStatusHTML(true)}
     ${awFloatToolsHTML()}
     <div class="compilation-controls" role="group" aria-label="Video playback">
       <div class="compilation-readout"><span>${esc(awBrowseSelection()?.title||'')}</span><span id="aw-link-time">0:00 / 0:00</span></div>
@@ -23014,7 +23042,15 @@ function awBindPasteVideo(smart){
     }
   };
 }
-const awPlaybackStatusHTML=()=>`<p id="aw-playback-status" class="mut" role="status"${AW.playErr&&!awWatchIsLoading()?'':' hidden'}>${awWatchIsLoading()?'':esc(AW.playErr)}</p>${awLinkPageActive()?`<button id="aw-playback-retry" type="button" class="chip" data-a="aw-hc-retry"${AW.playRetry?'':' hidden'}>Retry playback</button>`:''}`;
+function awPlaybackStatusHTML(inPlayer=false){
+  const smart=awLinkPageActive();
+  if(smart&&!inPlayer&&AW.streamMode==='episode'&&AW.streamUrl)return '';
+  const loading=awWatchIsLoading();
+  const message=`<p id="aw-playback-status" class="mut" role="status"${AW.playErr&&!loading?'':' hidden'}>${loading?'':esc(AW.playErr)}</p>`;
+  if(!smart)return message+mediaLoadingBadge('Loading video…',{hidden:!AW_WATCH_LOADING_MESSAGES.has(AW.playErr),playback:true});
+  const retry=`<button id="aw-playback-retry" type="button" class="chip" data-a="aw-hc-retry"${AW.playRetry?'':' hidden'}>Retry playback</button>`;
+  return inPlayer?`<div class="aw-player-notice"${AW.playRetry?'':' hidden'}>${message}${retry}</div>`:message+retry;
+}
 const awLocalVideoHTML=()=>`<button type="button" class="chip" id="aw-choose-video">Open video file</button><input id="aw-local-video" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>`;
 function awBindVideoForm(){
   const form=document.getElementById('aw-video-form');
@@ -23032,6 +23068,12 @@ function awBindVideoForm(){
     };
   }
   awRenderEpisodePlayer();
+  const badge=app.querySelector('[data-media-playback-loading]');
+  const frame=app.querySelector('.aw-player iframe');
+  if(badge&&frame&&!AW.playRetry){
+    badge.hidden=false;
+    frame.addEventListener('load',()=>{badge.hidden=true},{once:true});
+  }
 }
 function animeWatchPage(){
   awCatalogObserver?.disconnect();awCatalogObserver=null;
@@ -23137,7 +23179,7 @@ function animeWatchPage(){
       <select id="aw-fa-sort" aria-label="Sort">${[['','Sort: default'],['new','Newest'],['old','Oldest'],['az','A–Z'],['long','Longest']].filter(([k])=>!(latest&&k==='')).map(([k,l])=>`<option value="${k}"${so===k?' selected':''}>${l}</option>`).join('')}</select>
       <select id="aw-fa-ch" aria-label="Language">${faCats.map(([k,l])=>`<option value="${k}"${(AW.faCh||'')===k?' selected':''}>${l}</option>`).join('')}</select>
       <button type="button" id="aw-fa-yr-btn" class="chip aw-yr-btn${AW.faYear?' on':''}" aria-haspopup="dialog">${ic('calendar')}<span>${AW.faYear?esc(AW.faYear):'All years'}</span></button></div>`;
-    const busyNow=!imported&&(movies?AW.movieBusy:(latest?AW.ltBusy:AW.faBusy)||AW.epSearchBusy);
+    const busyNow=!imported&&(AW.epSearchBusy||(all?AW.faBusy||AW.ltBusy||AW.movieBusy:movies?AW.movieBusy:latest?AW.ltBusy:AW.faBusy));
     const load=awCatalogState(),limit=AW.faVisible||100,remote=!imported&&!fqq&&!load.done;
     const manual=shown.length<=limit&&(load.retry||busyNow||AW.moreBusy);
     const canExtend=shown.length>limit||remote;
@@ -23148,6 +23190,7 @@ function animeWatchPage(){
       ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':imported?'Imported videos':movies?'Movies':latest?'Episodes':all?'All anime':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
       <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(video=>imported?`<div class="aw-favorite-card">${awCatalogCard(video)}<button type="button" class="chip" data-a="aw-remove-import" data-v="${esc(video.id)}" aria-label="Remove ${esc(video.name)}">Remove</button></div>`:awCatalogCard(video)).join('')}</div>
       ${!shown.length?`<p class="mut">${imported?'No imported videos match.':busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
+      ${busyNow||AW.moreBusy?mediaLoadingBadge(fqq?'Searching anime…':'Loading videos…'):''}
       ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':'Load more'}</button></div>`:''}`;
 
   }else if(AW.tab==='library'&&AW.libraryTab==='history'){
@@ -23199,7 +23242,7 @@ function awAction(a,b){
     return;
   }
   if(a==='aw-cloud-export'&&awLinkPageActive()&&bonusQuizOwner()){
-    const url=awCloudMediaUrl(AW.streamUrl);
+    const url=awCloudMediaUrl(awEpisodePlayer?.node.currentSrc)||awCloudMediaUrl(AW.streamUrl);
     const status=document.getElementById('aw-cloud-export-status');
     if(!url||!status)return;
     const title=awBrowseSelection()?.title||'video';
@@ -27400,6 +27443,7 @@ function smartWatchPage(){
           </div>
         </section>
         <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
+        ${mediaLoadingBadge('Loading video…',{hidden:!awWatchIsLoading(),playback:true})}
       </div>
     </div>`;
     awLayoutCinema();
@@ -27690,7 +27734,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=389; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=390; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
