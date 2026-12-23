@@ -1,4 +1,4 @@
-/* LockInLah — Clean Local Storage & File Checker (Auto-Sync + 1-Click File Explorer Open) */
+/* LockInLah — Clean Local Storage & File Checker (Safe-to-Clean Guides, Nested Folders & 1-Click Explorer Open) */
 (function () {
   const CATS = [
     { id: 'vm',      label: 'VMs & AI',     color: '#c084fc', exts: new Set(['vhdx','vhd','vmdk','vdi','iso','img','gguf','safetensors','ckpt','onnx','pt','pth']) },
@@ -20,19 +20,83 @@
     '.pdf': 'PDF', '.png': 'Image', '.jpg': 'Photo', '.jpeg': 'Photo', '.mp3': 'Audio', '.wav': 'Audio', '.log': 'Log file', '.tmp': 'Temp file'
   };
 
-  function friendlyTag(path, name, catObj) {
-    const p = String(path || '').toLowerCase();
-    if (p.includes('\\play games\\')) return 'Google Play Games disk';
-    if (p.includes('\\chrome\\user data\\') && p.includes('\\file system\\')) return 'Chrome download cache';
-    if (p.includes('\\docker\\wsl\\')) return 'Docker virtual disk';
-    if (p.includes('\\claude\\vm_bundles')) return 'Claude Desktop VM';
-    if (p.includes('\\.ollama\\models')) return 'Ollama AI model';
-    if (p.includes('\\hoyoplay\\') || p.includes('\\steam\\') || p.includes('\\gryphlink\\') || p.includes('\\xboxgames\\')) return 'Game files';
-    if (p.includes('\\videos\\captures')) return 'Screen recording';
-    if (p.includes('\\downloads\\')) return 'Download';
-    const dot = String(name || '').lastIndexOf('.');
-    const ext = dot >= 0 ? name.slice(dot).toLowerCase() : '';
-    return EXT_HINT[ext] || catObj.label;
+  /* Classify cleanup safety so user knows what is safe vs risky vs system */
+  function classifySafety(path, name = '') {
+    const p = String(path || '').replace(/\//g, '\\').toLowerCase();
+    const n = String(name || '').toLowerCase();
+    const ext = n.includes('.') ? n.slice(n.lastIndexOf('.')) : '';
+
+    // 1. SAFE TO CLEAN (caches, browser download blobs, temp files, installers in Downloads, package caches)
+    if (p.includes('\\chrome\\user data\\') && (p.includes('\\file system\\') || p.includes('\\cache\\') || p.includes('\\code cache\\') || p.includes('\\service worker\\'))) {
+      return { level: 'safe', label: 'Safe to clean', color: '#4ade80', tip: 'Old Chrome web download/cache blob — close Chrome & delete safely.' };
+    }
+    if (/\\(temp|tmp|cache|caches|crashdumps|dxcache|glcache|shadercache|pip\\cache|npm-cache|\.cache|\.nuget|\.gradle\\caches)\\/i.test(p + '\\')) {
+      return { level: 'safe', label: 'Safe to clean', color: '#4ade80', tip: 'Temporary cache — apps rebuild this automatically if needed.' };
+    }
+    if (ext === '.tmp' || ext === '.log' || ext === '.dmp' || ext === '.bak' || ext === '.old' || ext === '.nupkg' || ext === '.whl') {
+      return { level: 'safe', label: 'Safe to clean', color: '#4ade80', tip: 'Temp, log, or installer cache file — safe to delete.' };
+    }
+    if (p.includes('\\downloads\\') && /\.(exe|msi|zip|rar|7z|iso|dmg|apk|msix)$/i.test(n)) {
+      return { level: 'safe', label: 'Safe to clean', color: '#4ade80', tip: 'Old installer/archive in Downloads — safe to delete if already installed.' };
+    }
+
+    // 2. SYSTEM / INSTALLED APP FILES (don't delete manually!)
+    if (/^[a-z]:\\(windows|program files|program files \(x86\)|programdata|drivers|sql\d+|boot|lenovo|inetpub)(\\|$)/i.test(p)) {
+      return { level: 'system', label: 'System / App', color: '#f87171', tip: 'Installed program/system file — uninstall via Windows Settings instead.' };
+    }
+    if (/\\(microsoft\\edge|edgewebview|edgecore|copilot|windowsapps|packages\\microsoft|claude\\vm_bundles|anaconda3|\.vscode|\.claude|\.codex|\.kiro|\.gemini|\.android)\\/i.test(p + '\\')) {
+      return { level: 'system', label: 'App data', color: '#f87171', tip: 'Required by an installed desktop app or dev tool — do not delete manually.' };
+    }
+    if (ext === '.dll' || ext === '.sys' || ext === '.mui' || ext === '.ocx') {
+      return { level: 'system', label: 'System / App', color: '#f87171', tip: 'App/system library file — do not delete manually.' };
+    }
+
+    // 3. REVIEW FIRST (user data, games, VMs, AI models — give specific safe-cleanup advice)
+    if (p.includes('\\play games\\')) {
+      return { level: 'review', label: 'Review first', color: '#fbbf24', tip: 'Google Play Games virtual disk — uninstall games inside Play Games instead of deleting raw .img.' };
+    }
+    if (p.includes('\\docker\\wsl\\')) {
+      return { level: 'review', label: 'Review first', color: '#fbbf24', tip: 'Docker virtual disk — run "docker system prune -a" to reclaim space safely.' };
+    }
+    if (p.includes('\\.ollama\\models')) {
+      return { level: 'review', label: 'Review first', color: '#fbbf24', tip: 'Local Ollama AI model — remove unused models with "ollama rm <model>".' };
+    }
+    if (p.includes('\\videos\\captures')) {
+      return { level: 'review', label: 'Review first', color: '#fbbf24', tip: 'Screen recording — safe to delete if you no longer need the clip.' };
+    }
+    if (p.includes('\\downloads\\') || p.includes('\\videos\\') || p.includes('\\pictures\\')) {
+      return { level: 'review', label: 'Review first', color: '#fbbf24', tip: 'Personal file/media — check before deleting.' };
+    }
+    return { level: 'review', label: 'Review first', color: '#fbbf24', tip: 'App or user data — inspect folder before deleting.' };
+  }
+
+  /* Nest child folders inside their parent folder so e.g. Local\Google isn't listed twice */
+  function buildFolderTree(folders) {
+    const normP = p => String(p || '').replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
+    const sorted = [...folders].sort((a, b) => normP(a.path).length - normP(b.path).length);
+    const roots = [];
+    const byNorm = new Map();
+
+    for (const fd of sorted) {
+      const np = normP(fd.path);
+      const node = { ...fd, normPath: np, children: [] };
+      byNorm.set(np, node);
+      // Find closest existing ancestor in scanned list
+      let parent = null;
+      let cur = np;
+      while (cur.includes('\\')) {
+        cur = cur.slice(0, cur.lastIndexOf('\\'));
+        if (byNorm.has(cur)) { parent = byNorm.get(cur); break; }
+      }
+      if (parent) parent.children.push(node);
+      else roots.push(node);
+    }
+    const sortDesc = arr => {
+      arr.sort((a, b) => b.size - a.size);
+      arr.forEach(x => sortDesc(x.children));
+    };
+    sortDesc(roots);
+    return roots;
   }
 
   /* Persist linked storage-scan.json handle in IndexedDB */
@@ -73,10 +137,13 @@
     extTotals: [],
     tab: 'folders',
     catFlt: 'all',
+    hideSystem: true,    // Hide system/installed app files by default so you focus on cleanable items!
+    safeOnly: false,     // 1-click "Safe to Clean" filter
     dirFlt: '',
     q: '',
     sort: 'size',
     shown: 12,
+    openFolders: new Set(),
     err: '',
     est: null,
     linkedHandle: null,
@@ -160,14 +227,14 @@
 
     const folders = Array.from(folderMap.values()).sort((a, b) => b.size - a.size);
     const dupes = Array.from(dupeMap.values()).filter(g => g.paths.length > 1)
-      .map(g => ({ ...g, count: g.paths.length, wasted: g.size * (g.paths.length - 1) }))
+      .map(g => ({ ...g, count: g.paths.length, wasted: g.size * (g.paths.length - 1), safety: classifySafety(g.paths[0], g.name) }))
       .sort((a, b) => b.wasted - a.wasted);
     files.sort((a, b) => b.size - a.size);
 
     STATE.rootName = rootName;
     STATE.scannedAt = Date.now();
     STATE.driveUsed = STATE.driveFree = STATE.driveTotal = 0;
-    STATE.files = files;
+    STATE.files = files.map(f => ({ ...f, safety: classifySafety(f.path, f.name) }));
     STATE.folders = folders;
     STATE.dupes = dupes;
     STATE.catTotals = catTotals;
@@ -234,12 +301,18 @@
   function importScanJson(text) {
     try {
       const data = JSON.parse(String(text || '').replace(/^\uFEFF/, ''));
-      const files = Array.isArray(data.files) ? data.files.map(f => ({
-        name: String(f.name || ''), path: String(f.path || f.name || ''), dir: String(f.dir || '(root)'),
-        size: Number(f.size) || 0, mtime: Number(f.mtime) || 0, cat: classify(f.name || '')
-      })).sort((a, b) => b.size - a.size) : [];
+      const files = Array.isArray(data.files) ? data.files.map(f => {
+        const name = String(f.name || '');
+        const path = String(f.path || name);
+        return {
+          name, path, dir: String(f.dir || '(root)'),
+          size: Number(f.size) || 0, mtime: Number(f.mtime) || 0,
+          cat: classify(name), safety: classifySafety(path, name)
+        };
+      }).sort((a, b) => b.size - a.size) : [];
       const folders = Array.isArray(data.folders) ? data.folders.map(fd => ({
-        path: String(fd.path || ''), size: Number(fd.size) || 0, count: Number(fd.count) || 0
+        path: String(fd.path || ''), size: Number(fd.size) || 0, count: Number(fd.count) || 0,
+        safety: classifySafety(String(fd.path || ''), '')
       })).sort((a, b) => b.size - a.size) : [];
       const extTotals = Array.isArray(data.extTotals)
         ? data.extTotals.map(e => ({ ext: String(e.ext || '(no ext)'), size: Number(e.size) || 0, count: Number(e.count) || 0 })).sort((a, b) => b.size - a.size)
@@ -260,7 +333,7 @@
         g.paths.push(f.path);
       }
       const dupes = Array.from(dupeMap.values()).filter(g => g.paths.length > 1)
-        .map(g => ({ ...g, count: g.paths.length, wasted: g.size * (g.paths.length - 1) }))
+        .map(g => ({ ...g, count: g.paths.length, wasted: g.size * (g.paths.length - 1), safety: classifySafety(g.paths[0], g.name) }))
         .sort((a, b) => b.wasted - a.wasted);
 
       STATE.rootName = String(data.rootName || 'Windows C: Scan');
@@ -331,7 +404,21 @@
     const folderDenom = STATE.driveUsed || STATE.scannedBytes || 1;
     const drivePct = STATE.driveTotal > 0 ? Math.min(100, Math.round((STATE.driveUsed / STATE.driveTotal) * 100)) : 0;
 
-    let filteredFiles = STATE.files;
+    // Apply Hide System/App & Safe-to-Clean filters cleanly across all views
+    const folderTreeAll = buildFolderTree(STATE.folders);
+    const filteredFolders = folderTreeAll.filter(fd => {
+      const s = fd.safety || classifySafety(fd.path, '');
+      if (STATE.hideSystem && s.level === 'system') return false;
+      if (STATE.safeOnly && s.level !== 'safe') return false;
+      return true;
+    });
+
+    let filteredFiles = STATE.files.filter(f => {
+      const s = f.safety || classifySafety(f.path, f.name);
+      if (STATE.hideSystem && s.level === 'system') return false;
+      if (STATE.safeOnly && s.level !== 'safe') return false;
+      return true;
+    });
     if (STATE.catFlt !== 'all') filteredFiles = filteredFiles.filter(f => f.cat === STATE.catFlt);
     if (STATE.dirFlt) {
       const dfNorm = STATE.dirFlt.replace(/\\/g, '/').toLowerCase();
@@ -347,10 +434,20 @@
     if (STATE.sort === 'oldest') filteredFiles = [...filteredFiles].sort((a, b) => (a.mtime || 0) - (b.mtime || 0));
     else if (STATE.sort === 'newest') filteredFiles = [...filteredFiles].sort((a, b) => (b.mtime || 0) - (a.mtime || 0));
 
-    const visFolders = STATE.folders.slice(0, STATE.shown);
+    const filteredDupes = STATE.dupes.filter(d => {
+      const s = d.safety || classifySafety(d.paths[0], d.name);
+      if (STATE.hideSystem && s.level === 'system') return false;
+      if (STATE.safeOnly && s.level !== 'safe') return false;
+      return true;
+    });
+
+    const safeFilesCount = STATE.files.filter(f => (f.safety || classifySafety(f.path, f.name)).level === 'safe').length;
+    const safeBytesTotal = STATE.files.filter(f => (f.safety || classifySafety(f.path, f.name)).level === 'safe').reduce((a, b) => a + b.size, 0);
+
+    const visFolders = filteredFolders.slice(0, STATE.shown);
     const visFiles = filteredFiles.slice(0, STATE.shown);
     const visTypes = STATE.extTotals.slice(0, STATE.shown);
-    const visDupes = STATE.dupes.slice(0, STATE.shown);
+    const visDupes = filteredDupes.slice(0, STATE.shown);
 
     const barSegs = hasData && barDenom > 0
       ? CATS.map(c => {
@@ -363,6 +460,8 @@
     const openBtn = path => isWinPath(path)
       ? `<a href="${explorerHref(path)}" class="chip" style="min-height:28px;padding:2px 10px;font-size:11.5px;text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Open in Windows File Explorer">📂 Open</a>`
       : '';
+
+    const safetyBadge = s => `<span class="tag" style="font-size:10.5px;border-color:${s.color};color:${s.color}">${esc(s.label)}</span>`;
 
     el.innerHTML = `<div style="display:grid;gap:12px">
       <div class="card" style="padding:14px;display:grid;gap:12px">
@@ -417,19 +516,21 @@
       ${hasData ? `
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <div class="project-strip" role="tablist" aria-label="Storage views" style="width:fit-content">
-            <button type="button" class="chip${STATE.tab === 'folders' ? ' on' : ''}" data-st-tab="folders">Folders <span class="project-count">${STATE.folders.length}</span></button>
+            <button type="button" class="chip${STATE.tab === 'folders' ? ' on' : ''}" data-st-tab="folders">Folders <span class="project-count">${filteredFolders.length}</span></button>
             <button type="button" class="chip${STATE.tab === 'files' ? ' on' : ''}" data-st-tab="files">Files <span class="project-count">${filteredFiles.length}</span></button>
             <button type="button" class="chip${STATE.tab === 'types' ? ' on' : ''}" data-st-tab="types">Types <span class="project-count">${STATE.extTotals.length}</span></button>
-            <button type="button" class="chip${STATE.tab === 'dupes' ? ' on' : ''}" data-st-tab="dupes">Duplicates <span class="project-count">${STATE.dupes.length}</span></button>
+            <button type="button" class="chip${STATE.tab === 'dupes' ? ' on' : ''}" data-st-tab="dupes">Duplicates <span class="project-count">${filteredDupes.length}</span></button>
           </div>
-          ${STATE.tab === 'files' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-            <input id="st-q" type="search" value="${esc(STATE.q)}" placeholder="Search files…" style="min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px;width:175px">
-            <select id="st-sort" aria-label="Sort files" style="min-height:32px;padding:4px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="chip${STATE.hideSystem ? ' on' : ''}" id="st-hide-sys" style="min-height:30px;padding:2px 10px;font-size:12px" title="Hide Windows, Program Files & app binaries">${STATE.hideSystem ? '✓ ' : ''}Hide System/App</button>
+            <button type="button" class="chip${STATE.safeOnly ? ' on' : ''}" id="st-safe-only" style="min-height:30px;padding:2px 10px;font-size:12px" title="Show only caches, temp files & old installers">🧹 Safe to Clean${safeFilesCount ? ` (${fmtBytes(safeBytesTotal)})` : ''}</button>
+            ${STATE.tab === 'files' ? `<input id="st-q" type="search" value="${esc(STATE.q)}" placeholder="Search…" style="min-height:30px;padding:3px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px;width:140px">
+            <select id="st-sort" aria-label="Sort files" style="min-height:30px;padding:3px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
               <option value="size"${STATE.sort === 'size' ? ' selected' : ''}>Largest</option>
               <option value="oldest"${STATE.sort === 'oldest' ? ' selected' : ''}>Oldest</option>
               <option value="newest"${STATE.sort === 'newest' ? ' selected' : ''}>Newest</option>
-            </select>
-          </div>` : ''}
+            </select>` : ''}
+          </div>
         </div>
 
         ${STATE.dirFlt && STATE.tab === 'files' ? `<div class="row" style="gap:8px;align-items:center;font-size:12px;flex-wrap:wrap">
@@ -444,11 +545,17 @@
             visFolders.map(fd => {
               const pct = Math.min(100, Math.max(1, Math.round((fd.size / folderDenom) * 100)));
               const shortName = fd.path.split(/[\\/]/).filter(Boolean).pop() || fd.path;
+              const kids = (fd.children || []).filter(ch => !STATE.hideSystem || (ch.safety || classifySafety(ch.path, '')).level !== 'system');
+              const isOpen = STATE.openFolders.has(fd.normPath);
+              const sf = fd.safety || classifySafety(fd.path, '');
               return `<div class="card" style="padding:10px 12px;display:grid;gap:6px">
                 <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div style="min-width:0;flex:1 1 220px">
-                    <div style="font-size:13.5px;font-weight:700;word-break:break-word">${esc(shortName)}</div>
-                    <div class="mut" style="font-size:11.5px;word-break:break-word">${esc(fd.path)} · ${fd.count.toLocaleString()} files</div>
+                    <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+                      <b style="font-size:13.5px;word-break:break-word">${esc(shortName)}</b>
+                      ${safetyBadge(sf)}
+                    </div>
+                    <div class="mut" style="font-size:11.5px;margin-top:2px;word-break:break-word">${esc(fd.path)} · ${fd.count.toLocaleString()} files</div>
                   </div>
                   <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
                     <b style="font-size:13.5px;color:var(--ac);white-space:nowrap">${fmtBytes(fd.size)}</b>
@@ -457,28 +564,48 @@
                   </div>
                 </div>
                 <div style="height:4px;border-radius:999px;background:var(--bg);overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--ac)"></div></div>
+                ${kids.length ? `<div>
+                  <button type="button" class="chip" data-st-tog-sub="${esc(fd.normPath)}" style="min-height:24px;padding:1px 9px;font-size:11px">${isOpen ? '▾' : '▸'} ${kids.length} subfolder${kids.length === 1 ? '' : 's'} inside</button>
+                  ${isOpen ? `<div style="display:grid;gap:5px;margin-top:7px;padding-left:10px;border-left:2px solid var(--line)">
+                    ${kids.map(ch => {
+                      const cName = ch.path.split(/[\\/]/).filter(Boolean).pop() || ch.path;
+                      return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line)">
+                        <div style="min-width:0;flex:1 1 180px">
+                          <div style="font-size:12.5px;font-weight:700">${esc(cName)}</div>
+                          <div class="mut" style="font-size:11px;word-break:break-word">${esc(ch.path)} · ${ch.count.toLocaleString()} files</div>
+                        </div>
+                        <div class="row" style="gap:5px;align-items:center;flex-wrap:nowrap">
+                          <b style="font-size:12.5px;white-space:nowrap">${fmtBytes(ch.size)}</b>
+                          ${openBtn(ch.path)}
+                          <button type="button" class="chip" data-st-open-dir="${esc(ch.path)}" style="min-height:26px;padding:1px 8px;font-size:11px">Files</button>
+                        </div>
+                      </div>`;
+                    }).join('')}
+                  </div>` : ''}
+                </div>` : ''}
               </div>`;
-            }).join('') || '<p class="mut" style="text-align:center;padding:16px">No folders found.</p>'
+            }).join('') || '<p class="mut" style="text-align:center;padding:16px">No folders match this filter. Try turning off "Safe to Clean" or "Hide System/App".</p>'
           ) : STATE.tab === 'files' ? (
             visFiles.map(f => {
               const pct = Math.min(100, Math.max(1, Math.round((f.size / (filteredFiles[0]?.size || 1)) * 100)));
               const catObj = CATS.find(c => c.id === f.cat) || CATS[CATS.length - 1];
-              const label = friendlyTag(f.path, f.name, catObj);
+              const sf = f.safety || classifySafety(f.path, f.name);
               return `<div class="card" style="padding:10px 12px;display:grid;gap:5px">
                 <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div style="min-width:0;flex:1 1 240px">
                     <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
                       <b style="font-size:13px;word-break:break-word">${esc(f.name)}</b>
-                      <span class="tag" style="font-size:10.5px;border-color:${catObj.color};color:${catObj.color}">${esc(label)}</span>
+                      ${safetyBadge(sf)}
                     </div>
-                    <div class="mut" style="font-size:11.5px;margin-top:2px;word-break:break-word">${esc(f.dir)}${f.mtime ? ' · ' + fmtDate(f.mtime) : ''}</div>
+                    <div class="mut" style="font-size:11.5px;margin-top:2px;word-break:break-word">${esc(sf.tip)}</div>
+                    <div class="mut" style="font-size:11px;opacity:.8;word-break:break-word">${esc(f.dir)}${f.mtime ? ' · ' + fmtDate(f.mtime) : ''}</div>
                   </div>
                   <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
                     <b style="font-size:13.5px;white-space:nowrap">${fmtBytes(f.size)}</b>
                     ${openBtn(f.path)}
                   </div>
                 </div>
-                <div style="height:4px;border-radius:999px;background:var(--bg);overflow:hidden"><div style="width:${pct}%;height:100%;background:${catObj.color}"></div></div>
+                <div style="height:4px;border-radius:999px;background:var(--bg);overflow:hidden"><div style="width:${pct}%;height:100%;background:${sf.color || catObj.color}"></div></div>
               </div>`;
             }).join('') || '<p class="mut" style="text-align:center;padding:16px">No files match this filter.</p>'
           ) : STATE.tab === 'types' ? (
@@ -505,13 +632,13 @@
             }).join('') || '<p class="mut" style="text-align:center;padding:16px">No file types found.</p>'
           ) : (
             visDupes.map(d => {
-              const isSys = /\\program files|edge|copilot|webview/i.test(d.paths[0] || '');
+              const sf = d.safety || classifySafety(d.paths[0], d.name);
               return `<div class="card" style="padding:10px 12px;display:grid;gap:6px">
                 <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div style="min-width:0">
                     <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
                       <b style="font-size:13px;word-break:break-word">${esc(d.name)}</b>
-                      ${isSys ? `<span class="tag" style="font-size:10px;color:var(--mut)">App file</span>` : ''}
+                      ${safetyBadge(sf)}
                     </div>
                     <div class="mut" style="font-size:11.5px">${d.count} copies · ${fmtBytes(d.size)} each</div>
                   </div>
@@ -522,11 +649,11 @@
                   ${d.paths.length > 5 ? `<div>… and ${d.paths.length - 5} more</div>` : ''}
                 </div>
               </div>`;
-            }).join('') || '<p class="mut" style="text-align:center;padding:16px">No duplicate files found.</p>'
+            }).join('') || '<p class="mut" style="text-align:center;padding:16px">No cleanable duplicate files found!</p>'
           )}
 
           ${(() => {
-            const totalLen = STATE.tab === 'types' ? STATE.extTotals.length : STATE.tab === 'folders' ? STATE.folders.length : STATE.tab === 'files' ? filteredFiles.length : STATE.dupes.length;
+            const totalLen = STATE.tab === 'types' ? STATE.extTotals.length : STATE.tab === 'folders' ? filteredFolders.length : STATE.tab === 'files' ? filteredFiles.length : filteredDupes.length;
             return totalLen > STATE.shown ? `<div style="text-align:center;margin-top:4px"><button type="button" class="chip" id="st-more" style="min-height:32px;padding:4px 16px;font-size:12.5px">Show more (${totalLen - STATE.shown} hidden)</button></div>` : '';
           })()}
         </div>
@@ -585,6 +712,19 @@
       e.target.value = '';
     });
 
+    el.querySelector('#st-hide-sys')?.addEventListener('click', () => { STATE.hideSystem = !STATE.hideSystem; STATE.shown = 12; rerender(); });
+    el.querySelector('#st-safe-only')?.addEventListener('click', () => {
+      STATE.safeOnly = !STATE.safeOnly;
+      if (STATE.safeOnly && STATE.tab === 'types') STATE.tab = 'files';
+      STATE.shown = 12;
+      rerender();
+    });
+    el.querySelectorAll('[data-st-tog-sub]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.stTogSub;
+      if (STATE.openFolders.has(k)) STATE.openFolders.delete(k);
+      else STATE.openFolders.add(k);
+      rerender();
+    }));
     el.querySelectorAll('[data-st-tab]').forEach(b => b.addEventListener('click', () => { STATE.tab = b.dataset.stTab; STATE.shown = 12; rerender(); }));
     el.querySelectorAll('[data-st-cat]').forEach(b => b.addEventListener('click', () => {
       STATE.catFlt = b.dataset.stCat;
