@@ -1244,12 +1244,13 @@
           <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div style="min-width:0">
             <h2 style="margin:0">Analytics</h2>
-            <p class="mut" style="margin:0;font-size:12.5px">Music &amp; Video scanners and live Site Health diagnostics</p>
+            <p class="mut" style="margin:0;font-size:12.5px">Music, Video &amp; Storage scanners and live Site Health diagnostics</p>
           </div>
         </div>
         <div class="project-strip analytics-nav" role="tablist" aria-label="Analytics sections">
           <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
           <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
+          <button type="button" class="chip${ANA_TAB === 'storage' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'storage'}" data-ana-tab="storage">Storage</button>
           ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
           ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="tab-badge" id="ana-health-badge" style="${errCnt ? '' : 'display:none'}">${errCnt}</span></button>` : ''}
         </div>
@@ -1300,6 +1301,9 @@
       const anime = window.initMediaAnalytics?.(true);
       if (anime?.allowed()) anime.mount(body, mountScanner);
       else mountScanner(body);
+    } else if (ANA_TAB === 'storage') {
+      if (typeof window.storageAnalyzerMount === 'function') window.storageAnalyzerMount(body);
+      else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Storage Checker…</p></section>`;
     } else if (ANA_TAB === 'ggg') {
       media.mount(body);
     } else if (ANA_TAB === 'health') {
