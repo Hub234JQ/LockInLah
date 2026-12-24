@@ -3692,7 +3692,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .aw-settings-fields label[hidden]{display:none}
 .aw-settings-fields input{min-width:0;width:100%;margin:0}
 .aw-host-address{grid-column:1/-1}
-#aw-host-form .aw-host-status:not(:empty){margin-top:6px}
+.aw-host-status:empty,#aw-host-form[hidden]{display:none!important}
 @media(max-width:760px){.aw-settings-grid{grid-template-columns:minmax(0,1fr)}}
 .mg-r-drawer{position:fixed;top:60px;left:12px;bottom:76px;z-index:1220;width:min(310px,calc(100vw - 24px));background:rgba(20,22,32,.96);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px;box-shadow:0 18px 44px rgba(0,0,0,.65);backdrop-filter:blur(12px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}
 .mg-r-drawer button{all:unset;box-sizing:border-box;flex:none;cursor:pointer;padding:10px 12px;min-height:40px;border-radius:10px;font-size:13.5px;line-height:1.3;color:#fff;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -6205,8 +6205,8 @@ function aiHeaderBtnHTML(){
     status=left?`${left} of ${GMODELS.length} free models available`:'Daily limit reached';
   }else{
     const used=pUse(provider).n;
-    fill=provider==='ollama'?100:0;
-    status=provider==='ollama'?'Runs on this device':`${used} ${used===1?'request':'requests'} used today`;
+    fill=PROVS[provider]?.local?100:0;
+    status=PROVS[provider]?.local?'Runs on this device':`${used} ${used===1?'request':'requests'} used today`;
   }
   const tip=`AI settings · ${PROVS[provider]?.name||provider}: ${status}`;
   return `<button class="btn alt ov-hico" data-a="ai-settings" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="ai-today-ring ai-hdr-ring" style="--ai-fill:${fill}%" aria-hidden="true">${ic('sparkle')}</span></button>`;
@@ -6228,7 +6228,7 @@ function aiTodayHTML(inSettings=false){
     status=left?`${left} of ${GMODELS.length} free models available`:'Daily limit reached';
   }else{
     const used=pUse(provider).n;
-    status=provider==='ollama'?'Runs on this device':`${used} ${used===1?'request':'requests'} used today`;
+    status=PROVS[provider]?.local?'Runs on this device':`${used} ${used===1?'request':'requests'} used today`;
   }
   return `<section class="zone ai-today ${inSettings?'in-set':'ov-card ai-today-home'}" aria-labelledby="ai-today-title">
     <div class="ai-today-summary">
@@ -6354,6 +6354,10 @@ const OLLAMA_URL='http://localhost:11434';
 const OLLAMA_USE='rq-ollama-selected';
 const OLLAMA_LOCAL=location.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 let OLLAMA_BUSY=false,OLLAMA_MSG='';
+/* LM Studio also runs on this computer. Its server can allow websites (CORS), so it works on the live site too, on laptops only. */
+const LMS_URL='http://localhost:1234/v1',LMS_USE='rq-lmstudio-selected';
+const LMS_OK=OLLAMA_LOCAL||!matchMedia('(pointer:coarse)').matches;
+let LMS_BUSY=false,LMS_MSG='';
 const PROVS={
   openrouter:{name:'OpenRouter',free:true,key:'amlq-openrouter-key',mkey:'amlq-openrouter-model',url:'https://openrouter.ai/api/v1',auto:1,only:/:free$/,models:['meta/muse-ember-1.1:free','recursive/flint-v1.1:free','google/gemma-4-31b-it:free','z-ai/glm-5.3:free'],pref:[/deepseek/,/gemma-4-31b/,/nemotron-3-ultra/,/qwen3/,/llama-3\.3-70b/,/gpt-oss/,/nemotron-3\.5-super/,/mistral/,/gemma/],skip:/^~|toolcall|lfm|1\.7b|nano/i,get:'https://openrouter.ai/settings/keys',where:'OpenRouter → Keys',cost:'Free: only uses the free models (names end in "free"). No card needed; a small daily limit.'},
   gemini:{name:'Gemini',free:true,key:GKEY,mkey:GPKEY,models:GMODELS,get:'https://aistudio.google.com/apikey',where:'Google AI Studio → API keys',cost:'Free. Google gives a free daily limit, no card needed.'},
@@ -6362,7 +6366,8 @@ const PROVS={
   claudeai:{name:'Claude',hidden:true,key:'amlq-claudeai-none',mkey:'amlq-claudeai-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5']},
   claude:{name:'Claude',key:'amlq-claude-key',mkey:'amlq-claude-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],get:'https://console.anthropic.com/settings/keys',where:'Claude Console → API keys',cost:'Pay per use: add credits in the Claude Console. This is separate from a Claude Pro or Max subscription.'},
   openai:{name:'ChatGPT',key:'amlq-openai-key',mkey:'amlq-openai-model',url:'https://api.openai.com/v1',models:['gpt-5-mini','gpt-5','gpt-4.1-mini'],get:'https://platform.openai.com/api-keys',where:'OpenAI Platform → API keys',cost:'Pay per use: add credits on the OpenAI Platform. This is separate from a ChatGPT Plus subscription.'},
-  ollama:{name:'Ollama',hidden:true,local:true,mkey:'rq-ollama-model',url:OLLAMA_URL+'/v1',models:[]}};
+  ollama:{name:'Ollama',hidden:true,local:true,mkey:'rq-ollama-model',url:OLLAMA_URL+'/v1',models:[]},
+  lmstudio:{name:'LM Studio',hidden:true,local:true,mkey:'rq-lmstudio-model',url:LMS_URL,models:[]}};
 /* free providers change their model list often: ask once per visit which ones exist */
 const DISC={};
 function discover(pv,key){const P_=PROVS[pv];if(DISC[pv])return DISC[pv];
@@ -6385,6 +6390,7 @@ const mOpts=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.in
 /* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
 const provNow=()=>{
   if(OLLAMA_LOCAL&&ls.get(OLLAMA_USE,false)&&ls.get(PROVS.ollama.mkey,''))return 'ollama';
+  if(LMS_OK&&ls.get(LMS_USE,false)&&ls.get(PROVS.lmstudio.mkey,''))return 'lmstudio';
   const p=ls.get(AIKEY,'');
   /* hidden providers (removed from Settings) are never used, even if a key was saved */
   if(PROVS[p]?.key&&!PROVS[p].hidden&&ls.get(PROVS[p].key,''))return p;
@@ -6447,11 +6453,54 @@ function makeOllama(){
   model.prov='ollama';
   return model;
 }
+/* Why LM Studio did not answer, in words that say what to do. */
+async function lmsWhy(){
+  for(const name of ['loopback-network','local-network-access'])try{if((await navigator.permissions.query({name})).state==='denied')return 'Your browser is blocking this site from LM Studio. Click the icon beside the web address, allow local network access, then try again.'}catch{}
+  try{await fetch(LMS_URL+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
+  return 'Could not connect to LM Studio. Open it, go to Developer and start the server (port 1234), then try again.';
+}
+function makeLMStudio(){
+  async function call(input,opts,json){
+    const model=ls.get(PROVS.lmstudio.mkey,'');
+    if(!model)throw {detail:'Select an LM Studio model in AI settings.'};
+    GTRY=model;
+    const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
+    if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
+    const max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
+    const send=schema=>fetch(LMS_URL+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model,messages,stream:false,...(max?{max_tokens:max}:{}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
+    let response,data;
+    try{
+      response=await send(opts.schema);
+      if(response.status===400&&opts.schema)response=await send(null); /* some models can't follow a fixed format */
+      data=await response.json().catch(()=>null);
+    }catch{
+      opts.signal?.throwIfAborted();
+      throw {detail:timeout.aborted?'LM Studio took too long. Try a shorter question or a smaller model.':await lmsWhy()};
+    }
+    opts.signal?.throwIfAborted();
+    if(!response.ok){
+      const why=String(data?.error?.message||data?.error||'HTTP '+response.status).slice(0,180);
+      throw {detail:response.status===401?'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.':/context|n_ctx|tokens to keep/i.test(why)?'This is too long for the loaded model. In LM Studio, load it with a bigger Context Length.':/not found|no model/i.test(why)?`LM Studio could not load “${model}”. Pick another model in AI settings.`:'LM Studio: '+why};
+    }
+    const choice=data?.choices?.[0],text=String(choice?.message?.content||'').replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();
+    if(!text)throw {detail:choice?.finish_reason==='length'?'The model ran out of room while thinking. Try a shorter question or another model.':'LM Studio returned an empty reply. Try again or pick another model.'};
+    if(!json){opts.onText?.({text});return {text}}
+    const raw=text.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,'');
+    try{return JSON.parse(raw)}catch{}
+    const from=raw.search(/[[{]/),to=Math.max(raw.lastIndexOf(']'),raw.lastIndexOf('}'));
+    try{return JSON.parse(raw.slice(from,to+1))}catch{throw {detail:choice?.finish_reason==='length'?'LM Studio reached its length limit. Ask for less at one time.':'LM Studio returned a reply this page could not read. Try again or pick another model.'}}
+  }
+  const model=(input,opts={})=>call(input,opts,false);
+  model.json=(input,opts={})=>call(input,opts,true);
+  model.prov='lmstudio';
+  return model;
+}
 function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
   if(window.claude&&window.claude.use)return;
   const p=provNow(),k=PROVS[p]?.key?ls.get(PROVS[p].key,''):'';GMODEL=null;
-  SAMPLE=p?(p==='ollama'?makeOllama():makeAuto(p)):null;
+  SAMPLE=p?(p==='ollama'?makeOllama():p==='lmstudio'?makeLMStudio():makeAuto(p)):null;
   if(SAMPLE)SAMPLE.prov=p;AINAME=p?PROVS[p].name:'AI';
   if(p&&PROVS[p].auto)discover(p,k);
 }
@@ -6465,6 +6514,36 @@ function ollamaSettings(){
     <button class="btn" data-a="ollama-use">Use Ollama</button>`:''}
     ${using?'<button class="chip" data-a="ollama-stop">Stop using Ollama</button>':''}</div>
     <p class="mut" role="status" style="margin-bottom:0">${esc(OLLAMA_MSG||(using?'Using Ollama.':''))}</p></section>`;
+}
+function lmStudioSettings(){
+  const P_=PROVS.lmstudio,saved=ls.get(P_.mkey,''),using=provNow()==='lmstudio',models=[...new Set([...P_.models,...(saved?[saved]:[])])];
+  return `<div class="gap"></div><section class="zone" id="lms-zone"><div class="ai-head"><h3>LM Studio on this laptop</h3>${using?'<span class="tag" style="background:var(--okz);color:var(--ok)">In use</span>':'<span class="tag">Free</span>'}</div>
+    <p class="mut ai-sub">Runs the AI on your own computer. No key and no daily limit.</p>
+    ${using?'':`<ol class="mut" style="margin:8px 0 12px;padding-left:20px;display:grid;gap:4px"><li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model.</li><li>In <b>Developer</b>, start the server and turn on <b>Enable CORS</b> in Server Settings.</li><li>Press Find models. If the browser asks to reach apps on this device, choose Allow.</li></ol>`}
+    <div class="row"><button type="button" class="btn alt" data-a="lms-find" ${LMS_BUSY?'disabled':''}>${LMS_BUSY?'Looking for models…':'Find models'}</button>
+    ${models.length?`<select id="lms-model" aria-label="LM Studio model" style="flex:1 1 200px;min-width:0;max-width:360px">${models.map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(m)}</option>`).join('')}</select>
+    <button type="button" class="btn" data-a="lms-use">${using?'Change model':'Use LM Studio'}</button>`:''}
+    ${using?'<button type="button" class="chip" data-a="lms-test">Test</button><button type="button" class="chip" data-a="lms-stop">Stop using</button>':''}</div>
+    <p class="mut" role="status" style="margin:8px 0 0">${esc(LMS_MSG)}</p></section>`;
+}
+async function findLMStudioModels(){
+  if(!LMS_OK||LMS_BUSY)return;
+  LMS_BUSY=true;LMS_MSG='';settings();
+  try{
+    /* the first try can wait on the browser's Allow question */
+    const response=await fetch(LMS_URL+'/models',{signal:AbortSignal.timeout(30000)});
+    if(response.status===401)throw {detail:'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.'};
+    if(!response.ok)throw 0;
+    const list=((await response.json()).data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id));
+    PROVS.lmstudio.models=[...new Set(list)];
+    LMS_MSG=list.length?'Choose a model, then press Use LM Studio.':'No models found. Download one in LM Studio first.';
+  }catch(e){LMS_MSG=e?.detail||await lmsWhy()}
+  finally{LMS_BUSY=false;if(VIEW==='settings')settings()}
+}
+async function testLMStudio(){
+  LMS_MSG='Testing… the first reply is slow while the model loads.';settings();
+  try{const r=await makeLMStudio()('Reply with just the word OK.');LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
+  if(VIEW==='settings')settings();
 }
 async function findOllamaModels(){
   if(!OLLAMA_LOCAL||OLLAMA_BUSY)return;
@@ -7073,7 +7152,7 @@ async function ask(spokenText){
   if(links.length){const pages=await Promise.all(links.map(readLink));
     const add=links.map((u,i)=>pages[i]?'\n\n[Web page: '+u+']\n'+pages[i]:'\n\n[Web page: '+u+' could not be read (it may need a login or block readers).]').join('');
     ATT_MEM.set(userMessage.time,(ATT_MEM.get(userMessage.time)||'')+add);const last=arr[arr.length-1];if(last&&last.role==='user')last.content+=add}
-  const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),model.prov==='ollama'?180:45,curModel);drawChat();
+  const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),PROVS[model.prov]?.local?180:45,curModel);drawChat();
   try{const res=await model(arr,{cache:false,modelTier:'quick',media,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
@@ -14633,9 +14712,9 @@ function storyPage(){
   const scenes=story?.scenes||[],base=STORY.fork??scenes.length-1,scene=scenes[base];
   const disabled=STORY.busy?' disabled':'';
   const settingsButton='<button type="button" class="chip" data-a="ai-settings">AI settings</button>';
-  const modelLabel=SAMPLE?.prov==='ollama'?`<p class="mut story-model">Text model · Ollama · ${esc(ls.get(PROVS.ollama.mkey,''))}</p>`:'';
+  const modelLabel=PROVS[SAMPLE?.prov]?.local?`<p class="mut story-model">Text model · ${esc(PROVS[SAMPLE.prov].name)} · ${esc(ls.get(PROVS[SAMPLE.prov].mkey,''))}</p>`:'';
   const art=(kind,alt,variant)=>storyArtSlot(storyImageKey(story,kind,scene,base),alt,kind,variant);
-  const status=`<p class="mut story-status" role="status" ${!STORY.error&&!STORY.busy?'hidden':''}>${STORY.busy?(STORY.requestProvider==='ollama'?'Ollama is writing on this device. The first reply can take longer while the model loads.':'Writing the next scene…'):esc(STORY.error)}</p>`;
+  const status=`<p class="mut story-status" role="status" ${!STORY.error&&!STORY.busy?'hidden':''}>${STORY.busy?(PROVS[STORY.requestProvider]?.local?PROVS[STORY.requestProvider].name+' is writing on this device. The first reply can take longer while the model loads.':'Writing the next scene…'):esc(STORY.error)}</p>`;
   const stopButton=STORY.busy?'<button type="button" class="chip" data-story-stop>Cancel generation</button>':'';
   const noTextProvider=!SAMPLE?`<p class="mut">Connect an AI provider to write scenes. ${settingsButton}</p>`:'';
   app.innerHTML=`<div class="story-page">
@@ -14761,7 +14840,7 @@ async function storyGenerate(story,base,value){
   Object.assign(STORY,{busy:true,error:'',request,requestProvider:model.prov});storyPage();
   let saved;
   try{
-    const local=model.prov==='ollama',historySize=local?3:6;
+    const local=!!PROVS[model.prov]?.local,historySize=local?3:6;
     const context={playerAction:action,premise,animeInspiration:anime,style,cast:story?.cast,storyTitle:story?.title,sceneNumber:scenes.length+1,
       earlierChoices:scenes.slice(0,-historySize).map(s=>s.action).filter(Boolean).join('\n').slice(local?-800:-4000),
       recentScenes:scenes.slice(-historySize).map(({action,text})=>({action,text:local?text.slice(0,1200):text}))};
@@ -21105,8 +21184,8 @@ async function awHostedConfigReady(){
 function awBindHostedSettings(section){
   const form=section.querySelector('#aw-host-form');
   const endpoint=form.elements.endpoint,token=form.elements.token;
-  const note=form.querySelector('[role="status"]');
-  const clear=form.querySelector('button[type="button"]');
+  const note=section.querySelector('[role="status"]'),card=section.querySelector('.aw-host-card');
+  const cancel=form.querySelector('button[type="button"]');let open=false;
   const submit=form.querySelector('button[type="submit"]');
   function refresh(){
     const config=awHostedConfig();
@@ -21116,13 +21195,14 @@ function awBindHostedSettings(section){
     token.closest('label').hidden=!!config||!!waiting;
     token.disabled=!!config||!!waiting;
     submit.hidden=!!config||!!waiting;
-    token.value='';clear.hidden=!config;
+    token.value='';if(config)open=false;
+    card.innerHTML=awDownloaderCard();card.hidden=open;card.style.display=open?'none':'grid';form.hidden=!open;
     note.textContent=awHostSync?.loading?'Checking saved connection…':
-      config?(awHostedAccountRef()&&!awHostSync?.failed?'Saved to your account.':'Saved in this browser.'):'';
+      config&&(!awHostedAccountRef()||awHostSync?.failed)?'Saved in this browser only.':'';
   }
   async function save(config){
     const owner=SY.user?.uid,ref=awHostedAccountRef();
-    submit.disabled=clear.disabled=true;
+    submit.disabled=cancel.disabled=true;
     try{
       if(ref)await SY.fs.setDoc(ref,{version:1,config});
       if(SY.user?.uid!==owner)return;
@@ -21131,7 +21211,7 @@ function awBindHostedSettings(section){
       refresh();
       if(!config)note.textContent=ref?'Connection cleared from your account.':'Connection cleared from this browser.';
     }catch{note.textContent='Could not update the hosted downloader connection. Check your connection and try again.'}
-    finally{submit.disabled=clear.disabled=false}
+    finally{submit.disabled=cancel.disabled=false}
   }
   awWatchHostedSync();
   refresh();
@@ -21142,7 +21222,12 @@ function awBindHostedSettings(section){
     try{void save(awValidateHostedConfig({endpoint:endpoint.value.trim(),token:token.value.trim()}))}
     catch(error){note.textContent=error.message}
   };
-  clear.onclick=()=>void save(null);
+  card.onclick=event=>{
+    const act=event.target.closest('[data-host]')?.dataset.host;
+    if(act==='add'){open=true;note.textContent='';refresh();if(!endpoint.readOnly)endpoint.focus()}
+    else if(act==='clear'&&confirm('Clear the hosted downloader connection? You will need its address and access key to connect again.'))void save(null);
+  };
+  cancel.onclick=()=>{open=false;refresh()};
 }
 async function awHostedRequest(config,path,body,signal){
   let response;
@@ -21349,18 +21434,21 @@ function awDownloadFormHTML(source){
       </form>
   `;
 }
+function awDownloaderCard(){
+  const config=awHostedConfig(),icon=(a,i,t)=>`<button type="button" class="chip nt-ic" data-host="${a}" title="${t}" aria-label="${t}" style="width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none">${ic(i)}</button>`;
+  return connectionServiceCard('film','Hosted Downloader','Video downloads','Saves videos through your own server.',config?.endpoint||'',config?icon('clear','trash','Clear connection'):icon('add','plus','Connect a downloader'));
+}
 function awDownloaderSettingsHTML(){
-  return `<section class="feat-card" id="aw-downloader-settings" aria-labelledby="aw-downloader-heading">
-        <div class="feat-card-h">${ic('link')}<h4 id="aw-downloader-heading">Hosted downloader</h4></div>
-        <form id="aw-host-form">
+  return `<div id="aw-downloader-settings" style="display:grid;min-width:0"><div class="aw-host-card" style="display:grid;min-width:0">${awDownloaderCard()}</div>
+        <form id="aw-host-form" class="feat-card" hidden>
           <div class="aw-settings-fields">
             <label class="aw-host-address">Downloader address<input name="endpoint" type="url" placeholder="https://downloads.example.com" required readonly></label>
             <label class="aw-host-address">Access key<input name="token" type="password" autocomplete="off" required></label>
           </div>
-          <div class="row"><button type="submit" class="chip">Save connection</button><button type="button" class="chip" hidden>Clear connection</button></div>
-          <p class="mut aw-host-status" role="status"></p>
+          <div class="row"><button type="submit" class="btn">Save</button><button type="button" class="chip">Cancel</button></div>
         </form>
-  </section>`;
+        <p class="mut aw-host-status" role="status" style="margin:6px 2px 0;font-size:12px"></p>
+  </div>`;
 }
 function awLibraryTabs(action,active,label){
   const current=active==='history'?'history':'library';
@@ -27830,7 +27918,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=405; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=406; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -28163,7 +28251,7 @@ function errMsg(e){
     case 'rate_limited':return 'Too many requests. Try again in a minute.';
     case 'not_granted':return 'Claude is unavailable here. Open the Claude artifact to use it.';
     case 'bad_key':return `${AINAME} did not accept the connection. Check Settings.`;
-    case 'network':return SAMPLE?.prov==='ollama'?'Could not reach Ollama. Make sure it is running on this computer.':`Could not reach ${AINAME}. Check your connection.`;
+    case 'network':return PROVS[SAMPLE?.prov]?.local?`Could not reach ${AINAME}. Make sure it is running on this computer.`:`Could not reach ${AINAME}. Check your connection.`;
     case 'busy':return `${AINAME} is busy. Try again in a minute.`;
     case 'timeout':return `${AINAME} took too long to reply. Try again.`;
     default:return e?.detail||'Something went wrong. Try again.';
@@ -34224,7 +34312,7 @@ function manAdd(){
 }
 async function gtest(){
   if(!SAMPLE||!SAMPLE.prov)return;
-  try{const r=await (SAMPLE.prov==='ollama'?SAMPLE:makeProv(SAMPLE.prov))('Reply with just the word OK.');GMSG='Working ('+(MNAME[GTRY]||GTRY||AINAME)+' replied "'+String(r.text).trim().slice(0,20)+'").'}
+  try{const r=await (PROVS[SAMPLE.prov]?.local?SAMPLE:makeProv(SAMPLE.prov))('Reply with just the word OK.');GMSG='Working ('+(MNAME[GTRY]||GTRY||AINAME)+' replied "'+String(r.text).trim().slice(0,20)+'").'}
   catch(e){GMSG=errMsg(e)}
   if(VIEW==='settings')settings();
 }
@@ -36420,6 +36508,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 240px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`</div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p>${aiTodayHTML(true)}</section>`;
+      if(LMS_OK)h+=lmStudioSettings();
       const mAI=mgVoiceAI(),hasG=!!ls.get(GKEY,''),hasOR=!!ls.get(PROVS.openrouter.key,'');
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:4px">AI by task</h3>
         <p class="mut" style="margin:0 0 10px;font-size:13px">Use different AIs for different jobs — e.g. OpenRouter for Revi chat and Gemini for expressive Manga Voice-Over.</p>
@@ -40765,13 +40854,20 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ollama-find')findOllamaModels();
   else if(a==='ollama-use'&&OLLAMA_LOCAL){
     const model=document.getElementById('ollama-model')?.value;
-    if(model){ls.set(PROVS.ollama.mkey,model);ls.set(OLLAMA_USE,true);OLLAMA_MSG='Using '+model+' on this computer.';setAI();refreshAI()}
+    if(model){ls.set(PROVS.ollama.mkey,model);ls.del(LMS_USE);ls.set(OLLAMA_USE,true);OLLAMA_MSG='Using '+model+' on this computer.';setAI();refreshAI()}
   }
   else if(a==='ollama-stop'&&OLLAMA_LOCAL){ls.del(OLLAMA_USE);OLLAMA_MSG='Ollama is off.';setAI();refreshAI()}
+  else if(a==='lms-find')findLMStudioModels();
+  else if(a==='lms-use'&&LMS_OK){
+    const model=document.getElementById('lms-model')?.value;
+    if(model){ls.set(PROVS.lmstudio.mkey,model);ls.del(OLLAMA_USE);ls.set(LMS_USE,true);LMS_MSG='Now using '+model+'.';setAI();refreshAI()}
+  }
+  else if(a==='lms-test')testLMStudio();
+  else if(a==='lms-stop'){ls.del(LMS_USE);LMS_MSG='LM Studio is off.';setAI();refreshAI()}
   else if(a==='gsave'){const pv=settingsProvider(),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];const had=provNow();ls.set(PROVS[pv].key,k);if(!had||had===pv){ls.set(AIKEY,pv);GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…'}else GMSG='Saved. Choose Select '+PROVS[pv].name+' to use it.';SETP=pv;setAI();settings();if(provNow()===pv)gtest()}
   else if(a==='ai-unf'){ls.set(AI_UNF,!aiUnfiltered());settings()}
-  else if(a==='guse'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
-  else if(a==='gtest'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.set(AIKEY,pv);setAI();GMSG='Testing…';settings();gtest()}
+  else if(a==='guse'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
+  else if(a==='gtest'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Testing…';settings();gtest()}
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
   else if(a==='auto-bak-now'){void runDailyAutoBackup(true)}
