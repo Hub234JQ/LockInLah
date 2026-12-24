@@ -6507,10 +6507,10 @@ function makeLMStudio(){
     GTRY=model;
     const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
     if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
-    const max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
+    const heat=opts.temperature,max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
     const live=!json&&!!opts.onText;
     const send=schema=>fetch(LMS_URL+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model,messages,stream:live,...(max?{max_tokens:max}:{}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
+      body:JSON.stringify({model,messages,stream:live,...(max?{max_tokens:max}:{}),...(heat==null?{}:{temperature:heat}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
     let response,data;
     try{
       response=await send(opts.schema);
@@ -7221,10 +7221,13 @@ async function ask(spokenText){
     const add=links.map((u,i)=>pages[i]?'\n\n[Web page: '+u+']\n'+pages[i]:'\n\n[Web page: '+u+' could not be read (it may need a login or block readers).]').join('');
     ATT_MEM.set(userMessage.time,(ATT_MEM.get(userMessage.time)||'')+add);const last=arr[arr.length-1];if(last&&last.role==='user')last.content+=add}
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),PROVS[model.prov]?.local?180:45,curModel);drawChat();
-  try{const res=await model(arr,{cache:false,modelTier:'quick',media,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
+  /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
+  let fact=null;
+  if(!q&&!tk&&!att.length&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];fact=sure?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user')last.content+=sure?'\n\n(Worked out by the app and correct: '+sure+' Give this result.)':aiFacts.tell(fact)}
+  try{const res=await model(arr,{cache:false,modelTier:'quick',media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;fact=fact&&aiFacts.source(fact,a.content);}
   catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
-  if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'');
+  if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from Wikipedia: ':'from your notes: ')+fact.title:'');
   if(SY.user?.uid!==userId)return;
   chatSave(chat,projectKey);
   if(KEY===projectKey&&CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
@@ -28062,7 +28065,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=423; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=424; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39215,7 +39218,7 @@ const CHANGES=[
   {v:'1.0',d:'6 Dec 2026',items:['First version: lab questions with simple explanations','New project: turn your own notes into a quiz','Download and import projects','Question tracker to jump to any question']}
 ];
 const HELP_GUIDE=[
-  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the microphone at the top of the Revi chat to open it and start talking. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the microphone at the top of the Revi chat to open it and start talking. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['🚀','Getting started',['Sign in with Google so your progress, themes, and notes sync across devices.','Link your local study folders during the welcome setup (or anytime from <b>Settings → Features → Link local folders</b>) to open notes, PDFs, and timetables right away.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides, or lab files.','The <b>Project</b> page shows your progress, next to-do, and upcoming timeline.']],
   ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','Use the tabs under the title to change quiz, or press <b>New quiz</b>. Tap <b>＋</b> to upload files into a quiz. <b>Settings</b> has the question limit, order and timer.','To practise mistakes, open <b>Type</b> and choose <b>Only my wrong ones</b>.','The short <b>Daily Quiz</b> is in <b>Alerts</b> (the bell). Choose 3, 5, 10 or 15 minutes, or Off, in <b>Settings</b> on the Quiz page.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
   ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
@@ -39552,7 +39555,7 @@ window.initMediaAnalytics=(anime=false)=>{
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* what js/admin-permissions.js needs to know about the open page */
 /* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
-window.aiBridge={picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+window.aiBridge={notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
@@ -45278,7 +45281,8 @@ if(!GATE)enterApp();
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=6" defer></script>
 <script src="./js/ai-server.js?v=2" defer></script>
-<script src="./js/noema.js?v=14" defer></script>
+<script src="./js/ai-facts.js?v=1" defer></script>
+<script src="./js/noema.js?v=15" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

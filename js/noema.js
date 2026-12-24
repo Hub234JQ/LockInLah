@@ -633,9 +633,11 @@ body.noe-on #app{max-width:1600px!important}
 .noe-photo{display:grid;min-height:0;place-items:center;font-size:13px;color:#cfc4ec}
 .noe-photo a{display:grid;place-items:center;min-height:0;height:100%;width:100%}
 .noe-photo img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:14px;background:#fff;box-shadow:0 10px 40px #05030fb3}
+#noe .noe-src{margin:8px 0 0;font-size:12px;color:#cfc4ec}.noe-src a{color:inherit}
 .noe-cap{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;color:#cfc4ec}.noe-cap a{color:inherit}
 #noe .noe-cap button{border:0;background:none;padding:4px 6px;min-height:0;font-size:12px;text-decoration:underline;cursor:pointer}
-#noe .noe-bar textarea{min-height:36px;overflow-y:auto}
+#noe .noe-bar textarea{field-sizing:fixed;height:36px;min-height:36px;padding:7px 6px;line-height:22px;overflow-y:auto}
+#noe .noe-bar textarea:placeholder-shown{height:36px!important}
 #noe:has(.noe-picture:not([hidden])) .noe-ideas{display:none}
 #noe:has(.noe-picture:not([hidden])) .noe-words{max-height:26dvh}
 @media(max-height:660px){.noe-ideas{display:none}#noe .noe-words{max-height:24dvh}}
@@ -884,10 +886,18 @@ body.noe-on #app{max-width:1600px!important}
   }
   async function say(text, chips, ja) { halt(); const turn = S.turn; showAnswer('', text, true); setMode('speak'); if (chips) ideas(chips); await speak(text, turn, ja); if (turn === S.turn && $('.noe-words')) setMode('idle'); }
   function answerAsk(ok) { const yes = S.ask; S.ask = null; if (!yes) return; if (ok) yes(); else { SFX.stop(); say('Okay, I left it as it was.', IDEAS, '承知しました。変更はありません。'); } }
+  /* "how many days until my aml test": from the student's own dates */
+  function daysTo(t) {
+    const m = t.match(/^(?:how many |how long )?(?:days? |weeks? )?(?:until|till|to|before) (?:my |the |our )?(.+)$/) || t.match(/^when (?:is|s) (?:my |the |our )(?:next )?(.+)$/); if (!m) return '';
+    const w = m[1].split(' ').filter(x => x.length > 1), e = facts().next.find(e => { const n = ` ${plain(e.title)} `; return w.length && w.every(x => n.includes(` ${x}`)); });
+    return e ? `${e.title} is ${e.days === 0 ? 'today' : e.days === 1 ? 'tomorrow' : `in ${e.days} days`}.` : '';
+  }
   function command(q) {
     const t = plain(q); let m;
     if (S.ask) { if (/^(yes|yeah|yep|ya|ok|okay|sure|do it|confirm|correct)\b/.test(t)) { answerAsk(true); return true; } if (/^(no|nope|nah|cancel|dont|don t|never mind)\b/.test(t)) { answerAsk(false); return true; } S.ask = null; }
     if (m = q.match(/\bi mean,? (\S.*)$/i)) return command(m[1]); // "stop the music I mean what can you do": the last part is what they want
+    const sure = window.aiFacts?.sum(q) || daysTo(t); // sums and dates are worked out here, because AI often gets them wrong
+    if (sure) { S.chat.push({ role: 'user', content: q }, { role: 'assistant', content: sure }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); say(sure, null, '計算しました。答えは画面に表示しています。'); return true; }
     if (/^(stop|quiet|be quiet|stop talking)$/.test(t)) { stop(); return true; }
     if (/^(please |can you |could you )?(stop|pause|mute|turn off|off|silence) (the |this |that |all |your )?(background |bg )?(music|song|songs|sound|sounds|hum|humming|noise)( please)?$/.test(t)) {
       const was = B().musicOff?.(); CFG.hum = false; if (/sound|noise/.test(t)) CFG.sfx = false; saveCfg(); humOff(); muteIcon();
@@ -909,14 +919,18 @@ body.noe-on #app{max-width:1600px!important}
   }
 
   /* ---------- Asking ---------- */
-  function prompt(q) {
+  function prompt() {
+    const b = B();
+    return 'You are Revi, the calm and precise AI guide inside LockInLah, a study site for polytechnic students. Help with their studies, and answer questions on any other topic just as well. You are your own original character, not one from any show, game or book. '
+      + (japanese() ? 'Write the answer in English. ' : '')
+      + 'Start with one short sentence that answers exactly what was asked, then add only what helps: a small concrete example, or 2 to 4 short lines that start with "- ". Never start with "Okay", "Let us" or praise, and never repeat the question. Use plain words and explain any technical term in a few words. Stay under ' + (b.local?.() ? 60 : 90) + ' words unless asked for more, because your reply is read aloud. Only when they ask for code, give it in a code block. A short message such as "why" or "example" is about your last answer. Understand typos and Singlish. If you are not sure, say so instead of guessing.';
+  }
+  /* what changes with each question goes last, so the laptop's AI can reuse the part it has already read */
+  function context(q) {
     const b = B(), d = new Date(), has = r => r.test(q);
     const notes = has(/\b(notes?|remind\w*|due|today|tomorrow|plan|next|deadline|test|exam|todo|to-do)\b/i) ? b.notes?.() : '', res = has(/\b(wrong|mistakes?|results?|scores?|weak\w*|progress|study next|revis\w*|quiz me|plan)\b/i) ? b.results?.() : '';
     const dd = has(/\b(class|classes|lessons?|timetable|today|tomorrow|week|plan|next|deadline|test|exam|due|busy|free|study)\b/i) ? facts() : null, day = dd ? '\nClasses today: ' + (dd.classes.map(c => c.name + ' ' + c.time).join('; ') || 'none') + '\nComing up: ' + (dd.next.slice(0, 6).map(e => e.title + ' ' + inDays(e.days)).join('; ') || 'nothing') : '';
-    return 'You are Revi, the calm and precise AI guide inside LockInLah, a study site for polytechnic students. Help with their studies, and answer questions on any other topic just as well. You are your own original character, not one from any show, game or book. '
-      + (japanese() ? 'Write the answer in English. ' : '')
-      + 'Give the answer first, in plain words. Stay under ' + (b.local?.() ? 60 : 90) + ' words unless asked for more, because your reply is read aloud. When steps or key points help, add 2 to 4 short lines that start with "- ". Understand typos and Singlish. If you are not sure, say so.\n'
-      + `Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. Current project: ${b.project?.() || 'none'}.`
+    return `\n\n(Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. Current project: ${b.project?.() || 'none'}.)`
       + day + (notes ? '\nTheir pending notes:\n' + notes : '') + (res ? '\nTheir quiz results:\n' + res : '');
   }
   /* "show me a picture of a bed": no AI needed, so it answers at once */
@@ -943,9 +957,7 @@ body.noe-on #app{max-width:1600px!important}
     const small = !!B().local?.(), past = S.chat.filter(m => !m.err).slice(small ? -3 : -9); // the laptop's AI needs seconds to read a long history
     while (past[0]?.role === 'assistant') past.shift();
     const paired = CFG.voice && canTalk && japanese() && !!pickVoice();
-    const delivery = CFG.voice && canTalk ? '\nStart with one short, direct sentence, then give detail.' : '';
     const format = paired ? '\nFor speech, immediately after EACH English sentence or bullet add a new line starting [JA] followed by its concise polite Japanese translation ending with 。 Alternate English and [JA] lines. Keep the English unlabelled. Do not translate code.' : '';
-    const msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt(q) + delivery + format + (pic ? `\n\nA picture of ${pic} is already on the screen beside your answer. Describe it briefly and never say you cannot show pictures.` : '') + '\n\nThe student says: ') + (i < past.length - 1 ? m.content.slice(0, small ? 400 : 700) : m.content) }));
     SFX.send(); burst(.45); $('.noe-ideas')?.replaceChildren();
     const box = $('.noe-words'); if (box) box.innerHTML = `<p class="noe-you">${esc(q)}</p>`;
     setMode('think');
@@ -955,7 +967,10 @@ body.noe-on #app{max-width:1600px!important}
       $('.noe-words').insertAdjacentHTML('beforeend', aiServer.slot()); return;
     }
     if (turn !== S.turn) return;
-    let text, pairs; const read = reader(turn, paired); S.busy = turn; S.part = '';
+    S.busy = turn; S.part = '';
+    const fact = await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
+    const last = past.length - 1, msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt() + format + '\n\nThe student says: ') + (i < last ? m.content.slice(0, small ? 400 : 700) : m.content + context(q) + (window.aiFacts?.tell(fact) || '') + (pic ? `\n\nA picture of ${pic} is already on the screen beside your answer. Describe it briefly and never say you cannot show pictures.` : '')) }));
+    let text, pairs; const read = reader(turn, paired);
     const onText = r => {
       if (turn !== S.turn || !r.text) return;
       const reply = paired ? splitReply(r.text, false) : r;
@@ -963,7 +978,7 @@ body.noe-on #app{max-width:1600px!important}
       if (!S.part) { SFX.answer(); burst(1); setMode('speak', 'Answering'); }
       S.part = text; showLive(q, text); read(text, false, reply.pairs);
     };
-    try { text = String((await B().ask(msgs, { signal: S.abort.signal, onText })).text || '').trim(); if (paired) ({ text, pairs } = splitReply(text, true)); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
+    try { text = String((await B().ask(msgs, { signal: S.abort.signal, onText, temperature: .3 })).text || '').trim(); if (paired) ({ text, pairs } = splitReply(text, true)); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
     catch (e) {
       if (turn !== S.turn) return;
       halt(true); S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true);
@@ -973,10 +988,15 @@ body.noe-on #app{max-width:1600px!important}
     if (turn !== S.turn) return;
     const seen = !!S.part; S.part = '';
     S.chat.push({ role: 'assistant', content: text }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
-    if (!seen) { SFX.answer(); burst(1); } showAnswer(q, text, false, seen); setMode('speak', CFG.voice && canTalk ? 'Speaking' : 'Answering');
+    if (!seen) { SFX.answer(); burst(1); } showAnswer(q, text, false, seen); sourceLine(window.aiFacts?.source(fact, text)); setMode('speak', CFG.voice && canTalk ? 'Speaking' : 'Answering');
     if (CFG.voice && canTalk) await read(text, true, pairs); else await new Promise(r => setTimeout(r, Math.min(3400, text.length * 9)));
     if (turn !== S.turn || !document.getElementById('noe')) return;
     setMode('idle'); if (!S.retry && CFG.talk && CFG.voice && (!japanese() || pickVoice())) listen();
+  }
+  /* where the facts came from */
+  function sourceLine(f) {
+    const box = $('.noe-words'); if (!f || !box) return;
+    box.insertAdjacentHTML('beforeend', `<p class="noe-src">${f.url ? `Source: <a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.title)}, Wikipedia</a>` : `From your notes: ${esc(f.title)}`}</p>`);
   }
   function halt(failed) { // stop whatever is going on, quietly
     if (S.busy && !failed && S.chat.at(-1)?.role === 'user') { if (S.part) { S.chat.push({ role: 'assistant', content: S.part }); store(S.key, S.chat); } else S.chat.pop(); }
