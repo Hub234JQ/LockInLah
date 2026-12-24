@@ -7255,7 +7255,7 @@ async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
-  if(window.reviSession?.explicit.test(typed)||window.reviInSession?.()){
+  if(window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.()){
     if(t)t.value='';
     openReviPage(false,typed);
     return;
@@ -28181,7 +28181,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=438; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=439; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39904,7 +39904,20 @@ function reviSessionProvider(){
   const model=makeLocalFirst(true);
   return {name:'LM Studio',ask:(messages,signal,reviSize,onText)=>model(messages,{signal,onText,cache:false,modelTier:'quick',reviSize})};
 }
-window.aiBridge={localStatus:()=>({
+async function reviSaveVideo(video){
+  const owner=bonusQuizOwner();
+  if(!owner || owner!==SY.user?.uid)return 'account';
+  const item={url:video.embed,title:video.title,image:video.image||'',duration:video.seconds?awFmt(video.seconds):''};
+  if(!item.url?.startsWith(AW_EPORNER+'embed/')||!awFavoriteRows([item]).length)return 'invalid';
+  const sync=awWatchFavoriteSync(owner);
+  if(!sync)return 'account';
+  try{
+    await sync.update({item,addOnly:true});
+    if(owner!==bonusQuizOwner()||owner!==SY.user?.uid||sync!==awFavoriteSync)return 'unknown';
+    return awFavorites(owner).some(row=>row.url===item.url)?'verified':'unknown';
+  }catch{return 'unknown'}
+}
+window.aiBridge={saveVideo:reviSaveVideo,localStatus:()=>({
   model:ls.get(PROVS.lmstudio.mkey,''),version:APP_SHELL_VERSION,
   signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
@@ -45647,9 +45660,9 @@ if(!GATE)enterApp();
 <script src="./js/admin-permissions.js?v=6" defer></script>
 <script src="./js/ai-server.js?v=7" defer></script>
 <script src="./js/ai-facts.js?v=1" defer></script>
-<script src="./js/revi-session.js?v=8" defer></script>
+<script src="./js/revi-session.js?v=9" defer></script>
 <script src="./js/revi-models.js?v=1" defer></script>
-<script src="./js/noema.js?v=24" defer></script>
+<script src="./js/noema.js?v=25" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

@@ -128,7 +128,27 @@
       more ? 'Would you like more results or a different order?' : 'What would you like to explore next?',choices:choices.slice(0,3)};
   }
 
-  function renderList(box, result, previews = true, play) {
+  // Only act on an unambiguous entry from this conversation.
+  function libraryRequest(q, chart) {
+    const clean = s => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    let t = clean(q).replace(/^(?:(?:please|revi|can you|could you|would you) )+/,'');
+    const add = /^(?:add|put)\b/.test(t) && /\blibrary\b/.test(t);
+    if (!add && !(/^save\b/.test(t) && (chart || /\blibrary\b/.test(t)))) {
+      if (/\b(?:saved|save|added|add)\b/.test(t) && /\blibrary\b/.test(t)) return {};
+      return null;
+    }
+    t = t.replace(/^(save|add|put)\b/,'').replace(/\b(?:(?:to|in|into) )?(?:my |the )?library\b/,'').trim().replace(/^for /,'');
+    const items = chart?.items || [];
+    const pos = t.match(/^(?:the )?(?:video |result |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| video| result)?$/);
+    if (pos) {
+      const n = Number(pos[1]) || 'first second third fourth fifth one two three four five'.split(' ').indexOf(pos[1]) % 5 + 1;
+      return {item:items[n-1]};
+    }
+    const matches = (chart?.pool || []).filter(row=>row.title && clean(row.title)===t);
+    return {item:matches.length===1 ? matches[0] : undefined};
+  }
+
+  function renderList(box, result, previews = true, play, save) {
     const list = document.createElement('ol');
     list.className = previews ? 'noe-results noe-gallery' : 'noe-results';
     for (const [index,item] of result.items.entries()) {
@@ -165,6 +185,14 @@
         const caption = document.createElement('div');
         add(caption,'noe-title',item.title || item.label);
         if (Number.isFinite(item.views)) add(caption,'noe-views',item.views.toLocaleString('en-US')+' views');
+        if (item.embed && save) {
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'noe-chip noe-save';
+          button.textContent = 'Save to Library';
+          button.setAttribute('aria-label','Save '+item.title+' to Library');
+          button.onclick = () => save(item);
+          caption.append(button);
+        }
         li.append(a,caption);
       }
       list.append(li);
@@ -243,5 +271,5 @@
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { explicit, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();
