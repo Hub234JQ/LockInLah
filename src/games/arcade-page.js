@@ -103,6 +103,7 @@ app.addEventListener('click',e=>{
     }
     kkStop();KK.msg='';arcPage();window.scrollTo(0,0);return;
   }
+  if(a==='kk-full')return kkFull();
   if(a==='kk-hide-video'&&KK.run?.video){
     const frame=app.querySelector('.kk-video-frame');
     if(frame){frame.hidden=!frame.hidden;b.textContent=frame.hidden?'Show video':'Hide video';b.setAttribute('aria-pressed',String(frame.hidden))}

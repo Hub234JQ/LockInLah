@@ -112,11 +112,14 @@
     return best && { from: 'wiki', title: best.title, url: best.url };
   }
   /* files: { name: text } of the open project. Gives passages, { from: 'none' } when a fact could not be checked, or null when no facts are needed. Never throws */
+  /* Revi's settings can turn off look-ups, so no words from a question leave this device */
+  const online = () => { try { return JSON.parse(localStorage.getItem('rq-noema-settings') || '{}').online !== false; } catch { return true; } };
   async function look(q, files, signal) {
     q = String(q || ''); const n = notes(q, files); if (n) return n;
     if (!worldly(q)) return null;
+    if (!online()) return { from: 'off' };
     try { return await wiki(q, signal) || { from: 'none' }; } catch { return { from: 'none' }; }
   }
-  const tell = f => !f ? '' : f.from === 'none' ? '\n\n(This could not be looked up just now. If it is about a recent event, a current holder, a score or an exact number, reply only "I could not check this just now, so I do not want to guess." and nothing else.)' : `\n\nFacts to answer from (${f.from === 'notes' ? `the student’s own notes, “${f.title}”` : 'Wikipedia'}). They are newer and more reliable than your memory. Use only the part that answers the question, and never mix up two people or things. If they do not answer it, say you are not sure.\n${f.from === 'notes' ? f.text : f.pages.map(p => `- ${p.title}: ${p.text}`).join('\n')}`;
-  window.aiFacts = { sum, look, tell, source, notes, worldly };
+  const tell = f => !f || f.from === 'off' ? '' : f.from === 'none' ? '\n\n(This could not be looked up just now. If it is about a recent event, a current holder, a score or an exact number, reply only "I could not check this just now, so I do not want to guess." and nothing else.)' : `\n\nFacts to answer from (${f.from === 'notes' ? `the student’s own notes, “${f.title}”` : 'Wikipedia'}). They are newer and more reliable than your memory. Use only the part that answers the question, and never mix up two people or things. If they do not answer it, say you are not sure.\n${f.from === 'notes' ? f.text : f.pages.map(p => `- ${p.title}: ${p.text}`).join('\n')}`;
+  window.aiFacts = { sum, online, look, tell, source, notes, worldly };
 })();

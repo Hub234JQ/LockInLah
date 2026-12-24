@@ -1626,19 +1626,60 @@ body.chat-open #menufab:not(.open){z-index:40}
 
 @media(max-width:600px){.adm-directory-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.adm-perm-grid,.st-pie-wrap{grid-template-columns:1fr!important}}
-.cam-game-page{display:grid;gap:10px}
-.cam-stage-card{padding:10px;display:grid;gap:10px}
-.cam-stage{position:relative;border-radius:14px;overflow:hidden;background:#090d16;border:1px solid var(--line);aspect-ratio:16/10;min-height:300px;max-height:70vh}
-.cam-stage:fullscreen{aspect-ratio:auto;min-height:100dvh;max-height:none;height:100dvh;width:100vw;border-radius:0;border:0}
-.cam-hud-pill{position:absolute;top:10px;left:10px;padding:4px 10px;border-radius:999px;background:rgba(2,6,23,.68);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font-size:11.5px;font-weight:600;line-height:1.25;white-space:nowrap}
-.cam-dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(2,6,23,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none;z-index:2}
-.cam-dock::-webkit-scrollbar{display:none}
-.cam-dock>*{flex:0 0 auto;white-space:nowrap}
-.cam-toggle{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--zone);border:1px solid var(--line)}
-.cam-spell-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:8px}
-.cam-spell-card{transition:border-color .15s,box-shadow .15s,transform .12s}
-.cam-spell-card:active{transform:scale(.97)}
-@media(max-width:680px){.cam-game-page{gap:8px}.cam-stage-card{padding:8px;gap:8px}.cam-stage{aspect-ratio:3/4;min-height:56dvh;max-height:74dvh;border-radius:12px}.cam-hud-pill{top:8px;left:8px;padding:4px 8px;font-size:11px}.cam-dock{bottom:8px;padding:5px 6px;gap:5px;border-radius:16px}.cam-spell-strip{display:flex;overflow-x:auto;gap:7px;padding-bottom:2px;scroll-snap-type:x proximity;scrollbar-width:none}.cam-spell-strip::-webkit-scrollbar{display:none}.cam-spell-card{flex:0 0 auto;min-width:132px;scroll-snap-align:start}}
+/* Anime Cam page: the camera with its tabs and buttons (js/cam-kit.js) */
+.cam-game-page{display:grid;gap:12px;max-width:1120px;margin:0 auto}
+.cam-game-page [hidden]{display:none!important}
+.cam-head{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.cam-head h2{flex:1 1 auto;margin:0;font-size:clamp(18px,4vw,24px);white-space:nowrap}
+.cam-tabs{width:fit-content;max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.cam-tabs .chip{white-space:nowrap}
+.cam-stage{position:relative;width:100%;aspect-ratio:16/10;min-height:340px;max-height:calc(100dvh - 250px);border-radius:18px;overflow:hidden;background:#0c0e18;border:1px solid var(--line)}
+.cam-stage[data-tab="fog"],.cam-stage[data-tab="face"]{max-height:calc(100dvh - 190px)}
+.cam-stage canvas{width:100%;height:100%;display:block;touch-action:none}
+.cam-stage[data-tab="fog"] canvas{cursor:crosshair}
+.cam-stage:fullscreen{aspect-ratio:auto;max-height:none;width:100vw;height:100dvh;border-radius:0;border:0}
+.cam-hud-pill{position:absolute;top:12px;left:12px;padding:5px 11px;border-radius:9px;background:rgba(10,12,24,.62);backdrop-filter:blur(8px);color:#eef0fa;font:500 12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+.cam-corner{position:absolute;top:10px;right:10px;display:flex;gap:8px}
+.cam-round{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(10,12,24,.55);backdrop-filter:blur(8px);color:#fff;cursor:pointer}
+.cam-round:hover{background:rgba(10,12,24,.8)}
+.cam-start{position:absolute;inset:0;display:grid;place-items:center;padding:16px 16px 74px;text-align:center;pointer-events:none}
+.cam-start>div{display:grid;gap:8px;justify-items:center;max-width:340px;pointer-events:auto;text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.cam-start b{font-size:clamp(20px,4.4vw,27px);color:#fff}
+.cam-start p{margin:0 0 8px;font-size:14px;line-height:1.5;color:#dfe3f2}
+.cam-start .btn{min-height:46px;padding:8px 26px;text-shadow:none}
+.cam-hint{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:8px 14px;border-radius:12px;background:rgba(10,12,24,.7);color:#fff;font-size:14px;line-height:1.35;text-align:center;pointer-events:none}
+.cam-dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:calc(100% - 16px);padding:6px;border-radius:16px;background:rgba(10,12,24,.66);backdrop-filter:blur(10px);overflow-x:auto;scrollbar-width:none}
+.cam-dock::-webkit-scrollbar,.cam-tabs::-webkit-scrollbar{display:none}
+.cam-dock>*{flex:0 0 auto}
+.cam-dock .chip{min-height:42px;margin:0;padding:6px 13px;border-color:transparent;background:rgba(255,255,255,.1);color:#fff;font-size:13.5px;white-space:nowrap}
+.cam-dock .chip:hover{background:rgba(255,255,255,.2)}
+.cam-dock .chip.on{background:var(--ac);color:var(--ac-ink,#0b1020)}
+.cam-dock .cam-ico{display:grid;place-items:center;width:42px;padding:0}
+.cam-seg{display:flex;gap:2px;padding:2px;border-radius:13px;background:rgba(255,255,255,.08)}
+.cam-seg .chip:not(.on){background:transparent}
+.cam-slide{display:flex;align-items:center;gap:8px;min-height:42px;margin:0;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.1);color:#fff}
+.cam-slide input{width:clamp(84px,16vw,150px);min-height:32px;margin:0;padding:0;accent-color:#fff;background:transparent}
+.cam-err{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--no) 12%,transparent);color:var(--no);font-size:14px}
+#cam-under{display:grid;gap:10px}
+#cam-under:empty{display:none}
+.cam-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cam-row .project-strip{width:fit-content;margin:0}
+.cam-spells{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:8px}
+.cam-spell{display:flex;align-items:center;gap:10px;min-height:58px;margin:0;padding:8px 12px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.cam-spell i{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff 0 12%,var(--c) 42%,color-mix(in srgb,var(--c) 20%,transparent) 72%);box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}
+.cam-spell span{display:grid;min-width:0}
+.cam-spell b{font-size:14px;line-height:1.25}
+.cam-spell small{color:var(--mut);font-size:12.5px}
+.cam-spell[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+.cam-over{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0}
+.cam-over .btn{margin-inline-start:auto}
+.cam-eyes{display:flex;align-items:center;gap:4px;font-size:14px}
+.cam-eyes .mut{margin-inline-end:6px}
+.cam-dot{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.cam-dot::before{content:"";width:26px;height:26px;border-radius:50%;background:linear-gradient(var(--c1),var(--c2));box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)}
+.cam-dot[aria-pressed="true"]::before{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ac)}
+@media(max-width:680px){.cam-game-page{gap:10px}.cam-head h2{flex-basis:auto}.cam-tabs{width:100%}.cam-tabs .chip{flex:1 1 auto;padding-inline:8px}.cam-stage{aspect-ratio:auto;height:calc(100dvh - 330px);min-height:400px;max-height:none;border-radius:16px}.cam-stage[data-tab="fog"],.cam-stage[data-tab="face"]{height:calc(100dvh - 290px);max-height:none}.cam-dock{left:8px;right:8px;transform:none;max-width:none;justify-content:safe center}.cam-spells{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.cam-spell{flex:0 0 auto}}
+
 .aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 .adm-pages-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.adm-pages-head h3{margin:0;white-space:nowrap}.adm-pages-head input{width:min(240px,60%);min-height:42px;margin:0;font-size:16px}.adm-pages{margin:0;padding:12px 0 4px}.adm-pages h4{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--mut)}.adm-pages>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}.adm-pages button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;margin:0;padding:7px 12px 7px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.adm-pages button:is(:hover,:focus-visible){border-color:var(--co)}.adm-pages i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--co)}.adm-pages i svg{width:18px;height:18px;margin:0}.adm-pages span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.adm-pages [hidden]{display:none!important}.dashboard-head:has([data-a="adm-load"]){flex-wrap:nowrap}@media(max-width:600px){.adm-pages>div{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-pages button{font-size:13px;gap:8px}}
 .adm-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}.adm-anime-section{margin-top:14px}.adm-anime-section h3{margin:0}.adm-account-id code{overflow-wrap:anywhere}
@@ -4172,6 +4213,30 @@ select.ka-control{padding-inline-end:28px}
 @media(max-width:600px),(pointer:coarse){
   .ggg-source-actions :is(.chip,.btn),.ggg-saved-controls :is(.chip,select){min-height:44px}
 }
+/*@file src/karaoke/full-screen.css*/
+/* K Sing full screen. Hidden in the normal page. */
+.kk-tv{display:none}
+.kk-sound-only{display:none}
+body.kk-full{overflow:hidden}
+body.kk-full .kk-video-stage .kk-video-frame{position:fixed;inset:0;z-index:1100;display:block;width:100vw;height:100dvh;max-width:none;margin:0;border-radius:0;aspect-ratio:auto;background:#000}
+body.kk-full .kk-video-stage .kk-sound-only{background:radial-gradient(ellipse at 50% 30%,#27406f,#0b1226 60%,#05070f)}
+body.kk-full .kk-tv{display:block;position:absolute;inset:0;pointer-events:none;color:#fff;font-family:'Space Grotesk',Inter,'Noto Sans JP',sans-serif}
+.kk-tv-top{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left));background:linear-gradient(#000a,transparent);transition:opacity .3s}
+.kk-tv-song{min-width:0;text-shadow:0 1px 4px #000}.kk-tv-song b,.kk-tv-song span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kk-tv-song b{font-size:18px}.kk-tv-song span{font-size:14px;opacity:.85}
+.kk-tv-bar{display:flex;gap:8px;flex:none;pointer-events:auto}
+.kk-tv-bar button{min-width:44px;min-height:44px;display:inline-grid;grid-auto-flow:column;gap:6px;place-items:center;border:1px solid #ffffff40;border-radius:12px;background:#0b1020b8;color:#fff;padding:0 10px;cursor:pointer;font-size:15px}
+.kk-tv-bar button:hover{background:#26345c}.kk-tv-bar button>svg{width:20px;height:20px}
+body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}body.kk-quiet .kk-video-frame,body.kk-quiet .kk-shield{cursor:none}
+.kk-tv-words{position:absolute;left:5vw;right:5vw;bottom:max(6dvh,env(safe-area-inset-bottom));display:grid;gap:clamp(6px,1.6dvh,18px)}
+.kk-tv-words[hidden]{display:none}
+.kk-tv-words::before{content:attr(data-dots);position:absolute;bottom:100%;left:0;font-size:clamp(16px,3dvh,30px);letter-spacing:.3em;color:#58a6ff;text-shadow:0 0 4px #fff,0 0 2px #fff}
+.kk-tv-line{min-height:1.25em;font-weight:700;line-height:1.25;font-size:clamp(20px,calc(min(6.2vw,11dvh)/var(--long,1)),92px);justify-self:start;max-width:100%;text-align:left}
+.kk-tv-line.two{justify-self:end;text-align:right}
+@media(orientation:portrait){.kk-tv-line{font-size:clamp(22px,calc(9vw/max(1,var(--long,1)*.75)),60px)}}
+/* white words with a dark edge; the sung part is a blue copy with a white edge, cut to how far the singer is */
+.kk-tv-line span{position:relative;display:inline-block;color:#fff;-webkit-text-stroke:.16em #10182c;paint-order:stroke fill}
+.kk-tv-line span::after{content:attr(data-w);position:absolute;inset:0;white-space:nowrap;color:#1f6fff;-webkit-text-stroke:.16em #fff;paint-order:stroke fill;clip-path:inset(-20% calc(100% - var(--w,0%)) -20% 0)}
+.kk-tv-line span[style*="--w:100"]::after,.kk-tv-line span[style*="--w: 100"]::after{clip-path:inset(-20% -10% -20% -10%)}
 /*@file src/main/phones-last.css*/
 /* ---------- phone layouts (kept last so the wider-screen rules above cannot win) ---------- */
 .nt-page-title h2 .svi,.nt-page-title h2 svg{margin:0}
@@ -4190,7 +4255,9 @@ select.ka-control{padding-inline-end:28px}
   /* the round menu button: smaller, out of the way while you scroll down, and never on top of the last row */
   #menufab{width:48px;height:48px;font-size:20px;right:12px;transition:transform .2s,opacity .2s}
   body.fab-away #menufab:not(.open):not(.dragging){transform:translateY(24px) scale(.6);opacity:0;pointer-events:none}
-  body:has(#menufab:not([hidden])) .wrap{padding-bottom:76px}
+  /* room for the bottom bar and the round button, added once: the page, the layout and the content each used to add their own */
+  body:has(#menufab:not([hidden])) .wrap{padding-bottom:12px}
+  body:has(#app-nav:not([hidden])) .study-layout{padding-bottom:58px!important}
   /* Timetable */
   .wrap:has(#tt-tl) .lf-bar{display:none}
   #tt-tl{padding:12px}
@@ -7145,7 +7212,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',fog:'Fog Mirror',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Cam',fog:'Anime Cam (Fog Mirror)',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -12145,6 +12212,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
       if(!run.hold)kkSkipIntro(run,elapsed,duration);
       kkVideoProgress(run,elapsed,duration);
       kkLyricReal(elapsed,duration);
+      kkTvTick(run,elapsed,duration);
       kkVideoVoice(run,elapsed);
     }
     run.raf=requestAnimationFrame(tick);
@@ -12187,6 +12255,7 @@ const kkIconFill=path=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden
 const KK_ICON={back:kkIcon10(-1),forward:kkIcon10(1),play:kkIconFill('M8 5v14l11-7z'),pause:kkIconFill('M7 5h3.500v14H7zM13.500 5H17v14h-3.500z'),next:kkIconFill('M6 5v14l9.500-7zM16.500 5H19v14h-2.500z')};
 function kkPlayIcon(playing){
   const button=document.getElementById('kk-play-btn'),label=playing?'Pause':'Play';
+  const tv=app.querySelector('.kk-tv [data-arc="kk-play-toggle"]');if(tv)tv.innerHTML=playing?KK_ICON.pause:KK_ICON.play;
   if(!button||button.title===label)return;
   button.innerHTML=playing?KK_ICON.pause:KK_ICON.play;button.title=label;button.setAttribute('aria-label',label);
 }
@@ -12955,13 +13024,14 @@ function kkHTML(){
         <button type="button" class="btn alt" data-arc="kk-lyrics-file"${dis}>Import LRC or TXT</button><input type="file" id="kk-lyrics-file" accept=".lrc,.txt,text/plain" hidden${dis}>
       </details></section>`;
   }
-  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" aria-label="Local song"></audio>':R.clip?`<p class="mut kk-media-note">${t.kind==='preview'?'Song preview':'Audio recording'}</p><audio id="kk-clip" class="kk-clip" aria-label="Song preview"></audio>`:`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div><button type="button" class="kk-shield" data-arc="kk-play-toggle" aria-label="Pause or play"></button>':'<video id="kk-local-video" playsinline></video>'}</div>`}${t.kind!=='youtube'&&!R.previewSeconds?'<p class="mut kk-media-note" id="kk-media-loading" role="status">Loading recording…</p>':''}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><input type="range" id="kk-video-progress" min="0" max="1" step="1" value="0" aria-label="Song position"><span class="mut" id="kk-video-elapsed">0:00</span></div>
+  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video>'+kkTvHTML(R,t)+'</div>':'<audio id="kk-clip" class="kk-clip" aria-label="UltraStar song"></audio>'+kkSoundOnly(R,t)):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video>'+kkTvHTML(R,t)+'</div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" aria-label="Local song"></audio>'+kkSoundOnly(R,t):R.clip?`<p class="mut kk-media-note">${t.kind==='preview'?'Song preview':'Audio recording'}</p><audio id="kk-clip" class="kk-clip" aria-label="Song preview"></audio>${kkSoundOnly(R,t)}`:`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div><button type="button" class="kk-shield" data-arc="kk-play-toggle" aria-label="Pause or play"></button>':'<video id="kk-local-video" playsinline></video>'}${kkTvHTML(R,t)}</div>`}${t.kind!=='youtube'&&!R.previewSeconds?'<p class="mut kk-media-note" id="kk-media-loading" role="status">Loading recording…</p>':''}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><input type="range" id="kk-video-progress" min="0" max="1" step="1" value="0" aria-label="Song position"><span class="mut" id="kk-video-elapsed">0:00</span></div>
     <div class="kk-video-tools">
       <div class="kk-transport">
         <button type="button" data-arc="kk-seek" data-v="-10" aria-label="Back 10 seconds" title="Back 10 seconds">${KK_ICON.back}</button>
         <button type="button" class="kk-main" id="kk-play-btn" data-arc="kk-play-toggle" aria-label="Pause" title="Pause">${KK_ICON.pause}</button>
         <button type="button" data-arc="kk-seek" data-v="10" aria-label="Forward 10 seconds" title="Forward 10 seconds">${KK_ICON.forward}</button>
         <button type="button" data-arc="kk-next-song" aria-label="Next song" title="Next song">${KK_ICON.next}</button>
+        ${R.previewSeconds?'':kkFullButton()}
       </div>
       <button type="button" class="chip" data-arc="kk-voice" aria-pressed="false">Pitch Match</button>
       ${kmButton()}
@@ -13067,6 +13137,95 @@ app.addEventListener('submit',event=>{
   const full={...track,kind:'youtube',id,dur:0,fullUnavailable:false,fullCandidate:track};
   KK.track=full;void kkFindLyrics(full);void kkStartVideo(full);
 });
+/*@file src/karaoke/full-screen.js*/
+/* K Sing full screen: the video fills the screen with two big lyric lines over it, like a karaoke machine */
+const kkFullOn=()=>document.body.classList.contains('kk-full');
+let kkFullTimer=0,kkFullIdle=0;
+function kkFull(on=!kkFullOn()){
+  if(on===kkFullOn())return;
+  document.body.classList.toggle('kk-full',on);
+  clearInterval(kkFullTimer);clearTimeout(kkFullIdle);document.body.classList.remove('kk-quiet');
+  if(on){
+    document.activeElement?.blur?.();
+    document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});
+    /* stays on from song to song, and closes by itself when nothing is playing */
+    let away=0;
+    kkFullTimer=setInterval(()=>{away=KK.run?.video&&app.querySelector('.kk-video-frame')?0:away+1;if(away>8||VIEW!=='arcade')kkFull(false)},1000);
+    kkFullWake();
+  }else if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
+  if(KK.run)KK.run.tvKey='';
+}
+/* the buttons hide after a while so only the video and the words are left */
+function kkFullWake(){
+  if(!kkFullOn())return;
+  document.body.classList.remove('kk-quiet');clearTimeout(kkFullIdle);
+  kkFullIdle=setTimeout(()=>{if(kkFullOn()&&!app.querySelector('.kk-tv-bar:focus-within'))document.body.classList.add('kk-quiet')},3500);
+}
+for(const type of ['pointermove','pointerdown','keydown'])document.addEventListener(type,kkFullWake,{passive:true});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&kkFullOn())kkFull(false)});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&kkFullOn()&&!document.querySelector('.ov-mbd,.modal')){event.preventDefault();kkFull(false)}
+});
+const KK_FULL_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const kkFullButton=()=>`<button type="button" data-arc="kk-full" aria-label="Full screen" title="Full screen with lyrics">${KK_FULL_ICON}</button>`;
+/* sits inside the video frame and only shows in full screen */
+function kkTvHTML(run,track){
+  const artist=track?.artist||track?.anime||'';
+  return `<div class="kk-tv">
+    <div class="kk-tv-top"><div class="kk-tv-song"><b>${esc(run.P.title)}</b>${artist?`<span>${esc(artist)}</span>`:''}</div>
+      <div class="kk-tv-bar">${kmButton()}<button type="button" data-arc="kk-play-toggle" aria-label="Pause or play" title="Pause or play">${KK_ICON.pause}</button><button type="button" data-arc="kk-next-song" aria-label="Next song" title="Next song">${KK_ICON.next}</button><button type="button" data-arc="kk-full" aria-label="Leave full screen" title="Leave full screen">✕</button></div></div>
+    <div class="kk-tv-words" aria-hidden="true"><div class="kk-tv-line"></div><div class="kk-tv-line two"></div></div></div>`;
+}
+const kkSoundOnly=(run,track)=>`<div class="kk-video-frame kk-sound-only">${kkTvHTML(run,track)}</div>`;
+/* Which two lines to show, and how much of the current one has been sung (0 to 1 for each word).
+   The two lines take turns: when one is finished, the line after next takes its place. */
+function kkTvLines(lines,st){
+  const list=lines.filter(line=>line.text);
+  let i=-1;while(i+1<list.length&&list[i+1].t<=st)i++;
+  const cur=Math.max(0,i),show=[list[cur],list[cur+1]];
+  if(cur%2)show.reverse();
+  return {index:i,show,current:i<0?null:list[i],next:list[i+1],wait:i<0&&list[0]?list[0].t-st:0};
+}
+const kkTvWords=text=>/[\u3040-\u30ff\u3400-\u9fff]/.test(text)&&!/\s/.test(text.trim())?[...text.trim()]:text.trim().split(/\s+/).filter(Boolean);
+function kkTvSung(line,next,words,st){
+  /* the song file has a time for every word */
+  if(line.words?.length===words.length&&words.length>1)return words.map((_,k)=>{
+    const a=line.words[k].t,b=line.words[k+1]?.t??Math.min(a+1.2,next?.t??a+1.2);return Math.max(0,Math.min(1,(st-a)/Math.max(.08,b-a)));
+  });
+  /* only the line has a time: move across at a normal singing pace, never past the next line */
+  const size=words.map(word=>word.length+1),total=size.reduce((a,b)=>a+b,0);
+  const span=Math.max(.6,Math.min((next?.t??line.t+6)-line.t-.1,Math.max(1.6,total*(words.length===total/2?.14:.13))));
+  let done=Math.max(0,Math.min(1,(st-line.t)/span))*total;
+  return size.map(n=>{const part=Math.max(0,Math.min(1,done/n));done-=n;return part});
+}
+function kkTvTick(run,now,duration){
+  if(!kkFullOn())return;
+  const box=app.querySelector('.kk-tv-words');if(!box)return;
+  const L=KK.lyr,timed=L&&!L.none&&kkTimed();
+  let lines=!L||L.none?[]:timed?kkTimedLines():L.referenceLines?.length?L.referenceLines:null;
+  if(!lines){ /* words without times: share them out over the song */
+    const plain=(L.plain||[]).filter(Boolean),total=Number.isFinite(duration)&&duration>5?duration:180;
+    lines=run.tvPlain?.L===L&&run.tvPlain.total===total?run.tvPlain.lines:plain.map((text,k)=>({text,t:k*total/plain.length}));run.tvPlain={L,total,lines};
+  }
+  const st=now+.25+(timed||L?.referenceLines?.length?L.base||0:0)+(KK.lyrOff||0),view=kkTvLines(lines,st);
+  box.hidden=!!run.hold||!lines.length;if(box.hidden){run.tvKey='';return}
+  const key=view.index+'|'+(L.romaji?1:0)+'|'+lines.length,rows=box.querySelectorAll('.kk-tv-line');
+  if(run.tvKey!==key){
+    run.tvKey=key;
+    rows.forEach((row,k)=>{
+      const line=view.show[k],text=line?kkDisplayLyric(line.text):'';
+      if(row.dataset.text!==text){row.dataset.text=text;const words=kkTvWords(text),gap=/\s/.test(text)?' ':'';row.innerHTML=words.map(word=>`<span data-w="${esc(word)}">${esc(word)}</span>`).join(gap);row.style.setProperty('--long',Math.min(1.9,Math.max(1,text.length/(gap?30:16))).toFixed(2))}
+      row.classList.toggle('now',!!line&&line===view.current);
+      row.querySelectorAll('span').forEach(span=>span.style.setProperty('--w','0%'));
+    });
+  }
+  if(view.current){
+    const row=rows[view.show.indexOf(view.current)],spans=row?.querySelectorAll('span')||[];
+    kkTvSung(view.current,view.next,[...spans].map(span=>span.dataset.w),st).forEach((part,k)=>spans[k].style.setProperty('--w',(part*100).toFixed(1)+'%'));
+  }
+  const dots=view.wait>0&&view.wait<=4?'●'.repeat(Math.ceil(view.wait)):'';
+  if(box.dataset.dots!==dots)box.dataset.dots=dots;
+}
 /*@file src/games/arcade-page.js*/
 /* arcade clicks, right-click / long-press flags, and keys */
 let arcHold=null,arcLong=false;
@@ -13173,6 +13332,7 @@ app.addEventListener('click',e=>{
     }
     kkStop();KK.msg='';arcPage();window.scrollTo(0,0);return;
   }
+  if(a==='kk-full')return kkFull();
   if(a==='kk-hide-video'&&KK.run?.video){
     const frame=app.querySelector('.kk-video-frame');
     if(frame){frame.hidden=!frame.hidden;b.textContent=frame.hidden?'Show video':'Hide video';b.setAttribute('aria-pressed',String(frame.hidden))}
@@ -14118,8 +14278,9 @@ function funAllCatalog(){
     {id:'anime-watch',a:'anime-watch',ic:'tv',name:'Anime',desc:'Catalog, trailers, episodes & watch history.',color:'#f472b6',cat:'Entertainment'},
     ...(bonusQuizOwner()?[{id:'watch-folder',a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa',cat:'Entertainment'}]:[]),
     {id:'tcg',a:'tcg',ic:'star',name:'Pocket TCG',desc:'Themed booster packs, evolutions, Trainers & battles',color:'#f97316',cat:'Game'},
-    {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Jutsu Cam',desc:'60 FPS hand-tracking · Rasengan, Chidori & Domain Expansion',color:'#a855f7',cat:'Game'},
-    {id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'},
+    /* one page with three tabs. Fog Mirror only has its own card when the owner has turned the other two off */
+    {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Cam',desc:'Anime Jutsu, Fog Mirror & Anime Face',color:'#a855f7',cat:'Game'},
+    ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
@@ -28163,7 +28324,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file src/main/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=424; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=425; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36751,7 +36912,7 @@ function connectionsSettingsHTML(){
   const pushUrl=typeof ntPushUrl==='function'?ntPushUrl():'';
   const mgOnline=String(ls.get(MG_PROXY_KEY,MG_DEFAULT_PROXY)||'').trim();
   const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
-  return `<div class="gap"></div><section class="zone" style="display:grid;gap:12px">
+  return `<div class="gap"></div><section id="ggg-connection-settings" class="zone ggg-connection" hidden></section><div class="gap"></div><section class="zone" style="display:grid;gap:12px">
     <div>
       <h3 style="margin:0 0 2px">Connected Services &amp; Relays</h3>
       <p class="mut" style="margin:0;font-size:12.5px">Background servers and Cloudflare Workers powering LockInLah. Locked to prevent accidental edits — click Copy URL anytime.</p>
@@ -36764,8 +36925,7 @@ function connectionsSettingsHTML(){
       <div id="ggg-connection-card" hidden></div>
       ${bonusQuizOwner()?awDownloaderSettingsHTML():''}
     </div>
-  </section>
-  <section id="ggg-connection-settings" class="zone ggg-connection" hidden></section>`;
+  </section>`;
 }
 function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
@@ -40101,7 +40261,7 @@ function updateNavigation(){
   if(adminButton)adminButton.hidden=!navIsAdmin();
   else if(navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg'].includes(VIEW)?VIEW:['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg','jutsu'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz','restricted-anime'];
@@ -40127,7 +40287,7 @@ function updateNavigation(){
   if(mobileNav.matches){
     if(page==='home'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active='fun';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active='fun';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -40147,7 +40307,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Jutsu Cam','zap'],['fog','Fog Mirror','sparkles'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -40638,6 +40798,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
 });
 /*@file src/main/page-actions.js*/
 function openNavPage(page){
+  if(!page)return; /* a sidebar button that is not a page, such as Hide sidebar */
   if(page===VIEW&&!(page==='entertainment'&&FUN_CUR_FOLDER!=='entertainment')&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   if(page!=='files'&&FX?.expanded){FX.expanded=false;document.body.classList.remove('fx-focus')}
   profileDraft=null;closeModal();
@@ -45437,14 +45598,16 @@ if(!GATE)enterApp();
 <script src="./js/ksing-analyzer.js?v=35" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/storage-analyzer.js?v=13" defer></script>
-<script src="./js/anime-jutsu.js?v=3" defer></script>
+<script src="./js/cam-kit.js?v=1" defer></script>
+<script src="./js/anime-jutsu.js?v=4" defer></script>
+<script src="./js/anime-face.js?v=1" defer></script>
 <script src="./js/study-helpers.js?v=5" defer></script>
 <script src="./js/office-view.js?v=1" defer></script>
-<script src="./js/fog-mirror.js?v=3" defer></script>
-<script src="./js/admin-permissions.js?v=6" defer></script>
+<script src="./js/fog-mirror.js?v=4" defer></script>
+<script src="./js/admin-permissions.js?v=7" defer></script>
 <script src="./js/ai-server.js?v=2" defer></script>
-<script src="./js/ai-facts.js?v=1" defer></script>
-<script src="./js/noema.js?v=15" defer></script>
+<script src="./js/ai-facts.js?v=2" defer></script>
+<script src="./js/noema.js?v=16" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

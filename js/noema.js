@@ -11,7 +11,7 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CFG_KEY = 'rq-noema-settings';
   const chatKey = () => 'rq-noema-chat:' + (B().uid?.() || 'local');
-  const CFG = Object.assign({ voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, display: 'classic' }, load(CFG_KEY, {}));
+  const CFG = Object.assign({ voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, display: 'classic', online: true, ear: false, earName: 'Revi' }, load(CFG_KEY, {}));
   const saveCfg = () => store(CFG_KEY, CFG);
 
   const S = { mode: 'idle', turn: 0, retry: '', utter: null, release: null, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, drawer: '', lit: '', ask: null, byVoice: false, clock: 0 };
@@ -610,7 +610,7 @@ body.noe-on #app{max-width:1600px!important}
 @media(max-width:640px){#noe [data-noe=full]{display:none}#noe{border-radius:16px;min-height:420px}.noe-top{padding:10px 10px 4px 14px}.noe-foot{padding:0 10px 10px}.noe-words{width:calc(100% - 20px);max-height:44dvh}.noe-ideas .noe-chip:nth-child(n+3){display:none}.noe-cards{grid-template-columns:1fr}}
 @media(max-height:560px){#noe{min-height:340px}.noe-ideas{display:none}}
 @media(max-height:720px){.noe-hud .noe-li:nth-of-type(n+3),.noe-hud .noe-meter:nth-of-type(n+4){display:none}.noe-hud{gap:8px;top:60px}.noe-hud .noe-pan{padding:10px 13px}}
-#noe-display{color-scheme:dark;cursor:pointer}
+#noe-display{color-scheme:dark;cursor:pointer;height:36px;min-height:0!important;min-width:0;width:auto;max-width:112px;margin:0;padding:0 8px;border-radius:11px;border:1px solid #ffffff26;background:#140f2a;color:inherit;font-size:13px}#noe-display:hover{border-color:#ffffff59}.noe-draw>*{flex-shrink:0}.noe-opt small{line-height:1.4}@media(pointer:coarse){#noe-display{height:42px}}.noe-opt input{width:120px;min-width:0;background:#1a1436;color:inherit;border:1px solid #ffffff33;border-radius:10px;padding:8px}
 @container(max-width:600px){#noe [data-noe=full],.noe-back span{display:none}#noe .noe-back{padding:0;width:36px}}
 #noe.cinematic{background:linear-gradient(#52caff09 1px,transparent 1px) center/36px 36px,linear-gradient(90deg,#52caff09 1px,transparent 1px) center/36px 36px,radial-gradient(ellipse at 50% 38%,#0b3451,#041222 58%,#020811);color:#e4faff}
 #noe.cinematic[data-phase=think]{background:linear-gradient(#ff78581a 1px,transparent 1px) center/24px 24px,linear-gradient(90deg,#ff78581a 1px,transparent 1px) center/24px 24px,radial-gradient(ellipse at center,#611429,#20091a 65%,#060a17)}
@@ -684,7 +684,7 @@ body.noe-on #app{max-width:1600px!important}
   }
   function setMode(m, txt) {
     if (V.root) V.root.dataset.phase = m;
-    S.mode = m; const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? (B().backup?.() ? 'Ready · ' + B().backup() : 'AI is off · LM Studio') : 'Ready · ' + B().name()) : STATE_TXT[m]);
+    S.mode = m; if (m === 'idle') earSoon(); else earOff(); const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? (B().backup?.() ? 'Ready · ' + B().backup() : 'AI is off · LM Studio') : 'Ready · ' + B().name()) : STATE_TXT[m]);
     const mic = $('.noe-mic'); if (mic) { mic.classList.toggle('on', m === 'listen'); mic.setAttribute('aria-pressed', m === 'listen'); }
     sendIcon(); clearInterval(S.tick);
     if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (n++ % 2 === 0) SFX.think(); const e = $('.noe-state'); if (e && n % 4 === 0) e.textContent = `Thinking… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250); }
@@ -938,7 +938,7 @@ body.noe-on #app{max-width:1600px!important}
     halt(); S.ask = null; const turn = S.turn, resume = S.byVoice && CFG.talk; $('.noe-ideas')?.replaceChildren();
     if (topic) { setMode('think', 'Finding a picture…'); $('.noe-words').innerHTML = `<p class="noe-you">${esc(q)}</p>`; }
     const found = topic && await showPicture(topic); if (turn !== S.turn || !$('.noe-words')) return;
-    const reply = !topic ? 'What should I show? Try “show me a picture of an orchid”.' : found ? `Here you go: ${topic}.` : `I could not find a picture of ${topic}. Try another word for it.`;
+    const reply = !topic ? 'What should I show? Try “show me a picture of an orchid”.' : found ? `Here you go: ${topic}.` : CFG.online === false ? 'Looking things up is turned off in my settings, so I cannot get pictures.' : `I could not find a picture of ${topic}. Try another word for it.`;
     showAnswer(q, reply, true); setMode('speak');
     await speak(reply, turn, !topic ? '何をお見せしましょうか。' : found ? 'こちらが参考画像です。' : '画像を取得できませんでした。別の言葉でお試しください。'); if (turn !== S.turn) return;
     setMode('idle'); if (resume && CFG.talk && !S.retry) listen();
@@ -1011,7 +1011,7 @@ body.noe-on #app{max-width:1600px!important}
   }
   const HEAR = { 'not-allowed': 'The microphone is blocked. Allow it in the browser’s site settings, then try again.', 'audio-capture': 'No microphone was found.', network: 'The browser’s speech service could not connect. Type your question instead.', 'no-speech': '' };
   function listen() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; earOff();
     if (!SR) { SFX.error(); showAnswer('', 'This browser cannot listen. Use Chrome or Edge, or type your question.', true); return; }
     halt(); wake(true); voiceNotice(''); humOff(); const turn = S.turn, rec = new SR(); S.rec = rec; // no hum while the mic is on
     rec.lang = navigator.language || 'en-US'; rec.interimResults = true; let heard = '', bad = null; S.byVoice = true;
@@ -1026,6 +1026,40 @@ body.noe-on #app{max-width:1600px!important}
     };
     SFX.listen(); setMode('listen');
     try { rec.start(); } catch { S.rec = null; setMode('idle'); }
+  }
+  /* ---------- Wake name: "Hi Revi" (or the student's own name for it) starts listening ---------- */
+  const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition, E = { rec: null, timer: 0, tries: 0, asked: false, stop: false };
+  const near = (a, b) => { // the same name, or one letter off when it is long enough
+    if (a === b) return true; if (b.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0; while (i < a.length && a[i] === b[i]) i++; const x = a.slice(i), y = b.slice(i);
+    return x.slice(1) === y.slice(1) || x === y.slice(1) || x.slice(1) === y;
+  };
+  /* null: not called. Text: what was said after the name */
+  function called(text, name = CFG.earName) {
+    const w = String(text).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean), n = name.toLowerCase().split(/\s+/).filter(Boolean), same = n.join('') === 'revi' ? ['revi', 'revy', 'ravi', 'levi', 'reevy', 'review', 'rev'] : [n.join('')];
+    for (let i = w.length - 2; i >= 0; i--) {
+      if (!/^(?:hi|hey|hello|ok|okay|yo)$/.test(w[i])) continue;
+      for (const len of [n.length, n.length + 1]) { const s = w.slice(i + 1, i + 1 + len); if (s.length === len && same.some(x => near(s.join(''), x))) return w.slice(i + 1 + len).join(' '); }
+    }
+    return null;
+  }
+  function earOff() { clearTimeout(E.timer); E.timer = 0; const r = E.rec; E.rec = null; try { r?.abort(); } catch {} }
+  function earSoon(wait = 700) { if (CFG.ear && V.root && !E.rec && !E.timer && !E.stop) E.timer = setTimeout(() => { E.timer = 0; earOn(); }, wait); }
+  async function earOn() {
+    const ready = () => CFG.ear && V.root && S.mode === 'idle' && !S.rec && !E.rec && !document.hidden; if (!SR() || !ready()) return;
+    const p = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null);
+    if (!ready() || p?.state === 'denied' || (p?.state !== 'granted' && !E.asked)) return; // never pops up the permission question by itself
+    humOff(); const rec = E.rec = new (SR())(); let stop = false, rest = '', wait = 0;
+    rec.lang = navigator.language || 'en-US'; rec.continuous = rec.interimResults = true;
+    const go = () => { clearTimeout(wait); if (E.rec !== rec) return; earOff(); if (rest.split(' ').length > 1) { S.byVoice = true; askNoema(rest); } else listen(); };
+    rec.onresult = e => {
+      if (E.rec !== rec) return; E.tries = 0;
+      const last = e.results[e.results.length - 1], said = called(last[0].transcript); if (said === null) return;
+      rest = said; V.kick = 1; clearTimeout(wait); wait = setTimeout(go, last.isFinal ? 150 : 1300); // give them time to finish the question
+    };
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'audio-capture') stop = true; else if (e.error !== 'no-speech') E.tries++; };
+    rec.onend = () => { if (E.rec !== rec) return; E.rec = null; clearTimeout(wait); if (stop || E.tries > 3) { E.stop = true; voiceNotice(stop ? 'The wake name needs the microphone. Allow it in the browser’s site settings.' : 'The wake name stopped, because the browser’s speech service could not connect.'); return; } earSoon(E.tries ? 4000 : 300); };
+    try { rec.start(); } catch { E.rec = null; }
   }
   /* after Revi asks something, listen by itself, but only if the microphone was allowed before */
   async function listenNext(turn) {
@@ -1052,6 +1086,7 @@ body.noe-on #app{max-width:1600px!important}
   function closePicture() { const p = $('.noe-picture'); if (!p || p.hidden) return; p.hidden = true; p.replaceChildren(); $('.noe-spot').hidden = false; }
   /* only the topic is sent, to Wikipedia */
   async function showPicture(topic) {
+    if (CFG.online === false) return false;
     const turn = S.turn; let found = null, photo;
     try {
       found = await B().picture?.(topic); if (!found) throw 0;
@@ -1083,8 +1118,7 @@ body.noe-on #app{max-width:1600px!important}
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
       : '<div class="noe-opt"><span>This chat<small>Read it again, or start a new one</small></span><button type="button" class="noe-chip" data-noe="log">Open</button></div>'
-        + `<div class="noe-opt"><label for="noe-display">Look</label><select id="noe-display"><option value="classic">Classic</option><option value="cinematic"${CFG.display === 'cinematic' ? ' selected' : ''}>Cinematic</option></select></div>`
-        + sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
+        + sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + (SR() ? sw('ear', 'Wake name', 'Say “Hi Revi” to start. Chrome may send sound to Google') + `<div class="noe-opt"><label for="noe-ear">Name to say</label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>` : '') + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
         + '<div id="noe-voices"></div>'
         + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, 1, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
         + `<div class="noe-opt"><span>AI in use<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`);
@@ -1121,7 +1155,7 @@ body.noe-on #app{max-width:1600px!important}
     else if (a === 'yes' || a === 'no') answerAsk(a === 'yes');
     else if (a === 'log' || a === 'set') openDrawer(a); else if (a === 'close') { openDrawer(S.drawer); }
     else if (a === 'mute') { const on = !(CFG.voice || CFG.sfx || CFG.hum); CFG.voice = CFG.sfx = CFG.hum = on; saveCfg(); if (on) humOn(); else { humOff(); if (S.mode === 'speak' || S.utter) stop(); } muteIcon(); }
-    else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
+    else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'ear') { E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon() : earOff(); } if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
     else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); closePicture(); S.subject = ''; S.chat = []; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
     else if (a === 'setup') B().setup?.();
     else if (a === 'back') B().bubble?.();
@@ -1136,11 +1170,12 @@ body.noe-on #app{max-width:1600px!important}
       .then(() => { if (turn === S.turn) { setMode('idle'); listenNext(turn); } });
   }
   function leave() {
-    cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.ask = null; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
+    cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
   window.addEventListener('ai-server', e => { if (e.detail.on && V.root) B().warm?.(); const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
   document.addEventListener('visibilitychange', () => { if (!V.root || !A.ctx) return; if (document.hidden) humOff(); else if (S.woke) humOn(); });
+  document.addEventListener('visibilitychange', () => { if (!V.root) return; if (document.hidden) earOff(); else earSoon(); });
 
   /* the chat's mic button: open this page (if needed) and start listening */
   window.reviTalk = () => { if (V.root) listen(); };
@@ -1150,7 +1185,7 @@ body.noe-on #app{max-width:1600px!important}
     if (V.root) leave(); css(); if (CFG.voice) voices(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}<select id="noe-display" aria-label="Look" title="Look"><option value="classic">Classic</option><option value="cinematic"${CFG.display === 'cinematic' ? ' selected' : ''}>Cinematic</option></select>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
@@ -1174,6 +1209,7 @@ body.noe-on #app{max-width:1600px!important}
         }
       }
       if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); }
+      if (id === 'noe-ear') { CFG.earName = value.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'Revi'; e.target.value = CFG.earName; saveCfg(); earOff(); earSoon(); }
     });
     root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; });
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('textarea').focus(); } else if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); } });

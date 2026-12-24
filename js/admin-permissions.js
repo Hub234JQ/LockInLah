@@ -41,8 +41,8 @@
         { key: 'chess',     label: 'Chess (2D/3D/4D)',   desc: 'Classic, 3D & 4D chess', guest: true },
         { key: 'tcg',       label: 'Pocket TCG',         desc: 'Booster packs, decks & battle', guest: true },
         { key: 'puzzles',   label: 'Puzzles',            desc: 'Sudoku, Mines & Block Drop', guest: true },
-        { key: 'jutsu',     label: 'Anime Jutsu Cam',    desc: 'Hand-tracking anime VFX', guest: true },
-        { key: 'fog',       label: 'Fog Mirror',         desc: 'Frosted glass mirror drawing', guest: true }
+        { key: 'jutsu',     label: 'Anime Jutsu & Face', desc: 'Two tabs of the Anime Cam page', guest: true },
+        { key: 'fog',       label: 'Fog Mirror',         desc: 'A tab of the Anime Cam page', guest: true }
       ]
     },
     {

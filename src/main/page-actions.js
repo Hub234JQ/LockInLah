@@ -1,4 +1,5 @@
 function openNavPage(page){
+  if(!page)return; /* a sidebar button that is not a page, such as Hide sidebar */
   if(page===VIEW&&!(page==='entertainment'&&FUN_CUR_FOLDER!=='entertainment')&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   if(page!=='files'&&FX?.expanded){FX.expanded=false;document.body.classList.remove('fx-focus')}
   profileDraft=null;closeModal();

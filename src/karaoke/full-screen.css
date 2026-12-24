@@ -1,0 +1,23 @@
+/* K Sing full screen. Hidden in the normal page. */
+.kk-tv{display:none}
+.kk-sound-only{display:none}
+body.kk-full{overflow:hidden}
+body.kk-full .kk-video-stage .kk-video-frame{position:fixed;inset:0;z-index:1100;display:block;width:100vw;height:100dvh;max-width:none;margin:0;border-radius:0;aspect-ratio:auto;background:#000}
+body.kk-full .kk-video-stage .kk-sound-only{background:radial-gradient(ellipse at 50% 30%,#27406f,#0b1226 60%,#05070f)}
+body.kk-full .kk-tv{display:block;position:absolute;inset:0;pointer-events:none;color:#fff;font-family:'Space Grotesk',Inter,'Noto Sans JP',sans-serif}
+.kk-tv-top{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left));background:linear-gradient(#000a,transparent);transition:opacity .3s}
+.kk-tv-song{min-width:0;text-shadow:0 1px 4px #000}.kk-tv-song b,.kk-tv-song span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kk-tv-song b{font-size:18px}.kk-tv-song span{font-size:14px;opacity:.85}
+.kk-tv-bar{display:flex;gap:8px;flex:none;pointer-events:auto}
+.kk-tv-bar button{min-width:44px;min-height:44px;display:inline-grid;grid-auto-flow:column;gap:6px;place-items:center;border:1px solid #ffffff40;border-radius:12px;background:#0b1020b8;color:#fff;padding:0 10px;cursor:pointer;font-size:15px}
+.kk-tv-bar button:hover{background:#26345c}.kk-tv-bar button>svg{width:20px;height:20px}
+body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}body.kk-quiet .kk-video-frame,body.kk-quiet .kk-shield{cursor:none}
+.kk-tv-words{position:absolute;left:5vw;right:5vw;bottom:max(6dvh,env(safe-area-inset-bottom));display:grid;gap:clamp(6px,1.6dvh,18px)}
+.kk-tv-words[hidden]{display:none}
+.kk-tv-words::before{content:attr(data-dots);position:absolute;bottom:100%;left:0;font-size:clamp(16px,3dvh,30px);letter-spacing:.3em;color:#58a6ff;text-shadow:0 0 4px #fff,0 0 2px #fff}
+.kk-tv-line{min-height:1.25em;font-weight:700;line-height:1.25;font-size:clamp(20px,calc(min(6.2vw,11dvh)/var(--long,1)),92px);justify-self:start;max-width:100%;text-align:left}
+.kk-tv-line.two{justify-self:end;text-align:right}
+@media(orientation:portrait){.kk-tv-line{font-size:clamp(22px,calc(9vw/max(1,var(--long,1)*.75)),60px)}}
+/* white words with a dark edge; the sung part is a blue copy with a white edge, cut to how far the singer is */
+.kk-tv-line span{position:relative;display:inline-block;color:#fff;-webkit-text-stroke:.16em #10182c;paint-order:stroke fill}
+.kk-tv-line span::after{content:attr(data-w);position:absolute;inset:0;white-space:nowrap;color:#1f6fff;-webkit-text-stroke:.16em #fff;paint-order:stroke fill;clip-path:inset(-20% calc(100% - var(--w,0%)) -20% 0)}
+.kk-tv-line span[style*="--w:100"]::after,.kk-tv-line span[style*="--w: 100"]::after{clip-path:inset(-20% -10% -20% -10%)}

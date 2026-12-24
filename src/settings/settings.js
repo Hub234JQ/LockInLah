@@ -46,7 +46,7 @@ function connectionsSettingsHTML(){
   const pushUrl=typeof ntPushUrl==='function'?ntPushUrl():'';
   const mgOnline=String(ls.get(MG_PROXY_KEY,MG_DEFAULT_PROXY)||'').trim();
   const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
-  return `<div class="gap"></div><section class="zone" style="display:grid;gap:12px">
+  return `<div class="gap"></div><section id="ggg-connection-settings" class="zone ggg-connection" hidden></section><div class="gap"></div><section class="zone" style="display:grid;gap:12px">
     <div>
       <h3 style="margin:0 0 2px">Connected Services &amp; Relays</h3>
       <p class="mut" style="margin:0;font-size:12.5px">Background servers and Cloudflare Workers powering LockInLah. Locked to prevent accidental edits — click Copy URL anytime.</p>
@@ -59,8 +59,7 @@ function connectionsSettingsHTML(){
       <div id="ggg-connection-card" hidden></div>
       ${bonusQuizOwner()?awDownloaderSettingsHTML():''}
     </div>
-  </section>
-  <section id="ggg-connection-settings" class="zone ggg-connection" hidden></section>`;
+  </section>`;
 }
 function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();

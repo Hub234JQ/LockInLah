@@ -527,6 +527,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
       if(!run.hold)kkSkipIntro(run,elapsed,duration);
       kkVideoProgress(run,elapsed,duration);
       kkLyricReal(elapsed,duration);
+      kkTvTick(run,elapsed,duration);
       kkVideoVoice(run,elapsed);
     }
     run.raf=requestAnimationFrame(tick);

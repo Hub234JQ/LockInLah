@@ -25,6 +25,7 @@ src/music/music-wide.css
 src/main/text-boxes.css
 src/fun/edit-mode.css
 src/karaoke/lyrics.css
+src/karaoke/full-screen.css
 src/main/phones-last.css
 src/page/body.html
 src/quiz/aml-questions.js
@@ -58,6 +59,7 @@ src/karaoke/official-video.js
 src/karaoke/player.js
 src/karaoke/sing.js
 src/karaoke/screen.js
+src/karaoke/full-screen.js
 src/games/arcade-page.js
 src/games/anime-rhythm.js
 src/games/anime-rhythm-play.js
