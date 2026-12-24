@@ -5,7 +5,7 @@
   const windows = /Windows/i.test(navigator.userAgent), here = /^https?:$/.test(location.protocol) ? /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) : location.protocol === 'file:';
   const S = { state: '', at: 0, setup: false, msg: '', run: 0 };
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const inUse = () => window.aiBridge?.name?.() === 'LM Studio';
+  const inUse = () => !!window.aiBridge?.local?.(); // also true while another AI is standing in
   const known = () => { try { return localStorage.getItem(READY) === '1'; } catch { return false; } };
 
   async function ping(ms = 4000) { try { return (await fetch(URL_, { signal: AbortSignal.timeout(ms), cache: 'no-store' })).ok; } catch { return false; } }

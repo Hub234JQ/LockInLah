@@ -197,7 +197,7 @@
     const spot = $('.noe-spot'), root = document.getElementById('noe'); if (!spot || !root) return;
     const a = spot.getBoundingClientRect(), b = root.getBoundingClientRect();
     V.tx = a.left - b.left + a.width / 2; V.ty = a.top - b.top + a.height / 2;
-    V.tr = Math.max(34, Math.min(a.height * .27, a.width * .2, 128));
+    V.tr = Math.max(34, Math.min(a.height * (b.width < 640 ? .22 : .27), a.width * .2, 128));
   }
   function burst(power = 1) {
     V.burst = Math.min(1.2, power); V.wave.push({ a: 0, r: Math.random() * 6 }, { a: -.16, r: Math.random() * 6 });
@@ -207,7 +207,6 @@
   function displayMode() {
     const cinema = CFG.display === 'cinematic';
     V.root.classList.toggle('cinematic', cinema);
-    $('#noe-display').value = cinema ? 'cinematic' : 'classic';
   }
   function instrument(x, cx, cy, radius, quiet, talk) {
     const tau = Math.PI * 2, t = quiet ? 0 : V.ry, pulse = quiet ? 0 : V.burst;
@@ -302,9 +301,10 @@
     const root = document.getElementById('noe');
     if (!root || root !== V.root || B().view?.() !== 'noema') { leave(); return; }
     V.raf = requestAnimationFrame(frame);
+    const easy = S.busy && window.aiServer?.inUse(); if (easy && now - V.last < 60) return; // the laptop's AI shares this graphics chip, so give it room while it writes
     const raw = Math.min(100, now - V.last || 16); V.last = now;
     /* if the device struggles, draw fewer pixels */
-    V.slow = lerp(V.slow, raw, .04); if (V.slow > 30 && V.scale > .55 && V.t > 3) { V.scale *= .8; V.slow = 16; resize(); }
+    V.slow = easy ? V.slow : lerp(V.slow, raw, .04); if (V.slow > 30 && V.scale > .55 && V.t > 3) { V.scale *= .8; V.slow = 16; resize(); }
     const quiet = calm(), dt = raw / 1000 * (quiet ? .3 : 1); V.t += dt;
     const L = LOOK[S.mode === 'idle' && !S.woke ? 'sleep' : S.mode] || LOOK.idle, k = 1 - Math.pow(.02, raw / 1000);
     V.open = lerp(V.open, L.open, k); V.peak = lerp(V.peak, L.peak, k); V.spin = lerp(V.spin, L.spin, k); V.glow = lerp(V.glow, L.glow, k);
@@ -403,47 +403,46 @@ body.noe-on #chatfab,body.noe-on #menufab,body.noe-on #fabmenu,body.noe-on #calc
 body.noe-on #app{max-width:1600px!important}
 #noe{position:relative;height:calc(100dvh - 48px);min-height:460px;border-radius:22px;overflow:hidden;isolation:isolate;color:#f4efff;background:radial-gradient(120% 90% at 50% 30%,#2b1b54,#0b0918 70%);display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto;font-size:15px}
 #noe{container-type:inline-size}
-.noe-hud{display:none;position:absolute;top:76px;width:236px;gap:12px;z-index:1}.noe-hud.l{left:18px}.noe-hud.r{right:18px}
-@container (min-width:940px){#noe.awake .noe-hud{display:grid}#noe.awake .noe-words{width:calc(100% - 550px)}#noe.awake .noe-bar{width:calc(100% - 550px)}#noe.awake .noe-ideas{width:calc(100% - 550px)}.noe-pan.mini{display:none!important}}
-.noe-pan{position:relative;display:grid;gap:3px;text-align:left;padding:13px 14px;border:1px solid #ffffff2b;border-radius:4px 18px 4px 18px;background:#120d29b8;cursor:pointer;min-width:0;animation:noe-p .7s cubic-bezier(.2,1.1,.4,1) backwards;transition:border-color .3s,background .3s,box-shadow .3s}
+.noe-hud{display:none;position:absolute;top:64px;width:208px;gap:10px;z-index:1}.noe-hud.l{left:18px}.noe-hud.r{right:18px}
+@container (min-width:940px){#noe.awake .noe-hud{display:grid}#noe.awake :is(.noe-words,.noe-bar,.noe-ideas){width:min(640px,calc(100% - 490px))}.noe-pan.mini{display:none!important}}
+.noe-pan{position:relative;display:grid;gap:3px;text-align:left;padding:11px 13px;border:1px solid #ffffff24;border-radius:14px;background:#120d29b8;cursor:pointer;min-width:0;animation:noe-p .7s cubic-bezier(.2,1.1,.4,1) backwards;transition:border-color .3s,background .3s,box-shadow .3s}
 .noe-hud .noe-pan:nth-child(2){animation-delay:.16s}.noe-hud.r .noe-pan{animation-delay:.09s}.noe-hud.r .noe-pan:nth-child(2){animation-delay:.25s}
 @keyframes noe-p{from{opacity:0;transform:translateY(16px) scale(.94);clip-path:inset(0 100% 0 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
-.noe-pan::before{content:"";position:absolute;left:-1px;top:-1px;width:38px;height:3px;background:linear-gradient(90deg,#ff7a6e,#ba78ff);transition:width .5s}
+.cinematic .noe-pan::before{content:"";position:absolute;left:-1px;top:-1px;width:38px;height:3px;background:linear-gradient(90deg,#ff7a6e,#ba78ff);transition:width .5s}
 .noe-pan:hover{border-color:#ffffff66;background:#1c1540d9}.noe-pan.lit{border-color:#5cebc4;background:#142a3bd9;box-shadow:0 0 34px #5cebc447}.noe-pan.lit::before{width:calc(100% - 17px);background:linear-gradient(90deg,#5cebc4,#ba78ff)}
-.noe-pan em{font-style:normal;font-size:13px;color:#cfc4ec}.noe-pan strong{font-size:30px;line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums}.noe-pan small{font-size:12.5px;color:#b8add8;margin-bottom:5px}
-.noe-li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid #ffffff17;min-width:0}.noe-li b{font-weight:550;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.noe-li i,.noe-meter i{font-style:normal;color:#b8add8;white-space:nowrap;font-variant-numeric:tabular-nums}.noe-li.hot i{color:#ff9a8f}
-.noe-none{font-size:13px;color:#b8add8;padding-top:5px;border-top:1px solid #ffffff17}
-.noe-ring{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;margin:5px 0;background:radial-gradient(closest-side,#150f2f 77%,#0000 79%),conic-gradient(#5cebc4 calc(var(--v)*1%),#ffffff1f 0)}.noe-ring b{font-size:18px;font-variant-numeric:tabular-nums}
+.noe-pan em{font-style:normal;font-size:12px;color:#cfc4ec}.noe-pan strong{font-size:20px;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums}.noe-pan small{font-size:12px;color:#b8add8;margin-bottom:5px}
+.noe-li{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px solid #ffffff17;min-width:0}.noe-li b{font-weight:550;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.noe-li i,.noe-meter i{font-style:normal;color:#b8add8;white-space:nowrap;font-variant-numeric:tabular-nums}.noe-li.hot i{color:#ff9a8f}
+.noe-none{font-size:12.5px;color:#b8add8;padding-top:5px;border-top:1px solid #ffffff17}
+.noe-ring{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;margin:5px 0;background:radial-gradient(closest-side,#150f2f 77%,#0000 79%),conic-gradient(#5cebc4 calc(var(--v)*1%),#ffffff1f 0)}.noe-ring b{font-size:13px;font-variant-numeric:tabular-nums}
 .noe-meter{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0 6px;background:linear-gradient(90deg,#ff8a7c calc(var(--v)*1%),#ffffff1f 0) bottom/100% 3px no-repeat}.noe-meter b{font-weight:550;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .noe-pan.mini{width:min(100%,300px);margin:10px auto 0;cursor:default;border-color:#5cebc4}
-.noe-yn{display:flex;gap:12px;justify-content:center;margin:10px 0 4px}.noe-yn button{min-width:132px;min-height:52px;border-radius:4px 18px 4px 18px;border:1px solid #5cebc4;background:#143040d9;font-size:17px;font-weight:600;cursor:pointer;animation:noe-c .5s cubic-bezier(.2,1.2,.4,1) backwards;transition:filter .2s}.noe-yn button+button{border-color:#ff8a7c;background:#3a1730d9;animation-delay:.1s}.noe-yn button:hover{filter:brightness(1.35)}
+.noe-yn{display:flex;gap:12px;justify-content:center;margin:10px 0 4px}.noe-yn button{min-width:108px;min-height:42px;border-radius:4px 18px 4px 18px;border:1px solid #5cebc4;background:#143040d9;font-size:15px;font-weight:600;cursor:pointer;animation:noe-c .5s cubic-bezier(.2,1.2,.4,1) backwards;transition:filter .2s}.noe-yn button+button{border-color:#ff8a7c;background:#3a1730d9;animation-delay:.1s}.noe-yn button:hover{filter:brightness(1.35)}
 #noe:fullscreen{border-radius:0;height:100dvh}
 #noe canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 #noe button,#noe textarea,#noe select{font:inherit;color:inherit}
 #noe button:focus-visible,#noe textarea:focus-visible,#noe select:focus-visible{outline:2px solid #5cebc4;outline-offset:2px}
-.noe-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
-.noe-name{display:flex;align-items:baseline;gap:10px;min-width:0}.noe-name b{flex:none;font-size:19px;letter-spacing:.02em}
-.noe-state{color:#c9bfe6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.noe-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}
+.noe-name{display:flex;align-items:center;gap:9px;min-width:0}#noe .noe-back{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;flex:none;padding:0 12px 0 9px;font-size:13px}.noe-name b{flex:none;font-size:16px;letter-spacing:.02em}
+.noe-state{color:#c9bfe6;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .noe-btns{display:flex;gap:6px}
-.noe-ic{width:40px;height:40px;display:inline-grid;place-items:center;border-radius:12px;border:1px solid #ffffff26;background:#140f2a8c;cursor:pointer;font-size:16px;padding:0;transition:background .2s,border-color .2s}
-.noe-ic:hover,.noe-chip:hover{background:#ffffff1f;border-color:#ffffff59}.noe-ic[aria-pressed=true]{border-color:#5cebc4;color:#5cebc4}.noe-ic svg{display:block}
+.noe-ic{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:11px;border:1px solid #ffffff26;background:#140f2a8c;cursor:pointer;font-size:16px;padding:0;transition:background .2s,border-color .2s}
+.noe-ic:hover,.noe-chip:hover{background:#ffffff1f;border-color:#ffffff59}.noe-ic[aria-pressed=true]{border-color:#5cebc4;color:#5cebc4}.noe-ic svg{display:block;width:17px;height:17px}@media(pointer:coarse){#noe .noe-ic{height:42px}#noe .noe-ic:not(.noe-back){width:42px}}
 .noe-spot{background:none;border:0;cursor:pointer;width:min(100%,420px);justify-self:center;border-radius:40px;padding:0}
 .noe-spot,.noe-spot:hover,.noe-spot:active{background:none!important;box-shadow:none!important;transform:none!important;border:0!important;filter:none!important}
-.noe-words{width:min(100% - 32px,720px);justify-self:center;max-height:38dvh;overflow:auto;text-align:center;padding:4px 6px 12px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
-.noe-you{margin:0 0 8px;color:#c9bfe6;font-size:13.5px}
-.noe-say{font-size:clamp(17px,2vw,21px);line-height:1.5;text-wrap:pretty}.noe-say p{margin:0 0 8px}.noe-say pre{text-align:left;font-size:13.5px;background:#0a0718cc;border:1px solid #ffffff26;border-radius:12px;padding:12px;overflow:auto}.noe-say code{background:#ffffff1f;border-radius:5px;padding:1px 5px;color:inherit}.noe-say ul,.noe-say ol{text-align:left;display:inline-block;margin:4px 0;padding-left:22px}
+.noe-words{width:min(100% - 32px,720px);justify-self:center;max-height:40dvh;overflow:auto;text-align:center;padding:4px 6px 12px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+.noe-you{margin:0 0 6px;color:#c9bfe6;font-size:12.5px}
+.noe-say{text-shadow:0 1px 10px #0b0918,0 0 3px #0b091899;font-size:15px;line-height:1.55;text-wrap:pretty}.noe-say p{margin:0 0 8px}.noe-say pre{text-align:left;font-size:13.5px;background:#0a0718cc;border:1px solid #ffffff26;border-radius:12px;padding:12px;overflow:auto}.noe-say code{background:#ffffff1f;border-radius:5px;padding:1px 5px;color:inherit}.noe-say ul,.noe-say ol{text-align:left;display:inline-block;margin:4px 0;padding-left:22px}
 .noe-w{opacity:0;animation:noe-w .45s ease forwards}@keyframes noe-w{from{opacity:0;filter:blur(6px);transform:translateY(5px)}to{opacity:1;filter:none;transform:none}}
-.noe-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;margin-top:10px;text-align:left}
-.noe-card{position:relative;padding:11px 13px 11px 16px;border-radius:4px 16px 16px 16px;background:#140f2ab8;border:1px solid #ffffff29;font-size:14px;line-height:1.42;opacity:0;animation:noe-c .6s cubic-bezier(.2,1.2,.4,1) forwards}
-.noe-card::before{content:"";position:absolute;left:-1px;top:-1px;width:26px;height:3px;background:linear-gradient(90deg,#ff7a6e,#ba78ff)}
-.noe-card p{margin:0}.noe-end{margin-top:12px;font-size:15px;color:#ddd3f5}
+.noe-cards{display:grid;margin:8px auto 0;padding:4px 14px;text-align:left;border:1px solid #ffffff24;border-radius:14px;background:#120d29b8}
+#noe .noe-card{padding:8px 0;border:0;border-radius:0;background:none;font-size:13.5px;line-height:1.45;opacity:0;animation:noe-w .5s ease forwards}#noe .noe-card+.noe-card{border-top:1px solid #ffffff17}
+.noe-card p{margin:0}.noe-end{margin-top:10px;font-size:14px;color:#ddd3f5}
 @keyframes noe-c{from{opacity:0;transform:translateY(22px) rotateX(-50deg) scale(.9)}to{opacity:1;transform:none}}
 .noe-foot{padding:0 16px 16px;display:grid;gap:9px;justify-items:center}
 .noe-ideas{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
-.noe-chip{border:1px solid #ffffff2e;background:#140f2a8c;border-radius:12px;padding:8px 13px;min-height:38px;cursor:pointer;font-size:13.5px!important;transition:background .2s,border-color .2s}
-.noe-bar{width:min(100%,720px);display:flex;align-items:flex-end;gap:8px;padding:7px;border-radius:18px;background:#0d0a1fd9;border:1px solid #ffffff33}
+.noe-chip{border:1px solid #ffffff2e;background:#140f2a8c;border-radius:11px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:13px!important;transition:background .2s,border-color .2s}
+.noe-bar{width:min(100%,640px);display:flex;align-items:flex-end;gap:6px;padding:5px;border-radius:16px;background:#0d0a1fd9;border:1px solid #ffffff33}
 .noe-bar:focus-within{border-color:#ba78ff}
-.noe-bar textarea{flex:1;min-width:0;resize:none;border:0;background:none;padding:9px 6px;max-height:120px;line-height:1.4;font-size:16px!important;outline:0!important;min-height:0;box-shadow:none}.noe-bar textarea::placeholder{color:#a99fc8}
+.noe-bar textarea{flex:1;min-width:0;resize:none;border:0;background:none;padding:7px 6px;max-height:120px;line-height:1.4;font-size:16px!important;outline:0!important;min-height:0;box-shadow:none}.noe-bar textarea::placeholder{color:#a99fc8}
 .noe-send{background:linear-gradient(135deg,#ff8a7c,#c58bff)!important;color:#160b2c!important;border:0}.noe-send:hover{filter:brightness(1.12)}
 .noe-mic.on{border-color:#ff8a7c;color:#ff8a7c;animation:noe-m 1.2s infinite}@keyframes noe-m{50%{box-shadow:0 0 0 6px #ff8a7c33}}
 .noe-draw{position:absolute;inset:0 0 0 auto;width:min(100%,360px);z-index:3;background:#0f0b22f5;border-left:1px solid #ffffff2b;padding:16px;overflow:auto;display:grid;gap:12px;align-content:start;animation:noe-d .28s ease}
@@ -454,18 +453,19 @@ body.noe-on #app{max-width:1600px!important}
 .noe-sw{flex:none;width:46px;height:26px;border-radius:13px;border:1px solid #ffffff40;background:#ffffff14;position:relative;cursor:pointer;padding:0}.noe-sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:#cfc6e8;transition:.2s}.noe-sw[aria-checked=true]{background:#5cebc4;border-color:#5cebc4}.noe-sw[aria-checked=true] i{left:23px;background:#0f0b22}
 .noe-log{display:grid;gap:10px}.noe-log div{padding:9px 12px;border-radius:12px;background:#ffffff12;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.noe-log .me{background:#ba78ff2e;margin-left:28px}.noe-log pre{overflow:auto;font-size:12.5px}.noe-log p{margin:0 0 6px}
 @media(max-width:900px){#noe{height:calc(100dvh - 104px)}}
+@media(min-width:901px) and (pointer:fine){.noe-bar textarea{font-size:14.5px!important}}
 @media(max-width:640px){#noe [data-noe=full]{display:none}#noe{border-radius:16px;min-height:420px}.noe-top{padding:10px 10px 4px 14px}.noe-foot{padding:0 10px 10px}.noe-words{width:calc(100% - 20px);max-height:44dvh}.noe-ideas .noe-chip:nth-child(n+3){display:none}.noe-cards{grid-template-columns:1fr}}
 @media(max-height:560px){#noe{min-height:340px}.noe-ideas{display:none}}
-@media(max-height:720px){.noe-hud .noe-li:nth-of-type(n+3),.noe-hud .noe-meter:nth-of-type(n+4){display:none}.noe-hud{gap:9px;top:70px}.noe-hud .noe-pan{padding:10px 13px}}
-#noe-display{border:1px solid #ffffff38;border-radius:12px;background:#16112d;color-scheme:dark;padding:0 8px;cursor:pointer;font-size:14px!important;min-height:40px}
-@container(max-width:600px){.noe-top{flex-wrap:wrap;gap:6px}.noe-name{width:100%}.noe-btns{width:100%;gap:4px}#noe-display{margin-right:auto}#noe [data-noe=full]{display:none}}
+@media(max-height:720px){.noe-hud .noe-li:nth-of-type(n+3),.noe-hud .noe-meter:nth-of-type(n+4){display:none}.noe-hud{gap:8px;top:60px}.noe-hud .noe-pan{padding:10px 13px}}
+#noe-display{color-scheme:dark;cursor:pointer}
+@container(max-width:600px){#noe [data-noe=full],.noe-back span{display:none}#noe .noe-back{padding:0;width:36px}}
 #noe.cinematic{background:linear-gradient(#52caff09 1px,transparent 1px) center/36px 36px,linear-gradient(90deg,#52caff09 1px,transparent 1px) center/36px 36px,radial-gradient(ellipse at 50% 38%,#0b3451,#041222 58%,#020811);color:#e4faff}
 #noe.cinematic[data-phase=think]{background:linear-gradient(#ff78581a 1px,transparent 1px) center/24px 24px,linear-gradient(90deg,#ff78581a 1px,transparent 1px) center/24px 24px,radial-gradient(ellipse at center,#611429,#20091a 65%,#060a17)}
 .cinematic[data-phase=think] .noe-pan{border-color:#ff957377;background:#260f1bea}
 .cinematic[data-phase=think] .noe-pan em,.cinematic[data-phase=think] .noe-state{color:#ffb79c}
 .cinematic .noe-bg{display:none}
 #noe-voices{display:contents}
-.noe-voice-note{text-align:center;color:#ffe1ad}
+.noe-voice-note{text-align:center;color:#ffe1ad;max-width:560px;font-size:13px}
 .cinematic .noe-top{border-bottom:1px solid #67daff33;background:#03101dcc}
 .cinematic .noe-name b{letter-spacing:.15em;text-transform:uppercase}
 .cinematic .noe-state,.cinematic .noe-pan em{color:#83eaff}
@@ -481,7 +481,7 @@ body.noe-on #app{max-width:1600px!important}
 @media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}`;
     document.head.append(st);
   }
-  const I = {
+  const I = { back: '<path d="M19 12H5m6-7-7 7 7 7"/>',
     log: '<path d="M4 6h16M4 12h16M4 18h10"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     send: '<path d="M12 19V5M6 11l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', new: '<path d="M12 5v14M5 12h14"/>',
@@ -489,7 +489,7 @@ body.noe-on #app{max-width:1600px!important}
   };
   const icon = k => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const btn = (act, ic, label, extra = '') => `<button type="button" class="noe-ic ${extra}" data-noe="${act}" title="${label}" aria-label="${label}">${icon(ic)}</button>`;
-  const IDEAS = ['Brief me', 'What should I study next?', 'Quiz me with one question', 'Open timetable'];
+  const IDEAS = ['Brief me', 'What should I study next?', 'Quiz me with one question'];
 
   const STATE_TXT = { idle: 'Ready', listen: 'Listening…', think: 'Thinking…', speak: 'Speaking', error: 'Something went wrong' };
   /* the round button stops a reply, unless a new question is already typed */
@@ -500,7 +500,7 @@ body.noe-on #app{max-width:1600px!important}
   }
   function setMode(m, txt) {
     if (V.root) V.root.dataset.phase = m;
-    S.mode = m; const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? 'AI is off · ' + B().name() : 'Ready · ' + B().name()) : STATE_TXT[m]);
+    S.mode = m; const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? (B().backup?.() ? 'Ready · ' + B().backup() : 'AI is off · LM Studio') : 'Ready · ' + B().name()) : STATE_TXT[m]);
     const mic = $('.noe-mic'); if (mic) { mic.classList.toggle('on', m === 'listen'); mic.setAttribute('aria-pressed', m === 'listen'); }
     sendIcon(); clearInterval(S.tick);
     if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (n++ % 2 === 0) SFX.think(); const e = $('.noe-state'); if (e && n % 4 === 0) e.textContent = `Thinking… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250); }
@@ -511,14 +511,30 @@ body.noe-on #app{max-width:1600px!important}
     for (const t of list) { const f = document.createDocumentFragment(); for (const p of t.data.split(/(\s+)/)) { if (!p.trim()) { f.append(p); continue; } const s = document.createElement('span'); s.className = 'noe-w'; s.style.animationDelay = Math.min(n++ * 38, 3200) + 'ms'; s.textContent = p; f.append(s); } t.replaceWith(f); }
     return Math.min(n * 38, 3200);
   }
-  function showAnswer(q, text, plain) {
+  /* the reply so far, while the AI is still writing */
+  function showLive(q, text) {
+    const box = $('.noe-words'); if (!box) return; let say = box.querySelector('.noe-live');
+    if (!say) { box.innerHTML = `${q ? `<p class="noe-you">${esc(q)}</p>` : ''}<div class="noe-say noe-live"></div>`; say = box.querySelector('.noe-live'); }
+    say.innerHTML = (B().md || esc)(text); box.scrollTop = box.scrollHeight;
+  }
+  /* reads each sentence aloud as soon as it is complete */
+  function reader(turn) {
+    let said = 0, line = Promise.resolve();
+    return (text, end) => {
+      if (!CFG.voice || !canTalk || japanese()) return line;
+      const open = (text.match(/\x60\x60\x60/g) || []).length % 2, upto = end ? text.length : open ? 0 : Math.max(...[...text.matchAll(/[.!?](?=\s)|\n/g)].map(m => m.index + 1), 0);
+      if (upto > said) { const part = text.slice(said, upto); said = upto; if (part.trim()) line = line.then(() => turn === S.turn ? speak(part, turn) : 0); }
+      return line;
+    };
+  }
+  function showAnswer(q, text, plain, seen) {
     const box = $('.noe-words'); if (!box) return;
     /* a few short points become cards; code and long lists stay as normal text */
     const dot = /^\s*[-*•]\s+(?=\S)/, lines = String(text).split('\n'), at = lines.flatMap((l, i) => dot.test(l) ? [i] : []), from = at[0], to = at.at(-1) + 1, mid = lines.slice(from, to).filter(l => l.trim());
     const cards = !plain && at.length > 1 && at.length < 7 && mid.every(l => dot.test(l) && l.length < 190) && !text.includes('\x60\x60\x60'), md = B().md || esc;
     const body = cards ? lines.slice(0, from).join('\n').trim() : text, end = cards ? lines.slice(to).join('\n').trim() : '';
     box.innerHTML = `${q ? `<p class="noe-you">${esc(q)}</p>` : ''}<div class="noe-say">${md(body)}</div>${cards ? `<div class="noe-cards">${mid.map(p => `<div class="noe-card">${md(p.replace(dot, ''))}</div>`).join('')}</div>` : ''}${end ? `<div class="noe-say noe-end">${md(end)}</div>` : ''}`;
-    const wait = Math.max(...[...box.querySelectorAll('.noe-say')].map(reveal));
+    const wait = seen ? 0 : Math.max(...[...box.querySelectorAll('.noe-say')].map(reveal));
     box.querySelectorAll('.noe-card').forEach((c, i) => { const d = Math.min(wait, 900) + i * 170; c.style.animationDelay = d + 'ms'; if (!calm()) setTimeout(() => { if (c.isConnected) SFX.card(); }, d); });
     box.scrollTop = 0;
   }
@@ -548,7 +564,7 @@ body.noe-on #app{max-width:1600px!important}
   ];
   function hud() {
     if (!$('.noe-hud')) return; const d = facts(), s = sums(d), lit = S.lit;
-    for (const side of ['l', 'r']) $('.noe-hud.' + side).innerHTML = PANELS.filter(p => p[1] === side).map(([id, , page, draw]) => `<button type="button" class="noe-pan${lit === id ? ' lit' : ''}" data-noe="go" data-page="${page}" data-p="${id}">${draw(d, s)}</button>`).join('');
+    for (const side of ['l', 'r']) $('.noe-hud.' + side).innerHTML = PANELS.filter(p => p[1] === side && (p[0] !== 'quiz' || s.tried) && (p[0] !== 'next' || d.next.length)).map(([id, , page, draw]) => `<button type="button" class="noe-pan${lit === id ? ' lit' : ''}" data-noe="go" data-page="${page}" data-p="${id}">${draw(d, s)}</button>`).join('');
   }
   function light(id) { S.lit = id; document.querySelectorAll('#noe .noe-pan').forEach(p => p.classList.toggle('lit', p.dataset.p === id)); }
   const greetingJa = () => {
@@ -591,7 +607,7 @@ body.noe-on #app{max-width:1600px!important}
       await Promise.all([speak(text, turn, ja), new Promise(r => setTimeout(r, CFG.voice && canTalk ? 1300 : 1100 + text.length * 42))]);
     }
     if (turn !== S.turn || !$('.noe-words')) return;
-    light(''); ideas(todo); setMode('idle'); if (CFG.talk && CFG.voice) listen();
+    light(''); ideas(todo); setMode('idle'); listenNext(turn);
   }
 
   /* ---------- Commands it can do by itself ---------- */
@@ -636,7 +652,15 @@ body.noe-on #app{max-width:1600px!important}
   function command(q) {
     const t = plain(q); let m;
     if (S.ask) { if (/^(yes|yeah|yep|ya|ok|okay|sure|do it|confirm|correct)\b/.test(t)) { answerAsk(true); return true; } if (/^(no|nope|nah|cancel|dont|don t|never mind)\b/.test(t)) { answerAsk(false); return true; } S.ask = null; }
+    if (m = q.match(/\bi mean,? (\S.*)$/i)) return command(m[1]); // "stop the music I mean what can you do": the last part is what they want
     if (/^(stop|quiet|be quiet|stop talking)$/.test(t)) { stop(); return true; }
+    if (/^(please |can you |could you )?(stop|pause|mute|turn off|off|silence) (the |this |that |all |your )?(background |bg )?(music|song|songs|sound|sounds|hum|humming|noise)( please)?$/.test(t)) {
+      const was = B().musicOff?.(); CFG.hum = false; if (/sound|noise/.test(t)) CFG.sfx = false; saveCfg(); humOff(); muteIcon();
+      say(was ? 'Okay, the music is paused and my background hum is off.' : 'Okay, my background hum is off.', IDEAS, '承知しました。音楽を止めました。'); return true;
+    }
+    if (/^(help|what can (you|u) do( for me)?|what do you do|how can you help( me)?|what are your commands)$/.test(t)) {
+      say('I can brief you on your day, open any page, add reminders, start a quiz, stop the music, and explain anything you are studying. Just say it or type it.', ['Brief me', 'Start a quiz', 'Open timetable'], '予定の報告、ページの移動、リマインダーの追加、クイズの開始、そして学習内容の説明ができます。'); return true;
+    }
     if (/^(brief me|briefing|daily brief(ing)?|give me (my|the|a) (daily )?brief(ing)?|whats (on )?today|what s (on )?today|status( report)?)$/.test(t)) { brief(); return true; }
     if (/^(start|do|begin|open) (a |my |the |todays )?daily quiz$/.test(t)) { openPage('daily-quiz', 'the daily quiz'); return true; }
     if (/^(start|do|begin) (a |my |the )?quiz$/.test(t)) { openPage('home', 'your quiz'); return true; }
@@ -656,7 +680,7 @@ body.noe-on #app{max-width:1600px!important}
     const dd = has(/\b(class|classes|lessons?|timetable|today|tomorrow|week|plan|next|deadline|test|exam|due|busy|free|study)\b/i) ? facts() : null, day = dd ? '\nClasses today: ' + (dd.classes.map(c => c.name + ' ' + c.time).join('; ') || 'none') + '\nComing up: ' + (dd.next.slice(0, 6).map(e => e.title + ' ' + inDays(e.days)).join('; ') || 'nothing') : '';
     return 'You are Revi, the calm and precise AI guide inside LockInLah, a study site for polytechnic students. You are your own original character, not one from any show, game or book. '
       + (japanese() ? 'Write the answer in English. ' : '')
-      + 'Give the answer first, in plain words. Stay under 90 words unless asked for more, because your reply is read aloud. When steps or key points help, add 2 to 4 short lines that start with "- ". Understand typos and Singlish. If you are not sure, say so.\n'
+      + 'Give the answer first, in plain words. Stay under ' + (b.local?.() ? 60 : 90) + ' words unless asked for more, because your reply is read aloud. When steps or key points help, add 2 to 4 short lines that start with "- ". Understand typos and Singlish. If you are not sure, say so.\n'
       + `Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. Current project: ${b.project?.() || 'none'}.`
       + day + (notes ? '\nTheir pending notes:\n' + notes : '') + (res ? '\nTheir quiz results:\n' + res : '');
   }
@@ -672,32 +696,39 @@ body.noe-on #app{max-width:1600px!important}
     SFX.send(); burst(.45); $('.noe-ideas')?.replaceChildren();
     const box = $('.noe-words'); if (box) box.innerHTML = `<p class="noe-you">${esc(q)}</p>`;
     setMode('think');
-    if (window.aiServer?.usable && aiServer.inUse() && !(await aiServer.check())) { // the laptop's AI is off: offer the button, then answer by itself
+    if (window.aiServer?.usable && aiServer.inUse() && !(await aiServer.check()) && !B().backup?.()) { // the laptop's AI is off: offer the button, then answer by itself
       if (turn !== S.turn) return;
       S.chat.pop(); S.waitQ = q; SFX.error(); setMode('idle'); showAnswer(q, 'The AI on your laptop is off. Start it and I will answer this.', true);
       $('.noe-words').insertAdjacentHTML('beforeend', aiServer.slot()); return;
     }
     if (turn !== S.turn) return;
-    let text;
-    try { text = String((await B().ask(msgs, { signal: S.abort.signal })).text || '').trim(); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
+    let text; const read = reader(turn); S.busy = turn; S.part = '';
+    const onText = r => {
+      if (turn !== S.turn || !r.text) return;
+      if (!S.part) { SFX.answer(); burst(1); setMode('speak', 'Answering'); }
+      S.part = r.text; showLive(q, r.text); read(r.text);
+    };
+    try { text = String((await B().ask(msgs, { signal: S.abort.signal, onText })).text || '').trim(); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
     catch (e) {
       if (turn !== S.turn) return;
-      S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true);
+      halt(true); S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true);
       const inp = $('textarea'); if (inp && !inp.value) { inp.value = q; grow(inp); }
       return;
-    }
+    } finally { if (S.busy === turn) S.busy = 0; }
     if (turn !== S.turn) return;
+    const seen = !!S.part; S.part = '';
     S.chat.push({ role: 'assistant', content: text }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
-    SFX.answer(); burst(1); showAnswer(q, text); setMode('speak', CFG.voice && canTalk ? 'Speaking' : 'Answering');
-    if (CFG.voice && canTalk) await narrate(text, turn); else await new Promise(r => setTimeout(r, Math.min(3400, text.length * 9)));
+    if (!seen) { SFX.answer(); burst(1); } showAnswer(q, text, false, seen); setMode('speak', CFG.voice && canTalk ? 'Speaking' : 'Answering');
+    if (CFG.voice && canTalk) await (seen && !japanese() ? read(text, true) : narrate(text, turn)); else await new Promise(r => setTimeout(r, Math.min(3400, text.length * 9)));
     if (turn !== S.turn || !document.getElementById('noe')) return;
     setMode('idle'); if (CFG.talk && CFG.voice) listen();
   }
-  function halt() { // stop whatever is going on, quietly
-    S.turn++; S.abort?.abort(); S.abort = null; const r = S.rec; S.rec = null; try { r?.abort(); } catch {}
+  function halt(failed) { // stop whatever is going on, quietly
+    if (S.busy && !failed && S.chat.at(-1)?.role === 'user') { if (S.part) { S.chat.push({ role: 'assistant', content: S.part }); store(S.key, S.chat); } else S.chat.pop(); }
+    S.busy = 0; S.part = ''; S.turn++; S.abort?.abort(); S.abort = null; const r = S.rec; S.rec = null; try { r?.abort(); } catch {}
     if (canTalk && S.utter) { S.utter = null; synth.cancel(); } clearInterval(S.tick);
   }
-  function stop() { if (S.mode === 'think' && S.chat.at(-1)?.role === 'user') S.chat.pop(); halt(); SFX.stop(); setMode('idle'); }
+  function stop() { halt(); SFX.stop(); setMode('idle'); }
   function needAI() {
     SFX.error(); const box = $('.noe-words'); if (!box) return;
     box.innerHTML = '<div class="noe-say"><p>I need an AI to think with. Connect a free one, or use LM Studio on your laptop.</p></div><button type="button" class="noe-chip" data-noe="setup">Set up AI</button>'; setMode('idle');
@@ -706,19 +737,25 @@ body.noe-on #app{max-width:1600px!important}
   function listen() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { SFX.error(); showAnswer('', 'This browser cannot listen. Use Chrome or Edge, or type your question.', true); return; }
-    halt(); wake(true); const turn = S.turn, rec = new SR(); S.rec = rec;
+    halt(); wake(true); voiceNotice(''); humOff(); const turn = S.turn, rec = new SR(); S.rec = rec; // no hum while the mic is on
     rec.lang = navigator.language || 'en-US'; rec.interimResults = true; let heard = '', bad = null; S.byVoice = true;
     const on = () => S.rec === rec && turn === S.turn, inp = $('textarea');
     rec.onspeechstart = () => { V.kick = 1; };
     rec.onresult = e => { if (!on()) return; heard = Array.from(e.results).map(r => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); V.kick = 1; if (inp) { inp.value = heard; grow(inp); } };
-    rec.onerror = e => { bad = HEAR[e.error] ?? 'Listening stopped. Try again, or type your question.'; };
+    rec.onerror = e => { bad = (e.error === 'network' && window.reviMic?.net()) || (HEAR[e.error] ?? 'Listening stopped. Try again, or type your question.'); };
     rec.onend = () => {
       if (!on()) return; S.rec = null;
       if (heard) { if (inp) { inp.value = ''; grow(inp); } askNoema(heard); return; }
-      if (bad) { SFX.error(); showAnswer('', bad, true); } else SFX.stop(); setMode('idle');
+      if (bad) { SFX.error(); showAnswer('', bad, true); } else { SFX.stop(); window.reviMic?.why().then(t => { if (turn === S.turn && !S.rec && S.mode === 'idle') voiceNotice(t); }); } setMode('idle');
     };
     SFX.listen(); setMode('listen');
     try { rec.start(); } catch { S.rec = null; setMode('idle'); }
+  }
+  /* after Revi asks something, listen by itself, but only if the microphone was allowed before */
+  async function listenNext(turn) {
+    if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return;
+    const p = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null);
+    if (p?.state === 'granted' && turn === S.turn && S.mode === 'idle' && V.root && !document.hidden && !$('textarea').value) listen();
   }
   function wake(quiet) {
     humOn(); if (S.woke) return; S.woke = true; hud(); document.getElementById('noe').classList.add('awake'); if (!calm()) [350, 450, 550, 650].forEach(t => setTimeout(() => { if (V.root) SFX.card(); }, t)); burst(quiet ? .6 : 1); if (!quiet) SFX.wake(); setMode('idle');
@@ -742,7 +779,9 @@ body.noe-on #app{max-width:1600px!important}
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
-      : sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
+      : '<div class="noe-opt"><span>This chat<small>Read it again, or start a new one</small></span><button type="button" class="noe-chip" data-noe="log">Open</button></div>'
+        + `<div class="noe-opt"><label for="noe-display">Look</label><select id="noe-display"><option value="classic">Classic</option><option value="cinematic"${CFG.display === 'cinematic' ? ' selected' : ''}>Cinematic</option></select></div>`
+        + sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
         + '<div id="noe-voices"></div>'
         + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, 1, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
         + `<div class="noe-opt"><span>AI in use<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`);
@@ -754,7 +793,7 @@ body.noe-on #app{max-width:1600px!important}
   const sendBox = () => { S.byVoice = false; const t = $('textarea'), q = t.value.trim(); if (!q) { t.focus(); return; } t.value = ''; grow(t); askNoema(q); };
   function act(b) {
     const a = b.dataset.noe;
-    if (a === 'core') { if (S.mode === 'think' || S.mode === 'speak' || S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (CFG.brief && load(BRIEF_KEY(), '') !== isoOf(new Date())) { const turn = S.turn; setTimeout(() => { if (turn === S.turn && $('.noe-words')) brief(); }, 900); } else greet(); } else listen(); }
+    if (a === 'core') { if (S.mode === 'speak' && S.woke) listen(); else if (S.mode === 'think' || S.mode === 'speak' || S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (CFG.brief && load(BRIEF_KEY(), '') !== isoOf(new Date())) { const turn = S.turn; setTimeout(() => { if (turn === S.turn && $('.noe-words')) brief(); }, 900); } else greet(); } else listen(); }
     else if (a === 'mic') S.mode === 'listen' ? stop() : listen();
     else if (a === 'send') sendBox(); else if (a === 'stop') stop();
     else if (a === 'idea') { S.byVoice = false; askNoema(b.textContent); }
@@ -765,6 +804,7 @@ body.noe-on #app{max-width:1600px!important}
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && S.mode === 'speak') stop(); muteIcon(); }
     else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); S.chat = []; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
     else if (a === 'setup') B().setup?.();
+    else if (a === 'back') B().bubble?.();
     else if (a === 'full') document.fullscreenElement ? document.exitFullscreen() : document.getElementById('noe').requestFullscreen?.().catch(() => {});
   }
   function muteIcon() { const m = $('[data-noe=mute]'), on = CFG.voice || CFG.sfx || CFG.hum; if (m) { m.innerHTML = icon(on ? 'loud' : 'mute'); m.title = on ? 'Mute everything' : 'Turn sound on'; m.setAttribute('aria-label', m.title); } }
@@ -772,22 +812,23 @@ body.noe-on #app{max-width:1600px!important}
   function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : 'Tap the crystal to wake Revi.'}</p></div>`; reveal(box); } }
   function greet() {
     const h = new Date().getHours(), t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m Revi. What are we working on?`, turn = ++S.turn;
-    showAnswer('', t, true); setMode('speak'); (CFG.voice && canTalk ? speak(t, turn, greetingJa() + 'レヴィです。今日は何から始めましょうか。') : new Promise(r => setTimeout(r, 1200))).then(() => { if (turn === S.turn) setMode('idle'); });
+    showAnswer('', t, true); setMode('speak'); (CFG.voice && canTalk ? speak(t, turn, greetingJa() + 'レヴィです。今日は何から始めましょうか。') : new Promise(r => setTimeout(r, 1200)))
+      .then(() => { if (turn === S.turn) { setMode('idle'); listenNext(turn); } });
   }
   function leave() {
     cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.ask = null; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
-  window.addEventListener('ai-server', e => { const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
+  window.addEventListener('ai-server', e => { if (e.detail.on && V.root) B().warm?.(); const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
   document.addEventListener('visibilitychange', () => { if (!V.root || !A.ctx) return; if (document.hidden) humOff(); else if (S.woke) humOn(); });
 
   window.noemaPage = function noemaPage() {
     const app = document.getElementById('app'); if (!app) return;
     if (B().off?.()) { app.innerHTML = B().offHTML(); return; }
-    if (V.root) leave(); css(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
+    if (V.root) leave(); css(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false;
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><select id="noe-display" aria-label="Revi display mode" title="Display mode"><option value="classic">Classic</option><option value="cinematic">Cinematic</option></select>${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <div class="noe-words" aria-live="polite"></div>
@@ -795,14 +836,10 @@ body.noe-on #app{max-width:1600px!important}
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('textarea');
     displayMode();
-    $('#noe-display').addEventListener('change', e => {
-      CFG.display = e.target.value;
-      saveCfg();
-      displayMode(); voiceNotice(''); refreshVoices();
-    });
     root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); } });
     root.addEventListener('change', e => {
       const { id, value } = e.target;
+      if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); voiceNotice(''); refreshVoices(); }
       if (id === 'noe-language' || id === 'noe-voice') {
         if (id === 'noe-language') CFG.narration = value;
         else CFG[voiceKey()] = value;

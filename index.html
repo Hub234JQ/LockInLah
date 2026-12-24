@@ -6473,6 +6473,30 @@ async function lmsWhy(){
   try{await fetch(LMS_URL+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
   return 'Could not connect to LM Studio. Open it, go to Developer and start the server (port 1234), then try again.';
 }
+/* read a reply while the model is still writing it, so the first words show in about a second */
+async function lmsStream(response,onText){
+  const reader=response.body.getReader(),dec=new TextDecoder();let rest='',text='',finish=null,error=null;
+  for(;;){
+    const {done,value}=await reader.read();rest+=done?dec.decode():dec.decode(value,{stream:true});
+    const lines=rest.split('\n');rest=done?'':lines.pop();
+    for(const line of lines){
+      const m=/^data:\s*(\{.*)$/.exec(line.trim());if(!m)continue;
+      let part;try{part=JSON.parse(m[1])}catch{continue}
+      if(part.error){error=part.error;continue}
+      const c=part.choices?.[0];finish=c?.finish_reason||finish;
+      if(c?.delta?.content){text+=c.delta.content;const shown=text.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();if(shown)onText({text:shown})}
+    }
+    if(done)return error&&!text?{error}:{choices:[{message:{content:text},finish_reason:finish}]};
+  }
+}
+/* load the model before the first question; it unloads by itself after an hour without use */
+let LMS_WARM=0;
+function lmsWarm(){
+  const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||provNow()!=='lmstudio'||!model||Date.now()-LMS_WARM<600000)return;
+  LMS_WARM=Date.now();
+  fetch(LMS_URL+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
+}
+window.addEventListener('ai-server',e=>{if(!e.detail.on)LMS_WARM=0});
 function makeLMStudio(){
   async function call(input,opts,json){
     const model=ls.get(PROVS.lmstudio.mkey,'');
@@ -6481,19 +6505,21 @@ function makeLMStudio(){
     const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
     if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
     const max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
+    const live=!json&&!!opts.onText;
     const send=schema=>fetch(LMS_URL+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model,messages,stream:false,...(max?{max_tokens:max}:{}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
+      body:JSON.stringify({model,messages,stream:live,...(max?{max_tokens:max}:{}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
     let response,data;
     try{
       response=await send(opts.schema);
       if(response.status===400&&opts.schema)response=await send(null); /* some models can't follow a fixed format */
-      data=await response.json().catch(()=>null);
+      data=live&&response.ok&&/event-stream/.test(response.headers.get('content-type')||'')?await lmsStream(response,opts.onText):await response.json().catch(()=>null);
     }catch{
       opts.signal?.throwIfAborted();
       throw {detail:timeout.aborted?'LM Studio took too long. Try a shorter question or a smaller model.':await lmsWhy()};
     }
     opts.signal?.throwIfAborted();
-    if(!response.ok){
+    LMS_WARM=Date.now();
+    if(!response.ok||data?.error){
       const why=String(data?.error?.message||data?.error||'HTTP '+response.status).slice(0,180);
       throw {detail:response.status===401?'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.':/context|n_ctx|tokens to keep/i.test(why)?'This is too long for the loaded model. In LM Studio, load it with a bigger Context Length.':/not found|no model/i.test(why)?`LM Studio could not load “${model}”. Pick another model in AI settings.`:'LM Studio: '+why};
     }
@@ -6510,11 +6536,27 @@ function makeLMStudio(){
   model.prov='lmstudio';
   return model;
 }
+/* LM Studio first on this laptop; when it is off or fails, the online AI you have a key for answers instead */
+function makeLocalFirst(){
+  const local=makeLMStudio();let other=null,otherId='';
+  const run=async(how,x,o={})=>{
+    const call=m=>how?m.json(x,o):m(x,o),id=provChain()[0];
+    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';AINAME=PROVS.lmstudio.name;
+    if(!id)return call(local);
+    const on=await fetch(LMS_URL+'/models',{cache:'no-store',signal:requestSignal(AbortSignal.timeout(3000),o.signal)}).then(r=>r.ok,()=>false);
+    o.signal?.throwIfAborted();
+    if(on)try{return await call(local)}catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;w.why='LM Studio had a problem'}
+    else w.why='LM Studio is off';
+    if(otherId!==id){otherId=id;other=makeAuto(id)}
+    const r=await call(other);w.prov=other.prov;w.gemini=other.gemini;w.switched=PROVS[other.prov].name;return r;
+  };
+  const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov='lmstudio';w.gemini=false;w.switched='';return w;
+}
 function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
   if(window.claude&&window.claude.use)return;
   const p=provNow(),k=PROVS[p]?.key?ls.get(PROVS[p].key,''):'';GMODEL=null;
-  SAMPLE=p?(p==='ollama'?makeOllama():p==='lmstudio'?makeLMStudio():makeAuto(p)):null;
+  SAMPLE=p?(p==='ollama'?makeOllama():p==='lmstudio'?makeLocalFirst():makeAuto(p)):null;
   if(SAMPLE)SAMPLE.prov=p;AINAME=p?PROVS[p].name:'AI';
   if(p&&PROVS[p].auto)discover(p,k);
 }
@@ -6532,7 +6574,7 @@ function ollamaSettings(){
 function lmStudioSettings(){
   const P_=PROVS.lmstudio,saved=ls.get(P_.mkey,''),using=provNow()==='lmstudio',models=[...new Set([...P_.models,...(saved?[saved]:[])])];
   return `<div class="gap"></div><section class="zone" id="lms-zone"><div class="ai-head"><h3>LM Studio on this laptop</h3>${using?'<span class="tag" style="background:var(--okz);color:var(--ok)">In use</span>':'<span class="tag">Free</span>'}</div>
-    <p class="mut ai-sub">Runs the AI on your own computer. No key and no daily limit.</p>
+    <p class="mut ai-sub">Runs the AI on your own computer. No key and no daily limit.${using?provChain()[0]?` When it is off, Revi uses ${esc(PROVS[provChain()[0]].name)} instead.`:' To keep Revi working when this laptop is off, also save a free Gemini or OpenRouter key above.':''}</p>
     ${using?'':`<ol class="mut" style="margin:8px 0 12px;padding-left:20px;display:grid;gap:4px"><li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model.</li><li>Start its server: press <b>Start AI</b> below on Windows, or turn it on in LM Studio with <b>Enable CORS</b>.</li><li>Press Find models. If the browser asks to reach apps on this device, choose Allow.</li></ol>`}
     ${window.aiServer?.slot()||''}<div class="row"><button type="button" class="btn alt" data-a="lms-find" ${LMS_BUSY?'disabled':''}>${LMS_BUSY?'Looking for models…':'Find models'}</button>
     ${models.length?`<select id="lms-model" aria-label="LM Studio model" style="flex:1 1 200px;min-width:0;max-width:360px">${models.map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(m)}</option>`).join('')}</select>
@@ -6642,7 +6684,7 @@ function chatUI(){
   if(!fab){
     fab=document.createElement('button');fab.id='chatfab';fab.type='button';fab.className='btn chatfab';
     fab.textContent='AI';
-    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;lmsWarm();try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-aifab');fab.title='Tap to open. Drag to move.';
   }
   if(!calc){
@@ -6801,6 +6843,13 @@ function openReviPage(){
   if(!toolShouldPin('chatpanel'))chatClose();
   if(!CHAT_POPPING)return go();
   window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
+}
+/* from the big Revi page back to where you were, with the small chat open */
+let REVI_FROM=null;
+function reviBubble(){
+  if(REVI_FROM)navOpenEntry(REVI_FROM);
+  if(VIEW==='noema')openNavPage('overview');
+  window.scrollTo(0,0);setTimeout(()=>{if(CHATOPEN||VIEW==='noema'||VIEW==='gate')return;if(!ASKQ)fillAsk();document.getElementById('chatfab')?.click()},350);
 }
 /* closing Revi steps history back once; the phone back-button handler must ignore that step */
 var CHAT_POPPING=false;
@@ -28016,7 +28065,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=417; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=418; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39174,7 +39223,7 @@ const CHANGES=[
   {v:'1.0',d:'6 Dec 2026',items:['First version: lab questions with simple explanations','New project: turn your own notes into a quiz','Download and import projects','Question tracker to jump to any question']}
 ];
 const HELP_GUIDE=[
-  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the arrows at the top of the Revi chat. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Type a question, or press the microphone and speak. It answers on screen and out loud.','Open its Settings (top right) to change the voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the arrows at the top of the Revi chat. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Type a question, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['🚀','Getting started',['Sign in with Google so your progress, themes, and notes sync across devices.','Link your local study folders during the welcome setup (or anytime from <b>Settings → Features → Link local folders</b>) to open notes, PDFs, and timetables right away.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides, or lab files.','The <b>Project</b> page shows your progress, next to-do, and upcoming timeline.']],
   ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','Use the tabs under the title to change quiz, or press <b>New quiz</b>. Tap <b>＋</b> to upload files into a quiz. <b>Settings</b> has the question limit, order and timer.','To practise mistakes, open <b>Type</b> and choose <b>Only my wrong ones</b>.','The short <b>Daily Quiz</b> is in <b>Alerts</b> (the bell). Choose 3, 5, 10 or 15 minutes, or Off, in <b>Settings</b> on the Quiz page.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
   ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
@@ -39508,10 +39557,10 @@ window.initMediaAnalytics=(anime=false)=>{
     }
   });
 };
-window.setAppView=v=>{VIEW=v};
+window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* what js/admin-permissions.js needs to know about the open page */
 /* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
-window.aiBridge={view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+window.aiBridge={view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
@@ -44906,6 +44955,22 @@ window.addEventListener('pagehide',event=>{
   for(const session of kmSlots)if(session.relay)void kmClose(session);
 });
 
+/* Nothing was heard: listen to the microphone for a moment and say what is wrong (muted, or just too quiet) */
+async function micWhy(){
+  let stream,ctx;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const track=stream.getAudioTracks()[0],name=track.label.replace(/^Default - /,'').replace(/\s*\(.*$/,'')||'microphone';
+    ctx=new AudioContext();await ctx.resume();
+    const meter=ctx.createAnalyser(),data=new Float32Array(meter.fftSize);ctx.createMediaStreamSource(stream).connect(meter);
+    let peak=0;for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,50));meter.getFloatTimeDomainData(data);for(const v of data)peak=Math.max(peak,Math.abs(v))}
+    if(track.muted||peak<.0004)return `No sound is coming from your microphone (${name}). It is probably muted. Press the mic key on your keyboard, or check Windows Settings → System → Sound → Input, then try again.`;
+    return `I did not catch any words. Your microphone (${name}) works, so speak a little louder or closer, then try again.`;
+  }catch{return 'I did not hear anything. Check that your microphone is on and allowed, then try again.'}
+  finally{stream?.getTracks().forEach(t=>t.stop());ctx?.close().catch(()=>{})}
+}
+const micNet=()=>navigator.brave?'Brave blocks speech to text. Open this site in Chrome or Edge to talk to Revi.':'The browser’s speech service could not connect. Check your internet and try again.';
+window.reviMic={why:micWhy,net:micNet};
 /* Voice uses the same conversation and provider as typed Revi messages. */
 const VC={open:false,state:'idle',rec:null,auto:false,rate:1,turn:0,timer:0,utterance:null,message:''};
 const vcRecognition=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -44940,6 +45005,7 @@ function vcToggleMic(){
 }
 function vcOpen(){
   if(!FEAT.ai||!CHATOPEN)return;
+  lmsWarm();
   VC.open=true;
   if(!SAMPLE)VC.message='Connect an AI provider in Settings → AI to use voice chat.';
   else if(!vcRecognition())VC.message='Voice input is unavailable in this browser. Use desktop Chrome or Edge, or type your message below.';
@@ -44967,7 +45033,7 @@ function vcListen(){
     'service-not-allowed':'This browser blocked its speech recognition service. Try Chrome or Edge, or type below.',
     'audio-capture':'No microphone input is available. Check your laptop’s selected microphone and press Speak again.',
     'no-speech':'No speech was detected. Check your microphone input and try again.',
-    'network':'The browser’s speech service could not connect. Check your connection and try again.',
+    'network':micNet(),
     'language-not-supported':'The browser speech service does not support your current language. Type your message below.'
   };
   VC.timer=setTimeout(()=>fail('No transcript came through. Check your microphone and press Speak to retry.'),20000);
@@ -44981,15 +45047,16 @@ function vcListen(){
     VC.message=results.map(result=>result[0].transcript.trim()).join(' ').trim()||'Listening…';vcRender();
     if(transcript)try{rec.stop()}catch{}
   };
-  rec.onerror=event=>fail(errors[event.error]||'Voice input stopped. Press Speak to retry, or type below.');
+  rec.onerror=event=>{const was=current();fail(errors[event.error]||'Voice input stopped. Press Speak to retry, or type below.');if(was&&event.error==='no-speech')vcExplain(VC.turn)};
   rec.onend=()=>{
     if(!current())return;
     clearTimeout(VC.timer);VC.rec=null;
-    if(!transcript){VC.state='idle';VC.message=errors['no-speech'];vcRender();return}
+    if(!transcript){VC.state='idle';VC.message=errors['no-speech'];vcRender();vcExplain(turn);return}
     vcReply(transcript,turn);
   };
   try{rec.start()}catch{fail('Could not start the microphone. Check this site’s microphone permission and try again.')}
 }
+async function vcExplain(turn){const why=await micWhy();if(VC.open&&VC.turn===turn&&!VC.rec&&VC.state==='idle'){VC.message=why;vcRender()}}
 async function vcReply(transcript,turn){
   VC.state='think';VC.message='Waiting for Revi’s reply…';vcRender();
   const answer=await ask(transcript).catch(()=>null);
@@ -45322,8 +45389,8 @@ if(!GATE)enterApp();
 <script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=6" defer></script>
-<script src="./js/ai-server.js?v=1" defer></script>
-<script src="./js/noema.js?v=8" defer></script>
+<script src="./js/ai-server.js?v=2" defer></script>
+<script src="./js/noema.js?v=9" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
