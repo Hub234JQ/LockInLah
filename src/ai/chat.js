@@ -566,7 +566,7 @@ async function ask(spokenText){
   /* New design: what the app already knows is answered at once, without AI */
   if(rvOn()&&typed&&!voice&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
-  if(window.reviSession?.explicit.test(typed)||window.reviInSession?.()){
+  if(window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.()){
     if(t)t.value='';
     openReviPage(false,typed);
     return;

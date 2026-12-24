@@ -96,3 +96,82 @@ test('suggestions reflect pagination and sorting',()=>{
   assert.ok(nextStep(browse('shorter ones',page).result).choices.includes('Original order'));
   assert.ok(nextStep(null).question.endsWith('?'));
 });
+
+test('direct video requests go to the catalogue while questions stay conversational',()=>{
+  for(const q of ['Can you show me video of 18+ content?', 'Find me 18+ clips']){
+    const route=plan(q,null,'',true);
+    assert.equal(route.kind,'general');
+    assert.equal(route.useModel,false);
+  }
+  assert.equal(plan('How do video ratings work for 18+?',null,'',true).useModel,true);
+});
+
+test('animation results need positive evidence and exclude mixed formats',()=>{
+  const mixed=runInNewContext(read('index.html').match(/const AW_P1_MIXED_FORMAT=(.+);/)[1]);
+  const match=(title,keywords)=>window.reviSession.animationMatch({title,keywords},mixed);
+  assert.equal(match('Anime episode 1','2d'),true);
+  assert.equal(match('Untitled','anime'),false);
+  assert.equal(match('Anime live action','animation'),false);
+  assert.equal(match('Anime cosplay','2d'),false);
+  assert.equal(match('Unrelated listing',''),false);
+});
+test('vague requests ask before navigating and accept numbered choices',()=>{
+  const {clarifyRequest,browse}=window.reviSession;
+  const prompt=clarifyRequest('show more stuff',page);
+  assert.ok(prompt.question.endsWith('?'));
+  const {answer}=clarifyRequest('the first one',page,prompt.choices);
+  assert.equal(browse(answer,page).result.offset,5);
+  assert.equal(clarifyRequest('show more',page),null);
+  assert.equal(clarifyRequest('similar picks',page).keep,true);
+});
+test('play and open select the same embedded result',()=>{
+  const chart=firstPage({items:[{}, {embed:'https://example.org/embed/abcde/'}]},'videos');
+  assert.equal(browse('Play the second one',chart).open,chart.items[1]);
+  assert.equal(browse('open number 2',chart).open,chart.items[1]);
+});
+
+test('save requests require an exact title or a numbered selection',()=>{
+  const {libraryRequest}=window.reviSession;
+  assert.equal(libraryRequest('save to library for Blue sky',page).item,page.items[0]);
+  assert.equal(libraryRequest('save the second one',page).item,page.items[1]);
+  assert.equal(libraryRequest('save to library for Blue',page).item,undefined);
+  assert.equal(libraryRequest('save to library for Night',page).item,undefined);
+  assert.equal(libraryRequest('save to library for Unknown').item,undefined);
+  assert.equal(libraryRequest('What is a library?',page),null);
+});
+
+test('account transaction must complete and the Library search must see the saved row',async()=>{
+  const html=read('index.html');
+  const fn = name => {
+    const start=html.indexOf('function '+name+'(');
+    assert.ok(start>=0);
+    return html.slice(start,html.indexOf('\n}',start)+2);
+  };
+  let remote={}, fail=false, cache=true;
+  const db=new Map();
+  const SY={user:{uid:'user'},db:{},fs:{
+    doc:()=>({}),onSnapshot:()=>()=>{},
+    runTransaction:async(_,work)=>{
+      if(fail)throw Error('offline');
+      return work({get:async()=>({data:()=>remote}),set:(_,v)=>{remote=v}});
+    }
+  }};
+  const prefix=html.match(/const AW_EPORNER='[^']+';/)[0];
+  const source=prefix+'let awFavoriteSync;'+['awOfficialEmbed','awFavoriteRows','awFavoriteSource','awFavoriteRecord','awFavorites','awWatchFavoriteSync','awVisibleLibraryRows'].map(fn).join('\n')+'\nasync '+fn('reviSaveVideo')+';({reviSaveVideo,awFavorites,awVisibleLibraryRows})';
+  const api=runInNewContext(source,{SY,AW_HENTAICITY_HOME:'https://example.org/',bonusQuizOwner:()=>SY.user.uid,awWebUrl:x=>new URL(x),
+    awCloudVideoUrl:()=>'',awFavoriteImage:()=>'',awStopFavoriteSync:()=>{},awRefreshFavorites:()=>{},
+    awLibraryFolders:()=>new Map(),awApplyFolderChange:()=>null,awAnimeLibraryTree:()=>{},
+    awFavoriteKey:x=>x,awLibraryFolderCache:()=>({}),AW:{smartLibraryQuery:'sample'},
+    ls:{get:(k,v)=>db.get(k)??v,set:(k,v)=>{if(cache)db.set(k,v)},del:k=>db.delete(k)}});
+  const item={title:'Sample title',embed:prefix.split("'")[1]+'embed/abcde/'};
+  fail=true;
+  assert.equal(await api.reviSaveVideo(item),'unknown');
+  fail=false;cache=false;
+  assert.equal(await api.reviSaveVideo(item),'unknown');
+  cache=true;
+  assert.equal(await api.reviSaveVideo(item),'verified');
+  assert.equal(api.awVisibleLibraryRows(api.awFavorites(),'')[0].title,item.title);
+  assert.equal(remote.rows.length,1);
+  SY.user.uid='';
+  assert.equal(await api.reviSaveVideo(item),'account');
+});

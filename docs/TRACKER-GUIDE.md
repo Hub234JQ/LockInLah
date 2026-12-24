@@ -13,7 +13,7 @@ How the Tracker page works. The app's chat AI reads this file to answer "how do 
 - **What I've done**: the steps, grouped by week. Open a step to see why, what was done, files, commits and code.
 - **To do**: the to-do list, by section.
 - **Project map**: every file named in the steps, as a chart or a list. Colours show who created a file and who changed it. Click a file to see each step that touched it.
-- **Code**: the real code of the linked repository, read only. Pick a file, then press a question button or type your own. Drag over lines (or tap two line numbers) to ask about just that part. While a file is open, the chat sees that code. Needs the repository link; a private repo also needs the token on this device. Data folders, `.env` files and notebook outputs are never shown.
+- **Code**: the real code of the linked repository, read only, with colours for names, text, numbers and comments. Wide diagrams scroll sideways. Pick a file, then press a question button or type your own. Drag over lines (or tap two line numbers) to ask about just that part. While a file is open, the chat sees that code. Needs the repository link; a private repo also needs the token on this device. Data folders, `.env` files and notebook outputs are never shown.
 - **⇄ Switch tracker**: list of trackers. People are shown as cards under their main tracker. **Hide people** folds them.
 - **＋ Add**: make a new tracker or import Markdown notes and exported chats. Files are read on this device by default. Optional AI reading can run for up to 30 seconds per import. Use **Finish on this device** to continue immediately with the local reader.
 - **⋯** on a tracker: Edit, Download (.md), Delete.

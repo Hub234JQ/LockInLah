@@ -13,8 +13,13 @@
     return {kind:route, previews, position, rank:route || rank, useModel:!rank || explain, size};
   }
   function rankIntent(q) {
+    if (/^animated videos?[.!?]*$/i.test(q)) return 'videos';
+    if (/^general videos?[.!?]*$/i.test(q)) return 'general';
+    const direct = /^(?:(?:can|could|would) you |please |revi )*(?:show|find|get|give|play|list)(?: me)?\b/i.test(q) &&
+      /\b(?:videos?|clips?|movies?|films?)\b/i.test(q) && explicit.test(q);
+
     if (/\b(?:weekly|this week)\b/i.test(q) && !/performer|actress|star/i.test(q)) return /\bporn\b|adult videos?/i.test(q) && !/hentai/i.test(q) ? 'general-weekly' : 'weekly';
-    if (!/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|watched|suggest\w*|weekly|hot|this week)\b/i.test(q)) return '';
+    if (!direct && !/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|watched|suggest\w*|weekly|hot|this week)\b/i.test(q)) return '';
     if (/\b(performers?|actress(?:es)?|porn\s*stars?|stars?)\b/i.test(q)) return 'people';
     if (explicit.test(q) && !/hentai|ggg-h|animation|animated|anime/i.test(q)) return 'general';
     if (/\b(week|weekly|trending)\b/i.test(q)) return 'weekly';
@@ -39,7 +44,7 @@
   function browse(q, previous) {
     if (!previous?.pool) return null;
     const t = q.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
-    const match = t.match(/^(open|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| result| video)?$/);
+    const match = t.match(/^(open|play|watch|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| result| video)?$/);
     const {pool,offset,items} = previous;
     let ordered = pool, start = 0, note = previous.note, text;
     if (match) {
@@ -47,7 +52,7 @@
       const index = Number(match[2]) ? Number(match[2]) - 1 : words.indexOf(match[2]) % 5;
       const item = items[index];
       if (!item) return {text:'Choose a number from the current list.'};
-      if (match[1] === 'open') return {text:'Use this link if the tab didn’t open.', open:item};
+      if (['open','play','watch'].includes(match[1])) return {text:item.embed ? 'Playing in Revi.' : 'Use this link if the tab didn’t open.', open:item};
       const terms = row => new Set((row.title || '').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.filter(w=>!['the','and','for','with','from','video','part'].includes(w)));
       const liked = terms(item);
       const score = row => [...terms(row)].filter(w=>liked.has(w)).length;
@@ -60,7 +65,7 @@
       ordered = pool.filter(row=>Number.isFinite(row[field])).sort((a,b)=>direction*(a[field]-b[field]));
       note = field === 'views' ? 'Sorted by lifetime views.' : 'Sorted by duration.';
       text = 'Here are the ' + (field === 'views' ? 'most viewed' : direction === 1 ? 'shortest' : 'longest') + ' results in this group.';
-    } else if (/^(?:(?:show|give) (?:me )?)?(?:more|next|next five|next 5|more results|more like these)$/.test(t)) {
+    } else if (/^(?:(?:show|give) (?:me )?)?(?:more|next|next page|next five|next 5|more results|more like these)$/.test(t)) {
       start = offset + 5; text = 'Here are the next results.';
       if (start >= pool.length) return {text:'That’s the end of this group.'};
     } else if (/^(?:go back|previous|previous five|previous results)$/.test(t)) {
@@ -78,6 +83,30 @@
   function showCards(q, enabled = true) {
     if (/\b(?:text[- ]only|(?:no|hide|skip|without|don’t show|don't show|do not show) (?:any )?(?:images?|pictures?|previews?|photos?|thumbnails?))\b/i.test(q)) return false;
     return /\b(?:images?|pictures?|previews?|photos?|thumbnails?|pics?|covers?)\b/i.test(q) || enabled;
+  }
+
+  function clarifyRequest(q, chart, pending) {
+    const t = q.toLowerCase().trim().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
+    const number = /^(?:the |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one)?$/.exec(t);
+    if (pending && number) {
+      const n = Number(number[1]) || 1 + 'first second third fourth fifth one two three four five'.split(' ').indexOf(number[1]) % 5;
+      if (pending[n-1]) return {answer:pending[n-1]};
+    }
+    if (/^(?:different category|change category|something else|other category|different videos)$/.test(t)) {
+      return {question:'What kind of results would you like?',choices:['Animated videos','General videos','Popular performers']};
+    }
+    if (chart?.note && /^(?:similar(?: picks| ones| videos)?|more like (?:that|this|it)|play (?:it|one|that)|open (?:it|one|that))$/.test(t)) {
+      const play = /^(play|open)/.test(t);
+      return {question:play ? 'Which number should I play?' : 'Which result should I use as a starting point?',
+        choices:chart.items.map((_,i)=>(play?'Play ':'More like ')+(i+1)),keep:true};
+    }
+    if (!/^(?:(?:show|give|find|suggest|recommend)(?: me)? )?(?:more stuff|some stuff|something|anything|other stuff|what else|anything else|some more|more options|more things|more videos|18\s*(?:\+|plus)|nsfw|adult (?:content|media))$/.test(t)) return null;
+    if (!chart?.note) return nextStep(null);
+    const more = chart.offset + 5 < chart.pool.length;
+    const choices = [more ? 'Next page' : chart.offset ? 'Previous results' : 'Weekly picks'];
+    if (chart.kind !== 'people') choices.push('Similar picks');
+    choices.push('Different category');
+    return {question:'What would you like next — '+choices.slice(0,-1).join(', ').toLowerCase()+' or a different category?',choices};
   }
 
   function nextStep(chart) {
@@ -99,12 +128,37 @@
       more ? 'Would you like more results or a different order?' : 'What would you like to explore next?',choices:choices.slice(0,3)};
   }
 
-  function renderList(box, result, previews = true) {
+  // Only act on an unambiguous entry from this conversation.
+  function libraryRequest(q, chart) {
+    const clean = s => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    let t = clean(q).replace(/^(?:(?:please|revi|can you|could you|would you) )+/,'');
+    const add = /^(?:add|put)\b/.test(t) && /\blibrary\b/.test(t);
+    if (!add && !(/^save\b/.test(t) && (chart || /\blibrary\b/.test(t)))) {
+      if (/\b(?:saved|save|added|add)\b/.test(t) && /\blibrary\b/.test(t)) return {};
+      return null;
+    }
+    t = t.replace(/^(save|add|put)\b/,'').replace(/\b(?:(?:to|in|into) )?(?:my |the )?library\b/,'').trim().replace(/^for /,'');
+    const items = chart?.items || [];
+    const pos = t.match(/^(?:the )?(?:video |result |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| video| result)?$/);
+    if (pos) {
+      const n = Number(pos[1]) || 'first second third fourth fifth one two three four five'.split(' ').indexOf(pos[1]) % 5 + 1;
+      return {item:items[n-1]};
+    }
+    const matches = (chart?.pool || []).filter(row=>row.title && clean(row.title)===t);
+    return {item:matches.length===1 ? matches[0] : undefined};
+  }
+
+  function renderList(box, result, previews = true, play, save) {
     const list = document.createElement('ol');
     list.className = previews ? 'noe-results noe-gallery' : 'noe-results';
     for (const [index,item] of result.items.entries()) {
       const li = document.createElement('li'), a = document.createElement('a');
-      a.href = item.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      if (item.embed) {
+        a.href = '#noe'; a.setAttribute('aria-haspopup','dialog');
+        a.onclick = e => { e.preventDefault(); play(item); };
+      } else {
+        a.href = item.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      }
       if (!previews) {
         a.textContent = item.label;
         li.append(a);
@@ -115,7 +169,7 @@
           return el;
         };
         const number = (result.position ?? index) + 1;
-        a.setAttribute('aria-label', 'Open ' + number + '. ' + item.label + ' in a new tab');
+        a.setAttribute('aria-label', (item.embed ? 'Play ' : 'Open ') + number + '. ' + item.label + (item.embed ? ' in Revi' : ' in a new tab'));
         a.title = item.title || item.label;
         const fallback = add(a,'noe-missing','Open result');
         if (item.image) {
@@ -126,11 +180,19 @@
           img.src = item.image; a.append(img);
         }
         add(a,'noe-rank',String(number));
-        add(a,'noe-external','');
+        add(a,item.embed ? 'noe-play' : 'noe-external','');
         if (item.seconds) add(a,'noe-duration',Math.floor(item.seconds/60)+':'+String(item.seconds%60).padStart(2,'0'));
         const caption = document.createElement('div');
         add(caption,'noe-title',item.title || item.label);
         if (Number.isFinite(item.views)) add(caption,'noe-views',item.views.toLocaleString('en-US')+' views');
+        if (item.embed && save) {
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'noe-chip noe-save';
+          button.textContent = 'Save to Library';
+          button.setAttribute('aria-label','Save '+item.title+' to Library');
+          button.onclick = () => save(item);
+          caption.append(button);
+        }
         li.append(a,caption);
       }
       list.append(li);
@@ -140,6 +202,18 @@
       const note = document.createElement('p');
       note.className = 'noe-src'; note.textContent = result.note; box.append(note);
     }
+  }
+
+  // A provider search can contain unrelated uploads with a single generic tag.
+  function animationMatch(video, mixed) {
+    const title = video.title;
+    const tags = typeof video.keywords === 'string' ? video.keywords : '';
+    const metadata = title+' '+tags;
+    if (mixed.test(metadata) || /\b(?:real[ -]?person|live[ -]?cam|camgirl|amateur|interview|reaction|behind the scenes|deepfake|casting|roleplay|uncensored leaks?)\b/i.test(metadata)) return false;
+    const style = /\b(?:2[ -]?d|anime|hand[ -]?drawn|animated|animation|cartoons?)\b/i;
+    return /\b(?:anime|hentai)\b/i.test(metadata) && style.test(metadata) &&
+      (style.test(title) || /\b(?:hentai|ova)\b/i.test(title) ||
+       (/\b(?:episode|ep)\s*\d+/i.test(title) && /\banime\b/i.test(tags)));
   }
 
   async function reviRanking(kind,signal,source){
@@ -165,23 +239,37 @@
         return {label:'I could not verify the chart here. Open it directly or check your hosted connection.',items:[{label:'View the p1 performer chart',href:url}]};
       }
     }
-    const weekly=kind.endsWith('weekly'),url=new URL('api/v2/video/search/',base);
-    url.search=new URLSearchParams({query:kind.startsWith('general')?'all':'hentai',page:1,per_page:20,order:weekly?'top-weekly':'most-popular',format:'json'});
-    const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
-    if(!r.ok)throw Error();
-    const data=await r.json(),items=[],seen=new Set();
-    for(const v of data.videos){
-      if(!/^[a-z0-9]{5,32}$/i.test(v.id)||seen.has(v.id)||typeof v.title!=='string'||!v.title.trim())continue;
-      seen.add(v.id);
-      const views=Number(v.views),label=v.title.trim().slice(0,120);
-      const seconds = Number(v.length_sec) > 0 ? Number(v.length_sec) : undefined;
-      const duration = seconds ? ' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
-      items.push({title:label,seconds,views,image:source.image(v.default_thumb?.src),label:label+duration+(Number.isFinite(views)?' · '+views.toLocaleString('en-US')+' total views':''),href:base+'video-'+v.id+'/'});
-
+    const weekly=kind.endsWith('weekly'), animated=!kind.startsWith('general');
+    const items=[],seen=new Set(), timeout=AbortSignal.any([signal,AbortSignal.timeout(15000)]);
+    for(let page=1;page<=(animated?3:1)&&items.length<20;page++){
+      const url=new URL('api/v2/video/search/',base);
+      url.search=new URLSearchParams({query:animated?(page===1?'hentai anime':'hentai'):'all',page:animated?Math.max(1,page-1):page,per_page:animated?100:20,order:weekly?'top-weekly':'most-popular',format:'json'});
+      let data;
+      try {
+        const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:timeout});
+        if(!r.ok)throw Error();
+        data=await r.json();
+      } catch(error) {
+        if(animated && page===1 && !timeout.aborted)continue;
+        if(!items.length || signal.aborted)throw error;
+        break;
+      }
+      for(const v of data.videos){
+        if(typeof v.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(v.id)||seen.has(v.id)||typeof v.title!=='string'||!v.title.trim())continue;
+        if(animated && !animationMatch(v,source.mixed))continue;
+        seen.add(v.id);
+        const views=Number(v.views),label=v.title.trim().slice(0,120);
+        const seconds = Number(v.length_sec) > 0 ? Number(v.length_sec) : undefined;
+        const duration = seconds ? ' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
+        items.push({title:label,seconds,views,image:source.image(v.default_thumb?.src),label:label+duration+(Number.isFinite(views)?' · '+views.toLocaleString('en-US')+' total views':''),embed:base+'embed/'+v.id+'/'});
+        if(items.length===20)break;
+      }
+      if(page>1 && (!data.videos.length || page-1>=Number(data.total_pages)))break;
     }
+    if(animated && !items.length)return {label:'No clear animation matches were found. Try another chart.',items:[]};
     if(!items.length)throw Error();
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { explicit, plan, lookup, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();
