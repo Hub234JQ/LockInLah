@@ -13,8 +13,11 @@
     return {kind:route, previews, position, rank:route || rank, useModel:!rank || explain, size};
   }
   function rankIntent(q) {
+    const direct = /^(?:(?:can|could|would) you |please |revi )*(?:show|find|get|give|play|list)(?: me)?\b/i.test(q) &&
+      /\b(?:videos?|clips?|movies?|films?)\b/i.test(q) && explicit.test(q);
+
     if (/\b(?:weekly|this week)\b/i.test(q) && !/performer|actress|star/i.test(q)) return /\bporn\b|adult videos?/i.test(q) && !/hentai/i.test(q) ? 'general-weekly' : 'weekly';
-    if (!/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|watched|suggest\w*|weekly|hot|this week)\b/i.test(q)) return '';
+    if (!direct && !/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|watched|suggest\w*|weekly|hot|this week)\b/i.test(q)) return '';
     if (/\b(performers?|actress(?:es)?|porn\s*stars?|stars?)\b/i.test(q)) return 'people';
     if (explicit.test(q) && !/hentai|ggg-h|animation|animated|anime/i.test(q)) return 'general';
     if (/\b(week|weekly|trending)\b/i.test(q)) return 'weekly';

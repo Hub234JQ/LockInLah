@@ -197,11 +197,27 @@
     });
   }
   async function speak(text, turn, translation) {
-    if (!CFG.voice || !canTalk || turn !== S.turn) return;
-    const ja = japanese();
-    let voice = pickVoice();
+    if (!CFG.voice || turn !== S.turn) return;
+    if (!canTalk) { voiceNotice('This browser does not support speech playback.'); return; }
+    let ja = japanese();
     voiceNotice('');
-    if (S.session && !voice) { voiceNotice('Install an on-device voice for temporary replies.'); return; }
+    if (!synth.getVoices().length) {
+      await new Promise(resolve => {
+        const ready = () => { clearTimeout(timer); synth.removeEventListener?.('voiceschanged',ready); resolve(); };
+        const timer = setTimeout(ready,800);
+        synth.addEventListener?.('voiceschanged',ready);
+      });
+      if (turn !== S.turn || !CFG.voice || ja !== japanese()) return;
+    }
+    let voice = pickVoice();
+    if (S.session && ja && (!voice || !translation) && text) {
+      voice = synth.getVoices().find(v => v.localService && /^en/i.test(v.lang));
+      if (voice) {
+        ja = false;
+        voiceNotice(translation ? 'Using English. Install a Japanese speech voice for local playback.' : 'Using English. No translation was received.');
+      }
+    }
+    if (S.session && !voice) { voiceNotice('No compatible local voice. On Windows, open Settings → Time & language → Speech → Add voices, then restart your browser.'); return; }
     if (ja && !voice) { voiceNotice(missingVoice); return; }
     if (ja && !translation) return;
     const parts = ja ? phrases(translation) : (spoken(text).match(/[^.!?]+[.!?]*\s*/g) || []).reduce((a, s) => {
@@ -212,7 +228,11 @@
       if (turn !== S.turn || !CFG.voice) return;
       const part = parts[i];
       let error = await playPhrase(part, voice, ja, neutral);
-      if (!ja || !error) continue;
+      if (!error) continue;
+      if (!ja) {
+        if (turn === S.turn && CFG.voice) voiceNotice('Playback stopped. Check your volume and use Test voice in Revi settings.');
+        return;
+      }
       if (turn !== S.turn || !japanese() || !CFG.voice) return;
       const blocked = ['not-allowed', 'interrupted', 'canceled', 'audio-busy', 'audio-hardware'];
       if (!blocked.includes(error)) {
@@ -816,7 +836,7 @@ body.noe-on #app{max-width:1600px!important}
       if (/^\s*```/.test(line)) code = !code;
       if (code || /^\s*```/.test(line)) return [line];
       if (!final) line = line.replace(/\[(?:J(?:A)?)?$/i,'');
-      return line.split(/(?<=\S)\s*(?=\[JA\]|JA[:：](?=\s*[ぁ-龯]))/i);
+      return line.split(/(?<=\S)\s*(?=\[JA\]|JA[:：](?=\s*[ぁ-龯]))|(?<=[。！？])\s*(?=[A-Za-z])/i);
     });
     code = false;
     for (const [i, line] of lines.entries()) {
@@ -846,12 +866,15 @@ body.noe-on #app{max-width:1600px!important}
       if (paired) {
         for (; queued < pairs.length; queued++) {
           const pair = pairs[queued];
-          enqueue('', pair.words);
+          enqueue(localOnly ? text.slice(said,pair.through) : '', pair.words);
           said = pair.through;
         }
         // Smaller models sometimes omit the speech lines. Translate only the
         // remaining text, after any completed speech has finished.
         const rest = text.slice(said).trim();
+        if (end && rest && localOnly) line = line.then(() => {
+          if (turn === S.turn && !S.retry && japanese()) return speak(rest, turn);
+        });
         if (end && rest && !localOnly) line = line.then(() => {
           if (turn === S.turn && !S.retry && CFG.voice) return narrate(rest, turn);
         });
@@ -1417,9 +1440,9 @@ body.noe-on #app{max-width:1600px!important}
     }
     ideas(session.catalogue ? next.choices : ['New topic']);
     setMode('speak');
-    if (read && (!japanese() || pairs?.length || partial)) {
+    if (read && canTalk) {
       await read(text, true, pairs);
-      if (turn === S.turn && japanese() && !pairs?.length && CFG.voice) voiceNotice('Japanese translation unavailable for this reply.');
+
     } else await speak(text, turn, ja);
     if (turn !== S.turn) return;
     setMode('idle');
@@ -1434,7 +1457,7 @@ body.noe-on #app{max-width:1600px!important}
   function refreshVoices() {
     const box = $('#noe-voices');
     if (!box) return;
-    const vs = voices(), mine = pickVoice()?.name;
+    const vs = voices().filter(v => !S.session || v.localService), mine = pickVoice()?.name;
     box.innerHTML = `<div class="noe-opt"><label for="noe-language">Spoken language<small>English text stays on screen</small></label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
       + (vs.length ? `<div class="noe-opt"><label for="noe-voice">Which voice</label><select id="noe-voice">${vs.map(v => `<option${v.name === mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
       + (vs.length ? `<div class="noe-opt"><label for="noe-pitch">Voice pitch</label><select id="noe-pitch">${[[.94, 'Lower'], [1, 'Natural'], [1.04, 'Soft'], [1.12, 'Bright'], [1.2, 'Higher']].map(([n, label]) => `<option value="${n}"${(japanese() ? CFG.jaPitch || 1.12 : CFG.enPitch || 1.04) === n ? ' selected' : ''}>${label}</option>`).join('')}</select></div>

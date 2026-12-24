@@ -96,3 +96,12 @@ test('suggestions reflect pagination and sorting',()=>{
   assert.ok(nextStep(browse('shorter ones',page).result).choices.includes('Original order'));
   assert.ok(nextStep(null).question.endsWith('?'));
 });
+
+test('direct video requests go to the catalogue while questions stay conversational',()=>{
+  for(const q of ['Can you show me video of 18+ content?', 'Find me 18+ clips']){
+    const route=plan(q,null,'',true);
+    assert.equal(route.kind,'general');
+    assert.equal(route.useModel,false);
+  }
+  assert.equal(plan('How do video ratings work for 18+?',null,'',true).useModel,true);
+});
