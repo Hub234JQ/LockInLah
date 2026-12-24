@@ -130,8 +130,8 @@
     speak: { open: .1, peak: .5, spin: .3, glow: 1 }, error: { open: .3, peak: .08, spin: .05, glow: .25 }
   };
 
-  const FRAG = `precision mediump float;uniform vec2 r;uniform float t,g,b;
-  float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+  const FRAG = `\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform vec2 r;uniform float t,g,b;
+  float h(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float m(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
   void main(){vec2 u=(gl_FragCoord.xy*2.-r)/min(r.x,r.y);float T=t*.05;
@@ -268,6 +268,7 @@ body.noe-on #app{max-width:1600px!important}
 .noe-ic{width:40px;height:40px;display:inline-grid;place-items:center;border-radius:12px;border:1px solid #ffffff26;background:#140f2a8c;cursor:pointer;font-size:16px;padding:0;transition:background .2s,border-color .2s}
 .noe-ic:hover,.noe-chip:hover{background:#ffffff1f;border-color:#ffffff59}.noe-ic[aria-pressed=true]{border-color:#5cebc4;color:#5cebc4}.noe-ic svg{display:block}
 .noe-spot{background:none;border:0;cursor:pointer;width:min(100%,420px);justify-self:center;border-radius:40px;padding:0}
+.noe-spot,.noe-spot:hover,.noe-spot:active{background:none!important;box-shadow:none!important;transform:none!important;border:0!important;filter:none!important}
 .noe-words{width:min(100% - 32px,720px);justify-self:center;max-height:38dvh;overflow:auto;text-align:center;padding:4px 6px 12px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
 .noe-you{margin:0 0 8px;color:#c9bfe6;font-size:13.5px}
 .noe-say{font-size:clamp(17px,2vw,21px);line-height:1.5;text-wrap:pretty}.noe-say p{margin:0 0 8px}.noe-say pre{text-align:left;font-size:13.5px;background:#0a0718cc;border:1px solid #ffffff26;border-radius:12px;padding:12px;overflow:auto}.noe-say code{background:#ffffff1f;border-radius:5px;padding:1px 5px;color:inherit}.noe-say ul,.noe-say ol{text-align:left;display:inline-block;margin:4px 0;padding-left:22px}
