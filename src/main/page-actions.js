@@ -468,7 +468,6 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(a==='upd-auto'){const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next&&UPD.ready)startUpdateAuto();else{stopUpdateAuto();syncUpdatePop()}if(VIEW==='settings')settings()}
-  else if(a==='mg-ai-pick'){ls.set(MG_AI_KEY,b.dataset.v||'gemini');if(VIEW==='settings')settings()}
   else if(a.startsWith('mg-')){mangaAction(a,b)}
   else if(a==='swf-folder-tab'&&VIEW==='bonus-quiz'&&SWF_TAB==='folder'&&!bonusQuiz.run&&!bonusQuiz.pending){
     const next=b.dataset.v==='saved'?'saved':'choose';
@@ -747,6 +746,12 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
 document.addEventListener('dragover',e=>{const d=e.target.closest?.('#npdrop');if(d){e.preventDefault();d.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const d=e.target.closest?.('#npdrop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest?.('#npdrop');if(!d)return;e.preventDefault();d.classList.remove('over');npAdd(e.dataTransfer.files,false)});
+document.addEventListener('change',e=>{
+  if(e.target.id==='revi-auto'){ls.set('rq-revi-auto',e.target.checked);return}
+  if(e.target.id!=='mg-voice-provider')return;
+  ls.set('mg-voice-device',e.target.value);
+  if(VIEW==='settings')settings();
+});
 document.addEventListener('change',e=>{if(e.target.dataset?.lmsNow!==undefined&&e.target.value){ls.set(PROVS.lmstudio.mkey,e.target.value);LMS_MSG='Now using '+e.target.value+'.';LMS_WARM=0;setAI();lmsWarm();return refreshAI()}if(e.target.id==='quiz-source-dir')return quizFolderUseInput(e.target);if(e.target.dataset.quizFolderFile!==undefined&&QF.files[+e.target.dataset.quizFolderFile])QF.files[+e.target.dataset.quizFolderFile].checked=e.target.checked;if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px';if(/https?:\/\/\S/.test(t.value)!==CH_LINK)chAttDraw()}});
 app.addEventListener('input',e=>{

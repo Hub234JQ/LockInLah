@@ -130,9 +130,9 @@ function lmsWarm(){
   fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
 }
 window.addEventListener('ai-server',e=>{if(!e.detail.on)LMS_WARM=0});
-function makeLMStudio(){
+function makeLMStudio(localModel){
   async function call(input,opts,json){
-    const model=ls.get(PROVS.lmstudio.mkey,'');
+    const model=localModel||ls.get(PROVS.lmstudio.mkey,'');
     if(!model)throw {detail:'Select an LM Studio model in AI settings.'};
     GTRY=model;
     const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
@@ -170,18 +170,43 @@ function makeLMStudio(){
   return model;
 }
 /* LM Studio first on this laptop; when it is off or fails, the online AI you have a key for answers instead */
-function makeLocalFirst(){
-  const local=makeLMStudio();let other=null,otherId='';
+function makeLocalFirst(localOnly=false){
+  let other=null,otherId='';
   const run=async(how,x,o={})=>{
-    const call=m=>how?m.json(x,o):m(x,o),id=provChain()[0];
-    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';AINAME=PROVS.lmstudio.name;
-    if(!id)return call(local);
-    const on=await lmsModels(requestSignal(AbortSignal.timeout(3000),o.signal)).then(r=>r.ok,()=>false);
-    o.signal?.throwIfAborted();
-    if(on)try{return await call(local)}catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;w.why='LM Studio had a problem'}
-    else w.why='LM Studio is off';
+    const selected=ls.get(PROVS.lmstudio.mkey,''),router=window.reviModels;
+    const target=o.reviSize&&router?.size(selected)&&ls.get('rq-revi-auto',true)?o.reviSize:0;
+    const id=localOnly?'':provChain()[0];
+    let streamed=false;
+    const opts=o.onText?{...o,onText:r=>{if(r.text)streamed=true;o.onText(r)}}:o;
+    const call=m=>how?m.json(x,opts):m(x,opts);
+    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';if(!localOnly)AINAME=PROVS.lmstudio.name;
+    let online=true,ids=[];
+    if(id||target){
+      try{
+        const r=await lmsModels(requestSignal(AbortSignal.timeout(3000),o.signal));
+        online=r.ok;
+        if(online&&target)ids=(await r.json()).data?.map(m=>m.id)||[];
+      }catch{online=false}
+      o.signal?.throwIfAborted();
+    }
+    if(online||!id){
+      const models=target?router.candidates(selected,ids,target):[selected];
+      for(const model of models){
+        try{
+          const result=await call(makeLMStudio(model));
+          if(o.reviSize&&!how)result.reviModel=model;
+          return result;
+        }catch(e){
+          if(streamed||o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;
+          if(model===models.at(-1)&&!id)throw e;
+          w.why='LM Studio had a problem';
+        }
+      }
+    }else w.why='LM Studio is off';
     if(otherId!==id){otherId=id;other=makeAuto(id)}
-    const r=await call(other);w.prov=other.prov;w.gemini=other.gemini;w.switched=PROVS[other.prov].name;return r;
+    const r=await call(other);w.prov=other.prov;w.gemini=other.gemini;w.switched=PROVS[other.prov].name;
+    if(o.reviSize&&!how)r.reviModel=w.switched;
+    return r;
   };
   const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov='lmstudio';w.gemini=false;w.switched='';return w;
 }
@@ -209,9 +234,17 @@ function lmStudioSettings(){
   const backup=provChain()[0],find=`<button type="button" class="chip" data-a="lms-find" ${LMS_BUSY?'disabled':''}>${LMS_BUSY?'Looking…':using?'Refresh list':'Find models'}</button>`;
   return `<div id="lms-zone" class="ai-lms"><p class="mut ai-cost">Runs on this laptop. No key and no daily limit.${using?backup?` When it is off, Revi uses <b>${esc(PROVS[backup].name)}</b>.`:' Save a free Gemini or OpenRouter key too, so Revi still works when this laptop is off.':''}</p>
     ${using?'':`<ol class="mut ai-steps"><li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model.</li><li>Start its server: press <b>Start AI</b> below on Windows, or turn it on in LM Studio with <b>Enable CORS</b>.</li><li>Press Find models. If the browser asks to reach apps on this device, choose Allow.</li></ol>`}
-    ${window.aiServer?.guide()||''}
-    <div class="ai-keyrow">${window.aiServer?.slot()||''}${using?'<div class="ai-acts"><button type="button" class="chip" data-a="lms-test">Test</button><button type="button" class="chip" data-a="lms-stop">Stop using</button></div>':''}</div>
-    <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${models.map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label>`:''}${find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
+    <div class="lms-controls">
+      ${window.aiServer?.slot('status')||''}
+      ${using?'<button type="button" class="chip" data-a="lms-test">Test</button>':''}
+      <details><summary class="chip">More</summary>
+        <div class="chips">${window.aiServer?.slot('tools')||''}${using?find+'<button type="button" class="chip" data-a="lms-stop">Stop using</button>':''}</div>
+        <label class="lms-auto"><input type="checkbox" id="revi-auto" ${ls.get('rq-revi-auto',true)?'checked':''}> Automatically switch Gemma 3 models for Revi</label>
+        <small>With Gemma 3 selected, use 4B for quick replies and 12B for complex questions and images when available.</small>
+        ${window.aiServer?.guide()||''}
+      </details>
+    </div>
+    <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${models.map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label>`:''}${using?'':find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
     <p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
 }
 async function findLMStudioModels(){

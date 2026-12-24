@@ -82,8 +82,8 @@ function settings(){VIEW='settings';RV=null;const g={look:designSettingsHTML()+a
       h+=`</div>`;
       h+=`<p class="mut ai-msg" id="gmsg" style="margin-top:8px">${esc(GMSG)}</p>`;
       const mAI=mgVoiceAI(),hasG=!!ls.get(GKEY,''),hasOR=!!ls.get(PROVS.openrouter.key,'');
-      h+=`<div class="ai-voice"><div><b>Manga voice-over</b><small>${mAI==='openrouter'?(hasOR?'OpenRouter reads the page, your browser speaks it.':'Save an OpenRouter key first.'):(hasG?'Gemini reads and speaks the page.':'Save a Gemini key first.')}</small></div>
-        <div class="chips">${[['gemini','Gemini (best)'],['openrouter','OpenRouter']].map(([v,l])=>`<button type="button" class="chip ${mAI===v?'on':''}" aria-pressed="${mAI===v}" data-a="mg-ai-pick" data-v="${v}">${l}</button>`).join('')}</div></div></section>`;
+      h+=`<div class="ai-voice"><div><b>Manga voice-over</b><small>${mAI==='lmstudio'?'LM Studio reads the page with Gemma 3 12B when available or your selected vision model. Your browser speaks the dialogue.':mAI==='openrouter'?(hasOR?'OpenRouter reads the page, your browser speaks it.':'Save an OpenRouter key first.'):(hasG?'Gemini reads and speaks the page.':'Save a Gemini key first.')}</small></div>
+        <select id="mg-voice-provider" aria-label="Manga voice-over provider">${[...(LMS_OK?[['lmstudio','LM Studio']]:[]),['gemini','Gemini'],['openrouter','OpenRouter']].map(([v,l])=>`<option value="${v}"${mAI===v?' selected':''}>${l}</option>`).join('')}</select></div></section>`;
       g.ai=h;h='';
     }
   if((!GATE||trackerUser())&&!(window.claude&&window.claude.use)){

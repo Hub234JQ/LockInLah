@@ -92,14 +92,17 @@
     const st = S.state, busy = st === 'starting' || st === 'stopping', on = st === 'on' || st === 'stopping';
     if (kind === 'mini') { const label = busy ? WORDS[st] : on ? 'Stop the AI server' : 'Start the AI server'; return inUse() && windows ? `<button type="button" class="noe-ic ais-pow ${st}" ${!st ? 'disabled' : ''} data-ais="${busy ? 'cancel' : on ? 'stop' : 'start'}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.6 6.8a8 8 0 1 0 10.8 0"/></svg></button>` : ''; }
     const retry = st && !busy ? '<button type="button" class="chip" data-ais="check">Check connection</button>' : '';
-    if (!windows) return `<span role="status">${WORDS[st]}</span>${retry}<p class="mut">${S.msg || (on ? '' : 'Start the server in LM Studio → Developer on port 1234.')}</p>`;
-    return `<div class="ais-row"><span class="ais-dot ${st}"></span><span class="ais-word" role="status">${WORDS[st]}</span><button type="button" class="btn${on ? ' alt' : ''}" ${!st ? 'disabled' : ''} data-ais="${busy ? 'cancel' : on ? 'stop' : 'start'}">${busy ? 'Cancel' : on ? 'Stop AI' : 'Start AI'}</button>${retry}${busy || !st || on ? '' : '<button type="button" class="chip" data-ais="setup">Shortcut setup</button>'}</div>${S.msg ? `<p class="ais-msg">${S.msg}</p>` : ''}${S.setup ? setupBox() : ''}`;
+    const power = windows && st ? `<button type="button" class="chip" data-ais="${busy ? 'cancel' : on ? 'stop' : 'start'}">${busy ? 'Cancel' : on ? 'Stop AI' : 'Start AI'}</button>` : '';
+    const tools = `${retry}${on && !busy ? power : ''}${windows && st === 'off' ? '<button type="button" class="chip" data-ais="setup">Shortcut setup</button>' : ''}${S.setup ? setupBox() : ''}`;
+    if (kind === 'tools') return tools;
+    const status = `<div class="ais-row"><span class="ais-dot ${st}"></span><span class="ais-word" role="status">${WORDS[st]}</span>${busy || !on ? power : ''}</div>${S.msg ? `<p class="ais-msg">${S.msg}</p>` : ''}`;
+    return kind === 'status' ? status : status + tools;
   }
   function draw() { syncControls(S.state); document.querySelectorAll('[data-ais-slot]').forEach(e => { const h = inside(e.dataset.aisSlot); if (e.dataset.last !== h) { e.dataset.last = h; e.innerHTML = h; } }); }
   /* the slot asks once by itself, but only when this AI is the one in use (the browser may ask for permission) */
   function slot(kind = 'full') {
     if (!here) return ''; css();
-    setTimeout(() => { draw(); if (inUse() && Date.now() - S.at > 15000 && S.state !== 'starting' && S.state !== 'stopping') check(); else if (!S.state && !inUse()) { S.state = 'off'; draw(); } }, 0);
+    if (kind !== 'tools') setTimeout(() => { draw(); if (inUse() && Date.now() - S.at > 15000 && S.state !== 'starting' && S.state !== 'stopping') check(); else if (!S.state && !inUse()) { S.state = 'off'; draw(); } }, 0);
     return kind === 'mini' ? '<span data-ais-slot="mini" style="display:contents"></span>' : `<div data-ais-slot="${kind}" class="ais"></div>`;
   }
   function guide() {
@@ -123,9 +126,9 @@
     if (!navigator.serviceWorker?.controller || !await caches.has(name)) return false;
     const cache = await caches.open(name);
     const saved = new Set((await cache.keys()).map(r => r.url));
-    const paths = ['./', ...Array.from(document.scripts, s => s.src).filter(src => /\/js\/(?:noema|ai-server|ai-facts|revi-session)\.js\?/.test(src))];
+    const paths = ['./', ...Array.from(document.scripts, s => s.src).filter(src => /\/js\/(?:noema|ai-server|ai-facts|revi-session|revi-models)\.js\?/.test(src))];
     for (const sdk of ['app','auth','firestore']) paths.push('https://www.gstatic.com/firebasejs/11.0.2/firebase-' + sdk + '.js');
-    return paths.length >= 8 && paths.every(path => saved.has(new URL(path, document.baseURI).href));
+    return paths.length >= 9 && paths.every(path => saved.has(new URL(path, document.baseURI).href));
   }
   async function offlineCheck(button) {
     const status = button.nextElementSibling;

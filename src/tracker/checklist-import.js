@@ -210,7 +210,7 @@ function trackerAction(a,v,b){
   if(a==='list-back'||a==='list-nodel'){if(a==='list-back'){TK.list=false;TK.form=null;TK.msg=''}return redraw()}
   if(a==='git-sync'){tkGitSync();return}
   if(a==='dl'){const x=d.people.find(y=>y.id===v);if(x){tkDownload(x);TK.msg=`Downloaded “${x.name}” as a .md file. Import it again any time.`}return redraw()}
-  if(a==='open'||a==='rename'){if(d.people.some(x=>x.id===v)){if(d.cur!==v){TK.mapSel='';TK.mapStep='';TK.mapPath='';TK.who=''}d.cur=v;tkSave(d,null)}TK.list=a==='rename';TK.open.clear();TK.msg='';TK.form=a==='rename'?'edit':null;redraw();if(a==='rename')document.getElementById('tk-fname')?.focus();window.scrollTo(0,0);return}
+  if(a==='open'||a==='rename'){if(d.people.some(x=>x.id===v)){if(d.cur!==v){TK.mapSel='';TK.mapStep='';TK.mapPath='';TK.who='';TKC.f='';TKC.q=''}d.cur=v;tkSave(d,null)}TK.list=a==='rename';TK.open.clear();TK.msg='';TK.form=a==='rename'?'edit':null;redraw();if(a==='rename')document.getElementById('tk-fname')?.focus();window.scrollTo(0,0);return}
   if(a==='list-del'){const x=d.people.find(y=>y.id===v);if(!x)return redraw();
     if(TK.listDel!==v){TK.listDel=v;return redraw()}
     TK.listDel='';d.people=d.people.filter(y=>y.id!==v);if(d.cur===v)d.cur=tkMine(d)[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${x.name}”.`;TK.list=true;return redraw()}
@@ -226,7 +226,7 @@ function trackerAction(a,v,b){
   if(a==='imp-go'){tkImportGo(v==='all'?'all':'review');return}
   if(a==='imp-rmfile'){const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;TK.files.splice(+v,1);TK.impMsg='';return redraw()}
   if(a==='key-only'){TK.keyOnly=!TK.keyOnly;ls.set('amlq-tk-keyonly',TK.keyOnly);redraw();app.querySelector('[data-tk="key-only"]')?.focus();return}
-  if(a==='tab'){TK.fromMap='';TK.tab=['todo','map'].includes(v)?v:'done';redraw();app.querySelector('.set-tabs .chip.on')?.focus();return}
+  if(a==='tab'){TK.fromMap='';TK.tab=['todo','map','code'].includes(v)?v:'done';redraw();app.querySelector('.set-tabs .chip.on')?.focus();return}
   if(a==='imp-open'){TK.useAI=false;TK.imp=true;TK.list=false;TK.draft=null;TK.impMsg='';TK.form=null;redraw();document.getElementById('tk-file')?.focus();return}
   if(a==='imp-close'){TK.imp=false;TK.draft=null;TK.pasted='';TK.files=[];TK.impMsg='';return redraw()}
   if(a==='pv-back'){tkCollect();TK.draft=null;return redraw()}
@@ -241,6 +241,7 @@ function trackerAction(a,v,b){
     if(!TK.delArm){TK.delArm=true;return redraw()}
     TK.delArm=false;d.people=d.people.filter(x=>x.id!==p.id);d.cur=tkMine(d)[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${p.name}”.`;TK.list=tkMine(d).length>0||tkLoose(d).length>0;return redraw()}
   if(!p)return;
+  if(a.startsWith('code-'))return tkCodeAction(a,v,b);
   if(a==='map-view'){TK.mapView=v==='chart'?'chart':'list';return redraw()}
   if(a==='map-fold'){app.querySelectorAll('.tk-tree details').forEach(x=>x.open=v==='open');return}
   if(a==='list-fold'){const f=new Set(tkArr(ls.get('amlq-tracker-fold',[])));f.has(v)?f.delete(v):f.add(v);ls.set('amlq-tracker-fold',[...f]);redraw();app.querySelector(`[data-tk="list-fold"][data-tv="${CSS.escape(v)}"]`)?.focus();return}

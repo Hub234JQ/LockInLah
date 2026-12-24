@@ -1,17 +1,29 @@
 // In-memory replies are isolated from Revi's saved chat, narration and study context.
 (function () {
-  const explicit = /\b(?:hentai|ggg-h|porn(?:ography|stars?)?|adult (?:videos?|films?|performers?))\b/i;
+  const explicit = /(?:^|\W)18\s*(?:\+(?!\s*\d)|plus\b(?!\s*\d))|\b(?:hentai|ggg-h|nsfw|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
+  const advice = /\b(?:recommend\w*|suggest\w*|picks?|prefer\w*|which|why|similar|worth|should i|tell me about|explain|describe|compare)\b/i;
+  function plan(q, previous, lastQuestion, catalogue) {
+    const {kind, previews, position} = catalogue ? lookup(q, previous) : {kind:'', previews:false, position:null};
+    const toggle = /^(?:hide (?:images|previews|pictures)|text[- ]only|no images)[.!?]?$/i.test(q);
+    const rank = kind || ((previews || toggle) && previous ? 'previous' : '');
+    const explain = advice.test(q) || /\b(?:what (?:is|are)|who (?:is|are)|how does)\b/i.test(q);
+    const size = explain ? 12 : window.reviModels?.task(q, lastQuestion);
+    const general = previous?.kind?.startsWith('general') && !explicit.test(q) && !/animated|animation/i.test(q);
+    const route = general && kind === 'weekly' ? 'general-weekly' : general && kind === 'videos' ? 'general' : kind;
+    return {kind:route, previews, position, rank:route || rank, useModel:!rank || explain, size};
+  }
   function rankIntent(q) {
-    if (!/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|weekly|hot|this week)\b/i.test(q)) return '';
+    if (/\b(?:weekly|this week)\b/i.test(q) && !/performer|actress|star/i.test(q)) return /\bporn\b|adult videos?/i.test(q) && !/hentai/i.test(q) ? 'general-weekly' : 'weekly';
+    if (!/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|watched|suggest\w*|weekly|hot|this week)\b/i.test(q)) return '';
     if (/\b(performers?|actress(?:es)?|porn\s*stars?|stars?)\b/i.test(q)) return 'people';
-    if (/\b(?:porn|adult videos?)\b/i.test(q) && !/hentai/i.test(q)) return 'general';
+    if (explicit.test(q) && !/hentai|ggg-h|animation|animated|anime/i.test(q)) return 'general';
     if (/\b(week|weekly|trending)\b/i.test(q)) return 'weekly';
-    if (/\b(hentai|ggg-h|animated|animation|most watched|most popular)\b/i.test(q)) return 'videos';
+    if (/\b(hentai|ggg-h|animated|animation|adult anime|most watched|most popular)\b/i.test(q)) return 'videos';
     return '';
   }
 
   function lookup(q, previous) {
-    const which = q.match(/\b(first|second|third|fourth|fifth|[1-5])\b/i);
+    const which = previous && !/\btop\s+[1-5]\b/i.test(q) ? q.match(/\b(first|second|third|fourth|fifth|[1-5])\b/i) : null;
     const previews = /\b(?:images?|photos?|pictures?|pics?|thumbnails?|previews?|covers?)\b/i.test(q) &&
       !/\b(?:without|no|hide|skip|don't|do not)\b/i.test(q) || !!(previous && which && /\bshow\b/i.test(q));
     let kind = rankIntent(q);
@@ -23,24 +35,105 @@
     return {kind, previews, position: which && previews ? (index >= 0 ? index : Number(which[1])-1) : null};
   }
 
-  function renderList(box, result, previews) {
+  // Keep a single chart in memory. Positions always refer to the visible page.
+  function browse(q, previous) {
+    if (!previous?.pool) return null;
+    const t = q.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
+    const match = t.match(/^(open|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| result| video)?$/);
+    const {pool,offset,items} = previous;
+    let ordered = pool, start = 0, note = previous.note, text;
+    if (match) {
+      const words = 'first second third fourth fifth one two three four five'.split(' ');
+      const index = Number(match[2]) ? Number(match[2]) - 1 : words.indexOf(match[2]) % 5;
+      const item = items[index];
+      if (!item) return {text:'Choose a number from the current list.'};
+      if (match[1] === 'open') return {text:'Use this link if the tab didn’t open.', open:item};
+      const terms = row => new Set((row.title || '').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.filter(w=>!['the','and','for','with','from','video','part'].includes(w)));
+      const liked = terms(item);
+      const score = row => [...terms(row)].filter(w=>liked.has(w)).length;
+      ordered = pool.filter(row=>row!==item && score(row)).sort((a,b)=>score(b)-score(a));
+      note = 'Sorted by shared title words. Matches are approximate.';
+      text = 'These titles have words in common with your pick.';
+    } else if (/^(?:(?:show|give|find) (?:me )?)?(shorter|longer|shortest|longest|most viewed)(?: ones| results| videos| picks)?$/.test(t)) {
+      const field = t.includes('viewed') ? 'views' : 'seconds';
+      const direction = t.includes('short') ? 1 : -1;
+      ordered = pool.filter(row=>Number.isFinite(row[field])).sort((a,b)=>direction*(a[field]-b[field]));
+      note = field === 'views' ? 'Sorted by lifetime views.' : 'Sorted by duration.';
+      text = 'Here are the ' + (field === 'views' ? 'most viewed' : direction === 1 ? 'shortest' : 'longest') + ' results in this group.';
+    } else if (/^(?:(?:show|give) (?:me )?)?(?:more|next|next five|next 5|more results|more like these)$/.test(t)) {
+      start = offset + 5; text = 'Here are the next results.';
+      if (start >= pool.length) return {text:'That’s the end of this group.'};
+    } else if (/^(?:go back|previous|previous five|previous results)$/.test(t)) {
+      start = Math.max(0, offset - 5); text = 'Here are the earlier results.';
+    } else if (/^(?:reset order|original order|source order)$/.test(t)) {
+      ordered = previous.original; note = previous.originalNote; text = 'Back to the original chart.';
+    } else return null;
+    if (!ordered.length) return {text:'No matching data in this group. Try another pick.'};
+    return {text, result:{...previous,pool:ordered,offset:start,items:ordered.slice(start,start+5),note}};
+  }
+  function firstPage(chart, kind) {
+    return {...chart,kind,original:chart.items,originalNote:chart.note,pool:chart.items,offset:0,items:chart.items.slice(0,5)};
+  }
+  // Presentation is independent of whether a message requested a new search.
+  function showCards(q, enabled = true) {
+    if (/\b(?:text[- ]only|(?:no|hide|skip|without|don’t show|don't show|do not show) (?:any )?(?:images?|pictures?|previews?|photos?|thumbnails?))\b/i.test(q)) return false;
+    return /\b(?:images?|pictures?|previews?|photos?|thumbnails?|pics?|covers?)\b/i.test(q) || enabled;
+  }
+
+  function nextStep(chart) {
+    if (!chart?.note) return {
+      question:'Would you like the most watched videos, weekly picks, or popular performers?',
+      choices:['Most watched','Weekly picks','Popular performers']
+    };
+    const more = chart.offset + 5 < chart.pool.length;
+    const choices = more ? ['Show more'] : chart.offset ? ['Previous results'] : [];
+    const sorted = chart.pool !== chart.original;
+    if (sorted) choices.push('Original order');
+    if (chart.kind === 'people') {
+      choices.push('Most watched','Weekly picks');
+      return {question:more ? 'Would you like more performers or video picks?' : 'Which video chart would you like to see next?',choices};
+    }
+    if (chart.pool.some(row=>row.seconds)) choices.push('Shorter ones','Longer ones');
+    choices.push('Most viewed','Popular performers');
+    return {question:sorted ? 'How would you like to refine these picks?' :
+      more ? 'Would you like more results or a different order?' : 'What would you like to explore next?',choices:choices.slice(0,3)};
+  }
+
+  function renderList(box, result, previews = true) {
     const list = document.createElement('ol');
-    list.className = 'noe-results';
-    for (const item of result.items) {
+    list.className = previews ? 'noe-results noe-gallery' : 'noe-results';
+    for (const [index,item] of result.items.entries()) {
       const li = document.createElement('li'), a = document.createElement('a');
       a.href = item.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.textContent = item.label;
-      if (previews) {
-        const missing = document.createElement('small');
-        missing.textContent = 'Preview unavailable';
+      if (!previews) {
+        a.textContent = item.label;
+        li.append(a);
+      } else {
+        const add = (parent, cls, value) => {
+          const el = document.createElement('span');
+          el.className = cls; el.textContent = value; parent.append(el);
+          return el;
+        };
+        const number = (result.position ?? index) + 1;
+        a.setAttribute('aria-label', 'Open ' + number + '. ' + item.label + ' in a new tab');
+        a.title = item.title || item.label;
+        const fallback = add(a,'noe-missing','Open result');
         if (item.image) {
           const img = document.createElement('img');
           img.alt = ''; img.referrerPolicy = 'no-referrer'; img.loading = 'lazy';
-          img.onerror = () => img.replaceWith(missing);
-          img.src = item.image; a.prepend(img);
-        } else a.prepend(missing);
+          img.onerror = () => img.remove();
+          img.onload = () => fallback.remove();
+          img.src = item.image; a.append(img);
+        }
+        add(a,'noe-rank',String(number));
+        add(a,'noe-external','');
+        if (item.seconds) add(a,'noe-duration',Math.floor(item.seconds/60)+':'+String(item.seconds%60).padStart(2,'0'));
+        const caption = document.createElement('div');
+        add(caption,'noe-title',item.title || item.label);
+        if (Number.isFinite(item.views)) add(caption,'noe-views',item.views.toLocaleString('en-US')+' views');
+        li.append(a,caption);
       }
-      li.append(a); list.append(li);
+      list.append(li);
     }
     box.append(list);
     if (result.note) {
@@ -60,7 +153,7 @@
           const name=card.querySelector('.mbtit')?.textContent.trim(),path=anchor?.getAttribute('href');
           if(rank!==rows.length+1||!name||!/^\/pornstar\/[\w-]+\/$/.test(path))continue;
           rows.push({label:name,image:source.image(card.querySelector('img')?.getAttribute('src')),href:new URL(path,base).href});
-          if(rows.length===5)break;
+          if(rows.length===20)break;
         }
         if(!rows.length)throw Error();
         return rows;
@@ -72,8 +165,8 @@
         return {label:'I could not verify the chart here. Open it directly or check your hosted connection.',items:[{label:'View the p1 performer chart',href:url}]};
       }
     }
-    const weekly=kind==='weekly',url=new URL('api/v2/video/search/',base);
-    url.search=new URLSearchParams({query:kind==='general'?'all':'hentai',page:1,per_page:20,order:weekly?'top-weekly':'most-popular',format:'json'});
+    const weekly=kind.endsWith('weekly'),url=new URL('api/v2/video/search/',base);
+    url.search=new URLSearchParams({query:kind.startsWith('general')?'all':'hentai',page:1,per_page:20,order:weekly?'top-weekly':'most-popular',format:'json'});
     const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
     if(!r.ok)throw Error();
     const data=await r.json(),items=[],seen=new Set();
@@ -81,12 +174,14 @@
       if(!/^[a-z0-9]{5,32}$/i.test(v.id)||seen.has(v.id)||typeof v.title!=='string'||!v.title.trim())continue;
       seen.add(v.id);
       const views=Number(v.views),label=v.title.trim().slice(0,120);
-      items.push({image:source.image(v.default_thumb?.src),label:label+(Number.isFinite(views)?' · '+views.toLocaleString('en-US')+' total views':''),href:base+'video-'+v.id+'/'});
-      if(items.length===5)break;
+      const seconds = Number(v.length_sec) > 0 ? Number(v.length_sec) : undefined;
+      const duration = seconds ? ' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
+      items.push({title:label,seconds,views,image:source.image(v.default_thumb?.src),label:label+duration+(Number.isFinite(views)?' · '+views.toLocaleString('en-US')+' total views':''),href:base+'video-'+v.id+'/'});
+
     }
     if(!items.length)throw Error();
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { explicit, lookup, renderList, ranking: reviRanking };
+  window.reviSession = { explicit, plan, lookup, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();

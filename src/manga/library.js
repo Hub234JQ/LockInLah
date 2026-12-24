@@ -62,7 +62,8 @@ const MG={
   reader:null,uiHide:false,setOpen:false,chOpen:false,blobs:[]
 };
 const MG_PINS_KEY='amlq-manga-pins',MG_LASTSRC_KEY='amlq-manga-lastsrc',MG_DIS_KEY='amlq-manga-disabled',MG_CUST_KEY='amlq-manga-custom',MG_REC_KEY='amlq-manga-recents',MG_AI_KEY='amlq-manga-ai';
-const mgVoiceAI=()=>ls.get(MG_AI_KEY,'gemini');
+// Keep explicit choices for this device separate from the previous cloud-only preference.
+const mgVoiceAI=()=>ls.get('mg-voice-device',null)||(provNow()==='lmstudio'?'lmstudio':ls.get(MG_AI_KEY,'gemini'));
 const MG_VO={on:false,busy:false,run:0,audio:null,sub:'',who:''};
 const MG_BUILTIN_SOURCES=[
   {id:'weebcentral',name:'WeebCentral',short:'WC',lang:'English · Mainstream catalog',color:'#38bdf8',svg:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'},

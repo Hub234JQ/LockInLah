@@ -141,7 +141,7 @@ function mgRenderReader(){
       <div><h4>Page fit</h4><div class="mg-r-opts">${opt('fit',[['width','Fit width'],['height','Fit height'],['orig','Original']])}</div></div>
       <div><h4>Background</h4><div class="mg-r-opts">${opt('bg',[['black','Black'],['dark','Dark'],['white','White']])}</div></div>
       ${privateTitle?'':`<div><h4>Voice speed</h4><div class="mg-r-opts" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px">${[[0.85,'0.85×'],[1,'1×'],[1.15,'1.15×'],[1.3,'1.3×']].map(([v,l])=>`<button type="button" class="${cfg.rate===v?'on':''}" data-mg-opt="rate" data-v="${v}" style="padding:8px 4px;min-width:0">${l}</button>`).join('')}</div></div>
-      <div><h4>Voice quota</h4><div class="mg-r-opts" style="display:grid;grid-template-columns:repeat(2,1fr)">${opt('voMode',[['hd','Gemini HD'],['lite','Save quota (1 call/pg)']])}</div></div>
+      ${mgVoiceAI()==='gemini'?`<div><h4>Voice quota</h4><div class="mg-r-opts" style="display:grid;grid-template-columns:repeat(2,1fr)">${opt('voMode',[['hd','Gemini HD'],['lite','Save quota (1 call/pg)']])}</div></div>`:''}
       <div><h4>Anime BGM</h4><div class="mg-r-opts" style="display:grid;grid-template-columns:repeat(3,1fr)">${opt('bgm',[['off','Off'],['chill','Chill'],['dramatic','Dramatic']])}</div></div>`}
       ${r.local||privateTitle||r.ch?.src==='weebcentral'?'':`<div><h4>Image quality</h4><div class="mg-r-opts">${opt('qual',[['saver','Data saver'],['data','Original']])}</div></div>`}
     </div>`:''}`;

@@ -1,0 +1,98 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
+const window = {};
+for (const file of ['js/revi-models.js','js/revi-session.js']) runInNewContext(read(file),{window});
+const {plan,explicit} = window.reviSession;
+
+test('temporary requests leave ordinary arithmetic alone',()=>{
+  assert.ok(explicit.test('18+'));
+  assert.ok(explicit.test('18 plus'));
+  assert.ok(!explicit.test('Calculate 18 + 20'));
+  assert.ok(!explicit.test('18 plus 20'));
+});
+test('general temporary questions stay away from the catalogue',()=>{
+  const request=plan('Which weekly picks do you recommend?',null,'',false);
+  assert.equal(request.rank,'');
+  assert.equal(request.size,12);
+  assert.equal(request.useModel,true);
+  assert.equal(plan('Hi',null,'',false).size,4);
+});
+test('chart and explanation routes preserve follow-up context',()=>{
+  const previous={kind:'general'};
+  const weekly=plan('Weekly picks',previous,'',true);
+  assert.equal(weekly.kind,'general-weekly');
+  const next=plan('Show the second',previous,'',true);
+  assert.equal(next.rank,'previous');
+  assert.equal(next.position,1);
+  assert.equal(next.useModel,false);
+  const request=plan('Recommend the top 5 animated titles with images',previous,'',true);
+  assert.equal(request.position,null);
+  assert.equal(request.kind,'videos');
+  assert.equal(request.size,12);
+  assert.equal(request.useModel,true);
+});
+test('temporary bridge requires local-only routing even if cloud is selected',async()=>{
+  const html=read('index.html');
+  const factory=html.slice(html.indexOf('function reviSessionProvider('),html.indexOf('window.aiBridge='));
+  const provider=runInNewContext(factory+';reviSessionProvider()',{
+    FEAT:{ai:true},provNow:()=> 'openrouter',
+    makeLocalFirst:localOnly=>{
+      assert.equal(localOnly,true);
+      return async (_,o)=>{assert.equal(o.cache,false);assert.equal(o.reviSize,12);throw Error('offline')};
+    }
+  });
+  await assert.rejects(provider.ask([],null,12),/offline/);
+});
+
+const {browse,firstPage}=window.reviSession;
+const page=firstPage({items:Array.from({length:8},(_,i)=>({
+  title:['Blue sky','Green field','Blue moon','Silver moon','Blue sky morning'][i]||'Night',
+  seconds:i===2?undefined:80-i,views:i*2,href:'https://example.org/'+i
+})),note:'Source order'},'videos');
+
+test('browse a chart in groups and open only entries on the current page',()=>{
+  assert.equal(page.items.length,5);
+  const next=browse('Show more',page).result;
+  assert.equal(next.items.length,3);
+  assert.equal(browse('open the second one',next).open.href,'https://example.org/6');
+  assert.equal(browse('open 4',next).open,undefined);
+  assert.equal(browse('show more',next).result,undefined);
+  assert.equal(browse('previous results',next).result.items[0],page.items[0]);
+  assert.equal(browse('open https://example.org/',page),null);
+});
+test('local preference sorting preserves original order and excludes missing durations',()=>{
+  const short=browse('shorter ones',page).result;
+  assert.equal(short.pool.length,7);
+  assert.equal(short.items[0].seconds,73);
+  assert.equal(browse('most viewed',page).result.items[0].views,14);
+  assert.equal(browse('longer picks',page).result.items[0].seconds,80);
+  const related=browse('More like the first one',page).result;
+  assert.equal(related.items[0].title,'Blue sky morning');
+  assert.equal(related.items.length,2);
+  assert.equal(browse('original order',related).result.items[0].title,'Blue sky');
+  assert.equal(page.pool.length,8);
+});
+
+test('cards default on and text-only stays in effect through navigation',()=>{
+  const {showCards,plan}=window.reviSession;
+  assert.equal(showCards('Most watched'),true);
+  assert.equal(showCards('Shorter ones'),true);
+  const hidden=showCards('Hide images');
+  assert.equal(hidden,false);
+  assert.equal(showCards('Show more',hidden),false);
+  assert.equal(showCards('Show images',hidden),true);
+  assert.equal(plan('Text only',page,'',true).rank,'previous');
+  assert.equal(plan('Which one?',page,'',true).rank,'');
+});
+
+test('suggestions reflect pagination and sorting',()=>{
+  const {nextStep,browse}=window.reviSession;
+  assert.ok(nextStep(page).choices.includes('Show more'));
+  assert.ok(nextStep(browse('show more',page).result).choices.includes('Previous results'));
+  assert.ok(nextStep(browse('shorter ones',page).result).choices.includes('Original order'));
+  assert.ok(nextStep(null).question.endsWith('?'));
+});

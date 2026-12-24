@@ -357,9 +357,17 @@
 .ai-prov.on{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co);background:color-mix(in srgb,var(--co) 10%,var(--bg))}
 .ai-prov b{font-size:15px}.ai-prov small{color:var(--mut);font-size:12px}
 .ai-lms{display:flex;flex-direction:column;gap:12px}.ai-lms .ais{margin:0}.ai-lms .ais-row .btn{min-height:36px;padding:4px 14px;font-size:14px}.ai-lms ol{padding-left:20px;display:grid;gap:4px}
+.lms-controls .lms-auto{display:flex;align-items:center;gap:8px;margin-top:14px}.lms-controls .lms-auto input{width:auto}.lms-controls details>small{color:var(--mut)}
+.lms-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.lms-controls>.ais{flex:1;min-width:155px;margin:0}
+.lms-controls details[open]{width:100%}
+.lms-controls summary.chip{cursor:pointer;width:fit-content;margin-left:auto;display:list-item;list-style-position:inside}
+.lms-controls details[open]>.chips{margin-top:10px}
+.lms-controls [data-ais-slot=tools]{display:contents}
+.lms-controls:has([data-ais-slot=status] button) [data-a=lms-test]{display:none}
 .ai-pick{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}.ai-pick .field{flex:1 1 220px;max-width:420px;min-width:0}.ai-pick select{width:100%;min-width:0}.ai-pick .chip{min-height:44px}
 .ai-msg{margin:0;font-size:13px}.ai-msg:empty{display:none}
-.ai-voice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.ai-voice b{font-size:14px}.ai-voice small{display:block;color:var(--mut);font-size:12.5px}
+.ai-voice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.ai-voice>div{flex:1 1 240px}.ai-voice select{width:auto;max-width:100%}.ai-voice b{font-size:14px}.ai-voice small{display:block;color:var(--mut);font-size:12.5px}
 .ai-st{margin-top:6px;font-size:11.5px;font-weight:600;color:var(--mut)}.ai-st.use{color:var(--ok)}.ai-st.key{color:var(--co)}
 .ai-st.use::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
 .ai-detail{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:12px}
