@@ -2366,6 +2366,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ai-prov:hover{border-color:color-mix(in srgb,var(--co) 60%,var(--line))}
 .ai-prov.on{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co);background:color-mix(in srgb,var(--co) 10%,var(--bg))}
 .ai-prov b{font-size:15px}.ai-prov small{color:var(--mut);font-size:12px}
+.ai-lms{display:flex;flex-direction:column;gap:12px}.ai-lms .ais{margin:0}.ai-lms .ais-row .btn{min-height:36px;padding:4px 14px;font-size:14px}.ai-lms ol{padding-left:20px;display:grid;gap:4px}
+.ai-pick{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}.ai-pick .field{flex:1 1 220px;max-width:420px;min-width:0}.ai-pick select{width:100%;min-width:0}.ai-pick .chip{min-height:44px}
+.ai-msg{margin:0;font-size:13px}.ai-msg:empty{display:none}
+.ai-voice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.ai-voice b{font-size:14px}.ai-voice small{display:block;color:var(--mut);font-size:12.5px}
 .ai-st{margin-top:6px;font-size:11.5px;font-weight:600;color:var(--mut)}.ai-st.use{color:var(--ok)}.ai-st.key{color:var(--co)}
 .ai-st.use::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
 .ai-detail{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:12px}
@@ -6247,7 +6251,10 @@ function aiTodayHTML(inSettings=false){
     ${inSettings?'':'<button class="chip" type="button" data-a="ai-settings">AI settings</button>'}
   </section>`;
 }
+const aiTodayLine=()=>{const t=document.createElement('div');t.innerHTML=aiTodayHTML(true);return t.querySelector('#ai-today-title + p')?.innerHTML||'Off. Pick one below.'};
 const requestSignal=(timeout,signal)=>signal?(AbortSignal.any?.([timeout,signal])||signal):timeout;
+/* answer without long thinking. Gemini 3 takes a level (3.5 Flash-Lite refuses a budget of 0 with error 400); 2.5 takes a budget */
+const gemQuick=m=>/2\.5/.test(m)?{thinkingBudget:0}:/3\.|latest/.test(m)?{thinkingLevel:'minimal'}:null;
 function makeGemini(key){
   async function call(contents,json,first,signal){
     /* first: a model to try before the saved pick (making projects uses the smartest one); routine chat prefers high-quota lite models when unpinned */
@@ -6259,13 +6266,14 @@ function makeGemini(key){
       /* chat: if a model is slow or the connection drops, move on to the next (faster) model instead of failing */
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:(m===list[0]?30000:25000));
       const gCfg=json?{responseMimeType:'application/json'}:{maxOutputTokens:900,temperature:0.4};
-      if(/2\.5|3\./.test(m)&&(!json||!first))gCfg.thinkingConfig={thinkingBudget:0};
+      if(gemQuick(m)&&(!json||!first))gCfg.thinkingConfig=gemQuick(m);
       try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:requestSignal(ac.signal,signal),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:gCfg,...(aiUnfiltered()?{safetySettings:GEM_SAFETY_OFF}:{})})})}
       catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';
         if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}
         const er=new Error('network');er.code=code;throw er}
       clearTimeout(tm);
       if(r.status===404){last=r;continue}
+      if(r.status===400&&gCfg.thinkingConfig&&m!==list[list.length-1]&&!/api key/i.test(await r.clone().text())){last=r;continue} // this model refused a setting: the next one may not
       if(r.status===429)useCount(m,true);
       if(r.status===503||r.status===500||r.status===429&&(!json||first)){last=r;busy=true;continue}
       if(!r.ok){let msg='';try{msg=(await r.json()).error.message||''}catch(e){}const er=new Error('gemini '+r.status);er.code=r.status===429?'rate_limited':(/api key/i.test(msg)||r.status===401||r.status===403?'bad_key':'error');er.detail='Gemini error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
@@ -6568,14 +6576,12 @@ function ollamaSettings(){
 }
 function lmStudioSettings(){
   const P_=PROVS.lmstudio,saved=ls.get(P_.mkey,''),using=provNow()==='lmstudio',models=[...new Set([...P_.models,...(saved?[saved]:[])])];
-  return `<div class="gap"></div><section class="zone" id="lms-zone"><div class="ai-head"><h3>LM Studio on this laptop</h3>${using?'<span class="tag" style="background:var(--okz);color:var(--ok)">In use</span>':'<span class="tag">Free</span>'}</div>
-    <p class="mut ai-sub">Runs the AI on your own computer. No key and no daily limit.${using?provChain()[0]?` When it is off, Revi uses ${esc(PROVS[provChain()[0]].name)} instead.`:' To keep Revi working when this laptop is off, also save a free Gemini or OpenRouter key above.':''}</p>
-    ${using?'':`<ol class="mut" style="margin:8px 0 12px;padding-left:20px;display:grid;gap:4px"><li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model.</li><li>Start its server: press <b>Start AI</b> below on Windows, or turn it on in LM Studio with <b>Enable CORS</b>.</li><li>Press Find models. If the browser asks to reach apps on this device, choose Allow.</li></ol>`}
-    ${window.aiServer?.slot()||''}<div class="row"><button type="button" class="btn alt" data-a="lms-find" ${LMS_BUSY?'disabled':''}>${LMS_BUSY?'Looking for models…':'Find models'}</button>
-    ${models.length?`<select id="lms-model" aria-label="LM Studio model" style="flex:1 1 200px;min-width:0;max-width:360px">${models.map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(m)}</option>`).join('')}</select>
-    <button type="button" class="btn" data-a="lms-use">${using?'Change model':'Use LM Studio'}</button>`:''}
-    ${using?'<button type="button" class="chip" data-a="lms-test">Test</button><button type="button" class="chip" data-a="lms-stop">Stop using</button>':''}</div>
-    <p class="mut" role="status" style="margin:8px 0 0">${esc(LMS_MSG)}</p></section>`;
+  const backup=provChain()[0],find=`<button type="button" class="chip" data-a="lms-find" ${LMS_BUSY?'disabled':''}>${LMS_BUSY?'Looking…':using?'Refresh list':'Find models'}</button>`;
+  return `<div id="lms-zone" class="ai-lms"><p class="mut ai-cost">Runs on this laptop. No key and no daily limit.${using?backup?` When it is off, Revi uses <b>${esc(PROVS[backup].name)}</b>.`:' Save a free Gemini or OpenRouter key too, so Revi still works when this laptop is off.':''}</p>
+    ${using?'':`<ol class="mut ai-steps"><li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model.</li><li>Start its server: press <b>Start AI</b> below on Windows, or turn it on in LM Studio with <b>Enable CORS</b>.</li><li>Press Find models. If the browser asks to reach apps on this device, choose Allow.</li></ol>`}
+    <div class="ai-keyrow">${window.aiServer?.slot()||''}${using?'<div class="ai-acts"><button type="button" class="chip" data-a="lms-test">Test</button><button type="button" class="chip" data-a="lms-stop">Stop using</button></div>':''}</div>
+    <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${models.map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label>`:''}${find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
+    <p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
 }
 async function findLMStudioModels(){
   if(!LMS_OK||LMS_BUSY)return;
@@ -6587,7 +6593,7 @@ async function findLMStudioModels(){
     if(!response.ok)throw 0;
     const list=((await response.json()).data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id));
     PROVS.lmstudio.models=[...new Set(list)];
-    LMS_MSG=list.length?'Choose a model, then press Use LM Studio.':'No models found. Download one in LM Studio first.';
+    LMS_MSG=list.length?provNow()==='lmstudio'?'':'Choose a model, then press Use LM Studio.':'No models found. Download one in LM Studio first.';
   }catch(e){LMS_MSG=e?.detail||await lmsWhy()}
   finally{LMS_BUSY=false;if(VIEW==='settings')settings()}
 }
@@ -7203,7 +7209,7 @@ async function ask(spokenText){
   const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+(voice?'Keep the reply short enough to read aloud.\n':'')+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
   if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
-  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-10);
+  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(SAMPLE?.prov==='lmstudio'?-3:-10); // the laptop's AI needs seconds to read a long history
   while(history[0]?.role==='assistant')history.shift();
   const arr=history.map((m,i)=>{
     const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
@@ -16924,7 +16930,7 @@ async function mgReadScriptVision(b64){
       for(const m of vModels){
         try{
           const gCfg={temperature:0.2,responseMimeType:'application/json'};
-          if(/2\.5|3\./.test(m))gCfg.thinkingConfig={thinkingBudget:0};
+          if(gemQuick(m))gCfg.thinkingConfig=gemQuick(m);
           const r=await mgFetchT(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gKey)}`,{
             method:'POST',headers:{'Content-Type':'application/json'},
             body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:gCfg})
@@ -28056,7 +28062,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=422; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=423; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34448,9 +34454,9 @@ function manAdd(){
   MAN.tgt=proj.id;MAN.added+=mine.length;
   manNext('Added '+mine.length+' questions from "'+s.name+'".');
 }
-async function gtest(){
-  if(!SAMPLE||!SAMPLE.prov)return;
-  try{const r=await (PROVS[SAMPLE.prov]?.local?SAMPLE:makeProv(SAMPLE.prov))('Reply with just the word OK.');GMSG='Working ('+(MNAME[GTRY]||GTRY||AINAME)+' replied "'+String(r.text).trim().slice(0,20)+'").'}
+async function gtest(pv=SAMPLE?.prov){
+  if(!pv)return;
+  try{const r=await (PROVS[pv]?.local?SAMPLE:makeProv(pv))('Reply with just the word OK.');GMSG='Working ('+(MNAME[GTRY]||GTRY||AINAME)+' replied "'+String(r.text).trim().slice(0,20)+'").'}
   catch(e){GMSG=errMsg(e)}
   if(VIEW==='settings')settings();
 }
@@ -36570,7 +36576,8 @@ function calculatorInput(key){
 
 function settingsProvider(){
   const current=provNow();
-  return PROVS[SETP]?.key&&!PROVS[SETP].hidden?SETP:current&&!PROVS[current].hidden?current:'gemini';
+  const shown=p=>p==='lmstudio'?LMS_OK:!!PROVS[p]?.key&&!PROVS[p].hidden;
+  return shown(SETP)?SETP:shown(current)?current:'gemini';
 }
 const folderSyncOn=()=>ls.get('amlq-folder-sync-on',true)!==false;
 const folderSyncMs=()=>Number(ls.get('amlq-folder-sync-ms',86400000))||86400000;
@@ -36635,24 +36642,19 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
-      const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],key=ls.get(P_.key,'');
-      const provList=Object.entries(PROVS).filter(([k,v])=>!v.hidden);
-      h+=`<div class="gap"></div><section class="zone ai-set"><div class="ai-head"><h3>AI</h3>${cur?'<span class="tag" style="background:var(--okz);color:var(--ok)">Using '+esc(PROVS[cur].name)+'</span>':'<span class="tag">Off</span>'}</div>
-      <p class="mut ai-sub">Pick the AI behind Revi and AI questions. Each key is kept separately.</p>
-      <div class="ai-provs" role="group" aria-label="AI providers">${provList.map(([k,v])=>{const has=!!ls.get(v.key,''),st=cur===k?['use','In use']:has?['key','Key saved']:['','No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`}).join('')}</div>
-      <div class="ai-detail"><p class="mut ai-cost">${esc(P_.cost)}</p>`;
-      if(key){h+=`<div class="ai-keyrow"><span class="ai-key">${esc(P_.name)} key …${esc(String(key).slice(-4))}</span><div class="ai-acts">${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test</button><button class="chip" data-a="gdel">Remove</button></div></div>${modelSel(pv)}`
+      const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],lms=pv==='lmstudio',key=lms?'':ls.get(P_.key,''),spare=cur==='lmstudio'?provChain()[0]:'';
+      const provList=[...(LMS_OK?[['lmstudio',PROVS.lmstudio]]:[]),...Object.entries(PROVS).filter(([k,v])=>!v.hidden)];
+      h+=`<div class="gap"></div><section class="zone ai-set"><h3 id="ai-today-title" style="margin:0">AI</h3><p class="ai-sub">${aiTodayLine()}</p>
+      <div class="ai-provs" role="group" aria-label="AI providers">${provList.map(([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use','In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?'Free · this laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`}).join('')}</div>
+      <div class="ai-detail">${lms?lmStudioSettings():`<p class="mut ai-cost">${esc(P_.cost)}</p>`}`;
+      if(lms);else if(key){h+=`<div class="ai-keyrow"><span class="ai-key">${esc(P_.name)} key …${esc(String(key).slice(-4))}</span><div class="ai-acts">${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test</button><button class="chip" data-a="gdel">Remove</button></div></div>${modelSel(pv)}`
         +(ISADMIN?`<div class="ai-sw"><button type="button" class="ai-toggle ${aiUnfiltered()?'on':''}" role="switch" aria-checked="${aiUnfiltered()}" data-a="ai-unf" aria-label="Lowest safety filter"></button><div><b>Lowest safety filter</b> <span class="tag">Admin</span><small>${pv==='gemini'?"Gemini's adjustable filters off. Google's fixed limits stay.":'Answers directly. '+esc(P_.name)+' models keep their built-in limits.'}</small></div></div>`:'')}
       else h+=`<p class="ai-steps">Get a key at <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a>${P_.free?'':' (add some credits)'}, then paste it here.</p>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 240px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`</div>`;
-      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p>${aiTodayHTML(true)}</section>`;
-      if(LMS_OK)h+=lmStudioSettings();
+      h+=`<p class="mut ai-msg" id="gmsg" style="margin-top:8px">${esc(GMSG)}</p>`;
       const mAI=mgVoiceAI(),hasG=!!ls.get(GKEY,''),hasOR=!!ls.get(PROVS.openrouter.key,'');
-      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:4px">AI by task</h3>
-        <p class="mut" style="margin:0 0 10px;font-size:13px">Use different AIs for different jobs — e.g. OpenRouter for Revi chat and Gemini for expressive Manga Voice-Over.</p>
-        <div class="set-row"><div><b>Chat &amp; Study (Revi / Quizzes)</b><p class="mut" style="margin:2px 0 0;font-size:12.5px">Uses your selected AI above (${cur?esc(PROVS[cur].name):'Off'}).</p></div></div>
-        <div class="set-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div><b>Manga Voice-Over</b><p class="mut" style="margin:2px 0 0;font-size:12.5px">${mAI==='openrouter'?(hasOR?'Uses OpenRouter vision + Natural browser voices.':'Save an OpenRouter key above.'):(hasG?'Uses Gemini vision + Gemini 3.8 expressive TTS (falls back to Natural voices).':'Save a Gemini key above (keeps OpenRouter for chat).')}</p></div>
+      h+=`<div class="ai-voice"><div><b>Manga voice-over</b><small>${mAI==='openrouter'?(hasOR?'OpenRouter reads the page, your browser speaks it.':'Save an OpenRouter key first.'):(hasG?'Gemini reads and speaks the page.':'Save a Gemini key first.')}</small></div>
         <div class="chips">${[['gemini','Gemini (best)'],['openrouter','OpenRouter']].map(([v,l])=>`<button type="button" class="chip ${mAI===v?'on':''}" aria-pressed="${mAI===v}" data-a="mg-ai-pick" data-v="${v}">${l}</button>`).join('')}</div></div></section>`;
       g.ai=h;h='';
     }
@@ -39213,7 +39215,7 @@ const CHANGES=[
   {v:'1.0',d:'6 Dec 2026',items:['First version: lab questions with simple explanations','New project: turn your own notes into a quiz','Download and import projects','Question tracker to jump to any question']}
 ];
 const HELP_GUIDE=[
-  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the microphone at the top of the Revi chat to open it and start talking. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Type a question, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the microphone at the top of the Revi chat to open it and start talking. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['🚀','Getting started',['Sign in with Google so your progress, themes, and notes sync across devices.','Link your local study folders during the welcome setup (or anytime from <b>Settings → Features → Link local folders</b>) to open notes, PDFs, and timetables right away.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides, or lab files.','The <b>Project</b> page shows your progress, next to-do, and upcoming timeline.']],
   ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','Use the tabs under the title to change quiz, or press <b>New quiz</b>. Tap <b>＋</b> to upload files into a quiz. <b>Settings</b> has the question limit, order and timer.','To practise mistakes, open <b>Type</b> and choose <b>Only my wrong ones</b>.','The short <b>Daily Quiz</b> is in <b>Alerts</b> (the bell). Choose 3, 5, 10 or 15 minutes, or Off, in <b>Settings</b> on the Quiz page.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
   ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
@@ -41030,7 +41032,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='gsave'){const pv=settingsProvider(),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];const had=provNow();ls.set(PROVS[pv].key,k);if(!had||had===pv){ls.set(AIKEY,pv);GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…'}else GMSG='Saved. Choose Select '+PROVS[pv].name+' to use it.';SETP=pv;setAI();settings();if(provNow()===pv)gtest()}
   else if(a==='ai-unf'){ls.set(AI_UNF,!aiUnfiltered());settings()}
   else if(a==='guse'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
-  else if(a==='gtest'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Testing…';settings();gtest()}
+  else if(a==='gtest'){GMSG='Testing…';settings();gtest(settingsProvider())}
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
   else if(a==='auto-bak-now'){void runDailyAutoBackup(true)}
@@ -41236,7 +41238,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
 document.addEventListener('dragover',e=>{const d=e.target.closest?.('#npdrop');if(d){e.preventDefault();d.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const d=e.target.closest?.('#npdrop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest?.('#npdrop');if(!d)return;e.preventDefault();d.classList.remove('over');npAdd(e.dataTransfer.files,false)});
-document.addEventListener('change',e=>{if(e.target.id==='quiz-source-dir')return quizFolderUseInput(e.target);if(e.target.dataset.quizFolderFile!==undefined&&QF.files[+e.target.dataset.quizFolderFile])QF.files[+e.target.dataset.quizFolderFile].checked=e.target.checked;if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
+document.addEventListener('change',e=>{if(e.target.dataset?.lmsNow!==undefined&&e.target.value){ls.set(PROVS.lmstudio.mkey,e.target.value);LMS_MSG='Now using '+e.target.value+'.';LMS_WARM=0;setAI();lmsWarm();return refreshAI()}if(e.target.id==='quiz-source-dir')return quizFolderUseInput(e.target);if(e.target.dataset.quizFolderFile!==undefined&&QF.files[+e.target.dataset.quizFolderFile])QF.files[+e.target.dataset.quizFolderFile].checked=e.target.checked;if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px';if(/https?:\/\/\S/.test(t.value)!==CH_LINK)chAttDraw()}});
 app.addEventListener('input',e=>{
   if(e.target.dataset.mix&&mixes[e.target.dataset.mix]){mixes[e.target.dataset.mix][e.target.dataset.mixType]=e.target.value===''?null:Number(e.target.value);return}
@@ -45276,7 +45278,7 @@ if(!GATE)enterApp();
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=6" defer></script>
 <script src="./js/ai-server.js?v=2" defer></script>
-<script src="./js/noema.js?v=13" defer></script>
+<script src="./js/noema.js?v=14" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
