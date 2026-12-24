@@ -95,10 +95,16 @@ function makeOllama(){
   return model;
 }
 /* Why LM Studio did not answer, in words that say what to do. */
+const lmsBase=()=>window.aiServer?.base||LMS_URL;
+const lmsModels=signal=>window.aiServer?.models(signal)??fetch(LMS_URL+'/models',{signal,cache:'no-store'});
+window.addEventListener('ai-checking',()=>{
+  LMS_MSG='';
+  const msg=document.querySelector('#lms-zone .ai-msg');if(msg)msg.textContent='';
+});
 async function lmsWhy(){
   for(const name of ['loopback-network','local-network-access'])try{if((await navigator.permissions.query({name})).state==='denied')return 'Your browser is blocking this site from LM Studio. Click the icon beside the web address, allow local network access, then try again.'}catch{}
-  try{await fetch(LMS_URL+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
-  return 'Could not connect to LM Studio. Open it, go to Developer and start the server (port 1234), then try again.';
+  for(const base of [LMS_URL,'http://127.0.0.1:1234/v1'])try{await fetch(base+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
+  return 'No response on port 1234. In LM Studio → Developer, start the server on port 1234, then click Check connection.';
 }
 /* read a reply while the model is still writing it, so the first words show in about a second */
 async function lmsStream(response,onText){
@@ -121,7 +127,7 @@ let LMS_WARM=0;
 function lmsWarm(){
   const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||provNow()!=='lmstudio'||!model||Date.now()-LMS_WARM<600000)return;
   LMS_WARM=Date.now();
-  fetch(LMS_URL+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
+  fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
 }
 window.addEventListener('ai-server',e=>{if(!e.detail.on)LMS_WARM=0});
 function makeLMStudio(){
@@ -133,7 +139,7 @@ function makeLMStudio(){
     if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
     const heat=opts.temperature,max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
     const live=!json&&!!opts.onText;
-    const send=schema=>fetch(LMS_URL+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
+    const send=schema=>fetch(lmsBase()+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model,messages,stream:live,...(max?{max_tokens:max}:{}),...(heat==null?{}:{temperature:heat}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
     let response,data;
     try{
@@ -170,7 +176,7 @@ function makeLocalFirst(){
     const call=m=>how?m.json(x,o):m(x,o),id=provChain()[0];
     w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';AINAME=PROVS.lmstudio.name;
     if(!id)return call(local);
-    const on=await fetch(LMS_URL+'/models',{cache:'no-store',signal:requestSignal(AbortSignal.timeout(3000),o.signal)}).then(r=>r.ok,()=>false);
+    const on=await lmsModels(requestSignal(AbortSignal.timeout(3000),o.signal)).then(r=>r.ok,()=>false);
     o.signal?.throwIfAborted();
     if(on)try{return await call(local)}catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;w.why='LM Studio had a problem'}
     else w.why='LM Studio is off';
@@ -212,18 +218,23 @@ async function findLMStudioModels(){
   LMS_BUSY=true;LMS_MSG='';settings();
   try{
     /* the first try can wait on the browser's Allow question */
-    const response=await fetch(LMS_URL+'/models',{signal:AbortSignal.timeout(30000)});
+    const response=await lmsModels(AbortSignal.timeout(30000));
     if(response.status===401)throw {detail:'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.'};
     if(!response.ok)throw 0;
     const list=((await response.json()).data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id));
-    PROVS.lmstudio.models=[...new Set(list)];
+    PROVS.lmstudio.models=[...new Set(list)];window.aiServer?.connected();
     LMS_MSG=list.length?provNow()==='lmstudio'?'':'Choose a model, then press Use LM Studio.':'No models found. Download one in LM Studio first.';
   }catch(e){LMS_MSG=e?.detail||await lmsWhy()}
   finally{LMS_BUSY=false;if(VIEW==='settings')settings()}
 }
 async function testLMStudio(){
   LMS_MSG='Testing… the first reply is slow while the model loads.';settings();
-  try{const r=await makeLMStudio()('Reply with just the word OK.');LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
+  try{
+    const response=await lmsModels(AbortSignal.timeout(5000)).catch(()=>null);
+    if(!response)throw {detail:await lmsWhy()};
+    if(!response.ok)throw {detail:'LM Studio returned HTTP '+response.status+'. Check the server settings.'};
+    window.aiServer?.connected();
+    const r=await makeLMStudio()('Reply with just the word OK.');LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
   if(VIEW==='settings')settings();
 }
 async function findOllamaModels(){

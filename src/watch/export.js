@@ -114,7 +114,7 @@ async function downloadCompilation(run){
   const show=f=>message(step+` (${Math.round(f*100)}%)`+left(f));
   const timeout=setTimeout(()=>controller.abort(new Error('The video encoder took too long to load.')),90000);
   try{
-    worker=new Worker('./js/compilation-export-worker.js?v=accurate-trim');
+    worker=new Worker('./js/compilation-export-worker.js?v=source-quality');
     const {bytes,width,height}=await new Promise((resolve,reject)=>{
       signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
       worker.onerror=()=>reject(new Error('The video encoder could not start.'));
@@ -180,7 +180,7 @@ async function recordCompilation(run){
     if(audio.state!=='running')throw new Error('Audio export could not start. Try Download video again.');
     stream=canvas.captureStream(30);
     destination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
-    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:output.bitrate,audioBitsPerSecond:quality==='fullhd'?192000:128000});
+    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:output.bitrate,audioBitsPerSecond:quality==='fullhd'||quality==='compress'?192000:128000});
     recorder.ondataavailable=event=>{if(event.data.size)parts.push(event.data)};
     recorder.onerror=()=>controller.abort(new Error('This browser could not encode the compilation.'));
     const complete=new Promise(resolve=>recorder.addEventListener('stop',resolve,{once:true}));
@@ -195,6 +195,7 @@ async function recordCompilation(run){
       const loaded=waitForBonusMedia(media,'loadeddata',load);
       url=URL.createObjectURL(clip.file);media.src=url;
       await loaded;
+      if(quality==='compress'&&index===0){canvas.width=Math.max(2,Math.ceil(media.videoWidth/2)*2);canvas.height=Math.max(2,Math.ceil(media.videoHeight/2)*2)}
       if(Math.abs(media.currentTime-clip.clipStart)>.001){
         const seeked=waitForBonusMedia(media,'seeked',load);
         media.currentTime=clip.clipStart;

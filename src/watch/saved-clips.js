@@ -174,6 +174,7 @@ const WATCH_IC={
 };
 const BONUS_EXPORT_QUALITIES={
   copy:{label:'Fastest · source resolution'},
+  compress:{label:'Smaller file · source resolution',bitrate:8000000},
   fast:{label:'Fast · 360p',width:640,height:360,bitrate:1600000},
   standard:{label:'Standard · 540p',width:960,height:540,bitrate:2600000},
   high:{label:'High · 720p',width:1280,height:720,bitrate:4400000},
@@ -210,7 +211,7 @@ function watchPlayerHTML(run){
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
     <div id="bonus-compile-export">
-      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select><small class="mut">Fastest copies compatible clips when it can keep their length. Full HD exports at 1920 × 1080. Detail depends on the source.</small></label>`:''}${run.compilation?'<div class="row"><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
+      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select><small class="mut">Smaller file keeps the source resolution and re-encodes at high quality. Size savings depend on the source; already-compressed videos may not get smaller. Fastest copies compatible clips when possible.</small></label>`:''}${run.compilation?'<div class="row"><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
       <p class="mut aq-hint">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
     </div>
     </section>`;

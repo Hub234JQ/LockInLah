@@ -1,46 +1,101 @@
 /* LockInLah — Start / Stop buttons for the AI that runs on this laptop (LM Studio).
    A web page cannot start a program, so tools/ai-button.ps1 adds two links once: lockinlah-ai-start: and lockinlah-ai-stop: */
 (function () {
-  const URL_ = 'http://localhost:1234/v1/models', SETUP = 'irm https://hub234jq.github.io/LockInLah/tools/ai-button.ps1 | iex', READY = 'rq-ai-button-ready';
+  const SETUP = 'irm https://hub234jq.github.io/LockInLah/tools/ai-button.ps1 | iex';
   const windows = /Windows/i.test(navigator.userAgent), here = /^https?:$/.test(location.protocol) ? /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) : location.protocol === 'file:';
   const S = { state: '', at: 0, setup: false, msg: '', run: 0 };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const inUse = () => !!window.aiBridge?.local?.(); // also true while another AI is standing in
-  const known = () => { try { return localStorage.getItem(READY) === '1'; } catch { return false; } };
-
-  async function ping(ms = 4000) { try { return (await fetch(URL_, { signal: AbortSignal.timeout(ms), cache: 'no-store' })).ok; } catch { return false; } }
+  // Use the same loopback address for discovery, warm-up and chat.
+  const bases = ['http://localhost:1234/v1', 'http://127.0.0.1:1234/v1'];
+  let base = bases[0];
+  async function models(signal) {
+    const first = base;
+    let response;
+    for (const url of [first, bases.find(b => b !== first)]) {
+      try {
+        const r = await fetch(url + '/models', {signal, cache:'no-store'});
+        if (r.ok) { base = url; return r; }
+        response ||= r;
+      } catch (error) {
+        if (signal.aborted || (url !== first && !response)) throw error;
+      }
+    }
+    return response;
+  }
+  async function ping(ms = 4000) {
+    try { return (await models(AbortSignal.timeout(ms))).ok; } catch { return false; }
+  }
+  function checking() {
+    window.dispatchEvent(new Event('ai-checking'));
+    set('');
+  }
+  async function recheck() {
+    const run = ++S.run;
+    checking();
+    try {
+      const r = await models(AbortSignal.timeout(5000));
+      if (run !== S.run) return;
+      if (r.ok) { connected(); return; }
+      set('off', r.status === 401 ? 'LM Studio requires authentication. Check the server settings.' : 'Server returned HTTP ' + r.status + '. Check the server on port 1234.');
+    } catch {
+      const reason = window.aiBridge?.diagnoseLocal ? await window.aiBridge.diagnoseLocal() : 'Start the server in LM Studio → Developer on port 1234.';
+      if (run === S.run) set('off', reason);
+    }
+  }
   function set(state, msg = '') {
+    if (state === 'on') { S.setup = false; if (S.state !== 'on') window.dispatchEvent(new Event('ai-checking')); }
     const was = S.state; S.state = state; S.msg = msg; S.at = Date.now(); draw();
     if (was !== state && (state === 'on' || state === 'off')) window.dispatchEvent(new CustomEvent('ai-server', { detail: { on: state === 'on' } }));
+  }
+  function syncControls(state) {
+    const zone = document.getElementById('lms-zone');
+    zone?.querySelectorAll('[data-a="lms-test"],[data-a="lms-find"]').forEach(b => {
+      if (state === 'starting' || state === 'stopping') {
+        if (!b.disabled) { b.disabled = true; b.dataset.aisWait = '1'; }
+      } else if (b.dataset.aisWait) { b.disabled = false; delete b.dataset.aisWait; }
+    });
   }
   /* true, false, or true when this page does not need the laptop's AI */
   async function check() {
     if (S.state === 'starting' || S.state === 'stopping') return S.state === 'stopping';
-    const on = await ping(); if (S.state !== 'starting' && S.state !== 'stopping') set(on ? 'on' : 'off', on ? '' : S.msg); return on;
+    const run = S.run, on = await ping(); if (run === S.run && S.state !== 'starting' && S.state !== 'stopping') set(on ? 'on' : 'off', on ? '' : S.msg); return on;
+  }
+  // A successful model refresh or reply supersedes a pending startup poll.
+  function connected() {
+    if (S.state === 'stopping') return;
+    S.run++; set('on');
   }
   function open(link) { const a = document.createElement('a'); a.href = link; a.style.display = 'none'; document.body.append(a); a.click(); a.remove(); }
   async function go(want) {
+    if (!S.state) return;
     const run = ++S.run, up = want === 'on';
-    if (up && !known()) S.setup = true;
-    set(up ? 'starting' : 'stopping', up ? 'If the browser asks, choose Open.' : '');
+    S.setup = false;
+    checking();
+    const online = await ping(1800);
+    if (run !== S.run) return;
+    if (online === up) { set(want); return; }
+    set(up ? 'starting' : 'stopping', up ? 'Choose Open if prompted. If nothing opens, start the server in LM Studio → Developer on port 1234.' : '');
     open(up ? 'lockinlah-ai-start:' : 'lockinlah-ai-stop:');
     for (const end = Date.now() + (up ? 45000 : 15000); Date.now() < end;) {
       await wait(1000); if (run !== S.run) return;
-      if (await ping(2500) === up) { if (run !== S.run) return; if (up) try { localStorage.setItem(READY, '1'); } catch {} S.setup = false; set(want); return; }
+      if (await ping(2500) === up) { if (run !== S.run) return; S.setup = false; set(want); return; }
     }
-    if (run !== S.run) return; S.setup = true;
-    set(up ? 'off' : 'on', up ? 'It did not start. Run the one-time setup, then press Start AI again.' : 'It did not stop. Run the one-time setup, then try again.');
+    if (run !== S.run) return;
+    if (up) return recheck();
+    set('on', 'The server is still running. You can stop it in LM Studio.');
   }
 
-  const WORDS = { on: 'AI server is on', off: 'AI server is off', starting: 'Starting the AI…', stopping: 'Stopping the AI…', '': 'Checking the AI server…' };
+  const WORDS = { on: 'AI server is on', off: 'AI server unavailable', starting: 'Starting the AI…', stopping: 'Stopping the AI…', '': 'Checking the AI server…' };
   const setupBox = () => `<div class="ais-setup"><b>First time on this laptop?</b><span>Open PowerShell, paste this and press Enter. You only do it once.</span><code>${SETUP}</code><button type="button" class="chip" data-ais="copy">Copy</button></div>`;
   function inside(kind) {
     const st = S.state, busy = st === 'starting' || st === 'stopping', on = st === 'on' || st === 'stopping';
-    if (kind === 'mini') { const label = busy ? WORDS[st] : on ? 'Stop the AI server' : 'Start the AI server'; return inUse() && windows ? `<button type="button" class="noe-ic ais-pow ${st}" data-ais="${busy ? 'cancel' : on ? 'stop' : 'start'}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.6 6.8a8 8 0 1 0 10.8 0"/></svg></button>` : ''; }
-    if (!windows) return '<p class="mut">On this device, start the server with <code>lms server start --cors</code>.</p>';
-    return `<div class="ais-row"><span class="ais-dot ${st}"></span><span class="ais-word" role="status">${WORDS[st]}</span><button type="button" class="btn${on ? ' alt' : ''}" data-ais="${busy ? 'cancel' : on ? 'stop' : 'start'}">${busy ? 'Cancel' : on ? 'Stop AI' : 'Start AI'}</button>${S.setup || on ? '' : '<button type="button" class="chip" data-ais="setup">First time?</button>'}</div>${S.msg ? `<p class="ais-msg">${S.msg}</p>` : ''}${S.setup ? setupBox() : ''}`;
+    if (kind === 'mini') { const label = busy ? WORDS[st] : on ? 'Stop the AI server' : 'Start the AI server'; return inUse() && windows ? `<button type="button" class="noe-ic ais-pow ${st}" ${!st ? 'disabled' : ''} data-ais="${busy ? 'cancel' : on ? 'stop' : 'start'}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.6 6.8a8 8 0 1 0 10.8 0"/></svg></button>` : ''; }
+    const retry = st && !busy ? '<button type="button" class="chip" data-ais="check">Check connection</button>' : '';
+    if (!windows) return `<span role="status">${WORDS[st]}</span>${retry}<p class="mut">${S.msg || (on ? '' : 'Start the server in LM Studio → Developer on port 1234.')}</p>`;
+    return `<div class="ais-row"><span class="ais-dot ${st}"></span><span class="ais-word" role="status">${WORDS[st]}</span><button type="button" class="btn${on ? ' alt' : ''}" ${!st ? 'disabled' : ''} data-ais="${busy ? 'cancel' : on ? 'stop' : 'start'}">${busy ? 'Cancel' : on ? 'Stop AI' : 'Start AI'}</button>${retry}${busy || !st || on ? '' : '<button type="button" class="chip" data-ais="setup">Setup help</button>'}</div>${S.msg ? `<p class="ais-msg">${S.msg}</p>` : ''}${S.setup ? setupBox() : ''}`;
   }
-  function draw() { document.querySelectorAll('[data-ais-slot]').forEach(e => { const h = inside(e.dataset.aisSlot); if (e.dataset.last !== h) { e.dataset.last = h; e.innerHTML = h; } }); }
+  function draw() { syncControls(S.state); document.querySelectorAll('[data-ais-slot]').forEach(e => { const h = inside(e.dataset.aisSlot); if (e.dataset.last !== h) { e.dataset.last = h; e.innerHTML = h; } }); }
   /* the slot asks once by itself, but only when this AI is the one in use (the browser may ask for permission) */
   function slot(kind = 'full') {
     if (!here) return ''; css();
@@ -57,9 +112,15 @@
   }
   document.addEventListener('click', e => {
     const b = e.target.closest?.('[data-ais]'); if (!b) return; e.preventDefault(); const a = b.dataset.ais;
-    if (a === 'start') go('on'); else if (a === 'stop') go('off'); else if (a === 'setup') { S.setup = true; draw(); }
+    if (a === 'check') recheck();
+    else if (a === 'start') go('on'); else if (a === 'stop') {
+      if (!b.classList.contains('ais-pow') || confirm('Stop the LM Studio server on this laptop?')) go('off');
+    } else if (a === 'setup') { S.setup = !S.setup; draw(); }
     else if (a === 'cancel') { S.run++; S.state = 'off'; S.msg = ''; check(); }
     else if (a === 'copy') navigator.clipboard?.writeText(SETUP).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select the text and copy it'; });
   }, true);
-  window.aiServer = { slot, check, inUse, usable: here && windows, get state() { return S.state; } };
+  window.addEventListener('focus', () => {
+    if (S.state === 'off' && inUse() && document.querySelector('[data-ais-slot]')) check();
+  });
+  window.aiServer = { models, get base() { return base; }, slot, check, connected, inUse, usable: here && windows, get state() { return S.state; } };
 })();

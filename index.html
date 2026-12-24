@@ -2416,6 +2416,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ai-head{display:flex;align-items:center;gap:8px}.ai-head h3{margin:0}
 .ai-sub{margin:0;font-size:12.5px}
 .ai-provs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+.ai-more{margin:0 0 12px}.ai-more summary{cursor:pointer;color:var(--mut);width:fit-content;padding:6px 0;font-weight:600}
+.ai-more summary:hover,.ai-more[open] summary{color:var(--co)}
 .ai-prov{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .ai-prov:hover{border-color:color-mix(in srgb,var(--co) 60%,var(--line))}
 .ai-prov.on{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co);background:color-mix(in srgb,var(--co) 10%,var(--bg))}
@@ -6572,10 +6574,16 @@ function makeOllama(){
   return model;
 }
 /* Why LM Studio did not answer, in words that say what to do. */
+const lmsBase=()=>window.aiServer?.base||LMS_URL;
+const lmsModels=signal=>window.aiServer?.models(signal)??fetch(LMS_URL+'/models',{signal,cache:'no-store'});
+window.addEventListener('ai-checking',()=>{
+  LMS_MSG='';
+  const msg=document.querySelector('#lms-zone .ai-msg');if(msg)msg.textContent='';
+});
 async function lmsWhy(){
   for(const name of ['loopback-network','local-network-access'])try{if((await navigator.permissions.query({name})).state==='denied')return 'Your browser is blocking this site from LM Studio. Click the icon beside the web address, allow local network access, then try again.'}catch{}
-  try{await fetch(LMS_URL+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
-  return 'Could not connect to LM Studio. Open it, go to Developer and start the server (port 1234), then try again.';
+  for(const base of [LMS_URL,'http://127.0.0.1:1234/v1'])try{await fetch(base+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
+  return 'No response on port 1234. In LM Studio → Developer, start the server on port 1234, then click Check connection.';
 }
 /* read a reply while the model is still writing it, so the first words show in about a second */
 async function lmsStream(response,onText){
@@ -6598,7 +6606,7 @@ let LMS_WARM=0;
 function lmsWarm(){
   const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||provNow()!=='lmstudio'||!model||Date.now()-LMS_WARM<600000)return;
   LMS_WARM=Date.now();
-  fetch(LMS_URL+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
+  fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
 }
 window.addEventListener('ai-server',e=>{if(!e.detail.on)LMS_WARM=0});
 function makeLMStudio(){
@@ -6610,7 +6618,7 @@ function makeLMStudio(){
     if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
     const heat=opts.temperature,max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
     const live=!json&&!!opts.onText;
-    const send=schema=>fetch(LMS_URL+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
+    const send=schema=>fetch(lmsBase()+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model,messages,stream:live,...(max?{max_tokens:max}:{}),...(heat==null?{}:{temperature:heat}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
     let response,data;
     try{
@@ -6647,7 +6655,7 @@ function makeLocalFirst(){
     const call=m=>how?m.json(x,o):m(x,o),id=provChain()[0];
     w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';AINAME=PROVS.lmstudio.name;
     if(!id)return call(local);
-    const on=await fetch(LMS_URL+'/models',{cache:'no-store',signal:requestSignal(AbortSignal.timeout(3000),o.signal)}).then(r=>r.ok,()=>false);
+    const on=await lmsModels(requestSignal(AbortSignal.timeout(3000),o.signal)).then(r=>r.ok,()=>false);
     o.signal?.throwIfAborted();
     if(on)try{return await call(local)}catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;w.why='LM Studio had a problem'}
     else w.why='LM Studio is off';
@@ -6689,18 +6697,23 @@ async function findLMStudioModels(){
   LMS_BUSY=true;LMS_MSG='';settings();
   try{
     /* the first try can wait on the browser's Allow question */
-    const response=await fetch(LMS_URL+'/models',{signal:AbortSignal.timeout(30000)});
+    const response=await lmsModels(AbortSignal.timeout(30000));
     if(response.status===401)throw {detail:'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.'};
     if(!response.ok)throw 0;
     const list=((await response.json()).data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id));
-    PROVS.lmstudio.models=[...new Set(list)];
+    PROVS.lmstudio.models=[...new Set(list)];window.aiServer?.connected();
     LMS_MSG=list.length?provNow()==='lmstudio'?'':'Choose a model, then press Use LM Studio.':'No models found. Download one in LM Studio first.';
   }catch(e){LMS_MSG=e?.detail||await lmsWhy()}
   finally{LMS_BUSY=false;if(VIEW==='settings')settings()}
 }
 async function testLMStudio(){
   LMS_MSG='Testing… the first reply is slow while the model loads.';settings();
-  try{const r=await makeLMStudio()('Reply with just the word OK.');LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
+  try{
+    const response=await lmsModels(AbortSignal.timeout(5000)).catch(()=>null);
+    if(!response)throw {detail:await lmsWhy()};
+    if(!response.ok)throw {detail:'LM Studio returned HTTP '+response.status+'. Check the server settings.'};
+    window.aiServer?.connected();
+    const r=await makeLMStudio()('Reply with just the word OK.');LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
   if(VIEW==='settings')settings();
 }
 async function findOllamaModels(){
@@ -27386,6 +27399,7 @@ const WATCH_IC={
 };
 const BONUS_EXPORT_QUALITIES={
   copy:{label:'Fastest · source resolution'},
+  compress:{label:'Smaller file · source resolution',bitrate:8000000},
   fast:{label:'Fast · 360p',width:640,height:360,bitrate:1600000},
   standard:{label:'Standard · 540p',width:960,height:540,bitrate:2600000},
   high:{label:'High · 720p',width:1280,height:720,bitrate:4400000},
@@ -27422,7 +27436,7 @@ function watchPlayerHTML(run){
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
     <div id="bonus-compile-export">
-      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select><small class="mut">Fastest copies compatible clips when it can keep their length. Full HD exports at 1920 × 1080. Detail depends on the source.</small></label>`:''}${run.compilation?'<div class="row"><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
+      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select><small class="mut">Smaller file keeps the source resolution and re-encodes at high quality. Size savings depend on the source; already-compressed videos may not get smaller. Fastest copies compatible clips when possible.</small></label>`:''}${run.compilation?'<div class="row"><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
       <p class="mut aq-hint">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
     </div>
     </section>`;
@@ -27731,7 +27745,7 @@ async function downloadCompilation(run){
   const show=f=>message(step+` (${Math.round(f*100)}%)`+left(f));
   const timeout=setTimeout(()=>controller.abort(new Error('The video encoder took too long to load.')),90000);
   try{
-    worker=new Worker('./js/compilation-export-worker.js?v=accurate-trim');
+    worker=new Worker('./js/compilation-export-worker.js?v=source-quality');
     const {bytes,width,height}=await new Promise((resolve,reject)=>{
       signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
       worker.onerror=()=>reject(new Error('The video encoder could not start.'));
@@ -27797,7 +27811,7 @@ async function recordCompilation(run){
     if(audio.state!=='running')throw new Error('Audio export could not start. Try Download video again.');
     stream=canvas.captureStream(30);
     destination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
-    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:output.bitrate,audioBitsPerSecond:quality==='fullhd'?192000:128000});
+    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:output.bitrate,audioBitsPerSecond:quality==='fullhd'||quality==='compress'?192000:128000});
     recorder.ondataavailable=event=>{if(event.data.size)parts.push(event.data)};
     recorder.onerror=()=>controller.abort(new Error('This browser could not encode the compilation.'));
     const complete=new Promise(resolve=>recorder.addEventListener('stop',resolve,{once:true}));
@@ -27812,6 +27826,7 @@ async function recordCompilation(run){
       const loaded=waitForBonusMedia(media,'loadeddata',load);
       url=URL.createObjectURL(clip.file);media.src=url;
       await loaded;
+      if(quality==='compress'&&index===0){canvas.width=Math.max(2,Math.ceil(media.videoWidth/2)*2);canvas.height=Math.max(2,Math.ceil(media.videoHeight/2)*2)}
       if(Math.abs(media.currentTime-clip.clipStart)>.001){
         const seeked=waitForBonusMedia(media,'seeked',load);
         media.currentTime=clip.clipStart;
@@ -28326,7 +28341,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file src/main/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=426; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=428; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36936,8 +36951,13 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
       if(OLLAMA_LOCAL)h+=ollamaSettings();
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],lms=pv==='lmstudio',key=lms?'':ls.get(P_.key,''),spare=cur==='lmstudio'?provChain()[0]:'';
       const provList=[...(LMS_OK?[['lmstudio',PROVS.lmstudio]]:[]),...Object.entries(PROVS).filter(([k,v])=>!v.hidden)];
+      const providerCard=([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?'Free · this laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`};
+      const paid=provList.filter(([,v])=>!v.local&&!v.free);
+      const primary=provList.filter(([,v])=>v.local||v.free);
       h+=`<div class="gap"></div><section class="zone ai-set"><h3 id="ai-today-title" style="margin:0">AI</h3><p class="ai-sub">${aiTodayLine()}</p>
-      <div class="ai-provs" role="group" aria-label="AI providers">${provList.map(([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use','In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?'Free · this laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`}).join('')}</div>
+      <div class="ai-provs" role="group" aria-label="AI providers">${primary.map(providerCard).join('')}</div>
+      ${paid.length?`<details class="ai-more" ${paid.some(([k])=>k===pv)?'open':''}><summary>Paid providers</summary>
+        <div class="ai-provs" role="group" aria-label="Paid providers">${paid.map(providerCard).join('')}</div></details>`:''}
       <div class="ai-detail">${lms?lmStudioSettings():`<p class="mut ai-cost">${esc(P_.cost)}</p>`}`;
       if(lms);else if(key){h+=`<div class="ai-keyrow"><span class="ai-key">${esc(P_.name)} key …${esc(String(key).slice(-4))}</span><div class="ai-acts">${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test</button><button class="chip" data-a="gdel">Remove</button></div></div>${modelSel(pv)}`
         +(ISADMIN?`<div class="ai-sw"><button type="button" class="ai-toggle ${aiUnfiltered()?'on':''}" role="switch" aria-checked="${aiUnfiltered()}" data-a="ai-unf" aria-label="Lowest safety filter"></button><div><b>Lowest safety filter</b> <span class="tag">Admin</span><small>${pv==='gemini'?"Gemini's adjustable filters off. Google's fixed limits stay.":'Answers directly. '+esc(P_.name)+' models keep their built-in limits.'}</small></div></div>`:'')}
@@ -39866,8 +39886,8 @@ function reviSessionProvider(){
   const model=id==='claudeai'?SAMPLE:id==='lmstudio'?makeLMStudio():id==='ollama'?makeOllama():makeProv(id);
   return {name:PROVS[id]?.name||AINAME,ask:(messages,signal)=>model(messages,{signal,cache:false,modelTier:'quick'})};
 }
-window.aiBridge={sessionProvider:reviSessionProvider,rankingSource:()=>({
-  base:AW_EPORNER,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
+window.aiBridge={diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
+  base:AW_EPORNER,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
 }),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
@@ -45618,10 +45638,10 @@ if(!GATE)enterApp();
 <script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=4" defer></script>
 <script src="./js/admin-permissions.js?v=7" defer></script>
-<script src="./js/ai-server.js?v=2" defer></script>
+<script src="./js/ai-server.js?v=4" defer></script>
 <script src="./js/ai-facts.js?v=2" defer></script>
-<script src="./js/revi-session.js?v=1" defer></script>
-<script src="./js/noema.js?v=17" defer></script>
+<script src="./js/revi-session.js?v=2" defer></script>
+<script src="./js/noema.js?v=18" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
