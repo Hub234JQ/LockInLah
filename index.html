@@ -1145,6 +1145,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fm-ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;line-height:1;background:var(--zone);border:2px solid var(--co);box-shadow:0 4px 16px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.22,1,.36,1),background .18s,color .18s,box-shadow .18s}
 .fm-ico .svi{margin:0!important;display:block;vertical-align:0;width:19px;height:19px}
 .fm-item.on .fm-ico{background:var(--co);color:var(--coi)}
+.fm-mic{position:absolute;right:-7px;bottom:-7px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--co);color:var(--coi);border:2px solid var(--bg)}.fm-mic::before{content:'';position:absolute;inset:-7px -8px -8px -5px}.fm-mic .svi{margin:0!important;width:13px;height:13px}.fm-peek .fm-mic{display:none}
 .fm-item.fm-act .fm-ico{transform:scale(1.08);box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .fm-lbl{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%) translateX(8px) scale(.96);opacity:0;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;padding:6px 11px;border-radius:10px;background:var(--zone);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.38);font-weight:600;font-size:13px;white-space:nowrap;z-index:5;transition:opacity .18s ease,transform .22s cubic-bezier(.22,1,.36,1)}
 .fabmenu.left .fm-lbl{left:calc(100% + 10px);right:auto;align-items:flex-start;transform:translateY(-50%) translateX(-8px) scale(.96)}
@@ -6655,7 +6656,7 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Voice chat" title="Voice chat" aria-expanded="false" aria-controls="vc-inline">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Voice chat" title="Voice chat" aria-expanded="false" aria-controls="vc-inline">'+ic('mic')+'</button><button id="chpage" type="button" aria-label="Open the Revi page" title="Open the Revi page"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<section class="vc-inline" id="vc-inline" aria-label="Voice chat" hidden><p id="vc-status" class="mut" role="status"></p><div class="row"><button type="button" class="chip" data-vc="mic">Speak</button><button type="button" class="chip" data-vc="auto" aria-pressed="false">Auto-listen</button><button type="button" class="chip" data-vc="rate" aria-label="Voice speed">1×</button></div></section><div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
@@ -6665,6 +6666,7 @@ function chatUI(){
       pan.querySelector('[data-tool-pin]').focus({preventScroll:true});
     };
     pan.querySelector('#chvoice').addEventListener('click',()=>{if(VC.open)vcClose();else vcOpen()});
+    pan.querySelector('#chpage').addEventListener('click',openReviPage);
     pan.querySelector('[data-vc=mic]').addEventListener('click',vcToggleMic);
     pan.querySelector('[data-vc=auto]').addEventListener('click',()=>{VC.auto=!VC.auto;vcRender()});
     pan.querySelector('[data-vc=rate]').addEventListener('click',()=>{VC.rate=VC.rate===1?1.15:VC.rate===1.15?0.9:1;vcRender()});
@@ -6793,6 +6795,13 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
 function chatClose(pop){if(!CHATOPEN)return;vcClose();CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+/* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
+function openReviPage(){
+  let done=false;const go=()=>{if(done)return;done=true;openNavPage('noema')};
+  if(!toolShouldPin('chatpanel'))chatClose();
+  if(!CHAT_POPPING)return go();
+  window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
+}
 /* closing Revi steps history back once; the phone back-button handler must ignore that step */
 var CHAT_POPPING=false;
 window.addEventListener('popstate',()=>{if(CHAT_POPPING)return;if(CHATOPEN&&!toolShouldPin('chatpanel')){chatClose(true);CHAT_POPPING=true}});
@@ -7057,7 +7066,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={noema:'Noema (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',fog:'Fog Mirror',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',fog:'Fog Mirror',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -14005,7 +14014,7 @@ function funAllCatalog(){
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
     {id:'mrt',a:'mrt',ic:'map',name:'Direction Map',desc:'Bus, MRT and walking directions',color:'#10b981',cat:'Tool'},
-    {id:'noema',a:'nav:noema',ic:'sparkles',name:'Noema',desc:'Talk to your AI guide, with voice and sound',color:'#ba78ff',cat:'Page'},
+    {id:'noema',a:'nav:noema',ic:'sparkles',name:'Revi',desc:'Talk to your AI guide, with voice and sound',color:'#ba78ff',cat:'Page'},
     {id:'overview',a:'nav:overview',ic:'folder',name:'Project overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
     {id:'home',a:'nav:home',ic:'book',name:'Quiz (Study)',desc:'Practice questions & Unlimited mode',color:'#818cf8',cat:'Page'},
     {id:'proj',a:'nav:proj',ic:'folder',name:'Projects',desc:'Manage all your study modules',color:'#38bdf8',cat:'Page'},
@@ -28007,7 +28016,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=416; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=417; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -35315,7 +35324,7 @@ function menuFab(){
     fab.addEventListener('pointerup',()=>requestAnimationFrame(placeFabMenu));
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab',null,true);
     const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
-    menu.addEventListener('click',e=>{if(e.target.closest('[data-fm-more]')){const n=menu.querySelectorAll('.fm-item').length,M=Math.min(fabMainCount(),n),start=Math.floor((M-1)/2),end=start+n-M;FAB_DIAL.idx=FAB_DIAL.idx===end?start:Math.min(end,(FAB_DIAL.idx<start||FAB_DIAL.idx>end?start:FAB_DIAL.idx)+M);FAB_DIAL.scrolled=false;placeFabMenu();return}const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);fabPick(b.dataset.fm)});
+    menu.addEventListener('click',e=>{if(e.target.closest('[data-fm-more]')){const n=menu.querySelectorAll('.fm-item').length,M=Math.min(fabMainCount(),n),start=Math.floor((M-1)/2),end=start+n-M;FAB_DIAL.idx=FAB_DIAL.idx===end?start:Math.min(end,(FAB_DIAL.idx<start||FAB_DIAL.idx>end?start:FAB_DIAL.idx)+M);FAB_DIAL.scrolled=false;placeFabMenu();return}const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);fabPick(b.dataset.fm);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){if(!CHATOPEN)fabPick('ai');if(!VC.open)vcOpen()}});
     const spin=step=>{
       const btns=[...menu.querySelectorAll('.fm-item')];if(!btns.length)return;
       FAB_DIAL.idx=(FAB_DIAL.idx+step+btns.length)%btns.length;
@@ -35521,7 +35530,7 @@ function toggleFabMenu(open){
   /* start with the first shortcuts in view; the rest come in when you scroll, swipe or tap +N */
   FAB_DIAL.idx=Math.floor((Math.min(fabMainCount(),items.length)-1)/2);
   FAB_DIAL.scrolled=false;
-  menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span><span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('')+(items.length>fabMainCount()?`<button type="button" class="fm-more" data-fm-more aria-label="Show ${items.length-fabMainCount()} more shortcuts" title="More shortcuts (or scroll / swipe)">+${items.length-fabMainCount()}</button>`:'');
+  menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span>${id==='ai'&&ok&&vcRecognition()?`<span class="fm-mic" title="Talk to Revi">${ic('mic')}</span>`:''}<span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('')+(items.length>fabMainCount()?`<button type="button" class="fm-more" data-fm-more aria-label="Show ${items.length-fabMainCount()} more shortcuts" title="More shortcuts (or scroll / swipe)">+${items.length-fabMainCount()}</button>`:'');
   menu.hidden=false;fab.classList.add('open');fab.setAttribute('aria-expanded','true');
   // Start every item collapsed at the centre, then bloom out on the next frame (SAO-style)
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -39165,7 +39174,7 @@ const CHANGES=[
   {v:'1.0',d:'6 Dec 2026',items:['First version: lab questions with simple explanations','New project: turn your own notes into a quiz','Download and import projects','Question tracker to jump to any question']}
 ];
 const HELP_GUIDE=[
-  ['✨','Noema (AI guide)',['Open <b>Noema</b> in the menu, then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Type a question, or press the microphone and speak. It answers on screen and out loud.','Open its Settings (top right) to change the voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the arrows at the top of the Revi chat. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Type a question, or press the microphone and speak. It answers on screen and out loud.','Open its Settings (top right) to change the voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['🚀','Getting started',['Sign in with Google so your progress, themes, and notes sync across devices.','Link your local study folders during the welcome setup (or anytime from <b>Settings → Features → Link local folders</b>) to open notes, PDFs, and timetables right away.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides, or lab files.','The <b>Project</b> page shows your progress, next to-do, and upcoming timeline.']],
   ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','Use the tabs under the title to change quiz, or press <b>New quiz</b>. Tap <b>＋</b> to upload files into a quiz. <b>Settings</b> has the question limit, order and timer.','To practise mistakes, open <b>Type</b> and choose <b>Only my wrong ones</b>.','The short <b>Daily Quiz</b> is in <b>Alerts</b> (the bell). Choose 3, 5, 10 or 15 minutes, or Off, in <b>Settings</b> on the Quiz page.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
   ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
@@ -39954,7 +39963,7 @@ const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Jutsu Cam','zap'],['fog','Fog Mirror','sparkles'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
-  ['noema','Noema (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
+  ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
   const base=NAV_ADDABLE_PAGES.filter(([page])=>page!=='watch-folder'||bonusQuizOwner());
@@ -39982,7 +39991,7 @@ const navDefaultLayout=()=>[
     {id:'p-anime',type:'page',page:'anime-watch',label:'Anime',icon:'tv'},
     {id:'p-watch',type:'page',page:'watch-folder',label:'Smart Watch Folder',icon:'film'}
   ]},
-  {id:'p-noema',type:'page',page:'noema',label:'Noema',icon:'sparkles'},
+  {id:'p-noema',type:'page',page:'noema',label:'Revi',icon:'sparkles'},
   {id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}
 ];
 /* Admin sits in the saved sidebar order like any page, but only admins ever see it. */
@@ -39996,8 +40005,9 @@ function navSavedLayout(){
   const saved=ls.get(NAV_LAYOUT_KEY,null);
   if(Array.isArray(saved)&&saved.length){
     const lay=JSON.parse(JSON.stringify(saved));
+    for(const x of lay)for(const it of [x,...(x.items||[])])if(it.page==='noema'&&/^Noema\b/.test(it.label||''))it.label=it.label.replace('Noema','Revi'); // the page's old name
     if(!ls.get('amlq-nav-noema-added',false)){
-      if(!JSON.stringify(lay).includes('"noema"')){const at=lay.findIndex(x=>x.page==='profile');lay.splice(at<0?lay.length:at,0,{id:'p-noema',type:'page',page:'noema',label:'Noema',icon:'sparkles'});ls.set(NAV_LAYOUT_KEY,lay)}
+      if(!JSON.stringify(lay).includes('"noema"')){const at=lay.findIndex(x=>x.page==='profile');lay.splice(at<0?lay.length:at,0,{id:'p-noema',type:'page',page:'noema',label:'Revi',icon:'sparkles'});ls.set(NAV_LAYOUT_KEY,lay)}
       ls.set('amlq-nav-noema-added',true);
     }
     if(!navFindById(lay,'p-note')&&!ls.get('amlq-nav-note-added',false)){
@@ -45311,9 +45321,9 @@ if(!GATE)enterApp();
 <script src="./js/study-helpers.js?v=5" defer></script>
 <script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=3" defer></script>
-<script src="./js/admin-permissions.js?v=5" defer></script>
+<script src="./js/admin-permissions.js?v=6" defer></script>
 <script src="./js/ai-server.js?v=1" defer></script>
-<script src="./js/noema.js?v=7" defer></script>
+<script src="./js/noema.js?v=8" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

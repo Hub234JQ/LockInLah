@@ -1,4 +1,4 @@
-/* LockInLah — Noema: a full-page AI guide with its own look, sound and voice. Original design: a folded-paper crystal. */
+/* LockInLah — Revi (called Noema before v417, so ids and saved keys still say noema): a full-page AI guide with its own look, sound and voice. Original design: a folded-paper crystal. */
 (function () {
   const B = () => window.aiBridge || {};
   const $ = s => document.querySelector('#noe ' + s);
@@ -104,7 +104,7 @@
     const note = $('.noe-voice-note');
     if (note) { note.textContent = message; note.hidden = !message; }
   }
-  const missingVoice = 'Install a Japanese speech voice on this device, then reopen Noema.';
+  const missingVoice = 'Install a Japanese speech voice on this device, then reopen Revi.';
   // Only translate the already displayed model reply. Local actions stay local.
   async function narrate(text, turn) {
     if (!japanese() || !pickVoice()) return speak(text, turn);
@@ -654,7 +654,7 @@ body.noe-on #app{max-width:1600px!important}
     const b = B(), d = new Date(), has = r => r.test(q);
     const notes = has(/\b(notes?|remind\w*|due|today|tomorrow|plan|next|deadline|test|exam|todo|to-do)\b/i) ? b.notes?.() : '', res = has(/\b(wrong|mistakes?|results?|scores?|weak\w*|progress|study next|revis\w*|quiz me|plan)\b/i) ? b.results?.() : '';
     const dd = has(/\b(class|classes|lessons?|timetable|today|tomorrow|week|plan|next|deadline|test|exam|due|busy|free|study)\b/i) ? facts() : null, day = dd ? '\nClasses today: ' + (dd.classes.map(c => c.name + ' ' + c.time).join('; ') || 'none') + '\nComing up: ' + (dd.next.slice(0, 6).map(e => e.title + ' ' + inDays(e.days)).join('; ') || 'nothing') : '';
-    return 'You are Noema, the calm and precise AI guide inside LockInLah, a study site for polytechnic students. You are your own original character, not one from any show, game or book. '
+    return 'You are Revi, the calm and precise AI guide inside LockInLah, a study site for polytechnic students. You are your own original character, not one from any show, game or book. '
       + (japanese() ? 'Write the answer in English. ' : '')
       + 'Give the answer first, in plain words. Stay under 90 words unless asked for more, because your reply is read aloud. When steps or key points help, add 2 to 4 short lines that start with "- ". Understand typos and Singlish. If you are not sure, say so.\n'
       + `Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. Current project: ${b.project?.() || 'none'}.`
@@ -742,7 +742,7 @@ body.noe-on #app{max-width:1600px!important}
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
-      : sw('voice', 'Voice', canTalk ? 'Noema reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
+      : sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
         + '<div id="noe-voices"></div>'
         + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, 1, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
         + `<div class="noe-opt"><span>AI in use<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`);
@@ -769,10 +769,10 @@ body.noe-on #app{max-width:1600px!important}
   }
   function muteIcon() { const m = $('[data-noe=mute]'), on = CFG.voice || CFG.sfx || CFG.hum; if (m) { m.innerHTML = icon(on ? 'loud' : 'mute'); m.title = on ? 'Mute everything' : 'Turn sound on'; m.setAttribute('aria-label', m.title); } }
   function ideas(list = IDEAS) { const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
-  function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : 'Tap the crystal to wake Noema.'}</p></div>`; reveal(box); } }
+  function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : 'Tap the crystal to wake Revi.'}</p></div>`; reveal(box); } }
   function greet() {
-    const h = new Date().getHours(), t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m Noema. What are we working on?`, turn = ++S.turn;
-    showAnswer('', t, true); setMode('speak'); (CFG.voice && canTalk ? speak(t, turn, greetingJa() + 'ノエマです。今日は何から始めましょうか。') : new Promise(r => setTimeout(r, 1200))).then(() => { if (turn === S.turn) setMode('idle'); });
+    const h = new Date().getHours(), t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m Revi. What are we working on?`, turn = ++S.turn;
+    showAnswer('', t, true); setMode('speak'); (CFG.voice && canTalk ? speak(t, turn, greetingJa() + 'レヴィです。今日は何から始めましょうか。') : new Promise(r => setTimeout(r, 1200))).then(() => { if (turn === S.turn) setMode('idle'); });
   }
   function leave() {
     cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.ask = null; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
@@ -786,12 +786,12 @@ body.noe-on #app{max-width:1600px!important}
     if (B().off?.()) { app.innerHTML = B().offHTML(); return; }
     if (V.root) leave(); css(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false;
-    app.innerHTML = `<section id="noe" aria-label="Noema, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><b>Noema</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><select id="noe-display" aria-label="Noema display mode" title="Display mode"><option value="classic">Classic</option><option value="cinematic">Cinematic</option></select>${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+    app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
+      <div class="noe-top"><div class="noe-name"><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><select id="noe-display" aria-label="Revi display mode" title="Display mode"><option value="classic">Classic</option><option value="cinematic">Cinematic</option></select>${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
-      <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Noema"></button>
+      <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <div class="noe-words" aria-live="polite"></div>
-      <div class="noe-foot"><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div><div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}<textarea rows="1" maxlength="6000" placeholder="Ask Noema…" aria-label="Ask Noema"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
+      <div class="noe-foot"><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div><div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}<textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('textarea');
     displayMode();
@@ -807,7 +807,7 @@ body.noe-on #app{max-width:1600px!important}
         if (id === 'noe-language') CFG.narration = value;
         else CFG[voiceKey()] = value;
         saveCfg(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
-        if (S.mode === 'idle' && !S.ask) speak('This is my voice.', S.turn, '音声設定を確認しました。ノエマです。');
+        if (S.mode === 'idle' && !S.ask) speak('This is my voice.', S.turn, '音声設定を確認しました。レヴィです。');
       }
       if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); }
     });

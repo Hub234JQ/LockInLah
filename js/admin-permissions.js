@@ -19,7 +19,7 @@
         { key: 'tracker', label: 'Projects & Tracker', desc: 'Project overview, Tracker & checklists' },
         { key: 'files',   label: 'Files & Obsidian',   desc: 'Local notes, PDFs & linked folders' },
         { key: 'notes',   label: 'Notes & Timetable',  desc: 'Quick notes, reminders & timetable' },
-        { key: 'ai',      label: 'AI Chat & Noema',    desc: 'Floating AI assistant, voice mode & the Noema page' }
+        { key: 'ai',      label: 'AI Chat & Revi page', desc: 'Floating AI assistant, voice mode & the full Revi page' }
       ]
     },
     {
