@@ -21456,9 +21456,82 @@ function awLibraryTabs(action,active,label){
     `<button type="button" class="chip${current===key?' on':''}" role="tab" aria-selected="${current===key}" data-a="${action}" data-v="${key}">${text}</button>`).join('')}</div>`;
 }
 const awWatchHistoryKey=owner=>'rq-browse-watch-history:'+owner;
-function awWatchHistory(owner=bonusQuizOwner()){
-  return owner?awFavoriteRows(ls.get(awWatchHistoryKey(owner),[])):[];
+const awWatchHistoryCloudKey=owner=>awWatchHistoryKey(owner)+':cloud';
+let awHistorySync;
+function awMergeWatchHistory(...lists){
+  const latest=new Map();
+  for(const list of lists){
+    for(const row of awFavoriteRows(list)){
+      if(Number.isFinite(row.at)&&row.at>0&&row.at>(latest.get(row.url)?.at||0))latest.set(row.url,row);
+    }
+  }
+  return [...latest.values()].sort((a,b)=>b.at-a.at||(a.url<b.url?-1:1)).slice(0,100);
 }
+function awWatchHistory(owner=bonusQuizOwner()){
+  return owner?awMergeWatchHistory(ls.get(awWatchHistoryCloudKey(owner),[]),ls.get(awWatchHistoryKey(owner),[])):[];
+}
+function awRefreshWatchHistory(){
+  if(VIEW==='bonus-quiz'&&SWF_TAB==='library'&&AW.smartLibraryTab==='history')awRefreshFavorites();
+}
+function awStopWatchHistorySync(){
+  awHistorySync?.stop?.();
+  awHistorySync=null;
+}
+function awFlushWatchHistory(sync){
+  if(awHistorySync!==sync||sync.writing)return;
+  const {owner,ref}=sync;
+  const key=awWatchHistoryKey(owner);
+  const pending=awMergeWatchHistory(ls.get(key,[]));
+  if(!pending.length)return;
+  sync.writing=true;
+  void SY.fs.runTransaction(SY.db,async tx=>{
+    const snapshot=await tx.get(ref);
+    const previous=awMergeWatchHistory(snapshot.data()?.rows);
+    const rows=awMergeWatchHistory(previous,pending);
+    if(JSON.stringify(previous)!==JSON.stringify(rows))tx.set(ref,{rows});
+    return rows;
+  }).then(rows=>{
+    if(awHistorySync!==sync)return;
+    ls.set(awWatchHistoryCloudKey(owner),awMergeWatchHistory(ls.get(awWatchHistoryCloudKey(owner),[]),rows));
+    const sent=new Map(pending.map(row=>[row.url,row.at]));
+    ls.set(key,awMergeWatchHistory(ls.get(key,[])).filter(row=>row.at>(sent.get(row.url)||0)));
+    sync.failed=false;
+  }).catch(()=>{sync.failed=true}).finally(()=>{
+    sync.writing=false;
+    if(awHistorySync!==sync)return;
+    awRefreshWatchHistory();
+    if(!sync.failed)awFlushWatchHistory(sync);
+  });
+}
+function awWatchHistorySync(owner){
+  if(awHistorySync?.owner===owner){awFlushWatchHistory(awHistorySync);return awHistorySync}
+  awStopWatchHistorySync();
+  if(!owner||SY.user?.uid!==owner||SY.user.isAnonymous||!SY.db||!SY.fs?.doc||
+    !SY.fs.onSnapshot||!SY.fs.runTransaction)return;
+  const ref=SY.fs.doc(SY.db,'users',owner,'privateSettings','watchHistory');
+  const sync=awHistorySync={owner,ref,loading:true};
+  sync.stop=SY.fs.onSnapshot(ref,{includeMetadataChanges:true},snapshot=>{
+    if(awHistorySync!==sync||snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)return;
+    const key=awWatchHistoryCloudKey(owner);
+    const cached=ls.get(key,[]);
+    const rows=awMergeWatchHistory(snapshot.data()?.rows);
+    const changed=JSON.stringify(cached)!==JSON.stringify(rows);
+    const refresh=changed||sync.loading||sync.failed;
+    if(changed)ls.set(key,rows);
+    sync.loading=false;
+    sync.failed=false;
+    if(refresh)awRefreshWatchHistory();
+    awFlushWatchHistory(sync);
+  },()=>{
+    if(awHistorySync!==sync)return;
+    sync.loading=false;
+    sync.failed=true;
+    awRefreshWatchHistory();
+  });
+  awFlushWatchHistory(sync);
+  return sync;
+}
+window.addEventListener('online',()=>{if(awHistorySync)awFlushWatchHistory(awHistorySync)});
 function awRecordWatchHistory(state){
   if(!state.smartWatch||state.historyRecorded||!awLinkPageActive()||awEpisodePlayer!==state)return;
   const item=awBrowseSelection();
@@ -21467,8 +21540,11 @@ function awRecordWatchHistory(state){
   awStoreWatchHistory(item,state.owner);
 }
 function awStoreWatchHistory(item,owner){
-  ls.set(awWatchHistoryKey(owner),[{...awFavoriteRecord(item),at:Date.now()},
-    ...awWatchHistory(owner).filter(row=>row.url!==item.url)].slice(0,100));
+  const key=awWatchHistoryKey(owner);
+  const row={...awFavoriteRecord(item),at:Date.now()};
+  ls.set(key,awMergeWatchHistory([row],ls.get(key,[])));
+  awWatchHistorySync(owner);
+  awRefreshWatchHistory();
 }
 const awFavoriteKey=owner=>'rq-watch-favorites:'+owner;
 const awLibraryOwner=()=>bonusQuizOwner()||SY.user?.uid||'';
@@ -22345,8 +22421,9 @@ function awFavoriteLibraryHTML(favorites){
           <button type="button" class="chip" data-aw-item-move="${esc(row.url)}" data-aw-item-folder="${esc(row.folder||'')}" data-aw-item-title="${esc(row.title)}" aria-label="Move ${esc(row.title)} to folder">${ic('folder')} Move</button>
           <button type="button" class="chip aw-favorite-remove" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}">Remove</button>
         </div>`}</div>`;
-    }).join('')}</div>`:`<p class="mut">${!history&&sync?.loading?'Loading your Library…':'No matching videos.'}</p>`}
-    <p id="aw-favorite-status" class="mut" role="status">${sync?.failed?'Could not sync your Library. Your saved videos are still on this device.':''}</p></section>`;
+    }).join('')}</div>`:`<p class="mut">${history&&awHistorySync?.loading?'Loading watch history…':!history&&sync?.loading?'Loading your Library…':'No matching videos.'}</p>`}
+    <p id="aw-favorite-status" class="mut" role="status">${history?(awHistorySync?.failed?'Could not sync watch history. New activity is saved on this device until it can sync.':''):
+      sync?.failed?'Could not sync your Library. Your saved videos are still on this device.':''}</p></section>`;
 }
 function awBindFavoriteLibrary(){
   const panel=document.getElementById('aw-favorites');
@@ -27544,6 +27621,7 @@ function smartWatchPage(){
   awSmartContext=true;
   awWatchHostedSync();
   awWatchFavoriteSync(owner);
+  awWatchHistorySync(owner);
   if(SWF_TAB==='folder')watchSavedAccountSync(owner);
   const playing=run?.bonusOwner===owner;
   const canWatch=!!AW.videoInput;
@@ -27918,7 +27996,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=406; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=407; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41441,6 +41519,7 @@ function handleGoogleSession(user){
   }
   if(awHostSync&&awHostSync.owner!==user?.uid)awStopHostedSync();
   if(awFavoriteSync&&awFavoriteSync.owner!==user?.uid)awStopFavoriteSync();
+  if(awHistorySync&&awHistorySync.owner!==user?.uid)awStopWatchHistorySync();
   if(watchSavedSync&&watchSavedSync.owner!==user?.uid)stopWatchSavedSync();
   if(awParkedEpisode&&awParkedEpisode.owner!==user?.uid)awClearParkedEpisode();
   if(mgOtherCloud&&mgOtherCloud.owner!==user?.uid)mgStopOtherSync();
@@ -41663,7 +41742,7 @@ async function syncDeleteAccount(){
   try{await au.reauthenticateWithPopup(user,new au.GoogleAuthProvider())}
   catch(e){syncStatus('Account not deleted: Google sign-in was cancelled.');return}
   syncStatus('Deleting your account…');
-  clearTimeout(SY.timer);syncStop();mgStopOtherSync();awStopHostedSync();awStopFavoriteSync();stopWatchSavedSync();awClearParkedEpisode();watchLiveClose();
+  clearTimeout(SY.timer);syncStop();mgStopOtherSync();awStopHostedSync();awStopFavoriteSync();awStopWatchHistorySync();stopWatchSavedSync();awClearParkedEpisode();watchLiveClose();
   watchSceneJob?.controller?.abort();watchSceneJob=null;
   try{
     const docs=(await Promise.all(['kv','watchRooms','privateManga','privateSettings'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
