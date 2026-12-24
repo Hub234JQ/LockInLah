@@ -4,7 +4,8 @@
   const advice = /\b(?:recommend\w*|suggest\w*|picks?|prefer\w*|which|why|similar|worth|should i|tell me about|explain|describe|compare)\b/i;
   function plan(q, previous, lastQuestion, catalogue) {
     const {kind, previews, position} = catalogue ? lookup(q, previous) : {kind:'', previews:false, position:null};
-    const rank = kind || (previews && previous ? 'previous' : '');
+    const toggle = /^(?:hide (?:images|previews|pictures)|text[- ]only|no images)[.!?]?$/i.test(q);
+    const rank = kind || ((previews || toggle) && previous ? 'previous' : '');
     const explain = advice.test(q) || /\b(?:what (?:is|are)|who (?:is|are)|how does)\b/i.test(q);
     const size = explain ? 12 : window.reviModels?.task(q, lastQuestion);
     const general = previous?.kind?.startsWith('general') && !explicit.test(q) && !/animated|animation/i.test(q);
@@ -73,7 +74,32 @@
   function firstPage(chart, kind) {
     return {...chart,kind,original:chart.items,originalNote:chart.note,pool:chart.items,offset:0,items:chart.items.slice(0,5)};
   }
-  function renderList(box, result, previews) {
+  // Presentation is independent of whether a message requested a new search.
+  function showCards(q, enabled = true) {
+    if (/\b(?:text[- ]only|(?:no|hide|skip|without|don’t show|don't show|do not show) (?:any )?(?:images?|pictures?|previews?|photos?|thumbnails?))\b/i.test(q)) return false;
+    return /\b(?:images?|pictures?|previews?|photos?|thumbnails?|pics?|covers?)\b/i.test(q) || enabled;
+  }
+
+  function nextStep(chart) {
+    if (!chart?.note) return {
+      question:'Would you like the most watched videos, weekly picks, or popular performers?',
+      choices:['Most watched','Weekly picks','Popular performers']
+    };
+    const more = chart.offset + 5 < chart.pool.length;
+    const choices = more ? ['Show more'] : chart.offset ? ['Previous results'] : [];
+    const sorted = chart.pool !== chart.original;
+    if (sorted) choices.push('Original order');
+    if (chart.kind === 'people') {
+      choices.push('Most watched','Weekly picks');
+      return {question:more ? 'Would you like more performers or video picks?' : 'Which video chart would you like to see next?',choices};
+    }
+    if (chart.pool.some(row=>row.seconds)) choices.push('Shorter ones','Longer ones');
+    choices.push('Most viewed','Popular performers');
+    return {question:sorted ? 'How would you like to refine these picks?' :
+      more ? 'Would you like more results or a different order?' : 'What would you like to explore next?',choices:choices.slice(0,3)};
+  }
+
+  function renderList(box, result, previews = true) {
     const list = document.createElement('ol');
     list.className = previews ? 'noe-results noe-gallery' : 'noe-results';
     for (const [index,item] of result.items.entries()) {
@@ -157,5 +183,5 @@
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { explicit, plan, lookup, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { explicit, plan, lookup, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();

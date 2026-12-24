@@ -76,3 +76,23 @@ test('local preference sorting preserves original order and excludes missing dur
   assert.equal(browse('original order',related).result.items[0].title,'Blue sky');
   assert.equal(page.pool.length,8);
 });
+
+test('cards default on and text-only stays in effect through navigation',()=>{
+  const {showCards,plan}=window.reviSession;
+  assert.equal(showCards('Most watched'),true);
+  assert.equal(showCards('Shorter ones'),true);
+  const hidden=showCards('Hide images');
+  assert.equal(hidden,false);
+  assert.equal(showCards('Show more',hidden),false);
+  assert.equal(showCards('Show images',hidden),true);
+  assert.equal(plan('Text only',page,'',true).rank,'previous');
+  assert.equal(plan('Which one?',page,'',true).rank,'');
+});
+
+test('suggestions reflect pagination and sorting',()=>{
+  const {nextStep,browse}=window.reviSession;
+  assert.ok(nextStep(page).choices.includes('Show more'));
+  assert.ok(nextStep(browse('show more',page).result).choices.includes('Previous results'));
+  assert.ok(nextStep(browse('shorter ones',page).result).choices.includes('Original order'));
+  assert.ok(nextStep(null).question.endsWith('?'));
+});
