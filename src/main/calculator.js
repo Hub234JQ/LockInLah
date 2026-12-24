@@ -93,7 +93,6 @@ function calculator(){
     panel.addEventListener('click',e=>{
       const action=e.target.closest('button');
       if(action?.id==='calc-close')closeCalculator(true);
-      else if(action?.matches('[data-tool-pin]'))toggleToolPin(panel);
       else if(action?.dataset.calcUse!=null){calcState.input=action.dataset.calcUse;calcState.message='';calculator();document.getElementById('calc-input').focus()}
       else if(action?.dataset.calc)calculatorInput(action.dataset.calc);
     });
@@ -104,7 +103,7 @@ function calculator(){
   panel.hidden=false;requestAnimationFrame(()=>panel._place());
   document.getElementById('calcfab')?.setAttribute('aria-expanded','true');
   const keys=[['(', 'Open parentheses'],[')', 'Close parentheses'],['⌫','Delete last character'],['C','Clear'],['7'],['8'],['9'],['÷','Divide'],['4'],['5'],['6'],['×','Multiply'],['1'],['2'],['3'],['−','Subtract'],['0'],['.','Decimal point'],['^','Power'],['+','Add'],['%','Percent'],['√','Square root'],['=','Equals']];
-  panel.innerHTML=`<header class="calculator-head"><h2 id="calc-title">Calculator</h2><div class="tool-header-actions">${toolPinControls('Calculator')}<button class="chip" id="calc-close" type="button" aria-label="Close calculator">✕</button></div></header>
+  panel.innerHTML=`<header class="calculator-head"><h2 id="calc-title">Calculator</h2><div class="tool-header-actions"><button class="chip" id="calc-close" type="button" aria-label="Close calculator">✕</button></div></header>
     <section class="zone"><div class="calc-screen">${calcState.recent.length?`<div class="calc-hist" aria-label="Recent calculations">${calcState.recent.slice(0,3).reverse().map(x=>{const ans=x.split(' = ').pop();return `<button type="button" data-calc-use="${esc(ans)}" title="Use ${esc(ans)}">${esc(x)}</button>`}).join('')}</div>`:''}<input id="calc-input" type="text" maxlength="100" autocomplete="off" spellcheck="false" inputmode="decimal" aria-label="Expression" value="${esc(calcState.input)}" placeholder="0"></div>
     <div class="calc-pad">${keys.map(([key,label])=>`<button class="btn ${key==='='?'':'alt'}" type="button" data-calc="${key}" ${label?`aria-label="${label}"`:''} ${key==='='?'style="grid-column:span 2"':''}>${key}</button>`).join('')}</div>
     <p class="mut calc-msg" role="status">${esc(calcState.message||(calcState.recent.length?'Tap an earlier answer to use it again.':'50% = 0.5 · √ or sqrt, ln, log, exp work too.'))}</p></section>`;

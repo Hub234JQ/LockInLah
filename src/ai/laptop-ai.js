@@ -124,18 +124,30 @@ async function lmsStream(response,onText){
 }
 /* load the model before the first question; it unloads by itself after an hour without use */
 let LMS_WARM=0;
-function lmsWarm(){
+async function lmsWarm(){
   const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||provNow()!=='lmstudio'||!model||Date.now()-LMS_WARM<600000)return;
   LMS_WARM=Date.now();
+  if(window.reviModels?.size(model)&&ls.get('rq-revi-auto',true)&&(await lmsReady(AbortSignal.timeout(3000))).some(id=>reviModels.size(id)))return;
   fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
 }
 window.addEventListener('ai-server',e=>{if(!e.detail.on)LMS_WARM=0});
+/* while you are still typing: let the loaded model read the file or question on screen, so only your own words are left to read */
+let LMS_PRE=null,LMS_READ='';
+async function lmsPreRead(text){
+  const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||ASKING||provNow()!=='lmstudio'||!model||text.length<1200||text===LMS_READ)return;
+  LMS_READ=text;const stop=LMS_PRE=new AbortController(),ready=await lmsReady(AbortSignal.timeout(3000)),auto=ls.get('rq-revi-auto',true)&&window.reviModels?.size(model);
+  const use=ready.includes(model)?model:auto?ready.find(id=>reviModels.size(id)):'';if(!use||stop.signal.aborted)return;
+  fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,body:JSON.stringify({model:use,max_tokens:1,messages:[{role:'user',content:text}]})}).catch(()=>{});
+}
 function makeLMStudio(localModel){
   async function call(input,opts,json){
     const model=localModel||ls.get(PROVS.lmstudio.mkey,'');
     if(!model)throw {detail:'Select an LM Studio model in AI settings.'};
     GTRY=model;
-    const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
+    /* Gemma only takes question, answer, question, answer: join two in a row (one is left over when an answer failed) */
+    const messages=[];
+    for(const m of typeof input==='string'?[{role:'user',content:input}]:input){const last=messages.at(-1),content=String(m.content);if(last?.role===m.role)last.content+='\n\n'+content;else if(last||m.role!=='assistant')messages.push({role:m.role,content})}
+    LMS_PRE?.abort();LMS_PRE=null;
     if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
     const heat=opts.temperature,max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
     const live=!json&&!!opts.onText;
@@ -154,7 +166,7 @@ function makeLMStudio(localModel){
     LMS_WARM=Date.now();
     if(!response.ok||data?.error){
       const why=String(data?.error?.message||data?.error||'HTTP '+response.status).slice(0,180);
-      throw {detail:response.status===401?'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.':/context|n_ctx|tokens to keep/i.test(why)?'This is too long for the loaded model. In LM Studio, load it with a bigger Context Length.':/not found|no model/i.test(why)?`LM Studio could not load “${model}”. Pick another model in AI settings.`:'LM Studio: '+why};
+      throw {request:response.status===400&&!/load|memory|resource/i.test(why),detail:response.status===401?'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.':/context|n_ctx|tokens to keep/i.test(why)?'This is too long for the loaded model. In LM Studio, load it with a bigger Context Length.':/not found|no model/i.test(why)?`LM Studio could not load “${model}”. Pick another model in AI settings.`:'LM Studio: '+why};
     }
     const choice=data?.choices?.[0],text=String(choice?.message?.content||'').replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();
     if(!text)throw {detail:choice?.finish_reason==='length'?'The model ran out of room while thinking. Try a shorter question or another model.':'LM Studio returned an empty reply. Try again or pick another model.'};
@@ -176,30 +188,33 @@ function makeLocalFirst(localOnly=false){
     const selected=ls.get(PROVS.lmstudio.mkey,''),router=window.reviModels;
     const target=o.reviSize&&router?.size(selected)&&ls.get('rq-revi-auto',true)?o.reviSize:0;
     const id=localOnly?'':provChain()[0];
-    let streamed=false;
+    let streamed=false,ready=[];
     const opts=o.onText?{...o,onText:r=>{if(r.text)streamed=true;o.onText(r)}}:o;
     const call=m=>how?m.json(x,opts):m(x,opts);
-    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';if(!localOnly)AINAME=PROVS.lmstudio.name;
+    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';w.loading='';if(!localOnly)AINAME=PROVS.lmstudio.name;
     let online=true,ids=[];
     if(id||target){
       try{
-        const r=await lmsModels(requestSignal(AbortSignal.timeout(3000),o.signal));
+        const signal=requestSignal(AbortSignal.timeout(3000),o.signal),[r,up]=await Promise.all([lmsModels(signal),lmsReady(signal)]);ready=up;
         online=r.ok;
         if(online&&target)ids=(await r.json()).data?.map(m=>m.id)||[];
       }catch{online=false}
       o.signal?.throwIfAborted();
     }
     if(online||!id){
-      const models=target?router.candidates(selected,ids,target):[selected];
+      const models=target?router.candidates(selected,ids,target,o.reviForce?[]:ready):[selected];
+      if((id||target)&&!ready.includes(models[0]))w.loading=models[0];
       for(const model of models){
         try{
           const result=await call(makeLMStudio(model));
           if(o.reviSize&&!how)result.reviModel=model;
+          if(target===12&&router.size(model)===4&&ids.some(i=>router.size(i)===12))result.reviBigger=true;
           return result;
         }catch(e){
           if(streamed||o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;
-          if(model===models.at(-1)&&!id)throw e;
-          w.why='LM Studio had a problem';
+          if((e.request||model===models.at(-1))&&!id)throw e;
+          w.why='LM Studio had a problem';w.loading='';
+          if(e.request)break; /* the other model would refuse it too, after half a minute of loading */
         }
       }
     }else w.why='LM Studio is off';
@@ -209,6 +224,10 @@ function makeLocalFirst(localOnly=false){
     return r;
   };
   const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov='lmstudio';w.gemini=false;w.switched='';return w;
+}
+/* the models in memory now */
+async function lmsReady(signal){
+  try{const r=await fetch(lmsBase().replace(/\/v1$/,'/api/v0')+'/models',{signal,cache:'no-store'});return (await r.json()).data.filter(m=>m.state==='loaded').map(m=>m.id)}catch{return []}
 }
 function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
@@ -239,7 +258,7 @@ function lmStudioSettings(){
       ${using?'<button type="button" class="chip" data-a="lms-test">Test</button>':''}
       <details><summary class="chip">More</summary>
         <div class="chips">${window.aiServer?.slot('tools')||''}${using?find+'<button type="button" class="chip" data-a="lms-stop">Stop using</button>':''}</div>
-        <label class="lms-auto"><input type="checkbox" id="revi-auto" ${ls.get('rq-revi-auto',true)?'checked':''}> Automatically switch Gemma 3 models for Revi</label>
+        <label class="lms-auto"><input type="checkbox" id="revi-auto" ${ls.get('rq-revi-auto',true)?'checked':''}> Pick the Gemma 3 model for each question <span class="mut">(the one already loaded answers first, because swapping takes about 30 seconds)</span></label>
         <small>With Gemma 3 selected, use 4B for quick replies and 12B for complex questions and images when available.</small>
         ${window.aiServer?.guide()||''}
       </details>

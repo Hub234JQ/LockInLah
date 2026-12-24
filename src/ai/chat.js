@@ -6,7 +6,7 @@ const waitHTML=()=>WAIT?'<div class="wait" data-wait role="progressbar" aria-lab
 function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0)/1000),over=sec>w.est;
   const pct=over?100:Math.min(100,(Date.now()-w.t0)/10/w.est);
   const who=typeof w.label==='function'?w.label():(w.label||'');
-  const left=over?'Taking longer than usual… '+sec+'s (gives up at '+w.max+'s)':sec+'s of about '+w.est+'s';
+  const load=w.kind==='ask'&&SAMPLE?.loading,left=load?'Loading '+(MNAME[load]||mShort(load))+'… '+sec+'s. Only the first question waits for this.':over?'Still working… '+sec+'s'+(sec>w.max*.6?' (stops at '+w.max+'s)':''):sec+'s of about '+w.est+'s';
   document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
 setInterval(()=>{if(WAIT)drawWait()},250);
@@ -74,15 +74,11 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi on its page">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi on its page">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
-    if(pan.querySelector('[data-tool-pin]'))pan.querySelector('[data-tool-pin]').onclick=()=>{
-      toggleToolPin(pan);
-      syncChatLayout(pan,true);chatPlace();
-      pan.querySelector('[data-tool-pin]').focus({preventScroll:true});
-    };
+    if(rvOn())rvPanel(pan);
     pan.querySelector('#chvoice').addEventListener('click',()=>openReviPage(true));
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
@@ -176,7 +172,7 @@ function chatUI(){
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
   {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent='Revi';
-   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?(ASKQ.tk.code?'Ask about '+ASKQ.tk.code+'…':'Ask about this tracker…'):'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?(ASKQ.tk.code?'Ask about '+ASKQ.tk.code+'…':'Ask about this tracker…'):'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!(SAMPLE||rvOn())||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
   if(show&&toolShouldPin(pan.id))CHATOPEN=true;
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;
   calc.hidden=!show||!question;
@@ -188,9 +184,10 @@ function chatUI(){
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   placeCalc();
   if(show)document.getElementById('chwhere').textContent=ASKQ.where;
+  if(rvOn())rvSync(pan);
 }
 const PHONE=()=>matchMedia('(max-width:600px), (max-width:960px) and (max-height:500px)').matches;
-const CPOS='amlq-chatpos';
+const CPOS=NEW_DESIGN?'amlq-chatpos-new':'amlq-chatpos';
 function saveChatSize(pan){setTimeout(placeCalc);
   const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});
   p.w=Math.round(r.width);p.h=Math.round(r.height);
@@ -201,7 +198,7 @@ function saveChatSize(pan){setTimeout(placeCalc);
 /* put the window where the student left it (saved as the centre point, so it survives rotating the phone) */
 function chatMove(x,y){const pan=document.getElementById('chatpanel');if(!pan)return;const vv=window.visualViewport,top0=vv?vv.offsetTop:0,H=vv?vv.height:innerHeight,w=pan.offsetWidth,h=pan.offsetHeight;
   x=Math.max(4,Math.min(innerWidth-w-4,x));y=Math.max(top0+4,Math.min(top0+H-Math.min(h,H-8)-4,y));
-  pan.style.left=x+'px';pan.style.top=y+'px';pan.style.right='auto';pan.style.bottom='auto'}
+  pan.style.left=x+'px';pan.style.top=y+'px';pan.style.right='auto';pan.style.bottom='auto';if(rvOn())rvPlace()}
 function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('chatpanel');if(!pan||pan.hidden||pan.matches('.docked,.tool-pinned'))return;const p=ls.get(CPOS,{});
   pan.style.left=pan.style.top=pan.style.right=pan.style.bottom='';pan.style.maxHeight='';
   {const H0=window.visualViewport?visualViewport.height:innerHeight;pan.style.width=p.w?Math.min(p.w,innerWidth-8)+'px':'';pan.style.height=p.h?Math.min(p.h,H0-16)+'px':''}
@@ -398,7 +395,7 @@ const chatPrompts=['Why is this the answer?','Explain in simple words','Give me 
 const chatPromptsGeneral=['Go through my wrong answers','Quiz me with one question','Explain a key idea simply','What should I revise first?'];
 const chatPromptsCode=['Explain this file simply','Walk me through it step by step','What does this file need from my other files?'];
 const chatPromptsTracker=['What should I do next?','What is behind or at risk?','Sum up my progress for my report','How do I link GitHub or GitLab?'];
-const promptButtons=()=>(ASKQ&&ASKQ.q?chatPrompts:ASKQ?.tk?.code?chatPromptsCode:ASKQ?.tk?chatPromptsTracker:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
+const promptButtons=()=>(rvOn()&&!ASKQ?.q&&!ASKQ?.tk?rvAsks():ASKQ&&ASKQ.q?chatPrompts:ASKQ?.tk?.code?chatPromptsCode:ASKQ?.tk?chatPromptsTracker:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
 function chatGroups(){
   const groups=new Map();
   const group=(key,id)=>{
@@ -441,7 +438,7 @@ function updateChatJump(){
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;const cb=document.getElementById('chatbody'),st=cb.scrollTop;box.innerHTML='';
   const messages=combinedChat();
   const suggestions=document.getElementById('ch-prompts');
-  suggestions.hidden=!(messages.length&&SAMPLE);
+  suggestions.hidden=!(messages.length&&SAMPLE)&&!(rvOn()&&(SAMPLE||!ASKQ?.q));
   suggestions.innerHTML=suggestions.hidden?'':promptButtons();
   const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role+(m.pending?' pending':'');
     if(m.role==='assistant')d.innerHTML='<div class="msg-answer">'+(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+'</div>';else d.textContent=m.content;
@@ -450,8 +447,10 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     if(m.role==='assistant'&&m.foot){const f=document.createElement('span');f.className='mfoot';f.textContent=m.foot;f.title=m.foot;meta.appendChild(f)}
     if(Number.isFinite(m.time)&&Math.abs(m.time)<8640000000000000){const date=new Date(m.time),time=document.createElement('time');time.dateTime=date.toISOString();time.title=chatDate.format(date);time.textContent=chatWhen(date);meta.appendChild(time)}
     if(m.role==='assistant'&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});meta.appendChild(c)}
+    if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});meta.appendChild(c)}
     if(meta.childNodes.length)d.appendChild(meta);
     return d};
+  if(rvOn()&&!messages.length){const e=document.createElement('div');e.className='chempty';e.innerHTML=rvHello();box.appendChild(e);updateChatJump();rvDrawn();return}
   if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
   if(!messages.length){const e=document.createElement('div');e.className='chempty';e.textContent=ASKQ.q?'Ask anything about this question, in your own words.':ASKQ.tk?.code?'Ask about '+ASKQ.tk.code+'. The AI can see the code you have open.':ASKQ.tk?'Ask about this tracker: what to do next, what is at risk, or a summary for your report. The AI sees a short summary of the steps and to-do list.':'Ask a study question. Your messages appear here across the app.';
     {const buttons=document.createElement('div');buttons.innerHTML=promptButtons();e.appendChild(buttons)}box.appendChild(e);updateChatJump();return}
@@ -465,8 +464,8 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     box.appendChild(mk(message));
   });
   if(CHAT.storageError){const note=document.createElement('p');note.className='mut';note.textContent='Chat storage is full or unavailable. This message may only last until you close the page.';box.appendChild(note)}
-  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!SAMPLE;
-  cb.scrollTop=st;updateChatJump();
+  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!(SAMPLE||rvOn());
+  cb.scrollTop=st;updateChatJump();if(rvOn())rvDrawn();
 }
 const ANSKEY='amlq-ansstyle';
 const ansGet=()=>{const own=ls.get(ANSKEY,{})?.own;return typeof own==='string'?own.slice(0,600):''};
@@ -557,9 +556,15 @@ function screenCtx(){try{
   return 'Page: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+(title?' (heading "'+title.slice(0,80)+'")':'')+(on.length?'. Selected: '+on.join(', '):'')+'. '+(scrollY>40?'Scrolled down.':'At the top of the page.')
     +'\nVisible text, top to bottom:'+out.join('').replace(/\n+/g,'\n').slice(0,2500)+(typed.length?'\nTyped in boxes: '+typed.join('; '):'')+(pop.length?'\nOpen popup: '+pop.join('\n'):'');
 }catch(e){return ''}}
+const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+ansFmt(reveal)+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(notes?'\n\nCourse notes:\n'+notes:'');
+let ASK_BIG=false; /* the next question goes to the bigger model even if it has to be loaded first */
+/* you clicked into the box: the laptop's AI can read the open code file while you type */
+document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==='tk-codeask')&&VIEW==='tracker'){const c=tkCodeCtx(tkPid(),'',true);if(c)lmsPreRead(askBase(c.text,false,null,'')+'\n\nStudent asks: ')}});
 async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  /* New design: what the app already knows is answered at once, without AI */
+  if(rvOn()&&typed&&!voice&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
   if(window.reviSession?.explicit.test(typed)||window.reviInSession?.()){
     if(t)t.value='';
@@ -586,9 +591,11 @@ async function ask(spokenText){
     for(const w of kw){const p=low.indexOf(w);if(p>400)return raw.slice(Math.max(0,p-1200),p+3300)}
     return raw.slice(0,4500);
   })();
-  const intro=codeCtx?codeCtx:tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
+  const intro=codeCtx?codeCtx.text:tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
   const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
-  const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+(voice?'Keep the reply short enough to read aloud.\n':'')+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
+  /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
+  const ctx=askBase(intro,reveal,q,topicNote);
+  const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk?rvContext(typed):'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
   if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(SAMPLE?.prov==='lmstudio'?-3:-10); // the laptop's AI needs seconds to read a long history
@@ -596,7 +603,7 @@ async function ask(spokenText){
   const arr=history.map((m,i)=>{
     const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
     const c=(m.extra?m.extra+'\n\nQuestion: ':'')+rawContent+(ATT_MEM.get(m.time)||'');
-    return {role:m.role,content:i===0?ctx+'\n\nStudent asks: '+c:c}});
+    return {role:m.role,content:(i===0?ctx+'\n\n':'')+(i===history.length-1&&now?now.trim()+'\n\n':'')+(i===0||i===history.length-1?'Student asks: ':'')+c}});
   const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
   const links=[...new Set(typed.match(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g)||[])].slice(0,3);
   if(links.length){const pages=await Promise.all(links.map(readLink));
@@ -606,8 +613,8 @@ async function ask(spokenText){
   /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
   let fact=null;
   if(!q&&!tk&&!att.length&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];fact=sure?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user')last.content+=sure?'\n\n(Worked out by the app and correct: '+sure+' Give this result.)':aiFacts.tell(fact)}
-  const reviSize=window.reviModels?.task(typed,history.at(-3)?.content,!!(att.length||links.length||codeCtx));
-  try{const res=await model(arr,{cache:false,modelTier:'quick',reviSize,media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;fact=fact&&aiFacts.source(fact,a.content);}
+  const reviForce=ASK_BIG,reviSize=reviForce?12:window.reviModels?.task(typed,history.at(-3)?.content,!!(att.length||links.length||codeCtx));ASK_BIG=false;
+  try{const res=await model(arr,{cache:false,modelTier:'quick',reviSize,reviForce,media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;if(res.reviBigger)a.bigger=1;fact=fact&&aiFacts.source(fact,a.content);}
   catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
   if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from Wikipedia: ':'from your notes: ')+fact.title:'');

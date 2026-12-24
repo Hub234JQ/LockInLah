@@ -4651,6 +4651,126 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .d2-q>.q{font-size:20px}.d2-ask .zone>.row{font-size:15px}
   .sem-wk{flex-basis:80vw}
 }}
+/*@file src/new-design/revi.css*/
+/* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
+:root[data-design=new]{
+  /* the round button is the crystal */
+  #menufab.rv-bub{right:22px;bottom:22px;width:62px;height:62px;display:grid;place-items:center;border:0;background:light-dark(#171717,#2b2b2a);box-shadow:0 8px 22px -8px #000a;
+    canvas{width:52px;height:52px;pointer-events:none}
+    &:hover{background:light-dark(#2b2b2a,#393937)}
+    &.open{transform:none}&.open .fab-badge{transform:translateX(-50%)}
+  }
+  .fab-badge{background:var(--pop);border-color:var(--line);color:var(--ink)}
+  body.chat-open #menufab.rv-bub,body[data-view=noema] #menufab.rv-bub{display:none}
+  .rv-hint{position:fixed;right:96px;bottom:32px;z-index:60;max-width:240px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--pop);color:var(--ink);font:500 14px/1.35 Inter,system-ui,sans-serif;text-align:left;box-shadow:0 14px 30px -18px #000a;animation:rv-in .35s .8s both}
+
+  /* the window */
+  .chatpanel{right:22px;bottom:22px;width:min(350px,calc(100vw - 16px));height:min(610px,calc(100dvh - 44px));background:var(--pop);border:1px solid var(--line);border-radius:14px;box-shadow:0 26px 60px -24px #000c;animation:rv-up .28s cubic-bezier(.2,.9,.25,1)}
+  .chatpanel.big:not(.docked){width:min(560px,calc(100vw - 44px));height:min(760px,calc(100dvh - 44px))}
+  .chatpanel.docked{box-shadow:none}
+  .chatpanel .chd{gap:2px;padding:7px 7px 0 16px;border:0;background:none;color:var(--ink)}
+  .chatpanel .cht{display:flex;align-items:baseline;gap:9px;line-height:1.3}
+  .chatpanel .cht b{font-size:17px;letter-spacing:-.01em}.chatpanel .cht b::before{display:none}
+  .chatpanel #chwhere{flex:1;min-width:0;font-size:14px;color:var(--mut)}
+  .chatpanel .chd button{width:44px;height:44px;border-radius:8px;color:var(--ink)}
+  .chatpanel .chd button:hover{background:var(--zone)}
+  .rv-core{height:148px;flex:none;display:grid;place-items:center;overflow:hidden;transition:height .25s;canvas{width:240px;height:148px}}
+  .chatpanel:is(.docked,.on-question) .rv-core{height:92px;canvas{height:92px;width:150px}}
+
+  /* the menu under the three dots */
+  .rv-menu{position:absolute;top:54px;right:8px;left:auto;z-index:5;width:min(286px,calc(100% - 16px));max-height:calc(100% - 66px);overflow-y:auto;scrollbar-width:thin;padding:6px;background:var(--pop);border:1px solid var(--line);border-radius:12px;box-shadow:0 22px 46px -22px #000c}
+  .rv-menu[hidden],.rv-menu [hidden]{display:none!important}
+  .rv-menu .rv-mi,.chatpanel .rv-menu #chclr{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin:0;padding:0 11px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 15px/1.3 Inter,system-ui,sans-serif;text-align:left}
+  .rv-menu button.rv-mi:hover{background:var(--zone)}
+  .rv-menu #chsplit{font-size:0}.rv-menu #chsplit::after{content:attr(title);font-size:15px}
+  .rv-talks select{flex:1;min-width:0;max-width:150px;min-height:36px;font-size:14px;padding-block:4px}
+  .chatpanel .rv-menu .rv-model{display:flex!important;align-items:center;gap:8px;margin-top:4px;padding:8px 11px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);select{flex:1;max-width:none;min-width:0;min-height:36px!important;font-size:14px!important}}
+  .rv-tools:not(:empty){margin-top:4px;padding:8px 11px 8px;border-top:1px solid var(--line);h4{margin:0 0 7px;font-size:13px;font-weight:600;color:var(--mut)}>div{display:flex;flex-wrap:wrap;gap:6px}.btn{min-height:40px;padding:5px 12px;font-size:14px}}
+  .chatpanel .chsty{border:0;padding:4px 16px 12px;background:none}
+
+  /* what was said: your words in a soft bubble, Revi's straight on the page */
+  .chatpanel .chb{padding:4px 16px 12px;gap:12px;scrollbar-width:none;overscroll-behavior:contain}
+  .chatpanel .chb .msg{font-size:15px;line-height:1.5;box-shadow:none}
+  .chatpanel .chb .msg.user{background:var(--zone);color:var(--ink);border-radius:12px 12px 4px 12px;padding:8px 13px;max-width:88%}
+  .chatpanel .chb .msg.assistant{max-width:100%;width:100%;background:none;border:0;border-radius:0;padding:0}
+  .chatpanel .chb .msg code{font-size:13.5px}
+  .chatpanel .chb .mmeta{font-size:12px;margin-top:4px;opacity:1}
+  .chatpanel .chb .msg.user .mmeta{display:none}
+  .chatpanel .mmeta .mcopy{border:0;padding:0 2px;color:var(--mut);font-weight:500;font-size:12px;text-decoration:underline;text-underline-offset:3px}.chatpanel .mmeta .mcopy:hover{color:var(--ink)}
+  .chatpanel .chb>p.mut,.chatpanel #askmsgs>p.mut{border:0;background:none;padding:0;font-size:12.5px}
+  .chatpanel .chempty{margin:0;padding:0;text-align:left;font-size:15px;line-height:1.5;color:var(--mut);b{color:var(--ink);font-size:17px}p{margin:2px 0 0}}
+  .chatpanel .wait .wt{font-size:12px}.chatpanel .wait .wtr{height:3px}.chatpanel .wait .wf{background:var(--ink)}
+  .rv-after{display:flex;gap:7px;flex-wrap:wrap}.rv-after .btn{min-height:40px;padding:5px 13px;font-size:14px}
+
+  /* questions to tap, and the box to type in */
+  .chatpanel .ch-prompts{gap:7px;padding:4px 16px 10px;background:none;mask-image:none;-webkit-mask-image:none;scroll-padding-inline:16px}
+  .chatpanel .ch-prompts>*{min-height:40px;padding:0 13px;background:none;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500;transform:none!important}
+  .chatpanel .ch-prompts>*:hover{border-color:var(--ink);background:none}
+  .chatpanel .chbar{position:absolute;right:14px;bottom:var(--chat-footer,120px);padding:0;border:0;background:none;z-index:2}
+  .chatpanel .chatts{border:0;background:none;padding:0 14px 8px}
+  .chatpanel .chf{margin:0 12px 12px;padding:4px;gap:2px;border:1.5px solid var(--line);border-radius:12px;background:var(--pop);align-items:end}
+  .chatpanel .chf:focus-within{border-color:var(--ink)}
+  .chatpanel .chf #askin{min-height:42px;padding:10px 6px;border:0;border-radius:0;background:none;font-size:15.5px;box-shadow:none!important;outline:0!important}
+  .chatpanel .chf :is(#chatt,#chsend){flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:9px;font-size:0}
+  .chatpanel .chf #chatt{background:none;color:var(--mut)}.chatpanel .chf #chatt:hover{color:var(--ink);background:var(--zone)}
+  .chatpanel .chf #chsend{background:var(--co);color:var(--coi)}
+  .chatpanel .chf .d2-i{width:21px;height:21px}
+
+  /* the cards: they come out of the crystal and sit beside the chat */
+  .rv-pops{position:fixed;z-index:41;width:300px;display:flex;flex-direction:column;gap:12px;pointer-events:none}
+  .rv-pop{pointer-events:auto;padding:8px 14px 14px;background:var(--pop);border:1px solid var(--line);border-radius:12px;box-shadow:0 22px 46px -24px #000c;font-size:15px;line-height:1.45;color:var(--ink);animation:rv-out .42s cubic-bezier(.2,.9,.25,1) both}
+  .rv-pop:nth-child(2){animation-delay:.12s}.rv-pop:nth-child(3){animation-delay:.22s}
+  .rv-pops:not(.inside) .rv-pop:nth-child(2){margin:0 34px 0 -34px}
+  .rv-pops.still .rv-pop{animation:none}
+  .rv-pop>header{display:flex;align-items:center;justify-content:space-between;min-height:36px;b{font-size:16px;letter-spacing:-.01em}button{width:36px;height:36px;margin-right:-8px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--mut)}button:hover{color:var(--ink);background:var(--zone)}}
+  .rv-pop p{margin:0}.rv-pop p.mut{font-size:14px}
+  .rv-li{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;
+    >span:not(.d2-tag,.d2-sq),.rv-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    small{color:var(--mut);font-size:13px;margin-left:3px}
+    i{flex:none;font-style:normal;font-size:14px;color:var(--mut)}i.late{color:var(--no)}
+    .d2-sq{max-width:112px;flex:none}
+    .rv-t{min-height:42px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+  }
+  button.rv-li:hover>span,.rv-t:hover{text-decoration:underline;text-underline-offset:3px}
+  .rv-go{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;.btn{flex:1;min-height:42px;padding:6px 12px;font-size:14.5px}}
+  .rv-big{display:block;font:700 40px/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  .rv-q{font-weight:600;overflow-wrap:anywhere}.rv-pop pre{margin:8px 0 0;font-size:12.5px;max-height:150px}
+  .rv-opts{display:grid;gap:6px;margin-top:10px;button{min-height:42px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14.5px;line-height:1.35;text-align:left;overflow-wrap:anywhere}button:not(:disabled):hover{border-color:var(--ink)}button:disabled{opacity:.6}button.c{border-color:var(--ok);background:var(--okz);opacity:1}button.w{border-color:var(--no);background:var(--noz);opacity:1}}
+  .rv-say{padding-top:10px;font-size:14.5px;.ok{color:var(--ok)}.no{color:var(--no)}}
+  .rv-quote{margin-top:3px!important;overflow-wrap:anywhere}
+  .rv-pic{display:grid;gap:5px;min-height:60px;align-content:center;img{width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:var(--zone)}a{font-size:13px}}
+  .rv-games{display:grid;grid-template-columns:1fr 1fr;gap:9px;button{padding:0;border:0;background:none;color:var(--ink);font:600 14px/1.3 Inter,sans-serif;text-align:left}svg{display:block;width:100%;aspect-ratio:8/5;border-radius:8px;margin-bottom:5px}button:hover b{text-decoration:underline}}
+
+  /* inside the chat (phones, split screen, no room beside it): one row you can push sideways */
+  .rv-pops.inside{position:static;z-index:auto;flex:none;width:auto;flex-direction:row;gap:10px;margin:0 -16px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:16px;align-items:start;pointer-events:auto}
+  .rv-pops.inside .rv-pop{flex:0 0 min(262px,86%);box-shadow:none;scroll-snap-align:start;animation-name:rv-in}.rv-pops.inside .rv-pop:only-child{flex-basis:100%}
+
+  &[data-look=glass]{.chatpanel,.rv-pop,.rv-menu,.rv-hint{background:#2b2223e6;backdrop-filter:blur(18px)}.chatpanel .chf{background:none}}
+
+  @media (max-width:600px), (max-width:960px) and (max-height:500px){
+    #menufab.rv-bub{right:14px!important;bottom:calc(var(--navh,64px) + 14px)!important;width:56px!important;height:56px!important;min-width:56px!important}
+    #menufab.rv-bub canvas{width:46px;height:46px}
+    .rv-hint{right:80px;bottom:calc(var(--navh,64px) + 20px);max-width:210px}
+    /* a sheet from the bottom, over the bar. On a question it takes the lower half, so the question stays in view */
+    .chatpanel,.chatpanel.big{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:var(--rv-kb,0px)!important;z-index:70;width:100%!important;max-width:none;height:min(720px,94dvh)!important;max-height:calc(var(--rv-vh,100dvh) - 10px)!important;border-width:1px 0 0;border-radius:18px 18px 0 0;box-shadow:0 -18px 50px -20px #000a;padding-bottom:env(safe-area-inset-bottom)}
+    .chatpanel.on-question:not(.big){height:52dvh!important}
+    .chatpanel .chd::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--un)}
+    .chatpanel:not(.big) .chd{padding:10px 7px 0 16px}.chatpanel .chd{padding-top:10px}
+    .chatpanel:not(.big) .chd button{width:44px;height:44px}
+    .chatpanel .chgrip{display:none}
+    .rv-core,.rv-core canvas{height:124px}
+    .chatpanel.on-question:not(.big) .rv-core{display:none}
+    .chatpanel:not(.big) .ch-prompts{padding:4px 16px 10px}.chatpanel:not(.big) .ch-prompts>*{min-height:40px;padding:0 13px;font-size:14px}
+    .chatpanel:not(.big) .chf{padding:4px}.chatpanel .chf #askin{min-height:42px!important;padding:10px 6px!important;font-size:16px}
+    .rv-menu .rv-mi{min-height:48px;font-size:16px}
+    body.chat-open:not(.chat-big){padding-bottom:52dvh}
+  }
+  @media (max-height:640px) and (min-width:601px){.rv-core,.rv-core canvas{height:92px}}
+  @media (prefers-reduced-motion:reduce){.rv-pop,.rv-hint,.chatpanel{animation:none}}
+}
+@keyframes rv-out{from{opacity:0;transform:translate(150px,30px) scale(.55)}to{opacity:1;transform:none}}
+@keyframes rv-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes rv-up{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
 /*@file src/page/body.html*/
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
@@ -6989,18 +7109,30 @@ async function lmsStream(response,onText){
 }
 /* load the model before the first question; it unloads by itself after an hour without use */
 let LMS_WARM=0;
-function lmsWarm(){
+async function lmsWarm(){
   const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||provNow()!=='lmstudio'||!model||Date.now()-LMS_WARM<600000)return;
   LMS_WARM=Date.now();
+  if(window.reviModels?.size(model)&&ls.get('rq-revi-auto',true)&&(await lmsReady(AbortSignal.timeout(3000))).some(id=>reviModels.size(id)))return;
   fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
 }
 window.addEventListener('ai-server',e=>{if(!e.detail.on)LMS_WARM=0});
+/* while you are still typing: let the loaded model read the file or question on screen, so only your own words are left to read */
+let LMS_PRE=null,LMS_READ='';
+async function lmsPreRead(text){
+  const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||ASKING||provNow()!=='lmstudio'||!model||text.length<1200||text===LMS_READ)return;
+  LMS_READ=text;const stop=LMS_PRE=new AbortController(),ready=await lmsReady(AbortSignal.timeout(3000)),auto=ls.get('rq-revi-auto',true)&&window.reviModels?.size(model);
+  const use=ready.includes(model)?model:auto?ready.find(id=>reviModels.size(id)):'';if(!use||stop.signal.aborted)return;
+  fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,body:JSON.stringify({model:use,max_tokens:1,messages:[{role:'user',content:text}]})}).catch(()=>{});
+}
 function makeLMStudio(localModel){
   async function call(input,opts,json){
     const model=localModel||ls.get(PROVS.lmstudio.mkey,'');
     if(!model)throw {detail:'Select an LM Studio model in AI settings.'};
     GTRY=model;
-    const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
+    /* Gemma only takes question, answer, question, answer: join two in a row (one is left over when an answer failed) */
+    const messages=[];
+    for(const m of typeof input==='string'?[{role:'user',content:input}]:input){const last=messages.at(-1),content=String(m.content);if(last?.role===m.role)last.content+='\n\n'+content;else if(last||m.role!=='assistant')messages.push({role:m.role,content})}
+    LMS_PRE?.abort();LMS_PRE=null;
     if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
     const heat=opts.temperature,max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
     const live=!json&&!!opts.onText;
@@ -7019,7 +7151,7 @@ function makeLMStudio(localModel){
     LMS_WARM=Date.now();
     if(!response.ok||data?.error){
       const why=String(data?.error?.message||data?.error||'HTTP '+response.status).slice(0,180);
-      throw {detail:response.status===401?'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.':/context|n_ctx|tokens to keep/i.test(why)?'This is too long for the loaded model. In LM Studio, load it with a bigger Context Length.':/not found|no model/i.test(why)?`LM Studio could not load “${model}”. Pick another model in AI settings.`:'LM Studio: '+why};
+      throw {request:response.status===400&&!/load|memory|resource/i.test(why),detail:response.status===401?'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.':/context|n_ctx|tokens to keep/i.test(why)?'This is too long for the loaded model. In LM Studio, load it with a bigger Context Length.':/not found|no model/i.test(why)?`LM Studio could not load “${model}”. Pick another model in AI settings.`:'LM Studio: '+why};
     }
     const choice=data?.choices?.[0],text=String(choice?.message?.content||'').replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();
     if(!text)throw {detail:choice?.finish_reason==='length'?'The model ran out of room while thinking. Try a shorter question or another model.':'LM Studio returned an empty reply. Try again or pick another model.'};
@@ -7041,30 +7173,33 @@ function makeLocalFirst(localOnly=false){
     const selected=ls.get(PROVS.lmstudio.mkey,''),router=window.reviModels;
     const target=o.reviSize&&router?.size(selected)&&ls.get('rq-revi-auto',true)?o.reviSize:0;
     const id=localOnly?'':provChain()[0];
-    let streamed=false;
+    let streamed=false,ready=[];
     const opts=o.onText?{...o,onText:r=>{if(r.text)streamed=true;o.onText(r)}}:o;
     const call=m=>how?m.json(x,opts):m(x,opts);
-    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';if(!localOnly)AINAME=PROVS.lmstudio.name;
+    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';w.loading='';if(!localOnly)AINAME=PROVS.lmstudio.name;
     let online=true,ids=[];
     if(id||target){
       try{
-        const r=await lmsModels(requestSignal(AbortSignal.timeout(3000),o.signal));
+        const signal=requestSignal(AbortSignal.timeout(3000),o.signal),[r,up]=await Promise.all([lmsModels(signal),lmsReady(signal)]);ready=up;
         online=r.ok;
         if(online&&target)ids=(await r.json()).data?.map(m=>m.id)||[];
       }catch{online=false}
       o.signal?.throwIfAborted();
     }
     if(online||!id){
-      const models=target?router.candidates(selected,ids,target):[selected];
+      const models=target?router.candidates(selected,ids,target,o.reviForce?[]:ready):[selected];
+      if((id||target)&&!ready.includes(models[0]))w.loading=models[0];
       for(const model of models){
         try{
           const result=await call(makeLMStudio(model));
           if(o.reviSize&&!how)result.reviModel=model;
+          if(target===12&&router.size(model)===4&&ids.some(i=>router.size(i)===12))result.reviBigger=true;
           return result;
         }catch(e){
           if(streamed||o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;
-          if(model===models.at(-1)&&!id)throw e;
-          w.why='LM Studio had a problem';
+          if((e.request||model===models.at(-1))&&!id)throw e;
+          w.why='LM Studio had a problem';w.loading='';
+          if(e.request)break; /* the other model would refuse it too, after half a minute of loading */
         }
       }
     }else w.why='LM Studio is off';
@@ -7074,6 +7209,10 @@ function makeLocalFirst(localOnly=false){
     return r;
   };
   const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov='lmstudio';w.gemini=false;w.switched='';return w;
+}
+/* the models in memory now */
+async function lmsReady(signal){
+  try{const r=await fetch(lmsBase().replace(/\/v1$/,'/api/v0')+'/models',{signal,cache:'no-store'});return (await r.json()).data.filter(m=>m.state==='loaded').map(m=>m.id)}catch{return []}
 }
 function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
@@ -7104,7 +7243,7 @@ function lmStudioSettings(){
       ${using?'<button type="button" class="chip" data-a="lms-test">Test</button>':''}
       <details><summary class="chip">More</summary>
         <div class="chips">${window.aiServer?.slot('tools')||''}${using?find+'<button type="button" class="chip" data-a="lms-stop">Stop using</button>':''}</div>
-        <label class="lms-auto"><input type="checkbox" id="revi-auto" ${ls.get('rq-revi-auto',true)?'checked':''}> Automatically switch Gemma 3 models for Revi</label>
+        <label class="lms-auto"><input type="checkbox" id="revi-auto" ${ls.get('rq-revi-auto',true)?'checked':''}> Pick the Gemma 3 model for each question <span class="mut">(the one already loaded answers first, because swapping takes about 30 seconds)</span></label>
         <small>With Gemma 3 selected, use 4B for quick replies and 12B for complex questions and images when available.</small>
         ${window.aiServer?.guide()||''}
       </details>
@@ -7166,7 +7305,7 @@ const waitHTML=()=>WAIT?'<div class="wait" data-wait role="progressbar" aria-lab
 function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0)/1000),over=sec>w.est;
   const pct=over?100:Math.min(100,(Date.now()-w.t0)/10/w.est);
   const who=typeof w.label==='function'?w.label():(w.label||'');
-  const left=over?'Taking longer than usual… '+sec+'s (gives up at '+w.max+'s)':sec+'s of about '+w.est+'s';
+  const load=w.kind==='ask'&&SAMPLE?.loading,left=load?'Loading '+(MNAME[load]||mShort(load))+'… '+sec+'s. Only the first question waits for this.':over?'Still working… '+sec+'s'+(sec>w.max*.6?' (stops at '+w.max+'s)':''):sec+'s of about '+w.est+'s';
   document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
 setInterval(()=>{if(WAIT)drawWait()},250);
@@ -7234,15 +7373,11 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi on its page">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi on its page">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
-    if(pan.querySelector('[data-tool-pin]'))pan.querySelector('[data-tool-pin]').onclick=()=>{
-      toggleToolPin(pan);
-      syncChatLayout(pan,true);chatPlace();
-      pan.querySelector('[data-tool-pin]').focus({preventScroll:true});
-    };
+    if(rvOn())rvPanel(pan);
     pan.querySelector('#chvoice').addEventListener('click',()=>openReviPage(true));
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
@@ -7336,7 +7471,7 @@ function chatUI(){
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
   {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent='Revi';
-   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?(ASKQ.tk.code?'Ask about '+ASKQ.tk.code+'…':'Ask about this tracker…'):'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?(ASKQ.tk.code?'Ask about '+ASKQ.tk.code+'…':'Ask about this tracker…'):'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!(SAMPLE||rvOn())||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
   if(show&&toolShouldPin(pan.id))CHATOPEN=true;
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;
   calc.hidden=!show||!question;
@@ -7348,9 +7483,10 @@ function chatUI(){
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   placeCalc();
   if(show)document.getElementById('chwhere').textContent=ASKQ.where;
+  if(rvOn())rvSync(pan);
 }
 const PHONE=()=>matchMedia('(max-width:600px), (max-width:960px) and (max-height:500px)').matches;
-const CPOS='amlq-chatpos';
+const CPOS=NEW_DESIGN?'amlq-chatpos-new':'amlq-chatpos';
 function saveChatSize(pan){setTimeout(placeCalc);
   const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});
   p.w=Math.round(r.width);p.h=Math.round(r.height);
@@ -7361,7 +7497,7 @@ function saveChatSize(pan){setTimeout(placeCalc);
 /* put the window where the student left it (saved as the centre point, so it survives rotating the phone) */
 function chatMove(x,y){const pan=document.getElementById('chatpanel');if(!pan)return;const vv=window.visualViewport,top0=vv?vv.offsetTop:0,H=vv?vv.height:innerHeight,w=pan.offsetWidth,h=pan.offsetHeight;
   x=Math.max(4,Math.min(innerWidth-w-4,x));y=Math.max(top0+4,Math.min(top0+H-Math.min(h,H-8)-4,y));
-  pan.style.left=x+'px';pan.style.top=y+'px';pan.style.right='auto';pan.style.bottom='auto'}
+  pan.style.left=x+'px';pan.style.top=y+'px';pan.style.right='auto';pan.style.bottom='auto';if(rvOn())rvPlace()}
 function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('chatpanel');if(!pan||pan.hidden||pan.matches('.docked,.tool-pinned'))return;const p=ls.get(CPOS,{});
   pan.style.left=pan.style.top=pan.style.right=pan.style.bottom='';pan.style.maxHeight='';
   {const H0=window.visualViewport?visualViewport.height:innerHeight;pan.style.width=p.w?Math.min(p.w,innerWidth-8)+'px':'';pan.style.height=p.h?Math.min(p.h,H0-16)+'px':''}
@@ -7558,7 +7694,7 @@ const chatPrompts=['Why is this the answer?','Explain in simple words','Give me 
 const chatPromptsGeneral=['Go through my wrong answers','Quiz me with one question','Explain a key idea simply','What should I revise first?'];
 const chatPromptsCode=['Explain this file simply','Walk me through it step by step','What does this file need from my other files?'];
 const chatPromptsTracker=['What should I do next?','What is behind or at risk?','Sum up my progress for my report','How do I link GitHub or GitLab?'];
-const promptButtons=()=>(ASKQ&&ASKQ.q?chatPrompts:ASKQ?.tk?.code?chatPromptsCode:ASKQ?.tk?chatPromptsTracker:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
+const promptButtons=()=>(rvOn()&&!ASKQ?.q&&!ASKQ?.tk?rvAsks():ASKQ&&ASKQ.q?chatPrompts:ASKQ?.tk?.code?chatPromptsCode:ASKQ?.tk?chatPromptsTracker:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
 function chatGroups(){
   const groups=new Map();
   const group=(key,id)=>{
@@ -7601,7 +7737,7 @@ function updateChatJump(){
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;const cb=document.getElementById('chatbody'),st=cb.scrollTop;box.innerHTML='';
   const messages=combinedChat();
   const suggestions=document.getElementById('ch-prompts');
-  suggestions.hidden=!(messages.length&&SAMPLE);
+  suggestions.hidden=!(messages.length&&SAMPLE)&&!(rvOn()&&(SAMPLE||!ASKQ?.q));
   suggestions.innerHTML=suggestions.hidden?'':promptButtons();
   const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role+(m.pending?' pending':'');
     if(m.role==='assistant')d.innerHTML='<div class="msg-answer">'+(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+'</div>';else d.textContent=m.content;
@@ -7610,8 +7746,10 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     if(m.role==='assistant'&&m.foot){const f=document.createElement('span');f.className='mfoot';f.textContent=m.foot;f.title=m.foot;meta.appendChild(f)}
     if(Number.isFinite(m.time)&&Math.abs(m.time)<8640000000000000){const date=new Date(m.time),time=document.createElement('time');time.dateTime=date.toISOString();time.title=chatDate.format(date);time.textContent=chatWhen(date);meta.appendChild(time)}
     if(m.role==='assistant'&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});meta.appendChild(c)}
+    if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});meta.appendChild(c)}
     if(meta.childNodes.length)d.appendChild(meta);
     return d};
+  if(rvOn()&&!messages.length){const e=document.createElement('div');e.className='chempty';e.innerHTML=rvHello();box.appendChild(e);updateChatJump();rvDrawn();return}
   if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
   if(!messages.length){const e=document.createElement('div');e.className='chempty';e.textContent=ASKQ.q?'Ask anything about this question, in your own words.':ASKQ.tk?.code?'Ask about '+ASKQ.tk.code+'. The AI can see the code you have open.':ASKQ.tk?'Ask about this tracker: what to do next, what is at risk, or a summary for your report. The AI sees a short summary of the steps and to-do list.':'Ask a study question. Your messages appear here across the app.';
     {const buttons=document.createElement('div');buttons.innerHTML=promptButtons();e.appendChild(buttons)}box.appendChild(e);updateChatJump();return}
@@ -7625,8 +7763,8 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     box.appendChild(mk(message));
   });
   if(CHAT.storageError){const note=document.createElement('p');note.className='mut';note.textContent='Chat storage is full or unavailable. This message may only last until you close the page.';box.appendChild(note)}
-  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!SAMPLE;
-  cb.scrollTop=st;updateChatJump();
+  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!(SAMPLE||rvOn());
+  cb.scrollTop=st;updateChatJump();if(rvOn())rvDrawn();
 }
 const ANSKEY='amlq-ansstyle';
 const ansGet=()=>{const own=ls.get(ANSKEY,{})?.own;return typeof own==='string'?own.slice(0,600):''};
@@ -7717,9 +7855,15 @@ function screenCtx(){try{
   return 'Page: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+(title?' (heading "'+title.slice(0,80)+'")':'')+(on.length?'. Selected: '+on.join(', '):'')+'. '+(scrollY>40?'Scrolled down.':'At the top of the page.')
     +'\nVisible text, top to bottom:'+out.join('').replace(/\n+/g,'\n').slice(0,2500)+(typed.length?'\nTyped in boxes: '+typed.join('; '):'')+(pop.length?'\nOpen popup: '+pop.join('\n'):'');
 }catch(e){return ''}}
+const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+ansFmt(reveal)+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(notes?'\n\nCourse notes:\n'+notes:'');
+let ASK_BIG=false; /* the next question goes to the bigger model even if it has to be loaded first */
+/* you clicked into the box: the laptop's AI can read the open code file while you type */
+document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==='tk-codeask')&&VIEW==='tracker'){const c=tkCodeCtx(tkPid(),'',true);if(c)lmsPreRead(askBase(c.text,false,null,'')+'\n\nStudent asks: ')}});
 async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  /* New design: what the app already knows is answered at once, without AI */
+  if(rvOn()&&typed&&!voice&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
   if(window.reviSession?.explicit.test(typed)||window.reviInSession?.()){
     if(t)t.value='';
@@ -7746,9 +7890,11 @@ async function ask(spokenText){
     for(const w of kw){const p=low.indexOf(w);if(p>400)return raw.slice(Math.max(0,p-1200),p+3300)}
     return raw.slice(0,4500);
   })();
-  const intro=codeCtx?codeCtx:tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
+  const intro=codeCtx?codeCtx.text:tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
   const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
-  const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+(voice?'Keep the reply short enough to read aloud.\n':'')+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
+  /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
+  const ctx=askBase(intro,reveal,q,topicNote);
+  const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk?rvContext(typed):'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
   if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(SAMPLE?.prov==='lmstudio'?-3:-10); // the laptop's AI needs seconds to read a long history
@@ -7756,7 +7902,7 @@ async function ask(spokenText){
   const arr=history.map((m,i)=>{
     const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
     const c=(m.extra?m.extra+'\n\nQuestion: ':'')+rawContent+(ATT_MEM.get(m.time)||'');
-    return {role:m.role,content:i===0?ctx+'\n\nStudent asks: '+c:c}});
+    return {role:m.role,content:(i===0?ctx+'\n\n':'')+(i===history.length-1&&now?now.trim()+'\n\n':'')+(i===0||i===history.length-1?'Student asks: ':'')+c}});
   const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
   const links=[...new Set(typed.match(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g)||[])].slice(0,3);
   if(links.length){const pages=await Promise.all(links.map(readLink));
@@ -7766,8 +7912,8 @@ async function ask(spokenText){
   /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
   let fact=null;
   if(!q&&!tk&&!att.length&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];fact=sure?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user')last.content+=sure?'\n\n(Worked out by the app and correct: '+sure+' Give this result.)':aiFacts.tell(fact)}
-  const reviSize=window.reviModels?.task(typed,history.at(-3)?.content,!!(att.length||links.length||codeCtx));
-  try{const res=await model(arr,{cache:false,modelTier:'quick',reviSize,media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;fact=fact&&aiFacts.source(fact,a.content);}
+  const reviForce=ASK_BIG,reviSize=reviForce?12:window.reviModels?.task(typed,history.at(-3)?.content,!!(att.length||links.length||codeCtx));ASK_BIG=false;
+  try{const res=await model(arr,{cache:false,modelTier:'quick',reviSize,reviForce,media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;if(res.reviBigger)a.bigger=1;fact=fact&&aiFacts.source(fact,a.content);}
   catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
   if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from Wikipedia: ':'from your notes: ')+fact.title:'');
@@ -36093,7 +36239,6 @@ function openTimer(){
     panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','timer-title');
     panel.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
-      if(b.matches('[data-tool-pin]')){toggleToolPin(panel);return}
       if(b.matches('[data-pin-move]'))return;
       timer.done=false;
       if(b.id==='timer-close'){closeTimer();return}
@@ -36118,12 +36263,12 @@ function closeTimer(keepPin=false){
 }
 function drawTimer(){
   const panel=document.getElementById('timer-panel');if(!panel||panel.hidden)return;
-  panel.innerHTML=`<header class="calculator-head"><h2 id="timer-title">Timer</h2><div class="tool-header-actions">${toolPinControls('Timer')}<button class="chip" id="timer-close" type="button" aria-label="Close timer">✕</button></div></header>
+  panel.innerHTML=`<header class="calculator-head"><h2 id="timer-title">Timer</h2><div class="tool-header-actions"><button class="chip" id="timer-close" type="button" aria-label="Close timer">✕</button></div></header>
     <section class="zone"><div id="timer-left" class="timer-big" role="timer" aria-live="off">${timer.done?"Time's up!":fmtT(timerLeft())}</div>
     <div class="row" style="justify-content:center"><button class="btn" id="timer-go" type="button">${timer.run?'Pause':timerLeft()<timer.len&&timerLeft()>0?'Resume':'Start'}</button><button class="chip" id="timer-reset" type="button">Reset</button></div>
     <div class="timer-options"><div class="row timer-presets">${[5,10,25,50].map(m=>`<button class="chip${timer.len===m*60?' on':''}" type="button" data-tmin="${m}">${m} min</button>`).join('')}</div>
     <div class="row"><input id="timer-min" type="number" min="1" max="360" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Custom minutes" style="flex:1 1 90px"><button class="chip" id="timer-set" type="button">Set</button></div>
-    <p class="mut" style="margin:8px 0 0">Keeps counting when closed. The time shows on the ✦ bubble and it beeps when done.</p></div></section>`;
+    <p class="mut" style="margin:8px 0 0">Keeps counting when closed. The time shows on the round button, and it beeps when done.</p></div></section>`;
   dockUtilityPanel(panel,toolShouldPin(panel.id));
 }
 /* one menu bubble (SAO-style): tap it and AI, Calc and Music pop out to pick from */
@@ -36174,7 +36319,8 @@ function menuFab(){
       else if(e.key==='Enter'){const act=menu.querySelector('.fm-item.fm-act');if(act&&!act.disabled){e.preventDefault();toggleFabMenu(false);fabPick(act.dataset.fm)}}
     });
   }
-  fab.hidden=VIEW==='gate'||signedOutVisitor()||!fabShortcuts().length;
+  if(window.rvReady&&NEW_DESIGN)rvBubble(fab);
+  fab.hidden=VIEW==='gate'||signedOutVisitor()||(!fabShortcuts().length&&!rvOn());
   document.body.classList.toggle('is-guest',signedOutVisitor());
   if(fab.hidden)toggleFabMenu(false);
   placeMenuLauncher(fab);
@@ -36272,7 +36418,7 @@ function fabSettingsHTML(){
   };
   const first=all.slice(0,main).map((e,i)=>row(e,i)).join(''),more=all.slice(main).map((e,i)=>row(e,i+main)).join('');
   return `<div class="gap"></div><section class="zone fab-settings" aria-labelledby="fab-settings-title">
-    <div class="set-row"><div><h3 id="fab-settings-title">Circle shortcuts</h3><p class="mut fs-sub">Tap ✦ to open the circle. Use the arrows to change the order.</p></div><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
+    <div class="set-row"><div><h3 id="fab-settings-title">Circle shortcuts</h3><p class="mut fs-sub">${rvOn()?'Hold the Revi button, or right-click it, to open these. They are also in the chat under ⋯.':'Tap ✦ to open the circle.'} Use the arrows to change the order.</p></div><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
     <div class="fs-main"><label for="fab-main-count">Show around the circle</label><select id="fab-main-count">${FAB_MAIN_OPTS.map(v=>`<option value="${v}"${v===main?' selected':''}>First ${v}</option>`).join('')}</select></div>
     ${all.length?`<h4 class="fs-h">Shown first</h4><ol class="fs-list">${first}</ol>
     <h4 class="fs-h">More <span class="mut">· tap +${Math.max(0,all.length-main)} in the circle, scroll or swipe to see these</span></h4>${more?`<ol class="fs-list" start="${main+1}">${more}</ol>`:'<p class="mut fs-empty">Nothing here. Shortcuts after the first '+main+' go here.</p>'}`:'<p class="mut">No shortcuts added.</p>'}
@@ -36443,7 +36589,8 @@ const MUSIC_MINIMIZE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="
 let musicHideTimer;
 const TOOL_ORDER='rq-tool-pin-order';
 const toolPinKey=id=>id==='music-panel'?MUSIC_PINNED:'rq-pin-'+id;
-const toolShouldPin=id=>!UTILITY_MOBILE.matches&&ls.get(toolPinKey(id),false)===true;
+/* only the music player can sit in the side column. Chat, calculator and timer always float */
+const toolShouldPin=id=>id==='music-panel'&&!UTILITY_MOBILE.matches&&ls.get(toolPinKey(id),false)===true;
 const utilityOrder=()=>{const order=ls.get(TOOL_ORDER,[]);return Array.isArray(order)?order:[]};
 function toolPinControls(title,icon=false){
   return `<span class="utility-order" hidden><button type="button" class="chip" data-pin-move="-1" aria-label="Move ${title} up" title="Move up">↑</button><button type="button" class="chip" data-pin-move="1" aria-label="Move ${title} down" title="Move down">↓</button></span><button type="button" class="chip tool-pin-button" data-tool-pin="${title}" ${icon?'data-pin-icon':''} aria-pressed="false">Pin</button>`;
@@ -37305,7 +37452,6 @@ function calculator(){
     panel.addEventListener('click',e=>{
       const action=e.target.closest('button');
       if(action?.id==='calc-close')closeCalculator(true);
-      else if(action?.matches('[data-tool-pin]'))toggleToolPin(panel);
       else if(action?.dataset.calcUse!=null){calcState.input=action.dataset.calcUse;calcState.message='';calculator();document.getElementById('calc-input').focus()}
       else if(action?.dataset.calc)calculatorInput(action.dataset.calc);
     });
@@ -37316,7 +37462,7 @@ function calculator(){
   panel.hidden=false;requestAnimationFrame(()=>panel._place());
   document.getElementById('calcfab')?.setAttribute('aria-expanded','true');
   const keys=[['(', 'Open parentheses'],[')', 'Close parentheses'],['⌫','Delete last character'],['C','Clear'],['7'],['8'],['9'],['÷','Divide'],['4'],['5'],['6'],['×','Multiply'],['1'],['2'],['3'],['−','Subtract'],['0'],['.','Decimal point'],['^','Power'],['+','Add'],['%','Percent'],['√','Square root'],['=','Equals']];
-  panel.innerHTML=`<header class="calculator-head"><h2 id="calc-title">Calculator</h2><div class="tool-header-actions">${toolPinControls('Calculator')}<button class="chip" id="calc-close" type="button" aria-label="Close calculator">✕</button></div></header>
+  panel.innerHTML=`<header class="calculator-head"><h2 id="calc-title">Calculator</h2><div class="tool-header-actions"><button class="chip" id="calc-close" type="button" aria-label="Close calculator">✕</button></div></header>
     <section class="zone"><div class="calc-screen">${calcState.recent.length?`<div class="calc-hist" aria-label="Recent calculations">${calcState.recent.slice(0,3).reverse().map(x=>{const ans=x.split(' = ').pop();return `<button type="button" data-calc-use="${esc(ans)}" title="Use ${esc(ans)}">${esc(x)}</button>`}).join('')}</div>`:''}<input id="calc-input" type="text" maxlength="100" autocomplete="off" spellcheck="false" inputmode="decimal" aria-label="Expression" value="${esc(calcState.input)}" placeholder="0"></div>
     <div class="calc-pad">${keys.map(([key,label])=>`<button class="btn ${key==='='?'':'alt'}" type="button" data-calc="${key}" ${label?`aria-label="${label}"`:''} ${key==='='?'style="grid-column:span 2"':''}>${key}</button>`).join('')}</div>
     <p class="mut calc-msg" role="status">${esc(calcState.message||(calcState.recent.length?'Tap an earlier answer to use it again.':'50% = 0.5 · √ or sqrt, ln, log, exp work too.'))}</p></section>`;
@@ -38878,28 +39024,29 @@ const TK_CODER='You are a friendly code tutor for a polytechnic student who want
 /* passwords and keys written into a file never go to the AI: links with a login, KEY=value settings, and quoted values in code */
 const tkCodeMask=(f,l)=>{l=l.replace(/(:\/\/[^\s:/@]+:)(?![{$])[^\s@/]+@/g,'$1•••@');
   return /\.(py|md|m?js|cjs|tsx?|jsx?|ipynb)$/i.test(f)?l.replace(/((?:password|passwd|secret|token|api_?key)\w*["']?\s*[:=]\s*)(["'])[^"']{4,}\2/gi,'$1$2•••$2'):l.replace(/((?:password|passwd|secret|token|api_?key)\w*["']?\s*[:=]\s*)\S.*/i,'$1•••')};
-function tkCodeCtx(pid,q=''){
+function tkCodeCtx(pid,q='',peek=false){
   if(VIEW!=='tracker'||TK.tab!=='code'||!TKC.f)return '';const d=tkLoad(),p=tkCur(d),s=p?.id===pid?tkCodeSrc():null;if(!s)return '';
   const C=tkCodeFiles(d,p),f=TKC.f,L=s.lines,n=L.length,parts=tkCodeParts(s),max=tkAI()?.prov==='lmstudio'?12000:36000,num=i=>`${i}| ${tkCodeMask(f,L[i-1])}`,v=C.own?.[f];
   const size=L.reduce((t,l)=>t+l.length+6,0),lm=tkAI()?.prov==='lmstudio';q=String(q).split(' ('+f)[0];
   /* which lines the question is about: the selection, a named function, "line 40", or the part asked about just before ("why does it…") */
   const words=[...new Set(q.toLowerCase().match(/[a-z_]\w{2,}/g)||[])],hit=parts.find(o=>words.includes(o.n.toLowerCase())),line=Math.min(n,+(/\blines?\s+(\d+)/i.exec(q)?.[1]||0));
   let at=TKC.a?[TKC.a,TKC.b]:hit?[hit.a,hit.b]:line?[line,line]:TKC.last?.f===f&&/\b(it|its|that|this|they|these|those)\b/i.test(q)&&!/\bfile\b/i.test(q)?TKC.last.at:null;
-  TKC.last=at?{f,at}:null;
+  if(!peek)TKC.last=at?{f,at}:null;
   let a=1,b=n;
   if(size>max){
     if(at)[a,b]=at;else{b=1;let best=0;const rare=words.filter(w=>!/^(the|this|that|what|does|how|why|file|code|explain|simply|function|line|lines|and|for|with|are|you|can|step|here|walk|through|need|from|other|files)$/.test(w));
-      L.forEach((l,i)=>{const k=l.toLowerCase(),c=rare.filter(w=>k.includes(w)).length;if(c>best){best=c;a=b=i+1}})}
+      L.forEach((l,i)=>{const k=l.toLowerCase(),c=rare.filter(w=>k.includes(w)).length;if(c>best){best=c;a=b=i+1}});if(!best&&TKC.win?.f===f)[a,b]=TKC.win.ab} /* "yes", "go on": the same part as before */
     /* a small model answers better with the part in question and a little around it */
     let used=0;for(let i=a;i<=b;i++){used+=L[i-1].length+6;if(used>max){b=Math.max(a,i-1);break}}
     const room=at&&lm?Math.min(max,used+2500):max;
     for(let up=true,stuck=0;used<room&&stuck<2;up=!up){const i=up?a-1:b+1;if(i<1||i>n){stuck++;continue}stuck=0;used+=L[i-1].length+6;if(used>room)break;up?a--:b++}
   }
+  if(!peek)TKC.win=size>max?{f,ab:[a,b]}:null;
   const steps=(C.M.files.get(f)?.steps||[]).map(o=>[o.s.does,o.s.why].filter(Boolean).join(' ')).filter(Boolean).slice(-2).join(' ').slice(0,500),list=(C.mine.length?C.mine:C.all).filter(x=>x!==f).join(', ').slice(0,1200);
-  return `${TK_CODER}\n\nProject: ${p.name}\nOpen file: ${f} (${tkPlural(n,'line')}${v?.o?', owner: '+v.o:''})${steps?'\nWhat the tracker says about it: '+steps:''}${list?'\nOther files (not shown): '+list:''}`
+  return {text:`${TK_CODER}\n\nProject: ${p.name}\nOpen file: ${f} (${tkPlural(n,'line')}${v?.o?', owner: '+v.o:''})${steps?'\nWhat the tracker says about it: '+steps:''}${list?'\nOther files (not shown): '+list:''}`
     +(parts.length&&size>max?`\nAll named parts, with first line: ${parts.map(o=>o.n+' '+o.l).join(', ').slice(0,2500)}`:'')
-    +(at?`\nThe question is about ${at[0]===at[1]?'line '+at[0]:`lines ${at[0]} to ${at[1]}`}${!TKC.a&&hit?' ('+hit.n+')':''}. The number before each | is the line number.`:'')
-    +`\n\n${a===1&&b===n?'The whole file':`Lines ${a} to ${b} of ${n} (the file is long, so only this part is shown)`}:\n${TK_F3}\n${Array.from({length:b-a+1},(_,i)=>num(a+i)).join('\n')}\n${TK_F3}`;
+    +`\nThe number before each | is the line number.\n\n${a===1&&b===n?'The whole file':`Lines ${a} to ${b} of ${n} (the file is long, so only this part is shown)`}:\n${TK_F3}\n${Array.from({length:b-a+1},(_,i)=>num(a+i)).join('\n')}\n${TK_F3}`,
+    about:at?`\nThe question is about ${at[0]===at[1]?'line '+at[0]:`lines ${at[0]} to ${at[1]}`}${!TKC.a&&hit?' ('+hit.n+')':''}.`:''};
 }
 const tkCodeAt=()=>TKC.f+(TKC.a?` line${TKC.a===TKC.b?' '+TKC.a:`s ${TKC.a}-${TKC.b}`}`:'');
 /* ask bar: changes with the selected lines, so it is redrawn on its own without touching the code box */
@@ -38958,7 +39105,7 @@ function tkCodeAction(a,v,b){
   const s=tkCodeSrc();if(!s)return;const wrap=b.closest('.tk-askwrap');
   if(a==='code-copy')return tkCopy(v==='sel'&&TKC.a?s.lines.slice(TKC.a-1,TKC.b).join('\n'):s.lines.join('\n'),wrap,v==='sel'?'Lines copied ✓':'File copied ✓');
   if(a==='code-ask'){const el=document.getElementById('tk-codeask'),q=b.dataset.q||el?.value.trim()||'';if(!q){el?.focus();return}
-    if(!tkAI()){const p=tkCur(tkLoad());return tkCopy(tkCodeCtx(p.id,q)+'\n\nMy question: '+q,wrap)}
+    if(!tkAI()){const p=tkCur(tkLoad());const c=tkCodeCtx(p.id,q);return tkCopy(c.text+c.about+'\n\nMy question: '+q,wrap)}
     if(ASKING){const m=wrap.querySelector('.tk-copied');if(m)m.textContent='The AI is still answering. Try again in a moment.';return}
     if(!b.dataset.q&&el)el.value='';return tkToChat(q+' ('+tkCodeAt()+')')}
 }
@@ -46303,7 +46450,7 @@ document.addEventListener('click',e=>{
   else if(a==='topic'){CFG.labs=CFG.labs.includes(v)?CFG.labs.filter(k=>k!==v):[...CFG.labs,v];save();home();app.querySelector(`[data-nd=topic][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true})}
   else if(a==='note')ntOpenDetailModal(v);
   else if(a==='tick'||a==='undo'){
-    const it=ntLoad().find(x=>x.id===v),done=a==='tick',redraw=VIEW==='note'?notePage:overviewPage;if(!it)return;
+    const it=ntLoad().find(x=>x.id===v),done=a==='tick',redraw=()=>{if(VIEW==='note')notePage();else if(VIEW==='overview')overviewPage();rvRefresh()};if(!it)return;
     const save=()=>{ntSave(ntLoad().map(x=>x.id===v?{...x,done,doneAt:done?Date.now():0}:x));redraw()};
     showModal(done?'Mark as done?':'Put it back?',esc(it.text),done?'Mark done':'Put back',save);
   }
@@ -46311,6 +46458,398 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(NEW_DESIGN&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'&&VIEW!=='gate'&&!signedOutVisitor()&&!e.target.closest?.('.fx-main,[contenteditable]')){e.preventDefault();cmdOpen()}});
 if(NEW_DESIGN){new MutationObserver(ndArrange).observe(app,{childList:true});ndArrange()}
+/*@file src/new-design/revi-chat.js*/
+/* ---------- NEW DESIGN: the small Revi chat ----------
+   The round button is Revi's crystal. One tap opens the chat, and what you ask about pops up as cards beside it (revi-cards.js).
+   The chat window and the AI are still the ones in src/ai/chat.js: here they get a new layout, and their buttons keep working. */
+/* false until everything in this folder is loaded, because the pages start drawing before that */
+function rvOn(){return window.rvReady===true&&NEW_DESIGN&&FEAT.ai}
+const RVC={open:.04,glow:.55,t:0,last:0,raf:0,until:0};
+const RV_I={more:ndIcon('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'),up:ndIcon('<path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/>'),mic:ndIcon('<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>'),clip:ndIcon('<path d="m19 11-7.500 7.500a4.500 4.500 0 0 1-6.400-6.400l8-8a3 3 0 0 1 4.300 4.300l-8 8a1.500 1.500 0 0 1-2.100-2.100L14 7.500"/>')};
+
+/* ---------- the crystal: 20 triangles that drift apart while Revi thinks ---------- */
+const RV_FACES=(()=>{
+  const p=(1+Math.sqrt(5))/2,n=Math.hypot(1,p),v=[[-1,p,0],[1,p,0],[-1,-p,0],[1,-p,0],[0,-1,p],[0,1,p],[0,-1,-p],[0,1,-p],[p,0,-1],[p,0,1],[-p,0,-1],[-p,0,1]].map(a=>a.map(x=>x/n));
+  return [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]].map((f,s)=>{
+    const c=[0,1,2].map(k=>(v[f[0]][k]+v[f[1]][k]+v[f[2]][k])/3),l=Math.hypot(...c);return {p:f.map(j=>v[j]),m:c,d:c.map(x=>x/l),s};
+  });
+})(),RV_TONE=[[236,120,150],[201,120,235],[120,140,235],[96,205,190]];
+function rvDraw(now){
+  RVC.raf=0;
+  const busy=ASKING,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(now-RVC.last>=30){
+    const dt=Math.min(.05,(now-RVC.last)/1000);RVC.last=now;
+    if(still){RVC.open=busy?.5:.04;RVC.glow=.8}else{RVC.t+=dt;RVC.open+=((busy?.95:.04)-RVC.open)*.12;RVC.glow+=((busy?.6:1)-RVC.glow)*.08}
+    for(const c of document.querySelectorAll('canvas[data-core]'))rvCrystal(c);
+  }
+  if(!still&&(busy||now<RVC.until||document.querySelector('.chatpanel:not([hidden]) .rv-core')||RVC.open>.06))RVC.raf=requestAnimationFrame(rvDraw);
+}
+function rvSpin(ms=0){RVC.until=Math.max(RVC.until,performance.now()+ms);if(!RVC.raf)RVC.raf=requestAnimationFrame(rvDraw)}
+function rvCrystal(cv){
+  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  if(cv.width!==w*2){cv.width=w*2;cv.height=h*2}
+  const x=cv.getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,w,h);
+  const R=h*(cv.dataset.core==='bub'?.31:.27),ry=RVC.t*(ASKING?1.3:.35)+.4,rx=.42,list=[];
+  const turn=([a,b,c])=>{const X=a*Math.cos(ry)+c*Math.sin(ry),Z=c*Math.cos(ry)-a*Math.sin(ry);return [X,b*Math.cos(rx)-Z*Math.sin(rx),b*Math.sin(rx)+Z*Math.cos(rx)]};
+  const flat=p=>{const d=3.4/(3.4-p[2]*.8);return [w/2+p[0]*R*d,h/2-p[1]*R*d]};
+  for(const f of RV_FACES){
+    const off=RVC.open*(.7+.35*Math.sin(RVC.t*1.7+f.s)),an=RVC.open*(RVC.t*.9+f.s),c=Math.cos(an),s=Math.sin(an),shrink=1-RVC.open*.42,tip=1+.34*(1+.35*Math.sin(RVC.t*1.3+f.s));
+    const move=p=>{const e=p.map((v,n)=>(v-f.m[n])*shrink);return turn([e[0]*c-e[1]*s+f.m[0]+f.d[0]*off,e[0]*s+e[1]*c+f.m[1]+f.d[1]*off,e[2]+f.m[2]+f.d[2]*off])};
+    const P=f.p.map(move),t=move(f.m.map((v,n)=>v+f.d[n]*(tip-1)*.62));for(let n=0;n<3;n++)list.push([P[n],P[(n+1)%3],t]);
+  }
+  list.sort((a,b)=>a[0][2]+a[1][2]+a[2][2]-b[0][2]-b[1][2]-b[2][2]);x.lineJoin='round';
+  for(const [a,b,c] of list){
+    const u=b.map((v,n)=>v-a[n]),v=c.map((e,n)=>e-a[n]);let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(e=>e/l);
+    const lit=Math.max(0,-n[0]*.45+n[1]*.62+n[2]*.64),g=Math.max(0,Math.min(2.99,((a[1]+b[1]+c[1])/3*.42+.5+n[0]*.22)*3)),z=g|0,tone=RV_TONE[z].map((e,j)=>e+(RV_TONE[z+1][j]-e)*(g-z)),shade=(.32+lit*.9)*(.7+RVC.glow*.4);
+    x.beginPath();x.moveTo(...flat(a));x.lineTo(...flat(b));x.lineTo(...flat(c));x.closePath();
+    x.fillStyle=`rgba(${tone.map(e=>Math.min(255,Math.round(e*shade+lit*lit*46)))},${n[2]>0?.92:.35})`;x.fill();
+    x.strokeStyle=`rgba(255,240,236,${n[2]>0?.25+lit*.4:.05})`;x.lineWidth=.7;x.stroke();
+  }
+}
+
+/* ---------- the round button ---------- */
+function rvToggle(){
+  if(!document.getElementById('fabmenu')?.hidden){toggleFabMenu(false);return}
+  if(CHATOPEN){chatClose();return}
+  if(!ASKQ)fillAsk();
+  document.getElementById('chatfab')?.click();
+  /* on a phone the chat fills most of the screen, but leaves room for the question while you are on one */
+  const pan=document.getElementById('chatpanel');
+  if(pan&&PHONE()&&!document.getElementById('askslot')){pan.classList.add('big');syncChatLayout(pan,true);chatPlace()}
+  const log=document.getElementById('chatbody');if(log)log.scrollTop=log.scrollHeight;
+  document.getElementById('rv-hint')?.remove();ls.set('amlq-revi-seen',1);
+}
+function rvBubble(fab){
+  const on=rvOn(),face=fab.firstElementChild;fab.classList.toggle('rv-bub',on);
+  if(on&&face.tagName!=='CANVAS'){
+    const c=ndEl('canvas');c.dataset.core='bub';c.setAttribute('aria-hidden','true');face.replaceWith(c);
+    fab.setAttribute('aria-label','Ask Revi');fab.title='Ask Revi. Hold it or right-click for your tools.';fab.removeAttribute('aria-controls');fab.removeAttribute('aria-expanded');rvSpin(4000);
+  }else if(!on&&face.tagName==='CANVAS')face.replaceWith(ndEl('span','','✦'));
+  if(fab._rv)return;fab._rv=true;
+  fab.addEventListener('click',e=>{if(!rvOn()||Date.now()-(fab._dragEnd||0)<400||Date.now()-(fab._held||0)<700)return;e.stopImmediatePropagation();rvToggle()},true);
+  fab.addEventListener('contextmenu',e=>{if(!rvOn())return;e.preventDefault();if(!fab.classList.contains('dragging')){fab._held=Date.now();toggleFabMenu(true)}});
+  fab.addEventListener('pointerenter',()=>rvSpin(2500));
+}
+/* the first time only: say what the crystal is for */
+function rvHint(){
+  const fab=document.getElementById('menufab');
+  if(!rvOn()||!fab||fab.hidden||CHATOPEN||ls.get('amlq-revi-seen',0)||document.getElementById('rv-hint')||document.querySelector('dialog[open],.modal'))return;
+  const b=ndEl('button','rv-hint','Ask Revi about your classes, tests or notes');b.id='rv-hint';b.type='button';b.onclick=rvToggle;document.body.append(b);
+  setTimeout(()=>{b.remove();ls.set('amlq-revi-seen',1)},9000);
+}
+
+/* ---------- the window ---------- */
+function rvPanel(pan){
+  const $=s=>pan.querySelector(s),head=$('.chd'),icon=(b,i,label)=>{b.innerHTML=i;b.title=label;b.setAttribute('aria-label',label)};
+  icon($('#chvoice'),RV_I.mic,'Talk to Revi');icon($('#chclose'),ND_I.x,'Close');icon($('#chsend'),RV_I.up,'Send');icon($('#chatt'),RV_I.clip,'Add a picture or file');
+  const more=ndEl('button','',RV_I.more);more.id='rvmore';more.type='button';more.title='More';more.setAttribute('aria-label','More');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','rvmenu');
+  $('#chclose').before(more);
+  /* everything that is not needed for asking lives under ⋯ */
+  const menu=ndEl('div','rv-menu'),row=(b,label)=>{b.className='rv-mi';b.innerHTML=label;return b};menu.id='rvmenu';menu.hidden=true;
+  const page=row(ndEl('button'),'Open Revi’s page');page.type='button';page.dataset.rv='page';
+  const talks=ndEl('label','rv-mi rv-talks','<span>Conversation</span>');talks.append($('#chat-thread'));
+  $('#chsplit').className='rv-mi';
+  const model=$('#chmod');model.classList.add('rv-model');
+  menu.append(row($('#chat-new'),'New chat'),talks,row($('#chstyb'),'How Revi answers'),$('#chsplit'),page,row($('#chclr'),'Clear chats'),model,ndEl('div','rv-tools'));
+  $('.chthreads').remove();
+  const core=ndEl('div','rv-core','<canvas data-core="big"></canvas>');core.setAttribute('aria-hidden','true');
+  head.after(menu,core);
+  more.onclick=()=>rvMenu();
+  menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tool=b.dataset.tool;rvMenu(false);if(b.dataset.rv==='page')openReviPage();else if(tool)rvAway(()=>fabPick(tool))});
+  pan.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('.rv-menu,#rvmore'))rvMenu(false)});
+  pan.addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();if(!menu.hidden){rvMenu(false);more.focus()}else{chatClose();document.getElementById('menufab')?.focus({preventScroll:true})}});
+  /* phones: keep the window above the keyboard, and pull it down to close */
+  const vv=window.visualViewport,fit=()=>{pan.style.setProperty('--rv-kb',Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop))+'px');pan.style.setProperty('--rv-vh',Math.round(vv.height)+'px')};
+  if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
+  let y0=null;head.addEventListener('touchstart',e=>{y0=PHONE()&&!e.target.closest('button')?e.touches[0].clientY:null},{passive:true});
+  head.addEventListener('touchmove',e=>{if(y0!=null)pan.style.translate='0 '+Math.max(0,e.touches[0].clientY-y0)+'px'},{passive:true});
+  const drop=e=>{if(y0==null)return;const d=(e.changedTouches?.[0]?.clientY??y0)-y0;y0=null;pan.style.translate='';if(d>90)chatClose()};head.addEventListener('touchend',drop);head.addEventListener('touchcancel',drop);
+}
+function rvMenu(show){
+  const m=document.getElementById('rvmenu'),b=document.getElementById('rvmore');if(!m)return;show??=m.hidden;m.hidden=!show;b.setAttribute('aria-expanded',show);if(!show)return;
+  m.querySelector('.rv-talks').hidden=m.querySelector('#chat-thread').options.length<2;
+  const own=Array.isArray(ls.get(FAB_CUSTOM_KEY,null)),skip=own?['ai']:['ai','search','reminders','note','chat'],tools=fabItems().filter(([id,,,ok])=>ok&&!skip.includes(id));
+  m.querySelector('.rv-tools').innerHTML=tools.length?'<h4>Tools</h4><div>'+tools.map(([id,,label])=>`<button type="button" class="btn alt" data-tool="${esc(id)}">${esc(label)}</button>`).join('')+'</div>':'';
+  m.scrollTop=0;
+}
+/* leave the chat before the page changes: on a phone it covers the page, and its own step back must finish first */
+function rvAway(go){
+  if(!PHONE()||!CHATOPEN)return go();
+  let done=false;const once=()=>{if(done)return;done=true;go()};
+  chatClose();if(!CHAT_POPPING)return once();
+  addEventListener('popstate',()=>setTimeout(once),{once:true});setTimeout(once,600);
+}
+/* called by chatUI() each time the chat is shown, hidden or moved to another question */
+function rvSync(pan){
+  if(!pan.hidden){rvSpin(600);pan.classList.toggle('on-question',!!ASKQ?.q)}else rvMenu(false);
+  const t=document.getElementById('askin'),where=document.getElementById('chwhere');
+  if(t)t.placeholder=ASKQ?.q?'Ask about this question':'Ask Revi';
+  if(where)where.textContent=ASKING?'Thinking…':ASKQ?.q?ASKQ.where.split(' · ')[0]:ASKQ?.tk?ASKQ.where:'';
+  rvPlace();
+}
+/* called by drawChat() after the messages are drawn */
+function rvDrawn(){
+  const w=document.getElementById('chwhere'),pan=document.getElementById('chatpanel');if(!pan)return;
+  pan.classList.toggle('busy',ASKING);if(w)w.textContent=ASKING?'Thinking…':ASKQ?.q?ASKQ.where.split(' · ')[0]:ASKQ?.tk?ASKQ.where:'';
+  /* a button that belongs to the last answer, such as Undo */
+  const last=CHAT.m.at(-1),box=document.getElementById('askmsgs');
+  if(RVC.after&&!ASKING&&last&&last.time===RVC.afterAt)box?.append(ndEl('div','rv-after',RVC.after));
+  rvSpin(1200);rvPlace();
+}
+const rvHello=()=>`<b>${ASKQ?.q?'Stuck on this one?':'Hi'+(firstName(SY.user?.displayName)?', '+esc(firstName(SY.user.displayName)):'')+'.'}</b><p>${ASKQ?.q?(SAMPLE?'Ask for a hint, or why the answer is right.':'Connect an AI in Settings and I can explain it.'):'Ask about your classes, tests, notes or anything you are studying.'}</p>`;
+/*@file src/new-design/revi-cards.js*/
+/* ---------- NEW DESIGN: what Revi knows by itself, and the cards that pop up ----------
+   rvKnow()  answers from the student's own classes, tests, notes and results at once, without AI (also when no AI is connected).
+   rvHints() picks the cards that go with a question the AI answers.
+   RV_CARDS  draws each card. To add one: write it here, then name it in rvKnow() or rvHints(). */
+const rvTry=(f,d)=>{try{return f()}catch(e){console.error('Revi:',e);return d}};
+const rvIso=n=>{const d=new Date();d.setDate(d.getDate()+n);return ovIso(d)};
+const rvIn=n=>n<=0?'today':n===1?'tomorrow':'in '+n+' days';
+const rvDate=(n,long)=>n===0?'today':n===1?'tomorrow':(long?'on ':'')+new Date(ovDay(rvIso(n))).toLocaleDateString('en-GB',n<7&&long?{weekday:'long'}:{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+const rvAt=m=>m==null?'':ovFmtMin(m,TT.use24).toLowerCase().replace(':00 ',' ');
+const rvNow=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const rvMod=c=>String(c.mod||c.title||'Class');
+const rvPlain=t=>String(t).toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9%+*/.: -]/g,' ').replace(/\s+/g,' ').trim().replace(/[.: ]+$/,'').replace(/^(?:(?:hey|hi|ok|okay) revi|revi|please|pls|can you|could you|tell me|so|and)\s+/,'').replace(/ (?:please|pls|ah|lah|leh|bro|sia|thanks)$/,'');
+
+/* ---------- the student's own data ---------- */
+const rvTests=()=>rvTry(()=>ovVisibleAssessments(ovLoadAll()).filter(e=>e&&e.kind!=='hbl'&&ovValidDate(e.date)&&!ovIsDone(e)&&ovIn(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date)),[]);
+const rvTestName=e=>{const m=ndShort(e._pname||''),t=ndTitle(e);return m&&!t.toUpperCase().startsWith(m.toUpperCase())?m+' '+t:t};
+const rvClasses=(n,all)=>rvTry(()=>ovDayScheduleData(rvIso(n),all||ovLoadAll()).timeline.filter(c=>c.type!=='brk'),[]);
+function rvNextDay(from=1){const all=rvTry(ovLoadAll,[]);for(let n=from;n<60;n++){const l=rvClasses(n,all);if(l.length)return {n,l}}return null}
+const rvHasTimetable=()=>rvTry(()=>ovGetClasses().some(d=>d.items?.length),false);
+function rvOpenNotes(){
+  const t=ntTodayIso(),rank=n=>!n.day?3:n.day<t?0:n.day===t?1:2;
+  return ntLoad().filter(n=>!n.done).sort((a,b)=>rank(a)-rank(b)||(a.day||'').localeCompare(b.day||'')||(a.time||'99').localeCompare(b.time||'99'));
+}
+function rvScore(){
+  const qs=rvTry(ndQuestions,[]),r=q=>P[q.id]?.r,tried=qs.filter(r);
+  const topics=quizTopics().map(([k,t])=>{const l=qs.filter(q=>q.l===k);return {k,name:t||k,ids:l.map(q=>q.id),tried:l.filter(r).length,wrong:l.filter(q=>r(q)==='w').length}}).filter(t=>t.ids.length);
+  return {all:qs.length,tried:tried.length,right:tried.filter(q=>r(q)==='c').length,topics,weak:topics.filter(t=>t.wrong).sort((a,b)=>b.wrong/b.tried-a.wrong/a.tried||b.wrong-a.wrong)};
+}
+/* one short question that can be answered inside a card: wrong ones and weak topics first */
+function rvQuestion(about){
+  const now=S&&VIEW==='quiz'?S.ids[S.i]:'',ok=q=>q.t==='m'&&!MULTI(q)&&!isCodeQ(q)&&!questionImage(q)&&String(q.q).length<260&&String(q.c||'').split('\n').length<9&&q.o.every(o=>String(o).length<130)&&q.id!==now&&q.id!==RVC.last1;
+  let l=ndQuestions().filter(ok);
+  if(about){const w=rvPlain(about).split(' ').filter(x=>x.length>1),has=t=>w.length&&w.every(x=>rvPlain(t).includes(x)),hit=l.filter(q=>has(LN[q.l]||q.l));l=hit.length?hit:l.filter(q=>has(q.q));}
+  const pick=r=>{const x=l.filter(q=>(P[q.id]?.r||'')===r);return x[Math.floor(Math.random()*x.length)]};
+  return pick('w')||pick('')||pick('c')||null;
+}
+
+/* ---------- the cards ---------- */
+const rvLi=(style,text,right,attrs)=>`<${attrs?'button type="button"':'div'} class="rv-li" ${attrs||''}>${style?ndTag(style):''}<span>${text}</span><i>${right||''}</i></${attrs?'button':'div'}>`;
+const rvBtn=(label,does,v='',main)=>`<button type="button" class="btn ${main?'':'alt'}" data-rv="${does}" data-v="${esc(v)}">${label}</button>`;
+const RV_CARDS={
+  next(){const l=rvTests();return l.length&&{t:'Coming up',b:l.slice(0,4).map(e=>rvLi(ndBook(e._projectId,e._pname),esc(rvTestName(e)),rvIn(ovIn(e.date)).replace(/^in /,''),`data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid||'')}"`)).join(''),go:rvBtn('Open timetable','go','timetable')}},
+  day(n=0){const l=rvClasses(n),m=rvNow();return l.length&&{t:rvDate(n).replace(/^./,c=>c.toUpperCase()),b:l.map(c=>rvLi(ndModule(rvMod(c)),`${esc(rvMod(c))}${c.type==='hbl'?' <small>at home</small>':c.elearn?' <small>online</small>':ovClassRoom(c)?` <small>${esc(ovClassRoom(c))}</small>`:''}`,n===0&&c.span&&c.span.e<=m?'done':n===0&&c.span&&c.span.s<=m?'now':rvAt(c.span?.s))).join(''),go:rvBtn('Open timetable','go','timetable')}},
+  week(){
+    const all=rvTry(ovLoadAll,[]),first=rvNextDay(0);if(!first)return null;const days=[];
+    for(let n=first.n;n<first.n+7&&days.length<5;n++){const l=rvClasses(n,all);if(l.length)days.push(rvLi(ndModule(rvMod(l[0])),new Date(ovDay(rvIso(n))).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','')+` <small>${esc([...new Set(l.map(rvMod))].join(', '))}</small>`,rvAt(l[0].span?.s)))}
+    return {t:first.n>6?'Your next week of classes':'Your week',b:days.join(''),go:rvBtn('Open timetable','go','timetable')};
+  },
+  todo(){const l=rvOpenNotes(),t=ntTodayIso();return l.length&&{t:'To do',b:l.slice(0,4).map(n=>`<div class="rv-li"><button type="button" class="d2-tick" data-nd="tick" data-v="${esc(n.id)}" aria-label="Done: ${esc(n.text)}" title="Mark as done">${ND_I.tick}</button><button type="button" class="rv-t" data-nd="note" data-v="${esc(n.id)}">${esc(n.text)}</button><i${n.day&&n.day<t?' class="late"':''}>${n.day?esc(n.day<t?'Late':ndWhen(n.day,'')):''}</i></div>`).join(''),go:rvBtn(l.length>4?`See all ${l.length}`:'Open notes','go','note')}},
+  score(){const s=rvScore();if(!s.all)return null;return {t:esc(/quiz$/i.test(PNAME)?PNAME:PNAME+' quiz'),b:(s.tried?`<b class="rv-big">${Math.round(s.right/s.tried*100)}%</b><p class="mut">${s.right} of ${s.tried} right${s.tried<s.all?`, ${s.all-s.tried} not tried`:''}</p>`:`<p class="mut">${s.all} questions, none tried yet</p>`)+(s.weak.length?s.weak:s.topics).slice(0,3).map(t=>`<div class="rv-li"><span>${esc(t.name)}</span>${ndSquares(t.ids.slice(0,12))}</div>`).join(''),go:s.weak.length?rvBtn('Practise the weak ones','weak'):rvBtn('Practise 10','practise')}},
+  ask(){
+    const q=RVC.q&&BY[RVC.q.id];if(!q)return null;const p=RVC.q.pick;
+    return {t:esc(LN[q.l]||'Quick question'),b:`<div class="rv-q">${fmt(q.q)}</div>${q.c?`<pre class="lil-code">${codeHTML(q.c)}</pre>`:''}<div class="rv-opts">${RVC.q.ord.map(i=>`<button type="button" data-rv="pick" data-v="${i}" ${p!=null?'disabled':''} class="${p==null?'':i===q.a?'c':i===p?'w':''}">${fmt(String(q.o[i]))}</button>`).join('')}</div>${p==null?'':`<p class="rv-say">${p===q.a?'<b class="ok">Right.</b>':'<b class="no">Not quite.</b>'} ${fmt(String(q.e||'').slice(0,260))}</p>`}`,go:p==null?'':rvBtn('Another one','another','',1)+(SAMPLE&&p!==q.a?rvBtn('Explain it','explain'):'')};
+  },
+  note(f){return f&&{t:'From your notes',b:`<b>${esc(f.title)}</b><p class="mut rv-quote">${esc(f.text.replace(/[#*_`>|]/g,'').replace(/\s+/g,' ').trim().slice(0,RVC.long?900:230))}${f.text.length>230&&!RVC.long?'…':''}</p>`,go:f.text.length>230&&!RVC.long?rvBtn('Read more','long'):''}},
+  pic(topic){return {t:esc(topic.replace(/^./,c=>c.toUpperCase())),b:`<div class="rv-pic" data-rv-pic="${esc(topic)}"><span class="mut">Looking for a picture…</span></div>`}},
+  timer(){return {t:'Timer',b:`<b class="rv-big" data-rv-time>${timer.done?'Time’s up':fmtT(timerLeft())}</b>`,go:rvBtn(timer.run?'Pause':'Start','timer','',1)+rvBtn('Reset','timer0')}},
+  play(){const l=rvTry(funAllCatalog,[]).filter(x=>x.cat==='Game'&&ndPicture(x.id==='ksing'?'arc-karaoke':x.id));if(!l.length)return null;return {t:'Take a break',b:`<div class="rv-games">${shuffle(l).slice(0,2).map(x=>`<button type="button" data-rv="play" data-v="${esc(x.a)}">${ndPicture(x.id==='ksing'?'arc-karaoke':x.id)}<b>${esc(x.name)}</b></button>`).join('')}</div>`,go:rvBtn('See all games','go','fun')}},
+  daily(){const d=rvTry(()=>dqMin()?dailyQuizStatus():null,null);return d?.total?{t:'Daily quiz',b:`<b class="rv-big">${d.total-d.remaining}/${d.total}</b><p class="mut">${d.remaining?'done today':'All done for today'}</p>`,go:d.remaining?rvBtn('Start','go','daily-quiz',1):''}:null},
+  setup(){return {t:'Connect an AI',b:'<p class="mut">Then I can explain topics, look at your code and answer anything else. There are free ones to pick from.</p>',go:rvBtn('Choose one','ai','',1)}}
+};
+
+/* ---------- putting them on the screen ---------- */
+RVC.cards=[];RVC.shown=null;
+const rvShow=(...cards)=>{RVC.cards=cards.filter(Boolean).map(c=>Array.isArray(c)?c:[c]);RVC.shown=null;RVC.long=false;rvPlace()};
+function rvPlace(redraw){
+  const pan=document.getElementById('chatpanel');let box=document.getElementById('rv-pops');
+  if(!rvOn()||!pan||pan.hidden||ASKING||!RVC.cards.length){box?.remove();return}
+  if(!box){box=ndEl('div','rv-pops');box.id='rv-pops';box.setAttribute('role','group');box.setAttribute('aria-label','Cards from Revi')}
+  if(redraw||RVC.shown!==RVC.cards||!box.childElementCount){
+    const html=RVC.cards.map(([id,v],n)=>{const c=rvTry(()=>RV_CARDS[id](v),null);return c?`<section class="rv-pop" data-n="${n}"><header><b>${c.t}</b><button type="button" data-rv="x" aria-label="Close ${c.t}">${ND_I.x}</button></header>${c.b}${c.go?`<div class="rv-go">${c.go}</div>`:''}</section>`:''}).join('');
+    box.classList.toggle('still',!!redraw);box.innerHTML=html;RVC.shown=RVC.cards;if(!html){box.remove();return}
+    box.querySelectorAll('[data-rv-pic]').forEach(rvPicture);
+  }
+  /* beside the chat when there is room, otherwise in the chat under the answer */
+  const r=pan.getBoundingClientRect(),free=!PHONE()&&!pan.classList.contains('docked'),left=free&&r.left>=330,right=free&&!left&&innerWidth-r.right>=330;
+  box.classList.toggle('inside',!left&&!right);
+  if(!left&&!right){const log=document.getElementById('chatbody');box.removeAttribute('style');if(log&&(box.parentElement!==log||log.lastElementChild!==box))log.append(box);return}
+  if(box.parentElement!==document.body)document.body.append(box);
+  Object.assign(box.style,{left:right?r.right+18+'px':'auto',right:left?innerWidth-r.left+18+'px':'auto',bottom:Math.max(12,innerHeight-r.bottom)+'px'});
+  while(box.childElementCount>1&&box.offsetHeight>innerHeight-24)box.lastElementChild.remove();
+}
+const rvRefresh=()=>{if(document.getElementById('rv-pops'))rvPlace(true)};
+async function rvPicture(el){
+  const topic=el.dataset.rvPic,p=window.aiFacts&&!aiFacts.online()?null:await wikiImage('s:'+topic);
+  if(!el.isConnected)return;
+  if(!p){el.innerHTML=`<span class="mut">${window.aiFacts&&!aiFacts.online()?'Looking things up is turned off in Revi’s settings.':'No picture found. Try another word.'}</span>`;return}
+  el.innerHTML=`<img src="${esc(p.image)}" alt="${esc(topic)}" referrerpolicy="no-referrer"><a href="${esc(p.credit)}" target="_blank" rel="noopener noreferrer">Picture from Wikipedia</a>`;
+}
+addEventListener('resize',()=>requestAnimationFrame(()=>rvPlace()));
+setInterval(()=>{const t=document.querySelector('[data-rv-time]');if(!t)return;const s=timer.done?'Time’s up':fmtT(timerLeft());if(t.textContent!==s)t.textContent=s},500);
+
+/* ---------- pressing something on a card ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('.rv-pops [data-rv],.rv-after [data-rv]');if(!b)return;const a=b.dataset.rv,v=b.dataset.v;
+  if(a==='x'){const n=+b.closest('.rv-pop').dataset.n;RVC.cards=RVC.cards.filter((_,i)=>i!==n);RVC.shown=RVC.cards;b.closest('.rv-pop').remove();document.querySelectorAll('.rv-pop').forEach((p,i)=>p.dataset.n=i);if(!RVC.cards.length)document.getElementById('rv-pops')?.remove()}
+  else if(a==='go')rvAway(()=>openNavPage(v));
+  else if(a==='play')rvAway(()=>{const t=ndEl('button');t.dataset.a=v;t.hidden=true;app.append(t);t.click();t.remove()});
+  else if(a==='ai')rvAway(()=>{SETTAB='ai';settings();scrollTo(0,0)});
+  else if(a==='practise')rvAway(()=>ndPractise(ndQuestions()));
+  else if(a==='weak'){const k=new Set(rvScore().weak.slice(0,3).map(t=>t.k));rvAway(()=>{const l=ndQuestions().filter(q=>k.has(q.l));ndPractise([...l.filter(q=>P[q.id]?.r==='w'),...l.filter(q=>!P[q.id]?.r)],10)})}
+  else if(a==='pick'){
+    const q=BY[RVC.q?.id];if(!q||RVC.q.pick!=null)return;RVC.q.pick=+v;const ok=+v===q.a,o=P[q.id]||{n:0,ok:0};o.n++;if(ok)o.ok++;o.r=ok?'c':'w';o.ans=+v;P[q.id]=o;save();if(VIEW==='home')home();rvRefresh();
+  }
+  else if(a==='another'){const q=rvQuestion(RVC.q.about);if(q){rvUse(q,RVC.q.about);rvRefresh()}}
+  else if(a==='explain'){const q=BY[RVC.q.id],t=document.getElementById('askin');t.value=`Why is “${String(q.o[q.a]).slice(0,120)}” the right answer to this, and not “${String(q.o[RVC.q.pick]).slice(0,120)}”? ${String(q.q).slice(0,300)}`;ask()}
+  else if(a==='long'){RVC.long=true;rvRefresh()}
+  else if(a==='timer'){timerToggle();rvRefresh()}
+  else if(a==='timer0'){timer.done=false;timerSet(timer.len);rvRefresh()}
+  else if(a==='undo'){ntSave(ntLoad().filter(n=>n.id!==v));if(VIEW==='note')notePage();else if(VIEW==='overview')overviewPage();RVC.after='';b.parentElement.remove();rvShow('todo')}
+});
+function rvUse(q,about){RVC.last1=q.id;RVC.q={id:q.id,ord:shuffle(q.o.map((_,i)=>i)),pick:null,about}}
+
+/* ---------- answers it can give by itself ---------- */
+const RV_DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+/* the pages by name, so "open timetable" works */
+const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',karaoke:'karaoke',games:'fun',vault:'files'};
+function rvPage(want){
+  const w=want.replace(/^(?:the|my) /,'').replace(/ (?:page|tab|screen)$/,''),all=navAddablePages();
+  if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];
+  return w.length<3?null:all.find(p=>rvPlain(p[1])===w||p[0]===w)||all.find(p=>rvPlain(p[1])===w.replace(/s$/,''))||null;
+}
+function rvDaySay(n){
+  const l=rvClasses(n),name=c=>`${rvMod(c)}${c.span?' at '+rvAt(c.span.s):''}${c.type==='hbl'?' at home':ovClassRoom(c)&&!c.elearn?' in '+ovClassRoom(c):''}`,m=rvNow();
+  const nx=()=>{const x=rvNextDay(Math.max(1,n+1));return x?` Next is ${name(x.l[0])} ${rvDate(x.n,1)}.`:''};
+  if(!l.length)return `**No classes ${rvDate(n,1)}.**`+nx();
+  if(n)return `**${l.length===1?'One class':l.length+' classes'} ${rvDate(n,1)}.** ${l.slice(0,3).map(name).join(', then ')}.`;
+  const on=l.find(c=>c.span&&c.span.s<=m&&c.span.e>m),left=l.filter(c=>c.span&&c.span.s>m);
+  if(!on&&!left.length)return '**Your classes are done for today.**'+nx();
+  return (on?`**You are in ${rvMod(on)} now**, until ${rvAt(on.span.e)}.`:`**${left.length===1?'One class':left.length+' classes'} left today.**`)+(left.length?` Next is ${name(left[0])}.`:'');
+}
+function rvTestSay(l,none){
+  if(!l.length)return none;
+  const [a,...rest]=l,n=ovIn(a.date),soon=rest.filter(e=>ovIn(e.date)<=n+14).length;
+  return `**${rvTestName(a)} is ${n<2?rvIn(n):'first, '+rvIn(n)}.**`+(soon?` Then ${soon===1?'one more':soon+' more'} within two weeks${soon>1?', so start early':''}.`:rest[0]?` After that, ${rvTestName(rest[0])} ${rvIn(ovIn(rest[0].date))}.`:'');
+}
+function rvKnow(typed){
+  const t=rvPlain(typed),onQ=!!ASKQ?.q,mine='From your timetable';let m;
+  if(!t||typed.length>160)return null;
+  /* timer */
+  if((m=t.match(/^(?:(?:start|set|begin|run|make|give me) )?(?:an? |the |my )?(?:(\d{1,3}) ?(?:min|mins|minute|minutes|m) )?(?:study |focus |countdown )?timer(?: (?:for |to |of )?(\d{1,3}) ?(min|mins|minute|minutes|m|hour|hours|hr|h)?)?$/))&&(m[1]||m[2]||/^(start|set|begin|timer|run)/.test(t))){
+    const n=+(m[1]||m[2]||0)*(/^h/.test(m[3]||'')?60:1);if(n>360)return {say:'The timer goes up to 6 hours.',cards:['timer']};
+    timer.done=false;if(n)timerSet(n*60);if(!timer.run)timerToggle();return {say:`**Timer started, ${Math.round(timerLeft()/60)} minutes.** It keeps counting when you close this.`,cards:['timer']};
+  }
+  if(/^(?:stop|pause|cancel|end) (?:the |my )?timer$/.test(t)){if(timer.run)timerToggle();return {say:'Timer paused.',cards:['timer']}}
+  if(/^(?:open |use |show )?(?:the |a )?calculator$/.test(t))return {say:'Here is the calculator.',go:()=>rvAway(()=>calculator())};
+  /* notes: "remind me to submit the report tomorrow 3pm" */
+  if(m=typed.trim().match(/^(?:please |can you |could you |pls )?(?:remind me (?:to |about |that )?|(?:add|make|create|write|take|new) (?:an? )?(?:new )?(?:note|reminder|task|to-?do)(?: (?:to|that|for|about))?[:,]? |(?:note|reminder|to-?do)[:,] ?)(\S.*)$/i)){
+    const n=ndNoteWhen(m[1].trim());ndNoteAdd(n);const it=ntLoad()[0];if(VIEW==='note')notePage();else if(VIEW==='overview')overviewPage();
+    return {say:`**Added “${it.text}”**${it.day?' for '+ndWhen(it.day,it.time).replace(/^T(?=o)/,'t'):''}.`,cards:['todo'],undo:it.id};
+  }
+  if(m=t.match(/^(?:open|go to|take me to|bring me to|bring up) (.+)$/)){const p=rvPage(m[1]);if(p)return {say:`Opening ${p[1]}.`,go:()=>setTimeout(()=>rvAway(()=>openNavPage(p[0])),350)}}
+  const sum=window.aiFacts?.sum(typed);if(sum)return {say:sum,from:'Worked out by the app'};
+  if(onQ)return null; /* on a quiz question, everything else is about the question */
+
+  const has=r=>r.test(t),short=t.split(' ').length<=12,other=has(/\b(why|explain|difference|code|python|function|mean|means|meaning|define|definition|write|example|formula|algorithm|between|essay|email)\b/),day=RV_DAYS.findIndex(d=>has(new RegExp('\\b'+d.slice(0,3)+(d==='sunday'||d==='monday'||d==='friday'?'(?:day)?':'[a-z]*')+'\\b'))),ahead=day<0?null:(day-new Date().getDay()+7)%7;
+  if(has(/^(?:hi|hello|hey|yo|good (?:morning|afternoon|evening)|brief me|briefing|my day|today|what(?:s| is) (?:on )?(?:today|up)|what do i have (?:today|now)|status)$/)){
+    const tests=rvTests(),late=rvOpenNotes().filter(n=>n.day&&n.day<ntTodayIso()),h=new Date().getHours();
+    return {say:`Good ${h<12?'morning':h<18?'afternoon':'evening'}. ${rvHasTimetable()?rvDaySay(0):''}${tests[0]?` ${rvTestName(tests[0])} is ${rvIn(ovIn(tests[0].date))}.`:''}${late.length?` ${late.length===1?'One note is':late.length+' notes are'} late.`:''}`,cards:[rvClasses(0).length&&['day',0],'next','todo'],from:'From your timetable and notes'};
+  }
+  if(has(/^(?:help|what can (?:you|u) do|what do you know|how does this work|commands)$/))return {say:'I know your **classes**, **tests**, **notes** and **quiz results**, so I answer those at once. I can also **quiz you**, start a **timer** and **add notes**, like “remind me to submit the report tomorrow 3pm”.'+(SAMPLE?' Anything else goes to your AI.':''),cards:SAMPLE?[]:['setup']};
+  if(short&&!other){
+    /* tests and deadlines */
+    if(has(/\b(?:due|deadlines?|coming up|upcoming)\b/)||has(/\b(?:my|next|any|have|got|when|how (?:long|many days|many weeks))\b.*\b(?:tests?|exams?|assessments?|assignments?|projects?|submissions?|ica)\b/)&&!has(/\b(?:set|sets|split|data|accuracy|score|size)\b/)){
+      let l=rvTests(),none='**Nothing is coming up.** Add a test or project in Timetable and I will count down to it.';
+      const w=t.split(' ').filter(x=>x.length>1),named=l.filter(e=>{const n=rvPlain(rvTestName(e)+' '+(e._pname||'')).split(' ');return w.some(x=>x.length>2&&!/^(?:test|tests|exam|exams|project|projects|assignment|assignments|the|next|when|how|long|days|until|due|any|have|got|what|for|are|ica|coming)$/.test(x)&&n.includes(x))});
+      if(named.length){const num=w.find(x=>/^\d$/.test(x)),e=named.find(e=>!num||rvTestName(e).includes(num))||named[0];return {say:`**${rvTestName(e)} is ${rvIn(ovIn(e.date))}**, ${rvDate(ovIn(e.date),1)}.`.replace(/, (?:today|tomorrow)\.$/,'.'),cards:['next'],from:mine}}
+      const till=has(/\bthis week\b/)?(7-new Date().getDay())%7:has(/\bnext week\b/)?(7-new Date().getDay())%7+7:has(/\btoday\b/)?0:has(/\btomorrow|tmr\b/)?1:has(/\bthis month\b/)?new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate()-new Date().getDate():null;
+      if(till!=null){const near=l.filter(e=>ovIn(e.date)<=till);if(!near.length)return {say:`**Nothing is due ${has(/this week/)?'this week':has(/next week/)?'by the end of next week':has(/today/)?'today':has(/month/)?'this month':'tomorrow'}.**`+(l[0]?` ${rvTestName(l[0])} is next, ${rvIn(ovIn(l[0].date))}.`:''),cards:['next'],from:mine};l=near}
+      return {say:rvTestSay(l,none),cards:['next',has(/\bdue|deadline/)&&'todo'],from:mine};
+    }
+    /* classes */
+    if(has(/\b(?:class|classes|lessons?|timetable|lectures?|school)\b/)&&(ahead!=null||has(/\b(?:i|my|me|today|tonight|tomorrow|tmr|tmrw|week|now|next|later|left)\b/))){
+      if(!rvHasTimetable())return {say:'I cannot see a timetable yet. Import yours on the Timetable page, then ask me again.',go2:rvBtn('Open timetable','go','timetable')};
+      if(has(/\bweek\b/)){const f=rvNextDay(0);return {say:!f?'**No classes in the next two months.**':f.n>6?`**No classes this week.** School starts again ${rvDate(f.n,1)} with ${rvMod(f.l[0])} at ${rvAt(f.l[0].span?.s)}.`:'Here is your week.',cards:['week'],from:mine}}
+      const n=ahead!=null?ahead:has(/\b(?:tomorrow|tmr|tmrw)\b/)?1:0;let show=n;
+      if(!rvClasses(n).length){const x=rvNextDay(n+1);show=x?.n}
+      return {say:rvDaySay(n),cards:[show!=null&&(show>6?'week':['day',show])],from:mine};
+    }
+    /* how the quiz is going */
+    if(has(/\b(?:how am i doing|hows my (?:quiz|progress|study)|my (?:score|scores|progress|results?|marks?)|weak(?:est)? (?:topics?|areas?|points?|spots?)|what am i (?:weak|bad) (?:at|in)|what should i (?:revise|study|practi[sc]e|learn|do)|am i ready)\b/)){
+      const s=rvScore(),e=rvTests()[0],n=e?ovIn(e.date):99;
+      if(!s.all)return {say:`**${PNAME} has no questions yet.** Make a quiz from your notes and I will track how you do.`,go2:rvBtn('Open quiz','go','home')};
+      if(!s.tried)return {say:`**You have not tried any ${PNAME} questions yet.** Ten is a good start.`,cards:['score',n<15&&'next'],from:'From your quiz'};
+      const w=s.weak[0],lead=has(/should i|ready/)&&w?`**Start with ${w.name}.** You got ${w.wrong} wrong out of ${w.tried}.`:`**You got ${s.right} of ${s.tried} right in ${PNAME}.**${w?` ${w.name} is the weak one, ${w.wrong} wrong out of ${w.tried}.`:' Nothing wrong so far.'}`;
+      return {say:lead+(n<15?` ${rvTestName(e)} is ${rvIn(n)}.`:''),cards:['score',n<15&&'next'],from:'From your quiz results'};
+    }
+    /* notes to do */
+    if(has(/\b(?:to do|to dos|todo|todos|tasks?|reminders?|open notes?|my notes)\b(?: (?:today|now|left|list|for today|do i have|are left))?$/)){
+      const l=rvOpenNotes(),late=l.filter(n=>n.day&&n.day<ntTodayIso());
+      return {say:l.length?`**${l.length===1?'One open note':l.length+' open notes'}.** ${late.length?`${late.length===1?'One is':late.length+' are'} late: ${late[0].text.slice(0,70)}.`:'None are late.'}`:'**Your to-do list is clear.** Say “remind me to …” to add something.',cards:['todo'],from:'From your notes'};
+    }
+  }
+  if((m=t.match(/^(?:quiz|test|ask) me(?: (?:with )?(?:an?|one|another)? ?(?:quick )?question)?(?: (?:on|about|in|from) (.+))?$/)||t.match(/^(?:give me )?(?:an?|one|another|next) (?:quiz |practice |quick )?question(?: (?:on|about|from) (.+))?$/))){
+    const q=rvQuestion(m[1]);if(q){rvUse(q,m[1]);return {say:m[1]?`Here is one about ${m[1]}.`:P[q.id]?.r==='w'?'Here is one you got wrong before.':'Here is one for you.',cards:['ask']}}
+    return {say:m[1]?`I could not find a question about ${m[1]} in ${PNAME}.`:`**${PNAME} has no short questions yet.** Make a quiz from your notes first.`,go2:rvBtn('Open quiz','go','home')};
+  }
+  if(has(/^(?:start |do |open )?(?:the |my |todays )?daily quiz$/))return {say:'Your daily quiz.',cards:['daily']};
+  if(short&&has(/\b(?:bored|take a break|need a break|play (?:a )?game|play something|which game|what game)\b/))return {say:'Take five minutes, then come back.',cards:['play']};
+  if(m=t.match(/^(?:show me |find |get )?(?:an? |the )?(?:picture|photo|image|pic)s? of (?:an? |the )?(.{2,60})$/)||t.match(/^what (?:does|do) (?:an? |the )?(.{2,50}?) look like$/))return {say:`Here is ${m[1]}.`,cards:[['pic',m[1]]]};
+  return null;
+}
+/* the cards that go with a question for the AI */
+function rvHints(typed){
+  if(ASKQ?.q)return [];
+  const t=rvPlain(typed),has=r=>r.test(t),out=[],note=window.aiFacts?.notes(typed,aiBridge.notesText());
+  if(has(/\b(?:plan|schedule|prepare|revise|revision|cram|exam|tests?|due|deadline)\b/)&&!has(/\btest set|unit test|t test\b/))out.push('next');
+  if(has(/\b(?:revise|revision|weak|practi[sc]e|mistakes?|wrong)\b/))out.push('score');
+  if(has(/\b(?:today|tomorrow|this week|busy|free time)\b/)&&rvClasses(0).length)out.push(['day',0]);
+  if(note)out.unshift(['note',note]);
+  return out.slice(0,2);
+}
+/* the same facts for the AI, only when the question needs them */
+function rvContext(typed){
+  if(ASKQ?.q||!/\b(?:class|classes|lessons?|timetable|today|tomorrow|week|plan|schedule|next|deadline|tests?|exams?|due|busy|free|revis\w*|prepare|study)\b/i.test(typed))return '';
+  const l=rvTests().slice(0,6).map(e=>`${rvTestName(e)} ${rvIn(ovIn(e.date))}`).join('; '),c=rvClasses(0).map(c=>rvMod(c)+' '+rvAt(c.span?.s)).join('; '),n=rvOpenNotes().slice(0,6).map(n=>n.text.slice(0,80)+(n.day?` (${n.day})`:'')).join('; ');
+  return `\n\nThe student's own plan (now ${new Date().toLocaleString('en-SG',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'})}):\nClasses today: ${c||'none'}\nTests and projects: ${l||'none'}\nTo do: ${n||'none'}`;
+}
+/* ask() in src/ai/chat.js calls this first. True means it is answered and the AI is not needed */
+function rvAnswer(typed){
+  let r=rvTry(()=>rvKnow(typed),null);
+  if(!r){
+    const hints=rvTry(()=>rvHints(typed),[]);
+    if(SAMPLE){rvShow(...hints);return false}
+    const n=window.aiFacts?.notes(typed,aiBridge.notesText());
+    r=n?{say:`I found this in your notes on **${n.title}**.`,cards:[['note',n],'setup'],from:'From your notes'}:{say:'I need an AI for that one. Your classes, tests, notes, quiz and timer work without it.',cards:['setup']};
+  }
+  const {q,reveal,order,where}=ASKQ,same={hint:!reveal,choiceOrder:order?.join(','),questionId:q?.id,where},at=Date.now(),t=document.getElementById('askin');
+  CHAT.m.push({role:'user',content:typed,time:at,...same},{role:'assistant',content:r.say,time:at+1,...(r.from?{foot:r.from}:{}),...same});
+  chatSave(CHAT,KEY);if(t){t.value='';t.style.height=''}
+  RVC.after=r.undo?rvBtn('Undo','undo',r.undo):r.go2||'';RVC.afterAt=at+1;
+  rvShow(...(r.cards||[]));drawChat();rvToLast();r.go?.();
+  return true;
+}
+/* your question at the top, the answer and cards under it */
+function rvToLast(){
+  const log=document.getElementById('chatbody'),l=log?.querySelectorAll('.msg.user'),u=l?.[l.length-1];if(!u)return;
+  log.scrollTop+=u.getBoundingClientRect().top-log.getBoundingClientRect().top-10;
+}
+/* the questions to tap, from what this student really has */
+function rvAsks(){
+  const out=[],s=rvTry(rvScore,{all:0,weak:[]}),asked=rvPlain(CHAT.m.findLast?.(m=>m.role==='user')?.content||'');
+  if(rvTests().length)out.push('What’s due soon?');
+  if(rvHasTimetable())out.push(rvClasses(0).length?'What classes do I have today?':'What classes do I have this week?');
+  if(s.all)out.push('How am I doing?','Quiz me');
+  if(SAMPLE&&s.weak[0])out.push(`Explain ${s.weak[0].name} simply`);
+  out.push('Start a 25 min timer','I need a break');
+  return out.filter(x=>rvPlain(x)!==asked).slice(0,6);
+}
+/* ready: put it on what is already drawn */
+window.rvReady=true;
+if(NEW_DESIGN){const pan=document.getElementById('chatpanel');if(pan&&!pan.querySelector('.rv-core')){rvPanel(pan);if(ASKQ)chatUI()}menuFab()}
 /*@file src/main/first-visit.js*/
 /* ---------- Priority 1: Unlimited Quiz, Friend Nudge, Folder Onboarding & PWA Share Target ---------- */
 function quizStartUnlimited(){

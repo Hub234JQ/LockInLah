@@ -254,7 +254,7 @@ document.addEventListener('click',e=>{
   else if(a==='topic'){CFG.labs=CFG.labs.includes(v)?CFG.labs.filter(k=>k!==v):[...CFG.labs,v];save();home();app.querySelector(`[data-nd=topic][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true})}
   else if(a==='note')ntOpenDetailModal(v);
   else if(a==='tick'||a==='undo'){
-    const it=ntLoad().find(x=>x.id===v),done=a==='tick',redraw=VIEW==='note'?notePage:overviewPage;if(!it)return;
+    const it=ntLoad().find(x=>x.id===v),done=a==='tick',redraw=()=>{if(VIEW==='note')notePage();else if(VIEW==='overview')overviewPage();rvRefresh()};if(!it)return;
     const save=()=>{ntSave(ntLoad().map(x=>x.id===v?{...x,done,doneAt:done?Date.now():0}:x));redraw()};
     showModal(done?'Mark as done?':'Put it back?',esc(it.text),done?'Mark done':'Put back',save);
   }

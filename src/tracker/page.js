@@ -297,28 +297,29 @@ const TK_CODER='You are a friendly code tutor for a polytechnic student who want
 /* passwords and keys written into a file never go to the AI: links with a login, KEY=value settings, and quoted values in code */
 const tkCodeMask=(f,l)=>{l=l.replace(/(:\/\/[^\s:/@]+:)(?![{$])[^\s@/]+@/g,'$1•••@');
   return /\.(py|md|m?js|cjs|tsx?|jsx?|ipynb)$/i.test(f)?l.replace(/((?:password|passwd|secret|token|api_?key)\w*["']?\s*[:=]\s*)(["'])[^"']{4,}\2/gi,'$1$2•••$2'):l.replace(/((?:password|passwd|secret|token|api_?key)\w*["']?\s*[:=]\s*)\S.*/i,'$1•••')};
-function tkCodeCtx(pid,q=''){
+function tkCodeCtx(pid,q='',peek=false){
   if(VIEW!=='tracker'||TK.tab!=='code'||!TKC.f)return '';const d=tkLoad(),p=tkCur(d),s=p?.id===pid?tkCodeSrc():null;if(!s)return '';
   const C=tkCodeFiles(d,p),f=TKC.f,L=s.lines,n=L.length,parts=tkCodeParts(s),max=tkAI()?.prov==='lmstudio'?12000:36000,num=i=>`${i}| ${tkCodeMask(f,L[i-1])}`,v=C.own?.[f];
   const size=L.reduce((t,l)=>t+l.length+6,0),lm=tkAI()?.prov==='lmstudio';q=String(q).split(' ('+f)[0];
   /* which lines the question is about: the selection, a named function, "line 40", or the part asked about just before ("why does it…") */
   const words=[...new Set(q.toLowerCase().match(/[a-z_]\w{2,}/g)||[])],hit=parts.find(o=>words.includes(o.n.toLowerCase())),line=Math.min(n,+(/\blines?\s+(\d+)/i.exec(q)?.[1]||0));
   let at=TKC.a?[TKC.a,TKC.b]:hit?[hit.a,hit.b]:line?[line,line]:TKC.last?.f===f&&/\b(it|its|that|this|they|these|those)\b/i.test(q)&&!/\bfile\b/i.test(q)?TKC.last.at:null;
-  TKC.last=at?{f,at}:null;
+  if(!peek)TKC.last=at?{f,at}:null;
   let a=1,b=n;
   if(size>max){
     if(at)[a,b]=at;else{b=1;let best=0;const rare=words.filter(w=>!/^(the|this|that|what|does|how|why|file|code|explain|simply|function|line|lines|and|for|with|are|you|can|step|here|walk|through|need|from|other|files)$/.test(w));
-      L.forEach((l,i)=>{const k=l.toLowerCase(),c=rare.filter(w=>k.includes(w)).length;if(c>best){best=c;a=b=i+1}})}
+      L.forEach((l,i)=>{const k=l.toLowerCase(),c=rare.filter(w=>k.includes(w)).length;if(c>best){best=c;a=b=i+1}});if(!best&&TKC.win?.f===f)[a,b]=TKC.win.ab} /* "yes", "go on": the same part as before */
     /* a small model answers better with the part in question and a little around it */
     let used=0;for(let i=a;i<=b;i++){used+=L[i-1].length+6;if(used>max){b=Math.max(a,i-1);break}}
     const room=at&&lm?Math.min(max,used+2500):max;
     for(let up=true,stuck=0;used<room&&stuck<2;up=!up){const i=up?a-1:b+1;if(i<1||i>n){stuck++;continue}stuck=0;used+=L[i-1].length+6;if(used>room)break;up?a--:b++}
   }
+  if(!peek)TKC.win=size>max?{f,ab:[a,b]}:null;
   const steps=(C.M.files.get(f)?.steps||[]).map(o=>[o.s.does,o.s.why].filter(Boolean).join(' ')).filter(Boolean).slice(-2).join(' ').slice(0,500),list=(C.mine.length?C.mine:C.all).filter(x=>x!==f).join(', ').slice(0,1200);
-  return `${TK_CODER}\n\nProject: ${p.name}\nOpen file: ${f} (${tkPlural(n,'line')}${v?.o?', owner: '+v.o:''})${steps?'\nWhat the tracker says about it: '+steps:''}${list?'\nOther files (not shown): '+list:''}`
+  return {text:`${TK_CODER}\n\nProject: ${p.name}\nOpen file: ${f} (${tkPlural(n,'line')}${v?.o?', owner: '+v.o:''})${steps?'\nWhat the tracker says about it: '+steps:''}${list?'\nOther files (not shown): '+list:''}`
     +(parts.length&&size>max?`\nAll named parts, with first line: ${parts.map(o=>o.n+' '+o.l).join(', ').slice(0,2500)}`:'')
-    +(at?`\nThe question is about ${at[0]===at[1]?'line '+at[0]:`lines ${at[0]} to ${at[1]}`}${!TKC.a&&hit?' ('+hit.n+')':''}. The number before each | is the line number.`:'')
-    +`\n\n${a===1&&b===n?'The whole file':`Lines ${a} to ${b} of ${n} (the file is long, so only this part is shown)`}:\n${TK_F3}\n${Array.from({length:b-a+1},(_,i)=>num(a+i)).join('\n')}\n${TK_F3}`;
+    +`\nThe number before each | is the line number.\n\n${a===1&&b===n?'The whole file':`Lines ${a} to ${b} of ${n} (the file is long, so only this part is shown)`}:\n${TK_F3}\n${Array.from({length:b-a+1},(_,i)=>num(a+i)).join('\n')}\n${TK_F3}`,
+    about:at?`\nThe question is about ${at[0]===at[1]?'line '+at[0]:`lines ${at[0]} to ${at[1]}`}${!TKC.a&&hit?' ('+hit.n+')':''}.`:''};
 }
 const tkCodeAt=()=>TKC.f+(TKC.a?` line${TKC.a===TKC.b?' '+TKC.a:`s ${TKC.a}-${TKC.b}`}`:'');
 /* ask bar: changes with the selected lines, so it is redrawn on its own without touching the code box */
@@ -377,7 +378,7 @@ function tkCodeAction(a,v,b){
   const s=tkCodeSrc();if(!s)return;const wrap=b.closest('.tk-askwrap');
   if(a==='code-copy')return tkCopy(v==='sel'&&TKC.a?s.lines.slice(TKC.a-1,TKC.b).join('\n'):s.lines.join('\n'),wrap,v==='sel'?'Lines copied ✓':'File copied ✓');
   if(a==='code-ask'){const el=document.getElementById('tk-codeask'),q=b.dataset.q||el?.value.trim()||'';if(!q){el?.focus();return}
-    if(!tkAI()){const p=tkCur(tkLoad());return tkCopy(tkCodeCtx(p.id,q)+'\n\nMy question: '+q,wrap)}
+    if(!tkAI()){const p=tkCur(tkLoad());const c=tkCodeCtx(p.id,q);return tkCopy(c.text+c.about+'\n\nMy question: '+q,wrap)}
     if(ASKING){const m=wrap.querySelector('.tk-copied');if(m)m.textContent='The AI is still answering. Try again in a moment.';return}
     if(!b.dataset.q&&el)el.value='';return tkToChat(q+' ('+tkCodeAt()+')')}
 }

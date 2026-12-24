@@ -8,11 +8,12 @@
     if (/^(?:why|how so|continue|go on|and then|explain (?:that|it)|give me an example|what about|fix it|show me how)\b/i.test(q) && complex.test(previous)) return 12;
     return 4;
   }
-  function candidates(selected, ids, target) {
+  // ready = the models in memory. Swapping takes LM Studio about half a minute, so the one that is ready goes first.
+  function candidates(selected, ids, target, ready = []) {
     if (!size(selected) || !target) return [selected];
     const available = ids.filter(id => typeof id === 'string' && size(id));
     const pick = n => size(selected) === n && available.includes(selected) ? selected : available.find(id => size(id) === n);
-    const ordered = [pick(target), pick(target === 4 ? 12 : 4)].filter(Boolean);
+    const ordered = [pick(target), pick(target === 4 ? 12 : 4)].filter(Boolean).sort((a, b) => ready.includes(b) - ready.includes(a));
     return ordered.length ? ordered : [selected];
   }
   window.reviModels = { size, task, candidates };

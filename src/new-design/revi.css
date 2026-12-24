@@ -1,0 +1,119 @@
+/* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
+:root[data-design=new]{
+  /* the round button is the crystal */
+  #menufab.rv-bub{right:22px;bottom:22px;width:62px;height:62px;display:grid;place-items:center;border:0;background:light-dark(#171717,#2b2b2a);box-shadow:0 8px 22px -8px #000a;
+    canvas{width:52px;height:52px;pointer-events:none}
+    &:hover{background:light-dark(#2b2b2a,#393937)}
+    &.open{transform:none}&.open .fab-badge{transform:translateX(-50%)}
+  }
+  .fab-badge{background:var(--pop);border-color:var(--line);color:var(--ink)}
+  body.chat-open #menufab.rv-bub,body[data-view=noema] #menufab.rv-bub{display:none}
+  .rv-hint{position:fixed;right:96px;bottom:32px;z-index:60;max-width:240px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--pop);color:var(--ink);font:500 14px/1.35 Inter,system-ui,sans-serif;text-align:left;box-shadow:0 14px 30px -18px #000a;animation:rv-in .35s .8s both}
+
+  /* the window */
+  .chatpanel{right:22px;bottom:22px;width:min(350px,calc(100vw - 16px));height:min(610px,calc(100dvh - 44px));background:var(--pop);border:1px solid var(--line);border-radius:14px;box-shadow:0 26px 60px -24px #000c;animation:rv-up .28s cubic-bezier(.2,.9,.25,1)}
+  .chatpanel.big:not(.docked){width:min(560px,calc(100vw - 44px));height:min(760px,calc(100dvh - 44px))}
+  .chatpanel.docked{box-shadow:none}
+  .chatpanel .chd{gap:2px;padding:7px 7px 0 16px;border:0;background:none;color:var(--ink)}
+  .chatpanel .cht{display:flex;align-items:baseline;gap:9px;line-height:1.3}
+  .chatpanel .cht b{font-size:17px;letter-spacing:-.01em}.chatpanel .cht b::before{display:none}
+  .chatpanel #chwhere{flex:1;min-width:0;font-size:14px;color:var(--mut)}
+  .chatpanel .chd button{width:44px;height:44px;border-radius:8px;color:var(--ink)}
+  .chatpanel .chd button:hover{background:var(--zone)}
+  .rv-core{height:148px;flex:none;display:grid;place-items:center;overflow:hidden;transition:height .25s;canvas{width:240px;height:148px}}
+  .chatpanel:is(.docked,.on-question) .rv-core{height:92px;canvas{height:92px;width:150px}}
+
+  /* the menu under the three dots */
+  .rv-menu{position:absolute;top:54px;right:8px;left:auto;z-index:5;width:min(286px,calc(100% - 16px));max-height:calc(100% - 66px);overflow-y:auto;scrollbar-width:thin;padding:6px;background:var(--pop);border:1px solid var(--line);border-radius:12px;box-shadow:0 22px 46px -22px #000c}
+  .rv-menu[hidden],.rv-menu [hidden]{display:none!important}
+  .rv-menu .rv-mi,.chatpanel .rv-menu #chclr{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin:0;padding:0 11px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 15px/1.3 Inter,system-ui,sans-serif;text-align:left}
+  .rv-menu button.rv-mi:hover{background:var(--zone)}
+  .rv-menu #chsplit{font-size:0}.rv-menu #chsplit::after{content:attr(title);font-size:15px}
+  .rv-talks select{flex:1;min-width:0;max-width:150px;min-height:36px;font-size:14px;padding-block:4px}
+  .chatpanel .rv-menu .rv-model{display:flex!important;align-items:center;gap:8px;margin-top:4px;padding:8px 11px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);select{flex:1;max-width:none;min-width:0;min-height:36px!important;font-size:14px!important}}
+  .rv-tools:not(:empty){margin-top:4px;padding:8px 11px 8px;border-top:1px solid var(--line);h4{margin:0 0 7px;font-size:13px;font-weight:600;color:var(--mut)}>div{display:flex;flex-wrap:wrap;gap:6px}.btn{min-height:40px;padding:5px 12px;font-size:14px}}
+  .chatpanel .chsty{border:0;padding:4px 16px 12px;background:none}
+
+  /* what was said: your words in a soft bubble, Revi's straight on the page */
+  .chatpanel .chb{padding:4px 16px 12px;gap:12px;scrollbar-width:none;overscroll-behavior:contain}
+  .chatpanel .chb .msg{font-size:15px;line-height:1.5;box-shadow:none}
+  .chatpanel .chb .msg.user{background:var(--zone);color:var(--ink);border-radius:12px 12px 4px 12px;padding:8px 13px;max-width:88%}
+  .chatpanel .chb .msg.assistant{max-width:100%;width:100%;background:none;border:0;border-radius:0;padding:0}
+  .chatpanel .chb .msg code{font-size:13.5px}
+  .chatpanel .chb .mmeta{font-size:12px;margin-top:4px;opacity:1}
+  .chatpanel .chb .msg.user .mmeta{display:none}
+  .chatpanel .mmeta .mcopy{border:0;padding:0 2px;color:var(--mut);font-weight:500;font-size:12px;text-decoration:underline;text-underline-offset:3px}.chatpanel .mmeta .mcopy:hover{color:var(--ink)}
+  .chatpanel .chb>p.mut,.chatpanel #askmsgs>p.mut{border:0;background:none;padding:0;font-size:12.5px}
+  .chatpanel .chempty{margin:0;padding:0;text-align:left;font-size:15px;line-height:1.5;color:var(--mut);b{color:var(--ink);font-size:17px}p{margin:2px 0 0}}
+  .chatpanel .wait .wt{font-size:12px}.chatpanel .wait .wtr{height:3px}.chatpanel .wait .wf{background:var(--ink)}
+  .rv-after{display:flex;gap:7px;flex-wrap:wrap}.rv-after .btn{min-height:40px;padding:5px 13px;font-size:14px}
+
+  /* questions to tap, and the box to type in */
+  .chatpanel .ch-prompts{gap:7px;padding:4px 16px 10px;background:none;mask-image:none;-webkit-mask-image:none;scroll-padding-inline:16px}
+  .chatpanel .ch-prompts>*{min-height:40px;padding:0 13px;background:none;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500;transform:none!important}
+  .chatpanel .ch-prompts>*:hover{border-color:var(--ink);background:none}
+  .chatpanel .chbar{position:absolute;right:14px;bottom:var(--chat-footer,120px);padding:0;border:0;background:none;z-index:2}
+  .chatpanel .chatts{border:0;background:none;padding:0 14px 8px}
+  .chatpanel .chf{margin:0 12px 12px;padding:4px;gap:2px;border:1.5px solid var(--line);border-radius:12px;background:var(--pop);align-items:end}
+  .chatpanel .chf:focus-within{border-color:var(--ink)}
+  .chatpanel .chf #askin{min-height:42px;padding:10px 6px;border:0;border-radius:0;background:none;font-size:15.5px;box-shadow:none!important;outline:0!important}
+  .chatpanel .chf :is(#chatt,#chsend){flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:9px;font-size:0}
+  .chatpanel .chf #chatt{background:none;color:var(--mut)}.chatpanel .chf #chatt:hover{color:var(--ink);background:var(--zone)}
+  .chatpanel .chf #chsend{background:var(--co);color:var(--coi)}
+  .chatpanel .chf .d2-i{width:21px;height:21px}
+
+  /* the cards: they come out of the crystal and sit beside the chat */
+  .rv-pops{position:fixed;z-index:41;width:300px;display:flex;flex-direction:column;gap:12px;pointer-events:none}
+  .rv-pop{pointer-events:auto;padding:8px 14px 14px;background:var(--pop);border:1px solid var(--line);border-radius:12px;box-shadow:0 22px 46px -24px #000c;font-size:15px;line-height:1.45;color:var(--ink);animation:rv-out .42s cubic-bezier(.2,.9,.25,1) both}
+  .rv-pop:nth-child(2){animation-delay:.12s}.rv-pop:nth-child(3){animation-delay:.22s}
+  .rv-pops:not(.inside) .rv-pop:nth-child(2){margin:0 34px 0 -34px}
+  .rv-pops.still .rv-pop{animation:none}
+  .rv-pop>header{display:flex;align-items:center;justify-content:space-between;min-height:36px;b{font-size:16px;letter-spacing:-.01em}button{width:36px;height:36px;margin-right:-8px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--mut)}button:hover{color:var(--ink);background:var(--zone)}}
+  .rv-pop p{margin:0}.rv-pop p.mut{font-size:14px}
+  .rv-li{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;
+    >span:not(.d2-tag,.d2-sq),.rv-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    small{color:var(--mut);font-size:13px;margin-left:3px}
+    i{flex:none;font-style:normal;font-size:14px;color:var(--mut)}i.late{color:var(--no)}
+    .d2-sq{max-width:112px;flex:none}
+    .rv-t{min-height:42px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+  }
+  button.rv-li:hover>span,.rv-t:hover{text-decoration:underline;text-underline-offset:3px}
+  .rv-go{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;.btn{flex:1;min-height:42px;padding:6px 12px;font-size:14.5px}}
+  .rv-big{display:block;font:700 40px/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  .rv-q{font-weight:600;overflow-wrap:anywhere}.rv-pop pre{margin:8px 0 0;font-size:12.5px;max-height:150px}
+  .rv-opts{display:grid;gap:6px;margin-top:10px;button{min-height:42px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14.5px;line-height:1.35;text-align:left;overflow-wrap:anywhere}button:not(:disabled):hover{border-color:var(--ink)}button:disabled{opacity:.6}button.c{border-color:var(--ok);background:var(--okz);opacity:1}button.w{border-color:var(--no);background:var(--noz);opacity:1}}
+  .rv-say{padding-top:10px;font-size:14.5px;.ok{color:var(--ok)}.no{color:var(--no)}}
+  .rv-quote{margin-top:3px!important;overflow-wrap:anywhere}
+  .rv-pic{display:grid;gap:5px;min-height:60px;align-content:center;img{width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:var(--zone)}a{font-size:13px}}
+  .rv-games{display:grid;grid-template-columns:1fr 1fr;gap:9px;button{padding:0;border:0;background:none;color:var(--ink);font:600 14px/1.3 Inter,sans-serif;text-align:left}svg{display:block;width:100%;aspect-ratio:8/5;border-radius:8px;margin-bottom:5px}button:hover b{text-decoration:underline}}
+
+  /* inside the chat (phones, split screen, no room beside it): one row you can push sideways */
+  .rv-pops.inside{position:static;z-index:auto;flex:none;width:auto;flex-direction:row;gap:10px;margin:0 -16px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:16px;align-items:start;pointer-events:auto}
+  .rv-pops.inside .rv-pop{flex:0 0 min(262px,86%);box-shadow:none;scroll-snap-align:start;animation-name:rv-in}.rv-pops.inside .rv-pop:only-child{flex-basis:100%}
+
+  &[data-look=glass]{.chatpanel,.rv-pop,.rv-menu,.rv-hint{background:#2b2223e6;backdrop-filter:blur(18px)}.chatpanel .chf{background:none}}
+
+  @media (max-width:600px), (max-width:960px) and (max-height:500px){
+    #menufab.rv-bub{right:14px!important;bottom:calc(var(--navh,64px) + 14px)!important;width:56px!important;height:56px!important;min-width:56px!important}
+    #menufab.rv-bub canvas{width:46px;height:46px}
+    .rv-hint{right:80px;bottom:calc(var(--navh,64px) + 20px);max-width:210px}
+    /* a sheet from the bottom, over the bar. On a question it takes the lower half, so the question stays in view */
+    .chatpanel,.chatpanel.big{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:var(--rv-kb,0px)!important;z-index:70;width:100%!important;max-width:none;height:min(720px,94dvh)!important;max-height:calc(var(--rv-vh,100dvh) - 10px)!important;border-width:1px 0 0;border-radius:18px 18px 0 0;box-shadow:0 -18px 50px -20px #000a;padding-bottom:env(safe-area-inset-bottom)}
+    .chatpanel.on-question:not(.big){height:52dvh!important}
+    .chatpanel .chd::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--un)}
+    .chatpanel:not(.big) .chd{padding:10px 7px 0 16px}.chatpanel .chd{padding-top:10px}
+    .chatpanel:not(.big) .chd button{width:44px;height:44px}
+    .chatpanel .chgrip{display:none}
+    .rv-core,.rv-core canvas{height:124px}
+    .chatpanel.on-question:not(.big) .rv-core{display:none}
+    .chatpanel:not(.big) .ch-prompts{padding:4px 16px 10px}.chatpanel:not(.big) .ch-prompts>*{min-height:40px;padding:0 13px;font-size:14px}
+    .chatpanel:not(.big) .chf{padding:4px}.chatpanel .chf #askin{min-height:42px!important;padding:10px 6px!important;font-size:16px}
+    .rv-menu .rv-mi{min-height:48px;font-size:16px}
+    body.chat-open:not(.chat-big){padding-bottom:52dvh}
+  }
+  @media (max-height:640px) and (min-width:601px){.rv-core,.rv-core canvas{height:92px}}
+  @media (prefers-reduced-motion:reduce){.rv-pop,.rv-hint,.chatpanel{animation:none}}
+}
+@keyframes rv-out{from{opacity:0;transform:translate(150px,30px) scale(.55)}to{opacity:1;transform:none}}
+@keyframes rv-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes rv-up{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}

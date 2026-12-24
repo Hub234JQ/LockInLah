@@ -73,7 +73,7 @@ function fabSettingsHTML(){
   };
   const first=all.slice(0,main).map((e,i)=>row(e,i)).join(''),more=all.slice(main).map((e,i)=>row(e,i+main)).join('');
   return `<div class="gap"></div><section class="zone fab-settings" aria-labelledby="fab-settings-title">
-    <div class="set-row"><div><h3 id="fab-settings-title">Circle shortcuts</h3><p class="mut fs-sub">Tap ✦ to open the circle. Use the arrows to change the order.</p></div><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
+    <div class="set-row"><div><h3 id="fab-settings-title">Circle shortcuts</h3><p class="mut fs-sub">${rvOn()?'Hold the Revi button, or right-click it, to open these. They are also in the chat under ⋯.':'Tap ✦ to open the circle.'} Use the arrows to change the order.</p></div><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
     <div class="fs-main"><label for="fab-main-count">Show around the circle</label><select id="fab-main-count">${FAB_MAIN_OPTS.map(v=>`<option value="${v}"${v===main?' selected':''}>First ${v}</option>`).join('')}</select></div>
     ${all.length?`<h4 class="fs-h">Shown first</h4><ol class="fs-list">${first}</ol>
     <h4 class="fs-h">More <span class="mut">· tap +${Math.max(0,all.length-main)} in the circle, scroll or swipe to see these</span></h4>${more?`<ol class="fs-list" start="${main+1}">${more}</ol>`:'<p class="mut fs-empty">Nothing here. Shortcuts after the first '+main+' go here.</p>'}`:'<p class="mut">No shortcuts added.</p>'}

@@ -6,7 +6,8 @@ const MUSIC_MINIMIZE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="
 let musicHideTimer;
 const TOOL_ORDER='rq-tool-pin-order';
 const toolPinKey=id=>id==='music-panel'?MUSIC_PINNED:'rq-pin-'+id;
-const toolShouldPin=id=>!UTILITY_MOBILE.matches&&ls.get(toolPinKey(id),false)===true;
+/* only the music player can sit in the side column. Chat, calculator and timer always float */
+const toolShouldPin=id=>id==='music-panel'&&!UTILITY_MOBILE.matches&&ls.get(toolPinKey(id),false)===true;
 const utilityOrder=()=>{const order=ls.get(TOOL_ORDER,[]);return Array.isArray(order)?order:[]};
 function toolPinControls(title,icon=false){
   return `<span class="utility-order" hidden><button type="button" class="chip" data-pin-move="-1" aria-label="Move ${title} up" title="Move up">↑</button><button type="button" class="chip" data-pin-move="1" aria-label="Move ${title} down" title="Move down">↓</button></span><button type="button" class="chip tool-pin-button" data-tool-pin="${title}" ${icon?'data-pin-icon':''} aria-pressed="false">Pin</button>`;

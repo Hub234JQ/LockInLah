@@ -29,7 +29,6 @@ function openTimer(){
     panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','timer-title');
     panel.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
-      if(b.matches('[data-tool-pin]')){toggleToolPin(panel);return}
       if(b.matches('[data-pin-move]'))return;
       timer.done=false;
       if(b.id==='timer-close'){closeTimer();return}
@@ -54,12 +53,12 @@ function closeTimer(keepPin=false){
 }
 function drawTimer(){
   const panel=document.getElementById('timer-panel');if(!panel||panel.hidden)return;
-  panel.innerHTML=`<header class="calculator-head"><h2 id="timer-title">Timer</h2><div class="tool-header-actions">${toolPinControls('Timer')}<button class="chip" id="timer-close" type="button" aria-label="Close timer">✕</button></div></header>
+  panel.innerHTML=`<header class="calculator-head"><h2 id="timer-title">Timer</h2><div class="tool-header-actions"><button class="chip" id="timer-close" type="button" aria-label="Close timer">✕</button></div></header>
     <section class="zone"><div id="timer-left" class="timer-big" role="timer" aria-live="off">${timer.done?"Time's up!":fmtT(timerLeft())}</div>
     <div class="row" style="justify-content:center"><button class="btn" id="timer-go" type="button">${timer.run?'Pause':timerLeft()<timer.len&&timerLeft()>0?'Resume':'Start'}</button><button class="chip" id="timer-reset" type="button">Reset</button></div>
     <div class="timer-options"><div class="row timer-presets">${[5,10,25,50].map(m=>`<button class="chip${timer.len===m*60?' on':''}" type="button" data-tmin="${m}">${m} min</button>`).join('')}</div>
     <div class="row"><input id="timer-min" type="number" min="1" max="360" step="1" inputmode="numeric" placeholder="Minutes" aria-label="Custom minutes" style="flex:1 1 90px"><button class="chip" id="timer-set" type="button">Set</button></div>
-    <p class="mut" style="margin:8px 0 0">Keeps counting when closed. The time shows on the ✦ bubble and it beeps when done.</p></div></section>`;
+    <p class="mut" style="margin:8px 0 0">Keeps counting when closed. The time shows on the round button, and it beeps when done.</p></div></section>`;
   dockUtilityPanel(panel,toolShouldPin(panel.id));
 }
 /* one menu bubble (SAO-style): tap it and AI, Calc and Music pop out to pick from */
@@ -110,7 +109,8 @@ function menuFab(){
       else if(e.key==='Enter'){const act=menu.querySelector('.fm-item.fm-act');if(act&&!act.disabled){e.preventDefault();toggleFabMenu(false);fabPick(act.dataset.fm)}}
     });
   }
-  fab.hidden=VIEW==='gate'||signedOutVisitor()||!fabShortcuts().length;
+  if(window.rvReady&&NEW_DESIGN)rvBubble(fab);
+  fab.hidden=VIEW==='gate'||signedOutVisitor()||(!fabShortcuts().length&&!rvOn());
   document.body.classList.toggle('is-guest',signedOutVisitor());
   if(fab.hidden)toggleFabMenu(false);
   placeMenuLauncher(fab);
