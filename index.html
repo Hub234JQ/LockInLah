@@ -4458,6 +4458,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .nav-destinations button[data-page][aria-current=page]{color:var(--ink)!important;font-weight:700}
   .nav-destinations :is(.d2-n,.d2-face,.d2-gap){display:none}
   #app .dashboard-head{gap:6px 4px}#app .dashboard-head :is(h2,h1){font-size:25px}#app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 0}
+  #app .dashboard-head:not(.d2-cover) p.mut{display:none}
   .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
   .d2-find{border:0;width:44px;height:44px;padding:0;justify-content:center;color:var(--ink)}.d2-find :is(span,kbd){display:none}
   .d2-ib{width:44px;height:44px}
@@ -4509,8 +4510,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .d2-cta:is(:hover,:focus-visible) .pen{animation:d2-write 1.1s ease-in-out infinite}
 
   /* Overview: every module is an exercise book on a shelf */
-  .d2-shelf{display:flex;align-items:end;gap:13px;margin:26px 0 0;padding:16px 2px 0;border-bottom:2px solid var(--ink);overflow:clip;overflow-clip-margin:20px}
-  .d2-book{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-width:0;max-width:122px;height:152px;padding:12px 9px 10px 17px;border:0;border-radius:2px 7px 0 0;background:var(--c);color:var(--t);text-align:left;cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+  .d2-shelf{display:flex;align-items:end;gap:13px;margin:26px 0 0;padding:16px 2px 0;border-bottom:2px solid var(--ink);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf::-webkit-scrollbar{display:none}
+  .d2-book{position:relative;display:flex;flex-direction:column;flex:1 0 92px;min-width:0;max-width:122px;height:152px;padding:12px 9px 10px 17px;border:0;border-radius:2px 7px 0 0;background:var(--c);color:var(--t);text-align:left;cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
   .d2-book::before{content:"";position:absolute;inset:0 auto 0 0;width:8px;border-radius:2px 0 0 0;background:#0000002b}
   .d2-book:hover{transform:translateY(-7px)}.d2-book[aria-pressed=true]{transform:translateY(-14px)}
   .d2-book .lb{display:block;padding:6px 7px 7px;border-radius:2px;background:#fff;color:#171717;font-size:13px;line-height:1.2}
@@ -4528,6 +4529,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 
   /* Quiz: opens with the cover colour of the module */
   .d2-cover{align-items:end!important;gap:16px 20px!important;margin:-22px 0 0!important;padding:18px 0 22px;background:var(--c);color:var(--t);box-shadow:0 0 0 100vmax var(--c);clip-path:inset(0 -100vmax)}
+  #app .d2-cover>.quiz-go,#app .d2-cover>.row{flex:none}
   #app .d2-cover h2{font-size:32px;letter-spacing:-.025em;line-height:1.05}.d2-cover>:first-child{flex:1 1 280px;min-width:0}
   .d2-cover :is(p,.mut,small){color:inherit!important;opacity:.94}
   .d2-cover .backbtn{color:inherit}.d2-cover .backbtn:hover{background:#ffffff26;color:inherit}
@@ -4553,6 +4555,11 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .role-tag,.help-tag,.help-new,.hp-badge{background:none!important;border:1px solid var(--line)!important;color:var(--mut)!important}
   .dq-hero,.lb-me{background:none!important;border:1px solid var(--line)!important;box-shadow:none!important}
   .cell-ok,.cell-warn,.cell-bad{border-color:var(--line)!important}
+
+  /* Files: list on the left, the page on the right */
+  .fx-item.on{background:var(--zone);color:var(--ink);font-weight:600}.fx-item:hover{background:var(--zone)}.fx-ic.dir{color:var(--mut)}.fx-src-pill{color:var(--mut)!important;font-weight:500}
+  .fx-tabs{background:none;border-bottom-color:var(--line)}.fx-tab.on{background:none!important;border-color:transparent!important;box-shadow:inset 0 -3px 0 var(--ink);color:var(--ink)}
+  .fx-hbtn{border-radius:8px;background:none}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}
 
   /* Profile: numbers first */
   .profile-avatar{border-color:var(--line);background:var(--zone);color:var(--ink)}.pf-kicker{font-size:14px;text-transform:none;letter-spacing:0}
@@ -4582,12 +4589,12 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .nt-add{padding:0;margin:14px 0 0!important;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important}.nt-add:focus-within{border-color:var(--ink)}
   .nt-add-row{display:flex;align-items:center;gap:12px;min-height:50px}.nt-add-row>.d2-i{color:var(--mut)}
   .nt-add-row input{flex:1;min-width:0;min-height:44px;padding:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;font-size:16px}.nt-add-row input::placeholder{color:var(--mut);opacity:1}
-  .nt-add .btn{min-height:36px!important;padding:0 14px!important;border-radius:8px!important}.nt-add:not(.more) :is(.nt-add-meta,.btn){display:none}.nt-add-meta{padding:2px 0 12px;gap:8px}
+  .nt-add .btn{min-height:36px!important;padding:0 14px!important;border-radius:8px!important}.nt-add:not(.more,:focus-within) :is(.nt-add-meta,.btn){display:none}.nt-add-meta{padding:2px 0 12px;gap:8px}
   #app .nt-row{gap:12px;min-height:48px;margin:0;padding:6px 0;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;background:none;flex-wrap:nowrap;align-items:center}
   #app .nt-row:hover{background:none}#app .nt-row-b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:36px}
   #app .nt-row-b b{flex:1 1 200px;font-size:16px;font-weight:400;color:var(--ink)}#app .nt-row-b:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
   #app .nt-row-b small{flex:none;font-size:14px;color:var(--mut)}#app .nt-row.late small{color:var(--no);font-weight:600}#app .nt-row-desc{order:9;flex:1 1 100%;font-size:14px}
-  #app .nt-acts{gap:2px;opacity:0;transition:opacity .15s}#app .nt-row:is(:hover,:focus-within) .nt-acts{opacity:1}#app .nt-acts [data-np=toggle]{display:none}
+  #app .nt-row{position:relative}#app .nt-acts{position:absolute;inset:4px 0 4px auto;align-items:center;gap:2px;padding-left:10px;background:var(--bg);opacity:0;transition:opacity .15s}#app .nt-row:is(:hover,:focus-within) .nt-acts{opacity:1}#app .nt-acts [data-np=toggle]{display:none}
   #app .nt-acts .btn{width:36px;height:36px;min-height:36px;padding:0;border:0;background:none;color:var(--mut)!important}#app .nt-acts .btn:hover{color:var(--ink)!important;background:var(--zone)}#app .nt-acts [data-np=del]:hover{color:var(--no)!important}
   .ov-done-cb{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:21px;height:21px;margin:0;border:1.6px solid var(--mut);border-radius:50%;background:none;cursor:pointer}.ov-done-cb::before{content:"";position:absolute;inset:-12px}.ov-done-cb:hover{border-color:var(--ink)}
   .ov-done-cb:checked{border-color:var(--ok);background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.500'%3E%3Cpath d='m6 12.500 4 4L18 8'/%3E%3C/svg%3E") center/14px no-repeat}
@@ -4596,7 +4603,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   /* Timetable: flat weeks, classes and tests in the colour of their module */
   .d2-cls{background:var(--c)!important;color:var(--t)!important;border:0!important;border-radius:4px!important;box-shadow:none!important}.d2-cls *{color:inherit!important}.d2-cls :is(.ov-tag,.cls-pill,.sem-ebtn){background:none!important;border-color:color-mix(in srgb,currentColor 45%,transparent)!important}.d2-cls :is(.sem-ebtn,.ov-tag){border:0!important;padding-left:0!important}.d2-cls .sem-ebtn:hover{background:#00000024!important}
   #tt-tl{margin:0;padding:0}
-  .tt-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 14px;border-bottom:1px solid var(--line)}.tt-fbar .tt-project-tabs{order:1;flex:1 1 400px;width:auto;min-width:0;margin:0;border:0}.tt-fbar .tt-seg{order:2}.tt-fbar .tt-fgrp{order:3}.tt-fbar .tt-project-search{display:none!important}
+  .tt-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 14px;border-bottom:1px solid var(--line)}.tt-fbar .tt-project-tabs{order:1;flex:1 1 400px;width:auto;min-width:0;margin:0;border:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.tt-fbar .tt-seg{order:2}.tt-fbar .tt-fgrp{order:3}.tt-fbar .tt-project-search{display:none!important}
   .tt-seg,.nt-tabs{padding:0!important;gap:16px!important;border:0!important;border-radius:0!important;background:none!important}
   :is(.tt-seg,.nt-tabs)>button{padding:0 1px!important;min-height:38px!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;background:none!important;color:var(--mut)!important;font-size:14.5px!important;font-weight:500!important}:is(.tt-seg,.nt-tabs)>button.on{color:var(--ink)!important;border-bottom-color:var(--ink)!important}
   .tt-sq{border-radius:8px!important;background:none}.tt-sq:hover{border-color:var(--ink)}
@@ -4614,10 +4621,10 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
   .d2-next{margin-top:22px}.d2-next .btns{width:100%}.d2-next .btn{flex:1;white-space:nowrap}
   .d2-sect,.d2-folds{margin-top:26px}.d2-fold>div{padding-left:0}
-  .d2-cover{flex-wrap:wrap!important;margin:-12px 0 0!important;padding:10px 0 18px;gap:14px!important}#app .d2-cover h2{font-size:27px}.d2-cover .quiz-go{width:100%}.d2-cover .quiz-go .btn{flex:1}
+  .d2-cover{flex-wrap:wrap!important;margin:-12px 0 0!important;padding:10px 0 18px;gap:12px 6px!important}#app .d2-cover h2{font-size:26px}#app .d2-cover>:first-child{flex:1 1 200px}#app .d2-cover>.row{flex:none}#app .d2-cover>.quiz-go{flex:1 1 100%}.d2-cover .quiz-go .btn{flex:1}
   .d2-topic{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0}.d2-topic>.d2-sq{grid-row:2;grid-column:1/-1;padding-left:35px}.d2-topic>.w{grid-row:1;grid-column:2}
   .d2-sq>:is(i,button){width:13px;height:13px}
-  .gm-grid.d2-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.d2-games .gm-tile.big{grid-column:span 1}.d2-games .gm-tile.big:first-child{grid-column:1/-1}.d2-games .gm-tile.big:not(:first-child)>.d2-pic{aspect-ratio:16/10}.d2-games .gm-tile b{font-size:16px}
+  .gm-grid.d2-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.gm-grid.d2-games .gm-tile{grid-column:auto!important}.gm-grid.d2-games .gm-tile.big:first-child{grid-column:1/-1!important}.d2-games .gm-tile.big:not(:first-child)>.d2-pic{aspect-ratio:16/10}.d2-games .gm-tile b{font-size:16px}
   .pf-stats{gap:18px 26px}.pf-stat b{font-size:34px}
   #app .nt-acts{display:none}#app .nt-row-b b{flex-basis:140px}.nt-add-row input{font-size:16px}
   .d2-q>.q{font-size:20px}.d2-ask .zone>.row{font-size:15px}
@@ -45742,7 +45749,7 @@ const ND_PICS=(()=>{
   const board4=sv('#2f6b4f','<g fill="#fff"><path d="M30 60h72v72H30z"/><path d="M124 60h72v72h-72z"/><path d="M218 60h72v72h-72z"/></g><g fill="#171717">'+[30,124,218].map(x=>[0,1,2].map(r=>[0,1,2].map(c=>(r+c)%2?`<path d="M${x+c*24} ${60+r*24}h24v24h-24z"/>`:'').join('')).join('')).join('')+'</g><path fill="none" stroke="#e2ad27" stroke-width="6" stroke-linecap="round" d="M66 48c30-34 60-34 90-4M160 148c30 34 60 34 90 4"/>');
   return {'anime-play':ani,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':screen,analytics:scan};
 })();
-const ndPicture=key=>ND_PICS[key]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
+const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[key]]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
 /*@file src/new-design/menu.js*/
 /* ---------- NEW DESIGN: sidebar in groups (Study, Fun), Settings and you at the bottom, names under the phone buttons ----------
    navRender() in src/main/sidebar.js still draws the list, so the student's own order, names and folders keep working. */
@@ -45824,10 +45831,13 @@ const ndCta=(say,win,attrs)=>`<button type="button" class="btn d2-cta" ${attrs}>
 
 /* ---------- top of a page: title, search, bell ---------- */
 function ndTop(){
-  const head=app.querySelector('.dashboard-head');if(!head||head.querySelector('.d2-find')||signedOutVisitor()||VIEW==='gate')return;
+  const head=app.querySelector('.dashboard-head');if(!head||head.querySelector('.d2-find')||VIEW==='gate')return;
   if(head.closest('.d2-cover')||head.classList.contains('d2-cover'))return;
-  const own=[...head.children].filter(x=>x.classList.contains('row')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
-  bell?.remove();if(own&&own!==head.firstElementChild){own.classList.add('d2-own');own.hidden=!own.querySelector('button,summary,a,select,input:not([hidden]),.coin-tag')}
+  const own=[...head.children].filter(x=>!x.matches('.backbtn,h1,h2,p,.project-strip,.set-tabs')&&!x.querySelector('h1,h2')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
+  bell?.remove();if(own){own.classList.add('d2-own');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
+  /* tabs get a line of their own under the title */
+  const tabs=[...head.children].find(x=>x.matches('.project-strip,.set-tabs'));if(tabs)head.after(tabs);
+  if(signedOutVisitor())return;
   head.append(row);
   row.insertAdjacentHTML('beforeend',`<button type="button" class="d2-find" data-nd="find" aria-label="Search">${ND_I.find}<span>Search</span><kbd>Ctrl K</kbd></button>`);
   if(bell){row.append(bell)}else row.insertAdjacentHTML('beforeend',ntBellBtnHTML());
@@ -45923,7 +45933,7 @@ function ndQuizHome(){
   const folds=ndEl('div','d2-folds'),filt=cfg.querySelector('.quiz-filter'),wrong=ndQuestions().filter(q=>P[q.id]?.r==='w').sort((a,b)=>(P[b.id].t||0)-(P[a.id].t||0));
   if(filt){const box=[...filt.querySelectorAll('.chips')],set=ndEl('div','row','<button type="button" class="btn alt" data-a="start-setup">Order, timer and number of questions</button>');folds.append(ndFold('opt','Options',esc([filt.querySelector('summary .mut')?.textContent.replace(/^All$/,''),quizSetSummary()].filter(Boolean).join(' · ')),[...box,set]))}
   if(wrong.length)folds.append(ndFold('wrong','Wrong questions',`${wrong.length} to redo`,`<div class="row" style="margin-bottom:6px"><button type="button" class="btn alt" data-nd="redo">Practise ${wrong.length===1?'it':'these'} again</button></div><div class="cells d2-list">${wrong.slice(0,60).map(q=>`<button type="button" class="d2-row" data-rev="${q.id}"><span class="g">${esc(String(q.q).replace(/[`*_#]/g,'').slice(0,140))}</span><span class="w">${esc(LN[q.l]||q.l)}</span></button>`).join('')}</div>`));
-  const trk=app.querySelector('.question-tracker');if(trk){trk.className='question-tracker d2-fold';trk.querySelector('summary').insertAdjacentHTML('afterbegin',ND_I.go);const box=ndEl('div');box.append(...[...trk.children].slice(1));trk.append(box);folds.append(trk)}
+  const trk=app.querySelector('.question-tracker');if(trk){trk.className='question-tracker d2-fold';const sm=trk.querySelector('summary');sm.firstElementChild.outerHTML='<b>Question tracker</b>';sm.insertAdjacentHTML('afterbegin',ND_I.go);const box=ndEl('div');box.append(...[...trk.children].slice(1));trk.append(box);folds.append(trk)}
   const msg=[...cfg.children].filter(x=>x.matches('p[role=status],.gen-box,#gen-box,.gb')||x.querySelector?.('[data-a^=gen]'));
   cfg.replaceWith(...[resume,...msg,sect,folds].filter(Boolean));
 }
@@ -45994,7 +46004,7 @@ function ndTiles(){
   const p=app.querySelector('.gm-head p.mut');if(p&&/in this folder|activities ready/.test(p.textContent))p.remove();
   /* the Fun page: folders of pictures, and one button for something random */
   if(VIEW!=='fun'||FUN_EDIT)return;
-  app.querySelector('.ov-sum3')?.remove();const h=app.querySelector('.gm-head h2'),own=app.querySelector('.gm-head>.row');if(h)h.textContent='Fun';
+  app.querySelector('.ov-sum3')?.remove();const h=app.querySelector('.gm-head h2'),own=[...app.querySelector('.gm-head').children].find(x=>x.matches('.row')&&!x.querySelector('h2'));if(h)h.textContent='Fun';
   if(app.querySelectorAll('.gm-tile[data-a]').length>2)own?.insertAdjacentHTML('afterbegin','<button type="button" class="chip" data-nd="surprise">Surprise me</button>');
   for(const s of app.querySelectorAll('.fun-folder-sec')){s.className='fun-folder-sec d2-sect';s.removeAttribute('style');const t=s.querySelector('h3');t.innerHTML=esc(t.textContent.trim()).replace(/ \((\d+)\)$/,' <span>$1</span>')}
 }

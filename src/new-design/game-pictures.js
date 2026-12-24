@@ -18,4 +18,4 @@ const ND_PICS=(()=>{
   const board4=sv('#2f6b4f','<g fill="#fff"><path d="M30 60h72v72H30z"/><path d="M124 60h72v72h-72z"/><path d="M218 60h72v72h-72z"/></g><g fill="#171717">'+[30,124,218].map(x=>[0,1,2].map(r=>[0,1,2].map(c=>(r+c)%2?`<path d="M${x+c*24} ${60+r*24}h24v24h-24z"/>`:'').join('')).join('')).join('')+'</g><path fill="none" stroke="#e2ad27" stroke-width="6" stroke-linecap="round" d="M66 48c30-34 60-34 90-4M160 148c30 34 60 34 90 4"/>');
   return {'anime-play':ani,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':screen,analytics:scan};
 })();
-const ndPicture=key=>ND_PICS[key]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
+const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[key]]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');

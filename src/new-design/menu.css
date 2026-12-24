@@ -63,6 +63,7 @@
   .nav-destinations button[data-page][aria-current=page]{color:var(--ink)!important;font-weight:700}
   .nav-destinations :is(.d2-n,.d2-face,.d2-gap){display:none}
   #app .dashboard-head{gap:6px 4px}#app .dashboard-head :is(h2,h1){font-size:25px}#app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 0}
+  #app .dashboard-head:not(.d2-cover) p.mut{display:none}
   .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
   .d2-find{border:0;width:44px;height:44px;padding:0;justify-content:center;color:var(--ink)}.d2-find :is(span,kbd){display:none}
   .d2-ib{width:44px;height:44px}

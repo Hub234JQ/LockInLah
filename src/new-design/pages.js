@@ -42,10 +42,13 @@ const ndCta=(say,win,attrs)=>`<button type="button" class="btn d2-cta" ${attrs}>
 
 /* ---------- top of a page: title, search, bell ---------- */
 function ndTop(){
-  const head=app.querySelector('.dashboard-head');if(!head||head.querySelector('.d2-find')||signedOutVisitor()||VIEW==='gate')return;
+  const head=app.querySelector('.dashboard-head');if(!head||head.querySelector('.d2-find')||VIEW==='gate')return;
   if(head.closest('.d2-cover')||head.classList.contains('d2-cover'))return;
-  const own=[...head.children].filter(x=>x.classList.contains('row')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
-  bell?.remove();if(own&&own!==head.firstElementChild){own.classList.add('d2-own');own.hidden=!own.querySelector('button,summary,a,select,input:not([hidden]),.coin-tag')}
+  const own=[...head.children].filter(x=>!x.matches('.backbtn,h1,h2,p,.project-strip,.set-tabs')&&!x.querySelector('h1,h2')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
+  bell?.remove();if(own){own.classList.add('d2-own');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
+  /* tabs get a line of their own under the title */
+  const tabs=[...head.children].find(x=>x.matches('.project-strip,.set-tabs'));if(tabs)head.after(tabs);
+  if(signedOutVisitor())return;
   head.append(row);
   row.insertAdjacentHTML('beforeend',`<button type="button" class="d2-find" data-nd="find" aria-label="Search">${ND_I.find}<span>Search</span><kbd>Ctrl K</kbd></button>`);
   if(bell){row.append(bell)}else row.insertAdjacentHTML('beforeend',ntBellBtnHTML());
@@ -141,7 +144,7 @@ function ndQuizHome(){
   const folds=ndEl('div','d2-folds'),filt=cfg.querySelector('.quiz-filter'),wrong=ndQuestions().filter(q=>P[q.id]?.r==='w').sort((a,b)=>(P[b.id].t||0)-(P[a.id].t||0));
   if(filt){const box=[...filt.querySelectorAll('.chips')],set=ndEl('div','row','<button type="button" class="btn alt" data-a="start-setup">Order, timer and number of questions</button>');folds.append(ndFold('opt','Options',esc([filt.querySelector('summary .mut')?.textContent.replace(/^All$/,''),quizSetSummary()].filter(Boolean).join(' · ')),[...box,set]))}
   if(wrong.length)folds.append(ndFold('wrong','Wrong questions',`${wrong.length} to redo`,`<div class="row" style="margin-bottom:6px"><button type="button" class="btn alt" data-nd="redo">Practise ${wrong.length===1?'it':'these'} again</button></div><div class="cells d2-list">${wrong.slice(0,60).map(q=>`<button type="button" class="d2-row" data-rev="${q.id}"><span class="g">${esc(String(q.q).replace(/[`*_#]/g,'').slice(0,140))}</span><span class="w">${esc(LN[q.l]||q.l)}</span></button>`).join('')}</div>`));
-  const trk=app.querySelector('.question-tracker');if(trk){trk.className='question-tracker d2-fold';trk.querySelector('summary').insertAdjacentHTML('afterbegin',ND_I.go);const box=ndEl('div');box.append(...[...trk.children].slice(1));trk.append(box);folds.append(trk)}
+  const trk=app.querySelector('.question-tracker');if(trk){trk.className='question-tracker d2-fold';const sm=trk.querySelector('summary');sm.firstElementChild.outerHTML='<b>Question tracker</b>';sm.insertAdjacentHTML('afterbegin',ND_I.go);const box=ndEl('div');box.append(...[...trk.children].slice(1));trk.append(box);folds.append(trk)}
   const msg=[...cfg.children].filter(x=>x.matches('p[role=status],.gen-box,#gen-box,.gb')||x.querySelector?.('[data-a^=gen]'));
   cfg.replaceWith(...[resume,...msg,sect,folds].filter(Boolean));
 }
@@ -212,7 +215,7 @@ function ndTiles(){
   const p=app.querySelector('.gm-head p.mut');if(p&&/in this folder|activities ready/.test(p.textContent))p.remove();
   /* the Fun page: folders of pictures, and one button for something random */
   if(VIEW!=='fun'||FUN_EDIT)return;
-  app.querySelector('.ov-sum3')?.remove();const h=app.querySelector('.gm-head h2'),own=app.querySelector('.gm-head>.row');if(h)h.textContent='Fun';
+  app.querySelector('.ov-sum3')?.remove();const h=app.querySelector('.gm-head h2'),own=[...app.querySelector('.gm-head').children].find(x=>x.matches('.row')&&!x.querySelector('h2'));if(h)h.textContent='Fun';
   if(app.querySelectorAll('.gm-tile[data-a]').length>2)own?.insertAdjacentHTML('afterbegin','<button type="button" class="chip" data-nd="surprise">Surprise me</button>');
   for(const s of app.querySelectorAll('.fun-folder-sec')){s.className='fun-folder-sec d2-sect';s.removeAttribute('style');const t=s.querySelector('h3');t.innerHTML=esc(t.textContent.trim()).replace(/ \((\d+)\)$/,' <span>$1</span>')}
 }
