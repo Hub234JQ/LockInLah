@@ -1,7 +1,7 @@
 const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/';
 const coreScript = coreBase + 'ffmpeg-core.js';
 
-/* Output size for each quality choice. "copy" keeps the original video without re-encoding. */
+/* Output size for fixed quality choices. "compress" keeps source resolution. */
 const SIZES = { fast: [640, 360, 28], standard: [960, 540, 25], high: [1280, 720, 23], fullhd: [1920, 1080, 20] };
 
 self.onmessage = async (event) => {
@@ -52,6 +52,19 @@ self.onmessage = async (event) => {
     let output = SIZES[quality] || SIZES.standard;
     let matchAudio = false;
     let sourceAudio, copySize;
+    if (quality === 'compress') {
+      let largest = [0, 0];
+      for (let index = 0; index < clips.length; index++) {
+        const input = '/sources/video-' + index;
+        const video = JSON.parse(probe(input, 'v:0', 'width,height:stream_side_data=rotation', 'json')).streams?.[0];
+        if (!video?.width || !video.height) throw new Error('Could not determine a source video’s resolution.');
+        const rotation = video.side_data_list?.find(data => data.rotation != null)?.rotation || 0;
+        const rotated = Math.abs(rotation) % 180 === 90;
+        const [width, height] = rotated ? [video.height, video.width] : [video.width, video.height];
+        if (width * height > largest[0] * largest[1]) largest = [width, height];
+      }
+      output = [Math.ceil(largest[0] / 2) * 2, Math.ceil(largest[1] / 2) * 2, 20];
+    }
     if (quality === 'copy') {
       const videoFormats = new Set(), audioFormats = new Set();
       let compatibleVideo = true, compatibleAudio = true, largest = [0, 0];
@@ -103,9 +116,10 @@ self.onmessage = async (event) => {
         const sources = ['-ss', String(clip.clipStart), '-i', input];
         if (!hasAudio) sources.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
         const fullHD = quality === 'fullhd';
+        const sourceResolution = quality === 'compress';
         const videoOptions = matchAudio ? ['-c:v', 'copy', '-avoid_negative_ts', 'make_zero'] : [
           '-vf', `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fullHD ? 30 : 24}`,
-          '-c:v', 'libx264', '-preset', fullHD ? 'superfast' : 'ultrafast', '-tune', 'fastdecode', '-crf', String(crf), '-pix_fmt', 'yuv420p'
+          '-c:v', 'libx264', '-preset', sourceResolution ? 'medium' : (fullHD ? 'superfast' : 'ultrafast'), '-tune', 'fastdecode', '-crf', String(crf), '-pix_fmt', 'yuv420p'
         ];
         run('exec', [
           '-v', 'error', '-y', ...sources, '-t', String(clip.clipLength),
