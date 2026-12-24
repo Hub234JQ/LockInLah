@@ -875,9 +875,48 @@ body.noe-on #app{max-width:1600px!important}
       + `Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. Current project: ${b.project?.() || 'none'}.`
       + day + (notes ? '\nTheir pending notes:\n' + notes : '') + (res ? '\nTheir quiz results:\n' + res : '');
   }
+  // Handle explicit picture requests before both study commands and model prompts.
+  function pictureRequest(q) {
+    const request = q.replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '')
+      .replace(/^(?:hey |hi )?revi[, ]+/i, '').replace(/^please[, ]+/i, '')
+      .replace(/^(?:(?:can|could|would|will) you |can i (?:see|get|have) |i(?:'d like| want) (?:to see )?)(?:please )?/i, '')
+      .replace(/^(?:show|find|get|display|give|bring up|pull up|search for)(?: me| us)? /i, '')
+      .replace(/,? please$/i, '');
+    const match = request.match(/^(?:(?:an?|the|some) )?(?:images?|pictures?|photos?|photographs?|pics?|illustrations?)(?: (?:of|for|showing) (.+))?$/i);
+    if (!match) return null;
+    const topic = (match[1] || '').replace(/^(?:a|an|the) /i, '').trim();
+    return /^(?:it|that|this|one|them|that again)?$/i.test(topic) ? S.subject || '' : topic;
+  }
+  async function showRequestedPicture(q, topic) {
+    halt(); S.ask = null;
+    const turn = S.turn, resume = S.byVoice && CFG.talk;
+    S.subject = topic.slice(0, 80);
+    openPicture(false);
+    $('.noe-ideas').replaceChildren();
+    if (!topic || topic.length > 80) {
+      setMode('idle');
+      showAnswer(q, 'What should I show? Try “Show me a photo of a bed.”', true);
+      if (resume) listen();
+      return;
+    }
+    setMode('idle', 'Finding an image…');
+    $('.noe-words').replaceChildren();
+    const found = await findPicture();
+    if (turn !== S.turn || found == null) return;
+    const reply = found ? 'Here’s a reference image.' : 'I couldn’t load that image. Try another subject.';
+    showAnswer(q, reply, true);
+    setMode('speak');
+    await speak(reply, turn, found ? 'こちらが参考画像です。' : '画像を取得できませんでした。別の言葉でお試しください。');
+    if (turn !== S.turn) return;
+    setMode('idle');
+    if (resume && CFG.talk && !S.retry) listen();
+  }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q) return;
-    S.waitQ = ''; closePicture(); S.subject = ''; wake(true);
+    const topic = pictureRequest(q);
+    S.waitQ = ''; closePicture(); wake(true);
+    if (topic !== null) return showRequestedPicture(q, topic);
+    S.subject = '';
     if (command(q)) return;
     if (!B().ready?.()) { needAI(); return; }
     halt(); const turn = ++S.turn; wake(true);
@@ -984,7 +1023,7 @@ body.noe-on #app{max-width:1600px!important}
     $('.noe-spot').hidden = false;
     const toggle = $('[data-noe=picture]'); toggle.textContent = 'Show image'; toggle.setAttribute('aria-expanded', 'false');
   }
-  function openPicture() {
+  function openPicture(focus = true) {
     const panel = $('.noe-picture');
     if (!panel.hidden) { closePicture(); return; }
     panel.hidden = false;
@@ -992,7 +1031,7 @@ body.noe-on #app{max-width:1600px!important}
     const toggle = $('[data-noe=picture]'); toggle.textContent = 'Hide image'; toggle.setAttribute('aria-expanded', 'true');
     $('#noe-topic').value = S.subject || '';
     $('.noe-photo').textContent = 'Search Wikipedia for a reference image. Only the topic above is sent.';
-    $('#noe-topic').focus(); $('#noe-topic').select();
+    if (focus) { $('#noe-topic').focus(); $('#noe-topic').select(); }
   }
   async function findPicture() {
     const topic = $('#noe-topic').value.trim();
@@ -1016,8 +1055,11 @@ body.noe-on #app{max-width:1600px!important}
       expand.href = result.image; expand.target = '_blank'; expand.rel = 'noopener noreferrer';
       expand.title = 'Open full image'; expand.append(photo);
       box.replaceChildren(expand, link);
+      return true;
     } catch {
-      if (status.isConnected) status.textContent = 'No image loaded. Try a simpler topic or check your connection.';
+      if (!status.isConnected) return;
+      status.textContent = 'No image loaded. Try a simpler topic or check your connection.';
+      return false;
     }
   }
   function drawLog() { const l = $('.noe-log'); if (l) l.innerHTML = S.chat.length ? S.chat.map(m => `<div class="${m.role === 'user' ? 'me' : ''}">${m.role === 'user' ? esc(m.content) : (B().md || esc)(m.content)}</div>`).join('') : '<p>Nothing yet. Your chats stay on this device.</p>'; }
