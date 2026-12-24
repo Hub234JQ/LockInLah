@@ -2369,6 +2369,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ai-prov.on{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co);background:color-mix(in srgb,var(--co) 10%,var(--bg))}
 .ai-prov b{font-size:15px}.ai-prov small{color:var(--mut);font-size:12px}
 .ai-lms{display:flex;flex-direction:column;gap:12px}.ai-lms .ais{margin:0}.ai-lms .ais-row .btn{min-height:36px;padding:4px 14px;font-size:14px}.ai-lms ol{padding-left:20px;display:grid;gap:4px}
+.lms-controls .lms-auto{display:flex;align-items:center;gap:8px;margin-top:14px}.lms-controls .lms-auto input{width:auto}.lms-controls details>small{color:var(--mut)}
 .lms-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
 .lms-controls>.ais{flex:1;min-width:155px;margin:0}
 .lms-controls details[open]{width:100%}
@@ -6555,18 +6556,43 @@ function makeLMStudio(localModel){
   return model;
 }
 /* LM Studio first on this laptop; when it is off or fails, the online AI you have a key for answers instead */
-function makeLocalFirst(){
-  const local=makeLMStudio();let other=null,otherId='';
+function makeLocalFirst(localOnly=false){
+  let other=null,otherId='';
   const run=async(how,x,o={})=>{
-    const call=m=>how?m.json(x,o):m(x,o),id=provChain()[0];
-    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';AINAME=PROVS.lmstudio.name;
-    if(!id)return call(local);
-    const on=await lmsModels(requestSignal(AbortSignal.timeout(3000),o.signal)).then(r=>r.ok,()=>false);
-    o.signal?.throwIfAborted();
-    if(on)try{return await call(local)}catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;w.why='LM Studio had a problem'}
-    else w.why='LM Studio is off';
+    const selected=ls.get(PROVS.lmstudio.mkey,''),router=window.reviModels;
+    const target=o.reviSize&&router?.size(selected)&&ls.get('rq-revi-auto',true)?o.reviSize:0;
+    const id=localOnly?'':provChain()[0];
+    let streamed=false;
+    const opts=o.onText?{...o,onText:r=>{if(r.text)streamed=true;o.onText(r)}}:o;
+    const call=m=>how?m.json(x,opts):m(x,opts);
+    w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';if(!localOnly)AINAME=PROVS.lmstudio.name;
+    let online=true,ids=[];
+    if(id||target){
+      try{
+        const r=await lmsModels(requestSignal(AbortSignal.timeout(3000),o.signal));
+        online=r.ok;
+        if(online&&target)ids=(await r.json()).data?.map(m=>m.id)||[];
+      }catch{online=false}
+      o.signal?.throwIfAborted();
+    }
+    if(online||!id){
+      const models=target?router.candidates(selected,ids,target):[selected];
+      for(const model of models){
+        try{
+          const result=await call(makeLMStudio(model));
+          if(o.reviSize&&!how)result.reviModel=model;
+          return result;
+        }catch(e){
+          if(streamed||o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;
+          if(model===models.at(-1)&&!id)throw e;
+          w.why='LM Studio had a problem';
+        }
+      }
+    }else w.why='LM Studio is off';
     if(otherId!==id){otherId=id;other=makeAuto(id)}
-    const r=await call(other);w.prov=other.prov;w.gemini=other.gemini;w.switched=PROVS[other.prov].name;return r;
+    const r=await call(other);w.prov=other.prov;w.gemini=other.gemini;w.switched=PROVS[other.prov].name;
+    if(o.reviSize&&!how)r.reviModel=w.switched;
+    return r;
   };
   const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov='lmstudio';w.gemini=false;w.switched='';return w;
 }
@@ -6599,6 +6625,8 @@ function lmStudioSettings(){
       ${using?'<button type="button" class="chip" data-a="lms-test">Test</button>':''}
       <details><summary class="chip">More</summary>
         <div class="chips">${window.aiServer?.slot('tools')||''}${using?find+'<button type="button" class="chip" data-a="lms-stop">Stop using</button>':''}</div>
+        <label class="lms-auto"><input type="checkbox" id="revi-auto" ${ls.get('rq-revi-auto',true)?'checked':''}> Automatically switch Gemma 3 models for Revi</label>
+        <small>With Gemma 3 selected, use 4B for quick replies and 12B for complex questions and images when available.</small>
         ${window.aiServer?.guide()||''}
       </details>
     </div>
@@ -7251,7 +7279,8 @@ async function ask(spokenText){
   /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
   let fact=null;
   if(!q&&!tk&&!att.length&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];fact=sure?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user')last.content+=sure?'\n\n(Worked out by the app and correct: '+sure+' Give this result.)':aiFacts.tell(fact)}
-  try{const res=await model(arr,{cache:false,modelTier:'quick',media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;fact=fact&&aiFacts.source(fact,a.content);}
+  const reviSize=window.reviModels?.task(typed,history.at(-3)?.content,!!(att.length||links.length));
+  try{const res=await model(arr,{cache:false,modelTier:'quick',reviSize,media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;fact=fact&&aiFacts.source(fact,a.content);}
   catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
   if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from Wikipedia: ':'from your notes: ')+fact.title:'');
@@ -28131,7 +28160,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=429; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=430; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39631,8 +39660,8 @@ function reviSessionProvider(){
   if(!FEAT.ai||!SAMPLE)return null;
   const id=SAMPLE.prov==='claudeai'?'claudeai':provNow();
   if(!id)return null;
-  const model=id==='claudeai'?SAMPLE:id==='lmstudio'?makeLMStudio():id==='ollama'?makeOllama():makeProv(id);
-  return {name:PROVS[id]?.name||AINAME,ask:(messages,signal)=>model(messages,{signal,cache:false,modelTier:'quick'})};
+  const model=id==='claudeai'?SAMPLE:id==='lmstudio'?makeLocalFirst(true):id==='ollama'?makeOllama():makeProv(id);
+  return {name:PROVS[id]?.name||AINAME,ask:(messages,signal,reviSize)=>model(messages,{signal,cache:false,modelTier:'quick',reviSize})};
 }
 window.aiBridge={localStatus:()=>({
   model:ls.get(PROVS.lmstudio.mkey,''),version:APP_SHELL_VERSION,
@@ -39640,7 +39669,13 @@ window.aiBridge={localStatus:()=>({
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
   base:AW_EPORNER,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
 }),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
-  ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
+  prepareImage:chImg,
+  ask:(messages,o)=>{
+    // Full-screen image attachments stay on this device, even on connection failure.
+    if(o?.media?.length&&provNow()!=='lmstudio')throw {detail:'Select LM Studio to read this image.'};
+    const model=o?.media?.length?makeLocalFirst(true):SAMPLE;
+    return model(messages,{cache:false,modelTier:'quick',...o});
+  },
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
   setup:()=>{SETTAB='ai';settings();window.scrollTo(0,0)},
@@ -41325,6 +41360,7 @@ document.addEventListener('dragover',e=>{const d=e.target.closest?.('#npdrop');i
 document.addEventListener('dragleave',e=>{const d=e.target.closest?.('#npdrop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest?.('#npdrop');if(!d)return;e.preventDefault();d.classList.remove('over');npAdd(e.dataTransfer.files,false)});
 document.addEventListener('change',e=>{
+  if(e.target.id==='revi-auto'){ls.set('rq-revi-auto',e.target.checked);return}
   if(e.target.id!=='mg-voice-provider')return;
   ls.set('mg-voice-device',e.target.value);
   if(VIEW==='settings')settings();
@@ -45368,10 +45404,11 @@ if(!GATE)enterApp();
 <script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=6" defer></script>
-<script src="./js/ai-server.js?v=6" defer></script>
+<script src="./js/ai-server.js?v=7" defer></script>
 <script src="./js/ai-facts.js?v=1" defer></script>
 <script src="./js/revi-session.js?v=2" defer></script>
-<script src="./js/noema.js?v=17" defer></script>
+<script src="./js/revi-models.js?v=1" defer></script>
+<script src="./js/noema.js?v=18" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

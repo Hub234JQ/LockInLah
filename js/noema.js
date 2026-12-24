@@ -664,6 +664,9 @@ body.noe-on #app{max-width:1600px!important}
 .noe-ideas{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
 .noe-chip{border:1px solid #ffffff2e;background:#140f2a8c;border-radius:11px;padding:6px 12px;min-height:34px;cursor:pointer;font-size:13px!important;transition:background .2s,border-color .2s}
 .noe-bar{width:min(100%,640px);display:flex;align-items:flex-end;gap:6px;padding:5px;border-radius:16px;background:#0d0a1fd9;border:1px solid #ffffff33}
+.noe-file:not([hidden]){display:flex;align-items:center;gap:10px;font-size:13px}
+.noe-file img{width:42px;height:42px;border-radius:7px;object-fit:contain}
+.noe-foot:has(.noe-file:not([hidden])) .noe-ideas{display:none}
 .noe-bar:focus-within{border-color:#ba78ff}
 .noe-bar textarea{flex:1;min-width:0;resize:none;border:0;background:none;padding:7px 6px;max-height:120px;line-height:1.4;font-size:16px!important;outline:0!important;min-height:0;box-shadow:none}.noe-bar textarea::placeholder{color:#a99fc8}
 .noe-send{background:linear-gradient(135deg,#ff8a7c,#c58bff)!important;color:#160b2c!important;border:0}.noe-send:hover{filter:brightness(1.12)}
@@ -741,7 +744,7 @@ body.noe-on #app{max-width:1600px!important}
 @media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}`;
     document.head.append(st);
   }
-  const I = { back: '<path d="M19 12H5m6-7-7 7 7 7"/>',
+  const I = { image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/>', back: '<path d="M19 12H5m6-7-7 7 7 7"/>',
     log: '<path d="M4 6h16M4 12h16M4 18h10"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     send: '<path d="M12 19V5M6 11l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', new: '<path d="M12 5v14M5 12h14"/>',
@@ -1078,14 +1081,35 @@ body.noe-on #app{max-width:1600px!important}
     await speak(reply, turn, !topic ? '何をお見せしましょうか。' : found ? 'こちらが参考画像です。' : '画像を取得できませんでした。別の言葉でお試しください。'); if (turn !== S.turn) return;
     setMode('idle'); if (resume && CFG.talk && !S.retry) listen();
   }
+  function clearImage() {
+    S.image = null;
+    const file = $('.noe-file');
+    if (file) { file.hidden = true; file.querySelector('img').removeAttribute('src'); }
+  }
+  async function selectImage(file) {
+    if (!file) return;
+    stop(); clearImage();
+    const turn = S.turn;
+    try {
+      const image = await B().prepareImage(file);
+      if (turn !== S.turn) return;
+      S.image = image;
+      $('.noe-file img').src = image.url; $('.noe-file').hidden = false;
+      $('textarea').focus();
+    } catch { if (turn === S.turn) showAnswer('', 'Could not open this image. Try a JPEG, PNG or WebP.', true); }
+  }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q) return;
     S.waitQ = ''; closePicture(); wake(true);
-    if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) S.session = null;
-    if (S.session || window.reviSession?.explicit.test(q)) return sessionReply(q);
-    const want = S.ask ? null : pictureOf(q);
+    if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { S.session = null; clearImage(); }
+    const image = S.image;
+    if (S.session || window.reviSession?.explicit.test(q)) {
+      if (image) { showAnswer('', 'Remove the image or choose New topic before continuing.', true); ideas(['New topic']); return; }
+      return sessionReply(q);
+    }
+    const want = S.ask || image ? null : pictureOf(q);
     if (want?.only) return showRequestedPicture(q, want.topic);
-    if (command(q)) return;
+    if (!image && command(q)) return;
     const pic = want?.topic || '';
     if (!B().ready?.()) { if (pic) showRequestedPicture(q, pic); else needAI(); return; }
     halt(); const turn = ++S.turn; wake(true); if (pic) showPicture(pic);
@@ -1098,7 +1122,7 @@ body.noe-on #app{max-width:1600px!important}
     SFX.send(); burst(.45); $('.noe-ideas')?.replaceChildren();
     const box = $('.noe-words'); if (box) box.innerHTML = `<p class="noe-you">${esc(q)}</p>`;
     setMode('think');
-    if (window.aiServer?.usable && aiServer.inUse() && !(await aiServer.check()) && !B().backup?.()) { // the laptop's AI is off: offer the button, then answer by itself
+    if (!image && !B().backup?.() && window.aiServer?.usable && aiServer.inUse() && !(await aiServer.check())) { // the laptop's AI is off: offer the button, then answer by itself
       if (turn !== S.turn) return;
       S.chat.pop(); S.waitQ = q; SFX.error(); setMode('idle'); showAnswer(q, 'The AI on your laptop is off. Start it and I will answer this.', true);
       $('.noe-words').insertAdjacentHTML('beforeend', aiServer.slot()); return;
@@ -1106,9 +1130,9 @@ body.noe-on #app{max-width:1600px!important}
     if (turn !== S.turn) return;
     S.busy = turn; S.part = '';
     const followUp = /^(?:explain (?:it|the last part)|give me an example|what could change that|compare two scenarios|show the trade-offs|make it a checklist|summarise each answer|what comes first|why|how so)\b/i.test(q);
-    const fact = followUp ? null : await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
+    const fact = followUp || image ? null : await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
     const last = past.length - 1, msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt() + format + '\n\nQuestion: ') + (i < last ? m.content.slice(0, small ? 360 : 900) : m.content + context(q) + (window.aiFacts?.tell(fact) || '') + (pic ? `\n\nThe app is looking for an image of ${pic}. Explain the subject without claiming to see the image.` : '')) }));
-    let text, pairs; const read = reader(turn, paired);
+    let text, pairs, answeredBy; const read = reader(turn, paired);
     const onText = r => {
       if (turn !== S.turn || !r.text) return;
       const reply = paired ? splitReply(r.text, false) : r;
@@ -1116,7 +1140,12 @@ body.noe-on #app{max-width:1600px!important}
       if (!S.part) { SFX.answer(); burst(1); setMode('speak', 'Answering'); }
       S.part = text; showLive(q, text); read(text, false, reply.pairs);
     };
-    try { text = String((await B().ask(msgs, { signal: S.abort.signal, onText, temperature: .3 })).text || '').trim(); if (paired) ({ text, pairs } = splitReply(text, true)); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
+    try {
+      const reviSize = window.reviModels?.task(q, past.at(-3)?.content, !!image);
+      const media = image ? [{mime:image.mime, data:image.data}] : undefined;
+      const result = await B().ask(msgs, { signal: S.abort.signal, onText, temperature: .3, reviSize, media });
+      answeredBy = result.reviModel;
+      text = String(result.text || '').trim(); if (paired) ({ text, pairs } = splitReply(text, true)); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
     catch (e) {
       if (turn !== S.turn) return;
       halt(true); S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true);
@@ -1124,10 +1153,16 @@ body.noe-on #app{max-width:1600px!important}
       return;
     } finally { if (S.busy === turn) S.busy = 0; }
     if (turn !== S.turn) return;
+    if (image) clearImage();
     const seen = !!S.part; S.part = '';
     S.newTopic = false;
     S.chat.push({ role: 'assistant', content: text }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
-    if (!seen) { SFX.answer(); burst(1); } showAnswer(q, text, false, seen); sourceLine(window.aiFacts?.source(fact, text)); setMode('speak', CFG.voice && canTalk ? (V.voicing ? 'Speaking' : 'Preparing voice…') : 'Answering');
+    if (!seen) { SFX.answer(); burst(1); } showAnswer(q, text, false, seen); sourceLine(window.aiFacts?.source(fact, text));
+    if (answeredBy) {
+      const size = window.reviModels?.size(answeredBy);
+      box?.insertAdjacentHTML('beforeend', `<p class="noe-src">${esc(size ? 'LM Studio · Gemma 3 ' + size + 'B' : answeredBy)}</p>`);
+    }
+    setMode('speak', CFG.voice && canTalk ? (V.voicing ? 'Speaking' : 'Preparing voice…') : 'Answering');
     if (CFG.voice && canTalk) await read(text, true, pairs); else await new Promise(r => setTimeout(r, Math.min(3400, text.length * 9)));
     if (turn !== S.turn || !document.getElementById('noe')) return;
     ideas(nextQuestions(q));
@@ -1247,7 +1282,7 @@ body.noe-on #app{max-width:1600px!important}
           (paired ? ' After each English sentence add a separate [JA] line with its Japanese translation.' : '');
         const messages = [...session.messages, {role:'user',content:q}].map((m,i) => i ? m : {...m,content:instruction+'\n'+m.content});
         try {
-          const reply = await provider.ask(messages, controller.signal);
+          const reply = await provider.ask(messages, controller.signal, window.reviModels?.task(q, session.messages.at(-2)?.content));
           const parsed = splitReply(String(reply?.text || ''), true);
           if (!parsed.text) throw Error();
           text = parsed.text;
@@ -1312,7 +1347,7 @@ body.noe-on #app{max-width:1600px!important}
     d.querySelector('button').focus({ preventScroll: true });
   }
   const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; sendIcon(); };
-  const sendBox = () => { S.byVoice = false; const t = $('textarea'), q = t.value.trim(); if (!q) { t.focus(); return; } t.value = ''; grow(t); askNoema(q); };
+  const sendBox = () => { S.byVoice = false; const t = $('textarea'), q = t.value.trim() || (S.image ? 'Describe this image.' : ''); if (!q) { t.focus(); return; } t.value = ''; grow(t); askNoema(q); };
   async function previewVoice() {
     const report = message => { const el = $('#noe-test-status'); if (el) el.textContent = message; };
     if (!CFG.voice) return report('Turn on Voice to hear a sample.');
@@ -1325,7 +1360,9 @@ body.noe-on #app{max-width:1600px!important}
   }
   function act(b) {
     const a = b.dataset.noe;
-    if (a === 'close-picture') { closePicture(); $('textarea').focus(); }
+    if (a === 'attach') $('#noe-upload').click();
+    else if (a === 'remove-file') clearImage();
+    else if (a === 'close-picture') { closePicture(); $('textarea').focus(); }
     else if (a === 'preview') previewVoice();
     else if (a === 'retry-ja' && S.retry && japanese() && CFG.voice) {
       const remaining = S.retry;
@@ -1341,7 +1378,7 @@ body.noe-on #app{max-width:1600px!important}
     else if (a === 'log' || a === 'set') openDrawer(a); else if (a === 'close') { openDrawer(S.drawer); }
     else if (a === 'mute') { const on = !(CFG.voice || CFG.sfx || CFG.hum); CFG.voice = CFG.sfx = CFG.hum = on; saveCfg(); if (on) humOn(); else { humOff(); if (S.mode === 'speak' || S.utter) stop(); } muteIcon(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
-    else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); closePicture(); S.session = null; S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
+    else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); clearImage(); closePicture(); S.session = null; S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
     else if (a === 'setup') B().setup?.();
     else if (a === 'back') B().bubble?.();
     else if (a === 'full') document.fullscreenElement ? document.exitFullscreen() : document.getElementById('noe').requestFullscreen?.().catch(() => {});
@@ -1355,7 +1392,7 @@ body.noe-on #app{max-width:1600px!important}
       .then(() => { if (turn === S.turn) { setMode('idle'); listenNext(turn); } });
   }
   function leave() {
-    S.session = null; cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
+    clearImage(); S.session = null; cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
   window.addEventListener('ai-server', e => { if (e.detail.on && V.root) B().warm?.(); const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
@@ -1374,13 +1411,16 @@ body.noe-on #app{max-width:1600px!important}
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
       <div class="noe-words" aria-live="polite"></div>
-      <div class="noe-foot"><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div><div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}<textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
+      <div class="noe-foot"><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
+        <div class="noe-file" hidden><img alt="Selected image"><span>Image · LM Studio only</span>${btn('remove-file', 'x', 'Remove image')}</div>
+        <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${B().local?.() ? btn('attach','image','Attach image for LM Studio')+'<input id="noe-upload" hidden type="file" accept="image/jpeg,image/png,image/webp">' : ''}<textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('textarea');
     displayMode();
     root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); } });
     root.addEventListener('change', e => {
       const { id, value } = e.target;
+      if (id === 'noe-upload') { selectImage(e.target.files[0]); e.target.value = ''; }
       if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); }
       if (id === 'noe-language' || id === 'noe-voice' || id === 'noe-pitch') {
         if (id === 'noe-language') CFG.narration = value;

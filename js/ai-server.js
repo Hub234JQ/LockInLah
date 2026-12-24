@@ -126,9 +126,9 @@
     if (!navigator.serviceWorker?.controller || !await caches.has(name)) return false;
     const cache = await caches.open(name);
     const saved = new Set((await cache.keys()).map(r => r.url));
-    const paths = ['./', ...Array.from(document.scripts, s => s.src).filter(src => /\/js\/(?:noema|ai-server|ai-facts|revi-session)\.js\?/.test(src))];
+    const paths = ['./', ...Array.from(document.scripts, s => s.src).filter(src => /\/js\/(?:noema|ai-server|ai-facts|revi-session|revi-models)\.js\?/.test(src))];
     for (const sdk of ['app','auth','firestore']) paths.push('https://www.gstatic.com/firebasejs/11.0.2/firebase-' + sdk + '.js');
-    return paths.length >= 8 && paths.every(path => saved.has(new URL(path, document.baseURI).href));
+    return paths.length >= 9 && paths.every(path => saved.has(new URL(path, document.baseURI).href));
   }
   async function offlineCheck(button) {
     const status = button.nextElementSibling;
