@@ -86,11 +86,9 @@ function rvPanel(pan){
   /* everything that is not needed for asking lives under ⋯ */
   const menu=ndEl('div','rv-menu'),row=(b,label)=>{b.className='rv-mi';b.innerHTML=label;return b};menu.id='rvmenu';menu.hidden=true;
   const page=row(ndEl('button'),'Open Revi’s page');page.type='button';page.dataset.rv='page';
-  const talks=ndEl('label','rv-mi rv-talks','<span>Conversation</span>');talks.append($('#chat-thread'));
   $('#chsplit').className='rv-mi';
   const model=$('#chmod');model.classList.add('rv-model');
-  menu.append(row($('#chat-new'),'New chat'),talks,row($('#chstyb'),'How Revi answers'),$('#chsplit'),page,row($('#chclr'),'Clear chats'),model,ndEl('div','rv-tools'));
-  $('.chthreads').remove();
+  menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),page,row($('#chclr'),'Clear chats'),model,ndEl('div','rv-tools'));
   const core=ndEl('div','rv-core','<canvas data-core="big"></canvas>');core.setAttribute('aria-hidden','true');
   head.after(menu,core);
   more.onclick=()=>rvMenu();
@@ -106,7 +104,6 @@ function rvPanel(pan){
 }
 function rvMenu(show){
   const m=document.getElementById('rvmenu'),b=document.getElementById('rvmore');if(!m)return;show??=m.hidden;m.hidden=!show;b.setAttribute('aria-expanded',show);if(!show)return;
-  m.querySelector('.rv-talks').hidden=m.querySelector('#chat-thread').options.length<2;
   const own=Array.isArray(ls.get(FAB_CUSTOM_KEY,null)),skip=own?['ai']:['ai','search','reminders','note','chat'],tools=fabItems().filter(([id,,,ok])=>ok&&!skip.includes(id));
   m.querySelector('.rv-tools').innerHTML=tools.length?'<h4>Tools</h4><div>'+tools.map(([id,,label])=>`<button type="button" class="btn alt" data-tool="${esc(id)}">${esc(label)}</button>`).join('')+'</div>':'';
   m.scrollTop=0;
@@ -120,6 +117,8 @@ function rvAway(go){
 }
 /* called by chatUI() each time the chat is shown, hidden or moved to another question */
 function rvSync(pan){
+  /* cards belong to what you just asked, so they go when the chat closes or another question opens */
+  const at=ASKQ?.q?.id||'';if(pan.hidden||at!==RVC.at)RVC.cards=[];RVC.at=at;
   if(!pan.hidden){rvSpin(600);pan.classList.toggle('on-question',!!ASKQ?.q)}else rvMenu(false);
   const t=document.getElementById('askin'),where=document.getElementById('chwhere');
   if(t)t.placeholder=ASKQ?.q?'Ask about this question':'Ask Revi';

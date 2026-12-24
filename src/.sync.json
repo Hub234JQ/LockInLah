@@ -29,7 +29,7 @@
 "src/new-design/look.css":"f8fa4919b10a",
 "src/new-design/menu.css":"8b653529f32f",
 "src/new-design/pages.css":"8bff83f90d7d",
-"src/new-design/revi.css":"f2bcfb92d1cf",
+"src/new-design/revi.css":"231a7433b9a0",
 "src/page/body.html":"4ee10a6e0eb7",
 "src/quiz/aml-questions.js":"ea65362cc459",
 "src/new-design/switch.js":"0c391fa15692",
@@ -169,7 +169,7 @@
 "src/new-design/game-pictures.js":"0864ba63467f",
 "src/new-design/menu.js":"cdad2821681c",
 "src/new-design/pages.js":"ce13da129b35",
-"src/new-design/revi-chat.js":"04c1f1738704",
+"src/new-design/revi-chat.js":"b3d2ab5f03de",
 "src/new-design/revi-cards.js":"765cc9759c31",
 "src/main/first-visit.js":"fe84d13ca52b",
 "src/page/end.html":"039c8998330c"}
