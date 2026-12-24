@@ -11,10 +11,10 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CFG_KEY = 'rq-noema-settings';
   const chatKey = () => 'rq-noema-chat:' + (B().uid?.() || 'local');
-  const CFG = Object.assign({ voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '' }, load(CFG_KEY, {}));
+  const CFG = Object.assign({ voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true }, load(CFG_KEY, {}));
   const saveCfg = () => store(CFG_KEY, CFG);
 
-  const S = { mode: 'idle', turn: 0, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, say: 0, drawer: '' };
+  const S = { mode: 'idle', turn: 0, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, drawer: '', lit: '', ask: null, byVoice: false, clock: 0 };
 
   /* ---------- Sound: everything is made in the browser, no audio files ---------- */
   const A = { ctx: null, out: null, hum: null, noise: null };
@@ -59,6 +59,7 @@
     send() { sweep(500, 3200, .38, .1); glass(SCALE[6], .02, .07, .4); },
     think() { glass(SCALE[Math.floor(Math.random() * SCALE.length)] * (Math.random() < .4 ? 2 : 1), 0, .035, .5); },
     answer() { sweep(2400, 260, .7, .09); [0, 2, 4, 6].forEach((n, i) => glass(SCALE[n], i * .035, .12, 2.2)); },
+    tick() { glass(SCALE[3], 0, .05, .5); glass(SCALE[5], .06, .035, .4); },
     card() { glass(SCALE[5] * 2, 0, .03, .3); },
     stop() { glass(SCALE[2], 0, .09, .35); glass(SCALE[0], .08, .09, .5); },
     error() { glass(196, 0, .13, .5); glass(174.6, .13, .13, .8); }
@@ -257,6 +258,21 @@
 body.noe-on #chatfab,body.noe-on #menufab,body.noe-on #fabmenu,body.noe-on #calcfab,body.noe-on #musicfab{display:none!important}
 body.noe-on #app{max-width:1600px!important}
 #noe{position:relative;height:calc(100dvh - 48px);min-height:460px;border-radius:22px;overflow:hidden;isolation:isolate;color:#f4efff;background:radial-gradient(120% 90% at 50% 30%,#2b1b54,#0b0918 70%);display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto;font-size:15px}
+#noe{container-type:inline-size}
+.noe-hud{display:none;position:absolute;top:76px;width:236px;gap:12px;z-index:1}.noe-hud.l{left:18px}.noe-hud.r{right:18px}
+@container (min-width:940px){#noe.awake .noe-hud{display:grid}#noe.awake .noe-words{width:calc(100% - 550px)}#noe.awake .noe-bar{width:calc(100% - 550px)}#noe.awake .noe-ideas{width:calc(100% - 550px)}.noe-pan.mini{display:none!important}}
+.noe-pan{position:relative;display:grid;gap:3px;text-align:left;padding:13px 14px;border:1px solid #ffffff2b;border-radius:4px 18px 4px 18px;background:#120d29b8;cursor:pointer;min-width:0;animation:noe-p .7s cubic-bezier(.2,1.1,.4,1) backwards;transition:border-color .3s,background .3s,box-shadow .3s}
+.noe-hud .noe-pan:nth-child(2){animation-delay:.16s}.noe-hud.r .noe-pan{animation-delay:.09s}.noe-hud.r .noe-pan:nth-child(2){animation-delay:.25s}
+@keyframes noe-p{from{opacity:0;transform:translateY(16px) scale(.94);clip-path:inset(0 100% 0 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
+.noe-pan::before{content:"";position:absolute;left:-1px;top:-1px;width:38px;height:3px;background:linear-gradient(90deg,#ff7a6e,#ba78ff);transition:width .5s}
+.noe-pan:hover{border-color:#ffffff66;background:#1c1540d9}.noe-pan.lit{border-color:#5cebc4;background:#142a3bd9;box-shadow:0 0 34px #5cebc447}.noe-pan.lit::before{width:calc(100% - 17px);background:linear-gradient(90deg,#5cebc4,#ba78ff)}
+.noe-pan em{font-style:normal;font-size:13px;color:#cfc4ec}.noe-pan strong{font-size:30px;line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums}.noe-pan small{font-size:12.5px;color:#b8add8;margin-bottom:5px}
+.noe-li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid #ffffff17;min-width:0}.noe-li b{font-weight:550;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.noe-li i,.noe-meter i{font-style:normal;color:#b8add8;white-space:nowrap;font-variant-numeric:tabular-nums}.noe-li.hot i{color:#ff9a8f}
+.noe-none{font-size:13px;color:#b8add8;padding-top:5px;border-top:1px solid #ffffff17}
+.noe-ring{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;margin:5px 0;background:radial-gradient(closest-side,#150f2f 77%,#0000 79%),conic-gradient(#5cebc4 calc(var(--v)*1%),#ffffff1f 0)}.noe-ring b{font-size:18px;font-variant-numeric:tabular-nums}
+.noe-meter{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0 6px;background:linear-gradient(90deg,#ff8a7c calc(var(--v)*1%),#ffffff1f 0) bottom/100% 3px no-repeat}.noe-meter b{font-weight:550;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noe-pan.mini{width:min(100%,300px);margin:10px auto 0;cursor:default;border-color:#5cebc4}
+.noe-yn{display:flex;gap:12px;justify-content:center;margin:10px 0 4px}.noe-yn button{min-width:132px;min-height:52px;border-radius:4px 18px 4px 18px;border:1px solid #5cebc4;background:#143040d9;font-size:17px;font-weight:600;cursor:pointer;animation:noe-c .5s cubic-bezier(.2,1.2,.4,1) backwards;transition:filter .2s}.noe-yn button+button{border-color:#ff8a7c;background:#3a1730d9;animation-delay:.1s}.noe-yn button:hover{filter:brightness(1.35)}
 #noe:fullscreen{border-radius:0;height:100dvh}
 #noe canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 #noe button,#noe textarea,#noe select{font:inherit;color:inherit}
@@ -296,7 +312,8 @@ body.noe-on #app{max-width:1600px!important}
 @media(max-width:900px){#noe{height:calc(100dvh - 104px)}}
 @media(max-width:640px){#noe [data-noe=full]{display:none}#noe{border-radius:16px;min-height:420px}.noe-top{padding:10px 10px 4px 14px}.noe-foot{padding:0 10px 10px}.noe-words{width:calc(100% - 20px);max-height:44dvh}.noe-ideas .noe-chip:nth-child(n+3){display:none}.noe-cards{grid-template-columns:1fr}}
 @media(max-height:560px){#noe{min-height:340px}.noe-ideas{display:none}}
-@media(prefers-reduced-motion:reduce){.noe-w,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}`;
+@media(max-height:720px){.noe-hud .noe-li:nth-of-type(n+3),.noe-hud .noe-meter:nth-of-type(n+4){display:none}.noe-hud{gap:9px;top:70px}.noe-hud .noe-pan{padding:10px 13px}}
+@media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}`;
     document.head.append(st);
   }
   const I = {
@@ -307,7 +324,7 @@ body.noe-on #app{max-width:1600px!important}
   };
   const icon = k => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const btn = (act, ic, label, extra = '') => `<button type="button" class="noe-ic ${extra}" data-noe="${act}" title="${label}" aria-label="${label}">${icon(ic)}</button>`;
-  const IDEAS = ['What should I study next?', 'Explain overfitting simply', 'Quiz me with one question', 'Make me a 25-minute study plan'];
+  const IDEAS = ['Brief me', 'What should I study next?', 'Quiz me with one question', 'Open timetable'];
 
   const STATE_TXT = { idle: 'Ready', listen: 'Listening…', think: 'Thinking…', speak: 'Speaking', error: 'Something went wrong' };
   /* the round button stops a reply, unless a new question is already typed */
@@ -340,17 +357,129 @@ body.noe-on #app{max-width:1600px!important}
     box.scrollTop = 0;
   }
 
+
+  /* ---------- Side panels and daily briefing: the student's own data, no AI used ---------- */
+  const BRIEF_KEY = () => 'rq-noema-brief:' + (B().uid?.() || 'local');
+  const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const many = (n, w, p) => n + ' ' + (n === 1 ? w : p || w + 's');
+  const inDays = n => n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days';
+  const cutTo = (t, n) => String(t).length > n ? String(t).slice(0, n - 1).trim() + '…' : String(t);
+  const facts = () => Object.assign({ classes: [], notes: [], next: [], topics: [], daily: null }, B().today?.() || {});
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const clock = () => new Date().toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' });
+  function sums(d) {
+    const tried = d.topics.reduce((n, t) => n + t.tried, 0), right = d.topics.reduce((n, t) => n + t.right, 0), all = d.topics.reduce((n, t) => n + t.n, 0);
+    const weak = d.topics.filter(t => t.tried > 1 && t.right < t.tried).sort((a, b) => a.right / a.tried - b.right / b.tried);
+    const today = isoOf(new Date()), m = nowMin();
+    return { tried, right, all, weak, pct: tried ? Math.round(right / tried * 100) : 0, late: d.notes.filter(n => n.day && n.day < today), due: d.notes.filter(n => n.day === today), left: d.classes.filter(c => c.e == null || c.e > m) };
+  }
+  const line = (a, b, cls = '') => `<span class="noe-li ${cls}"><b>${esc(a)}</b><i>${esc(b)}</i></span>`, none = t => `<span class="noe-none">${t}</span>`;
+  const PANELS = [
+    ['day', 'l', 'timetable', (d, s) => `<em>Today</em><strong data-clock>${clock()}</strong><small>${new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' })}</small>` + (s.left.slice(0, 3).map(c => line(c.name, c.s != null && c.s <= nowMin() ? 'Now' : c.at || c.time)).join('') || none(d.classes.length ? 'Classes are done' : 'No classes today'))],
+    ['todo', 'l', 'note', (d, s) => `<em>To do</em><strong>${d.notes.length}</strong><small>${s.late.length ? s.late.length + ' late' : s.due.length ? s.due.length + ' due today' : 'Nothing late'}</small>` + (s.late.concat(s.due, d.notes.filter(n => !n.day || n.day > isoOf(new Date()))).slice(0, 3).map(n => line(cutTo(n.text, 34), s.late.includes(n) ? 'Late' : s.due.includes(n) ? n.time || 'Today' : n.day ? n.day.slice(8) + '/' + n.day.slice(5, 7) : '', s.late.includes(n) ? 'hot' : '')).join('') || none('All clear'))],
+    ['quiz', 'r', 'home', (d, s) => `<em>${esc(cutTo(d.project || 'Quiz', 20))} quiz</em><span class="noe-ring" style="--v:${s.pct}"><b>${s.tried ? s.pct + '%' : '–'}</b></span><small>${s.tried ? `${s.tried} of ${s.all} tried` : 'Nothing tried yet'}</small>` + s.weak.slice(0, 3).map(t => `<span class="noe-meter" style="--v:${Math.round(t.right / t.tried * 100)}"><b>${esc(cutTo(t.name, 26))}</b><i>${Math.round(t.right / t.tried * 100)}%</i></span>`).join('')],
+    ['next', 'r', 'timetable', d => `<em>Coming up</em>` + (d.next.slice(0, 4).map(e => line(cutTo(e.title, 34), e.days <= 0 ? 'Today' : e.days + 'd', e.days < 4 ? 'hot' : '')).join('') || none('Nothing in the next 60 days'))]
+  ];
+  function hud() {
+    if (!$('.noe-hud')) return; const d = facts(), s = sums(d), lit = S.lit;
+    for (const side of ['l', 'r']) $('.noe-hud.' + side).innerHTML = PANELS.filter(p => p[1] === side).map(([id, , page, draw]) => `<button type="button" class="noe-pan${lit === id ? ' lit' : ''}" data-noe="go" data-page="${page}" data-p="${id}">${draw(d, s)}</button>`).join('');
+  }
+  function light(id) { S.lit = id; document.querySelectorAll('#noe .noe-pan').forEach(p => p.classList.toggle('lit', p.dataset.p === id)); }
+  function briefing() {
+    const d = facts(), s = sums(d), out = [], h = new Date().getHours(), next = s.left.find(c => c.s > nowMin()), on = s.left.find(c => c.s != null && c.s <= nowMin()), todo = [];
+    out.push(['', `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. Here is your briefing.`]);
+    out.push(['day', d.classes.length ? s.left.length ? (on ? `You are in ${on.name} now. ` : `You have ${many(s.left.length, 'class', 'classes')} left today. `) + (next ? `Next is ${next.name} at ${next.at || next.time}${next.room ? ', room ' + next.room : ''}.` : '') : 'Your classes are done for today.' : 'You have no classes today.']);
+    out.push(['todo', d.notes.length ? `You have ${many(d.notes.length, 'open note')}. ` + (s.late.length ? `${s.late.length === 1 ? 'One is' : s.late.length + ' are'} late: ${cutTo(s.late[0].text, 60)}.` : s.due.length ? `Due today: ${cutTo(s.due[0].text, 60)}.` : 'None are late.') : 'Your to-do list is clear.']);
+    if (d.next.length) { const [a, b] = d.next; out.push(['next', `Coming up: ${cutTo(a.title, 60)}, ${inDays(a.days)}.` + (b ? ` Then ${cutTo(b.title, 60)}, ${inDays(b.days)}.` : '')]); }
+    if (s.all) out.push(['quiz', s.tried ? `In ${d.project}, you have tried ${s.tried} of ${many(s.all, 'question')} and got ${s.pct}% right.` + (s.weak[0] ? ` Your weakest topic is ${s.weak[0].name}.` : '') : `You have not tried any ${d.project} questions yet.`]);
+    const soon = d.next.find(e => e.days <= 7), daily = d.daily?.remaining > 0;
+    const tip = s.late.length ? 'clear the late note first' : soon && s.weak[0] ? `revise ${s.weak[0].name} before ${cutTo(soon.title, 40)}` : daily ? 'do your daily quiz' : s.weak[0] ? `practise ${s.weak[0].name}` : s.all ? 'try a short quiz' : '';
+    out.push(['', (tip ? `I suggest you ${tip}. ` : '') + 'What should I handle first?']);
+    if (d.notes.length) todo.push('Open notes'); if (daily) todo.push('Start the daily quiz'); else if (s.all) todo.push('Start a quiz');
+    if (s.weak[0]) todo.push(`Explain ${s.weak[0].name} simply`); todo.push('Open timetable');
+    return { out, todo };
+  }
+  async function brief() {
+    halt(); const turn = S.turn; S.ask = null; wake(true); store(BRIEF_KEY(), isoOf(new Date())); hud();
+    const { out, todo } = briefing(); SFX.answer(); burst(1); $('.noe-ideas')?.replaceChildren();
+    for (const [id, text] of out) {
+      if (turn !== S.turn || !$('.noe-words')) return;
+      light(id); if (id) SFX.tick(); setMode('speak', 'Daily briefing'); showAnswer('', text, true);
+      const pan = id && $(`.noe-hud [data-p=${id}]`); if (pan) { const c = document.createElement('div'); c.className = 'noe-pan mini'; c.innerHTML = pan.innerHTML; $('.noe-words').append(c); }
+      await Promise.all([speak(text, turn), new Promise(r => setTimeout(r, CFG.voice && canTalk ? 1300 : 1100 + text.length * 42))]);
+    }
+    if (turn !== S.turn || !$('.noe-words')) return;
+    light(''); ideas(todo); setMode('idle'); if (CFG.talk && CFG.voice) listen();
+  }
+
+  /* ---------- Commands it can do by itself ---------- */
+  const plain = t => String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const ALSO = { quizzes: 'home', 'my quiz': 'home', calendar: 'timetable', schedule: 'timetable', classes: 'timetable', reminders: 'note', reminder: 'note', notes: 'note', todo: 'note', 'to do': 'note', 'to do list': 'note', projects: 'overview', dashboard: 'overview', home: 'overview', map: 'mrt', karaoke: 'karaoke', pokemon: 'tcg', 'daily quiz': 'daily-quiz' };
+  function findPage(want) {
+    const w = plain(want).replace(/^(the|my) /, '').replace(/ (page|tab|screen)$/, ''), all = (B().pages?.() || []).filter(p => p[0] !== 'noema').map(p => [p[0], p[1], plain(p[1])]);
+    if (ALSO[w]) return all.find(p => p[0] === ALSO[w]) || (ALSO[w] === 'daily-quiz' ? ['daily-quiz', 'Daily quiz'] : null);
+    return w.length < 3 ? null : all.find(p => p[2] === w || p[0] === w) || all.find(p => p[2] === w.replace(/s$/, '') || p[2].startsWith(w + ' ')) || null;
+  }
+  function openPage(page, label) {
+    halt(); const turn = S.turn; SFX.send(); burst(.6); setMode('speak', 'Opening ' + label); showAnswer('', `Opening ${label}.`, true); speak(`Opening ${label}.`, turn);
+    setTimeout(() => { if (turn === S.turn && $('.noe-words')) B().go(page); }, 1100);
+  }
+  /* "submit report tomorrow at 3pm" becomes the words, a date and a time */
+  function when(t) {
+    let x = ' ' + t.trim().replace(/[.!?]+$/, '') + ' ', day = '', time = '', m; const now = new Date(), add = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); }, hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const cut = re => { const r = x.match(re); if (r) x = x.replace(r[0], ' '); return r; };
+    if (m = cut(/ in (\d{1,3}|an?|half an) (minute|min|hour|hr|day|week)s? /i)) {
+      const n = /^half/i.test(m[1]) ? .5 : +m[1] || 1, u = m[2].toLowerCase();
+      if (u === 'day' || u === 'week') day = add(n * (u === 'week' ? 7 : 1)); else { const d = new Date(+now + n * (u[0] === 'h' ? 36e5 : 6e4)); day = isoOf(d); time = hm(d); }
+    }
+    if (cut(/ (today|tonight|later) /i)) day = add(0); else if (cut(/ (tomorrow|tmr|tmrw) /i)) day = add(1);
+    else if (m = cut(/ (?:on |this |next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday) /i)) day = add((['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(m[1].toLowerCase()) - now.getDay() + 7) % 7 || 7);
+    if (m = cut(/ (?:at |by )?(\d{1,2})(?:[:.](\d{2}))? ?([ap])\.?m\.? /i)) { if (+m[1] > 0 && +m[1] < 13) time = String(+m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0)).padStart(2, '0') + ':' + (m[2] || '00'); }
+    else if (m = cut(/ (?:at |by )([01]?\d|2[0-3]):([0-5]\d) /i)) time = m[1].padStart(2, '0') + ':' + m[2];
+    if (time && !day) day = time > hm(now) ? add(0) : add(1);
+    return { text: x.replace(/\s+/g, ' ').trim().slice(0, 160), day, time };
+  }
+  function sayWhen(n) {
+    if (!n.day) return ''; const [y, mo, d] = n.day.split('-').map(Number), at = n.time ? new Date(y, mo - 1, d, ...n.time.split(':').map(Number)) : new Date(y, mo - 1, d);
+    const gap = Math.round((new Date(y, mo - 1, d) - new Date(new Date().toDateString())) / 864e5);
+    return (gap === 0 ? ' for today' : gap === 1 ? ' for tomorrow' : ' for ' + at.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' })) + (n.time ? ' at ' + at.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' }) : '');
+  }
+  async function confirmThis(q, yes) {
+    halt(); const turn = S.turn, voice = S.byVoice; S.ask = yes; $('.noe-ideas')?.replaceChildren(); SFX.listen(); burst(.4); showAnswer('', q, true);
+    $('.noe-words').insertAdjacentHTML('beforeend', '<div class="noe-yn"><button type="button" data-noe="yes">Yes</button><button type="button" data-noe="no">No</button></div>');
+    setMode('speak', 'Waiting for you'); await speak(q, turn); if (turn !== S.turn || !$('.noe-words')) return; setMode('idle', 'Waiting for you'); if (voice) listen();
+  }
+  async function say(text, chips) { halt(); const turn = S.turn; showAnswer('', text, true); setMode('speak'); if (chips) ideas(chips); await speak(text, turn); if (turn === S.turn && $('.noe-words')) setMode('idle'); }
+  function answerAsk(ok) { const yes = S.ask; S.ask = null; if (!yes) return; if (ok) yes(); else { SFX.stop(); say('Okay, I left it as it was.', IDEAS); } }
+  function command(q) {
+    const t = plain(q); let m;
+    if (S.ask) { if (/^(yes|yeah|yep|ya|ok|okay|sure|do it|confirm|correct)\b/.test(t)) { answerAsk(true); return true; } if (/^(no|nope|nah|cancel|dont|don t|never mind)\b/.test(t)) { answerAsk(false); return true; } S.ask = null; }
+    if (/^(stop|quiet|be quiet|stop talking)$/.test(t)) { stop(); return true; }
+    if (/^(brief me|briefing|daily brief(ing)?|give me (my|the|a) (daily )?brief(ing)?|whats (on )?today|what s (on )?today|status( report)?)$/.test(t)) { brief(); return true; }
+    if (/^(start|do|begin|open) (a |my |the |todays )?daily quiz$/.test(t)) { openPage('daily-quiz', 'the daily quiz'); return true; }
+    if (/^(start|do|begin) (a |my |the )?quiz$/.test(t)) { openPage('home', 'your quiz'); return true; }
+    if (m = q.trim().match(/^(?:please |can you |could you )?(?:remind me (?:to |about |that )?|(?:add|make|create|take|set) (?:a |an )?(?:new )?(?:note|reminder|task|to-?do)(?: (?:to|that|for|about))?[:,]? |(?:note|reminder)(?: that| to)?[:,]? )(\S.*)$/i)) {
+      const n = when(m[1]); if (!n.text) return false;
+      confirmThis(`Add “${n.text}”${sayWhen(n)}?`, () => { const ok = B().addNote(n); if (!ok) { SFX.error(); say('I could not save that note.'); return; } hud(); light('todo'); setTimeout(() => light(''), 2600); SFX.answer(); burst(.8); say('Done. It is on your to-do list.', ['Open notes', 'Brief me']); });
+      return true;
+    }
+    if (m = t.match(/^(?:please |can you |could you )?(?:open|go to|show me|show|take me to|bring up|pull up) (.+?)(?: please)?$/)) { const p = findPage(m[1]); if (p) { openPage(p[0], p[1]); return true; } }
+    return false;
+  }
+
   /* ---------- Asking ---------- */
   function prompt(q) {
     const b = B(), d = new Date(), has = r => r.test(q);
     const notes = has(/\b(notes?|remind\w*|due|today|tomorrow|plan|next|deadline|test|exam|todo|to-do)\b/i) ? b.notes?.() : '', res = has(/\b(wrong|mistakes?|results?|scores?|weak\w*|progress|study next|revis\w*|quiz me|plan)\b/i) ? b.results?.() : '';
+    const dd = has(/\b(class|classes|lessons?|timetable|today|tomorrow|week|plan|next|deadline|test|exam|due|busy|free|study)\b/i) ? facts() : null, day = dd ? '\nClasses today: ' + (dd.classes.map(c => c.name + ' ' + c.time).join('; ') || 'none') + '\nComing up: ' + (dd.next.slice(0, 6).map(e => e.title + ' ' + inDays(e.days)).join('; ') || 'nothing') : '';
     return 'You are Noema, the calm and precise AI guide inside LockInLah, a study site for polytechnic students. You are your own original character, not one from any show, game or book. '
       + 'Give the answer first, in plain words. Stay under 90 words unless asked for more, because your reply is read aloud. When steps or key points help, add 2 to 4 short lines that start with "- ". Understand typos and Singlish. If you are not sure, say so.\n'
       + `Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. Current project: ${b.project?.() || 'none'}.`
-      + (notes ? '\nTheir pending notes:\n' + notes : '') + (res ? '\nTheir quiz results:\n' + res : '');
+      + day + (notes ? '\nTheir pending notes:\n' + notes : '') + (res ? '\nTheir quiz results:\n' + res : '');
   }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q) return;
+    wake(true); if (command(q)) return;
     if (!B().ready?.()) { needAI(); return; }
     halt(); const turn = ++S.turn; wake(true);
     S.abort = new AbortController();
@@ -388,9 +517,8 @@ body.noe-on #app{max-width:1600px!important}
   function listen() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { SFX.error(); showAnswer('', 'This browser cannot listen. Use Chrome or Edge, or type your question.', true); return; }
-    if (!B().ready?.()) { needAI(); return; }
     halt(); wake(true); const turn = S.turn, rec = new SR(); S.rec = rec;
-    rec.lang = navigator.language || 'en-US'; rec.interimResults = true; let heard = '', bad = null;
+    rec.lang = navigator.language || 'en-US'; rec.interimResults = true; let heard = '', bad = null; S.byVoice = true;
     const on = () => S.rec === rec && turn === S.turn, inp = $('textarea');
     rec.onspeechstart = () => { V.kick = 1; };
     rec.onresult = e => { if (!on()) return; heard = Array.from(e.results).map(r => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); V.kick = 1; if (inp) { inp.value = heard; grow(inp); } };
@@ -404,7 +532,7 @@ body.noe-on #app{max-width:1600px!important}
     try { rec.start(); } catch { S.rec = null; setMode('idle'); }
   }
   function wake(quiet) {
-    humOn(); if (S.woke) return; S.woke = true; burst(quiet ? .6 : 1); if (!quiet) SFX.wake(); setMode('idle');
+    humOn(); if (S.woke) return; S.woke = true; hud(); document.getElementById('noe').classList.add('awake'); if (!calm()) [350, 450, 550, 650].forEach(t => setTimeout(() => { if (V.root) SFX.card(); }, t)); burst(quiet ? .6 : 1); if (!quiet) SFX.wake(); setMode('idle');
   }
 
   /* ---------- Panels and buttons ---------- */
@@ -415,7 +543,7 @@ body.noe-on #app{max-width:1600px!important}
     const mine = pickVoice()?.name, vs = voices();
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
-      : sw('voice', 'Voice', canTalk ? 'Noema reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone')
+      : sw('voice', 'Voice', canTalk ? 'Noema reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
         + (vs.length ? `<div class="noe-opt"><label for="noe-voice">Which voice</label><select id="noe-voice">${vs.map(v => `<option${v.name === mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name.replace(/^(Microsoft|Google) /, '').replace(/ Online \(Natural\)/, ' (natural)'))}</option>`).join('')}</select></div>` : '')
         + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, 1, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
         + `<div class="noe-opt"><span>AI in use<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`);
@@ -423,13 +551,15 @@ body.noe-on #app{max-width:1600px!important}
     d.querySelector('button').focus({ preventScroll: true });
   }
   const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; sendIcon(); };
-  const sendBox = () => { const t = $('textarea'), q = t.value.trim(); if (!q) { t.focus(); return; } t.value = ''; grow(t); askNoema(q); };
+  const sendBox = () => { S.byVoice = false; const t = $('textarea'), q = t.value.trim(); if (!q) { t.focus(); return; } t.value = ''; grow(t); askNoema(q); };
   function act(b) {
     const a = b.dataset.noe;
-    if (a === 'core') { if (S.mode === 'think' || S.mode === 'speak' || S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (B().ready?.()) greet(); else needAI(); } else listen(); }
+    if (a === 'core') { if (S.mode === 'think' || S.mode === 'speak' || S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (CFG.brief && load(BRIEF_KEY(), '') !== isoOf(new Date())) { const turn = S.turn; setTimeout(() => { if (turn === S.turn && $('.noe-words')) brief(); }, 900); } else greet(); } else listen(); }
     else if (a === 'mic') S.mode === 'listen' ? stop() : listen();
     else if (a === 'send') sendBox(); else if (a === 'stop') stop();
-    else if (a === 'idea') askNoema(b.textContent);
+    else if (a === 'idea') { S.byVoice = false; askNoema(b.textContent); }
+    else if (a === 'go') { const p = (B().pages?.() || []).find(x => x[0] === b.dataset.page); openPage(b.dataset.page, p ? p[1] : 'that page'); }
+    else if (a === 'yes' || a === 'no') answerAsk(a === 'yes');
     else if (a === 'log' || a === 'set') openDrawer(a); else if (a === 'close') { openDrawer(S.drawer); }
     else if (a === 'mute') { const on = !(CFG.voice || CFG.sfx || CFG.hum); CFG.voice = CFG.sfx = CFG.hum = on; saveCfg(); if (on) humOn(); else { humOff(); if (S.mode === 'speak') stop(); } muteIcon(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && S.mode === 'speak') stop(); muteIcon(); }
@@ -438,14 +568,14 @@ body.noe-on #app{max-width:1600px!important}
     else if (a === 'full') document.fullscreenElement ? document.exitFullscreen() : document.getElementById('noe').requestFullscreen?.().catch(() => {});
   }
   function muteIcon() { const m = $('[data-noe=mute]'), on = CFG.voice || CFG.sfx || CFG.hum; if (m) { m.innerHTML = icon(on ? 'loud' : 'mute'); m.title = on ? 'Mute everything' : 'Turn sound on'; m.setAttribute('aria-label', m.title); } }
-  function ideas() { const i = $('.noe-ideas'); if (i) i.innerHTML = IDEAS.map(t => `<button type="button" class="noe-chip" data-noe="idea">${t}</button>`).join(''); }
+  function ideas(list = IDEAS) { const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
   function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : 'Tap the crystal to wake Noema.'}</p></div>`; reveal(box); } }
   function greet() {
     const h = new Date().getHours(), t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m Noema. What are we working on?`, turn = ++S.turn;
     showAnswer('', t, true); setMode('speak'); (CFG.voice && canTalk ? speak(t, turn) : new Promise(r => setTimeout(r, 1200))).then(() => { if (turn === S.turn) setMode('idle'); });
   }
   function leave() {
-    cancelAnimationFrame(V.raf); V.raf = 0; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
+    cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = ''; S.ask = null; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
   document.addEventListener('visibilitychange', () => { if (!V.root || !A.ctx) return; if (document.hidden) humOff(); else if (S.woke) humOn(); });
@@ -457,6 +587,7 @@ body.noe-on #app{max-width:1600px!important}
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false;
     app.innerHTML = `<section id="noe" aria-label="Noema, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
       <div class="noe-top"><div class="noe-name"><b>Noema</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Noema"></button>
       <div class="noe-words" aria-live="polite"></div>
       <div class="noe-foot"><div class="noe-ideas"></div><div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}<textarea rows="1" maxlength="6000" placeholder="Ask Noema…" aria-label="Ask Noema"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
@@ -472,6 +603,11 @@ body.noe-on #app{max-width:1600px!important}
     V.cx = null; V.wave = []; V.t = Math.random() * 20; V.slow = 16; V.last = 0;
     V.mo = new MutationObserver(() => { if (!root.isConnected) leave(); }); V.mo.observe(app, { childList: true });
     V.ro = new ResizeObserver(resize); V.ro.observe(root); resize(); muteIcon(); setMode('idle'); hello();
+    let sec = 0; S.clock = setInterval(() => {
+      if (document.hidden) return; const c = $('[data-clock]'); if (c && c.textContent !== clock()) c.textContent = clock();
+      if (S.mode === 'idle' && !S.ask) { const e = $('.noe-state'), was = e.textContent; setMode('idle'); if (e.textContent === was) e.textContent = was; }
+      if (++sec % 30 === 0 && S.woke && S.mode === 'idle' && !root.querySelector('.noe-pan:focus')) hud();
+    }, 1000);
     V.raf = requestAnimationFrame(frame);
   };
 })();
