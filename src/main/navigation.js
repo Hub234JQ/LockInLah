@@ -161,7 +161,10 @@ function reviSessionProvider(){
   const model=id==='claudeai'?SAMPLE:id==='lmstudio'?makeLMStudio():id==='ollama'?makeOllama():makeProv(id);
   return {name:PROVS[id]?.name||AINAME,ask:(messages,signal)=>model(messages,{signal,cache:false,modelTier:'quick'})};
 }
-window.aiBridge={diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
+window.aiBridge={localStatus:()=>({
+  model:ls.get(PROVS.lmstudio.mkey,''),version:APP_SHELL_VERSION,
+  signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid
+}),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
   base:AW_EPORNER,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
 }),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),

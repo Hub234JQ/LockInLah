@@ -31,7 +31,7 @@
 "src/main/basics.js":"2b8a770f84b7",
 "src/quiz/question-bank.js":"e2975400b4ab",
 "src/ai/online-providers.js":"05c83ff70e43",
-"src/ai/laptop-ai.js":"3fe4c65103d8",
+"src/ai/laptop-ai.js":"0acf579ffb39",
 "src/ai/chat.js":"e747d1a61f51",
 "src/main/text-and-pictures.js":"d1aa67ab2a2a",
 "src/quiz/progress-and-coins.js":"af597b585482",
@@ -98,7 +98,7 @@
 "src/games/anime-answers.js":"5dc1650f6355",
 "src/watch/clip-page.js":"13c4b31759fa",
 "src/main/icons.js":"e5822f90f26f",
-"src/main/update-notice.js":"56ce91798ed1",
+"src/main/update-notice.js":"96215c3b15e1",
 "src/ai/web-quiz.js":"d245d2b4b5ed",
 "src/ai/make-quiz.js":"fe8790f82f70",
 "src/projects/linked-folders.js":"392e1729501e",
@@ -140,7 +140,7 @@
 "src/tracker/linked-folder.js":"7384503f83b6",
 "src/tracker/checklist-import.js":"49bc52a6187a",
 "src/help/help.js":"2a94a7b0b969",
-"src/main/navigation.js":"a7b29e19a3ec",
+"src/main/navigation.js":"761105c65a0d",
 "src/main/quick-search.js":"6a5bb28f467e",
 "src/main/sidebar.js":"b3c271b75e59",
 "src/main/phone-menu.js":"9748c2a7023a",
@@ -162,4 +162,4 @@
 "src/karaoke/phone-microphone.js":"a763a8c3431e",
 "src/main/microphone-help.js":"41146206d675",
 "src/main/first-visit.js":"fe84d13ca52b",
-"src/page/end.html":"7f238f8969e8"}
+"src/page/end.html":"bfd623a32f5d"}
