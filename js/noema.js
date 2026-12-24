@@ -11,7 +11,7 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CFG_KEY = 'rq-noema-settings';
   const chatKey = () => 'rq-noema-chat:' + (B().uid?.() || 'local');
-  const CFG = Object.assign({ voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true }, load(CFG_KEY, {}));
+  const CFG = Object.assign({ voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, display: 'classic' }, load(CFG_KEY, {}));
   const saveCfg = () => store(CFG_KEY, CFG);
 
   const S = { mode: 'idle', turn: 0, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, drawer: '', lit: '', ask: null, byVoice: false, clock: 0 };
@@ -170,6 +170,72 @@
     V.burst = Math.min(1.2, power); V.wave.push({ a: 0, r: Math.random() * 6 }, { a: -.16, r: Math.random() * 6 });
     for (const m of V.motes) { m.v = (1.2 + Math.random() * 2.6) * power; }
   }
+  // Reuse the current turn, crystal and animation clock in either view.
+  function displayMode() {
+    const cinema = CFG.display === 'cinematic';
+    V.root.classList.toggle('cinematic', cinema);
+    $('#noe-display').value = cinema ? 'cinematic' : 'classic';
+  }
+  function instrument(x, cx, cy, radius, quiet, talk) {
+    const tau = Math.PI * 2, t = quiet ? 0 : V.ry, pulse = quiet ? 0 : V.burst;
+    const hue = { think: '#b098ff', speak: '#ffd384', error: '#ff697c', listen: '#58ffcf' }[S.mode] || '#55dfff';
+    x.save();
+    x.translate(cx, cy);
+    x.globalCompositeOperation = 'lighter';
+    const light = x.createRadialGradient(0, 0, 0, 0, 0, radius * 1.55);
+    light.addColorStop(0, '#e7fbff');
+    light.addColorStop(.19, hue + '85');
+    light.addColorStop(.36, hue + '25');
+    light.addColorStop(.63, hue + '10');
+    light.addColorStop(1, hue + '00');
+    x.fillStyle = light;
+    x.fillRect(-2 * radius, -2 * radius, 4 * radius, 4 * radius);
+    // Keep the star field stable between frames and still under reduced motion.
+    const beam = x.createLinearGradient(-3 * radius, 0, 3 * radius, 0);
+    beam.addColorStop(0, hue + '00');
+    beam.addColorStop(.5, hue + '88');
+    beam.addColorStop(1, hue + '00');
+    x.fillStyle = beam;
+    x.fillRect(-3 * radius, 0, 6 * radius, 1);
+    for (const m of V.motes) {
+      const a = m.c * tau + t * m.s;
+      const d = radius * (1.12 + Math.abs(m.y) * 2 + pulse * m.s);
+      x.fillStyle = hue + '80';
+      x.fillRect(Math.cos(a) * d, Math.sin(a) * d, m.z, m.z);
+    }
+    const arc = (r, start, end, width, color) => {
+      x.beginPath(); x.arc(0, 0, radius * r, start, end);
+      x.lineWidth = width; x.strokeStyle = color; x.stroke();
+    };
+    // Fine graduated scale, counter-rotating sectors and four fixed bearings.
+    arc(1, 0, tau, 1, hue + '53');
+    arc(.79, 0, tau, 1, hue + '99');
+    arc(.55 + talk * .13, 0, tau, 1.5, hue);
+    for (let i = 0; i < 120; i++) {
+      const major = i % 5 === 0;
+      x.fillStyle = major ? '#c8f6ff' : hue + '80';
+      x.fillRect(-.6, -.97 * radius, 1.2, radius * (major ? .071 : .026));
+      x.rotate(tau / 120);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = i * tau / 4;
+      arc(1.03, a - .11, a + .11, 3, '#ffe1a4');
+      arc(.86, a + t, a + t + .97, 3, hue + 'b5');
+      arc(.85, a + t + 1.02, a + t + 1.1, 5, '#ffffff');
+      arc(.71, a - t * .7, a - t * .7 + 1.32, 1, hue + '88');
+    }
+    for (let i = 0; i < 48; i++) {
+      const a = tau * i / 48 - t;
+      arc(.61, a, a + .09, 2 + talk * 12 * (1 + Math.sin(5 * a)), hue + 'a0');
+    }
+    x.shadowBlur = 10; x.shadowColor = hue;
+    arc(.55 + talk * .13, 0, tau, 2, hue + 'ba');
+    if (pulse > .02) {
+      x.globalAlpha = Math.min(1, pulse);
+      arc(1.8 - pulse, 0, tau, 3, '#ffc859');
+    }
+    x.restore();
+  }
   function frame(now) {
     const root = document.getElementById('noe');
     if (!root || root !== V.root || B().view?.() !== 'noema') { leave(); return; }
@@ -187,8 +253,19 @@
     V.cx = lerp(V.cx, V.tx, k); V.cy = lerp(V.cy, V.ty, k); V.r = lerp(V.r, V.tr, k);
     V.ry += dt * V.spin;
 
-    if (V.gl) { const { gl, u, cv } = V.gl; gl.uniform2f(u.r, cv.width, cv.height); gl.uniform1f(u.t, V.t); gl.uniform1f(u.g, V.glow + talk); gl.uniform1f(u.b, quiet ? 0 : V.burst); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    const cinema = CFG.display === 'cinematic';
+    if (!cinema && V.gl) { const { gl, u, cv } = V.gl; gl.uniform2f(u.r, cv.width, cv.height); gl.uniform1f(u.t, V.t); gl.uniform1f(u.g, V.glow + talk); gl.uniform1f(u.b, quiet ? 0 : V.burst); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     const x = V.x, { cx, cy, r: R } = V; x.clearRect(0, 0, V.w, V.h);
+    if (cinema) {
+      const radius = Math.min(V.tr * 1.65, V.w * .4, 210);
+      instrument(x, V.tx, V.ty, radius, quiet, quiet ? 0 : talk);
+      V.wave.length = 0;
+      const angle = quiet ? .6 : V.ry, c = Math.cos(angle), s = Math.sin(angle);
+      const turn = ([a,b,z]) => [a*c + z*s, b, z*c - a*s];
+      const flat = ([a,b]) => [V.tx + a * radius * .36, V.ty - b * radius * .36];
+      crystal(x, turn, flat, quiet ? 0 : talk, quiet);
+      return;
+    }
     const ay = V.ry + V.px * .35, ax = .42 + Math.sin(V.t * .31) * .18 + V.py * .25, cY = Math.cos(ay), sY = Math.sin(ay), cX = Math.cos(ax), sX = Math.sin(ax);
     const turn = p => { const X = p[0] * cY + p[2] * sY, Z = -p[0] * sY + p[2] * cY; return [X, p[1] * cX - Z * sX, p[1] * sX + Z * cX]; };
     const flat = p => { const d = 3.4 / (3.4 - p[2] * .8); return [cx + p[0] * R * d, cy - p[1] * R * d]; };
@@ -228,10 +305,15 @@
     for (const w of V.wave) { if (w.a < 0) continue; x.beginPath(); for (let i = 0; i <= 5; i++) { const q = w.r + w.a * .8 + i / 5 * Math.PI * 2, d = R * (1 + w.a * 5.5); x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(q) * d, cy + Math.sin(q) * d); } x.strokeStyle = `rgba(255,190,176,${(1 - w.a) * .5})`; x.lineWidth = 2 + (1 - w.a) * 3; x.stroke(); }
     x.globalCompositeOperation = 'source-over';
 
+    crystal(x, turn, flat, talk, false);
+  }
+
+  function crystal(x, turn, flat, talk, still) {
+    const time = still ? 0 : V.t;
     /* the crystal: 20 folded pieces, 3 small sides each, drawn back to front */
-    const tris = [], size = .82 + talk * .16 + V.burst * .14;
+    const tris = [], size = .82 + talk * .16 + (still ? 0 : V.burst * .14);
     for (const f of FACES) {
-      const off = V.open * (.75 + .4 * Math.sin(V.t * 1.7 + f.seed)), tilt = V.open * (V.t * .9 + f.seed), hi = 1 + V.peak * (1 + .35 * Math.sin(V.t * 1.3 + f.seed)) + talk * (.8 + .8 * Math.sin(V.t * 11 + f.seed * 3));
+      const off = V.open * (.75 + .4 * Math.sin(time * 1.7 + f.seed)), tilt = V.open * (time * .9 + f.seed), hi = 1 + V.peak * (1 + .35 * Math.sin(time * 1.3 + f.seed)) + talk * (.8 + .8 * Math.sin(time * 11 + f.seed * 3));
       const c = Math.cos(tilt), s = Math.sin(tilt), shrink = 1 - V.open * .42;
       const mv = p => { const q = p.map((v, i) => (v - f.mid[i]) * shrink), a = q[0] * c - q[1] * s, b = q[0] * s + q[1] * c; return turn([a + f.mid[0] + f.dir[0] * off, b + f.mid[1] + f.dir[1] * off, q[2] + f.mid[2] + f.dir[2] * off].map(v => v * size)); };
       const P = f.pts.map(mv), top = mv(f.mid.map((v, i) => v + f.dir[i] * (hi - 1) * .62));
@@ -278,7 +360,7 @@ body.noe-on #app{max-width:1600px!important}
 #noe button,#noe textarea,#noe select{font:inherit;color:inherit}
 #noe button:focus-visible,#noe textarea:focus-visible,#noe select:focus-visible{outline:2px solid #5cebc4;outline-offset:2px}
 .noe-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
-.noe-name{display:flex;align-items:baseline;gap:10px;min-width:0}.noe-name b{font-size:19px;letter-spacing:.02em}
+.noe-name{display:flex;align-items:baseline;gap:10px;min-width:0}.noe-name b{flex:none;font-size:19px;letter-spacing:.02em}
 .noe-state{color:#c9bfe6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .noe-btns{display:flex;gap:6px}
 .noe-ic{width:40px;height:40px;display:inline-grid;place-items:center;border-radius:12px;border:1px solid #ffffff26;background:#140f2a8c;cursor:pointer;font-size:16px;padding:0;transition:background .2s,border-color .2s}
@@ -313,6 +395,22 @@ body.noe-on #app{max-width:1600px!important}
 @media(max-width:640px){#noe [data-noe=full]{display:none}#noe{border-radius:16px;min-height:420px}.noe-top{padding:10px 10px 4px 14px}.noe-foot{padding:0 10px 10px}.noe-words{width:calc(100% - 20px);max-height:44dvh}.noe-ideas .noe-chip:nth-child(n+3){display:none}.noe-cards{grid-template-columns:1fr}}
 @media(max-height:560px){#noe{min-height:340px}.noe-ideas{display:none}}
 @media(max-height:720px){.noe-hud .noe-li:nth-of-type(n+3),.noe-hud .noe-meter:nth-of-type(n+4){display:none}.noe-hud{gap:9px;top:70px}.noe-hud .noe-pan{padding:10px 13px}}
+#noe-display{border:1px solid #ffffff38;border-radius:12px;background:#16112d;color-scheme:dark;padding:0 8px;cursor:pointer;font-size:14px!important;min-height:40px}
+@container(max-width:600px){.noe-top{flex-wrap:wrap;gap:6px}.noe-name{width:100%}.noe-btns{width:100%;gap:4px}#noe-display{margin-right:auto}#noe [data-noe=full]{display:none}}
+#noe.cinematic{background:linear-gradient(#52caff09 1px,transparent 1px) center/36px 36px,linear-gradient(90deg,#52caff09 1px,transparent 1px) center/36px 36px,radial-gradient(ellipse at 50% 38%,#0b3451,#041222 58%,#020811);color:#e4faff}
+.cinematic .noe-bg{display:none}
+.cinematic .noe-top{border-bottom:1px solid #67daff33;background:#03101dcc}
+.cinematic .noe-name b{letter-spacing:.15em;text-transform:uppercase}
+.cinematic .noe-state,.cinematic .noe-pan em{color:#83eaff}
+.cinematic .noe-pan em{font:600 12px monospace;text-transform:uppercase;letter-spacing:.12em}
+.cinematic :is(.noe-pan,.noe-chip,.noe-card,.noe-ic,.noe-bar,.noe-draw),.cinematic #noe-display{background:#061d30eb;border-color:#50cbff47;border-radius:6px}
+.cinematic .noe-pan{border-radius:2px 14px;box-shadow:inset 0 0 24px #32bbff0c}
+.cinematic :is(.noe-pan,.noe-card)::before{background:#62e6ff}
+.cinematic :is(.noe-ic:hover,.noe-chip:hover,.noe-pan:hover,.noe-pan.lit,.noe-bar:focus-within){border-color:#72ebff;background:#10344a}
+.cinematic .noe-send{background:linear-gradient(135deg,#95fffa,#55caff)!important}
+.cinematic .noe-hud{bottom:12px;overflow:auto;align-content:start;padding:3px;scrollbar-width:thin}
+#noe.cinematic{grid-template-rows:auto minmax(64px,1fr) minmax(0,auto) auto}
+.cinematic .noe-words{max-height:38dvh;min-height:0}
 @media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}`;
     document.head.append(st);
   }
@@ -377,7 +475,7 @@ body.noe-on #app{max-width:1600px!important}
   const PANELS = [
     ['day', 'l', 'timetable', (d, s) => `<em>Today</em><strong data-clock>${clock()}</strong><small>${new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' })}</small>` + (s.left.slice(0, 3).map(c => line(c.name, c.s != null && c.s <= nowMin() ? 'Now' : c.at || c.time)).join('') || none(d.classes.length ? 'Classes are done' : 'No classes today'))],
     ['todo', 'l', 'note', (d, s) => `<em>To do</em><strong>${d.notes.length}</strong><small>${s.late.length ? s.late.length + ' late' : s.due.length ? s.due.length + ' due today' : 'Nothing late'}</small>` + (s.late.concat(s.due, d.notes.filter(n => !n.day || n.day > isoOf(new Date()))).slice(0, 3).map(n => line(cutTo(n.text, 34), s.late.includes(n) ? 'Late' : s.due.includes(n) ? n.time || 'Today' : n.day ? n.day.slice(8) + '/' + n.day.slice(5, 7) : '', s.late.includes(n) ? 'hot' : '')).join('') || none('All clear'))],
-    ['quiz', 'r', 'home', (d, s) => `<em>${esc(cutTo(d.project || 'Quiz', 20))} quiz</em><span class="noe-ring" style="--v:${s.pct}"><b>${s.tried ? s.pct + '%' : '–'}</b></span><small>${s.tried ? `${s.tried} of ${s.all} tried` : 'Nothing tried yet'}</small>` + s.weak.slice(0, 3).map(t => `<span class="noe-meter" style="--v:${Math.round(t.right / t.tried * 100)}"><b>${esc(cutTo(t.name, 26))}</b><i>${Math.round(t.right / t.tried * 100)}%</i></span>`).join('')],
+    ['quiz', 'r', 'home', (d, s) => `<em>${d.project ? esc(cutTo(d.project, 20)) + ' quiz' : 'Quiz'}</em><span class="noe-ring" style="--v:${s.pct}"><b>${s.tried ? s.pct + '%' : '–'}</b></span><small>${s.tried ? `${s.tried} of ${s.all} tried` : 'Nothing tried yet'}</small>` + s.weak.slice(0, 3).map(t => `<span class="noe-meter" style="--v:${Math.round(t.right / t.tried * 100)}"><b>${esc(cutTo(t.name, 26))}</b><i>${Math.round(t.right / t.tried * 100)}%</i></span>`).join('')],
     ['next', 'r', 'timetable', d => `<em>Coming up</em>` + (d.next.slice(0, 4).map(e => line(cutTo(e.title, 34), e.days <= 0 ? 'Today' : e.days + 'd', e.days < 4 ? 'hot' : '')).join('') || none('Nothing coming up'))]
   ];
   function hud() {
@@ -593,13 +691,19 @@ body.noe-on #app{max-width:1600px!important}
     if (V.root) leave(); css(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false;
     app.innerHTML = `<section id="noe" aria-label="Noema, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><b>Noema</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><b>Noema</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><select id="noe-display" aria-label="Noema display mode" title="Display mode"><option value="classic">Classic</option><option value="cinematic">Cinematic</option></select>${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Noema"></button>
       <div class="noe-words" aria-live="polite"></div>
       <div class="noe-foot"><div class="noe-ideas"></div><div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}<textarea rows="1" maxlength="6000" placeholder="Ask Noema…" aria-label="Ask Noema"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('textarea');
+    displayMode();
+    $('#noe-display').addEventListener('change', e => {
+      CFG.display = e.target.value;
+      saveCfg();
+      displayMode();
+    });
     root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); } });
     root.addEventListener('change', e => { if (e.target.id === 'noe-voice') { CFG.voiceName = e.target.value; saveCfg(); halt(); speak('This is my voice.', S.turn); } if (e.target.id === 'noe-rate') { CFG.rate = +e.target.value; saveCfg(); } });
     root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; });
