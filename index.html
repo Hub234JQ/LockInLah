@@ -6592,14 +6592,14 @@ async function findLMStudioModels(){
     if(response.status===401)throw {detail:'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.'};
     if(!response.ok)throw 0;
     const list=((await response.json()).data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id));
-    PROVS.lmstudio.models=[...new Set(list)];
+    PROVS.lmstudio.models=[...new Set(list)];window.aiServer?.connected();
     LMS_MSG=list.length?provNow()==='lmstudio'?'':'Choose a model, then press Use LM Studio.':'No models found. Download one in LM Studio first.';
   }catch(e){LMS_MSG=e?.detail||await lmsWhy()}
   finally{LMS_BUSY=false;if(VIEW==='settings')settings()}
 }
 async function testLMStudio(){
   LMS_MSG='Testing… the first reply is slow while the model loads.';settings();
-  try{const r=await makeLMStudio()('Reply with just the word OK.');LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
+  try{const r=await makeLMStudio()('Reply with just the word OK.');window.aiServer?.connected();LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
   if(VIEW==='settings')settings();
 }
 async function findOllamaModels(){
@@ -28065,7 +28065,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=425; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=426; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36648,7 +36648,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],lms=pv==='lmstudio',key=lms?'':ls.get(P_.key,''),spare=cur==='lmstudio'?provChain()[0]:'';
       const provList=[...(LMS_OK?[['lmstudio',PROVS.lmstudio]]:[]),...Object.entries(PROVS).filter(([k,v])=>!v.hidden)];
       h+=`<div class="gap"></div><section class="zone ai-set"><h3 id="ai-today-title" style="margin:0">AI</h3><p class="ai-sub">${aiTodayLine()}</p>
-      <div class="ai-provs" role="group" aria-label="AI providers">${provList.map(([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use','In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?'Free · this laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`}).join('')}</div>
+      <div class="ai-provs" role="group" aria-label="AI providers">${provList.map(([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?'Free · this laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`}).join('')}</div>
       <div class="ai-detail">${lms?lmStudioSettings():`<p class="mut ai-cost">${esc(P_.cost)}</p>`}`;
       if(lms);else if(key){h+=`<div class="ai-keyrow"><span class="ai-key">${esc(P_.name)} key …${esc(String(key).slice(-4))}</span><div class="ai-acts">${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test</button><button class="chip" data-a="gdel">Remove</button></div></div>${modelSel(pv)}`
         +(ISADMIN?`<div class="ai-sw"><button type="button" class="ai-toggle ${aiUnfiltered()?'on':''}" role="switch" aria-checked="${aiUnfiltered()}" data-a="ai-unf" aria-label="Lowest safety filter"></button><div><b>Lowest safety filter</b> <span class="tag">Admin</span><small>${pv==='gemini'?"Gemini's adjustable filters off. Google's fixed limits stay.":'Answers directly. '+esc(P_.name)+' models keep their built-in limits.'}</small></div></div>`:'')}
@@ -39564,7 +39564,7 @@ function reviSessionProvider(){
   return {name:PROVS[id]?.name||AINAME,ask:(messages,signal)=>model(messages,{signal,cache:false,modelTier:'quick'})};
 }
 window.aiBridge={sessionProvider:reviSessionProvider,rankingSource:()=>({
-  base:AW_EPORNER,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
+  base:AW_EPORNER,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
 }),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
@@ -45290,10 +45290,10 @@ if(!GATE)enterApp();
 <script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=6" defer></script>
-<script src="./js/ai-server.js?v=2" defer></script>
+<script src="./js/ai-server.js?v=3" defer></script>
 <script src="./js/ai-facts.js?v=1" defer></script>
-<script src="./js/revi-session.js?v=1" defer></script>
-<script src="./js/noema.js?v=16" defer></script>
+<script src="./js/revi-session.js?v=2" defer></script>
+<script src="./js/noema.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
