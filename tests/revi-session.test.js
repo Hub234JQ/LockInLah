@@ -105,3 +105,27 @@ test('direct video requests go to the catalogue while questions stay conversatio
   }
   assert.equal(plan('How do video ratings work for 18+?',null,'',true).useModel,true);
 });
+
+test('animation results need positive evidence and exclude mixed formats',()=>{
+  const mixed=runInNewContext(read('index.html').match(/const AW_P1_MIXED_FORMAT=(.+);/)[1]);
+  const match=(title,keywords)=>window.reviSession.animationMatch({title,keywords},mixed);
+  assert.equal(match('Anime episode 1','2d'),true);
+  assert.equal(match('Untitled','anime'),false);
+  assert.equal(match('Anime live action','animation'),false);
+  assert.equal(match('Anime cosplay','2d'),false);
+  assert.equal(match('Unrelated listing',''),false);
+});
+test('vague requests ask before navigating and accept numbered choices',()=>{
+  const {clarifyRequest,browse}=window.reviSession;
+  const prompt=clarifyRequest('show more stuff',page);
+  assert.ok(prompt.question.endsWith('?'));
+  const {answer}=clarifyRequest('the first one',page,prompt.choices);
+  assert.equal(browse(answer,page).result.offset,5);
+  assert.equal(clarifyRequest('show more',page),null);
+  assert.equal(clarifyRequest('similar picks',page).keep,true);
+});
+test('play and open select the same embedded result',()=>{
+  const chart=firstPage({items:[{}, {embed:'https://example.org/embed/abcde/'}]},'videos');
+  assert.equal(browse('Play the second one',chart).open,chart.items[1]);
+  assert.equal(browse('open number 2',chart).open,chart.items[1]);
+});
