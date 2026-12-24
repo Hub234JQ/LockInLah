@@ -34,6 +34,45 @@
     return {kind, previews, position: which && previews ? (index >= 0 ? index : Number(which[1])-1) : null};
   }
 
+  // Keep a single chart in memory. Positions always refer to the visible page.
+  function browse(q, previous) {
+    if (!previous?.pool) return null;
+    const t = q.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
+    const match = t.match(/^(open|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| result| video)?$/);
+    const {pool,offset,items} = previous;
+    let ordered = pool, start = 0, note = previous.note, text;
+    if (match) {
+      const words = 'first second third fourth fifth one two three four five'.split(' ');
+      const index = Number(match[2]) ? Number(match[2]) - 1 : words.indexOf(match[2]) % 5;
+      const item = items[index];
+      if (!item) return {text:'Choose a number from the current list.'};
+      if (match[1] === 'open') return {text:'Use this link if the tab didn’t open.', open:item};
+      const terms = row => new Set((row.title || '').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.filter(w=>!['the','and','for','with','from','video','part'].includes(w)));
+      const liked = terms(item);
+      const score = row => [...terms(row)].filter(w=>liked.has(w)).length;
+      ordered = pool.filter(row=>row!==item && score(row)).sort((a,b)=>score(b)-score(a));
+      note = 'Sorted by shared title words. Matches are approximate.';
+      text = 'These titles have words in common with your pick.';
+    } else if (/^(?:(?:show|give|find) (?:me )?)?(shorter|longer|shortest|longest|most viewed)(?: ones| results| videos| picks)?$/.test(t)) {
+      const field = t.includes('viewed') ? 'views' : 'seconds';
+      const direction = t.includes('short') ? 1 : -1;
+      ordered = pool.filter(row=>Number.isFinite(row[field])).sort((a,b)=>direction*(a[field]-b[field]));
+      note = field === 'views' ? 'Sorted by lifetime views.' : 'Sorted by duration.';
+      text = 'Here are the ' + (field === 'views' ? 'most viewed' : direction === 1 ? 'shortest' : 'longest') + ' results in this group.';
+    } else if (/^(?:(?:show|give) (?:me )?)?(?:more|next|next five|next 5|more results|more like these)$/.test(t)) {
+      start = offset + 5; text = 'Here are the next results.';
+      if (start >= pool.length) return {text:'That’s the end of this group.'};
+    } else if (/^(?:go back|previous|previous five|previous results)$/.test(t)) {
+      start = Math.max(0, offset - 5); text = 'Here are the earlier results.';
+    } else if (/^(?:reset order|original order|source order)$/.test(t)) {
+      ordered = previous.original; note = previous.originalNote; text = 'Back to the original chart.';
+    } else return null;
+    if (!ordered.length) return {text:'No matching data in this group. Try another pick.'};
+    return {text, result:{...previous,pool:ordered,offset:start,items:ordered.slice(start,start+5),note}};
+  }
+  function firstPage(chart, kind) {
+    return {...chart,kind,original:chart.items,originalNote:chart.note,pool:chart.items,offset:0,items:chart.items.slice(0,5)};
+  }
   function renderList(box, result, previews) {
     const list = document.createElement('ol');
     list.className = 'noe-results';
@@ -71,7 +110,7 @@
           const name=card.querySelector('.mbtit')?.textContent.trim(),path=anchor?.getAttribute('href');
           if(rank!==rows.length+1||!name||!/^\/pornstar\/[\w-]+\/$/.test(path))continue;
           rows.push({label:name,image:source.image(card.querySelector('img')?.getAttribute('src')),href:new URL(path,base).href});
-          if(rows.length===5)break;
+          if(rows.length===20)break;
         }
         if(!rows.length)throw Error();
         return rows;
@@ -92,12 +131,14 @@
       if(!/^[a-z0-9]{5,32}$/i.test(v.id)||seen.has(v.id)||typeof v.title!=='string'||!v.title.trim())continue;
       seen.add(v.id);
       const views=Number(v.views),label=v.title.trim().slice(0,120);
-      items.push({image:source.image(v.default_thumb?.src),label:label+(Number.isFinite(views)?' · '+views.toLocaleString('en-US')+' total views':''),href:base+'video-'+v.id+'/'});
-      if(items.length===5)break;
+      const seconds = Number(v.length_sec) > 0 ? Number(v.length_sec) : undefined;
+      const duration = seconds ? ' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
+      items.push({title:label,seconds,views,image:source.image(v.default_thumb?.src),label:label+duration+(Number.isFinite(views)?' · '+views.toLocaleString('en-US')+' total views':''),href:base+'video-'+v.id+'/'});
+
     }
     if(!items.length)throw Error();
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { explicit, plan, lookup, renderList, ranking: reviRanking };
+  window.reviSession = { explicit, plan, lookup, firstPage, browse, renderList, ranking: reviRanking };
 })();

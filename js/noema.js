@@ -803,7 +803,7 @@ body.noe-on #app{max-width:1600px!important}
     }
     return { text: display.join('\n').trim(), pairs };
   }
-  function reader(turn, paired) {
+  function reader(turn, paired, localOnly = false) {
     let said = 0, queued = 0, line = Promise.resolve();
     function enqueue(text, ja) {
       line = line.then(() => {
@@ -823,12 +823,12 @@ body.noe-on #app{max-width:1600px!important}
         // Smaller models sometimes omit the speech lines. Translate only the
         // remaining text, after any completed speech has finished.
         const rest = text.slice(said).trim();
-        if (end && rest) line = line.then(() => {
+        if (end && rest && !localOnly) line = line.then(() => {
           if (turn === S.turn && !S.retry && CFG.voice) return narrate(rest, turn);
         });
         return line;
       }
-      if (japanese()) return end ? narrate(text, turn) : line;
+      if (japanese()) return end && !localOnly ? narrate(text, turn) : line;
       const open = (text.match(/\x60\x60\x60/g) || []).length % 2;
       if (!end && open) return line;
       // LM Studio trims trailing whitespace on every partial response.
@@ -1260,23 +1260,31 @@ body.noe-on #app{max-width:1600px!important}
     const api = window.reviSession, box = $('.noe-words');
     if (api.explicit.test(q)) session.catalogue = true;
     const {kind, previews, position, rank, useModel, size} = api.plan(q, session.results, session.messages.at(-2)?.content, session.catalogue);
-    const provider = useModel ? B().sessionProvider?.() : null;
-    let label = [rank && 'p1 online', provider?.name].filter(Boolean).join(' + ') || 'Temporary';
+    const action = api.browse(q, session.results);
+    const provider = !action && useModel ? B().sessionProvider?.() : null;
+    let label = [action ? 'p1' : rank && 'p1 online', provider?.name].filter(Boolean).join(' + ') || 'Temporary';
     const contextBar = () => {
       box.insertAdjacentHTML('afterbegin', `<div class="noe-context">${esc(label)} · Not saved <button type="button" class="noe-chip" data-noe="idea">New topic</button></div>`);
       box.scrollTop = 0;
     };
     setMode('think'); SFX.send(); burst(.45);
     box.innerHTML = `<p class="noe-you">${esc(q)}</p>`; contextBar(); ideas([]);
-    let result, text, ja;
+    let result, text, ja, read, pairs, partial = '';
     try {
-      if (rank) {
+      if (action) {
+        text = action.text; ja = '結果を画面に表示しました。';
+        if (action.result) session.results = action.result;
+        result = action.open ? {items:[action.open]} : session.results;
+        if (action.open && /^https:\/\//i.test(action.open.href)) {
+          window.open(action.open.href, '_blank', 'noopener,noreferrer');
+        }
+      } else if (rank) {
         if (kind) session.results = null;
         result = kind ? await api.ranking(kind, controller.signal, B().rankingSource()) : session.results;
         if (turn !== S.turn) return;
       }
-      if (result) {
-        if (kind) session.results = {...result,kind};
+      if (result && !action) {
+        if (kind) session.results = result = api.firstPage(result,kind);
         if (position !== null) {
           if (!result.items[position]) { result = null; throw Error(); }
           result = {...result,items:[result.items[position]]};
@@ -1299,17 +1307,31 @@ body.noe-on #app{max-width:1600px!important}
           (paired ? ' After each English sentence add a separate [JA] line with its Japanese translation.' : '');
         const messages = [...session.messages, {role:'user',content:q}].map((m,i) => i ? m : {...m,content:instruction+'\n'+m.content});
         try {
-          const reply = await provider.ask(messages, controller.signal, size);
+          read = reader(turn, paired, true);
+          const onText = chunk => {
+            if (turn !== S.turn || !chunk.text) return;
+            const live = splitReply(chunk.text, false);
+            if (!live.text) return;
+            if (!partial) {
+              setMode('speak', 'Answering');
+              if (!result) box.insertAdjacentHTML('beforeend', '<div class="noe-say"></div>');
+            }
+            partial = live.text;
+            box.querySelector('.noe-say').textContent = partial;
+            read(partial, false, live.pairs);
+          };
+          const reply = await provider.ask(messages, controller.signal, size, onText);
           const actual = window.reviModels?.size(reply?.reviModel);
           if (actual) label += ' · ' + actual + 'B';
           const parsed = splitReply(String(reply?.text || ''), true);
           if (!parsed.text) throw Error();
-          text = parsed.text;
+          text = parsed.text; pairs = parsed.pairs;
           ja = parsed.pairs.map(p => p.words).join('') || '回答を画面に表示しました。';
         } catch (error) {
           if (turn !== S.turn) return;
-          if (!result) throw error;
-          text += ' I couldn’t get an explanation from the selected AI.';
+          if (partial) text = partial + ' The reply was interrupted.';
+          else if (!result) throw error;
+          else text += ' I couldn’t get an explanation from the selected AI.';
         }
       } else if (!result) {
         text = 'Enable AI and start LM Studio for temporary questions.';
@@ -1325,12 +1347,21 @@ body.noe-on #app{max-width:1600px!important}
       ja = '回答を取得できませんでした。';
     }
     S.abort = null; SFX.answer(); burst(1); drawLog();
-    showAnswer(q, text, true); contextBar();
+    showAnswer(q, text, true, !!partial); contextBar();
     if (result) api.renderList(box, result, previews);
     else if (previews) box.insertAdjacentHTML('beforeend', '<p class="noe-src">Preview unavailable</p>');
-    ideas(!session.catalogue ? ['New topic'] : [result && !previews ? 'Show images' : 'Most watched', 'Weekly picks', 'Popular performers']);
+    const chart = session.results;
+    const more = chart && chart.offset + 5 < chart.pool.length;
+    ideas(!session.catalogue ? ['New topic'] : chart?.note ? [
+      more ? 'Show more' : chart.offset ? 'Previous results' : 'Most watched',
+      chart.pool !== chart.original ? 'Original order' : chart.kind !== 'people' ? 'Shorter ones' : 'Weekly picks',
+      previews ? 'Popular performers' : 'Show images'
+    ] : ['Most watched', 'Weekly picks', 'Popular performers']);
     setMode('speak');
-    await speak(text, turn, ja);
+    if (read && (!japanese() || pairs?.length || partial)) {
+      await read(text, true, pairs);
+      if (turn === S.turn && japanese() && !pairs?.length && CFG.voice) voiceNotice('Japanese translation unavailable for this reply.');
+    } else await speak(text, turn, ja);
     if (turn !== S.turn) return;
     setMode('idle');
     if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('textarea').value) listen();

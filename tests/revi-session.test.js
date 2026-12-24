@@ -47,3 +47,32 @@ test('temporary bridge requires local-only routing even if cloud is selected',as
   });
   await assert.rejects(provider.ask([],null,12),/offline/);
 });
+
+const {browse,firstPage}=window.reviSession;
+const page=firstPage({items:Array.from({length:8},(_,i)=>({
+  title:['Blue sky','Green field','Blue moon','Silver moon','Blue sky morning'][i]||'Night',
+  seconds:i===2?undefined:80-i,views:i*2,href:'https://example.org/'+i
+})),note:'Source order'},'videos');
+
+test('browse a chart in groups and open only entries on the current page',()=>{
+  assert.equal(page.items.length,5);
+  const next=browse('Show more',page).result;
+  assert.equal(next.items.length,3);
+  assert.equal(browse('open the second one',next).open.href,'https://example.org/6');
+  assert.equal(browse('open 4',next).open,undefined);
+  assert.equal(browse('show more',next).result,undefined);
+  assert.equal(browse('previous results',next).result.items[0],page.items[0]);
+  assert.equal(browse('open https://example.org/',page),null);
+});
+test('local preference sorting preserves original order and excludes missing durations',()=>{
+  const short=browse('shorter ones',page).result;
+  assert.equal(short.pool.length,7);
+  assert.equal(short.items[0].seconds,73);
+  assert.equal(browse('most viewed',page).result.items[0].views,14);
+  assert.equal(browse('longer picks',page).result.items[0].seconds,80);
+  const related=browse('More like the first one',page).result;
+  assert.equal(related.items[0].title,'Blue sky morning');
+  assert.equal(related.items.length,2);
+  assert.equal(browse('original order',related).result.items[0].title,'Blue sky');
+  assert.equal(page.pool.length,8);
+});
