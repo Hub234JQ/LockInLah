@@ -26,40 +26,54 @@
       title: 'Entertainment & Media',
       server: false,
       items: [
-        { key: 'manga', label: 'Manga Reader',    desc: 'Browse and read manga' },
-        { key: 'anime', label: 'Anime Watch',     desc: 'Anime catalog, trailers & player' },
-        { key: 'ksing', label: 'K-Sing & Rhythm', desc: 'Karaoke, lyrics & 4-lane Rhythm' }
+        { key: 'manga',  label: 'Manga Reader', desc: 'Browse and read manga', media: true },
+        { key: 'anime',  label: 'Anime Watch',  desc: 'Anime catalog, trailers & player', media: true },
+        { key: 'ksing',  label: 'K Sing',       desc: 'Karaoke with live lyrics', guest: true },
+        { key: 'rhythm', label: 'Rhythm',       desc: '4-lane anime rhythm game', guest: true }
       ]
     },
     {
       title: 'Games',
       server: false,
       items: [
-        { key: 'games',   label: 'Games Hub (Master)', desc: 'Master switch for all games' },
-        { key: 'tcg',     label: 'Pocket TCG',         desc: 'Booster packs, decks & battle' },
-        { key: 'chess',   label: 'Chess (2D/3D/4D)',   desc: 'Classic, 3D & 4D chess' },
-        { key: 'jutsu',   label: 'Anime Jutsu Cam',    desc: 'Hand-tracking anime VFX' },
-        { key: 'fog',     label: 'Fog Mirror',         desc: 'Frosted glass mirror drawing' },
-        { key: 'puzzles', label: 'Puzzles',            desc: 'Sudoku, Mines & Block Drop' }
+        { key: 'games',     label: 'Games Hub (Master)', desc: 'Master switch for all games below', guest: true },
+        { key: 'animequiz', label: 'Anime Quiz',         desc: 'Scenes, openings & characters', guest: true },
+        { key: 'chess',     label: 'Chess (2D/3D/4D)',   desc: 'Classic, 3D & 4D chess', guest: true },
+        { key: 'tcg',       label: 'Pocket TCG',         desc: 'Booster packs, decks & battle', guest: true },
+        { key: 'puzzles',   label: 'Puzzles',            desc: 'Sudoku, Mines & Block Drop', guest: true },
+        { key: 'jutsu',     label: 'Anime Jutsu Cam',    desc: 'Hand-tracking anime VFX', guest: true },
+        { key: 'fog',       label: 'Fog Mirror',         desc: 'Frosted glass mirror drawing', guest: true }
       ]
     },
     {
       title: 'Tools & Analytics',
       server: false,
       items: [
-        { key: 'tools',     label: 'Offline Tools', desc: 'Language Learning, Guitar & Direction Map' },
-        { key: 'analytics', label: 'Analytics',     desc: 'Music, Video & Storage scanners' }
+        { key: 'lang',      label: 'Language Learning', desc: 'Japanese, Korean & Spanish lessons' },
+        { key: 'guitar',    label: 'Guitar & Chords',   desc: 'Fretboard, progressions & tuner' },
+        { key: 'map',       label: 'Direction Map',     desc: 'Bus, MRT and walking directions' },
+        { key: 'analytics', label: 'Analytics',         desc: 'Music, Video & Storage scanners', guest: true }
       ]
     }
   ];
 
   const ALL_KEYS = PERM_GROUPS.flatMap(g => g.items.map(i => i.key));
+  /* Guests have no account, so they only get what works without one. Everything else is always off for them. */
+  const GUEST_KEYS = PERM_GROUPS.flatMap(g => g.items.filter(i => i.guest).map(i => i.key));
+  const MEDIA_KEYS = PERM_GROUPS.flatMap(g => g.items.filter(i => i.media).map(i => i.key));
+  const GAME_KEYS = ['animequiz', 'chess', 'tcg', 'puzzles', 'jutsu', 'fog'];
+  /* Newer switches follow the older one that used to cover them until they are saved on their own. */
+  const OLDER = { animequiz: 'games', rhythm: 'ksing', lang: 'tools', guitar: 'tools', map: 'tools' };
+  const saved = (doc, k) => !doc ? undefined
+    : typeof doc[k] === 'boolean' ? doc[k]
+    : typeof doc[OLDER[k]] === 'boolean' ? doc[OLDER[k]] : undefined;
+  const roleOn = (role, doc, k) => (role !== 'guest' || GUEST_KEYS.includes(k)) && (saved(doc, k) ?? !!ROLE_DEFAULTS[role][k]);
 
   /* Sensible defaults before any custom Firestore rolePermissions docs are saved */
   const ROLE_DEFAULTS = {
     guest: (() => {
       const o = {};
-      ALL_KEYS.forEach(k => { o[k] = ['games', 'tcg', 'chess', 'jutsu', 'fog', 'puzzles'].includes(k); });
+      ALL_KEYS.forEach(k => { o[k] = k === 'games' || GAME_KEYS.includes(k); });
       return o;
     })(),
     user: (() => {
@@ -75,31 +89,35 @@
   };
 
   const VIEW_PERM_MAP = {
-    home: 'study', quiz: 'study', 'daily-quiz': 'study',
-    overview: 'tracker', projects: 'tracker', tracker: 'tracker', 'ov-detail': 'tracker', edit: 'tracker',
-    files: 'files',
+    home: 'study', quiz: 'study', 'daily-quiz': 'study', result: 'study', review: 'study',
+    overview: 'tracker', proj: 'tracker', projects: 'tracker', tracker: 'tracker', 'ov-detail': 'tracker', edit: 'tracker',
+    files: 'files', obsidian: 'files',
     note: 'notes', timetable: 'notes',
     story: 'ai',
     manga: 'manga',
     'anime-watch': 'anime',
-    karaoke: 'ksing', rhythm: 'ksing',
+    ksing: 'ksing', karaoke: 'ksing', rhythm: 'rhythm',
     games: 'games',
+    'anime-play': 'animequiz', guess: 'animequiz', webquiz: 'animequiz',
     tcg: 'tcg',
     chess: 'chess', chess3d: 'chess', chess4d: 'chess',
     jutsu: 'jutsu',
     fog: 'fog',
     puzzles: 'puzzles',
-    lang: 'tools', guitar: 'tools', mrt: 'tools',
+    lang: 'lang', guitar: 'guitar', mrt: 'map',
     analytics: 'analytics',
     friends: 'friends',
     leaderboard: 'leaderboard'
   };
+  /* Puzzles, K Sing and Rhythm share one page, so look at which one is open. */
+  const viewKey = v => v === 'arcade' ? VIEW_PERM_MAP[window.permState?.().arcade] || 'puzzles' : VIEW_PERM_MAP[v];
 
   /* ---------- Live Role + User Permission Guard ---------- */
   const LIVE = {
     uid: '',
     userDoc: null,
     roles: { guest: null, user: null, admin: null },
+    waiting: 0, // role and account settings still loading
     unsubs: []
   };
 
@@ -109,11 +127,7 @@
     try { return !window.SY?.user || !!window.SY.user.isAnonymous; } catch { return true; }
   };
 
-  function roleVal(role, key) {
-    const doc = LIVE.roles[role];
-    if (doc && typeof doc[key] === 'boolean') return doc[key];
-    return !!ROLE_DEFAULTS[role][key];
-  }
+  const roleVal = (role, key) => roleOn(role, LIVE.roles[role], key);
 
   window.isUserSuspended = function isUserSuspended() {
     if (isSuper()) return false;
@@ -128,59 +142,85 @@
     const evalKey = k => {
       const gOn = roleVal('guest', k);
       if (isGuestNow()) return gOn;
-      const uOn = gOn || roleVal('user', k);
+      /* Manga and Anime are given person by person (Media access), not to every signed-in user. */
+      const uOn = gOn || (MEDIA_KEYS.includes(k) ? !isAdminRole() && !!window.permState?.().media : roleVal('user', k));
       if (isAdminRole()) {
         // Admins ALWAYS keep anything Guest or Normal User already has!
         if (uOn) return true;
-        if (LIVE.userDoc && typeof LIVE.userDoc[k] === 'boolean') return LIVE.userDoc[k];
+        if (saved(LIVE.userDoc, k) !== undefined) return saved(LIVE.userDoc, k);
         return roleVal('admin', k);
       }
       // Normal signed-in user: per-user override wins if explicitly set, else Guest ∪ User role
-      if (LIVE.userDoc && typeof LIVE.userDoc[k] === 'boolean') return LIVE.userDoc[k];
+      if (saved(LIVE.userDoc, k) !== undefined) return saved(LIVE.userDoc, k);
       return uOn;
     };
 
-    if (['tcg', 'chess', 'jutsu', 'fog', 'puzzles'].includes(key) && !evalKey('games')) return false;
+    if (GAME_KEYS.includes(key) && !evalKey('games')) return false;
     return evalKey(key);
   };
 
   window.canAccessView = function canAccessView(viewId) {
     if (isSuper()) return true;
     if (window.isUserSuspended()) return ['signin', 'profile', 'help'].includes(viewId);
-    const key = VIEW_PERM_MAP[viewId];
+    const key = viewKey(viewId);
     return key ? window.hasPerm(key) : true;
   };
 
   window.renderPermBlocked = function renderPermBlocked() {
     const root = document.getElementById('app');
     if (!root) return;
-    const susp = window.isUserSuspended();
-    root.innerHTML = `<section class="card" style="max-width:460px;margin:48px auto;padding:24px;text-align:center;display:grid;gap:12px;justify-items:center">
+    if (root.querySelector(':scope > [data-perm-blocked]')) return; // already showing
+    const susp = window.isUserSuspended(), guest = isGuestNow();
+    root.innerHTML = `<section class="card" data-perm-blocked style="max-width:460px;margin:48px auto;padding:24px;text-align:center;display:grid;gap:12px;justify-items:center">
       <div style="font-size:38px">${susp ? '⛔' : '🔒'}</div>
       <h2 style="margin:0">${susp ? 'Account Restricted' : 'Access Restricted'}</h2>
       <p class="mut" style="margin:0;font-size:13.5px">${susp
         ? 'Your account has been restricted by the site admin.'
-        : 'This feature is not enabled for your account role.'}</p>
-      ${susp ? '' : `<button type="button" class="btn" data-a="nav:profile" style="min-height:38px;padding:6px 18px">Go to Profile</button>`}
+        : guest ? 'Sign in to use this feature.' : 'This feature is not enabled for your account role.'}</p>
+      ${susp ? '' : `<button type="button" class="btn" data-a="${guest ? 'see-login' : 'nav:profile'}" style="min-height:38px;padding:6px 18px">${guest ? 'Sign in' : 'Go to Profile'}</button>`}
     </section>`;
   };
 
   window.enforceCurrentViewPerm = function enforceCurrentViewPerm() {
     if (isSuper()) return;
-    const v = typeof VIEW !== 'undefined' ? VIEW : '';
-    if (v && !window.canAccessView(v)) window.renderPermBlocked();
+    const v = window.permState?.().view || '';
+    if (v && !LIVE.waiting && !window.canAccessView(v)) window.renderPermBlocked();
     const aiBtn = document.querySelector('[data-a="ask-open"], #ask-fab');
     if (aiBtn) aiBtn.style.display = window.hasPerm('ai') ? '' : 'none';
   };
 
+  /* A switch changed: redraw the menu and the game lists, which only show what is allowed. */
+  function permsChanged() {
+    try {
+      const { view: v, editing } = window.permState();
+      if (isGuestNow() && typeof navRender === 'function') navRender();
+      if (!editing) {
+        if (v === 'games' && typeof gamesPage === 'function') gamesPage();
+        else if (v === 'fun' && typeof funOverviewPage === 'function') funOverviewPage();
+        else if (v === 'entertainment' && typeof funFolderPage === 'function') funFolderPage();
+      }
+    } catch {}
+    window.enforceCurrentViewPerm();
+  }
+
+  /* Counts one setting still loading; the returned function counts it as arrived, once. */
+  function arrived() {
+    const run = LIVE.run;
+    let open = true;
+    LIVE.waiting++;
+    return () => { if (open && run === LIVE.run) LIVE.waiting--; open = false; };
+  }
+
   function watchRoles() {
     if (!window.SY?.db || !window.SY?.fs) return;
-    for (const r of ['guest', 'user', 'admin']) {
+    for (const r of isGuestNow() ? ['guest'] : ['guest', 'user', 'admin']) {
       try {
+        const done = arrived();
         const u = window.SY.fs.onSnapshot(window.SY.fs.doc(window.SY.db, 'rolePermissions', r), snap => {
+          done();
           LIVE.roles[r] = snap.exists() ? snap.data() : null;
-          window.enforceCurrentViewPerm();
-        }, () => {});
+          permsChanged();
+        }, done);
         LIVE.unsubs.push(u);
       } catch {}
     }
@@ -189,6 +229,7 @@
   window.initUserPermGuard = function initUserPermGuard(user) {
     LIVE.unsubs.forEach(fn => { try { fn(); } catch {} });
     LIVE.unsubs = [];
+    LIVE.run = {}; LIVE.waiting = 0; LIVE.userDoc = null;
     watchRoles();
     if (!user || user.isAnonymous || !window.SY?.db || !window.SY?.fs) {
       LIVE.uid = ''; LIVE.userDoc = null;
@@ -196,11 +237,13 @@
     }
     LIVE.uid = user.uid;
     try {
+      const done = arrived();
       const u = window.SY.fs.onSnapshot(window.SY.fs.doc(window.SY.db, 'userPermissions', user.uid), snap => {
         if (LIVE.uid !== user.uid) return;
+        done();
         LIVE.userDoc = snap.exists() ? snap.data() : null;
-        window.enforceCurrentViewPerm();
-      }, () => {});
+        permsChanged();
+      }, done);
       LIVE.unsubs.push(u);
     } catch {}
   };
@@ -225,7 +268,7 @@
     const src = UI.roles[role];
     const m = {};
     for (const k of ALL_KEYS) {
-      m[k] = src && typeof src[k] === 'boolean' ? src[k] : !!ROLE_DEFAULTS[role][k];
+      m[k] = roleOn(role, src, k);
     }
     return m;
   }
@@ -235,6 +278,7 @@
     const gMap = getEffectiveRoleMap('guest');
     const uMap = getEffectiveRoleMap('user');
     if (tab === 'user') return gMap[key] ? 'Guest' : '';
+    if (MEDIA_KEYS.includes(key)) return '';
     if (tab === 'admin') return gMap[key] ? 'Guest' : uMap[key] ? 'User' : '';
     if (tab === 'specific' && selIsAdmin) return gMap[key] ? 'Guest' : uMap[key] ? 'User' : '';
     return '';
@@ -248,7 +292,7 @@
     const base = getEffectiveRoleMap('user');
     const d = { suspended: raw?.suspended === true };
     for (const k of ALL_KEYS) {
-      d[k] = raw && typeof raw[k] === 'boolean' ? raw[k] : base[k];
+      d[k] = saved(raw, k) ?? (MEDIA_KEYS.includes(k) ? !!window.ADM?.viewers?.has(UI.selUid) : base[k]);
     }
     return d;
   }
@@ -281,6 +325,19 @@
     }
   }
 
+  /* The server only accepts switch names its rules know. Until the rules are updated, save without the newer ones. */
+  async function writePerms(path, id, payload) {
+    const ref = window.SY.fs.doc(window.SY.db, path, id);
+    try { await window.SY.fs.setDoc(ref, payload); return payload; }
+    catch (e) {
+      if (e?.code !== 'permission-denied') throw e;
+      const older = Object.fromEntries(Object.entries(payload).filter(([k]) => !(k in OLDER)));
+      await window.SY.fs.setDoc(ref, older);
+      UI.err = 'Saved, except Anime Quiz, Rhythm, Language Learning, Guitar and Direction Map. Those need the updated firestore.rules published in Firebase.';
+      return older;
+    }
+  }
+
   async function saveCurrentTab() {
     if (!UI.draft || UI.saving || !window.SY?.db || !window.SY?.fs || !window.SY?.user) return;
     UI.saving = true; UI.msg = ''; UI.err = ''; rerender();
@@ -289,18 +346,17 @@
       const selIsAdmin = UI.tab === 'specific' && !!window.ADM?.admins?.has(UI.selUid);
       for (const k of ALL_KEYS) {
         const inh = inheritedFrom(UI.tab, k, selIsAdmin);
-        payload[k] = inh ? true : !!UI.draft[k];
+        payload[k] = UI.tab === 'guest' && !GUEST_KEYS.includes(k) ? false : inh ? true : !!UI.draft[k];
       }
+      payload.tools = payload.lang || payload.guitar || payload.map;
       if (UI.tab === 'specific') {
         if (!UI.selUid) return;
         payload.suspended = !!UI.draft.suspended;
-        await window.SY.fs.setDoc(window.SY.fs.doc(window.SY.db, 'userPermissions', UI.selUid), payload);
-        UI.byUid[UI.selUid] = payload;
-        UI.msg = 'User permissions saved & applied live!';
+        UI.byUid[UI.selUid] = await writePerms('userPermissions', UI.selUid, payload);
+        if (!UI.err) UI.msg = 'User permissions saved & applied live!';
       } else {
-        await window.SY.fs.setDoc(window.SY.fs.doc(window.SY.db, 'rolePermissions', UI.tab), payload);
-        UI.roles[UI.tab] = payload;
-        UI.msg = `${UI.tab === 'guest' ? 'Guest' : UI.tab === 'user' ? 'Normal User' : 'Admin'} permissions saved & applied live!`;
+        UI.roles[UI.tab] = await writePerms('rolePermissions', UI.tab, payload);
+        if (!UI.err) UI.msg = `${UI.tab === 'guest' ? 'Guest' : UI.tab === 'user' ? 'Normal User' : 'Admin'} permissions saved & applied live!`;
       }
     } catch (e) {
       UI.err = e?.code === 'permission-denied'
@@ -308,6 +364,7 @@
         : ('Save failed: ' + (e?.message || e));
     } finally {
       UI.saving = false;
+      if (!UI.msg && UI.err.startsWith('Saved')) UI.draft = buildDraftForTab();
       rerender();
     }
   }
@@ -356,9 +413,9 @@
     const selIsAdmin = UI.tab === 'specific' && selUser && !!window.ADM?.admins?.has(selUser.uid);
 
     const roleNote = UI.tab === 'guest'
-      ? 'Applies to everyone who visits without signing in.'
+      ? 'For people who have not signed in. Only features that work without an account are listed.'
       : UI.tab === 'user'
-        ? 'Applies to all signed-in users. Features enabled for Guest are inherited automatically.'
+        ? 'Applies to all signed-in users. Features enabled for Guest are inherited automatically. Manga and Anime are given per person in Specific User.'
         : UI.tab === 'admin'
           ? 'Extra access for Admins. Features already enabled for Guest or Normal User cannot be restricted here.'
           : selUser
@@ -403,7 +460,7 @@
       </div>` : ''}
 
       ${(UI.tab !== 'specific' || selUser) ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px;align-items:start;opacity:${UI.tab === 'specific' && UI.draft.suspended ? '.45' : '1'}">
-        ${PERM_GROUPS.map(grp => `<div style="padding:11px 12px;border-radius:13px;border:1px solid var(--line);background:var(--bg);display:grid;gap:6px">
+        ${PERM_GROUPS.map(g => UI.tab === 'guest' ? { ...g, items: g.items.filter(i => i.guest) } : UI.tab === 'user' ? { ...g, items: g.items.filter(i => !i.media) } : g).filter(g => g.items.length).map(grp => `<div style="padding:11px 12px;border-radius:13px;border:1px solid var(--line);background:var(--bg);display:grid;gap:6px">
           <div class="row" style="justify-content:space-between;align-items:center;gap:6px;padding-bottom:5px;border-bottom:1px solid var(--line)">
             <b style="font-size:13px">${esc(grp.title)}</b>
             ${grp.server ? `<span class="tag" style="font-size:10px;border-color:#4ade80;color:#4ade80">🔒 Server</span>` : `<span class="tag" style="font-size:10px;color:var(--mut)">App</span>`}
@@ -411,12 +468,14 @@
           <div style="display:grid;gap:4px">
             ${grp.items.map(it => {
               const inh = inheritedFrom(UI.tab, it.key, selIsAdmin);
-              const on = inh ? true : !!UI.draft[it.key];
-              const dis = !!inh || (UI.tab === 'specific' && UI.draft.suspended);
-              return `<div class="row" style="justify-content:space-between;align-items:center;gap:6px;padding:3px 2px" title="${esc(inh ? `Inherited from ${inh} — cannot restrict below ${inh}` : it.desc)}">
+                            const noHub = GAME_KEYS.includes(it.key) && !UI.draft.games && !inheritedFrom(UI.tab, 'games', selIsAdmin);
+              const on = inh ? true : !noHub && !!UI.draft[it.key];
+              const dis = !!inh || noHub || (UI.tab === 'specific' && UI.draft.suspended);
+              return `<div class="row" style="justify-content:space-between;align-items:center;gap:6px;padding:3px 2px" title="${esc(inh ? `Inherited from ${inh} — cannot restrict below ${inh}` : noHub ? 'Turn on Games Hub first' : it.media ? it.desc + '. The account also needs Media access in Members.' : it.desc)}">
                 <div class="row" style="gap:6px;align-items:center;min-width:0;flex-wrap:wrap">
                   <span style="font-size:12.5px;font-weight:600">${esc(it.label)}</span>
                   ${inh ? `<span class="tag" style="font-size:9.5px;padding:1px 6px;color:var(--mut)">From ${inh}</span>` : ''}
+                  ${it.media && UI.tab === 'specific' && !selIsAdmin && !window.ADM?.viewers?.has(UI.selUid) ? '<span class="tag" style="font-size:9.5px;padding:1px 6px;color:var(--mut)">Needs Media access</span>' : ''}
                 </div>
                 <button type="button" class="adm-switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(it.label)}" data-perm-tog="${it.key}"${dis ? ' disabled style="opacity:.55;cursor:not-allowed;transform:scale(.86);transform-origin:right center"' : ' style="transform:scale(.86);transform-origin:right center"'}><i></i></button>
               </div>`;

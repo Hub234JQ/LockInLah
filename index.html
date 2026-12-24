@@ -13971,14 +13971,14 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
 }
 const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
 let FUN_EDIT=false,FUN_CUR_FOLDER='';
+const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','analytics'];
 function funAllCatalog(){
-  const guest=signedOutVisitor();
+  const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
     {id:'anime-play',a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6',cat:'Game'},
     {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D, 2D & 4D Time-Travel · Solo, local or online',color:'#a78bfa',cat:'Game'},
     {id:'puzzles',a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399',cat:'Game'}
   ];
-  if(guest)return list;
   list.splice(1,0,{id:'ksing',a:'arc-karaoke',ic:'music',name:'K Sing',desc:'Lyrics, Phone Mic & 4-lane Rhythm',color:'#fbbf24',cat:'Game'});
   list.push(
     {id:'manga',a:'manga',ic:'book',name:'Manga',desc:'Mihon-style reader, Library, Browse & local CBZ/ZIP.',color:'#38bdf8',cat:'Entertainment'},
@@ -14005,7 +14005,8 @@ function funAllCatalog(){
     {id:'settings',a:'nav:settings',ic:'gear',name:'Settings',desc:'Themes, AI models, features & backup',color:'#94a3b8',cat:'Page'},
     {id:'help',a:'nav:help',ic:'help',name:'Help',desc:'Guide, features, updates & feedback',color:'#94a3b8',cat:'Page'}
   );
-  return list;
+  /* signed out: only what works without an account and the owner allows */
+  return guest?list.filter(x=>GUEST_FUN.includes(x.id)&&may(x)):list.filter(may);
 }
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
@@ -14222,9 +14223,9 @@ function funOverviewPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
   const cat=funAllCatalog(),catMap=new Map(cat.map(x=>[x.id,x]));
-  const folders=guest?[{id:'games',name:'Games',ic:'game',items:['anime-play','chess','puzzles']}]:funLoadFolders();
+  const folders=guest?[{id:'games',name:'Games',ic:'game',items:cat.filter(x=>x.cat==='Game').map(x=>x.id)},...(catMap.has('analytics')?[{id:'tools',name:'Tools',ic:'map',items:['analytics']}]:[])]:funLoadFolders();
   const funPool=cat.filter(x=>x.cat!=='Page');
-  const lastItem=funPool.find(x=>x.a===last)||funPool[0];
+  const lastItem=funPool.find(x=>x.a===last)||funPool[0]||{a:'help',name:'Nothing here yet',desc:'No activities are turned on.'};
   const gameFolder=folders.find(f=>f.id==='games')||folders[0];
   const entFolder=folders.find(f=>f.id==='entertainment')||folders[1];
   const gameCount=(gameFolder?.items||[]).filter(id=>catMap.has(id)).length;
@@ -14249,7 +14250,7 @@ function funOverviewPage(){
       <button type="button" class="ov-scard" data-a="games" style="text-align:left;cursor:pointer">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('game')} Games</h3><span class="tag">${gameCount}</span></div>
         <div class="ov-scard-val">${gameCount} Available</div>
-        <p class="ov-scard-sub">${guest?'Anime quiz, Chess & Puzzles':'Anime, K Sing, 3D Chess & Puzzles'}</p>
+        <p class="ov-scard-sub">${guest?esc((gameFolder?.items||[]).map(id=>catMap.get(id)?.name).filter(Boolean).join(', ')):'Anime, K Sing, 3D Chess & Puzzles'}</p>
         <div class="ov-scard-foot"><span>Open Games</span></div>
       </button>
       ${guest?`<button type="button" class="ov-scard" data-a="see-login" style="text-align:left;cursor:pointer">
@@ -14280,7 +14281,7 @@ function funOverviewPage(){
             ${FUN_EDIT&&!guest?`
               <button type="button" class="chip" data-ff-add="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">＋ Add</button>
               ${folders.length>1?`<button type="button" class="chip" data-ff-del="${fi}" title="Delete folder" style="min-height:28px;padding:2px 8px;font-size:12px;color:var(--no,#ef4444)">✕</button>`:''}
-            `:`<button type="button" class="chip" data-fun-open="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder</button>`}
+            `:guest?'':`<button type="button" class="chip" data-fun-open="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder</button>`}
           </div>
         </div>
         ${fItems.length?`<div class="gm-grid">${fItems.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
@@ -14329,7 +14330,7 @@ function funOverviewPage(){
       let ticks=0;spinBtn.disabled=true;
       const res=document.getElementById('fun-spin-res'),sub=document.getElementById('fun-spin-sub'),go=document.getElementById('fun-spin-go');
       const iv=setInterval(()=>{
-        const pick=funPool[Math.floor(Math.random()*funPool.length)];
+        const pick=funPool[Math.floor(Math.random()*funPool.length)]||lastItem;
         if(res)res.textContent=pick.name;
         if(sub)sub.textContent=pick.desc;
         if(go)go.dataset.a=pick.a;
@@ -14344,13 +14345,9 @@ function gamesPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
   if(guest){
-    const tiles=[
-      gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-      gameTileHTML('chess','chess','Chess','Solo or two on this device.','chess',last),
-      gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)
-    ].join('');
+    const games=funAllCatalog().filter(x=>x.cat==='Game'),tiles=games.map(x=>gameTileHTML(x.a,x.ic,x.name,x.id==='chess'?'Solo or two on this device.':x.desc,x.id==='puzzles'?'puz':x.a,last)).join('');
     app.innerHTML=`<div class="gm-page">
-      <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">3 items in this folder</p></div></header>
+      <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">${games.length} item${games.length===1?'':'s'} in this folder</p></div></header>
       <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
       <aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>
     </div>`;
@@ -27996,7 +27993,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=407; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=408; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39334,6 +39331,8 @@ function fbCopy(){
   navigator.clipboard?.writeText(md).then(()=>{FBA.msg='Copied '+open.length+' open item'+(open.length===1?'':'s')+'. Paste them to Claude to fix.';adminPage()},()=>{FBA.msg='Could not copy.';adminPage()});
 }
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
+/* signed out, these open only when the owner turned them on for guests */
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
@@ -39485,6 +39484,8 @@ window.initMediaAnalytics=(anime=false)=>{
   });
 };
 window.setAppView=v=>{VIEW=v};
+/* what js/admin-permissions.js needs to know about the open page */
+window.permState=()=>({view:VIEW,arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
 function updateAppView(){
   if(VIEW!=='analytics')window.mediaAnalytics?.closePanel();
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
@@ -39527,7 +39528,7 @@ function updateAppView(){
   if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null||songMediaWait)stopSongPreview()}
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
-  if(locked&&!['boot','gate','live','tkview','mic-remote'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(VIEW==='tcg'&&GUEST&&window.tcgInMatch?.())&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
+  if(locked&&!['boot','gate','live','tkview','mic-remote'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(VIEW==='tcg'&&GUEST&&window.tcgInMatch?.())&&!(signedOutVisitor()&&guestMayOpen(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
   if(VIEW==='tracker'&&!trackerUser())return trackerPage(); /* signed out while on the Tracker */
   if(VIEW!=='live'&&!(VIEW==='chess'&&GUEST))document.body.classList.remove('kp-on');
   updateNavigation();
@@ -40031,7 +40032,7 @@ function navRender(){
   const isGuestNav=signedOutVisitor();
   if(isGuestNav){
     NAV_ED.on=false;
-    dest.innerHTML=`<button type="button" data-page="games">${navIcoHTML('gamepad')}Games</button><button type="button" data-page="signin">${navIcoHTML('user')}Sign in</button>`;
+    dest.innerHTML=`<button type="button" data-page="games">${navIcoHTML('gamepad')}Games</button>${window.hasPerm?.('analytics')?`<button type="button" data-page="analytics">${navIcoHTML('search')}Analytics</button>`:''}<button type="button" data-page="signin">${navIcoHTML('user')}Sign in</button>`;
     const bar=document.getElementById('nav-edit-bar');if(bar){bar.hidden=true;bar.innerHTML=''}
     return;
   }
@@ -41540,6 +41541,7 @@ function handleGoogleSession(user){
   clearTimeout(SY.timer);
   syncStop();
   SY.user=null;ISADMIN=false;MEDIA_VIEWER=false;watchAnimeAccess(null);
+  if(!user)window.initUserPermGuard?.(null);
   if(user){
     rawSet(SUID,JSON.stringify(user.uid));
     checkAppRegistration(user);
@@ -41547,7 +41549,7 @@ function handleGoogleSession(user){
   }
   ytmDisconnect();
   AUTH_SCREEN.mode='login';
-  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&VIEW!=='mic-remote'&&(!signedOutVisitor()||!OPEN_VIEWS.includes(VIEW)))gate()}
+  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&VIEW!=='mic-remote'&&(!signedOutVisitor()||!guestMayOpen(VIEW)))gate()}
   else{syncStatus('');if(VIEW==='settings')settings()}
 }
 function requireAppRegistration(){
@@ -45273,7 +45275,7 @@ if(!GATE)enterApp();
 <script src="./js/study-helpers.js?v=5" defer></script>
 <script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=2" defer></script>
-<script src="./js/admin-permissions.js?v=3" defer></script>
+<script src="./js/admin-permissions.js?v=4" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

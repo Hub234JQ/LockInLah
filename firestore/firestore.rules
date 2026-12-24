@@ -41,6 +41,11 @@ service cloud.firestore {
         && validOptBool(d, 'fog')
         && validOptBool(d, 'puzzles')
         && validOptBool(d, 'tools')
+        && validOptBool(d, 'animequiz')
+        && validOptBool(d, 'rhythm')
+        && validOptBool(d, 'lang')
+        && validOptBool(d, 'guitar')
+        && validOptBool(d, 'map')
         && validOptBool(d, 'analytics')
         && validOptBool(d, 'friends')
         && validOptBool(d, 'multiplayer')
@@ -86,7 +91,8 @@ service cloud.firestore {
             'suspended', 'study', 'tracker', 'files', 'notes', 'ai',
             'manga', 'anime', 'ksing', 'games', 'tcg', 'chess', 'jutsu',
             'fog', 'puzzles', 'tools', 'analytics', 'friends', 'multiplayer',
-            'leaderboard', 'feedback', 'updatedAt', 'by'
+            'leaderboard', 'feedback', 'animequiz', 'rhythm', 'lang', 'guitar', 'map',
+            'updatedAt', 'by'
           ])
           && validOptBool(d, 'suspended')
           && validFeaturePerms(d);
@@ -106,7 +112,8 @@ service cloud.firestore {
             'study', 'tracker', 'files', 'notes', 'ai',
             'manga', 'anime', 'ksing', 'games', 'tcg', 'chess', 'jutsu',
             'fog', 'puzzles', 'tools', 'analytics', 'friends', 'multiplayer',
-            'leaderboard', 'feedback', 'updatedAt', 'by'
+            'leaderboard', 'feedback', 'animequiz', 'rhythm', 'lang', 'guitar', 'map',
+            'updatedAt', 'by'
           ])
           && validFeaturePerms(d);
       }
