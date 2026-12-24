@@ -108,7 +108,7 @@
     return { q, f, open: f.every(Boolean), fist: !f.some(Boolean), palm: mid([0, 5, 9, 13, 17]), wrist: q[0], size: Math.max(dist(q[0], q[9]), dist(q[5], q[17]) * 1.2, 1) };
   }
   /* clasped hands often look like one hand, so remember two hands that met */
-  const clasp = { near: 0, on: false, two: 0 };
+  const clasp = { near: 0, on: false, two: 0, other: 0 };
   function readSign(now) {
     const h = CAM.hands.map(readHand), none = { id: '', at: h.map(x => x.palm), size: h[0]?.size || 0, hands: h };
     if (h.length >= 2) {
@@ -116,7 +116,7 @@
       clasp.on = gap < 1; const mid = { x: (h[0].palm.x + h[1].palm.x) / 2, y: (h[0].palm.y + h[1].palm.y) / 2 };
       if (clasp.on) return { ...none, id: 'shrine', at: [mid] };
       if (h[0].open && h[1].open) return { ...none, id: 'purple', gap, at: [h[0].palm, h[1].palm, mid], size: (h[0].size + h[1].size) / 2 };
-    } else if (h.length === 1) { if (now - clasp.near < 350) clasp.on = true; if (clasp.on && (h[0].open || now - clasp.two > 6000)) clasp.on = false; if (clasp.on) return { ...none, id: 'shrine' }; }
+    } else if (h.length === 1) { const f = h[0].f; if (!(f[0] && !f[2] && f[1] !== f[3])) clasp.other = now; if (now - clasp.near < 350) clasp.on = true; if (clasp.on && (h[0].open || now - clasp.other > 400 || now - clasp.two > 6000)) clasp.on = false; if (clasp.on) return { ...none, id: 'shrine' }; }
     else if (now - clasp.near > 500) clasp.on = false;
     for (const x of h) {
       const [i, m, r, p] = x.f, id = i && m && !r && !p ? 'void' : i && !m && !r && p ? 'fireball' : x.fist ? 'chidori' : x.open ? 'rasengan' : '';
@@ -150,7 +150,7 @@
     ctx.save(); ctx.fillStyle = `rgba(4,6,20,${.5 * power})`; ctx.fillRect(0, 0, cw, ch); ctx.globalCompositeOperation = 'screen'; glow(ctx, x, y, r, rgb, .62 * power); ctx.restore();
   }
   function orb(ctx, kind, x, y, d, power, c1, c2, rgb) {
-    if (fx.ok()) { ctx.drawImage(fx.orb(kind, d, power, c1, c2), x - d / 2, y - d / 2, d, d); return; }
+    if (fx.ready('orb')) { ctx.drawImage(fx.orb(kind, d, power, c1, c2), x - d / 2, y - d / 2, d, d); return; }
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, d / 2, rgb); glow(ctx, x, y, d / 5, '255,255,255'); ctx.restore();
   }
   function bolt(ctx, x0, y0, x1, y1, rough, width, rgb, a = 1) {
@@ -190,8 +190,8 @@
     return { x, y: id === 'rasengan' ? y - size * .25 : id === 'fireball' ? y - size * .5 : y, r };
   }
   function ring(ctx, p, rgb, dpr) { /* how charged it is */
-    if (!p.r) return; ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.18)'; const r = p.r + 12 * dpr; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke();
-    ctx.strokeStyle = STATE.charge > .98 ? '#fff' : `rgb(${rgb})`; ctx.beginPath(); ctx.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * STATE.charge); ctx.stroke(); ctx.restore();
+    if (!p.r || STATE.charge > .985) return; ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 2.5 * dpr; ctx.strokeStyle = 'rgba(255,255,255,.14)'; const r = p.r + 6 * dpr; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke();
+    ctx.strokeStyle = `rgba(${rgb},${STATE.charge > .98 ? .55 : .95})`; ctx.beginPath(); ctx.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * STATE.charge); ctx.stroke(); ctx.restore();
   }
 
   /* ---------- the shrine: drawn once, then raised behind you ---------- */
@@ -212,7 +212,7 @@
   function domain(ctx, o, k) {
     const { cw, ch, dpr, vid, live, t } = o, id = STATE.dom, open = ease(STATE.open), shrine = id === 'shrine', me = live ? K.person(vid, shrine ? 'rgba(150,14,8,.3)' : 'rgba(70,60,190,.24)') : null;
     ctx.save(); if (live && !me) ctx.globalAlpha = .62; // still finding the outline: let you show through
-    if (fx.ok()) ctx.drawImage(fx.place(id, cw, ch, open), 0, 0, cw, ch); else { ctx.fillStyle = shrine ? `rgba(70,6,8,${open * .8})` : `rgba(10,8,44,${open * .85})`; ctx.fillRect(0, 0, cw, ch); }
+    if (fx.ready(id)) ctx.drawImage(fx.place(id, cw, ch, open), 0, 0, cw, ch); else { ctx.fillStyle = shrine ? `rgba(70,6,8,${open * .8})` : `rgba(10,8,44,${open * .85})`; ctx.fillRect(0, 0, cw, ch); }
     ctx.restore();
     if (shrine) { const a = shrineArt(), h = ch * .74, w = h * 1000 / 700, up = ease((STATE.open - .25) / .75); if (up > 0) { ctx.save(); ctx.globalAlpha = up; ctx.drawImage(a, (cw - w) / 2, ch * .74 - h + (1 - up) * h * .5, w, h); ctx.restore(); } }
     if (me) { ctx.save(); ctx.shadowColor = shrine ? 'rgba(255,72,32,.95)' : 'rgba(165,190,255,.95)'; ctx.shadowBlur = 20 * dpr * open; K.drawVideo(ctx, cw, me); ctx.restore(); }
@@ -307,7 +307,7 @@
 
   let bound = null;
   const def = {
-    tab: 'jutsu', view: 'jutsu', noCam: 'Tap a technique below, then tap the picture to throw it.',
+    tab: 'jutsu', view: 'jutsu', effects: ['orb', 'void', 'shrine'], noCam: 'Tap a technique below, then tap the picture to throw it.',
     start: { title: 'Anime Jutsu', text: 'Make a hand sign to start a technique, then flick to throw it. Or tap a technique below to try it without a camera.' },
     needs: () => ['hands', 'person'], uses: () => STATE.open > 0 || spell(STATE.active)?.domain ? { hands: 1, person: 1 } : { hands: 1 }, demo: () => !!STATE.demo && !CAM.on,
     status: () => STATE.active ? spell(STATE.active).name : `${CAM.hands.length}/2 hands`,

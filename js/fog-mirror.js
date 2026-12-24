@@ -1,7 +1,7 @@
 /* LockInLah - Fog Mirror tab of the Anime Cam page. A soft foggy mirror: pinch to draw, wipe with a fist, blow to fog it up again. */
 (function () {
   const K = window.camKit, { CAM, toPx, fx } = K, KEY = 'amlq-fog-brush';
-  const S = { mic: false, brush: Number(localStorage.getItem(KEY)) || 20, breath: 0, touched: false };
+  const S = { mic: false, brush: Number(localStorage.getItem(KEY)) || 20, breath: 0, touched: false, v: 1 };
   const fog = document.createElement('canvas'), fc = fog.getContext('2d'), undo = [], puffs = [];
   let puffBrush = null, wipeBrush = null, dpr = 1;
 
@@ -10,15 +10,15 @@
     puffBrush ||= soft([[0, .5], [.45, .26], [.8, .07], [1, 0]]); wipeBrush ||= soft([[0, .9], [.5, .6], [.8, .2], [1, 0]]);
     if (fog.width === w && fog.height === h) return;
     let old = null; if (S.made) { old = document.createElement('canvas'); old.width = fog.width; old.height = fog.height; old.getContext('2d').drawImage(fog, 0, 0); }
-    fog.width = w; fog.height = h; undo.length = 0; S.made = true; if (old) fc.drawImage(old, 0, 0, w, h); else fill();
+    fog.width = w; fog.height = h; undo.length = 0; S.made = true; S.v++; if (old) fc.drawImage(old, 0, 0, w, h); else fill();
   }
-  function fill() { fc.globalCompositeOperation = 'source-over'; fc.globalAlpha = 1; fc.fillStyle = '#fff'; fc.fillRect(0, 0, fog.width, fog.height); }
+  function fill() { S.v++; fc.globalCompositeOperation = 'source-over'; fc.globalAlpha = 1; fc.fillStyle = '#fff'; fc.fillRect(0, 0, fog.width, fog.height); }
   function keep() { const c = document.createElement('canvas'); c.width = Math.ceil(fog.width / 2); c.height = Math.ceil(fog.height / 2); c.getContext('2d').drawImage(fog, 0, 0, c.width, c.height); undo.push(c); if (undo.length > 12) undo.shift(); }
-  function back() { const c = undo.pop(); if (!c) return; fc.globalCompositeOperation = 'copy'; fc.drawImage(c, 0, 0, fog.width, fog.height); fc.globalCompositeOperation = 'source-over'; }
+  function back() { const c = undo.pop(); if (!c) return; S.v++; fc.globalCompositeOperation = 'copy'; fc.drawImage(c, 0, 0, fog.width, fog.height); fc.globalCompositeOperation = 'source-over'; }
 
   /* ---------- drawing: the hand point is eased, the brush chases it, and lines curve through the middle points, so nothing kinks ---------- */
   function line(b, size) {
-    fc.save(); fc.globalCompositeOperation = 'destination-out'; fc.lineCap = fc.lineJoin = 'round'; fc.strokeStyle = '#fff';
+    S.v++; fc.save(); fc.globalCompositeOperation = 'destination-out'; fc.lineCap = fc.lineJoin = 'round'; fc.strokeStyle = '#fff';
     for (const [w, a] of [[size + 5 * dpr, .4], [size, 1]]) { fc.globalAlpha = a; fc.lineWidth = w; fc.beginPath(); fc.moveTo(b.mx, b.my); fc.quadraticCurveTo(b.x, b.y, (b.x + b.nx) / 2, (b.y + b.ny) / 2); fc.stroke(); }
     fc.restore(); b.mx = (b.x + b.nx) / 2; b.my = (b.y + b.ny) / 2; b.x = b.nx; b.y = b.ny;
   }
@@ -30,7 +30,7 @@
   /* wiping counts the distance moved, not the time, so it works like a real cloth */
   function wipe(h, x, y, r) {
     const d = Math.hypot(x - h.wx, y - h.wy), n = Math.floor(d / (r * .22)); if (!n) return;
-    fc.save(); fc.globalCompositeOperation = 'destination-out';
+    S.v++; fc.save(); fc.globalCompositeOperation = 'destination-out';
     for (let i = 1; i <= n; i++) { const k = i / n; fc.drawImage(wipeBrush, h.wx + (x - h.wx) * k - r, h.wy + (y - h.wy) * k - r, r * 2, r * 2); }
     fc.restore(); h.wx = x; h.wy = y;
   }
@@ -91,14 +91,14 @@
   function blow(cw, ch) {
     const b = breath(), f = CAM.faces[0];
     if (b > .15) { const m = f ? toPx({ x: (f.lm[13].x + f.lm[14].x) / 2, y: (f.lm[13].y + f.lm[14].y) / 2 }) : { x: cw / 2, y: ch * .55 }; if (puffs.length < 26) puffs.push({ x: m.x + (Math.random() - .5) * 40 * dpr, y: m.y + (Math.random() - .5) * 30 * dpr, r: 34 * dpr, max: (120 + b * 190) * dpr, a: .14 + b * .2 }); }
-    for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; fc.globalCompositeOperation = 'source-over'; fc.globalAlpha = p.a; fc.drawImage(puffBrush, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); p.r += 5 * dpr; p.a *= .93; if (p.r > p.max || p.a < .012) puffs.splice(i, 1); }
+    for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; S.v++; fc.globalCompositeOperation = 'source-over'; fc.globalAlpha = p.a; fc.drawImage(puffBrush, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); p.r += 5 * dpr; p.a *= .93; if (p.r > p.max || p.a < .012) puffs.splice(i, 1); }
     fc.globalAlpha = 1;
   }
 
   const plain = document.createElement('canvas'), layer = document.createElement('canvas');
   function frame(ctx, o) {
     dpr = o.dpr; fit(o.cw, o.ch); readHands(o.now, o.fresh); if (o.live) blow(o.cw, o.ch);
-    if (o.live && fx.ok()) ctx.drawImage(fx.fog(o.vid, fog, o.cw, o.ch), 0, 0, o.cw, o.ch);
+    if (o.live && fx.ready('fog') && fx.ready('blur') && fx.ready('copy')) ctx.drawImage(fx.fog(o.vid, fog, o.cw, o.ch, S.v), 0, 0, o.cw, o.ch);
     else { /* no camera yet, or no graphics chip: the same idea with plain drawing */
       const scene = c => { if (o.live) K.drawVideo(c, o.cw, o.vid); else { const g = c.createLinearGradient(0, 0, o.cw, o.ch); g.addColorStop(0, '#3a2f4f'); g.addColorStop(.55, '#5a4560'); g.addColorStop(1, '#233049'); c.fillStyle = g; c.fillRect(0, 0, o.cw, o.ch); } };
       scene(ctx); plain.width = 48; plain.height = Math.round(48 * o.ch / o.cw); const p = plain.getContext('2d'); p.drawImage(ctx.canvas, 0, 0, plain.width, plain.height);
@@ -111,16 +111,16 @@
   let ptr = null, bound = null;
   const at = e => { const c = bound, r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; };
   const def = {
-    tab: 'fog', view: 'fog', noCam: 'You can still draw on the glass with your finger or mouse.',
+    tab: 'fog', view: 'fog', effects: ['fog', 'blur', 'copy'], noCam: 'You can still draw on the glass with your finger or mouse.',
     start: { title: 'Fog Mirror', text: 'Pinch to draw, wipe with a fist, and blow to fog it up. Uses your camera and microphone, on this device only.' },
-    needs: () => ['hands', 'faces'], uses: () => ({ hands: 1, faces: S.breath > .1 ? 2 : 6 }), demo: () => S.touched && !CAM.on,
+    needs: () => ['hands', 'faces'], still: () => !ptr && (CAM.on || !S.touched), uses: () => ({ hands: 1, faces: S.breath > .1 ? 2 : 6 }), demo: () => S.touched && !CAM.on,
     status: () => tracks.some(t => t.pinch) ? 'drawing' : tracks.some(t => t.fist) ? 'wiping' : S.breath > .15 ? 'fogging' : `${CAM.hands.length}/2 hands`,
     dock: () => `<label class="cam-slide" title="Brush size">${K.ICON.spark}<input type="range" min="6" max="46" value="${S.brush}" id="fog-brush" aria-label="Brush size"></label><button type="button" class="chip cam-ico" id="fog-undo" title="Undo" aria-label="Undo">${K.ICON.undo}</button><button type="button" class="chip" id="fog-up">Fog up</button><button type="button" class="chip" id="fog-clear">Clear</button>${CAM.on ? `<button type="button" class="chip cam-ico${S.mic ? ' on' : ''}" id="fog-mic" aria-pressed="${S.mic}" title="Blow into the microphone to add fog" aria-label="Blow to add fog">${K.ICON.mic}</button>` : ''}`,
     bind(root) {
       root.querySelector('#fog-brush').addEventListener('input', e => { S.brush = +e.target.value; try { localStorage.setItem(KEY, S.brush); } catch {} });
       root.querySelector('#fog-undo').addEventListener('click', back);
       root.querySelector('#fog-up').addEventListener('click', () => { keep(); fill(); });
-      root.querySelector('#fog-clear').addEventListener('click', () => { keep(); fc.clearRect(0, 0, fog.width, fog.height); });
+      root.querySelector('#fog-clear').addEventListener('click', () => { keep(); S.v++; fc.clearRect(0, 0, fog.width, fog.height); });
       root.querySelector('#fog-mic')?.addEventListener('click', () => { if (S.mic) { micOff(); K.update(); } else void micOn(); });
       const c = root.querySelector('#cam-canvas'); if (bound === c) return; bound = c;
       c.addEventListener('pointerdown', e => { if (CAM.def !== def) return; const p = at(e); keep(); ptr = pen(p.x, p.y); line(ptr, S.brush * 2 * dpr); try { c.setPointerCapture(e.pointerId); } catch {} if (!S.touched) { S.touched = true; if (!CAM.on) K.update(); } });

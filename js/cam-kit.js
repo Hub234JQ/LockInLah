@@ -66,6 +66,9 @@
     $('cam-tabs').innerHTML = TABS.filter(t => canOpen(t[2])).map(([id, name]) => `<button type="button" class="chip${def.tab === id ? ' on' : ''}" role="tab" aria-selected="${def.tab === id}" data-cam-tab="${id}">${name}</button>`).join('');
     $('cam-tabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const id = b.dataset.camTab; if (id === CAM.def?.tab) return; openTab(id); $('cam-tabs')?.querySelector(`[data-cam-tab="${id}"]`)?.focus({ preventScroll: true }); }));
     update(); loop0(); if (CAM.on) void need(def.needs());
+    /* on a laptop, get the finders ready while you read the page, so the camera reacts at once */
+    else if (matchMedia('(pointer:fine)').matches && !navigator.connection?.saveData) setTimeout(() => { if (CAM.def === def && $('cam-stage')) { clearTimeout(freeing); void need(def.needs()); } }, 500);
+    if (def.effects) setTimeout(() => { if (CAM.def === def) fx.warm(def.effects); }, 60);
   }
 
   function update() {
@@ -73,7 +76,7 @@
     const had = document.activeElement?.id; shape = '';
     $('cam-stage').dataset.tab = def.tab;
     $('cam-start').hidden = CAM.on || !!def.demo?.();
-    $('cam-start').innerHTML = `<div><b>${esc(def.start.title)}</b><p>${esc(def.start.text)}</p><button type="button" class="btn" id="cam-go">${CAM.starting ? 'Starting…' : 'Start camera'}</button></div>`;
+    $('cam-start').innerHTML = `<div><b>${esc(def.start.title)}</b><p>${esc(def.start.text)}</p><button type="button" class="btn" id="cam-go">${CAM.starting ? 'Starting…' : 'Start camera'}</button><small id="cam-wait"></small></div>`;
     $('cam-go').addEventListener('click', () => start());
     $('cam-dock').innerHTML = `${def.dock()}<button type="button" class="chip cam-ico" id="cam-flip" title="Switch camera" aria-label="Switch camera">${ICON.flip}</button>${CAM.on ? '<button type="button" class="chip" id="cam-stop">Stop</button>' : ''}`;
     $('cam-flip').addEventListener('click', () => { CAM.facing = CAM.facing === 'user' ? 'environment' : 'user'; CAM.mirror = CAM.facing === 'user'; if (CAM.on) void start(true); });
@@ -85,7 +88,7 @@
   }
 
   function hud() {
-    const h = $('cam-hud'), def = CAM.def; if (!h || !def) return;
+    const h = $('cam-hud'), def = CAM.def, w = $('cam-wait'); if (w) w.textContent = AI.loading ? 'Getting ready. The first time takes a few seconds.' : ''; if (!h || !def) return;
     h.hidden = !CAM.on;
     const load = AI.loading ? 'getting ready…' : AI.err ? 'hand finding off' : '';
     h.textContent = [def.status?.() || '', load, CAM.fps + ' FPS'].filter(Boolean).join('  ');
@@ -175,7 +178,7 @@
 
     const pic = CAM.on ? pickPicture(now) : null, live = !!pic, fresh = live && pic.n !== shown, key = `${cv.clientWidth}x${cv.clientHeight}|${def.tab}|${live}`;
     /* draw only when there is something new to show: this leaves the graphics chip free for finding hands */
-    if (!wantPhoto && key === shape && (def.still ? live ? !fresh : now - drawnAt < 250 : now - drawnAt < 10.5)) return;
+    if (!wantPhoto && key === shape && ((typeof def.still === 'function' ? def.still() : def.still) ? live ? !fresh : now - drawnAt < 250 : now - drawnAt < 13)) return;
     shape = key; drawnAt = now;
     const cw = Math.round((cv.clientWidth || 720) * dpr), ch = Math.round((cv.clientHeight || 450) * dpr); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     const vw = live ? pic.c.width : cw, vh = live ? pic.c.height : ch, s = Math.max(cw / vw, ch / vh); FIT.dw = vw * s; FIT.dh = vh * s; FIT.ox = (cw - FIT.dw) / 2; FIT.oy = (ch - FIT.dh) / 2;
@@ -203,7 +206,7 @@
      Each finder works in its own background worker, so the picture never waits for it. Pictures are shown a few hundredths
      of a second late, together with the points found in that same picture, so nothing slides about. */
   const AI = { hands: false, faces: false, person: false, loading: 0, err: '' }, finders = {}, asked = {};
-  const CHIP_KEY = 'amlq-cam-chip', chips = Object.assign({ hands: 'GPU', faces: 'CPU', person: 'GPU' }, (() => { try { return JSON.parse(localStorage.getItem(CHIP_KEY)) || {}; } catch { return {}; } })());
+  const CHIP_KEY = 'amlq-cam-chip', chips = Object.assign({ hands: 'GPU', faces: 'CPU', person: 'CPU' }, (() => { try { return JSON.parse(localStorage.getItem(CHIP_KEY)) || {}; } catch { return {}; } })());
 
   /* runs inside the workers (or on the page in old browsers), so it cannot use anything from outside itself */
   async function finderCore(kind, chip) {
@@ -212,7 +215,11 @@
     const flat = lm => { const a = new Float32Array(lm.length * 2); lm.forEach((p, i) => { a[i * 2] = p.x; a[i * 2 + 1] = p.y; }); return a; };
     const pad = (w, h) => typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
     if (kind === 'hands') {
-      const m = await V.HandLandmarker.createFromOptions(F, opt('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', { numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 }));
+      const sure = (find, keep) => ({ minHandDetectionConfidence: find, minHandPresenceConfidence: keep, minTrackingConfidence: keep });
+      const m = await V.HandLandmarker.createFromOptions(F, opt('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', { numHands: 2, ...sure(.01, .01) }));
+      /* the first hand is slow to find, because the graphics chip has to be prepared. So let it "find" one in random colours before the camera starts */
+      try { const c = pad(320, 240), x = c.getContext('2d'); for (let n = 1, got = 0; n < 5 && !got; n++) { for (let i = 0; i < 400; i++) { x.fillStyle = `hsl(${Math.random() * 50} 50% ${30 + Math.random() * 50}%)`; x.fillRect(Math.random() * 320, Math.random() * 240, 40, 40); } got = m.detectForVideo(c, n).landmarks.length; } } catch {}
+      await m.setOptions(sure(.5, .4));
       return (img, t) => ({ list: (m.detectForVideo(img, t).landmarks || []).map(lm => ({ p: flat(lm) })) });
     }
     if (kind === 'faces') {
@@ -244,7 +251,7 @@
     let find = null;
     onmessage = async e => {
       const d = e.data;
-      if (d.make) { try { find = await finderCore(d.make, d.chip); postMessage({ ready: true }); } catch (x) { postMessage({ fail: String(x?.message || x) }); } return; }
+      if (d.make) { try { find = await finderCore(d.make, d.chip); try { const c = new OffscreenCanvas(320, 240); c.getContext('2d').fillRect(0, 0, 320, 240); find(c.transferToImageBitmap(), 9); } catch {} postMessage({ ready: true }); } catch (x) { postMessage({ fail: String(x?.message || x) }); } return; }
       const a = performance.now(); let r; try { r = find(d.img, d.t); } catch (x) { r = { bad: String(x?.message || x) }; }
       d.img.close(); r.t = d.t; r.ms = performance.now() - a; postMessage(r, [...(r.list || []).map(o => o.p.buffer), ...(r.mask ? [r.mask] : [])]);
     };
@@ -365,7 +372,8 @@
   /* ---------- 3. Effects on the graphics chip ---------- */
   const VERT = 'attribute vec2 a;uniform float flip;varying vec2 u;void main(){u=a*.5+.5;if(flip>.5)u.y=1.-u.y;gl_Position=vec4(a,0.,1.);}';
   const TOP = 'precision highp float;varying vec2 u;uniform vec2 px;uniform float t;float L(vec3 c){return dot(c,vec3(.299,.587,.114));}\n';
-  const NOISE = 'float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y);}float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}\n';
+  /* cloudy noise from a small picture of random dots: quick, and it has no seams */
+  const NOISE = 'uniform sampler2D N;float hs(vec2 p){return texture2D(N,(floor(p)+.5)/256.).r;}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(N,(i+f+.5)/256.).g;}float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+17.;a*=.5;}return v;}\n';
   const FS = {
     copy: 'uniform sampler2D A;void main(){gl_FragColor=vec4(texture2D(A,u).rgb,1.);}',
     /* paint: of every two opposite neighbours, keep the one more like this spot. Noise and texture melt into flat brush-like areas, edges stay sharp */
@@ -379,11 +387,11 @@
       vec4 m=texture2D(M,u);vec3 bl=texture2D(B,u).rgb,sk=texture2D(S,u).rgb;
       float n=y*7.,q=(floor(n)+smoothstep(.25,.75,fract(n)))/7.;vec3 o=k*(q+.05)/(y+.05);
       o=mix(vec3(L(o)),o,1.12+.4*smoothstep(.12,.5,y));o=pow(clamp(o,0.,1.),vec3(.84));o=mix(o*vec3(.84,.86,1.12)+vec3(.012,.012,.03),o,smoothstep(.06,.36,y));
-      float sy=max(L(sk),.05),near=1.-smoothstep(.06,.13,distance(C(k)/max(y,.12),C(sk)/sy)*sy);
+      float sy=max(L(sk),.05),tol=1.+1.3*m.r,near=1.-smoothstep(.06*tol,.13*tol,distance(C(k)/max(y,.12),C(sk)/sy)*sy);
       float s=skinOn*clamp(max(m.g,near*smoothstep(sy*.36,sy*.6,y)*max(m.r,m.b)),0.,1.);
-      float lit=smoothstep(.70,.79,mix(y,L(bl),mix(.5,1.,max(m.g,m.r*.9)))/sy);
-      float ly=mix(sy,sqrt(sy),.42);vec3 tone=mix(vec3(1.36,.93,.69),vec3(1.155,.97,.86),smoothstep(.2,.78,sy));
-      vec3 hi=mix(sk/sy,tone,.55);hi*=ly/L(hi);vec3 sh=hi*mix(vec3(.90,.72,.68),vec3(.93,.79,.77),smoothstep(.3,.8,sy));
+      float lit=smoothstep(.735,.765,mix(y,L(bl),mix(.5,1.,max(m.g,m.r)))/sy);
+      float ly=mix(sy,sqrt(sy),.68);vec3 tone=mix(vec3(1.36,.93,.69),vec3(1.155,.97,.86),smoothstep(.2,.78,sy));
+      vec3 hi=mix(sk/sy,tone,.62);hi*=ly/L(hi);vec3 sh=hi*mix(vec3(.90,.78,.76),vec3(.93,.84,.84),smoothstep(.3,.8,sy));
       o=mix(o,mix(sh,min(hi,1.),lit),s);
       float line=ink*(1.-max(m.g,m.r*.8));o=mix(o,mix(vec3(.07,.05,.09),sh*.42,s),line*.86);gl_FragColor=vec4(o,1.);}`,
     heat: 'uniform sampler2D K,B;void main(){vec3 k=texture2D(K,u).rgb;float v=mix(L(k),L(texture2D(B,u).rgb),.15)+(k.r-k.b)*.55;v=smoothstep(.02,.98,v)*.88+.06;gl_FragColor=vec4(clamp(vec3(min(4.*v-1.5,-4.*v+4.5),min(4.*v-.5,-4.*v+3.5),min(4.*v+.5,-4.*v+2.5)),0.,1.),1.);}',
@@ -394,13 +402,13 @@
     /* balls of energy, on a clear background */
     orb: NOISE + `uniform float kind,power;uniform vec3 c1,c2;void main(){vec2 p=(u-.5)*2.;float r=length(p),a=atan(p.y,p.x);vec3 o=vec3(0.);float al=0.;
       if(kind<.5){float R=.5,z=sqrt(max(0.,1.-r*r/(R*R)));float in1=smoothstep(R,R-.03,r);
-        float s1=pow(ns(vec2(a*1.9+t*9.+r*9.,r*7.-t*2.)),2.),s2=pow(abs(sin(a*2.+t*13.-r*15.)),7.),s3=pow(abs(sin(a*3.-t*10.+r*20.)),12.);
+        float s1=pow(ns(vec2(cos(a+t*4.7+r*4.7),sin(a+t*4.7+r*4.7))*2.4+vec2(0.,r*7.-t*2.)),2.),s2=pow(abs(sin(a*2.+t*13.-r*15.)),7.),s3=pow(abs(sin(a*3.-t*10.+r*20.)),12.);
         o=mix(c2*.75,c1,z)*in1*.8+vec3(1.)*(s1*.5+s2*.55*z+s3*.5)*in1+vec3(1.)*exp(-r*r*46.)*1.4;o+=c1*exp(-abs(r-R)*34.)*1.3;
         float w=pow(max(0.,sin(a*2.-t*11.+r*9.)),18.)*smoothstep(.98,.55,r)*smoothstep(R,R+.05,r);o+=vec3(.85,.96,1.)*w*(.4+power*.6);o+=c2*exp(-(r-R)*7.)*step(R,r)*.42*smoothstep(1.,.6,r);}
       else if(kind<1.5){vec2 q=p;q.y+=.12;float f=fb(vec2(q.x*2.6,q.y*2.1+t*2.8))+.5*fb(q*5.+vec2(t*.7,t*5.));float up=max(0.,-q.y);float d=length(q*vec2(1.12+up*.75,q.y<0.?.72:1.25));float v=1.18-d*1.75-(f-.62)*(.75+up*1.1);v*=smoothstep(1.,.72,r);
         v=clamp(v,0.,1.);o=vec3(1.7,.62,.12)*pow(v,.9)+vec3(1.2,.95,.35)*pow(v,2.4)+vec3(.8,.9,1.)*pow(v,7.);o=mix(vec3(.8,.08,.02)*v*2.,o,smoothstep(.05,.4,v));}
-      else{float f=fb(vec2(a*1.27+t*1.2,r*5.-t*3.))*.6+fb(p*4.+t)*.6;float R=.42+.03*sin(t*9.);float body=smoothstep(R+.1*f,R-.16,r);o=mix(c2,c1,f)*body*1.15+vec3(1.)*exp(-r*r*(26.-8.*power))*1.2;o+=c1*exp(-abs(r-R)*20.)*(.5+f);o+=c2*exp(-(r-R)*5.5)*step(R,r)*.5*smoothstep(1.,.55,r);
-        float arc=smoothstep(.045,0.,abs(fb(vec2(a*2.5-t*3.,t*2.))-.5))*smoothstep(1.,.5,r)*smoothstep(R-.1,R+.08,r);o+=vec3(1.,.9,1.)*arc*.55;}
+      else{vec2 e=p/max(r,.001);float f=fb(e*1.35+vec2(t*.5,r*5.-t*3.))*.6+fb(p*4.+t)*.6;float R=.42+.03*sin(t*9.);float body=smoothstep(R+.1*f,R-.16,r);o=mix(c2,c1,f)*body*1.15+vec3(1.)*exp(-r*r*(26.-8.*power))*1.2;o+=c1*exp(-abs(r-R)*20.)*(.5+f);o+=c2*exp(-(r-R)*5.5)*step(R,r)*.5*smoothstep(1.,.55,r);
+        float arc=smoothstep(.045,0.,abs(fb(e*2.6+vec2(-t*1.4,t*2.))-.5))*smoothstep(1.,.5,r)*smoothstep(R-.1,R+.08,r);o+=vec3(1.,.9,1.)*arc*.55;}
       al=clamp(max(o.r,max(o.g,o.b)),0.,1.);gl_FragColor=vec4(min(o,1.),al*.9);}`,
     /* a black hole in deep space */
     void: NOISE + `uniform float asp,open;void main(){vec2 p=(u-vec2(.5,.42))*vec2(asp,1.);float r=length(p),a=atan(p.y,p.x);vec2 w=p*(1.-.09/(r+.12));
@@ -408,12 +416,12 @@
       for(int i=0;i<3;i++){float k=26.+float(i)*22.;float id=floor((a+3.1416)/6.2832*k);float h=hs(vec2(id,float(i)*7.));float f=fract((a+3.1416)/6.2832*k)-.5;float z=fract(h*9.+t*(.22+h*.4));float len=smoothstep(.0,.2,z)*(.05+z*.22);float at=.17+z*1.15;float s=smoothstep(.5,.0,abs(f)*(5.-z*2.2)*(.35+r*1.6))*smoothstep(len,0.,abs(r-at))*step(.45,h);o+=mix(vec3(.6,.85,1.),vec3(1.,.8,1.),h)*s*(.35+z);}
       vec2 g=floor(w*90.);float st=step(.992,hs(g))*smoothstep(.5,.1,length(fract(w*90.)-.5));o+=st*(.5+.5*sin(t*3.+hs(g+3.)*20.));
       float R=.165;o*=smoothstep(R*.96,R*1.25,r);o+=vec3(.85,.93,1.)*exp(-abs(r-R*1.04)*95.)*1.5+vec3(.45,.55,1.)*exp(-abs(r-R*1.1)*17.)*.75;
-      vec2 d=vec2(p.x,p.y*4.6+p.x*.55);float dr=length(d);float disk=exp(-abs(dr-R*1.75)*13.)*(.55+.7*fb(vec2(atan(d.y,d.x)*3.-t*2.5,dr*20.)));float front=step(0.,p.y+p.x*.12);disk*=mix(smoothstep(R,R*1.1,r),1.,front);o+=vec3(1.,.86,.96)*disk*1.05;
+      vec2 d=vec2(p.x,p.y*4.6+p.x*.55);float dr=length(d),da=atan(d.y,d.x)-t*.8;float disk=exp(-abs(dr-R*1.75)*13.)*(.55+.7*fb(vec2(cos(da),sin(da))*3.+vec2(0.,dr*20.)));float front=step(0.,p.y+p.x*.12);disk*=mix(smoothstep(R,R*1.1,r),1.,front);o+=vec3(1.,.86,.96)*disk*1.05;
       float e=length((u-.5)*vec2(asp,1.)),E=open*1.25;float al=smoothstep(E,E-.03,e);o+=vec3(.8,.9,1.)*exp(-abs(e-E)*26.)*(1.-smoothstep(.85,1.,open));gl_FragColor=vec4(min(o,1.),1.)*max(al,exp(-abs(e-E)*26.)*step(open,.98)*.8);}`,
     /* blood-red sky, moon and still water */
     shrine: NOISE + `uniform float asp,open;vec3 sky(vec2 p){float n=fb(p*vec2(1.7,3.)+vec2(t*.05,0.)),n2=fb(p*vec2(3.5,7.)-vec2(t*.09,n));vec3 o=mix(vec3(.05,.004,.012),vec3(.52,.03,.035),smoothstep(-.1,.62,p.y+n*.35));o+=vec3(.55,.09,.03)*pow(n2,3.)*1.3;float m=length(p-vec2(0.,.27));o=mix(o,vec3(1.,.36,.22)*(.72+.42*fb(p*9.)),smoothstep(.172,.166,m)*.96);o+=vec3(1.,.16,.07)*exp(-max(0.,m-.17)*6.5)*.5;return o*(1.-.55*smoothstep(.45,.75,n)*smoothstep(.0,.3,p.y));}
       void main(){vec2 p=(u-.5)*vec2(asp,1.);float H=.17;vec3 o;if(p.y<H)o=sky(vec2(p.x,p.y));else{float d=p.y-H;float w=(ns(vec2(p.x*7./(d*2.+.2),d*60.-t*2.))-.5)*.05*(1.+d*3.);o=sky(vec2(p.x+w,H-d*1.35+w))*vec3(.72,.42,.42)+vec3(.7,.06,.04)*pow(ns(vec2(p.x*5.,d*95.-t*3.)),6.)*.5;}
-      o+=vec3(1.,.35,.12)*step(.9975,hs(floor(vec2(p.x*70.+sin(t+p.y*9.),p.y*70.+t*7.))))*.8;float e=length(p),E=open*1.25;gl_FragColor=vec4(min(o,1.),1.)*smoothstep(E,E-.05,e);}`
+      for(int i=0;i<2;i++){float k=26.+float(i)*22.;vec2 g=vec2(p.x*k+sin(t*.9+p.y*7.)*.7,p.y*k+t*(3.+float(i)*2.)),c=floor(g);float h=hs(c+float(i)*31.);vec2 q=fract(g)-.5-(vec2(fract(h*37.),fract(h*91.))-.5)*.6;o+=vec3(1.,.42,.14)*step(.93,h)*exp(-dot(q,q)*70.)*(.6+.4*sin(t*6.+h*60.));}float e=length(p),E=open*1.25;gl_FragColor=vec4(min(o,1.),1.)*smoothstep(E,E-.05,e);}`
   };
 
   let gl = null, glCv = null, noGL = false, progs = {}, texs = {}, targets = {};
@@ -426,25 +434,33 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    later = gl.getExtension('KHR_parallel_shader_compile');
+    const dots = new Uint8Array(256 * 256 * 4); for (let i = 0; i < dots.length; i++) dots[i] = Math.random() * 256;
+    texs.noise = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texs.noise); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, dots);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return true;
   }
-  function program(name) {
-    if (progs[name]) return progs[name];
-    const p = gl.createProgram();
-    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, TOP + FS[name]]]) {
-      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('Anime Cam effect ' + name, gl.getShaderInfoLog(s));
-      gl.attachShader(p, s);
-    }
-    gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); return progs[name] = { p, at: {} };
+  /* effects are prepared in the background when possible, so nothing stops the first time one is used */
+  let later = null;
+  function prepare(name) {
+    if (progs[name]) return progs[name]; const p = gl.createProgram(), made = [];
+    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, TOP + FS[name]]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); made.push(s); }
+    gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); return progs[name] = { p, made, at: {}, ok: false };
   }
+  function ready(name) {
+    if (!boot()) return false; const P = prepare(name); if (P.ok) return true;
+    if (later && !gl.getProgramParameter(P.p, later.COMPLETION_STATUS_KHR)) return false;
+    if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) console.error('Anime Cam effect ' + name, P.made.map(s => gl.getShaderInfoLog(s)).join(' ')); return P.ok = true;
+  }
+  function program(name) { ready(name); return progs[name]; }
   function blank() {
     const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return x;
   }
-  function upload(name, src) {
-    const x = texs[name] ||= blank(); gl.bindTexture(gl.TEXTURE_2D, x);
+  /* version: a number that changes when the picture did, so the same one is not sent twice */
+  function upload(name, src, version) {
+    const x = texs[name] ||= blank(); gl.bindTexture(gl.TEXTURE_2D, x); if (version && x.version === version) return x; x.version = version;
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); return x;
   }
   function target(name, w, h) {
@@ -464,6 +480,7 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, toCanvas ? null : out.f); gl.viewport(0, 0, w, h); gl.useProgram(P.p);
     const at = k => k in P.at ? P.at[k] : (P.at[k] = gl.getUniformLocation(P.p, k));
     gl.uniform1f(at('flip'), toCanvas ? 1 : 0); gl.uniform2f(at('px'), 1 / w, 1 / h); gl.uniform1f(at('t'), performance.now() / 1000 % 600);
+    if (FS[name].includes('sampler2D N')) tex = { ...tex, N: texs.noise };
     let i = 0; for (const k in tex) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[k]); gl.uniform1i(at(k), i++); }
     gl.activeTexture(gl.TEXTURE0);
     for (const k in val) { const v = val[k]; Array.isArray(v) ? gl['uniform' + v.length + 'fv'](at(k), v) : gl.uniform1f(at(k), v); }
@@ -476,6 +493,7 @@
     for (let i = 0; i < times; i++) { run('blur', b, { A: a.x }, { dir: [1 / w, 0] }); run('blur', a, { A: b.x }, { dir: [0, 1 / h] }); }
     return a;
   }
+  let placeCv = null;
   const small = () => Math.min(window.innerWidth, window.innerHeight) < 700 || (CAM.fps > 0 && CAM.fps < 18);
   let paintSize = 0;
   function painted(vid) {
@@ -484,16 +502,21 @@
     return { w, h, k: run('paint', target('p1', w, h), { A: k2.x }, { st: 1 }), soft: soften(c.x, even(w / 6), even(h / 6), 2, 's') };
   }
   const fx = {
-    ok: boot,
+    ok: boot, ready, warm(names) { if (boot()) names.forEach(prepare); },
     /* mask and skin: small canvases in camera shape drawn by the Anime Face tab */
     anime(vid, mask, skin) { const p = painted(vid); return run('anime', [p.w, p.h], { K: p.k.x, B: p.soft.x, M: upload('mask', mask), S: upload('skin', skin || mask) }, { skinOn: skin ? 1 : 0 }); },
     heat(vid) { const p = painted(vid); return run('heat', [p.w, p.h], { K: p.k.x, B: p.soft.x }); },
-    fog(vid, mask, cw, ch) {
+    fog(vid, mask, cw, ch, version) {
       const v = upload('vid', vid), [w, h] = sizes(vid, 960), half = run('copy', target('f0', even(w / 2), even(h / 2)), { A: v }), q = soften(half.x, even(w / 4), even(h / 4), 2, 'f'), b = soften(q.x, even(w / 8), even(h / 8), 4, 'g');
-      return run('fog', [cw, ch], { A: v, B: b.x, M: upload('fogm', mask) }, { fit: [FIT.ox / cw, FIT.oy / ch, FIT.dw / cw, FIT.dh / ch], mir: CAM.mirror ? 1 : 0 });
+      return run('fog', [cw, ch], { A: v, B: b.x, M: upload('fogm', mask, version) }, { fit: [FIT.ox / cw, FIT.oy / ch, FIT.dw / cw, FIT.dh / ch], mir: CAM.mirror ? 1 : 0 });
     },
     orb(kind, size, power, c1 = [.5, .85, 1], c2 = [.05, .4, 1]) { const s = Math.min(420, even(size)); return run('orb', [s, s], {}, { kind, power, c1, c2 }); },
-    place(name, cw, ch, open) { const k = Math.min(1, 900 / Math.max(cw, ch)), w = even(cw * k), h = even(ch * k); return run(name, [w, h], {}, { asp: w / h, open }); }
+    /* a whole new background. Thirty drawings a second are enough for it */
+    place(name, cw, ch, open) {
+      const k = Math.min(1, (small() ? 640 : 900) / Math.max(cw, ch)), w = even(cw * k), h = even(ch * k), now = performance.now(), c = placeCv ||= document.createElement('canvas');
+      if (c.what === name && c.width === w && c.height === h && now - c.at < 30) return c;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.what = name; c.at = now; const x = c.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(run(name, [w, h], {}, { asp: w / h, open }), 0, 0); return c;
+    }
   };
 
   window.camKit = { CAM, FIT, AI, ICON, fx, need, render, update, hud, hint, start, stop, toPx, drawVideo, person, esc, open: openTab, last: lastTab, speed, tracks };

@@ -146,6 +146,7 @@
     K.hint(SET.whole ? (CAM.faces.length || SET.look === 'heat' || K.AI.loading ? '' : 'Look at the camera') : shape || everFramed ? '' : 'Make an L shape with each hand, like holding a picture frame');
     if (!SET.whole && !shape) return;
     if (!fx.ok()) { K.hint('This browser cannot draw the effect'); return; }
+    if (!['paint', 'blur', 'copy', SET.look].map(fx.ready).every(Boolean)) return; // still being prepared
     const heat = SET.look === 'heat', art = heat ? fx.heat(vid) : (() => { const s = masks(vid); return fx.anime(vid, mask, s); })();
     ctx.save();
     if (shape) { ctx.beginPath(); shape.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.clip('evenodd'); }
@@ -155,7 +156,7 @@
 
   const pick = (key, val, text) => `<button type="button" class="chip${SET[key] === val ? ' on' : ''}" aria-pressed="${SET[key] === val}" data-face="${key}:${val}">${text}</button>`;
   const def = {
-    tab: 'face', view: 'jutsu', noCam: 'Anime Face needs a camera.',
+    tab: 'face', view: 'jutsu', effects: ['paint', 'blur', 'copy', 'anime', 'heat'], noCam: 'Anime Face needs a camera.',
     start: { title: 'Anime Face', text: 'Frame yourself with your fingers and see your anime self. Your video stays on this device.' },
     needs: () => SET.look === 'heat' ? ['hands'] : ['hands', 'faces'], uses: () => SET.look === 'heat' ? (SET.whole ? {} : { hands: 1 }) : { hands: SET.whole ? 3 : 1, faces: 1 }, hold: { hands: 600, faces: 450 }, still: true,
     status: () => SET.whole ? (CAM.faces.length > 1 ? CAM.faces.length + ' faces' : '') : `${CAM.hands.length}/2 hands`,
