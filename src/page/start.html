@@ -35,5 +35,20 @@
 <link rel="icon" type="image/png" sizes="64x64" href="./icons/icon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link id="font-v1" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script>
+/* New design, unless Classic (v1) was picked in Settings. Runs before anything is drawn so the page never flashes the other look. */
+(function(d){
+  var get=function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},look;
+  if(get('amlq-design')==='v1'||!CSS.supports('color','light-dark(red,red)')){d.dataset.design='v1';return}
+  d.dataset.design='new';
+  look=get('amlq-look')||get('amlq-theme-mode')||'system';d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
+  document.getElementById('font-v1').remove();
+  /* the new letters take the place of the two old ones, so every page changes without touching its styles */
+  var f='src:url(https://fonts.gstatic.com/s/schibstedgrotesk/v7/Jqz55SSPQuCQF3t8uOwiUL-taUTtap9',L="Iayoxdg.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+2113",B="Gayo.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",s=document.createElement('style'),l=document.createElement('link');
+  s.textContent=['Space Grotesk','Inter'].map(function(n){return [L,B].map(function(x){return '@font-face{font-family:"'+n+'";font-weight:400 900;font-display:swap;'+f+x+'}'}).join('')}).join('');
+  l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap';l.media='print';l.onload=function(){l.media='all'};
+  document.head.append(s,l);
+})(document.documentElement);
+</script>
 <style>

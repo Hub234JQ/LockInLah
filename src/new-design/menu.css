@@ -1,0 +1,80 @@
+/* ---------- NEW DESIGN: sidebar, top of a page, phone bar ---------- */
+:root[data-design=new] .d2-i{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+:root[data-design=new] .d2-nh{font-size:13px;font-weight:500;color:var(--mut)}
+
+/* top of a page: title, the page's own buttons, a small search box, the bell */
+:root[data-design=new]{
+  #app .dashboard-head{display:flex;align-items:center;gap:10px 12px;margin:0 0 14px;flex-wrap:wrap}
+  #app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 200px;min-width:0}
+  #app .dashboard-head :is(h2,h1){margin:0;font-size:27px;line-height:1.1;letter-spacing:-.022em}#app .dashboard-head :is(h2,h1)>.svi{display:none}
+  #app .dashboard-head p.mut{font-size:14px;margin-top:3px!important}
+  .d2-own{flex:none!important;gap:6px!important;align-items:center}.d2-own[hidden]{display:none}
+  .d2-top{display:flex;flex:none;align-items:center;gap:8px;margin-left:auto}
+  .d2-find{display:flex;align-items:center;gap:9px;min-height:38px;padding:0 9px 0 11px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--mut);font-size:14px;cursor:pointer}
+  .d2-find:hover{border-color:var(--mut);color:var(--ink)}
+  .d2-ib{position:relative;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+  .d2-ib:hover{background:var(--zone)}
+  .d2-ib .nt-dot{position:absolute;top:2px;right:0;border:0;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#c23c25;color:#fff;font:700 11px/16px Inter,sans-serif;text-align:center}
+}
+
+/* laptop: the sidebar */
+@media(min-width:601px) and (min-height:501px){:root[data-design=new]{
+  .app-nav{--sbw:212px;background:var(--side)}
+  body:has(#app-nav:not([hidden])) :is(.study-layout,.music-video){margin-left:var(--sbw-user,212px)}
+  .nav-brand{border:0;color:var(--ink);font-size:17px;letter-spacing:-.02em;padding:2px 2px 8px 6px;gap:4px}.nav-brand-id{gap:8px!important}.nav-brand-id img{width:24px;height:24px}
+  .nav-brand-acts,.nav-pill{gap:0!important;border:0!important;background:none!important;padding:0!important}.nav-brand-acts button{width:28px!important;height:28px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:7px!important;background:none!important;color:var(--mut)!important}.nav-brand-acts button:hover{background:var(--zone)!important;color:var(--ink)!important}
+  .nav-destinations{display:flex;flex-direction:column;gap:1px;padding:0}
+  .nav-destinations>*{flex:none}
+  .nav-destinations .nav-sub{gap:1px;margin:0}
+  .nav-destinations button[data-page]:not([hidden]){display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 10px;border-radius:7px;background:none;color:var(--ink);font-size:15px;font-weight:500;line-height:1.2}
+  .nav-destinations button[data-page]:hover{background:var(--zone);color:var(--ink)}
+  .nav-destinations button[data-page][aria-current=page]{background:var(--co);color:var(--coi)}
+  .nav-ic{width:19px;margin:0;display:grid;place-items:center}.nav-ic .svi{width:19px;height:19px;margin:0}
+  /* "Study" and "Fun" are small headings. The Fun one still opens the Fun page */
+  .nav-grp.d2-nh{display:flex;align-items:center;padding:16px 0 3px;min-height:0}
+  .nav-grp.d2-nh>span{flex:1;padding-left:10px}
+  .nav-destinations .nav-grp.d2-nh>button[data-page]:not([hidden]){min-height:26px;font-size:13px;color:var(--mut);background:none;flex:1}
+  .nav-destinations .nav-grp.d2-nh>button[data-page]:is(:hover,[aria-current=page]){color:var(--ink);background:none}
+  .nav-destinations .nav-grp.d2-nh>button[data-page][aria-current=page]{font-weight:700}
+  .nav-grp.d2-nh .nav-ic{display:none}
+  .nav-destinations .nav-caret{width:30px;min-height:26px;background:none;opacity:0}
+  .nav-destinations .nav-caret:is(:focus-visible,[aria-expanded=false]),.nav-sec-wrap:hover .nav-caret{opacity:1}
+  .nav-destinations>[data-page=noema]{margin-top:1px}
+  .d2-gap{flex:1 0 14px}
+  .d2-n{margin-left:auto;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}[aria-current=page] .d2-n{color:inherit}
+  .d2-face{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:0 -3px;border-radius:50%;background:#2d5fa8;color:#fff;font-size:13px;font-weight:700}
+  .d2-me{overflow:hidden;text-overflow:ellipsis}
+  #music-mini{border-color:var(--line)}.nav-edit-bar[hidden]{display:none}
+  /* the narrow rail shows icons only */
+  body.nav-rail:not(.nav-collapsed) :is(.nav-grp.d2-nh,.d2-n,.d2-me){display:none!important}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations .d2-face{display:grid!important;margin:0}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations button[data-page]:not([hidden]){width:44px!important}
+}}
+
+/* phone: five buttons with their names, straight to the page */
+@media(max-width:600px),(max-width:960px) and (max-height:500px){:root[data-design=new]{
+  .app-nav{background:var(--side)}
+  .app-nav .nav-inner{padding:4px 4px calc(5px + env(safe-area-inset-bottom))}
+  .nav-destinations{gap:0}
+  .nav-destinations button[data-page]:not([data-page=help]):not([hidden]){flex-direction:column;gap:3px;min-height:52px;font-size:12px;font-weight:500;line-height:1.1;color:var(--mut)}
+  .nav-destinations button[data-page] .nav-ic,.nav-destinations button.nav-center:not([hidden]) .nav-ic{width:30px;height:21px;margin:0;border-radius:0;background:none!important;color:inherit;box-shadow:none!important}
+  .nav-destinations .nav-ic .svi,.nav-destinations button.nav-center .nav-ic .svi{width:20px;height:20px}
+  .nav-destinations button[data-page]::after{display:none}
+  .nav-destinations button[data-page][aria-current=page]{color:var(--ink)!important;font-weight:700}
+  .nav-destinations :is(.d2-n,.d2-face,.d2-gap){display:none}
+  #app .dashboard-head{gap:6px 4px}#app .dashboard-head :is(h2,h1){font-size:25px}#app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 0}
+  .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
+  .d2-find{border:0;width:44px;height:44px;padding:0;justify-content:center;color:var(--ink)}.d2-find :is(span,kbd){display:none}
+  .d2-ib{width:44px;height:44px}
+}}
+@media(max-width:960px) and (max-height:500px){:root[data-design=new] .nav-destinations button[data-page]:not([data-page=help]):not([hidden]){flex-direction:row;gap:7px;min-height:38px}}
+
+/* quick actions: opens from the search box or Ctrl K */
+:root[data-design=new]{
+  .cmd-pop,.cmd-card{border-radius:12px}
+}
+/* glass: windows and bars let the picture through a little, blurred so words stay readable */
+:root[data-design=new][data-look=glass]{
+  .app-nav{background:var(--side)}
+}
+@media(max-width:600px),(max-width:960px) and (max-height:500px){:root[data-design=new][data-look=glass] .app-nav{background:#241b1cf2}}

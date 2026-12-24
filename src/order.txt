@@ -27,8 +27,12 @@ src/fun/edit-mode.css
 src/karaoke/lyrics.css
 src/karaoke/full-screen.css
 src/main/phones-last.css
+src/new-design/look.css
+src/new-design/menu.css
+src/new-design/pages.css
 src/page/body.html
 src/quiz/aml-questions.js
+src/new-design/switch.js
 src/main/basics.js
 src/quiz/question-bank.js
 src/ai/online-providers.js
@@ -162,5 +166,8 @@ src/notes/details.js
 src/notes/page.js
 src/karaoke/phone-microphone.js
 src/main/microphone-help.js
+src/new-design/game-pictures.js
+src/new-design/menu.js
+src/new-design/pages.js
 src/main/first-visit.js
 src/page/end.html

@@ -129,7 +129,7 @@ function navRender(){
   const items=NAV_ED.on?NAV_ED.draft.filter(shown):(mobList?mobList.map(p=>{
     // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
     const sec=navDefaultLayout().find(x=>x.type==='section'&&x.page===p)||navGetLayout().find(x=>x.type==='section'&&x.page===p);
-    if(sec)return sec;
+    if(sec&&!NEW_DESIGN)return sec;
     const meta=navAddablePages().find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:p==='overview'?['overview','Project','folder']:p==='profile'?['profile','Profile','user']:null);
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
   }).filter(Boolean):navGetLayout());

@@ -35,7 +35,22 @@
 <link rel="icon" type="image/png" sizes="64x64" href="./icons/icon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link id="font-v1" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script>
+/* New design, unless Classic (v1) was picked in Settings. Runs before anything is drawn so the page never flashes the other look. */
+(function(d){
+  var get=function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},look;
+  if(get('amlq-design')==='v1'||!CSS.supports('color','light-dark(red,red)')){d.dataset.design='v1';return}
+  d.dataset.design='new';
+  look=get('amlq-look')||get('amlq-theme-mode')||'system';d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
+  document.getElementById('font-v1').remove();
+  /* the new letters take the place of the two old ones, so every page changes without touching its styles */
+  var f='src:url(https://fonts.gstatic.com/s/schibstedgrotesk/v7/Jqz55SSPQuCQF3t8uOwiUL-taUTtap9',L="Iayoxdg.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+2113",B="Gayo.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",s=document.createElement('style'),l=document.createElement('link');
+  s.textContent=['Space Grotesk','Inter'].map(function(n){return [L,B].map(function(x){return '@font-face{font-family:"'+n+'";font-weight:400 900;font-display:swap;'+f+x+'}'}).join('')}).join('');
+  l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap';l.media='print';l.onload=function(){l.media='all'};
+  document.head.append(s,l);
+})(document.documentElement);
+</script>
 <style>
 /*@file src/main/base.css*/
 /* VOICE: calm study tool, plain words, no fuss.
@@ -4301,6 +4316,313 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .kk-bar .kk-menu>summary{width:100%;min-height:44px;justify-content:center}
   .kk-bar>span{grid-column:1/-1}
 }
+/*@file src/new-design/look.css*/
+/* ---------- NEW DESIGN (html data-design="new"). Classic (v1) never reads anything in this folder. ----------
+   Rules: one flat colour for each module, black or white for the main button, no gradients, no icon tiles, no boxes inside boxes.
+   look.css = colours, letters, buttons · menu.css = sidebar, top bar, phone bar · pages.css = each page · revi.css = the small chat */
+:root[data-design=new][data-design=new]{ /* written twice so it wins over the colour themes of Classic */
+  --bg:light-dark(#fff,#181818);--zone:light-dark(#f3f3f1,#232322);--line:light-dark(#dededa,#393937);--ink:light-dark(#171717,#f1f1ee);--mut:light-dark(#5b5b58,#a9a9a4);
+  --co:light-dark(#171717,#f1f1ee);--coi:light-dark(#fff,#171717);--ok:light-dark(#1b7440,#7bd097);--okz:light-dark(#e4f2e8,#1d3325);--no:light-dark(#b3341f,#ff9580);--noz:light-dark(#fbe9e5,#3d211b);
+  --un:light-dark(#d2d2cd,#454542);--code:#1f1f1e;--codei:#f1f1ee;--card:var(--bg);
+  --side:light-dark(#f7f7f5,#131313);--pop:light-dark(#fff,#1f1f1e);--link:light-dark(#2d5fa8,#9dbdf0)}
+:root[data-design=new][data-look=glass][data-look=glass]{color-scheme:dark;
+  --bg:#1c1416b0;--zone:#ffffff17;--line:#ffffff2b;--ink:#fbfaf8;--mut:#d8d3ce;--co:#fbfaf8;--coi:#171717;--ok:#96e6ae;--okz:#1f5a3499;--no:#ffb3a3;--noz:#7a2f2099;--un:#ffffff4d;--side:#0f0c0d8c;--pop:#2b2223;--link:#bcd3f7;background:#33262a}
+:root[data-design=new]{
+  body{font:16px/1.5 Inter,system-ui,sans-serif;background:var(--bg)}
+  h1,h2,h3{font-weight:700;letter-spacing:-.02em}
+  kbd{font:500 12px/1 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:4px 5px}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .wrap{max-width:1120px;padding:22px 32px 104px}
+  .svi{stroke-width:1.7}
+  a:not([class]){color:var(--link)}
+
+  /* sections lie flat on the page: a heading and a thin line, no box */
+  .zone{background:none;border:0;border-radius:0;padding:0}
+  .card{background:none;border-radius:10px;border-color:var(--line)}
+  #app>.card,#app>.zone{border:0;border-radius:0;padding:0;background:none}
+  #app>.gap{height:26px}#app>:is(.zone,.card)+:is(.zone,.card,details){margin-top:28px}
+  :is(.zone,.card)>h3:first-child{font-size:16px;line-height:1.3}
+  :is(.start-dialog,.ov-mbd,.modal,dialog,.modal-back) :is(.card,.zone){background:none}
+
+  /* buttons: black or white for the main one, a thin line for the rest */
+  .btn{border-radius:8px;font-weight:600;min-height:44px;padding:9px 16px;transition:background .15s,border-color .15s,transform .15s}
+  .btn:not(.alt,.bad,:disabled):hover{background:color-mix(in srgb,var(--co) 86%,var(--mut))}
+  .btn.alt{background:none;border:1px solid var(--line);color:var(--ink)}.btn.alt:hover{border-color:var(--ink);background:none}
+  .btn.bad{background:light-dark(#b3341f,#ff9580);color:light-dark(#fff,#171717)}
+  .chip{border-width:1px;border-radius:8px;background:none;min-height:40px;padding:7px 13px;font-size:14.5px;font-weight:500}
+  .chip:hover:not(.on,:disabled){border-color:var(--ink);background:none}
+  .chip.on{background:var(--co);border-color:var(--co);color:var(--coi)}
+  .tag{background:none;border:1px solid var(--line);color:var(--mut);border-radius:4px;padding:1px 7px;font-size:12.5px}
+  .backbtn{border:0;background:none;color:var(--ink);border-radius:8px;width:40px;height:40px;margin-left:-8px}.backbtn:hover{background:var(--zone);border:0;color:var(--ink)}
+  .ov-hico{border-radius:8px!important}
+  input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file])):not([hidden]),textarea,select{border-radius:8px;border-color:var(--line)}
+  select{background-color:var(--bg)}select option{background:var(--pop);color:var(--ink)}
+  .opt,.lab{border-radius:9px}
+
+  /* tabs: words with a line under the one you are on */
+  :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs,.mg-subtabs){background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:20px;width:auto;max-width:100%;scrollbar-width:none;margin:0 0 18px}
+  :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs):not(.compact-view-switch) .chip,.mg-subtabs button{flex:none;border:0;border-radius:0;background:none!important;min-height:44px;padding:0 1px;font-size:15px;font-weight:500;color:var(--mut);border-bottom:3px solid transparent;box-shadow:none}
+  :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs) .chip:hover{color:var(--ink);background:none}
+  :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs):not(.compact-view-switch) .chip.on{color:var(--ink);border-bottom-color:var(--ink)}
+  :is(.set-tabs,.help-tabs).has-pill .chip.on{border-bottom-color:transparent}
+  :is(.set-tabs,.help-tabs) .tab-pill{top:auto!important;bottom:0;height:3px!important;border-radius:0!important;background:var(--ink)}
+  .compact-view-switch{border:0;gap:6px}.compact-view-switch .chip{border:1px solid var(--line)!important}
+  :is(.set-tabs,.help-tabs) .chip>.svi{display:none}
+  .zone:has(>.theme-options),.zone:has(.theme-custom-box){display:none} /* the palettes belong to Classic */
+  .set-tabs .chip.on .tk-badge{background:var(--ink);color:var(--bg)}
+
+  /* icons stand on their own: no coloured tile behind them */
+  :is(.ov-kic,.gm-ic,.cls-first-ic,.ob-ic,.set-ic,.lf-ic,.hp-ic,.ag-ic,.agree-ic,.fx-hero-ic,.fun-ic):not(.ov-ring){background:none!important;border:0!important;box-shadow:none!important;color:var(--ink)!important}
+  :is(.ov-kpi,.ov-card,.ov-tlz,.ov-scard,.pf-stat,.pf-link,.lf-tile,.gm-tile,.pj-card,.test-hero,.mg-card,.dq-card){background-image:none!important}
+  .ov-bar i,.ov-card .ov-bar i{background:var(--ok)}
+
+  /* windows on top of the page */
+  :is(.cmd-pop,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
+  .modal .card,.ov-mbd>*,.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
+  dialog::backdrop{background:#0007}
+}
+/* glass: a soft evening picture behind the page, panels let a little of it through */
+:root[data-design=new][data-look=glass]{
+  body{background:none}
+  &::before{content:"";position:fixed;inset:0;z-index:-1;background:#3b2c2e var(--wall) center/cover}
+  :is(.app-nav,.chd,.fx-side){backdrop-filter:none}
+}
+@media(max-width:600px){:root[data-design=new]{
+  .wrap{padding:12px 16px 30px}
+  #app>.gap{height:20px}
+}}
+@media(prefers-reduced-motion:reduce){:root[data-design=new] :is(.btn,.d2-book,.d2-pic,.d2-pop){transition:none!important;animation:none!important}}
+/*@file src/new-design/menu.css*/
+/* ---------- NEW DESIGN: sidebar, top of a page, phone bar ---------- */
+:root[data-design=new] .d2-i{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+:root[data-design=new] .d2-nh{font-size:13px;font-weight:500;color:var(--mut)}
+
+/* top of a page: title, the page's own buttons, a small search box, the bell */
+:root[data-design=new]{
+  #app .dashboard-head{display:flex;align-items:center;gap:10px 12px;margin:0 0 14px;flex-wrap:wrap}
+  #app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 200px;min-width:0}
+  #app .dashboard-head :is(h2,h1){margin:0;font-size:27px;line-height:1.1;letter-spacing:-.022em}#app .dashboard-head :is(h2,h1)>.svi{display:none}
+  #app .dashboard-head p.mut{font-size:14px;margin-top:3px!important}
+  .d2-own{flex:none!important;gap:6px!important;align-items:center}.d2-own[hidden]{display:none}
+  .d2-top{display:flex;flex:none;align-items:center;gap:8px;margin-left:auto}
+  .d2-find{display:flex;align-items:center;gap:9px;min-height:38px;padding:0 9px 0 11px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--mut);font-size:14px;cursor:pointer}
+  .d2-find:hover{border-color:var(--mut);color:var(--ink)}
+  .d2-ib{position:relative;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+  .d2-ib:hover{background:var(--zone)}
+  .d2-ib .nt-dot{position:absolute;top:2px;right:0;border:0;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#c23c25;color:#fff;font:700 11px/16px Inter,sans-serif;text-align:center}
+}
+
+/* laptop: the sidebar */
+@media(min-width:601px) and (min-height:501px){:root[data-design=new]{
+  .app-nav{--sbw:212px;background:var(--side)}
+  body:has(#app-nav:not([hidden])) :is(.study-layout,.music-video){margin-left:var(--sbw-user,212px)}
+  .nav-brand{border:0;color:var(--ink);font-size:17px;letter-spacing:-.02em;padding:2px 2px 8px 6px;gap:4px}.nav-brand-id{gap:8px!important}.nav-brand-id img{width:24px;height:24px}
+  .nav-brand-acts,.nav-pill{gap:0!important;border:0!important;background:none!important;padding:0!important}.nav-brand-acts button{width:28px!important;height:28px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:7px!important;background:none!important;color:var(--mut)!important}.nav-brand-acts button:hover{background:var(--zone)!important;color:var(--ink)!important}
+  .nav-destinations{display:flex;flex-direction:column;gap:1px;padding:0}
+  .nav-destinations>*{flex:none}
+  .nav-destinations .nav-sub{gap:1px;margin:0}
+  .nav-destinations button[data-page]:not([hidden]){display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 10px;border-radius:7px;background:none;color:var(--ink);font-size:15px;font-weight:500;line-height:1.2}
+  .nav-destinations button[data-page]:hover{background:var(--zone);color:var(--ink)}
+  .nav-destinations button[data-page][aria-current=page]{background:var(--co);color:var(--coi)}
+  .nav-ic{width:19px;margin:0;display:grid;place-items:center}.nav-ic .svi{width:19px;height:19px;margin:0}
+  /* "Study" and "Fun" are small headings. The Fun one still opens the Fun page */
+  .nav-grp.d2-nh{display:flex;align-items:center;padding:16px 0 3px;min-height:0}
+  .nav-grp.d2-nh>span{flex:1;padding-left:10px}
+  .nav-destinations .nav-grp.d2-nh>button[data-page]:not([hidden]){min-height:26px;font-size:13px;color:var(--mut);background:none;flex:1}
+  .nav-destinations .nav-grp.d2-nh>button[data-page]:is(:hover,[aria-current=page]){color:var(--ink);background:none}
+  .nav-destinations .nav-grp.d2-nh>button[data-page][aria-current=page]{font-weight:700}
+  .nav-grp.d2-nh .nav-ic{display:none}
+  .nav-destinations .nav-caret{width:30px;min-height:26px;background:none;opacity:0}
+  .nav-destinations .nav-caret:is(:focus-visible,[aria-expanded=false]),.nav-sec-wrap:hover .nav-caret{opacity:1}
+  .nav-destinations>[data-page=noema]{margin-top:1px}
+  .d2-gap{flex:1 0 14px}
+  .d2-n{margin-left:auto;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}[aria-current=page] .d2-n{color:inherit}
+  .d2-face{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:0 -3px;border-radius:50%;background:#2d5fa8;color:#fff;font-size:13px;font-weight:700}
+  .d2-me{overflow:hidden;text-overflow:ellipsis}
+  #music-mini{border-color:var(--line)}.nav-edit-bar[hidden]{display:none}
+  /* the narrow rail shows icons only */
+  body.nav-rail:not(.nav-collapsed) :is(.nav-grp.d2-nh,.d2-n,.d2-me){display:none!important}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations .d2-face{display:grid!important;margin:0}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations button[data-page]:not([hidden]){width:44px!important}
+}}
+
+/* phone: five buttons with their names, straight to the page */
+@media(max-width:600px),(max-width:960px) and (max-height:500px){:root[data-design=new]{
+  .app-nav{background:var(--side)}
+  .app-nav .nav-inner{padding:4px 4px calc(5px + env(safe-area-inset-bottom))}
+  .nav-destinations{gap:0}
+  .nav-destinations button[data-page]:not([data-page=help]):not([hidden]){flex-direction:column;gap:3px;min-height:52px;font-size:12px;font-weight:500;line-height:1.1;color:var(--mut)}
+  .nav-destinations button[data-page] .nav-ic,.nav-destinations button.nav-center:not([hidden]) .nav-ic{width:30px;height:21px;margin:0;border-radius:0;background:none!important;color:inherit;box-shadow:none!important}
+  .nav-destinations .nav-ic .svi,.nav-destinations button.nav-center .nav-ic .svi{width:20px;height:20px}
+  .nav-destinations button[data-page]::after{display:none}
+  .nav-destinations button[data-page][aria-current=page]{color:var(--ink)!important;font-weight:700}
+  .nav-destinations :is(.d2-n,.d2-face,.d2-gap){display:none}
+  #app .dashboard-head{gap:6px 4px}#app .dashboard-head :is(h2,h1){font-size:25px}#app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 0}
+  .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
+  .d2-find{border:0;width:44px;height:44px;padding:0;justify-content:center;color:var(--ink)}.d2-find :is(span,kbd){display:none}
+  .d2-ib{width:44px;height:44px}
+}}
+@media(max-width:960px) and (max-height:500px){:root[data-design=new] .nav-destinations button[data-page]:not([data-page=help]):not([hidden]){flex-direction:row;gap:7px;min-height:38px}}
+
+/* quick actions: opens from the search box or Ctrl K */
+:root[data-design=new]{
+  .cmd-pop,.cmd-card{border-radius:12px}
+}
+/* glass: windows and bars let the picture through a little, blurred so words stay readable */
+:root[data-design=new][data-look=glass]{
+  .app-nav{background:var(--side)}
+}
+@media(max-width:600px),(max-width:960px) and (max-height:500px){:root[data-design=new][data-look=glass] .app-nav{background:#241b1cf2}}
+/*@file src/new-design/pages.css*/
+/* ---------- NEW DESIGN: the pages ---------- */
+:root[data-design=new]{
+  /* shared pieces */
+  .d2-sect{display:block;margin:30px 0 0}
+  .d2-sect>h3{display:flex;align-items:baseline;gap:8px;margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:16px;letter-spacing:-.01em}
+  .d2-sect>h3 span{font-weight:400;font-size:14px;color:var(--mut);letter-spacing:0}
+  .d2-sect ul,.d2-fold ul{list-style:none;margin:0;padding:0}
+  .d2-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;margin:0;padding:6px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font-size:16px;text-align:left}
+  .d2-row .g{flex:1;min-width:0;min-height:36px;padding:0;border:0;background:none;color:inherit;text-align:left;overflow-wrap:anywhere}button.d2-row,.d2-row button.g{cursor:pointer}:is(.d2-row button.g,button.d2-row .g):hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+  .d2-row .w{flex:none;max-width:45%;color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.d2-row.late .w{color:var(--no);font-weight:600}
+  .d2-row.done .g{color:var(--mut);text-decoration:line-through}
+  .d2-tick{position:relative;display:grid;place-items:center;flex:none;width:21px;height:21px;padding:0;border:1.6px solid var(--mut);border-radius:50%;background:none;color:transparent;cursor:pointer}.d2-tick::after{content:"";position:absolute;inset:-12px}
+  .d2-tick:hover{border-color:var(--ink);color:var(--mut)}.d2-tick .d2-i{width:13px;height:13px;stroke-width:3}
+  .done>.d2-tick{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+  .d2-tag{display:inline-block;flex:none;width:11px;height:11px;border-radius:2px;background:var(--c)}
+  .d2-sq{display:flex;flex-wrap:wrap;gap:3px}.d2-sq>:is(i,button){width:11px;height:11px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:2px;background:var(--un);position:relative;aspect-ratio:auto}.d2-sq>.c{background:var(--ok)}.d2-sq>.w{background:var(--no)}
+  .d2-sq>button{cursor:pointer}.d2-sq>button::after{content:"";position:absolute;inset:-2px}.d2-sq>button:hover{outline:2px solid var(--ink);outline-offset:1px}
+  .d2-more{min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--mut);font-size:14px;font-weight:500;cursor:pointer}.d2-more:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px;background:none}
+  .d2-sect>h3 .d2-more{min-height:0;margin-left:auto}
+  .d2-folds{margin:30px 0 0;border-top:1px solid var(--line)}
+  .d2-fold{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:0;margin:0}
+  .d2-fold>summary,.d2-link{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0;margin:0;list-style:none;cursor:pointer;font-size:16px;font-weight:600;color:var(--ink);text-align:left}
+  .d2-fold>summary::-webkit-details-marker{display:none}.d2-fold>summary::before,.d2-fold>summary::after{display:none}
+  :is(.d2-fold>summary,.d2-link)>span{margin-left:auto;font-weight:400;font-size:14px;color:var(--mut);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  :is(.d2-fold>summary,.d2-link)>b{font-weight:600;white-space:nowrap}
+  :is(.d2-fold>summary,.d2-link)>.d2-i{color:var(--mut);transition:transform .2s}.d2-fold[open]>summary>.d2-i{transform:rotate(90deg)}:is(.d2-fold>summary,.d2-link):hover>.d2-i{color:var(--ink)}
+  .d2-fold>div{padding:4px 0 20px 31px}.d2-fold>div .d2-row:last-child{border-bottom:0}
+
+  /* main button: pointing at it slides in what you win */
+  .d2-cta{position:relative;gap:10px;min-height:46px;padding:0 20px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
+  .d2-cta .t{display:grid;text-align:center}.d2-cta :is(.a,.b){grid-area:1/1;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}.d2-cta .b{transform:translateY(120%);opacity:0}
+  .d2-cta:is(:hover,:focus-visible) .a{transform:translateY(-120%);opacity:0}.d2-cta:is(:hover,:focus-visible) .b{transform:none;opacity:1}
+  .d2-cta:is(:hover,:focus-visible) .pen{animation:d2-write 1.1s ease-in-out infinite}
+
+  /* Overview: every module is an exercise book on a shelf */
+  .d2-shelf{display:flex;align-items:end;gap:13px;margin:26px 0 0;padding:16px 2px 0;border-bottom:2px solid var(--ink);overflow:clip;overflow-clip-margin:20px}
+  .d2-book{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-width:0;max-width:122px;height:152px;padding:12px 9px 10px 17px;border:0;border-radius:2px 7px 0 0;background:var(--c);color:var(--t);text-align:left;cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+  .d2-book::before{content:"";position:absolute;inset:0 auto 0 0;width:8px;border-radius:2px 0 0 0;background:#0000002b}
+  .d2-book:hover{transform:translateY(-7px)}.d2-book[aria-pressed=true]{transform:translateY(-14px)}
+  .d2-book .lb{display:block;padding:6px 7px 7px;border-radius:2px;background:#fff;color:#171717;font-size:13px;line-height:1.2}
+  .d2-book .lb b{display:block;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid #bdbdb8;font-size:18px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.d2-book .lb b.long{font-size:14px;line-height:22px}
+  .d2-book .p{margin-top:auto;font-size:13px;font-weight:600}
+  .d2-book.all{flex:0 0 46px;padding:12px 6px 10px 14px;background:light-dark(#d9d9d4,#3c3c3a);color:var(--ink)}
+  .d2-book.add{flex:0 0 58px;height:118px;padding:0;align-items:center;justify-content:center;background:none;border:1.5px dashed var(--mut);border-bottom:0;color:var(--mut)}.d2-book.add::before{display:none}.d2-book.add:hover{color:var(--ink);border-color:var(--ink)}
+  .d2-next{display:flex;align-items:center;flex-wrap:wrap;gap:16px 22px;margin:26px 0 0}.d2-next>div:first-child{flex:1 1 300px}.d2-next h3{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.015em;text-wrap:balance}.d2-next p{margin:4px 0 0}.d2-next .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .d2-quick{display:flex;align-items:center;gap:12px;min-height:50px;margin:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+  .d2-quick>.d2-i{color:var(--mut)}
+  .d2-quick input{flex:1;min-width:0;min-height:44px;padding:0;border:0!important;background:none!important;box-shadow:none!important;font-size:16px;outline:0!important}.d2-quick input::placeholder{color:var(--mut);opacity:1}
+  .d2-quick:focus-within{border-color:var(--ink)}
+  .d2-quick .btn{min-height:36px;padding:0 14px;opacity:0;transition:opacity .15s}.d2-quick:focus-within .btn{opacity:1}
+  .d2-quick :is(p,#ov-note-status){margin:0;font-size:14px;color:var(--ok)}
+
+  /* Quiz: opens with the cover colour of the module */
+  .d2-cover{align-items:end!important;gap:16px 20px!important;margin:-22px 0 0!important;padding:18px 0 22px;background:var(--c);color:var(--t);box-shadow:0 0 0 100vmax var(--c);clip-path:inset(0 -100vmax)}
+  #app .d2-cover h2{font-size:32px;letter-spacing:-.025em;line-height:1.05}.d2-cover>:first-child{flex:1 1 280px;min-width:0}
+  .d2-cover :is(p,.mut,small){color:inherit!important;opacity:.94}
+  .d2-cover .backbtn{color:inherit}.d2-cover .backbtn:hover{background:#ffffff26;color:inherit}
+  .d2-cover .quiz-go{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;width:auto;border:0;background:none}
+  .d2-cover .btn:not(.alt),.d2-cover .btn:not(.alt):hover{background:#fff;color:#171717;border-color:#fff}.d2-cover :is(.btn.alt,.chip),.d2-cover :is(.btn.alt,.chip):hover{color:inherit;border:1px solid color-mix(in srgb,currentColor 50%,transparent);background:none}.d2-cover :is(.btn.alt,.chip):hover{border-color:currentColor}
+  .d2-topic{display:grid;grid-template-columns:minmax(170px,.8fr) minmax(0,1.3fr) 82px;gap:14px;align-items:center;min-height:54px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .d2-pick{display:flex;align-items:center;gap:14px;min-width:0;min-height:40px;padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.d2-pick b{font-weight:500;overflow-wrap:anywhere;line-height:1.3}
+  .d2-box{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1.6px solid var(--mut);border-radius:4px;color:transparent}.d2-box .d2-i{width:14px;height:14px;stroke-width:3}.d2-pick:hover .d2-box{border-color:var(--ink)}
+  .d2-pick[aria-pressed=true] .d2-box{background:var(--co);border-color:var(--co);color:var(--coi)}
+  .d2-topic>.w{color:var(--mut);font-size:14px;text-align:right;white-space:nowrap}
+  .d2-list{display:block!important}.d2-list .d2-row .g{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* Games: each one is a small drawing of itself */
+  .gm-grid.d2-games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}
+  .d2-games .gm-tile{display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:0;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;text-align:left;transform:none!important}
+  .d2-games .gm-tile.big{grid-column:span 2}.d2-games .gm-tile::before,.d2-games .gm-tile::after{display:none!important}
+  .d2-pic{display:block;aspect-ratio:16/10;margin-bottom:9px;border-radius:6px;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.big>.d2-pic{aspect-ratio:2/1}.d2-pic svg{display:block;width:100%;height:100%}.gm-tile:hover>.d2-pic{transform:translateY(-4px)}
+  .d2-games .gm-tile b{font-size:17px;line-height:1.25;color:var(--ink)}.d2-games .gm-desc{margin-top:2px;font-size:14px;color:var(--mut);line-height:1.35}
+
+  /* small things on the other pages: no coloured frames, no grey boxes */
+  .fun-folder-sec>.row:first-child{margin-bottom:14px!important;padding-bottom:6px;border-bottom:1px solid var(--line)}.fun-folder-sec h3{font-size:16px!important}.fun-folder-sec h3 span{font-weight:400;font-size:14px;color:var(--mut)}.fun-folder-sec [data-fun-open]{border:0;padding:0!important;color:var(--mut);font-size:14px!important}.fun-folder-sec [data-fun-open]:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  .lf-bar{padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+  .role-tag,.help-tag,.help-new,.hp-badge{background:none!important;border:1px solid var(--line)!important;color:var(--mut)!important}
+  .dq-hero,.lb-me{background:none!important;border:1px solid var(--line)!important;box-shadow:none!important}
+  .cell-ok,.cell-warn,.cell-bad{border-color:var(--line)!important}
+
+  /* Profile: numbers first */
+  .profile-avatar{border-color:var(--line);background:var(--zone);color:var(--ink)}.pf-kicker{font-size:14px;text-transform:none;letter-spacing:0}
+  .pf-stats{display:flex;flex-wrap:wrap;gap:20px 44px;margin:26px 0 0}
+  .pf-stat{display:block;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;text-align:left;line-height:1.2}
+  .pf-stat b,.pf-stat-anime b{display:block;color:var(--ink)!important;font-size:42px;letter-spacing:-.035em;line-height:1}.pf-stat :is(span,small){color:var(--mut);font-size:14px}
+
+  /* Question: one thing in the middle, one answer on each line */
+  &:has(#app.d2-ask) .wrap{max-width:824px}
+  .d2-ask>div:first-child>.zone{padding:0!important}
+  .d2-ask .zone>.row{flex-wrap:nowrap!important;gap:12px;color:var(--mut)}.d2-ask .zone>.row>span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .d2-ask .zone b{color:inherit!important;font-weight:500}.d2-at{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .d2-ask .cells{display:flex;flex-wrap:wrap;gap:3px;max-height:none;margin:8px 0 0;padding:0}.d2-ask .cells>*{width:11px;height:11px;min-width:0;min-height:0;border:0;border-radius:2px;box-shadow:none}.d2-ask .cells>.now{outline:2px solid var(--ink);outline-offset:1px}
+  .d2-q{margin-top:26px!important}.d2-q>.tag{border:0;padding:0;margin-right:10px;color:var(--mut);font-size:14px;font-weight:400;background:none!important}
+  .d2-q>.q{margin:6px 0 16px;font-size:23px;line-height:1.3;letter-spacing:-.012em;text-wrap:pretty}
+  .d2-q pre{font-size:15px;line-height:1.6;padding:14px 16px;border-radius:8px;margin-bottom:16px}
+  .d2-q .opts{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
+  .opt,.d2-q .opt{min-height:54px;margin:0;padding:9px 16px;align-items:center;gap:14px;border:1.5px solid var(--line);border-radius:9px;background:none}
+  .opt .L,.d2-q .opt .L{width:20px;height:auto;background:none;color:var(--mut);font-size:16px;font-weight:700;justify-items:start}
+  .opt:not([aria-disabled=true]):hover{border-color:var(--mut)}.opt.sel{border-color:var(--ink);background:none;box-shadow:inset 0 0 0 1px var(--ink)}.opt.sel .L{color:var(--ink)}
+  .opt.ok{background:var(--okz);border-color:var(--ok)}.opt.ok .L{color:var(--ok)}.opt.no{background:var(--noz);border-color:var(--no)}.opt.no .L{color:var(--no)}
+  :is(.exp,.ans){border:0;border-radius:9px;padding:14px 16px}
+  .d2-q .d2-bar{margin:0!important;gap:8px}.d2-q .btn{min-height:46px;padding:0 20px}.d2-q .btn.full{width:auto;min-width:220px}
+
+  /* Notes: plain rows, the date on the right */
+  .nt-page-head{display:flex!important}.nt-page-title h2 .svi{display:none}
+  .nt-add{padding:0;margin:14px 0 0!important;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important}.nt-add:focus-within{border-color:var(--ink)}
+  .nt-add-row{display:flex;align-items:center;gap:12px;min-height:50px}.nt-add-row>.d2-i{color:var(--mut)}
+  .nt-add-row input{flex:1;min-width:0;min-height:44px;padding:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;font-size:16px}.nt-add-row input::placeholder{color:var(--mut);opacity:1}
+  .nt-add .btn{min-height:36px!important;padding:0 14px!important;border-radius:8px!important}.nt-add:not(.more) :is(.nt-add-meta,.btn){display:none}.nt-add-meta{padding:2px 0 12px;gap:8px}
+  #app .nt-row{gap:12px;min-height:48px;margin:0;padding:6px 0;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;background:none;flex-wrap:nowrap;align-items:center}
+  #app .nt-row:hover{background:none}#app .nt-row-b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:36px}
+  #app .nt-row-b b{flex:1 1 200px;font-size:16px;font-weight:400;color:var(--ink)}#app .nt-row-b:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+  #app .nt-row-b small{flex:none;font-size:14px;color:var(--mut)}#app .nt-row.late small{color:var(--no);font-weight:600}#app .nt-row-desc{order:9;flex:1 1 100%;font-size:14px}
+  #app .nt-acts{gap:2px;opacity:0;transition:opacity .15s}#app .nt-row:is(:hover,:focus-within) .nt-acts{opacity:1}#app .nt-acts [data-np=toggle]{display:none}
+  #app .nt-acts .btn{width:36px;height:36px;min-height:36px;padding:0;border:0;background:none;color:var(--mut)!important}#app .nt-acts .btn:hover{color:var(--ink)!important;background:var(--zone)}#app .nt-acts [data-np=del]:hover{color:var(--no)!important}
+  .ov-done-cb{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:21px;height:21px;margin:0;border:1.6px solid var(--mut);border-radius:50%;background:none;cursor:pointer}.ov-done-cb::before{content:"";position:absolute;inset:-12px}.ov-done-cb:hover{border-color:var(--ink)}
+  .ov-done-cb:checked{border-color:var(--ok);background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.500'%3E%3Cpath d='m6 12.500 4 4L18 8'/%3E%3C/svg%3E") center/14px no-repeat}
+  .nt-day-card{padding:0;border:0;background:none;min-height:0}
+
+  /* Timetable: flat weeks, classes and tests in the colour of their module */
+  .d2-cls{background:var(--c)!important;color:var(--t)!important;border:0!important;border-radius:4px!important;box-shadow:none!important}.d2-cls *{color:inherit!important}.d2-cls :is(.ov-tag,.cls-pill,.sem-ebtn){background:none!important;border-color:color-mix(in srgb,currentColor 45%,transparent)!important}.d2-cls :is(.sem-ebtn,.ov-tag){border:0!important;padding-left:0!important}.d2-cls .sem-ebtn:hover{background:#00000024!important}
+  #tt-tl{margin:0;padding:0}
+  .tt-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 14px;border-bottom:1px solid var(--line)}.tt-fbar .tt-project-tabs{order:1;flex:1 1 400px;width:auto;min-width:0;margin:0;border:0}.tt-fbar .tt-seg{order:2}.tt-fbar .tt-fgrp{order:3}.tt-fbar .tt-project-search{display:none!important}
+  .tt-seg,.nt-tabs{padding:0!important;gap:16px!important;border:0!important;border-radius:0!important;background:none!important}
+  :is(.tt-seg,.nt-tabs)>button{padding:0 1px!important;min-height:38px!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;background:none!important;color:var(--mut)!important;font-size:14.5px!important;font-weight:500!important}:is(.tt-seg,.nt-tabs)>button.on{color:var(--ink)!important;border-bottom-color:var(--ink)!important}
+  .tt-sq{border-radius:8px!important;background:none}.tt-sq:hover{border-color:var(--ink)}
+  .sem-bar{margin:4px 0 12px;padding:0;border:0;background:none}.sem-bar>div>b{font-size:16px}.sem-bar .mut{font-size:14px}.sem-nav{border-radius:8px;background:none}
+  .sem-wk{padding:12px 14px;border-radius:8px;background:none;min-height:190px}.sem-wk.now{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.sem-wk.brk{border-style:solid;background:var(--zone)}
+  .sem-wkh b{font-size:15px}.sem-wkh small{font-size:13px}.sem-now{background:var(--co);color:var(--coi);border-radius:4px;letter-spacing:0;font-size:12px}.sem-brkpill{border:0;padding:0;font-size:13px}.sem-stat{border:0;padding:0;font-size:13px;font-weight:400;opacity:1}.sem-stat:is(.has-t,.has-p){background:none;color:var(--ink);font-weight:600}
+  .sem-wkh .sem-add{width:auto;min-width:28px;height:28px;padding:0 5px;border:0;color:var(--mut);font-size:13px}.sem-wkh .sem-add:hover{background:var(--zone);color:var(--ink)}.sem-wk.brk .sem-add:hover{background:var(--bg)}
+  .sem-ev{padding:9px 11px 10px;border:0;border-radius:4px;background:var(--zone)}.sem-ev strong{font-size:15px}.sem-ev .sem-evd{font-size:13px}
+}
+@keyframes d2-write{0%,100%{transform:none}25%{transform:translate(3px,-1px) rotate(-7deg)}50%{transform:translate(-2px,1px) rotate(5deg)}75%{transform:translate(4px,0) rotate(-4deg)}}
+
+@media(max-width:1000px){:root[data-design=new] .gm-grid.d2-games{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){:root[data-design=new]{
+  .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf::-webkit-scrollbar{display:none}
+  .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
+  .d2-next{margin-top:22px}.d2-next .btns{width:100%}.d2-next .btn{flex:1;white-space:nowrap}
+  .d2-sect,.d2-folds{margin-top:26px}.d2-fold>div{padding-left:0}
+  .d2-cover{flex-wrap:wrap!important;margin:-12px 0 0!important;padding:10px 0 18px;gap:14px!important}#app .d2-cover h2{font-size:27px}.d2-cover .quiz-go{width:100%}.d2-cover .quiz-go .btn{flex:1}
+  .d2-topic{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0}.d2-topic>.d2-sq{grid-row:2;grid-column:1/-1;padding-left:35px}.d2-topic>.w{grid-row:1;grid-column:2}
+  .d2-sq>:is(i,button){width:13px;height:13px}
+  .gm-grid.d2-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.d2-games .gm-tile.big{grid-column:span 1}.d2-games .gm-tile.big:first-child{grid-column:1/-1}.d2-games .gm-tile.big:not(:first-child)>.d2-pic{aspect-ratio:16/10}.d2-games .gm-tile b{font-size:16px}
+  .pf-stats{gap:18px 26px}.pf-stat b{font-size:34px}
+  #app .nt-acts{display:none}#app .nt-row-b b{flex-basis:140px}.nt-add-row input{font-size:16px}
+  .d2-q>.q{font-size:20px}.d2-ask .zone>.row{font-size:15px}
+  .sem-wk{flex-basis:80vw}
+}}
 /*@file src/page/body.html*/
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
@@ -5978,6 +6300,40 @@ list(map(lambda x: x*2, ns))`,a:`The result is [2, 4, 6, 8]. map() applies the l
 ])`,a:`The imputer fills the missing value with that column's median from the training data. The scaler then centres and scales each column using the training mean and standard deviation learned after filling the missing values.`,k:[`Imputation comes first`,`Fill with the training column's median`,`Scale using the mean and standard deviation learned from the imputed training data`]}
 );
 
+/*@file src/new-design/switch.js*/
+/* ---------- NEW DESIGN: the switch between New and Classic (v1), and the Light / Dark / Glass look ----------
+   src/page/start.html puts data-design on <html> before anything is drawn. Changing it reloads the page, so Classic never runs any new-design code. */
+const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass']];
+const NEW_DESIGN=document.documentElement.dataset.design==='new';
+const ndLook=()=>{const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
+/* the evening picture behind Glass: flats, a train and trees, drawn here so nothing is downloaded */
+function ndWall(){
+  let s='<filter id="b" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="20"/></filter><g filter="url(#b)"><rect width="1200" height="800" fill="#e98f5e"/><rect width="1200" height="250" fill="#5d6f93"/><rect y="250" width="1200" height="120" fill="#b97f7d"/><circle cx="860" cy="420" r="80" fill="#ffd9a0"/>',x=0,k=0;
+  const H=[260,330,210,370,290,240,350,280],C=['#8d4f49','#7c4450','#955a4a','#6e3f4c'];
+  while(x<1200){const h=H[k%8],w=120+k%3*30;s+=`<rect x="${x}" y="${680-h}" width="${w}" height="${h}" fill="${C[k%4]}"/>`;for(let r=0;r<h/34-1;r++)for(let c=0;c<w/26-1;c++)s+=`<rect x="${x+12+c*26}" y="${696-h+r*34}" width="13" height="15" fill="${(r*7+c*5+k*3)%4?'#5a3340':'#ffd58a'}"/>`;x+=w+14;k++}
+  s+='<rect y="610" width="1200" height="16" fill="#3f2f38"/><rect x="180" y="574" width="470" height="36" rx="7" fill="#e8e4de"/><rect x="180" y="596" width="470" height="6" fill="#c9302c"/>';
+  for(let c=0;c<14;c++)s+=`<circle cx="${c*95}" cy="${735+c%3*14}" r="82" fill="${c%2?'#2f4a3c':'#263d33'}"/>`;
+  return `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">'+s+'</g><rect width="1200" height="800" fill="#1a1214" opacity=".5"/></svg>')}")`;
+}
+/* called by applyTheme() when the new design is on */
+function ndApplyLook(root){
+  const look=ndLook();
+  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
+  for(const k of ['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'])root.style.removeProperty(k);
+  if(look==='glass')root.style.setProperty('--wall',ndWall());else root.style.removeProperty('--wall');
+}
+/* Settings, Look: the first thing on the page in both designs */
+function designSettingsHTML(){
+  const seg=(name,list,on)=>`<div class="theme-seg" role="group" aria-label="${name}">${list.map(([k,t])=>`<button type="button" class="chip${k===on?' on':''}" data-${name==='Design'?'design':'nd-look'}-pick="${k}" aria-pressed="${k===on}">${t}</button>`).join('')}</div>`;
+  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3>${seg('Design',[['new','New'],['v1','Classic (v1)']],NEW_DESIGN?'new':'v1')}</div>
+    ${NEW_DESIGN?`<div class="theme-hd" style="margin-top:14px"><h3>Look</h3>${seg('Look',LOOKS,ndLook())}</div>`:'<p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module.</p>'}</section>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-design-pick],[data-nd-look-pick]');if(!b)return;
+  if(b.dataset.ndLookPick){ls.set(LOOK_KEY,b.dataset.ndLookPick);applyTheme();settings();app.querySelector(`[data-nd-look-pick="${b.dataset.ndLookPick}"]`)?.focus({preventScroll:true});return}
+  if((b.dataset.designPick==='new')===NEW_DESIGN)return;
+  ls.set(DESIGN_KEY,b.dataset.designPick);location.reload();
+});
 /*@file src/main/basics.js*/
 /* ---------- Projects: built-in AML project + your own uploaded projects ---------- */
 const lsr=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
@@ -6137,6 +6493,7 @@ function applyTheme(){
   const theme=ls.get(THEME_KEY,'system');
   const mode=ls.get(THEME_MODE,theme==='dark'?'dark':theme==='system'?'system':'light');
   const root=document.documentElement;
+  if(NEW_DESIGN)return ndApplyLook(root);
   const isCustom=theme==='custom';
   root.dataset.theme=isCustom?'custom':(Object.hasOwn(THEMES,theme)?theme:'system');
   root.dataset.themeMode=THEME_MODES.includes(mode)?mode:'system';
@@ -6156,7 +6513,7 @@ function applyTheme(){
   root.style.setProperty('--ink',ink);
   root.style.setProperty('--mut',`color-mix(in srgb,${ink} 68%,${c.bg})`);
 }
-const MOB_DEF_NAV=['overview','fun','noema','profile'];
+const MOB_DEF_NAV=NEW_DESIGN?['overview','home','note','games','profile']:['overview','fun','noema','profile'];
 let MOB_DRAFT=null,MOB_SAVED_MSG='';
 function mobSavedState(){
   const cur=ls.get('amlq-mobile-nav',null);
@@ -36947,7 +37304,7 @@ function connectionsSettingsHTML(){
     </div>
   </section>`;
 }
-function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
+function settings(){VIEW='settings';RV=null;const g={look:designSettingsHTML()+appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
@@ -40471,7 +40828,7 @@ function navRender(){
   const items=NAV_ED.on?NAV_ED.draft.filter(shown):(mobList?mobList.map(p=>{
     // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
     const sec=navDefaultLayout().find(x=>x.type==='section'&&x.page===p)||navGetLayout().find(x=>x.type==='section'&&x.page===p);
-    if(sec)return sec;
+    if(sec&&!NEW_DESIGN)return sec;
     const meta=navAddablePages().find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:p==='overview'?['overview','Project','folder']:p==='profile'?['profile','Profile','user']:null);
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
   }).filter(Boolean):navGetLayout());
@@ -45364,6 +45721,326 @@ if(GATE){
 else if(FIREBASE&&ls.get(SON,false)&&!(window.claude&&window.claude.use))syncLoad();
 if(window.claude&&window.claude.use)cdbStart();
 if(location.hostname==='localhost')window.__rqsync={SY,syncStart,syncPush,syncHTML,get P(){return P}};
+/*@file src/new-design/game-pictures.js*/
+/* ---------- NEW DESIGN: a small drawing for each game and tool, so a card shows the thing itself instead of an icon ---------- */
+const ND_PICS=(()=>{
+  const sv=(b,x)=>`<svg viewBox="0 0 320 ${200}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="${b}"/>${x}</svg>`;
+  const chess=sv('#5c4a38',Array.from({length:40},(_,k)=>{const c=k%8,r=k>>3;return (c+r)%2?'':`<rect x="${c*40}" y="${r*40}" width="40" height="40" fill="#e3cda6"/>`}).join('')+'<path fill="#171717" d="M128 190h64v-12h-8c0-22 12-30 12-54 0-26-18-42-40-46l-4-12-8 12c-14 8-26 20-32 38l10 10 22-8c-2 20-24 32-24 60h-8z"/><circle cx="146" cy="98" r="4" fill="#e3cda6"/><path fill="#fff" d="M248 190h52v-10h-6v-14l-8-34c8-4 12-10 12-18a24 24 0 0 0-48 0c0 8 4 14 12 18l-8 34v14h-6z"/>');
+  const sing=sv('#b5362c','<g font-family="Schibsted Grotesk,sans-serif" font-weight="700"><text x="24" y="78" font-size="25" fill="#ffffff80">and every night I</text><text x="24" y="120" font-size="35" fill="#fff">sing it</text><text x="140" y="120" font-size="35" fill="#ffffff66">out loud</text></g><g fill="#fff"><rect x="24" y="150" width="52" height="9" rx="4.500"/><rect x="84" y="141" width="34" height="9" rx="4.500"/><rect x="126" y="150" width="24" height="9" rx="4.500" fill="#ffffff66"/><rect x="158" y="163" width="66" height="9" rx="4.500" fill="#ffffff66"/></g>');
+  const cards=sv('#e2ad27','<g><rect x="74" y="42" width="98" height="138" rx="8" fill="#fff" transform="rotate(-13 123 111)"/><g transform="rotate(9 200 108)"><rect x="150" y="36" width="104" height="146" rx="8" fill="#171717"/><rect x="158" y="44" width="88" height="70" rx="4" fill="#2d5fa8"/><path d="M202 54l8 16 18 3-13 12 3 18-16-9-16 9 3-18-13-12 18-3z" fill="#fff"/><rect x="158" y="124" width="60" height="8" rx="3" fill="#fff"/><rect x="158" y="140" width="82" height="6" rx="3" fill="#7d7d79"/><rect x="158" y="152" width="70" height="6" rx="3" fill="#7d7d79"/></g></g>');
+  const cam=sv('#223a5e','<path fill="#e9b48f" d="M128 200v-46l-18-34c-5-9 7-15 13-7l15 20V62c0-11 16-11 16 0v44-58c0-11 17-11 17 0v58-52c0-11 16-11 16 0v56-36c0-10 15-10 15 0v66c0 22-8 34-14 42v18z"/><circle cx="226" cy="70" r="30" fill="#7fd4ff"/><circle cx="226" cy="70" r="17" fill="#fff"/><path d="M186 70a40 40 0 0 1 70-27M266 72a40 40 0 0 1-70 27" fill="none" stroke="#7fd4ff" stroke-width="5" stroke-linecap="round"/>');
+  const sudo=sv('#eceae4','<g stroke="#171717" fill="none"><path stroke-width="1.500" d="M85 25v150M110 25v150M160 25v150M185 25v150M235 25v0M60 50h150M60 75h150M60 125h150M60 150h150"/><path stroke-width="4" d="M60 25h150v150H60zM135 25v150M60 100h150"/></g><g font-family="Schibsted Grotesk,sans-serif" font-size="19" font-weight="700" fill="#171717" text-anchor="middle"><text x="72" y="44">5</text><text x="122" y="69">3</text><text x="172" y="44">7</text><text x="97" y="119">9</text><text x="147" y="144">1</text><text x="197" y="169">4</text><text x="72" y="169">8</text></g><rect x="160" y="100" width="25" height="25" fill="#2d5fa8"/><text x="172" y="119" font-family="Schibsted Grotesk,sans-serif" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">6</text>');
+  const ani=sv('#2f6b4f','<g transform="translate(0 -9)"><rect x="54" y="34" width="212" height="122" rx="6" fill="#171717"/><rect x="62" y="42" width="196" height="106" fill="#cfe8dc"/><path d="M62 148v-26l40-32 34 26 40-44 82 56v20z" fill="#5f9b80"/><circle cx="222" cy="68" r="13" fill="#fff"/></g><text x="160" y="170" text-anchor="middle" font-family="Schibsted Grotesk,sans-serif" font-size="19" font-weight="700" fill="#fff">Which anime is this?</text>');
+  const F='font-family="Space Grotesk,sans-serif" font-weight="700" text-anchor="middle"';
+  const strings=sv('#8a5a2b','<rect y="18" width="320" height="164" fill="#4b2f1b"/>'+[62,142,222].map(x=>`<rect x="${x}" y="18" width="5" height="164" fill="#d9d2c4"/>`).join('')+[34,60,87,113,140,166].map((y,i)=>`<rect y="${y}" width="320" height="${1.5+i*.6}" fill="#e9e2d3"/>`).join('')+[[102,60],[182,87],[182,113]].map(([x,y])=>`<circle cx="${x}" cy="${y+1}" r="12" fill="#e2ad27"/>`).join(''));
+  const lines=sv('#eeece6','<g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path stroke="#c9302c" d="M20 40h90l60 60v80"/><path stroke="#1c8a4b" d="M20 150h120l50-50h110"/><path stroke="#e39a1c" d="M230 14v90l-50 60v30"/></g><g fill="#fff" stroke="#171717" stroke-width="4"><circle cx="64" cy="40" r="8"/><circle cx="170" cy="120" r="10"/><circle cx="230" cy="100" r="10"/><circle cx="82" cy="150" r="8"/><circle cx="280" cy="100" r="8"/></g>');
+  const words=sv('#1d7378',`<g ${F}><rect x="28" y="34" width="120" height="78" rx="6" fill="#fff"/><text x="88" y="90" font-size="50" fill="#171717">あ</text><rect x="172" y="34" width="120" height="78" rx="6" fill="#e2ad27"/><text x="232" y="90" font-size="50" fill="#171717">가</text><rect x="100" y="124" width="120" height="58" rx="6" fill="#fff"/><text x="160" y="163" font-size="30" fill="#171717">¡Hola!</text></g>`);
+  const pages=sv('#75384f','<g fill="#fff"><path d="M40 24h112v152H40z"/><path d="M168 24h112v152H168z"/></g><g fill="#171717"><path d="M50 34h92v58H50zM178 34h42v88h-42z"/><path d="M50 102h40v64H50z"/></g><g fill="#dd9aa6"><path d="M98 102h44v64H98zM228 34h42v40h-42z"/></g><path fill="#c9c7c1" d="M228 84h42v82h-42zM178 132h42v34h-42z"/>');
+  const screen=sv('#23262d','<rect x="46" y="26" width="228" height="134" rx="6" fill="#dd9aa6"/><circle cx="214" cy="72" r="26" fill="#fff4d6"/><path fill="#75384f" d="M46 160v-42l60-40 52 44 34-26 82 64z"/><path fill="#fff" d="m144 72 40 23-40 23z"/><rect x="118" y="170" width="84" height="7" rx="3" fill="#5b616d"/>');
+  const scan=sv('#2d5fa8','<g fill="#fff">'+[52,84,40,110,72,126,96,58,118,80].map((h,i)=>`<rect x="${36+i*25}" y="${168-h}" width="15" height="${h}" rx="2" ${i===5?'fill="#e2ad27"':''}/>`).join('')+'</g>');
+  const mist=sv('#7f97a8','<g fill="#a9bccb"><circle cx="70" cy="70" r="60"/><circle cx="240" cy="120" r="90"/><circle cx="150" cy="30" r="46"/></g><path fill="none" stroke="#33475a" stroke-width="11" stroke-linecap="round" d="M92 118c10-40 40-46 52-16 14-32 50-24 48 10-2 30-50 54-50 54s-40-18-50-48z"/>');
+  const board4=sv('#2f6b4f','<g fill="#fff"><path d="M30 60h72v72H30z"/><path d="M124 60h72v72h-72z"/><path d="M218 60h72v72h-72z"/></g><g fill="#171717">'+[30,124,218].map(x=>[0,1,2].map(r=>[0,1,2].map(c=>(r+c)%2?`<path d="M${x+c*24} ${60+r*24}h24v24h-24z"/>`:'').join('')).join('')).join('')+'</g><path fill="none" stroke="#e2ad27" stroke-width="6" stroke-linecap="round" d="M66 48c30-34 60-34 90-4M160 148c30 34 60 34 90 4"/>');
+  return {'anime-play':ani,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':screen,analytics:scan};
+})();
+const ndPicture=key=>ND_PICS[key]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
+/*@file src/new-design/menu.js*/
+/* ---------- NEW DESIGN: sidebar in groups (Study, Fun), Settings and you at the bottom, names under the phone buttons ----------
+   navRender() in src/main/sidebar.js still draws the list, so the student's own order, names and folders keep working. */
+const ND_NAV_ICON={overview:'<path d="M4 11.500 12 5l8 6.500M6 10v9h12v-9"/>',home:'<path d="M5 4h11l3 3v13H5z"/><path d="m8.500 12.500 2.200 2.200 4.600-4.800"/>',note:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.500 9h7M8.500 12.500h4"/>',timetable:'<path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7"/>',
+  games:'<path d="M7 8h10a4 4 0 0 1 4 4v1.500a3 3 0 0 1-5.400 1.800L15 14.500H9l-.6.8A3 3 0 0 1 3 13.500V12a4 4 0 0 1 4-4zM8 10v3M6.500 11.500h3M16 11.500h.01"/>',noema:'<path d="M12 4a7 7 0 0 1 7 7v9H5v-9a7 7 0 0 1 7-7z"/><path d="M9.500 11v1.500M14.500 11v1.500"/>',tracker:'<path d="M5 5h14v15H5zM9 3.500h6V7H9zM8.500 12h7M8.500 15.500h5"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900 18 18M18 6l-2.100 2.100M8.100 15.900 6 18"/>',profile:'<circle cx="12" cy="8.500" r="3.800"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>',friends:'<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c.6-3.200 2.700-4.500 5.500-4.500s4.900 1.300 5.500 4.500M15.500 6.200a3 3 0 0 1 0 5.600M17 14.800c2 .5 3.200 1.900 3.500 4.200"/>',leaderboard:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v5M8.500 20h7M7 6H4c0 3 1 4.500 3.500 5M17 6h3c0 3-1 4.500-3.500 5"/>'};
+const ndRename=(b,from,to)=>{const t=[...b.childNodes].find(n=>n.nodeType===3&&n.data.trim()===from);if(t){t.data=to;b.title=to}};
+function ndNav(){
+  const dest=document.querySelector('#app-nav .nav-destinations');if(!dest||NAV_ED.on)return;
+  for(const b of dest.querySelectorAll('button[data-page]')){const d=ND_NAV_ICON[b.dataset.page],i=b.querySelector('.nav-ic');if(d&&i&&!b.dataset.navUrl)i.innerHTML=`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`}
+  for(const b of dest.querySelectorAll('[data-page=overview]'))ndRename(b,'Project','Overview');
+  for(const b of dest.querySelectorAll('[data-page=note]'))ndRename(b,'Note','Notes');
+  if(mobileNav.matches||signedOutVisitor())return;
+  for(const w of dest.querySelectorAll('.nav-sec-wrap')){
+    const g=w.querySelector('.nav-grp'),caret=g.querySelector('.nav-caret');
+    if(g.querySelector('[data-page=overview]')){const h=ndEl('div','nav-grp d2-nh','<span>Study</span>');if(caret)h.append(caret);g.after(h)}
+    else g.classList.add('d2-nh');
+  }
+  /* Settings, Admin and Profile sit at the bottom */
+  const top=p=>[...dest.children].find(x=>x.dataset.page===p),me=top('profile');
+  let set=top('settings');
+  if(!dest.querySelector('[data-page=settings]')){set=ndEl('button','',`<span class="nav-ic" aria-hidden="true"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON.settings}</svg></span>Settings`);set.type='button';set.dataset.page='settings';set.title='Settings'}
+  dest.append(ndEl('span','d2-gap'),...[top('admin'),set,me].filter(Boolean));
+  if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n)}}
+  ndNavCount();updateNavigation();
+}
+/* how many notes are waiting, next to Notes */
+function ndNavCount(){
+  const b=document.querySelector('#app-nav .nav-destinations [data-page=note]');if(!b||mobileNav.matches)return;
+  const n=ntPendingCount(),old=b.querySelector('.d2-n');if(+old?.textContent===n)return;
+  old?.remove();if(n)b.append(ndEl('span','d2-n',n));
+}
+if(NEW_DESIGN){
+  const dest=document.querySelector('#app-nav .nav-destinations'),mo=new MutationObserver(()=>{ndNav();mo.takeRecords()});
+  mo.observe(dest,{childList:true});queueMicrotask(()=>{ndNav();mo.takeRecords()});
+}
+/*@file src/new-design/pages.js*/
+/* ---------- NEW DESIGN: puts the parts of each page in the new order ----------
+   Both designs use the same page functions. When one has drawn its page, the matching nd…() below moves the parts around,
+   so every button keeps the handler it already has. Classic (v1) skips all of this. */
+const ND_COLORS=[['#2f6b4f'],['#c9512f'],['#2d5fa8'],['#e2ad27',1],['#75384f'],['#1d7378'],['#dd9aa6',1],['#66655f']],ND_KNOWN={EGX:0,ADL:1,AML:2,PCS:3,PCS2:3,DBBD:4,MLO:5,AIM:6,RR:7};
+const ndIcon=(d,c='')=>`<svg class="d2-i ${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ND_I={go:ndIcon('<path d="m9 6 6 6-6 6"/>'),pen:ndIcon('<path d="M4 20l1-4.5L16 4.5l3.500 3.500L8.500 19z"/>','pen'),tick:ndIcon('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),find:ndIcon('<circle cx="11" cy="11" r="6"/><path d="m15.500 15.500 4.500 4.500"/>'),bell:ndIcon('<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>'),plus:ndIcon('<path d="M12 5v14M5 12h14"/>'),x:ndIcon('<path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/>')};
+const ndEl=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+/* each module has one flat colour, the same on its book, quiz, classes and notes */
+function ndBook(id,name){
+  const first=String(name||id||'').trim().split(/[\s·:()\-]+/)[0].toUpperCase();
+  let n=ND_KNOWN[first];
+  if(n==null){
+    const saved=ls.get('amlq-book-colors',{})||{};n=saved[id];
+    if(n==null){const used=new Set(Object.values(saved));n=ND_COLORS.findIndex((_,i)=>!used.has(i));if(n<0)n=Object.keys(saved).length%ND_COLORS.length;ls.set('amlq-book-colors',{...saved,[id]:n})}
+  }
+  const [c,dark]=ND_COLORS[n]||ND_COLORS[7];return `--c:${c};--t:${dark?'#171717':'#fff'}`;
+}
+/* the module a line of text belongs to, or '' */
+function ndModule(text){
+  const w=String(text||'').toUpperCase().match(/[A-Z0-9]+/g)||[],k=w.find(x=>ND_KNOWN[x]!=null);if(k)return ndBook(k,k);
+  const p=(PROJS||[]).find(p=>p.name&&w.includes(String(p.name).trim().split(/\s+/)[0].toUpperCase()));return p?ndBook(p.id,p.name):'';
+}
+/* "AML Test 2" is AML on its book, unless two modules would then share a name */
+const ndShort=name=>{const n=String(name||'').trim(),w=n.split(/[\s·:(\-]+/)[0];return n.length>6&&/^[A-Z0-9]{2,6}$/.test(w)&&ovAllProjects().filter(p=>String(p.name).toUpperCase().startsWith(w)).length<2?w:n};
+const ndTitle=e=>ovCleanTitle(ovCleanTitle(e.title,e._pname),ndShort(e._pname)).replace(/\s*\(\s*\d{1,3}\s*%\s*\)/,'');
+const ndTag=style=>style?`<span class="d2-tag" style="${style}"></span>`:'';
+const ndDay=iso=>ovDay(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const ndWhen=(iso,time)=>{if(!iso)return time?ntFmtTime12(time)||time:'';const n=ovIn(iso),d=n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':ovDay(iso).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});return d+(time?', '+(ntFmtTime12(time)||time).toLowerCase().replace(':00',''):'')};
+/* a row that opens. Which ones are open is remembered until the tab is closed */
+let ND_OPEN={};try{ND_OPEN=JSON.parse(sessionStorage.getItem('nd-open'))||{}}catch{}
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.fold;if(!k)return;ND_OPEN[k]=e.target.open;try{sessionStorage.setItem('nd-open',JSON.stringify(ND_OPEN))}catch{}},true);
+function ndFold(key,title,note,content,open){
+  const d=ndEl('details','d2-fold',`<summary>${ND_I.go}<b>${title}</b><span>${note||''}</span></summary>`),box=ndEl('div');
+  d.dataset.fold=key;if(open||ND_OPEN[key])d.open=true;
+  if(typeof content==='string')box.innerHTML=content;else box.append(...[content].flat().filter(Boolean));
+  d.append(box);return d;
+}
+const ndLink=(title,note,attrs)=>`<button type="button" class="d2-fold d2-link" ${attrs}>${ND_I.go}<b>${title}</b><span>${note||''}</span></button>`;
+const ndSquares=ids=>`<span class="d2-sq" aria-hidden="true">${ids.map(id=>`<i class="${P[id]?.r||''}"></i>`).join('')}</span>`;
+/* main button: point at it and it says what you win */
+const ndCta=(say,win,attrs)=>`<button type="button" class="btn d2-cta" ${attrs}>${ND_I.pen}<span class="t"><span class="a">${say}</span><span class="b" aria-hidden="true">${win}</span></span></button>`;
+
+/* ---------- top of a page: title, search, bell ---------- */
+function ndTop(){
+  const head=app.querySelector('.dashboard-head');if(!head||head.querySelector('.d2-find')||signedOutVisitor()||VIEW==='gate')return;
+  if(head.closest('.d2-cover')||head.classList.contains('d2-cover'))return;
+  const own=[...head.children].filter(x=>x.classList.contains('row')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
+  bell?.remove();if(own&&own!==head.firstElementChild){own.classList.add('d2-own');own.hidden=!own.querySelector('button,summary,a,select,input:not([hidden]),.coin-tag')}
+  head.append(row);
+  row.insertAdjacentHTML('beforeend',`<button type="button" class="d2-find" data-nd="find" aria-label="Search">${ND_I.find}<span>Search</span><kbd>Ctrl K</kbd></button>`);
+  if(bell){row.append(bell)}else row.insertAdjacentHTML('beforeend',ntBellBtnHTML());
+  const b=row.querySelector('[data-a=nt-open]'),dot=b.querySelector('.nt-dot');b.className='d2-ib';b.innerHTML=ND_I.bell;if(dot)b.append(dot);
+}
+
+/* ---------- Overview ---------- */
+let ND_ALL=false;
+function ndOverview(){
+  const head=app.querySelector('.ov-head-row'),tl=app.querySelector('#ov-tl'),form=app.querySelector('#ov-note-quick');if(!head||!tl||!form)return;
+  const allP=ovAllProjects().filter(p=>p.id!=='aml'||AMLON||ovLoadProj('aml').length),combined=!!OV.allProjs,cur=PROJ?PROJ.id:'aml',tod=ntTodayIso();
+  const evs=ovVisibleAssessments(ovLoadAll(allP)).filter(e=>e.kind!=='hbl'&&!ovIsDone(e)&&ovIn(e.date)>=0),sums=new Map(allP.map(p=>[p.id,ovQuizSummary([p])]));
+  const kind={test:'Test',lab:'Lab test',deadline:'Due',presentation:'Present'};
+  const extra=[head.querySelector('#ov-link-folders'),head.querySelector('[data-a=obs-open]')].filter(Boolean),time=head.querySelector('[data-a=timetable-open]');
+  head.querySelector('.ov-title-wrap').replaceChildren(ndEl('h2','','Overview'));head.querySelector('h2').id='ov-head';
+
+  const shelf=ndEl('div','d2-shelf',(allP.length>1?`<button type="button" class="d2-book all" data-a="ov-all-toggle" aria-pressed="${combined}" title="See every module together"><span class="p">All</span></button>`:'')
+    +allP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
+      return `<button type="button" class="d2-book" style="${ndBook(p.id,name)}" data-a="ov-switch" data-v="${esc(p.id)}" aria-pressed="${!combined&&p.id===cur}" title="${esc(p.name)}"><span class="lb"><b class="${name.length>5?'long':''}">${esc(name)}</b>${e?`${kind[e.kind]||'On'} ${ndDay(e.date)}`:'No date yet'}</span><span class="p">${s.t?`${s.c+s.w} of ${s.t}`:'No quiz yet'}</span></button>`}).join('')
+    +`<button type="button" class="d2-book add" data-a="projects" title="Add or change modules" aria-label="Add or change modules">${ND_I.plus}</button>`);
+  shelf.setAttribute('role','group');shelf.setAttribute('aria-label','Your modules');
+
+  const e=combined?evs[0]:evs.find(x=>x._projectId===cur),pid=combined&&e?e._projectId:cur,p=allP.find(x=>x.id===pid)||{id:cur,name:PNAME},s=sums.get(pid)||{c:0,w:0,t:0},tried=s.c+s.w,acc=tried?Math.round(s.c/tried*100):0;
+  const n=e?ovIn(e.date):0,pct=e&&/(\d{1,3})\s*%/.exec(e.title+' '+(e.desc||''))?.[1],due=e?.kind==='deadline'?'due ':'';
+  const title=e?`${esc(ndShort(p.name))} ${esc(ndTitle(e))} is ${due}${n===0?'today':n===1?'tomorrow':`in ${n} days`}`:`${esc(ndShort(p.name))} has no test date yet`;
+  const sub=[pct&&`It counts for ${pct}%.`,tried?`You got ${s.c} of ${tried} right so far.`:'',s.t?(s.t>tried?`${s.t-tried} question${s.t-tried===1?'':'s'} left to try.`:'Every question tried.'):'Add your notes to make questions.',!e&&'Add a date and it shows up here.'].filter(Boolean).join(' ');
+  const cont=pid===tkPid()&&resumeAny(),left=cont?.cur?S.ids.filter(id=>!S.res[id]).length:0;
+  const next=ndEl('section','d2-next',`<div><h3>${title}</h3><p class="mut">${sub}</p></div><div class="btns">${e?'':'<button type="button" class="btn alt" data-a="ov-new">Add a date</button>'}${!s.t?`<button type="button" class="btn" data-a="ov-open-quiz">Make a quiz</button>`:left?ndCta('Continue your quiz',`${left} more to go`,'data-a="resume-any"'):ndCta(`Practise ${Math.min(10,s.t)} questions`,acc?acc===100?'Keep your 100%':`Beat your ${acc}%`:'Get your first one right',`data-nd="practise" data-v="${esc(pid)}"`)}</div>`);
+
+  /* to do: notes, tests in the next 30 days and tracker items in one list, nearest first */
+  const rows=[...ntLoad().filter(x=>!x.done).map(x=>({t:x.text,day:x.day||'',time:x.time||'',tag:ndModule(x.text),tick:`data-nd="tick" data-v="${esc(x.id)}"`,open:`data-nd="note" data-v="${esc(x.id)}"`})),
+    ...evs.filter(x=>(combined||x._projectId===cur)&&ovIn(x.date)<=30).map(x=>({t:`${ndShort(x._pname)} ${ndTitle(x)}`,day:x.date,time:'',tag:ndBook(x._projectId,x._pname),tick:`data-a="ov-quick-done" data-v="${esc(x.id)}" data-pid="${esc(x._pid)}"`,open:`data-a="ov-open-det" data-v="${esc(x.id)}" data-pid="${esc(x._pid)}"`}))]
+    .sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999')||(a.time||'99').localeCompare(b.time||'99'));
+  let tracker='';
+  if(trackerUser()){
+    const d=tkLoad(),ids=new Set(allP.map(x=>x.id)),ppl=combined?d.people.filter(x=>ids.has(x.proj)):tkMine(d),todo=ppl.flatMap(x=>x.todo),open=todo.filter(t=>!t.done);
+    if(todo.length)tracker=ndLink('Tracker',open.length?`${open.length} left, next: ${esc(open[0].text)}`:'All done',`data-a="${combined?'ov-pick-tracker':'tracker-open'}"`);
+  }
+  const show=ND_ALL?rows:rows.slice(0,5);
+  const todo=ndEl('section','d2-sect',`<h3>To do <span>${rows.length?rows.length+' left':'nothing left'}</span></h3><ul>${show.map(r=>`<li class="d2-row${r.day&&r.day<tod?' late':''}"><button type="button" class="d2-tick" ${r.tick} aria-label="Mark done: ${esc(r.t)}">${ND_I.tick}</button><button type="button" class="g" ${r.open}>${esc(r.t)}</button>${ndTag(r.tag)}<span class="w">${esc(ndWhen(r.day,r.time))}</span></li>`).join('')}</ul>`);
+  form.className='d2-quick';form.querySelector('.btn').innerHTML='Add';form.querySelector('[data-a=notes-open]')?.remove();form.insertAdjacentHTML('afterbegin',ND_I.plus);
+  const inp=form.querySelector('input');inp.placeholder='Add a note, like: revise CNN tomorrow 8pm';
+  form.onsubmit=ev=>{ev.preventDefault();const txt=inp.value.trim();if(!txt)return;const w=ndNoteWhen(txt);ndNoteAdd(w);overviewPage();const st=app.querySelector('#ov-note-status');if(st)st.textContent=`Added${w.day?' for '+ndWhen(w.day,w.time):''}`;app.querySelector('#ov-note-title')?.focus({preventScroll:true})};
+  todo.append(form);
+  if(rows.length>5)todo.insertAdjacentHTML('beforeend',`<button type="button" class="d2-more" data-nd="all">${ND_ALL?'Show less':`Show all ${rows.length}`}</button>`);
+
+  const folds=ndEl('div','d2-folds'),wk=ovWeekNum(tod),off=ovWeekOffLabel(wk);
+  if(time){time.className='btn alt';time.innerHTML='Open the timetable'}
+  folds.append(ndFold('tl','Timeline',wk?`Week ${wk} of ${OV_Y2S2_WEEKS}${off?', '+esc(off.toLowerCase()):''}`:`${evs.length} coming up`,[tl,time],!!(OV.imp||OV.msg)));
+  if(!combined&&!EMPTY){
+    const weak=quizTopics().map(([k,name])=>{const ids=B.filter(q=>q.l===k&&!q.g).map(q=>q.id);return {k,name,ids,x:count(ids)}}).filter(t=>t.x.w).sort((a,b)=>b.x.w/(b.x.c+b.x.w)-a.x.w/(a.x.c+a.x.w)).slice(0,5);
+    if(weak.length)folds.append(ndFold('weak','Topics to fix',weak.slice(0,3).map(t=>esc(t.name)).join(', '),weak.map(t=>`<div class="d2-row"><span class="g">${esc(t.name)}</span>${ndSquares(t.ids.slice(0,40))}<button type="button" class="chip" data-nd="fix" data-v="${esc(t.k)}">Fix ${t.x.w} wrong</button></div>`).join('')));
+  }
+  if(tracker)folds.insertAdjacentHTML('beforeend',tracker);
+  const last=ls.get(FX_RECENT_KEY,[])?.[0];
+  const fr=ndEl('div','row','<button type="button" class="btn alt" data-nd="page" data-v="files">Open files</button>');
+  for(const b of extra){if(b.dataset.a==='obs-open'){b.className='btn alt';b.insertAdjacentText('beforeend','Obsidian notes')}else{b.className='btn alt';b.removeAttribute('style')}fr.append(b)}
+  folds.append(ndFold('files','Files',last?'Last opened: '+esc(String(last).split('/').pop()):'Your notes and class files',fr));
+  app.replaceChildren(head,shelf,next,todo,folds);
+  shelf.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
+}
+/* "revise CNN tomorrow 8pm" becomes the note "revise CNN" on that day at 20:00 */
+function ndNoteWhen(text){
+  let t=' '+text+' ',day='',time='';const now=new Date(),take=(re,fn)=>{const m=re.exec(t);if(!m)return;const ok=fn(m);if(ok!==false)t=t.replace(m[0],' ')},plus=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return ovIso(d)};
+  const hm=(h,m,ap)=>{h=+h;m=+(m||0);if(ap){if(h<1||h>12)return false;h=h%12+(/^p/i.test(ap)?12:0)}if(h>23||m>59)return false;time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+  take(/\s(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*([ap]m)(?=[\s,.])/i,m=>hm(m[1],m[2],m[3]));
+  if(!time)take(/\s(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)(?=[\s,.])/,m=>hm(m[1],m[2]));
+  take(/\s(?:on\s+)?(day after tomorrow|tomorrow|tmrw?|tml|today|tonight)(?=[\s,.])/i,m=>{const w=m[1].toLowerCase();day=plus(w==='day after tomorrow'?2:/^t(om|m)/.test(w)?1:0);if(w==='tonight'&&!time)time='20:00'});
+  if(!day)take(/\s(?:in\s+)(\d{1,2})\s+(day|week)s?(?=[\s,.])/i,m=>{day=plus(m[1]*(/^w/i.test(m[2])?7:1))});
+  if(!day)take(/\s(?:on\s+|by\s+)?(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?=[\s,.])/i,m=>{const mo='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase())/3,d=new Date(now.getFullYear(),mo,+m[1]);if(d.getDate()!==+m[1])return false;if(ovIso(d)<ovIso(now))d.setFullYear(d.getFullYear()+1);day=ovIso(d)});
+  if(!day)take(/\s(?:on\s+|by\s+|this\s+|next\s+)?(mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?(?=[\s,.])/i,m=>{const k=['sun','mon','tue','wed','thu','fri','sat'].indexOf(m[1].toLowerCase());day=plus((k-now.getDay()+7)%7||7)});
+  if(time&&!day)day=time>String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')?plus(0):plus(1);
+  t=t.replace(/\s+/g,' ').trim().replace(/[\s,]+$/,'');return {text:(t||text).slice(0,160),day,time};
+}
+function ndNoteAdd({text,day,time,desc=''}){const list=ntLoad();list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,desc,day,time,kind:'todo',done:false,notified:false,createdAt:Date.now()});ntSave(list)}
+
+/* ---------- Quiz ---------- */
+const ndQuestions=()=>{const codes=new Set(quizTopics().map(([c])=>c));return B.filter(q=>!q.g&&codes.has(q.l))};
+/* short practice: not tried first, then wrong ones, then the rest. Nothing is cleared */
+function ndPractise(list,n=10){const g=r=>shuffle(list.filter(q=>(P[q.id]?.r||'')===r));const ids=[...g(''),...g('w'),...g('c')].slice(0,n).map(q=>q.id);if(!ids.length)return;start(ids);scrollTo(0,0)}
+function ndQuizHome(){
+  const head=app.querySelector('.dashboard-head.ov-head-row'),cfg=app.querySelector('.study-config');if(!head)return;
+  const pid=PROJ?PROJ.id:'aml',name=/quiz$/i.test(PNAME)?PNAME:PNAME+' quiz',ev=ovVisibleAssessments(ovLoadAll()).find(e=>e._projectId===pid&&e.kind!=='hbl'&&!ovIsDone(e)&&ovIn(e.date)>=0);
+  head.classList.add('d2-cover');head.style.cssText=ndBook(pid,PNAME);head.querySelector('h2').textContent=name;
+  if(ev){const n=ovIn(ev.date),p=head.querySelector('p.mut');p.innerHTML=`${esc(ndTitle(ev))} is ${n===0?'today':n===1?'tomorrow':`in ${n} days`} · `+p.innerHTML.split(' · ').slice(1).join(' · ')}
+  if(!cfg)return;
+  const go=cfg.querySelector('.quiz-go'),resume=cfg.querySelector('#quiz-resume-list');if(go)head.append(go);
+  const all=cfg.querySelector('[data-a=labs-all]'),topics=quizTopics();
+  const sect=ndEl('section','d2-sect',`<h3>${esc(UNIT)} <span>green is right, red is wrong</span></h3>`);
+  if(all){all.className='d2-more';sect.firstChild.append(all)}
+  sect.insertAdjacentHTML('beforeend',topics.map(([k,t])=>{const ids=B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id),x=count(ids);
+    return `<div class="d2-topic"><button type="button" class="d2-pick" data-nd="topic" data-v="${esc(k)}" aria-pressed="${CFG.labs.includes(k)}"><span class="d2-box">${ND_I.tick}</span><b>${esc(t||k)}</b></button><div class="cells d2-sq">${ids.map((id,i)=>`<button type="button" class="${P[id]?.r||''}" data-rev="${id}" title="Question ${i+1}" aria-label="${esc(t||k)} question ${i+1}, ${P[id]?.r==='c'?'right':P[id]?.r==='w'?'wrong':'not tried'}"></button>`).join('')}</div><span class="w">${x.c+x.w} of ${x.t}</span></div>`}).join(''));
+  const folds=ndEl('div','d2-folds'),filt=cfg.querySelector('.quiz-filter'),wrong=ndQuestions().filter(q=>P[q.id]?.r==='w').sort((a,b)=>(P[b.id].t||0)-(P[a.id].t||0));
+  if(filt){const box=[...filt.querySelectorAll('.chips')],set=ndEl('div','row','<button type="button" class="btn alt" data-a="start-setup">Order, timer and number of questions</button>');folds.append(ndFold('opt','Options',esc([filt.querySelector('summary .mut')?.textContent.replace(/^All$/,''),quizSetSummary()].filter(Boolean).join(' · ')),[...box,set]))}
+  if(wrong.length)folds.append(ndFold('wrong','Wrong questions',`${wrong.length} to redo`,`<div class="row" style="margin-bottom:6px"><button type="button" class="btn alt" data-nd="redo">Practise ${wrong.length===1?'it':'these'} again</button></div><div class="cells d2-list">${wrong.slice(0,60).map(q=>`<button type="button" class="d2-row" data-rev="${q.id}"><span class="g">${esc(String(q.q).replace(/[`*_#]/g,'').slice(0,140))}</span><span class="w">${esc(LN[q.l]||q.l)}</span></button>`).join('')}</div>`));
+  const trk=app.querySelector('.question-tracker');if(trk){trk.className='question-tracker d2-fold';trk.querySelector('summary').insertAdjacentHTML('afterbegin',ND_I.go);const box=ndEl('div');box.append(...[...trk.children].slice(1));trk.append(box);folds.append(trk)}
+  const msg=[...cfg.children].filter(x=>x.matches('p[role=status],.gen-box,#gen-box,.gb')||x.querySelector?.('[data-a^=gen]'));
+  cfg.replaceWith(...[resume,...msg,sect,folds].filter(Boolean));
+}
+function ndQuestion(){
+  const id=S?.ids?.[S.i],q=BY[id];if(!q)return;
+  app.classList.add('d2-ask');
+  const check=app.querySelector('[data-a=check],[data-a=checkCode],[data-a=grade-answer],[data-a=show],[data-a=next]');
+  if(check){const row=check.parentElement.matches('.row')?check.parentElement:null,bar=row||ndEl('div','row');if(!row){check.before(bar);bar.append(check)}bar.classList.add('d2-bar')}
+  const top=app.querySelector('.zone>.row'),card=app.querySelector('#app>.card'),b=top?.querySelector('b');if(!top||!card)return;
+  if(b&&b.closest('span')?.querySelector('.backbtn')&&!q.g)b.insertAdjacentHTML('beforebegin',ndTag(ndBook(PROJ?PROJ.id:'aml',PNAME)));
+  const at=[...card.children].find(x=>x.matches('.tag')&&/^Question \d/.test(x.textContent));
+  if(at){const right=top.lastElementChild,all=right.querySelector('.mut');at.className='d2-at';at.textContent=at.textContent.replace('Question ','');if(all)all.replaceWith(at);else top.append(at)}
+  card.classList.add('d2-q');
+}
+
+/* ---------- Notes ---------- */
+function ndNotes(){
+  const h=app.querySelector('.nt-page-title h2');if(h)h.textContent='Notes';
+  if(NT_PAGE.showHistory)return;
+  app.querySelector('.nt-page-views')?.remove();app.querySelector('.nt-page-title p')?.remove();
+  const grid=app.querySelector('.nt-page-grid'),form=app.querySelector('#np-form');if(!grid)return;
+  const inp=form?.querySelector('#np-text');if(inp&&NT_PAGE.noDate)inp.placeholder='Add a note, like: revise CNN tomorrow 8pm';
+  if(form){form.classList.toggle('more',!!(NT_PAGE.draftText||NT_PAGE.showDesc||!NT_PAGE.noDate||NT_PAGE.time));form.addEventListener('focusin',()=>form.classList.add('more'));form.querySelector('.nt-add-row').insertAdjacentHTML('afterbegin',ND_I.plus);form.querySelector('[type=submit]').textContent='Add'}
+  const notes=new Map(ntLoad().map(x=>[x.id,x])),tod=ntTodayIso(),G={Late:[],Today:[],'Coming up':[],'No date':[]},up=ntUpcomingTimetable();
+  for(const li of grid.querySelectorAll('.nt-row')){
+    const x=notes.get(li.querySelector('[data-np-chk]')?.dataset.npChk);
+    if(x?.done)continue;
+    const ref=li.querySelector('[data-np=open-ev]')?.dataset.v,e=ref&&up.find(v=>(v._pid||'')+'|'+(v.id||'')===ref),day=x?x.day:e?.date||'';
+    const g=!day?'No date':day<tod?'Late':day===tod?'Today':'Coming up';
+    li.classList.toggle('late',g==='Late');
+    const tag=x?ndModule(x.text):e?ndBook(e._projectId||e._pid,e._pname):'',b=li.querySelector('.nt-row-b'),sm=b.querySelector('small'),n=x?ntImageRefs(x).length:0;
+    if(sm)sm.textContent=[n&&`${n} picture${n===1?'':'s'}`,ndWhen(day,x?.time)].filter(Boolean).join(' · ');if(tag)sm?.insertAdjacentHTML('beforebegin',ndTag(tag));
+    G[g].push([day+(x?.time||''),li]);
+  }
+  const done=[...notes.values()].filter(x=>x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const out=Object.entries(G).filter(([,l])=>l.length).map(([t,l])=>{const s=ndEl('section','d2-sect',`<h3>${t} <span>${l.length}</span></h3>`),ul=ndEl('ul');ul.append(...l.sort((a,b)=>a[0].localeCompare(b[0])).map(([,li])=>li));s.append(ul);return s});
+  if(!out.length)out.push(ndEl('p','mut','Nothing here yet. Add a note above.'));
+  const folds=ndEl('div','d2-folds');
+  folds.append(ndFold('done','Done',done.length?`${done.length} finished`:'None yet',done.length?`<ul>${done.slice(0,40).map(x=>`<li class="d2-row done"><button type="button" class="d2-tick" data-nd="undo" data-v="${esc(x.id)}" aria-label="Put back: ${esc(x.text)}" title="Put back">${ND_I.tick}</button><button type="button" class="g" data-nd="note" data-v="${esc(x.id)}">${esc(x.text)}</button><span class="w">${esc(ndWhen(x.day,''))}</span></li>`).join('')}</ul><button type="button" class="d2-more" data-nd="clear">Clear all</button>`:'<p class="mut">Finished notes stay here until you clear them.</p>'));
+  grid.replaceWith(...out,folds);
+}
+document.addEventListener('submit',e=>{
+  if(!NEW_DESIGN||e.target.id!=='np-form'||!NT_PAGE.noDate||NT_PAGE.time)return;
+  const i=e.target.querySelector('#np-text'),w=ndNoteWhen(i.value.trim());if(!w.day)return;
+  i.value=w.text;NT_PAGE.date=w.day;NT_PAGE.time=w.time;NT_PAGE.noDate=false;setTimeout(()=>{NT_PAGE.noDate=true;NT_PAGE.date='';if(VIEW==='note')notePage()});
+},true);
+
+/* ---------- Timetable: each class in the colour of its module ---------- */
+function ndTimetable(){
+  const head=app.querySelector('.dashboard-head'),tabs=app.querySelector('.set-tabs'),sem=tabs?.querySelector('[data-v=sem]');
+  if(sem)sem.textContent='Tests and projects';
+  const t=app.querySelector('.sem-bar b');if(t)t.textContent=t.textContent.replace(/^Test\/Project · /,'');
+  if(tabs&&head?.contains(tabs))head.after(tabs);
+  const lf=app.querySelector('.lf-bar'),panel=app.querySelector('.lf-panel');
+  if(lf){const f=ndEl('div','d2-folds');f.append(ndFold('ttf','Timetable folder',LF.ttName?esc(LF.ttName):'Not linked',[lf,panel],!!panel));app.append(f)}
+  ndClasses(app);
+}
+function ndClasses(root){
+  for(const e of root.querySelectorAll('.sem-ev')){const m=ndModule(e.querySelector('strong')?.textContent);if(m){e.style.cssText+=';'+m;e.classList.add('d2-cls')}}
+  for(const c of root.querySelectorAll('.cls-item:not(.brk),.cls-slot:not(.brk)')){const m=ndModule(c.querySelector('strong,b')?.textContent);if(m){c.style.cssText+=';'+m;c.classList.add('d2-cls')}}}
+
+/* ---------- Games and other folders: a drawing for each, the first two big ---------- */
+function ndTiles(){
+  for(const g of app.querySelectorAll('.gm-grid')){
+    const t=[...g.querySelectorAll('.gm-tile[data-gk]')];if(!t.length)continue;g.classList.add('d2-games');
+    t.forEach((b,i)=>{const pic=ndPicture(b.dataset.gk),top=b.querySelector('.gm-tile-top');if(!pic||!top)return;top.className='d2-pic';top.innerHTML=pic;b.classList.toggle('big',t.length>4&&i<2)});
+  }
+  const p=app.querySelector('.gm-head p.mut');if(p&&/in this folder|activities ready/.test(p.textContent))p.remove();
+  /* the Fun page: folders of pictures, and one button for something random */
+  if(VIEW!=='fun'||FUN_EDIT)return;
+  app.querySelector('.ov-sum3')?.remove();const h=app.querySelector('.gm-head h2'),own=app.querySelector('.gm-head>.row');if(h)h.textContent='Fun';
+  if(app.querySelectorAll('.gm-tile[data-a]').length>2)own?.insertAdjacentHTML('afterbegin','<button type="button" class="chip" data-nd="surprise">Surprise me</button>');
+  for(const s of app.querySelectorAll('.fun-folder-sec')){s.className='fun-folder-sec d2-sect';s.removeAttribute('style');const t=s.querySelector('h3');t.innerHTML=esc(t.textContent.trim()).replace(/ \((\d+)\)$/,' <span>$1</span>')}
+}
+
+/* ---------- Profile ---------- */
+function ndProfile(){
+  const links=app.querySelector('.pf-links');if(!links)return;
+  const row=(t,n,a)=>ndLink(t,n,a),f=ndEl('div','d2-folds',row('Friends','Chat and invite','data-a="friends"')+row('Leaderboard','Coins and scores','data-a="leaderboard"')
+    +row('Look',esc(LOOKS.find(([k])=>k===ndLook())[1])+', design and start page','data-nd="set" data-v="look"')+row('AI',FEAT.ai?'Which AI answers':'Off','data-nd="set" data-v="ai"')+row('Account','Sign-in, backup and privacy','data-nd="set" data-v="account"')+row('Help','Guide and what is new','data-a="help-open"'));
+  const prog=app.querySelector('.pf-progress');if(prog){prog.className='d2-fold';prog.dataset.fold='pf';const s=prog.querySelector('summary');s.innerHTML=`${ND_I.go}<b>Accuracy in each module</b><span></span>`;f.prepend(prog)}
+  links.replaceWith(f);
+}
+
+/* ---------- which page needs what ---------- */
+const ND_PAGES={overview:ndOverview,home:ndQuizHome,quiz:ndQuestion,note:ndNotes,timetable:ndTimetable,games:ndTiles,entertainment:ndTiles,fun:ndTiles,profile:ndProfile};
+let ndDone=null;
+function ndArrange(){
+  const first=app.firstElementChild;if(!first||first===ndDone||first.dataset?.nd==='done')return;
+  app.classList.remove('d2-ask');
+  try{ND_PAGES[VIEW]?.()}catch(e){console.error('New design:',e)} // the page still works in its usual order
+  try{ndTop()}catch(e){console.error(e)}
+  document.body.dataset.view=VIEW;
+  ndDone=app.firstElementChild;ndDone.dataset.nd='done';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-nd]');if(!NEW_DESIGN||!b||b.dataset.nd==='done')return;
+  const a=b.dataset.nd,v=b.dataset.v;
+  if(a==='find')cmdOpen();
+  else if(a==='surprise'){const t=[...app.querySelectorAll('.gm-tile[data-a]')];t[Math.floor(Math.random()*t.length)]?.click()}
+  else if(a==='page')openNavPage(v);
+  else if(a==='set'){SETTAB=v;settings();scrollTo(0,0)}
+  else if(a==='all'){ND_ALL=!ND_ALL;overviewPage()}
+  else if(a==='practise'){const go=()=>{openScheduledQuiz(true);ndPractise(ndQuestions())};if(v&&v!==tkPid())switchOverviewProject(v,go);else{OV.allProjs=false;go()}}
+  else if(a==='fix')ndPractise(B.filter(q=>q.l===v&&!q.g&&P[q.id]?.r==='w'),30);
+  else if(a==='redo')ndPractise(ndQuestions().filter(q=>P[q.id]?.r==='w'),60);
+  else if(a==='topic'){CFG.labs=CFG.labs.includes(v)?CFG.labs.filter(k=>k!==v):[...CFG.labs,v];save();home();app.querySelector(`[data-nd=topic][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true})}
+  else if(a==='note')ntOpenDetailModal(v);
+  else if(a==='tick'||a==='undo'){
+    const it=ntLoad().find(x=>x.id===v),done=a==='tick',redraw=VIEW==='note'?notePage:overviewPage;if(!it)return;
+    const save=()=>{ntSave(ntLoad().map(x=>x.id===v?{...x,done,doneAt:done?Date.now():0}:x));redraw()};
+    showModal(done?'Mark as done?':'Put it back?',esc(it.text),done?'Mark done':'Put back',save);
+  }
+  else if(a==='clear')showModal('Clear finished notes?','They cannot be brought back.','Clear all',()=>{ntSave(ntLoad().filter(x=>!x.done));notePage()},true);
+});
+document.addEventListener('keydown',e=>{if(NEW_DESIGN&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'&&VIEW!=='gate'&&!signedOutVisitor()&&!e.target.closest?.('.fx-main,[contenteditable]')){e.preventDefault();cmdOpen()}});
+if(NEW_DESIGN){new MutationObserver(ndArrange).observe(app,{childList:true});ndArrange()}
 /*@file src/main/first-visit.js*/
 /* ---------- Priority 1: Unlimited Quiz, Friend Nudge, Folder Onboarding & PWA Share Target ---------- */
 function quizStartUnlimited(){

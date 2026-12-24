@@ -156,6 +156,7 @@ function applyTheme(){
   const theme=ls.get(THEME_KEY,'system');
   const mode=ls.get(THEME_MODE,theme==='dark'?'dark':theme==='system'?'system':'light');
   const root=document.documentElement;
+  if(NEW_DESIGN)return ndApplyLook(root);
   const isCustom=theme==='custom';
   root.dataset.theme=isCustom?'custom':(Object.hasOwn(THEMES,theme)?theme:'system');
   root.dataset.themeMode=THEME_MODES.includes(mode)?mode:'system';
@@ -175,7 +176,7 @@ function applyTheme(){
   root.style.setProperty('--ink',ink);
   root.style.setProperty('--mut',`color-mix(in srgb,${ink} 68%,${c.bg})`);
 }
-const MOB_DEF_NAV=['overview','fun','noema','profile'];
+const MOB_DEF_NAV=NEW_DESIGN?['overview','home','note','games','profile']:['overview','fun','noema','profile'];
 let MOB_DRAFT=null,MOB_SAVED_MSG='';
 function mobSavedState(){
   const cur=ls.get('amlq-mobile-nav',null);

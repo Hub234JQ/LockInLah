@@ -1,0 +1,75 @@
+/* ---------- NEW DESIGN (html data-design="new"). Classic (v1) never reads anything in this folder. ----------
+   Rules: one flat colour for each module, black or white for the main button, no gradients, no icon tiles, no boxes inside boxes.
+   look.css = colours, letters, buttons · menu.css = sidebar, top bar, phone bar · pages.css = each page · revi.css = the small chat */
+:root[data-design=new][data-design=new]{ /* written twice so it wins over the colour themes of Classic */
+  --bg:light-dark(#fff,#181818);--zone:light-dark(#f3f3f1,#232322);--line:light-dark(#dededa,#393937);--ink:light-dark(#171717,#f1f1ee);--mut:light-dark(#5b5b58,#a9a9a4);
+  --co:light-dark(#171717,#f1f1ee);--coi:light-dark(#fff,#171717);--ok:light-dark(#1b7440,#7bd097);--okz:light-dark(#e4f2e8,#1d3325);--no:light-dark(#b3341f,#ff9580);--noz:light-dark(#fbe9e5,#3d211b);
+  --un:light-dark(#d2d2cd,#454542);--code:#1f1f1e;--codei:#f1f1ee;--card:var(--bg);
+  --side:light-dark(#f7f7f5,#131313);--pop:light-dark(#fff,#1f1f1e);--link:light-dark(#2d5fa8,#9dbdf0)}
+:root[data-design=new][data-look=glass][data-look=glass]{color-scheme:dark;
+  --bg:#1c1416b0;--zone:#ffffff17;--line:#ffffff2b;--ink:#fbfaf8;--mut:#d8d3ce;--co:#fbfaf8;--coi:#171717;--ok:#96e6ae;--okz:#1f5a3499;--no:#ffb3a3;--noz:#7a2f2099;--un:#ffffff4d;--side:#0f0c0d8c;--pop:#2b2223;--link:#bcd3f7;background:#33262a}
+:root[data-design=new]{
+  body{font:16px/1.5 Inter,system-ui,sans-serif;background:var(--bg)}
+  h1,h2,h3{font-weight:700;letter-spacing:-.02em}
+  kbd{font:500 12px/1 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:4px 5px}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .wrap{max-width:1120px;padding:22px 32px 104px}
+  .svi{stroke-width:1.7}
+  a:not([class]){color:var(--link)}
+
+  /* sections lie flat on the page: a heading and a thin line, no box */
+  .zone{background:none;border:0;border-radius:0;padding:0}
+  .card{background:none;border-radius:10px;border-color:var(--line)}
+  #app>.card,#app>.zone{border:0;border-radius:0;padding:0;background:none}
+  #app>.gap{height:26px}#app>:is(.zone,.card)+:is(.zone,.card,details){margin-top:28px}
+  :is(.zone,.card)>h3:first-child{font-size:16px;line-height:1.3}
+  :is(.start-dialog,.ov-mbd,.modal,dialog,.modal-back) :is(.card,.zone){background:none}
+
+  /* buttons: black or white for the main one, a thin line for the rest */
+  .btn{border-radius:8px;font-weight:600;min-height:44px;padding:9px 16px;transition:background .15s,border-color .15s,transform .15s}
+  .btn:not(.alt,.bad,:disabled):hover{background:color-mix(in srgb,var(--co) 86%,var(--mut))}
+  .btn.alt{background:none;border:1px solid var(--line);color:var(--ink)}.btn.alt:hover{border-color:var(--ink);background:none}
+  .btn.bad{background:light-dark(#b3341f,#ff9580);color:light-dark(#fff,#171717)}
+  .chip{border-width:1px;border-radius:8px;background:none;min-height:40px;padding:7px 13px;font-size:14.5px;font-weight:500}
+  .chip:hover:not(.on,:disabled){border-color:var(--ink);background:none}
+  .chip.on{background:var(--co);border-color:var(--co);color:var(--coi)}
+  .tag{background:none;border:1px solid var(--line);color:var(--mut);border-radius:4px;padding:1px 7px;font-size:12.5px}
+  .backbtn{border:0;background:none;color:var(--ink);border-radius:8px;width:40px;height:40px;margin-left:-8px}.backbtn:hover{background:var(--zone);border:0;color:var(--ink)}
+  .ov-hico{border-radius:8px!important}
+  input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file])):not([hidden]),textarea,select{border-radius:8px;border-color:var(--line)}
+  select{background-color:var(--bg)}select option{background:var(--pop);color:var(--ink)}
+  .opt,.lab{border-radius:9px}
+
+  /* tabs: words with a line under the one you are on */
+  :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs,.mg-subtabs){background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:20px;width:auto;max-width:100%;scrollbar-width:none;margin:0 0 18px}
+  :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs):not(.compact-view-switch) .chip,.mg-subtabs button{flex:none;border:0;border-radius:0;background:none!important;min-height:44px;padding:0 1px;font-size:15px;font-weight:500;color:var(--mut);border-bottom:3px solid transparent;box-shadow:none}
+  :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs) .chip:hover{color:var(--ink);background:none}
+  :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs):not(.compact-view-switch) .chip.on{color:var(--ink);border-bottom-color:var(--ink)}
+  :is(.set-tabs,.help-tabs).has-pill .chip.on{border-bottom-color:transparent}
+  :is(.set-tabs,.help-tabs) .tab-pill{top:auto!important;bottom:0;height:3px!important;border-radius:0!important;background:var(--ink)}
+  .compact-view-switch{border:0;gap:6px}.compact-view-switch .chip{border:1px solid var(--line)!important}
+  :is(.set-tabs,.help-tabs) .chip>.svi{display:none}
+  .zone:has(>.theme-options),.zone:has(.theme-custom-box){display:none} /* the palettes belong to Classic */
+  .set-tabs .chip.on .tk-badge{background:var(--ink);color:var(--bg)}
+
+  /* icons stand on their own: no coloured tile behind them */
+  :is(.ov-kic,.gm-ic,.cls-first-ic,.ob-ic,.set-ic,.lf-ic,.hp-ic,.ag-ic,.agree-ic,.fx-hero-ic,.fun-ic):not(.ov-ring){background:none!important;border:0!important;box-shadow:none!important;color:var(--ink)!important}
+  :is(.ov-kpi,.ov-card,.ov-tlz,.ov-scard,.pf-stat,.pf-link,.lf-tile,.gm-tile,.pj-card,.test-hero,.mg-card,.dq-card){background-image:none!important}
+  .ov-bar i,.ov-card .ov-bar i{background:var(--ok)}
+
+  /* windows on top of the page */
+  :is(.cmd-pop,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
+  .modal .card,.ov-mbd>*,.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
+  dialog::backdrop{background:#0007}
+}
+/* glass: a soft evening picture behind the page, panels let a little of it through */
+:root[data-design=new][data-look=glass]{
+  body{background:none}
+  &::before{content:"";position:fixed;inset:0;z-index:-1;background:#3b2c2e var(--wall) center/cover}
+  :is(.app-nav,.chd,.fx-side){backdrop-filter:none}
+}
+@media(max-width:600px){:root[data-design=new]{
+  .wrap{padding:12px 16px 30px}
+  #app>.gap{height:20px}
+}}
+@media(prefers-reduced-motion:reduce){:root[data-design=new] :is(.btn,.d2-book,.d2-pic,.d2-pop){transition:none!important;animation:none!important}}
