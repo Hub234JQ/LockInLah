@@ -19,7 +19,7 @@
         { key: 'tracker', label: 'Projects & Tracker', desc: 'Project overview, Tracker & checklists' },
         { key: 'files',   label: 'Files & Obsidian',   desc: 'Local notes, PDFs & linked folders' },
         { key: 'notes',   label: 'Notes & Timetable',  desc: 'Quick notes, reminders & timetable' },
-        { key: 'ai',      label: 'AI Chat & Voice',    desc: 'Floating AI assistant & voice mode' }
+        { key: 'ai',      label: 'AI Chat & Noema',    desc: 'Floating AI assistant, voice mode & the Noema page' }
       ]
     },
     {
@@ -93,7 +93,7 @@
     overview: 'tracker', proj: 'tracker', projects: 'tracker', tracker: 'tracker', 'ov-detail': 'tracker', edit: 'tracker',
     files: 'files', obsidian: 'files',
     note: 'notes', timetable: 'notes',
-    story: 'ai',
+    story: 'ai', noema: 'ai',
     manga: 'manga',
     'anime-watch': 'anime',
     ksing: 'ksing', karaoke: 'ksing', rhythm: 'rhythm',

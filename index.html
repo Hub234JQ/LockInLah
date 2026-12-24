@@ -6055,7 +6055,7 @@ function applyTheme(){
   root.style.setProperty('--ink',ink);
   root.style.setProperty('--mut',`color-mix(in srgb,${ink} 68%,${c.bg})`);
 }
-const MOB_DEF_NAV=['overview','fun','profile'];
+const MOB_DEF_NAV=['overview','fun','noema','profile'];
 let MOB_DRAFT=null,MOB_SAVED_MSG='';
 function mobSavedState(){
   const cur=ls.get('amlq-mobile-nav',null);
@@ -7057,7 +7057,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',fog:'Fog Mirror',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+const VIEW_NAME={noema:'Noema (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',fog:'Fog Mirror',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -14005,6 +14005,7 @@ function funAllCatalog(){
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
     {id:'mrt',a:'mrt',ic:'map',name:'Direction Map',desc:'Bus, MRT and walking directions',color:'#10b981',cat:'Tool'},
+    {id:'noema',a:'nav:noema',ic:'sparkles',name:'Noema',desc:'Talk to your AI guide, with voice and sound',color:'#ba78ff',cat:'Page'},
     {id:'overview',a:'nav:overview',ic:'folder',name:'Project overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
     {id:'home',a:'nav:home',ic:'book',name:'Quiz (Study)',desc:'Practice questions & Unlimited mode',color:'#818cf8',cat:'Page'},
     {id:'proj',a:'nav:proj',ic:'folder',name:'Projects',desc:'Manage all your study modules',color:'#38bdf8',cat:'Page'},
@@ -28006,7 +28007,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=409; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=410; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -35398,6 +35399,7 @@ function fabAllCatalog(){
   ];
 }
 function fabPageAvailable(page){
+  if(page==='noema')return FEAT.ai;
   if(page==='anime-watch'&&canMediaAdmin())return true;
   if(['games','manga','anime-watch','anime-play','chess','puzzles','karaoke','rhythm','leaderboard'].includes(page)&&!FEAT.games)return false;
   if(page==='manga')return canMediaAdmin()&&FEAT.manga;
@@ -39163,6 +39165,7 @@ const CHANGES=[
   {v:'1.0',d:'6 Dec 2026',items:['First version: lab questions with simple explanations','New project: turn your own notes into a quiz','Download and import projects','Question tracker to jump to any question']}
 ];
 const HELP_GUIDE=[
+  ['✨','Noema (AI guide)',['Open <b>Noema</b> in the menu, then tap the crystal to wake it.','Type a question, or press the microphone and speak. It answers on screen and out loud.','Open its Settings (top right) to change the voice, speed, sounds, or turn on hands-free.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['🚀','Getting started',['Sign in with Google so your progress, themes, and notes sync across devices.','Link your local study folders during the welcome setup (or anytime from <b>Settings → Features → Link local folders</b>) to open notes, PDFs, and timetables right away.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides, or lab files.','The <b>Project</b> page shows your progress, next to-do, and upcoming timeline.']],
   ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','Use the tabs under the title to change quiz, or press <b>New quiz</b>. Tap <b>＋</b> to upload files into a quiz. <b>Settings</b> has the question limit, order and timer.','To practise mistakes, open <b>Type</b> and choose <b>Only my wrong ones</b>.','The short <b>Daily Quiz</b> is in <b>Alerts</b> (the bell). Choose 3, 5, 10 or 15 minutes, or Off, in <b>Settings</b> on the Quiz page.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
   ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
@@ -39498,6 +39501,12 @@ window.initMediaAnalytics=(anime=false)=>{
 };
 window.setAppView=v=>{VIEW=v};
 /* what js/admin-permissions.js needs to know about the open page */
+/* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
+window.aiBridge={view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+  ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
+  notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
+  results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
+  setup:()=>{SETTAB='ai';settings();window.scrollTo(0,0)}};
 window.permState=()=>({view:VIEW,arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
 function updateAppView(){
   if(VIEW!=='analytics')window.mediaAnalytics?.closePanel();
@@ -39937,7 +39946,7 @@ const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Jutsu Cam','zap'],['fog','Fog Mirror','sparkles'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
-  ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
+  ['noema','Noema (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
   const base=NAV_ADDABLE_PAGES.filter(([page])=>page!=='watch-folder'||bonusQuizOwner());
@@ -39965,6 +39974,7 @@ const navDefaultLayout=()=>[
     {id:'p-anime',type:'page',page:'anime-watch',label:'Anime',icon:'tv'},
     {id:'p-watch',type:'page',page:'watch-folder',label:'Smart Watch Folder',icon:'film'}
   ]},
+  {id:'p-noema',type:'page',page:'noema',label:'Noema',icon:'sparkles'},
   {id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}
 ];
 /* Admin sits in the saved sidebar order like any page, but only admins ever see it. */
@@ -39978,6 +39988,10 @@ function navSavedLayout(){
   const saved=ls.get(NAV_LAYOUT_KEY,null);
   if(Array.isArray(saved)&&saved.length){
     const lay=JSON.parse(JSON.stringify(saved));
+    if(!ls.get('amlq-nav-noema-added',false)){
+      if(!JSON.stringify(lay).includes('"noema"')){const at=lay.findIndex(x=>x.page==='profile');lay.splice(at<0?lay.length:at,0,{id:'p-noema',type:'page',page:'noema',label:'Noema',icon:'sparkles'});ls.set(NAV_LAYOUT_KEY,lay)}
+      ls.set('amlq-nav-noema-added',true);
+    }
     if(!navFindById(lay,'p-note')&&!ls.get('amlq-nav-note-added',false)){
       const projSec=lay.find(x=>x.type==='section'&&(x.id==='sec-project'||x.page==='overview'));
       if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-note',type:'page',page:'note',label:'Note',icon:'file'});ls.set(NAV_LAYOUT_KEY,lay)}
@@ -40051,7 +40065,7 @@ function navRender(){
   }
   const isMob=mobileNav.matches&&!NAV_ED.on;
   const mobSaved=isMob?ls.get('amlq-mobile-nav',null):null;
-  const mobList=isMob?(Array.isArray(mobSaved)&&mobSaved.length?mobSaved:['overview','fun','profile']):null;
+  const mobList=isMob?(Array.isArray(mobSaved)&&mobSaved.length?mobSaved:MOB_DEF_NAV):null;
   const shown=it=>it.type==='section'||(it.page==='admin'?navIsAdmin():fabPageAvailable(it.page));
   const items=NAV_ED.on?NAV_ED.draft.filter(shown):(mobList?mobList.map(p=>{
     // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
@@ -40438,6 +40452,7 @@ function openNavPage(page){
   else if(page==='chess4d'&&typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
   else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
+  else if(page==='noema'&&typeof noemaPage==='function'){VIEW='noema';noemaPage();window.scrollTo(0,0)}
   else if(page==='fog'&&typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}
   else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}
   else if(page==='daily-quiz'&&typeof dailyQuizPage==='function'){VIEW='daily-quiz';dailyQuizPage();window.scrollTo(0,0)}
@@ -42703,8 +42718,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': case 'noema': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage',noema:'noemaPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
@@ -45288,7 +45303,8 @@ if(!GATE)enterApp();
 <script src="./js/study-helpers.js?v=5" defer></script>
 <script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=3" defer></script>
-<script src="./js/admin-permissions.js?v=4" defer></script>
+<script src="./js/admin-permissions.js?v=5" defer></script>
+<script src="./js/noema.js?v=1" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
