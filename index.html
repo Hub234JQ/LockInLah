@@ -28016,7 +28016,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=418; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=419; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39511,7 +39511,7 @@ window.initMediaAnalytics=(anime=false)=>{
 window.setAppView=v=>{VIEW=v};
 /* what js/admin-permissions.js needs to know about the open page */
 /* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
-window.aiBridge={view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+window.aiBridge={picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
@@ -45323,7 +45323,7 @@ if(!GATE)enterApp();
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=6" defer></script>
 <script src="./js/ai-server.js?v=1" defer></script>
-<script src="./js/noema.js?v=9" defer></script>
+<script src="./js/noema.js?v=10" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

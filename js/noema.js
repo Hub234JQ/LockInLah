@@ -10,7 +10,8 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CFG_KEY = 'rq-noema-settings';
-  const chatKey = () => 'rq-noema-chat:' + (B().uid?.() || 'local');
+  const general = () => CFG.scope === 'general';
+  const chatKey = () => (general() ? 'rq-revi-general:' : 'rq-noema-chat:') + (B().uid?.() || 'local');
   const CFG = Object.assign({ voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, display: 'classic' }, load(CFG_KEY, {}));
   const saveCfg = () => store(CFG_KEY, CFG);
 
@@ -459,6 +460,10 @@
     V.open = lerp(V.open, L.open, k); V.peak = lerp(V.peak, L.peak, k); V.spin = lerp(V.spin, L.spin, k); V.glow = lerp(V.glow, L.glow, k);
     V.kick *= Math.pow(.03, raw / 1000); V.burst *= Math.pow(.12, raw / 1000);
     const talk = S.mode === 'speak' ? .22 + .16 * Math.sin(V.t * 9) * Math.sin(V.t * 5.3) + V.kick * .5 : S.mode === 'listen' ? V.kick * .8 + .06 * Math.sin(V.t * 4) : 0;
+    if (!$('.noe-picture').hidden) {
+      V.x.clearRect(0, 0, V.w, V.h); V.wave.length = 0; V.cx = null;
+      return;
+    }
     place();
     if (V.cx == null) { V.cx = V.tx; V.cy = V.ty; V.r = V.tr; }
     V.cx = lerp(V.cx, V.tx, k); V.cy = lerp(V.cy, V.ty, k); V.r = lerp(V.r, V.tr, k);
@@ -625,6 +630,21 @@ body.noe-on #app{max-width:1600px!important}
 .cinematic .noe-words:focus-visible{outline:1px solid #89e6ff}
 .cinematic .noe-voice-note{max-width:100%;overflow-wrap:anywhere}
 #noe-test-status:empty{display:none}
+#noe.general .noe-hud,#noe .noe-picture[hidden],#noe .noe-spot[hidden]{display:none}
+#noe.general.awake :is(.noe-words,.noe-bar,.noe-ideas){width:min(100% - 16px,760px)}
+.noe-tools{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+#noe #noe-scope,.noe-picture input{color-scheme:dark;background:#091525;color:#e7f6ff;border:1px solid #75cfea66;padding:7px 10px;border-radius:8px;font:inherit;font-size:14px;min-height:38px}
+.noe-picture{display:grid;grid-template-rows:auto minmax(0,1fr);width:min(100% - 24px,670px);justify-self:center;min-height:0;padding:8px;border:1px solid #ffda9b;background:linear-gradient(135deg,#153444e6,#07141dec),#07141d;box-shadow:inset 0 0 0 3px #040a11,0 0 24px #61dfef21}
+#noe.awake:not(.general) .noe-picture{max-width:calc(100% - 540px)}
+@container(max-width:939px){#noe.awake:not(.general) .noe-picture{max-width:100%}}
+.noe-picture form{display:flex;gap:6px}.noe-picture input{min-width:0;flex:1;width:0;font-size:16px}
+.noe-picture button{padding:4px 9px;white-space:nowrap}
+.noe-photo{display:grid;position:relative;min-height:0;overflow:auto;place-items:center;text-align:center;color:#cef1ff;font-size:14px;grid-template-rows:minmax(0,1fr);margin-top:6px}
+.noe-photo a:first-child,.noe-photo img{width:100%;height:100%;min-height:0;object-fit:contain;display:block}
+.noe-photo a:last-child{justify-self:end;padding:4px 8px;color:#a5ebff;font-size:13px}
+#noe:has(.noe-picture:not([hidden])) .noe-ideas{display:none}
+#noe:has(.noe-picture:not([hidden])) .noe-words{max-height:19dvh}
+@media(max-height:660px){.noe-ideas{display:none}#noe .noe-words{max-height:24dvh}}
 @container(max-width:390px){
   .cinematic .noe-opt select{max-width:52%}
   .cinematic .noe-words{max-height:32dvh}
@@ -715,7 +735,7 @@ body.noe-on #app{max-width:1600px!important}
     ['next', 'r', 'timetable', d => `<em>Coming up</em>` + (d.next.slice(0, 4).map(e => line(cutTo(e.title, 34), e.days <= 0 ? 'Today' : e.days + 'd', e.days < 4 ? 'hot' : '')).join('') || none('Nothing coming up'))]
   ];
   function hud() {
-    if (!$('.noe-hud')) return; const d = facts(), s = sums(d), lit = S.lit;
+    if (general() || !$('.noe-hud')) return; const d = facts(), s = sums(d), lit = S.lit;
     for (const side of ['l', 'r']) $('.noe-hud.' + side).innerHTML = PANELS.filter(p => p[1] === side).map(([id, , page, draw]) => `<button type="button" class="noe-pan${lit === id ? ' lit' : ''}" data-noe="go" data-page="${page}" data-p="${id}">${draw(d, s)}</button>`).join('');
   }
   function light(id) { S.lit = id; document.querySelectorAll('#noe .noe-pan').forEach(p => p.classList.toggle('lit', p.dataset.p === id)); }
@@ -820,6 +840,7 @@ body.noe-on #app{max-width:1600px!important}
 
   /* ---------- Asking ---------- */
   function prompt(q) {
+    if (general()) return 'You are Revi, a general-purpose assistant. Answer the actual question in clear English on any topic, including nature, everyday life, technology, travel, creative projects and science. Be concise unless asked for depth. State uncertainty. Do not assume a school context or claim to have searched the web. End with a separate line in the form [Image: Orchid] using a short public encyclopedia subject appropriate for illustrating the answer. Use [Image: none] if inappropriate. Never include personal information in that line.';
     const b = B(), d = new Date(), has = r => r.test(q);
     const notes = has(/\b(notes?|remind\w*|due|today|tomorrow|plan|next|deadline|test|exam|todo|to-do)\b/i) ? b.notes?.() : '', res = has(/\b(wrong|mistakes?|results?|scores?|weak\w*|progress|study next|revis\w*|quiz me|plan)\b/i) ? b.results?.() : '';
     const dd = has(/\b(class|classes|lessons?|timetable|today|tomorrow|week|plan|next|deadline|test|exam|due|busy|free|study)\b/i) ? facts() : null, day = dd ? '\nClasses today: ' + (dd.classes.map(c => c.name + ' ' + c.time).join('; ') || 'none') + '\nComing up: ' + (dd.next.slice(0, 6).map(e => e.title + ' ' + inDays(e.days)).join('; ') || 'nothing') : '';
@@ -831,13 +852,14 @@ body.noe-on #app{max-width:1600px!important}
   }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q) return;
-    S.waitQ = ''; wake(true); if (command(q)) return;
+    S.waitQ = ''; closePicture(); S.subject = ''; wake(true);
+    if (!general() && command(q)) return;
     if (!B().ready?.()) { needAI(); return; }
     halt(); const turn = ++S.turn; wake(true);
     S.abort = new AbortController();
     S.chat.push({ role: 'user', content: q.slice(0, 6000) });
     const past = S.chat.filter(m => !m.err).slice(-9); while (past[0]?.role === 'assistant') past.shift();
-    const msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt(q) + '\n\nThe student says: ') + (i < past.length - 1 ? m.content.slice(0, 700) : m.content) }));
+    const msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt(q) + (general() ? '\n\nQuestion: ' : '\n\nThe student says: ')) + (i < past.length - 1 ? m.content.slice(0, 700) : m.content) }));
     SFX.send(); burst(.45); $('.noe-ideas')?.replaceChildren();
     const box = $('.noe-words'); if (box) box.innerHTML = `<p class="noe-you">${esc(q)}</p>`;
     setMode('think');
@@ -856,6 +878,14 @@ body.noe-on #app{max-width:1600px!important}
       return;
     }
     if (turn !== S.turn) return;
+    if (general()) {
+      const marker = text.match(/\[Image:\s*([^\]\n]+)\]\s*$/i);
+      if (marker) {
+        const topic = marker[1].trim();
+        S.subject = /^none$/i.test(topic) ? '' : topic.slice(0, 80);
+        text = text.slice(0, marker.index).trim() || 'Choose Show image to explore this topic.';
+      }
+    }
     S.chat.push({ role: 'assistant', content: text }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
     SFX.answer(); burst(1); showAnswer(q, text); setMode('speak', CFG.voice && canTalk ? 'Speaking' : 'Answering');
     if (CFG.voice && canTalk) await narrate(text, turn); else await new Promise(r => setTimeout(r, Math.min(3400, text.length * 9)));
@@ -895,6 +925,62 @@ body.noe-on #app{max-width:1600px!important}
   }
 
   /* ---------- Panels and buttons ---------- */
+  function loadScope() {
+    if (S.drawer) openDrawer(S.drawer);
+    S.key = chatKey(); S.chat = load(S.key, []);
+    if (!Array.isArray(S.chat)) S.chat = [];
+    S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
+    V.root.classList.toggle('general', general());
+    $('#noe-scope').value = general() ? 'general' : 'study';
+    $('textarea').placeholder = general() ? 'Ask about anything…' : 'Ask Revi…';
+    for (const panel of V.root.querySelectorAll('.noe-hud')) panel.replaceChildren();
+    if (S.woke && !general()) hud();
+    closePicture(); setMode('idle'); hello();
+  }
+  function closePicture() {
+    const panel = $('.noe-picture');
+    if (!panel) return;
+    panel.hidden = true;
+    $('.noe-photo').replaceChildren();
+    $('.noe-spot').hidden = false;
+    const toggle = $('[data-noe=picture]'); toggle.textContent = 'Show image'; toggle.setAttribute('aria-expanded', 'false');
+  }
+  function openPicture() {
+    const panel = $('.noe-picture');
+    if (!panel.hidden) { closePicture(); return; }
+    panel.hidden = false;
+    $('.noe-spot').hidden = true;
+    const toggle = $('[data-noe=picture]'); toggle.textContent = 'Hide image'; toggle.setAttribute('aria-expanded', 'true');
+    $('#noe-topic').value = S.subject || '';
+    $('.noe-photo').textContent = 'Search Wikipedia for a reference image. Only the topic above is sent.';
+    $('#noe-topic').focus(); $('#noe-topic').select();
+  }
+  async function findPicture() {
+    const topic = $('#noe-topic').value.trim();
+    if (!topic) { $('#noe-topic').focus(); return; }
+    S.subject = topic;
+    const box = $('.noe-photo'), status = document.createElement('span');
+    status.textContent = 'Finding an image…'; box.replaceChildren(status);
+    try {
+      const result = await B().picture(topic);
+      if (!status.isConnected) return;
+      if (!result) throw Error();
+      const photo = new Image();
+      photo.referrerPolicy = 'no-referrer'; photo.alt = topic;
+      photo.src = result.image;
+      await photo.decode();
+      if (!status.isConnected) return;
+      const link = document.createElement('a');
+      link.href = result.credit; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = 'Image source';
+      const expand = document.createElement('a');
+      expand.href = result.image; expand.target = '_blank'; expand.rel = 'noopener noreferrer';
+      expand.title = 'Open full image'; expand.append(photo);
+      box.replaceChildren(expand, link);
+    } catch {
+      if (status.isConnected) status.textContent = 'No image loaded. Try a simpler topic or check your connection.';
+    }
+  }
   function drawLog() { const l = $('.noe-log'); if (l) l.innerHTML = S.chat.length ? S.chat.map(m => `<div class="${m.role === 'user' ? 'me' : ''}">${m.role === 'user' ? esc(m.content) : (B().md || esc)(m.content)}</div>`).join('') : '<p>Nothing yet. Your chats stay on this device.</p>'; }
   const sw = (k, name, sub) => `<div class="noe-opt"><span>${name}<small>${sub}</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${!!CFG[k]}" aria-label="${name}" data-noe="sw" data-k="${k}"><i></i></button></div>`;
   function refreshVoices() {
@@ -937,13 +1023,15 @@ body.noe-on #app{max-width:1600px!important}
   }
   function act(b) {
     const a = b.dataset.noe;
-    if (a === 'preview') previewVoice();
+    if (a === 'picture') openPicture();
+    else if (a === 'close-picture') { closePicture(); $('[data-noe=picture]').focus(); }
+    else if (a === 'preview') previewVoice();
     else if (a === 'retry-ja' && S.retry && japanese() && CFG.voice) {
       const remaining = S.retry;
       halt(); const turn = S.turn; setMode('speak');
       speak('', turn, remaining).then(() => { if (turn === S.turn) setMode('idle'); });
     }
-    else if (a === 'core') { if (S.mode === 'think' || S.mode === 'speak' || S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (CFG.brief && load(BRIEF_KEY(), '') !== isoOf(new Date())) { const turn = S.turn; setTimeout(() => { if (turn === S.turn && $('.noe-words')) brief(); }, 900); } else greet(); } else listen(); }
+    else if (a === 'core') { if (S.mode === 'think' || S.mode === 'speak' || S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (!general() && CFG.brief && load(BRIEF_KEY(), '') !== isoOf(new Date())) { const turn = S.turn; setTimeout(() => { if (turn === S.turn && $('.noe-words')) brief(); }, 900); } else greet(); } else listen(); }
     else if (a === 'mic') S.mode === 'listen' ? stop() : listen();
     else if (a === 'send') sendBox(); else if (a === 'stop') stop();
     else if (a === 'idea') { S.byVoice = false; askNoema(b.textContent); }
@@ -952,12 +1040,12 @@ body.noe-on #app{max-width:1600px!important}
     else if (a === 'log' || a === 'set') openDrawer(a); else if (a === 'close') { openDrawer(S.drawer); }
     else if (a === 'mute') { const on = !(CFG.voice || CFG.sfx || CFG.hum); CFG.voice = CFG.sfx = CFG.hum = on; saveCfg(); if (on) humOn(); else { humOff(); if (S.mode === 'speak' || S.utter) stop(); } muteIcon(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
-    else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); S.chat = []; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
+    else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); closePicture(); S.subject = ''; S.chat = []; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
     else if (a === 'setup') B().setup?.();
     else if (a === 'full') document.fullscreenElement ? document.exitFullscreen() : document.getElementById('noe').requestFullscreen?.().catch(() => {});
   }
   function muteIcon() { const m = $('[data-noe=mute]'), on = CFG.voice || CFG.sfx || CFG.hum; if (m) { m.innerHTML = icon(on ? 'loud' : 'mute'); m.title = on ? 'Mute everything' : 'Turn sound on'; m.setAttribute('aria-label', m.title); } }
-  function ideas(list = IDEAS) { const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
+  function ideas(list = general() ? ['How do orchids grow?', 'Why do auroras glow?', 'How does a jet engine work?'] : IDEAS) { const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
   function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : 'Tap the crystal to wake Revi.'}</p></div>`; reveal(box); } }
   function greet() {
     const h = new Date().getHours(), t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m Revi. What are we working on?`, turn = ++S.turn;
@@ -974,13 +1062,17 @@ body.noe-on #app{max-width:1600px!important}
     const app = document.getElementById('app'); if (!app) return;
     if (B().off?.()) { app.innerHTML = B().offHTML(); return; }
     if (V.root) leave(); css(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
-    S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false;
+    S.woke = false;
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
       <div class="noe-top"><div class="noe-name"><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><select id="noe-display" aria-label="Revi display mode" title="Display mode"><option value="classic">Classic</option><option value="cinematic">Cinematic</option></select>${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
+      <section class="noe-picture" aria-label="Reference image" hidden>
+        <form><input id="noe-topic" aria-label="Wikipedia image topic" placeholder="Image topic" maxlength="80" required><button class="noe-chip" type="submit">Find image</button><button class="noe-chip" type="button" data-noe="close-picture" aria-label="Close image">×</button></form>
+        <div class="noe-photo" role="status"></div>
+      </section>
       <div class="noe-words" aria-live="polite"></div>
-      <div class="noe-foot"><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div><div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}<textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
+      <div class="noe-foot"><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div><div class="noe-tools"><select id="noe-scope" aria-label="Conversation topic"><option value="study">Study</option><option value="general">Ask anything</option></select><button type="button" class="noe-chip" data-noe="picture" aria-expanded="false">Show image</button></div><div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}<textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('textarea');
     displayMode();
@@ -988,6 +1080,10 @@ body.noe-on #app{max-width:1600px!important}
       CFG.display = e.target.value;
       saveCfg();
       displayMode(); voiceNotice(''); refreshVoices();
+    });
+    $('.noe-picture form').addEventListener('submit', e => { e.preventDefault(); findPicture(); });
+    $('#noe-scope').addEventListener('change', e => {
+      halt(); CFG.scope = e.target.value; saveCfg(); loadScope();
     });
     root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); } });
     root.addEventListener('change', e => {
@@ -1005,13 +1101,13 @@ body.noe-on #app{max-width:1600px!important}
       if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); }
     });
     root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; });
-    root.addEventListener('keydown', e => { if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); } });
+    root.addEventListener('keydown', e => { if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('[data-noe=picture]').focus(); } else if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); } });
     t.addEventListener('input', () => grow(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendBox(); } });
     V.cv = $('.noe-fg'); V.x = V.cv.getContext('2d'); try { V.gl = startGL($('.noe-bg')); } catch { V.gl = null; } if (!V.gl) $('.noe-bg').remove();
     V.motes = Array.from({ length: innerWidth < 700 ? 70 : 130 }, () => ({ a: Math.random() * 6.28, d: 1.4 + Math.random() * 3.6, y: Math.random() * 2 - 1, s: .04 + Math.random() * .12, z: .8 + Math.random() * 1.9, c: Math.random(), v: 0 }));
     V.burst = 0; V.cx = null; V.wave = []; V.t = Math.random() * 20; V.slow = 16; V.last = 0;
     V.mo = new MutationObserver(() => { if (!root.isConnected) leave(); }); V.mo.observe(app, { childList: true });
-    V.ro = new ResizeObserver(resize); V.ro.observe(root); resize(); muteIcon(); setMode('idle'); hello();
+    V.ro = new ResizeObserver(resize); V.ro.observe(root); resize(); muteIcon(); loadScope();
     let sec = 0; S.clock = setInterval(() => {
       if (document.hidden) return; const c = $('[data-clock]'); if (c && c.textContent !== clock()) c.textContent = clock();
       if (S.mode === 'idle' && !S.ask) { const e = $('.noe-state'), was = e.textContent; setMode('idle'); if (e.textContent === was) e.textContent = was; }
