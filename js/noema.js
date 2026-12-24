@@ -705,13 +705,65 @@ body.noe-on #app{max-width:1600px!important}
     if (!say) { box.innerHTML = `${q ? `<p class="noe-you">${esc(q)}</p>` : ''}<div class="noe-say noe-live"></div>`; say = box.querySelector('.noe-live'); }
     say.innerHTML = (B().md || esc)(text); box.scrollTop = box.scrollHeight;
   }
-  /* reads each sentence aloud as soon as it is complete */
-  function reader(turn) {
-    let said = 0, line = Promise.resolve();
-    return (text, end) => {
-      if (!CFG.voice || !canTalk || japanese()) return line;
-      const open = (text.match(/\x60\x60\x60/g) || []).length % 2, upto = end ? text.length : open ? 0 : Math.max(...[...text.matchAll(/[.!?](?=\s)|\n/g)].map(m => m.index + 1), 0);
-      if (upto > said) { const part = text.slice(said, upto); said = upto; if (part.trim()) line = line.then(() => turn === S.turn ? speak(part, turn) : 0); }
+  // The provider sends cumulative text. Keep private speech lines out of the
+  // visible answer, saved history and next prompt, even halfway through a tag.
+  function splitReply(raw, final) {
+    const display = [], pairs = [];
+    const lines = raw.split(/\r?\n/);
+    let code = false;
+    for (const [i, line] of lines.entries()) {
+      if (/^\s*```/.test(line)) code = !code;
+      const last = !final && i === lines.length - 1;
+      if (!code && last && /^(?:\[|\[J|\[JA|J|JA|E|EN)$/i.test(line.trim())) continue;
+      const match = !code && line.match(/^\s*(?:\[JA\]|JA[:：])\s*(.*)$/i);
+      if (!match) { display.push(code ? line : line.replace(/^\s*EN:\s*/i, '')); continue; }
+      const words = match[1].trim();
+      if ((!last || /[。！？]$/.test(words)) && /[ぁ-んァ-ヶ]/.test(words)) {
+        pairs.push({ words, through: display.join('\n').trim().length });
+      }
+    }
+    return { text: display.join('\n').trim(), pairs };
+  }
+  function reader(turn, paired) {
+    let said = 0, queued = 0, line = Promise.resolve();
+    function enqueue(text, ja) {
+      line = line.then(() => {
+        if (turn !== S.turn || !CFG.voice || S.retry || !!ja !== japanese()) return;
+        setMode('speak', 'Speaking');
+        return speak(text, turn, ja);
+      });
+    }
+    return (text, end, pairs = []) => {
+      if (!CFG.voice || !canTalk) return line;
+      if (paired) {
+        for (; queued < pairs.length; queued++) {
+          const pair = pairs[queued];
+          enqueue('', pair.words);
+          said = pair.through;
+        }
+        // Smaller models sometimes omit the speech lines. Translate only the
+        // remaining text, after any completed speech has finished.
+        const rest = text.slice(said).trim();
+        if (end && rest) line = line.then(() => {
+          if (turn === S.turn && !S.retry && CFG.voice) return narrate(rest, turn);
+        });
+        return line;
+      }
+      if (japanese()) return end ? narrate(text, turn) : line;
+      const open = (text.match(/\x60\x60\x60/g) || []).length % 2;
+      if (!end && open) return line;
+      // LM Studio trims trailing whitespace on every partial response.
+      const tail = text.slice(said);
+      const boundary = /[.!?](?=\s|$)|\n|[,;:](?=\s|$)/g;
+      for (const m of tail.matchAll(boundary)) {
+        const upto = text.length - tail.length + m.index + 1;
+        const part = text.slice(said, upto);
+        if (/[,;:]/.test(m[0]) && (said || part.length < 28)) continue;
+        if (/\b(?:Dr|Mr|Mrs|Ms|e\.g|i\.e|\d+)\.$/i.test(part.trim())) continue;
+        if (part.trim()) enqueue(part);
+        said = upto;
+      }
+      if (end && text.slice(said).trim()) enqueue(text.slice(said));
       return line;
     };
   }
@@ -923,7 +975,10 @@ body.noe-on #app{max-width:1600px!important}
     S.abort = new AbortController();
     S.chat.push({ role: 'user', content: q.slice(0, 6000) });
     const past = S.chat.filter(m => !m.err).slice(-9); while (past[0]?.role === 'assistant') past.shift();
-    const msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt(q) + (general() ? '\n\nQuestion: ' : '\n\nThe student says: ')) + (i < past.length - 1 ? m.content.slice(0, 700) : m.content) }));
+    const paired = CFG.voice && canTalk && japanese() && !!pickVoice();
+    const delivery = CFG.voice && canTalk ? '\nStart with one short, direct sentence, then give detail.' : '';
+    const format = paired ? '\nFor speech, immediately after EACH English sentence or bullet add a new line starting [JA] followed by its concise polite Japanese translation ending with 。 Alternate English and [JA] lines. Keep the English unlabelled. Do not translate code or the final [Image: ...] marker.' : '';
+    const msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt(q) + delivery + format + (general() ? '\n\nQuestion: ' : '\n\nThe student says: ')) + (i < past.length - 1 ? m.content.slice(0, 700) : m.content) }));
     SFX.send(); burst(.45); $('.noe-ideas')?.replaceChildren();
     const box = $('.noe-words'); if (box) box.innerHTML = `<p class="noe-you">${esc(q)}</p>`;
     setMode('think');
@@ -933,14 +988,15 @@ body.noe-on #app{max-width:1600px!important}
       $('.noe-words').insertAdjacentHTML('beforeend', aiServer.slot()); return;
     }
     if (turn !== S.turn) return;
-    let text; const read = reader(turn); S.busy = turn; S.part = '';
+    let text, pairs; const read = reader(turn, paired); S.busy = turn; S.part = '';
     const onText = r => {
       if (turn !== S.turn || !r.text) return;
-      const text = general() ? r.text.replace(/\s*\[[^\]\n]*\]?\s*$/, '') : r.text; if (!text) return;
+      const reply = paired ? splitReply(r.text, false) : r;
+      const text = general() ? reply.text.replace(/\s*\[[^\]\n]*\]?\s*$/, '') : reply.text; if (!text) return;
       if (!S.part) { SFX.answer(); burst(1); setMode('speak', 'Answering'); }
-      S.part = text; showLive(q, text); read(text);
+      S.part = text; showLive(q, text); read(text, false, reply.pairs);
     };
-    try { text = String((await B().ask(msgs, { signal: S.abort.signal, onText })).text || '').trim(); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
+    try { text = String((await B().ask(msgs, { signal: S.abort.signal, onText })).text || '').trim(); if (paired) ({ text, pairs } = splitReply(text, true)); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
     catch (e) {
       if (turn !== S.turn) return;
       halt(true); S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true);
@@ -959,7 +1015,7 @@ body.noe-on #app{max-width:1600px!important}
     }
     S.chat.push({ role: 'assistant', content: text }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
     if (!seen) { SFX.answer(); burst(1); } showAnswer(q, text, false, seen); setMode('speak', CFG.voice && canTalk ? 'Speaking' : 'Answering');
-    if (CFG.voice && canTalk) await (seen && !japanese() ? read(text, true) : narrate(text, turn)); else await new Promise(r => setTimeout(r, Math.min(3400, text.length * 9)));
+    if (CFG.voice && canTalk) await read(text, true, pairs); else await new Promise(r => setTimeout(r, Math.min(3400, text.length * 9)));
     if (turn !== S.turn || !document.getElementById('noe')) return;
     setMode('idle'); if (!S.retry && CFG.talk && CFG.voice && (!japanese() || pickVoice())) listen();
   }
@@ -1073,7 +1129,7 @@ body.noe-on #app{max-width:1600px!important}
       + (japanese() && vs.length ? `<div class="noe-opt"><label for="noe-pitch">Japanese pitch</label><select id="noe-pitch">${[[1, 'Natural'], [1.12, 'Bright'], [1.2, 'Higher']].map(([n, label]) => `<option value="${n}"${(CFG.jaPitch || 1.12) === n ? ' selected' : ''}>${label}</option>`).join('')}</select></div>
         <button type="button" class="noe-chip" data-noe="preview">Test Japanese voice</button>
         <small role="status" id="noe-test-status"></small>` : '')
-      + (japanese() ? `<small>${vs.length ? 'Your selected AI translates replies for speech in a separate request.' : missingVoice}</small>` : '');
+      + (japanese() ? `<small>${vs.length ? 'Revi requests Japanese speech with the English answer. Missing translations may need a second request.' : missingVoice}</small>` : '');
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
@@ -1148,7 +1204,7 @@ body.noe-on #app{max-width:1600px!important}
   window.noemaPage = function noemaPage() {
     const app = document.getElementById('app'); if (!app) return;
     if (B().off?.()) { app.innerHTML = B().offHTML(); return; }
-    if (V.root) leave(); css(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
+    if (V.root) leave(); css(); if (CFG.voice) voices(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.woke = false;
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
       <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
