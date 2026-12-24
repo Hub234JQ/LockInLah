@@ -334,7 +334,7 @@ body.noe-on #app{max-width:1600px!important}
     go.innerHTML = icon(busy ? 'stop' : 'send'); go.dataset.noe = busy ? 'stop' : 'send'; go.title = label; go.setAttribute('aria-label', label);
   }
   function setMode(m, txt) {
-    S.mode = m; const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (B().ready?.() ? 'Ready · ' + B().name() : 'No AI connected') : STATE_TXT[m]);
+    S.mode = m; const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? 'AI is off · ' + B().name() : 'Ready · ' + B().name()) : STATE_TXT[m]);
     const mic = $('.noe-mic'); if (mic) { mic.classList.toggle('on', m === 'listen'); mic.setAttribute('aria-pressed', m === 'listen'); }
     sendIcon(); clearInterval(S.tick);
     if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (n++ % 2 === 0) SFX.think(); const e = $('.noe-state'); if (e && n % 4 === 0) e.textContent = `Thinking… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250); }
@@ -479,7 +479,7 @@ body.noe-on #app{max-width:1600px!important}
   }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q) return;
-    wake(true); if (command(q)) return;
+    S.waitQ = ''; wake(true); if (command(q)) return;
     if (!B().ready?.()) { needAI(); return; }
     halt(); const turn = ++S.turn; wake(true);
     S.abort = new AbortController();
@@ -489,6 +489,12 @@ body.noe-on #app{max-width:1600px!important}
     SFX.send(); burst(.45); $('.noe-ideas')?.replaceChildren();
     const box = $('.noe-words'); if (box) box.innerHTML = `<p class="noe-you">${esc(q)}</p>`;
     setMode('think');
+    if (window.aiServer?.usable && aiServer.inUse() && !(await aiServer.check())) { // the laptop's AI is off: offer the button, then answer by itself
+      if (turn !== S.turn) return;
+      S.chat.pop(); S.waitQ = q; SFX.error(); setMode('idle'); showAnswer(q, 'The AI on your laptop is off. Start it and I will answer this.', true);
+      $('.noe-words').insertAdjacentHTML('beforeend', aiServer.slot()); return;
+    }
+    if (turn !== S.turn) return;
     let text;
     try { text = String((await B().ask(msgs, { signal: S.abort.signal })).text || '').trim(); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
     catch (e) {
@@ -575,9 +581,10 @@ body.noe-on #app{max-width:1600px!important}
     showAnswer('', t, true); setMode('speak'); (CFG.voice && canTalk ? speak(t, turn) : new Promise(r => setTimeout(r, 1200))).then(() => { if (turn === S.turn) setMode('idle'); });
   }
   function leave() {
-    cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = ''; S.ask = null; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
+    cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.ask = null; halt(); humOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
+  window.addEventListener('ai-server', e => { const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
   document.addEventListener('visibilitychange', () => { if (!V.root || !A.ctx) return; if (document.hidden) humOff(); else if (S.woke) humOn(); });
 
   window.noemaPage = function noemaPage() {
@@ -586,7 +593,7 @@ body.noe-on #app{max-width:1600px!important}
     if (V.root) leave(); css(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false;
     app.innerHTML = `<section id="noe" aria-label="Noema, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><b>Noema</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><b>Noema</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'This chat')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Noema"></button>
       <div class="noe-words" aria-live="polite"></div>
