@@ -1,0 +1,382 @@
+/* signed out, these open only when the owner turned them on for guests */
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
+function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
+let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
+const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
+function ensureContextualBackBtn(){
+  if(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length||VIEW==='overview')return;
+  if(app.querySelector('.backbtn:not([data-rev])'))return;
+  const hd=app.querySelector('.dashboard-head,.top');
+  if(!hd)return;
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='backbtn';btn.dataset.a='trail-back';
+  btn.title='Back';btn.setAttribute('aria-label','Back');
+  btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  btn.onclick=()=>{if(!pageTrailBack())openNavPage('overview')};
+  const first=hd.firstElementChild;
+  if(first&&first.tagName==='DIV'&&!first.classList.contains('row')){
+    const wrap=document.createElement('div');
+    wrap.className='row';wrap.style.cssText='align-items:center;gap:12px;flex-wrap:nowrap';
+    hd.insertBefore(wrap,first);
+    wrap.append(btn,first);
+  }else{
+    hd.prepend(btn);
+  }
+}
+function currentTrailKey(){
+  if(!VIEW||VIEW==='boot'||VIEW==='gate'||VIEW==='mic-remote')return '';
+  if(VIEW==='entertainment')return 'fun-folder:'+(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER?FUN_CUR_FOLDER:'entertainment');
+  if(VIEW==='arcade'&&typeof ARC!=='undefined'&&ARC?.game){
+    if(ARC.game==='karaoke'||ARC.game==='rhythm'||ARC.game==='analyzer')return 'karaoke';
+    return 'puzzles';
+  }
+  return VIEW;
+}
+/* one module per project: its main questions and those of its own separate quizzes */
+window.getDailyQuizModules=()=>{try{
+  const own=[...(AMLON?[{id:'aml',name:AML_NAME(),labs:AML_LABS,qs:AML_B}]:[]),...PROJS];
+  return own.map(p=>{
+    const key=p.id==='aml'?'amlq-lab-v1':'amlq-p-'+p.id,banks=quizSets(key).filter(x=>x.separate).map(x=>quizMaterials(quizSetKey(key,x.id)));
+    if(!ls.get(key+':main-hidden',false))banks.unshift({labs:p.labs||[],qs:p.qs||[]});
+    return {id:p.id,name:p.name,labs:banks.flatMap(b=>b.labs),qs:banks.flatMap(b=>b.qs)};
+  }).filter(p=>p.qs.length);
+}catch{return []}};
+let discoveryLinkDraft;
+function discoveryLinkValue(destination){
+  const draft=discoveryLinkDraft;
+  return draft?.destination===destination&&draft.uid===SY.user?.uid?draft.url:'';
+}
+function editDiscoveryLink(destination,value){
+  if(discoveryLinkDraft?.destination===destination&&discoveryLinkDraft.uid===SY.user?.uid)discoveryLinkDraft.url=value;
+}
+function discoveryDestination(anime,category){
+  if(anime)return canMediaAdmin()?['anime','Anime Watch']:null;
+  if(category==='ggg-manga')return mgOtherOwner()?['manga','Other manga']:null;
+  return bonusQuizOwner()?['watch','Smart Watch Folder']:null;
+}
+function openDiscoveryLink(anime,category,value){
+  const target=discoveryDestination(anime,category),url=awPastedURL(value);
+  if(!target||!url)return false;
+  const [destination]=target,uid=SY.user?.uid;
+  const fill=()=>{
+    if(SY.user?.uid!==uid||discoveryDestination(anime,category)?.[0]!==destination)return;
+    discoveryLinkDraft={uid,destination,url:url.href};
+    const field=document.querySelector(destination==='manga'?'#mg-cust-url':'#aw-paste-video input[name=url]');
+    if(field){
+      field.value=url.href;
+      if(destination==='watch'){
+        const choice=field.form.elements.collection;
+        if(choice)choice.value=category==='ggg-video'?'animation':category==='p'?'adult':'';
+      }
+      field.focus({preventScroll:true});
+    }
+  };
+  if(destination==='watch'){
+    SWF_TAB='downloads';openUnlimitedQuiz(true,false,fill);
+  }else if(destination==='anime'){
+    AW.tab='link';AW.sel=null;openNavPage('anime-watch');fill();
+  }else{
+    mgOtherReset();mgClearLinkCatalog();MG.linked=null;MG.cur=null;MG.activeSrc=null;
+    MG.tab='browse';MG.browseTab='sources';MG.source='all';MG.addOpen=MG.addSourceOpen=true;MG.addDestination='other';
+    openNavPage('manga');fill();
+  }
+  return true;
+}
+window.analyticsIssueReports=(scans,catalog,cache,itemKey)=>{
+  const ids=new Map(catalog.map(item=>[itemKey(item),item.id]));
+  const latest=new Map();
+  for(const scan of scans){
+    for(const [i,item] of (scan.items||[]).entries()){
+      const key=itemKey(item);
+      const id=item.id||ids.get(key);
+      const scanTime=Number(item.at)||Date.parse(scan.at)||0;
+      const cached=id&&cache[id];
+      const current=cached&&Number(cached.at)>=scanTime;
+      const at=current?Number(cached.at):scanTime;
+      const previous=latest.get(key);
+      if(!previous||at>previous.at)latest.set(key,{scan,item:current?{...item,...cached}:item,i,at});
+    }
+  }
+  const reports=new Map();
+  for(const {scan,item,i} of latest.values()){
+    if(item.status!=='warn'&&item.status!=='fail')continue;
+    if(!reports.has(scan.id))reports.set(scan.id,[]);
+    reports.get(scan.id).push({item,i});
+  }
+  return scans.flatMap(scan=>{
+    const targets=reports.get(scan.id);
+    if(!targets?.length)return [];
+    const items=targets.map(target=>target.item);
+    const warn=items.filter(item=>item.status==='warn').length;
+    const label=String(scan.label||'Scan').replace(/\s*\(\d+(?: songs)?\)$/,'');
+    return [{id:scan.id,label,at:scan.at,targets,items,warn,fail:items.length-warn}];
+  });
+};
+window.initMediaAnalytics=(anime=false)=>{
+  if(!window.createMediaAnalytics)return null;
+  const key=anime?'animeSiteAnalytics':'mediaAnalytics';
+  return window[key]??=window.createMediaAnalytics({
+    anime,session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,AW_CLOUD_ORIGIN,MG_OTHER_NINE,
+    awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
+    awParsePage,awWebUrl,saveFile,readCsv:ovCsvRows,checkChannel:awCheckCatalogLink,channelPath:awYouTubeChannel,
+    knownCatalog:()=>{
+      if(anime){
+        const scanner=window.videoAnalyzerKnownSources?.()||{};
+        const watched=[...(AW.faList||[]),...(AW.ltList||[]),...(AW.movieList||[]),...AW_CATALOG_EPISODES,
+          ...awImportedVideos(),...Object.values(awLib()).filter(item=>item.yt)];
+        return {
+          urls:[...(scanner.urls||[]),'https://www.youtube.com/@ItsAnimeJP',...watched.flatMap(video=>[
+            video.channelUrl,(video.yt||video.id)?'https://www.youtube.com/watch?v='+(video.yt||video.id):''
+          ])],
+          channels:[...AW_MORE_CH,...(scanner.channels||[]),...watched.map(video=>video.ch)]
+        };
+      }
+      const watched=bonusQuizOwner()?[...awImportedWatchRows(false),...awFavorites()]:[];
+      return {urls:[...watched.flatMap(video=>[video.url,video.channelUrl]),
+        ...mgPrivateSourceLinks().map(source=>source.url)],channels:watched.map(video=>video.ch)};
+    },
+    discoveryDestination:category=>discoveryDestination(anime,category)?.[1]||'',
+    openDiscoveryLink:(category,url)=>openDiscoveryLink(anime,category,url),
+    canAddManga:()=>!!mgOtherOwner(),addManga:(url,title)=>mgSaveSourceLink(url,title,'other'),
+    canAddAnime:canMediaAdmin,addAnime:({id,title,channel})=>{
+      const lib=awLib(),key='yt:'+id;
+      if(lib[key])return 'This episode is already in your Anime Watch library.';
+      const episode=title.match(AW_EPISODE_NUMBER);
+      const name=/^(?:full\s+)?(?:episode|ep\.)\s*\d+\s*\|\s*([^|]+)/i.exec(title)?.[1].trim()||awSeriesName(title);
+      lib[key]={id:key,yt:id,title:name,rawTitle:title,cover:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg',
+        status:'WATCHING',progress:0,ep:Number(episode?.[1])||0,ch:channel,full:!episode};
+      awSaveLib(lib);
+      return awLib()[key]?'Added to Anime Watch → Library & History.':'This browser could not save the episode.';
+    }
+  });
+};
+window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
+/* what js/admin-permissions.js needs to know about the open page */
+/* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
+window.aiBridge={notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+  ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
+  notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
+  results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
+  setup:()=>{SETTAB='ai';settings();window.scrollTo(0,0)},
+  pages:()=>navAddablePages().map(([page,label])=>[page,label]),go:openNavPage,
+  addNote:n=>ntSave([{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:n.text,desc:'',day:n.day,time:n.time,kind:'todo',done:false,notified:false,createdAt:Date.now()},...ntLoad()])!==false,
+  today:()=>{const get=(f,d)=>{try{return f()}catch{return d}};return {project:PNAME,
+    classes:get(()=>ovDayScheduleData(ntTodayIso()).timeline.filter(c=>c.type!=='brk').map(c=>({name:String(c.mod||c.title||'Class'),time:ovFmtTimeRange(c.time,TT.use24),at:c.span?ovFmtMin(c.span.s,TT.use24).toLowerCase():'',room:c.isHbl||c.elearn?'':ovClassRoom(c),s:c.span?.s??null,e:c.span?.e??null})),[]),
+    notes:get(()=>ntLoad().filter(n=>!n.done).map(n=>({text:String(n.text),day:n.day||'',time:n.time||''})).sort((a,b)=>(a.day||'9').localeCompare(b.day||'9')||(a.time||'99').localeCompare(b.time||'99')),[]),
+    next:get(()=>ovVisibleAssessments(ovLoadAll()).filter(e=>e&&e.kind!=='hbl'&&ovValidDate(e.date)&&!ovIsDone(e)&&ovIn(e.date)>=0).map(e=>({title:String(e.title),days:ovIn(e.date)})).sort((a,b)=>a.days-b.days),[]),
+    topics:get(()=>LABS.map(([k,name])=>{const qs=B.filter(q=>q.l===k);return {name:name||k,n:qs.length,tried:qs.filter(q=>P[q.id]?.r).length,right:qs.filter(q=>P[q.id]?.r==='c').length}}).filter(t=>t.n),[]),
+    daily:get(()=>dqMin()?dailyQuizStatus():null,null)}}};
+window.permState=()=>({view:VIEW,arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
+function updateAppView(){
+  if(VIEW!=='analytics')window.mediaAnalytics?.closePanel();
+  if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
+  const curKey=currentTrailKey();
+  if(curKey&&curKey!==PAGE_CUR){
+    if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
+    else{
+      document.body.classList.remove('from-sidebar');
+      if(!PAGE_RESTORING&&PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
+        PAGE_TRAIL.push(PAGE_CUR);
+        if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
+      }
+    }
+    PAGE_CUR=curKey;
+    PREV_VIEW_FOR_BACK=VIEW;
+  }else if(VIEW!==PREV_VIEW_FOR_BACK){
+    if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
+    else document.body.classList.remove('from-sidebar');
+    PREV_VIEW_FOR_BACK=VIEW;
+  }
+  ensureContextualBackBtn();
+  try{agreeCard()}catch{}
+  try{usagePage()}catch{} // USAGE is not ready during start-up
+  if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
+  if(watchSceneJob&&watchSceneJob.owner!==bonusQuizOwner()){
+    watchSceneJob.controller?.abort();
+    watchSceneJob=null;
+  }
+  if(VIEW!=='arcade'||ARC.game!=='rhythm')rhStop();
+  if(VIEW!=='arcade'||ARC.game!=='karaoke'){
+    if(KK.run)kkStop();
+    if(KK.sample)kkStopSample();
+    if(KK.readyScan)kkStopReadyScan();
+  }
+  if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
+  if(VIEW!=='bonus-quiz')stopBonusClip();
+  if(VIEW!=='manga'&&MG.reader)mgCloseReader();
+  if(VIEW!=='manga'){mgOtherReset();MG.linked=null;mgClearLinkCatalog();document.body.classList.remove('mg-shell')}
+  if(bonusExport)renderBonusExport();
+  if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null||songMediaWait)stopSongPreview()}
+  /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
+  let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
+  if(locked&&!['boot','gate','live','tkview','mic-remote'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(VIEW==='tcg'&&GUEST&&window.tcgInMatch?.())&&!(signedOutVisitor()&&guestMayOpen(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
+  if(VIEW==='tracker'&&!trackerUser())return trackerPage(); /* signed out while on the Tracker */
+  if(VIEW!=='live'&&!(VIEW==='chess'&&GUEST))document.body.classList.remove('kp-on');
+  updateNavigation();
+  animateTabsAndPage();
+  musicFab();menuFab();watchLaptopMusic();watchSpotify();
+  updateQuizClock();
+  if(typeof saveTabView==='function'&&VIEW!=='boot'&&VIEW!=='gate')saveTabView();
+  if(VIEW!=='live'&&liveGame)closeLiveGame();
+  if(VIEW==='gate'||locked){
+    for(const id of ['chatfab','calcfab','chatpanel']){const element=document.getElementById(id);if(element)element.hidden=true}
+    const pan=document.getElementById('chatpanel');if(pan)syncChatLayout(pan,false);
+    closeCalculator(false,true);closeTimer(true);
+  }else{
+    if(app.firstElementChild&&!document.getElementById('askslot')&&(!ASKQ||CHAT_SCREEN.q||!!ASKQ.tk!==(VIEW==='tracker')))fillAsk();
+    if(toolShouldPin('timer-panel')&&!document.querySelector('#timer-panel:not([hidden])'))openTimer();
+    if(toolShouldPin('calc-panel')&&!document.querySelector('#calc-panel:not([hidden])'))calculator();
+  }
+}
+UTILITY_MOBILE.addEventListener('change',()=>{
+  toggleFabMenu(false);
+  if(UTILITY_MOBILE.matches&&MUSICOPEN)pauseMusic();
+  for(const id of ['timer-panel','calc-panel']){
+    const panel=document.getElementById(id);
+    if(panel){dockUtilityPanel(panel,toolShouldPin(id));if(!toolShouldPin(id))panel._place?.()}
+  }
+  if(ASKQ)chatUI();
+  updateAppView();
+});
+const mobileNav=matchMedia('(max-width:600px), (max-width:960px) and (max-height:500px)');
+mobileNav.addEventListener('change',()=>{if(typeof navRender==='function')navRender();updateNavigation();placeMenuLauncher()});
+/* hide / show the desktop sidebar; remembered across visits */
+(function(){
+  {const W='amlq-nav-w',root=document.documentElement;
+    const set=w=>{
+      if(w==='rail'){document.body.classList.add('nav-rail');root.style.removeProperty('--sbw-user');return}
+      document.body.classList.remove('nav-rail');
+      if(w)root.style.setProperty('--sbw-user',w+'px');else root.style.removeProperty('--sbw-user');
+    };
+    const fit=()=>{
+      const w=+ls.get(W,0);
+      if(w===-1){set('rail');return}
+      if(w>0){set(Math.max(140,Math.min(w,Math.max(180,innerWidth-120))));return}
+      const half=innerWidth>=601&&innerWidth<=1020&&innerHeight>=501;
+      set(half?'rail':0);
+    };
+    fit();addEventListener('resize',fit);
+    const h=document.querySelector('.nav-resize');
+    if(h){h.addEventListener('pointerdown',e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('drag');
+      const mv=ev=>{
+        if(ev.clientX<105){ls.set(W,-1);set('rail');return}
+        const w=Math.max(140,Math.min(Math.round(ev.clientX),380,Math.max(180,innerWidth-120)));
+        ls.set(W,w);
+        set(w);
+      };
+      const up=()=>{h.classList.remove('drag');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up)};
+      h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
+      h.addEventListener('dblclick',()=>{ls.set(W,0);fit()})}}
+  const KEY='amlq-nav-collapsed',btn=()=>document.getElementById('nav-collapse');
+  function apply(on){
+    document.body.classList.toggle('nav-collapsed',on);
+    const b=btn();if(b){const t=on?'Show sidebar':'Hide sidebar';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-expanded',String(!on))}
+  }
+  let on=false;try{on=localStorage.getItem(KEY)==='1'}catch{}
+  apply(on);
+  document.addEventListener('click',e=>{
+    if(!e.target.closest?.('[data-nav-collapse]'))return;
+    on=!document.body.classList.contains('nav-collapsed');apply(on);
+    try{localStorage.setItem(KEY,on?'1':'0')}catch{}
+  });
+})();
+const TAB_PREV=new Map();
+let LAST_VIEW_ANIM='';
+/* Mobile edge-swipe back navigation & guard: go back through visited pages first, then warn only when no more history */
+const NAV_HIST=[];
+let NAV_CUR='',NAV_GOING_BACK=false;
+let APP_GUARD_ACTIVATED=false,APP_GUARD_TOPUP=true;
+const NAV_SKIP_VIEWS=new Set(['','gate','tkview','mic-remote']);
+function navOpenEntry(entry){
+  if(!entry||!entry.view)return false;
+  NAV_GOING_BACK=true;
+  if(entry.key&&entry.key!==KEY&&typeof D!=='undefined'&&D[entry.key])KEY=entry.key;
+  switch(entry.view){
+    case 'overview':overviewPage();break;
+    case 'home':home();break;
+    case 'projects':EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();break;
+    case 'obsidian':if(typeof obsidianOpen==='function')obsidianOpen();else projects();break;
+    case 'tracker':trackerPage();break;
+    case 'timetable':timetablePage();break;
+    case 'note':notePage();break;
+    case 'files':filesPage();break;
+    case 'story':storyPage();break;
+    case 'games':gamesPage();break;
+    case 'anime-watch':animeWatchPage();break;
+    case 'chess':chessPage();chAiTurn();break;
+    case 'arcade':gamesPage();break;
+    case 'profile':profile();break;
+    case 'settings':settings();break;
+    case 'friends':friendsPage();break;
+    case 'leaderboard':leaderboard();break;
+    case 'admin':if(ISADMIN)adminLoad();else profile();break;
+    case 'help':helpPage();break;
+    default:overviewPage();break;
+  }
+  window.scrollTo(0,0);
+  return true;
+}
+function topUpMobileGuard(force=false){
+  if(!mobileNav.matches||VIEW==='gate'||VIEW==='manga'||history.state?.mg||history.state?.rqchat)return;
+  try{
+    if(force||!APP_GUARD_ACTIVATED||!history.state?.act){
+      APP_GUARD_ACTIVATED=true;
+      history.pushState({lilGuard:1,act:1,v:VIEW},'');
+      history.pushState({lilGuard:2,act:1,v:VIEW},'');
+    }else if((history.state?.lilGuard||0)<2){
+      history.pushState({lilGuard:2,act:1,v:VIEW},'');
+    }
+    APP_GUARD_TOPUP=false;
+  }catch{}
+}
+function ensureMobileBackGuard(){
+  if(VIEW!==NAV_CUR){
+    if(!NAV_GOING_BACK&&!NAV_SKIP_VIEWS.has(NAV_CUR)&&!NAV_SKIP_VIEWS.has(VIEW)){
+      const last=NAV_HIST[NAV_HIST.length-1];
+      if(!last||last.view!==NAV_CUR||last.key!==KEY){
+        NAV_HIST.push({view:NAV_CUR,key:KEY});
+        if(NAV_HIST.length>30)NAV_HIST.shift();
+      }
+    }
+    NAV_CUR=VIEW;
+    NAV_GOING_BACK=false;
+  }
+  if(!mobileNav.matches)return;
+  if(VIEW&&VIEW!=='gate'&&VIEW!=='manga'&&!history.state?.mg&&!history.state?.rqchat){
+    if(!APP_GUARD_ACTIVATED){topUpMobileGuard(true);return}
+    if(history.state?.v!==VIEW||(history.state?.lilGuard||0)<2){
+      try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}
+    }
+  }
+}
+for(const ev of ['touchstart','pointerdown','click'])document.addEventListener(ev,()=>{if(!APP_GUARD_ACTIVATED||APP_GUARD_TOPUP||(history.state?.lilGuard||0)<2)topUpMobileGuard()},{passive:true,capture:true});
+window.addEventListener('pageshow',()=>{APP_GUARD_TOPUP=true;topUpMobileGuard(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){APP_GUARD_TOPUP=true;topUpMobileGuard(true)}});
+window.addEventListener('popstate',()=>{
+  if(CHAT_POPPING){CHAT_POPPING=false;return}
+  if(!mobileNav.matches)return;
+  if(CHATOPEN||VIEW==='manga'||VIEW==='gate'||VIEW==='tkview')return;
+  APP_GUARD_TOPUP=true;
+  if(document.getElementById('mfs-sheet')){mobFolderClose();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(document.querySelector('.obs-img-lb')){document.querySelector('.obs-img-lb').remove();try{history.pushState({lilGuard:2,act:1,v:'obs-pop'},'')}catch{}return}
+  if(document.querySelector('.obs-pop-bd')){if(typeof obsidianAction==='function')obsidianAction('obs-list');try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(MODAL){closeModal();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(VIEW==='anime-watch'&&AW.sel){AW.sel=null;animeWatchPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(VIEW==='arcade'){if(ARC.game==='rhythm'&&RH.run){rhStop();arcPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}if(ARC.game==='karaoke'&&KK.run){kkStop();arcPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}}
+  if(VIEW==='quiz'){home();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  /* Navigate back through in-app history first */
+  while(NAV_HIST.length){
+    const prev=NAV_HIST.pop();
+    if(prev&&prev.view!==VIEW){
+      navOpenEntry(prev);
+      try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}
+      return;
+    }
+  }
+  /* Fallback for direct sub-views entered without prior history */
+  if(['arcade','chess','guess','webquiz','restricted-anime','bonus-quiz'].includes(VIEW)){NAV_GOING_BACK=true;gamesPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(['settings','friends','leaderboard','admin'].includes(VIEW)){NAV_GOING_BACK=true;profile();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  /* No more in-app history left: show Leave confirmation */
+  try{history.pushState({lilGuard:1,act:1,v:VIEW},'')}catch{}
+  showModal('Leave LockInLah?','No more pages to go back to. Do you want to leave the app?','Leave',()=>{try{history.go(-4)}catch{}},true,undefined,'Stay');
+});

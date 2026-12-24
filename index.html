@@ -37,6 +37,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+/*@file src/main/base.css*/
 /* VOICE: calm study tool, plain words, no fuss.
    IDEA: a lab notebook. Each question is a cell from your teacher's labs, with its code shown the way Jupyter shows it.
    PICTURE: the live tracker. One coloured square per question, green right, red wrong, grey not tried.
@@ -515,6 +516,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-head-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--co) 15%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 28%,var(--line));color:var(--co);flex:none;line-height:0}
 .nt-head-ic svg,.nt-head-ic .svi,.nt-row-ic svg,.nt-row-ic .svi{margin:0!important;display:block!important;flex:none}
 .nt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+/*@file src/main/alerts.css*/
 /* Make the Alerts tabs fill the whole bar (override the generic .nt-tabs inline-flex rule above) */
 .nt-rem{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.nt-rem .nt-cfg-row{border:0;padding:0}.nt-rem small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .nt-sw{appearance:none;-webkit-appearance:none;flex:none;width:42px!important;height:24px!important;min-height:0!important;margin:0;padding:0!important;border-radius:99px!important;border:1px solid var(--line)!important;background:var(--bg)!important;position:relative;cursor:pointer;transition:background .15s}.nt-sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}.nt-sw:checked{background:var(--co)!important;border-color:var(--co)!important}.nt-sw:checked::after{transform:translateX(18px);background:var(--coi,#111)}
@@ -708,6 +710,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-mcard{width:100%;max-width:540px;max-height:92dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:15px 18px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:10px}
 .ov-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ov-mhead .ov-mx{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none;box-sizing:border-box}
+/*@file src/projects/linked-folders.css*/
 /* Link Local Folders: compact 2-column card grid (was a tall single column) */
 .lf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .lf-tile{display:flex;flex-direction:column;gap:6px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--bg);min-width:0}
@@ -852,6 +855,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .feat-card .feat-sw{width:100%;justify-content:center;min-height:34px;padding:4px 10px;font-size:12.5px}
 .feat-card-acts{display:flex;align-items:center;gap:6px}
 .feat-card-acts .feat-sw{flex:1}
+/*@file src/main/switches.css*/
 /* Toggle: a clear on/off pill with a status dot. Green filled = On, hollow = Off. */
 .feat-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--mut);transition:background .15s,color .15s,border-color .15s}
 .feat-toggle .feat-dot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
@@ -956,6 +960,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 @media(max-width:600px){.upd-pop{left:12px;right:12px;width:auto;max-width:none;bottom:calc(84px + env(safe-area-inset-bottom))}}
 @keyframes updIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.upd-pop{animation:none}}.nav-ic{margin-right:6px}
+/*@file src/main/sidebar.css*/
 /* tablet/laptop/desktop: navigation is a left sidebar (phones keep the bottom bar) */
 @media(min-width:601px){
   .app-nav{--sbw:210px;position:fixed;top:0;bottom:0;left:0;width:var(--sbw);border-bottom:0;border-right:1px solid var(--line)}
@@ -1043,6 +1048,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .music-queue li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
 .music-track{flex:1 1 150px;text-align:left;background:transparent;border:0;overflow-wrap:anywhere;padding:8px;color:var(--ink)}
 .music-track[aria-current=true]{font-weight:700;color:var(--co)}
+/*@file src/music/music.css*/
 /* Music panel: now playing, round icon controls, compact search and queue */
 .music-info{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:2px}
 .music-info>div{background:none;border:0;border-radius:0;padding:0}
@@ -1210,6 +1216,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel .zone{padding:12px}
 .musicpanel h3{font-size:16px}
 #calcfab.with-chat{left:18px;right:auto}
+/*@file src/ai/chat.css*/
 /* chat: small floating window you can drag anywhere, WhatsApp-style bubbles, so the quiz stays visible */
 .chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(390px,calc(100vw - 16px));height:min(520px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--bg);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));border-radius:18px;box-shadow:0 22px 58px rgba(0,0,0,.58),0 4px 16px rgba(0,0,0,.35);overflow:hidden;animation:chin .2s cubic-bezier(.2,.8,.2,1)}
 .chatpanel.big{font:inherit;width:min(560px,calc(100vw - 16px));height:min(760px,calc(100dvh - 24px))}
@@ -1359,6 +1366,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-sq.lt{background:var(--chl,#ecd9b9)}.ch-sq.dk{background:var(--chd,#ae8a68)}.ch-sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
 .ch-sq.dot::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(20,30,50,.35)}.ch-sq.cap{box-shadow:inset 0 0 0 4px rgba(20,30,50,.45)}
 .ch-sq .pc{font-variant-emoji:text;font-family:'Segoe UI Symbol','DejaVu Sans',serif}.ch-sq .pc.w{color:var(--pw,#fff);-webkit-text-stroke:1.2px var(--pws,#222);text-shadow:var(--pwsh,0 2px 2px rgba(0,0,0,.35))}.ch-sq .pc.b{color:var(--pb,#1d1d1d);text-shadow:var(--pbsh,0 1px 1px rgba(255,255,255,.35))}
+/*@file src/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
 .ch-board .ch-markup{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
@@ -1954,6 +1962,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fr-since{font-size:12px}.fr-x{width:36px;height:36px;padding:0!important;justify-content:center;opacity:.7}.fr-x:hover{opacity:1;color:var(--no)}
 .fr-confirm{border-color:var(--no)}.fr-danger{background:var(--no)!important;color:#fff!important;border-color:var(--no)!important}
 .fr-empty{text-align:center;padding:18px 8px}
+/*@file src/friends/friends.css*/
 /* friends list rows: tap the name or Chat to open the conversation */
 .fr-list{display:flex;flex-direction:column;gap:8px}
 .fr-row{padding:10px 12px;background:var(--bg)}
@@ -1978,6 +1987,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fr-half .lbl{margin:0 0 8px}
 .fr-codeline{display:flex;align-items:center;gap:10px;margin-bottom:12px}.fr-codeline .fr-code{margin:0;font-size:28px}
 .fr-hint{font-size:12.5px;margin:8px 0 0}
+/*@file src/ai/chat-messages.css*/
 /* chat */
 .fr-chat-name{font-size:22px!important;margin:0}
 .fr-chat{display:flex;flex-direction:column;padding:0;overflow:hidden}
@@ -2010,6 +2020,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .gm-desc{font-size:13px;line-height:1.35;color:var(--mut)}
 .gm-badge{justify-self:start;font-size:11px;font-weight:700;color:var(--gm-accent);padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--tc) 14%,transparent)}
 @media(max-width:560px){.gm-page{gap:12px}.gm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gm-tile{padding:12px}.gm-grid .gm-tile:last-child:nth-child(odd){grid-column:1/-1;min-height:auto}}
+/*@file src/main/cards-and-panels.css*/
 /* accent cards: same colour language as the Games tiles (tinted icon, soft corner glow, coloured numbers) */
 .ov-kpi:nth-child(1),.ov-grid>.ov-card:nth-child(1){--tc:#a78bfa}
 .ov-kpi:nth-child(2),.ov-grid>.ov-card:nth-child(2){--tc:#34d399}
@@ -2439,6 +2450,7 @@ details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details
 .btn.alt{background:var(--zone);color:var(--ink);border:1.5px solid var(--line)}
 .btn.bad{background:var(--no);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+/*@file src/main/buttons.css*/
 /* every button reacts to the mouse. :where() keeps this weakest, so a button with its own hover look keeps it */
 :where(summary:focus-visible){outline:2px solid var(--co);outline-offset:2px;border-radius:8px}
 @media(hover:hover) and (pointer:fine){
@@ -2523,6 +2535,7 @@ mark.fx-mark{background:rgba(250,204,21,.32);color:inherit;border-radius:3px;pad
 @media(max-width:760px){.wrap:has(.fx-wrap){padding:10px 12px 92px!important}.fx-head{gap:8px;margin-bottom:8px;flex-wrap:nowrap}.fx-head-l{gap:6px;flex-wrap:nowrap;overflow:hidden}.fx-head-l h2{font-size:19px}.fx-head-r{gap:5px;flex-wrap:nowrap;flex:none}.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-menu .fx-mob-only{display:flex}.fx-desk-only{display:none!important}.fx-side{position:static;height:calc(100dvh - 156px);max-height:none}.fx-main{height:auto;max-height:none;min-height:calc(100dvh - 156px)}.fx-wrap:not(.mob-hide) .fx-main{display:none}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{min-height:68vh;height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px;padding-bottom:8px}.fx-ta{min-height:320px}.fx-view{padding:12px 12px 28px}}
 pre.lil-code .ln{display:block;min-height:1.3em}pre.lil-code{width:100%;box-sizing:border-box}pre.lil-code .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.lil-code .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.lil-code .tk{color:#c9a0ff}pre.lil-code .ts{color:#a8e07a}pre.lil-code .tn{color:#ffad7a}pre.lil-code .tc{color:#8b98b8}
+/*@file src/quiz/quiz-wide.css*/
 /* desktop: keep a whole question on one screen */
 @media (min-width:700px){.opts2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.opts2 .opt{margin:0}}
 @media (min-width:900px){.card{padding:14px 16px}.q{font-size:18px;margin:6px 0 10px}.card pre{font-size:13px;line-height:1.38;padding:10px 14px;margin-bottom:10px}
@@ -2693,6 +2706,7 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .aw-library-compilation-dialog form>.row button{min-height:44px}
 @media(max-width:600px){.q{font-size:17px}pre{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+/*@file src/main/phone-menu.css*/
 /* phones (portrait & horizontal landscape): navigation bar at the bottom; floating buttons and modals fit short landscape heights */
 @media (max-width:600px), (max-width:960px) and (max-height:500px){
   .app-nav{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;border-right:0;border-bottom:0;border-top:1px solid var(--line);z-index:39}
@@ -2867,6 +2881,7 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .tk-osub{display:flex;flex-direction:column;gap:8px;padding:4px 8px 10px 22px;border-left:2px solid var(--line);margin-left:14px}
 .tk-og.sub{background:var(--zone)}.tk-og.sub h4{font-size:12.5px}
 .tk-own-list{display:flex;flex-direction:column;gap:12px}
+/*@file src/fun/folder-cards.css*/
 /* folder cards side by side (2 across when there is room, 1 on phones); section titles span the full width */
 .tk-own-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));align-items:start}.tk-own-list>.tk-osec,.tk-own-list>p{grid-column:1/-1}
 /* list layout: big folders get a full row; subfolders stack inside without shrinking; files flow in columns; one line per file */
@@ -3120,6 +3135,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-warmup-notes{display:flex;gap:5px;flex-wrap:wrap}
 .kk-warmup-notes span{padding:4px 9px;border-radius:8px;font:700 13px/1 'Space Grotesk',Inter,sans-serif;background:var(--bg);border:1px solid var(--line);color:var(--mut);transition:transform .15s,background .15s,color .15s}
 .kk-warmup-notes span.now{background:var(--co);color:var(--coi);border-color:var(--co);transform:scale(1.12)}
+/*@file src/games/anime-rhythm.css*/
 /* ---------- Anime Rhythm Game ---------- */
 .kk-source-recovery{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:8px}.kk-source-recovery p{margin:0}
 .kk-source-recovery form{display:flex;gap:6px;flex-wrap:wrap}.kk-source-recovery input{flex:1 1 12rem;min-width:0}
@@ -3142,6 +3158,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .rh-grade{font:800 44px/1 'Space Grotesk',Inter,sans-serif;color:var(--co)}
 .rh-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px;font-size:13px;color:var(--mut)}
 .rh-stats b{color:var(--ink)}
+/*@file src/watch/watch.css*/
 /* ---------- Anime Watch (Stream-first AniList browser, tracker & player) ---------- */
 .aw-shell{display:flex;flex-direction:column;gap:12px}
 .aw-source-labels h3{margin:0 0 4px}.aw-source-labels p{margin:0 0 12px}
@@ -3292,6 +3309,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .aw-eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:8px}
 .aw-eps button{min-height:36px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer}
 .aw-eps button.on,.aw-eps button:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 18%,var(--bg));color:var(--co)}
+/*@file src/main/quick-search.css*/
 /* ---------- Global Quick-Search Spotlight (Ctrl+F / Mobile pull-down) ---------- */
 .cmd-bd{position:fixed;inset:0;z-index:94;background:rgba(5,8,20,.55);backdrop-filter:blur(4px);animation:cmdFade .15s ease}
 .cmd-pop{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:95;width:min(520px,calc(100vw - 24px));border-radius:16px;border:1px solid color-mix(in srgb,var(--co) 38%,var(--line));background:var(--bg);box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden;animation:cmdDrop .18s cubic-bezier(.22,1,.36,1)}
@@ -3324,6 +3342,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .mfs-item svg{flex:none}
 .mfs-item>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.mfs-sheet,.mfs-item{animation-duration:.01ms!important;transition:none!important}}
+/*@file src/settings/phone-preview.css*/
 /* ---------- Settings: Live Mobile Preview Mockup ---------- */
 .mob-set-grid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:24px;align-items:center}
 @media(max-width:680px){.mob-set-grid{grid-template-columns:1fr;align-items:start}.mob-prev-wrap{order:-1}}
@@ -3525,6 +3544,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 @media(max-width:640px){.obs-pop-bd{padding:0!important}.obs-pop-card{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:0!important;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))!important}.obs-vacts{opacity:1}}
 .obs-vhead .row{gap:6px}
 @media(max-width:640px){.obs-ed-row{grid-template-columns:1fr}.obs-list{grid-template-columns:1fr}}
+/*@file src/manga/manga.css*/
 /* --- Manga (Mihon-style Material You reader) --- */
 .mg-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .mg-head h2{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
@@ -3911,6 +3931,7 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
   .mg-fab{display:inline-flex}
 }
 @media(max-width:430px){.mg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-more-row{padding:12px}}
+/*@file src/main/phone-sizes.css*/
 /* Site-wide half-screen & mobile responsiveness polish */
 html,body{overflow-x:clip}
 .wrap,.zone,.card,.ov-scard,.ov-kpi,.fx-main,.fx-side{min-width:0;box-sizing:border-box}
@@ -3941,6 +3962,7 @@ html,body{overflow-x:clip}
   .ov-tmeta,.ov-det-meta{grid-template-columns:1fr!important}
   .wrap{padding-inline:12px}
 }
+/*@file src/music/music-wide.css*/
 /* Side-by-side Music panel on desktop: player on left, Search/Playlists on right */
 @media(min-width:720px){
   #music-panel.musicpanel:not(.music-pinned):not(.tool-pinned):not(.music-only){width:min(740px,calc(100vw - 32px));max-height:min(78dvh,560px)}
@@ -3965,6 +3987,7 @@ html,body,*{scrollbar-width:none!important;-ms-overflow-style:none}
 .lil-upd-toast .ut-x{flex:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center;font-size:16px;line-height:1}
 .lil-upd-toast .ut-x:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
 @media(max-width:600px){.lil-upd-toast{left:12px;right:12px;width:auto;top:calc(12px + env(safe-area-inset-top))}}
+/*@file src/main/text-boxes.css*/
 /* Global non-draggable auto-sizing textareas across every page */
 textarea{resize:none!important}
 textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overflow-y:hidden}
@@ -3994,6 +4017,7 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .ch-board.is-3d .ch-sq .pc.b{color:#262335;-webkit-text-stroke:1px #e2d9f3;filter:drop-shadow(0 2px 0 #14111d) drop-shadow(0 4px 0 #09070e) drop-shadow(0 9px 5px rgba(0,0,0,.72))}
 .ch-board.is-3d .ch-sq:hover .pc{transform:translateZ(15px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,44deg) * -0.78)) translateY(-22%) scale(1.2)}
 .ch-board.is-3d .ch-sq.sel .pc{transform:translateZ(18px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,44deg) * -0.78)) translateY(-25%) scale(1.22)}
+/*@file src/fun/edit-mode.css*/
 /* Fun Hub drag-and-drop Edit mode */
 .fun-ed-card{position:relative;cursor:grab!important;border-style:dashed!important;border-color:color-mix(in srgb,var(--co) 48%,var(--line))!important;transition:transform .15s ease,border-color .15s ease,opacity .15s ease}
 .fun-ed-card:active{cursor:grabbing!important}
@@ -4035,6 +4059,7 @@ strong.kk-p1,strong.kk-p2{color:var(--p)}
 #kk-hud-acc{min-width:68px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
 #kk-hud-dot{transition:left .08s linear,background-color .14s ease}
 #kk-track-status{min-height:20px;line-height:20px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+/*@file src/karaoke/lyrics.css*/
 /* Upgraded K Sing Lyrics UI/UX: spacious fade-masked stage, live line progress sweep & inline sync controls */
 .kk-lyr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
 .kk-lyr-sync-mini{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
@@ -4147,6 +4172,7 @@ select.ka-control{padding-inline-end:28px}
 @media(max-width:600px),(pointer:coarse){
   .ggg-source-actions :is(.chip,.btn),.ggg-saved-controls :is(.chip,select){min-height:44px}
 }
+/*@file src/main/phones-last.css*/
 /* ---------- phone layouts (kept last so the wider-screen rules above cannot win) ---------- */
 .nt-page-title h2 .svi,.nt-page-title h2 svg{margin:0}
 .nt-keys:has(.nt-find[hidden]){display:none}
@@ -4203,6 +4229,7 @@ select.ka-control{padding-inline-end:28px}
   .kk-bar .kk-menu>summary{width:100%;min-height:44px;justify-content:center}
   .kk-bar>span{grid-column:1/-1}
 }
+/*@file src/page/body.html*/
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -4216,6 +4243,7 @@ select.ka-control{padding-inline-end:28px}
 <div class="study-layout" id="study-layout"><div class="wrap" id="app">Loading…</div><aside class="chat-dock" id="chat-dock" aria-label="AI chat" hidden></aside></div>
 <script>
 {
+/*@file src/quiz/aml-questions.js*/
 const LABS=[['P1a','Python, NumPy and Pandas'],['P1b','Matplotlib and Seaborn'],['P3','Statistics'],['P4','Cleaning and preprocessing'],['P5','EDA and preprocessing (HDB, California)'],['P6','Linear regression'],['P7','Logistic regression and metrics'],['P7x','Wine quality (extra)'],['RL','Reinforcement learning (tutorial)'],['C1','Concepts: types, stats, cleaning, prep'],['C2','Concepts: regression and classification']];
 
 /* t:'m' multiple choice (o options, a = right index); t:'s' written (a model answer, k key points). c = code shown. */
@@ -5878,6 +5906,7 @@ list(map(lambda x: x*2, ns))`,a:`The result is [2, 4, 6, 8]. map() applies the l
 ])`,a:`The imputer fills the missing value with that column's median from the training data. The scaler then centres and scales each column using the training mean and standard deviation learned after filling the missing values.`,k:[`Imputation comes first`,`Fill with the training column's median`,`Scale using the mean and standard deviation learned from the imputed training data`]}
 );
 
+/*@file src/main/basics.js*/
 /* ---------- Projects: built-in AML project + your own uploaded projects ---------- */
 const lsr=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const PKEY='amlq-projects',AKEY='amlq-active';
@@ -6119,6 +6148,7 @@ function appearance(){
   </section>`;
 }
 applyTheme();
+/*@file src/quiz/question-bank.js*/
 let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
 let RV=null,RVLIST=null;
 const usableGenerated=q=>q&&LN[q.l]&&(q.t==='s'?typeof q.a==='string'&&Array.isArray(q.k):Array.isArray(q.o)&&q.o.length===4);
@@ -6180,6 +6210,7 @@ let tabView=null;
 try{tabView=JSON.parse(sessionStorage.getItem(TAB_VIEW_KEY)||'null')}catch{}
 let SAMPLE=null,ASKQ=null,CHAT_SCREEN={},CHAT_VIEW='',CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
 let NPSEL=[],NP_METHOD='',SETP='',EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPBUSY=false,NPMSG='',DELP=null;
+/*@file src/ai/online-providers.js*/
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
 let GMODEL=null,GTRY='',AINAME='Claude';const GPKEY='amlq-gemini-model';
@@ -6374,6 +6405,7 @@ let OLLAMA_BUSY=false,OLLAMA_MSG='';
 /* LM Studio also runs on this computer. Its server can allow websites (CORS), so it works on the live site too, on laptops only. */
 const LMS_URL='http://localhost:1234/v1',LMS_USE='rq-lmstudio-selected';
 const LMS_OK=OLLAMA_LOCAL||!matchMedia('(pointer:coarse)').matches;
+/*@file src/ai/laptop-ai.js*/
 let LMS_BUSY=false,LMS_MSG='';
 const PROVS={
   openrouter:{name:'OpenRouter',free:true,key:'amlq-openrouter-key',mkey:'amlq-openrouter-model',url:'https://openrouter.ai/api/v1',auto:1,only:/:free$/,models:['meta/muse-ember-1.1:free','recursive/flint-v1.1:free','google/gemma-4-31b-it:free','z-ai/glm-5.3:free'],pref:[/deepseek/,/gemma-4-31b/,/nemotron-3-ultra/,/qwen3/,/llama-3\.3-70b/,/gpt-oss/,/nemotron-3\.5-super/,/mistral/,/gemma/],skip:/^~|toolcall|lfm|1\.7b|nano/i,get:'https://openrouter.ai/settings/keys',where:'OpenRouter → Keys',cost:'Free: only uses the free models (names end in "free"). No card needed; a small daily limit.'},
@@ -6623,6 +6655,7 @@ function subPrompt(){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=(document.getEle
 function openSub(w){const u=(w==='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=')+encodeURIComponent(subPrompt());window.open(u,'_blank','noopener')}
 /* visual wait timer with a learned time estimate */
 let WAIT=null;
+/*@file src/ai/chat.js*/
 const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
 const estLearn=(k,v)=>{const e=ls.get('amlq-est',{});e[k]=e[k]?e[k]*0.6+v*0.4:v;ls.set('amlq-est',e)};
 function waitStart(kind,est,max,label){WAIT={kind,t0:Date.now(),est:Math.max(3,Math.round(est)),max,label};drawWait();return WAIT}
@@ -7234,6 +7267,7 @@ async function ask(spokenText){
   drawChat();
   if(!a.err)return a.content;
 }
+/*@file src/main/text-and-pictures.js*/
 const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -7346,6 +7380,7 @@ function questionSource(q){
   return web?`<p class="mut">Source: <a href="${esc(web.source)}" target="_blank" rel="noopener noreferrer">${esc(web.title)}</a></p>`:'';
 }
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/*@file src/quiz/progress-and-coins.js*/
 const save=()=>{
   const key=quizKey();
   ls.set(bankKey()+':p',P);ls.set(key+':cfg',CFG);
@@ -7634,6 +7669,7 @@ document.addEventListener('toggle',e=>{
   else if(r.right>window.innerWidth-8){m.style.left='auto';m.style.right='0'}
 },true);
 document.addEventListener('click',e=>{if(PF.menu&&!e.target.closest('.pf-pic-wrap')){PF.menu=false;app.querySelector('.pf-menu')?.remove();app.querySelector('.pf-pic')?.setAttribute('aria-expanded','false')}});
+/*@file src/profile/profile.js*/
 /* noPhoto: the student removed their photo, so show initials even when Google has a photo */
 function saveProfileDetails(name,photo,noPhoto){noPhoto=!photo&&!!noPhoto;if(name||photo||noPhoto)ls.set(USER_PROFILE,{name,photo,...(noPhoto?{noPhoto:true}:{})});else ls.del(USER_PROFILE);boardsPush()}
 let registrationName='';
@@ -7727,6 +7763,7 @@ function profile(){
 }
 
 const quizTimetableTests=pid=>pid?ovLoadProj(pid).filter(e=>e.kind==='test'||e.kind==='lab'):[];
+/*@file src/quiz/home.js*/
 function projectQuizzes(key,pid){
   const base={id:'',name:mainQuizName(key,pid==='aml'),schedule:ls.get(key+':test-date',null)};
   const today=ovIso(new Date()),tests=quizTimetableTests(pid);
@@ -7935,6 +7972,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   app.innerHTML=h;
 }
 
+/*@file src/quiz/live-game.js*/
 /* Live games share one question at a time. The host keeps future answers locally. */
 const LIVE_PLAN='rq-live-plan';
 const LIVE_QUIZ_ROOMS={anime:'animeQuizRooms',school:'studyQuizRooms'};
@@ -8431,6 +8469,7 @@ async function liveRoomAction(action,choice){
   }finally{game.busy=false;if(liveGame===game)drawLiveGame()}
 }
 
+/*@file src/quiz/quiz.js*/
 function start(ids,mode){
   S={ids,i:0,res:{},ord:{},sel:null,done:false,sig:qsig()};
   if(MODE_KEYS[mode])S.mode=mode;
@@ -8714,6 +8753,7 @@ function result(){
   app.innerHTML=h;window.scrollTo(0,0);
 }
 
+/*@file src/ai/write-questions.js*/
 /* ---------- AI question writing (shared) ---------- */
 function parseQs(out){
   if(out&&!Array.isArray(out)&&Array.isArray(out.questions))out=out.questions;
@@ -8780,6 +8820,7 @@ function mixQuestions(questions,mix,existing=[]){
 }
 
 const webQuiz={topic:'',images:true,busy:false,message:'',project:null,newProj:false};
+/*@file src/games/guess-character.js*/
 /* ---------- Guess the character: zoomed-in official AniList art, zooms out for fewer points ---------- */
 const ANIME_ACCURACY='amlq-anime-accuracy';
 function recordAnimeAnswer(correct){
@@ -9308,6 +9349,7 @@ function guessAction(a,b){
   }
   else if(a==='guess-new'){resetGuessRun();if(guess.mode==='char'){guess=guessRuns.scene;if(!guessRunning(guess)&&!guess.busy)guess.mediaType='char'}guessPage()}
 }
+/*@file src/games/guess-song.js*/
 /* ---------- Guess the opening: 30-second song previews from the iTunes Search API (Apple Music) ---------- */
 const ANIME_SONGS=[
   ['Demon Slayer','Gurenge','LiSA'],['Attack on Titan','Guren no Yumiya','Linked Horizon'],['Attack on Titan','Shinzou wo Sasageyo','Linked Horizon'],['Attack on Titan','My War','Shinsei Kamattechan'],['Attack on Titan','The Rumbling','SiM'],
@@ -9371,6 +9413,7 @@ function songPlay(){
   if(a.readyState>=1)play();
   else a.addEventListener('loadedmetadata',play,{once:true,signal:playback.signal});
 }
+/*@file src/games/chess.js*/
 /* ---------- Chess: play the computer or a friend on the same device ---------- */
 const CH_GLYPH=Object.fromEntries(['w','b'].flatMap(c=>Object.entries({K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}).map(([k,g])=>[c+k,g+'︎'])));
 const CH_PIECE_STYLE='amlq-ch-piece-style';
@@ -9603,6 +9646,7 @@ function chAiTurn(){
   },150);
 }
 
+/*@file src/friends/friends.js*/
 /* ---------- Friends (friend code + invite link) and online chess ---------- */
 const CHESS_RESUME='rq-online-chess';
 let PENDING_VIEW=null,PENDING_FRIEND=null,PENDING_CHESS=null,PENDING_TCG=null,FR={rows:null,invites:[],code:'',msg:'',busy:false},CHG={name:'',status:'',busy:false};
@@ -9736,6 +9780,7 @@ function friendsPage(){
   document.getElementById('fr-add-form')?.addEventListener('submit',e=>{e.preventDefault();friendAdd(document.getElementById('fr-code').value)});
   document.getElementById('fr-search')?.addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let shown=0;app.querySelectorAll('.fr-row').forEach(el=>{const ok=!q||el.dataset.name.includes(q);el.hidden=!ok;if(ok)shown++});const none=app.querySelector('.fr-none');if(none)none.hidden=shown>0});
 }
+/*@file src/friends/friend-games.js*/
 /* ---------- Games with friends: invites in the chat, and the score of every round ----------
    Each player's own device writes down the result once per match, so the same match can never count twice. */
 const FR_GAMES=[{id:'tcg',name:'Pokémon cards',icon:'cards'},{id:'chess',name:'Chess',icon:'pawn'},{id:'quiz',name:'Live quiz',icon:'gamepad'}];
@@ -10089,6 +10134,7 @@ async function chGuestJoin(){
   if(CH?.online){PENDING_CHESS=null;CHG.busy=false}
 }
 /* Games hub: add new games to GAMES and they show up here */
+/*@file src/games/sudoku.js*/
 /* ---------- Arcade: Sudoku, Mines and Block Drop. Played on this device; best scores are kept here. ---------- */
 const ARC_BEST='amlq-arcade-best';
 const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'K Sing',icon:'music',desc:'Pick a song and sing along with English lyrics, a pitch guide, and phone mic.'},rhythm:{name:'Anime Rhythm',icon:'zap',desc:'4-lane anime beat tapper. Tap falling notes to any anime song.'},analyzer:{name:'Top 100 Analyzer',icon:'search',desc:'Test Top 100 songs (2020–2026) for full YouTube video and synced lyrics.'}};
@@ -10173,6 +10219,7 @@ function suPut(d){
   if(s.cells.every((x,k)=>x===s.sol[k])){s.won=true;s.end=Date.now();s.best=arcSaveBest('sudoku:'+s.lv,s.end-s.start,true)}
 }
 
+/*@file src/games/mines.js*/
 /* ----- Mines: the first square you open is always safe ----- */
 let MI=null;
 const MI_LV={easy:{label:'Easy',w:9,h:9,m:10},medium:{label:'Medium',w:16,h:16,m:40},hard:{label:'Hard',w:24,h:16,m:70}};
@@ -10208,6 +10255,7 @@ function miHTML(){
     ${m.won?`<p class="arc-msg win" role="status">Cleared in ${arcTime(m.end-m.start)}!${m.best?' New best time 🎉':''}</p>`:m.over?'<p class="arc-msg lose" role="status">Boom! You hit a mine. Press New game to try again.</p>':'<p class="mut" style="margin:8px 0 0;font-size:13px;text-align:center">Click to open. Right-click, long-press or Flag mode to place a flag. Click a number whose mines are all flagged to open the squares around it.</p>'}`;
 }
 
+/*@file src/games/block-drop.js*/
 /* ----- Block Drop: falling blocks on a 10×20 board ----- */
 let BD=null;
 const BD_W=10,BD_H=20,BD_SHAPES={I:[[0,1],[1,1],[2,1],[3,1]],O:[[0,0],[1,0],[0,1],[1,1]],T:[[1,0],[0,1],[1,1],[2,1]],S:[[1,0],[2,0],[0,1],[1,1]],Z:[[0,0],[1,0],[1,1],[2,1]],J:[[0,0],[0,1],[1,1],[2,1]],L:[[2,0],[0,1],[1,1],[2,1]]};
@@ -10343,6 +10391,7 @@ function bdMount(){
   }
   if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);
 }
+/*@file src/karaoke/pitch.js*/
 /* ----- Karaoke: recognize pitch locally and score notes in the selected song. ----- */
 const KK={lv:'normal',run:null,msg:'',result:null,starting:false,
   q:'',sample:null,readyOnly:false,readyScan:null,chartLoad:null,chartMessage:'',results:null,anime:null,season:0,searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
@@ -10380,6 +10429,7 @@ function kkStartWarmup(){
 const KK_LV={easy:{label:'Easy',tol:100},normal:{label:'Normal',tol:60},hard:{label:'Hard',tol:35}};
 const kkRefresh=()=>{if(VIEW==='arcade'&&ARC.game==='karaoke'&&!KK.run)arcPage()};
 const kkBestKey=()=>'karaoke:song:'+(KK.track?.key||'')+':'+KK.lv;
+/*@file src/karaoke/choose-song.js*/
 /* ----- choosing a song: type an anime (short names like AOT work), a song or a singer.
    Anime: AniList finds the show, AnimeThemes lists its openings and endings, then Apple Music gives a 30-second preview. ----- */
 const KK_ALIAS={aot:'Attack on Titan',snk:'Attack on Titan',jjk:'Jujutsu Kaisen',mha:'My Hero Academia',bnha:'My Hero Academia',kny:'Demon Slayer',ds:'Demon Slayer',opm:'One Punch Man',fmab:'Fullmetal Alchemist Brotherhood',fma:'Fullmetal Alchemist',csm:'Chainsaw Man',hxh:'Hunter x Hunter',sao:'Sword Art Online',sxf:'Spy x Family',op:'One Piece',tg:'Tokyo Ghoul',dbs:'Dragon Ball Super',dbz:'Dragon Ball Z',nge:'Neon Genesis Evangelion',eva:'Neon Genesis Evangelion',kaguya:'Kaguya-sama: Love is War',rezero:'Re:Zero',konosuba:'KonoSuba',bsd:'Bungo Stray Dogs',tpn:'The Promised Neverland',oshi:'Oshi no Ko',bocchi:'Bocchi the Rock',mob:'Mob Psycho 100',haikyu:'Haikyuu',tr:'Tokyo Revengers',vinland:'Vinland Saga',solo:'Solo Leveling'};
@@ -10422,6 +10472,7 @@ function kkListPage(dis){
     ${list.length?rows(list,'list'):'<p class="mut">Nothing here yet. Press + on a song picture to add it.</p>'}
     ${saved.length?`<div class="kk-shelf-head"><h3>Saved songs</h3></div>${rows(saved,'saved')}`:''}</section>`;
 }
+/*@file src/karaoke/song-shelves.js*/
 /* ----- Song pictures and shelves. Press a picture to sing; + adds the song to the playlist. ----- */
 const kkBigArt=url=>String(url||'').replace(/\/\d+x\d+bb\./,'/300x300bb.');
 const kkArt=song=>`<span class="kk-art">${song.art?`<img src="${esc(kkBigArt(song.art))}" alt="" loading="lazy">`:ic('music')}<span class="kk-playmark" aria-hidden="true">${ic('play')}</span></span>`;
@@ -10593,6 +10644,7 @@ async function kkAnimeSearch(raw){
     return {name:first?title+' · Season 1':title,art:/^https:\/\/s\d+\.anilist\.co\//.test(art)?art:'',themes:[...unique.values()].slice(0,12)};
   }).filter(a=>a.themes.length);
 }
+/*@file src/karaoke/charts.js*/
 // Song packages and individual license files from the official UltraStar Deluxe catalog.
 const KK_ULTRASTAR='https://raw.githubusercontent.com/UltraStar-Deluxe/songs/c9246c799050acec96a03183df4b85493d283d51/Creative%20Commons/';
 const KK_CHART_SONGS=[
@@ -10763,6 +10815,7 @@ async function kkSearch(){
   KK.searching=false;kkRefresh();
   if(KK.readyOnly)kkCheckReadyTracks();else kkCheckRomajiResults();
 }
+/*@file src/karaoke/find-songs.js*/
 const kkThemeKey=(anime,theme)=>'theme:'+anime.name+':'+theme.label+':'+theme.title;
 /* Selecting an anime theme fills in the song details for finding a full video. */
 function kkThemeTrack(ai,ti){
@@ -11202,6 +11255,7 @@ async function kkRequestLyrics(t,title,artist,timeout=18000,signal){
   }
   return lyrics;
 }
+/*@file src/karaoke/lyrics.js*/
 /* Clean anime & English titles ("Shape of You (Official Music Video) ft. ..." -> "Shape of You") for exact LRCLIB hits */
 const kkClean=s=>String(s||'')
   .replace(/\s*[\(\[][^)\]]*(?:official|lyric|audio|video|mv|visualizer|hd|4k|hq|remaster|live|acoustic|radio\s*edit|tv\s*size|full|short|anime|ver\.?|version|feat\.?|ft\.?)[^)\]]*[\)\]]/gi,'')
@@ -11561,6 +11615,7 @@ function kkOfficialPlayback(track,recording,extras){
   return {...track,...extras,kind:'youtube',id:recording.id,native:recording.native||track.native,
     dur:recording.duration||0,officialDuration:recording.duration||0};
 }
+/*@file src/karaoke/official-video.js*/
 async function kkPlayTheme(track,previewSeconds=0){
   if(track?.kind!=='theme'||track.previewPending)return;
   kkStopSample();
@@ -12100,6 +12155,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
     if(voice)void kkToggleVideoVoice(voice);
   }
 }
+/*@file src/karaoke/player.js*/
 const KK_SKIP_INTRO_KEY='amlq-kk-skip-intro';
 function kkSkipIntro(run,elapsed,duration){
   if(run.introHandled||!ls.get(KK_SKIP_INTRO_KEY,false)||!KK.lyr?.synced||!kkTimed())return;
@@ -12322,6 +12378,7 @@ async function kkReadVideoGuide(run,voice,track){
     return true;
   }catch{return false}
 }
+/*@file src/karaoke/sing.js*/
 /* Score one singer against the note that was playing when they sang it. Phone audio arrives late, so each mic
    is compared (and drawn) at now minus its own delay. That keeps both lines on the same part of the song. */
 function kkSing(run,p,index,tNow,playing,hasNotes){
@@ -12726,6 +12783,7 @@ function kkLyricReal(now,duration){
     span.classList.toggle('sung',k<index);span.classList.toggle('now',k===index);if(k!==index)span.style.removeProperty('--p');
   });
 }
+/*@file src/karaoke/screen.js*/
 function kkLyricsView(){
   const L=KK.lyr;
   if(!L||L.none)return KK.lyrBusy?'<p class="mut">Finding lyrics…</p>':L?.err?'<p class="mut">Lyrics lookup is unavailable. Stop playback to retry or import lyrics from the song card.</p>':
@@ -13009,6 +13067,7 @@ app.addEventListener('submit',event=>{
   const full={...track,kind:'youtube',id,dur:0,fullUnavailable:false,fullCandidate:track};
   KK.track=full;void kkFindLyrics(full);void kkStartVideo(full);
 });
+/*@file src/games/arcade-page.js*/
 /* arcade clicks, right-click / long-press flags, and keys */
 let arcHold=null,arcLong=false;
 app.addEventListener('click',e=>{
@@ -13304,6 +13363,7 @@ document.addEventListener('keydown',e=>{
     else return;
     arcPage();if(s.sel>=0)app.querySelector(`[data-arc="su-cell"][data-v="${s.sel}"]`)?.focus()}
 });
+/*@file src/games/anime-rhythm.js*/
 /* ---------- Anime Rhythm (Mobile-first 4-lane anime beat tapper) ---------- */
 const RH_LANES=['#38bdf8','#a78bfa','#f472b6','#fbbf24'];
 const RH_KEYS=['D','F','J','K'];
@@ -13709,6 +13769,7 @@ window.rhythmAnalytics={
   checkSong:rhProbeSong,
   play(track){arcOpen('rhythm');return rhStart(track)}
 };
+/*@file src/games/anime-rhythm-play.js*/
 function rhTime(run,stamp=performance.now()){
   // <audio>-element songs: clock from the element before it starts, its currentTime after.
   if(run.el)return run.el.currentTime;
@@ -14030,6 +14091,7 @@ function rhHTML(){
     </details>
   </section>`;
 }
+/*@file src/fun/fun-pages.js*/
 const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'Direction Map',desc:'MRT map, route finder & live bus arrivals.'}];
 const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
 const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',guitar:'#f59e0b',mrt:'#10b981',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
@@ -14461,6 +14523,7 @@ function gamesPage(){
   }
 }
 function animeHubPage(){gamesPage()}
+/*@file src/anime/stories.js*/
 /* ---------- Interactive anime stories ---------- */
 const STORY_STYLES=['School life','Action adventure','Fantasy','Mystery','Sports','Sci-fi','Romance'];
 const STORY_ART_JOBS=new Map(),STORY_ART_ERRORS=new Map();
@@ -14975,6 +15038,7 @@ async function storyGenerate(story,base,value){
   }
 }
 
+/*@file src/manga/library.js*/
 /* ---------- Manga (Mihon-inspired Library, Browse, Local CBZ/images & Reader) ---------- */
 const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_AL_TOK_KEY='amlq-manga-al-tok',MG_DEFAULT_PROXY='https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
 const MG_WORKER_CODE=`export default {
@@ -16491,6 +16555,7 @@ function mgToggleRead(mangaId,chId){
     if(ch)mgPushAniListProgress(MG.cur,mgChLabel(ch));
   }
 }
+/*@file src/manga/offline.js*/
 /* ---------- Offline Manga Downloads (IndexedDB) ---------- */
 const MG_DL_IDX_KEY='mg-dl-idx';
 const MG_DL_BUSY={};
@@ -16713,6 +16778,7 @@ async function mgOpenLocalFiles(fileList){
     if(request===mgLocalRequest&&VIEW==='manga'){MG.err='Could not open local manga: '+(e.message||e);mangaPage()}
   }finally{if(MG.blobs[0]!==imgs[0])for(const url of imgs)URL.revokeObjectURL(url)}
 }
+/*@file src/manga/voice-over.js*/
 const MG_VO_SVG=on=>on?'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
 const MG_BGM={ctx:null,gain:null,timer:null,nodes:[],mode:'off'};
 function mgBgmStop(){
@@ -17123,6 +17189,7 @@ async function mgVoiceLoop(startIdx){
   }
   if(MG_VO.run===runId)mgVoiceStop();
 }
+/*@file src/manga/reader.js*/
 function mgClearOtherReaderImages(){
   const reader=MG.reader;
   reader?.privateImageController?.abort();
@@ -17468,6 +17535,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key===' '){e.preventDefault();mgStepPage(1)}
   }
 });
+/*@file src/manga/browse.js*/
 /* covers found on AniList for MangaDex titles: {key: address, or '' when there is none} */
 const MG_COV_KEY='amlq-mg-covers';
 const mgCovKey=m=>m.alId?'a'+m.alId:mgNormTitle(m.title||'').slice(0,80);
@@ -17575,6 +17643,7 @@ function mangaCardHTML(m,idx,fromLib,rank){
     </button>
   </article>`;
 }
+/*@file src/manga/saved-links.js*/
 function mgOpenSavedLink(item,owner=''){
   const url=mgLinkUrl(item.url);
   if(!url||owner&&owner!==mgOtherOwner())return;
@@ -17962,6 +18031,7 @@ function mgOtherSearchHTML(formats){
     MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:
     !MG.q?mgSearchSuggestionsHTML(recents):'');
 }
+/*@file src/manga/page.js*/
 function mangaPage(){
   VIEW='manga';queueMicrotask(mgWatchMore);
   if((MG.activeSrc==='other'&&!mgOtherOwner())||!mgOtherItemAllowed(MG.cur))mgOtherReset();
@@ -18401,6 +18471,7 @@ function mangaPage(){
     dr.ondrop=e=>{e.preventDefault();dr.classList.remove('drag');mgOpenLocalFiles(e.dataTransfer?.files)};
   }
 }
+/*@file src/watch/basics.js*/
 /* ---------- Anime Watch (Stream-first AniList Browser, 2-Way Sync & In-Site Player) ---------- */
 const AW_LIB_KEY='amlq-aw-lib',AW_LIB_FOLDERS_KEY='amlq-aw-lib-folders',AW_API_KEY='amlq-aw-api';
 const AW={tab:'catalog',faView:'all',cat:'TRENDING_DESC',q:'',items:[],loaded:false,browseRequest:0,busy:false,err:'',sel:null,eps:[],epBusy:false,epErr:'',curEp:null,streamUrl:'',streamMode:'trailer',subDub:'sub',themes:[],alBusy:false,alMsg:'',ytId:'',ytList:'',apiTest:'',episodeRequest:0,playRequest:0,playErr:'',sources:[],licensed:[],videoInput:'',localUrl:''};
@@ -18534,6 +18605,7 @@ async function awLicensedEpisodes(item){
     if(VIEW==='anime-watch')animeWatchPage();
   }catch{}
 }
+/*@file src/watch/episodes.js*/
 const AW_YT_CH=/^(muse|ani-one|anione|tropics anime|crunchyroll|tms anime|anime! on tms official channel$|it['’]s anime|gundam\.?info|gundam channel intl\b|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro ?crush|viz)/i;
 const awAgoDays=a=>{const m=String(a||'').match(/(\d+)\s*(second|minute|hour|day|week|month|year)/i);if(!m)return 9999;return +m[1]*({second:0,minute:0,hour:1/24,day:1,week:7,month:30,year:365})[m[2].toLowerCase()]};
 const awSecs=l=>(l||'').split(':').reduce((t,x)=>t*60+(+x||0),0);
@@ -19093,6 +19165,7 @@ async function awLoadFullAnime(extra){
   }
 }
 const awPos=id=>(ls.get('amlq-aw-pos',{})[id])||{t:0,d:0};
+/*@file src/watch/player-controls.js*/
 const awFmt=t=>{t=t|0;const h=t/3600|0,m=(t%3600)/60|0,x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 function awEpAt(id){const p=awPos(id);if(!p.d||p.d<3600)return 0;const n=Math.max(1,Math.round(p.d/1440));return Math.min(n,Math.floor(p.t/(p.d/n))+1)}
 function awPosLabel(id){const p=awPos(id);if(!p.t)return '';const e=awEpAt(id);return (e?'Ep '+e+' · ':'')+awFmt(p.t)+(p.d?' / '+awFmt(p.d):'')}
@@ -19266,6 +19339,7 @@ async function awFindYtEpisodes(item){
   }catch{AW.ytEpsMsg='YouTube search failed. Try again later.'}
   finally{if(AW.sel===item){AW.ytEpsBusy=false;if(VIEW==='anime-watch')animeWatchPage()}}
 }
+/*@file src/watch/title-details.js*/
 async function awOpenDetail(item){
   awResetPlayback();++AW.episodeRequest;
   AW.sel=item;AW.eps=[];AW.licensed=[];AW.epBusy=false;AW.epErr='';AW.themes=[];AW.ytId='';AW.ytList='';AW.videoInput='';
@@ -19379,6 +19453,7 @@ function awLoadHls(){
     document.head.append(script);
   });
 }
+/*@file src/watch/playback.js*/
 const AW_WATCH_LOADING_MESSAGES=new Set([
   'Loading the provider stream…','Loading video…','Buffering video…','Buffering the requested position…',
   'Trying another playback method…','Returning to the last playable position…',
@@ -19659,6 +19734,7 @@ function awRenderEpisodePlayer(){
   }
   void next();
 }
+/*@file src/watch/sources.js*/
 function awOfficialEmbed(url){
   if(url?.protocol!=='https:'||url.port)return null;
   if(['hentaicity.com','www.hentaicity.com'].includes(url.hostname)){
@@ -20468,6 +20544,7 @@ async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted,{backgr
   if(!config?.endpoint||!config.token)throw new Error('Connect the hosted downloader in Settings → Connections to load this source.');
   return readHost(config,signal);
 }
+/*@file src/watch/find-episodes.js*/
 const awEpisodeSearches=new Map();
 function awSeriesEpisode(title){
   const text=String(title||'').trim();
@@ -20814,6 +20891,7 @@ function awPlayVideoInput(value,resume=null){
   }
   awRedrawPlayback();
 }
+/*@file src/watch/downloads.js*/
 function awWhen(sec){
   if(!sec||sec<=0)return 'Airing now';
   const d=Math.floor(sec/86400),h=Math.floor((sec%86400)/3600);
@@ -21519,6 +21597,7 @@ function awDownloaderSettingsHTML(){
         <p class="mut aw-host-status" role="status" style="margin:6px 2px 0;font-size:12px"></p>
   </div>`;
 }
+/*@file src/watch/library.js*/
 function awLibraryTabs(action,active,label){
   const current=active==='history'?'history':'library';
   return `<div class="set-tabs" role="tablist" aria-label="${esc(label)}">${[['library','Library'],['history','History']].map(([key,text])=>
@@ -21892,6 +21971,7 @@ function awAnimeLibraryTree(){
   if(folders.size!==before)ls.set(AW_LIB_FOLDERS_KEY,[...folders.values()]);
   return folders;
 }
+/*@file src/watch/library-folders.js*/
 function awLibraryFolderTrail(folders,id){
   const trail=[],visited=new Set();
   while(folders.has(id)&&!visited.has(id)){
@@ -22195,6 +22275,7 @@ function awBindLibraryFolderUI(panel,opts){
     });
   }
 }
+/*@file src/watch/library-clips.js*/
 function awLibraryCompilationRows(favorites,folders,folder){
   if(AW.smartLibrarySelMode){
     return awVisibleLibraryRows(favorites,folder).filter(row=>AW.smartLibrarySel?.has(row.url));
@@ -22810,6 +22891,7 @@ function awFavoriteButton(){
   const saved=awFavorites().some(row=>row.url===item.url);
   return `<div class="row"><button type="button" class="chip" data-a="aw-favorite" aria-pressed="${saved}">${saved?'Remove from Library':'Add to Library'}</button><span id="aw-favorite-status" class="mut" role="status"></span></div>`;
 }
+/*@file src/watch/link-player.js*/
 const awFloatToolsHTML=()=>`<div class="aw-float-tools"><button type="button" data-aw-float-drag aria-label="Move mini-player" title="Drag mini-player">⠿</button><button type="button" data-aw-float-restore aria-label="Restore video size" title="Restore video size">↙</button></div>`;
 function awLinkPlayerHTML(){
   return `<div class="compilation-player" id="aw-link-player" tabindex="0" aria-label="Video player">
@@ -23359,6 +23441,7 @@ function awBindPasteVideo(smart){
     }
   };
 }
+/*@file src/watch/page.js*/
 function awPlaybackStatusHTML(inPlayer=false){
   const smart=awLinkPageActive();
   if(smart&&!inPlayer&&AW.streamMode==='episode'&&AW.streamUrl)return '';
@@ -23814,6 +23897,7 @@ function awAction(a,b){
   if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,u);awSyncAniList();return}
 
 }
+/*@file src/manga/actions.js*/
 function mangaAction(a,b){
   const v=b?.dataset?.v||'';
   if(a==='mg-tab'){
@@ -24037,6 +24121,7 @@ function mangaAction(a,b){
   else if(a==='mg-mark'&&MG.cur){mgToggleRead(MG.cur.id,v)}
   else if(a==='mg-match-dex'){mgMatchOnDex()}
 }
+/*@file src/games/chess-page.js*/
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
   const active=app.contains(document.activeElement)?document.activeElement:null;
@@ -24324,6 +24409,7 @@ function bindChessBoard(st){
 const restrictedAnime={allowed:false,unsub:null,run:null,pending:null,error:'',sourceUrl:'',hintAudio:null};
 const bonusQuiz={run:null,pending:null,error:'',lastStart:null,mode:'full'};
 const UNLIMITED_COVER_PREFS='amlq-unlimited-cover-variants';
+/*@file src/quiz/unlimited.js*/
 const unlimitedCover={open:false,titleUrl:'',coverUrl:'',request:null,preview:null,message:''};
 function stopUnlimitedQuizHint(){
   if(!restrictedAnime.hintAudio)return;
@@ -24556,6 +24642,7 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
   });
 }
 
+/*@file src/watch/watch-together.js*/
 /* Private browser-to-browser playback. Firestore carries pairing data only. */
 const WATCH_ROOM_TTL=3*60_000,WATCH_ROOM_HEARTBEAT=60_000,WATCH_BLOCK=32*1024,WATCH_MAX_FILES=1000;
 const WATCH_SAVE_MESSAGE_LIMIT=48*1024;
@@ -26090,6 +26177,7 @@ window.addEventListener('pagehide',()=>{
   }else watchLiveClose();
 });
 
+/*@file src/watch/phone-link.js*/
 function bonusPhoneHelp(){
   return `<details class="bonus-phone">
     <summary>${ic('play')} Watch on your phone</summary>
@@ -26104,6 +26192,7 @@ function bindBonusPhone(panel){
   panel.querySelector('#watch-live-connect').onclick=()=>watchLiveJoin('',true);
   panel.querySelector('#watch-live-join-button').onclick=()=>watchLiveJoin();
 }
+/*@file src/watch/clip-setup.js*/
 function bonusQuizSetup(){
   const settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{})};
   const minutes=typeof settings.minutes==='string'&&+settings.minutes>0?settings.minutes:'5';
@@ -26408,6 +26497,7 @@ function bindWatchSources(panel,library,savedCount,onChange){
   refresh();
   return {refresh};
 }
+/*@file src/watch/clip-folders.js*/
 function bonusTitleFromName(name){
   return name.replace(/\.[^.]+$/,'')
     .replace(/(?:-\d+)?[_ .-](?:360p|480p|540p|576p|720p|1080p|1440p|2160p|4k)$/i,'')
@@ -26704,6 +26794,7 @@ async function bonusVideoDuration(clip,signal){
   if(duration)bonusDurations.set(clip.id,duration);
   return duration;
 }
+/*@file src/watch/scenes.js*/
 const WATCH_SCENE_PROFILE='profile';
 const watchSceneRecords=owner=>bonusClipStorage('readonly',store=>store.index('owner').getAll(owner),'scenes');
 const watchSceneClipId=clip=>JSON.stringify(clip.sourceId?[clip.sourceId,clip.watchFolder,clip.file.name]:[clip.id]);
@@ -26955,6 +27046,7 @@ async function startBonusQuiz(reuseSettings=null){
     }
   }
 }
+/*@file src/watch/saved-clips.js*/
 const watchSavedThumbnailKey=(owner,row)=>'rq-watch-thumbnail:'+owner+':'+row.at+':'+pageHash(JSON.stringify(row.clips[0]));
 function watchSavedThumbnail(owner,row){
   const image=ls.get(watchSavedThumbnailKey(owner,row),'');
@@ -27359,6 +27451,7 @@ function playWatchPlaylist(run){
   });
   seekTo(run.position);
 }
+/*@file src/watch/export.js*/
 function waitForBonusMedia(media,event,signal){
   return new Promise((resolve,reject)=>{
     const listeners=new AbortController();
@@ -27647,6 +27740,7 @@ function awRenderSavedCompilations(owner){
     catch{app.querySelector('#watch-saved-status').textContent='Could not remove this compilation.'}
   };
 }
+/*@file src/watch/smart-watch.js*/
 let SWF_TAB='link',awFolderTab='choose';
 const awBrowsePositions=new Map();
 const awLandscape=matchMedia('(orientation:landscape) and (max-height:600px)');
@@ -27850,6 +27944,7 @@ function smartWatchPage(){
     refreshBonusPlay();
   }
 }
+/*@file src/games/anime-answers.js*/
 const animeAnswerKey=text=>text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 function animeTitleSuggestions(titles,query){
   const key=animeAnswerKey(query);
@@ -27909,6 +28004,7 @@ function mountAnimeTitleInput(run){
     if(option)choose(Number(option.dataset.uqMatch));
   });
 }
+/*@file src/watch/clip-page.js*/
 function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   if(bonus)return smartWatchPage();
   if(!canOpenUnlimitedQuiz()){guessAction('guess-mode',{dataset:{v:'scene'}});return}
@@ -28039,6 +28135,7 @@ async function restrictedAnimeAction(action,choice){
   }
   if(VIEW==='restricted-anime'||VIEW==='bonus-quiz')restrictedAnimePage();
 }
+/*@file src/main/icons.js*/
 /* swap emoji in the page for the line icons above (skips chat, inputs and the chess board) */
 const EMOJI_ICON={'❓':'help','📖':'book','🆕':'star','🚀':'zap','🔢':'hash','🔀':'shuffle','✅':'check','📝':'note','🗺':'map','🗺️':'map','📄':'file','💡':'bulb','🚩':'flag','📚':'book','📘':'book','🎮':'gamepad','👤':'user','📋':'clipboard','🗑️':'trash','🗑':'trash','✨':'bulb','🪙':'coin','🔞':'eyeoff','⚡':'zap','🎬':'film','🎵':'music','🧑':'user','🎌':'tv','🏆':'trophy','📷':'camera','🔍':'search','↩️':'undo','✏️':'pencil','👥':'users','⚙️':'gear','📁':'folder','⭐':'star','⏳':'hourglass','⏰':'clock','🗓':'calendar','🗓️':'calendar','🎯':'target','💻':'code','🎉':'star','🔗':'link','👋':'wave','📤':'share','🙂':'user','🌐':'globe','🤖':'bot','🏁':'flag','🏳️':'flag','🖼️':'image','📄':'file','⏱️':'clock','⏱':'clock','💬':'chat','🎨':'palette','📝':'pencil','✅':'check','📥':'inbox','🔒':'lock','🛡️':'shield','🟢':'dot','♟️':'pawn','🎲':'dice'};
 const EMOJI_RE=new RegExp(Object.keys(EMOJI_ICON).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu');
@@ -28064,6 +28161,7 @@ function iconize(root){
 }
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
+/*@file src/main/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
 const APP_SHELL_VERSION=424; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
@@ -28284,6 +28382,7 @@ function markUpdateSeen(){
   new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(scan)}).observe(document.body,{childList:true,subtree:true});
   scan(document.body);
 })();
+/*@file src/ai/web-quiz.js*/
 function webTabs(cur){
   /* the Character tab is now the Character question type inside Scene & Opening (with an optional anime name) */
   const t=[['scene','guess-mode','scene','Scene & Opening','film']];
@@ -28370,6 +28469,7 @@ async function generateWebQuiz(){
   finally{webQuiz.busy=false;if(VIEW==='webquiz')webQuizPage()}
 }
 
+/*@file src/ai/make-quiz.js*/
 const AI_JSON_CACHE=new Map(),AI_JSON_INFLIGHT=new Map();
 async function askJson(prompt,model=SAMPLE,extra={}){
   const useCache=extra.cache===true;
@@ -28448,6 +28548,7 @@ async function gen(mix){
   GENMSG='Added '+good.length+' of '+n+' requested questions.';if(VIEW==='home'){if(quizKey()===job.quiz)start(good.map(q=>q.id));else home()}
 }
 
+/*@file src/projects/linked-folders.js*/
 /* ---------- Projects page: switch, create from uploaded files, add files, delete ---------- */
 /* ----- Project overview (landing page): quiz progress, pending to-do items from the Tracker, and a timeline of tests and deadlines ----- */
 /* ---------- Linked Folders Manager (Projects, Timetable, Tracker) ---------- */
@@ -28816,6 +28917,7 @@ function lfCopyPath(path,where){
   if(where==='tt'){TT.msg='Copied default Timetable folder path — paste it in the folder picker address bar.';timetablePage()}
   else{LF.msg='Copied default Project folder path — paste it in the folder picker address bar.';projects()}
 }
+/*@file src/projects/overview.js*/
 const ovKey=()=>'amlq-timeline:'+(tkPid()||'aml');
 const ovLoadProj=pid=>{const a=ls.get('amlq-timeline:'+pid,[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))};
 function ovSaveProj(pid,a){ls.set('amlq-timeline:'+pid,a.slice(0,200));checkTimelineReminders()}
@@ -29189,6 +29291,7 @@ const OV_CLASSES=[
     {time:'16:00 – 16:50',mod:'MLO',kind:'Lecture (IT2223 LEC01)',loc:'E-Learning SIT',lec:'CHOWKIMFOO',wks:'Wk 1–17',elearn:true}
   ]}
 ];
+/*@file src/timetable/classes.js*/
 const OV_CLASSES_KEY='amlq-weekly-classes';
 const OV_CLASS_OPTIONS={
   details:{label:'Show class details'},
@@ -29730,6 +29833,7 @@ const ovIn=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((ovDay(d
 const ovWhen=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
 const OV={form:false,edit:null,imp:null,msg:'',view:ls.get('amlq-ov-view','sem')==='today'?'today':'sem',mode:ls.get('amlq-ov-mode','weeks')==='list'?'list':'weeks',prefillDate:'',detail:!!ls.get('amlq-ov-detail',false),pending:!!ls.get('amlq-ov-pending',false),wkExp:new Set()};
 const ovMon=d=>d.toLocaleDateString(undefined,{month:'short'});
+/*@file src/timetable/dates.js*/
 /* ----- dates typed in any common format: "23/11", "23 Nov 2026", "Nov 23", "next fri", "in 3 days", "week 6 sun" (day first, like in Singapore) ----- */
 const OV_MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],OV_WD=['sun','mon','tue','wed','thu','fri','sat'];
 const OV_MONTH_NAMES=['january','february','march','april','may','june','july','august','september','october','november','december'];
@@ -29771,6 +29875,7 @@ function ovParseDate(raw,w1=ovW1()){
   }
   return x&&x.getFullYear()>=2000&&x.getFullYear()<=2099?ovIso(x):'';
 }
+/*@file src/timetable/read-plan.js*/
 /* ----- lesson plan / timetable PDF: read where each piece of text sits, find the Week column, then the tests and deadlines in each week ----- */
 const OV_KEY=/\b(tests?\s*\d*|quiz(?:zes)?|exam|mcq|assignments?|assn\s*\d*|proj\s*\d|project|presentation|interview|practical\s*\d|submission|deadline|due|pitch)\b/i;
 const OV_STRONG=/%|\bdue\b|deadline|submi|\btest\s*\d|\bquiz\s*\d|exam|mcq|interview|presentation|releas/i;
@@ -30003,6 +30108,7 @@ function ovHint(){
   h.className='ov-dhint'+(v&&!d?' bad':'');
   h.textContent=!v?'Type it any way: 23/11, 23 Nov, next Fri, in 3 days'+(ovW1()?', week 6 Sun':''):d?'✓ '+ovDay(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+ovWhen(ovIn(d)):/\b(week|wk)\b/i.test(v)&&!ovW1()?'Set "Week 1 starts on" first (import a timetable), or type the date.':'Can’t read this date. Try 23/11/2026 or 23 Nov.';
 }
+/*@file src/timetable/import.js*/
 /* ----- import a timetable / lesson plan PDF: read it, show what was found, you tick and fix, then add ----- */
 function ovImpRaw(items){
   const rows=[];for(const i of items.slice().sort((a,b)=>a.p-b.p||b.y-a.y||a.x-b.x)){let r=rows.find(r=>r.p===i.p&&Math.abs(r.y-i.y)<3);if(!r){r={p:i.p,y:i.y,c:[]};rows.push(r)}r.c.push(i)}
@@ -30565,6 +30671,7 @@ app.addEventListener('change',e=>{
   if(t.id==='tt-day-pick'&&t.value){TT.selDate=t.value;TT.clsMode='day';ls.set('amlq-cls-mode','day');timetablePage();return}
   if(t.id==='ov-kind'){const m=document.getElementById('ov-tmeta');if(m)m.hidden=t.value!=='test'}
 });
+/*@file src/timetable/event-details.js*/
 let OV_DET={id:'',pid:'',from:'overview'};
 function ovMatchClass(e){
   const list=ovGetClasses();
@@ -30857,6 +30964,7 @@ function ovSaveForm(allMode){
     if(!list.length)offerTimelineReminders();
   }
 }
+/*@file src/timetable/page.js*/
 function ttProjectFilters(projects,events){
   const counts=new Map();
   for(const e of events)counts.set(e._projectId,(counts.get(e._projectId)||0)+1);
@@ -31057,6 +31165,7 @@ function overviewPage(){
   OV.msg='';ovHint();ovUpdateImport();if(typeof ovSyncLinkFoldersBtn==='function')void ovSyncLinkFoldersBtn();if(timelineView==='sem'&&OV.mode==='weeks')ovCenterNowWeek();if(timelineView==='week')ovCenterTodayClass();
 }
 app.addEventListener('keydown',e=>{if((VIEW==='overview'||VIEW==='timetable')&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm(VIEW==='timetable')}});
+/*@file src/files/linked-notes.js*/
 /* Linked Markdown files and their browser copies are scoped to the current account. */
 let obsidianState,obsidianDatabase;
 const OBS_DEF_PATH='%USERPROFILE%\\OneDrive\\Desktop\\My Work\\#Poly - New Laptop\\Obsidian Note Taker (NYP Edition)';
@@ -31218,6 +31327,7 @@ async function* obsidianFiles(dir,prefix=''){
     else if(/\.md$/i.test(path))yield [path,()=>entry.getFile()];
   }
 }
+/*@file src/files/note-pictures.js*/
 const OBS_IMG_EXT=/\.(png|jpe?g|webp|gif|svg|avif|bmp)$/i;
 const OBS_IMG_CACHE=new Map();
 function obsImgDocId(name){return 'obs-img-'+obsNoteId(String(name||'').split('/').pop().toLowerCase()).replace(/^obs-n-/,'')}
@@ -31508,6 +31618,7 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
     if(!quiet||previousFolder!==state.folder||previousMessage!==state.message)obsidianDraw(state);
   }
 }
+/*@file src/files/note-editor.js*/
 async function obsidianSaveNote(state){
   const folderIn=document.getElementById('obs-ed-folder')?.value||'';
   const customIn=document.getElementById('obs-ed-custom')?.value||'';
@@ -32228,6 +32339,7 @@ function obsidianDraw(state){
   }
   if(focus)document.getElementById('obs-query')?.focus({preventScroll:true});
 }
+/*@file src/files/explorer.js*/
 /* ---------- Files: Obsidian-grade unified File Explorer, Editor & Mobile Cloud Bridge ---------- */
 const FX_RECENT_KEY='amlq-fx-recent',FX_STARS_KEY='amlq-fx-stars',FX_TABS_KEY='amlq-fx-tabs';
 const FX_PIN_MAX_BYTES=700*1024,FX_PIN_MAX_COUNT=20;
@@ -32546,6 +32658,7 @@ async function fxSyncToCloud({quiet=false}={}){
   finally{FX.busy=false;if(VIEW==='files')fxDraw()}
 }
 
+/*@file src/files/tree.js*/
 /* Tree & Deep Index */
 async function fxKids(p){
   if(!FX.kids.has(p)){
@@ -32811,6 +32924,7 @@ function fxDraw(){
   if(FX.sel)fxShow(FX.sel,false);
 }
 
+/*@file src/files/drag-and-drop.js*/
 /* Drag & drop (internal move with auto-expand & drop-to-root + external OS file drop) */
 let fxHoverTimer=0;
 function fxBindTreeDrag(){
@@ -33253,6 +33367,7 @@ async function fxSaveActive(quiet=false,skipHist=false){
   }catch(e){FX.msg='Could not save: '+(e?.message||e);fxDraw()}
 }
 
+/*@file src/files/windows.js*/
 /* Modals: Create Note/File/Folder, Rename, Move, Delete, Upload */
 function fxClosePop(){document.getElementById('fx-pop-bd')?.remove()}
 function fxOpenCreateModal(kind='note',defaultDir=''){
@@ -33564,6 +33679,7 @@ async function fxGetChatContext(){
   if(!text)return `Open file in Files: ${path}`;
   return `Currently open file in Files (${path}):\n${text.slice(0,12000)}`;
 }
+/*@file src/files/undo-and-find.js*/
 /* History (Undo / Redo / Revert) + Find in File (Ctrl+F) + Select All (Ctrl+A) */
 function fxInitHist(path,text){
   if(!FX.hist.has(path))FX.hist.set(path,{stack:[text],idx:0,baseline:text});
@@ -34094,6 +34210,7 @@ const NPEXT=/\.(pdf|docx|pptx|html?|ipynb|txt|md|py|csv|json|jpe?g|png|webp|heic
 let NPNAME='',NPFOCUS='',NPRETRY=false;
 const npPrivacy=()=>projectMethod()==='manual'?'Your files are read in this browser. Nothing is sent anywhere until you paste the prompt into your AI yourself.':`Your files are read in this browser and sent only to ${AINAME}${SAMPLE?.prov?' with your own key':''}${provNow()==='lmstudio'&&provChain()[0]?' (or to '+PROVS[provChain()[0]].name+' when LM Studio is off)':''} to write questions. Other students can't see your projects.`;
 function npPicked(){return NPSEL.slice()}
+/*@file src/files/add-files.js*/
 /* add picked or dropped files; folders keep only supported files, sorted by path */
 function npAdd(list,fromDir){
   let fs_=[...list];
@@ -34463,6 +34580,7 @@ async function gtest(pv=SAMPLE?.prov){
   catch(e){GMSG=errMsg(e)}
   if(VIEW==='settings')settings();
 }
+/*@file src/projects/share-and-import.js*/
 /* ---------- Export / import / shared ---------- */
 const PFMT='revision-quiz-project';
 function cleanProj(o){
@@ -34610,6 +34728,7 @@ async function pollLaptopMusic(){
 }
 document.addEventListener('visibilitychange',watchLaptopMusic);
 
+/*@file src/music/spotify.js*/
 /* Spotify connect: shows and controls what is playing on the student's Spotify account (phone, laptop, any device).
    Uses Spotify's sign-in with PKCE, so no secret is stored in this page. */
 const SPOTIFY_CLIENT_ID='08159f6ec76a4a91be72a226301bf0e3';
@@ -34846,6 +34965,7 @@ function youtubeId(value){
   }catch{return ''}
 }
 
+/*@file src/music/player.js*/
 function loadYouTube(){
   if(window.YT?.Player)return Promise.resolve();
   if(youtube.api)return youtube.api;
@@ -35297,6 +35417,7 @@ if('mediaSession' in navigator){
   Object.entries(actions).forEach(([action,handler])=>{try{navigator.mediaSession.setActionHandler(action,handler)}catch{}});
 }
 
+/*@file src/main/study-timer.js*/
 /* study timer: counts down even when the panel is closed; the time shows on the menu bubble */
 const STUDY_TIMER_KEY='rq-study-timer';
 const timer=Object.assign({len:1500,left:1500,end:0,run:false},ls.get(STUDY_TIMER_KEY,null)||{});
@@ -35431,6 +35552,7 @@ function placeMenuLauncher(fab=document.getElementById('menufab')){
     fab._place?.();
   }
 }
+/*@file src/main/bubble-menu.js*/
 const FAB_CUSTOM_KEY='amlq-fab-shortcuts';
 const FAB_DEF_IDS=['calc','ai','timer','search','reminders','note','chat','music'];
 function fabShortcuts(){
@@ -35668,6 +35790,7 @@ function fabPick(id){
   if(id==='timer'){const t=document.getElementById('timer-panel');if(t&&!t.hidden){closeTimer();return}if(PHONE()){closeCalculator();if(!musicIsPinned())closeMusic();if(CHATOPEN)chatClose()}openTimer();return}
   if(id==='music'&&!UTILITY_MOBILE.matches)toggleMusicPanel();
 }
+/*@file src/music/window.js*/
 const MUSIC_PINNED='rq-music-pinned',MUSIC_BAR_POS='amlq-pos-music-bar',MUSIC_BAR_LOCK='amlq-music-bar-lock';
 const MUSIC_COMPACT_POS='rq-music-compact-pos';const MUSIC_HIDE_SECS='rq-music-hide-secs',MUSIC_HIDE_OPTS=[3,5,10,30,60,0];
 /* how long minimized Music stays before hiding (0 = never hide) */
@@ -36186,6 +36309,7 @@ async function appendMusic(tracks){
 }
 
 const YTM_TOK_KEY='amlq-ytm-tok';
+/*@file src/music/search.js*/
 const ytmState={token:'',busy:false,playlists:[],message:'',needEnableApi:false,tab:'search'};
 try{ytmState.token=sessionStorage.getItem(YTM_TOK_KEY)||''}catch{}
 function ytmDraw(){
@@ -36441,6 +36565,7 @@ async function editMusic(action,id){
   finishMusicEdit();
 }
 
+/*@file src/main/calculator.js*/
 /* Arithmetic only: the calculator never evaluates JavaScript. */
 function calculate(text){
   const src=text.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
@@ -36577,6 +36702,7 @@ function calculatorInput(key){
   calcState.input=input.value;input.focus();
 }
 
+/*@file src/settings/settings.js*/
 function settingsProvider(){
   const current=provNow();
   const shown=p=>p==='lmstudio'?LMS_OK:!!PROVS[p]?.key&&!PROVS[p].hidden;
@@ -36719,6 +36845,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
     connectionServiceCard('search','Web Search','Site discovery',
       'Uses your Serper connection to find sites in Analytics.','https://google.serper.dev/search','',connected));
 }
+/*@file src/settings/backup.js*/
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
 function aiExportText(){
   const L=String.fromCharCode,lines=[],date=new Date().toISOString().slice(0,10);
@@ -36960,6 +37087,7 @@ function ovRename(){
   i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true)}else if(e.key==='Escape')done(false)});
   h.querySelector('#ov-name-ok').onclick=()=>done(true);h.querySelector('#ov-name-no').onclick=()=>done(false);
 }
+/*@file src/projects/edit-project.js*/
 let EDQMSG='';
 const edIsOpen=id=>(PROJ?PROJ.id:'aml')===id;
 /* Edit project: the name, and the quiz topics, save separately */
@@ -37036,6 +37164,7 @@ async function delProj(id){
 
 let MODAL=null;
 function closeModal(){if(MODAL){MODAL.close?.();MODAL.remove();MODAL=null}}
+/*@file src/main/pop-ups.js*/
 /* Age, rules and the optional usage counts. Nothing is counted until the person says yes. */
 const AGREE={ok:()=>ls.get('amlq-agree',0)>=1,usage:()=>ls.get('amlq-usage-ok',null)===true};
 const agreeBoxes=()=>`<div class="agree-list"><label class="agree-row"><input type="checkbox" data-agree="rules"${AGREE.ok()?' checked':''}><span><b>I’m 13 or older</b><small>I agree to the <button type="button" class="agree-link" data-a="rules-open">rules</button> and <button type="button" class="agree-link" data-a="privacy-policy">privacy policy</button></small></span></label>
@@ -37105,6 +37234,7 @@ function resumeAny(){
   if(S&&!S.mode&&!S.done&&Array.isArray(S.ids)&&S.ids.some(id=>!S.res[id]))return {cur:true};
   return continueItems()[0]||null;
 }
+/*@file src/quiz/start-and-check-code.js*/
 function quizStart(){
   if(!CFG.labs.length)return;
   const counts=CFG.mix&&mixTotal(CFG.mix)?CFG.mix:null,allQuestions=!['wrong','right'].includes(CFG.pool);
@@ -37257,6 +37387,7 @@ function buildTest2(){
   return [...multipleChoice,...shuffle(short)];
 }
 
+/*@file src/tracker/basics.js*/
 /* ---------- 📋 Tracker: a project diary (steps by week) + to-do list. Signed-in accounts only.
    Data: one synced key amlq-tracker = {v,owner,cur,people:[{id,name,role,steps:[{id,title,date,why,did[],result,task,status}],todo:[{id,section,text,note,done}],todo0}]}.
    Import reads a Markdown chat export in the browser (tkParse); nothing is sent anywhere. All text is shown with esc(). ---------- */
@@ -37323,6 +37454,7 @@ function tkWeeks(steps){
   return groups;
 }
 
+/*@file src/tracker/chat-import.js*/
 /* ---------- Markdown chat import (local only) ---------- */
 const TK_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
 const TK_MW='(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
@@ -37550,6 +37682,7 @@ function tkParse(text,fname,qualifyHeadings=false){
   return {people:out,msg,fallback};
 }
 
+/*@file src/tracker/copy-for-ai.js*/
 /* ---------- copy a question for any AI; if the clipboard is blocked, show the text in a box to copy by hand ---------- */
 function tkCopy(text,wrap,message='Copied ✓ Paste it into Claude, ChatGPT or Gemini.'){
   const st=wrap?.querySelector('.tk-copied'),fb=wrap?.querySelector('.tk-fb');
@@ -37588,6 +37721,7 @@ function tkFileText(p,f,ss){
   return `I'm working on "${p.name}". My tracker names the file "${f}" in these steps:\n${ss.map(s=>`- ${s.title}${s.who?' ('+s.who+')':''}: ${[s.why,...s.did,s.does].filter(Boolean).join(' ').slice(0,300)}`).join('\n')}\n${code?'\nCode from it:\n'+TK_F3+'\n'+code+'\n'+TK_F3+'\n':''}\nMy question: What does this file do in the project, in simple words? If the tracker does not make it clear, say so.`;
 }
 
+/*@file src/tracker/ai.js*/
 /* ---------- the app's own AI: SAMPLE is the AI picked in Settings → AI (same one the Ask tutor uses) ---------- */
 const tkAI=()=>{try{return SAMPLE||null}catch(e){return null}};
 const tkStr=v=>typeof v==='string'||typeof v==='number'?String(v):'';
@@ -37796,6 +37930,7 @@ function tkSuggHTML(p){
     <div class="row" style="margin-top:10px"><button class="btn" data-tk="sugg-add">Add selected</button><button class="btn alt" data-tk="sugg">Ask again</button></div></section>`;
 }
 
+/*@file src/tracker/page.js*/
 /* ---------- page ---------- */
 function trackerPage(){
   RV=null;
@@ -38077,6 +38212,7 @@ function npMakeTracker(pid,pname){
   const t={id:tkId(),name:tkCut(pname,80)||'Tracker',role:'',proj:pid,updated:Date.now(),steps:[],todo:[],todo0:[]};
   d.people.push(t);d.cur=t.id;tkSave(d,null);
 }
+/*@file src/tracker/github.js*/
 /* ---------- GitHub / GitLab link: read commits and open pull or merge requests into the tracker (read only, nothing is written to the repo) ----------
    The repo link sits on the main tracker (people under it share it); each tracker can have its own username, so only that person's work comes in.
    A token for a private repo stays on this device only (key not starting with amlq-, so it is never synced). */
@@ -38227,6 +38363,7 @@ app.addEventListener('change',e=>{if(VIEW!=='tkview'||e.target.id!=='tk-mapstep'
    Other browsers pick the file each time. Steps match by title + date, to-do items by text. Ticks stay.
    Steps and open to-do items that came from the file and are gone from it are removed; steps from GitHub/GitLab or typed in stay. */
 const TK_FS={busy:false,need:'',chk:{}};
+/*@file src/tracker/linked-folder.js*/
 const tkFsOk=()=>typeof window.showOpenFilePicker==='function'&&typeof indexedDB!=='undefined';
 /* every tracker file picker shares one id, so Chrome opens the folder used last (not Downloads); the first time it starts next to the last file picked */
 async function tkPick(pid,multiple){
@@ -38763,6 +38900,7 @@ function tkReadChecklistHTML(source){
   return {name:tkCut(text(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i,'Imported checklist'),80),
     checklist:{source:raw[2],deadline,summary:text(/<p\s+class=["']sub["'][^>]*>([\s\S]*?)<\/p>/i),sections},todo};
 }
+/*@file src/tracker/checklist-import.js*/
 async function tkImportChecklist(file){
   const scope=lfTrackerScope(),proj=tkPid();
   if(!file||!trackerUser())return;
@@ -39149,6 +39287,7 @@ const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(S.mode||B
 function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.user||SY.user.isAnonymous))return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
+/*@file src/help/help.js*/
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='4.6';
 const CHANGES=[
@@ -39400,6 +39539,7 @@ function fbCopy(){
   navigator.clipboard?.writeText(md).then(()=>{FBA.msg='Copied '+open.length+' open item'+(open.length===1?'':'s')+'. Paste them to Claude to fix.';adminPage()},()=>{FBA.msg='Could not copy.';adminPage()});
 }
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
+/*@file src/main/navigation.js*/
 /* signed out, these open only when the owner turned them on for guests */
 const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
@@ -39782,6 +39922,7 @@ window.addEventListener('popstate',()=>{
   try{history.pushState({lilGuard:1,act:1,v:VIEW},'')}catch{}
   showModal('Leave LockInLah?','No more pages to go back to. Do you want to leave the app?','Leave',()=>{try{history.go(-4)}catch{}},true,undefined,'Stay');
 });
+/*@file src/main/quick-search.js*/
 /* ---------- Global Quick-Search Spotlight (Ctrl+F on laptop / pull-down at top on mobile) ---------- */
 const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
@@ -40000,6 +40141,7 @@ function updateNavigation(){
   helpDot();
   updateMusicControls();
 }
+/*@file src/main/sidebar.js*/
 /* ---------- Customizable Sidebar (Sections, Pages, Drag & Drop, Save) ---------- */
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
@@ -40340,6 +40482,7 @@ function navBindDrag(dest){
   window.addEventListener('pointercancel',dest._navCancel);
 }
 {const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
+/*@file src/main/phone-menu.js*/
 function mobFolderClose(){
   const sh=document.getElementById('mfs-sheet'),bd=document.getElementById('mfs-bd');
   if(!sh&&!bd)return;
@@ -40493,6 +40636,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;
   openNavPage(page);
 });
+/*@file src/main/page-actions.js*/
 function openNavPage(page){
   if(page===VIEW&&!(page==='entertainment'&&FUN_CUR_FOLDER!=='entertainment')&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   if(page!=='files'&&FX?.expanded){FX.expanded=false;document.body.classList.remove('fx-focus')}
@@ -41304,6 +41448,7 @@ document.addEventListener('keydown',e=>{
   if(!S.res[q.id]&&k in m&&m[k]<q.o.length){selOpt(m[k])}
   else if(k==='enter'){e.preventDefault();const btn=document.querySelector('[data-a=check],[data-a=next]');if(btn&&!btn.disabled)btn.click()}
 });
+/*@file src/account/live-sync.js*/
 /* ---------- Live sync (Firebase): sign in with Google on phone + laptop, data stays in step ---------- */
 const FIREBASE={apiKey:'AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc',authDomain:'revision-quiz-aab03.firebaseapp.com',projectId:'revision-quiz-aab03',storageBucket:'revision-quiz-aab03.firebasestorage.app',messagingSenderId:'156069238223',appId:'1:156069238223:web:2a1a25d886227460f22eba'}; /* public web config; data is protected by Firestore rules (each user can only touch users/{their uid}) */
 const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
@@ -41526,6 +41671,7 @@ async function syncStart(){
     if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}
   },e=>syncStatus(syncErrorText(e)));
 }
+/*@file src/account/claude-app.js*/
 /* ---------- claude.ai version: progress saved in the viewer's own claude.ai account ---------- */
 const cenc=k=>k.replace(/[^A-Za-z0-9-]/g,c=>'_'+c.charCodeAt(0).toString(16)+'_'),cdec=k=>k.replace(/_([0-9a-f]+)_/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
 function cdocs(snap){const a=Array.isArray(snap)?snap:(snap&&(snap.docs||snap.rows||snap.items||snap.data))||[];
@@ -41593,6 +41739,7 @@ async function loadSync(){
   }catch(e){syncStatus('Could not load sync. Check your internet.')}
   SY.loading=false;if(VIEW==='settings')settings();
 }
+/*@file src/account/sign-in.js*/
 const memberRef=uid=>SY.fs.doc(SY.db,'members',uid);
 function clearAppRegistrationWatch(){
   AUTH_SCREEN.unsub?.();
@@ -41851,6 +41998,7 @@ async function syncDeleteAccount(){
   alert('Your account and saved data were deleted.');location.reload();
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);ls.del(APP_REG_CACHE);try{rawSet(SUID,'""')}catch{}await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
+/*@file src/admin/admin.js*/
 /* ---------- Admin: roles live in Firestore (admins/{uid}); the rules in firestore/admin.rules enforce them ---------- */
 /* Four account types. Super admin = the owner UID set by hand in Firebase (restrictedAnimeControl/manager); admin = admins/{uid};
    user = any signed-in Google account; guest = signed out or a live-game nickname (anonymous). */
@@ -42043,6 +42191,7 @@ async function memberPing(){
   try{await SY.fs.setDoc(memberRef(user.uid),{email:maskEmail(user.email),lastSeen:SY.fs.serverTimestamp()},{merge:true})}
   catch{}
 }
+/*@file src/admin/usage.js*/
 /* Usage counts for the admin dashboard: which pages and buttons were used, one small record per account per day.
    Only page names and button codes from the site's own code are saved, never text, titles, searches or file names. */
 const USAGE={pages:{},clicks:{},visits:0,at:0,page:'',off:false,saving:false};
@@ -42536,6 +42685,7 @@ function syncHTML(){
   }
   return h+`<p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`;
 }
+/*@file src/account/sign-in-page.js*/
 /* The website requires Firebase sign-in. The Claude artifact uses its own account. */
 const GATE=!!FIREBASE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
 let ENTERED=false;
@@ -42584,6 +42734,7 @@ function gate(){
     </section>
   </div>`;
 }
+/*@file src/main/reopen-last-page.js*/
 function saveTabView(){
   if(VIEW==='gate'||!app.firstElementChild)return;
   const state={view:VIEW,project:KEY,quizSet:quizSetId,account:SY.user?.uid||null,scroll:window.scrollY};
@@ -42821,6 +42972,7 @@ function restoreTabView(){
   });
   return true;
 }
+/*@file src/settings/install-app.js*/
 const appInstall={prompt:null,worker:null};
 const appInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const appCanInstall=()=>isSecureContext&&'serviceWorker' in navigator&&!(window.claude&&window.claude.use);
@@ -42854,6 +43006,7 @@ if(appCanInstall()){
   });
 }
 const REMINDERS='amlq-sync-timeline-reminders';
+/*@file src/settings/features.js*/
 const REMINDER_OFFER='rq-timeline-reminder-offer';
 let reminderMessage='';
 const remindersAvailable=()=>appCanInstall()&&'Notification' in window;
@@ -42993,6 +43146,7 @@ function enterApp(){
   if(PENDING_VIEW)tkViewOpen();else if(PENDING_JOIN||PENDING_CHESS||PENDING_TCG||PENDING_FRIEND||spotOpen||!restoreTabView())landing();
 }
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
+/*@file src/notes/notes.js*/
 /* ---------- Today/Tomorrow Notes, To-Dos & Reminder Notifications (NT) ---------- */
 const NT_KEY='amlq-daily-notes',NT_LOG_KEY='amlq-notif-log',NT_TT_LINK_KEY='amlq-nt-tt-link',NT_TT_SEEN_KEY='amlq-nt-tt-seen';
 const ntTodayIso=()=>ovIso(new Date());
@@ -43150,6 +43304,7 @@ function ntUpcomingNotes(){
   const tod=ntTodayIso();
   return ntLoad().filter(x=>!x.done&&x.day).sort((a,b)=>(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
 }
+/*@file src/notes/bell-and-reminders.js*/
 const NT_BELL_KEY='amlq-nt-bell';
 function ntUnreadAlertCount(){
   const m=ls.get(NT_BELL_KEY,'all');
@@ -43645,6 +43800,7 @@ function ntOpenModal(startFilter='all'){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
+/*@file src/notes/editor.js*/
 function ntFmtTime12(hm){
   if(!hm||!/^\d{2}:\d{2}$/.test(hm))return '';
   const [h,m]=hm.split(':').map(Number);
@@ -43891,6 +44047,7 @@ function ntBindImageViewer(root){
     viewer.showModal();
   });
 }
+/*@file src/notes/details.js*/
 function ntOpenDetailModal(id){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
   document.getElementById('nt-det-bd')?.dispatchEvent(new Event('nt-close'));
@@ -44181,6 +44338,7 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
   });
   if(draft?.images)void pasteImages(draft.images);
 }
+/*@file src/notes/page.js*/
 const NT_PAGE={noDate:true,date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
 function notePage(){
   VIEW='note';
@@ -44359,6 +44517,7 @@ function notePage(){
   updateAppView();
 }
 
+/*@file src/karaoke/phone-microphone.js*/
 /* ---------- K Sing Phone-as-Microphone Pairing (KM) ---------- */
 const KM={code:'',pc:null,unsub:null,ref:null,remoteStream:null,audioEl:null,monitor:false,status:'idle',localStream:null,muted:false,raf:0,attempt:0,meterContext:null,timer:0,relay:null,relayRef:null};
 const KM_DUO={...KM};
@@ -44949,6 +45108,7 @@ window.addEventListener('pagehide',event=>{
   for(const session of kmSlots)if(session.relay)void kmClose(session);
 });
 
+/*@file src/main/microphone-help.js*/
 /* Nothing was heard: listen to the microphone for a moment and say what is wrong (muted, or just too quiet) */
 async function micWhy(){
   let stream,ctx;
@@ -45005,6 +45165,7 @@ if(GATE){
 else if(FIREBASE&&ls.get(SON,false)&&!(window.claude&&window.claude.use))syncLoad();
 if(window.claude&&window.claude.use)cdbStart();
 if(location.hostname==='localhost')window.__rqsync={SY,syncStart,syncPush,syncHTML,get P(){return P}};
+/*@file src/main/first-visit.js*/
 /* ---------- Priority 1: Unlimited Quiz, Friend Nudge, Folder Onboarding & PWA Share Target ---------- */
 function quizStartUnlimited(){
   const pool=B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&typeMatch(q)).map(q=>q.id);
@@ -45175,6 +45336,7 @@ function openFolderOnboarding(userName=''){
   }catch{}
 })();
 if(!GATE)enterApp();
+/*@file src/page/end.html*/
 }
 </script>
 <template id="privacy-policy-content">

@@ -1,0 +1,22 @@
+/* ---------- Anime Rhythm Game ---------- */
+.kk-source-recovery{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:8px}.kk-source-recovery p{margin:0}
+.kk-source-recovery form{display:flex;gap:6px;flex-wrap:wrap}.kk-source-recovery input{flex:1 1 12rem;min-width:0}
+.rh-setup{display:grid;gap:12px}.rh-intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.rh-intro h3,.rh-intro p,.rh-res p{margin:0}.rh-intro p{font-size:.9rem}.rh-settings{border-top:1px solid var(--line);padding-top:8px}
+.rh-settings summary{cursor:pointer;color:var(--mut)}.rh-settings .row{margin-top:8px;gap:6px}
+.rh-playfield{position:relative}.rh-pause-layer{position:absolute;inset:0;display:grid;place-items:center;background:#090c14b8;border-radius:14px}.rh-pause-layer[hidden]{display:none}
+.rh-stage{display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
+.rh-hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);text-align:center}
+.rh-hud b{display:block;font:700 18px/1.15 'Space Grotesk',Inter,sans-serif;color:var(--co);font-variant-numeric:tabular-nums}
+.rh-hud small{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.rh-cv{width:100%;height:min(420px,54dvh);display:block;border-radius:14px;border:1px solid var(--line);background:#0a0d16;touch-action:none;transition:box-shadow .25s,border-color .25s}
+.rh-cv.fever{border-color:#f472b6;box-shadow:0 0 22px rgba(244,114,182,.35)}
+.rh-circles .rh-cv{height:min(560px,70dvh);touch-action:manipulation}
+@media(max-width:600px){.rh-cv{height:min(300px,38dvh)}.rh-pad{min-height:58px}.rh-circles .rh-cv{height:min(440px,60dvh)}}
+ .rh-pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;touch-action:none;user-select:none}
+.rh-pad{min-height:66px;border-radius:14px;border:2px solid var(--lc,var(--co));background:color-mix(in srgb,var(--lc,var(--co)) 16%,var(--bg));color:var(--ink);font:700 16px/1 'Space Grotesk',Inter,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .06s,background .06s;touch-action:none;-webkit-tap-highlight-color:transparent}
+.rh-pad.hit{transform:scale(.94);background:color-mix(in srgb,var(--lc,var(--co)) 52%,var(--bg));box-shadow:0 0 18px color-mix(in srgb,var(--lc,var(--co)) 55%,transparent)}
+.rh-res{padding:16px;border-radius:14px;background:var(--bg);border:1px solid color-mix(in srgb,var(--co) 40%,var(--line));text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.rh-grade{font:800 44px/1 'Space Grotesk',Inter,sans-serif;color:var(--co)}
+.rh-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px;font-size:13px;color:var(--mut)}
+.rh-stats b{color:var(--ink)}

@@ -1,0 +1,24 @@
+/* friends list rows: tap the name or Chat to open the conversation */
+.fr-list{display:flex;flex-direction:column;gap:8px}
+.fr-row{padding:10px 12px;background:var(--bg)}
+.fr-row.unread{border-color:color-mix(in srgb,var(--co) 60%,var(--line))}
+.fr-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:2px 0}
+.fr-open b{display:flex;align-items:center;gap:8px}.fr-open .mut{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-row.unread .fr-open .mut{color:var(--ink)}
+.fr-dot{width:8px;height:8px;border-radius:50%;background:var(--co);display:inline-block}
+.fr-row .adm-act{display:flex;align-items:center;gap:6px;flex:none}
+.fr-chatbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px}.fr-chatbtn .svi{margin:0}
+.fr-ico{width:38px;height:38px;padding:0!important;justify-content:center}.fr-ico .svi{margin:0}
+.nt-keys{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.nt-keys .chip{margin:0;min-height:36px;padding:4px 8px;font-size:14px}.nt-keys .chip:disabled{opacity:.45}.nt-keys kbd{font:600 11.5px Inter,sans-serif;color:var(--mut);margin-left:4px}.nt-find{display:flex;align-items:center;gap:6px;flex:1 1 100%}.nt-find[hidden]{display:none}.nt-find input{flex:1;min-width:0;margin:0}.nt-find span{font-size:13px;color:var(--mut);white-space:nowrap}mark.nt-hit{background:#fde047;color:#111;border-radius:3px}mark.nt-hit.on{background:#fb923c}@media (hover:none){.nt-keys kbd{display:none}}
+/* play menus, games in the chat, invites */
+.fr-row{position:relative}.fr-menu{position:relative}.fr-menu>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;margin:0;cursor:pointer}.fr-menu>summary::-webkit-details-marker{display:none}.fr-menu>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:4px;min-width:190px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--zone);box-shadow:0 14px 34px rgba(0,0,0,.35)}.fr-menu>div .chip{margin:0;min-height:42px;justify-content:flex-start;gap:10px}.fr-x2{color:var(--no)}
+.fr-linkbox{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.fr-linkbox .btn{margin:0}
+.fr-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;border-bottom:1px solid var(--line)}.fr-games button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 12px;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.fr-games button:hover{border-color:var(--co)}.fr-games span{grid-row:1/3;font-size:22px;color:var(--co);display:grid}.fr-games b{font-size:15px}.fr-games small{color:var(--mut);font-size:13px}
+.fr-invite{display:flex;align-items:center;gap:12px;min-width:min(250px,60vw)}.fr-invite>span{font-size:24px;display:grid}.fr-invite>div{flex:1;min-width:0}.fr-invite small{text-align:left!important;font-size:13px!important;opacity:.85!important;margin:0!important}.fr-invite .btn{margin:0;min-height:40px;padding:6px 16px}.fr-bub.me .fr-invite .btn{background:var(--coi);color:var(--co)}.fr-result{margin:4px 0}
+@media (max-width:620px){.fr-games{display:flex;overflow-x:auto;padding:8px;scrollbar-width:none}.fr-games button{flex:0 0 auto}.fr-linkbox .row,.fr-linkbox .btn{width:100%}.fr-linkbox .btn{justify-content:center}.fr-row{flex-wrap:wrap}.fr-row>.fr-open{flex:1 1 60%}.fr-row .adm-act{width:100%}.fr-row .adm-act>*:not(:last-child){flex:1}.fr-row .adm-act>.fr-menu:last-child{flex:0 0 46px}.fr-nudge1 span{display:none}.fr-menu>summary{width:100%;justify-content:center;min-height:42px}.fr-row .fr-chatbtn{width:auto!important;min-height:42px;padding:6px 14px!important}.fr-row .fr-chatbtn span{display:inline!important}}
+/* invite + add in one card */
+.fr-addbox{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.fr-half{padding:2px 18px}.fr-half:first-child{padding-left:0;border-right:1px solid var(--line)}.fr-half:last-child{padding-right:0}
+.fr-half .lbl{margin:0 0 8px}
+.fr-codeline{display:flex;align-items:center;gap:10px;margin-bottom:12px}.fr-codeline .fr-code{margin:0;font-size:28px}
+.fr-hint{font-size:12.5px;margin:8px 0 0}

@@ -1,0 +1,56 @@
+/* ---------- phone layouts (kept last so the wider-screen rules above cannot win) ---------- */
+.nt-page-title h2 .svi,.nt-page-title h2 svg{margin:0}
+.nt-keys:has(.nt-find[hidden]){display:none}
+.nt-image{position:relative;padding:0;overflow:hidden}
+.nt-image-x{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#000b;color:#fff;font-size:14px;line-height:1;cursor:pointer}.nt-image-x:hover{background:var(--no)}
+#nt-ed-bd .nt-images{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#nt-ed-bd .nt-image img{width:100%;height:130px;object-fit:cover}
+#nt-ed-bd section:has(.nt-images:empty):has(.nt-image-status:empty){display:none}
+:is(#nt-ed-bd,#nt-det-bd) .ov-mfoot{position:sticky;bottom:0;z-index:2;margin-top:0;padding-block:10px;background:var(--zone)}
+@media(max-width:760px){
+  .fx-wrap,.fx-wrap.side-off{grid-template-columns:minmax(0,1fr)}
+  .fx-crumb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.fx-crumb>*{flex:none}
+  .fx-tab{max-width:62vw}
+}
+@media(max-width:600px){
+  /* the round menu button: smaller, out of the way while you scroll down, and never on top of the last row */
+  #menufab{width:48px;height:48px;font-size:20px;right:12px;transition:transform .2s,opacity .2s}
+  body.fab-away #menufab:not(.open):not(.dragging){transform:translateY(24px) scale(.6);opacity:0;pointer-events:none}
+  body:has(#menufab:not([hidden])) .wrap{padding-bottom:76px}
+  /* Timetable */
+  .wrap:has(#tt-tl) .lf-bar{display:none}
+  #tt-tl{padding:12px}
+  .tt-fbar{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .tt-fbar .tt-seg{order:1;width:100%;min-width:0}.tt-fbar .tt-fgrp{order:2;width:auto;flex-wrap:nowrap}.tt-fbar .tt-project-tabs{order:3}
+  .tt-fbar .tt-seg>button{flex:1;padding:5px 4px!important;font-size:12.5px!important}
+  .tt-fbar .tt-project-search{flex:none;width:44px;min-height:44px;padding:0;justify-content:center}.tt-fbar .tt-project-search span{display:none}.tt-fbar .tt-project-search .svi{margin:0}
+  .tt-fbar .tt-fgrp .tt-sq{width:44px;min-height:44px;padding:0}
+  .sem-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px 6px;margin-top:0}
+  .sem-bar .sem-view-acts{display:contents}
+  .sem-bar .sem-filter{grid-area:1/2}.sem-bar .sem-reload{grid-area:1/3}
+  .sem-bar .compact-view-switch{grid-row:2;grid-column:1;justify-self:start}.sem-bar .sem-nav{grid-row:2;grid-column:2/-1;justify-self:end}
+  .sem-bar .sem-filter>div{left:auto;right:-50px}
+  /* Alerts: three tabs that fit their words and numbers */
+  .nt-modal .nt-tabs{grid-template-columns:auto auto auto auto!important}
+  .nt-modal .nt-tabs>button{padding:5px 2px!important;font-size:11.5px!important;gap:3px;min-width:0}.nt-modal .nt-tabs .nt-cnt{min-width:16px;height:16px;padding:0 3px;font-size:10px}
+  /* Note */
+  .nt-add-meta .nt-grp{max-width:100%;min-width:0;flex-wrap:wrap}
+  .nt-add-meta .nt-grp .nt-pre{padding-inline:9px}
+  .nt-day-card{padding:12px}
+  .nt-day-card .nt-acts{display:none}
+  .nt-day-card .nt-row{flex-wrap:nowrap;align-items:center}
+  .nt-day-card .nt-row:has(.nt-click)::after{content:"›";flex:none;color:var(--mut);font-size:20px;line-height:1}
+  /* Chess setup: view choice, settings, then the preview */
+  .ch-setup{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .ch-setup .ch-board-area{display:contents}
+  .ch-setup .ch-board-area>.row{order:1;margin:0!important}.ch-setup .ch-side{order:2}.ch-setup .ch-preview-title{order:3;margin:6px 0 0}
+  .ch-setup .ch-board-area>:not(.row):not(.ch-preview-title){order:4;width:min(100%,360px)!important;margin-inline:auto}
+  .ch-board-area>.row .chips{display:grid;grid-template-columns:1fr 1fr 1.3fr;width:100%}.ch-board-area>.row .chip{min-height:40px!important;padding:3px 4px!important;font-size:12.5px!important;justify-content:center}
+  .ch-themes{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.ch-themes button{min-height:38px}
+  .ch-seg button{min-height:42px}
+  .ch-appearance-title h3,.ch-game-options h3{font-size:16px}
+  /* K Sing: two even rows of controls */
+  .kk-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kk-bar>:is(.btn,select,.chip,.kk-menu){width:100%;max-width:none;min-height:44px;margin:0;justify-content:center}
+  .kk-bar .kk-menu>summary{width:100%;min-height:44px;justify-content:center}
+  .kk-bar>span{grid-column:1/-1}
+}

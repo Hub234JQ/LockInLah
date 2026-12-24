@@ -1,0 +1,611 @@
+const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
+const estLearn=(k,v)=>{const e=ls.get('amlq-est',{});e[k]=e[k]?e[k]*0.6+v*0.4:v;ls.set('amlq-est',e)};
+function waitStart(kind,est,max,label){WAIT={kind,t0:Date.now(),est:Math.max(3,Math.round(est)),max,label};drawWait();return WAIT}
+function waitEnd(w,learnAs,per){if(!w)return;const sec=(Date.now()-w.t0)/1000;if(learnAs)estLearn(learnAs,per?sec/per:sec);if(WAIT===w)WAIT=null}
+const waitHTML=()=>WAIT?'<div class="wait" data-wait role="progressbar" aria-label="Waiting for AI"></div>':'';
+function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0)/1000),over=sec>w.est;
+  const pct=over?100:Math.min(100,(Date.now()-w.t0)/10/w.est);
+  const who=typeof w.label==='function'?w.label():(w.label||'');
+  const left=over?'Taking longer than usual… '+sec+'s (gives up at '+w.max+'s)':sec+'s of about '+w.est+'s';
+  document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
+    el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
+setInterval(()=>{if(WAIT)drawWait()},250);
+const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mShort(GTRY)):'';
+const refreshAI=()=>{if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings();if(VIEW==='tracker')trackerPage()};
+const initAsk=()=>{
+  if(!FEAT.ai){SAMPLE=null;return}
+  if(window.claude&&claude.use){claude.use('sample').then(s=>{if(!s){SAMPLE=null;return}
+    /* claude.ai: same model picker as the website (Auto lets claude.ai choose) */
+    const mo=o=>{const m=ls.get(PROVS.claudeai.mkey,'');GTRY=m||'Claude';return m?Object.assign({},o||{},{model:m}):(o||{})};
+    const W=(x,o)=>s(x,mo(o));W.json=(x,o)=>s.json(x,mo(o));W.prov='claudeai';SAMPLE=W;AINAME='Claude';refreshAI()}).catch(()=>{});return}
+  setAI();if(SAMPLE)refreshAI()
+};
+if(window.claude)initAsk();else window.addEventListener('load',initAsk);
+
+const MNAME={'claude-opus-5-5':'Claude Opus 5.5','claude-sonnet-5-5':'Claude Sonnet 5.5','claude-haiku-5-5':'Claude Haiku 5.5','gpt-5-mini':'GPT-5 mini','gpt-5':'GPT-5','gpt-4.1-mini':'GPT-4.1 mini','gemini-3.5-flash':'3.5 Flash (smartest)','gemini-3.5-flash-lite':'3.5 Flash-Lite (fast)','gemini-flash-lite-latest':'Flash-Lite latest','gemini-3.1-flash-lite':'3.1 Flash-Lite'};
+const MOPT={'claude-opus-5-5':'Opus 5.5 · best explanations','claude-sonnet-5-5':'Sonnet 5.5 · fast and smart, cheaper','claude-haiku-5-5':'Haiku 5.5 · fastest, cheapest','gpt-5-mini':'GPT-5 mini · fast, cheap','gpt-5':'GPT-5 · best explanations','gpt-4.1-mini':'GPT-4.1 mini · backup','':'Auto (recommended)','gemini-3.5-flash':'3.5 Flash · best explanations','gemini-3.5-flash-lite':'3.5 Flash-Lite · fast, saves limit','gemini-flash-lite-latest':'Flash-Lite latest · backup','gemini-3.1-flash-lite':'3.1 Flash-Lite · lightest backup'};
+const MDESC={'':'Tries the first model and switches to the next one by itself if it is busy or slow. Best for most people.',
+ 'gemini-3.5-flash':'Smartest. Clearer, more careful explanations and better quiz questions from your notes. Slower, and uses up the free daily limit fastest. Good for: making a new project, test revision on hard topics.',
+ 'gemini-3.5-flash-lite':'Quick, short answers. Uses less of your free limit, so you can ask many more times. Good for: lots of quick "why is this the answer?" questions while revising.',
+ 'gemini-flash-lite-latest':'Always Google\'s newest Lite model. Similar to 3.5 Flash-Lite. Good for: a backup when the others say busy or limit reached.',
+ 'gemini-3.1-flash-lite':'Older and lightest. Simplest answers, may get details wrong more often. Good for: last backup when every other model is busy.'};
+const modelSel=(pv='gemini')=>{const P_=PROVS[pv],cur=ls.get(P_.mkey,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="field">Model<select data-gm="${pv}">${mOpts(P_,cur)}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
+/* floating chat bubble: same chat, follows the question you are on */
+let CHATOPEN=false;
+const CHAT_LAYOUT='amlq-chat-layout';
+const CHAT_WIDE=matchMedia('(min-width:800px)');
+const UTILITY_MOBILE=matchMedia('(max-width:600px), (max-width:960px) and (max-height:500px)');
+function syncChatLayout(pan,visible){
+  document.body.classList.toggle('chat-open',!!visible);document.body.classList.toggle('chat-big',!!visible&&pan.classList.contains('big'));
+  const dock=document.getElementById('chat-dock');
+  const pinned=toolShouldPin(pan.id);
+  const canDock=!pinned&&CHAT_WIDE.matches&&!!document.getElementById('askslot');
+  const docked=visible&&canDock&&ls.get(CHAT_LAYOUT,'float')==='split';
+  dock.hidden=!docked;document.getElementById('study-layout').classList.toggle('split',docked);
+  pan.classList.toggle('docked',docked);
+  dockUtilityPanel(pan,pinned);
+  const toggle=pan.querySelector('#chsplit');
+  toggle.hidden=!canDock&&!PHONE();toggle.setAttribute('aria-pressed',docked);toggle.title=docked?'Return to floating chat':'Split screen';
+  if(PHONE()&&!canDock){const sp=!pan.classList.contains('big');toggle.setAttribute('aria-pressed',sp);toggle.title=sp?'Full screen chat':'Split screen';}
+  if(docked){
+    pan.style.cssText='';
+    {const r=document.getElementById('app-nav').getBoundingClientRect();/* only a bar across the top pushes the chat down; the desktop sidebar is full height */pan.style.setProperty('--dock-nav',(r.top<=1&&r.width>innerWidth*.6?Math.round(r.height):0)+'px')}
+    if(pan.parentElement!==dock)dock.appendChild(pan);
+  }else if(pan.parentElement===dock){pan.style.cssText='';document.body.appendChild(pan)}
+}
+function chatWhere(q){if(VIEW==='quiz'&&S&&S.ids[S.i]===q.id)return 'Question '+(S.i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');return q.l+' '+(LN[q.l]||'')+' (review)'}
+function chatUI(){
+  let fab=document.getElementById('chatfab'),calc=document.getElementById('calcfab'),pan=document.getElementById('chatpanel');
+  const show=!!(ASKQ&&VIEW!=='gate'&&app.firstElementChild),question=!!document.getElementById('askslot');
+  if(!fab){
+    fab=document.createElement('button');fab.id='chatfab';fab.type='button';fab.className='btn chatfab';
+    fab.textContent='AI';
+    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;lmsWarm();try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    document.body.appendChild(fab);dragMove(fab,'amlq-pos-aifab');fab.title='Tap to open. Drag to move.';
+  }
+  if(!calc){
+    calc=document.createElement('button');calc.id='calcfab';calc.type='button';calc.className='btn alt chatfab';
+    calc.textContent='Calc';calc.setAttribute('aria-label','Calculator');calc.setAttribute('aria-expanded','false');calc.setAttribute('aria-controls','calc-panel');
+    calc.addEventListener('click',()=>{
+      if(PHONE()&&CHATOPEN)chatClose();
+      calculator();
+      document.getElementById(PHONE()?'calc-close':'calc-input').focus({preventScroll:true});
+    });
+    document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
+  }
+  if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi on its page">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+      +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
+      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+    document.body.appendChild(pan);
+    if(pan.querySelector('[data-tool-pin]'))pan.querySelector('[data-tool-pin]').onclick=()=>{
+      toggleToolPin(pan);
+      syncChatLayout(pan,true);chatPlace();
+      pan.querySelector('[data-tool-pin]').focus({preventScroll:true});
+    };
+    pan.querySelector('#chvoice').addEventListener('click',()=>openReviPage(true));
+    pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
+    pan.querySelector('#chat-new').addEventListener('click',()=>{
+      const threads=chatThreads(),id='thread@'+Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36)).join('-');
+      ls.set(KEY+':chat-threads',[...threads,{id,name:'Chat '+(threads.length+1)}]);
+      openChatThread(id);
+    });
+    pan.querySelector('#chclose').addEventListener('click',()=>chatClose());
+    const transcript=pan.querySelector('#chatbody');
+    transcript.addEventListener('scroll',updateChatJump);
+    pan.querySelector('#chlatest').addEventListener('click',()=>{
+      transcript.scrollTop=transcript.scrollHeight;
+      transcript.focus({preventScroll:true});updateChatJump();
+    });
+    if(window.ResizeObserver){
+      const observer=new ResizeObserver(updateChatJump);
+      observer.observe(transcript);observer.observe(pan.querySelector('.chf'));observer.observe(pan.querySelector('#ch-prompts'));
+    }
+    pan.addEventListener('click',e=>{const prompt=e.target.closest('[data-chat-prompt]');if(prompt&&!prompt.disabled&&ASKQ){pan.querySelector('#askin').value=prompt.textContent;ask()}});
+    pan.querySelector('#chsplit').addEventListener('click',e=>{
+      if(PHONE()&&!CHAT_WIDE.matches){pan.classList.toggle('big');syncChatLayout(pan,true);chatPlace();e.currentTarget.focus();return}
+      ls.set(CHAT_LAYOUT,pan.classList.contains('docked')?'float':'split');
+      syncChatLayout(pan,true);chatPlace();e.currentTarget.focus();
+    });
+    pan.querySelector('#chstyb').addEventListener('click',()=>{const b=pan.querySelector('#chsty');b.hidden=!b.hidden;pan.querySelector('#chstyb').classList.toggle('on',!b.hidden);if(!b.hidden)ansUI()});
+    pan.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>openSub(b.dataset.sub)));
+    pan.querySelector('#chatt').addEventListener('click',()=>pan.querySelector('#chfile').click());
+    pan.querySelector('#chfile').addEventListener('change',e=>{chAttAdd([...e.target.files]);e.target.value=''});
+    pan.querySelector('#askin').addEventListener('paste',e=>{const d=e.clipboardData,fs=[...(d?.files||[])];if(fs.length&&!d.types.includes('text/plain')){e.preventDefault();chAttAdd(fs)}});
+    pan.addEventListener('dragover',e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();pan.classList.add('chdrop')}});
+    pan.addEventListener('dragleave',e=>{if(!pan.contains(e.relatedTarget))pan.classList.remove('chdrop')});
+    pan.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.preventDefault();pan.classList.remove('chdrop');chAttAdd([...e.dataTransfer.files])}});
+    pan.querySelector('#chatts').addEventListener('click',e=>{const x=e.target.closest('[data-att-x]');if(x){CH_ATT.splice(+x.dataset.attX,1);CH_ATT_MSG='';chAttDraw()}});
+    pan.querySelector('#chsend').addEventListener('click',()=>{ask();const t=document.getElementById('askin');if(t&&!PHONE())t.focus({preventScroll:true})});
+    {const bar=pan.querySelector('#chdel'),txt=pan.querySelector('#chdeltxt'),yes=pan.querySelector('#chdelyes');
+      const hide=()=>{bar.hidden=true};
+      pan.querySelector('#chclr').addEventListener('click',()=>{
+        if(!bar.hidden){hide();return}
+        const has=combinedChat().some(m=>!m.pending);
+        const what=!CHAT_VIEW?'Delete all your chats':CHAT_VIEW.startsWith('lab@')?'Delete all chats in '+CHAT_VIEW.slice(4):'Delete this chat';
+        txt.textContent=ASKING?'Wait for the answer to finish first.':has?what+'? This cannot be undone.':'There is nothing to delete here.';
+        yes.hidden=ASKING||!has;bar.hidden=false;(yes.hidden?pan.querySelector('#chdelno'):yes).focus();
+      });
+      pan.querySelector('#chdelno').addEventListener('click',hide);
+      yes.addEventListener('click',()=>{if(ASKING)return;hide();deleteShownChats();drawChat();chatUI();renderChatThreads()});
+    }
+    pan.querySelector('#chsize')?.addEventListener('click',()=>{pan.classList.toggle('big');document.body.classList.toggle('chat-big',pan.classList.contains('big'));const p=ls.get(CPOS,{});p.big=pan.classList.contains('big');delete p.w;delete p.h;ls.set(CPOS,p);chatPlace()});
+    /* drag the green bar to move the chat anywhere */
+    const hd=pan.querySelector('.chd');let d=null;
+    hd.addEventListener('pointerdown',e=>{if(pan.matches('.docked,.tool-pinned')||e.target.closest('button')||e.button>0)return;const r=pan.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};pan.classList.add('drag');try{hd.setPointerCapture(e.pointerId)}catch(x){}});
+    hd.addEventListener('pointermove',e=>{if(!d)return;d.moved=true;chatMove(e.clientX-d.dx,e.clientY-d.dy)});
+    const up=()=>{if(!d)return;setTimeout(placeCalc);pan.classList.remove('drag');if(d.moved){const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;ls.set(CPOS,p)}d=null};
+    hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
+    hd.addEventListener('dblclick',e=>{if(pan.matches('.docked,.tool-pinned')||e.target.closest('button'))return;const p=ls.get(CPOS,{});delete p.x;delete p.y;ls.set(CPOS,p);chatPlace()});
+    addEventListener('resize',()=>{if(!pan.hidden){syncChatLayout(pan,true);chatPlace()}});
+    let resize=null;
+    pan.addEventListener('pointerdown',e=>{
+      const grip=e.target.closest('.chgrip');
+      if(!grip||pan.classList.contains('docked')||!e.isPrimary||e.button!==0)return;
+      e.preventDefault();
+      resize={pointer:e.pointerId,side:grip.dataset.resize,x:e.clientX,y:e.clientY,rect:pan.getBoundingClientRect()};
+      pan.classList.add('drag');
+      grip.setPointerCapture(e.pointerId);
+    });
+    pan.addEventListener('pointermove',e=>{
+      if(resize?.pointer!==e.pointerId||pan.classList.contains('docked'))return;
+      const {side,rect,x,y}=resize,dx=e.clientX-x,dy=e.clientY-y;
+      const viewport=window.visualViewport;
+      const topEdge=(viewport?.offsetTop??0)+4,bottomEdge=topEdge+(viewport?.height??innerHeight)-8;
+      let {left,right,top,bottom}=rect;
+      if(side.includes('w'))left=Math.max(4,Math.min(right-Math.min(240,rect.width),left+dx));
+      if(side.includes('e'))right=Math.min(innerWidth-4,Math.max(left+Math.min(240,rect.width),right+dx));
+      if(side.includes('n'))top=Math.max(topEdge,Math.min(bottom-Math.min(200,rect.height),top+dy));
+      if(side.includes('s'))bottom=Math.min(bottomEdge,Math.max(top+Math.min(200,rect.height),bottom+dy));
+      pan.style.width=(right-left)+'px';pan.style.height=(bottom-top)+'px';
+      chatMove(left,top);
+    });
+    const endResize=e=>{
+      if(resize?.pointer!==e.pointerId)return;
+      resize=null;pan.classList.remove('drag');
+      if(!pan.classList.contains('docked'))saveChatSize(pan);
+    };
+    pan.addEventListener('lostpointercapture',endResize);pan.addEventListener('pointerup',endResize);pan.addEventListener('pointercancel',endResize);
+    /* two fingers: pinch out = bigger, pinch in = smaller (keeps its centre) */
+    let pz=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+    pan.addEventListener('touchstart',e=>{if(pan.classList.contains('docked')||e.touches.length!==2)return;const r=pan.getBoundingClientRect();pz={d:dist(e.touches),w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};pan.classList.add('drag')},{passive:true});
+    pan.addEventListener('touchmove',e=>{if(!pz||e.touches.length!==2)return;e.preventDefault();const k=dist(e.touches)/pz.d,vv=window.visualViewport,H=vv?vv.height:innerHeight;
+      const w=Math.round(Math.max(240,Math.min(innerWidth-8,pz.w*k))),h=Math.round(Math.max(200,Math.min(H-16,pz.h*k)));
+      pan.style.width=w+'px';pan.style.height=h+'px';chatMove(pz.cx-w/2,pz.cy-h/2)},{passive:false});
+    const pend=e=>{if(!pz||e.touches.length>=2)return;pz=null;pan.classList.remove('drag');saveChatSize(pan)};
+    pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
+  }
+  {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent='Revi';
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?'Ask about this tracker…':'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
+  if(show&&toolShouldPin(pan.id))CHATOPEN=true;
+  const was=pan.hidden;fab.hidden=!show||CHATOPEN;
+  calc.hidden=!show||!question;
+  calc.classList.remove('with-chat');fab._place?.();
+  pan.hidden=!show||!CHATOPEN;
+  syncChatLayout(pan,!pan.hidden);
+  /* phone split: bring the question text to the top half when the chat opens or the question changes */
+  if(!pan.hidden&&PHONE()&&!pan.classList.contains('big')){const key=question?(question.id||question.q):'';if(was||key!==pan._sq){pan._sq=key;requestAnimationFrame(()=>{const el=document.querySelector('#app .q');if(el)scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-12)})})}}
+  if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
+  placeCalc();
+  if(show)document.getElementById('chwhere').textContent=ASKQ.where;
+}
+const PHONE=()=>matchMedia('(max-width:600px), (max-width:960px) and (max-height:500px)').matches;
+const CPOS='amlq-chatpos';
+function saveChatSize(pan){setTimeout(placeCalc);
+  const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});
+  p.w=Math.round(r.width);p.h=Math.round(r.height);
+  p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;
+  ls.set(CPOS,p);
+}
+
+/* put the window where the student left it (saved as the centre point, so it survives rotating the phone) */
+function chatMove(x,y){const pan=document.getElementById('chatpanel');if(!pan)return;const vv=window.visualViewport,top0=vv?vv.offsetTop:0,H=vv?vv.height:innerHeight,w=pan.offsetWidth,h=pan.offsetHeight;
+  x=Math.max(4,Math.min(innerWidth-w-4,x));y=Math.max(top0+4,Math.min(top0+H-Math.min(h,H-8)-4,y));
+  pan.style.left=x+'px';pan.style.top=y+'px';pan.style.right='auto';pan.style.bottom='auto'}
+function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('chatpanel');if(!pan||pan.hidden||pan.matches('.docked,.tool-pinned'))return;const p=ls.get(CPOS,{});
+  pan.style.left=pan.style.top=pan.style.right=pan.style.bottom='';pan.style.maxHeight='';
+  {const H0=window.visualViewport?visualViewport.height:innerHeight;pan.style.width=p.w?Math.min(p.w,innerWidth-8)+'px':'';pan.style.height=p.h?Math.min(p.h,H0-16)+'px':''}
+  const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
+  if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
+  if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
+function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+/* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
+function openReviPage(talk){
+  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(talk)setTimeout(()=>window.reviTalk?.(),300)};
+  if(!toolShouldPin('chatpanel'))chatClose();
+  if(!CHAT_POPPING)return go();
+  window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
+}
+/* from the big Revi page back to where you were, with the small chat open */
+let REVI_FROM=null;
+function reviBubble(){
+  if(REVI_FROM)navOpenEntry(REVI_FROM);
+  if(VIEW==='noema')openNavPage('overview');
+  window.scrollTo(0,0);setTimeout(()=>{if(CHATOPEN||VIEW==='noema'||VIEW==='gate')return;if(!ASKQ)fillAsk();document.getElementById('chatfab')?.click()},350);
+}
+/* closing Revi steps history back once; the phone back-button handler must ignore that step */
+var CHAT_POPPING=false;
+window.addEventListener('popstate',()=>{if(CHAT_POPPING)return;if(CHATOPEN&&!toolShouldPin('chatpanel')){chatClose(true);CHAT_POPPING=true}});
+function chatVV(){chatPlace()}
+if(window.visualViewport){visualViewport.addEventListener('resize',chatVV)}
+/* Chunk each question separately so long histories can sync within document limits. */
+const CHAT_RETENTION='amlq-chat-retention-days';
+const GENERAL_CHAT='__general__';
+const labThread=lab=>'lab@'+lab;
+/* Tracker page: the chat talks about the open tracker, in its own thread */
+const tkThread=id=>'tracker@'+id;
+let CHAT_EXTRA='';var MISTAKES_NEXT=false;
+/* "Ask AI about my mistakes": open Revi's general chat and send the question with the quiz results attached */
+function noteToChat(it){
+  if(!it||!SAMPLE||ASKING)return;
+  if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  CHAT_VIEW='';chatOffset=null;fillAsk();
+  const t=document.getElementById('askin');if(!t)return;
+  const body=it.desc?`\n\n${it.desc}`:'';
+  t.value=`Read my note "${it.text}"${it.day?` (${it.day})`:''} and help me review or plan it:${body}`;
+  ask();
+}
+function mistakesToChat(){
+  if(!SAMPLE)return aiExport();
+  if(ASKING)return;
+  if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  CHAT_VIEW='';chatOffset=null;fillAsk();
+  const t=document.getElementById('askin');if(!t)return;
+  t.value='Go through the quiz questions I got wrong. Explain each mistake simply and tell me what to revise first.';MISTAKES_NEXT=true;ask();
+}
+function tkChatInfo(){if(VIEW!=='tracker')return null;try{const d=tkLoad(),p=tkCur(d);return p?{pid:p.id,id:tkThread(p.id),where:'Tracker · '+p.name}:null}catch(e){return null}}
+const chatThreads=()=>ls.get(KEY+':chat-threads',[]);
+const chatDrafts=new Map();
+function openChatThread(id){
+  const input=document.getElementById('askin');
+  if(input.value)chatDrafts.set(CHAT_VIEW,input.value);
+  else chatDrafts.delete(CHAT_VIEW);
+  CHAT_VIEW=id;chatOffset=null;
+  input.value=chatDrafts.get(id)||'';input.style.height='';
+  document.getElementById('chatbody').scrollTop=0;
+  fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);
+}
+/* labs that have at least one saved chat message (lab chat or any of its questions) */
+function chatLabs(){
+  const ids=new Set();
+  for(const key of localKeys(KEY+':chat-log:')){const m=/:chat-log:([^:]+):\d+$/.exec(key);if(m)try{ids.add(decodeURIComponent(m[1]))}catch{}}
+  Object.keys(ls.get(KEY+':chat',{})||{}).forEach(id=>ids.add(id));
+  if(CHAT.id&&CHAT.m.some(m=>m.role==='user'))ids.add(CHAT.id);
+  const labs=new Set();
+  for(const id of ids){const lab=id.startsWith('lab@')?id.slice(4):BY[id]?.l;if(lab&&!labs.has(lab)&&(id===CHAT.id||chatLoad(id).length))labs.add(lab)}
+  return labs;
+}
+function renderChatThreads(){
+  const select=document.getElementById('chat-thread');
+  const options=(entries)=>entries.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('');
+  const has=chatLabs(),used=LABS.filter(([lab])=>has.has(lab)||CHAT_VIEW===labThread(lab));
+  select.innerHTML='<option value="">All chats</option>'+
+    (used.length?`<optgroup label="${esc(UNIT)}">${options(used.map(([lab,name])=>[labThread(lab),lab+' · '+name]))}</optgroup>`:'')+
+    (ASKQ?.tk?`<optgroup label="Tracker">${options([[ASKQ.tk.id,ASKQ.tk.where]])}</optgroup>`:'')+
+    (chatThreads().length?`<optgroup label="My chats">${options(chatThreads().map(({id,name})=>[id,name]))}</optgroup>`:'');
+  select.value=CHAT_VIEW;
+}
+let chatOffset=null;
+const chatPrefix=(key,id)=>`${key}:chat-log:${encodeURIComponent(id)}:`;
+const chatCutoff=()=>{const days=ls.get(CHAT_RETENTION,0);return [1,7,30].includes(days)?Date.now()-days*86400000:0};
+const validChatMessage=m=>m&&typeof m.content==='string'&&(m.role==='user'||m.role==='assistant');
+const keepChatMessage=(m,cutoff)=>!Number.isFinite(m.time)||m.time>=cutoff;
+function localKeys(prefix){
+  try{return Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(key=>key?.startsWith(prefix))}catch{return []}
+}
+function chatLoadRaw(key,id){
+  const chunks=localKeys(chatPrefix(key,id)).sort();
+  const legacy=ls.get(key+':chat',{})?.[id];
+  const messages=chunks.length?chunks.flatMap(chunk=>ls.get(chunk,[])):Array.isArray(legacy)?legacy:[];
+  return messages.filter(validChatMessage);
+}
+const chatLoad=id=>chatLoadRaw(KEY,id).filter(row=>keepChatMessage(row,chatCutoff()));
+function writeChat(key,id,messages){
+  const prefix=chatPrefix(key,id),old=localKeys(prefix),chunks=[];
+  let chunk=[],size=0;
+  for(const row of messages){
+    const length=JSON.stringify(row).length;
+    if(chunk.length&&size+length>90000){chunks.push(chunk);chunk=[];size=0}
+    chunk.push(row);size+=length;
+  }
+  if(chunk.length)chunks.push(chunk);
+  try{
+    chunks.forEach((rows,i)=>{const k=prefix+String(i).padStart(6,'0'),value=JSON.stringify(rows);if(localStorage.getItem(k)!==value)localStorage.setItem(k,value)});
+    old.slice(chunks.length).forEach(k=>localStorage.removeItem(k));
+    const legacy=ls.get(key+':chat',{});
+    if(legacy&&Object.hasOwn(legacy,id)){delete legacy[id];if(Object.keys(legacy).length)localStorage.setItem(key+':chat',JSON.stringify(legacy));else localStorage.removeItem(key+':chat')}
+    return true;
+  }catch{return false}
+}
+function chatSave(chat=CHAT,key=KEY){
+  if(!chat.id||chat.removed)return;
+  const cutoff=chatCutoff();
+  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where})=>({role,content,foot,hint,choiceOrder,questionId,time,where}));
+  chat.storageError=!writeChat(key,chat.id,rows);
+}
+function clearQuestionChats(key,ids){
+  if(!ids){localKeys(key+':chat-log:').forEach(ls.del);ls.del(key+':chat');ls.del(key+':chat-threads')}
+  else for(const id of ids)writeChat(key,id,[]);
+  if(KEY===key&&CHAT.id&&(!ids||ids.includes(CHAT.id)))CHAT.removed=true;
+}
+function expireChatHistory(){
+  const cutoff=chatCutoff();if(!cutoff)return;
+  const keys=new Map();
+  for(const key of localKeys('amlq-')){
+    const match=/^(.*):chat-log:([^:]+):\d+$/.exec(key);
+    if(match){try{const ids=keys.get(match[1])||new Set();ids.add(decodeURIComponent(match[2]));keys.set(match[1],ids)}catch{}}
+  }
+  for(const [key,ids] of keys)for(const id of ids){
+    const original=chatLoadRaw(key,id),retained=original.filter(row=>keepChatMessage(row,cutoff));
+    if(retained.length!==original.length)writeChat(key,id,retained);
+  }
+  if(CHAT.id){CHAT.m=CHAT.m.filter(row=>row.pending||keepChatMessage(row,cutoff));drawChat()}
+}
+function fillAsk(q=null,reveal=true){
+  CHAT_SCREEN={q,reveal};
+  const tk=q?null:tkChatInfo();
+  /* one chat per project: every message of this project shows together; the screen you are on only changes what the AI is told */
+  if(CHAT_VIEW){CHAT_VIEW='';chatOffset=null}
+  let lab=CHAT_VIEW.startsWith('lab@')?CHAT_VIEW.slice(4):null;
+  const thread=chatThreads().find(row=>row.id===CHAT_VIEW);
+  if((lab&&!Object.hasOwn(LN,lab))||(!lab&&CHAT_VIEW&&!thread&&!CHAT_VIEW.startsWith('tracker@'))){CHAT_VIEW='';lab=null;chatOffset=null}
+  if(lab&&q?.l!==lab){q=null;reveal=true}
+  const id=thread?.id||q?.id||(lab?labThread(lab):tk?tk.id:GENERAL_CHAT);
+  const inCurrentQuiz=VIEW==='quiz'&&q&&S?.ids[S.i]===q.id;
+  const order=q?.t==='m'?(inCurrentQuiz&&S.ord?.[q.id]||q.o.map((_,i)=>i)):null;
+  const where=q?chatWhere(q):thread?.name||(lab?lab+' · '+LN[lab]:tk?tk.where:'Ask about your studies or this app');
+  ASKQ={q,reveal,order,where,lab,tk};const slot=document.getElementById('askslot');
+  if(CHAT.id!==id||CHAT.removed)CHAT={id,m:chatLoad(id)};
+  chatUI();
+  if(slot)slot.innerHTML='';if(!CHATOPEN)return;
+  renderChatThreads();
+  const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${mOpts(P_,cur)}</select>`:''}
+  const body=document.getElementById('chatbody');
+  if(!document.getElementById('askmsgs'))body.innerHTML='<div id="askmsgs" style="display:contents"></div>';
+  drawChat();
+}
+function askQuestionContext({q,reveal,order,where}){
+  const label=(index,position)=>'ABCD'[position]+'. '+q.o[index];
+  const lines=[`Current question (${where}): ${q.q}`];
+  if(order)lines.push('Options in the exact order shown. Use these labels when the student mentions a letter:\n'+order.map(label).join('\n'));
+  if(q.c)lines.push('Code or data shown:\n'+q.c);
+  if(reveal){
+    const correct=order?order.flatMap((index,position)=>(MULTI(q)?q.a.includes(index):q.a===index)?[label(index,position)]:[]).join('\n'):q.a;
+    lines.push('Correct answer:\n'+correct);
+    if(q.e||q.k?.length)lines.push('Explanation: '+(q.e||q.k.join('; ')));
+  }
+  return lines.join('\n\n');
+}
+const mdI=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+function mdT(p){const lines=esc(p).split('\n');let out='',ul=false;
+  for(const l of lines){const m=l.match(/^\s*[-*•]\s+(.*)/);
+    if(m){if(!ul){out+='<ul>';ul=true}out+='<li>'+mdI(m[1])+'</li>';continue}
+    if(ul){out+='</ul>';ul=false}
+    const h=l.match(/^\s*#{1,4}\s+(.*)/)||l.match(/^\s*\*\*([^*]+)\*\*:?\s*$/);
+    if(h){out+='<p class="mh">'+mdI(h[1].replace(/:$/,''))+'</p>';continue}
+    if(l.trim())out+='<p>'+mdI(l)+'</p>'}
+  if(ul)out+='</ul>';return out}
+const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.replace(/\n$/,''))+'</pre>':mdT(p)).join('');
+/* copy an answer: clipboard if allowed, else select the text so the student can copy it */
+function chCopy(t,btn){const ok=()=>{btn.textContent='Copied ✓';setTimeout(()=>{btn.textContent='Copy'},1500)};
+  const sel=()=>{const m=btn.parentElement;const r=document.createRange();r.selectNodeContents(m);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selected: copy it'};
+  try{navigator.clipboard.writeText(t).then(ok,sel)}catch(e){sel()}}
+const chatDate=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}),chatTime=new Intl.DateTimeFormat(undefined,{timeStyle:'short'}),chatDay=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short'});
+const chatWhen=d=>d.toDateString()===new Date().toDateString()?chatTime.format(d):chatDay.format(d)+', '+chatTime.format(d);
+const chatPrompts=['Why is this the answer?','Explain in simple words','Give me a hint'];
+const chatPromptsGeneral=['Go through my wrong answers','Quiz me with one question','Explain a key idea simply','What should I revise first?'];
+const chatPromptsTracker=['What should I do next?','What is behind or at risk?','Sum up my progress for my report','How do I link GitHub or GitLab?'];
+const promptButtons=()=>(ASKQ&&ASKQ.q?chatPrompts:ASKQ?.tk?chatPromptsTracker:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
+function chatGroups(){
+  const groups=new Map();
+  const group=(key,id)=>{
+    const identifier=key+'\u0000'+id;
+    if(!groups.has(identifier))groups.set(identifier,{key,id,chunks:[],legacy:[]});
+    return groups.get(identifier);
+  };
+  for(const key of localKeys('amlq-').sort()){
+    const chunk=/^(.*):chat-log:([^:]+):\d+$/.exec(key);
+    if(chunk){try{group(chunk[1],decodeURIComponent(chunk[2])).chunks.push(key)}catch{}}
+    else if(key.endsWith(':chat'))for(const [id,rows] of Object.entries(ls.get(key,{})||{}))if(Array.isArray(rows))group(key.slice(0,-5),id).legacy=rows;
+  }
+  if(CHAT.id)group(KEY,CHAT.id);
+  const visible=({key,id})=>key===KEY&&(!CHAT_VIEW||(id===CHAT_VIEW||CHAT_VIEW===labThread(BY[id]?.l)));
+  return [...groups.values()].filter(visible);
+}
+/* delete every conversation shown in the chat right now (all chats, one lab, or one thread) */
+function deleteShownChats(){
+  for(const {key,id} of chatGroups()){
+    writeChat(key,id,[]);
+    if(key===KEY&&id===CHAT.id)CHAT.m=[];
+  }
+}
+function combinedChat(){
+  const cutoff=chatCutoff();
+  return chatGroups().flatMap(({key,id,chunks,legacy})=>{
+    const rows=key===KEY&&id===CHAT.id&&!CHAT.removed?CHAT.m:chunks.length?chunks.flatMap(chunk=>ls.get(chunk,[])):legacy;
+    const where=id===GENERAL_CHAT?'Ask about your studies or this app':key===KEY&&BY[id]?`${BY[id].l} · ${LN[BY[id].l]||'Quiz question'}`:'Earlier quiz question';
+    return rows.filter(m=>validChatMessage(m)&&(m.pending||keepChatMessage(m,cutoff))).map(m=>({...m,where:m.where||where,scope:key+'\u0000'+id}));
+  }).sort((a,b)=>(a.time||a.sortTime||0)-(b.time||b.sortTime||0));
+}
+function updateChatJump(){
+  const body=document.getElementById('chatbody'),jump=document.getElementById('chlatest');
+  if(!body||!jump)return;
+  const pan=body.parentElement;
+  const below=Math.max(0,(pan?.clientHeight||0)-(body.offsetTop+body.clientHeight));
+  jump.style.setProperty('--chat-footer',below+'px');
+  jump.hidden=!body.clientHeight||body.scrollHeight-body.clientHeight-body.scrollTop<=8;
+}
+function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;const cb=document.getElementById('chatbody'),st=cb.scrollTop;box.innerHTML='';
+  const messages=combinedChat();
+  const suggestions=document.getElementById('ch-prompts');
+  suggestions.hidden=!(messages.length&&SAMPLE);
+  suggestions.innerHTML=suggestions.hidden?'':promptButtons();
+  const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role+(m.pending?' pending':'');
+    if(m.role==='assistant')d.innerHTML='<div class="msg-answer">'+(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+'</div>';else d.textContent=m.content;
+    /* one small line under each bubble: model · time · Copy */
+    const meta=document.createElement('div');meta.className='mmeta';
+    if(m.role==='assistant'&&m.foot){const f=document.createElement('span');f.className='mfoot';f.textContent=m.foot;f.title=m.foot;meta.appendChild(f)}
+    if(Number.isFinite(m.time)&&Math.abs(m.time)<8640000000000000){const date=new Date(m.time),time=document.createElement('time');time.dateTime=date.toISOString();time.title=chatDate.format(date);time.textContent=chatWhen(date);meta.appendChild(time)}
+    if(m.role==='assistant'&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});meta.appendChild(c)}
+    if(meta.childNodes.length)d.appendChild(meta);
+    return d};
+  if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
+  if(!messages.length){const e=document.createElement('div');e.className='chempty';e.textContent=ASKQ.q?'Ask anything about this question, in your own words.':ASKQ.tk?'Ask about this tracker: what to do next, what is at risk, or a summary for your report. The AI sees a short summary of the steps and to-do list.':'Ask a study question. Your messages appear here across the app.';
+    {const buttons=document.createElement('div');buttons.innerHTML=promptButtons();e.appendChild(buttons)}box.appendChild(e);updateChatJump();return}
+  /* older messages stay hidden until asked for, newest at the bottom like a chat app */
+  if(chatOffset===null)chatOffset=Math.max(0,messages.length-12);
+  const hid=Math.min(chatOffset,Math.max(0,messages.length-1));
+  if(hid){const b=document.createElement('button');b.className='chip chmore';b.textContent=`Show ${hid} earlier messages`;b.addEventListener('click',e=>{e.stopPropagation();chatOffset=0;drawChat()});box.appendChild(b)}
+  let previous='';
+  messages.slice(hid).forEach(message=>{
+    if(message.scope!==previous){const label=document.createElement('p');label.className='mut';label.textContent=message.where;box.appendChild(label);previous=message.scope}
+    box.appendChild(mk(message));
+  });
+  if(CHAT.storageError){const note=document.createElement('p');note.className='mut';note.textContent='Chat storage is full or unavailable. This message may only last until you close the page.';box.appendChild(note)}
+  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!SAMPLE;
+  cb.scrollTop=st;updateChatJump();
+}
+const ANSKEY='amlq-ansstyle';
+const ansGet=()=>{const own=ls.get(ANSKEY,{})?.own;return typeof own==='string'?own.slice(0,600):''};
+function ansFmt(reveal){
+  const own=ansGet().trim();
+  return [
+    'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
+    'For a specific yes/no question, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
+    'When the student asks where a value came from or why an output is right, trace the relevant operation using the actual values shown (for example, 4 × 4 → 16). Keep a focused trace short.',
+    'Expand only when asked for detail, steps, or a walkthrough. In a code walkthrough, go line by line. Use short action bullets, show what gets kept, skipped or changed, and write the resulting value. For an array slice, identify the selected row and column indices, then pull the selected values from each row and show the final array in a code block if the answer is revealed. Skip basic programming terms that do not help explain the result.',
+    'Use short bullets if the student seems confused or several actions need to be followed. Avoid filler, forced sections and extra exercises.',
+    own&&'The student added these preferences. Use them where they fit the request:\n'+own,
+    !reveal&&'The student has not answered the quiz question. Give hints only and stop before the answer. If Yes or No would give the answer away, give a short hint instead.'
+  ].filter(Boolean).join('\n');
+}
+function ansUI(){
+  const box=document.getElementById('chsty');if(!box)return;
+  box.innerHTML='<p class="chsl">Short by default. Ask for a line-by-line walkthrough when you need one.</p><label class="chsl" for="ansown">Extra instructions (optional)</label><textarea id="ansown" rows="2" maxlength="600" placeholder="Example: Use small numbers when tracing code">'+esc(ansGet())+'</textarea>';
+  box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
+}
+/* what the AI knows about the website itself, so it can answer "how do I…" about any page */
+const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Jutsu Cam',fog:'Fog Mirror',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
+function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
+function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
+function appGuideCtx(){
+  const strip=t=>stripHtml(t);
+  const guide=(typeof HELP_GUIDE!=='undefined'?HELP_GUIDE:[]).map(([,title,steps])=>'- '+title+': '+steps.map(strip).join(' ')).join('\n');
+  const news=(typeof CHANGES!=='undefined'?CHANGES.slice(0,3):[]).map(c=>'v'+c.v+': '+c.items.join('; ')).join('\n');
+  const labs=(typeof LABS!=='undefined'?LABS:[]).map(([k,n])=>k+' '+n).join(', ');
+  let prog='';try{const all=count(B.filter(q=>!q.g).map(q=>q.id));prog='Quiz progress in this project (saved on this device): '+(all.c+all.w)+' of '+all.t+' questions tried, '+all.c+' right, '+all.w+' wrong.'+LABS.map(([k])=>{const x=count(B.filter(q=>q.l===k&&!q.g).map(q=>q.id));return x.c+x.w?' '+k+': '+x.c+' right, '+x.w+' wrong of '+x.t+'.':''}).join('')}catch(e){}
+  let notesTxt='';try{if(typeof ntLoad==='function'){const list=ntLoad().slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.createdAt||0)-(a.createdAt||0)).slice(0,20);if(list.length)notesTxt='\nUser\'s saved Notes (My Note — you can read, summarize, and help with these):\n'+list.map(n=>`- [${n.done?'Done':'Pending'}] ${n.text}${n.day?' ('+n.day+(n.time?' '+n.time:'')+')':''}${n.desc?'\n  '+n.desc.replace(/\n+/g,'\n  '):''}`).join('\n').slice(0,4000)}}catch(e){}
+  return '\n\nApp guide (the LockInLah website the student is using). Use it to answer questions about the website, its pages, features, saved notes and the student’s progress. If the guide does not cover it, say so and suggest Help → Feedback.\n'
+    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz (with Unlimited; the short Daily Quiz is in Alerts, the bell), Tracker, Note, Fun Hub (Games: Anime quiz, Chess, Pocket TCG, Puzzles, K Sing; Entertainment: Manga, Anime; Offline Tools: Language Learning, Analytics, Guitar & Chords, Direction Map), Profile (coins, friends, leaderboard, settings), Help (guide, app features, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
+    +'The student is on: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+'. Project: '+(typeof PNAME!=='undefined'?PNAME:'')+(labs?'. Topics in this project: '+labs:'')+'.\n'+(prog?prog+'\n':'')
+    +guide+(news?'\nRecent changes:\n'+news:'')+notesTxt+(TK_GUIDE_TXT&&!ASKQ?.tk?'\nTracker guide:\n'+TK_GUIDE_TXT.slice(0,2500):'');
+}
+/* Revi attachments: kept in memory only. The saved chat keeps just the file names. */
+let CH_ATT=[],CH_ATT_MSG='',CH_LINK=false;const ATT_MEM=new Map(),ATT_MAX_IMG=4,ATT_MAX_TXT=15000;
+const ATT_TEXT=/\.(txt|md|csv|json|py|ipynb|js|ts|jsx|tsx|html|css|java|c|cpp|h|cs|sql|r|xml|ya?ml|log)$/i;
+async function chImg(f){
+  const bmp=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
+  c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);bmp.close();
+  const url=c.toDataURL('image/jpeg',.85);c.width=c.height=0;return {kind:'image',name:f.name&&f.name!=='image.png'?f.name:'Screenshot',mime:'image/jpeg',data:url.split(',')[1],url};
+}
+async function chFileText(f){
+  const n=f.name.toLowerCase();let t=/\.pdf$/.test(n)?await readPdf(f):/\.(docx|pptx)$/.test(n)?await readOffice(f):await f.text();
+  if(/\.ipynb$/.test(n)){try{t=JSON.parse(t).cells.map(c=>[].concat(c.source).join('')).join('\n\n')}catch(e){}}
+  t=String(t).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+  return {kind:'file',name:f.name,text:t.slice(0,ATT_MAX_TXT),cut:t.length>ATT_MAX_TXT};
+}
+async function chAttAdd(files){
+  CH_ATT_MSG='';
+  for(const f of files){
+    const img=/^image\//.test(f.type),doc=/\.(pdf|docx|pptx)$/i.test(f.name)||ATT_TEXT.test(f.name)||/^text\//.test(f.type);
+    if(!img&&!doc){CH_ATT_MSG=f.name+' cannot be read. Use a picture, PDF, Word, PowerPoint, or a text or code file.';continue}
+    if(img&&CH_ATT.filter(a=>a.kind!=='file').length>=ATT_MAX_IMG){CH_ATT_MSG='Up to '+ATT_MAX_IMG+' pictures per message.';continue}
+    const ph={kind:'busy',name:f.name};CH_ATT.push(ph);chAttDraw();
+    try{const a=img?await chImg(f):await chFileText(f);
+      if(a.kind==='file'&&!a.text){CH_ATT.splice(CH_ATT.indexOf(ph),1);CH_ATT_MSG=f.name+' has no text Revi can read (it may be scanned). Attach a screenshot of the page instead.'}
+      else CH_ATT.splice(CH_ATT.indexOf(ph),1,a);
+    }catch(e){CH_ATT.splice(CH_ATT.indexOf(ph),1);CH_ATT_MSG='Could not read '+f.name+'.'}
+    chAttDraw();
+  }
+  chAttDraw();document.getElementById('askin')?.focus({preventScroll:true});
+}
+function chAttDraw(){
+  const box=document.getElementById('chatts');if(!box)return;
+  CH_LINK=/https?:\/\/\S/.test(document.getElementById('askin')?.value||'');
+  box.innerHTML=CH_ATT.map((a,i)=>`<span class="chatt-item${a.kind==='busy'?' busy':''}">${a.kind==='image'?`<img src="${a.url}" alt="">`:`<span class="chatt-ic">${ic(a.kind==='busy'?'clip':'file')}</span>`}<span class="chatt-nm" title="${esc(a.name)}">${esc(a.kind==='busy'?'Reading '+a.name+'…':a.name)}${a.cut?'<small>first 15,000 characters</small>':''}</span>${a.kind==='busy'?'':`<button type="button" data-att-x="${i}" aria-label="Remove ${esc(a.name)}" title="Remove">✕</button>`}</span>`).join('')
+    +(CH_ATT_MSG?`<p class="chatt-msg">${esc(CH_ATT_MSG)}</p>`:'')+(CH_LINK?'<p class="chatt-msg">Revi will read this page (public pages only, not ones behind a login).</p>':'');
+  box.hidden=!box.innerHTML;
+}
+/* what the student can see right now, so Revi knows what "this" means */
+function screenCtx(){try{
+  const app=document.getElementById('app');if(!app)return '';
+  const vh=innerHeight,vw=innerWidth,out=[];let n=0,last=null;
+  const title=(app.querySelector('h1,h2')?.textContent||'').replace(/\s+/g,' ').trim();
+  const on=[...new Set([...app.querySelectorAll('[aria-selected="true"],[aria-pressed="true"],[aria-current="page"],.chip.on')].map(e=>e.textContent.replace(/\s+/g,' ').trim()).filter(t=>t&&t.length<40))].slice(0,6);
+  const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT,{acceptNode:t=>{const p=t.parentElement;return !p||!t.data.trim()||p.closest('script,style,[hidden],[aria-hidden="true"]')?2:1}});
+  for(let t;(t=w.nextNode())&&n<2500;){
+    const p=t.parentElement,r=p.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>vh||r.right<0||r.left>vw)continue;
+    const x=t.data.replace(/\s+/g,' ').trim(),blk=p.closest('p,li,h1,h2,h3,h4,button,label,td,th,figcaption,.opt,section,div');
+    out.push((blk!==last?'\n':' ')+x);last=blk;n+=x.length+1;
+  }
+  const typed=[...app.querySelectorAll('input[type="text"],input[type="search"],input:not([type]),textarea')].filter(i=>i.value&&i.offsetParent).map(i=>(i.getAttribute('aria-label')||i.placeholder||'box')+': '+i.value.slice(0,200)).slice(0,4);
+  const pop=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],dialog[open]')].filter(d=>d.id!=='chatpanel'&&!d.closest('#chatpanel')&&d.offsetParent).map(d=>d.innerText.replace(/\s+/g,' ').trim().slice(0,800)).filter(Boolean);
+  return 'Page: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+(title?' (heading "'+title.slice(0,80)+'")':'')+(on.length?'. Selected: '+on.join(', '):'')+'. '+(scrollY>40?'Scrolled down.':'At the top of the page.')
+    +'\nVisible text, top to bottom:'+out.join('').replace(/\n+/g,'\n').slice(0,2500)+(typed.length?'\nTyped in boxes: '+typed.join('; '):'')+(pop.length?'\nOpen popup: '+pop.join('\n'):'');
+}catch(e){return ''}}
+async function ask(spokenText){
+  const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
+  const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
+  const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),noPics=model.prov==='claudeai'&&pics.length;
+  const text=(typed||(pics.length?'What does this show? Explain it simply.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
+  const media=noPics?[]:pics.map(a=>({mime:a.mime,data:a.data}));
+  const attText=docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
+  if(!voice){CH_ATT=[];CH_ATT_MSG='';chAttDraw()}
+  const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
+  const needGuide=/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed);
+  /* general chat: share the quiz results (right/wrong answers) when the student asks about them, or came from "Ask AI about my mistakes" */
+  const needResults=!tk&&!q&&(MISTAKES_NEXT||/\b(wrong|mistakes?|revis\w*|results?|scores?|weak\w*|progress|answers?|correct|guide)\b/i.test(typed));MISTAKES_NEXT=false;
+  const needScreen=!!q||typed.length<60||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed);
+  const topicNote=(()=>{
+    const raw=q&&studyFiles[q.l]?String(studyFiles[q.l]):'';
+    if(!raw)return '';
+    if(raw.length<=4500)return raw;
+    const kw=(q.q||'').toLowerCase().match(/[a-z0-9_]{4,}/g)||[];
+    const low=raw.toLowerCase();
+    for(const w of kw){const p=low.indexOf(w);if(p>400)return raw.slice(Math.max(0,p-1200),p+3300)}
+    return raw.slice(0,4500);
+  })();
+  const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
+  const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
+  const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+(voice?'Keep the reply short enough to read aloud.\n':'')+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
+  const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
+  if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
+  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(SAMPLE?.prov==='lmstudio'?-3:-10); // the laptop's AI needs seconds to read a long history
+  while(history[0]?.role==='assistant')history.shift();
+  const arr=history.map((m,i)=>{
+    const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
+    const c=(m.extra?m.extra+'\n\nQuestion: ':'')+rawContent+(ATT_MEM.get(m.time)||'');
+    return {role:m.role,content:i===0?ctx+'\n\nStudent asks: '+c:c}});
+  const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
+  const links=[...new Set(typed.match(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g)||[])].slice(0,3);
+  if(links.length){const pages=await Promise.all(links.map(readLink));
+    const add=links.map((u,i)=>pages[i]?'\n\n[Web page: '+u+']\n'+pages[i]:'\n\n[Web page: '+u+' could not be read (it may need a login or block readers).]').join('');
+    ATT_MEM.set(userMessage.time,(ATT_MEM.get(userMessage.time)||'')+add);const last=arr[arr.length-1];if(last&&last.role==='user')last.content+=add}
+  const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),PROVS[model.prov]?.local?180:45,curModel);drawChat();
+  /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
+  let fact=null;
+  if(!q&&!tk&&!att.length&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];fact=sure?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user')last.content+=sure?'\n\n(Worked out by the app and correct: '+sure+' Give this result.)':aiFacts.tell(fact)}
+  try{const res=await model(arr,{cache:false,modelTier:'quick',media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;fact=fact&&aiFacts.source(fact,a.content);}
+  catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
+  waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
+  if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from Wikipedia: ':'from your notes: ')+fact.title:'');
+  if(SY.user?.uid!==userId)return;
+  chatSave(chat,projectKey);
+  if(KEY===projectKey&&CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
+  drawChat();
+  if(!a.err)return a.content;
+}

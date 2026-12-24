@@ -1,0 +1,222 @@
+/* ---------- Live sync (Firebase): sign in with Google on phone + laptop, data stays in step ---------- */
+const FIREBASE={apiKey:'AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc',authDomain:'revision-quiz-aab03.firebaseapp.com',projectId:'revision-quiz-aab03',storageBucket:'revision-quiz-aab03.firebasestorage.app',messagingSenderId:'156069238223',appId:'1:156069238223:web:2a1a25d886227460f22eba'}; /* public web config; data is protected by Firestore rules (each user can only touch users/{their uid}) */
+const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
+const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on',SUID='amlq-sync-uid';
+/* each Google account keeps its own data: when someone else signs in on this device, or on sign-out, this device's copy is cleared (the account's copy stays in Firebase) */
+function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
+  PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
+const SDEV=Math.random().toString(36).slice(2,10);
+const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{},projectDeletes:new Set()};window.SY=SY;
+const APP_REG_CACHE='amlq-sync-app-registration';
+let offlineAppSession=false;
+const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:false,unsub:null};
+const CDB={on:false,col:null,busy:false,first:true,unsub:null};
+/* Logs and lists that can be fetched again stay on the device: syncing them wasted the free daily database limit. */
+const SYNC_LOCAL=['amlq-est','amlq-flash','amlq-chatpos','amlq-debug-log-v1','amlq-debug-log-ver','amlq-kk-shelves','amlq-mg-covers','amlq-tcgdex-sets-v1','amlq-guide-step'];
+const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!SYNC_LOCAL.includes(k)&&
+  (!k.startsWith(MG_OTHER_DATA_PREFIX)||(!CDB.on&&SY.user&&!SY.user.isAnonymous&&mgOtherAccountDataKey(k,SY.user.uid)));
+const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
+/* What the server already has: {id:{t,h,del}}. Lets a page load read only the items changed since the last visit. */
+const SYNC_KNOWN='amlq-sync-known',SYNC_SINCE='amlq-sync-since',SYNC_FULL_MS=3*864e5,SYNC_SLACK=36e5;
+const syncHash=v=>v==null?'':v.length+':'+pageHash(v);
+let syncKnownNew={};
+function syncKnow(id,value,t){syncKnownNew[id]=value==null?{t,del:true}:{t,h:syncHash(value)}}
+function syncKnownSave(){if(!Object.keys(syncKnownNew).length||!SY.user)return;rawSet(SYNC_KNOWN,JSON.stringify({...lsr(SYNC_KNOWN,{}),...syncKnownNew}));syncKnownNew={}}
+function syncLocalValue(id){if(!id.startsWith('proj~'))return localStorage.getItem(id);const p=PROJS.find(x=>x.id===id.slice(5));if(!p)return null;const j=JSON.stringify(p);return j.length>900000?JSON.stringify({...p,files:{}}):j}
+/* The known list, or null when something is missing here and everything must be read again. */
+function syncKnownReady(uid){
+  const since=lsr(SYNC_SINCE,null),known=lsr(SYNC_KNOWN,null);
+  if(!known||since?.uid!==uid||!(since.t>0)||Date.now()-since.full>SYNC_FULL_MS||since.t>Date.now()+6e4)return null;
+  const m=lsr(SMETA,{}),dead=new Set(lsr(DEADKEY,[])),pushed={},stale=[];
+  for(const [id,k] of Object.entries(known)){
+    const proj=id.startsWith('proj~');
+    if(k.del||(!proj&&!syncable(id)))continue;
+    const value=syncLocalValue(id);
+    if(syncHash(value)===k.h){pushed[id]=value;continue}
+    if(proj?(dead.has(id.slice(5))||(value!=null&&(m[PKEY]||0)>k.t)):(m[id]||0)>k.t){pushed[id]=undefined;continue} // changed here since: it is sent as usual
+    if(stale.push(id)>60)return null; // a few items that do not match are read one by one
+  }
+  return {since,known,pushed,stale};
+}
+const DEADKEY='amlq-sync-deleted',RESTORE_PROJECTS='amlq-sync-project-restore';
+const projectRestorePending=id=>lsr(RESTORE_PROJECTS,[]).includes(id);
+function finishProjectRestore(id){
+  if(projectRestorePending(id))rawSet(RESTORE_PROJECTS,JSON.stringify(lsr(RESTORE_PROJECTS,[]).filter(pid=>pid!==id)));
+}
+const rawSet=(k,v)=>{SY.applying=true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}SY.applying=false};
+function syncStatus(t){SY.status=t;const el=document.getElementById('syncst');if(el)el.textContent=t}
+function syncTouch(k){
+  if(!/^amlq-/.test(k)||/^amlq-sync/.test(k))return;
+  const m=lsr(SMETA,{});m[k]=Date.now();rawSet(SMETA,JSON.stringify(m));
+  if((SY.user||CDB.on)&&syncable(k)){SY.queue.add(k);clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,2500)}
+}
+{const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
+  Storage.prototype.setItem=function(k,v){_set.call(this,k,v);if(this===localStorage&&!SY.applying)syncTouch(k)};
+  Storage.prototype.removeItem=function(k){_rm.call(this,k);if(this===localStorage&&!SY.applying)syncTouch(k)};}
+async function syncPush(){
+  if(CDB.on)return cdbPush();
+  if(offlineAppSession||!navigator.onLine)return;
+  if(!SY.user||SY.user.isAnonymous||!SY.queue.size)return SY.writing;
+  if(SY.writing)return SY.writing;
+  const user=SY.user,keys=[...SY.queue];SY.queue.clear();clearTimeout(SY.timer);
+  let retry=false;
+  SY.writing=flushSync(keys,user).catch(e=>{
+    if(SY.user!==user)return;
+    retry=e.code==='resource-exhausted'?9e5:15000;keys.forEach(k=>SY.queue.add(k));
+    syncStatus(syncErrorText(e));
+  }).finally(()=>{
+    SY.writing=null;
+    if(SY.user&&SY.queue.size){clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,retry||2500)}
+  });
+  return SY.writing;
+}
+const syncErrorText=e=>e?.code==='resource-exhausted'?'Today’s sync limit is used up. Your work is saved on this device and syncs again after about 4 pm.':'Could not sync ('+(e?.code||'error')+'). Your work is saved on this device.';
+async function flushSync(keys,user){
+  const t=Date.now(),pending=new Map();
+  let coinChanged=false;
+  const put=(id,value)=>{
+    if(SY.pushed[id]===value)return;
+    pending.set(id,value);
+  };
+  for(const k of keys){
+    if(!syncable(k))continue;
+    if(k===PKEY){const arr=lsr(PKEY,[]),seen=new Set();
+      for(const p of arr){if(!p||!p.id)continue;seen.add(p.id);let j=JSON.stringify(p);if(j.length>900000)j=JSON.stringify(Object.assign({},p,{files:{}}));
+        put('proj~'+p.id,j)}
+      const dead=new Set(lsr(DEADKEY,[]));
+      Object.keys(SY.pushed).filter(x=>x.startsWith('proj~')&&!seen.has(x.slice(5))&&dead.has(x.slice(5))).forEach(x=>put(x,null));
+      continue}
+    if(k===COINS){coinChanged=localStorage.getItem(k)!==SY.pushed[k];continue}
+    put(k,localStorage.getItem(k));
+  }
+  if(!pending.size&&!coinChanged)return;
+  const writes=[...pending];
+  for(let i=0;i<writes.length;i+=400){
+    if(SY.user!==user)return;
+    const chunk=writes.slice(i,i+400),batch=SY.fs.writeBatch(SY.db);
+    for(const [id,value] of chunk)batch.set(sref(id),value===null?{del:true,t,dev:SDEV}:{v:value,t,dev:SDEV});
+    await batch.commit();
+    if(SY.user!==user)return;
+    for(const [id,value] of chunk){
+      syncKnow(id,value,t);
+      if(value===null&&id.startsWith('proj~'))delete SY.pushed[id];else{SY.pushed[id]=value;if(id.startsWith('proj~'))finishProjectRestore(id.slice(5))}
+    }
+  }
+  if(coinChanged)await coinPush(user);
+  syncKnownSave();
+  syncStatus('Synced ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+}
+/* apply one remote doc to this device; returns what changed */
+function syncApply(id,d){
+  if(!d)return false;
+  if(SY.user&&!CDB.on)syncKnow(id,d.del?null:d.v,d.t);
+  if(id.startsWith('proj~')){
+    const pid=id.slice(5),i=PROJS.findIndex(p=>p.id===pid);
+    if(i>=0&&projectRestorePending(pid)){
+      if(!d.del&&d.v===JSON.stringify(PROJS[i]))finishProjectRestore(pid);
+      else{delete SY.pushed[id];SY.queue.add(PKEY);return false}
+    }
+    if(!d.del&&lsr(DEADKEY,[]).includes(pid)){SY.pushed[id]=d.v;SY.queue.add(PKEY);return false} /* deleted here: push the delete instead */
+    if(d.del){
+      SY.projectDeletes.add(pid);delete SY.pushed[id];
+      if(i<0)return false;
+      PROJS.splice(i,1);
+    }else{
+      let p;try{p=JSON.parse(d.v)}catch{return false}
+      if(!p||p.id!==pid)return false;
+      SY.projectDeletes.delete(pid);SY.pushed[id]=d.v;
+      if(i>=0){if(JSON.stringify(PROJS[i])===d.v)return false;PROJS[i]=p}else PROJS.push(p);
+    }
+    rawSet(PKEY,JSON.stringify(PROJS));return 'proj';
+  }
+  if(!syncable(id))return false;
+  if(id===COINS&&SY.user&&!CDB.on)return coinApply(d);
+  const cur=localStorage.getItem(id),v=d.del?null:d.v;
+  if(cur===v){SY.pushed[id]=v;return false}
+  const m=lsr(SMETA,{});if((m[id]||0)>d.t){SY.queue.add(id);return false}
+  SY.pushed[id]=v;rawSet(id,v);m[id]=d.t;rawSet(SMETA,JSON.stringify(m));return id;
+}
+/* reload what the open page holds in memory */
+function syncRefresh(ch){
+  if(!ch.length)return;
+  const has=k=>ch.includes(k);
+  const projectChanged=has('proj')||has(TK_KEY)||ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets'));
+  if(projectChanged&&ovRecoverOrphanProjects()&&!has('proj'))ch.push('proj');
+  const inStudy=['quiz','result','review'].includes(VIEW);
+  if(has(KEY+':quiz-sets')&&quizSetId&&!currentQuizSet()){
+    useQuizSet('');
+    if(inStudy)return home();
+  }
+  if(separateQuiz&&has(bankKey()+':bank')){
+    const run=S;
+    loadQuizBank();
+    if(VIEW==='quiz'||VIEW==='result'){
+      if(!run?.ids.every(id=>BY[id]))return home();
+      S=run;
+    }
+    if(VIEW==='review'&&!BY[RV])return home();
+  }
+  if(has(bankKey()+':p'))P=ls.get(bankKey()+':p',{})||{};
+  if(has(quizKey()+':cfg')){const c=ls.get(quizKey()+':cfg',null);if(c&&Array.isArray(c.labs)){c.labs=c.labs.filter(k=>LN[k]);CFG=c}}
+  if(has(quizKey()+':s')&&!S?.mode&&!['quiz','music','calc'].includes(VIEW)){const s=ls.get(quizKey()+':s',null);S=Array.isArray(s?.ids)&&s.ids.every(id=>BY[id])?s:null}
+  if(has(bankKey()+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
+    ls.get(bankKey()+':gen',[]).filter(usableGenerated).forEach(q=>{B.push(q);BY[q.id]=q})}
+  if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
+  if(has(THEME_KEY)||has(THEME_MODE))applyTheme();
+  if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();
+  if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
+  if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
+  else if(VIEW==='manga'&&!MG.cur&&!MG.reader&&!MG.shelfEdit&&!MODAL&&
+    (MG.tab==='library'||MG.tab==='activity')&&ch.some(k=>
+      [MG_LIB_KEY,MG_PROG_KEY,'amlq-manga-shelves','amlq-manga-shelfmap'].includes(k)||mgOtherAccountDataKey(k,SY.user?.uid)))mangaPage();
+  else if(VIEW==='overview'&&(projectChanged||ch.some(key=>key.endsWith(':test-date'))))overviewPage();
+  else if(VIEW==='timetable'&&projectChanged&&!TT.form&&!OV.imp)timetablePage();
+}
+async function syncStart(){
+  const user=SY.user;
+  if(!user)return;
+  const F=SY.fs,col=F.collection(SY.db,'users',user.uid,'kv');syncStatus('Syncing…');
+  const started=Date.now(),part=syncKnownReady(user.uid);
+  let snap,extra=[];try{[snap,extra]=await Promise.all([F.getDocs(part?F.query(col,F.where('t','>',part.since.t-SYNC_SLACK)):col),Promise.all((part?.stale||[]).map(id=>F.getDoc(sref(id))))])}catch(e){if(SY.user===user)syncStatus(syncErrorText(e));return}
+  if(SY.user!==user)return;
+  const migrateManga=(remote,changed)=>{
+    for(const part of ['library','progress']){
+      const key=mgOtherDataKey(user.uid,part);
+      if(!syncable(key)||remote[key]||localStorage.getItem(key)!==null)continue;
+      const saved=ls.get(mgOtherKey(user.uid,part),null);
+      if(saved&&Object.keys(saved).length){ls.set(key,saved);changed.push(key)}
+    }
+  };
+  const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});extra.forEach(d=>{if(d.exists())remote[d.id]??=d.data();else if(localStorage.getItem(d.id)!==null)SY.queue.add(d.id)});
+  if(part)for(const [id,value] of Object.entries(part.pushed)){if(!(id in SY.pushed))SY.pushed[id]=value;if(value===undefined&&!id.startsWith('proj~'))SY.queue.add(id)}
+  else{rawSet(SYNC_SINCE,null);rawSet(SYNC_KNOWN,'{}');syncKnownNew={}}
+  for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+  if(part)for(const [id,k] of Object.entries(part.known))remote[id]??={t:k.t,del:!!k.del};
+  let needsMangaMigration=!!snap.metadata?.fromCache;
+  if(!needsMangaMigration)migrateManga(remote,ch);
+  if(ovRecoverOrphanProjects())ch.push('proj');
+  const m=lsr(SMETA,{});
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>r.t)SY.queue.add(k)}
+  SY.queue.add(PKEY);await syncPush();
+  if(SY.user!==user)return;
+  if(!lsr(AMLK,false)&&!lsr(AMLOFF,false)&&remote['amlq-lab-v1:p']&&!remote['amlq-lab-v1:p'].del){ls.set(AMLK,true);await syncPush()}
+  if(lsr(AMLK,false)&&!AMLON){location.reload();return}
+  if(ch.includes(AKEY)&&(lsr(AKEY,'aml')!==(PROJ?PROJ.id:'aml'))){location.reload();return}
+  syncRefresh(ch);coinsCatchUp(remote);
+  if(SY.status==='Syncing…')syncStatus('Synced ✓');
+  if(SY.unsub)SY.unsub();
+  if(!snap.metadata?.fromCache){
+    syncKnownSave();rawSet(SYNC_SINCE,JSON.stringify({uid:user.uid,t:started,full:part?part.since.full:started}));
+  }
+  SY.unsub=F.onSnapshot(needsMangaMigration?col:F.query(col,F.where('t','>',started-6e5)),{includeMetadataChanges:needsMangaMigration},s=>{
+    if(SY.user!==user)return;
+    const c=[];
+    s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
+    if(needsMangaMigration&&!s.metadata.fromCache){
+      const current={};s.forEach(d=>{current[d.id]=d.data()});
+      migrateManga(current,c);needsMangaMigration=false;
+    }
+    syncKnownSave();
+    if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}
+  },e=>syncStatus(syncErrorText(e)));
+}

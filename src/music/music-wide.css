@@ -1,0 +1,24 @@
+/* Side-by-side Music panel on desktop: player on left, Search/Playlists on right */
+@media(min-width:720px){
+  #music-panel.musicpanel:not(.music-pinned):not(.tool-pinned):not(.music-only){width:min(740px,calc(100vw - 32px));max-height:min(78dvh,560px)}
+  #music-panel.musicpanel:not(.music-pinned):not(.tool-pinned):not(.music-only) #music-body{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:10px;align-items:start;overflow-y:auto}
+  #music-panel.musicpanel:not(.music-pinned):not(.tool-pinned):not(.music-only) #music-body>.zone{margin:0;min-width:0}
+  #music-panel.musicpanel:not(.music-pinned):not(.tool-pinned):not(.music-only) #music-body>.music-queue-section{max-height:min(62dvh,450px);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+}
+/* Hide native scrollbars everywhere + sleek modern scroll UX */
+html,body,*{scrollbar-width:none!important;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#lil-scroll-bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:10250;pointer-events:none;opacity:0;transition:opacity .28s ease;background:color-mix(in srgb,var(--co) 14%,transparent)}
+#lil-scroll-bar.show{opacity:1}
+#lil-scroll-bar>i{display:block;height:100%;width:0%;border-radius:0 3px 3px 0;background:linear-gradient(90deg,var(--co),color-mix(in srgb,var(--co) 58%,#ff8dc7));box-shadow:0 0 10px color-mix(in srgb,var(--co) 55%,transparent);transition:width .08s linear}
+/* Temporary "Just Updated" plain-English notification toast */
+.lil-upd-toast{position:fixed;top:16px;right:16px;z-index:10200;display:flex;align-items:flex-start;gap:11px;width:min(380px,calc(100vw - 24px));padding:12px 13px 13px;border-radius:16px;border:1px solid color-mix(in srgb,var(--co) 46%,var(--line));background:color-mix(in srgb,var(--zone) 92%,var(--bg));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);box-shadow:0 16px 40px rgba(0,0,0,.44),0 0 0 1px rgba(255,255,255,.05) inset;overflow:hidden;cursor:pointer;animation:updIn .26s cubic-bezier(.22,1,.36,1)}
+.lil-upd-toast.leaving{opacity:0;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease}
+.lil-upd-toast .ut-ic{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--co) 18%,transparent);color:var(--co);margin-top:1px}
+.lil-upd-toast .ut-tx{flex:1;min-width:0;line-height:1.38}
+.lil-upd-toast .ut-tx b{display:block;font-size:13.5px;font-weight:700;margin-bottom:2px}
+.lil-upd-toast .ut-tx p{margin:0;font-size:12.5px;color:var(--mut)}
+.lil-upd-toast .ut-tx small{display:block;margin-top:5px;font-size:11px;color:var(--co);opacity:.85}
+.lil-upd-toast .ut-x{flex:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center;font-size:16px;line-height:1}
+.lil-upd-toast .ut-x:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+@media(max-width:600px){.lil-upd-toast{left:12px;right:12px;width:auto;top:calc(12px + env(safe-area-inset-top))}}

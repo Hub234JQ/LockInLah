@@ -1,0 +1,431 @@
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'Direction Map',desc:'MRT map, route finder & live bus arrivals.'}];
+const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
+const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',guitar:'#f59e0b',mrt:'#10b981',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
+function gameTileHTML(a,icon,name,desc,key=a,last=''){
+  const recent=last===key||(key==='anime-hub'&&ANIME_GAME_KEYS.includes(last));
+  return `<button type="button" class="gm-tile${recent?' gm-last':''}" data-a="${a}" data-gk="${key}" style="--tc:${GAME_TINT[key]||'var(--co)'}">
+    <span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(icon)}</span></span>
+    <b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${recent?'<span class="gm-badge">Last played</span>':''}
+  </button>`;
+}
+const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
+let FUN_EDIT=false,FUN_CUR_FOLDER='';
+const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','analytics'];
+function funAllCatalog(){
+  const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
+  const list=[
+    {id:'anime-play',a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6',cat:'Game'},
+    {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D, 2D & 4D Time-Travel · Solo, local or online',color:'#a78bfa',cat:'Game'},
+    {id:'puzzles',a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399',cat:'Game'}
+  ];
+  list.splice(1,0,{id:'ksing',a:'arc-karaoke',ic:'music',name:'K Sing',desc:'Lyrics, Phone Mic & 4-lane Rhythm',color:'#fbbf24',cat:'Game'});
+  list.push(
+    {id:'manga',a:'manga',ic:'book',name:'Manga',desc:'Mihon-style reader, Library, Browse & local CBZ/ZIP.',color:'#38bdf8',cat:'Entertainment'},
+    {id:'anime-watch',a:'anime-watch',ic:'tv',name:'Anime',desc:'Catalog, trailers, episodes & watch history.',color:'#f472b6',cat:'Entertainment'},
+    ...(bonusQuizOwner()?[{id:'watch-folder',a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa',cat:'Entertainment'}]:[]),
+    {id:'tcg',a:'tcg',ic:'star',name:'Pocket TCG',desc:'Themed booster packs, evolutions, Trainers & battles',color:'#f97316',cat:'Game'},
+    {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Jutsu Cam',desc:'60 FPS hand-tracking · Rasengan, Chidori & Domain Expansion',color:'#a855f7',cat:'Game'},
+    {id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'},
+    {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
+    {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
+    {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
+    {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
+    {id:'mrt',a:'mrt',ic:'map',name:'Direction Map',desc:'Bus, MRT and walking directions',color:'#10b981',cat:'Tool'},
+    {id:'noema',a:'nav:noema',ic:'sparkles',name:'Revi',desc:'Talk to your AI guide, with voice and sound',color:'#ba78ff',cat:'Page'},
+    {id:'overview',a:'nav:overview',ic:'folder',name:'Project overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
+    {id:'home',a:'nav:home',ic:'book',name:'Quiz (Study)',desc:'Practice questions & Unlimited mode',color:'#818cf8',cat:'Page'},
+    {id:'proj',a:'nav:proj',ic:'folder',name:'Projects',desc:'Manage all your study modules',color:'#38bdf8',cat:'Page'},
+    {id:'files',a:'nav:files',ic:'obsidian',name:'Files & Obsidian',desc:'Local notes, PDFs, slides & mobile sync',color:'#a855f7',cat:'Page'},
+    {id:'tracker',a:'nav:tracker',ic:'list',name:'Tracker',desc:'Project steps & to-do checklist',color:'#34d399',cat:'Page'},
+    {id:'timetable',a:'nav:timetable',ic:'cal',name:'All Timetables',desc:'Semester calendar & test deadlines',color:'#fb923c',cat:'Page'},
+    {id:'note',a:'nav:note',ic:'file',name:'Note',desc:'Quick notes & reminder alerts',color:'#fbbf24',cat:'Page'},
+    {id:'friends',a:'nav:friends',ic:'users',name:'Friends',desc:'Chat, invite links & streak nudges',color:'#f472b6',cat:'Page'},
+    {id:'leaderboard',a:'nav:leaderboard',ic:'trophy',name:'Leaderboard',desc:'Top coins & study rankings',color:'#eab308',cat:'Page'},
+    {id:'profile',a:'nav:profile',ic:'user',name:'Profile',desc:'Account, stats & preferences',color:'#94a3b8',cat:'Page'},
+    {id:'settings',a:'nav:settings',ic:'gear',name:'Settings',desc:'Themes, AI models, features & backup',color:'#94a3b8',cat:'Page'},
+    {id:'help',a:'nav:help',ic:'help',name:'Help',desc:'Guide, features, updates & feedback',color:'#94a3b8',cat:'Page'}
+  );
+  /* signed out: only what works without an account and the owner allows */
+  return guest?list.filter(x=>GUEST_FUN.includes(x.id)&&may(x)):list.filter(may);
+}
+function funCatalog(){return funAllCatalog()}
+function funDefaultFolders(){
+  return [
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','puzzles']},
+    {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
+    {id:'tools',name:'Offline Tools',ic:'map',items:['lang','analytics','guitar','mrt']}
+  ];
+}
+function funLoadFolders(){
+  const saved=ls.get(FUN_FOLDERS_KEY,null);
+  const list=Array.isArray(saved)&&saved.length?saved:funDefaultFolders();
+  /* Enforce single-folder ownership so no item appears duplicated across two folders */
+  const seen=new Set();
+  for(const f of list){
+    f.items=(f.items||[]).filter(id=>{if(seen.has(id))return false;seen.add(id);return true});
+  }
+  if(saved&&!ls.get('amlq-fun-seed-v45',false)){
+    const g=list.find(f=>f.id==='games')||list[0];
+    const t=list.find(f=>f.id==='tools')||list[list.length-1];
+    if(g&&!seen.has('tcg')){g.items.push('tcg');seen.add('tcg')}
+    if(t&&!seen.has('lang')){t.items.push('lang');seen.add('lang')}
+    ls.set('amlq-fun-seed-v45',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-analytics',false)){
+    const t=list.find(f=>f.id==='tools')||list[list.length-1];
+    if(t&&!seen.has('analytics')){t.items.push('analytics');seen.add('analytics')}
+    ls.set('amlq-fun-seed-analytics',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-jutsu',false)){
+    const g=list.find(f=>f.id==='games')||list[0];
+    if(g&&!seen.has('jutsu')){g.items.push('jutsu');seen.add('jutsu')}
+    ls.set('amlq-fun-seed-jutsu',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-fog',false)){
+    const g=list.find(f=>f.id==='games')||list[0];
+    if(g&&!seen.has('fog')){g.items.push('fog');seen.add('fog')}
+    ls.set('amlq-fun-seed-fog',true);
+    funSaveFolders(list);
+  }
+  return list;
+}
+function funSaveFolders(list){ls.set(FUN_FOLDERS_KEY,list)}
+function openFunPagePicker(targetFolderId,onDone){
+  document.getElementById('fun-pick-bd')?.remove();
+  const all=funAllCatalog();
+  const folders=funLoadFolders();
+  let selFolder=targetFolderId||folders[0]?.id||'games';
+  let q='',activeIdx=0;
+  const bd=document.createElement('div');bd.id='fun-pick-bd';bd.className='ov-mbd';
+  const render=()=>{
+    const term=q.trim().toLowerCase();
+    const list=all.filter(x=>!term||x.name.toLowerCase().includes(term)||x.cat.toLowerCase().includes(term)||x.desc.toLowerCase().includes(term));
+    activeIdx=Math.max(0,Math.min(activeIdx,Math.max(0,list.length-1)));
+    const curF=folders.find(f=>f.id===selFolder)||folders[0];
+    const inCur=new Set(curF?.items||[]);
+    const ownerOf=new Map();
+    folders.forEach(f=>(f.items||[]).forEach(id=>{if(!ownerOf.has(id))ownerOf.set(id,f)}));
+    bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:520px;padding:0;overflow:hidden">
+      <div class="row" style="padding:10px 14px;border-bottom:1px solid var(--line);align-items:center;gap:8px;flex-wrap:nowrap">
+        <span class="mut" style="display:inline-flex">${ic('search')}</span>
+        <input id="fun-pick-q" type="search" value="${esc(q)}" placeholder="Search any page, game, or tool…" autocomplete="off" style="flex:1;border:0;background:transparent;color:var(--ink);font-size:14.5px;outline:none;min-height:32px">
+        <button type="button" class="chip" id="fun-pick-esc" style="min-height:28px;padding:2px 9px;font-size:12px">Esc</button>
+      </div>
+      ${!targetFolderId&&folders.length>1?`<div class="row" style="padding:8px 14px;border-bottom:1px solid var(--line);gap:8px;align-items:center;font-size:12.5px"><span class="mut">Add to folder:</span><select id="fun-pick-dst" style="flex:1;min-height:32px;border-radius:8px;padding:4px 8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${folders.map(f=>`<option value="${esc(f.id)}"${f.id===selFolder?' selected':''}>${esc(f.name)}</option>`).join('')}</select></div>`:''}
+      <div style="max-height:min(54dvh,380px);overflow-y:auto;padding:6px">
+        ${list.length?list.map((it,idx)=>{
+          const existing=ownerOf.get(it.id);
+          const badge=inCur.has(it.id)?'<span class="tag" style="font-size:11px">Added ✓</span>'
+            :existing?`<span class="tag" style="font-size:11px;border-color:color-mix(in srgb,#fbbf24 55%,var(--line));color:#fbbf24">In ${esc(existing.name)}</span>`
+            :`<span class="tag" style="font-size:11px">${esc(it.cat)}</span>`;
+          return `<button type="button" data-fp-id="${esc(it.id)}" style="width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:10px;background:${idx===activeIdx?'color-mix(in srgb,var(--co) 16%,transparent)':'transparent'};color:var(--ink);cursor:pointer;text-align:left">
+          <span style="display:inline-flex;color:${it.color};flex:none">${ic(it.ic)}</span>
+          <span style="flex:1;min-width:0"><b style="display:block;font-size:13.5px">${esc(it.name)}</b><span class="mut" style="font-size:11.5px">${esc(it.desc)}</span></span>
+          ${badge}
+        </button>`;
+        }).join(''):'<p class="mut" style="padding:18px;text-align:center;margin:0">No matching page found.</p>'}
+      </div>
+      <div class="row" style="padding:8px 14px;border-top:1px solid var(--line);justify-content:space-between;font-size:11.5px"><span class="mut">Adding to <b>${esc(curF?.name||'Folder')}</b></span><span class="mut">Click or Enter to add</span></div>
+    </div>`;
+    const inp=bd.querySelector('#fun-pick-q');
+    if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);inp.addEventListener('input',()=>{q=inp.value;activeIdx=0;render()})}
+    bd.querySelector('#fun-pick-esc')?.addEventListener('click',()=>bd.remove());
+    bd.querySelector('#fun-pick-dst')?.addEventListener('change',e=>{selFolder=e.target.value;render()});
+    const addItem=id=>{
+      const fl=funLoadFolders(),dst=fl.find(f=>f.id===selFolder)||fl[0];
+      if(!dst||dst.items.includes(id)){bd.remove();return}
+      const prev=fl.find(f=>f.id!==dst.id&&(f.items||[]).includes(id));
+      const meta=all.find(x=>x.id===id);
+      const commit=()=>{
+        const fl2=funLoadFolders(),dst2=fl2.find(f=>f.id===dst.id)||fl2[0];
+        fl2.forEach(f=>{f.items=(f.items||[]).filter(x=>x!==id)});
+        if(dst2&&!dst2.items.includes(id))dst2.items.push(id);
+        funSaveFolders(fl2);bd.remove();if(typeof onDone==='function')onDone();
+      };
+      if(prev){
+        bd.remove();
+        showModal(`Move ${meta?.name||id}?`,`<p style="margin:0;line-height:1.45"><b>${esc(meta?.name||id)}</b> is already in <b>${esc(prev.name)}</b>.<br><br>Adding it to <b>${esc(dst.name)}</b> will remove it from <b>${esc(prev.name)}</b> so it doesn’t appear twice.</p>`,'Move here',commit);
+        return;
+      }
+      commit();
+    };
+    bd.querySelectorAll('[data-fp-id]').forEach(b=>b.addEventListener('click',()=>addItem(b.dataset.fpId)));
+    inp?.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){bd.remove()}
+      else if(e.key==='ArrowDown'){e.preventDefault();activeIdx=Math.min(list.length-1,activeIdx+1);render()}
+      else if(e.key==='ArrowUp'){e.preventDefault();activeIdx=Math.max(0,activeIdx-1);render()}
+      else if(e.key==='Enter'&&list[activeIdx]){e.preventDefault();addItem(list[activeIdx].id)}
+    });
+  };
+  bd.onclick=e=>{if(e.target===bd)bd.remove()};
+  document.body.append(bd);render();
+}
+function bindFunDragDrop(root,onRedraw){
+  let dragItem=null,dragFolder=null;
+  root.querySelectorAll('[data-fun-drag-item]').forEach(el=>{
+    el.addEventListener('dragstart',e=>{
+      e.stopPropagation();
+      const [fi,id]=el.dataset.funDragItem.split(':');
+      dragItem={fi:Number(fi),id};dragFolder=null;
+      el.classList.add('dragging');
+      try{e.dataTransfer.setData('text/plain',el.dataset.funDragItem);e.dataTransfer.effectAllowed='move'}catch{}
+    });
+    el.addEventListener('dragend',()=>{el.classList.remove('dragging');root.querySelectorAll('.drop-over').forEach(x=>x.classList.remove('drop-over'));dragItem=null});
+    el.addEventListener('dragover',e=>{if(!dragItem)return;e.preventDefault();e.stopPropagation();el.classList.add('drop-over')});
+    el.addEventListener('dragleave',()=>el.classList.remove('drop-over'));
+    el.addEventListener('drop',e=>{
+      if(!dragItem)return;e.preventDefault();e.stopPropagation();el.classList.remove('drop-over');
+      const [tfiStr,tid]=el.dataset.funDragItem.split(':'),tfi=Number(tfiStr);
+      if(dragItem.fi===tfi&&dragItem.id===tid)return;
+      const fl=funLoadFolders();
+      if(!fl[dragItem.fi]||!fl[tfi])return;
+      fl[dragItem.fi].items=(fl[dragItem.fi].items||[]).filter(x=>x!==dragItem.id);
+      const arr=fl[tfi].items||[];
+      const at=arr.indexOf(tid);
+      if(at>=0)arr.splice(at,0,dragItem.id);else arr.push(dragItem.id);
+      fl[tfi].items=arr;funSaveFolders(fl);dragItem=null;onRedraw();
+    });
+  });
+  root.querySelectorAll('[data-fun-folder-idx]').forEach(sec=>{
+    const fi=Number(sec.dataset.funFolderIdx);
+    sec.addEventListener('dragstart',e=>{
+      if(e.target.closest('[data-fun-drag-item]'))return;
+      dragFolder=fi;dragItem=null;sec.style.opacity='.55';
+      try{e.dataTransfer.setData('text/plain','folder:'+fi);e.dataTransfer.effectAllowed='move'}catch{}
+    });
+    sec.addEventListener('dragend',()=>{sec.style.opacity='';root.querySelectorAll('.drop-over').forEach(x=>x.classList.remove('drop-over'));dragFolder=null});
+    sec.addEventListener('dragover',e=>{if(dragItem===null&&dragFolder===null)return;e.preventDefault();sec.classList.add('drop-over')});
+    sec.addEventListener('dragleave',()=>sec.classList.remove('drop-over'));
+    sec.addEventListener('drop',e=>{
+      e.preventDefault();sec.classList.remove('drop-over');
+      const fl=funLoadFolders();
+      if(dragItem!==null){
+        if(!fl[dragItem.fi]||!fl[fi])return;
+        fl[dragItem.fi].items=(fl[dragItem.fi].items||[]).filter(x=>x!==dragItem.id);
+        if(!fl[fi].items.includes(dragItem.id))fl[fi].items.push(dragItem.id);
+        funSaveFolders(fl);dragItem=null;onRedraw();
+      }else if(dragFolder!==null&&dragFolder!==fi){
+        const [moved]=fl.splice(dragFolder,1);
+        fl.splice(fi,0,moved);
+        funSaveFolders(fl);dragFolder=null;onRedraw();
+      }
+    });
+  });
+}
+function funFolderPage(folderId){
+  VIEW='entertainment';
+  if(!FEAT.games){app.innerHTML=featOffHTML('Fun');return}
+  FUN_CUR_FOLDER=folderId||FUN_CUR_FOLDER||'entertainment';
+  const guest=signedOutVisitor();
+  const catMap=new Map(funAllCatalog().map(x=>[x.id,x]));
+  const folders=funLoadFolders();
+  const fi=Math.max(0,folders.findIndex(f=>f.id===FUN_CUR_FOLDER));
+  const folder=folders[fi]||folders[0];
+  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(Boolean);
+  const last=ls.get(GAME_LAST,'');
+  app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">
+    <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
+      <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
+        <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px;${FUN_EDIT?'cursor:pointer':''}" id="ff-title" title="${FUN_EDIT?'Click to rename':''}">${ic(folder?.ic||'folder')} ${esc(folder?.name||'Folder')}</h2><p class="mut" style="margin:0;font-size:12.5px">${FUN_EDIT?'Drag tiles to reorder · click title to rename':`${items.length} item${items.length===1?'':'s'} in this folder`}</p></div>
+      </div>
+      ${guest?'':`<div class="row" style="gap:6px;align-items:center">
+        ${FUN_EDIT?`<button type="button" class="chip" id="ff-add-pg" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>`:''}
+        <button type="button" class="chip${FUN_EDIT?' on':''}" id="ff-ed-tog" title="Edit folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+      </div>`}
+    </header>
+    ${items.length?`<section class="gm-grid fun-folder-sec" data-fun-folder-idx="${fi}">${items.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
+      <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
+      <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
+    </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">This folder is empty. Click Edit → ＋ Page to add any page or game here.</p></section>'}
+  </div>`;
+  document.getElementById('ff-ed-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;funFolderPage(folder.id)});
+  document.getElementById('ff-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>funFolderPage(folder.id)));
+  if(FUN_EDIT&&!guest){
+    document.getElementById('ff-title')?.addEventListener('click',()=>{
+      const n=(prompt('Rename folder:',folder.name)||'').trim().slice(0,40);
+      if(n){const fl=funLoadFolders();if(fl[fi]){fl[fi].name=n;funSaveFolders(fl);funFolderPage(folder.id)}}
+    });
+    app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
+      e.stopPropagation();const [fStr,id]=b.dataset.fiDel.split(':'),fl=funLoadFolders();
+      if(fl[Number(fStr)]){fl[Number(fStr)].items=(fl[Number(fStr)].items||[]).filter(x=>x!==id);funSaveFolders(fl);funFolderPage(folder.id)}
+    }));
+    bindFunDragDrop(app,()=>funFolderPage(folder.id));
+  }
+}
+function entertainmentPage(){funFolderPage('entertainment')}
+function funOverviewPage(){
+  VIEW='fun';
+  if(!FEAT.games){app.innerHTML=featOffHTML('Fun');return}
+  const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
+  document.body.classList.toggle('is-guest',guest);
+  const cat=funAllCatalog(),catMap=new Map(cat.map(x=>[x.id,x]));
+  const folders=guest?[{id:'games',name:'Games',ic:'game',items:cat.filter(x=>x.cat==='Game').map(x=>x.id)},...(catMap.has('analytics')?[{id:'tools',name:'Tools',ic:'map',items:['analytics']}]:[])]:funLoadFolders();
+  const funPool=cat.filter(x=>x.cat!=='Page');
+  const lastItem=funPool.find(x=>x.a===last)||funPool[0]||{a:'help',name:'Nothing here yet',desc:'No activities are turned on.'};
+  const gameFolder=folders.find(f=>f.id==='games')||folders[0];
+  const entFolder=folders.find(f=>f.id==='entertainment')||folders[1];
+  const gameCount=(gameFolder?.items||[]).filter(id=>catMap.has(id)).length;
+  const entCount=(entFolder?.items||[]).filter(id=>catMap.has(id)).length;
+
+  app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">
+    <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
+      <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('star')} Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${FUN_EDIT?'Drag cards or folders to reorder · click a folder name to rename':`${funPool.length} activities ready · organize your own folders`}</p></div>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+        ${guest?'<button type="button" class="btn" data-a="see-login">Sign in to unlock all</button>':`
+          ${FUN_EDIT?`
+            <button type="button" class="chip" id="fun-new-folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Folder</button>
+            <button type="button" class="chip" id="fun-add-page" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>
+            <button type="button" class="chip" id="fun-reset-lay" style="min-height:34px;padding:4px 10px;font-size:12px">Restore defaults</button>
+          `:''}
+          <button type="button" class="chip${FUN_EDIT?' on':''}" id="fun-edit-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+          <button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard">${coinTag()}</button>`}
+      </div>
+    </header>
+
+    <div class="ov-sum3" style="margin-bottom:14px">
+      <button type="button" class="ov-scard" data-a="games" style="text-align:left;cursor:pointer">
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('game')} Games</h3><span class="tag">${gameCount}</span></div>
+        <div class="ov-scard-val">${gameCount} Available</div>
+        <p class="ov-scard-sub">${guest?esc((gameFolder?.items||[]).map(id=>catMap.get(id)?.name).filter(Boolean).join(', ')):'Anime, K Sing, 3D Chess & Puzzles'}</p>
+        <div class="ov-scard-foot"><span>Open Games</span></div>
+      </button>
+      ${guest?`<button type="button" class="ov-scard" data-a="see-login" style="text-align:left;cursor:pointer">
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} Entertainment</h3><span class="tag">Sign in</span></div>
+        <div class="ov-scard-val">Locked</div>
+        <p class="ov-scard-sub">Sign in to unlock Manga, Anime, Guitar &amp; Direction Map.</p>
+        <div class="ov-scard-foot"><span>Sign in</span></div>
+      </button>`:`<button type="button" class="ov-scard" data-fun-open="${esc(entFolder?.id||'entertainment')}" style="text-align:left;cursor:pointer">
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} ${esc(entFolder?.name||'Entertainment')}</h3><span class="tag">${entCount}</span></div>
+        <div class="ov-scard-val">${entCount} Items</div>
+        <p class="ov-scard-sub">${(entFolder?.items||[]).map(id=>catMap.get(id)?.name).filter(Boolean).join(' · ')||'Empty folder'}</p>
+        <div class="ov-scard-foot"><span>Open folder</span></div>
+      </button>`}
+      <div class="ov-scard sc-dl" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('dice')} Surprise Me!</h3><button type="button" class="chip" id="fun-spin-btn" style="min-height:28px;padding:2px 10px;font-size:12px">Spin</button></div>
+        <div id="fun-spin-res" style="font-size:16px;font-weight:800;line-height:1.25">${esc(lastItem.name)}</div>
+        <p id="fun-spin-sub" class="ov-scard-sub" style="margin:0">${esc(lastItem.desc)}</p>
+        <div class="ov-scard-foot"><button type="button" class="btn" id="fun-spin-go" data-a="${lastItem.a}" style="min-height:32px;padding:4px 14px;font-size:12.5px">▶ Jump in</button></div>
+      </div>
+    </div>
+
+    ${folders.map((f,fi)=>{
+      const fItems=(f.items||[]).map(id=>catMap.get(id)).filter(Boolean);
+      return `<section class="card fun-folder-sec" data-fun-folder-idx="${fi}" ${FUN_EDIT&&!guest?'draggable="true"':''} style="padding:14px;margin-bottom:14px">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px;${FUN_EDIT&&!guest?'cursor:pointer':''}" ${FUN_EDIT&&!guest?`data-ff-ren="${fi}" title="Click to rename folder"`:''}>${FUN_EDIT&&!guest?'<span class="mut" style="letter-spacing:-1px;cursor:grab">⋮⋮</span>':''}${ic(f.ic||'folder')} ${esc(f.name)} (${fItems.length})</h3>
+          <div class="row" style="gap:5px;align-items:center">
+            ${FUN_EDIT&&!guest?`
+              <button type="button" class="chip" data-ff-add="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">＋ Add</button>
+              ${folders.length>1?`<button type="button" class="chip" data-ff-del="${fi}" title="Delete folder" style="min-height:28px;padding:2px 8px;font-size:12px;color:var(--no,#ef4444)">✕</button>`:''}
+            `:guest?'':`<button type="button" class="chip" data-fun-open="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder</button>`}
+          </div>
+        </div>
+        ${fItems.length?`<div class="gm-grid">${fItems.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
+          <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
+          <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
+        </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">Empty folder — drag any card here or click ＋ Add.</p>'}
+      </section>`;
+    }).join('')}
+  </div>`;
+
+  app.querySelectorAll('[data-fun-open]').forEach(b=>b.addEventListener('click',()=>{funFolderPage(b.dataset.funOpen);window.scrollTo(0,0)}));
+  document.getElementById('fun-edit-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;funOverviewPage()});
+  document.getElementById('fun-reset-lay')?.addEventListener('click',()=>{funSaveFolders(funDefaultFolders());funOverviewPage()});
+  document.getElementById('fun-add-page')?.addEventListener('click',()=>openFunPagePicker('',()=>funOverviewPage()));
+  document.getElementById('fun-new-folder')?.addEventListener('click',()=>{
+    const name=(prompt('New folder name:','')||'').trim().slice(0,40);
+    if(!name)return;
+    const list=funLoadFolders();
+    const id='f-'+Date.now().toString(36);
+    list.push({id,name,ic:'folder',items:[]});
+    funSaveFolders(list);FUN_EDIT=true;funOverviewPage();
+  });
+  if(FUN_EDIT&&!guest){
+    app.querySelectorAll('[data-ff-add]').forEach(b=>b.addEventListener('click',()=>openFunPagePicker(b.dataset.ffAdd,()=>funOverviewPage())));
+    app.querySelectorAll('[data-ff-ren]').forEach(h=>h.addEventListener('click',()=>{
+      const i=Number(h.dataset.ffRen),list=funLoadFolders();
+      const n=(prompt('Rename folder:',list[i]?.name||'')||'').trim().slice(0,40);
+      if(n&&list[i]){list[i].name=n;funSaveFolders(list);funOverviewPage()}
+    }));
+    app.querySelectorAll('[data-ff-del]').forEach(b=>b.addEventListener('click',()=>{
+      const i=Number(b.dataset.ffDel),list=funLoadFolders();
+      if(list.length>1&&list[i]&&confirm(`Delete folder "${list[i].name}"?`)){
+        list.splice(i,1);funSaveFolders(list);funOverviewPage();
+      }
+    }));
+    app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
+      e.stopPropagation();const [fiStr,itemId]=b.dataset.fiDel.split(':'),fi=Number(fiStr),list=funLoadFolders();
+      if(list[fi]){list[fi].items=(list[fi].items||[]).filter(x=>x!==itemId);funSaveFolders(list);funOverviewPage()}
+    }));
+    bindFunDragDrop(app,()=>funOverviewPage());
+  }
+
+  const spinBtn=document.getElementById('fun-spin-btn');
+  if(spinBtn){
+    spinBtn.addEventListener('click',()=>{
+      let ticks=0;spinBtn.disabled=true;
+      const res=document.getElementById('fun-spin-res'),sub=document.getElementById('fun-spin-sub'),go=document.getElementById('fun-spin-go');
+      const iv=setInterval(()=>{
+        const pick=funPool[Math.floor(Math.random()*funPool.length)]||lastItem;
+        if(res)res.textContent=pick.name;
+        if(sub)sub.textContent=pick.desc;
+        if(go)go.dataset.a=pick.a;
+        if(++ticks>=10){clearInterval(iv);spinBtn.disabled=false}
+      },65);
+    });
+  }
+}
+function gamesPage(){
+  VIEW='games';
+  if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
+  const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
+  document.body.classList.toggle('is-guest',guest);
+  if(guest){
+    const games=funAllCatalog().filter(x=>x.cat==='Game'),tiles=games.map(x=>gameTileHTML(x.a,x.ic,x.name,x.id==='chess'?'Solo or two on this device.':x.desc,x.id==='puzzles'?'puz':x.a,last)).join('');
+    app.innerHTML=`<div class="gm-page">
+      <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">${games.length} item${games.length===1?'':'s'} in this folder</p></div></header>
+      <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
+      <aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>
+    </div>`;
+    app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
+    return;
+  }
+  const catMap=new Map(funAllCatalog().map(x=>[x.id,x]));
+  const folders=funLoadFolders();
+  const fi=Math.max(0,folders.findIndex(f=>f.id==='games'));
+  const folder=folders[fi]||folders[0];
+  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(Boolean);
+  app.innerHTML=`<div class="gm-page">
+    <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
+      <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
+        <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div><h2 style="margin:0">${esc(folder?.name||'Games')}</h2><p class="mut" style="margin:0;font-size:12.5px">${FUN_EDIT?'Drag cards to reorder · ＋ Page to add':`${items.length} item${items.length===1?'':'s'} in this folder`}</p></div>
+      </div>
+      <div class="row" style="gap:6px;align-items:center">
+        ${FUN_EDIT?'<button type="button" class="chip" id="gm-add-pg" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>':''}
+        <button type="button" class="chip${FUN_EDIT?' on':''}" id="gm-ed-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+        <button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>
+      </div>
+    </header>
+    ${items.length?`<section class="gm-grid fun-folder-sec" data-fun-folder-idx="${fi}" aria-label="Choose a game">${items.map(it=>FUN_EDIT?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
+      <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
+      <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
+    </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">No games in this folder yet. Click Edit → ＋ Page to add.</p></section>'}
+  </div>`;
+  document.getElementById('gm-ed-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;gamesPage()});
+  document.getElementById('gm-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>gamesPage()));
+  if(FUN_EDIT){
+    app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
+      e.stopPropagation();const [fStr,id]=b.dataset.fiDel.split(':'),fl=funLoadFolders();
+      if(fl[Number(fStr)]){fl[Number(fStr)].items=(fl[Number(fStr)].items||[]).filter(x=>x!==id);funSaveFolders(fl);gamesPage()}
+    }));
+    bindFunDragDrop(app,()=>gamesPage());
+  }else{
+    app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
+  }
+}
+function animeHubPage(){gamesPage()}

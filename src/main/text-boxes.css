@@ -1,0 +1,29 @@
+/* Global non-draggable auto-sizing textareas across every page */
+textarea{resize:none!important}
+textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overflow-y:hidden}
+#askin{min-height:36px;max-height:140px;overflow-y:auto}
+/* Help App Features: collapsible sections, crisp version row alignment & 5-per-page pagination */
+.help-grp{margin:10px 0 14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--zone) 45%,var(--bg));padding:10px 12px}
+.help-grp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer;user-select:none;padding:2px 2px 4px}
+.help-grp-hd b{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.help-grp-chev{display:inline-block;transition:transform .16s ease;color:var(--mut);font-size:12px}
+.help-grp.collapsed .help-grp-chev{transform:rotate(-90deg)}
+.help-grp.collapsed .help-grp-body{display:none}
+.help-grp-body{margin-top:8px;display:grid;gap:8px}
+.help-ver .help-vh{display:flex;align-items:center;gap:8px;width:100%}
+.help-ver .help-vh .mut{margin-left:auto;margin-right:8px;font-size:12.5px;white-space:nowrap}
+.help-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+/* True 3D Chessboard & Standing 3D Pieces */
+.ch-3d-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--zone) 70%,var(--bg));font-size:12px}
+.ch-3d-stage{perspective:1050px;padding:28px 12px 34px;overflow:visible}
+.ch-board.is-3d{overflow:visible!important;transform-origin:50% 55%;transform:rotateX(var(--ch-tilt,44deg)) rotateZ(var(--ch-rot,0deg));transform-style:preserve-3d;transition:transform .18s ease;box-shadow:0 12px 0 color-mix(in srgb,var(--chd,#5a4638) 45%,#0b0910),0 24px 44px rgba(0,0,0,.55);border-radius:10px}
+.ch-board.is-3d .ch-sq{transform-style:preserve-3d;overflow:visible}
+.ch-board.is-3d .ch-sq:first-child{border-top-left-radius:8px}
+.ch-board.is-3d .ch-sq:nth-child(8){border-top-right-radius:8px}
+.ch-board.is-3d .ch-sq:nth-child(57){border-bottom-left-radius:8px}
+.ch-board.is-3d .ch-sq:nth-child(64){border-bottom-right-radius:8px}
+.ch-board.is-3d .ch-sq .pc{pointer-events:none;display:inline-block;position:relative;transform-origin:50% 88%;transform:translateZ(8px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,44deg) * -0.78)) translateY(-16%) scale(1.14);transition:transform .16s ease,filter .16s ease;will-change:transform}
+.ch-board.is-3d .ch-sq .pc.w{color:#fffaf2;-webkit-text-stroke:1.1px #2a1f1b;filter:drop-shadow(0 2px 0 #c9bda9) drop-shadow(0 4px 0 #9f927e) drop-shadow(0 9px 5px rgba(0,0,0,.62))}
+.ch-board.is-3d .ch-sq .pc.b{color:#262335;-webkit-text-stroke:1px #e2d9f3;filter:drop-shadow(0 2px 0 #14111d) drop-shadow(0 4px 0 #09070e) drop-shadow(0 9px 5px rgba(0,0,0,.72))}
+.ch-board.is-3d .ch-sq:hover .pc{transform:translateZ(15px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,44deg) * -0.78)) translateY(-22%) scale(1.2)}
+.ch-board.is-3d .ch-sq.sel .pc{transform:translateZ(18px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,44deg) * -0.78)) translateY(-25%) scale(1.22)}
