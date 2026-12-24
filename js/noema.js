@@ -171,7 +171,7 @@
       const finish = error => {
         if (settled) return;
         settled = true; clearTimeout(timer);
-        if (S.utter === u) { S.utter = null; S.release = null; V.voicing = false; mixEffects(); }
+        if (S.utter === u) { S.utter = null; S.release = null; V.voicing = false; mixEffects(); window.reviAnime?.hush(); }
         resolve(error);
       };
       const timer = setTimeout(() => {
@@ -180,12 +180,12 @@
       S.utter = u; S.release = finish; mixEffects();
       u.onstart = () => {
         if (settled || S.utter !== u) return;
-        V.voicing = true; V.kick = .65;
+        V.voicing = true; V.kick = .65; window.reviAnime?.say(part, u.rate);
         if (S.mode === 'speak' && $('.noe-state')?.textContent === 'Preparing voice…') $('.noe-state').textContent = 'Speaking';
       };
       u.onend = () => finish('');
       u.onerror = e => finish(e?.error || 'synthesis-failed');
-      u.onboundary = () => { if (!settled) V.kick = Math.min(1, V.kick + .55); };
+      u.onboundary = e => { if (!settled) { V.kick = Math.min(1, V.kick + .55); window.reviAnime?.word(e.charIndex); } };
       try {
         if (voice) u.voice = voice;
         u.lang = ja ? 'ja-JP' : voice?.lang || 'en-US';
@@ -320,8 +320,11 @@
   }
   // Reuse the current turn, crystal and animation clock in either view.
   function displayMode() {
-    const cinema = CFG.display === 'cinematic';
+    const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime;
     V.root.classList.toggle('cinematic', cinema);
+    V.root.classList.toggle('anime', girl);
+    if (girl) reviAnime.on(V.root, CFG.animeGirl, () => { CFG.display = 'classic'; saveCfg(); const pick = $('#noe-display'); if (pick) pick.value = 'classic'; if (V.root) { displayMode(); voiceNotice('The anime look could not load, so this is Classic. Check your internet and pick it again.'); } });
+    else window.reviAnime?.off();
   }
   // An engraved band of geometric marks, drawn once in unit coordinates.
   const engravings = window.Path2D && new Path2D();
@@ -539,6 +542,11 @@
     V.cx = lerp(V.cx, V.tx, k); V.cy = lerp(V.cy, V.ty, k); V.r = lerp(V.r, V.tr, k);
     V.ry += dt * V.spin;
 
+    if (V.root.classList.contains('anime')) { // the character has her own frame above the words
+      V.x.clearRect(0, 0, V.w, V.h); V.wave.length = 0;
+      reviAnime.place(V.ty + V.stageHeight / 2, { slow: easy, off: !$('.noe-picture').hidden });
+      return;
+    }
     const cinema = CFG.display === 'cinematic';
     if (!cinema && V.gl) { const { gl, u, cv } = V.gl; gl.uniform2f(u.r, cv.width, cv.height); gl.uniform1f(u.t, V.t); gl.uniform1f(u.g, V.glow + talk); gl.uniform1f(u.b, quiet ? 0 : V.burst); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     const x = V.x, { cx, cy, r: R } = V; x.clearRect(0, 0, V.w, V.h);
@@ -711,6 +719,15 @@ body.noe-on #app{max-width:1600px!important}
 .cinematic[data-phase=think] .noe-pan{border-color:#ff957377;background:#260f1bea}
 .cinematic[data-phase=think] .noe-pan em,.cinematic[data-phase=think] .noe-state{color:#ffb79c}
 .cinematic .noe-bg{display:none}
+.anime :is(.noe-bg,.noe-fg){display:none}
+#noe.anime{background:#3d4468;grid-template-rows:auto minmax(190px,1fr) minmax(0,auto) auto}
+#noe .noe-girl{position:absolute;left:0;top:0;width:100%;height:50%;border:0;z-index:-1;opacity:0;transition:opacity .4s;pointer-events:none;background:none;color-scheme:normal}#noe .noe-girl.on{opacity:1}@container(max-width:640px){#noe .noe-girl{top:54px}}
+#noe.anime:has(.noe-picture:not([hidden])) .noe-girl{visibility:hidden}
+#noe.anime :is(.noe-words,.noe-foot){position:relative}#noe.anime .noe-words{max-height:32dvh;min-height:0;padding-top:14px}
+#noe.anime::after{content:"";position:absolute;z-index:-1;inset:var(--girl,50%) 0 0;background:#14162a;border-top:1px solid #ffffff1f}
+#noe.anime:has(.noe-picture:not([hidden]))::after{display:none}
+.anime .noe-say{text-shadow:none}.anime :is(.noe-pan,.noe-card,.noe-chip,.noe-ic,.noe-bar,.noe-draw),.anime #noe-display{background:#1a1d33;border-color:#ffffff26}
+#noe-girl-by a{color:inherit}
 #noe.cinematic[data-phase=think] .noe-pan{border-radius:2px;border:1px solid #ffa38b;box-shadow:inset 0 0 0 3px #210812,inset 0 0 0 4px #d76b5359;background:repeating-linear-gradient(0deg,#ff806009 0 1px,transparent 1px 4px),linear-gradient(130deg,#451521,#180914)}
 .cinematic[data-phase=think] .noe-pan::before{background:#ffc799;width:42%}
 .cinematic[data-phase=think] .noe-pan::after{content:"";position:absolute;bottom:0;right:0;width:36px;height:4px;background:repeating-linear-gradient(115deg,#ffc799 0 2px,transparent 2px 4px)}
@@ -828,7 +845,7 @@ body.noe-on #app{max-width:1600px!important}
   }
   function setMode(m, txt) {
     if (V.root) {
-      V.root.dataset.phase = m;
+      V.root.dataset.phase = m; window.reviAnime?.mode(m === 'idle' && !S.woke ? 'sleep' : m);
       if (S.mode !== m) V.phaseStart = V.t;
     }
     const changed = S.mode !== m; S.mode = m; if (m === 'idle') earSoon(); else earOff(); if (changed) mixEffects(); const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? (B().backup?.() ? 'Ready · ' + B().backup() : 'AI is off · LM Studio') : 'Ready · ' + B().name()) : STATE_TXT[m]);
@@ -1583,6 +1600,7 @@ body.noe-on #app{max-width:1600px!important}
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
+  const girlBy = () => `Art by ${reviAnime.cast.find(c => c[0] === reviAnime.pick(CFG.animeGirl))[2]}. <a href="https://github.com/Hub234JQ/LockInLah/blob/main/companion/README.md" target="_blank" rel="noopener noreferrer">Credits and licence</a>`;
   function openDrawer(which) {
     const d = $('.noe-draw'); S.drawer = S.drawer === which ? '' : which; d.hidden = !S.drawer; if (d.hidden) { d.replaceChildren(); return; }
 
@@ -1590,6 +1608,7 @@ body.noe-on #app{max-width:1600px!important}
       ? `<div class="noe-log"></div>${S.session ? '<button type="button" class="noe-chip" data-noe="temporary">End temporary chat</button>' : S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
       : '<div class="noe-opt"><span>This chat<small>Read it again, or start a new one</small></span><button type="button" class="noe-chip" data-noe="log">Open</button></div>'
         + `<div class="noe-opt"><span>Temporary chat<small>LM Studio only. Clears on exit. Rankings and previews use the online catalogue.</small></span><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End' : 'Start'}</button></div>`
+        + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
         + '<details><summary>Side panels</summary>' + sw('panel_day','Today','Clock and classes') + sw('panel_todo','To do','Task list') + sw('panel_quiz','Quiz','Quiz progress') + sw('panel_next','Coming up','Upcoming deadlines') + '</details>'
         + sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + (SR() ? sw('ear', 'Wake name', 'Say “Hi Revi” to start. Chrome may send sound to Google') + `<div class="noe-opt"><label for="noe-ear">Name to say</label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>` : '') + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
         + `<div class="noe-opt"><label for="noe-effects">Effects volume<small>Quieter while speaking or listening</small></label><select id="noe-effects">${[[.18,'Low'],[.35,'Medium'],[.5,'Full']].map(([v,label]) => `<option value="${v}"${(CFG.effectsLevel ?? .5) === v ? ' selected' : ''}>${label}</option>`).join('')}</select></div>`
@@ -1656,7 +1675,7 @@ body.noe-on #app{max-width:1600px!important}
     S.drawer = ''; $('.noe-draw').hidden = true; hello(); setMode('idle');
   });
   function leave() {
-    clearImage(); S.session = null; cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
+    clearImage(); S.session = null; cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on'); window.reviAnime?.off();
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
   window.addEventListener('ai-server', e => { if (e.detail.on && V.root) B().warm?.(); const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
@@ -1673,7 +1692,7 @@ body.noe-on #app{max-width:1600px!important}
     if (V.root) leave(); css(); if (CFG.voice) voices(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}<select id="noe-display" aria-label="Look" title="Look"><option value="classic">Classic</option><option value="cinematic"${CFG.display === 'cinematic' ? ' selected' : ''}>Cinematic</option></select>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}<select id="noe-display" aria-label="Look" title="Look"><option value="classic">Classic</option><option value="cinematic"${CFG.display === 'cinematic' ? ' selected' : ''}>Cinematic</option>${window.reviAnime ? `<option value="anime"${CFG.display === 'anime' ? ' selected' : ''}>Anime</option>` : ''}</select>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
@@ -1688,7 +1707,8 @@ body.noe-on #app{max-width:1600px!important}
     root.addEventListener('change', e => {
       const { id, value } = e.target;
       if (id === 'noe-upload') { selectImage(e.target.files[0]); e.target.value = ''; }
-      if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); }
+      if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); } }
+      if (id === 'noe-girl') { CFG.animeGirl = value; saveCfg(); displayMode(); $('#noe-girl-by').innerHTML = girlBy(); }
       if (id === 'noe-language' || id === 'noe-voice' || id === 'noe-pitch') {
         if (id === 'noe-language') CFG.narration = value;
         else if (id === 'noe-pitch') CFG[japanese() ? 'jaPitch' : 'enPitch'] = +value;
@@ -1700,7 +1720,7 @@ body.noe-on #app{max-width:1600px!important}
       if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); }
       if (id === 'noe-ear') { CFG.earName = value.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'Revi'; e.target.value = CFG.earName; saveCfg(); earOff(); earSoon(); }
     });
-    root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; });
+    root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; window.reviAnime?.look(V.px, V.py); });
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('textarea').focus(); } else if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); } });
     t.addEventListener('input', () => grow(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendBox(); } });
     V.cv = $('.noe-fg'); V.x = V.cv.getContext('2d'); try { V.gl = startGL($('.noe-bg')); } catch { V.gl = null; } if (!V.gl) $('.noe-bg').remove();
