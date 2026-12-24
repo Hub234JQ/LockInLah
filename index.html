@@ -673,11 +673,6 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-pop-acts .chip,.nt-pop-acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
 @media(max-width:480px){.nt-modal{padding:14px!important}.nt-add-row{gap:6px}.nt-add-meta{gap:5px}}
 #chvoice .svi{margin:0}
-.vc-inline{display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
-.vc-inline[hidden]{display:none}
-.vc-inline p{margin:0;font-size:13px;overflow-wrap:anywhere}
-.vc-inline .row{gap:6px}
-.vc-inline .chip{min-height:36px;padding:4px 9px;font-size:12px}
 .mic-qr{width:190px;height:190px;margin:0 auto;background:#fff;border-radius:12px;padding:8px;display:grid;place-items:center}
 .mic-qr svg{width:100%;height:100%}
 .mic-code{font:700 28px/1 'JetBrains Mono',monospace;letter-spacing:5px;color:var(--co);text-align:center;margin:4px 0}
@@ -6698,8 +6693,8 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Voice chat" title="Voice chat" aria-expanded="false" aria-controls="vc-inline">'+ic('mic')+'</button><button id="chpage" type="button" aria-label="Open the Revi page" title="Open the Revi page"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
-      +'<section class="vc-inline" id="vc-inline" aria-label="Voice chat" hidden><p id="vc-status" class="mut" role="status"></p><div class="row"><button type="button" class="chip" data-vc="mic">Speak</button><button type="button" class="chip" data-vc="auto" aria-pressed="false">Auto-listen</button><button type="button" class="chip" data-vc="rate" aria-label="Voice speed">1×</button></div></section><div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi on its page">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+      +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     if(pan.querySelector('[data-tool-pin]'))pan.querySelector('[data-tool-pin]').onclick=()=>{
@@ -6707,11 +6702,7 @@ function chatUI(){
       syncChatLayout(pan,true);chatPlace();
       pan.querySelector('[data-tool-pin]').focus({preventScroll:true});
     };
-    pan.querySelector('#chvoice').addEventListener('click',()=>{if(VC.open)vcClose();else vcOpen()});
-    pan.querySelector('#chpage').addEventListener('click',openReviPage);
-    pan.querySelector('[data-vc=mic]').addEventListener('click',vcToggleMic);
-    pan.querySelector('[data-vc=auto]').addEventListener('click',()=>{VC.auto=!VC.auto;vcRender()});
-    pan.querySelector('[data-vc=rate]').addEventListener('click',()=>{VC.rate=VC.rate===1?1.15:VC.rate===1.15?0.9:1;vcRender()});
+    pan.querySelector('#chvoice').addEventListener('click',()=>openReviPage(true));
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
       const threads=chatThreads(),id='thread@'+Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36)).join('-');
@@ -6836,10 +6827,10 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){if(!CHATOPEN)return;vcClose();CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
-function openReviPage(){
-  let done=false;const go=()=>{if(done)return;done=true;openNavPage('noema')};
+function openReviPage(talk){
+  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(talk)setTimeout(()=>window.reviTalk?.(),300)};
   if(!toolShouldPin('chatpanel'))chatClose();
   if(!CHAT_POPPING)return go();
   window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
@@ -28065,7 +28056,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=419; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=420; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -35373,7 +35364,7 @@ function menuFab(){
     fab.addEventListener('pointerup',()=>requestAnimationFrame(placeFabMenu));
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab',null,true);
     const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
-    menu.addEventListener('click',e=>{if(e.target.closest('[data-fm-more]')){const n=menu.querySelectorAll('.fm-item').length,M=Math.min(fabMainCount(),n),start=Math.floor((M-1)/2),end=start+n-M;FAB_DIAL.idx=FAB_DIAL.idx===end?start:Math.min(end,(FAB_DIAL.idx<start||FAB_DIAL.idx>end?start:FAB_DIAL.idx)+M);FAB_DIAL.scrolled=false;placeFabMenu();return}const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);fabPick(b.dataset.fm);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){if(!CHATOPEN)fabPick('ai');if(!VC.open)vcOpen()}});
+    menu.addEventListener('click',e=>{if(e.target.closest('[data-fm-more]')){const n=menu.querySelectorAll('.fm-item').length,M=Math.min(fabMainCount(),n),start=Math.floor((M-1)/2),end=start+n-M;FAB_DIAL.idx=FAB_DIAL.idx===end?start:Math.min(end,(FAB_DIAL.idx<start||FAB_DIAL.idx>end?start:FAB_DIAL.idx)+M);FAB_DIAL.scrolled=false;placeFabMenu();return}const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){openReviPage(true);return}fabPick(b.dataset.fm);});
     const spin=step=>{
       const btns=[...menu.querySelectorAll('.fm-item')];if(!btns.length)return;
       FAB_DIAL.idx=(FAB_DIAL.idx+step+btns.length)%btns.length;
@@ -37014,7 +37005,6 @@ function switchOverviewProject(id,destination=overviewPage){
     if(id==='aml'&&!AMLON){AMLON=true;ls.set(AMLK,true)}
     ls.set(AKEY,id);
     cancelGeneration();
-    vcClose();
     loadProject(id);
     loadProjectQuiz();
     document.title=PROJ?PNAME+' · LockInLah':APP_TITLE;
@@ -39223,7 +39213,7 @@ const CHANGES=[
   {v:'1.0',d:'6 Dec 2026',items:['First version: lab questions with simple explanations','New project: turn your own notes into a quiz','Download and import projects','Question tracker to jump to any question']}
 ];
 const HELP_GUIDE=[
-  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the arrows at the top of the Revi chat. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Type a question, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the microphone at the top of the Revi chat to open it and start talking. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Type a question, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['🚀','Getting started',['Sign in with Google so your progress, themes, and notes sync across devices.','Link your local study folders during the welcome setup (or anytime from <b>Settings → Features → Link local folders</b>) to open notes, PDFs, and timetables right away.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides, or lab files.','The <b>Project</b> page shows your progress, next to-do, and upcoming timeline.']],
   ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','Use the tabs under the title to change quiz, or press <b>New quiz</b>. Tap <b>＋</b> to upload files into a quiz. <b>Settings</b> has the question limit, order and timer.','To practise mistakes, open <b>Type</b> and choose <b>Only my wrong ones</b>.','The short <b>Daily Quiz</b> is in <b>Alerts</b> (the bell). Choose 3, 5, 10 or 15 minutes, or Off, in <b>Settings</b> on the Quiz page.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
   ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
@@ -39560,7 +39550,7 @@ window.initMediaAnalytics=(anime=false)=>{
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* what js/admin-permissions.js needs to know about the open page */
 /* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
-window.aiBridge={view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+window.aiBridge={picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
@@ -39626,7 +39616,6 @@ function updateAppView(){
   if(typeof saveTabView==='function'&&VIEW!=='boot'&&VIEW!=='gate')saveTabView();
   if(VIEW!=='live'&&liveGame)closeLiveGame();
   if(VIEW==='gate'||locked){
-    vcClose();
     for(const id of ['chatfab','calcfab','chatpanel']){const element=document.getElementById(id);if(element)element.hidden=true}
     const pan=document.getElementById('chatpanel');if(pan)syncChatLayout(pan,false);
     closeCalculator(false,true);closeTimer(true);
@@ -44971,110 +44960,7 @@ async function micWhy(){
 }
 const micNet=()=>navigator.brave?'Brave blocks speech to text. Open this site in Chrome or Edge to talk to Revi.':'The browser’s speech service could not connect. Check your internet and try again.';
 window.reviMic={why:micWhy,net:micNet};
-/* Voice uses the same conversation and provider as typed Revi messages. */
-const VC={open:false,state:'idle',rec:null,auto:false,rate:1,turn:0,timer:0,utterance:null,message:''};
 const vcRecognition=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
-function vcRender(){
-  const panel=document.getElementById('vc-inline'),button=document.getElementById('chvoice');
-  if(!panel||!button)return;
-  panel.hidden=!VC.open;button.setAttribute('aria-expanded',VC.open);
-  const mic=panel.querySelector('[data-vc=mic]'),auto=panel.querySelector('[data-vc=auto]');
-  panel.querySelector('#vc-status').textContent=VC.message;
-  mic.textContent=VC.rec?'Cancel listening':VC.state==='speak'?'Stop speaking':'Speak';
-  mic.disabled=!vcRecognition()||!SAMPLE||VC.state==='think';
-  auto.setAttribute('aria-pressed',VC.auto);
-  auto.classList.toggle('on',VC.auto);
-  auto.disabled=!vcRecognition()||!window.speechSynthesis;
-  panel.querySelector('[data-vc=rate]').textContent=VC.rate+'×';
-}
-function vcStop(){
-  VC.turn++;
-  clearTimeout(VC.timer);
-  const rec=VC.rec,utterance=VC.utterance;
-  VC.rec=null;VC.utterance=null;VC.state='idle';
-  try{rec?.abort()}catch{}
-  if(utterance)window.speechSynthesis?.cancel();
-}
-function vcClose(){
-  if(!VC.open)return;
-  VC.open=false;vcStop();vcRender();
-}
-function vcToggleMic(){
-  if(VC.rec||VC.utterance){vcStop();VC.message='Press Speak when you’re ready.';vcRender();return}
-  vcListen();
-}
-function vcOpen(){
-  if(!FEAT.ai||!CHATOPEN)return;
-  lmsWarm();
-  VC.open=true;
-  if(!SAMPLE)VC.message='Connect an AI provider in Settings → AI to use voice chat.';
-  else if(!vcRecognition())VC.message='Voice input is unavailable in this browser. Use desktop Chrome or Edge, or type your message below.';
-  else{vcListen();return}
-  vcRender();
-}
-function vcListen(){
-  if(!VC.open||!CHATOPEN||VC.rec)return;
-  const SR=vcRecognition();
-  if(!SR||!SAMPLE)return;
-  if(ASKING){VC.message='Wait for Revi’s reply, then press Speak.';vcRender();return}
-  vcStop();
-  const turn=VC.turn;
-  let rec;
-  try{rec=new SR()}catch{VC.message='Could not start voice input. Type your message below.';vcRender();return}
-  VC.rec=rec;VC.state='listen';VC.message='Starting microphone…';vcRender();
-  rec.lang=navigator.language||'en-US';rec.interimResults=true;rec.continuous=false;
-  const current=()=>VC.open&&VC.rec===rec&&VC.turn===turn;
-  const fail=message=>{
-    if(!current())return;
-    vcStop();VC.message=message;vcRender();
-  };
-  const errors={
-    'not-allowed':'Microphone permission is blocked. Allow it in Chrome’s site settings and press Speak again.',
-    'service-not-allowed':'This browser blocked its speech recognition service. Try Chrome or Edge, or type below.',
-    'audio-capture':'No microphone input is available. Check your laptop’s selected microphone and press Speak again.',
-    'no-speech':'No speech was detected. Check your microphone input and try again.',
-    'network':micNet(),
-    'language-not-supported':'The browser speech service does not support your current language. Type your message below.'
-  };
-  VC.timer=setTimeout(()=>fail('No transcript came through. Check your microphone and press Speak to retry.'),20000);
-  rec.onstart=()=>{if(current()){VC.message='Listening…';vcRender()}};
-  rec.onsoundstart=()=>{if(current()){VC.message='Sound detected. Waiting for words…';vcRender()}};
-  let transcript='';
-  rec.onresult=event=>{
-    if(!current())return;
-    const results=Array.from(event.results);
-    transcript=results.filter(result=>result.isFinal).map(result=>result[0].transcript.trim()).join(' ').trim();
-    VC.message=results.map(result=>result[0].transcript.trim()).join(' ').trim()||'Listening…';vcRender();
-    if(transcript)try{rec.stop()}catch{}
-  };
-  rec.onerror=event=>{const was=current();fail(errors[event.error]||'Voice input stopped. Press Speak to retry, or type below.');if(was&&event.error==='no-speech')vcExplain(VC.turn)};
-  rec.onend=()=>{
-    if(!current())return;
-    clearTimeout(VC.timer);VC.rec=null;
-    if(!transcript){VC.state='idle';VC.message=errors['no-speech'];vcRender();vcExplain(turn);return}
-    vcReply(transcript,turn);
-  };
-  try{rec.start()}catch{fail('Could not start the microphone. Check this site’s microphone permission and try again.')}
-}
-async function vcExplain(turn){const why=await micWhy();if(VC.open&&VC.turn===turn&&!VC.rec&&VC.state==='idle'){VC.message=why;vcRender()}}
-async function vcReply(transcript,turn){
-  VC.state='think';VC.message='Waiting for Revi’s reply…';vcRender();
-  const answer=await ask(transcript).catch(()=>null);
-  if(!VC.open||VC.turn!==turn)return;
-  VC.state='idle';VC.message=answer?'Press Speak to keep talking.':'Voice message could not get a reply. Press Speak to retry or type below.';
-  const clean=String(answer||'').replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g,' (code block) ').replace(/[*_#>~\x60]/g,' ').replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();
-  if(!clean||!window.speechSynthesis||!window.SpeechSynthesisUtterance){vcRender();return}
-  const utterance=new SpeechSynthesisUtterance(clean);
-  utterance.rate=VC.rate;utterance.lang=navigator.language||'en-US';
-  VC.state='speak';VC.utterance=utterance;VC.message='Revi is speaking…';vcRender();
-  const finish=listenAgain=>{
-    if(VC.utterance!==utterance||VC.turn!==turn)return;
-    VC.utterance=null;VC.state='idle';VC.message=listenAgain?'Press Speak to keep talking.':'Audio playback failed. Read Revi’s reply in the chat.';
-    if(listenAgain&&VC.auto)vcListen();else vcRender();
-  };
-  utterance.onend=()=>finish(true);utterance.onerror=()=>finish(false);
-  try{window.speechSynthesis.speak(utterance)}catch{finish(false)}
-}
 if(typeof ovRecoverOrphanProjects==='function')ovRecoverOrphanProjects();
 if(GATE){
   const hadSession=!!(lsr(SUID,'')&&ls.get(APP_REG_CACHE,null));
@@ -45390,7 +45276,7 @@ if(!GATE)enterApp();
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=6" defer></script>
 <script src="./js/ai-server.js?v=2" defer></script>
-<script src="./js/noema.js?v=10" defer></script>
+<script src="./js/noema.js?v=11" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
