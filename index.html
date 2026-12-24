@@ -1635,6 +1635,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cam-tabs .chip{white-space:nowrap}
 .cam-stage{position:relative;width:100%;aspect-ratio:16/10;min-height:340px;max-height:calc(100dvh - 250px);border-radius:18px;overflow:hidden;background:#0c0e18;border:1px solid var(--line)}
 .cam-stage[data-tab="fog"],.cam-stage[data-tab="face"]{max-height:calc(100dvh - 190px)}
+.cam-video{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+.cam-stage.fill{position:fixed;inset:0;z-index:9000;width:100vw;height:100dvh;min-height:0;max-height:none!important;border-radius:0;border:0}
 .cam-stage canvas{width:100%;height:100%;display:block;touch-action:none}
 .cam-stage[data-tab="fog"] canvas{cursor:crosshair}
 .cam-stage:fullscreen{aspect-ratio:auto;max-height:none;width:100vw;height:100dvh;border-radius:0;border:0}
@@ -1653,7 +1655,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cam-dock>*{flex:0 0 auto}
 .cam-dock .chip{min-height:42px;margin:0;padding:6px 13px;border-color:transparent;background:rgba(255,255,255,.1);color:#fff;font-size:13.5px;white-space:nowrap}
 .cam-dock .chip:hover{background:rgba(255,255,255,.2)}
-.cam-dock .chip.on{background:var(--ac);color:var(--ac-ink,#0b1020)}
+.cam-dock .chip.on,.cam-dock .chip.on:hover{background:var(--co);color:var(--coi)}
 .cam-dock .cam-ico{display:grid;place-items:center;width:42px;padding:0}
 .cam-seg{display:flex;gap:2px;padding:2px;border-radius:13px;background:rgba(255,255,255,.08)}
 .cam-seg .chip:not(.on){background:transparent}
@@ -28335,6 +28337,7 @@ function updateBlocker(){
   if(typeof FX!=='undefined'&&FX.draft?.dirty)return 'Paused until you save your file.';
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
   if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
+  if(window.camKit?.CAM.on)return 'Paused while the camera is on.';
   if(window.__analyticsScanning||window.musicAnalyticsBusy?.()||window.mediaAnalytics?.searching?.()||window.animeSiteAnalytics?.searching?.())return 'Auto-update paused while Analytics is running.';
   const mediaPlaying=[...document.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended);
   const ytWatchPlaying=!!(document.getElementById('aw-yt-frame')&&(AWC.state===1||AWC.state===3));

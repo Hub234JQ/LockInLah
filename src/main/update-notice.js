@@ -10,6 +10,7 @@ function updateBlocker(){
   if(typeof FX!=='undefined'&&FX.draft?.dirty)return 'Paused until you save your file.';
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
   if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
+  if(window.camKit?.CAM.on)return 'Paused while the camera is on.';
   if(window.__analyticsScanning||window.musicAnalyticsBusy?.()||window.mediaAnalytics?.searching?.()||window.animeSiteAnalytics?.searching?.())return 'Auto-update paused while Analytics is running.';
   const mediaPlaying=[...document.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended);
   const ytWatchPlaying=!!(document.getElementById('aw-yt-frame')&&(AWC.state===1||AWC.state===3));

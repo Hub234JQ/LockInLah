@@ -17,9 +17,9 @@
   };
 
   /* ---------- 1. Page and camera ---------- */
-  const CAM = { on: false, starting: false, facing: 'user', mirror: true, fps: 0, err: '', hands: [], faces: [], face0: null, def: null };
+  const CAM = { on: false, starting: false, facing: 'user', mirror: true, fps: 0, err: '', hands: [], faces: [], def: null };
   const FIT = { dw: 1, dh: 1, ox: 0, oy: 0 };
-  let stream = null, rafId = 0, lastVid = -1, frames = 0, stamp = 0, tick = 0, wantPhoto = false;
+  let stream = null, rafId = 0, frames = 0, stamp = 0, wantPhoto = false, uses = {}, drawnAt = 0, shape = '';
 
   const canOpen = v => window.canAccessView?.(v) !== false;
   const TABS = [['jutsu', 'Anime Jutsu', 'jutsu'], ['fog', 'Fog Mirror', 'fog'], ['face', 'Anime Face', 'jutsu']];
@@ -27,12 +27,12 @@
   /* the card on the Fun page goes back to the tab used last */
   function lastTab() { const id = localStorage.getItem('amlq-cam-tab'), t = TABS.find(x => x[0] === id); return t && id !== 'jutsu' && canOpen(t[2]) ? id : ''; }
 
-  /* def: {tab, view, hint, start:{title,text}, dock(), under(), needs(), frame(ctx,info), bind(root), stop()} */
+  /* def: {tab, view, start:{title,text}, needs(), uses(), hold, still, dock(), under(), bind(root), started(), frame(ctx,info), stop()} */
   function render(def) {
     if (typeof setAppView === 'function') setAppView(def.view); else if (typeof VIEW !== 'undefined') VIEW = def.view;
     const root = $('app'); if (!root) return;
     const before = CAM.def; if (before && before !== def) before.stop?.();
-    CAM.def = def; try { localStorage.setItem('amlq-cam-tab', def.tab); } catch {}
+    CAM.def = def; shape = ''; try { localStorage.setItem('amlq-cam-tab', def.tab); } catch {}
     if (!$('cam-stage')) {
       root.innerHTML = `<div class="gm-page cam-game-page" id="cam-page">
         <header class="dashboard-head gm-head cam-head">
@@ -41,7 +41,7 @@
           <div class="project-strip cam-tabs" role="tablist" aria-label="Camera page" id="cam-tabs"></div>
         </header>
         <div id="cam-stage" class="cam-stage">
-          <video id="cam-video" playsinline muted hidden></video>
+          <video id="cam-video" class="cam-video" playsinline muted aria-hidden="true" tabindex="-1"></video>
           <canvas id="cam-canvas"></canvas>
           <div id="cam-hud" class="cam-hud-pill" role="status" hidden></div>
           <div class="cam-corner">
@@ -58,8 +58,8 @@
       $('cam-back').addEventListener('click', stop);
       $('cam-photo').addEventListener('click', () => { wantPhoto = true; });
       $('cam-full').addEventListener('click', () => {
-        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-        else $('cam-stage').requestFullscreen?.().catch(() => {});
+        const s = $('cam-stage'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        else if (s.requestFullscreen) s.requestFullscreen().catch(() => {}); else s.classList.toggle('fill'); // iPhones cannot make a part of the page full screen
       });
       if (CAM.on && stream) { $('cam-video').srcObject = stream; $('cam-video').play().catch(() => {}); }
     }
@@ -70,13 +70,13 @@
 
   function update() {
     const def = CAM.def; if (!def || !$('cam-stage')) return;
-    const had = document.activeElement?.id;
+    const had = document.activeElement?.id; shape = '';
     $('cam-stage').dataset.tab = def.tab;
     $('cam-start').hidden = CAM.on || !!def.demo?.();
     $('cam-start').innerHTML = `<div><b>${esc(def.start.title)}</b><p>${esc(def.start.text)}</p><button type="button" class="btn" id="cam-go">${CAM.starting ? 'Starting…' : 'Start camera'}</button></div>`;
-    $('cam-go').addEventListener('click', start);
+    $('cam-go').addEventListener('click', () => start());
     $('cam-dock').innerHTML = `${def.dock()}<button type="button" class="chip cam-ico" id="cam-flip" title="Switch camera" aria-label="Switch camera">${ICON.flip}</button>${CAM.on ? '<button type="button" class="chip" id="cam-stop">Stop</button>' : ''}`;
-    $('cam-flip').addEventListener('click', () => { CAM.facing = CAM.facing === 'user' ? 'environment' : 'user'; CAM.mirror = CAM.facing === 'user'; if (CAM.on) void start(); });
+    $('cam-flip').addEventListener('click', () => { CAM.facing = CAM.facing === 'user' ? 'environment' : 'user'; CAM.mirror = CAM.facing === 'user'; if (CAM.on) void start(true); });
     $('cam-stop')?.addEventListener('click', () => { stop(); update(); loop0(); });
     $('cam-under').innerHTML = def.under?.() || '';
     $('cam-err').textContent = CAM.err; $('cam-err').hidden = !CAM.err;
@@ -90,55 +90,108 @@
     const load = AI.loading ? 'getting ready…' : AI.err ? 'hand finding off' : '';
     h.textContent = [def.status?.() || '', load, CAM.fps + ' FPS'].filter(Boolean).join('  ');
   }
-  function hint(text) { const h = $('cam-hint'); if (h && h.textContent !== text) h.textContent = text; if (h) h.hidden = !text; }
+  let notice = ''; // a message about the camera itself comes before the tips of a tab
+  function hint(text) { const h = $('cam-hint'); text = notice || text; if (h && h.textContent !== text) h.textContent = text; if (h) h.hidden = !text; }
 
   function stop() {
-    cancelAnimationFrame(rafId); rafId = 0;
-    if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch {} stream = null; }
-    CAM.on = false; CAM.starting = false; CAM.fps = 0; CAM.hands = []; CAM.faces = []; lastVid = -1; personReady = false;
+    cancelAnimationFrame(rafId); rafId = 0; ask++;
+    if (stream) { const old = stream; stream = null; try { old.getTracks().forEach(t => t.stop()); } catch {} }
+    CAM.on = false; CAM.starting = false; CAM.fps = 0; notice = ''; tries = 0; forget(); awake(false); $('cam-stage')?.classList.remove('fill');
+    clearTimeout(freeing); freeing = setTimeout(free, 30000);
     CAM.def?.stop?.();
   }
 
-  let ask = 0;
-  async function start() {
-    const mine = ++ask; CAM.err = ''; CAM.starting = true; update();
+  let ask = 0, tries = 0, freeing = 0;
+  /* again: the camera is only being switched or brought back, so the tab carries on where it was */
+  async function start(again = false) {
+    const mine = ++ask; CAM.err = ''; if (!again) { CAM.starting = true; update(); }
+    clearTimeout(freeing);
     try {
       const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM.facing, width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
       if (mine !== ask || !$('cam-stage')) { got.getTracks().forEach(t => t.stop()); return; } // the page was left while the camera was starting
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      stream = got; CAM.on = true; CAM.starting = false;
-      const v = $('cam-video'); v.srcObject = stream; await v.play().catch(() => {});
+      const old = stream; stream = got; if (old) old.getTracks().forEach(t => t.stop());
+      const track = got.getVideoTracks()[0];
+      track.addEventListener('ended', () => { if (stream === got) void bringBack(); });
+      track.addEventListener('mute', () => { if (stream === got) notice = 'Another app is using the camera. It comes back by itself.'; });
+      track.addEventListener('unmute', () => { if (stream === got) notice = ''; });
+      CAM.on = true; CAM.starting = false; notice = ''; forget(); newAt = performance.now();
+      const v = $('cam-video'); v.srcObject = stream; watch(v); await v.play().catch(() => {});
       if (!$('cam-stage')) { stop(); return; }
-      update(); loop0(); CAM.def.started?.(); void need(CAM.def.needs());
+      update(); loop0(); awake(true); if (!again) CAM.def.started?.(); void need(CAM.def.needs());
     } catch (e) {
       if (mine !== ask || !$('cam-stage')) return;
-      CAM.on = false; CAM.starting = false;
+      if (again && CAM.on && stream) { void bringBack(); return; }
+      CAM.on = false; CAM.starting = false; notice = '';
       CAM.err = /denied|NotAllowed/i.test(e?.name + e?.message) ? 'The camera is blocked. Allow it in the address bar, then press Start camera again.' : 'No camera could be started. ' + (CAM.def.noCam || 'Check that no other app is using it.');
       update();
     }
   }
+  /* the camera went away (unplugged, laptop woke up, another app took it): try again a few times before giving up */
+  function bringBack() {
+    if (!CAM.on) return; notice = 'The camera stopped. Starting it again…';
+    if (tries < 4) { const mine = ask; setTimeout(() => { if (CAM.on && mine === ask) void start(true); }, 500 + 900 * tries++); return; }
+    stop(); CAM.err = 'The camera stopped. Check that no other app is using it, then press Start camera.'; update(); loop0();
+  }
+  /* keep the screen on while the camera is used */
+  let lock = null;
+  async function awake(on) { try { if (!on) { const l = lock; lock = null; await l?.release(); } else if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; } }
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !CAM.on) return; newAt = performance.now(); void awake(true); const v = $('cam-video'); if (v?.paused) v.play().catch(() => {}); });
 
   /* a point from the hand or face finder (0 to 1) to a place on the canvas */
   const toPx = p => ({ x: (CAM.mirror ? 1 - p.x : p.x) * FIT.dw + FIT.ox, y: p.y * FIT.dh + FIT.oy });
 
-  function loop0() { cancelAnimationFrame(rafId); stamp = performance.now(); frames = 0; rafId = requestAnimationFrame(loop); }
+  /* ---------- camera pictures. The last few are kept, so each one can be shown together with the points found in it ---------- */
+  const ring = []; let head = -1, count = 0, shown = 0, delay = 0, newAt = 0, lastTime = -1, calls = 0, usedCalls = 0, callAt = 0, slowSince = 0, slowSaid = false, came = 0;
+  function watch(v) { if (!v.requestVideoFrameCallback || v.watched) return; v.watched = true; const on = () => { calls++; callAt = performance.now(); if (v.isConnected) v.requestVideoFrameCallback(on); }; v.requestVideoFrameCallback(on); }
+  function isNew(v, now) {
+    if (now - callAt < 700) { lastTime = v.currentTime; if (calls === usedCalls) return false; usedCalls = calls; return true; }
+    if (v.currentTime === lastTime) return false; lastTime = v.currentTime; return true;
+  }
+  function keepPicture(v, now) {
+    const w = v.videoWidth, h = v.videoHeight; head = (head + 1) % 8; let r = ring[head];
+    if (!r || r.c.width !== w || r.c.height !== h) { const c = document.createElement('canvas'); c.width = c.videoWidth = w; c.height = c.videoHeight = h; r = ring[head] = { c, x: c.getContext('2d', { alpha: false }) }; }
+    r.x.drawImage(v, 0, 0, w, h); r.t = now; r.n = ++count; if (tiny || typeof OffscreenCanvas === 'function') shrinkFrom(v, w, h); return r;
+  }
+  function pickPicture(now) {
+    let best = null, first = null;
+    for (const r of ring) { if (!r?.n) continue; if (r.t <= now - delay + 3 && (!best || r.n > best.n)) best = r; if (r.n === shown) first = r; }
+    best ||= first || ring.reduce((a, r) => r?.n && (!a || r.n < a.n) ? r : a, null);
+    return best && first && best.n < shown ? first : best; // never step back in time
+  }
+  function forget() { ring.forEach(r => { r.n = 0; }); head = -1; shown = 0; lastTime = -1; CAM.hands = []; CAM.faces = []; tracks.hands.length = tracks.faces.length = 0; masks.length = 0; now0 = null; for (const k in finders) finders[k].n = 0; }
+
+  function loop0() { cancelAnimationFrame(rafId); stamp = performance.now(); frames = came = 0; shape = ''; rafId = requestAnimationFrame(loop); }
+  let now0 = null; // the picture on screen
   function loop() {
     const cv = $('cam-canvas'), def = CAM.def;
     if (!cv || !def) { stop(); return; }
     rafId = requestAnimationFrame(loop);
     const vid = $('cam-video'), now = performance.now(), dpr = Math.min(1.5, window.devicePixelRatio || 1);
-    const cw = Math.round((cv.clientWidth || 720) * dpr), ch = Math.round((cv.clientHeight || 450) * dpr);
-    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-    if (++frames && now - stamp > 500) { CAM.fps = Math.round(frames * 1000 / (now - stamp)); frames = 0; stamp = now; hud(); }
-    const live = CAM.on && vid.readyState >= 2 && vid.videoWidth > 0, vw = live ? vid.videoWidth : cw, vh = live ? vid.videoHeight : ch;
-    const s = Math.max(cw / vw, ch / vh); FIT.dw = vw * s; FIT.dh = vh * s; FIT.ox = (cw - FIT.dw) / 2; FIT.oy = (ch - FIT.dh) / 2;
-    const fresh = live && vid.currentTime !== lastVid;
-    if (fresh) { lastVid = vid.currentTime; tick++; track(vid, now, def.needs()); }
+    uses = CAM.on ? def.uses?.() || Object.fromEntries(def.needs().map(k => [k, 1])) : {};
+    if (CAM.on && vid.readyState >= 2 && vid.videoWidth > 0 && isNew(vid, now)) { newAt = now; came++; keepPicture(vid, now); for (const k in uses) feed(k, uses[k]); }
+    else if (CAM.on && now - newAt > 2500) { newAt = now - 1500; if (vid.paused || vid.readyState < 2) vid.play().catch(() => {}); if (++loop.stuck >= 4) { loop.stuck = 0; bringBack(); } } // no new picture for a while
+    if (now - newAt < 100) { loop.stuck = 0; if (tries && now - stamp > 400) tries = Math.max(0, tries - .02); }
+    if (now - stamp > 500) { const s = (now - stamp) / 1000; CAM.fps = Math.round(frames / s); tellSlow(came / s, now); frames = came = 0; stamp = now; hud(); }
+
+    const pic = CAM.on ? pickPicture(now) : null, live = !!pic, fresh = live && pic.n !== shown, key = `${cv.clientWidth}x${cv.clientHeight}|${def.tab}|${live}`;
+    /* draw only when there is something new to show: this leaves the graphics chip free for finding hands */
+    if (!wantPhoto && key === shape && (def.still ? live ? !fresh : now - drawnAt < 250 : now - drawnAt < 10.5)) return;
+    shape = key; drawnAt = now;
+    const cw = Math.round((cv.clientWidth || 720) * dpr), ch = Math.round((cv.clientHeight || 450) * dpr); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const vw = live ? pic.c.width : cw, vh = live ? pic.c.height : ch, s = Math.max(cw / vw, ch / vh); FIT.dw = vw * s; FIT.dh = vh * s; FIT.ox = (cw - FIT.dw) / 2; FIT.oy = (ch - FIT.dh) / 2;
+    if (fresh) { shown = pic.n; now0 = pic; frames++; setDelay(); CAM.hands = uses.hands ? seen('hands', pic.t, def.hold?.hands ?? 180) : []; CAM.faces = uses.faces ? seen('faces', pic.t, def.hold?.faces ?? 400) : []; }
     const ctx = cv.getContext('2d'), photo = wantPhoto; wantPhoto = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    try { def.frame(ctx, { cw, ch, dpr, now, t: now / 1000, vid, live, fresh, photo }); }
+    try { def.frame(ctx, { cw, ch, dpr, now, t: now / 1000, vid: live ? pic.c : vid, live, fresh, photo }); }
     catch (e) { if (!loop.said) { loop.said = 1; console.error('Anime Cam', e); } }
-    if (photo) { const a = document.createElement('a'); a.download = `anime-cam-${def.tab}-${Date.now()}.png`; a.href = cv.toDataURL('image/png'); a.click(); }
+    if (notice) hint('');
+    if (photo) { const a = document.createElement('a'); a.download = `anime-cam-${def.tab}-${Date.now()}.png`; a.href = cv.toDataURL('image/png'); a.click(); shape = ''; }
+  }
+  loop.stuck = 0;
+  /* a webcam slows down by itself in a dark room, which no code can fix, so say it once */
+  function tellSlow(rate, now) {
+    if (!CAM.on || rate >= 20 || rate < 3) { slowSince = 0; if (notice.startsWith('Your camera gives')) notice = ''; return; }
+    slowSince ||= now; if (!slowSaid && now - slowSince > 4000) { slowSaid = true; const text = notice = `Your camera gives only ${Math.round(rate)} pictures a second. More light makes it smoother.`; setTimeout(() => { if (notice === text) notice = ''; }, 6000); }
   }
   /* the plain camera picture, or any picture in camera shape, placed the way the screen shows it */
   function drawVideo(ctx, cw, src) {
@@ -146,67 +199,168 @@
     ctx.drawImage(src, FIT.ox, FIT.oy, FIT.dw, FIT.dh); ctx.restore();
   }
 
-  /* ---------- 2. Finding hands, faces and the person ---------- */
-  const AI = { hands: null, faces: null, person: null, loading: 0, err: '' };
-  const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-  const STORE = 'https://storage.googleapis.com/mediapipe-models/';
-  let vision = null, fileset = null; const asked = {};
-  function need(list) { return Promise.all(list.map(k => asked[k] ||= load(k))); }
-  async function load(kind) {
-    AI.loading++; hud();
-    try {
-      vision ||= import(MP + '/+esm'); const V = await vision;
-      fileset ||= V.FilesetResolver.forVisionTasks(MP + '/wasm'); const F = await fileset;
-      const make = d => kind === 'hands'
-        ? V.HandLandmarker.createFromOptions(F, { baseOptions: { modelAssetPath: STORE + 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .5 })
-        : kind === 'faces'
-        ? V.FaceLandmarker.createFromOptions(F, { baseOptions: { modelAssetPath: STORE + 'face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: d }, runningMode: 'VIDEO', numFaces: 4, outputFaceBlendshapes: true })
-        : V.ImageSegmenter.createFromOptions(F, { baseOptions: { modelAssetPath: STORE + 'image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite', delegate: d }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
-      AI[kind] = await make('GPU').catch(() => make('CPU')); AI.err = '';
-    } catch (e) { asked[kind] = null; AI.err = String(e?.message || e); }
-    AI.loading--; hud();
-  }
+  /* ---------- 2. Finding hands, faces and the person ----------
+     Each finder works in its own background worker, so the picture never waits for it. Pictures are shown a few hundredths
+     of a second late, together with the points found in that same picture, so nothing slides about. */
+  const AI = { hands: false, faces: false, person: false, loading: 0, err: '' }, finders = {}, asked = {};
+  const CHIP_KEY = 'amlq-cam-chip', chips = Object.assign({ hands: 'GPU', faces: 'CPU', person: 'GPU' }, (() => { try { return JSON.parse(localStorage.getItem(CHIP_KEY)) || {}; } catch { return {}; } })());
 
-  function track(vid, now, needs) {
-    const slow = CAM.fps > 0 && CAM.fps < 24;
-    if (needs.includes('hands') && AI.hands) { if (!slow || tick % 2) try { CAM.hands = AI.hands.detectForVideo(vid, now).landmarks || []; } catch {} } else CAM.hands = [];
-    if (needs.includes('faces') && AI.faces) { if (!slow || !(tick % 2)) try { CAM.faces = steady(AI.faces.detectForVideo(vid, now)); } catch {} } else CAM.faces = [];
-    if (needs.includes('person') && AI.person) try { AI.person.segmentForVideo(vid, now, r => { cutout(r.confidenceMasks?.[0]); }); } catch {} else personReady = false;
+  /* runs inside the workers (or on the page in old browsers), so it cannot use anything from outside itself */
+  async function finderCore(kind, chip) {
+    const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', V = await import(LIB + '/+esm'), F = await V.FilesetResolver.forVisionTasks(LIB + '/wasm');
+    const opt = (path, more) => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/' + path, delegate: chip }, runningMode: 'VIDEO', ...more });
+    const flat = lm => { const a = new Float32Array(lm.length * 2); lm.forEach((p, i) => { a[i * 2] = p.x; a[i * 2 + 1] = p.y; }); return a; };
+    const pad = (w, h) => typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+    if (kind === 'hands') {
+      const m = await V.HandLandmarker.createFromOptions(F, opt('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', { numHands: 2, minHandDetectionConfidence: .5, minHandPresenceConfidence: .4, minTrackingConfidence: .4 }));
+      return (img, t) => ({ list: (m.detectForVideo(img, t).landmarks || []).map(lm => ({ p: flat(lm) })) });
+    }
+    if (kind === 'faces') {
+      const m = await V.FaceLandmarker.createFromOptions(F, opt('face_landmarker/face_landmarker/float16/1/face_landmarker.task', { numFaces: 4, minFaceDetectionConfidence: .5, minFacePresenceConfidence: .4, minTrackingConfidence: .4, outputFaceBlendshapes: true }));
+      const x = pad(20, 16).getContext('2d', { willReadFrequently: true }); let n = 0;
+      return (img, t) => {
+        const r = m.detectForVideo(img, t), W = img.width, H = img.height;
+        const list = (r.faceLandmarks || []).map((lm, i) => { const bs = {}; for (const k of r.faceBlendshapes?.[i]?.categories || []) if (/Blink|Smile|jawOpen/.test(k.categoryName)) bs[k.categoryName] = k.score; return { p: flat(lm), bs }; });
+        if (list.length && (n++ < 4 || n % 6 === 0)) { /* skin colour: five small patches of each face */
+          r.faceLandmarks.forEach((lm, i) => { const q = Math.max(1, Math.hypot((lm[10].x - lm[152].x) * W, (lm[10].y - lm[152].y) * H) * .05); [50, 280, 151, 205, 425].forEach((j, c) => x.drawImage(img, lm[j].x * W - q, lm[j].y * H - q, q * 2, q * 2, c * 4, i * 4, 4, 4)); });
+          const d = x.getImageData(0, 0, 20, 16).data;
+          list.forEach((f, i) => { const got = [0, 1, 2, 3, 4].map(c => { const s = [0, 0, 0]; for (let y = 0; y < 4; y++) for (let z = 0; z < 4; z++) for (let k = 0; k < 3; k++) s[k] += d[((i * 4 + y) * 20 + c * 4 + z) * 4 + k] / 16; return s; }); f.tone = got.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2])[3]; });
+        }
+        return { list };
+      };
+    }
+    const m = await V.ImageSegmenter.createFromOptions(F, opt('image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false })); let c = null, x, im;
+    return (img, t) => {
+      m.segmentForVideo(img, t, r => {
+        const k = r.confidenceMasks?.[0]; if (!k) return; const w = k.width, h = k.height, a = k.getAsFloat32Array();
+        if (!c || c.width !== w || c.height !== h) { c = pad(w, h); x = c.getContext('2d'); im = x.createImageData(w, h); }
+        const d = im.data; for (let i = 0, j = 3; i < a.length; i++, j += 4) { const v = Math.max(0, Math.min(1, (a[i] - .35) / .4)) * 255; d[j] += (v - d[j]) * .75; }
+        x.putImageData(im, 0, 0); k.close?.();
+      });
+      return { mask: c?.transferToImageBitmap ? c.transferToImageBitmap() : c };
+    };
   }
-
-  /* keep each face the same between pictures, and take the shake out without making it lag */
-  let known = [];
-  function steady(res) {
-    const next = (res.faceLandmarks || []).map((lm, i) => {
-      const c = lm[1], w = Math.hypot(lm[234].x - lm[454].x, lm[234].y - lm[454].y) || .1, bs = {};
-      for (const k of res.faceBlendshapes?.[i]?.categories || []) bs[k.categoryName] = k.score;
-      const old = known.filter(k => !k.used).sort((a, b) => Math.hypot(a.lm[1].x - c.x, a.lm[1].y - c.y) - Math.hypot(b.lm[1].x - c.x, b.lm[1].y - c.y))[0];
-      if (!old || Math.hypot(old.lm[1].x - c.x, old.lm[1].y - c.y) > w) return { lm: lm.map(p => ({ x: p.x, y: p.y })), bs, tone: null };
-      old.used = true;
-      const f = { lm: lm.map((p, j) => { const o = old.lm[j], a = Math.min(1, .38 + Math.hypot(p.x - o.x, p.y - o.y) / w * 22); return { x: o.x + (p.x - o.x) * a, y: o.y + (p.y - o.y) * a }; }), bs: {}, tone: old.tone };
-      for (const k in bs) f.bs[k] = (old.bs[k] ?? bs[k]) + (bs[k] - (old.bs[k] ?? bs[k])) * .6;
-      return f;
+  function workerMain() {
+    let find = null;
+    onmessage = async e => {
+      const d = e.data;
+      if (d.make) { try { find = await finderCore(d.make, d.chip); postMessage({ ready: true }); } catch (x) { postMessage({ fail: String(x?.message || x) }); } return; }
+      const a = performance.now(); let r; try { r = find(d.img, d.t); } catch (x) { r = { bad: String(x?.message || x) }; }
+      d.img.close(); r.t = d.t; r.ms = performance.now() - a; postMessage(r, [...(r.list || []).map(o => o.p.buffer), ...(r.mask ? [r.mask] : [])]);
+    };
+  }
+  let workerUrl = '';
+  function background(kind, chip) {
+    return new Promise((yes, no) => {
+      workerUrl ||= URL.createObjectURL(new Blob([`const finderCore=${finderCore};(${workerMain})()`], { type: 'text/javascript' }));
+      const w = new Worker(workerUrl), R = { chip, send(img, t) { w.postMessage({ img, t }, [img]); }, end() { R.got = null; w.terminate(); }, got: null };
+      const quit = e => { clearTimeout(late); w.terminate(); no(new Error(e)); }, late = setTimeout(() => quit('took too long'), 60000);
+      w.onmessage = e => { const d = e.data; if (d.ready) { clearTimeout(late); yes(R); } else if (d.fail) quit(d.fail); else R.got?.(d); };
+      w.onerror = e => { e.preventDefault?.(); if (R.got) R.got({ bad: 'stopped', dead: true }); else quit(e.message || 'worker'); };
+      w.postMessage({ make: kind, chip });
     });
-    known = next; return next;
+  }
+  async function onPage(kind, chip) {
+    const find = await finderCore(kind, chip), R = { chip, main: true, end() { R.got = null; }, got: null };
+    R.send = (img, t) => { const a = performance.now(); let r; try { r = find(img, t); } catch (x) { r = { bad: String(x) }; } r.t = t; r.ms = performance.now() - a; R.got?.(r); }; return R;
+  }
+  const otherChip = c => c === 'GPU' ? 'CPU' : 'GPU';
+  function need(list) { return Promise.all(list.map(k => asked[k] ||= load(k))); }
+  async function load(kind, first = chips[kind]) {
+    const F = finders[kind] = { run: null, busy: false, at: 0, n: 0, lags: [], work: [], gaps: [], bad: 0, last: 0, tuned: false }; AI.loading++; hud(); let why = '';
+    for (const go of [() => background(kind, first), () => background(kind, otherChip(first)), () => onPage(kind, 'GPU'), () => onPage(kind, 'CPU')]) {
+      try { const R = await go(); if (finders[kind] !== F) { R.end(); break; } F.run = R; R.got = d => arrived(kind, R, d); AI[kind] = true; why = ''; break; } catch (e) { why = String(e?.message || e); if (!navigator.onLine) break; }
+    }
+    AI.loading--; AI.err = why; hud();
+    if (why) { asked[kind] = null; setTimeout(() => { if (CAM.on && !asked[kind] && CAM.def?.needs().includes(kind)) void need([kind]); }, 8000); }
+  }
+  /* a finder that crashed or hangs is replaced, on the other chip if it keeps failing */
+  function revive(kind, chip) { const F = finders[kind]; F?.run?.end(); AI[kind] = false; asked[kind] = load(kind, chip); }
+  function free() { if (CAM.on) return; for (const k in finders) { finders[k].run?.end(); finders[k].rival?.end(); delete finders[k]; asked[k] = null; AI[k] = false; } }
+
+  /* the finders get a smaller copy, kept in normal memory, so handing it over does not hold up the graphics chip */
+  let tiny = null;
+  function shrinkFrom(v, vw, vh) {
+    const k = Math.min(1, 640 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k);
+    if (!tiny || tiny.width !== w || tiny.height !== h) { tiny = new OffscreenCanvas(w, h); tiny.x = tiny.getContext('2d', { alpha: false, willReadFrequently: true }); }
+    tiny.x.drawImage(v, 0, 0, w, h);
+  }
+  const shrink = c => createImageBitmap(tiny || c);
+  /* every: 1 = look in each picture, 3 = in every third one */
+  function feed(kind, every) {
+    const F = finders[kind], r = ring[head], now = performance.now(); if (!F?.run || !r?.n) return;
+    if (F.busy) { if (now - F.at > 5000) revive(kind); return; }
+    if (r.n === F.n || (F.n && r.n - F.n < every)) return;
+    F.busy = true; F.n = r.n; F.at = now; const run = F.run;
+    if (run.main) { run.send(r.c, r.t); return; }
+    const t = r.t; shrink(r.c).then(x => run.send(x, t)).catch(() => { F.busy = false; });
+    if (F.rival && !F.rival.busy) { const v = F.rival; v.busy = true; shrink(r.c).then(x => v.send(x, t)).catch(() => { v.busy = false; }); }
+  }
+  function arrived(kind, R, d) {
+    const F = finders[kind]; if (!F || F.run !== R) return; const now = performance.now(); F.busy = false;
+    if (d.bad) { if (d.dead || ++F.bad > 3) revive(kind, d.dead ? undefined : otherChip(R.chip)); return; }
+    F.bad = 0; const push = (a, v) => { a.push(v); if (a.length > 24) a.shift(); };
+    push(F.lags, now - d.t); push(F.work, d.ms); if (F.last && now - F.last < 600) push(F.gaps, now - F.last); F.last = now;
+    if (CAM.on) { if (d.mask) { masks.push({ t: d.t, m: d.mask }); while (masks.length > 6) masks.shift().m.close?.(); } if (d.list) learn(kind, d.list, d.t); if (uses[kind]) feed(kind, uses[kind]); tune(kind, F); }
+  }
+  /* on a slow device, try the other chip once in the background and keep the faster one */
+  const middle = (a, at = .5) => [...a].sort((x, y) => x - y)[Math.floor(a.length * at)] ?? 0;
+  function tune(kind, F) {
+    if (F.tuned || F.run.main || F.work.length < 24 || middle(F.work) < 42) return; F.tuned = true;
+    background(kind, otherChip(F.run.chip)).then(R => {
+      if (finders[kind] !== F || !CAM.on) { R.end(); return; } const work = []; F.rival = R;
+      R.got = d => { R.busy = false; if (d.bad) { F.rival = null; R.end(); return; } work.push(d.ms); if (work.length < 22) return;
+        F.rival = null; if (middle(work.slice(6)) < middle(F.work) * .8) { F.run.end(); F.run = R; F.busy = false; F.lags = []; F.work = []; R.got = x => arrived(kind, R, x); chips[kind] = R.chip; try { localStorage.setItem(CHIP_KEY, JSON.stringify(chips)); } catch {} } else R.end(); };
+    }).catch(() => {});
+  }
+  /* how late pictures are shown: just long enough for the points to be ready */
+  function setDelay() {
+    let want = 0; for (const k in uses) { const F = finders[k]; if (uses[k] === 1 && F?.lags.length > 3) want = Math.max(want, middle(F.lags, .6) + 4 + Math.max(0, middle(F.gaps) - 36) * .3); }
+    want = Math.min(110, want); delay += Math.max(-.8, Math.min(4, want - delay));
+  }
+
+  /* the same hand or face keeps its place in the list. Between two finds its points are worked out for the exact moment of the picture;
+     when it is lost for a moment it stays where it was, so one bad picture does not break the effect */
+  const tracks = { hands: [], faces: [] }, masks = [], SPOT = { hands: [9, 0, 9], faces: [1, 234, 454] }; let nextId = 1;
+  function learn(kind, list, t) {
+    const T = tracks[kind], [mid, e1, e2] = SPOT[kind], span = p => Math.max(.04, Math.hypot(p[e1 * 2] - p[e2 * 2], p[e1 * 2 + 1] - p[e2 * 2 + 1])), pairs = [];
+    T.forEach(k => { k.taken = false; const z = k.s[k.s.length - 1]; list.forEach(d => { const far = Math.hypot(d.p[mid * 2] - z.p[mid * 2], d.p[mid * 2 + 1] - z.p[mid * 2 + 1]) / Math.max(span(z.p), span(d.p)); if (far < 1.3 + Math.min(1.6, (t - z.t) / 160)) pairs.push({ k, d, far }); }); });
+    pairs.sort((a, b) => a.far - b.far);
+    for (const { k, d } of pairs) {
+      if (k.taken || d.k) continue; k.taken = true; d.k = k; const z = k.s[k.s.length - 1], w = span(d.p);
+      if (t - z.t < 250) for (let i = 0; i < d.p.length; i += 2) { const dx = d.p[i] - z.p[i], dy = d.p[i + 1] - z.p[i + 1], a = kind === 'faces' ? .4 + Math.hypot(dx, dy) / w * 22 : .55 + Math.hypot(dx, dy) / w * 9; if (a < 1) { d.p[i] = z.p[i] + dx * a; d.p[i + 1] = z.p[i + 1] + dy * a; } } // takes the shake out when still, no lag when moving
+      if (d.bs && z.bs) for (const n in d.bs) d.bs[n] = z.bs[n] + (d.bs[n] - z.bs[n]) * .7;
+    }
+    for (const d of list) {
+      const k = d.k || { id: nextId++, s: [], view: null }; if (!d.k) { const lm = Array.from({ length: d.p.length / 2 }, () => ({ x: 0, y: 0 })); lm.id = k.id; k.view = kind === 'hands' ? lm : { lm, id: k.id, bs: {}, tone: null }; T.push(k); }
+      if (d.tone) k.view.tone = k.view.tone ? k.view.tone.map((v, i) => v + (d.tone[i] - v) * .25) : d.tone;
+      k.s.push({ t, p: d.p, bs: d.bs }); if (k.s.length > 6) k.s.shift();
+    }
+    for (let i = T.length - 1; i >= 0; i--) if (t - T[i].s[T[i].s.length - 1].t > 1500) T.splice(i, 1);
+  }
+  function seen(kind, t, hold) {
+    const out = [];
+    for (const k of tracks[kind]) {
+      const s = k.s, age = t - s[s.length - 1].t; if (age > hold || t < s[0].t - 5) continue;
+      let i = s.length - 1; while (i > 0 && s[i].t > t) i--;
+      let a = s[i], b = s[i + 1], f = 0; if (b && b.t - a.t < 400) f = (t - a.t) / (b.t - a.t); else if (!b && i > 0 && a.t - s[i - 1].t < 200 && t > a.t) { b = a; a = s[i - 1]; f = 1 + Math.min(t - b.t, 45) * .6 / (b.t - a.t); } else b = a;
+      const lm = kind === 'hands' ? k.view : k.view.lm; for (let j = 0; j < lm.length; j++) { const o = lm[j], n = j * 2; o.x = a.p[n] + (b.p[n] - a.p[n]) * f; o.y = a.p[n + 1] + (b.p[n + 1] - a.p[n + 1]) * f; }
+      k.view.age = Math.max(0, age); if (kind === 'faces') k.view.bs = (f > .5 ? b : a).bs; out.push(k.view);
+    }
+    return out;
   }
 
   /* the person cut out of the background, so effects can go behind them */
-  let maskCv = null, maskImg = null, cutCv = null, personReady = false;
-  function cutout(m) {
-    if (!m) return;
-    const w = m.width, h = m.height, a = m.getAsFloat32Array();
-    if (!maskCv || maskCv.width !== w || maskCv.height !== h) { maskCv = document.createElement('canvas'); maskCv.width = w; maskCv.height = h; maskImg = maskCv.getContext('2d').createImageData(w, h); }
-    const d = maskImg.data;
-    for (let i = 0, j = 3; i < a.length; i++, j += 4) { const v = Math.max(0, Math.min(1, (a[i] - .35) / .4)) * 255; d[j] += (v - d[j]) * .7; }
-    maskCv.getContext('2d').putImageData(maskImg, 0, 0); m.close?.(); personReady = true;
-  }
+  let cutCv = null;
   function person(vid, tint) {
-    if (!personReady || !maskCv) return null;
+    if (!masks.length || !now0) return null; const best = masks.reduce((a, m) => Math.abs(m.t - now0.t) < Math.abs(a.t - now0.t) ? m : a); if (Math.abs(best.t - now0.t) > 350) return null;
     const w = Math.min(960, vid.videoWidth), h = Math.round(w * vid.videoHeight / vid.videoWidth);
     cutCv ||= document.createElement('canvas'); if (cutCv.width !== w || cutCv.height !== h) { cutCv.width = w; cutCv.height = h; }
-    const x = cutCv.getContext('2d'); x.globalCompositeOperation = 'copy'; x.imageSmoothingQuality = 'high'; x.drawImage(maskCv, 0, 0, w, h);
+    const x = cutCv.getContext('2d'); x.globalCompositeOperation = 'copy'; x.imageSmoothingQuality = 'high'; x.drawImage(best.m, 0, 0, w, h);
     x.globalCompositeOperation = 'source-in'; x.drawImage(vid, 0, 0, w, h); if (tint) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = tint; x.fillRect(0, 0, w, h); } x.globalCompositeOperation = 'source-over'; return cutCv;
   }
+  /* for checking the speed */
+  const speed = () => ({ fps: CAM.fps, delay: Math.round(delay), ...Object.fromEntries(Object.entries(finders).map(([k, F]) => [k, `${F.run?.main ? 'page ' : ''}${F.run?.chip || 'off'} ${Math.round(middle(F.work))}ms every ${Math.round(middle(F.gaps))}ms`])) });
 
   /* ---------- 3. Effects on the graphics chip ---------- */
   const VERT = 'attribute vec2 a;uniform float flip;varying vec2 u;void main(){u=a*.5+.5;if(flip>.5)u.y=1.-u.y;gl_Position=vec4(a,0.,1.);}';
@@ -214,23 +368,24 @@
   const NOISE = 'float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y);}float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}\n';
   const FS = {
     copy: 'uniform sampler2D A;void main(){gl_FragColor=vec4(texture2D(A,u).rgb,1.);}',
-    /* paint: every spot takes the colour of its calmest neighbour area, which gives flat brush-like shapes with sharp edges */
-    paint: 'uniform sampler2D A;void main(){vec3 best=vec3(0.);float low=9.;for(int q=0;q<4;q++){vec2 d=vec2(q==0||q==2?-1.:1.,q<2?-1.:1.);vec3 m=vec3(0.),s=vec3(0.);for(int i=0;i<5;i++)for(int j=0;j<5;j++){vec3 c=texture2D(A,u+vec2(float(i),float(j))*d*px).rgb;m+=c;s+=c*c;}m/=25.;s=abs(s/25.-m*m);float v=s.r+s.g+s.b;if(v<low){low=v;best=m;}}gl_FragColor=vec4(best,1.);}',
+    /* paint: of every two opposite neighbours, keep the one more like this spot. Noise and texture melt into flat brush-like areas, edges stay sharp */
+    paint: 'uniform sampler2D A;uniform float st;void main(){vec3 c=texture2D(A,u).rgb,s=c*2.;float n=2.;for(int j=0;j<5;j++)for(int i=-4;i<5;i++){vec2 o=vec2(float(i),float(j));if((j==0&&i<1)||dot(o,o)>18.5)continue;vec3 a=texture2D(A,u+o*px*st).rgb,b=texture2D(A,u-o*px*st).rgb;s+=dot(a-c,a-c)<dot(b-c,b-c)?a:b;n+=1.;}gl_FragColor=vec4(s/n,1.);}',
     blur: 'uniform sampler2D A;uniform vec2 dir;void main(){vec3 c=texture2D(A,u).rgb*.1964;c+=(texture2D(A,u+dir*1.411).rgb+texture2D(A,u-dir*1.411).rgb)*.2969;c+=(texture2D(A,u+dir*3.294).rgb+texture2D(A,u-dir*3.294).rgb)*.0945;c+=(texture2D(A,u+dir*5.176).rgb+texture2D(A,u-dir*5.176).rgb)*.0104;gl_FragColor=vec4(c,1.);}',
-    /* anime colours: flat steps, two-tone skin in the person's own skin colour, dark ink lines. M: red = face, green = features to paint over, blue = where skin can be */
+    /* anime colours: flat steps, two-tone skin in the person's own skin tone, dark ink lines. M: red = face, green = features to paint over, blue = where skin can be */
     anime: `uniform sampler2D K,B,M,S;uniform float skinOn;vec2 C(vec3 c){float y=L(c);return vec2(c.r-y,c.b-y);}
       void main(){vec3 k=texture2D(K,u).rgb;float y=L(k);
       float a=L(texture2D(K,u+px*vec2(-1.,-1.)).rgb),b=L(texture2D(K,u+px*vec2(0.,-1.)).rgb),c=L(texture2D(K,u+px*vec2(1.,-1.)).rgb),d=L(texture2D(K,u+px*vec2(-1.,0.)).rgb),e=L(texture2D(K,u+px*vec2(1.,0.)).rgb),f=L(texture2D(K,u+px*vec2(-1.,1.)).rgb),g=L(texture2D(K,u+px*vec2(0.,1.)).rgb),h=L(texture2D(K,u+px).rgb);
-      float ink=smoothstep(.16,.5,length(vec2(a+2.*d+f-c-2.*e-h,a+2.*b+c-f-2.*g-h)));
+      float ink=smoothstep(.14,.46,length(vec2(a+2.*d+f-c-2.*e-h,a+2.*b+c-f-2.*g-h)));
       vec4 m=texture2D(M,u);vec3 bl=texture2D(B,u).rgb,sk=texture2D(S,u).rgb;
-      float n=y*6.,q=(floor(n)+smoothstep(.3,.7,fract(n)))/6.;vec3 o=k*(q+.05)/(y+.05);
-      o=mix(vec3(L(o)),o,1.5);o=pow(clamp(o,0.,1.),vec3(.82));o=mix(o*vec3(.75,.8,1.25)+vec3(.01,.012,.04),o,smoothstep(.05,.34,y));
-      float sy=max(L(sk),.05),near=1.-smoothstep(.05,.11,distance(C(k)/max(y,.12),C(sk)/sy)*sy);
-      float s=skinOn*clamp(max(m.g,near*smoothstep(sy*.34,sy*.56,y)*max(m.r,m.b)),0.,1.);
-      float lit=smoothstep(.86,.95,mix(y,L(bl),max(m.g,.55))/sy);
-      vec3 hi=mix(vec3(sy),sk,1.12)*(1.+.34*(1.-sy))+.035,sh=hi*vec3(.87,.69,.67);
+      float n=y*7.,q=(floor(n)+smoothstep(.25,.75,fract(n)))/7.;vec3 o=k*(q+.05)/(y+.05);
+      o=mix(vec3(L(o)),o,1.12+.4*smoothstep(.12,.5,y));o=pow(clamp(o,0.,1.),vec3(.84));o=mix(o*vec3(.84,.86,1.12)+vec3(.012,.012,.03),o,smoothstep(.06,.36,y));
+      float sy=max(L(sk),.05),near=1.-smoothstep(.06,.13,distance(C(k)/max(y,.12),C(sk)/sy)*sy);
+      float s=skinOn*clamp(max(m.g,near*smoothstep(sy*.36,sy*.6,y)*max(m.r,m.b)),0.,1.);
+      float lit=smoothstep(.70,.79,mix(y,L(bl),mix(.5,1.,max(m.g,m.r*.9)))/sy);
+      float ly=mix(sy,sqrt(sy),.42);vec3 tone=mix(vec3(1.36,.93,.69),vec3(1.155,.97,.86),smoothstep(.2,.78,sy));
+      vec3 hi=mix(sk/sy,tone,.55);hi*=ly/L(hi);vec3 sh=hi*mix(vec3(.90,.72,.68),vec3(.93,.79,.77),smoothstep(.3,.8,sy));
       o=mix(o,mix(sh,min(hi,1.),lit),s);
-      o=mix(o,vec3(.10,.06,.09),ink*.82*(1.-m.g));gl_FragColor=vec4(o,1.);}`,
+      float line=ink*(1.-max(m.g,m.r*.8));o=mix(o,mix(vec3(.07,.05,.09),sh*.42,s),line*.86);gl_FragColor=vec4(o,1.);}`,
     heat: 'uniform sampler2D K,B;void main(){vec3 k=texture2D(K,u).rgb;float v=mix(L(k),L(texture2D(B,u).rgb),.15)+(k.r-k.b)*.55;v=smoothstep(.02,.98,v)*.88+.06;gl_FragColor=vec4(clamp(vec3(min(4.*v-1.5,-4.*v+4.5),min(4.*v-.5,-4.*v+3.5),min(4.*v+.5,-4.*v+2.5)),0.,1.),1.);}',
     /* fog: a very soft picture under a milky layer; M is where the fog still is */
     fog: NOISE + `uniform sampler2D A,B,M;uniform vec4 fit;uniform float mir;void main(){vec2 v=(u-fit.xy)/fit.zw;if(mir>.5)v.x=1.-v.x;vec3 c=texture2D(A,v).rgb,b=texture2D(B,v).rgb;
@@ -265,7 +420,7 @@
   function boot() {
     if (gl || noGL) return !!gl;
     glCv = document.createElement('canvas');
-    gl = glCv.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+    gl = glCv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) { noGL = true; return false; }
     glCv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; progs = {}; texs = {}; targets = {}; });
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -325,8 +480,8 @@
   let paintSize = 0;
   function painted(vid) {
     paintSize ||= small() ? 520 : 720; const [w, h] = sizes(vid, paintSize), v = upload('vid', vid);
-    const c = run('copy', target('p0', w, h), { A: v }), k1 = run('paint', target('p1', w, h), { A: c.x });
-    return { w, h, k: run('paint', target('p2', w, h), { A: k1.x }), soft: soften(c.x, even(w / 6), even(h / 6), 2, 's') };
+    const c = run('copy', target('p0', w, h), { A: v }), k1 = run('paint', target('p1', w, h), { A: c.x }, { st: 1 }), k2 = run('paint', target('p2', w, h), { A: k1.x }, { st: 1.7 });
+    return { w, h, k: run('paint', target('p1', w, h), { A: k2.x }, { st: 1 }), soft: soften(c.x, even(w / 6), even(h / 6), 2, 's') };
   }
   const fx = {
     ok: boot,
@@ -341,5 +496,5 @@
     place(name, cw, ch, open) { const k = Math.min(1, 900 / Math.max(cw, ch)), w = even(cw * k), h = even(ch * k); return run(name, [w, h], {}, { asp: w / h, open }); }
   };
 
-  window.camKit = { CAM, FIT, AI, ICON, fx, need, render, update, hud, hint, start, stop, toPx, drawVideo, person, esc, open: openTab, last: lastTab };
+  window.camKit = { CAM, FIT, AI, ICON, fx, need, render, update, hud, hint, start, stop, toPx, drawVideo, person, esc, open: openTab, last: lastTab, speed, tracks };
 })();

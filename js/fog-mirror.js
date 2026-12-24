@@ -113,7 +113,7 @@
   const def = {
     tab: 'fog', view: 'fog', noCam: 'You can still draw on the glass with your finger or mouse.',
     start: { title: 'Fog Mirror', text: 'Pinch to draw, wipe with a fist, and blow to fog it up. Uses your camera and microphone, on this device only.' },
-    needs: () => ['hands', 'faces'], demo: () => S.touched && !CAM.on,
+    needs: () => ['hands', 'faces'], uses: () => ({ hands: 1, faces: S.breath > .1 ? 2 : 6 }), demo: () => S.touched && !CAM.on,
     status: () => tracks.some(t => t.pinch) ? 'drawing' : tracks.some(t => t.fist) ? 'wiping' : S.breath > .15 ? 'fogging' : `${CAM.hands.length}/2 hands`,
     dock: () => `<label class="cam-slide" title="Brush size">${K.ICON.spark}<input type="range" min="6" max="46" value="${S.brush}" id="fog-brush" aria-label="Brush size"></label><button type="button" class="chip cam-ico" id="fog-undo" title="Undo" aria-label="Undo">${K.ICON.undo}</button><button type="button" class="chip" id="fog-up">Fog up</button><button type="button" class="chip" id="fog-clear">Clear</button>${CAM.on ? `<button type="button" class="chip cam-ico${S.mic ? ' on' : ''}" id="fog-mic" aria-pressed="${S.mic}" title="Blow into the microphone to add fog" aria-label="Blow to add fog">${K.ICON.mic}</button>` : ''}`,
     bind(root) {

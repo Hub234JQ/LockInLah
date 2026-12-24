@@ -309,7 +309,7 @@
   const def = {
     tab: 'jutsu', view: 'jutsu', noCam: 'Tap a technique below, then tap the picture to throw it.',
     start: { title: 'Anime Jutsu', text: 'Make a hand sign to start a technique, then flick to throw it. Or tap a technique below to try it without a camera.' },
-    needs: () => ['hands', 'person'], demo: () => !!STATE.demo && !CAM.on,
+    needs: () => ['hands', 'person'], uses: () => STATE.open > 0 || spell(STATE.active)?.domain ? { hands: 1, person: 1 } : { hands: 1 }, demo: () => !!STATE.demo && !CAM.on,
     status: () => STATE.active ? spell(STATE.active).name : `${CAM.hands.length}/2 hands`,
     dock: () => `<button type="button" class="chip${STATE.lines ? ' on' : ''}" id="jutsu-lines" aria-pressed="${STATE.lines}">Hand lines</button><button type="button" class="chip cam-ico" id="jutsu-mute" aria-pressed="${STATE.muted}" title="${STATE.muted ? 'Sound on' : 'Sound off'}" aria-label="${STATE.muted ? 'Sound on' : 'Sound off'}">${STATE.muted ? K.ICON.quiet : K.ICON.sound}</button>`,
     under: () => `${STATE.over ? `<div class="card cam-over" role="status"><b>Time's up: ${STATE.score} points</b><span class="mut">Best ${STATE.hi}</span><button type="button" class="btn" id="jutsu-again">Play again</button></div>` : ''}

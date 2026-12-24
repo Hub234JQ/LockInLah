@@ -14,33 +14,24 @@
   const INK = '#22131a';
 
   /* where skin may be painted: the face, the features to hide, and the area round the neck and hands */
-  const mask = document.createElement('canvas'), skin = document.createElement('canvas'), probe = document.createElement('canvas');
-  probe.width = probe.height = 4; const pctx = probe.getContext('2d', { willReadFrequently: true });
-  let count = 0;
+  const mask = document.createElement('canvas'), skin = document.createElement('canvas');
   function masks(vid) {
-    const w = 288, h = Math.round(w * vid.videoHeight / vid.videoWidth);
+    const w = 176, h = Math.round(w * vid.videoHeight / vid.videoWidth);
     if (mask.width !== w || mask.height !== h) { mask.width = w; mask.height = h; skin.width = 72; skin.height = Math.round(72 * h / w); }
-    const m = mask.getContext('2d'), s = skin.getContext('2d'); count++;
+    const m = mask.getContext('2d'), s = skin.getContext('2d');
     m.globalCompositeOperation = 'source-over'; m.fillStyle = '#000'; m.fillRect(0, 0, w, h); m.globalCompositeOperation = 'lighter';
     const shape = (lm, ids, colour, up = 0) => { m.beginPath(); ids.forEach((i, n) => { const y = (lm[i].y - (n < 9 ? up : 0)) * h; n ? m.lineTo(lm[i].x * w, y) : m.moveTo(lm[i].x * w, y); }); m.closePath(); m.fillStyle = colour; m.fill(); };
     const blob = (x, y, r) => { const g = m.createRadialGradient(x, y, r * .55, x, y, r); g.addColorStop(0, '#00f'); g.addColorStop(1, '#000'); m.fillStyle = g; m.fillRect(x - r, y - r, r * 2, r * 2); };
     let first = null;
     for (const f of CAM.faces) {
       const lm = f.lm, tall = Math.hypot((lm[10].x - lm[152].x) * w, (lm[10].y - lm[152].y) * h);
-      if (!f.tone || count % 5 === 0) {
-        const got = []; for (const i of [50, 280, 151, 205, 425]) {
-          const r = tall * .05 / w; pctx.drawImage(vid, (lm[i].x - r) * vid.videoWidth, (lm[i].y - r * w / h) * vid.videoHeight, r * 2 * vid.videoWidth, r * 2 * w / h * vid.videoHeight, 0, 0, 4, 4);
-          const d = pctx.getImageData(0, 0, 4, 4).data, c = [0, 0, 0]; for (let p = 0; p < 64; p += 4) for (let q = 0; q < 3; q++) c[q] += d[p + q] / 16; got.push(c);
-        }
-        got.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); const mid = got[3];
-        f.tone = f.tone ? f.tone.map((v, i) => v + (mid[i] - v) * .25) : mid;
-      }
+      if (!f.tone) continue;
       first ||= f; shape(lm, OVAL, '#f00'); shape(lm, MID, '#0f0', tall * .035 / h); blob((lm[152].x) * w, lm[152].y * h, tall * .75);
     }
     for (const hand of CAM.hands) { const r = Math.hypot((hand[0].x - hand[12].x) * w, (hand[0].y - hand[12].y) * h); blob(hand[9].x * w, hand[9].y * h, Math.max(24, r * 1.3)); }
     if (!first) return null;
     const rgb = t => `rgb(${t.map(Math.round).join()})`; s.fillStyle = rgb(first.tone); s.fillRect(0, 0, skin.width, skin.height);
-    for (const f of CAM.faces) if (f !== first) { const c = f.lm[1], r = Math.abs(f.lm[10].y - f.lm[152].y) * skin.height * 1.1; s.fillStyle = rgb(f.tone); s.beginPath(); s.arc(c.x * skin.width, c.y * skin.height, r, 0, 7); s.fill(); }
+    for (const f of CAM.faces) if (f !== first && f.tone) { const c = f.lm[1], r = Math.abs(f.lm[10].y - f.lm[152].y) * skin.height * 1.1; s.fillStyle = rgb(f.tone); s.beginPath(); s.arc(c.x * skin.width, c.y * skin.height, r, 0, 7); s.fill(); }
     return skin;
   }
 
@@ -48,8 +39,10 @@
   function drawFace(ctx, f) {
     const P = i => toPx(f.lm[i]), D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), top = P(10), chin = P(152), U = Math.max(D(top, chin) * .8, D(P(234), P(454)));
     const down = { x: (chin.x - top.x) / D(top, chin), y: (chin.y - top.y) / D(top, chin) }, mixp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    /* how open each eye is, compared with how open this person's eyes usually are */
+    const lids = (a, b, c, d) => D(P(a), P(b)) / Math.max(1, D(P(c), P(d))); f.wide ??= [.2, .2]; const eo = [lids(159, 145, 33, 133), lids(386, 374, 263, 362)].map((v, i) => { f.wide[i] = Math.max(f.wide[i] * .9995, Math.min(v, .42)); return v / f.wide[i]; });
     const smile = ((f.bs.mouthSmileLeft || 0) + (f.bs.mouthSmileRight || 0)) / 2;
-    ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.globalAlpha = clamp((450 - (f.age || 0)) / 150);
 
     /* jaw line */
     ctx.strokeStyle = 'rgba(58,26,30,.72)'; ctx.lineWidth = U * .011; curve(ctx, JAW.map(P)); ctx.stroke();
@@ -64,8 +57,8 @@
     const tip = P(1), side = P(CAM.mirror ? 48 : 278), wing = mixp(tip, side, .34);
     ctx.fillStyle = 'rgba(150,62,54,.5)'; ctx.beginPath(); ctx.moveTo(tip.x - down.x * U * .03, tip.y - down.y * U * .03); ctx.quadraticCurveTo(wing.x + down.x * U * .01, wing.y + down.y * U * .01, tip.x + down.x * U * .026, tip.y + down.y * U * .026); ctx.quadraticCurveTo(tip.x, tip.y, tip.x - down.x * U * .03, tip.y - down.y * U * .03); ctx.fill();
 
-    eye(ctx, P(133), P(33), P(468), f.bs.eyeBlinkRight || 0, f.bs.eyeWideRight || 0, U, down, smile);
-    eye(ctx, P(362), P(263), P(473), f.bs.eyeBlinkLeft || 0, f.bs.eyeWideLeft || 0, U, down, smile);
+    eye(ctx, P(133), P(33), P(468), f.bs.eyeBlinkRight || 0, eo[0], U, down, smile);
+    eye(ctx, P(362), P(263), P(473), f.bs.eyeBlinkLeft || 0, eo[1], U, down, smile);
     brow(ctx, [70, 63, 105, 66, 107].map(P), U, down); brow(ctx, [300, 293, 334, 296, 336].map(P), U, down);
     mouth(ctx, P, D, U, down, smile);
     ctx.restore();
@@ -76,11 +69,11 @@
     ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
   }
 
-  function eye(ctx, inner, outer, iris, blink, wide, U, down, smile) {
+  function eye(ctx, inner, outer, iris, blink, lid, U, down, smile) {
     const len = Math.hypot(outer.x - inner.x, outer.y - inner.y) || 1, ex = { x: (outer.x - inner.x) / len, y: (outer.y - inner.y) / len };
     const flip = ex.x * down.y - ex.y * down.x < 0 ? -1 : 1; // the two eyes are mirror images
     const cx = (inner.x + outer.x) / 2 + down.x * U * .012, cy = (inner.y + outer.y) / 2 + down.y * U * .012;
-    const open = clamp((.66 - blink) / .42), w = len * .5 * 1.34, h = U * (.098 + wide * .03) * open;
+    const open = Math.min(clamp((.74 - blink) / .4), clamp((lid - .22) / .55)), w = len * .5 * 1.24, h = U * .084 * (.35 + .65 * open);
     ctx.save(); ctx.transform(ex.x, ex.y, -ex.y * flip, ex.x * flip, cx, cy); // x goes to the outer corner, y goes down the face
     const ink = U * .02;
     if (open < .16) { /* shut: a soft arc, turned up when smiling */
@@ -91,7 +84,8 @@
     ctx.save(); white(); ctx.fillStyle = '#fffdfb'; ctx.fill(); ctx.clip();
     /* the iris looks where you look */
     const gaze = clamp(((iris.x - cx) * ex.x + (iris.y - cy) * ex.y) / len * 2.1, -.42, .42), turn = clamp(len / (U * .215), .55, 1.06);
-    const rx = U * .062 * turn, ry = Math.max(U * .088, h * .9), ix = gaze * w, iy = -h * .04, [dark, light] = EYES[SET.eyes] || EYES.brown;
+    const drop = clamp(((iris.x - cx) * down.x + (iris.y - cy) * down.y) / len * 1.6 + .06, -.16, .3);
+    const rx = U * .066 * turn, ry = U * .088, ix = gaze * w, iy = -h * .06 + drop * h, [dark, light] = EYES[SET.eyes] || EYES.brown;
     let g = ctx.createLinearGradient(0, iy - ry, 0, iy + ry); g.addColorStop(0, '#1b0b10'); g.addColorStop(.36, dark); g.addColorStop(1, light);
     const oval = (x, y, a, b) => { ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, 0, 7); };
     oval(ix, iy, rx, ry); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#1b0b10'; ctx.lineWidth = U * .008; ctx.stroke();
@@ -133,9 +127,9 @@
   /* ---------- the window between your fingers ---------- */
   const win = { p: null, seen: 0, grow: 0 };
   function windowShape(now) {
-    if (CAM.hands.length >= 2) {
+    if (CAM.hands.length >= 2 && Math.min(...CAM.hands.map(l => l.age)) < 160) { // one hand may be lost for a moment, not both
       const h = CAM.hands.slice(0, 2).map(l => ({ i: toPx(l[8]), t: toPx(l[4]), x: toPx(l[9]).x })).sort((a, b) => a.x - b.x), next = [h[0].i, h[1].i, h[1].t, h[0].t];
-      win.p = win.p && now - win.seen < 400 ? win.p.map((o, k) => { const a = clamp(.5 + Math.hypot(next[k].x - o.x, next[k].y - o.y) / 60); return { x: o.x + (next[k].x - o.x) * a, y: o.y + (next[k].y - o.y) * a }; }) : next;
+      win.p = win.p && now - win.seen < 400 ? win.p.map((o, k) => { const a = clamp(.75 + Math.hypot(next[k].x - o.x, next[k].y - o.y) / 40); return { x: o.x + (next[k].x - o.x) * a, y: o.y + (next[k].y - o.y) * a }; }) : next;
       win.seen = now;
     }
     const on = now - win.seen < 280; win.grow = clamp(win.grow + (on ? .16 : -.14)); if (!win.p || win.grow <= 0) { win.p = null; return null; }
@@ -163,7 +157,7 @@
   const def = {
     tab: 'face', view: 'jutsu', noCam: 'Anime Face needs a camera.',
     start: { title: 'Anime Face', text: 'Frame yourself with your fingers and see your anime self. Your video stays on this device.' },
-    needs: () => SET.look === 'heat' ? (SET.whole ? [] : ['hands']) : ['hands', 'faces'],
+    needs: () => SET.look === 'heat' ? ['hands'] : ['hands', 'faces'], uses: () => SET.look === 'heat' ? (SET.whole ? {} : { hands: 1 }) : { hands: SET.whole ? 3 : 1, faces: 1 }, hold: { hands: 600, faces: 450 }, still: true,
     status: () => SET.whole ? (CAM.faces.length > 1 ? CAM.faces.length + ' faces' : '') : `${CAM.hands.length}/2 hands`,
     dock: () => `<span class="cam-seg" role="group" aria-label="Look">${pick('look', 'anime', 'Anime')}${pick('look', 'heat', 'Heatmap')}</span><span class="cam-seg" role="group" aria-label="Where it shows">${pick('whole', false, 'Hand frame')}${pick('whole', true, 'Whole view')}</span>`,
     under: () => SET.look === 'anime' ? `<div class="cam-eyes" role="group" aria-label="Eye colour"><span class="mut">Eyes</span>${Object.entries(EYES).map(([k, c]) => `<button type="button" class="cam-dot" data-face="eyes:${k}" aria-pressed="${SET.eyes === k}" title="${k[0].toUpperCase() + k.slice(1)}" aria-label="${k} eyes" style="--c1:${c[0]};--c2:${c[1]}"></button>`).join('')}</div>` : '',
