@@ -1622,6 +1622,19 @@ body.chat-open #menufab:not(.open){z-index:40}
 
 @media(max-width:600px){.adm-directory-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.adm-perm-grid,.st-pie-wrap{grid-template-columns:1fr!important}}
+.cam-game-page{display:grid;gap:10px}
+.cam-stage-card{padding:10px;display:grid;gap:10px}
+.cam-stage{position:relative;border-radius:14px;overflow:hidden;background:#090d16;border:1px solid var(--line);aspect-ratio:16/10;min-height:300px;max-height:70vh}
+.cam-stage:fullscreen{aspect-ratio:auto;min-height:100dvh;max-height:none;height:100dvh;width:100vw;border-radius:0;border:0}
+.cam-hud-pill{position:absolute;top:10px;left:10px;padding:4px 10px;border-radius:999px;background:rgba(2,6,23,.68);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font-size:11.5px;font-weight:600;line-height:1.25;white-space:nowrap}
+.cam-dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(2,6,23,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none;z-index:2}
+.cam-dock::-webkit-scrollbar{display:none}
+.cam-dock>*{flex:0 0 auto;white-space:nowrap}
+.cam-toggle{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--zone);border:1px solid var(--line)}
+.cam-spell-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:8px}
+.cam-spell-card{transition:border-color .15s,box-shadow .15s,transform .12s}
+.cam-spell-card:active{transform:scale(.97)}
+@media(max-width:680px){.cam-game-page{gap:8px}.cam-stage-card{padding:8px;gap:8px}.cam-stage{aspect-ratio:3/4;min-height:56dvh;max-height:74dvh;border-radius:12px}.cam-hud-pill{top:8px;left:8px;padding:4px 8px;font-size:11px}.cam-dock{bottom:8px;padding:5px 6px;gap:5px;border-radius:16px}.cam-spell-strip{display:flex;overflow-x:auto;gap:7px;padding-bottom:2px;scroll-snap-type:x proximity;scrollbar-width:none}.cam-spell-strip::-webkit-scrollbar{display:none}.cam-spell-card{flex:0 0 auto;min-width:132px;scroll-snap-align:start}}
 .aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 .adm-pages-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.adm-pages-head h3{margin:0;white-space:nowrap}.adm-pages-head input{width:min(240px,60%);min-height:42px;margin:0;font-size:16px}.adm-pages{margin:0;padding:12px 0 4px}.adm-pages h4{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--mut)}.adm-pages>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}.adm-pages button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;margin:0;padding:7px 12px 7px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.adm-pages button:is(:hover,:focus-visible){border-color:var(--co)}.adm-pages i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--co)}.adm-pages i svg{width:18px;height:18px;margin:0}.adm-pages span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.adm-pages [hidden]{display:none!important}.dashboard-head:has([data-a="adm-load"]){flex-wrap:nowrap}@media(max-width:600px){.adm-pages>div{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-pages button{font-size:13px;gap:8px}}
 .adm-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}.adm-anime-section{margin-top:14px}.adm-anime-section h3{margin:0}.adm-account-id code{overflow-wrap:anywhere}
@@ -27993,7 +28006,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=408; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=409; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -45271,10 +45284,10 @@ if(!GATE)enterApp();
 <script src="./js/ksing-analyzer.js?v=35" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/storage-analyzer.js?v=13" defer></script>
-<script src="./js/anime-jutsu.js?v=2" defer></script>
+<script src="./js/anime-jutsu.js?v=3" defer></script>
 <script src="./js/study-helpers.js?v=5" defer></script>
 <script src="./js/office-view.js?v=1" defer></script>
-<script src="./js/fog-mirror.js?v=2" defer></script>
+<script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=4" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
