@@ -6890,8 +6890,8 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
 function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
-function openReviPage(talk){
-  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(talk)setTimeout(()=>window.reviTalk?.(),300)};
+function openReviPage(talk,question){
+  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
   if(!toolShouldPin('chatpanel'))chatClose();
   if(!CHAT_POPPING)return go();
   window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
@@ -7240,6 +7240,11 @@ async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
+  if(window.reviSession?.explicit.test(typed)||window.reviInSession?.()){
+    if(t)t.value='';
+    openReviPage(false,typed);
+    return;
+  }
   const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),noPics=model.prov==='claudeai'&&pics.length;
   const text=(typed||(pics.length?'What does this show? Explain it simply.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
   const media=noPics?[]:pics.map(a=>({mime:a.mime,data:a.data}));
@@ -28160,7 +28165,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=430; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=431; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39655,13 +39660,11 @@ window.initMediaAnalytics=(anime=false)=>{
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* what js/admin-permissions.js needs to know about the open page */
 /* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
-// A temporary conversation stays with the displayed provider, without automatic failover.
+// Keep temporary requests on the local server even with an online default.
 function reviSessionProvider(){
-  if(!FEAT.ai||!SAMPLE)return null;
-  const id=SAMPLE.prov==='claudeai'?'claudeai':provNow();
-  if(!id)return null;
-  const model=id==='claudeai'?SAMPLE:id==='lmstudio'?makeLocalFirst(true):id==='ollama'?makeOllama():makeProv(id);
-  return {name:PROVS[id]?.name||AINAME,ask:(messages,signal,reviSize)=>model(messages,{signal,cache:false,modelTier:'quick',reviSize})};
+  if(!FEAT.ai)return null;
+  const model=makeLocalFirst(true);
+  return {name:'LM Studio',ask:(messages,signal,reviSize)=>model(messages,{signal,cache:false,modelTier:'quick',reviSize})};
 }
 window.aiBridge={localStatus:()=>({
   model:ls.get(PROVS.lmstudio.mkey,''),version:APP_SHELL_VERSION,
@@ -45406,9 +45409,9 @@ if(!GATE)enterApp();
 <script src="./js/admin-permissions.js?v=6" defer></script>
 <script src="./js/ai-server.js?v=7" defer></script>
 <script src="./js/ai-facts.js?v=1" defer></script>
-<script src="./js/revi-session.js?v=2" defer></script>
+<script src="./js/revi-session.js?v=3" defer></script>
 <script src="./js/revi-models.js?v=1" defer></script>
-<script src="./js/noema.js?v=18" defer></script>
+<script src="./js/noema.js?v=19" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>

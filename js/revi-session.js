@@ -1,17 +1,28 @@
 // In-memory replies are isolated from Revi's saved chat, narration and study context.
 (function () {
-  const explicit = /\b(?:hentai|ggg-h|porn(?:ography|stars?)?|adult (?:videos?|films?|performers?))\b/i;
+  const explicit = /(?:^|\W)18\s*(?:\+(?!\s*\d)|plus\b(?!\s*\d))|\b(?:hentai|ggg-h|nsfw|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
+  const advice = /\b(?:recommend\w*|suggest\w*|picks?|prefer\w*|which|why|similar|worth|should i|tell me about|explain|describe|compare)\b/i;
+  function plan(q, previous, lastQuestion, catalogue) {
+    const {kind, previews, position} = catalogue ? lookup(q, previous) : {kind:'', previews:false, position:null};
+    const rank = kind || (previews && previous ? 'previous' : '');
+    const explain = advice.test(q) || /\b(?:what (?:is|are)|who (?:is|are)|how does)\b/i.test(q);
+    const size = explain ? 12 : window.reviModels?.task(q, lastQuestion);
+    const general = previous?.kind?.startsWith('general') && !explicit.test(q) && !/animated|animation/i.test(q);
+    const route = general && kind === 'weekly' ? 'general-weekly' : general && kind === 'videos' ? 'general' : kind;
+    return {kind:route, previews, position, rank:route || rank, useModel:!rank || explain, size};
+  }
   function rankIntent(q) {
-    if (!/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|weekly|hot|this week)\b/i.test(q)) return '';
+    if (/\b(?:weekly|this week)\b/i.test(q) && !/performer|actress|star/i.test(q)) return /\bporn\b|adult videos?/i.test(q) && !/hentai/i.test(q) ? 'general-weekly' : 'weekly';
+    if (!/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|watched|suggest\w*|weekly|hot|this week)\b/i.test(q)) return '';
     if (/\b(performers?|actress(?:es)?|porn\s*stars?|stars?)\b/i.test(q)) return 'people';
-    if (/\b(?:porn|adult videos?)\b/i.test(q) && !/hentai/i.test(q)) return 'general';
+    if (explicit.test(q) && !/hentai|ggg-h|animation|animated|anime/i.test(q)) return 'general';
     if (/\b(week|weekly|trending)\b/i.test(q)) return 'weekly';
-    if (/\b(hentai|ggg-h|animated|animation|most watched|most popular)\b/i.test(q)) return 'videos';
+    if (/\b(hentai|ggg-h|animated|animation|adult anime|most watched|most popular)\b/i.test(q)) return 'videos';
     return '';
   }
 
   function lookup(q, previous) {
-    const which = q.match(/\b(first|second|third|fourth|fifth|[1-5])\b/i);
+    const which = previous && !/\btop\s+[1-5]\b/i.test(q) ? q.match(/\b(first|second|third|fourth|fifth|[1-5])\b/i) : null;
     const previews = /\b(?:images?|photos?|pictures?|pics?|thumbnails?|previews?|covers?)\b/i.test(q) &&
       !/\b(?:without|no|hide|skip|don't|do not)\b/i.test(q) || !!(previous && which && /\bshow\b/i.test(q));
     let kind = rankIntent(q);
@@ -72,8 +83,8 @@
         return {label:'I could not verify the chart here. Open it directly or check your hosted connection.',items:[{label:'View the p1 performer chart',href:url}]};
       }
     }
-    const weekly=kind==='weekly',url=new URL('api/v2/video/search/',base);
-    url.search=new URLSearchParams({query:kind==='general'?'all':'hentai',page:1,per_page:20,order:weekly?'top-weekly':'most-popular',format:'json'});
+    const weekly=kind.endsWith('weekly'),url=new URL('api/v2/video/search/',base);
+    url.search=new URLSearchParams({query:kind.startsWith('general')?'all':'hentai',page:1,per_page:20,order:weekly?'top-weekly':'most-popular',format:'json'});
     const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
     if(!r.ok)throw Error();
     const data=await r.json(),items=[],seen=new Set();
@@ -88,5 +99,5 @@
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { explicit, lookup, renderList, ranking: reviRanking };
+  window.reviSession = { explicit, plan, lookup, renderList, ranking: reviRanking };
 })();
