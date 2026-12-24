@@ -75,22 +75,39 @@
   }
   function renderList(box, result, previews) {
     const list = document.createElement('ol');
-    list.className = 'noe-results';
-    for (const item of result.items) {
+    list.className = previews ? 'noe-results noe-gallery' : 'noe-results';
+    for (const [index,item] of result.items.entries()) {
       const li = document.createElement('li'), a = document.createElement('a');
       a.href = item.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.textContent = item.label;
-      if (previews) {
-        const missing = document.createElement('small');
-        missing.textContent = 'Preview unavailable';
+      if (!previews) {
+        a.textContent = item.label;
+        li.append(a);
+      } else {
+        const add = (parent, cls, value) => {
+          const el = document.createElement('span');
+          el.className = cls; el.textContent = value; parent.append(el);
+          return el;
+        };
+        const number = (result.position ?? index) + 1;
+        a.setAttribute('aria-label', 'Open ' + number + '. ' + item.label + ' in a new tab');
+        a.title = item.title || item.label;
+        const fallback = add(a,'noe-missing','Open result');
         if (item.image) {
           const img = document.createElement('img');
           img.alt = ''; img.referrerPolicy = 'no-referrer'; img.loading = 'lazy';
-          img.onerror = () => img.replaceWith(missing);
-          img.src = item.image; a.prepend(img);
-        } else a.prepend(missing);
+          img.onerror = () => img.remove();
+          img.onload = () => fallback.remove();
+          img.src = item.image; a.append(img);
+        }
+        add(a,'noe-rank',String(number));
+        add(a,'noe-external','');
+        if (item.seconds) add(a,'noe-duration',Math.floor(item.seconds/60)+':'+String(item.seconds%60).padStart(2,'0'));
+        const caption = document.createElement('div');
+        add(caption,'noe-title',item.title || item.label);
+        if (Number.isFinite(item.views)) add(caption,'noe-views',item.views.toLocaleString('en-US')+' views');
+        li.append(a,caption);
       }
-      li.append(a); list.append(li);
+      list.append(li);
     }
     box.append(list);
     if (result.note) {

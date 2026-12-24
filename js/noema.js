@@ -702,9 +702,30 @@ body.noe-on #app{max-width:1600px!important}
 #noe-test-status:empty{display:none}
 #noe .noe-results{text-align:left;font-size:15px;line-height:1.45;padding-inline-start:2em;margin:8px 0}
 #noe .noe-results a{display:block;padding:8px 0;color:#bbebff;text-underline-offset:3px;overflow-wrap:anywhere}
-#noe .noe-results img{display:block;width:min(100%,320px);max-height:180px;object-fit:contain;background:#070919;border-radius:10px;margin-bottom:6px}
-#noe .noe-results small{display:block;color:#ccc}
-#noe .noe-results li+li{border-top:1px solid #ffffff24}
+#noe .noe-results:not(.noe-gallery) li+li{border-top:1px solid #ffffff24}
+#noe .noe-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:12px;list-style:none;padding:4px;margin:10px auto;container-type:inline-size}
+#noe .noe-gallery li{min-width:0;border-radius:14px;overflow:hidden;background:#100d23d9;border:1px solid #e1ceff35}
+#noe.cinematic .noe-gallery li{border-color:#52dbff4d;border-radius:8px;background:#04192cef}
+#noe .noe-gallery a{display:grid;place-items:center;position:relative;aspect-ratio:16/9;width:100%;padding:0;overflow:hidden;background:#050917;color:white;text-decoration:none;isolation:isolate}
+#noe .noe-gallery a:is(:hover,:focus-visible){outline:3px solid #70e9ff;outline-offset:-3px}
+#noe .noe-gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+#noe .noe-gallery a span{position:absolute;border-radius:6px;padding:3px 7px;background:#020715dc;font:600 12px/1.35 system-ui;font-variant-numeric:tabular-nums}
+#noe .noe-gallery .noe-rank{top:7px;left:7px}
+#noe .noe-gallery .noe-external{top:7px;right:7px;width:23px;height:23px}
+#noe .noe-gallery .noe-external::before,#noe .noe-gallery .noe-external::after{content:"";position:absolute}
+#noe .noe-gallery .noe-external::before{top:6px;right:6px;width:8px;height:8px;border-top:2px solid;border-right:2px solid}
+#noe .noe-gallery .noe-external::after{top:11px;right:5px;width:13px;height:2px;background:currentColor;transform:rotate(-45deg)}
+#noe .noe-gallery .noe-missing{background:#28425a}
+#noe .noe-gallery .noe-duration{bottom:7px;right:7px}
+#noe .noe-gallery li>div{min-width:0;padding:9px 12px 11px}
+#noe .noe-gallery .noe-title{display:block;overflow-wrap:anywhere;color:#f6f7ff;font:600 14px/1.35 system-ui}
+#noe .noe-gallery .noe-views{display:block;color:#bdcce1;font-size:12px;margin-top:4px}
+@container (max-width:487px){
+  #noe .noe-gallery li{display:grid;grid-template-columns:42% 1fr;align-items:center}
+  #noe .noe-gallery a{aspect-ratio:4/3}
+  #noe .noe-gallery li>div{padding:7px 9px}
+  #noe .noe-gallery .noe-title{font-size:13px}
+}
 #noe .noe-context{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;font-size:12px}
 #noe .noe-picture[hidden],#noe .noe-spot[hidden]{display:none}
 .noe-picture{position:relative;display:grid;animation:noe-w .5s ease;grid-template-rows:minmax(0,1fr) auto;gap:6px;width:min(100% - 24px,560px);justify-self:center;min-height:0;padding:4px 0 8px}
@@ -1287,7 +1308,7 @@ body.noe-on #app{max-width:1600px!important}
         if (kind) session.results = result = api.firstPage(result,kind);
         if (position !== null) {
           if (!result.items[position]) { result = null; throw Error(); }
-          result = {...result,items:[result.items[position]]};
+          result = {...result,position,items:[result.items[position]]};
         }
         const intro = rank === 'people' ? 'Here are the highest-ranked performers on p1.' :
           kind.endsWith('weekly') ? 'Here are this week’s picks from p1.' : 'These are the most popular results on p1.';
