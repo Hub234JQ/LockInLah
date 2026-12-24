@@ -28065,7 +28065,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=418; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=419; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34092,7 +34092,7 @@ function projects(){
 }
 const NPEXT=/\.(pdf|docx|pptx|html?|ipynb|txt|md|py|csv|json|jpe?g|png|webp|heic|heif)$/i;
 let NPNAME='',NPFOCUS='',NPRETRY=false;
-const npPrivacy=()=>projectMethod()==='manual'?'Your files are read in this browser. Nothing is sent anywhere until you paste the prompt into your AI yourself.':`Your files are read in this browser and sent only to ${AINAME}${SAMPLE?.prov?' with your own key':''} to write questions. Other students can't see your projects.`;
+const npPrivacy=()=>projectMethod()==='manual'?'Your files are read in this browser. Nothing is sent anywhere until you paste the prompt into your AI yourself.':`Your files are read in this browser and sent only to ${AINAME}${SAMPLE?.prov?' with your own key':''}${provNow()==='lmstudio'&&provChain()[0]?' (or to '+PROVS[provChain()[0]].name+' when LM Studio is off)':''} to write questions. Other students can't see your projects.`;
 function npPicked(){return NPSEL.slice()}
 /* add picked or dropped files; folders keep only supported files, sorted by path */
 function npAdd(list,fromDir){
@@ -40519,7 +40519,7 @@ function openNavPage(page){
   else if(page==='chess4d'&&typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
   else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
-  else if(page==='noema'&&typeof noemaPage==='function'){VIEW='noema';noemaPage();window.scrollTo(0,0)}
+  else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
   else if(page==='fog'&&typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}
   else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}
   else if(page==='daily-quiz'&&typeof dailyQuizPage==='function'){VIEW='daily-quiz';dailyQuizPage();window.scrollTo(0,0)}
@@ -45390,7 +45390,7 @@ if(!GATE)enterApp();
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=6" defer></script>
 <script src="./js/ai-server.js?v=2" defer></script>
-<script src="./js/noema.js?v=9" defer></script>
+<script src="./js/noema.js?v=10" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
