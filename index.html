@@ -28007,7 +28007,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=412; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=413; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39512,7 +39512,7 @@ window.aiBridge={view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,off:()=>!FEAT.
   today:()=>{const get=(f,d)=>{try{return f()}catch{return d}};return {project:PNAME,
     classes:get(()=>ovDayScheduleData(ntTodayIso()).timeline.filter(c=>c.type!=='brk').map(c=>({name:String(c.mod||c.title||'Class'),time:ovFmtTimeRange(c.time,TT.use24),at:c.span?ovFmtMin(c.span.s,TT.use24).toLowerCase():'',room:c.isHbl||c.elearn?'':ovClassRoom(c),s:c.span?.s??null,e:c.span?.e??null})),[]),
     notes:get(()=>ntLoad().filter(n=>!n.done).map(n=>({text:String(n.text),day:n.day||'',time:n.time||''})).sort((a,b)=>(a.day||'9').localeCompare(b.day||'9')||(a.time||'99').localeCompare(b.time||'99')),[]),
-    next:get(()=>ntUpcomingTimetable(60).map(e=>({title:String(e.title),days:ovIn(e.date)})).sort((a,b)=>a.days-b.days),[]),
+    next:get(()=>ovVisibleAssessments(ovLoadAll()).filter(e=>e&&e.kind!=='hbl'&&ovValidDate(e.date)&&!ovIsDone(e)&&ovIn(e.date)>=0).map(e=>({title:String(e.title),days:ovIn(e.date)})).sort((a,b)=>a.days-b.days),[]),
     topics:get(()=>LABS.map(([k,name])=>{const qs=B.filter(q=>q.l===k);return {name:name||k,n:qs.length,tried:qs.filter(q=>P[q.id]?.r).length,right:qs.filter(q=>P[q.id]?.r==='c').length}}).filter(t=>t.n),[]),
     daily:get(()=>dqMin()?dailyQuizStatus():null,null)}}};
 window.permState=()=>({view:VIEW,arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
@@ -45312,7 +45312,7 @@ if(!GATE)enterApp();
 <script src="./js/office-view.js?v=1" defer></script>
 <script src="./js/fog-mirror.js?v=3" defer></script>
 <script src="./js/admin-permissions.js?v=5" defer></script>
-<script src="./js/noema.js?v=3" defer></script>
+<script src="./js/noema.js?v=4" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
