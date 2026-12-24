@@ -18,13 +18,23 @@
 
   /* ---------- Sound: everything is made in the browser, no audio files ---------- */
   const A = { ctx: null, out: null, hum: null, noise: null };
+  function mixEffects() {
+    if (!A.ctx) return;
+    const t = A.ctx.currentTime, quiet = S.mode === 'listen' || !!S.utter;
+    const target = (CFG.effectsLevel ?? .5) * (quiet ? .18 : 1);
+    A.out.gain.setTargetAtTime(target, t, .045);
+    if (A.hum) {
+      A.hum.g.gain.cancelScheduledValues(t);
+      A.hum.g.gain.setTargetAtTime(quiet ? .012 : .09, t, .15);
+    }
+  }
   function audio() {
     if (!A.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       try { A.ctx = new AC(); } catch { return null; }
       const c = A.ctx, comp = c.createDynamicsCompressor(), delay = c.createDelay(1), fb = c.createGain(), wet = c.createGain();
-      A.out = c.createGain(); A.out.gain.value = .5;
+      A.out = c.createGain(); A.out.gain.value = (CFG.effectsLevel ?? .5) * (S.mode === 'listen' || S.utter ? .18 : 1);
       delay.delayTime.value = .23; fb.gain.value = .34; wet.gain.value = .3;
       A.out.connect(comp); A.out.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(comp); comp.connect(c.destination);
       const len = c.sampleRate; A.noise = c.createBuffer(1, len, len);
@@ -86,7 +96,7 @@
 
   /* ---------- Voice ---------- */
   const synth = window.speechSynthesis, canTalk = !!(synth && window.SpeechSynthesisUtterance);
-  const japanese = () => CFG.display === 'cinematic' && CFG.narration === 'ja';
+  const japanese = () => CFG.narration === 'ja';
   const voices = () => canTalk ? synth.getVoices().filter(v => (japanese() ? /^ja(?:[-_]|$)/i : /^en/i).test(v.lang)) : [];
   const voiceKey = () => japanese() ? 'jaVoice' : 'voiceName';
   function pickVoice() {
@@ -154,28 +164,33 @@
     }
     return parts;
   }
-  function playPhrase(part, voice, cinema, ja, neutral) {
+  function playPhrase(part, voice, ja, neutral) {
     return new Promise(resolve => {
       const u = new SpeechSynthesisUtterance(part);
       let settled = false;
       const finish = error => {
         if (settled) return;
         settled = true; clearTimeout(timer);
-        if (S.utter === u) { S.utter = null; S.release = null; }
+        if (S.utter === u) { S.utter = null; S.release = null; V.voicing = false; mixEffects(); }
         resolve(error);
       };
       const timer = setTimeout(() => {
         finish('timeout'); synth.cancel();
       }, 7000 + part.length * (ja ? 290 : 150) / CFG.rate);
-      S.utter = u; S.release = finish;
+      S.utter = u; S.release = finish; mixEffects();
+      u.onstart = () => {
+        if (settled || S.utter !== u) return;
+        V.voicing = true; V.kick = .65;
+        if (S.mode === 'speak' && $('.noe-state')?.textContent === 'Preparing voice…') $('.noe-state').textContent = 'Speaking';
+      };
       u.onend = () => finish('');
       u.onerror = e => finish(e?.error || 'synthesis-failed');
       u.onboundary = () => { if (!settled) V.kick = Math.min(1, V.kick + .55); };
       try {
         if (voice) u.voice = voice;
         u.lang = ja ? 'ja-JP' : voice?.lang || 'en-US';
-        u.rate = neutral ? 1 : CFG.rate * (cinema ? .96 : 1);
-        u.pitch = neutral ? 1 : cinema ? (ja ? CFG.jaPitch || 1.12 : 1.12) : 1.04;
+        u.rate = neutral ? 1 : CFG.rate;
+        u.pitch = neutral ? 1 : ja ? CFG.jaPitch || 1.12 : CFG.enPitch || 1.04;
         if (synth.paused) synth.resume();
         synth.speak(u);
       } catch { finish('synthesis-failed'); }
@@ -183,7 +198,7 @@
   }
   async function speak(text, turn, translation) {
     if (!CFG.voice || !canTalk || turn !== S.turn) return;
-    const ja = japanese(), cinema = CFG.display === 'cinematic';
+    const ja = japanese();
     let voice = pickVoice();
     voiceNotice('');
     if (ja && !voice) { voiceNotice(missingVoice); return; }
@@ -195,7 +210,7 @@
     for (let i = 0; i < parts.length; i++) {
       if (turn !== S.turn || !CFG.voice) return;
       const part = parts[i];
-      let error = await playPhrase(part, voice, cinema, ja, neutral);
+      let error = await playPhrase(part, voice, ja, neutral);
       if (!ja || !error) continue;
       if (turn !== S.turn || !japanese() || !CFG.voice) return;
       const blocked = ['not-allowed', 'interrupted', 'canceled', 'audio-busy', 'audio-hardware'];
@@ -205,7 +220,7 @@
         const fallback = others.find(v => v.localService) || (!voice.localService && others[0]);
         if (fallback) voice = fallback;
         neutral = true;
-        error = await playPhrase(part, voice, cinema, ja, true);
+        error = await playPhrase(part, voice, ja, true);
       }
       if (turn !== S.turn || !CFG.voice) return;
       if (!error) continue;
@@ -355,6 +370,30 @@
     x.fillStyle = '#ffab8699'; x.fillRect(-half, y, half * 2, 1);
     x.restore();
   }
+  // Project two inclined tracks. Split front and back so the crystal occludes them.
+  function tracks(x, radius, t, color, front, pulse) {
+    const tau = Math.PI * 2;
+    for (const side of [-1, 1]) {
+      const tilt = side * (.31 + .12 * Math.sin(t * .38));
+      const c = Math.cos(tilt), s = Math.sin(tilt);
+      const point = a => {
+        const depth = Math.sin(a), perspective = 1 / (1 - .15 * depth);
+        const u = Math.cos(a) * 1.45, v = depth * (.29 + .12 * pulse);
+        return [(u*c - v*s) * radius * perspective, (u*s + v*c) * radius * perspective];
+      };
+      const start = front ? 0 : Math.PI;
+      x.beginPath();
+      for (let j = 0; j <= 48; j++) x.lineTo(...point(start + j * Math.PI / 48));
+      x.strokeStyle = color + (front ? '67' : '38'); x.lineWidth = 1; x.stroke();
+      for (let j = 0; j < 3; j++) {
+        const a = ((side * t * 1.4 + j * tau / 3) % tau + tau) % tau;
+        if ((a < Math.PI) !== front) continue;
+        const [u,v] = point(a);
+        x.beginPath(); x.arc(u, v, front ? 2.4 : 1.4, 0, tau);
+        x.fillStyle = '#fffbe1'; x.fill();
+      }
+    }
+  }
   function instrument(x, cx, cy, radius, quiet, talk) {
     const tau = Math.PI * 2, t = quiet ? 0 : V.ry, pulse = quiet ? 0 : V.burst;
     const hue = { think: '#ff7761', speak: '#ffd384', error: '#ff697c', listen: '#58ffcf' }[S.mode] || '#55dfff';
@@ -369,6 +408,20 @@
     light.addColorStop(1, hue + '00');
     x.fillStyle = light;
     x.fillRect(-2 * radius, -2 * radius, 4 * radius, 4 * radius);
+    // Echo the browser's speech boundaries down the two sides of the dial.
+    const active = S.mode === 'listen' || V.voicing;
+    if (active && V.w > radius * 3) {
+      const level = quiet ? .12 : Math.min(1, .08 + talk);
+      const room = Math.min(radius * .74, V.w * .46 - radius * 1.26);
+      const bars = Math.max(0, Math.floor(room / 5));
+      for (let j = 0; j < bars; j++) {
+        const taper = 1 - j / bars;
+        const amp = Math.sin(j * .65 - t * 5) * .35 + .65;
+        const h = 1 + radius * .24 * taper * amp * level;
+        x.fillStyle = j % 5 === 0 ? '#fffbe5' : hue + 'bf';
+        for (const side of [-1, 1]) x.fillRect(side * (radius * 1.26 + j * 5) - 1, -h, 2, h * 2);
+      }
+    }
     // Keep the star field stable between frames and still under reduced motion.
     const beam = x.createLinearGradient(-3 * radius, 0, 3 * radius, 0);
     beam.addColorStop(0, hue + '00');
@@ -387,6 +440,7 @@
       x.lineWidth = width; x.strokeStyle = color; x.stroke();
     };
     if (S.mode === 'think') scan(x, radius, t);
+    if (V.w > radius * 3.1) tracks(x, radius, t, hue, false, pulse);
     corona(x, radius, t, pulse, talk, hue);
     // Rotating twelve-point lattice and gold seals around the central dial.
     x.save();
@@ -458,7 +512,7 @@
     const L = LOOK[S.mode === 'idle' && !S.woke ? 'sleep' : S.mode] || LOOK.idle, k = 1 - Math.pow(.02, raw / 1000);
     V.open = lerp(V.open, L.open, k); V.peak = lerp(V.peak, L.peak, k); V.spin = lerp(V.spin, L.spin, k); V.glow = lerp(V.glow, L.glow, k);
     V.kick *= Math.pow(.03, raw / 1000); V.burst *= Math.pow(.12, raw / 1000);
-    const talk = S.mode === 'speak' ? .22 + .16 * Math.sin(V.t * 9) * Math.sin(V.t * 5.3) + V.kick * .5 : S.mode === 'listen' ? V.kick * .8 + .06 * Math.sin(V.t * 4) : 0;
+    const talk = V.voicing ? .22 + .16 * Math.sin(V.t * 9) * Math.sin(V.t * 5.3) + V.kick * .5 : S.mode === 'listen' ? V.kick * .8 + .06 * Math.sin(V.t * 4) : 0;
     place();
     if (V.cx == null) { V.cx = V.tx; V.cy = V.ty; V.r = V.tr; }
     V.cx = lerp(V.cx, V.tx, k); V.cy = lerp(V.cy, V.ty, k); V.r = lerp(V.r, V.tr, k);
@@ -475,9 +529,25 @@
       instrument(x, V.tx, V.ty, radius, quiet, quiet ? 0 : talk);
       V.wave.length = 0;
       const angle = quiet ? .6 : V.ry, c = Math.cos(angle), s = Math.sin(angle);
-      const turn = ([a,b,z]) => [a*c + z*s, b, z*c - a*s];
-      const flat = ([a,b]) => [V.tx + a * radius * .36, V.ty - b * radius * .36];
+      const tilt = quiet ? .28 : .28 + .16 * Math.sin(V.t * .54);
+      const turn = ([a,b,z]) => {
+        const depth = z*c - a*s;
+        return [a*c + z*s, b*Math.cos(tilt) - depth*Math.sin(tilt), b*Math.sin(tilt) + depth*Math.cos(tilt)];
+      };
+      const flat = ([a,b,z]) => {
+        const k = radius * .36 / (1 - z * .095);
+        return [V.tx + a*k, V.ty - b*k];
+      };
       crystal(x, turn, flat, quiet ? 0 : talk, quiet);
+      x.translate(V.tx, V.ty);
+      if (V.w > radius * 3.1) tracks(x, radius, quiet ? 0 : V.ry, S.mode === 'speak' ? '#ffdc91' : '#98faff', true, quiet ? 0 : V.burst);
+      const phase = (V.t - V.phaseStart) / .85;
+      if (!quiet && S.woke && phase >= 0 && phase < 1 && S.mode !== 'idle') {
+        x.globalAlpha = .62 * (1 - phase);
+        x.strokeStyle = S.mode === 'think' ? '#ff947c' : S.mode === 'listen' ? '#69ffe3' : '#ffde9c';
+        x.lineWidth = 1 + 3 * (1 - phase);
+        x.beginPath(); x.arc(0, 0, radius * (.4 + .8 * Math.sqrt(phase)), 0, Math.PI * 2); x.stroke();
+      }
       x.restore();
       return;
     }
@@ -626,6 +696,20 @@ body.noe-on #app{max-width:1600px!important}
 .cinematic .noe-words:focus-visible{outline:1px solid #89e6ff}
 .cinematic .noe-voice-note{max-width:100%;overflow-wrap:anywhere}
 #noe-test-status:empty{display:none}
+.noe-session{width:min(590px,95vw);max-height:90dvh;background:#100f23;color:#f4efff;border:1px solid #b48cff85;border-radius:18px;padding:18px}
+.cinematic .noe-session{background:#06182a;border-color:#6edfff99}
+.noe-session[open]{display:grid;gap:12px;grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.noe-session::backdrop{background:#010613cf}
+.noe-session :is(header,form,.noe-picks){display:flex;align-items:center;gap:7px;justify-content:space-between}
+.noe-session .noe-picks{justify-content:flex-start;flex-wrap:wrap}
+.noe-session p{margin:0;color:#c5cee5;font-size:14px;line-height:1.45}
+.noe-session input{min-width:0;width:0;flex:1;background:#060d1e;padding:12px;color:inherit;border:1px solid #a4dfff80;border-radius:10px;font-size:16px}
+.noe-session section{position:relative;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.5;min-height:0}
+.noe-session section>div{padding:10px 0}
+.noe-session .question{font-weight:600;color:#ffd48f}
+.noe-session a{color:#94ecff}
+.noe-session li{padding:5px}
+@media(max-height:500px){.noe-session[open]{display:block}.noe-session section{max-height:50vh}}
 #noe .noe-picture[hidden],#noe .noe-spot[hidden]{display:none}
 .noe-picture{position:relative;display:grid;animation:noe-w .5s ease;grid-template-rows:minmax(0,1fr) auto;gap:6px;width:min(100% - 24px,560px);justify-self:center;min-height:0;padding:4px 0 8px}
 #noe.awake .noe-picture{max-width:calc(100% - 490px)}
@@ -673,7 +757,7 @@ body.noe-on #app{max-width:1600px!important}
   };
   const icon = k => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const btn = (act, ic, label, extra = '') => `<button type="button" class="noe-ic ${extra}" data-noe="${act}" title="${label}" aria-label="${label}">${icon(ic)}</button>`;
-  const IDEAS = ['Brief me', 'What should I study next?', 'Quiz me with one question'];
+  const IDEAS = ['Brief me', 'How do auroras form?', 'Quiz me with one question'];
 
   const STATE_TXT = { idle: 'Ready', listen: 'Listening…', think: 'Thinking…', speak: 'Speaking', error: 'Something went wrong' };
   /* the round button stops a reply, unless a new question is already typed */
@@ -683,11 +767,14 @@ body.noe-on #app{max-width:1600px!important}
     go.innerHTML = icon(busy ? 'stop' : 'send'); go.dataset.noe = busy ? 'stop' : 'send'; go.title = label; go.setAttribute('aria-label', label);
   }
   function setMode(m, txt) {
-    if (V.root) V.root.dataset.phase = m;
-    S.mode = m; if (m === 'idle') earSoon(); else earOff(); const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? (B().backup?.() ? 'Ready · ' + B().backup() : 'AI is off · LM Studio') : 'Ready · ' + B().name()) : STATE_TXT[m]);
+    if (V.root) {
+      V.root.dataset.phase = m;
+      if (S.mode !== m) V.phaseStart = V.t;
+    }
+    const changed = S.mode !== m; S.mode = m; if (m === 'idle') earSoon(); else earOff(); if (changed) mixEffects(); const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? (B().backup?.() ? 'Ready · ' + B().backup() : 'AI is off · LM Studio') : 'Ready · ' + B().name()) : STATE_TXT[m]);
     const mic = $('.noe-mic'); if (mic) { mic.classList.toggle('on', m === 'listen'); mic.setAttribute('aria-pressed', m === 'listen'); }
     sendIcon(); clearInterval(S.tick);
-    if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (n++ % 2 === 0) SFX.think(); const e = $('.noe-state'); if (e && n % 4 === 0) e.textContent = `Thinking… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250); }
+    if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (++n === 3 || n % 12 === 0) SFX.think(); const e = $('.noe-state'); if (e && n % 4 === 0) e.textContent = `Thinking… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250); }
   }
   /* words appear one after another, in the order they are read */
   function reveal(box) {
@@ -725,7 +812,7 @@ body.noe-on #app{max-width:1600px!important}
     function enqueue(text, ja) {
       line = line.then(() => {
         if (turn !== S.turn || !CFG.voice || S.retry || !!ja !== japanese()) return;
-        setMode('speak', 'Speaking');
+        setMode('speak', 'Preparing voice…');
         return speak(text, turn, ja);
       });
     }
@@ -884,7 +971,14 @@ body.noe-on #app{max-width:1600px!important}
     $('.noe-words').insertAdjacentHTML('beforeend', '<div class="noe-yn"><button type="button" data-noe="yes">Yes</button><button type="button" data-noe="no">No</button></div>');
     setMode('speak', 'Waiting for you'); await speak(q, turn, '画面に表示された内容で、メモを追加しますか。'); if (turn !== S.turn || !$('.noe-words')) return; setMode('idle', 'Waiting for you'); if (voice && !S.retry) listen();
   }
-  async function say(text, chips, ja) { halt(); const turn = S.turn; showAnswer('', text, true); setMode('speak'); if (chips) ideas(chips); await speak(text, turn, ja); if (turn === S.turn && $('.noe-words')) setMode('idle'); }
+  async function say(text, chips, ja) {
+    halt(); const turn = S.turn; showAnswer('', text, true); setMode('speak');
+    if (chips) ideas(chips);
+    await speak(text, turn, ja);
+    if (turn !== S.turn || !$('.noe-words')) return;
+    setMode('idle');
+    if (S.byVoice && CFG.talk && !S.retry && !document.hidden && !S.drawer) listen();
+  }
   function answerAsk(ok) { const yes = S.ask; S.ask = null; if (!yes) return; if (ok) yes(); else { SFX.stop(); say('Okay, I left it as it was.', IDEAS, '承知しました。変更はありません。'); } }
   /* "how many days until my aml test": from the student's own dates */
   function daysTo(t) {
@@ -892,19 +986,54 @@ body.noe-on #app{max-width:1600px!important}
     const w = m[1].split(' ').filter(x => x.length > 1), e = facts().next.find(e => { const n = ` ${plain(e.title)} `; return w.length && w.every(x => n.includes(` ${x}`)); });
     return e ? `${e.title} is ${e.days === 0 ? 'today' : e.days === 1 ? 'tomorrow' : `in ${e.days} days`}.` : '';
   }
+  async function replayAnswer(text) {
+    halt(); const turn = S.turn;
+    showAnswer('', text, false, true); setMode('speak');
+    if (CFG.voice && canTalk) await narrate(text, turn);
+    if (turn !== S.turn) return;
+    setMode('idle');
+    if (S.byVoice && CFG.talk && !S.retry && !document.hidden && !S.drawer) listen();
+  }
+  // Fixed-rate scenarios are arithmetic. Do not guess growth or interest.
+  function projection(q) {
+    const match = q.trim().match(/^(?:if i |i )?(save|read|study|walk|practice|practise) (\$?)(\d{1,8}(?:\.\d{1,2})?)\s*(pages?|hours?|minutes?|km|miles?|dollars?)? (?:a|per|each|every) (day|week|month) for (\d{1,4}) (days?|weeks?|months?)(?:,? (?:how much|how many|what)(?: will i (?:have|save|read|study|walk)| is the total)?)?[?.!]*$/i);
+    if (!match) return;
+    const [,verb, currency, amount, unit, period, count, duration] = match.map(v => v?.toLowerCase());
+    if (!duration.startsWith(period) || !+count || !+amount) return;
+    const money = verb === 'save';
+    if (money ? (!currency && !unit?.startsWith('dollar')) || (unit && !unit.startsWith('dollar')) : currency || !unit || unit.startsWith('dollar')) return;
+    const total = Number((+amount * +count).toFixed(2));
+    const units = { page: 'ページ', hour: '時間', minute: '分', km: 'キロメートル', mile: 'マイル', dollar: 'ドル' };
+    const base = money ? 'dollar' : unit.replace(/s$/, '');
+    const label = money ? '$' + total : total + ' ' + base + (total === 1 || base === 'km' ? '' : 's');
+    return { text: `At that rate, the total is ${label}. ${amount} × ${count} = ${total}.` + (money ? ' This assumes no withdrawals or interest.' : ''),
+      ja: `このペースなら、合計は${total}${units[base]}です。` + (money ? '利息と引き出しは含みません。' : '') };
+  }
   function command(q) {
     const t = plain(q); let m;
     if (S.ask) { if (/^(yes|yeah|yep|ya|ok|okay|sure|do it|confirm|correct)\b/.test(t)) { answerAsk(true); return true; } if (/^(no|nope|nah|cancel|dont|don t|never mind)\b/.test(t)) { answerAsk(false); return true; } S.ask = null; }
     if (m = q.match(/\bi mean,? (\S.*)$/i)) return command(m[1]); // "stop the music I mean what can you do": the last part is what they want
-    const sure = window.aiFacts?.sum(q) || daysTo(t); // sums and dates are worked out here, because AI often gets them wrong
-    if (sure) { S.chat.push({ role: 'user', content: q }, { role: 'assistant', content: sure }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); say(sure, null, '計算しました。答えは画面に表示しています。'); return true; }
+    const estimate = projection(q);
+    const sure = estimate?.text || window.aiFacts?.sum(q) || daysTo(t); // sums and dates are worked out here, because AI often gets them wrong
+    if (sure) { S.chat.push({ role: 'user', content: q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: sure }); S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); say(sure, nextQuestions(q), estimate?.ja || '計算しました。答えは画面に表示しています。'); return true; }
+    if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(t)) {
+      halt(); S.subject = ''; S.newTopic = true;
+      say('What would you like to talk about?', ['How do auroras form?', 'Compare solar and wind energy'], '次は何について話しましょうか。');
+      return true;
+    }
+    if (/^(repeat|repeat that|say that again|read that again|replay answer)$/.test(t)) {
+      const last = S.chat.findLast(msg => msg.role === 'assistant');
+      if (!last) say('Ask a question first, then I can repeat the answer.', IDEAS, 'まだ回答がありません。');
+      else replayAnswer(last.content);
+      return true;
+    }
     if (/^(stop|quiet|be quiet|stop talking)$/.test(t)) { stop(); return true; }
     if (/^(please |can you |could you )?(stop|pause|mute|turn off|off|silence) (the |this |that |all |your )?(background |bg )?(music|song|songs|sound|sounds|hum|humming|noise)( please)?$/.test(t)) {
       const was = B().musicOff?.(); CFG.hum = false; if (/sound|noise/.test(t)) CFG.sfx = false; saveCfg(); humOff(); muteIcon();
       say(was ? 'Okay, the music is paused and my background hum is off.' : 'Okay, my background hum is off.', IDEAS, '承知しました。音楽を止めました。'); return true;
     }
     if (/^(help|what can (you|u) do( for me)?|what do you do|how can you help( me)?|what are your commands)$/.test(t)) {
-      say('I can brief you on your day, open any page, add reminders, start a quiz, stop the music, and explain anything you are studying. Just say it or type it.', ['Brief me', 'Start a quiz', 'Open timetable'], '予定の報告、ページの移動、リマインダーの追加、クイズの開始、そして学習内容の説明ができます。'); return true;
+      say('Ask me several questions at once, compare options, or explore a what-if scenario. I can also show pictures, check dates and add reminders. Say “repeat that” or “new topic” at any time.', ['Brief me', 'Start a quiz', 'Open timetable'], '複数の質問、比較、予測、画像の検索、予定の確認ができます。'); return true;
     }
     if (/^(brief me|briefing|daily brief(ing)?|give me (my|the|a) (daily )?brief(ing)?|whats (on )?today|what s (on )?today|status( report)?)$/.test(t)) { brief(); return true; }
     if (/^(start|do|begin|open) (a |my |the |todays )?daily quiz$/.test(t)) { openPage('daily-quiz', 'the daily quiz'); return true; }
@@ -919,18 +1048,32 @@ body.noe-on #app{max-width:1600px!important}
   }
 
   /* ---------- Asking ---------- */
+  const forecast = q => /\b(?:predict\w*|forecast\w*|projected|likely|what if|what would happen|odds of|chances of|will (?:i|we|it|this|there))\b/i.test(q);
+  const multiple = q => (q.match(/\?/g) || []).length > 1 || /(?:^|\n)\s*2[.)] |\b(?:and|also|then) (?:what|why|how|when|where|which|who|compare|explain)\b/i.test(q);
+  function nextQuestions(q) {
+    if (forecast(q)) return ['What could change that?', 'Compare two scenarios'];
+    if (/\b(compare|vs|versus|choose|better)\b/i.test(q)) return ['Show the trade-offs', 'Give me an example'];
+    if (/\b(plan|schedule|prepare|steps)\b/i.test(q)) return ['What comes first?', 'Make it a checklist'];
+    if (multiple(q)) return ['Summarise each answer', 'Explain the last part'];
+    return ['Give me an example', 'Explain it more simply'];
+  }
   function prompt() {
     const b = B();
-    return 'You are Revi, the calm and precise AI guide inside LockInLah, a study site for polytechnic students. Help with their studies, and answer questions on any other topic just as well. You are your own original character, not one from any show, game or book. '
+    return 'You are Revi, an original, composed and perceptive assistant. Speak with calm, direct precision. Answer any topic on its own terms. Use study material only when relevant. If a short request is ambiguous, ask one focused question. Distinguish actions you actually performed from advice. '
       + (japanese() ? 'Write the answer in English. ' : '')
-      + 'Start with one short sentence that answers exactly what was asked, then add only what helps: a small concrete example, or 2 to 4 short lines that start with "- ". Never start with "Okay", "Let us" or praise, and never repeat the question. Use plain words and explain any technical term in a few words. Stay under ' + (b.local?.() ? 60 : 90) + ' words unless asked for more, because your reply is read aloud. Only when they ask for code, give it in a code block. A short message such as "why" or "example" is about your last answer. Understand typos and Singlish. If you are not sure, say so instead of guessing.';
+      + 'Start with one short sentence that answers exactly what was asked, then add only what helps: a small concrete example, or 2 to 4 short lines that start with "- ". Never start with "Okay", "Let us" or praise, and never repeat the question. Use plain words and explain any technical term in a few words. For one simple question aim for ' + (b.local?.() ? 60 : 90) + ' words or fewer unless asked for more, because your reply is read aloud. Only when they ask for code, give it in a code block. A short message such as "why" or "example" is about your last answer. Understand typos and Singlish. If you are not sure, say so instead of guessing.';
   }
   /* what changes with each question goes last, so the laptop's AI can reuse the part it has already read */
   function context(q) {
     const b = B(), d = new Date(), has = r => r.test(q);
     const notes = has(/\b(notes?|remind\w*|due|today|tomorrow|plan|next|deadline|test|exam|todo|to-do)\b/i) ? b.notes?.() : '', res = has(/\b(wrong|mistakes?|results?|scores?|weak\w*|progress|study next|revis\w*|quiz me|plan)\b/i) ? b.results?.() : '';
     const dd = has(/\b(class|classes|lessons?|timetable|today|tomorrow|week|plan|next|deadline|test|exam|due|busy|free|study)\b/i) ? facts() : null, day = dd ? '\nClasses today: ' + (dd.classes.map(c => c.name + ' ' + c.time).join('; ') || 'none') + '\nComing up: ' + (dd.next.slice(0, 6).map(e => e.title + ' ' + inDays(e.days)).join('; ') || 'nothing') : '';
-    return `\n\n(Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. Current project: ${b.project?.() || 'none'}.)`
+    const project = has(/\b(?:project|class|quiz|study|homework|lecture|exam|assignment|course)\b/i) ? b.project?.() : '';
+    const rules = [
+      multiple(q) && 'Answer all distinct questions in order with one numbered section per question. Give each enough space.',
+      forecast(q) && 'Give a conditional forecast. Separate known facts from assumptions. Include one plausible alternative and the strongest signal that would change your conclusion. Never invent odds or claim certainty. If key inputs are missing, ask for them.',
+    ].filter(Boolean).join(' ');
+    return `\n\n${rules}\n(Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}${project ? '. Current project: ' + project : ''}.)`
       + day + (notes ? '\nTheir pending notes:\n' + notes : '') + (res ? '\nTheir quiz results:\n' + res : '');
   }
   /* "show me a picture of a bed": no AI needed, so it answers at once */
@@ -945,6 +1088,9 @@ body.noe-on #app{max-width:1600px!important}
   }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q) return;
+    if (/\b(?:hentai|porn(?:ography|stars?)?|adult (?:videos?|films?|performers?))\b/i.test(q)) {
+      openSession(q); return;
+    }
     S.waitQ = ''; closePicture(); wake(true);
     const want = S.ask ? null : pictureOf(q);
     if (want?.only) return showRequestedPicture(q, want.topic);
@@ -953,8 +1099,8 @@ body.noe-on #app{max-width:1600px!important}
     if (!B().ready?.()) { if (pic) showRequestedPicture(q, pic); else needAI(); return; }
     halt(); const turn = ++S.turn; wake(true); if (pic) showPicture(pic);
     S.abort = new AbortController();
-    S.chat.push({ role: 'user', content: q.slice(0, 6000) });
-    const small = !!B().local?.(), past = S.chat.filter(m => !m.err).slice(small ? -3 : -9); // the laptop's AI needs seconds to read a long history
+    S.chat.push({ role: 'user', content: q.slice(0, 6000), ...(S.newTopic ? { newTopic: true } : {}) });
+    const small = !!B().local?.(), past = S.chat.slice(Math.max(0, S.chat.findLastIndex(m => m.newTopic))).filter(m => !m.err).slice(small ? -5 : -13); // the laptop's AI needs seconds to read a long history
     while (past[0]?.role === 'assistant') past.shift();
     const paired = CFG.voice && canTalk && japanese() && !!pickVoice();
     const format = paired ? '\nFor speech, immediately after EACH English sentence or bullet add a new line starting [JA] followed by its concise polite Japanese translation ending with 。 Alternate English and [JA] lines. Keep the English unlabelled. Do not translate code.' : '';
@@ -968,8 +1114,9 @@ body.noe-on #app{max-width:1600px!important}
     }
     if (turn !== S.turn) return;
     S.busy = turn; S.part = '';
-    const fact = await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
-    const last = past.length - 1, msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt() + format + '\n\nThe student says: ') + (i < last ? m.content.slice(0, small ? 400 : 700) : m.content + context(q) + (window.aiFacts?.tell(fact) || '') + (pic ? `\n\nA picture of ${pic} is already on the screen beside your answer. Describe it briefly and never say you cannot show pictures.` : '')) }));
+    const followUp = /^(?:explain (?:it|the last part)|give me an example|what could change that|compare two scenarios|show the trade-offs|make it a checklist|summarise each answer|what comes first|why|how so)\b/i.test(q);
+    const fact = followUp ? null : await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
+    const last = past.length - 1, msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt() + format + '\n\nQuestion: ') + (i < last ? m.content.slice(0, small ? 360 : 900) : m.content + context(q) + (window.aiFacts?.tell(fact) || '') + (pic ? `\n\nThe app is looking for an image of ${pic}. Explain the subject without claiming to see the image.` : '')) }));
     let text, pairs; const read = reader(turn, paired);
     const onText = r => {
       if (turn !== S.turn || !r.text) return;
@@ -987,11 +1134,13 @@ body.noe-on #app{max-width:1600px!important}
     } finally { if (S.busy === turn) S.busy = 0; }
     if (turn !== S.turn) return;
     const seen = !!S.part; S.part = '';
+    S.newTopic = false;
     S.chat.push({ role: 'assistant', content: text }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
-    if (!seen) { SFX.answer(); burst(1); } showAnswer(q, text, false, seen); sourceLine(window.aiFacts?.source(fact, text)); setMode('speak', CFG.voice && canTalk ? 'Speaking' : 'Answering');
+    if (!seen) { SFX.answer(); burst(1); } showAnswer(q, text, false, seen); sourceLine(window.aiFacts?.source(fact, text)); setMode('speak', CFG.voice && canTalk ? (V.voicing ? 'Speaking' : 'Preparing voice…') : 'Answering');
     if (CFG.voice && canTalk) await read(text, true, pairs); else await new Promise(r => setTimeout(r, Math.min(3400, text.length * 9)));
     if (turn !== S.turn || !document.getElementById('noe')) return;
-    setMode('idle'); if (!S.retry && CFG.talk && CFG.voice && (!japanese() || pickVoice())) listen();
+    ideas(nextQuestions(q));
+    setMode('idle'); if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('textarea').value) listen();
   }
   /* where the facts came from */
   function sourceLine(f) {
@@ -1011,12 +1160,13 @@ body.noe-on #app{max-width:1600px!important}
   }
   const HEAR = { 'not-allowed': 'The microphone is blocked. Allow it in the browser’s site settings, then try again.', 'audio-capture': 'No microphone was found.', network: 'The browser’s speech service could not connect. Type your question instead.', 'no-speech': '' };
   function listen() {
+    if (S.session) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition; earOff();
     if (!SR) { SFX.error(); showAnswer('', 'This browser cannot listen. Use Chrome or Edge, or type your question.', true); return; }
     halt(); wake(true); voiceNotice(''); humOff(); const turn = S.turn, rec = new SR(); S.rec = rec; // no hum while the mic is on
     rec.lang = navigator.language || 'en-US'; rec.interimResults = true; let heard = '', bad = null; S.byVoice = true;
     const on = () => S.rec === rec && turn === S.turn, inp = $('textarea');
-    rec.onspeechstart = () => { V.kick = 1; };
+    rec.onspeechstart = () => { if (on()) V.kick = 1; };
     rec.onresult = e => { if (!on()) return; heard = Array.from(e.results).map(r => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); V.kick = 1; if (inp) { inp.value = heard; grow(inp); } };
     rec.onerror = e => { bad = (e.error === 'network' && window.reviMic?.net()) || (HEAR[e.error] ?? 'Listening stopped. Try again, or type your question.'); };
     rec.onend = () => {
@@ -1024,7 +1174,7 @@ body.noe-on #app{max-width:1600px!important}
       if (heard) { if (inp) { inp.value = ''; grow(inp); } askNoema(heard); return; }
       if (bad) { SFX.error(); showAnswer('', bad, true); } else { SFX.stop(); window.reviMic?.why().then(t => { if (turn === S.turn && !S.rec && S.mode === 'idle') voiceNotice(t); }); } setMode('idle');
     };
-    SFX.listen(); setMode('listen');
+    setMode('listen'); SFX.listen();
     try { rec.start(); } catch { S.rec = null; setMode('idle'); }
   }
   /* ---------- Wake name: "Hi Revi" (or the student's own name for it) starts listening ---------- */
@@ -1046,7 +1196,7 @@ body.noe-on #app{max-width:1600px!important}
   function earOff() { clearTimeout(E.timer); E.timer = 0; const r = E.rec; E.rec = null; try { r?.abort(); } catch {} }
   function earSoon(wait = 700) { if (CFG.ear && V.root && !E.rec && !E.timer && !E.stop) E.timer = setTimeout(() => { E.timer = 0; earOn(); }, wait); }
   async function earOn() {
-    const ready = () => CFG.ear && V.root && S.mode === 'idle' && !S.rec && !E.rec && !document.hidden; if (!SR() || !ready()) return;
+    const ready = () => CFG.ear && V.root && S.mode === 'idle' && !S.rec && !S.session && !E.rec && !document.hidden; if (!SR() || !ready()) return;
     const p = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null);
     if (!ready() || p?.state === 'denied' || (p?.state !== 'granted' && !E.asked)) return; // never pops up the permission question by itself
     humOff(); const rec = E.rec = new (SR())(); let stop = false, rest = '', wait = 0;
@@ -1097,16 +1247,27 @@ body.noe-on #app{max-width:1600px!important}
     p.innerHTML = `<div class="noe-photo"><a href="${esc(found.image)}" target="_blank" rel="noopener noreferrer" title="Open full picture"></a></div><div class="noe-cap"><span>${esc(topic)}</span><a href="${esc(found.credit)}" target="_blank" rel="noopener noreferrer">Source</a><button type="button" data-noe="close-picture">Close</button></div>`;
     p.querySelector('a').append(photo); p.hidden = false; $('.noe-spot').hidden = true; return true;
   }
+  // This conversation lives only inside the dialog, outside the regular chat,
+  // study context, voice playback and image search.
+  function openSession(question = '') {
+    if (S.session) return;
+    halt(); setMode('idle'); closePicture(); S.waitQ = ''; S.ask = null;
+    if (S.drawer) openDrawer(S.drawer);
+    earOff(); S.session = window.reviSession.open({
+      root: V.root, question, provider: B().sessionProvider?.(), source: B().rankingSource,
+      esc, onClose: () => { S.session = null; earSoon(); }
+    });
+  }
   function drawLog() { const l = $('.noe-log'); if (l) l.innerHTML = S.chat.length ? S.chat.map(m => `<div class="${m.role === 'user' ? 'me' : ''}">${m.role === 'user' ? esc(m.content) : (B().md || esc)(m.content)}</div>`).join('') : '<p>Nothing yet. Your chats stay on this device.</p>'; }
   const sw = (k, name, sub) => `<div class="noe-opt"><span>${name}<small>${sub}</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${!!CFG[k]}" aria-label="${name}" data-noe="sw" data-k="${k}"><i></i></button></div>`;
   function refreshVoices() {
     const box = $('#noe-voices');
     if (!box) return;
     const vs = voices(), mine = pickVoice()?.name;
-    box.innerHTML = (CFG.display === 'cinematic' ? `<div class="noe-opt"><label for="noe-language">Spoken language<small>English text stays on screen</small></label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>` : '')
+    box.innerHTML = `<div class="noe-opt"><label for="noe-language">Spoken language<small>English text stays on screen</small></label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
       + (vs.length ? `<div class="noe-opt"><label for="noe-voice">Which voice</label><select id="noe-voice">${vs.map(v => `<option${v.name === mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
-      + (japanese() && vs.length ? `<div class="noe-opt"><label for="noe-pitch">Japanese pitch</label><select id="noe-pitch">${[[1, 'Natural'], [1.12, 'Bright'], [1.2, 'Higher']].map(([n, label]) => `<option value="${n}"${(CFG.jaPitch || 1.12) === n ? ' selected' : ''}>${label}</option>`).join('')}</select></div>
-        <button type="button" class="noe-chip" data-noe="preview">Test Japanese voice</button>
+      + (vs.length ? `<div class="noe-opt"><label for="noe-pitch">Voice pitch</label><select id="noe-pitch">${[[.94, 'Lower'], [1, 'Natural'], [1.04, 'Soft'], [1.12, 'Bright'], [1.2, 'Higher']].map(([n, label]) => `<option value="${n}"${(japanese() ? CFG.jaPitch || 1.12 : CFG.enPitch || 1.04) === n ? ' selected' : ''}>${label}</option>`).join('')}</select></div>
+        <button type="button" class="noe-chip" data-noe="preview">Test ${japanese() ? 'Japanese' : 'English'} voice</button>
         <small role="status" id="noe-test-status"></small>` : '')
       + (japanese() ? `<small>${vs.length ? 'Revi requests Japanese speech with the English answer. Missing translations may need a second request.' : missingVoice}</small>` : '');
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
@@ -1118,9 +1279,11 @@ body.noe-on #app{max-width:1600px!important}
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
       : '<div class="noe-opt"><span>This chat<small>Read it again, or start a new one</small></span><button type="button" class="noe-chip" data-noe="log">Open</button></div>'
+        + '<div class="noe-opt"><span>18+ · Temporary chat<small>Text only · cleared when closed</small></span><button type="button" class="noe-chip" data-noe="temporary">Open</button></div>'
         + sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + (SR() ? sw('ear', 'Wake name', 'Say “Hi Revi” to start. Chrome may send sound to Google') + `<div class="noe-opt"><label for="noe-ear">Name to say</label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>` : '') + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
+        + `<div class="noe-opt"><label for="noe-effects">Effects volume<small>Quieter while speaking or listening</small></label><select id="noe-effects">${[[.18,'Low'],[.35,'Medium'],[.5,'Full']].map(([v,label]) => `<option value="${v}"${(CFG.effectsLevel ?? .5) === v ? ' selected' : ''}>${label}</option>`).join('')}</select></div>`
         + '<div id="noe-voices"></div>'
-        + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, 1, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
+        + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
         + `<div class="noe-opt"><span>AI in use<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`);
     if (which === 'set') refreshVoices();
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
@@ -1134,13 +1297,14 @@ body.noe-on #app{max-width:1600px!important}
     if (S.mode !== 'idle' || S.ask) return report('Finish the current turn first.');
     const turn = ++S.turn;
     if (S.utter) { S.release?.('canceled'); synth.cancel(); }
-    report('Testing Japanese voice…');
-    await speak('Voice check.', turn, '確認しました。レヴィです。解析を開始します。');
+    report('Testing voice…');
+    await speak('Voice confirmed. Ready for your question.', turn, '確認しました。レヴィです。解析を開始します。');
     if (turn === S.turn) report(S.retry ? 'Playback failed. Try an on-device voice.' : 'Test complete.');
   }
   function act(b) {
     const a = b.dataset.noe;
-    if (a === 'close-picture') { closePicture(); $('textarea').focus(); }
+    if (a === 'temporary') openSession();
+    else if (a === 'close-picture') { closePicture(); $('textarea').focus(); }
     else if (a === 'preview') previewVoice();
     else if (a === 'retry-ja' && S.retry && japanese() && CFG.voice) {
       const remaining = S.retry;
@@ -1156,7 +1320,7 @@ body.noe-on #app{max-width:1600px!important}
     else if (a === 'log' || a === 'set') openDrawer(a); else if (a === 'close') { openDrawer(S.drawer); }
     else if (a === 'mute') { const on = !(CFG.voice || CFG.sfx || CFG.hum); CFG.voice = CFG.sfx = CFG.hum = on; saveCfg(); if (on) humOn(); else { humOff(); if (S.mode === 'speak' || S.utter) stop(); } muteIcon(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'ear') { E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon() : earOff(); } if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
-    else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); closePicture(); S.subject = ''; S.chat = []; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
+    else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); closePicture(); S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
     else if (a === 'setup') B().setup?.();
     else if (a === 'back') B().bubble?.();
     else if (a === 'full') document.fullscreenElement ? document.exitFullscreen() : document.getElementById('noe').requestFullscreen?.().catch(() => {});
@@ -1170,7 +1334,7 @@ body.noe-on #app{max-width:1600px!important}
       .then(() => { if (turn === S.turn) { setMode('idle'); listenNext(turn); } });
   }
   function leave() {
-    cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
+    S.session?.(); cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on');
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
   window.addEventListener('ai-server', e => { if (e.detail.on && V.root) B().warm?.(); const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
@@ -1197,17 +1361,15 @@ body.noe-on #app{max-width:1600px!important}
     root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); } });
     root.addEventListener('change', e => {
       const { id, value } = e.target;
-      if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); voiceNotice(''); refreshVoices(); }
+      if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); }
       if (id === 'noe-language' || id === 'noe-voice' || id === 'noe-pitch') {
         if (id === 'noe-language') CFG.narration = value;
-        else if (id === 'noe-pitch') CFG.jaPitch = +value;
+        else if (id === 'noe-pitch') CFG[japanese() ? 'jaPitch' : 'enPitch'] = +value;
         else CFG[voiceKey()] = value;
         saveCfg(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
-        if (japanese() && pickVoice()) previewVoice();
-        else if (!japanese() && S.mode === 'idle' && !S.ask) {
-          halt(); speak('This is my voice.', S.turn);
-        }
+        if (pickVoice()) previewVoice();
       }
+      if (id === 'noe-effects') { CFG.effectsLevel = +value; saveCfg(); mixEffects(); }
       if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); }
       if (id === 'noe-ear') { CFG.earName = value.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'Revi'; e.target.value = CFG.earName; saveCfg(); earOff(); earSoon(); }
     });
@@ -1216,7 +1378,7 @@ body.noe-on #app{max-width:1600px!important}
     t.addEventListener('input', () => grow(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendBox(); } });
     V.cv = $('.noe-fg'); V.x = V.cv.getContext('2d'); try { V.gl = startGL($('.noe-bg')); } catch { V.gl = null; } if (!V.gl) $('.noe-bg').remove();
     V.motes = Array.from({ length: innerWidth < 700 ? 70 : 130 }, () => ({ a: Math.random() * 6.28, d: 1.4 + Math.random() * 3.6, y: Math.random() * 2 - 1, s: .04 + Math.random() * .12, z: .8 + Math.random() * 1.9, c: Math.random(), v: 0 }));
-    V.burst = 0; V.cx = null; V.wave = []; V.t = Math.random() * 20; V.slow = 16; V.last = 0;
+    V.voicing = false; V.phaseStart = -1; V.burst = 0; V.cx = null; V.wave = []; V.t = Math.random() * 20; V.slow = 16; V.last = 0;
     V.mo = new MutationObserver(() => { if (!root.isConnected) leave(); }); V.mo.observe(app, { childList: true });
     V.ro = new ResizeObserver(resize); V.ro.observe(root); resize(); muteIcon(); setMode('idle'); hello();
     let sec = 0; S.clock = setInterval(() => {

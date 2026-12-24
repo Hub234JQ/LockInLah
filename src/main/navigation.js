@@ -153,7 +153,17 @@ window.initMediaAnalytics=(anime=false)=>{
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* what js/admin-permissions.js needs to know about the open page */
 /* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
-window.aiBridge={notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+// A temporary conversation stays with the displayed provider, without automatic failover.
+function reviSessionProvider(){
+  if(!FEAT.ai||!SAMPLE)return null;
+  const id=SAMPLE.prov==='claudeai'?'claudeai':provNow();
+  if(!id)return null;
+  const model=id==='claudeai'?SAMPLE:id==='lmstudio'?makeLMStudio():id==='ollama'?makeOllama():makeProv(id);
+  return {name:PROVS[id]?.name||AINAME,ask:(messages,signal)=>model(messages,{signal,cache:false,modelTier:'quick'})};
+}
+window.aiBridge={sessionProvider:reviSessionProvider,rankingSource:()=>({
+  base:AW_EPORNER,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
+}),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},

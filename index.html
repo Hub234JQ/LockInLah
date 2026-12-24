@@ -28324,7 +28324,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file src/main/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=425; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=426; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39855,7 +39855,17 @@ window.initMediaAnalytics=(anime=false)=>{
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* what js/admin-permissions.js needs to know about the open page */
 /* what js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
-window.aiBridge={notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+// A temporary conversation stays with the displayed provider, without automatic failover.
+function reviSessionProvider(){
+  if(!FEAT.ai||!SAMPLE)return null;
+  const id=SAMPLE.prov==='claudeai'?'claudeai':provNow();
+  if(!id)return null;
+  const model=id==='claudeai'?SAMPLE:id==='lmstudio'?makeLMStudio():id==='ollama'?makeOllama():makeProv(id);
+  return {name:PROVS[id]?.name||AINAME,ask:(messages,signal)=>model(messages,{signal,cache:false,modelTier:'quick'})};
+}
+window.aiBridge={sessionProvider:reviSessionProvider,rankingSource:()=>({
+  base:AW_EPORNER,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
+}),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   ask:(messages,o)=>SAMPLE(messages,{cache:false,modelTier:'quick',...o}),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
@@ -45607,7 +45617,8 @@ if(!GATE)enterApp();
 <script src="./js/admin-permissions.js?v=7" defer></script>
 <script src="./js/ai-server.js?v=2" defer></script>
 <script src="./js/ai-facts.js?v=2" defer></script>
-<script src="./js/noema.js?v=16" defer></script>
+<script src="./js/revi-session.js?v=1" defer></script>
+<script src="./js/noema.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
