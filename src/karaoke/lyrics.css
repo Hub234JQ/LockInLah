@@ -37,6 +37,7 @@ select.ka-control{padding-inline-end:28px}
 .ka-scan-count input::-webkit-inner-spin-button,.ka-scan-count input::-webkit-outer-spin-button{appearance:none;margin:0}
 @media(max-width:600px),(pointer:coarse){
   .analytics-nav,.ka-toolbar,.ka-filters{--analytics-control-height:44px}
+  .project-strip.analytics-nav{max-width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.project-strip.analytics-nav .chip{flex:none}
 }
 .ggg-analytics,#ggg-discover,#ggg-saved-sites{display:grid;gap:12px;min-width:0}
 .ggg-analytics [hidden]{display:none!important}

@@ -12,6 +12,7 @@
 
   /* the window */
   .chatpanel{right:22px;bottom:22px;width:min(350px,calc(100vw - 16px));height:min(610px,calc(100dvh - 44px));background:var(--pop);border:1px solid var(--line);border-radius:14px;box-shadow:0 26px 60px -24px #000c;animation:rv-up .28s cubic-bezier(.2,.9,.25,1)}
+  body:has(#chatpanel:not([hidden],.docked)) #lil-global-top{display:none!important} /* it covered the Send button */
   .chatpanel.big:not(.docked){width:min(560px,calc(100vw - 44px));height:min(760px,calc(100dvh - 44px))}
   .chatpanel.docked{box-shadow:none}
   .chatpanel .chd{gap:2px;padding:7px 7px 0 16px;border:0;background:none;color:var(--ink)}

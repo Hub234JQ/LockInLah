@@ -1234,7 +1234,7 @@
     const showMedia = media?.allowed();
     const isSuper = typeof accountRole === 'function' && accountRole() === 'superadmin';
     if (ANA_TAB === 'ggg' && !showMedia) ANA_TAB = 'music';
-    if (ANA_TAB === 'health' && !isSuper) ANA_TAB = 'music';
+    if ((ANA_TAB === 'health' || ANA_TAB === 'ideas') && !isSuper) ANA_TAB = 'music';
     media?.closePanel();
     window.animeSiteAnalytics?.closePanel();
     const errCnt = typeof window.siteDebugErrorCount === 'function' ? window.siteDebugErrorCount() : 0;
@@ -1252,6 +1252,7 @@
           <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
           <button type="button" class="chip${ANA_TAB === 'storage' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'storage'}" data-ana-tab="storage">Storage</button>
           ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
+          ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'ideas' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ideas'}" data-ana-tab="ideas">Ideas</button>` : ''}
           ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="tab-badge" id="ana-health-badge" style="${errCnt ? '' : 'display:none'}">${errCnt}</span></button>` : ''}
         </div>
       </header>
@@ -1261,7 +1262,7 @@
     root.querySelectorAll('[data-ana-tab]').forEach(b => b.addEventListener('click', () => {
       const tab = b.dataset.anaTab;
       if (tab === 'ggg' && !media?.allowed()) return;
-      if (tab === 'health' && !(typeof accountRole === 'function' && accountRole() === 'superadmin')) return;
+      if ((tab === 'health' || tab === 'ideas') && !(typeof accountRole === 'function' && accountRole() === 'superadmin')) return;
       ANA_TAB = tab;
       analyticsPage();
       root.querySelector('[data-ana-tab][aria-selected="true"]')?.focus({preventScroll: true});
@@ -1306,6 +1307,18 @@
       else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Storage Checker…</p></section>`;
     } else if (ANA_TAB === 'ggg') {
       media.mount(body);
+    } else if (ANA_TAB === 'ideas') {
+      // Loaded only when this tab opens, so nobody else downloads it.
+      const show = () => { if (ANA_TAB === 'ideas' && body.isConnected) window.ideasMount(body); };
+      if (typeof window.ideasMount === 'function') show();
+      else {
+        body.innerHTML = '<p class="mut">Loading ideas…</p>';
+        const s = document.createElement('script');
+        s.src = './js/ideas.js?v=1';
+        s.onload = show;
+        s.onerror = () => { s.remove(); if (body.isConnected) body.innerHTML = '<p class="mut">Ideas could not load. Check your internet and open the tab again.</p>'; };
+        document.head.append(s);
+      }
     } else if (ANA_TAB === 'health') {
       if (typeof window.siteDebugMount === 'function') window.siteDebugMount(body);
       else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Site Health diagnostics…</p></section>`;
