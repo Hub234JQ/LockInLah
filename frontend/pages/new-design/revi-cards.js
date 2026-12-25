@@ -114,7 +114,7 @@ function rvUse(q,about){RVC.last1=q.id;RVC.q={id:q.id,ord:shuffle(q.o.map((_,i)=
 /* ---------- answers it can give by itself ---------- */
 const RV_DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 /* the pages by name, so "open timetable" works */
-const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',karaoke:'karaoke',games:'fun',vault:'files'};
+const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',karaoke:'karaoke',games:'fun',vault:'files'};
 function rvPage(want){
   const w=want.replace(/^(?:the|my) /,'').replace(/ (?:page|tab|screen)$/,''),all=navAddablePages();
   if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];

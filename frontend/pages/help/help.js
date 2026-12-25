@@ -3,9 +3,14 @@ const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
-    'Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"',
-    'The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts',
+    ['Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"','revi'],
+    ['The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts','circle'],
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
+    ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
+    'Help and What’s new show short clips, so you can see how each part works',
+    'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
+    'The menu shows your profile picture',
+    'The shortcut circles are solid, so they stay readable over any page',
     'Anime Cam follows fast hands and works in dim light. Fog needs an open mouth, and Anime Face is now flat 2D',
     'New sounds for Anime Jutsu and Revi',
     'LM Studio is now the only AI that runs on your laptop. Ollama is gone from Settings',
@@ -13,13 +18,13 @@ const CHANGES=[
     'Phone Mic gets ready by itself when you open K Sing, and its window looks right again',
     'The music bar shows the song you are singing in K Sing',
     'Turning a feature on or off asks you to Save or Cancel first',
-    'New: pick a colour for the whole app, or make your own. Settings → Look → Colour',
+    ['New: pick a colour for the whole app, or make your own. Settings → Look → Colour','look'],
     'Editing the menu and Games has its own look now, with Cancel, Save and arrows to move things on a phone',
     'Say “open music” or the name of any page to Revi and it really opens',
     'Revi’s settings are shorter: six choices, and the rest under More',
     'New models you add in LM Studio show up in Revi by themselves',
     'Revi has a new Anime look with three characters to pick. Open Revi, then its Settings → Look',
-    'Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in',
+    ['Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in','notes'],
     'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
@@ -106,6 +111,37 @@ const HELP_GUIDE=[
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
+/* Short silent clips of the app with made-up data. They load only when a section is open and on screen.
+   Files: assets/help/<name>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
+const HELP_CLIPS={
+  search:'Search opens a page by its name',quiz:'Pick topics, start, and check an answer',timetable:'Add a test and see it in its week',
+  notes:'A note gets its day and time from your words',tracker:'Add a project and tick off its steps',games:'Playing chess against the computer',
+  booth:'Photo Booth: a strip with a frame and stickers',revi:'Revi answers with cards',circle:'The round button opens your shortcuts',look:'Pick a colour for the whole app'
+};
+const HELP_SEE={'Find your way':'search','Do a quiz':'quiz','Tests, projects and classes':'timetable','Notes and reminders':'notes','Track a project':'tracker','Games and tools':'games','Revi, the AI guide':'revi'};
+function helpClip(name){
+  if(!HELP_CLIPS[name])return '';
+  const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0],dark=ink[0]*1+ink[1]*1+ink[2]*1>384,file='assets/help/'+name+(dark?'-dark':'-light');
+  return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(HELP_CLIPS[name])}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button><figcaption>${esc(HELP_CLIPS[name])}</figcaption></figure>`;
+}
+const HELP_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',HELP_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z" fill="currentColor"/></svg>';
+function helpClipsStart(){
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData;
+  const play=(v,on)=>{
+    if(on&&!v.src)v.src=v.dataset.src;
+    if(on)v.play().catch(()=>{});else v.pause();
+  };
+  const look='IntersectionObserver' in window&&!calm?new IntersectionObserver(list=>list.forEach(e=>{if(!e.target.dataset.held)play(e.target,e.isIntersecting)}),{threshold:.6}):null;
+  app.querySelectorAll('.help-clip').forEach(box=>{
+    const v=box.querySelector('video'),b=box.querySelector('button');
+    const show=()=>{b.innerHTML=v.paused?HELP_PLAY:HELP_PAUSE;b.setAttribute('aria-label',v.paused?'Play':'Pause');box.classList.toggle('on',!v.paused)};
+    v.addEventListener('play',show);v.addEventListener('pause',show);
+    const flip=()=>{const on=v.paused;v.dataset.held=on?'':'1';play(v,on)};
+    b.addEventListener('click',flip);v.addEventListener('click',flip);
+    v.addEventListener('error',()=>{box.hidden=true});
+    look?.observe(v);
+  });
+}
 /* the games in the guide follow what is switched on */
 function helpGuide(admin){
   const list=[...HELP_GUIDE];
@@ -129,10 +165,10 @@ function helpPage(tab){
   HELP_VER_PAGE=Math.max(0,Math.min(HELP_VER_PAGE,totalPages-1));
   const pageStart=HELP_VER_PAGE*perPage,pageEnd=pageStart+perPage;
   const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
-  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===pageStart?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
+  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===pageStart?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>Array.isArray(x)?`<li>${esc(x[0])}${helpClip(x[1])}</li>`:`<li>${esc(x)}</li>`).join('')}</ul></details>`;
   const find=(what,label)=>`<input id="help-q" class="help-q" type="search" placeholder="${what}" aria-label="${label}" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p>`;
   const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
-    ?`${find('Search the guide','Search the guide')}<div class="help-list">${helpGuide(isAdm).map(([icon,title,steps,admin],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${ic(icon)}</span>${esc(title)}${admin?' <span class="help-new">Admin</span>':''}</summary><ul>${steps.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`
+    ?`${find('Search the guide','Search the guide')}<div class="help-list">${helpGuide(isAdm).map(([icon,title,steps,admin],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${ic(icon)}</span>${esc(title)}${admin?' <span class="help-new">Admin</span>':''}</summary>${helpClip(HELP_SEE[title])}<ul>${steps.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`
     :`${find('Search every version','Search what is new')}<div class="help-list" id="help-ver-list">${CHANGES.map((c,i)=>verCard(c,i,i<pageStart||i>=pageEnd)).join('')}</div>
       <div class="help-pager" id="help-ver-pager">
         <button type="button" class="chip" data-hvp="${HELP_VER_PAGE-1}" ${HELP_VER_PAGE<=0?'disabled':''}>Newer</button>
@@ -143,6 +179,7 @@ function helpPage(tab){
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${body}`;
   helpDot();
+  helpClipsStart();
   app.querySelectorAll('[data-hvp]').forEach(btn=>btn.addEventListener('click',()=>{
     HELP_VER_PAGE=Number(btn.dataset.hvp)||0;helpPage();window.scrollTo(0,0);
   }));

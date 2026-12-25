@@ -1314,7 +1314,7 @@
       else {
         body.innerHTML = '<p class="mut">Loading ideas…</p>';
         const s = document.createElement('script');
-        s.src = './frontend/js/ideas.js?v=2';
+        s.src = './frontend/js/ideas.js?v=3';
         s.onload = show;
         s.onerror = () => { s.remove(); if (body.isConnected) body.innerHTML = '<p class="mut">Ideas could not load. Check your internet and open the tab again.</p>'; };
         document.head.append(s);

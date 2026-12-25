@@ -126,8 +126,8 @@ function closeLiveGame(){if(liveAudio){liveAudio.pause();liveAudio=null}
 /* Kahoot-style joining: the host shows a QR code; scanning it opens the site with ?join=CODE */
 const LIVE_SITE='https://hub234jq.github.io/LockInLah/';
 const liveJoinURL=code=>LIVE_SITE+'?join='+encodeURIComponent(code);
-let QRLIB=null,PENDING_JOIN=null,PENDING_MIC=null;
-try{const sp=new URLSearchParams(location.search);const j=sp.get('join'),m=sp.get('mic');if(j&&/^[A-Za-z0-9]{6}$/.test(j)){PENDING_JOIN=j.toUpperCase();const u=new URL(location.href);u.searchParams.delete('join');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}else if(m&&/^[A-Za-z0-9]{6}$/.test(m)){PENDING_MIC=m.toUpperCase();const u=new URL(location.href);u.searchParams.delete('mic');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
+let QRLIB=null,PENDING_JOIN=null,PENDING_MIC=null,PENDING_PHOTO=null;
+try{const sp=new URLSearchParams(location.search);const j=sp.get('join'),m=sp.get('mic'),ph=sp.get('photo');if(ph&&/^[A-Za-z0-9]{6}$/.test(ph)){PENDING_PHOTO=ph.toUpperCase();const u=new URL(location.href);u.searchParams.delete('photo');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}if(j&&/^[A-Za-z0-9]{6}$/.test(j)){PENDING_JOIN=j.toUpperCase();const u=new URL(location.href);u.searchParams.delete('join');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}else if(m&&/^[A-Za-z0-9]{6}$/.test(m)){PENDING_MIC=m.toUpperCase();const u=new URL(location.href);u.searchParams.delete('mic');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 async function drawLiveQR(game){
   const box=document.getElementById('live-qr');if(!box)return;
   if(game.qr&&game.qrFor===game.code){box.innerHTML=game.qr;return}

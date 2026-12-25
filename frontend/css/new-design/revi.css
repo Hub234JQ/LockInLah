@@ -8,6 +8,11 @@
     &.open{transform:none}&.open .fab-badge{transform:translateX(-50%)}
   }
   .fab-badge{background:var(--pop);border-color:var(--line);color:var(--ink)}
+  /* shortcut circles: always solid, so the page behind never shows through (the Glass look has see-through colours) */
+  .fabmenu{--fmb:light-dark(#fff,#2b2b2a);--fmi:light-dark(#171717,#fff)}&[data-look=glass] .fabmenu{--fmb:#33292a}
+  .fm-ico,.fm-lbl{background:var(--fmb)!important;color:var(--fmi)!important;border:1px solid light-dark(#d9d7d1,#ffffff38)!important;backdrop-filter:none!important;box-shadow:0 4px 14px -4px #0008!important}
+  .fm-lbl :is(small,span,i){color:inherit!important;opacity:.8}.fm-item.on .fm-ico,.fm-item:is(:hover,:focus-visible) .fm-ico{background:var(--fmi)!important;color:var(--fmb)!important}
+  .fm-mic{background:var(--fmi);color:var(--fmb);border-color:var(--fmb)}
   body.chat-open #menufab.rv-bub,body[data-view=noema] #menufab.rv-bub{display:none}
   .rv-hint{position:fixed;right:96px;bottom:32px;z-index:60;max-width:240px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--pop);color:var(--ink);font:500 14px/1.35 Inter,system-ui,sans-serif;text-align:left;box-shadow:0 14px 30px -18px #000a;animation:rv-in .35s .8s both}
 
@@ -97,7 +102,8 @@
   &[data-look=glass]{.chatpanel,.rv-pop,.rv-menu,.rv-hint{background:#2b2223e6;backdrop-filter:blur(18px)}.chatpanel .chf{background:none}}
 
   @media (max-width:600px), (max-width:960px) and (max-height:500px){
-    #menufab.rv-bub{right:14px!important;bottom:calc(var(--navh,64px) + 14px)!important;width:56px!important;height:56px!important;min-width:56px!important}
+    .fm-peek{display:none}
+    #menufab.rv-bub{right:18px!important;bottom:calc(var(--navh,64px) + 14px)!important;width:56px!important;height:56px!important;min-width:56px!important}
     #menufab.rv-bub canvas{width:46px;height:46px}
     .rv-hint{right:80px;bottom:calc(var(--navh,64px) + 20px);max-width:210px}
     /* a sheet from the bottom, over the bar. On a question it takes the lower half, so the question stays in view */

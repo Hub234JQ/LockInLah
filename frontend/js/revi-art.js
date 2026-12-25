@@ -2,6 +2,13 @@
 window.reviArt = (() => {
   const key = 'rq-revi-sdxl';
   const model = () => localStorage.getItem(key) || '';
+  // With one model in ComfyUI there is nothing to choose: use it.
+  async function find(bridge) {
+    if (model()) return model();
+    const names=await bridge.artModels();
+    if (names.length===1) localStorage.setItem(key,names[0]);
+    return model();
+  }
   function request(input) {
     const q = input.trim().replace(/^(?:(?:hey )?revi[, ]+|please |(?:can|could|would) you )+/i,'');
     const match = q.match(/^(?:(?:generate|create|make|render|draw|paint)(?: me)? (?:an? |the )?(?:image|picture|illustration|painting|photo|drawing|artwork)(?: (?:of|showing|depicting|for))?|(?:draw|paint)(?: me)?)(?:[\s,:]+(.*)|[?.!]*)$/is);
@@ -30,13 +37,14 @@ window.reviArt = (() => {
       find.disabled=true; status.textContent='Checking port 8188…';
       try {
         const names=await bridge.artModels();
+        if(names.length===1) localStorage.setItem(key,names[0]);
         show(names);
         if(!select.value) localStorage.removeItem(key);
-        status.textContent=names.length?'Connected. Select an SDXL model.':'Connected. Add a .safetensors checkpoint and check again.';
+        status.textContent=names.length===1?'Connected. '+names[0]+' is ready for Revi.':names.length?'Connected. Select an SDXL model.':'Connected. Add a .safetensors checkpoint and check again.';
       } catch {
         status.textContent='Cannot reach ComfyUI. Check port 8188, browser local network permission and the allowed origin '+location.origin+'.';
       } finally {find.disabled=false;}
     };
   }
-  return {model,request,setup,bind};
+  return {model,find,request,setup,bind};
 })();

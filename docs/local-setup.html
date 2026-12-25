@@ -62,17 +62,17 @@
       </ol>
 
       <h2 id="revi-art">Draw in Revi on Windows</h2>
-      <p>Use the same laptop for your browser and ComfyUI. LM Studio can stay installed. On integrated Intel Arc graphics, start with CPU mode and allow several minutes per picture.</p>
+      <p>Use the same laptop for your browser and ComfyUI. LM Studio can stay on: Revi talks through LM Studio and draws with ComfyUI. On a laptop with Intel Arc graphics and 32 GB of memory, a picture took about a minute and a half to two minutes.</p>
       <ol>
-        <li>Download and extract <a href="https://docs.comfy.org/installation/comfyui_portable_windows">ComfyUI Portable for Windows</a>. Choose the portable build that includes CPU support. Use the CPU launch option for this setup.</li>
+        <li>Download and extract <a href="https://docs.comfy.org/installation/comfyui_portable_windows">ComfyUI Portable for Windows</a>. Choose the build for your graphics: Intel, AMD or NVIDIA. Without a supported graphics chip, use any build in CPU mode and allow several minutes per picture.</li>
         <li>Review the <a href="https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0">SDXL Base 1.0 licence</a> and download <a href="https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors">sd_xl_base_1.0.safetensors</a> (about 7 GB). Move it into <code>ComfyUI\models\checkpoints</code> inside the extracted folder. No refiner is required.</li>
         <li>In File Explorer, open the folder containing <code>python_embeded</code> and <code>ComfyUI</code>. Type <code>powershell</code> in the address bar and press Enter. For the published LockInLah site, run
-          <pre><code>.\python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --cpu --listen 127.0.0.1 --port 8188 --enable-cors-header https://hub234jq.github.io</code></pre>
-          Keep the window open. This allows pages on that GitHub Pages origin to access ComfyUI. Use only a trusted origin. For a local copy, replace the last address with its exact origin, such as <code>http://localhost:8765</code>.</li>
-        <li>Once <a href="http://127.0.0.1:8188">ComfyUI opens locally</a>, go to Revi → Settings → Image generation → Find checkpoints. Allow local network access for the site if your browser asks. Select the SDXL file.</li>
+          <pre><code>.\python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --listen 127.0.0.1 --port 8188 --enable-cors-header https://hub234jq.github.io</code></pre>
+          For CPU mode, add <code>--cpu</code>. Keep the window open. This allows pages on that GitHub Pages origin to access ComfyUI. Use only a trusted origin. For a local copy, replace the last address with its exact origin, such as <code>http://localhost:8765</code>.</li>
+        <li>Once <a href="http://127.0.0.1:8188">ComfyUI opens locally</a>, open Revi on this laptop. Allow local network access for the site if your browser asks. With one checkpoint, Revi picks it by itself. With more, choose one in Revi → Settings → Image generation → Find checkpoints.</li>
         <li>Close settings and say or type “Generate an image of a lighthouse at sunset”. Download the image before moving on. ComfyUI also writes to <code>ComfyUI\output</code>. Its history and image metadata may include prompts, even in temporary chat.</li>
       </ol>
-      <p>If you stop waiting in Revi, use the ComfyUI queue to cancel the job itself. After restarting Windows, run the same command again. A phone cannot use this laptop-only address.</p>
+      <p>Press Stop in Revi to cancel a drawing. When memory is short, Revi asks LM Studio to put its model down before drawing. LM Studio loads it again at your next question. ComfyUI gives its memory back three minutes after the last picture. After restarting Windows, run the same command again. A phone cannot use this laptop-only address.</p>
       <h2 id="comfyui">Connect ComfyUI for artwork</h2>
       <p>ComfyUI draws covers, character sheets and manga pages on your computer. It needs an SDXL checkpoint. Generation is faster with a dedicated GPU.</p>
       <ol>

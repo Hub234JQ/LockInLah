@@ -10,7 +10,7 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
 }
 const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
 let FUN_EDIT=false,FUN_CUR_FOLDER='';
-const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','analytics'];
+const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','analytics'];
 function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
@@ -27,6 +27,7 @@ function funAllCatalog(){
     /* one page with three tabs. Fog Mirror only has its own card when the owner has turned the other two off */
     {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Cam',desc:'Anime Jutsu, Fog Mirror & Anime Face',color:'#a855f7',cat:'Game'},
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
+    {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
     ...(FEAT.story?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Write an anime story, one scene at a time',color:'#f472b6',cat:'Game'}]:[]),
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
@@ -53,7 +54,7 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','puzzles','story']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
     {id:'tools',name:'Offline Tools',ic:'map',items:['lang','analytics','guitar','mrt']}
   ];
@@ -90,6 +91,12 @@ function funLoadFolders(){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('fog')){g.items.push('fog');seen.add('fog')}
     ls.set('amlq-fun-seed-fog',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-booth',false)){
+    const g=list.find(f=>f.id==='games')||list[0];
+    if(g&&!seen.has('booth')){g.items.push('booth');seen.add('booth')}
+    ls.set('amlq-fun-seed-booth',true);
     funSaveFolders(list);
   }
   if(saved&&FEAT.story&&!ls.get('amlq-fun-seed-story',false)){

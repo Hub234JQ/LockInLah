@@ -20,8 +20,15 @@ function ndNav(){
   let set=top('settings');
   if(!dest.querySelector('[data-page=settings]')){set=ndEl('button','',`<span class="nav-ic" aria-hidden="true"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON.settings}</svg></span>Settings`);set.type='button';set.dataset.page='settings';set.title='Settings'}
   dest.append(ndEl('span','d2-gap'),...[top('admin'),set,me].filter(Boolean));
-  if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n)}}
+  if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n);ndFace()}}
   ndNavCount();updateNavigation();
+}
+/* the small round picture next to your name: the same photo as on the Profile page, or your first letter */
+function ndFace(){
+  const face=document.querySelector('#app-nav .d2-face');if(!face)return;
+  const url=profileDetails().photo||accountPhoto(),old=face.querySelector('img');if((old?.getAttribute('src')||'')===url)return;
+  old?.remove();if(!url)return;
+  const im=new Image();im.alt='';im.referrerPolicy='no-referrer';im.onerror=()=>im.remove();im.src=url;face.append(im);
 }
 /* how many notes are waiting, next to Notes */
 function ndNavCount(){

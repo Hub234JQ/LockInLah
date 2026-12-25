@@ -20,6 +20,7 @@ function openNavPage(page){
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
   else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
+  else if(page==='booth'&&typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}
   else if(page==='fog'&&typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}
   else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}
   else if(page==='daily-quiz'&&typeof dailyQuizPage==='function'){VIEW='daily-quiz';dailyQuizPage();window.scrollTo(0,0)}
@@ -224,6 +225,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='analytics'){if(typeof analyticsPage==='function'){VIEW='analytics';analyticsPage();window.scrollTo(0,0)}}
   else if(a==='tcg'){if(typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}}
   else if(a==='jutsu'){if(typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}}
+  else if(a==='booth'){if(typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}}
   else if(a==='fog'){if(typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}}
   else if(a==='chess4d'){if(typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}}
   else if(a==='chess3d'){if(typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}}

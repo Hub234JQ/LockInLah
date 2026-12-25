@@ -970,6 +970,8 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 @media(hover:none){.own-copy{opacity:.7}}.own-none{margin-top:10px}
 .help-tabs{display:inline-flex;align-items:center;gap:4px;margin:4px 0 14px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border:1px solid transparent;border-radius:10px;min-height:36px;padding:5px 13px;font-size:13px;gap:6px;white-space:nowrap;flex:0 0 auto}.help-tabs .chip:not(.on){background:transparent}.help-tabs .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}@media(max-width:560px){.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.help-tabs .chip{padding-inline:6px}}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
 .help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
+.help-clip{position:relative;margin:12px 0 14px;max-width:560px}.help-clip video{display:block;width:100%;height:auto;aspect-ratio:860/560;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.help-clip-b{position:absolute;right:10px;top:10px;width:40px;height:40px;padding:9px;border:0;border-radius:50%;background:#171717;color:#fff;cursor:pointer}.help-clip-b svg{display:block;width:22px;height:22px}.help-clip.on .help-clip-b{opacity:.55}.help-clip.on .help-clip-b:is(:hover,:focus-visible){opacity:1}.help-clip figcaption{margin-top:6px;font-size:13.5px;color:var(--mut)}
 .help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
 .help-sec ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
 .help-vh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;list-style:none}.help-vh::-webkit-details-marker{display:none}.help-vh .mut{margin-left:auto;font-size:13px}.help-vh::after{content:'+';color:var(--mut);font-size:20px;width:14px;text-align:center}.help-ver[open] .help-vh::after{content:'–'}.help-acts{display:flex;gap:8px;justify-content:flex-end;margin:-6px 0 10px}.help-ver ul{margin:10px 0 0;padding-left:20px;display:grid;gap:6px;line-height:1.5}
@@ -2031,6 +2033,84 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fr-since{font-size:12px}.fr-x{width:36px;height:36px;padding:0!important;justify-content:center;opacity:.7}.fr-x:hover{opacity:1;color:var(--no)}
 .fr-confirm{border-color:var(--no)}.fr-danger{background:var(--no)!important;color:#fff!important;border-color:var(--no)!important}
 .fr-empty{text-align:center;padding:18px 8px}
+/*@file frontend/css/games/photo-booth.css*/
+/* Photo Booth page (frontend/js/photo-booth.js) */
+.bo-page{max-width:1040px;width:100%;margin:0 auto}
+.bo-page [hidden]{display:none!important}
+.bo-cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,38%,340px);gap:16px;align-items:start}
+.bo-main{position:sticky;top:12px;min-width:0}
+.bo-stage{position:relative;aspect-ratio:4/3;max-height:calc(100dvh - 170px);max-width:100%;margin:0 auto;border-radius:14px;overflow:hidden;background:#171717;color:#fff}
+.bo-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.bo-hello{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:20px;text-align:center}
+.bo-stage:has(.bo-hello){background:var(--zone);color:var(--ink);border:1px solid var(--line)}
+.bo-mini{display:grid;place-items:center;height:clamp(110px,24vh,190px);margin-bottom:10px}
+.bo-mini>div{display:grid;grid-template-columns:repeat(var(--n),auto);gap:4px;padding:7px 7px 16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2);rotate:-3deg}
+.bo-mini i{width:46px;aspect-ratio:4/3;background:#c9c7c1}
+.bo-mini i:only-child{width:110px}
+.bo-hello b{font-size:clamp(20px,3.4vw,28px)}
+.bo-hello p{max-width:300px;margin:0;font-size:14px;line-height:1.5;color:var(--mut)}
+.bo-step{position:absolute;left:12px;top:12px;padding:5px 11px;border-radius:9px;background:rgba(0,0,0,.6);font-size:14px;font-weight:600}
+.bo-count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(90px,20vw,170px);font-weight:700;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.6);pointer-events:none}
+.bo-count.go{animation:bo-in .9s ease-out}
+.bo-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.bo-flash.go{animation:bo-flash .45s ease-out}
+@keyframes bo-in{from{transform:scale(1.25);opacity:.2}30%{transform:none;opacity:1}}
+@keyframes bo-flash{from{opacity:.95}to{opacity:0}}
+.bo-side{display:grid;gap:14px;margin:0;padding:16px}
+.bo-field{display:grid;gap:6px;min-width:0}
+.bo-label{font-size:13px;font-weight:600;color:var(--mut)}
+.bo-seg{width:100%;margin:0;flex-wrap:wrap}
+.bo-seg .chip{flex:1 1 auto;margin:0;white-space:nowrap}
+@media(min-width:721px) and (max-width:1180px){.bo-side .bo-seg{gap:0 2px}.bo-side .bo-seg .chip{padding-inline:6px;font-size:13.5px}}
+.bo-frames{display:grid;grid-template-columns:repeat(8,minmax(0,40px));gap:7px}
+.bo-frame{width:100%;aspect-ratio:1;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--b);cursor:pointer}
+.bo-frame[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.bo-frame[data-kind=checks]{background:repeating-conic-gradient(var(--m) 0 25%,var(--b) 0 50%) 0 0/16px 16px}
+.bo-frame[data-kind=dots]{background:radial-gradient(var(--m) 0 2.5px,transparent 3px) 0 0/10px 10px var(--b)}
+.bo-frame[data-kind=reel]{background:linear-gradient(90deg,transparent 18%,var(--b) 18% 82%,transparent 82%),repeating-linear-gradient(var(--m) 0 4px,var(--b) 4px 8px)}
+.bo-side input[type=text]{width:100%;margin:0}
+.bo-date{display:flex;align-items:center;gap:8px;min-height:32px;margin:0;font-size:14px;cursor:pointer}
+.bo-date input{width:18px;height:18px;min-height:0;margin:0}
+.bo-shots{display:flex;gap:8px}
+.bo-shots>*{flex:1 1 0;max-width:84px;aspect-ratio:4/3;min-height:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--zone)}
+.bo-shots button{cursor:pointer}
+.bo-shots canvas{display:block;width:100%;height:100%}
+.bo-over{position:absolute;left:12px;right:12px;bottom:12px;justify-content:center}
+.bo-over>*{max-width:72px;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.4)}
+.bo-go{display:flex;flex-wrap:wrap;gap:8px}
+.bo-go .btn{flex:1 1 auto;margin:0;min-height:44px}
+.bo-go .btn:first-child{flex-basis:100%}
+.bo-tip,.bo-say{margin:0;font-size:14px;line-height:1.5}
+.bo-say:empty{display:none}
+.bo-pose{position:absolute;right:12px;top:12px;max-width:calc(100% - 150px);padding:7px 16px;border-radius:12px;background:#f5b82e;color:#171717;font-size:clamp(16px,2.6vw,22px);font-weight:700;text-align:center}
+.bo-pose:empty{display:none}
+.bo-two{display:flex;flex-wrap:wrap;gap:4px 20px}
+.bo-sticks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.bo-sticks button{aspect-ratio:1;min-height:0;margin:0;padding:5px;border:1px solid var(--line);border-radius:10px;background:#d9d7d1;cursor:pointer;transition:transform .12s}
+.bo-sticks button:hover{transform:scale(1.08)}
+.bo-sticks svg{display:block;width:100%;height:100%}
+.bo-acts{display:flex;flex-wrap:wrap;gap:6px}
+.bo-acts .chip{margin:0}
+.bo-qr{display:grid;gap:8px;justify-items:center;text-align:center;min-height:60px;align-content:center}
+.bo-code{width:min(200px,60vw);padding:8px;border-radius:10px;background:#fff}
+.bo-code svg{display:block;width:100%;height:auto}
+/* the finished picture slides out of a slot, like a real booth */
+.bo-result{display:grid;justify-items:center;padding:16px;border-radius:14px;background:var(--zone)}
+.bo-slot{display:block;width:min(100%,460px);height:10px;border-radius:5px;background:#171717;box-shadow:inset 0 -1px 0 rgba(255,255,255,.25)}
+.bo-out{max-width:100%;margin-top:-5px;padding:0 12px 14px;overflow:hidden}
+.bo-result canvas{display:block;max-width:100%;max-height:calc(100dvh - 215px);width:auto;height:auto;box-shadow:0 2px 10px rgba(0,0,0,.25);touch-action:auto}
+.bo-result canvas:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.print canvas{animation:bo-print 1.7s linear}
+@keyframes bo-print{0%{transform:translateY(-100%)}22%,28%{transform:translateY(-74%)}48%,54%{transform:translateY(-46%)}74%,80%{transform:translateY(-18%)}94%{transform:translateY(1%)}to{transform:none}}
+/* the page a friend sees after scanning the code (pages/games/photo-copy.js) */
+.phg{display:grid;gap:14px;justify-items:center;max-width:460px;margin:24px auto;text-align:center}
+.phg h2,.phg p{margin:0}
+.phg img{display:block;max-width:100%;max-height:62dvh;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.phg .bo-go{width:100%}
+@media(max-width:860px){.bo-mini{height:auto;margin:0 0 8px}.bo-mini i{width:30px}.bo-mini i:only-child{width:90px}}
+/* one column: the picture stays in view while you change it */
+@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{max-height:46dvh}[data-phase=done] .bo-main{position:sticky;top:0;z-index:4}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:44dvh}}
+@media(prefers-reduced-motion:reduce){.bo-count.go,.bo-flash.go,.print canvas{animation:none}}
 /*@file frontend/css/friends/friends.css*/
 /* friends list rows: tap the name or Chat to open the conversation */
 .fr-list{display:flex;flex-direction:column;gap:8px}
@@ -2649,7 +2729,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-kicker{margin:0 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .pf-pic-wrap{position:relative;flex:none}
 .pf-pic{border:0;padding:0;cursor:pointer;font:inherit;font-weight:700;font-size:22px}.pf-pic:focus-visible{outline:3px solid var(--co);outline-offset:4px}
-.pf-cam{position:absolute;right:0;bottom:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--zone);border:2px solid var(--line);z-index:1;pointer-events:none}
+.pf-cam{position:absolute;right:-4px;bottom:-4px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--co);color:var(--coi);z-index:1;pointer-events:none}.pf-cam svg{width:16px;height:16px;margin:0}
 .xio{position:relative}.xio>summary{list-style:none;cursor:pointer}.xio>summary::-webkit-details-marker{display:none}.xio .pf-menu{left:auto;right:0}
 .pf-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:20;min-width:180px;display:flex;flex-direction:column;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--zone);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .pf-menu button,.pf-menu label{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;margin:0}
@@ -4527,11 +4607,13 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .nav-destinations>[data-page=noema]{margin-top:1px}
   .d2-gap{flex:1 0 14px}
   .d2-n{margin-left:auto;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}[aria-current=page] .d2-n{color:inherit}
-  .d2-face{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:0 -3px;border-radius:50%;background:#2d5fa8;color:#fff;font-size:13px;font-weight:700}
+  .d2-face{position:relative;overflow:hidden;display:grid;place-items:center;flex:none;width:26px;height:26px;margin:0 -3px;border-radius:50%;background:#2d5fa8;color:#fff;font-size:13px;font-weight:700}
   .d2-me{overflow:hidden;text-overflow:ellipsis}
   #music-mini{border-color:var(--line)}.nav-edit-bar[hidden]{display:none}
   /* the narrow rail shows icons only */
   body.nav-rail:not(.nav-collapsed) :is(.nav-grp.d2-nh,.d2-n,.d2-me){display:none!important}
+  .nav-destinations button:focus-visible{outline-offset:-2px}
+  .d2-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   body.nav-rail:not(.nav-collapsed) .nav-destinations .d2-face{display:grid!important;margin:0}
   body.nav-rail:not(.nav-collapsed) .nav-destinations button[data-page]:not([hidden]){width:44px!important}
 }}
@@ -4750,6 +4832,11 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
     &.open{transform:none}&.open .fab-badge{transform:translateX(-50%)}
   }
   .fab-badge{background:var(--pop);border-color:var(--line);color:var(--ink)}
+  /* shortcut circles: always solid, so the page behind never shows through (the Glass look has see-through colours) */
+  .fabmenu{--fmb:light-dark(#fff,#2b2b2a);--fmi:light-dark(#171717,#fff)}&[data-look=glass] .fabmenu{--fmb:#33292a}
+  .fm-ico,.fm-lbl{background:var(--fmb)!important;color:var(--fmi)!important;border:1px solid light-dark(#d9d7d1,#ffffff38)!important;backdrop-filter:none!important;box-shadow:0 4px 14px -4px #0008!important}
+  .fm-lbl :is(small,span,i){color:inherit!important;opacity:.8}.fm-item.on .fm-ico,.fm-item:is(:hover,:focus-visible) .fm-ico{background:var(--fmi)!important;color:var(--fmb)!important}
+  .fm-mic{background:var(--fmi);color:var(--fmb);border-color:var(--fmb)}
   body.chat-open #menufab.rv-bub,body[data-view=noema] #menufab.rv-bub{display:none}
   .rv-hint{position:fixed;right:96px;bottom:32px;z-index:60;max-width:240px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--pop);color:var(--ink);font:500 14px/1.35 Inter,system-ui,sans-serif;text-align:left;box-shadow:0 14px 30px -18px #000a;animation:rv-in .35s .8s both}
 
@@ -4839,7 +4926,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   &[data-look=glass]{.chatpanel,.rv-pop,.rv-menu,.rv-hint{background:#2b2223e6;backdrop-filter:blur(18px)}.chatpanel .chf{background:none}}
 
   @media (max-width:600px), (max-width:960px) and (max-height:500px){
-    #menufab.rv-bub{right:14px!important;bottom:calc(var(--navh,64px) + 14px)!important;width:56px!important;height:56px!important;min-width:56px!important}
+    .fm-peek{display:none}
+    #menufab.rv-bub{right:18px!important;bottom:calc(var(--navh,64px) + 14px)!important;width:56px!important;height:56px!important;min-width:56px!important}
     #menufab.rv-bub canvas{width:46px;height:46px}
     .rv-hint{right:80px;bottom:calc(var(--navh,64px) + 20px);max-width:210px}
     /* a sheet from the bottom, over the bar. On a question it takes the lower half, so the question stays in view */
@@ -7861,14 +7949,14 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Cam',fog:'Anime Cam (Fog Mirror)',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Cam',fog:'Anime Cam (Fog Mirror)',booth:'Photo Booth',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
 function appGuideCtx(){
   const strip=t=>stripHtml(t);
   const guide=(typeof HELP_GUIDE!=='undefined'?HELP_GUIDE:[]).map(([,title,steps])=>'- '+title+': '+steps.map(strip).join(' ')).join('\n');
-  const news=(typeof CHANGES!=='undefined'?CHANGES.slice(0,3):[]).map(c=>'v'+c.v+': '+c.items.join('; ')).join('\n');
+  const news=(typeof CHANGES!=='undefined'?CHANGES.slice(0,3):[]).map(c=>'v'+c.v+': '+c.items.map(x=>Array.isArray(x)?x[0]:x).join('; ')).join('\n');
   const labs=(typeof LABS!=='undefined'?LABS:[]).map(([k,n])=>k+' '+n).join(', ');
   let prog='';try{const all=count(B.filter(q=>!q.g).map(q=>q.id));prog='Quiz progress in this project (saved on this device): '+(all.c+all.w)+' of '+all.t+' questions tried, '+all.c+' right, '+all.w+' wrong.'+LABS.map(([k])=>{const x=count(B.filter(q=>q.l===k&&!q.g).map(q=>q.id));return x.c+x.w?' '+k+': '+x.c+' right, '+x.w+' wrong of '+x.t+'.':''}).join('')}catch(e){}
   let notesTxt='';try{if(typeof ntLoad==='function'){const list=ntLoad().slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.createdAt||0)-(a.createdAt||0)).slice(0,20);if(list.length)notesTxt='\nUser\'s saved Notes (My Note — you can read, summarize, and help with these):\n'+list.map(n=>`- [${n.done?'Done':'Pending'}] ${n.text}${n.day?' ('+n.day+(n.time?' '+n.time:'')+')':''}${n.desc?'\n  '+n.desc.replace(/\n+/g,'\n  '):''}`).join('\n').slice(0,4000)}}catch(e){}
@@ -8474,7 +8562,7 @@ document.addEventListener('toggle',e=>{
 document.addEventListener('click',e=>{if(PF.menu&&!e.target.closest('.pf-pic-wrap')){PF.menu=false;app.querySelector('.pf-menu')?.remove();app.querySelector('.pf-pic')?.setAttribute('aria-expanded','false')}});
 /*@file frontend/pages/profile/profile.js*/
 /* noPhoto: the student removed their photo, so show initials even when Google has a photo */
-function saveProfileDetails(name,photo,noPhoto){noPhoto=!photo&&!!noPhoto;if(name||photo||noPhoto)ls.set(USER_PROFILE,{name,photo,...(noPhoto?{noPhoto:true}:{})});else ls.del(USER_PROFILE);boardsPush()}
+function saveProfileDetails(name,photo,noPhoto){noPhoto=!photo&&!!noPhoto;if(name||photo||noPhoto)ls.set(USER_PROFILE,{name,photo,...(noPhoto?{noPhoto:true}:{})});else ls.del(USER_PROFILE);boardsPush();if(NEW_DESIGN)ndFace()}
 let registrationName='';
 function profileDetails(){
   const saved=ls.get(USER_PROFILE,null);
@@ -8535,7 +8623,7 @@ function profile(){
   const anime=ls.get(ANIME_ACCURACY,{tried:0,correct:0});
   const acc=attempted?Math.round(correct/attempted*100)+'%':'–';
   app.innerHTML=`<section class="zone"><div class="pf-head">
-    <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">📷</span>
+    <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">${ic('camera')}</span>
       ${PF.menu?`<div class="pf-menu" role="menu">${avatar?'<button role="menuitem" data-a="pf-view">🔍 View photo</button>':''}<label role="menuitem" for="profile-photo" tabindex="0">📷 ${avatar?'Change photo':'Add photo'}</label>${own.noPhoto&&googlePhoto()?'<button role="menuitem" data-a="pf-google">↩️ Use Google photo</button>':''}${avatar?`<button role="menuitem" class="del" data-a="pf-remove">🗑️ Remove photo</button>`:''}</div>`:''}
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
     <div class="pf-id"><p class="mut pf-kicker">Profile <span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
@@ -8904,8 +8992,8 @@ function closeLiveGame(){if(liveAudio){liveAudio.pause();liveAudio=null}
 /* Kahoot-style joining: the host shows a QR code; scanning it opens the site with ?join=CODE */
 const LIVE_SITE='https://hub234jq.github.io/LockInLah/';
 const liveJoinURL=code=>LIVE_SITE+'?join='+encodeURIComponent(code);
-let QRLIB=null,PENDING_JOIN=null,PENDING_MIC=null;
-try{const sp=new URLSearchParams(location.search);const j=sp.get('join'),m=sp.get('mic');if(j&&/^[A-Za-z0-9]{6}$/.test(j)){PENDING_JOIN=j.toUpperCase();const u=new URL(location.href);u.searchParams.delete('join');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}else if(m&&/^[A-Za-z0-9]{6}$/.test(m)){PENDING_MIC=m.toUpperCase();const u=new URL(location.href);u.searchParams.delete('mic');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
+let QRLIB=null,PENDING_JOIN=null,PENDING_MIC=null,PENDING_PHOTO=null;
+try{const sp=new URLSearchParams(location.search);const j=sp.get('join'),m=sp.get('mic'),ph=sp.get('photo');if(ph&&/^[A-Za-z0-9]{6}$/.test(ph)){PENDING_PHOTO=ph.toUpperCase();const u=new URL(location.href);u.searchParams.delete('photo');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}if(j&&/^[A-Za-z0-9]{6}$/.test(j)){PENDING_JOIN=j.toUpperCase();const u=new URL(location.href);u.searchParams.delete('join');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}else if(m&&/^[A-Za-z0-9]{6}$/.test(m)){PENDING_MIC=m.toUpperCase();const u=new URL(location.href);u.searchParams.delete('mic');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 async function drawLiveQR(game){
   const box=document.getElementById('live-qr');if(!box)return;
   if(game.qr&&game.qrFor===game.code){box.innerHTML=game.qr;return}
@@ -15020,7 +15108,7 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
 }
 const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
 let FUN_EDIT=false,FUN_CUR_FOLDER='';
-const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','analytics'];
+const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','analytics'];
 function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
@@ -15037,6 +15125,7 @@ function funAllCatalog(){
     /* one page with three tabs. Fog Mirror only has its own card when the owner has turned the other two off */
     {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Cam',desc:'Anime Jutsu, Fog Mirror & Anime Face',color:'#a855f7',cat:'Game'},
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
+    {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
     ...(FEAT.story?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Write an anime story, one scene at a time',color:'#f472b6',cat:'Game'}]:[]),
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
@@ -15063,7 +15152,7 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','puzzles','story']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
     {id:'tools',name:'Offline Tools',ic:'map',items:['lang','analytics','guitar','mrt']}
   ];
@@ -15100,6 +15189,12 @@ function funLoadFolders(){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('fog')){g.items.push('fog');seen.add('fog')}
     ls.set('amlq-fun-seed-fog',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-booth',false)){
+    const g=list.find(f=>f.id==='games')||list[0];
+    if(g&&!seen.has('booth')){g.items.push('booth');seen.add('booth')}
+    ls.set('amlq-fun-seed-booth',true);
     funSaveFolders(list);
   }
   if(saved&&FEAT.story&&!ls.get('amlq-fun-seed-story',false)){
@@ -15536,6 +15631,7 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
   if(!queued.ok)throw new Error('ComfyUI could not queue the image (HTTP '+queued.status+').');
   const {prompt_id:id}=await queued.json();
   if(typeof id!=='string'||!id||id.length>128)throw new Error('ComfyUI did not return an image job.');
+  if(kind==='revi')signal.addEventListener('abort',()=>storyComfyCancel(id),{once:true});
   while(!signal.aborted){
     const history=await (await storyComfyFetch('/history/'+encodeURIComponent(id),{signal})).json();
     const job=history[id];
@@ -15553,6 +15649,34 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
   }
   signal.throwIfAborted();
 }
+/* Drawing and the talking model share the laptop's memory. Before a picture LM Studio puts its model down when memory is short
+   (it picks it up again at the next question), and ComfyUI gives its memory back three minutes after the last picture. */
+let STORY_COMFY_REST=0;
+const storyLocalPost=(url,body,more)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000),...more});
+async function storyComfyRoom(){
+  clearTimeout(STORY_COMFY_REST);STORY_COMFY_REST=0;
+  try{
+    const state=await (await storyComfyFetch('/system_stats',{signal:AbortSignal.timeout(6000)})).json();
+    if(state.devices?.[0]?.torch_vram_total>4e9||state.system?.ram_free>7.5e9)return;
+    const lm=LMS_URL.replace(/\/v1$/,'/api/v1/models');
+    const {models}=await (await fetch(lm,{signal:AbortSignal.timeout(4000)})).json();
+    for(const held of models.flatMap(model=>model.loaded_instances||[]))await storyLocalPost(lm+'/unload',{instance_id:held.id});
+  }catch{}
+}
+function storyComfyDone(){
+  clearTimeout(STORY_COMFY_REST);
+  STORY_COMFY_REST=setTimeout(storyComfyFree,180000);
+}
+function storyComfyFree(){
+  if(!STORY_COMFY_REST)return;
+  clearTimeout(STORY_COMFY_REST);STORY_COMFY_REST=0;
+  storyLocalPost(STORY_COMFY_URL+'/free',{unload_models:true,free_memory:true},{keepalive:true}).catch(()=>{});
+}
+/* Stop in Revi also stops the drawing itself */
+const storyComfyCancel=id=>{
+  storyLocalPost(STORY_COMFY_URL+'/queue',{delete:[id]}).catch(()=>{});
+  storyLocalPost(STORY_COMFY_URL+'/interrupt',{prompt_id:id}).catch(()=>{});
+};
 async function storyFileImage(file){
   const url=await new Promise((resolve,reject)=>{
     const reader=new FileReader();
@@ -15562,6 +15686,7 @@ async function storyFileImage(file){
   });
   return storyCheckImage({mimeType:file.type,data:url.split(',')[1]});
 }
+addEventListener('pagehide',storyComfyFree);
 function storyBindComfySetup(){
   const setup=app.querySelector('.story-comfy');
   if(!setup)return;
@@ -29141,7 +29266,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=451; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=452; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40532,9 +40657,14 @@ const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
-    'Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"',
-    'The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts',
+    ['Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"','revi'],
+    ['The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts','circle'],
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
+    ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
+    'Help and What’s new show short clips, so you can see how each part works',
+    'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
+    'The menu shows your profile picture',
+    'The shortcut circles are solid, so they stay readable over any page',
     'Anime Cam follows fast hands and works in dim light. Fog needs an open mouth, and Anime Face is now flat 2D',
     'New sounds for Anime Jutsu and Revi',
     'LM Studio is now the only AI that runs on your laptop. Ollama is gone from Settings',
@@ -40542,13 +40672,13 @@ const CHANGES=[
     'Phone Mic gets ready by itself when you open K Sing, and its window looks right again',
     'The music bar shows the song you are singing in K Sing',
     'Turning a feature on or off asks you to Save or Cancel first',
-    'New: pick a colour for the whole app, or make your own. Settings → Look → Colour',
+    ['New: pick a colour for the whole app, or make your own. Settings → Look → Colour','look'],
     'Editing the menu and Games has its own look now, with Cancel, Save and arrows to move things on a phone',
     'Say “open music” or the name of any page to Revi and it really opens',
     'Revi’s settings are shorter: six choices, and the rest under More',
     'New models you add in LM Studio show up in Revi by themselves',
     'Revi has a new Anime look with three characters to pick. Open Revi, then its Settings → Look',
-    'Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in',
+    ['Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in','notes'],
     'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
@@ -40635,6 +40765,37 @@ const HELP_GUIDE=[
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
+/* Short silent clips of the app with made-up data. They load only when a section is open and on screen.
+   Files: assets/help/<name>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
+const HELP_CLIPS={
+  search:'Search opens a page by its name',quiz:'Pick topics, start, and check an answer',timetable:'Add a test and see it in its week',
+  notes:'A note gets its day and time from your words',tracker:'Add a project and tick off its steps',games:'Playing chess against the computer',
+  booth:'Photo Booth: a strip with a frame and stickers',revi:'Revi answers with cards',circle:'The round button opens your shortcuts',look:'Pick a colour for the whole app'
+};
+const HELP_SEE={'Find your way':'search','Do a quiz':'quiz','Tests, projects and classes':'timetable','Notes and reminders':'notes','Track a project':'tracker','Games and tools':'games','Revi, the AI guide':'revi'};
+function helpClip(name){
+  if(!HELP_CLIPS[name])return '';
+  const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0],dark=ink[0]*1+ink[1]*1+ink[2]*1>384,file='assets/help/'+name+(dark?'-dark':'-light');
+  return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(HELP_CLIPS[name])}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button><figcaption>${esc(HELP_CLIPS[name])}</figcaption></figure>`;
+}
+const HELP_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',HELP_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z" fill="currentColor"/></svg>';
+function helpClipsStart(){
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData;
+  const play=(v,on)=>{
+    if(on&&!v.src)v.src=v.dataset.src;
+    if(on)v.play().catch(()=>{});else v.pause();
+  };
+  const look='IntersectionObserver' in window&&!calm?new IntersectionObserver(list=>list.forEach(e=>{if(!e.target.dataset.held)play(e.target,e.isIntersecting)}),{threshold:.6}):null;
+  app.querySelectorAll('.help-clip').forEach(box=>{
+    const v=box.querySelector('video'),b=box.querySelector('button');
+    const show=()=>{b.innerHTML=v.paused?HELP_PLAY:HELP_PAUSE;b.setAttribute('aria-label',v.paused?'Play':'Pause');box.classList.toggle('on',!v.paused)};
+    v.addEventListener('play',show);v.addEventListener('pause',show);
+    const flip=()=>{const on=v.paused;v.dataset.held=on?'':'1';play(v,on)};
+    b.addEventListener('click',flip);v.addEventListener('click',flip);
+    v.addEventListener('error',()=>{box.hidden=true});
+    look?.observe(v);
+  });
+}
 /* the games in the guide follow what is switched on */
 function helpGuide(admin){
   const list=[...HELP_GUIDE];
@@ -40658,10 +40819,10 @@ function helpPage(tab){
   HELP_VER_PAGE=Math.max(0,Math.min(HELP_VER_PAGE,totalPages-1));
   const pageStart=HELP_VER_PAGE*perPage,pageEnd=pageStart+perPage;
   const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
-  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===pageStart?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
+  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===pageStart?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>Array.isArray(x)?`<li>${esc(x[0])}${helpClip(x[1])}</li>`:`<li>${esc(x)}</li>`).join('')}</ul></details>`;
   const find=(what,label)=>`<input id="help-q" class="help-q" type="search" placeholder="${what}" aria-label="${label}" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p>`;
   const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
-    ?`${find('Search the guide','Search the guide')}<div class="help-list">${helpGuide(isAdm).map(([icon,title,steps,admin],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${ic(icon)}</span>${esc(title)}${admin?' <span class="help-new">Admin</span>':''}</summary><ul>${steps.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`
+    ?`${find('Search the guide','Search the guide')}<div class="help-list">${helpGuide(isAdm).map(([icon,title,steps,admin],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${ic(icon)}</span>${esc(title)}${admin?' <span class="help-new">Admin</span>':''}</summary>${helpClip(HELP_SEE[title])}<ul>${steps.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`
     :`${find('Search every version','Search what is new')}<div class="help-list" id="help-ver-list">${CHANGES.map((c,i)=>verCard(c,i,i<pageStart||i>=pageEnd)).join('')}</div>
       <div class="help-pager" id="help-ver-pager">
         <button type="button" class="chip" data-hvp="${HELP_VER_PAGE-1}" ${HELP_VER_PAGE<=0?'disabled':''}>Newer</button>
@@ -40672,6 +40833,7 @@ function helpPage(tab){
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${body}`;
   helpDot();
+  helpClipsStart();
   app.querySelectorAll('[data-hvp]').forEach(btn=>btn.addEventListener('click',()=>{
     HELP_VER_PAGE=Number(btn.dataset.hvp)||0;helpPage();window.scrollTo(0,0);
   }));
@@ -40774,7 +40936,7 @@ function fbCopy(){
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 /*@file frontend/pages/shared/navigation.js*/
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
@@ -40955,7 +41117,12 @@ window.aiBridge={
     const names=await (await storyComfyFetch('/models/checkpoints',{signal:AbortSignal.timeout(6500)})).json();
     return names.filter(name=>typeof name==='string'&&/\.safetensors$/i.test(name));
   },
-  drawImage:(model,text,signal)=>storyComfyImage(model,text,'revi',AbortSignal.any([signal,AbortSignal.timeout(1200000)])),
+  drawImage:async(model,text,signal)=>{
+    await storyComfyRoom();
+    signal.throwIfAborted();
+    try{return await storyComfyImage(model,text,'revi',AbortSignal.any([signal,AbortSignal.timeout(1200000)]))}
+    finally{storyComfyDone()}
+  },
   saveVideo:reviSaveVideo,localStatus:()=>({
   model:ls.get(PROVS.lmstudio.mkey,''),version:APP_SHELL_VERSION,
   signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid
@@ -41210,6 +41377,7 @@ function cmdCatalog(){
     {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',v:'games'},
     {t:'Pocket TCG',k:'pokemon cards packs battle deck',cat:'Game',ic:'star',v:'tcg'},
     {t:'Anime Cam',k:'camera jutsu hand signs fog mirror face filter',cat:'Game',ic:'zap',v:'jutsu'},
+    {t:'Photo Booth',k:'photobooth camera picture strip selfie frame',cat:'Game',ic:'film',v:'booth'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
     {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
     {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
@@ -41364,6 +41532,7 @@ function markNavCenter(nav){
   if(vis.length>=3&&vis.length%2===1)vis[(vis.length-1)>>1].classList.add('nav-center');
 }
 function updateNavigation(){
+  if(NEW_DESIGN)ndFace();
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||VIEW==='mic-remote'||!app.firstElementChild;
   if(typeof navEnsureRendered==='function')navEnsureRendered();
@@ -41383,7 +41552,7 @@ function updateNavigation(){
   if(adminButton)adminButton.hidden=!navIsAdmin();
   else if(navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg','jutsu'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg','jutsu','booth'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz','restricted-anime'];
@@ -41409,7 +41578,7 @@ function updateNavigation(){
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','booth','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -41429,7 +41598,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -41942,6 +42111,7 @@ function openNavPage(page){
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
   else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
+  else if(page==='booth'&&typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}
   else if(page==='fog'&&typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}
   else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}
   else if(page==='daily-quiz'&&typeof dailyQuizPage==='function'){VIEW='daily-quiz';dailyQuizPage();window.scrollTo(0,0)}
@@ -42146,6 +42316,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='analytics'){if(typeof analyticsPage==='function'){VIEW='analytics';analyticsPage();window.scrollTo(0,0)}}
   else if(a==='tcg'){if(typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}}
   else if(a==='jutsu'){if(typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}}
+  else if(a==='booth'){if(typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}}
   else if(a==='fog'){if(typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}}
   else if(a==='chess4d'){if(typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}}
   else if(a==='chess3d'){if(typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}}
@@ -44215,8 +44386,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': case 'noema': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage',noema:'noemaPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': case 'booth': case 'noema': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',noema:'noemaPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
@@ -46424,6 +46595,82 @@ window.addEventListener('pagehide',event=>{
   for(const session of kmSlots)if(session.relay)void kmClose(session);
 });
 
+/*@file frontend/pages/games/photo-copy.js*/
+/* ---------- Photo Booth: a friend scans a QR code and gets the picture ----------
+   The picture goes straight from this device to the friend's (WebRTC). The pairing uses the same short-lived rooms as Phone Mic, so nothing is uploaded or kept. */
+const PHC={attempt:0,pc:null,unsub:null,ref:null,timer:0},PHC_GET={attempt:0,pc:null,unsub:null,ref:null,timer:0};
+function photoCopyStop(s=PHC){s.attempt++;clearTimeout(s.timer);s.unsub?.();s.pc?.close();if(s.ref)SY.fs?.deleteDoc(s.ref).catch(()=>{});Object.assign(s,{pc:null,unsub:null,ref:null})}
+/* show(state,data): 'wait' while the code is made, 'code' with its QR picture, 'sending', 'sent', 'signin' or 'error' */
+async function photoCopyStart(getFile,show){
+  photoCopyStop();const mine=PHC.attempt,active=()=>PHC.attempt===mine,again=()=>{if(active())void photoCopyStart(getFile,show)};
+  const fail=text=>{if(!active())return;photoCopyStop();show('error',text)};
+  show('wait');
+  try{
+    await syncLoad();await SY.auth?.authStateReady?.();if(!active())return;
+    if(!liveAccess()||SY.user.isAnonymous){show('signin');return}
+    const code=liveCode(),ref=SY.fs.doc(SY.db,'micRooms',code),url=LIVE_SITE+'?photo='+code;
+    await SY.fs.setDoc(ref,{host:SY.user.uid,phone:null,expiresAt:SY.fs.Timestamp.fromMillis(Date.now()+14*60000),hostIce:[],phoneIce:[]});
+    if(!active()){SY.fs.deleteDoc(ref).catch(()=>{});return}
+    PHC.ref=ref;PHC.timer=setTimeout(again,13*60000);
+    const peer=kmPeer(ref,'host',PHC),pc=peer.pc;
+    pc.ondatachannel=e=>{
+      const line=e.channel;line.binaryType='arraybuffer';line.bufferedAmountLowThreshold=256*1024;
+      const send=async()=>{
+        const file=await getFile(),data=await file.arrayBuffer();if(!active())return;
+        show('sending');line.send(JSON.stringify({size:data.byteLength,type:file.type,name:file.name}));
+        for(let at=0;at<data.byteLength;at+=16384){
+          if(line.bufferedAmount>1024*1024)await new Promise(r=>line.addEventListener('bufferedamountlow',r,{once:true}));
+          if(!active()||line.readyState!=='open')return;
+          line.send(data.slice(at,at+16384));
+        }
+      };
+      line.onmessage=m=>{if(m.data==='got'&&active()){clearTimeout(PHC.timer);show('sent');PHC.timer=setTimeout(again,2500)}};
+      if(line.readyState==='open')void send();else line.onopen=()=>void send();
+    };
+    pc.onconnectionstatechange=()=>{if(active()&&pc.connectionState==='failed')fail('The two devices could not reach each other. Put both on the same Wi-Fi and try again, or use Share.')};
+    kmWatch(ref,peer,async data=>{
+      if(data.offer&&!pc.remoteDescription){
+        show('sending');clearTimeout(PHC.timer);PHC.timer=setTimeout(()=>fail('Your friend’s device did not answer. Try a new code, or use Share.'),40000);
+        await pc.setRemoteDescription(data.offer);await pc.setLocalDescription(await pc.createAnswer());if(!active())return;
+        await SY.fs.updateDoc(ref,{answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});peer.publish();
+      }
+      await peer.addRemote(data.phoneIce||[]);
+    },()=>fail('The code ended. Try a new code.'),PHC);
+    let qr='';try{if(!QRLIB)QRLIB=(await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm')).default;qr=await QRLIB.toString(url,{type:'svg',margin:1,errorCorrectionLevel:'M',color:{dark:'#000000',light:'#ffffff'}})}catch{}
+    if(active()&&!pc.remoteDescription)show('code',{qr,url});
+  }catch{fail('Could not make a code. Check your internet, or use Share.')}
+}
+window.photoCopyStart=photoCopyStart; // async functions inside the page script are not shared by themselves
+/* the page a friend sees after scanning */
+async function photoGetPage(code){
+  VIEW='mic-remote';photoCopyStop(PHC_GET);const mine=PHC_GET.attempt,active=()=>PHC_GET.attempt===mine;
+  app.innerHTML=`<section class="card phg"><h2>Photo Booth</h2><p id="phg-say" role="status">Getting your picture…</p><div id="phg-pic"></div><div class="bo-go" id="phg-go"></div></section>`;
+  const say=t=>{const e=document.getElementById('phg-say');if(e)e.textContent=t},go=document.getElementById('phg-go'),open=`<a class="btn alt" href="${esc(LIVE_SITE)}">Open LockInLah</a>`;
+  const fail=t=>{if(!active())return;photoCopyStop(PHC_GET);say(t);go.innerHTML=open};
+  PHC_GET.timer=setTimeout(()=>fail('This is taking too long. Put both devices on the same Wi-Fi, then scan a new code.'),45000);
+  try{
+    await syncLoad();await SY.auth?.authStateReady?.();if(!active())return;
+    const fs=SY.fs,user=SY.auth.currentUser||(await SY.au.signInAnonymously(SY.auth)).user,ref=fs.doc(SY.db,'micRooms',code),room=(await fs.getDoc(ref)).data();if(!active())return;
+    if(!room||room.phone||room.relay){fail('This code was used or has ended. Ask your friend for a new one.');return}
+    const peer=kmPeer(ref,'phone',PHC_GET),pc=peer.pc,line=pc.createDataChannel('photo');line.binaryType='arraybuffer';let head=null,got=0;const parts=[];
+    line.onmessage=m=>{
+      if(!active())return;if(typeof m.data==='string'){head=JSON.parse(m.data);return}if(!head)return;
+      parts.push(m.data);got+=m.data.byteLength;say(`Getting your picture… ${Math.min(99,Math.floor(got/head.size*100))}%`);if(got<head.size)return;
+      clearTimeout(PHC_GET.timer);line.send('got');
+      const type=head.type==='image/png'?'image/png':'image/jpeg',file=new File(parts,type==='image/png'?'photo-booth.png':'photo-booth.jpg',{type}),url=URL.createObjectURL(file);
+      let share=false;try{share=!!navigator.canShare?.({files:[file]})}catch{}
+      document.getElementById('phg-pic').innerHTML=`<img src="${url}" alt="Your photo booth picture">`;say('Here is your copy. Save it before you close this page.');
+      go.innerHTML=`<a class="btn" href="${url}" download="${file.name}">Save picture</a>${share?'<button type="button" class="btn alt" id="phg-share">Share</button>':''}${open}`;
+      document.getElementById('phg-share')?.addEventListener('click',()=>navigator.share({files:[file]}).catch(()=>{}));
+      setTimeout(()=>{if(active())photoCopyStop(PHC_GET)},1500);
+    };
+    pc.onconnectionstatechange=()=>{if(active()&&pc.connectionState==='failed'&&!(head&&got>=head.size))fail('The two devices could not reach each other. Put both on the same Wi-Fi, then scan a new code.')};
+    await pc.setLocalDescription(await pc.createOffer());
+    await fs.runTransaction(SY.db,async tx=>{const now=(await tx.get(ref)).data();if(!now||now.phone)throw Error('used');tx.update(ref,{phone:user.uid,offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})});
+    PHC_GET.ref=ref;peer.publish();
+    kmWatch(ref,peer,async data=>{if(data.answer&&!pc.remoteDescription)await pc.setRemoteDescription(data.answer);await peer.addRemote(data.hostIce||[])},()=>{if(!(head&&got>=head.size))fail('The code ended. Ask your friend for a new one.')},PHC_GET);
+  }catch{fail('Could not get the picture. Check your internet, then ask your friend for a new code.')}
+}
 /*@file frontend/pages/shared/microphone-help.js*/
 /* Nothing was heard: listen to the microphone for a moment and say what is wrong (muted, or just too quiet) */
 async function micWhy(){
@@ -46445,7 +46692,9 @@ const vcRecognition=()=>window.SpeechRecognition||window.webkitSpeechRecognition
 if(typeof ovRecoverOrphanProjects==='function')ovRecoverOrphanProjects();
 if(GATE){
   const hadSession=!!(lsr(SUID,'')&&ls.get(APP_REG_CACHE,null));
-  if(PENDING_MIC){
+  if(PENDING_PHOTO){
+    void photoGetPage(PENDING_PHOTO);
+  }else if(PENDING_MIC){
     micRemotePage(PENDING_MIC);
     syncLoad();
   }else if(hadSession&&!PENDING_VIEW&&!PENDING_JOIN&&!PENDING_CHESS&&!PENDING_TCG){
@@ -46500,7 +46749,8 @@ const ND_PICS=(()=>{
   const scan=sv('#2d5fa8','<g fill="#fff">'+[52,84,40,110,72,126,96,58,118,80].map((h,i)=>`<rect x="${36+i*25}" y="${168-h}" width="15" height="${h}" rx="2" ${i===5?'fill="#e2ad27"':''}/>`).join('')+'</g>');
   const mist=sv('#7f97a8','<g fill="#a9bccb"><circle cx="70" cy="70" r="60"/><circle cx="240" cy="120" r="90"/><circle cx="150" cy="30" r="46"/></g><path fill="none" stroke="#33475a" stroke-width="11" stroke-linecap="round" d="M92 118c10-40 40-46 52-16 14-32 50-24 48 10-2 30-50 54-50 54s-40-18-50-48z"/>');
   const board4=sv('#2f6b4f','<g fill="#fff"><path d="M30 60h72v72H30z"/><path d="M124 60h72v72h-72z"/><path d="M218 60h72v72h-72z"/></g><g fill="#171717">'+[30,124,218].map(x=>[0,1,2].map(r=>[0,1,2].map(c=>(r+c)%2?`<path d="M${x+c*24} ${60+r*24}h24v24h-24z"/>`:'').join('')).join('')).join('')+'</g><path fill="none" stroke="#e2ad27" stroke-width="6" stroke-linecap="round" d="M66 48c30-34 60-34 90-4M160 148c30 34 60 34 90 4"/>');
-  return {'anime-play':ani,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':screen,analytics:scan};
+  const booth=sv('#c9566b','<g transform="rotate(7 160 100)"><rect x="116" y="-14" width="88" height="228" fill="#fff"/>'+[[0,'#bcd6ee'],[1,'#fbeecb'],[2,'#c4dcc0']].map(([i,c])=>`<rect x="126" y="${-2+i*64}" width="68" height="54" fill="${c}"/><circle cx="160" cy="${20+i*64}" r="12" fill="#e9b48f"/><path fill="#171717" d="M138 ${52+i*64}c0-26 44-26 44 0z"/>`).join('')+'</g><g fill="#fff"><circle cx="54" cy="60" r="8"/><circle cx="268" cy="150" r="8"/><circle cx="262" cy="42" r="5"/><circle cx="64" cy="150" r="5"/></g>');
+  return {'anime-play':ani,booth,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':screen,analytics:scan};
 })();
 const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[key]]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
 /*@file frontend/pages/new-design/menu.js*/
@@ -46526,8 +46776,15 @@ function ndNav(){
   let set=top('settings');
   if(!dest.querySelector('[data-page=settings]')){set=ndEl('button','',`<span class="nav-ic" aria-hidden="true"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON.settings}</svg></span>Settings`);set.type='button';set.dataset.page='settings';set.title='Settings'}
   dest.append(ndEl('span','d2-gap'),...[top('admin'),set,me].filter(Boolean));
-  if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n)}}
+  if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n);ndFace()}}
   ndNavCount();updateNavigation();
+}
+/* the small round picture next to your name: the same photo as on the Profile page, or your first letter */
+function ndFace(){
+  const face=document.querySelector('#app-nav .d2-face');if(!face)return;
+  const url=profileDetails().photo||accountPhoto(),old=face.querySelector('img');if((old?.getAttribute('src')||'')===url)return;
+  old?.remove();if(!url)return;
+  const im=new Image();im.alt='';im.referrerPolicy='no-referrer';im.onerror=()=>im.remove();im.src=url;face.append(im);
 }
 /* how many notes are waiting, next to Notes */
 function ndNavCount(){
@@ -47060,7 +47317,7 @@ function rvUse(q,about){RVC.last1=q.id;RVC.q={id:q.id,ord:shuffle(q.o.map((_,i)=
 /* ---------- answers it can give by itself ---------- */
 const RV_DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 /* the pages by name, so "open timetable" works */
-const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',karaoke:'karaoke',games:'fun',vault:'files'};
+const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',karaoke:'karaoke',games:'fun',vault:'files'};
 function rvPage(want){
   const w=want.replace(/^(?:the|my) /,'').replace(/ (?:page|tab|screen)$/,''),all=navAddablePages();
   if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];
@@ -47485,17 +47742,18 @@ if(!GATE)enterApp();
 <script src="./frontend/js/cam-kit.js?v=2" defer></script>
 <script src="./frontend/js/anime-jutsu.js?v=5" defer></script>
 <script src="./frontend/js/anime-face.js?v=2" defer></script>
+<script src="./frontend/js/photo-booth.js?v=1" defer></script>
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=5" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=7" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=8" defer></script>
 <script src="./frontend/js/ai-server.js?v=8" defer></script>
 <script src="./frontend/js/ai-facts.js?v=2" defer></script>
 <script src="./frontend/js/revi-session.js?v=9" defer></script>
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
 <script src="./frontend/js/revi-anime.js?v=3" defer></script>
-<script src="./frontend/js/revi-art.js?v=1" defer></script>
-<script src="./frontend/js/noema.js?v=31" defer></script>
+<script src="./frontend/js/revi-art.js?v=2" defer></script>
+<script src="./frontend/js/noema.js?v=32" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=2" defer></script>
 <script src="./frontend/js/guide.js?v=2" defer></script>
 <script src="./frontend/js/site-debug.js?v=7" defer></script>

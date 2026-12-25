@@ -18,7 +18,9 @@ const vcRecognition=()=>window.SpeechRecognition||window.webkitSpeechRecognition
 if(typeof ovRecoverOrphanProjects==='function')ovRecoverOrphanProjects();
 if(GATE){
   const hadSession=!!(lsr(SUID,'')&&ls.get(APP_REG_CACHE,null));
-  if(PENDING_MIC){
+  if(PENDING_PHOTO){
+    void photoGetPage(PENDING_PHOTO);
+  }else if(PENDING_MIC){
     micRemotePage(PENDING_MIC);
     syncLoad();
   }else if(hadSession&&!PENDING_VIEW&&!PENDING_JOIN&&!PENDING_CHESS&&!PENDING_TCG){

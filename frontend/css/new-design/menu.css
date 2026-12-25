@@ -42,11 +42,13 @@
   .nav-destinations>[data-page=noema]{margin-top:1px}
   .d2-gap{flex:1 0 14px}
   .d2-n{margin-left:auto;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}[aria-current=page] .d2-n{color:inherit}
-  .d2-face{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:0 -3px;border-radius:50%;background:#2d5fa8;color:#fff;font-size:13px;font-weight:700}
+  .d2-face{position:relative;overflow:hidden;display:grid;place-items:center;flex:none;width:26px;height:26px;margin:0 -3px;border-radius:50%;background:#2d5fa8;color:#fff;font-size:13px;font-weight:700}
   .d2-me{overflow:hidden;text-overflow:ellipsis}
   #music-mini{border-color:var(--line)}.nav-edit-bar[hidden]{display:none}
   /* the narrow rail shows icons only */
   body.nav-rail:not(.nav-collapsed) :is(.nav-grp.d2-nh,.d2-n,.d2-me){display:none!important}
+  .nav-destinations button:focus-visible{outline-offset:-2px}
+  .d2-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   body.nav-rail:not(.nav-collapsed) .nav-destinations .d2-face{display:grid!important;margin:0}
   body.nav-rail:not(.nav-collapsed) .nav-destinations button[data-page]:not([hidden]){width:44px!important}
 }}

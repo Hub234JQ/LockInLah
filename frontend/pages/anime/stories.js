@@ -82,6 +82,7 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
   if(!queued.ok)throw new Error('ComfyUI could not queue the image (HTTP '+queued.status+').');
   const {prompt_id:id}=await queued.json();
   if(typeof id!=='string'||!id||id.length>128)throw new Error('ComfyUI did not return an image job.');
+  if(kind==='revi')signal.addEventListener('abort',()=>storyComfyCancel(id),{once:true});
   while(!signal.aborted){
     const history=await (await storyComfyFetch('/history/'+encodeURIComponent(id),{signal})).json();
     const job=history[id];
@@ -99,6 +100,34 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
   }
   signal.throwIfAborted();
 }
+/* Drawing and the talking model share the laptop's memory. Before a picture LM Studio puts its model down when memory is short
+   (it picks it up again at the next question), and ComfyUI gives its memory back three minutes after the last picture. */
+let STORY_COMFY_REST=0;
+const storyLocalPost=(url,body,more)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000),...more});
+async function storyComfyRoom(){
+  clearTimeout(STORY_COMFY_REST);STORY_COMFY_REST=0;
+  try{
+    const state=await (await storyComfyFetch('/system_stats',{signal:AbortSignal.timeout(6000)})).json();
+    if(state.devices?.[0]?.torch_vram_total>4e9||state.system?.ram_free>7.5e9)return;
+    const lm=LMS_URL.replace(/\/v1$/,'/api/v1/models');
+    const {models}=await (await fetch(lm,{signal:AbortSignal.timeout(4000)})).json();
+    for(const held of models.flatMap(model=>model.loaded_instances||[]))await storyLocalPost(lm+'/unload',{instance_id:held.id});
+  }catch{}
+}
+function storyComfyDone(){
+  clearTimeout(STORY_COMFY_REST);
+  STORY_COMFY_REST=setTimeout(storyComfyFree,180000);
+}
+function storyComfyFree(){
+  if(!STORY_COMFY_REST)return;
+  clearTimeout(STORY_COMFY_REST);STORY_COMFY_REST=0;
+  storyLocalPost(STORY_COMFY_URL+'/free',{unload_models:true,free_memory:true},{keepalive:true}).catch(()=>{});
+}
+/* Stop in Revi also stops the drawing itself */
+const storyComfyCancel=id=>{
+  storyLocalPost(STORY_COMFY_URL+'/queue',{delete:[id]}).catch(()=>{});
+  storyLocalPost(STORY_COMFY_URL+'/interrupt',{prompt_id:id}).catch(()=>{});
+};
 async function storyFileImage(file){
   const url=await new Promise((resolve,reject)=>{
     const reader=new FileReader();
@@ -108,6 +137,7 @@ async function storyFileImage(file){
   });
   return storyCheckImage({mimeType:file.type,data:url.split(',')[1]});
 }
+addEventListener('pagehide',storyComfyFree);
 function storyBindComfySetup(){
   const setup=app.querySelector('.story-comfy');
   if(!setup)return;

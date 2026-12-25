@@ -869,7 +869,7 @@ body.noe-on #app{max-width:1600px!important}
     const changed = S.mode !== m; S.mode = m; if (m === 'idle') earSoon(); else earOff(); if (changed) mixEffects(); const s = $('.noe-state'); if (s) s.textContent = txt || (m === 'idle' ? (!B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? (B().backup?.() ? 'Ready · ' + B().backup() : 'AI is off · LM Studio') : 'Ready · ' + B().name()) : STATE_TXT[m]);
     const mic = $('.noe-mic'); if (mic) { mic.classList.toggle('on', m === 'listen'); mic.setAttribute('aria-pressed', m === 'listen'); }
     sendIcon(); clearInterval(S.tick);
-    if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (++n === 3 || n % 12 === 0) SFX.think(); const e = $('.noe-state'); if (e && n % 4 === 0) e.textContent = `Thinking… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250); }
+    if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (++n === 3 || n % 12 === 0) SFX.think(); const e = $('.noe-state'); if (e && n % 4 === 0) e.textContent = `${txt || 'Thinking…'} ${Math.round((Date.now() - t0) / 1000)}s`; }, 250); }
   }
   /* words appear one after another, in the order they are read */
   function reveal(box) {
@@ -1244,12 +1244,15 @@ body.noe-on #app{max-width:1600px!important}
     try {
       if (!prompt) return report('What should I draw? Try “Draw a lighthouse at sunset”.');
       if (S.image) return report('Remove the attachment first. Image generation currently uses text only.');
-      const checkpoint = window.reviArt.model();
-      if (!checkpoint) return setup('Choose an SDXL checkpoint in Revi settings to draw on this computer.');
       setMode('think','Drawing…');
-      report('Drawing with ComfyUI. Stopping here stops waiting, but the job may continue on your computer.');
+      const took = +localStorage.getItem('rq-revi-draw-s') || 0, began = Date.now();
+      report('Drawing on this laptop with ComfyUI. '+(took ? 'The last picture took '+(took < 100 ? took+' seconds' : Math.round(took/60)+' minutes') : 'This takes a minute or two')+'. Press Stop to cancel it.');
+      const checkpoint = await window.reviArt.find(B());
+      if (turn !== S.turn) return;
+      if (!checkpoint) return setup('Choose an SDXL checkpoint in Revi settings to draw on this computer.');
       const file = await B().drawImage(checkpoint,prompt,controller.signal);
       if (turn !== S.turn) return;
+      localStorage.setItem('rq-revi-draw-s',Math.max(1,Math.round((Date.now()-began)/1000)));
       const img = new Image();
       img.alt = prompt;
       img.src = 'data:'+file.mimeType+';base64,'+file.data;
@@ -1267,7 +1270,7 @@ body.noe-on #app{max-width:1600px!important}
     } catch (error) {
       if (turn !== S.turn) return;
       setup(error.name==='TimeoutError'?'Still waiting after 20 minutes. Check the ComfyUI queue.':
-        error.message?.startsWith('ComfyUI')?error.message:'Could not load the local image. Check ComfyUI and browser permissions.');
+        error.message?.startsWith('ComfyUI')?error.message:'ComfyUI did not answer. Start it, and allow this site to reach your local network if the browser asks.');
       const input=$('textarea');
       if (!input.value) { input.value=q; grow(input); }
     } finally {

@@ -1,0 +1,77 @@
+/* Photo Booth page (frontend/js/photo-booth.js) */
+.bo-page{max-width:1040px;width:100%;margin:0 auto}
+.bo-page [hidden]{display:none!important}
+.bo-cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,38%,340px);gap:16px;align-items:start}
+.bo-main{position:sticky;top:12px;min-width:0}
+.bo-stage{position:relative;aspect-ratio:4/3;max-height:calc(100dvh - 170px);max-width:100%;margin:0 auto;border-radius:14px;overflow:hidden;background:#171717;color:#fff}
+.bo-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.bo-hello{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:20px;text-align:center}
+.bo-stage:has(.bo-hello){background:var(--zone);color:var(--ink);border:1px solid var(--line)}
+.bo-mini{display:grid;place-items:center;height:clamp(110px,24vh,190px);margin-bottom:10px}
+.bo-mini>div{display:grid;grid-template-columns:repeat(var(--n),auto);gap:4px;padding:7px 7px 16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2);rotate:-3deg}
+.bo-mini i{width:46px;aspect-ratio:4/3;background:#c9c7c1}
+.bo-mini i:only-child{width:110px}
+.bo-hello b{font-size:clamp(20px,3.4vw,28px)}
+.bo-hello p{max-width:300px;margin:0;font-size:14px;line-height:1.5;color:var(--mut)}
+.bo-step{position:absolute;left:12px;top:12px;padding:5px 11px;border-radius:9px;background:rgba(0,0,0,.6);font-size:14px;font-weight:600}
+.bo-count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(90px,20vw,170px);font-weight:700;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.6);pointer-events:none}
+.bo-count.go{animation:bo-in .9s ease-out}
+.bo-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.bo-flash.go{animation:bo-flash .45s ease-out}
+@keyframes bo-in{from{transform:scale(1.25);opacity:.2}30%{transform:none;opacity:1}}
+@keyframes bo-flash{from{opacity:.95}to{opacity:0}}
+.bo-side{display:grid;gap:14px;margin:0;padding:16px}
+.bo-field{display:grid;gap:6px;min-width:0}
+.bo-label{font-size:13px;font-weight:600;color:var(--mut)}
+.bo-seg{width:100%;margin:0;flex-wrap:wrap}
+.bo-seg .chip{flex:1 1 auto;margin:0;white-space:nowrap}
+@media(min-width:721px) and (max-width:1180px){.bo-side .bo-seg{gap:0 2px}.bo-side .bo-seg .chip{padding-inline:6px;font-size:13.5px}}
+.bo-frames{display:grid;grid-template-columns:repeat(8,minmax(0,40px));gap:7px}
+.bo-frame{width:100%;aspect-ratio:1;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--b);cursor:pointer}
+.bo-frame[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.bo-frame[data-kind=checks]{background:repeating-conic-gradient(var(--m) 0 25%,var(--b) 0 50%) 0 0/16px 16px}
+.bo-frame[data-kind=dots]{background:radial-gradient(var(--m) 0 2.5px,transparent 3px) 0 0/10px 10px var(--b)}
+.bo-frame[data-kind=reel]{background:linear-gradient(90deg,transparent 18%,var(--b) 18% 82%,transparent 82%),repeating-linear-gradient(var(--m) 0 4px,var(--b) 4px 8px)}
+.bo-side input[type=text]{width:100%;margin:0}
+.bo-date{display:flex;align-items:center;gap:8px;min-height:32px;margin:0;font-size:14px;cursor:pointer}
+.bo-date input{width:18px;height:18px;min-height:0;margin:0}
+.bo-shots{display:flex;gap:8px}
+.bo-shots>*{flex:1 1 0;max-width:84px;aspect-ratio:4/3;min-height:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--zone)}
+.bo-shots button{cursor:pointer}
+.bo-shots canvas{display:block;width:100%;height:100%}
+.bo-over{position:absolute;left:12px;right:12px;bottom:12px;justify-content:center}
+.bo-over>*{max-width:72px;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.4)}
+.bo-go{display:flex;flex-wrap:wrap;gap:8px}
+.bo-go .btn{flex:1 1 auto;margin:0;min-height:44px}
+.bo-go .btn:first-child{flex-basis:100%}
+.bo-tip,.bo-say{margin:0;font-size:14px;line-height:1.5}
+.bo-say:empty{display:none}
+.bo-pose{position:absolute;right:12px;top:12px;max-width:calc(100% - 150px);padding:7px 16px;border-radius:12px;background:#f5b82e;color:#171717;font-size:clamp(16px,2.6vw,22px);font-weight:700;text-align:center}
+.bo-pose:empty{display:none}
+.bo-two{display:flex;flex-wrap:wrap;gap:4px 20px}
+.bo-sticks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.bo-sticks button{aspect-ratio:1;min-height:0;margin:0;padding:5px;border:1px solid var(--line);border-radius:10px;background:#d9d7d1;cursor:pointer;transition:transform .12s}
+.bo-sticks button:hover{transform:scale(1.08)}
+.bo-sticks svg{display:block;width:100%;height:100%}
+.bo-acts{display:flex;flex-wrap:wrap;gap:6px}
+.bo-acts .chip{margin:0}
+.bo-qr{display:grid;gap:8px;justify-items:center;text-align:center;min-height:60px;align-content:center}
+.bo-code{width:min(200px,60vw);padding:8px;border-radius:10px;background:#fff}
+.bo-code svg{display:block;width:100%;height:auto}
+/* the finished picture slides out of a slot, like a real booth */
+.bo-result{display:grid;justify-items:center;padding:16px;border-radius:14px;background:var(--zone)}
+.bo-slot{display:block;width:min(100%,460px);height:10px;border-radius:5px;background:#171717;box-shadow:inset 0 -1px 0 rgba(255,255,255,.25)}
+.bo-out{max-width:100%;margin-top:-5px;padding:0 12px 14px;overflow:hidden}
+.bo-result canvas{display:block;max-width:100%;max-height:calc(100dvh - 215px);width:auto;height:auto;box-shadow:0 2px 10px rgba(0,0,0,.25);touch-action:auto}
+.bo-result canvas:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.print canvas{animation:bo-print 1.7s linear}
+@keyframes bo-print{0%{transform:translateY(-100%)}22%,28%{transform:translateY(-74%)}48%,54%{transform:translateY(-46%)}74%,80%{transform:translateY(-18%)}94%{transform:translateY(1%)}to{transform:none}}
+/* the page a friend sees after scanning the code (pages/games/photo-copy.js) */
+.phg{display:grid;gap:14px;justify-items:center;max-width:460px;margin:24px auto;text-align:center}
+.phg h2,.phg p{margin:0}
+.phg img{display:block;max-width:100%;max-height:62dvh;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.phg .bo-go{width:100%}
+@media(max-width:860px){.bo-mini{height:auto;margin:0 0 8px}.bo-mini i{width:30px}.bo-mini i:only-child{width:90px}}
+/* one column: the picture stays in view while you change it */
+@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{max-height:46dvh}[data-phase=done] .bo-main{position:sticky;top:0;z-index:4}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:44dvh}}
+@media(prefers-reduced-motion:reduce){.bo-count.go,.bo-flash.go,.print canvas{animation:none}}

@@ -1,5 +1,5 @@
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
@@ -180,7 +180,12 @@ window.aiBridge={
     const names=await (await storyComfyFetch('/models/checkpoints',{signal:AbortSignal.timeout(6500)})).json();
     return names.filter(name=>typeof name==='string'&&/\.safetensors$/i.test(name));
   },
-  drawImage:(model,text,signal)=>storyComfyImage(model,text,'revi',AbortSignal.any([signal,AbortSignal.timeout(1200000)])),
+  drawImage:async(model,text,signal)=>{
+    await storyComfyRoom();
+    signal.throwIfAborted();
+    try{return await storyComfyImage(model,text,'revi',AbortSignal.any([signal,AbortSignal.timeout(1200000)]))}
+    finally{storyComfyDone()}
+  },
   saveVideo:reviSaveVideo,localStatus:()=>({
   model:ls.get(PROVS.lmstudio.mkey,''),version:APP_SHELL_VERSION,
   signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid

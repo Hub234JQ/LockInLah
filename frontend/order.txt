@@ -8,6 +8,7 @@ frontend/css/shared/sidebar.css
 frontend/css/music/music.css
 frontend/css/ai/chat.css
 frontend/css/games/anime-boards.css
+frontend/css/games/photo-booth.css
 frontend/css/friends/friends.css
 frontend/css/ai/chat-messages.css
 frontend/css/shared/cards-and-panels.css
@@ -168,6 +169,7 @@ frontend/pages/notes/editor.js
 frontend/pages/notes/details.js
 frontend/pages/notes/page.js
 frontend/pages/karaoke/phone-microphone.js
+frontend/pages/games/photo-copy.js
 frontend/pages/shared/microphone-help.js
 frontend/pages/new-design/game-pictures.js
 frontend/pages/new-design/menu.js
