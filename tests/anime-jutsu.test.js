@@ -153,15 +153,24 @@ test('Raiden Electro Sword: fist on chest -> pull out -> swing left/right -> ope
   step(1280, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
   assert.equal(api.sword.stage, 'drawn');
 
-  // Step 5: Deliberately open hand (>= 115ms) -> discharges Musou no Hitotachi and sets one-at-a-time cooldown!
+  // Step 5: Deliberately open hand (>= 115ms) -> discharges Musou no Hitotachi and sets waitSign + cooldown!
   step(1420, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
   assert.equal(api.sword.stage, '');
   assert.equal(api.STATE.active, '');
   assert.ok(api.STATE.cooldownUntil > 1420, 'cooldown should prevent open hand from immediately starting Rasengan');
 
-  // Open palm right after discharge stays clean during cooldown (one at a time)
-  step(1550, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
+  // Even 2 seconds later, keeping that leftover open hand does NOT auto-trigger Rasengan until hand resets!
+  step(2600, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
+  step(2660, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
+  step(2750, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
   assert.equal(api.STATE.active, '');
+
+  // Once hand drops cleanly and user intentionally raises a new sign, it works normally again
+  step(2820, null);
+  step(2880, { cx: 0.50, cy: 0.50, fingers: [1, 0, 0, 1] });
+  step(2940, { cx: 0.50, cy: 0.50, fingers: [1, 0, 0, 1] });
+  step(3020, { cx: 0.50, cy: 0.50, fingers: [1, 0, 0, 1] });
+  assert.equal(api.STATE.active, 'fireball');
 });
 
 test('Deliberate let-go discharge works clearly for Chidori, Fireball, and Rasengan', () => {

@@ -14,7 +14,7 @@
   const spell = id => SPELLS.find(s => s.id === id) || null;
   const STATE = {
     mode: 'free', demo: '', active: '', charge: 0, readyDing: false, purpleMerged: false,
-    cooldownUntil: 0, letGoAt: 0,
+    cooldownUntil: 0, waitSign: '', letGoAt: 0,
     battle: 0, muted: false, lines: false, score: 0, combo: 0, left: 60, want: null, over: false,
     hi: Number(localStorage.getItem(HI_KEY)) || 0, dom: '', open: 0, domainUntil: 0,
     shake: 0, flash: 0, flashColor: '255,255,255', impact: 0, impactColor: '255,255,255', title: null
@@ -273,7 +273,7 @@
       ctx.closePath(); ctx.fill();
     }
     ctx.restore();
-    STATE.impact *= .58 ** k;
+    STATE.impact *= .42 ** k;
   }
 
   /* ---------- core effect primitives ---------- */
@@ -467,39 +467,39 @@
 
   function unleashMusou(cw, ch, x, y, dpr) {
     wantSound()?.hit('musou', side(x));
-    STATE.shake = 24; STATE.flash = .72; STATE.flashColor = '210,130,255';
-    triggerImpact('196,107,255', 1);
-    say(spell('musou'), true);
-    /* full-screen Musou no Hitotachi diagonal dimension-splitting slash + shattered space cracks */
+    sparks.length = 0; debris.length = 0; slashes.length = 0; rifts.length = 0;
+    STATE.shake = 16; STATE.flash = .45; STATE.flashColor = '210,130,255';
+    triggerImpact('196,107,255', .68);
+    /* crisp, clean Musou no Hitotachi diagonal slash that clears promptly */
     const diag = Math.hypot(cw, ch);
-    rifts.push({ x: cw * .5, y: ch * .48, a: -.42, l: diag * 1.15, life: 1.5, big: true });
-    for (let i = 0; i < 6; i++) {
-      const f = (i - 2.5) / 3;
-      rifts.push({ x: cw * .5 + f * cw * .28, y: ch * .48 - f * ch * .16, a: -.42 + rnd(.9, -.9), l: diag * rnd(.32, .16), life: 1.15 });
+    rifts.push({ x: cw * .5, y: ch * .48, a: -.42, l: diag * .92, life: .9, big: true });
+    for (let i = 0; i < 2; i++) {
+      const f = i ? .2 : -.2;
+      rifts.push({ x: cw * .5 + f * cw, y: ch * .48 - f * ch * .4, a: -.42 + (i ? .5 : -.5), l: diag * .22, life: .72 });
     }
-    slashes.push({ x: cw * .5, y: ch * .5, len: diag * .52, angle: -.42, dir: 1, life: 1.35, dpr, big: true });
-    spark(x, y, '230,185,255', 56, 17 * dpr);
+    slashes.push({ x: cw * .5, y: ch * .5, len: diag * .44, angle: -.42, dir: 1, life: .85, dpr, big: true });
+    spark(x, y, '230,185,255', 22, 13 * dpr);
   }
 
   function drawSlashesAndRifts(ctx, k, dpr) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
     /* crescent electro slash ribbons */
     for (let i = slashes.length - 1; i >= 0; i--) {
-      const s = slashes[i]; s.life -= (s.big ? .028 : .055) * k;
+      const s = slashes[i]; s.life -= (s.big ? .055 : .075) * k;
       if (s.life <= 0) { slashes.splice(i, 1); continue; }
-      const p = clamp(s.life), span = s.big ? 2.4 : 1.75;
+      const p = clamp(s.life), span = s.big ? 2.1 : 1.65;
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.angle);
-      for (const [w, col] of [[(s.big ? 36 : 22) * p * dpr, `rgba(175,65,255,${p * .45})`], [(s.big ? 16 : 10) * p * dpr, `rgba(218,145,255,${p * .78})`], [(s.big ? 6 : 3.5) * p * dpr, `rgba(255,255,255,${p})`]]) {
+      for (const [w, col] of [[(s.big ? 26 : 18) * p * dpr, `rgba(175,65,255,${p * .42})`], [(s.big ? 12 : 8) * p * dpr, `rgba(218,145,255,${p * .75})`], [(s.big ? 4.5 : 3) * p * dpr, `rgba(255,255,255,${p})`]]) {
         ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, w);
         ctx.beginPath();
-        ctx.arc(0, 0, s.len * (.72 + (1 - p) * .25), s.dir > 0 ? -span * .7 : -span * .3, s.dir > 0 ? span * .3 : span * .7);
+        ctx.arc(0, 0, s.len * (.72 + (1 - p) * .22), s.dir > 0 ? -span * .7 : -span * .3, s.dir > 0 ? span * .3 : span * .7);
         ctx.stroke();
       }
       ctx.restore();
     }
     /* dark-violet dimension tear cracks (signature Raiden Shogun visual) */
     for (let i = rifts.length - 1; i >= 0; i--) {
-      const r = rifts[i]; r.life -= (r.big ? .02 : .038) * k;
+      const r = rifts[i]; r.life -= (r.big ? .045 : .065) * k;
       if (r.life <= 0) { rifts.splice(i, 1); continue; }
       const a = clamp(r.life), dx = Math.cos(r.a) * r.l * .5, dy = Math.sin(r.a) * r.l * .5;
       const w = (r.big ? 18 : 6) * dpr * a;
@@ -768,22 +768,29 @@
 
   /* ---------- throwing & sakuga impact detonations ---------- */
   const shots = [];
-  function release(id, x, y, vx, vy, size, dpr) {
-    const now = performance.now(), s = spell(id);
+  function release(id, x, y, vx, vy, size, dpr, releasedSign = '', now = performance.now()) {
+    const s = spell(id);
     if (!s || now - lastThrow < 440) return;
     lastThrow = now;
+    /* clear old charging particles immediately so the screen stays crisp after discharge */
+    sparks.length = 0; debris.length = 0; STATE.title = null;
     if (!s.domain) wantSound()?.throw(id, side(x), Math.sign(vx) * Math.min(1, Math.abs(vx) / (Math.hypot(vx, vy) || 1)));
-    STATE.shake = 15; STATE.flash = .45; STATE.flashColor = s.rgb; triggerImpact(s.rgb, .85); say(s, true);
+    STATE.shake = 12; STATE.flash = .32; STATE.flashColor = s.rgb; triggerImpact(s.rgb, .6);
     if (s.domain) { STATE.dom = id; STATE.domainUntil = now + 4500; return; }
-    if (s.sword) { unleashMusou(CAM.wide || 960, CAM.high || 720, x, y, dpr); sword.stage = ''; sword.origin = null; sword.openAt = 0; STATE.cooldownUntil = now + 680; votes.length = 0; steady = ''; return; }
+    if (s.sword) {
+      unleashMusou(CAM.wide || 960, CAM.high || 720, x, y, dpr);
+      sword.stage = ''; sword.origin = null; sword.openAt = 0;
+      STATE.cooldownUntil = now + 900; STATE.waitSign = releasedSign || 'rasengan'; votes.length = 0; steady = '';
+      return;
+    }
     const m = Math.hypot(vx, vy), dx = m > 1 ? vx / m : rnd(.25, -.25), dy = m > 1 ? vy / m : -.35;
-    shots.push({ id, x, y, vx: dx * 13.5 * dpr, vy: dy * 13.5 * dpr, size: Math.max(size, 50 * dpr), age: 0, trail: [] });
-    spark(x, y, s.rgb, 28, 10 * dpr);
-    STATE.cooldownUntil = now + 650; votes.length = 0; steady = '';
+    shots.push({ id, x, y, vx: dx * 15 * dpr, vy: dy * 15 * dpr, size: Math.max(size, 48 * dpr), age: 0, trail: [] });
+    spark(x, y, s.rgb, 14, 9 * dpr);
+    STATE.cooldownUntil = now + 900; STATE.waitSign = releasedSign || id; votes.length = 0; steady = '';
   }
   function drawShots(ctx, k, dpr) {
     for (let i = shots.length - 1; i >= 0; i--) {
-      const b = shots[i], s = spell(b.id); b.age += .022 * k;
+      const b = shots[i], s = spell(b.id); b.age += .034 * k;
       if (b.age >= 1) { shots.splice(i, 1); continue; }
       const [kind, c1, c2] = {
         rasengan: [0, [.45, .86, 1], [.03, .34, 1]],
@@ -791,43 +798,43 @@
         fireball: [1, [1, .62, .12], [1, .12, 0]],
         purple: [2, [.88, .54, 1], [.42, .05, .96]]
       }[b.id];
-      if (b.age < .5) {
+      if (b.age < .52) {
         b.x += b.vx * k; b.y += b.vy * k;
-        b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 9) b.trail.shift();
+        b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 6) b.trail.shift();
         /* comet wake */
         if (b.trail.length > 2) {
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
           for (let j = 1; j < b.trail.length; j++) {
             const frac = j / b.trail.length;
-            ctx.strokeStyle = `rgba(${s.rgb},${frac * .45})`; ctx.lineWidth = b.size * (.4 + b.age * 1.1) * frac;
+            ctx.strokeStyle = `rgba(${s.rgb},${frac * .38})`; ctx.lineWidth = b.size * (.32 + b.age * .8) * frac;
             ctx.beginPath(); ctx.moveTo(b.trail[j - 1].x, b.trail[j - 1].y); ctx.lineTo(b.trail[j].x, b.trail[j].y); ctx.stroke();
           }
           ctx.restore();
         }
-        orb(ctx, kind, b.x, b.y, b.size * (2.3 + b.age * 6.4), 1, c1, c2, s.rgb);
+        orb(ctx, kind, b.x, b.y, b.size * (2.0 + b.age * 3.8), 1, c1, c2, s.rgb);
         if (b.id === 'chidori') {
           ctx.save(); ctx.globalCompositeOperation = 'lighter';
-          for (let j = 0; j < 3; j++) bolt(ctx, b.x, b.y, b.x + rnd(b.size * 2, -b.size * 2), b.y + rnd(b.size * 2, -b.size * 2), b.size * .4, 1.8 * dpr, '120,185,255', .85);
+          for (let j = 0; j < 2; j++) bolt(ctx, b.x, b.y, b.x + rnd(b.size * 1.6, -b.size * 1.6), b.y + rnd(b.size * 1.6, -b.size * 1.6), b.size * .35, 1.5 * dpr, '120,185,255', .8);
           ctx.restore();
         }
-        spark(b.x, b.y, s.rgb, 3, 7 * dpr);
+        spark(b.x, b.y, s.rgb, 2, 6 * dpr);
       } else {
         if (!b.hit) {
           b.hit = true; wantSound()?.hit(b.id, side(b.x));
-          STATE.shake = 22; STATE.flash = .68; STATE.flashColor = s.rgb; triggerImpact(s.rgb, 1);
-          spark(b.x, b.y, s.rgb, 68, 17 * dpr);
+          STATE.shake = 15; STATE.flash = .38; STATE.flashColor = s.rgb; triggerImpact(s.rgb, .62);
+          spark(b.x, b.y, s.rgb, 26, 14 * dpr);
         }
-        const p = (b.age - .5) * 2, r = b.size * (2.6 + ease(p) * 6.6);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - p) ** 1.45;
-        glow(ctx, b.x, b.y, r, s.rgb); glow(ctx, b.x, b.y, r * .42, '255,255,255');
-        for (const [f, w] of [[.58, 11], [.82, 6], [1.02, 3]]) {
-          ctx.strokeStyle = f < .7 ? '#fff' : `rgba(${s.rgb},.95)`; ctx.lineWidth = w * (1 - p) * dpr;
+        const p = (b.age - .52) / .48, r = b.size * (1.9 + ease(p) * 3.6);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - p) ** 1.7;
+        glow(ctx, b.x, b.y, r, s.rgb); glow(ctx, b.x, b.y, r * .36, '255,255,255');
+        for (const [f, w] of [[.62, 8], [.9, 4]]) {
+          ctx.strokeStyle = f < .7 ? '#fff' : `rgba(${s.rgb},.9)`; ctx.lineWidth = w * (1 - p) * dpr;
           ctx.beginPath(); ctx.ellipse(b.x, b.y, r * f, r * f * .82, 0, 0, 7); ctx.stroke();
         }
         if (b.id === 'chidori' || b.id === 'purple') {
-          for (let j = 0; j < 4; j++) {
-            const a = (j / 4) * 6.283 + p * 2;
-            bolt(ctx, b.x, b.y, b.x + Math.cos(a) * r * .9, b.y + Math.sin(a) * r * .9, r * .14, 2 * (1 - p) * dpr, s.rgb, 1 - p);
+          for (let j = 0; j < 3; j++) {
+            const a = (j / 3) * 6.283 + p * 2;
+            bolt(ctx, b.x, b.y, b.x + Math.cos(a) * r * .8, b.y + Math.sin(a) * r * .8, r * .12, 1.6 * (1 - p) * dpr, s.rgb, 1 - p);
           }
         }
         ctx.restore();
@@ -839,7 +846,7 @@
   function say(s, big = false) { STATE.title = { s, big, at: performance.now() }; }
   function drawTitle(ctx, o) {
     const T = STATE.title; if (!T) return;
-    const age = (o.now - T.at) / 1000, long = 1.65;
+    const age = (o.now - T.at) / 1000, long = 1.05;
     if (age > long) { STATE.title = null; return; }
     const { cw, ch, dpr } = o, a = Math.min(1, age * 8, (long - age) * 4.5);
     const slide = (1 - ease(age * 4.6)) * cw * .24, y = ch * .2;
@@ -934,11 +941,13 @@
     else { const g = ctx.createRadialGradient(cw / 2, ch * .5, 0, cw / 2, ch * .5, Math.max(cw, ch) * .7); g.addColorStop(0, '#1c2036'); g.addColorStop(1, '#090b14'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch); }
 
     CAM.wide = cw; CAM.high = ch;
-    const inCooldown = now < STATE.cooldownUntil;
     const sign = readSign(now);
+    /* after discharging, ignore the leftover hand pose (e.g. open palm right after letting go of Sword/Chidori) until the hand drops or changes sign */
+    if (STATE.waitSign && (!sign.id || sign.id !== STATE.waitSign)) STATE.waitSign = '';
+    const inCooldown = now < STATE.cooldownUntil || (!!STATE.waitSign && sign.id === STATE.waitSign);
     const settled = live && !inCooldown ? settle(sign.id, now, o.fresh) : '';
     const camId = sword.stage ? 'musou' : settled;
-    const id = camId || STATE.demo, base = Math.min(cw, ch) * .16;
+    const id = camId || (now < STATE.cooldownUntil ? '' : STATE.demo), base = Math.min(cw, ch) * .16;
     if (sign.id && sign.id === camId) lastSign = sign;
 
     /* keep anchored to the exact hand that cast the sign, even during brief 1-frame sign transition */
@@ -987,7 +996,7 @@
         if (isLetGoRelease('musou', sign)) {
           sword.openAt ||= now;
           if (now - sword.openAt >= 115) {
-            release('musou', hand.x, hand.y, hand.vx, hand.vy, hand.size || base, dpr);
+            release('musou', hand.x, hand.y, hand.vx, hand.vy, hand.size || base, dpr, sign.id || 'rasengan', now);
             STATE.active = ''; STATE.charge = 0; STATE.readyDing = false; quiet();
           }
         } else if (!p && now - hand.at > 450) {
@@ -996,7 +1005,7 @@
           sword.openAt = 0;
         }
       }
-    } else if (!live && STATE.demo === 'musou') {
+    } else if (!live && STATE.demo === 'musou' && now >= STATE.cooldownUntil) {
       /* no-camera demo mode: sword is already drawn and swings smoothly with pointer left/right! */
       sword.stage = 'drawn';
     } else if (!live && sword.stage) {
@@ -1017,7 +1026,8 @@
       if (thr.yes || letGoFired) {
         const tx = was === 'purple' && second.ok ? (hand.x + second.x) / 2 : hand.x;
         const ty = was === 'purple' && second.ok ? (hand.y + second.y) / 2 : hand.y;
-        release(was, tx, ty, thr.fast ? hand.vx : 0, thr.fast ? hand.vy : -8 * dpr, hand.size || base, dpr);
+        const leftover = letGoFired ? (sign.id || (was === 'rasengan' ? 'chidori' : 'rasengan')) : was;
+        release(was, tx, ty, thr.fast ? hand.vx : 0, thr.fast ? hand.vy : -8 * dpr, hand.size || base, dpr, leftover, now);
         STATE.active = ''; STATE.charge = 0; STATE.readyDing = false; STATE.letGoAt = 0;
         hand.vx = hand.vy = hand.grow = 0; hand.vHist.length = 0; hand.pushFrames = 0;
         quiet();
@@ -1081,7 +1091,7 @@
     ctx.restore();
 
     drawImpact(ctx, cw, ch, spot.x || cw * .5, spot.y || ch * .5, k, dpr);
-    if (STATE.flash > .02) { ctx.fillStyle = `rgba(${STATE.flashColor},${STATE.flash})`; ctx.fillRect(0, 0, cw, ch); STATE.flash *= .78 ** k; }
+    if (STATE.flash > .02) { ctx.fillStyle = `rgba(${STATE.flashColor},${STATE.flash})`; ctx.fillRect(0, 0, cw, ch); STATE.flash *= .66 ** k; }
     drawBattle(ctx, o, activeId, k, spot); drawTitle(ctx, o); STATE.spot = spot;
     let tip = '';
     if (!live && STATE.demo === 'musou') tip = 'Move left & right to swing the Electro Sword · Tap to unleash final cut';
@@ -1135,7 +1145,7 @@
     frame,
     stop() {
       quiet(); clearInterval(timer);
-      Object.assign(STATE, { mode: 'free', demo: '', active: '', charge: 0, readyDing: false, purpleMerged: false, cooldownUntil: 0, letGoAt: 0, over: false, open: 0, dom: '', domainUntil: 0, title: null, flash: 0, impact: 0, shake: 0 });
+      Object.assign(STATE, { mode: 'free', demo: '', active: '', charge: 0, readyDing: false, purpleMerged: false, cooldownUntil: 0, waitSign: '', letGoAt: 0, over: false, open: 0, dom: '', domainUntil: 0, title: null, flash: 0, impact: 0, shake: 0 });
       Object.assign(sword, { stage: '', origin: null, handId: null, angle: -1.57, lastSwing: 0, lastPx: 0, openAt: 0, drawProg: 0 });
       sparks.length = shots.length = cuts.length = debris.length = slashes.length = rifts.length = 0;
       hand.ok = second.ok = false; hand.at = hand.size = hand.pushFrames = 0; hand.vHist.length = 0;
