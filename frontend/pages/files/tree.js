@@ -213,6 +213,7 @@ function fxDraw(){
   const item=(a,icon,label,cls='')=>`<button type="button" role="menuitem" class="${cls}" data-a="${a}">${ic(icon)}${label}</button>`;
   const head=`<div class="fx-head">
     <div class="fx-head-l">
+      ${NEW_DESIGN&&!(FX.src&&FX.mobHide&&mobileNav.matches)?`<button type="button" class="backbtn" style="flex:none" data-a="overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}
       ${FX.src?`${FX.sideOff?`<button type="button" class="fx-hbtn ico fx-desk-only" data-a="fx-toggle-side" title="Show file list" aria-label="Show file list">${ic('panel')}</button>`:''}
       ${FX.mobHide?`<button type="button" class="fx-hbtn fx-mob-only" data-a="fx-toggle-mob" title="Back to files">${ic('chevl')}<span>Files</span></button>`:''}`:''}
       <span class="btn alt ov-hico fx-hico" aria-hidden="true">${ic('obsidian')}</span>
@@ -230,7 +231,7 @@ function fxDraw(){
     app.innerHTML=head+`<section class="zone" style="text-align:center;padding:30px 18px;display:grid;gap:12px;justify-items:center">
       ${FX.need?`<p style="margin:0">Your folder <b>${esc(FX.name)}</b> is linked. Click below to re-allow access.</p>
         <div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="fx-regrant">Open ${esc(FX.name)}</button>${obsCloudReady()?`<button type="button" class="btn alt" data-a="fx-switch-cloud">Open Cloud Vault</button>`:''}</div>`
-      :`<p style="margin:0;max-width:440px">Link your Obsidian or semester folder to view, edit, and organize notes, PDFs, slides, docs, Excel &amp; code in one place.</p>
+      :`<p style="margin:0;max-width:440px">Link your Obsidian or semester folder. Then you can read and edit your notes, PDFs, slides and code here.</p>
         <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
           <button type="button" class="btn" data-a="fx-pick">${can?'Link folder':'Open folder'}</button>
           ${obsCloudReady()?`<button type="button" class="btn alt" data-a="fx-switch-cloud">Open Cloud Vault</button>`:''}

@@ -147,7 +147,7 @@ function animeWatchPage(){
       <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(video=>imported?`<div class="aw-favorite-card">${awCatalogCard(video)}<button type="button" class="chip" data-a="aw-remove-import" data-v="${esc(video.id)}" aria-label="Remove ${esc(video.name)}">Remove</button></div>`:awCatalogCard(video)).join('')}</div>
       ${!shown.length?`<p class="mut">${imported?'No imported videos match.':busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
       ${busyNow||AW.moreBusy?mediaLoadingBadge(fqq?'Searching anime…':'Loading videos…'):''}
-      ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':'Load more'}</button></div>`:''}`;
+      ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':!shown.length&&!busyNow&&(movies?AW.movieErr:AW.faErr)?'Try again':'Load more'}</button></div>`:''}`;
 
   }else if(AW.tab==='library'&&AW.libraryTab==='history'){
     const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};

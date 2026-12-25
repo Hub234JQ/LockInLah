@@ -7,9 +7,11 @@ function mangaPage(){
   document.body.classList.add('mg-shell');
   const bnav=cur=>`<nav class="mg-bnav" aria-label="Manga navigation">
     <b class="mg-nav-label">Manga</b>
+    ${NEW_DESIGN&&areasOn()?`<button type="button" data-a="open-start"><span class="mg-bni">${ic('home')}</span>Home</button>`:''}
     ${[['library','Library','book'],['activity','Activity','clock'],['browse','Browse','search'],['more','More','gear']].map(([id,label,icon])=>
       `<button type="button"${cur===id?' class="on" aria-current="page"':''} data-a="mg-tab" data-v="${id}"><span class="mg-bni">${ic(icon)}</span>${label}</button>`
     ).join('')}
+    ${NEW_DESIGN?`<button type="button" data-a="profile"><span class="mg-bni">${ic('user')}</span>Profile</button>`:''}
   </nav>`;
   if(MG.linked?.key===mgLinkKey()&&(!MG.linked.owner||MG.linked.owner===mgOtherOwner())){mgRenderLinkedManga(MG.linked,bnav('browse'));return}
   MG.linked=null;

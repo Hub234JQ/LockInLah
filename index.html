@@ -19483,9 +19483,11 @@ function mangaPage(){
   document.body.classList.add('mg-shell');
   const bnav=cur=>`<nav class="mg-bnav" aria-label="Manga navigation">
     <b class="mg-nav-label">Manga</b>
+    ${NEW_DESIGN&&areasOn()?`<button type="button" data-a="open-start"><span class="mg-bni">${ic('home')}</span>Home</button>`:''}
     ${[['library','Library','book'],['activity','Activity','clock'],['browse','Browse','search'],['more','More','gear']].map(([id,label,icon])=>
       `<button type="button"${cur===id?' class="on" aria-current="page"':''} data-a="mg-tab" data-v="${id}"><span class="mg-bni">${ic(icon)}</span>${label}</button>`
     ).join('')}
+    ${NEW_DESIGN?`<button type="button" data-a="profile"><span class="mg-bni">${ic('user')}</span>Profile</button>`:''}
   </nav>`;
   if(MG.linked?.key===mgLinkKey()&&(!MG.linked.owner||MG.linked.owner===mgOtherOwner())){mgRenderLinkedManga(MG.linked,bnav('browse'));return}
   MG.linked=null;
@@ -25017,7 +25019,7 @@ function animeWatchPage(){
       <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(video=>imported?`<div class="aw-favorite-card">${awCatalogCard(video)}<button type="button" class="chip" data-a="aw-remove-import" data-v="${esc(video.id)}" aria-label="Remove ${esc(video.name)}">Remove</button></div>`:awCatalogCard(video)).join('')}</div>
       ${!shown.length?`<p class="mut">${imported?'No imported videos match.':busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
       ${busyNow||AW.moreBusy?mediaLoadingBadge(fqq?'Searching anime…':'Loading videos…'):''}
-      ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':'Load more'}</button></div>`:''}`;
+      ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':!shown.length&&!busyNow&&(movies?AW.movieErr:AW.faErr)?'Try again':'Load more'}</button></div>`:''}`;
 
   }else if(AW.tab==='library'&&AW.libraryTab==='history'){
     const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};
@@ -29601,7 +29603,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=462; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=463; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34329,6 +34331,7 @@ function fxDraw(){
   const item=(a,icon,label,cls='')=>`<button type="button" role="menuitem" class="${cls}" data-a="${a}">${ic(icon)}${label}</button>`;
   const head=`<div class="fx-head">
     <div class="fx-head-l">
+      ${NEW_DESIGN&&!(FX.src&&FX.mobHide&&mobileNav.matches)?`<button type="button" class="backbtn" style="flex:none" data-a="overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}
       ${FX.src?`${FX.sideOff?`<button type="button" class="fx-hbtn ico fx-desk-only" data-a="fx-toggle-side" title="Show file list" aria-label="Show file list">${ic('panel')}</button>`:''}
       ${FX.mobHide?`<button type="button" class="fx-hbtn fx-mob-only" data-a="fx-toggle-mob" title="Back to files">${ic('chevl')}<span>Files</span></button>`:''}`:''}
       <span class="btn alt ov-hico fx-hico" aria-hidden="true">${ic('obsidian')}</span>
@@ -34346,7 +34349,7 @@ function fxDraw(){
     app.innerHTML=head+`<section class="zone" style="text-align:center;padding:30px 18px;display:grid;gap:12px;justify-items:center">
       ${FX.need?`<p style="margin:0">Your folder <b>${esc(FX.name)}</b> is linked. Click below to re-allow access.</p>
         <div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="fx-regrant">Open ${esc(FX.name)}</button>${obsCloudReady()?`<button type="button" class="btn alt" data-a="fx-switch-cloud">Open Cloud Vault</button>`:''}</div>`
-      :`<p style="margin:0;max-width:440px">Link your Obsidian or semester folder to view, edit, and organize notes, PDFs, slides, docs, Excel &amp; code in one place.</p>
+      :`<p style="margin:0;max-width:440px">Link your Obsidian or semester folder. Then you can read and edit your notes, PDFs, slides and code here.</p>
         <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
           <button type="button" class="btn" data-a="fx-pick">${can?'Link folder':'Open folder'}</button>
           ${obsCloudReady()?`<button type="button" class="btn alt" data-a="fx-switch-cloud">Open Cloud Vault</button>`:''}
@@ -40999,7 +41002,8 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
-    'The phone menu is the same everywhere: Home is first and Profile is last',
+    'The phone menu is the same everywhere, Manga too: Home is first and Profile is last',
+    'Files and Anime Watch have a back button',
     'Timetable, Daily Quiz and Tracker are less crowded on a phone. Timetable: tests or projects only is now inside Filter',
     'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
@@ -43151,6 +43155,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(!input.value||!Number.isInteger(seconds)||(seconds!==0&&(seconds<5||seconds>600))){status.textContent='Enter 0 or a whole number from 5 to 600.';return}
     ls.set(TIMER_KEY,seconds);status.textContent=seconds?`Saved: ${seconds} seconds per question.`:'Timer off for new quizzes.';
   }
+  else if(a==='open-start')openNavPage('start');
   else if(a==='profile'){profile();window.scrollTo(0,0)}
   else if(a==='profile-edit'){profileDraft={name:profileDetails().name};PF.menu=false;PF.msg='';profile();const n=document.getElementById('profile-name');n?.focus();n?.select()}
   else if(a==='profile-cancel'){profileDraft=null;profile()}
