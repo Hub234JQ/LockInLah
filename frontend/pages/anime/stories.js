@@ -71,7 +71,7 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
   const prompt={
     '1':{class_type:'CheckpointLoaderSimple',inputs:{ckpt_name:checkpoint}},
     '2':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text}},
-    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:panel?'comic page, multiple panels, split screen, collage, border, frame, white lines, stripes, photo, realistic, 3d render, text, letters, speech bubble, watermark, signature, malformed hands, extra fingers, blurry, featureless face, missing eyes, hair over eyes, back view, silhouette, distant figure, cropped head, extreme close-up, macro, cut off face, isolated body part, photograph, photorealism, child, teenager, youthful proportions'+(art.adult?'':', nude, explicit'):'unreadable text, watermark, malformed hands, blurry, low contrast'}},
+    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:panel?'comic page, multiple panels, duplicate person, repeated figures, mirror image, empty background only, split screen, collage, border, frame, white lines, stripes, photo, realistic, 3d render, text, letters, speech bubble, watermark, signature, malformed hands, extra fingers, blurry, featureless face, missing eyes, hair over eyes, back view, silhouette, distant figure, cropped head, extreme close-up, macro, cut off face, isolated body part, photograph, photorealism, child, teenager, youthful proportions'+(art.adult?'':', nude, explicit'):'unreadable text, watermark, malformed hands, blurry, low contrast'}},
     '4':{class_type:'EmptyLatentImage',inputs:{width,height,batch_size:1}},
     '5':{class_type:'KSampler',inputs:{model:['1',0],positive:['2',0],negative:['3',0],latent_image:['4',0],seed,steps:panel?(art.fast?10:20):24,cfg:6,sampler_name:'dpmpp_2m',scheduler:'karras',denoise:1}},
     '6':{class_type:'VAEDecode',inputs:{samples:['5',0],vae:['1',2]}},
@@ -660,6 +660,7 @@ async function storyExpand(value){
   if(!adult&&/\b(hentai|porn(?:ography)?|erotic manga)\b/i.test(value))return fail(storyAllowed()?'Enable 18+ under Comic and select LM Studio first.':'This request is unavailable.');
   const cast=comic?comicMine().filter(c=>STORY.cast.includes(c.id)).map(({name,look})=>({name,look})):[];
   const idea=value||(adult?'Two consenting adults, both 30, on a romantic evening in Tokyo.':storySurprise());
+  const target=adult?comicOpening(idea):null;
   const context={idea,cast,style:STORY.style,inspiration:STORY.anime,format:STORY.writingFormat};
   if(adult&&comicRestricted(context))return fail('Use original consenting adult characters aged 25+ in an illustrated setting.');
   const model=adult?makeLocalFirst(true):storyAI();
@@ -673,6 +674,7 @@ async function storyExpand(value){
       'Write 2 or 3 short paragraphs, about 100 to 160 words. Start with the exact requested opening action, people and place. Preserve all details, names, relationships, tone, constraints and order. Fill only missing details.',
       'Establish the setting, character appearances, motivation and stakes. Describe how events escalate to a concrete decision. Leave the ending open. No dialogue script, numbered panels, headings or commentary.',
       adult?'Original illustrated fiction only. All characters are clearly mature consenting adults aged 25+. No real people.':'Keep romance non-graphic and between adults.',
+      target?'Keep the requested opening action in the first sentence. Use the same direct wording. Only include the requested participants, without observers.':'',
       STORY.draft?'Give a different development for this same idea, keeping the opening intact.':'',
       JSON.stringify(context)
     ].join('\n');
@@ -682,6 +684,9 @@ async function storyExpand(value){
     if(key!==storyKey()||STORY.request!==request||adult&&!storyAllowed())return;
     const text=typeof reply?.description==='string'?reply.description.trim():'';
     if(!text||text===idea||text.length>3000||adult&&comicRestricted(text))throw Error();
+    if(target&&comicOpening(text)?.[0]!==target[0]){
+      STORY.error='The draft changed your opening. Edit the description or try another version before confirming.';
+    }
     STORY.draft=text;
   }catch{
     if(STORY.request===request)STORY.error=request.signal.aborted?'Cancelled. Your idea is still here.':'Couldn’t draft a description. Check the writing model or edit your idea and try again.';
@@ -774,9 +779,17 @@ async function storyGenerate(story,base,value){
     const readBody=reply=>{if(comic){pages=comicPanels(reply?.panels);return pages.length>1?comicText(pages):''}return typeof reply?.text==='string'?storyTidy(reply.text.trim()).slice(0,5000):''};
     let out=await askJson(prompt,model,options),body=readBody(out);
     request.signal.throwIfAborted();
-    const missedOpening=()=>opening&&(!pages.length||comicSceneDirection(pages[0])[0]!==opening[0]||opening[3]===2&&new Set(pages[0].who).size<2);
+    const duo=opening?.[3]===2&&!story&&own.length<=2&&!/\b(?:three|third|trio|group|observer|audience|friend|watcher)\b/i.test(value);
+    const wrongCast=()=>{
+      if(!duo||!pages.length)return false;
+      const pair=pages[0].who;
+      const known=name=>pair.some(person=>comicSame(person,name));
+      return pair.length!==2||comicSame(pair[0],pair[1])||storyCast(out?.cast).some(c=>!known(c.name))||
+        pages.some(p=>p.who.some(name=>!known(name))||p.lines.some(l=>l.who&&!/^narrator$/i.test(l.who)&&!known(l.who)));
+    };
+    const missedOpening=()=>opening&&(wrongCast()||!pages.length||comicSceneDirection(pages[0])[0]!==opening[0]||opening[3]===2&&new Set(pages[0].who).size<2);
     if(body&&(repeats(body)||missedOpening())){
-      out=await askJson(prompt+(missedOpening()?'\nCorrect the first panel. Explicitly describe '+opening[1]+' in the first picture field in English. List each participant by name in who and cast. Use the requested setting and everyday dialogue. Do not invent a new subplot.':'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.'),model,options);
+      out=await askJson(prompt+(missedOpening()?'\nCorrect the first panel. Explicitly describe '+opening[1]+' in the first picture field in English. List each participant by name in who and cast. Keep only the requested participants throughout the page. Use the requested setting and everyday dialogue. Do not invent a new subplot.':'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.'),model,options);
       request.signal.throwIfAborted();
       body=readBody(out);
       if(body&&repeats(body))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};

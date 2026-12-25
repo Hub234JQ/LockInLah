@@ -227,7 +227,7 @@ function comicPrompt(panel,cast,job={}){
     const emotion=/smil|laugh/.test(words)?'smiling':/blush|shy/.test(words)?'blushing':'expressive gaze';
     const finish=job.ink?'crosshatched shadows, brush pen lines':'glossy highlights, dramatic rim light';
     const place=/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
-    return [style,'fictional adult hentai manga illustration',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
+    return [style,people.length===2?'exactly two distinct adult characters together, both fully in frame':'one adult character centered in frame',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
   }
   return [style,shot,focus,...who.map(c=>c.look),panel.picture.replace(/\b(?:back view|from behind|facing away|wide shot|long shot)\b/gi,'front view'),'one scene, cinematic light'].join(', ');
 }
@@ -310,8 +310,24 @@ async function comicCanvas(story,scene){
     if(comicWide(i,n)){const h=Math.round((W-M*2)*2/3);rows.push([M,y,W-M*2,h]);y+=h+G}
     else{const pair=!comicWide(i+1,n)&&i+1<n;rows.push([M,y,pair?half:W-M*2,half]);if(pair){rows.push([M+half+G,y,half,half]);i++}y+=half+G}
   }
-  c.width=W;c.height=Math.round(y+34);
   const font=(size,weight=500)=>x.font=`${weight} ${size}px "Schibsted Grotesk","Segoe UI",system-ui,sans-serif`;
+  // Reserve space below each picture. Paired panels share the taller caption area.
+  let extra=0;
+  for(let i=0;i<n;){
+    const end=i+1<n&&rows[i+1][1]===rows[i][1]?i+2:i+1;
+    let depth=0;
+    for(let j=i;j<end;j++){
+      const p=scene.comic[j],width=rows[j][2];
+      rows[j][1]+=extra;
+      font(24,600);
+      let h=p.caption?comicWrap(x,p.caption,width-80).length*31+34:0;
+      font(25,500);
+      for(const l of p.lines)h+=comicWrap(x,l.says,width-80).length*32+(l.who?26:0)+44;
+      depth=Math.max(depth,h?h+16:0);
+    }
+    extra+=depth;i=end;
+  }
+  c.width=W;c.height=Math.round(y+extra+34);
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#171717';x.textBaseline='middle';font(30,700);x.fillText(story.title,M,M+18,W-M*2-120);
   font(22,500);x.textAlign='right';x.fillText('Page '+(story.scenes.indexOf(scene)+1),W-M,M+18);x.textAlign='left';
   for(let i=0;i<n;i++){
@@ -321,17 +337,15 @@ async function comicCanvas(story,scene){
     x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();
     const k=Math.min(pw/img.naturalWidth,ph/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore();
     x.strokeStyle='#171717';x.lineWidth=5;x.strokeRect(px,py,pw,ph);
-    let top=py+18;
+    let top=py+ph+16;
     if(p.caption){font(24,600);const lines=comicWrap(x,p.caption,pw-80),h=lines.length*31+20,w=Math.max(...lines.map(t=>x.measureText(t).width))+32;
       x.fillStyle='#ffe9a8';x.fillRect(px+14,top,w,h);x.lineWidth=3;x.strokeRect(px+14,top,w,h);x.fillStyle='#171717';lines.forEach((t,j)=>x.fillText(t,px+30,top+26+j*31));top+=h+14}
     p.lines.forEach((l,j)=>{
-      font(25,500);const lines=comicWrap(x,l.says,Math.min(pw*.62,440)),name=l.who?comicWords(l.who,24):'';font(19,700);const nw=name?x.measureText(name).width:0;font(25,500);
-      const w=Math.max(nw,...lines.map(t=>x.measureText(t).width))+44,h=lines.length*32+(name?26:0)+30,right=comicRight(p,l,j),bx=right?px+pw-w-16:px+16;
-      if(j)top=Math.max(top,py+ph-h-16);
+      font(25,500);const lines=comicWrap(x,l.says,pw-80),name=l.who?comicWords(l.who,24):'';font(19,700);const nw=name?x.measureText(name).width:0;font(25,500);
+      const w=Math.min(pw-32,Math.max(nw,...lines.map(t=>x.measureText(t).width))+44),h=lines.length*32+(name?26:0)+30,right=comicRight(p,l,j),bx=right?px+pw-w-16:px+16;
       x.fillStyle='#fff';x.strokeStyle='#171717';x.lineWidth=4;x.beginPath();x.roundRect(bx,top,w,h,22);x.fill();x.stroke();
-      const tx=right?bx+w-56:bx+34;if(!j){x.beginPath();x.moveTo(tx,top+h-2);x.lineTo(tx+(right?24:-4),top+h+20);x.lineTo(tx+24,top+h-2);x.fill();x.beginPath();x.moveTo(tx,top+h);x.lineTo(tx+(right?24:-4),top+h+20);x.lineTo(tx+24,top+h);x.stroke()}
-      x.fillStyle='#171717';let ly=top+30;if(name){font(19,700);x.fillStyle='#666';x.fillText(name,bx+22,ly-4);x.fillStyle='#171717';ly+=26}
-      font(25,500);lines.forEach((t,q)=>x.fillText(t,bx+22,ly+q*32));top+=h+28;
+      x.fillStyle='#171717';let ly=top+30;if(name){font(19,700);x.fillStyle='#666';x.fillText(name,bx+22,ly-4,w-44);x.fillStyle='#171717';ly+=26}
+      font(25,500);lines.forEach((t,q)=>x.fillText(t,bx+22,ly+q*32));top+=h+14;
     });
   }
   font(20,500);x.fillStyle='#666';x.fillText('Made with LockInLah',M,c.height-24);
@@ -339,7 +353,16 @@ async function comicCanvas(story,scene){
 }
 function comicWrap(x,text,max){
   const out=[];let line='';
-  for(const word of text.split(' ')){const next=line?line+' '+word:word;if(line&&x.measureText(next).width>max){out.push(line);line=word}else line=next}
+  for(const word of text.split(' ')){
+    const next=line?line+' '+word:word;
+    if(x.measureText(next).width<=max){line=next;continue}
+    if(line)out.push(line);
+    line='';
+    for(const char of word){
+      if(line&&x.measureText(line+char).width>max){out.push(line);line=''}
+      line+=char;
+    }
+  }
   if(line)out.push(line);return out;
 }
 const comicFileName=(story,scene)=>(story.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'comic')+'-page-'+(story.scenes.indexOf(scene)+1)+'.jpg';

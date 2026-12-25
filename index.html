@@ -16552,7 +16552,7 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
   const prompt={
     '1':{class_type:'CheckpointLoaderSimple',inputs:{ckpt_name:checkpoint}},
     '2':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text}},
-    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:panel?'comic page, multiple panels, split screen, collage, border, frame, white lines, stripes, photo, realistic, 3d render, text, letters, speech bubble, watermark, signature, malformed hands, extra fingers, blurry, featureless face, missing eyes, hair over eyes, back view, silhouette, distant figure, cropped head, extreme close-up, macro, cut off face, isolated body part, photograph, photorealism, child, teenager, youthful proportions'+(art.adult?'':', nude, explicit'):'unreadable text, watermark, malformed hands, blurry, low contrast'}},
+    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:panel?'comic page, multiple panels, duplicate person, repeated figures, mirror image, empty background only, split screen, collage, border, frame, white lines, stripes, photo, realistic, 3d render, text, letters, speech bubble, watermark, signature, malformed hands, extra fingers, blurry, featureless face, missing eyes, hair over eyes, back view, silhouette, distant figure, cropped head, extreme close-up, macro, cut off face, isolated body part, photograph, photorealism, child, teenager, youthful proportions'+(art.adult?'':', nude, explicit'):'unreadable text, watermark, malformed hands, blurry, low contrast'}},
     '4':{class_type:'EmptyLatentImage',inputs:{width,height,batch_size:1}},
     '5':{class_type:'KSampler',inputs:{model:['1',0],positive:['2',0],negative:['3',0],latent_image:['4',0],seed,steps:panel?(art.fast?10:20):24,cfg:6,sampler_name:'dpmpp_2m',scheduler:'karras',denoise:1}},
     '6':{class_type:'VAEDecode',inputs:{samples:['5',0],vae:['1',2]}},
@@ -17141,6 +17141,7 @@ async function storyExpand(value){
   if(!adult&&/\b(hentai|porn(?:ography)?|erotic manga)\b/i.test(value))return fail(storyAllowed()?'Enable 18+ under Comic and select LM Studio first.':'This request is unavailable.');
   const cast=comic?comicMine().filter(c=>STORY.cast.includes(c.id)).map(({name,look})=>({name,look})):[];
   const idea=value||(adult?'Two consenting adults, both 30, on a romantic evening in Tokyo.':storySurprise());
+  const target=adult?comicOpening(idea):null;
   const context={idea,cast,style:STORY.style,inspiration:STORY.anime,format:STORY.writingFormat};
   if(adult&&comicRestricted(context))return fail('Use original consenting adult characters aged 25+ in an illustrated setting.');
   const model=adult?makeLocalFirst(true):storyAI();
@@ -17154,6 +17155,7 @@ async function storyExpand(value){
       'Write 2 or 3 short paragraphs, about 100 to 160 words. Start with the exact requested opening action, people and place. Preserve all details, names, relationships, tone, constraints and order. Fill only missing details.',
       'Establish the setting, character appearances, motivation and stakes. Describe how events escalate to a concrete decision. Leave the ending open. No dialogue script, numbered panels, headings or commentary.',
       adult?'Original illustrated fiction only. All characters are clearly mature consenting adults aged 25+. No real people.':'Keep romance non-graphic and between adults.',
+      target?'Keep the requested opening action in the first sentence. Use the same direct wording. Only include the requested participants, without observers.':'',
       STORY.draft?'Give a different development for this same idea, keeping the opening intact.':'',
       JSON.stringify(context)
     ].join('\n');
@@ -17163,6 +17165,9 @@ async function storyExpand(value){
     if(key!==storyKey()||STORY.request!==request||adult&&!storyAllowed())return;
     const text=typeof reply?.description==='string'?reply.description.trim():'';
     if(!text||text===idea||text.length>3000||adult&&comicRestricted(text))throw Error();
+    if(target&&comicOpening(text)?.[0]!==target[0]){
+      STORY.error='The draft changed your opening. Edit the description or try another version before confirming.';
+    }
     STORY.draft=text;
   }catch{
     if(STORY.request===request)STORY.error=request.signal.aborted?'Cancelled. Your idea is still here.':'Couldn’t draft a description. Check the writing model or edit your idea and try again.';
@@ -17255,9 +17260,17 @@ async function storyGenerate(story,base,value){
     const readBody=reply=>{if(comic){pages=comicPanels(reply?.panels);return pages.length>1?comicText(pages):''}return typeof reply?.text==='string'?storyTidy(reply.text.trim()).slice(0,5000):''};
     let out=await askJson(prompt,model,options),body=readBody(out);
     request.signal.throwIfAborted();
-    const missedOpening=()=>opening&&(!pages.length||comicSceneDirection(pages[0])[0]!==opening[0]||opening[3]===2&&new Set(pages[0].who).size<2);
+    const duo=opening?.[3]===2&&!story&&own.length<=2&&!/\b(?:three|third|trio|group|observer|audience|friend|watcher)\b/i.test(value);
+    const wrongCast=()=>{
+      if(!duo||!pages.length)return false;
+      const pair=pages[0].who;
+      const known=name=>pair.some(person=>comicSame(person,name));
+      return pair.length!==2||comicSame(pair[0],pair[1])||storyCast(out?.cast).some(c=>!known(c.name))||
+        pages.some(p=>p.who.some(name=>!known(name))||p.lines.some(l=>l.who&&!/^narrator$/i.test(l.who)&&!known(l.who)));
+    };
+    const missedOpening=()=>opening&&(wrongCast()||!pages.length||comicSceneDirection(pages[0])[0]!==opening[0]||opening[3]===2&&new Set(pages[0].who).size<2);
     if(body&&(repeats(body)||missedOpening())){
-      out=await askJson(prompt+(missedOpening()?'\nCorrect the first panel. Explicitly describe '+opening[1]+' in the first picture field in English. List each participant by name in who and cast. Use the requested setting and everyday dialogue. Do not invent a new subplot.':'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.'),model,options);
+      out=await askJson(prompt+(missedOpening()?'\nCorrect the first panel. Explicitly describe '+opening[1]+' in the first picture field in English. List each participant by name in who and cast. Keep only the requested participants throughout the page. Use the requested setting and everyday dialogue. Do not invent a new subplot.':'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.'),model,options);
       request.signal.throwIfAborted();
       body=readBody(out);
       if(body&&repeats(body))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};
@@ -17533,7 +17546,7 @@ function comicPrompt(panel,cast,job={}){
     const emotion=/smil|laugh/.test(words)?'smiling':/blush|shy/.test(words)?'blushing':'expressive gaze';
     const finish=job.ink?'crosshatched shadows, brush pen lines':'glossy highlights, dramatic rim light';
     const place=/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
-    return [style,'fictional adult hentai manga illustration',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
+    return [style,people.length===2?'exactly two distinct adult characters together, both fully in frame':'one adult character centered in frame',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
   }
   return [style,shot,focus,...who.map(c=>c.look),panel.picture.replace(/\b(?:back view|from behind|facing away|wide shot|long shot)\b/gi,'front view'),'one scene, cinematic light'].join(', ');
 }
@@ -17616,8 +17629,24 @@ async function comicCanvas(story,scene){
     if(comicWide(i,n)){const h=Math.round((W-M*2)*2/3);rows.push([M,y,W-M*2,h]);y+=h+G}
     else{const pair=!comicWide(i+1,n)&&i+1<n;rows.push([M,y,pair?half:W-M*2,half]);if(pair){rows.push([M+half+G,y,half,half]);i++}y+=half+G}
   }
-  c.width=W;c.height=Math.round(y+34);
   const font=(size,weight=500)=>x.font=`${weight} ${size}px "Schibsted Grotesk","Segoe UI",system-ui,sans-serif`;
+  // Reserve space below each picture. Paired panels share the taller caption area.
+  let extra=0;
+  for(let i=0;i<n;){
+    const end=i+1<n&&rows[i+1][1]===rows[i][1]?i+2:i+1;
+    let depth=0;
+    for(let j=i;j<end;j++){
+      const p=scene.comic[j],width=rows[j][2];
+      rows[j][1]+=extra;
+      font(24,600);
+      let h=p.caption?comicWrap(x,p.caption,width-80).length*31+34:0;
+      font(25,500);
+      for(const l of p.lines)h+=comicWrap(x,l.says,width-80).length*32+(l.who?26:0)+44;
+      depth=Math.max(depth,h?h+16:0);
+    }
+    extra+=depth;i=end;
+  }
+  c.width=W;c.height=Math.round(y+extra+34);
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#171717';x.textBaseline='middle';font(30,700);x.fillText(story.title,M,M+18,W-M*2-120);
   font(22,500);x.textAlign='right';x.fillText('Page '+(story.scenes.indexOf(scene)+1),W-M,M+18);x.textAlign='left';
   for(let i=0;i<n;i++){
@@ -17627,17 +17656,15 @@ async function comicCanvas(story,scene){
     x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();
     const k=Math.min(pw/img.naturalWidth,ph/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore();
     x.strokeStyle='#171717';x.lineWidth=5;x.strokeRect(px,py,pw,ph);
-    let top=py+18;
+    let top=py+ph+16;
     if(p.caption){font(24,600);const lines=comicWrap(x,p.caption,pw-80),h=lines.length*31+20,w=Math.max(...lines.map(t=>x.measureText(t).width))+32;
       x.fillStyle='#ffe9a8';x.fillRect(px+14,top,w,h);x.lineWidth=3;x.strokeRect(px+14,top,w,h);x.fillStyle='#171717';lines.forEach((t,j)=>x.fillText(t,px+30,top+26+j*31));top+=h+14}
     p.lines.forEach((l,j)=>{
-      font(25,500);const lines=comicWrap(x,l.says,Math.min(pw*.62,440)),name=l.who?comicWords(l.who,24):'';font(19,700);const nw=name?x.measureText(name).width:0;font(25,500);
-      const w=Math.max(nw,...lines.map(t=>x.measureText(t).width))+44,h=lines.length*32+(name?26:0)+30,right=comicRight(p,l,j),bx=right?px+pw-w-16:px+16;
-      if(j)top=Math.max(top,py+ph-h-16);
+      font(25,500);const lines=comicWrap(x,l.says,pw-80),name=l.who?comicWords(l.who,24):'';font(19,700);const nw=name?x.measureText(name).width:0;font(25,500);
+      const w=Math.min(pw-32,Math.max(nw,...lines.map(t=>x.measureText(t).width))+44),h=lines.length*32+(name?26:0)+30,right=comicRight(p,l,j),bx=right?px+pw-w-16:px+16;
       x.fillStyle='#fff';x.strokeStyle='#171717';x.lineWidth=4;x.beginPath();x.roundRect(bx,top,w,h,22);x.fill();x.stroke();
-      const tx=right?bx+w-56:bx+34;if(!j){x.beginPath();x.moveTo(tx,top+h-2);x.lineTo(tx+(right?24:-4),top+h+20);x.lineTo(tx+24,top+h-2);x.fill();x.beginPath();x.moveTo(tx,top+h);x.lineTo(tx+(right?24:-4),top+h+20);x.lineTo(tx+24,top+h);x.stroke()}
-      x.fillStyle='#171717';let ly=top+30;if(name){font(19,700);x.fillStyle='#666';x.fillText(name,bx+22,ly-4);x.fillStyle='#171717';ly+=26}
-      font(25,500);lines.forEach((t,q)=>x.fillText(t,bx+22,ly+q*32));top+=h+28;
+      x.fillStyle='#171717';let ly=top+30;if(name){font(19,700);x.fillStyle='#666';x.fillText(name,bx+22,ly-4,w-44);x.fillStyle='#171717';ly+=26}
+      font(25,500);lines.forEach((t,q)=>x.fillText(t,bx+22,ly+q*32));top+=h+14;
     });
   }
   font(20,500);x.fillStyle='#666';x.fillText('Made with LockInLah',M,c.height-24);
@@ -17645,7 +17672,16 @@ async function comicCanvas(story,scene){
 }
 function comicWrap(x,text,max){
   const out=[];let line='';
-  for(const word of text.split(' ')){const next=line?line+' '+word:word;if(line&&x.measureText(next).width>max){out.push(line);line=word}else line=next}
+  for(const word of text.split(' ')){
+    const next=line?line+' '+word:word;
+    if(x.measureText(next).width<=max){line=next;continue}
+    if(line)out.push(line);
+    line='';
+    for(const char of word){
+      if(line&&x.measureText(line+char).width>max){out.push(line);line=''}
+      line+=char;
+    }
+  }
   if(line)out.push(line);return out;
 }
 const comicFileName=(story,scene)=>(story.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'comic')+'-page-'+(story.scenes.indexOf(scene)+1)+'.jpg';
@@ -30923,7 +30959,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=485; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=486; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
