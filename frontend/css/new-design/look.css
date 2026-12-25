@@ -8,6 +8,33 @@
   --side:light-dark(#f7f7f5,#131313);--pop:light-dark(#fff,#1f1f1e);--link:light-dark(#2d5fa8,#9dbdf0)}
 :root[data-design=new][data-look=glass][data-look=glass]{color-scheme:dark;
   --bg:#1c1416b0;--zone:#ffffff17;--line:#ffffff2b;--ink:#fbfaf8;--mut:#d8d3ce;--co:#fbfaf8;--coi:#171717;--ok:#96e6ae;--okz:#1f5a3499;--no:#ffb3a3;--noz:#7a2f2099;--un:#ffffff4d;--side:#0f0c0d8c;--pop:#2b2223;--link:#bcd3f7;background:#33262a}
+/* Colour schemes (Settings, Look). --tl = the colour on light pages, --td = on dark pages. Keep them the same as SCHEMES in new-design/switch.js. */
+:root[data-design=new][data-scheme=blue]{--tl:#1f55c4;--td:#a9c6ff}
+:root[data-design=new][data-scheme=teal]{--tl:#0b6a66;--td:#7fd8cf}
+:root[data-design=new][data-scheme=green]{--tl:#256b3a;--td:#9ad9a8}
+:root[data-design=new][data-scheme=purple]{--tl:#6a3fb5;--td:#d0b8ff}
+:root[data-design=new][data-scheme=pink]{--tl:#a5316b;--td:#ffb0d0}
+:root[data-design=new][data-scheme=orange]{--tl:#a14410;--td:#ffb98a}
+:root[data-design=new][data-scheme=brown]{--tl:#75502f;--td:#e0bd98}
+:root[data-design=new][data-scheme][data-scheme]:not([data-look=glass]){
+  --co:light-dark(var(--tl),var(--td));--coi:light-dark(#fff,#141414);--link:light-dark(var(--tl),var(--td));
+  --bg:light-dark(color-mix(in oklab,var(--tl) 3%,#fff),color-mix(in oklab,var(--td) 5%,#161616));
+  --zone:light-dark(color-mix(in oklab,var(--tl) 8%,#fff),color-mix(in oklab,var(--td) 11%,#1d1d1d));
+  --side:light-dark(color-mix(in oklab,var(--tl) 7%,#fff),color-mix(in oklab,var(--td) 4%,#101010));
+  --pop:light-dark(color-mix(in oklab,var(--tl) 2%,#fff),color-mix(in oklab,var(--td) 9%,#1c1c1c));
+  --line:light-dark(color-mix(in oklab,var(--tl) 20%,#eee),color-mix(in oklab,var(--td) 20%,#262626));
+  --un:light-dark(color-mix(in oklab,var(--tl) 26%,#e4e4e4),color-mix(in oklab,var(--td) 26%,#303030))}
+:root[data-design=new][data-look=glass][data-look=glass][data-scheme]{--co:var(--td);--coi:#141414;--link:var(--td)}
+:root[data-design=new]{
+  .nd-scheme-hd{margin-top:14px;align-items:flex-start}
+  .nd-schemes{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:640px}
+  .nd-scheme{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:6px 14px 6px 10px;margin:0;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:600 14px/1.2 Inter,sans-serif;cursor:pointer}
+  .nd-scheme:hover{border-color:var(--ink)}.nd-scheme.on{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co)}
+  .nd-dot{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:conic-gradient(var(--b) 50%,var(--a) 0)}
+  .nd-scheme input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+  .nd-scheme:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+}
+@media(max-width:600px){:root[data-design=new]{.nd-scheme-hd{display:block}.nd-schemes{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;max-width:none}}}
 :root[data-design=new]{
   body{font:16px/1.5 Inter,system-ui,sans-serif;background:var(--bg)}
   h1,h2,h3{font-weight:700;letter-spacing:-.02em}
