@@ -205,7 +205,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function chatClose(pop){endMiniSession();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
 function openReviPage(talk,question,search){
   let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(search)question?window.reviAnswers?.asks(question):window.reviAnswers?.open();else if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
@@ -264,6 +264,7 @@ function tkChatInfo(){if(VIEW!=='tracker')return null;try{const d=tkLoad(),p=tkC
 const chatThreads=()=>ls.get(KEY+':chat-threads',[]);
 const chatDrafts=new Map();
 function openChatThread(id){
+  endMiniSession();
   const input=document.getElementById('askin');
   if(input.value)chatDrafts.set(CHAT_VIEW,input.value);
   else chatDrafts.delete(CHAT_VIEW);
@@ -570,9 +571,64 @@ const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '
 let ASK_BIG=false; /* the next question goes to the bigger model even if it has to be loaded first */
 /* you clicked into the box: the laptop's AI can read the open code file while you type */
 document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==='tk-codeask')&&VIEW==='tracker'){const c=tkCodeCtx(tkPid(),'',true);if(c)lmsPreRead(askBase(c.text,false,null,'')+'\n\nStudent asks: ')}});
+/* Keep temporary questions out of saved study threads and cloud fallback. */
+let miniSession=null;
+function endMiniSession(){
+  miniSession?.request?.abort();
+  miniSession?.box.remove();
+  miniSession=null;
+}
+async function miniReply(question,attachment){
+  const body=document.getElementById('chatbody');
+  if(!body)return;
+  if(!miniSession||!miniSession.box.isConnected||miniSession.user!==SY.user?.uid){
+    endMiniSession();
+    const box=document.createElement('section');
+    box.innerHTML='<p><b>Temporary chat</b> · Local only</p><div></div><button type="button" class="chip">Open full Revi</button> <button type="button" class="chip">End chat</button>';
+    body.append(box);
+    miniSession={user:SY.user?.uid,box,messages:[]};
+    box.lastElementChild.onclick=endMiniSession;
+  }
+  const session=miniSession,log=session.box.querySelector('div');
+  const line=(title,text)=>{
+    const p=document.createElement('p'),name=document.createElement('b'),content=document.createElement('span');
+    name.textContent=title;content.textContent=text;
+    p.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:12px;background:#8882';
+    if(title==='You')p.style.marginLeft='12%';
+    p.append(name,document.createElement('br'),content);log.append(p);
+    body.scrollTop=body.scrollHeight;
+    return content;
+  };
+  session.request?.abort();
+  const request=session.request=new AbortController();
+  const open=session.box.querySelector('button');
+  open.onclick=()=>{endMiniSession();openReviPage(false,question)};
+  open.disabled=attachment;
+  line('You',question);
+  const answer=line('Revi','Thinking…');
+  if(attachment){answer.textContent='Remove the attachment to ask in temporary chat.';return}
+  if(window.reviSession?.libraryRequest(question)||window.reviArt?.request(question)!=null||/\b(?:show|find|play|watch|search|list)\b.*\b(?:videos?|clips?|images?|pictures?|hentai|porn)\b/i.test(question)){
+    answer.textContent='Open full Revi to use the media tools, or ask a question here.';return;
+  }
+  try{
+    const turn={role:'user',content:question};
+    const provider=reviSessionProvider();
+    if(!provider||!LMS_OK)throw Error();
+    const reply=await provider.ask([{role:'system',content:'Answer the question directly. Ask for clarification if unclear. You cannot perform actions or search here.'},...session.messages.slice(-6),turn],request.signal,4);
+    if(request.signal.aborted)return;
+    if(!reply?.text)throw Error();
+    answer.textContent=reply.text;
+    session.messages.push(turn,{role:'assistant',content:reply.text});
+  }catch{if(!request.signal.aborted)answer.textContent='Could not get a local answer. Check LM Studio and try again.'}
+}
 async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  if(miniSession&&(!miniSession.box.isConnected||miniSession.user!==userId))endMiniSession();
+  if(typed&&!ASKING&&ASKQ&&(miniSession||window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.())){
+    if(t&&!voice&&!att.length)t.value='';
+    return miniReply(typed,!!att.length);
+  }
   if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
     if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
     if(t)t.value='';
@@ -582,11 +638,6 @@ async function ask(spokenText){
   /* New design: what the app already knows is answered at once, without AI */
   if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
-  if(window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.()){
-    if(t)t.value='';
-    openReviPage(false,typed);
-    return;
-  }
   const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),noPics=model.prov==='claudeai'&&pics.length;
   const text=(typed||(pics.length?'What does this show? Explain it simply.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
   const media=noPics?[]:pics.map(a=>({mime:a.mime,data:a.data}));

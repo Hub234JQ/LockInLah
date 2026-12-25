@@ -66,14 +66,14 @@ async function storyComfyFetch(path,options){
   if(!response.ok)throw new Error('ComfyUI returned HTTP '+response.status+'. Check its window for details.');
   return response;
 }
-async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(480000),seed=crypto.getRandomValues(new Uint32Array(1))[0]){
-  const [width,height]={revi:[768,768],cast:[1024,768],wide:[768,512],square:[768,768]}[kind]||[768,1024],panel=kind==='wide'||kind==='square';
+async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(480000),seed=crypto.getRandomValues(new Uint32Array(1))[0],art={}){
+  const [width,height]={revi:[768,768],cast:[1024,768],wide:art.fast?[576,384]:[960,640],square:art.fast?[512,512]:[832,832]}[kind]||[768,1024],panel=kind==='wide'||kind==='square';
   const prompt={
     '1':{class_type:'CheckpointLoaderSimple',inputs:{ckpt_name:checkpoint}},
     '2':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text}},
-    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:panel?'comic page, multiple panels, split screen, collage, border, frame, white lines, stripes, photo, realistic, 3d render, text, letters, speech bubble, watermark, signature, malformed hands, extra fingers, blurry, nude':'unreadable text, watermark, malformed hands, blurry, low contrast'}},
+    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:panel?'comic page, multiple panels, split screen, collage, border, frame, white lines, stripes, photo, realistic, 3d render, text, letters, speech bubble, watermark, signature, malformed hands, extra fingers, blurry, featureless face, missing eyes, hair over eyes, back view, silhouette, distant figure, cropped head, photograph, photorealism, child, teenager, youthful proportions'+(art.adult?'':', nude, explicit'):'unreadable text, watermark, malformed hands, blurry, low contrast'}},
     '4':{class_type:'EmptyLatentImage',inputs:{width,height,batch_size:1}},
-    '5':{class_type:'KSampler',inputs:{model:['1',0],positive:['2',0],negative:['3',0],latent_image:['4',0],seed,steps:panel?14:24,cfg:6,sampler_name:'dpmpp_2m',scheduler:'karras',denoise:1}},
+    '5':{class_type:'KSampler',inputs:{model:['1',0],positive:['2',0],negative:['3',0],latent_image:['4',0],seed,steps:panel?(art.fast?10:20):24,cfg:6,sampler_name:'dpmpp_2m',scheduler:'karras',denoise:1}},
     '6':{class_type:'VAEDecode',inputs:{samples:['5',0],vae:['1',2]}},
     '7':{class_type:'SaveImage',inputs:{images:['6',0],filename_prefix:'LockInLah'}}
   };
@@ -82,7 +82,9 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
   if(!queued.ok)throw new Error('ComfyUI could not queue the image (HTTP '+queued.status+').');
   const {prompt_id:id}=await queued.json();
   if(typeof id!=='string'||!id||id.length>128)throw new Error('ComfyUI did not return an image job.');
-  if(kind==='revi'||panel)signal.addEventListener('abort',()=>storyComfyCancel(id),{once:true});
+  const cancel=()=>storyComfyCancel(id);
+  if(kind==='revi'||panel)signal.addEventListener('abort',cancel,{once:true});
+  try{
   while(!signal.aborted){
     const history=await (await storyComfyFetch('/history/'+encodeURIComponent(id),{signal})).json();
     const job=history[id];
@@ -99,6 +101,7 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
     await new Promise(resolve=>setTimeout(resolve,1800));
   }
   signal.throwIfAborted();
+  }finally{signal.removeEventListener('abort',cancel)}
 }
 /* Drawing and the talking model share the laptop's memory. Before a picture LM Studio puts its model down when memory is short
    (it picks it up again at the next question), and ComfyUI gives its memory back three minutes after the last picture. */
@@ -385,7 +388,7 @@ const STORY_IDEAS=[
 ];
 function storySelect(id='',screen=''){
   if(STORY.busy){storyPage();return} // the scene being written is shown first
-  Object.assign(STORY,{id,screen,note:'',cast:[],premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,error:''});
+  Object.assign(STORY,{id,screen,note:'',cast:[],adult:false,premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,error:''});
   storyPage();window.scrollTo(0,0);
 }
 function storyPage(){
@@ -394,7 +397,7 @@ function storyPage(){
   const key=storyKey();
   if(STORY.key!==key){
     STORY.request?.abort();
-    Object.assign(STORY,{key,id:'',screen:'',cast:[],premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,busy:false,error:'',note:'',live:'',request:null});
+    Object.assign(STORY,{key,id:'',screen:'',cast:[],adult:false,premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,busy:false,error:'',note:'',live:'',request:null});
   }
   const ai=storyAI(),library=storyLibrary(),story=library.find(s=>s.id===STORY.id);
   const showLibrary=!story&&STORY.screen!=='new'&&library.length>0;
@@ -440,7 +443,7 @@ function storyPage(){
       <div class="story-scene">
         ${scene.action?`<p class="story-action mut">Your choice · ${esc(scene.action)}</p>`:''}
         ${scene.comic?`<div class="story-transcript">${storySceneHTML(scene,story.cast)}</div>
-        <div class="cm-tools"><button type="button" class="chip" data-cm="save">Save as picture</button><button type="button" class="chip" data-cm="edit" aria-pressed="${COMIC_EDIT===scene.id}">${COMIC_EDIT===scene.id?'Done':'Edit words'}</button></div>
+        <div class="cm-tools">${comicQuality()}<button type="button" class="chip" data-cm="save">Save as picture</button><button type="button" class="chip" data-cm="edit" aria-pressed="${COMIC_EDIT===scene.id}">${COMIC_EDIT===scene.id?'Done':'Edit words'}</button></div>
         <div class="cm-note" data-scene="${esc(scene.id)}"></div>${comicCastHTML(story)}`:`${art('panel','Manga page for scene '+(base+1),'page')}
         <details class="story-transcript" open><summary hidden>Read scene text</summary>${storySceneHTML(scene)}</details>`}
       </div>
@@ -463,6 +466,7 @@ function storyPage(){
       <div class="project-strip story-kind" role="group" aria-label="What to make">${[['comic','Comic'],['novel','Light novel']].map(([v,t])=>`<button type="button" class="chip${STORY.writingFormat===v?' on':''}" aria-pressed="${STORY.writingFormat===v}" data-story-kind="${v}">${t}</button>`).join('')}</div>
       <label class="field">Story idea<textarea id="story-input" rows="4" maxlength="3000" placeholder="Who is in it, where it starts, and the first moment you want to see. Leave it empty for a surprise."${disabled}>${esc(STORY.premise)}</textarea></label>
       <div class="story-ideas" role="group" aria-label="Ideas to start with">${STORY_IDEAS.map(([name],i)=>`<button type="button" class="chip" data-story-idea="${i}">${esc(name)}</button>`).join('')}</div>
+      ${STORY.writingFormat==='comic'?comicOptions():''}
       ${comicPickHTML()}
       <details class="story-setup-options" ${STORY.anime||STORY.style||STORY.mangaProvider?'open':''}><summary>Story options</summary>
         <div class="story-setup"><label class="field">Anime title or inspiration<input id="story-anime" maxlength="120" placeholder="e.g. A summer at a magic academy" value="${esc(STORY.anime)}"${disabled}></label>
@@ -522,9 +526,15 @@ function storyPage(){
   app.querySelectorAll('[data-story-idea]').forEach(b=>b.onclick=()=>{input.value=STORY.premise=STORY_IDEAS[b.dataset.storyIdea][1];input.focus()});
   app.querySelectorAll('[data-story-del]').forEach(b=>b.onclick=()=>storyDelete(library.find(s=>s.id===b.dataset.storyDel)));
   app.querySelectorAll('[data-story-kind]').forEach(b=>b.onclick=()=>{STORY.writingFormat=b.dataset.storyKind;storyPage();app.querySelector(`[data-story-kind=${STORY.writingFormat}]`)?.focus()});
+  const adultBox=app.querySelector('#cm-adult');
+  if(adultBox)adultBox.onchange=()=>{STORY.adult=adultBox.checked};
+  for(const select of app.querySelectorAll('[data-cm-pref]'))select.onchange=()=>ls.set(select.dataset.cmPref,select.value);
   const paint=app.querySelector('#story-paint');if(paint)paint.onchange=()=>paint.checked?ls.del(COMIC_ART_OFF):ls.set(COMIC_ART_OFF,true);
   void comicThumbs();comicBindCast(story);if(!STORY.busy)comicBind(story,scene);
-  for(const old of scenes)if(old!==scene&&old.comic)void comicPaint(old);
+  for(const [i,entry] of app.querySelectorAll('.story-history > details').entries()){
+    const old=scenes[i];
+    if(old?.comic)entry.addEventListener('toggle',()=>{if(entry.open)void comicPaint(old)});
+  }
   const useLaptop=app.querySelector('[data-story-laptop]'),aiPick=app.querySelector('#story-ai');
   if(useLaptop)useLaptop.onclick=()=>storyUseLaptop();
   if(aiPick)aiPick.onchange=()=>{aiPick.value?ls.set(STORY_AI,aiPick.value):ls.del(STORY_AI);storyPage();app.querySelector('.story-setup-options')?.setAttribute('open','');app.querySelector('#story-ai')?.focus()};
@@ -564,16 +574,26 @@ function storyDelete(story){
   },true);
 }
 async function storyGenerate(story,base,value){
-  const model=storyAI();
+  const adult=story?!!story.adult:STORY.writingFormat==='comic'&&STORY.adult;
+  if(adult&&(!storyOnLaptop()||story&&story.writingFormat!=='comic')){
+    STORY.error='Select LM Studio and Comic for an 18+ story.';storyPage();return;
+  }
+  const model=adult?makeLocalFirst(true):storyAI();
   if(story&&!value||!model||STORY.busy)return;
   const anime=story?(story.anime||''):STORY.anime.trim(),style=story?(story.style||''):STORY.style,mangaProvider=story?storyAutoProvider(story):STORY.mangaProvider;
-  const key=storyKey(),premise=story?.premise||value||storySurprise(),action=story?value:'',branch=STORY.fork!==null;
+  const key=storyKey(),premise=story?.premise||value||(adult?'Two consenting adults, both 30, on a romantic evening in Tokyo.':storySurprise()),action=story?value:'',branch=STORY.fork!==null;
   const writingFormat=storyWritingFormat(story?story.writingFormat:STORY.writingFormat);
   const scenes=story?story.scenes.slice(0,base+1):[];
   if(story)STORY.action=action;
   else STORY.premise=value;
   const request=new AbortController();
   const comic=writingFormat==='comic',own=story?[]:comicMine().filter(c=>STORY.cast.includes(c.id)).map(({name,look})=>({name,look}));
+  if(!adult&&/\b(hentai|porn(?:ography)?|erotic manga)\b/i.test(value)){
+    STORY.error='Choose Comic and enable 18+ for a new adult story with LM Studio.';storyPage();return;
+  }
+  if(adult&&comicRestricted([premise,action,anime,style,story?.cast||own])){
+    STORY.error='Use original, consenting adult characters aged 25+ and drawn manga only. Give each character an adult age.';storyPage();return;
+  }
   Object.assign(STORY,{busy:true,error:'',note:'',live:'',panels:[],liveCast:story?.cast||own,request,requestProvider:model.prov});
   comicHold(true);storyPage();
   app.querySelector('.story-now')?.scrollIntoView({block:story?'start':'nearest'});
@@ -591,7 +611,7 @@ async function storyGenerate(story,base,value){
   };
   try{
     const local=!!PROVS[model.prov]?.local,historySize=local?3:6;
-    const context={playerAction:action,premise,animeInspiration:anime,style,cast:story?.cast||(own.length?own:undefined),storyTitle:story?.title,sceneNumber:scenes.length+1,
+    const context={playerAction:action,premise:adult?premise.replace(/\bgirl\b/gi,'adult woman aged 30').replace(/\bboy\b/gi,'adult man aged 30'):premise,animeInspiration:anime,style,cast:story?.cast||(own.length?own:undefined),storyTitle:story?.title,sceneNumber:scenes.length+1,
       earlierChoices:scenes.slice(0,-historySize).map(s=>s.action).filter(Boolean).join('\n').slice(local?-800:-4000),
       recentScenes:scenes.slice(-historySize).map(({action,text})=>({action,text:local?text.slice(0,1200):text}))};
     const direction=action
@@ -604,7 +624,8 @@ async function storyGenerate(story,base,value){
     const prompt=comic?[
       'Write the next page of an original, interactive anime comic in the language of the premise.',
       action?'Panel 1 shows the main character doing playerAction. Then show what happens because of it. Move the story on from recentScenes and keep its names, places and facts.':'Open on the first moment described in the premise. Show who is there, where they are, and what they want.',
-      context.cast?.length?'Use the characters in cast, with exactly these names and looks.':'',COMIC_ASK,
+      context.cast?.length?'Use the characters in cast, with exactly these names and looks.':'',adult?COMIC_ASK.replace('Keep romantic moments non-graphic and between adults.', 'Adult erotic manga. Follow the requested level of intimacy, including explicit scenes when requested. All characters are original, visibly mature consenting adults aged 25 or older. No minors, age ambiguity, coercion or real people.'):COMIC_ASK,
+      'Start with a face close-up. Describe the visible expression, gesture and setting in each picture. Keep both eyes visible. Give each speaker a consistent hair colour and outfit. Put narration in caption, never in a speech bubble.',
       'Use anime titles only as loose inspiration for an original setting and cast.',
       'The story so far follows as JSON.',
     ].filter(Boolean).join('\n')+'\n'+JSON.stringify(context):[
@@ -624,7 +645,7 @@ async function storyGenerate(story,base,value){
       const opening=normalize(body.split(/\n\s*\n/,1)[0]);
       return previous.has(normalize(body))||pastParagraphs.has(opening);
     };
-    const options={max_tokens:local?1700:2400,...(local?{schema:comic?COMIC_SCHEMA:STORY_TEXT_SCHEMA,onPart,reviSize:4}:{}),signal:request.signal};
+    const options={max_tokens:local?1700:2400,...(local?{schema:comic?COMIC_SCHEMA:STORY_TEXT_SCHEMA,onPart:adult?undefined:onPart,reviSize:adult?0:4}:{}),signal:request.signal};
     let pages=[];
     const readBody=reply=>{if(comic){pages=comicPanels(reply?.panels);return pages.length>1?comicText(pages):''}return typeof reply?.text==='string'?storyTidy(reply.text.trim()).slice(0,5000):''};
     let out=await askJson(prompt,model,options),body=readBody(out);
@@ -635,6 +656,7 @@ async function storyGenerate(story,base,value){
       body=readBody(out);
       if(body&&repeats(body))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};
     }
+    if(adult&&comicRestricted(out))throw {detail:'This page could not be verified as adult-only illustrated fiction. Try another premise.'};
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>storyTidyChoice(c).slice(0,240)).filter(Boolean))].slice(0,3):[];
     if(!title||!body||choices.length<2)throw {detail:'The AI returned an incomplete scene. Try again.'};
@@ -643,7 +665,7 @@ async function storyGenerate(story,base,value){
     const panels=Array.isArray(out?.panels)?out.panels.filter(p=>typeof p==='string'&&p.trim()).slice(0,3).map(p=>p.trim().replace(/^panel\s*\d+\s*[:.–-]\s*/i,'').slice(0,400)):[];
     if(model.switched)note=(model.why||'LM Studio is off')+', so '+model.switched+' wrote this scene.';
     const id=story&&!branch?story.id:crypto.randomUUID();
-    saved={id,at:Date.now(),artId:story?.artId||story?.id||id,title,premise,anime,style,writingFormat,manga:!comic&&!!mangaProvider,mangaProvider:comic?'':mangaProvider,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,...(comic?{comic:pages}:{panels}),writingFormat}]};
+    saved={id,adult,ink:story?!!story.ink:ls.get('cm-ink','color')==='ink',at:Date.now(),artId:story?.artId||story?.id||id,title,premise,anime,style,writingFormat,manga:!comic&&!!mangaProvider,mangaProvider:comic?'':mangaProvider,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,...(comic?{comic:pages}:{panels}),writingFormat}]};
     try{storySave(saved)}
     catch(e){throw e?.detail?e:{detail:'The scene was generated, but this browser could not save it. Check site storage and try again.'}}
   }catch(e){
