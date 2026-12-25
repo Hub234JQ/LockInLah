@@ -459,10 +459,17 @@
     paint: 'uniform sampler2D A;uniform float st;void main(){vec3 c=texture2D(A,u).rgb,s=c*2.;float n=2.;for(int j=0;j<5;j++)for(int i=-4;i<5;i++){vec2 o=vec2(float(i),float(j));if((j==0&&i<1)||dot(o,o)>18.5)continue;vec3 a=texture2D(A,u+o*px*st).rgb,b=texture2D(A,u-o*px*st).rgb;s+=dot(a-c,a-c)<dot(b-c,b-c)?a:b;n+=1.;}gl_FragColor=vec4(s/n,1.);}',
     blur: 'uniform sampler2D A;uniform vec2 dir;void main(){vec3 c=texture2D(A,u).rgb*.1964;c+=(texture2D(A,u+dir*1.411).rgb+texture2D(A,u-dir*1.411).rgb)*.2969;c+=(texture2D(A,u+dir*3.294).rgb+texture2D(A,u-dir*3.294).rgb)*.0945;c+=(texture2D(A,u+dir*5.176).rgb+texture2D(A,u-dir*5.176).rgb)*.0104;gl_FragColor=vec4(c,1.);}',
     heat: 'uniform sampler2D K,B;void main(){vec3 k=texture2D(K,u).rgb;float v=mix(L(k),L(texture2D(B,u).rgb),.15)+(k.r-k.b)*.55;v=smoothstep(.02,.98,v)*.88+.06;gl_FragColor=vec4(clamp(vec3(min(4.*v-1.5,-4.*v+4.5),min(4.*v-.5,-4.*v+3.5),min(4.*v+.5,-4.*v+2.5)),0.,1.),1.);}',
-    /* fog: a very soft picture under a milky layer; M is where the fog still is */
+    /* fog: a very soft picture under a realistic frosted condensation layer with organic mottled dew edges and wet wipe highlights */
     fog: NOISE + `uniform sampler2D A,B,M;uniform vec4 fit;uniform float mir;void main(){vec2 v=(u-fit.xy)/fit.zw;if(mir>.5)v.x=1.-v.x;vec3 c=texture2D(A,v).rgb,b=texture2D(B,v).rgb;
-      float m=smoothstep(.06,.94,texture2D(M,u).a),y=L(b);b=mix(vec3(y),b,.82);vec3 fog=mix(pow(b,vec3(.8)),vec3(.90,.895,.95),.46+.05*(fb(u*3.5)-.5));
-      float up=texture2D(M,u-vec2(0.,px.y*3.)).a,dn=texture2D(M,u+vec2(0.,px.y*3.)).a;vec3 o=mix(c,fog,m);o+=(dn-up)*.11*(1.-abs(m*2.-1.)*.4);gl_FragColor=vec4(o,1.);}`,
+      float raw=texture2D(M,u).a,mac=fb(u*4.2+vec2(.13,.27)),mic=fb(u*22.);
+      float edge=((mac-.5)*.22+(mic-.5)*.11)*sin(clamp(raw,0.,1.)*3.14159);
+      float m=smoothstep(.04,.92,clamp(raw+edge,0.,1.)),y=L(b);b=mix(vec3(y),b,.8);
+      float grain=(ns(u*135.)-.5)*.026*m;
+      vec3 fog=mix(pow(b,vec3(.84)),vec3(.89,.91,.96),.42+.07*mac)+vec3(grain);
+      float up=texture2D(M,u-vec2(0.,px.y*3.)).a,dn=texture2D(M,u+vec2(0.,px.y*3.)).a;
+      float lt=texture2D(M,u-vec2(px.x*3.,0.)).a,rt=texture2D(M,u+vec2(px.x*3.,0.)).a;
+      float wet=(dn-up)*.12+(rt-lt)*.05;
+      vec3 o=mix(c,fog,m);o+=wet*(1.-abs(m*2.-1.)*.5);gl_FragColor=vec4(clamp(o,0.,1.),1.);}`,
     /* balls of energy, on a clear background: 0 = Rasengan, 1 = Fireball, 2 = Hollow Purple / Chidori, 3 = Blue Lapse / Red Reversal */
     orb: NOISE + `uniform float kind,power;uniform vec3 c1,c2;void main(){vec2 p=(u-.5)*2.;float r=length(p),a=atan(p.y,p.x);vec3 o=vec3(0.);float al=0.;
       if(kind<.5){float R=.48+.04*power,z=sqrt(max(0.,1.-r*r/(R*R)));float in1=smoothstep(R+.015,R-.035,r);
