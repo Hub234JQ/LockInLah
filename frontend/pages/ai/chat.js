@@ -571,6 +571,12 @@ document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==
 async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
+    if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
+    if(t)t.value='';
+    openReviPage(false,typed);
+    return;
+  }
   /* New design: what the app already knows is answered at once, without AI */
   if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;

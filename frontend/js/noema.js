@@ -805,6 +805,10 @@ body.noe-on #app{max-width:1600px!important}
 .noe-picture{position:relative;display:grid;animation:noe-w .5s ease;grid-template-rows:minmax(0,1fr) auto;gap:6px;width:min(100% - 24px,560px);justify-self:center;min-height:0;padding:4px 0 8px}
 #noe.awake .noe-picture{max-width:calc(100% - 490px)}
 @container(max-width:939px){#noe.awake .noe-picture{max-width:calc(100% - 24px)}}
+#noe-art{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#noe-art a{color:#86e9ff}
+#noe-art label{display:block;margin-top:10px}
+#noe #art-model{width:100%;max-width:100%}
 .noe-photo{display:grid;min-height:0;place-items:center;font-size:13px;color:#cfc4ec}
 .noe-photo a{display:grid;place-items:center;min-height:0;height:100%;width:100%}
 .noe-photo img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:14px;background:#fff;box-shadow:0 10px 40px #05030fb3}
@@ -1229,9 +1233,52 @@ body.noe-on #app{max-width:1600px!important}
       $('textarea').focus();
     } catch { if (turn === S.turn) showAnswer('', 'Could not open this image. Try a JPEG, PNG or WebP.', true); }
   }
+  async function drawPicture(q, prompt) {
+    halt(); S.ask = null; ideas([]);
+    const turn = S.turn, controller = S.abort = new AbortController();
+    const report = message => showAnswer(q,message,true,true);
+    const setup = message => {
+      report(message);
+      $('.noe-words').insertAdjacentHTML('beforeend','<button type="button" class="noe-chip" data-noe="art-setup">Set up image generation</button>');
+    };
+    try {
+      if (!prompt) return report('What should I draw? Try “Draw a lighthouse at sunset”.');
+      if (S.image) return report('Remove the attachment first. Image generation currently uses text only.');
+      const checkpoint = window.reviArt.model();
+      if (!checkpoint) return setup('Choose an SDXL checkpoint in Revi settings to draw on this computer.');
+      setMode('think','Drawing…');
+      report('Drawing with ComfyUI. Stopping here stops waiting, but the job may continue on your computer.');
+      const file = await B().drawImage(checkpoint,prompt,controller.signal);
+      if (turn !== S.turn) return;
+      const img = new Image();
+      img.alt = prompt;
+      img.src = 'data:'+file.mimeType+';base64,'+file.data;
+      await img.decode();
+      const panel = $('.noe-picture');
+      if (turn !== S.turn || !panel) return;
+      panel.innerHTML = '<div class="noe-photo"><a title="Download image"></a></div><div class="noe-cap"><a>Download</a><button type="button" data-noe="close-picture">Close</button></div>';
+      for (const link of panel.querySelectorAll('a')) {
+        link.href=img.src;
+        link.download='Revi-'+Date.now()+'.'+file.mimeType.split('/')[1];
+      }
+      panel.querySelector('a').append(img);
+      $('.noe-spot').hidden=true; panel.hidden=false;
+      report('Created on this device with ComfyUI.');
+    } catch (error) {
+      if (turn !== S.turn) return;
+      setup(error.name==='TimeoutError'?'Still waiting after 20 minutes. Check the ComfyUI queue.':
+        error.message?.startsWith('ComfyUI')?error.message:'Could not load the local image. Check ComfyUI and browser permissions.');
+      const input=$('textarea');
+      if (!input.value) { input.value=q; grow(input); }
+    } finally {
+      if (turn===S.turn) { S.abort=null; setMode('idle'); }
+    }
+  }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q) return;
     S.waitQ = ''; closePicture(); wake(true);
+    const art = window.reviArt?.request(q);
+    if (typeof art === 'string') return drawPicture(q,art);
     if (!S.image && panelCommand(q)) return;
     if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { S.session = null; clearImage(); }
     const image = S.image;
@@ -1630,10 +1677,11 @@ body.noe-on #app{max-width:1600px!important}
         + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
         + `<div class="noe-opt"><span>AI<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`
         + `<div class="noe-opt noe-chats"><span>Chats<small>A temporary chat uses LM Studio only and clears when you leave. Rankings and previews still go online.</small></span><span><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End temporary' : 'Temporary chat'}</button></span></div>`
+        + (window.reviArt?.setup() || '')
         + '<details class="noe-more"><summary>More</summary><div id="noe-voices"></div>'
         + `<div class="noe-opt"><label for="noe-rate">Speaking speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
         + sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it') + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia') + '</details>');
-    if (which === 'set') refreshVoices();
+    if (which === 'set') {refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
   }
@@ -1651,7 +1699,11 @@ body.noe-on #app{max-width:1600px!important}
   }
   function act(b) {
     const a = b.dataset.noe;
-    if (a === 'temporary') {
+    if (a === 'art-setup') {
+      if (S.drawer !== 'set') openDrawer('set');
+      $('#noe-art').open=true; $('#art-find').focus();
+    }
+    else if (a === 'temporary') {
       openDrawer(S.drawer);
       if (S.session) { S.byVoice = false; $('textarea').value = ''; askNoema('New topic'); }
       else beginTemporary();

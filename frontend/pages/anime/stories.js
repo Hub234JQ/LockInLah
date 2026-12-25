@@ -36,7 +36,7 @@ const STORY_IMAGE_MODEL='google/gemini-2.5-flash-image';
 const storyImageKeyFor=provider=>ls.get(PROVS[provider].key,'');
 const storyImageType=mime=>/^image\/(png|jpeg|webp)$/.test(mime);
 const STORY_COMFY_MODEL='lil-story-comfy-checkpoint';
-const STORY_COMFY_URL='http://'+location.hostname+':8188';
+const STORY_COMFY_URL=ON_LOCALHOST?'http://'+location.hostname+':8188':'http://127.0.0.1:8188';
 const storyComfyModel=()=>ON_LOCALHOST?ls.get(STORY_COMFY_MODEL,''):'';
 const storyImageName=provider=>provider==='comfy'?'ComfyUI':PROVS[provider]?.name||'the image service';
 const storyImageLinks=()=>`<div class="row story-image-links" aria-label="Free image generators">
@@ -66,9 +66,8 @@ async function storyComfyFetch(path,options){
   if(!response.ok)throw new Error('ComfyUI returned HTTP '+response.status+'. Check its window for details.');
   return response;
 }
-async function storyComfyImage(checkpoint,text,kind){
-  const signal=AbortSignal.timeout(480000);
-  const [width,height]=kind==='cast'?[1024,768]:[768,1024];
+async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(480000)){
+  const [width,height]=kind==='revi'?[768,768]:kind==='cast'?[1024,768]:[768,1024];
   const prompt={
     '1':{class_type:'CheckpointLoaderSimple',inputs:{ckpt_name:checkpoint}},
     '2':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text}},
