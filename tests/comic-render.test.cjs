@@ -111,3 +111,10 @@ test('single participant direction uses controlled setting and respects access',
  c.storyAllowed=()=>false;
  assert.throws(()=>c.comicPrompt(scene,cast,{adult:true}));
 });
+test('setting validation explains the conflict and clears after editing',()=>{
+ const c=setup();
+ assert.match(c.comicRestriction({idea:'A 27-year-old at school'}),/School settings/);
+ assert.equal(c.comicRestriction({idea:'A 27-year-old at work'}),'');
+ assert.equal(c.comicRestriction({idea:'A 27-year-old at home'}),'');
+ assert.ok(c.comicRestricted({cast:['A 17-year-old']}));
+});

@@ -222,9 +222,14 @@ function comicOptions(){
 ${storyAllowed()?`    <label class="story-check"><input type="checkbox" id="cm-adult"${STORY.adult?' checked':''}> I’m 18+ · Enable erotic manga for this story</label>
     <small class="mut">The opening follows your idea. Original consenting adults aged 25+ only. LM Studio writes locally. Saved text may sync to your account. ComfyUI keeps files and history.</small>`:''}`;
 }
-function comicRestricted(data){
+function comicRestriction(data){
   const words=JSON.stringify(data).normalize('NFKC').replace(/[_-]/g,' ');
-  return /\b(?:underage|minor[s]?|child(?:ren)?|kids?|preteen|teen\w*|school\w*|loli\w*|shota\w*|young|youth\w*|infant|toddler|rape|forced|unconscious|photoreal\w*|realistic|live action|real person|celebrity|non consensual)\b|\b(?:[0-9]|1\d|2[0-4])\s*(?:years? old|yo\b|yrs?\b)|\baged?\s*(?:[0-9]|1\d|2[0-4])\b|未成年|幼女|小学生|中学生|高校生/i.test(words);
+  if(/\bschool\w*\b/i.test(words))return 'School settings are unavailable in 18+ mode, even for adult characters. Choose a private adult setting such as a home, or turn off 18+ for a non-explicit school story.';
+  if(/\b(?:underage|minor[s]?|child(?:ren)?|kids?|preteen|teen\w*|loli\w*|shota\w*|young|youth\w*|infant|toddler|rape|forced|unconscious|photoreal\w*|realistic|live action|real person|celebrity|non consensual)\b|\b(?:[0-9]|1\d|2[0-4])\s*(?:years? old|yo\b|yrs?\b)|\baged?\s*(?:[0-9]|1\d|2[0-4])\b|未成年|幼女|小学生|中学生|高校生/i.test(words))return 'Use original consenting adults aged 25+ in an illustrated setting.';
+  return '';
+}
+function comicRestricted(data){
+  return !!comicRestriction(data);
 }
 /* Adult artwork uses a controlled illustrated vocabulary. No free-form input goes into the diffusion prompt. */
 function comicPrompt(panel,cast,job={}){
