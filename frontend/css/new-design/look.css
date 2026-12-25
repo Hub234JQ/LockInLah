@@ -48,7 +48,7 @@
   .zone{background:none;border:0;border-radius:0;padding:0}
   .card{background:none;border-radius:10px;border-color:var(--line)}
   #app>.card,#app>.zone{border:0;border-radius:0;padding:0;background:none}
-  #app>.gap{height:26px}#app>:is(.zone,.card)+:is(.zone,.card,details){margin-top:28px}
+  #app>.gap{height:26px}#app>.set-tabs+.gap{display:none}#app>:is(.zone,.card)+:is(.zone,.card,details){margin-top:28px}
   :is(.zone,.card)>h3:first-child{font-size:16px;line-height:1.3}
   :is(.start-dialog,.ov-mbd,.modal,dialog,.modal-back) :is(.card,.zone){background:none}
 

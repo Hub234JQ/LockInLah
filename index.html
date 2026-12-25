@@ -958,6 +958,8 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .fb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}.fb-st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--line)}.fb-st.st-new{background:#f59e0b33;color:#f59e0b}.fb-st.st-doing{background:#60a5fa33;color:#60a5fa}.fb-st.st-fixed{background:#22c55e33;color:#22c55e}
 .fb-acts{margin-top:10px;gap:6px}.fb-filters{gap:6px;margin:12px 0}.fb-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.fb-note{font-style:italic}
 .ed-sec>summary{display:flex;align-items:baseline;gap:10px;cursor:pointer;list-style:none}.ed-sec>summary::-webkit-details-marker{display:none}.ed-sec>summary h3{margin:0}.ed-sec>summary::after{content:'+';margin-left:auto;color:var(--mut);font-size:20px}.ed-sec[open]>summary::after{content:'–'}
+.ed-name{display:flex;gap:8px}.ed-name input{flex:1;min-width:0;margin:0}.ed-name .btn{flex:none}
+.ed-topic{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;align-items:center;gap:8px;margin-top:8px}.ed-topic>b{color:var(--mut);font-size:14px}.ed-topic input{margin:0;min-width:0}.ed-topic .ed-del{width:44px;min-height:44px;padding:0;display:grid;place-items:center;color:var(--mut)}.ed-topic .ed-del:hover{color:var(--no)}.ed-topic .ed-del svg{margin:0}.ed-sure{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px}@media(max-width:600px){.ed-topic{grid-template-columns:26px minmax(0,1fr) auto}.ed-topic>.mut{display:none}}
 .ed-trk{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.ed-trk li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.ed-trk li>div{display:grid;gap:2px;min-width:0;flex:1}
 .role-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;background:var(--line);color:var(--fg)}.role-superadmin{background:#f59e0b33;color:#f59e0b}.role-admin{background:#a5b4fc33;color:#a5b4fc}.role-guest{opacity:.8}
 .own-cats{gap:6px;margin:12px 0 4px}.own-n{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--line);font-size:11.5px;font-weight:700;text-align:center;margin-left:4px}
@@ -1399,6 +1401,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:600px){.ch-sq{font-size:11.2cqi}.ch-sq .pc-anime{width:94%}}
 /* arcade: Sudoku, Mines, Block Drop */
 .arc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+/* the help line under a game: keys for a laptop, taps for a phone */
+.by-touch{display:none}@media(pointer:coarse){.by-keys{display:none}.by-touch{display:inline}}
+.su-tools{justify-content:center}
+@media(max-width:600px){.arc-bar.su-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-right:66px}.su-tools .chip{justify-content:center;width:auto;min-height:44px;padding:6px 2px;white-space:nowrap}.mi-stats::before{content:"";order:1;flex:0 0 100%;height:0}.mi-stats .chip{order:2;flex:1 1 0;justify-content:center;white-space:nowrap}}
 .arc-stats{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--mut)}.arc-stats b{color:var(--ink);font-variant-numeric:tabular-nums}
 .arc-msg{margin:10px 0 0;font-weight:600}.arc-msg.win{color:var(--ok)}.arc-msg.lose{color:var(--no)}
 .su-grid{display:grid;grid-template-columns:repeat(9,1fr);width:min(100%,460px);aspect-ratio:1;margin:0 auto;border:2px solid var(--ink);border-radius:8px;overflow:hidden;container-type:inline-size;background:var(--bg)}
@@ -4620,7 +4626,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .zone{background:none;border:0;border-radius:0;padding:0}
   .card{background:none;border-radius:10px;border-color:var(--line)}
   #app>.card,#app>.zone{border:0;border-radius:0;padding:0;background:none}
-  #app>.gap{height:26px}#app>:is(.zone,.card)+:is(.zone,.card,details){margin-top:28px}
+  #app>.gap{height:26px}#app>.set-tabs+.gap{display:none}#app>:is(.zone,.card)+:is(.zone,.card,details){margin-top:28px}
   :is(.zone,.card)>h3:first-child{font-size:16px;line-height:1.3}
   :is(.start-dialog,.ov-mbd,.modal,dialog,.modal-back) :is(.card,.zone){background:none}
 
@@ -4897,6 +4903,11 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .sem-ev{padding:9px 11px 10px;border:0;border-radius:4px;background:var(--zone)}.sem-ev strong{font-size:15px}.sem-ev .sem-evd{font-size:13px}
   /* Help: tabs on one line */
   .help-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto}.help-tabs .chip{flex:none!important;width:auto!important}
+  /* Projects: one line each, with the colour of its book */
+  .pj-grid{display:block;border-top:1px solid var(--line)}.pj-card{display:grid;grid-template-columns:7px minmax(0,1fr) auto auto;align-items:center;gap:3px 14px;margin:0;padding:12px 0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+  .pj-card::before{content:'';grid-row:1/3;grid-column:1;align-self:stretch;min-height:44px;border-radius:2px;background:var(--c)}.pj-head{display:contents}.pj-head b{grid-column:2;grid-row:1;font-size:17px;line-height:1.3}.pj-head .xio{grid-column:4;grid-row:1/3}.pj-head .xio summary{width:44px;height:44px;border-color:transparent;background:none}
+  .pj-meta{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px}.pj-row{color:var(--mut)}.pj-row.off,.pj-row .svi{display:none}.pj-card:not(:has(.pj-row:not(.off))) .pj-meta::after{content:'Empty so far';color:var(--mut)}
+  .pj-card .pj-open,.pj-card>.row{grid-column:3;grid-row:1/3;width:auto;min-width:76px;min-height:40px;margin:0;padding:6px 16px;font-size:15px}.pj-card>.row{padding:0}
   /* Settings: the small phone looks like the real bottom bar */
   .mob-prev-tab.ctr .ic{width:28px;height:28px;margin-top:0;background:none;color:inherit;box-shadow:none}.mob-prev-tab.ctr :is(svg,.svi){width:14px;height:14px}.mob-prev-tab .ic{border-radius:0}.mob-prev-tab.on .ic{background:none;color:var(--ink)}
   .mob-prev-tab::after{content:attr(title);font-size:8px;line-height:1;margin-top:-4px}.mob-prev-phone{box-shadow:none;border-color:var(--line)}.mob-prev-card{border-radius:6px;background:none}
@@ -4914,7 +4925,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 :root[data-design=new] .tb .btn:not(.alt,.bad):disabled{background:rgba(148,163,184,.22);border-color:transparent;color:#b6c2d6;opacity:1}
 @media(max-width:600px){:root[data-design=new]{
   .tb-deck{flex-direction:row;gap:9px}.tb-deck b{font-size:15px;line-height:1.3}
-  .su-pad+.arc-bar{justify-content:flex-start!important;gap:8px}
+  .arc-bar.su-tools{margin-right:0}
   .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf::-webkit-scrollbar{display:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
   .d2-next{margin-top:22px}.d2-next .btns{width:100%}.d2-next .btn{flex:1;white-space:nowrap}
@@ -11234,8 +11245,8 @@ function suHTML(){
     <div class="arc-stats" style="margin:10px 0"><span>Time <b id="arc-time">${arcTime((s.end||Date.now())-s.start)}</b></span><span>Mistakes <b>${s.mistakes}</b></span>${Number.isFinite(best)?`<span>Best <b>${arcTime(best)}</b></span>`:''}</div>
     <div class="su-grid" role="grid" aria-label="Sudoku grid">${cells}</div>
     <div class="su-pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-arc="su-num" data-v="${d}"${left(d)<=0||s.won?' disabled':''} aria-label="Put ${d}">${d}<small>${Math.max(0,left(d))}</small></button>`).join('')}</div>
-    <div class="arc-bar" style="justify-content:center"><button class="chip${s.notesOn?' on':''}" data-arc="su-notes" aria-pressed="${s.notesOn}">✏️ Notes ${s.notesOn?'on':'off'}</button><button class="chip" data-arc="su-erase">⌫ Erase</button><button class="chip" data-arc="su-hint"${s.won?' disabled':''}>💡 Hint</button><button class="chip" data-arc="su-new" data-v="${s.lv}">↻ New puzzle</button></div>
-    ${s.won?`<p class="arc-msg win" role="status">Solved in ${arcTime(s.end-s.start)} with ${s.mistakes} mistake${s.mistakes===1?'':'s'}!${s.best?' New best time 🎉':''}</p>`:'<p class="mut" style="margin:6px 0 0;font-size:13px;text-align:center">Tap a square, then a number. Keys: 1–9, Backspace, arrows, N for notes.</p>'}`;
+    <div class="arc-bar su-tools"><button class="chip${s.notesOn?' on':''}" data-arc="su-notes" aria-pressed="${s.notesOn}" title="Write small numbers">Notes</button><button class="chip" data-arc="su-erase">Erase</button><button class="chip" data-arc="su-hint"${s.won?' disabled':''}>Hint</button><button class="chip" data-arc="su-new" data-v="${s.lv}" title="New puzzle">New</button></div>
+    ${s.won?`<p class="arc-msg win" role="status">Solved in ${arcTime(s.end-s.start)} with ${s.mistakes} mistake${s.mistakes===1?'':'s'}!${s.best?' New best time 🎉':''}</p>`:'<p class="mut" style="margin:6px 0 0;font-size:13px;text-align:center">Tap a square, then a number.<span class="by-keys"> Keys: 1–9, Backspace, arrows, N for notes.</span></p>'}`;
 }
 function suPut(d){
   const s=SU;if(!s||s.won||s.sel<0||s.given[s.sel])return;const i=s.sel;
@@ -11277,10 +11288,10 @@ function miHTML(){
     const txt=o?(mine?'💣':n||''):show?'💣':wrong?'❌':m.flag[i]?'🚩':'';
     return `<button class="mi-c${o||show?' o':''}${i===m.boom?' boom':''}${n?' n'+n:''}" data-arc="mi-cell" data-v="${i}" aria-label="${o?(mine?'Mine':n?n+' mines near':'Empty'):m.flag[i]?'Flagged':'Closed'}">${txt}</button>`}).join('');
   return `${arcLevels('mi-new',m.lv,MI_LV)}
-    <div class="arc-stats" style="margin:10px 0"><span>Mines left <b>${m.m-flags}</b></span><span>Time <b id="arc-time">${arcTime(m.start?(m.end||Date.now())-m.start:0)}</b></span>${Number.isFinite(best)?`<span>Best <b>${arcTime(best)}</b></span>`:''}
+    <div class="arc-stats mi-stats" style="margin:10px 0"><span>Mines left <b>${m.m-flags}</b></span><span>Time <b id="arc-time">${arcTime(m.start?(m.end||Date.now())-m.start:0)}</b></span>${Number.isFinite(best)?`<span>Best <b>${arcTime(best)}</b></span>`:''}
       <button class="chip${m.flagMode?' on':''}" data-arc="mi-flagmode" aria-pressed="${m.flagMode}">🚩 Flag mode ${m.flagMode?'on':'off'}</button><button class="chip" data-arc="mi-new" data-v="${m.lv}">↻ New game</button></div>
     <div class="mi-wrap"><div class="mi-grid" style="grid-template-columns:repeat(${m.w},var(--s));--s:${s}" role="grid" aria-label="Mines board">${cells}</div></div>
-    ${m.won?`<p class="arc-msg win" role="status">Cleared in ${arcTime(m.end-m.start)}!${m.best?' New best time 🎉':''}</p>`:m.over?'<p class="arc-msg lose" role="status">Boom! You hit a mine. Press New game to try again.</p>':'<p class="mut" style="margin:8px 0 0;font-size:13px;text-align:center">Click to open. Right-click, long-press or Flag mode to place a flag. Click a number whose mines are all flagged to open the squares around it.</p>'}`;
+    ${m.won?`<p class="arc-msg win" role="status">Cleared in ${arcTime(m.end-m.start)}!${m.best?' New best time 🎉':''}</p>`:m.over?'<p class="arc-msg lose" role="status">Boom! You hit a mine. Press New game to try again.</p>':'<p class="mut" style="margin:8px 0 0;font-size:13px;text-align:center"><span class="by-keys">Click to open. Right-click to place a flag. Click a number whose mines are all flagged to open the squares around it.</span><span class="by-touch">Tap to open. Hold to place a flag. Tap a number whose mines are all flagged to open the squares around it.</span></p>'}`;
 }
 
 /*@file frontend/pages/games/block-drop.js*/
@@ -11377,7 +11388,7 @@ function bdHTML(){
       ${!b.started||b.over?`<button class="btn" data-arc="bd-start">${b.over?'Play again':'Start'}</button>`:`<button class="btn alt" data-arc="bd-key" data-v="pause" id="bd-pause">${b.paused?'▶ Resume':'⏸ Pause'}</button><button class="chip" data-arc="bd-start">↻ Restart</button>`}</div></div>
     ${b.over?`<p class="arc-msg${b.best&&b.score?' win':''}" role="status" style="text-align:center">Game over: ${b.score} points, ${b.lines} line${b.lines===1?'':'s'}.${b.best&&b.score?' New best score 🎉':''}</p>`:''}
     <div class="bd-pad" aria-label="Controls"><button data-arc="bd-key" data-v="left" aria-label="Move left">◀</button><button data-arc="bd-key" data-v="rot" aria-label="Turn">⟳</button><button data-arc="bd-key" data-v="right" aria-label="Move right">▶</button><button data-arc="bd-key" data-v="hold" aria-label="Hold">Hold</button><button data-arc="bd-key" data-v="drop" aria-label="Drop">⤓</button></div>
-    <p class="mut" style="margin:8px 0 0;font-size:12.5px;text-align:center">Keys: ← → move, ↑/X turn, C hold, ↓ down, Space drop, P pause · Mobile: swipe board to move/drop, tap to turn.</p>`;
+    <p class="mut" style="margin:8px 0 0;font-size:12.5px;text-align:center"><span class="by-keys">Keys: ← → move, ↑ or X turn, C hold, ↓ down, Space drop, P pause.</span><span class="by-touch">Swipe the board to move or drop. Tap it to turn.</span></p>`;
 }
 function bdStats(){for(const [id,v] of [['bd-score',BD.score],['bd-lines',BD.lines],['bd-level',BD.level]]){const e=document.getElementById(id);if(e)e.textContent=v}const p=document.getElementById('bd-pause');if(p)p.textContent=BD.paused?'▶ Resume':'⏸ Pause'}
 function bdCell(ctx,x,y,s,col,ghost){
@@ -29433,7 +29444,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=455; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=456; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -35414,34 +35425,33 @@ function projects(){
     const row=(on,ico,t)=>`<div class="pj-row${on?'':' off'}">${ic(ico)}<span title="${esc(t)}">${esc(t)}</span></div>`;
     const quiz=ovQuizSummary([{id}]);
     const qTxt=quiz.next?`${quiz.next.name} · ${quizDateLabel(quiz.next.date)}`
-      :quiz.t?`${quiz.t} active questions`
+      :quiz.t?`${quiz.t} questions`
       :quiz.active?'Quiz ready to set up':quiz.past?`Past quizzes (${quiz.past})`:'No quiz';
     const tTxt=trk==null?'':trk.length?(left?`${left} to do`:'All done'):'No tracker';
     const eTxt=ev?`${ev.title} · ${ovWhen(ovIn(ev.date)).toLowerCase()}`:'No upcoming';
     return `<div class="pj-meta">${row(!!quiz.active,'book',qTxt)}${trk?row(trk.length,'clipboard',tTxt):''}${row(!!ev,'calendar',eTxt)}</div>`};
-  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
+  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"${NEW_DESIGN?` style="${ndBook(id,name)}"`:''}><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=edProj(EDP),built=EDP==='aml';
     if(p){
-      const topic=([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="row" style="margin-bottom:8px"><b style="color:var(--co);width:34px">${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" style="flex:1 1 220px" aria-label="Topic ${esc(c)} name"><span class="mut">${k} question${k===1?'':'s'}</span>${built?'':EDDEL===c?`<button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button>`:`<button class="chip" data-td="${esc(c)}">Delete</button>`}</div>`};
+      const topic=([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="ed-topic"><b>${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" aria-label="Topic ${esc(c)} name"><span class="mut">${k} question${k===1?'':'s'}</span>${built?'':EDDEL===c?`<span class="ed-sure"><button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button></span>`:`<button class="chip ed-del" data-td="${esc(c)}" title="Delete topic" aria-label="Delete ${esc(n)}">${ic('trash')}</button>`}</div>`};
       /* trackers that belong to this project (signed-in only); editing opens the Tracker page's own edit form */
       let trks=null;if(trackerUser()){try{trks=tkLoad().people.filter(x=>x.proj===p.id)}catch(e){trks=[]}}
       const isOpen=(PROJ?PROJ.id:'aml')===p.id;
       const trkHTML=trks==null?'<p class="mut">Sign in to use the Tracker.</p>'
         :trks.length?`<ul class="ed-trk">${trks.map(x=>{const left=(x.todo||[]).filter(t=>!t.done).length,steps=(x.steps||[]).length;return `<li><div><b>${esc(x.name)}</b><span class="mut">${steps} step${steps===1?'':'s'} · ${left} to do${x.repo?' · 🔗 '+esc(x.repo):''}</span></div>${isOpen?`<button class="chip" data-a="ed-tk" data-v="${esc(x.id)}">✏️ Edit</button>`:''}</li>`}).join('')}</ul>${isOpen?'':'<p class="mut">Open this project to edit its tracker.</p>'}`
         :`<p class="mut">No tracker yet.</p>${isOpen?'<button class="chip" data-a="tracker-open">Open Tracker</button>':''}`;
-      h=`<div class="top"><button class="btn alt" data-a="edback">${ic('chevl')}<span>Projects</span></button></div><div class="gap"></div>
-      <section class="zone"><h3 style="margin-bottom:12px">📁 Edit project</h3>
-      <label class="lbl" for="edname" style="display:block;margin-top:0">Project name</label><input type="text" id="edname" maxlength="60" value="${esc(p.name)}">
-      <div class="gap"></div><div class="row"><button class="btn" data-a="edsave">Save name</button><button class="btn alt" data-a="edback">Cancel</button></div><p class="mut" id="edmsg" role="status">${esc(EDMSG)}</p></section>
+      h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="edback" title="Back to Projects" aria-label="Back to Projects">${ic('chevl')}</button><h2 style="margin:0">Edit project</h2></div><div class="gap"></div>
+      <section class="zone">
+      <label class="lbl" for="edname" style="display:block;margin-top:0">Project name</label><div class="ed-name"><input type="text" id="edname" maxlength="60" value="${esc(p.name)}"><button class="btn" data-a="edsave">Save name</button></div><p class="mut" id="edmsg" role="status">${esc(EDMSG)}</p></section>
       <div class="gap"></div>
-      <details class="zone ed-sec" open><summary><h3>📚 Quiz</h3><span class="mut">${p.labs.length} topic${p.labs.length===1?'':'s'} · ${p.qs.length} questions</span></summary>
-      <p class="lbl">Topics</p>${p.labs.map(topic).join('')}
+      <details class="zone ed-sec" open><summary><h3>Quiz</h3><span class="mut">${p.labs.length} topic${p.labs.length===1?'':'s'} · ${p.qs.length} questions</span></summary>
+      ${p.labs.map(topic).join('')}
       ${built?`<p class="mut" style="margin-top:6px">This is the built-in quiz: you can rename its topics. To delete topics or add files, <button class="linkbtn" data-a="edcopy">make an editable copy</button>.</p>`:`<div class="row" style="margin-top:6px"><button class="chip" data-addto="${p.id}">+ Add files (new topics)</button></div>`}
       <div class="gap"></div><div class="row"><button class="btn" data-a="edsave-quiz">Save topics</button></div><p class="mut" role="status">${esc(EDQMSG)}</p></details>
       <div class="gap"></div>
-      <details class="zone ed-sec" open><summary><h3>📋 Tracker</h3><span class="mut">${trks==null?'sign in':trks.length?trks.length+' tracker'+(trks.length===1?'':'s'):'none yet'}</span></summary>${trkHTML}</details>`;
+      <details class="zone ed-sec" open><summary><h3>Tracker</h3><span class="mut">${trks==null?'sign in':trks.length?trks.length+' tracker'+(trks.length===1?'':'s'):'none yet'}</span></summary>${trkHTML}</details>`;
       app.innerHTML=h;return;
     }
     EDP=null;
@@ -38401,19 +38411,22 @@ function ovRename(){
 }
 /*@file frontend/pages/projects/edit-project.js*/
 let EDQMSG='';
+/* saving the open project loads the page again, so the "saved" words wait here */
+const edReload=(which,msg)=>{try{sessionStorage.setItem('rq-ed-msg',which+msg)}catch(e){}location.reload()};
+try{const m=sessionStorage.getItem('rq-ed-msg');if(m){sessionStorage.removeItem('rq-ed-msg');if(m[0]==='q')EDQMSG=m.slice(1);else EDMSG=m.slice(1)}}catch(e){}
 const edIsOpen=id=>(PROJ?PROJ.id:'aml')===id;
 /* Edit project: the name, and the quiz topics, save separately */
 function edSave(){
   const nm=((document.getElementById('edname')||{}).value||'').trim();if(!nm){EDMSG='The project needs a name.';return projects()}
   const id=EDP;if(!renameProj(id,nm)){EDMSG='Could not save.';return projects()}
-  if(edIsOpen(id)){location.reload();return}
+  if(edIsOpen(id))return edReload('n','Name saved ✓');
   EDMSG='Name saved ✓';projects();
 }
 function edSaveQuiz(){
   const id=EDP;
   if(id==='aml'){const t={};document.querySelectorAll('[data-tn]').forEach(i=>{const v=i.value.trim();if(v)t[i.dataset.tn]=v.slice(0,80)});ls.set(AMLTK,t)}
   else{const p=PROJS.find(x=>x.id===id);if(!p)return;document.querySelectorAll('[data-tn]').forEach(i=>{const l=p.labs.find(x=>x[0]===i.dataset.tn);const v=i.value.trim();if(l&&v)l[1]=v.slice(0,80)});if(!saveProjs()){EDQMSG='Browser storage is full.';return projects()}}
-  if(edIsOpen(id)){location.reload();return}
+  if(edIsOpen(id))return edReload('q','Topics saved ✓');
   EDQMSG='Topics saved ✓';projects();
 }
 function edDelTopic(c){
@@ -40840,7 +40853,7 @@ const CHANGES=[
     'Anime Cam: Anime Character replaces Anime Face. A whole character copies your face, arms, fingers and legs. Four worlds, each with a female and a male character',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
-    'Help and What’s new show a short clip and where to go, with no long text','Alerts: the tab names and numbers no longer overlap on a phone',
+    'Help and What’s new show a short clip and where to go, with no long text','Alerts: the tab names and numbers no longer overlap on a phone','Projects is now a list with the colour of each book, and Edit project fits on one screen','Sudoku and Mines: every button fits beside the round button on a phone',
     'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
     'The menu shows your profile picture',
     'The shortcut circles are solid, so they stay readable over any page',

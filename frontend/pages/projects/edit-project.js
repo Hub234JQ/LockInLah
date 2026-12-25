@@ -1,17 +1,20 @@
 let EDQMSG='';
+/* saving the open project loads the page again, so the "saved" words wait here */
+const edReload=(which,msg)=>{try{sessionStorage.setItem('rq-ed-msg',which+msg)}catch(e){}location.reload()};
+try{const m=sessionStorage.getItem('rq-ed-msg');if(m){sessionStorage.removeItem('rq-ed-msg');if(m[0]==='q')EDQMSG=m.slice(1);else EDMSG=m.slice(1)}}catch(e){}
 const edIsOpen=id=>(PROJ?PROJ.id:'aml')===id;
 /* Edit project: the name, and the quiz topics, save separately */
 function edSave(){
   const nm=((document.getElementById('edname')||{}).value||'').trim();if(!nm){EDMSG='The project needs a name.';return projects()}
   const id=EDP;if(!renameProj(id,nm)){EDMSG='Could not save.';return projects()}
-  if(edIsOpen(id)){location.reload();return}
+  if(edIsOpen(id))return edReload('n','Name saved ✓');
   EDMSG='Name saved ✓';projects();
 }
 function edSaveQuiz(){
   const id=EDP;
   if(id==='aml'){const t={};document.querySelectorAll('[data-tn]').forEach(i=>{const v=i.value.trim();if(v)t[i.dataset.tn]=v.slice(0,80)});ls.set(AMLTK,t)}
   else{const p=PROJS.find(x=>x.id===id);if(!p)return;document.querySelectorAll('[data-tn]').forEach(i=>{const l=p.labs.find(x=>x[0]===i.dataset.tn);const v=i.value.trim();if(l&&v)l[1]=v.slice(0,80)});if(!saveProjs()){EDQMSG='Browser storage is full.';return projects()}}
-  if(edIsOpen(id)){location.reload();return}
+  if(edIsOpen(id))return edReload('q','Topics saved ✓');
   EDQMSG='Topics saved ✓';projects();
 }
 function edDelTopic(c){

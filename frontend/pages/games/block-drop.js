@@ -91,7 +91,7 @@ function bdHTML(){
       ${!b.started||b.over?`<button class="btn" data-arc="bd-start">${b.over?'Play again':'Start'}</button>`:`<button class="btn alt" data-arc="bd-key" data-v="pause" id="bd-pause">${b.paused?'▶ Resume':'⏸ Pause'}</button><button class="chip" data-arc="bd-start">↻ Restart</button>`}</div></div>
     ${b.over?`<p class="arc-msg${b.best&&b.score?' win':''}" role="status" style="text-align:center">Game over: ${b.score} points, ${b.lines} line${b.lines===1?'':'s'}.${b.best&&b.score?' New best score 🎉':''}</p>`:''}
     <div class="bd-pad" aria-label="Controls"><button data-arc="bd-key" data-v="left" aria-label="Move left">◀</button><button data-arc="bd-key" data-v="rot" aria-label="Turn">⟳</button><button data-arc="bd-key" data-v="right" aria-label="Move right">▶</button><button data-arc="bd-key" data-v="hold" aria-label="Hold">Hold</button><button data-arc="bd-key" data-v="drop" aria-label="Drop">⤓</button></div>
-    <p class="mut" style="margin:8px 0 0;font-size:12.5px;text-align:center">Keys: ← → move, ↑/X turn, C hold, ↓ down, Space drop, P pause · Mobile: swipe board to move/drop, tap to turn.</p>`;
+    <p class="mut" style="margin:8px 0 0;font-size:12.5px;text-align:center"><span class="by-keys">Keys: ← → move, ↑ or X turn, C hold, ↓ down, Space drop, P pause.</span><span class="by-touch">Swipe the board to move or drop. Tap it to turn.</span></p>`;
 }
 function bdStats(){for(const [id,v] of [['bd-score',BD.score],['bd-lines',BD.lines],['bd-level',BD.level]]){const e=document.getElementById(id);if(e)e.textContent=v}const p=document.getElementById('bd-pause');if(p)p.textContent=BD.paused?'▶ Resume':'⏸ Pause'}
 function bdCell(ctx,x,y,s,col,ghost){

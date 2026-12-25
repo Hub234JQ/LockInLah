@@ -27,9 +27,9 @@ function miHTML(){
     const txt=o?(mine?'💣':n||''):show?'💣':wrong?'❌':m.flag[i]?'🚩':'';
     return `<button class="mi-c${o||show?' o':''}${i===m.boom?' boom':''}${n?' n'+n:''}" data-arc="mi-cell" data-v="${i}" aria-label="${o?(mine?'Mine':n?n+' mines near':'Empty'):m.flag[i]?'Flagged':'Closed'}">${txt}</button>`}).join('');
   return `${arcLevels('mi-new',m.lv,MI_LV)}
-    <div class="arc-stats" style="margin:10px 0"><span>Mines left <b>${m.m-flags}</b></span><span>Time <b id="arc-time">${arcTime(m.start?(m.end||Date.now())-m.start:0)}</b></span>${Number.isFinite(best)?`<span>Best <b>${arcTime(best)}</b></span>`:''}
+    <div class="arc-stats mi-stats" style="margin:10px 0"><span>Mines left <b>${m.m-flags}</b></span><span>Time <b id="arc-time">${arcTime(m.start?(m.end||Date.now())-m.start:0)}</b></span>${Number.isFinite(best)?`<span>Best <b>${arcTime(best)}</b></span>`:''}
       <button class="chip${m.flagMode?' on':''}" data-arc="mi-flagmode" aria-pressed="${m.flagMode}">🚩 Flag mode ${m.flagMode?'on':'off'}</button><button class="chip" data-arc="mi-new" data-v="${m.lv}">↻ New game</button></div>
     <div class="mi-wrap"><div class="mi-grid" style="grid-template-columns:repeat(${m.w},var(--s));--s:${s}" role="grid" aria-label="Mines board">${cells}</div></div>
-    ${m.won?`<p class="arc-msg win" role="status">Cleared in ${arcTime(m.end-m.start)}!${m.best?' New best time 🎉':''}</p>`:m.over?'<p class="arc-msg lose" role="status">Boom! You hit a mine. Press New game to try again.</p>':'<p class="mut" style="margin:8px 0 0;font-size:13px;text-align:center">Click to open. Right-click, long-press or Flag mode to place a flag. Click a number whose mines are all flagged to open the squares around it.</p>'}`;
+    ${m.won?`<p class="arc-msg win" role="status">Cleared in ${arcTime(m.end-m.start)}!${m.best?' New best time 🎉':''}</p>`:m.over?'<p class="arc-msg lose" role="status">Boom! You hit a mine. Press New game to try again.</p>':'<p class="mut" style="margin:8px 0 0;font-size:13px;text-align:center"><span class="by-keys">Click to open. Right-click to place a flag. Click a number whose mines are all flagged to open the squares around it.</span><span class="by-touch">Tap to open. Hold to place a flag. Tap a number whose mines are all flagged to open the squares around it.</span></p>'}`;
 }
 

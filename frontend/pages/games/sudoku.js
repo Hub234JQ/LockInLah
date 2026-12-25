@@ -88,8 +88,8 @@ function suHTML(){
     <div class="arc-stats" style="margin:10px 0"><span>Time <b id="arc-time">${arcTime((s.end||Date.now())-s.start)}</b></span><span>Mistakes <b>${s.mistakes}</b></span>${Number.isFinite(best)?`<span>Best <b>${arcTime(best)}</b></span>`:''}</div>
     <div class="su-grid" role="grid" aria-label="Sudoku grid">${cells}</div>
     <div class="su-pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-arc="su-num" data-v="${d}"${left(d)<=0||s.won?' disabled':''} aria-label="Put ${d}">${d}<small>${Math.max(0,left(d))}</small></button>`).join('')}</div>
-    <div class="arc-bar" style="justify-content:center"><button class="chip${s.notesOn?' on':''}" data-arc="su-notes" aria-pressed="${s.notesOn}">✏️ Notes ${s.notesOn?'on':'off'}</button><button class="chip" data-arc="su-erase">⌫ Erase</button><button class="chip" data-arc="su-hint"${s.won?' disabled':''}>💡 Hint</button><button class="chip" data-arc="su-new" data-v="${s.lv}">↻ New puzzle</button></div>
-    ${s.won?`<p class="arc-msg win" role="status">Solved in ${arcTime(s.end-s.start)} with ${s.mistakes} mistake${s.mistakes===1?'':'s'}!${s.best?' New best time 🎉':''}</p>`:'<p class="mut" style="margin:6px 0 0;font-size:13px;text-align:center">Tap a square, then a number. Keys: 1–9, Backspace, arrows, N for notes.</p>'}`;
+    <div class="arc-bar su-tools"><button class="chip${s.notesOn?' on':''}" data-arc="su-notes" aria-pressed="${s.notesOn}" title="Write small numbers">Notes</button><button class="chip" data-arc="su-erase">Erase</button><button class="chip" data-arc="su-hint"${s.won?' disabled':''}>Hint</button><button class="chip" data-arc="su-new" data-v="${s.lv}" title="New puzzle">New</button></div>
+    ${s.won?`<p class="arc-msg win" role="status">Solved in ${arcTime(s.end-s.start)} with ${s.mistakes} mistake${s.mistakes===1?'':'s'}!${s.best?' New best time 🎉':''}</p>`:'<p class="mut" style="margin:6px 0 0;font-size:13px;text-align:center">Tap a square, then a number.<span class="by-keys"> Keys: 1–9, Backspace, arrows, N for notes.</span></p>'}`;
 }
 function suPut(d){
   const s=SU;if(!s||s.won||s.sel<0||s.given[s.sel])return;const i=s.sel;

@@ -447,34 +447,33 @@ function projects(){
     const row=(on,ico,t)=>`<div class="pj-row${on?'':' off'}">${ic(ico)}<span title="${esc(t)}">${esc(t)}</span></div>`;
     const quiz=ovQuizSummary([{id}]);
     const qTxt=quiz.next?`${quiz.next.name} · ${quizDateLabel(quiz.next.date)}`
-      :quiz.t?`${quiz.t} active questions`
+      :quiz.t?`${quiz.t} questions`
       :quiz.active?'Quiz ready to set up':quiz.past?`Past quizzes (${quiz.past})`:'No quiz';
     const tTxt=trk==null?'':trk.length?(left?`${left} to do`:'All done'):'No tracker';
     const eTxt=ev?`${ev.title} · ${ovWhen(ovIn(ev.date)).toLowerCase()}`:'No upcoming';
     return `<div class="pj-meta">${row(!!quiz.active,'book',qTxt)}${trk?row(trk.length,'clipboard',tTxt):''}${row(!!ev,'calendar',eTxt)}</div>`};
-  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
+  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"${NEW_DESIGN?` style="${ndBook(id,name)}"`:''}><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=edProj(EDP),built=EDP==='aml';
     if(p){
-      const topic=([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="row" style="margin-bottom:8px"><b style="color:var(--co);width:34px">${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" style="flex:1 1 220px" aria-label="Topic ${esc(c)} name"><span class="mut">${k} question${k===1?'':'s'}</span>${built?'':EDDEL===c?`<button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button>`:`<button class="chip" data-td="${esc(c)}">Delete</button>`}</div>`};
+      const topic=([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="ed-topic"><b>${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" aria-label="Topic ${esc(c)} name"><span class="mut">${k} question${k===1?'':'s'}</span>${built?'':EDDEL===c?`<span class="ed-sure"><button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button></span>`:`<button class="chip ed-del" data-td="${esc(c)}" title="Delete topic" aria-label="Delete ${esc(n)}">${ic('trash')}</button>`}</div>`};
       /* trackers that belong to this project (signed-in only); editing opens the Tracker page's own edit form */
       let trks=null;if(trackerUser()){try{trks=tkLoad().people.filter(x=>x.proj===p.id)}catch(e){trks=[]}}
       const isOpen=(PROJ?PROJ.id:'aml')===p.id;
       const trkHTML=trks==null?'<p class="mut">Sign in to use the Tracker.</p>'
         :trks.length?`<ul class="ed-trk">${trks.map(x=>{const left=(x.todo||[]).filter(t=>!t.done).length,steps=(x.steps||[]).length;return `<li><div><b>${esc(x.name)}</b><span class="mut">${steps} step${steps===1?'':'s'} · ${left} to do${x.repo?' · 🔗 '+esc(x.repo):''}</span></div>${isOpen?`<button class="chip" data-a="ed-tk" data-v="${esc(x.id)}">✏️ Edit</button>`:''}</li>`}).join('')}</ul>${isOpen?'':'<p class="mut">Open this project to edit its tracker.</p>'}`
         :`<p class="mut">No tracker yet.</p>${isOpen?'<button class="chip" data-a="tracker-open">Open Tracker</button>':''}`;
-      h=`<div class="top"><button class="btn alt" data-a="edback">${ic('chevl')}<span>Projects</span></button></div><div class="gap"></div>
-      <section class="zone"><h3 style="margin-bottom:12px">📁 Edit project</h3>
-      <label class="lbl" for="edname" style="display:block;margin-top:0">Project name</label><input type="text" id="edname" maxlength="60" value="${esc(p.name)}">
-      <div class="gap"></div><div class="row"><button class="btn" data-a="edsave">Save name</button><button class="btn alt" data-a="edback">Cancel</button></div><p class="mut" id="edmsg" role="status">${esc(EDMSG)}</p></section>
+      h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="edback" title="Back to Projects" aria-label="Back to Projects">${ic('chevl')}</button><h2 style="margin:0">Edit project</h2></div><div class="gap"></div>
+      <section class="zone">
+      <label class="lbl" for="edname" style="display:block;margin-top:0">Project name</label><div class="ed-name"><input type="text" id="edname" maxlength="60" value="${esc(p.name)}"><button class="btn" data-a="edsave">Save name</button></div><p class="mut" id="edmsg" role="status">${esc(EDMSG)}</p></section>
       <div class="gap"></div>
-      <details class="zone ed-sec" open><summary><h3>📚 Quiz</h3><span class="mut">${p.labs.length} topic${p.labs.length===1?'':'s'} · ${p.qs.length} questions</span></summary>
-      <p class="lbl">Topics</p>${p.labs.map(topic).join('')}
+      <details class="zone ed-sec" open><summary><h3>Quiz</h3><span class="mut">${p.labs.length} topic${p.labs.length===1?'':'s'} · ${p.qs.length} questions</span></summary>
+      ${p.labs.map(topic).join('')}
       ${built?`<p class="mut" style="margin-top:6px">This is the built-in quiz: you can rename its topics. To delete topics or add files, <button class="linkbtn" data-a="edcopy">make an editable copy</button>.</p>`:`<div class="row" style="margin-top:6px"><button class="chip" data-addto="${p.id}">+ Add files (new topics)</button></div>`}
       <div class="gap"></div><div class="row"><button class="btn" data-a="edsave-quiz">Save topics</button></div><p class="mut" role="status">${esc(EDQMSG)}</p></details>
       <div class="gap"></div>
-      <details class="zone ed-sec" open><summary><h3>📋 Tracker</h3><span class="mut">${trks==null?'sign in':trks.length?trks.length+' tracker'+(trks.length===1?'':'s'):'none yet'}</span></summary>${trkHTML}</details>`;
+      <details class="zone ed-sec" open><summary><h3>Tracker</h3><span class="mut">${trks==null?'sign in':trks.length?trks.length+' tracker'+(trks.length===1?'':'s'):'none yet'}</span></summary>${trkHTML}</details>`;
       app.innerHTML=h;return;
     }
     EDP=null;
