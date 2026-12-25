@@ -1,4 +1,4 @@
-const test = require('node:test'), assert = require('node:assert'), { read, label, safe } = require('../js/video-shrink.js');
+const test = require('node:test'), assert = require('node:assert'), { read, label, safe } = require('../frontend/js/video-shrink.js');
 const names = (...files) => label(files.map(f => typeof f === 'string' ? { ...read(f, 'My Folder'), height: 0 } : { ...read(f[0], 'My Folder'), height: f[1] })).map(x => x.name);
 test('episodes get leading zeros and sort in order', () => assert.deepEqual(names('Blue Sky Ep 10.mp4', 'Blue Sky Ep 2.mp4', 'Blue Sky Ep 1.webm'), ['Blue Sky - Episode 01', 'Blue Sky - Episode 02', 'Blue Sky - Episode 10']));
 test('two sizes of one episode stay apart', () => assert.deepEqual(names(['Blue Sky - 01 [1080p].mp4', 1080], ['Blue Sky - 01 [720p].mp4', 720], ['Blue Sky - 02 [720p].mp4', 720]), ['Blue Sky - Episode 01 - 720p', 'Blue Sky - Episode 01 - 1080p', 'Blue Sky - Episode 02']));

@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const window = {};
-for (const file of ['js/revi-models.js','js/revi-session.js']) runInNewContext(read(file),{window});
+for (const file of ['frontend/js/revi-models.js','frontend/js/revi-session.js']) runInNewContext(read(file),{window});
 const {plan,explicit} = window.reviSession;
 
 test('temporary requests leave ordinary arithmetic alone',()=>{

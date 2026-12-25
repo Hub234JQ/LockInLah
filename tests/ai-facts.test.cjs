@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert/strict');
-global.window = globalThis; require('../js/ai-facts.js');
+global.window = globalThis; require('../frontend/js/ai-facts.js');
 const now = new Date(2026, 11, 24, 13, 40), sum = q => aiFacts.sum(q, now);
 test('dates are exact', () => {
   assert.match(sum('how many days until 14 feb'), /^52 days until Sunday,? 14 February 2027\. That is 7 weeks and 3 days\.$/);

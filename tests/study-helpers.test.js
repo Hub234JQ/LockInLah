@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import S from '../js/study-helpers.js';
+import S from '../frontend/js/study-helpers.js';
 
 const good = '[\n  {\n    "t": "s",\n    "q": "Write SQL for product_code",\n    "c": "# table\\n# code | price",\n    "a": "SELECT product_code",\n    "k": [\n      "WHERE selling_price > 15"\n    ],\n    "l": "S1"\n  }\n]';
 test('a clean reply, a fenced reply and an object with questions are all read', () => {

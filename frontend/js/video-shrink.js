@@ -1,0 +1,188 @@
+/* LockInLah — "Make smaller" tab of Smart Watch Folder. The page part: files, names, queue and results.
+   The work is done in frontend/js/video-shrink-worker.js, on this device. Originals are only read, never changed or deleted. */
+(function () {
+  /* ---------- names: "Title - Episode 03 - 720p" ---------- */
+  const JUNK = /\b(?:x ?26[45]|h ?26[45]|hevc|avc|av1|vp9|10 ?bits?|8 ?bits?|web ?-?dl|web ?-?rip|web|blu ?-?ray|b[dr] ?-?rip|dvd ?-?rip|hdtv|aac|flac|opus|ddp? ?\d(?: ?\d)?|dual audio|multi ?subs?|60 ?fps|uhd|fhd)\b/gi;
+  const SIZE = /\b(?:\d{3,4}p|4k|\d{3,4} ?[x×] ?\d{3,4})\b/gi;
+  const FIND = [
+    [/\bs(?:eason)? ?(\d{1,2}) ?[-. ]? ?e(?:p(?:isode)?)? ?(\d{1,4})\b/i, m => ({ season: +m[1], number: +m[2] })],
+    [/\bep(?:isode|s)?[ .#-]*(\d{1,4})\b/i, m => ({ number: +m[1] })], [/\bpart[ .#-]*(\d{1,3})\b/i, m => ({ number: +m[1], word: 'Part' })], [/\b(?:vol(?:ume)?)[ .#-]*(\d{1,3})\b/i, m => ({ number: +m[1], word: 'Volume' })],
+    [/\be(\d{1,3})\b/i, m => ({ number: +m[1] })], [/(?: - |#)(\d{1,3})(?=$| )(?:v\d)?/, m => ({ number: +m[1] })], [/ (\d{1,3})(?:v\d)?$/, m => ({ number: +m[1] })], [/^(\d{1,3})(?= - |$)/, m => ({ number: +m[1] })]
+  ];
+  const tidy = s => s.replace(/\(\s*\)|\[\s*\]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–_.,]+|[\s\-–_.,]+$/g, '');
+  const safe = s => tidy(String(s).replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')).slice(0, 150).trim() || 'Video';
+  function read(name, folder = '') {
+    let s = name.replace(/\.[^.]+$/, ''); if (!/ /.test(s)) s = s.replace(/[._]+/g, ' ').replace(/ /.test(s.replace(/[._]+/g, ' ')) ? /(?!)/ : /-+/g, ' '); else s = s.replace(/_+/g, ' ');
+    s = tidy(s.replace(SIZE, ' ').replace(/^\s*\[[^\]]*\]/, ' ').replace(JUNK, ' ').replace(/\[[^\]]*\]/g, ' '));
+    for (const [find, get] of FIND) {
+      const m = find.exec(s); if (!m) continue; const before = tidy(s.slice(0, m.index)), after = tidy(s.slice(m.index + m[0].length));
+      return { title: polish(before || folder || after || 'Video'), extra: before || folder ? after : '', word: 'Episode', season: 0, ...get(m) };
+    }
+    return { title: polish(s || folder || 'Video'), extra: '', word: '', season: 0, number: null };
+  }
+  const polish = t => t === t.toLowerCase() ? t.replace(/(^|[\s(])\p{L}/gu, c => c.toUpperCase()) : t;
+  /* fills in .name for a list of { title, season, word, number, extra, height, custom } */
+  function label(list) {
+    const same = x => [x.title.toLowerCase(), x.season, x.word, x.number, x.extra.toLowerCase()].join('|'), count = {}, wide = {};
+    for (const x of list) { count[same(x)] = (count[same(x)] || 0) + 1; const t = x.title.toLowerCase(); wide[t] = Math.max(wide[t] || 2, String(x.number ?? '').length); }
+    for (const x of list) x.name = x.custom || safe([x.title, x.number == null ? '' : `${x.season > 1 ? `Season ${String(x.season).padStart(2, '0')} ` : ''}${x.word} ${String(x.number).padStart(wide[x.title.toLowerCase()], '0')}`, x.extra, count[same(x)] > 1 && x.height ? x.height + 'p' : ''].filter(Boolean).join(' - '));
+    return list.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }) || a.season - b.season || a.word.localeCompare(b.word) || (a.number ?? 0) - (b.number ?? 0) || (a.height || 0) - (b.height || 0));
+  }
+  if (typeof module !== 'undefined') { module.exports = { read, label, safe }; return; }
+
+  /* ---------- state: kept while you look at other pages ---------- */
+  const KEY = 'rq-shrink', FORMATS = { av1: ['Smallest', 'AV1. Plays in Chrome, Edge, Firefox, VLC and most phones from 2022 on.'], hevc: ['Phones and TVs', 'HEVC. Plays on iPhones and most phones and TVs from 2017 on. Not in every browser.'], avc: ['Plays everywhere', 'H.264. Works on almost any device, but saves less space.'] };
+  const S = { list: [], want: 'av1', sort: false, folder: null, now: null, worker: null, paused: false, note: '', el: null, awake: null, looking: null };
+  try { const k = JSON.parse(localStorage.getItem(KEY)) || {}; if (FORMATS[k.want]) S.want = k.want; S.sort = !!k.sort; } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ want: S.want, sort: S.sort })); } catch {} };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mb = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e8 ? Math.round(n / 1e6) + ' MB' : (n / 1e6).toFixed(1) + ' MB';
+  const span = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : s >= 90 ? Math.round(s / 60) + ' min' : Math.max(1, Math.round(s)) + ' s';
+  const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600); return (h ? h + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
+  const able = () => 'VideoEncoder' in window && !!navigator.storage?.getDirectory && 'WebAssembly' in window;
+  const isVideo = n => /\.(mp4|webm|m4v)$/i.test(n);
+  const LABEL = { done: 'Optimized', larger: 'Kept original - output was larger', review: 'Needs review', failed: 'Needs review', cancelled: 'Cancelled', wait: 'Waiting' };
+  const newWorker = () => new Worker('./frontend/js/video-shrink-worker.js?v=1', { type: 'module' });
+  let count = 0;
+
+  async function add(files) {
+    let skipped = 0, again = 0;
+    for (const { file, folder } of files) {
+      if (!isVideo(file.name) || !file.size) { skipped++; continue; }
+      if (S.list.some(x => x.file.name === file.name && x.file.size === file.size && x.file.lastModified === file.lastModified)) { again++; continue; }
+      S.list.push({ id: `shrink-${Date.now().toString(36)}-${++count}`, file, ...read(file.name, folder), height: 0, state: 'wait', part: 0 });
+    }
+    S.note = [skipped && `${skipped} other file${skipped > 1 ? 's' : ''} skipped (only MP4 and WebM).`, again && `${again} already in the list.`].filter(Boolean).join(' ');
+    label(S.list); draw(); look();
+  }
+  /* sizes and lengths, so names and rows are complete before you start */
+  function look() {
+    if (S.looking || !able()) return; const x = S.list.find(i => !i.looked); if (!x) return;
+    const w = S.looking = newWorker(), end = () => { clearTimeout(t); w.terminate(); S.looking = null; x.looked = true; label(S.list); draw(); look(); }, t = setTimeout(end, 20000);
+    w.onerror = end; w.onmessage = ({ data }) => { if (data.type === 'looked') Object.assign(x, { height: Math.min(data.width, data.height), width: data.width, tall: data.height, codec: data.codec, seconds: data.seconds }); end(); };
+    w.postMessage({ cmd: 'look', file: x.file });
+  }
+  async function scan(dir, name, out = [], deep = 0) {
+    for await (const [n, h] of dir.entries()) { if (h.kind === 'directory') { if (deep < 4 && !/^(done|haven't done)$/i.test(n)) await scan(h, n, out, deep + 1); } else if (isVideo(n)) out.push({ file: await h.getFile(), folder: name }); if (out.length >= 500) break; }
+    return out;
+  }
+  async function pickFolder(use) {
+    try { return await window.showDirectoryPicker({ mode: use, id: use === 'read' ? 'shrink-from' : 'shrink-to' }); }
+    catch (e) { if (e.name !== 'AbortError') { S.note = 'That folder could not be opened. Try another one.'; draw(); } return null; }
+  }
+
+  /* ---------- the queue, one video at a time ---------- */
+  function start() {
+    if (S.now) return; const x = S.list.find(i => i.state === 'wait'); if (!x) { S.awake?.release?.().catch(() => {}); S.awake = null; draw(); return; }
+    if (!S.awake) navigator.wakeLock?.request('screen').then(l => { S.awake = l; }, () => {});
+    S.now = x; Object.assign(x, { state: 'run', text: 'Starting', part: 0, left: null, result: null, saved: '', problem: '' }); label(S.list);
+    const w = S.worker = newWorker(); w.onerror = e => { e.preventDefault?.(); finish(x, { state: 'failed', problem: 'The video tools could not load. Check your internet and try again.' }); };
+    w.onmessage = ({ data }) => {
+      if (S.now !== x) return;
+      if (data.type === 'step') { x.text = data.text; x.part = data.part; x.left = data.left; bar(x); }
+      else if (data.type === 'cancelled') finish(x, { state: 'cancelled' });
+      else if (data.type === 'failed') finish(x, x.result?.made && !x.saved ? { state: x.result.status, problem: `The copy is ready but could not be saved: ${data.message} Use Save copy.` } : { state: 'failed', problem: data.message });
+      else if (data.type === 'result') { x.result = data.result; x.result.made ? S.folder ? store(x, w) : finish(x, { state: data.result.status }) : S.folder && S.sort ? store(x, w) : finish(x, { state: data.result.status }); }
+      else if (data.type === 'saved') { x.saved = data.path; if (x.result.made) x.result.made = null; finish(x, { state: x.result.status }); }
+    };
+    w.postMessage({ cmd: 'shrink', file: x.file, want: S.want, name: x.id }); draw();
+  }
+  function store(x, w) {
+    x.text = 'Saving to your folder'; x.part = 1; bar(x);
+    if (x.result.made) w.postMessage({ cmd: 'save', name: x.id, folder: S.folder, sub: S.sort ? 'done' : '', base: safe(x.name), type: x.result.type });
+    else w.postMessage({ cmd: 'copy', file: x.file, folder: S.folder, sub: "haven't done", base: safe(x.name), ext: x.file.name.match(/\.[^.]+$/)[0].toLowerCase() });
+  }
+  function finish(x, more) { Object.assign(x, more); S.worker?.terminate(); S.worker = null; S.now = null; S.paused = false; draw(); if (!S.halt) start(); else { S.halt = false; S.awake?.release?.().catch(() => {}); S.awake = null; } }
+  function pause() { if (!S.now) return; S.paused = !S.paused; S.worker.postMessage({ cmd: S.paused ? 'pause' : 'resume' }); draw(); }
+  function cancel(x, all) {
+    if (S.now !== x) return; S.halt = !!all; x.text = 'Stopping and cleaning up'; bar(x); const w = S.worker; w.postMessage({ cmd: 'cancel', name: x.id });
+    setTimeout(async () => { if (S.now === x && S.worker === w) { w.terminate(); await clear(x.id); finish(x, { state: 'cancelled' }); } }, 6000);
+  }
+  async function clear(name) { try { await (await navigator.storage.getDirectory()).removeEntry(name); } catch {} }
+  /* temporary files left by a closed tab */
+  function sweep() {
+    if (!able()) return; navigator.locks?.request('lockinlah-shrink', { ifAvailable: true }, async lock => {
+      if (!lock) return; try { const root = await navigator.storage.getDirectory(); for await (const name of root.keys()) if (name.startsWith('shrink-') && !S.list.some(x => x.id === name)) await clear(name); } catch {}
+      await new Promise(() => {}); // held while this tab is open, so another tab does not clear our files
+    });
+  }
+  function saveCopy(x) {
+    const a = document.createElement('a'), url = URL.createObjectURL(x.result.made); a.href = url; a.download = `${safe(x.name)}.${x.result.type}`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); x.saved = 'your downloads'; draw();
+  }
+  addEventListener('beforeunload', e => { if (S.now) e.preventDefault(); });
+
+  /* ---------- the page ---------- */
+  function css() {
+    if (document.getElementById('shrink-css')) return; const s = document.createElement('style'); s.id = 'shrink-css';
+    s.textContent = `.shr{display:grid;gap:16px}.shr p{margin:0}.shr-pick,.shr-go{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.shr-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;align-items:start}.shr-set .field{margin:0;display:grid;gap:5px;min-width:0}.shr-set select{width:100%}.shr small{font-weight:400}
+.shr-check{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-size:14px;line-height:1.4}.shr-check input{flex:none;width:18px;height:18px;margin:1px 0 0}
+.shr-group{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}.shr-title{display:grid;gap:5px;max-width:520px;margin:0}
+.shr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.shr-name{display:flex;align-items:center;gap:6px;min-width:0}.shr-name input{flex:1;min-width:0;width:100%}.shr-row small{overflow-wrap:anywhere}
+.shr-act{display:flex;gap:6px;align-items:flex-start}.shr-wide{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.shr-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.shr-bar i{display:block;height:100%;width:0;background:var(--co,#6b8afd);transition:width .3s}
+.shr-tag{display:inline-block;font-size:13px;font-weight:650;padding:3px 9px;border-radius:7px;border:1px solid var(--line)}.shr-tag.done{color:var(--ok);background:var(--okz);border-color:transparent}.shr-tag.review,.shr-tag.failed{color:var(--no);background:var(--noz);border-color:transparent}
+.shr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px 14px;margin:0}.shr-facts div{min-width:0}.shr-facts dt{font-size:12.5px;color:var(--mut)}.shr-facts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.shr details summary{cursor:pointer;font-size:14px;padding:4px 0}.shr-points{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:6px 0 0;padding:0}.shr-points li{font-size:13px;border:1px solid var(--line);border-radius:7px;padding:3px 8px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.shr-row{grid-template-columns:minmax(0,1fr)}.shr-act{flex-wrap:wrap}.shr-pick .btn,.shr-pick .chip{flex:1 1 140px}}`;
+    document.head.append(s);
+  }
+  const act = (a, id, text, cls = 'chip') => `<button type="button" class="${cls}" data-shr="${a}" data-id="${id}">${text}</button>`;
+  function row(x) {
+    const run = S.now === x, r = x.result, ended = !run && x.state !== 'wait', ext = r?.type || (/\.webm$/i.test(x.file.name) && S.want === 'av1' ? 'webm' : 'mp4');
+    return `<li class="shr-row" data-row="${x.id}"><div class="shr-name"><input type="text" data-shr-name="${x.id}" value="${esc(x.name)}" maxlength="150" aria-label="New file name"${run || x.saved ? ' disabled' : ''}><span class="mut">.${ext}</span></div>
+      <div class="shr-act">${run ? act('pause', x.id, S.paused ? 'Resume' : 'Pause') + act('cancel', x.id, 'Cancel') : (r?.made && (!S.folder || x.problem) ? act('save', x.id, x.saved ? 'Save again' : 'Save copy', 'btn') : '') + (ended && x.state !== 'done' ? act('retry', x.id, 'Retry') : '') + act('drop', x.id, 'Remove')}</div>
+      <small class="mut shr-wide">${esc(x.file.name)} · ${mb(x.file.size)}${x.width ? ` · ${x.width} × ${x.tall}` : ''}${x.codec ? ' · ' + esc(x.codec) : ''}${x.seconds ? ' · ' + clock(x.seconds) : ''}</small>
+      ${run ? `<div class="shr-wide"><p class="mut" role="status" data-shr-text></p><div class="shr-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>` : ''}
+      ${ended ? `<div class="shr-wide"><span class="shr-tag ${x.state}">${LABEL[x.state]}</span>${x.saved ? ` <small class="mut">Saved to ${esc(x.saved)}</small>` : ''}</div>` : ''}
+      ${ended && (r?.reason || x.problem) ? `<p class="shr-wide">${esc(x.problem || r.reason)}</p>` : ''}
+      ${ended && r?.after ? `<dl class="shr-facts shr-wide"><div><dt>Original</dt><dd>${mb(r.before)}</dd></div><div><dt>New</dt><dd>${mb(r.after)}</dd></div><div><dt>Saved</dt><dd>${Math.round((1 - r.after / r.before) * 100)}%</dd></div><div><dt>Resolution</dt><dd>${r.width} × ${r.height}</dd></div><div><dt>Format</dt><dd>${esc(r.from)} → ${esc(r.to)}</dd></div><div><dt>Quality (VMAF)</dt><dd>${r.mean.toFixed(1)} of 100</dd></div></dl>
+        ${r.warnings.map(w => `<p class="shr-wide"><b>Check this:</b> ${esc(w)}</p>`).join('')}
+        <details class="shr-wide"><summary>Quality check: lowest scene ${r.worst.toFixed(1)}, needs 95 or more</summary><p class="mut">Every frame of the new file was played. ${r.frames.toLocaleString()} frames, length, frame rate, shape and sound match the original. Scores by time:</p><ul class="shr-points">${r.points.map(p => `<li>${clock(p.at)} <b>${p.value.toFixed(1)}</b></li>`).join('')}</ul></details>` : ''}</li>`;
+  }
+  function bar(x) {
+    const at = S.el?.querySelector(`[data-row="${x.id}"]`), t = at?.querySelector('[data-shr-text]'); if (!t) return;
+    const p = Math.round((x.part || 0) * 100), words = S.paused ? 'Paused' : `${x.text}${p ? ` ${p}%` : ''}${x.left ? `, about ${span(x.left)} left` : ''}`; if (t.textContent !== words) t.textContent = words;
+    const b = at.querySelector('.shr-bar'); b.setAttribute('aria-valuenow', p); b.firstElementChild.style.width = p + '%';
+  }
+  function draw() {
+    const el = S.el; if (!el?.isConnected) return; const focus = document.activeElement?.dataset?.shrName || '', open = new Set([...el.querySelectorAll('details[open]')].map(d => d.closest('[data-row]')?.dataset.row));
+    const picker = typeof window.showDirectoryPicker === 'function', groups = new Map(); for (const x of S.list) { const k = x.title; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+    const waiting = S.list.filter(x => x.state === 'wait').length, made = S.list.filter(x => x.result?.after), before = made.reduce((a, x) => a + x.result.before, 0), after = made.reduce((a, x) => a + x.result.after, 0);
+    el.innerHTML = `<section class="zone shr"><div><h3 style="margin:0 0 6px">Make videos smaller</h3><p class="mut">Makes a smaller copy that should look the same: same size on screen, frame rate, length and sound. Everything happens on this device, nothing is uploaded, and your originals are never changed or deleted.</p></div>
+      ${able() ? `<div class="shr-pick"><button type="button" class="btn" data-shr="files">Choose videos</button>${picker ? '<button type="button" class="btn alt" data-shr="folder">Choose a folder</button>' : ''}<input type="file" accept="video/mp4,video/webm,.mp4,.webm,.m4v" multiple hidden></div>
+      <div class="shr-set"><label class="field">Format<select data-shr-want${S.now ? ' disabled' : ''}>${Object.entries(FORMATS).map(([k, v]) => `<option value="${k}"${k === S.want ? ' selected' : ''}>${v[0]}</option>`).join('')}</select><small class="mut">${FORMATS[S.want][1]}</small></label>
+        ${picker ? `<div class="field"><span>Save copies in</span><div class="shr-pick"><button type="button" class="btn alt" data-shr="to"${S.now ? ' disabled' : ''}>${S.folder ? 'Change folder' : 'Choose where to save'}</button></div><small class="mut">${S.folder ? 'Saving to ' + esc(S.folder.name) : 'No folder yet. You can also save each copy when it is ready.'}</small></div>
+        ${S.folder ? `<label class="shr-check"><input type="checkbox" data-shr-sort${S.sort ? ' checked' : ''}${S.now ? ' disabled' : ''}><span>Sort into two folders<br><small class="mut">Smaller copies go in “done”. For the rest, a copy of the original goes in “haven't done”.</small></span></label>` : ''}` : ''}</div>` : '<p>This browser cannot do this. Use Chrome or Edge on a laptop.</p>'}
+      ${S.note ? `<p class="mut" role="status">${esc(S.note)}</p>` : ''}
+      ${S.list.length ? `<div class="shr-go"><button type="button" class="btn" data-shr="start"${S.now || !waiting ? ' disabled' : ''}>${S.now ? 'Working…' : `Start${waiting ? ` (${waiting})` : ''}`}</button>${S.now && waiting ? '<button type="button" class="chip" data-shr="stop">Stop all</button>' : ''}${!S.now ? '<button type="button" class="chip" data-shr="clear">Clear list</button>' : ''}
+        ${made.length ? `<span class="mut">${made.length} done, ${mb(before)} → ${mb(after)}, ${mb(before - after)} saved</span>` : ''}</div>${S.now ? '<p class="mut">Keep this tab open. You can use other pages of LockInLah while it works.</p>' : ''}` : ''}
+      ${[...groups].map(([title, list]) => `<div class="shr-group"><label class="field shr-title">Title<input type="text" data-shr-title="${esc(title)}" value="${esc(title)}" maxlength="120"${list.some(x => x === S.now) ? ' disabled' : ''}></label><ul style="list-style:none;margin:0;padding:0;display:grid;gap:10px">${list.map(row).join('')}</ul></div>`).join('')}</section>`;
+    for (const d of el.querySelectorAll('details')) if (open.has(d.closest('[data-row]').dataset.row)) d.open = true;
+    if (focus) el.querySelector(`[data-shr-name="${focus}"]`)?.focus(); if (S.now) bar(S.now);
+  }
+  async function click(e) {
+    const b = e.target.closest('[data-shr]'); if (!b) return; const a = b.dataset.shr, x = S.list.find(i => i.id === b.dataset.id);
+    if (a === 'files') S.el.querySelector('input[type=file]').click();
+    else if (a === 'folder') { const d = await pickFolder('read'); if (!d) return; S.note = 'Looking through the folder…'; draw(); try { const l = await scan(d, d.name); if (l.length) await add(l); else { S.note = 'No MP4 or WebM videos in that folder.'; draw(); } } catch { S.note = 'Some files in that folder could not be read.'; draw(); } }
+    else if (a === 'to') { const d = await pickFolder('readwrite'); if (d) { S.folder = d; draw(); } }
+    else if (a === 'start') start(); else if (a === 'stop') cancel(S.now, true); else if (a === 'pause') pause(); else if (a === 'cancel') cancel(x);
+    else if (a === 'retry') { await clear(x.id); Object.assign(x, { state: 'wait', result: null, problem: '', saved: '' }); draw(); if (!S.now) start(); }
+    else if (a === 'save') saveCopy(x);
+    else if (a === 'drop') { const go = () => { if (S.now === x) return; S.list = S.list.filter(i => i !== x); void clear(x.id); label(S.list); draw(); }; lost([x], go); }
+    else if (a === 'clear') lost(S.list, () => { if (S.now) return; for (const i of S.list) void clear(i.id); S.list = []; S.note = ''; draw(); });
+  }
+  /* a finished copy that was never saved would be lost */
+  function lost(list, go) { const n = list.filter(x => x.result?.made && !x.saved).length; if (n && typeof showModal === 'function') showModal('Remove without saving?', `${n === 1 ? 'A smaller copy has' : n + ' smaller copies have'} not been saved yet. Your original is safe.`, 'Remove', go, true); else go(); }
+  function change(e) {
+    const t = e.target;
+    if (t.type === 'file') { const l = [...t.files].map(file => ({ file, folder: '' })); t.value = ''; add(l); }
+    else if (t.dataset.shrWant !== undefined) { S.want = t.value; keep(); draw(); S.el.querySelector('[data-shr-want]')?.focus(); }
+    else if (t.dataset.shrSort !== undefined) { S.sort = t.checked; keep(); }
+    else if (t.dataset.shrName) { const x = S.list.find(i => i.id === t.dataset.shrName); x.custom = t.value.trim() ? safe(t.value) : ''; label(S.list); draw(); }
+    else if (t.dataset.shrTitle !== undefined) { const v = safe(t.value || t.dataset.shrTitle); for (const x of S.list) if (x.title === t.dataset.shrTitle && x !== S.now && !x.saved) { x.title = v; x.custom = ''; } label(S.list); draw(); }
+  }
+  window.shrinkMount = el => { css(); if (!S.el) sweep(); S.el = el; if (!el.dataset.shrink) { el.dataset.shrink = '1'; el.addEventListener('click', click); el.addEventListener('change', change); } draw(); look(); };
+  window.shrinkState = S;
+})();

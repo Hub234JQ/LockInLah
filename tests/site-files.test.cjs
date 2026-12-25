@@ -1,13 +1,13 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
-const files = read('src/order.txt').split('\n').filter(l => l && !l.startsWith('#'));
+const files = read('frontend/order.txt').split('\n').filter(l => l && !l.startsWith('#'));
 
 test('every source file is listed once and exists', () => {
   assert.equal(new Set(files).size, files.length);
-  const found = fs.readdirSync(path.join(root, 'src'), { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => fs.readdirSync(path.join(root, 'src', d.name)).map(f => `src/${d.name}/${f}`));
+  const found = ['frontend/pages', 'frontend/css'].flatMap(top => fs.readdirSync(path.join(root, top), { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => fs.readdirSync(path.join(root, top, d.name)).map(f => `${top}/${d.name}/${f}`)));
   assert.deepEqual(found.sort(), [...files].sort());
 });
-test('src and index.html hold the same code', async t => {
+test('frontend and index.html hold the same code', async t => {
   const { split } = await import('../tools/site.mjs');
   const parts = split(read('index.html'));
   const list = parts instanceof Map ? parts : new Map(Object.entries(parts));

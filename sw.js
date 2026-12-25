@@ -1,11 +1,12 @@
-const CACHE = 'revision-quiz-app-shell-v443';
+const CACHE = 'revision-quiz-app-shell-v444';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
 const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
   file => 'https://www.gstatic.com/firebasejs/11.0.2/' + file
 );
-const files = ['manifest.webmanifest', 'css/privacy.css', 'js/karaoke-romaji.js?v=4', 'js/phone-audio-relay.js?v=4', 'js/phone-audio-capture.js?v=1', 'js/compilation-export-worker.js?v=source-quality', 'js/watch-scene-scanner.js?v=1', 'js/watch-scene-worker.js?v=1', 'js/media-directory-workbook.js', 'js/private-manga.js?v=8', 'js/sg-mrt-classic.js?v=1', 'js/sg-mrt.js?v=12', 'js/guitar-chords.js?v=4', 'js/chess-3d-view.js?v=7', 'js/lang-learn.js?v=2', 'js/tcg-rules.js?v=4', 'js/tcg-battle.js?v=5', 'js/poke-tcg.js?v=30', 'js/chess-4d.js?v=3', 'js/analytics-media.js?v=27', 'js/ksing-analyzer.js?v=36', 'js/ideas.js?v=1', 'js/video-analyzer.js?v=17', 'js/study-helpers.js?v=5', 'js/office-view.js?v=1', 'js/daily-quiz.js?v=2', 'js/guide.js?v=2', 'js/site-debug.js?v=7', 'icons/badge-96.png', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico', 'js/storage-analyzer.js?v=13', 'js/cam-kit.js?v=1', 'js/anime-jutsu.js?v=4', 'js/anime-face.js?v=1', 'js/fog-mirror.js?v=4', 'js/admin-permissions.js?v=7', 'js/ai-server.js?v=8', 'js/ai-facts.js?v=2', 'js/revi-session.js?v=9', 'js/revi-models.js?v=2', 'js/revi-anime.js?v=2', 'js/noema.js?v=28'];
+const files = ['manifest.webmanifest', 'frontend/css/privacy.css', 'frontend/js/karaoke-romaji.js?v=4', 'frontend/js/phone-audio-relay.js?v=4', 'frontend/js/phone-audio-capture.js?v=1', 'frontend/js/compilation-export-worker.js?v=source-quality', 'frontend/js/watch-scene-scanner.js?v=1', 'frontend/js/watch-scene-worker.js?v=1', 'frontend/js/media-directory-workbook.js', 'frontend/js/private-manga.js?v=8', 'frontend/js/sg-mrt-classic.js?v=1', 'frontend/js/sg-mrt.js?v=12', 'frontend/js/guitar-chords.js?v=4', 'frontend/js/chess-3d-view.js?v=7', 'frontend/js/lang-learn.js?v=2', 'frontend/js/tcg-rules.js?v=4', 'frontend/js/tcg-battle.js?v=5', 'frontend/js/poke-tcg.js?v=30', 'frontend/js/chess-4d.js?v=3', 'frontend/js/analytics-media.js?v=27', 'frontend/js/ksing-analyzer.js?v=36', 'frontend/js/ideas.js?v=1', 'frontend/js/video-analyzer.js?v=17', 'frontend/js/study-helpers.js?v=5', 'frontend/js/office-view.js?v=1', 'frontend/js/daily-quiz.js?v=2', 'frontend/js/guide.js?v=2', 'frontend/js/site-debug.js?v=7', 'icons/badge-96.png', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico', 'frontend/js/storage-analyzer.js?v=13', 'frontend/js/cam-kit.js?v=1', 'frontend/js/anime-jutsu.js?v=4', 'frontend/js/anime-face.js?v=1', 'frontend/js/fog-mirror.js?v=4', 'frontend/js/admin-permissions.js?v=7', 'frontend/js/ai-server.js?v=8', 'frontend/js/ai-facts.js?v=2', 'frontend/js/revi-session.js?v=9', 'frontend/js/revi-models.js?v=2', 'frontend/js/revi-anime.js?v=2', 'frontend/js/noema.js?v=28'];
+const MOVED = [['js/', 'frontend/js/'], ['scenes/', 'assets/scenes/'], ['vendor/', 'frontend/libraries/']];
 const assets = new Set(files.map(path => new URL(path, app).href).concat(sdk));
 
 self.addEventListener('install', event => {
@@ -139,6 +140,12 @@ self.addEventListener('fetch', event => {
   const path = url.origin + url.pathname;
   if (request.method === 'GET' && path.startsWith(downloadRoot)) {
     event.respondWith(streamWatchDownload(request, path.slice(downloadRoot.length)));
+    return;
+  }
+  // The folders were renamed on 25 Dec 2026. A page that was already open, or saved data, may still ask for the old address.
+  const moved = MOVED.find(([from]) => path.startsWith(app + from));
+  if (request.method === 'GET' && request.mode !== 'navigate' && moved) {
+    event.respondWith(fetch(new URL(moved[1] + path.slice(app.length + moved[0].length) + url.search, app).href));
     return;
   }
   const streamRoot = new URL('watch-stream/', app).href;

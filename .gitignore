@@ -11,4 +11,4 @@ __pycache__/
 
 # Wrangler local cache (Cloudflare Worker dev)
 .wrangler/
-workers/.wrangler/
+backend/api/.wrangler/

@@ -24,30 +24,32 @@ During a song, open **Sync lyrics** for Earlier and Later controls or to match a
 If K Sing cannot find a full recording, paste an official YouTube link under **Choose a full recording** or select your own audio or video file. Availability depends on whether the provider allows playback in the site.
 
 Open **Anime Music → Rhythm → Play practice beat** for an easy round, or search for a song clip and choose a difficulty. Tap as the notes reach the line or use **D F J K**. **Pause** keeps your place. **Sound and timing** lets you adjust the note timing and tap sound.
-- **Admin → Users → Remove registration** preserves saved study data. Users can permanently delete their own account in Settings. The [inactivity job setup](tools/account-retention/README.md) covers audit, six-month reminders and one-year cleanup.
+- **Admin → Users → Remove registration** preserves saved study data. Users can permanently delete their own account in Settings. The [inactivity job setup](backend/account-cleanup/README.md) covers audit, six-month reminders and one-year cleanup.
 
 ### Phone Mic setup for the site owner
 
-The hosted site requires the `micRooms` block from the repository’s [Firestore rules](firestore/firestore.rules). In the Firebase rules editor, add that block inside `match /databases/{database}/documents` and publish. The block uses the existing `googleAccount()` helper. [Firebase rules editor](https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/security/rules)
+The hosted site requires the `micRooms` block from the repository’s [Firestore rules](backend/database/firestore.rules). In the Firebase rules editor, add that block inside `match /databases/{database}/documents` and publish. The block uses the existing `googleAccount()` helper. [Firebase rules editor](https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/security/rules)
 
 Sign in on the host device. In **K Sing → Phone Mic**, open a pairing link or QR code on your phone, tap **Start Mic**, and allow microphone access. On the host, open **Pitch Match** after pairing. For a duet, select **Phone 1** and **Phone 2** in the host pairing window and give each singer their own QR code. Each phone keeps a separate input. The pitch meter and song score use the first input, and the second input shows its own detected note. Pair on the same Wi-Fi if the audio connection stalls.
 
 ## Folder layout
 
-| Path | What it is |
-|---|---|
-| `index.html` | The whole app (HTML, CSS and JavaScript in one file) |
-| `sw.js`, `manifest.webmanifest` | Offline support and install details (must stay at the top level) |
-| `privacy.html`, `robots.txt` | Public pages and crawler settings |
-| `js/` | Background workers: karaoke romaji and video compilation export |
-| `icons/` | App icons and logo |
-| `assets/` | Link preview image |
-| `scenes/` | Anime quiz scene images |
-| `projects/` | Shared projects shown to every visitor |
-| `firestore/` | Firebase database security rules |
-| `tools/` | Windows music helper (source and download) |
-| `docs/` | Handoff notes and Tracker guide |
-| `.github/workflows/` | Builds the Windows music helper |
+| Folder or file | What it is |
+| --- | --- |
+| `frontend/` | Everything people see. [How it is split](frontend/README.md) |
+| `frontend/pages/` | What each page does, one folder for each feature |
+| `frontend/css/` | How it looks, with the same folder names |
+| `frontend/js/` | Bigger features in a file of their own |
+| `backend/` | What runs away from the page. [What is in it](backend/README.md) |
+| `backend/api/` | Cloudflare Workers for bus times and notifications |
+| `backend/database/` | Firestore rules |
+| `assets/`, `icons/` | Pictures, and the app icons |
+| `tools/` | Programs for your own laptop, and scripts used when changing the site |
+| `projects/` | Shared projects anyone can add |
+| `docs/` | Guides |
+| `tests/` | Automatic checks that run on every push |
+| `index.html` | The site itself. Made from `frontend/` with `node tools/site.mjs sync` |
+| `privacy.html`, `sw.js`, `manifest.webmanifest` | Privacy policy, offline use and the installed app. They must stay at the top. |
 
 ## Run locally
 
@@ -224,7 +226,7 @@ Select the **?** beside **Tracker** for a copyable Markdown example and a prompt
 
 With Google sign-in, choose **Live** at the top of the **Quiz** page to host up to 20 single-answer revision questions. Choose labs on the live game screen. Host anime rounds from **Games → Anime quiz → Live**. Players can open the QR link to join directly. Signed-in players use their display name, and guests enter a nickname. Players can also enter the six-character PIN manually. The host starts each round. Live anime rounds reveal automatically after everyone answers or time runs out. The host can also reveal early. Rooms expire after about four hours.
 
-The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.rules). Paste that whole file into Firebase console → Firestore → Rules and publish. Guests need **Anonymous** sign-in turned on under Authentication → Sign-in method. For long-term use, add a cleanup process for expired rooms and their subcollections.
+The full Firestore rules are in [backend/database/firestore.rules](backend/database/firestore.rules). Paste that whole file into Firebase console → Firestore → Rules and publish. Guests need **Anonymous** sign-in turned on under Authentication → Sign-in method. For long-term use, add a cleanup process for expired rooms and their subcollections.
 
 ## Import and export notices
 

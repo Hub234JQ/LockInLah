@@ -1,19 +1,19 @@
-// Pure helper logic copied verbatim from js/ksing-analyzer.js so it can be
+// Pure helper logic copied verbatim from frontend/js/ksing-analyzer.js so it can be
 // unit-tested with node:test without a browser or network.
 //
-// LIMIT (read before editing): js/ksing-analyzer.js is an IIFE and exports
+// LIMIT (read before editing): frontend/js/ksing-analyzer.js is an IIFE and exports
 // nothing, so these functions are COPIES, not imports. If you change norm,
-// parseLen or offsetHint in js/ksing-analyzer.js, mirror the change here or
+// parseLen or offsetHint in frontend/js/ksing-analyzer.js, mirror the change here or
 // the tests will silently stop guarding the real code. Keep the two byte-for-
 // byte identical. A future refactor that makes the analyzer export these would
 // let this file import them instead of copying them.
 
-// --- copied from js/ksing-analyzer.js: norm() ---
+// --- copied from frontend/js/ksing-analyzer.js: norm() ---
 export function norm(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+/g, '');
 }
 
-// --- copied from js/ksing-analyzer.js: parseLen() ---
+// --- copied from frontend/js/ksing-analyzer.js: parseLen() ---
 export function parseLen(lenStr) {
   const parts = String(lenStr || '').split(':').map(Number);
   if (parts.some(Number.isNaN)) return 0;
@@ -22,7 +22,7 @@ export function parseLen(lenStr) {
   return 0;
 }
 
-// --- copied from js/ksing-analyzer.js: offsetHint() ---
+// --- copied from frontend/js/ksing-analyzer.js: offsetHint() ---
 export function offsetHint(signed, absDiff) {
   const n = Number(signed);
   if (!Number.isFinite(n) || n === 0) {

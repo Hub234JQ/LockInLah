@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import R from '../js/tcg-rules.js';
+import R from '../frontend/js/tcg-rules.js';
 const get = id => R.BY[id];
 const seeded = n => () => { n = (n + 0x6d2b79f5) >>> 0; let t = Math.imul(n ^ n >>> 15, n | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const cardsOf = S => S.hand.length + S.deck.length + S.discard.length + S.prizes.length + [S.active, ...S.bench].filter(Boolean).reduce((n, u) => n + 1 + u.under.length + u.en.length, 0);

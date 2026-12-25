@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: tools/account-retention
+        working-directory: backend/account-cleanup
     env:
       LOCKINLAH_FIREBASE_PROJECT: revision-quiz-aab03
       LOCKINLAH_RETENTION_MODE: ${{ vars.LOCKINLAH_RETENTION_MODE }}

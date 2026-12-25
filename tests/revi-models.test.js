@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const window = {};
-runInNewContext(read('js/revi-models.js'),{window});
+runInNewContext(read('frontend/js/revi-models.js'),{window});
 const {task,candidates} = window.reviModels;
 const small = 'google/gemma-3-4b', large = 'google/gemma-3-12b-qat';
 

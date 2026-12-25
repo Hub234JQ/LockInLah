@@ -25,7 +25,7 @@ jobs:
           node-version: 22
 
       - name: Syntax-check K-Sing analyzer
-        run: node --check js/ksing-analyzer.js
+        run: node --check frontend/js/ksing-analyzer.js
 
       - name: Syntax-check index.html inline scripts
         run: node tests/check-index-html.mjs
