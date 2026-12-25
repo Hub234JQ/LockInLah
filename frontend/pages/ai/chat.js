@@ -366,7 +366,7 @@ function fillAsk(q=null,reveal=true){
   chatUI();
   if(slot)slot.innerHTML='';if(!CHATOPEN)return;
   renderChatThreads();
-  const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${mOpts(P_,cur)}</select>`:''}
+  const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${mOpts(P_,cur)}</select>`:'';if(pv==='lmstudio')lmsList()}
   const body=document.getElementById('chatbody');
   if(!document.getElementById('askmsgs'))body.innerHTML='<div id="askmsgs" style="display:contents"></div>';
   drawChat();
@@ -564,7 +564,7 @@ function screenCtx(){try{
   return 'Page: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+(title?' (heading "'+title.slice(0,80)+'")':'')+(on.length?'. Selected: '+on.join(', '):'')+'. '+(scrollY>40?'Scrolled down.':'At the top of the page.')
     +'\nVisible text, top to bottom:'+out.join('').replace(/\n+/g,'\n').slice(0,2500)+(typed.length?'\nTyped in boxes: '+typed.join('; '):'')+(pop.length?'\nOpen popup: '+pop.join('\n'):'');
 }catch(e){return ''}}
-const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+ansFmt(reveal)+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(notes?'\n\nCourse notes:\n'+notes:'');
+const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise. You cannot open pages, play music or press buttons here, so never say you did: say what to press.\n'+ansFmt(reveal)+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(notes?'\n\nCourse notes:\n'+notes:'');
 let ASK_BIG=false; /* the next question goes to the bigger model even if it has to be loaded first */
 /* you clicked into the box: the laptop's AI can read the open code file while you type */
 document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==='tk-codeask')&&VIEW==='tracker'){const c=tkCodeCtx(tkPid(),'',true);if(c)lmsPreRead(askBase(c.text,false,null,'')+'\n\nStudent asks: ')}});

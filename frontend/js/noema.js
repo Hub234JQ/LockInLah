@@ -701,7 +701,7 @@ body.noe-on #app{max-width:1600px!important}
 .noe-send{background:linear-gradient(135deg,#ff8a7c,#c58bff)!important;color:#160b2c!important;border:0}.noe-send:hover{filter:brightness(1.12)}
 .noe-mic.on{border-color:#ff8a7c;color:#ff8a7c;animation:noe-m 1.2s infinite}@keyframes noe-m{50%{box-shadow:0 0 0 6px #ff8a7c33}}
 .noe-draw{position:absolute;inset:0 0 0 auto;width:min(100%,360px);z-index:3;background:#0f0b22f5;border-left:1px solid #ffffff2b;padding:16px;overflow:auto;display:grid;gap:12px;align-content:start;animation:noe-d .28s ease}
-.noe-draw[hidden]{display:none}@keyframes noe-d{from{transform:translateX(40px);opacity:0}}
+.noe-draw[hidden],.noe-opt[hidden]{display:none}#noe .noe-draw,#noe .noe-more{grid-auto-rows:max-content}#noe .noe-opt{padding:2px 0 12px;line-height:1.35}#noe .noe-opt small{margin-top:2px}#noe .noe-opt:has(+.noe-more){border:0}.noe-chats{flex-wrap:wrap}.noe-chats>span+span{display:flex;gap:8px;flex-wrap:wrap}.noe-more{border-top:1px solid #ffffff1a;padding-top:4px}.noe-more[open]{display:grid;gap:12px}.noe-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}.noe-more summary::after{content:'';width:8px;height:8px;margin:-3px 0 0 auto;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.noe-more[open] summary::after{transform:rotate(-135deg);margin-top:4px}@keyframes noe-d{from{transform:translateX(40px);opacity:0}}
 .noe-draw header{display:flex;justify-content:space-between;align-items:center}.noe-draw h3{margin:0;font-size:17px;color:inherit}
 .noe-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid #ffffff1a;padding-bottom:8px}.noe-opt small{display:block;color:#b8add8;font-size:12.5px}
 .noe-opt select{max-width:180px;min-width:0;background:#1a1436;border:1px solid #ffffff33;border-radius:10px;padding:8px}
@@ -1052,9 +1052,9 @@ body.noe-on #app{max-width:1600px!important}
     if (ALSO[w]) return all.find(p => p[0] === ALSO[w]) || (ALSO[w] === 'daily-quiz' ? ['daily-quiz', 'Daily quiz'] : null);
     return w.length < 3 ? null : all.find(p => p[2] === w || p[0] === w) || all.find(p => p[2] === w.replace(/s$/, '') || p[2].startsWith(w + ' ')) || null;
   }
-  function openPage(page, label) {
+  function openPage(page, label, go) {
     halt(); const turn = S.turn; SFX.send(); burst(.6); setMode('speak', 'Opening ' + label); showAnswer('', `Opening ${label}.`, true); speak(`Opening ${label}.`, turn, label + 'を開きます。');
-    setTimeout(() => { if (turn === S.turn && $('.noe-words')) B().go(page); }, 1100);
+    setTimeout(() => { if (turn === S.turn && $('.noe-words')) go ? go() : B().go(page); }, 1100);
   }
   /* "submit report tomorrow at 3pm" becomes the words, a date and a time */
   function when(t) {
@@ -1154,6 +1154,8 @@ body.noe-on #app{max-width:1600px!important}
       return true;
     }
     if (m = t.match(/^(?:please |can you |could you )?(?:open|go to|show me|show|take me to|bring up|pull up) (.+?)(?: please)?$/)) { const p = findPage(m[1]); if (p) { openPage(p[0], p[1]); return true; } }
+    /* panels, games and settings that are not in the menu, like Music */
+    if (m = t.match(/^(?:please |can you |could you )?(?:(?:open|launch|go to|take me to|bring up) (.+?)|play (?:some |my |the )?(music|songs?))(?: please)?$/)) { const p = B().find?.(m[1] || m[2]); if (p) { openPage('', p.name, p.go); return true; } }
     return false;
   }
 
@@ -1586,15 +1588,16 @@ body.noe-on #app{max-width:1600px!important}
     return;
   }
   if (l) l.innerHTML = S.chat.length ? S.chat.map(m => `<div class="${m.role === 'user' ? 'me' : ''}">${speaker(m.role === 'user')}${m.role === 'user' ? esc(m.content) : (B().md || esc)(m.content)}</div>`).join('') : '<p>Nothing yet. Your chats stay on this device.</p>'; }
-  const sw = (k, name, sub) => `<div class="noe-opt"><span>${name}<small>${sub}</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${!!CFG[k]}" aria-label="${name}" data-noe="sw" data-k="${k}"><i></i></button></div>`;
+  const panelsOn = () => PANELS.some(p => CFG['panel_' + p[0]]);
+  const listenWay = () => CFG.ear && SR() ? 'name' : CFG.talk ? 'reply' : 'tap', soundWay = () => CFG.hum ? 'full' : CFG.sfx ? 'soft' : 'off';
+  const sw = (k, name, sub) => `<div class="noe-opt"><span>${name}<small>${sub}</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${k === 'panels' ? panelsOn() : !!CFG[k]}" aria-label="${name}" data-noe="sw" data-k="${k}"><i></i></button></div>`;
   function refreshVoices() {
     const box = $('#noe-voices');
     if (!box) return;
     const vs = voices().filter(v => !S.session || v.localService), mine = pickVoice()?.name;
     box.innerHTML = `<div class="noe-opt"><label for="noe-language">Spoken language<small>English text stays on screen</small></label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
       + (vs.length ? `<div class="noe-opt"><label for="noe-voice">Which voice</label><select id="noe-voice">${vs.map(v => `<option${v.name === mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
-      + (vs.length ? `<div class="noe-opt"><label for="noe-pitch">Voice pitch</label><select id="noe-pitch">${[[.94, 'Lower'], [1, 'Natural'], [1.04, 'Soft'], [1.12, 'Bright'], [1.2, 'Higher']].map(([n, label]) => `<option value="${n}"${(japanese() ? CFG.jaPitch || 1.12 : CFG.enPitch || 1.04) === n ? ' selected' : ''}>${label}</option>`).join('')}</select></div>
-        <button type="button" class="noe-chip" data-noe="preview">Test ${japanese() ? 'Japanese' : 'English'} voice</button>
+      + (vs.length ? `<button type="button" class="noe-chip" data-noe="preview">Test ${japanese() ? 'Japanese' : 'English'} voice</button>
         <small role="status" id="noe-test-status"></small>` : '')
       + (japanese() ? `<small>${vs.length ? 'Revi requests Japanese speech with the English answer. Missing translations may need a second request.' : missingVoice}</small>` : '');
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
@@ -1606,15 +1609,16 @@ body.noe-on #app{max-width:1600px!important}
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.session ? '<button type="button" class="noe-chip" data-noe="temporary">End temporary chat</button>' : S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
-      : '<div class="noe-opt"><span>This chat<small>Read it again, or start a new one</small></span><button type="button" class="noe-chip" data-noe="log">Open</button></div>'
-        + `<div class="noe-opt"><span>Temporary chat<small>LM Studio only. Clears on exit. Rankings and previews use the online catalogue.</small></span><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End' : 'Start'}</button></div>`
+      : sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser')
+        + `<div class="noe-opt"><label for="noe-when">Listen<small>Chrome may send your voice to Google</small></label><select id="noe-when">${[['tap', 'When I tap'], ['reply', 'After each reply'], ...(SR() ? [['name', 'When I say its name']] : [])].map(([v, t]) => `<option value="${v}"${listenWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
+        + `<div class="noe-opt" id="noe-name"${CFG.ear && SR() ? '' : ' hidden'}><label for="noe-ear">Name to say<small>Say “Hi ${esc(CFG.earName)}”</small></label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>`
+        + `<div class="noe-opt"><label for="noe-sound">Sounds</label><select id="noe-sound">${[['off', 'Off'], ['soft', 'Soft chimes'], ['full', 'Chimes and hum']].map(([v, t]) => `<option value="${v}"${soundWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
         + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
-        + '<details><summary>Side panels</summary>' + sw('panel_day','Today','Clock and classes') + sw('panel_todo','To do','Task list') + sw('panel_quiz','Quiz','Quiz progress') + sw('panel_next','Coming up','Upcoming deadlines') + '</details>'
-        + sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser') + sw('talk', 'Hands-free', 'Listens again after each reply') + (SR() ? sw('ear', 'Wake name', 'Say “Hi Revi” to start. Chrome may send sound to Google') + `<div class="noe-opt"><label for="noe-ear">Name to say</label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>` : '') + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia') + sw('sfx', 'Sound effects', 'Chimes and sweeps') + sw('hum', 'Background hum', 'A soft, low tone') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it')
-        + `<div class="noe-opt"><label for="noe-effects">Effects volume<small>Quieter while speaking or listening</small></label><select id="noe-effects">${[[.18,'Low'],[.35,'Medium'],[.5,'Full']].map(([v,label]) => `<option value="${v}"${(CFG.effectsLevel ?? .5) === v ? ' selected' : ''}>${label}</option>`).join('')}</select></div>`
-        + '<div id="noe-voices"></div>'
-        + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
-        + `<div class="noe-opt"><span>AI in use<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`);
+        + `<div class="noe-opt"><span>AI<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`
+        + `<div class="noe-opt noe-chats"><span>Chats<small>A temporary chat uses LM Studio only and clears when you leave. Rankings and previews still go online.</small></span><span><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End temporary' : 'Temporary chat'}</button></span></div>`
+        + '<details class="noe-more"><summary>More</summary><div id="noe-voices"></div>'
+        + `<div class="noe-opt"><label for="noe-rate">Speaking speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
+        + sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Reads your day the first time you wake it') + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia') + '</details>');
     if (which === 'set') refreshVoices();
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
@@ -1655,6 +1659,7 @@ body.noe-on #app{max-width:1600px!important}
     else if (a === 'yes' || a === 'no') answerAsk(a === 'yes');
     else if (a === 'log' || a === 'set') openDrawer(a); else if (a === 'close') { openDrawer(S.drawer); }
     else if (a === 'mute') { const on = !(CFG.voice || CFG.sfx || CFG.hum); CFG.voice = CFG.sfx = CFG.hum = on; saveCfg(); if (on) humOn(); else { humOff(); if (S.mode === 'speak' || S.utter) stop(); } muteIcon(); }
+    else if (a === 'sw' && b.dataset.k === 'panels') { const on = !panelsOn(); PANELS.forEach(p => { CFG['panel_' + p[0]] = on; }); saveCfg(); b.setAttribute('aria-checked', on); hud(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k.startsWith('panel_')) hud(); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'ear') { E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon() : earOff(); } if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
     else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); clearImage(); closePicture(); S.session = null; S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
     else if (a === 'setup') B().setup?.();
@@ -1709,14 +1714,14 @@ body.noe-on #app{max-width:1600px!important}
       if (id === 'noe-upload') { selectImage(e.target.files[0]); e.target.value = ''; }
       if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); } }
       if (id === 'noe-girl') { CFG.animeGirl = value; saveCfg(); displayMode(); $('#noe-girl-by').innerHTML = girlBy(); }
-      if (id === 'noe-language' || id === 'noe-voice' || id === 'noe-pitch') {
+      if (id === 'noe-language' || id === 'noe-voice') {
         if (id === 'noe-language') CFG.narration = value;
-        else if (id === 'noe-pitch') CFG[japanese() ? 'jaPitch' : 'enPitch'] = +value;
         else CFG[voiceKey()] = value;
         saveCfg(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
         if (pickVoice()) previewVoice();
       }
-      if (id === 'noe-effects') { CFG.effectsLevel = +value; saveCfg(); mixEffects(); }
+      if (id === 'noe-sound') { CFG.sfx = value !== 'off'; CFG.hum = value === 'full'; CFG.effectsLevel = value === 'soft' ? .25 : .5; saveCfg(); mixEffects(); CFG.hum ? humOn() : humOff(); SFX.listen(); muteIcon(); }
+      if (id === 'noe-when') { CFG.talk = value === 'reply'; CFG.ear = value === 'name'; saveCfg(); $('#noe-name').hidden = !CFG.ear; E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon() : earOff(); }
       if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); }
       if (id === 'noe-ear') { CFG.earName = value.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'Revi'; e.target.value = CFG.earName; saveCfg(); earOff(); earSoon(); }
     });

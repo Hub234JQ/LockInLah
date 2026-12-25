@@ -4104,47 +4104,35 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .ch-board.is-3d .ch-sq:hover .pc{transform:translateZ(15px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,44deg) * -0.78)) translateY(-22%) scale(1.2)}
 .ch-board.is-3d .ch-sq.sel .pc{transform:translateZ(18px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,44deg) * -0.78)) translateY(-25%) scale(1.22)}
 /*@file frontend/css/fun/edit-mode.css*/
-/* Fun Hub drag-and-drop Edit mode */
-.fun-ed-card{position:relative;cursor:grab!important;border-style:dashed!important;border-color:color-mix(in srgb,var(--co) 48%,var(--line))!important;transition:transform .15s ease,border-color .15s ease,opacity .15s ease}
-.fun-ed-card:active{cursor:grabbing!important}
-.fun-ed-card.dragging{opacity:.45;transform:scale(.96)}
-.fun-ed-card.drop-over,.fun-folder-sec.drop-over{outline:2px solid var(--co);outline-offset:2px;background:color-mix(in srgb,var(--co) 8%,var(--bg))!important}
-.fun-ed-top{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:2px}
-.fun-ed-del{margin-left:auto;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mut);display:grid;place-items:center;cursor:pointer;font-size:13px;line-height:1;flex:none}
-.fun-ed-del:hover{background:var(--no,#ef4444);color:#fff;border-color:transparent}
-.fun-ed-grip{color:var(--mut);font-size:14px;letter-spacing:-1px;pointer-events:none;opacity:.75;flex:none;line-height:1}
-/* Hide page back buttons when opened directly from the sidebar */
-body.from-sidebar .backbtn:not([data-rev]){display:none!important}
-/* K Sing Pitch Match panel: rock-steady layout (zero jumping/bouncing) + polished HUD */
-#kk-voice-status{flex:1 0 100%;display:block;min-height:20px;line-height:20px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-#kk-voice-panel{display:grid;gap:8px;margin-top:6px}
-#kk-voice-panel[hidden]{display:none}
-#kk-voice-status:empty{display:none}
-.kk-p1{--p:light-dark(#1d5fe0,#6ea8ff)}.kk-p2{--p:light-dark(#7c3aed,#c79bff)}
-strong.kk-p1,strong.kk-p2{color:var(--p)}
-.kk-match-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:34px}.kk-match-head>b{font:600 16px/1.2 'Space Grotesk',Inter,sans-serif}.kk-match-head>span{font-size:12.5px;flex:1;min-width:0}.kk-match-head .chip{flex:none;min-height:32px;padding:4px 10px;font-size:12.5px}
-.kk-singer{display:grid;grid-template-columns:150px 52px minmax(0,1fr) 72px;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--p) 9%,var(--bg));font-variant-numeric:tabular-nums}.kk-singer[hidden]{display:none}
-.kk-singer-id{display:grid;gap:3px;min-width:0}.kk-singer-id b{color:var(--p);font-size:14px}.kk-singer-id small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kk-singer-note{font:700 22px/1 'Space Grotesk',Inter,sans-serif;color:var(--p);text-align:center}
-.kk-singer .kk-tuner-dot{background:var(--mut);box-shadow:none}.kk-singer .kk-tuner-dot.ok{background:var(--p)}.kk-singer .kk-tuner-dot.off{background:transparent;border:3px solid var(--p)}
-.kk-level{display:block;height:4px;border-radius:9px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden}.kk-level i{display:block;height:100%;width:0;border-radius:9px;background:var(--p);transition:width .08s linear}
-@media(max-width:600px){.kk-singer{grid-template-columns:minmax(0,1fr) auto 64px;gap:8px 12px}.kk-singer .kk-tuner{grid-column:1/-1;grid-row:2}}
-.km-btn{display:inline-flex;align-items:center;gap:6px}
-#km-bd:focus{outline:none}.km-card{max-width:560px}
-.km-players{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.km-player{display:grid;gap:4px;text-align:left;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}.km-player b{color:var(--p);font-size:15px}.km-player small{font-size:12.5px;color:var(--mut)}
-.km-player[aria-pressed=true]{border-color:var(--p);background:color-mix(in srgb,var(--p) 14%,var(--bg))}.km-player:focus-visible{outline:2px solid var(--p);outline-offset:2px}
-.km-pair{display:flex;align-items:center;gap:20px;padding:6px 0}.km-pair .mic-qr{margin:0;flex:none}.km-steps{display:grid;gap:12px;min-width:0;flex:1}.km-steps ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;line-height:1.45}.km-steps p{margin:0}
-.km-code{display:flex;align-items:baseline;gap:10px;font-size:13px}.km-code .mic-code{color:var(--p);margin:0;font-size:24px;letter-spacing:4px}
-.km-status{display:flex;align-items:center;gap:8px;font-size:13.5px}.km-tip{font-size:12.5px}.km-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--p);animation:km-pulse 1.2s ease-in-out infinite}@keyframes km-pulse{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.km-dot{animation:none}}
-.km-done{display:grid;gap:8px;padding:10px 0;font-size:14px}.km-done>b{color:var(--p);font-size:16px}.km-mon{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
-.km-link{background:none;border:0;padding:6px 0;color:var(--mut);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
-@media(max-width:520px){.km-pair{flex-direction:column;gap:12px}.km-steps{width:100%}}
-#kk-voice-panel .kk-hud{align-items:center;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--zone) 75%,var(--bg));border:1px solid var(--line);font-variant-numeric:tabular-nums}
-#kk-hud-note{min-width:64px;text-align:center;flex:none;font-variant-numeric:tabular-nums}
-#kk-hud-acc{min-width:68px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
-#kk-hud-dot{transition:left .08s linear,background-color .14s ease}
-#kk-track-status{min-height:20px;line-height:20px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+/* Edit mode, the same in the menu and in Games / Fun: a solid bar with Cancel and Save, plain rows to move, and dashed "add" rows */
+.edit-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:10px 12px 10px 16px;border-radius:10px;background:var(--co);color:var(--coi,#fff);position:sticky;top:8px;z-index:6;outline:none}
+.edit-bar>span{flex:1 1 170px;min-width:0;display:grid;gap:2px}.edit-bar b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}.edit-bar small{font-size:13px;line-height:1.35}
+.edit-bar button{min-height:42px;margin:0;padding:0 18px;border-radius:8px;border:1px solid color-mix(in srgb,currentColor 50%,transparent);background:none;color:inherit;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+.edit-bar button.go{background:var(--coi,#fff);color:var(--co);border-color:var(--coi,#fff)}.edit-bar button:hover{text-decoration:underline;text-underline-offset:3px}.edit-bar button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ed-list{display:grid;gap:6px;max-width:760px}.ed-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.ed-tools .ed-add{width:auto;margin:0;padding:0 18px}
+.ed-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px 6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:grab;transition:border-color .15s,opacity .15s}
+.ed-row:hover{border-color:var(--ink)}.ed-row:active{cursor:grabbing}.ed-row.dragging{opacity:.45}.ed-row.drop-over{box-shadow:0 -3px 0 0 var(--co)}.fun-folder-sec.drop-over:not(:has(.drop-over)){outline:2px solid var(--co);outline-offset:4px;border-radius:10px}
+.ed-grip{flex:none;width:10px;height:18px;background:radial-gradient(circle,var(--mut) 1.2px,transparent 1.5px) 0 0/5px 6px}
+.ed-ic{flex:none;display:grid;place-items:center;width:24px}.ed-ic .svi{width:20px;height:20px;margin:0}
+.ed-tx{flex:1;min-width:0;display:grid;gap:1px}.ed-tx b{font-size:15px;line-height:1.3}.ed-tx small{color:var(--mut);font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-row button{flex:none;display:grid;place-items:center;width:40px;height:44px;margin:0 -4px 0 0;padding:0;border:0;border-radius:8px;background:none;color:var(--mut);cursor:pointer}.ed-row button .svi{width:19px;height:19px;margin:0}.ed-row button:not(:disabled):hover{background:var(--zone);color:var(--ink)}.ed-row button:disabled{opacity:.3;cursor:default}.ed-row .ed-x:hover{color:var(--no,#c22)!important}
+.ed-add{display:flex;align-items:center;justify-content:center;width:100%;max-width:760px;min-height:48px;margin:6px 0 0;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--ink);font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer}.ed-add:hover,.ed-add[aria-expanded=true]{border-color:var(--co)}
+@media(pointer:coarse){.ed-grip{display:none}}
+@media(max-width:600px){.ed-row{gap:10px;padding-left:12px}.edit-bar button{flex:1}}
+@media(min-width:601px) and (min-height:501px){
+  #nav-edit-top .edit-bar{position:static;margin:0 0 8px;padding:11px;gap:7px}#nav-edit-top .edit-bar>span{flex-basis:100%}#nav-edit-top .edit-bar button{flex:1;min-height:36px;padding:0 6px;font-size:13px}#nav-edit-top small{font-size:12.5px}
+  #app-nav.nav-editing .nav-destinations{gap:5px}
+  #app-nav.nav-editing .nav-sec-wrap{border:0;border-radius:10px;background:none;padding:0;margin:0}
+  #app-nav.nav-editing .nav-item-row{min-height:42px;padding:0 36px 0 10px;gap:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+  #app-nav.nav-editing .nav-item-row:hover{border-color:var(--ink)}
+  #app-nav.nav-editing .nav-item-row::before{flex-basis:9px}
+  #app-nav.nav-editing .nav-sub{display:grid;gap:5px;padding:5px 0 5px 14px!important}
+  #app-nav.nav-editing .nav-sec-wrap>.nav-item-row{border-color:transparent;background:var(--zone)}
+  #app-nav.nav-editing .nav-item-lbl,#app-nav.nav-editing .nav-item-lbl:hover{background:none;font-size:14px;min-height:40px}#app-nav.nav-editing .nav-item-lbl:hover>span:last-child{text-decoration:underline;text-underline-offset:3px}
+  #app-nav.nav-editing .nav-item-lbl .nav-ic{flex:none}
+  #app-nav.nav-editing .nav-del{width:32px;height:38px;right:2px}#app-nav.nav-editing .nav-del .svi{width:16px;height:16px;margin:0}
+  #app-nav.nav-editing .nav-edit-bar{border:0;padding-top:4px;gap:6px}#app-nav .nav-edit-bar .ed-add{min-height:40px;margin:0;font-size:13px}#app-nav .nav-edit-footer{border:0;padding:2px 0 0}
+}
 /*@file frontend/css/karaoke/lyrics.css*/
 /* Upgraded K Sing Lyrics UI/UX: spacious fade-masked stage, live line progress sweep & inline sync controls */
 .kk-lyr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
@@ -7093,9 +7081,12 @@ function updAIsel(){document.querySelectorAll('select[data-gm]').forEach(el=>{co
 const MMAKER={gemma:'Google',gemini:'Google',nemotron:'NVIDIA',llama:'Meta',qwen:'Alibaba',deepseek:'DeepSeek',mistral:'Mistral',phi:'Microsoft',gpt:'OpenAI',kimi:'Moonshot',glm:'Zhipu'};
 const mShort=m=>{const id=String(m).replace(/:free$/,'').split('/').pop();let size=false;
   return id.split('-').filter(w=>{if(/^(it|instruct|chat|preview|latest|a\d+(\.\d+)?b)$/i.test(w))return false;if(/^\d+(\.\d+)?b$/i.test(w)){if(size)return false;size=true}return true})
-    .map(w=>/^\d+(\.\d+)?b$/i.test(w)?w.toUpperCase():/^(vl|ai|gpt)$/i.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ')||id};
+    .map(w=>/^\d+(\.\d+)?b$/i.test(w)?w.toUpperCase():/^(vl|ai|gpt|qat)$/i.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ')||id};
 const mName=m=>{if(MOPT[m])return MOPT[m];const id=String(m).toLowerCase(),fam=Object.keys(MMAKER).find(k=>id.includes(k));return mShort(m)+(fam?' · '+MMAKER[fam]:'')+(/-vl\b|vision/.test(id)?' · reads images':'')};
-const mOpts=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
+/* two Gemma 3 sizes on the laptop: Revi can choose one for each question, or you pick one and it stays */
+const lmsAuto=()=>new Set(PROVS.lmstudio.models.map(m=>window.reviModels?.size(m)).filter(Boolean)).size>1;
+const mOpts=(P_,cur)=>P_===PROVS.lmstudio&&lmsAuto()&&window.reviModels.size(cur)?`<option value="@auto"${ls.get('rq-revi-auto',true)?' selected':''}>Auto, 4B or 12B</option>`+mOptsOf(P_,ls.get('rq-revi-auto',true)?'':cur):mOptsOf(P_,cur);
+const mOptsOf=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
 /* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
 const provNow=()=>{
   if(OLLAMA_LOCAL&&ls.get(OLLAMA_USE,false)&&ls.get(PROVS.ollama.mkey,''))return 'ollama';
@@ -7319,6 +7310,7 @@ function ollamaSettings(){
 function lmStudioSettings(){
   const P_=PROVS.lmstudio,saved=ls.get(P_.mkey,''),using=provNow()==='lmstudio',models=[...new Set([...P_.models,...(saved?[saved]:[])])];
   const backup=provChain()[0],find=`<button type="button" class="chip" data-a="lms-find" ${LMS_BUSY?'disabled':''}>${LMS_BUSY?'Looking…':using?'Refresh list':'Find models'}</button>`;
+  if(using)setTimeout(lmsList);
   return `<div id="lms-zone" class="ai-lms"><p class="mut ai-cost">Runs on this laptop. No key and no daily limit.${using?backup?` When it is off, Revi uses <b>${esc(PROVS[backup].name)}</b>.`:' Save a free Gemini or OpenRouter key too, so Revi still works when this laptop is off.':''}</p>
     ${using?'':`<ol class="mut ai-steps"><li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model.</li><li>Start its server: press <b>Start AI</b> below on Windows, or turn it on in LM Studio with <b>Enable CORS</b>.</li><li>Press Find models. If the browser asks to reach apps on this device, choose Allow.</li></ol>`}
     <div class="lms-controls">
@@ -7331,9 +7323,23 @@ function lmStudioSettings(){
         ${window.aiServer?.guide()||''}
       </details>
     </div>
-    <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${models.map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label>`:''}${using?'':find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
+    <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${lmsPicks(P_.models)}</select></label>`:''}${using?'':find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
     <p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
 }
+const lmsIds=j=>[...new Set((j?.data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id)))];
+/* models added in LM Studio show up by themselves: asked again when the chat or the AI settings open */
+let LMS_SEEN=0;
+async function lmsList(){
+  if(provNow()!=='lmstudio'||Date.now()-LMS_SEEN<15000)return;
+  LMS_SEEN=Date.now();
+  try{
+    const r=await lmsModels(AbortSignal.timeout(6000)),list=r.ok?lmsIds(await r.json()):[];
+    if(!list.length||list.join()===PROVS.lmstudio.models.join())return;
+    PROVS.lmstudio.models=list;updAIsel();
+    const pick=document.getElementById('lms-model');if(pick)pick.innerHTML=lmsPicks(list);
+  }catch{LMS_SEEN=0}
+}
+const lmsPicks=models=>{const saved=ls.get(PROVS.lmstudio.mkey,'');return [...new Set([...models,...(saved?[saved]:[])])].map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(mName(m))}</option>`).join('')};
 async function findLMStudioModels(){
   if(!LMS_OK||LMS_BUSY)return;
   LMS_BUSY=true;LMS_MSG='';settings();
@@ -7342,8 +7348,7 @@ async function findLMStudioModels(){
     const response=await lmsModels(AbortSignal.timeout(30000));
     if(response.status===401)throw {detail:'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.'};
     if(!response.ok)throw 0;
-    const list=((await response.json()).data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id));
-    PROVS.lmstudio.models=[...new Set(list)];window.aiServer?.connected();
+    const list=PROVS.lmstudio.models=lmsIds(await response.json());window.aiServer?.connected();
     LMS_MSG=list.length?provNow()==='lmstudio'?'':'Choose a model, then press Use LM Studio.':'No models found. Download one in LM Studio first.';
   }catch(e){LMS_MSG=e?.detail||await lmsWhy()}
   finally{LMS_BUSY=false;if(VIEW==='settings')settings()}
@@ -7748,7 +7753,7 @@ function fillAsk(q=null,reveal=true){
   chatUI();
   if(slot)slot.innerHTML='';if(!CHATOPEN)return;
   renderChatThreads();
-  const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${mOpts(P_,cur)}</select>`:''}
+  const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${mOpts(P_,cur)}</select>`:'';if(pv==='lmstudio')lmsList()}
   const body=document.getElementById('chatbody');
   if(!document.getElementById('askmsgs'))body.innerHTML='<div id="askmsgs" style="display:contents"></div>';
   drawChat();
@@ -7946,7 +7951,7 @@ function screenCtx(){try{
   return 'Page: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+(title?' (heading "'+title.slice(0,80)+'")':'')+(on.length?'. Selected: '+on.join(', '):'')+'. '+(scrollY>40?'Scrolled down.':'At the top of the page.')
     +'\nVisible text, top to bottom:'+out.join('').replace(/\n+/g,'\n').slice(0,2500)+(typed.length?'\nTyped in boxes: '+typed.join('; '):'')+(pop.length?'\nOpen popup: '+pop.join('\n'):'');
 }catch(e){return ''}}
-const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+ansFmt(reveal)+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(notes?'\n\nCourse notes:\n'+notes:'');
+const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise. You cannot open pages, play music or press buttons here, so never say you did: say what to press.\n'+ansFmt(reveal)+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(notes?'\n\nCourse notes:\n'+notes:'');
 let ASK_BIG=false; /* the next question goes to the bigger model even if it has to be loaded first */
 /* you clicked into the box: the laptop's AI can read the open code file while you type */
 document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==='tk-codeask')&&VIEW==='tracker'){const c=tkCodeCtx(tkPid(),'',true);if(c)lmsPreRead(askBase(c.text,false,null,'')+'\n\nStudent asks: ')}});
@@ -15143,6 +15148,12 @@ function bindFunDragDrop(root,onRedraw){
       fl[tfi].items=arr;funSaveFolders(fl);dragItem=null;onRedraw();
     });
   });
+  root.querySelector('[data-fun-cancel]')?.addEventListener('click',()=>{try{const old=JSON.parse(FUN_KEEP);if(Array.isArray(old))funSaveFolders(old)}catch{}FUN_EDIT=false;onRedraw()});
+  root.querySelectorAll('[data-fi-mv]').forEach(b=>b.addEventListener('click',()=>{ // the arrows work on phones too, where dragging does not
+    const [fi,id,to]=b.dataset.fiMv.split(':'),fl=funLoadFolders(),arr=fl[+fi]?.items||[],x=arr.indexOf(id),y=arr.indexOf(to);if(x<0||y<0)return;
+    arr[x]=to;arr[y]=id;funSaveFolders(fl);onRedraw();
+    const row=document.querySelector(`[data-fun-drag-item="${CSS.escape(fi+':'+id)}"]`);(row?.querySelector(`[data-dir=${b.dataset.dir}]:not(:disabled)`)||row?.querySelector('[data-fi-mv]:not(:disabled)'))?.focus();
+  }));
   root.querySelectorAll('[data-fun-folder-idx]').forEach(sec=>{
     const fi=Number(sec.dataset.funFolderIdx);
     sec.addEventListener('dragstart',e=>{
@@ -15169,6 +15180,15 @@ function bindFunDragDrop(root,onRedraw){
     });
   });
 }
+/* Edit mode looks different from the normal page on purpose: a solid bar with Cancel and Save, then plain rows. The menu uses the same bar. */
+let FUN_KEEP='';
+function funEditToggle(){if(!FUN_EDIT)FUN_KEEP=JSON.stringify(funLoadFolders());FUN_EDIT=!FUN_EDIT}
+const editBarHTML=(name,tip,cancel,save)=>`<div class="edit-bar" role="group" aria-label="Edit ${esc(name)}" tabindex="-1"><span><b>Editing ${esc(name)}</b><small>${tip}</small></span><button type="button" ${cancel}>Cancel</button><button type="button" class="go" ${save}>Save</button></div>`;
+const EDIT_BIN='<svg class="svi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function funEditRow(fi,it,up,down){
+  const mv=(to,dir)=>`<button type="button" data-fi-mv="${fi}:${esc(it.id)}:${esc(to?.id||'')}" data-dir="${dir}" aria-label="Move ${esc(it.name)} ${dir}" title="Move ${dir}"${to?'':' disabled'}><svg class="svi" viewBox="0 0 24 24" aria-hidden="true"><path d="${dir==='up'?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  return `<div class="ed-row fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}"><span class="ed-grip" aria-hidden="true"></span><span class="ed-ic" aria-hidden="true">${ic(it.ic)}</span><span class="ed-tx"><b>${esc(it.name)}</b><small>${esc(it.desc)}</small></span>${mv(up,'up')}${mv(down,'down')}<button type="button" class="ed-x" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove ${esc(it.name)}" title="Remove">${EDIT_BIN}</button></div>`;
+}
 function funFolderPage(folderId){
   VIEW='entertainment';
   if(!FEAT.games){app.innerHTML=featOffHTML('Fun');return}
@@ -15184,19 +15204,17 @@ function funFolderPage(folderId){
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
         <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px;${FUN_EDIT?'cursor:pointer':''}" id="ff-title" title="${FUN_EDIT?'Click to rename':''}">${ic(folder?.ic||'folder')} ${esc(folder?.name||'Folder')}</h2><p class="mut" style="margin:0;font-size:12.5px">${FUN_EDIT?'Drag tiles to reorder · click title to rename':`${items.length} item${items.length===1?'':'s'} in this folder`}</p></div>
+        <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px;${FUN_EDIT?'cursor:pointer':''}" id="ff-title" title="${FUN_EDIT?'Click to rename':''}">${ic(folder?.ic||'folder')} ${esc(folder?.name||'Folder')}</h2><p class="mut" style="margin:0;font-size:12.5px">${items.length} item${items.length===1?'':'s'} in this folder</p></div>
       </div>
       ${guest?'':`<div class="row" style="gap:6px;align-items:center">
-        ${FUN_EDIT?`<button type="button" class="chip" id="ff-add-pg" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>`:''}
-        <button type="button" class="chip${FUN_EDIT?' on':''}" id="ff-ed-tog" title="Edit folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+        ${FUN_EDIT?'':'<button type="button" class="chip" id="ff-ed-tog" title="Edit folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">✏️ Edit</button>'}
       </div>`}
     </header>
-    ${items.length?`<section class="gm-grid fun-folder-sec" data-fun-folder-idx="${fi}">${items.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
-      <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
-      <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
-    </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">This folder is empty. Click Edit → ＋ Page to add any page or game here.</p></section>'}
+    ${FUN_EDIT&&!guest?editBarHTML(folder?.name||'Folder','Drag a row or use the arrows. Click the title to rename.','data-fun-cancel','id="ff-ed-tog"'):''}
+    ${items.length?`<section class="${FUN_EDIT&&!guest?'ed-list':'gm-grid'} fun-folder-sec" data-fun-folder-idx="${fi}">${items.map((it,i,all)=>FUN_EDIT&&!guest?funEditRow(fi,it,all[i-1],all[i+1]):`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">This folder is empty. Press Edit, then Add a page.</p></section>'}
+    ${FUN_EDIT&&!guest?'<button type="button" class="ed-add" id="ff-add-pg">＋ Add a page</button>':''}
   </div>`;
-  document.getElementById('ff-ed-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;funFolderPage(folder.id)});
+  document.getElementById('ff-ed-tog')?.addEventListener('click',()=>{funEditToggle();funFolderPage(folder.id)});
   document.getElementById('ff-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>funFolderPage(folder.id)));
   if(FUN_EDIT&&!guest){
     document.getElementById('ff-title')?.addEventListener('click',()=>{
@@ -15227,20 +15245,16 @@ function funOverviewPage(){
 
   app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
-      <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('star')} Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${FUN_EDIT?'Drag cards or folders to reorder · click a folder name to rename':`${funPool.length} activities ready · organize your own folders`}</p></div>
+      <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('star')} Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${funPool.length} activities ready · organize your own folders</p></div>
       <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
         ${guest?'<button type="button" class="btn" data-a="see-login">Sign in to unlock all</button>':`
-          ${FUN_EDIT?`
-            <button type="button" class="chip" id="fun-new-folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Folder</button>
-            <button type="button" class="chip" id="fun-add-page" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>
-            <button type="button" class="chip" id="fun-reset-lay" style="min-height:34px;padding:4px 10px;font-size:12px">Restore defaults</button>
-          `:''}
-          <button type="button" class="chip${FUN_EDIT?' on':''}" id="fun-edit-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+          ${FUN_EDIT?'':'<button type="button" class="chip" id="fun-edit-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">✏️ Edit</button>'}
           <button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard">${coinTag()}</button>`}
       </div>
     </header>
 
-    <div class="ov-sum3" style="margin-bottom:14px">
+    ${FUN_EDIT&&!guest?editBarHTML('Fun','Drag rows or folders, or use the arrows. Click a folder name to rename it.','data-fun-cancel','id="fun-edit-tog"')+'<div class="ed-tools"><button type="button" class="ed-add" id="fun-add-page">＋ Add a page</button><button type="button" class="ed-add" id="fun-new-folder">＋ New folder</button><button type="button" class="nav-reset-lnk" id="fun-reset-lay">Restore defaults</button></div>':''}
+    <div class="ov-sum3" style="margin-bottom:14px${FUN_EDIT&&!guest?';display:none':''}">
       <button type="button" class="ov-scard" data-a="games" style="text-align:left;cursor:pointer">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('game')} Games</h3><span class="tag">${gameCount}</span></div>
         <div class="ov-scard-val">${gameCount} Available</div>
@@ -15278,16 +15292,13 @@ function funOverviewPage(){
             `:guest?'':`<button type="button" class="chip" data-fun-open="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder</button>`}
           </div>
         </div>
-        ${fItems.length?`<div class="gm-grid">${fItems.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
-          <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
-          <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
-        </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">Empty folder — drag any card here or click ＋ Add.</p>'}
+        ${fItems.length?`<div class="${FUN_EDIT&&!guest?'ed-list':'gm-grid'}">${fItems.map((it,i,all)=>FUN_EDIT&&!guest?funEditRow(fi,it,all[i-1],all[i+1]):`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">Empty folder. Drag a row here or press ＋ Add.</p>'}
       </section>`;
     }).join('')}
   </div>`;
 
   app.querySelectorAll('[data-fun-open]').forEach(b=>b.addEventListener('click',()=>{funFolderPage(b.dataset.funOpen);window.scrollTo(0,0)}));
-  document.getElementById('fun-edit-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;funOverviewPage()});
+  document.getElementById('fun-edit-tog')?.addEventListener('click',()=>{funEditToggle();funOverviewPage()});
   document.getElementById('fun-reset-lay')?.addEventListener('click',()=>{funSaveFolders(funDefaultFolders());funOverviewPage()});
   document.getElementById('fun-add-page')?.addEventListener('click',()=>openFunPagePicker('',()=>funOverviewPage()));
   document.getElementById('fun-new-folder')?.addEventListener('click',()=>{
@@ -15357,20 +15368,18 @@ function gamesPage(){
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
         <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div><h2 style="margin:0">${esc(folder?.name||'Games')}</h2><p class="mut" style="margin:0;font-size:12.5px">${FUN_EDIT?'Drag cards to reorder · ＋ Page to add':`${items.length} item${items.length===1?'':'s'} in this folder`}</p></div>
+        <div><h2 style="margin:0">${esc(folder?.name||'Games')}</h2><p class="mut" style="margin:0;font-size:12.5px">${items.length} item${items.length===1?'':'s'} in this folder</p></div>
       </div>
       <div class="row" style="gap:6px;align-items:center">
-        ${FUN_EDIT?'<button type="button" class="chip" id="gm-add-pg" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>':''}
-        <button type="button" class="chip${FUN_EDIT?' on':''}" id="gm-ed-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+        ${FUN_EDIT?'':'<button type="button" class="chip" id="gm-ed-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">✏️ Edit</button>'}
         <button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>
       </div>
     </header>
-    ${items.length?`<section class="gm-grid fun-folder-sec" data-fun-folder-idx="${fi}" aria-label="Choose a game">${items.map(it=>FUN_EDIT?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
-      <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
-      <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
-    </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">No games in this folder yet. Click Edit → ＋ Page to add.</p></section>'}
+    ${FUN_EDIT?editBarHTML(folder?.name||'Games','Drag a row or use the arrows.','data-fun-cancel','id="gm-ed-tog"'):''}
+    ${items.length?`<section class="${FUN_EDIT?'ed-list':'gm-grid'} fun-folder-sec" data-fun-folder-idx="${fi}" aria-label="${FUN_EDIT?'Games in this folder':'Choose a game'}">${items.map((it,i,all)=>FUN_EDIT?funEditRow(fi,it,all[i-1],all[i+1]):`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">No games in this folder yet. Press Edit, then Add a page.</p></section>'}
+    ${FUN_EDIT?'<button type="button" class="ed-add" id="gm-add-pg">＋ Add a page</button>':''}
   </div>`;
-  document.getElementById('gm-ed-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;gamesPage()});
+  document.getElementById('gm-ed-tog')?.addEventListener('click',()=>{funEditToggle();gamesPage()});
   document.getElementById('gm-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>gamesPage()));
   if(FUN_EDIT){
     app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
@@ -29074,7 +29083,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=448; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=449; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40446,6 +40455,11 @@ const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
     'Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"',
+    'New: pick a colour for the whole app, or make your own. Settings → Look → Colour',
+    'Editing the menu and Games has its own look now, with Cancel, Save and arrows to move things on a phone',
+    'Say “open music” or the name of any page to Revi and it really opens',
+    'Revi’s settings are shorter: six choices, and the rest under More',
+    'New models you add in LM Studio show up in Revi by themselves',
     'Revi has a new Anime look with three characters to pick. Open Revi, then its Settings → Look',
     'Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in',
     'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
@@ -40865,7 +40879,7 @@ window.aiBridge={saveVideo:reviSaveVideo,localStatus:()=>({
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
   setup:()=>{SETTAB='ai';settings();window.scrollTo(0,0)},
-  pages:()=>navAddablePages().map(([page,label])=>[page,label]),go:openNavPage,
+  pages:()=>navAddablePages().map(([page,label])=>[page,label]),go:openNavPage,find:rvOpen,
   addNote:n=>ntSave([{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:n.text,desc:'',day:n.day,time:n.time,kind:'todo',done:false,notified:false,createdAt:Date.now()},...ntLoad()])!==false,
   today:()=>{const get=(f,d)=>{try{return f()}catch{return d}};return {project:PNAME,
     classes:get(()=>ovDayScheduleData(ntTodayIso()).timeline.filter(c=>c.type!=='brk').map(c=>({name:String(c.mod||c.title||'Class'),time:ovFmtTimeRange(c.time,TT.use24),at:c.span?ovFmtMin(c.span.s,TT.use24).toLowerCase():'',room:c.isHbl||c.elearn?'':ovClassRoom(c),s:c.span?.s??null,e:c.span?.e??null})),[]),
@@ -41269,7 +41283,7 @@ function updateNavigation(){
   document.body.classList.toggle('is-guest',out);
   if(guestChanged)navRender();
   nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="timetable"],[data-page="note"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"],[data-page="manga"],[data-page="anime-watch"]').forEach(b=>{b.hidden=out});
-  const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;
+  const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;const et=document.getElementById('nav-edit-top');if(et)et.hidden=out||mobileNav.matches||!NAV_ED.on;
   const eico=document.getElementById('nav-edit-ico');if(eico)eico.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
   const adminButton=nav.querySelector('.nav-destinations [data-page="admin"]');
@@ -41438,7 +41452,7 @@ function navRender(){
   if(isGuestNav){
     NAV_ED.on=false;
     dest.innerHTML=`<button type="button" data-page="games">${navIcoHTML('gamepad')}Games</button>${window.hasPerm?.('analytics')?`<button type="button" data-page="analytics">${navIcoHTML('search')}Analytics</button>`:''}<button type="button" data-page="signin">${navIcoHTML('user')}Sign in</button>`;
-    const bar=document.getElementById('nav-edit-bar');if(bar){bar.hidden=true;bar.innerHTML=''}
+    for(const id of ['nav-edit-bar','nav-edit-top']){const bar=document.getElementById(id);if(bar){bar.hidden=true;bar.innerHTML=''}}
     return;
   }
   const isMob=mobileNav.matches&&!NAV_ED.on;
@@ -41467,7 +41481,7 @@ function navRender(){
       ?`<input class="nav-ren-in" id="nav-ren-in" type="text" aria-label="Name for ${esc(it.label)}" maxlength="24" value="${esc(it.label)}" data-ren-id="${esc(it.id)}">`
       :navRenameButton(it);
     const navLocked=it=>!!it&&(it.id==='sec-project'||it.id==='sec-fun'||it.id==='p-profile'||['overview','fun','profile'].includes(it.page));
-    const delBtn=(it,kind)=>navLocked(it)?'':`<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove ${kind}" aria-label="Remove ${esc(it.label)}">✕</button>`;
+    const delBtn=(it,kind)=>navLocked(it)?'':`<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove ${kind}" aria-label="Remove ${esc(it.label)}">${EDIT_BIN}</button>`;
     dest.innerHTML=items.map(it=>{
       if(it.type==='section'){
         return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}" data-nav-sec="${esc(it.id)}" draggable="false">
@@ -41478,6 +41492,9 @@ function navRender(){
       return `<div class="nav-item-row" data-nav-id="${esc(it.id)}" data-drop-id="${esc(it.id)}" draggable="false">${lblHTML(it)}${delBtn(it,'page')}</div>`;
     }).join('');
   }
+  let top=document.getElementById('nav-edit-top');
+  if(!top){top=document.createElement('div');top.id='nav-edit-top';dest.before(top)}
+  top.hidden=!NAV_ED.on;top.innerHTML=NAV_ED.on?editBarHTML('menu','Drag to move. Click a name to rename it.','data-nav-ed="cancel"','data-nav-ed="save"'):'';
   let bar=document.getElementById('nav-edit-bar');
   if(!bar){bar=document.createElement('div');bar.id='nav-edit-bar';bar.className='nav-edit-bar';dest.after(bar)}
   if(!NAV_ED.on){
@@ -41496,10 +41513,8 @@ function navRender(){
         <div class="nav-eb-row"><button type="submit" class="nav-edit-btn">Add page</button><button type="button" class="nav-edit-btn" data-nav-ed="add-cancel">Close</button></div>
       </form>`})()
       :'';
-    bar.innerHTML=`<div class="nav-edit-heading"><strong>Edit sidebar</strong><p>Drag to reorder. Select a name to rename it.</p></div>
-      <div class="nav-eb-row"><button type="button" class="nav-edit-btn" data-nav-ed="add-sec" aria-expanded="${NAV_ED.addMode==='sec'}">${ic('plus')} Folder</button><button type="button" class="nav-edit-btn" data-nav-ed="add-pg" aria-expanded="${NAV_ED.addMode==='page'}">${ic('plus')} Page</button></div>
+    bar.innerHTML=`<button type="button" class="ed-add" data-nav-ed="add-pg" aria-expanded="${NAV_ED.addMode==='page'}">＋ Add a page</button><button type="button" class="ed-add" data-nav-ed="add-sec" aria-expanded="${NAV_ED.addMode==='sec'}">＋ New folder</button>
       ${addUI}<div class="nav-edit-footer">
-        <div class="nav-eb-row"><button type="button" class="nav-edit-btn" data-nav-ed="cancel">Cancel</button><button type="button" class="btn" data-nav-ed="save">Save changes</button></div>
         <button type="button" class="nav-reset-lnk" data-nav-ed="reset">${ic('reset')} Restore defaults</button>
         <p class="nav-edit-status" role="status" hidden></p>
       </div>`;
@@ -41734,7 +41749,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     const act=button.dataset.navEd;
     if(act==='start'){
       if(!NAV_ED.on){NAV_ED.on=true;NAV_ED.draft=navGetLayout();NAV_ED.addMode='';navRender()}
-      document.querySelector('[data-nav-ed="add-sec"]')?.focus();return;
+      document.querySelector('#nav-edit-top .edit-bar')?.focus({preventScroll:true});return;
     }
     if(act==='save'||act==='cancel'){
       if(act==='save'){const hasAdm=NAV_ED.draft.some(x=>x.page==='admin'||(x.items||[]).some(c=>c.page==='admin'));ls.set('amlq-nav-admin-hidden',!hasAdm);ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);}
@@ -41744,7 +41759,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     if(act==='reset'){
       NAV_ED.draft=navPutAdmin(navDefaultLayout());NAV_ED.addMode='';navRender();
       const status=document.querySelector('.nav-edit-status');
-      status.hidden=false;status.textContent='Save changes to apply the default layout.';
+      status.hidden=false;status.textContent='Press Save to use the default menu.';
       document.querySelector('[data-nav-ed="reset"]')?.focus();return;
     }
     if(act==='pick-pg'){
@@ -42566,7 +42581,7 @@ document.addEventListener('change',e=>{
   ls.set('mg-voice-device',e.target.value);
   if(VIEW==='settings')settings();
 });
-document.addEventListener('change',e=>{if(e.target.dataset?.lmsNow!==undefined&&e.target.value){ls.set(PROVS.lmstudio.mkey,e.target.value);LMS_MSG='Now using '+e.target.value+'.';LMS_WARM=0;setAI();lmsWarm();return refreshAI()}if(e.target.id==='quiz-source-dir')return quizFolderUseInput(e.target);if(e.target.dataset.quizFolderFile!==undefined&&QF.files[+e.target.dataset.quizFolderFile])QF.files[+e.target.dataset.quizFolderFile].checked=e.target.checked;if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
+document.addEventListener('change',e=>{if(e.target.dataset?.lmsNow!==undefined&&e.target.value){ls.set(PROVS.lmstudio.mkey,e.target.value);ls.set('rq-revi-auto',false);LMS_MSG='Now using '+mShort(e.target.value)+'.';LMS_WARM=0;setAI();lmsWarm();return refreshAI()}if(e.target.id==='quiz-source-dir')return quizFolderUseInput(e.target);if(e.target.dataset.quizFolderFile!==undefined&&QF.files[+e.target.dataset.quizFolderFile])QF.files[+e.target.dataset.quizFolderFile].checked=e.target.checked;if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm=lmstudio]')&&e.target.value){const v=e.target.value,auto=v==='@auto';ls.set('rq-revi-auto',auto);if(!auto)ls.set(PROVS.lmstudio.mkey,v);LMS_WARM=0;setAI();lmsWarm();updAIsel();return}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px';if(/https?:\/\/\S/.test(t.value)!==CH_LINK)chAttDraw()}});
 app.addEventListener('input',e=>{
   if(e.target.dataset.mix&&mixes[e.target.dataset.mix]){mixes[e.target.dataset.mix][e.target.dataset.mixType]=e.target.value===''?null:Number(e.target.value);return}
@@ -46930,6 +46945,15 @@ function rvPage(want){
   if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];
   return w.length<3?null:all.find(p=>rvPlain(p[1])===w||p[0]===w)||all.find(p=>rvPlain(p[1])===w.replace(/s$/,''))||null;
 }
+/* anything the app can open by its name: pages first, then the panels, games and settings that Search knows. Revi's own page uses it too (aiBridge.find). */
+function rvOpen(want){
+  const w=rvPlain(want).replace(/^(?:the|my|some) /,'').replace(/ (?:page|tab|screen|app|please|now|for me)$/,'');
+  if(/^(?:music|songs?|spotify|(?:music )?(?:player|panel))$/.test(w))return {name:'Music',go:()=>openMusic()};
+  const p=rvPage(w);if(p)return {name:p[1],go:()=>openNavPage(p[0])};
+  if(w.length<3)return null;
+  const l=cmdCatalog(),n=x=>rvPlain(x.t),hit=l.find(x=>n(x)===w)||l.find(x=>n(x).startsWith(w))||l.find(x=>(' '+n(x)).includes(' '+w))||l.find(x=>String(x.k||'').split(' ').includes(w));
+  return hit?{name:hit.t.replace(' — ',', '),go:hit.go}:null;
+}
 function rvDaySay(n){
   const l=rvClasses(n),name=c=>`${rvMod(c)}${c.span?' at '+rvAt(c.span.s):''}${c.type==='hbl'?' at home':ovClassRoom(c)&&!c.elearn?' in '+ovClassRoom(c):''}`,m=rvNow();
   const nx=()=>{const x=rvNextDay(Math.max(1,n+1));return x?` Next is ${name(x.l[0])} ${rvDate(x.n,1)}.`:''};
@@ -46959,7 +46983,12 @@ function rvKnow(typed){
     const n=ndNoteWhen(m[1].trim());ndNoteAdd(n);const it=ntLoad()[0];if(VIEW==='note')notePage();else if(VIEW==='overview')overviewPage();
     return {say:`**Added “${it.text}”**${it.day?' for '+ndWhen(it.day,it.time).replace(/^T(?=o)/,'t'):''}.`,cards:['todo'],undo:it.id};
   }
-  if(m=t.match(/^(?:open|go to|take me to|bring me to|bring up) (.+)$/)){const p=rvPage(m[1]);if(p)return {say:`Opening ${p[1]}.`,go:()=>setTimeout(()=>rvAway(()=>openNavPage(p[0])),350)}}
+  if(m=t.match(/^(?:(?:please|pls|can you|could you) )?(?:(?:open|launch|go to|take me to|bring me to|bring up) (.+)|play (?:some |my |the )?(music|songs?))$/)){
+    const want=m[1]||m[2],p=rvOpen(want);
+    if(p)return {say:`Opening ${p.name}.`,go:()=>setTimeout(()=>rvAway(()=>p.go()),350)};
+    /* never leave this to the AI: it would say "opening it now" and nothing would happen */
+    if(!onQ&&want.split(' ').length<4&&!/\bsource\b/.test(want))return {say:`I cannot find “${want}” in LockInLah. Try Search at the top, or say “open games” or “open music”.`};
+  }
   const sum=window.aiFacts?.sum(typed);if(sum)return {say:sum,from:'Worked out by the app'};
   if(onQ)return null; /* on a quiz question, everything else is about the question */
 
@@ -47329,7 +47358,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
 <script src="./frontend/js/chess-4d.js?v=3" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=37" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=38" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=17" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
 <script src="./frontend/js/cam-kit.js?v=1" defer></script>
@@ -47343,8 +47372,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/ai-facts.js?v=2" defer></script>
 <script src="./frontend/js/revi-session.js?v=9" defer></script>
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
-<script src="./frontend/js/revi-anime.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=28" defer></script>
+<script src="./frontend/js/revi-anime.js?v=3" defer></script>
+<script src="./frontend/js/noema.js?v=29" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=2" defer></script>
 <script src="./frontend/js/guide.js?v=2" defer></script>
 <script src="./frontend/js/site-debug.js?v=7" defer></script>

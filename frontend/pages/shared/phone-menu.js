@@ -74,7 +74,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     const act=button.dataset.navEd;
     if(act==='start'){
       if(!NAV_ED.on){NAV_ED.on=true;NAV_ED.draft=navGetLayout();NAV_ED.addMode='';navRender()}
-      document.querySelector('[data-nav-ed="add-sec"]')?.focus();return;
+      document.querySelector('#nav-edit-top .edit-bar')?.focus({preventScroll:true});return;
     }
     if(act==='save'||act==='cancel'){
       if(act==='save'){const hasAdm=NAV_ED.draft.some(x=>x.page==='admin'||(x.items||[]).some(c=>c.page==='admin'));ls.set('amlq-nav-admin-hidden',!hasAdm);ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);}
@@ -84,7 +84,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     if(act==='reset'){
       NAV_ED.draft=navPutAdmin(navDefaultLayout());NAV_ED.addMode='';navRender();
       const status=document.querySelector('.nav-edit-status');
-      status.hidden=false;status.textContent='Save changes to apply the default layout.';
+      status.hidden=false;status.textContent='Press Save to use the default menu.';
       document.querySelector('[data-nav-ed="reset"]')?.focus();return;
     }
     if(act==='pick-pg'){

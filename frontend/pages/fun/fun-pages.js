@@ -190,6 +190,12 @@ function bindFunDragDrop(root,onRedraw){
       fl[tfi].items=arr;funSaveFolders(fl);dragItem=null;onRedraw();
     });
   });
+  root.querySelector('[data-fun-cancel]')?.addEventListener('click',()=>{try{const old=JSON.parse(FUN_KEEP);if(Array.isArray(old))funSaveFolders(old)}catch{}FUN_EDIT=false;onRedraw()});
+  root.querySelectorAll('[data-fi-mv]').forEach(b=>b.addEventListener('click',()=>{ // the arrows work on phones too, where dragging does not
+    const [fi,id,to]=b.dataset.fiMv.split(':'),fl=funLoadFolders(),arr=fl[+fi]?.items||[],x=arr.indexOf(id),y=arr.indexOf(to);if(x<0||y<0)return;
+    arr[x]=to;arr[y]=id;funSaveFolders(fl);onRedraw();
+    const row=document.querySelector(`[data-fun-drag-item="${CSS.escape(fi+':'+id)}"]`);(row?.querySelector(`[data-dir=${b.dataset.dir}]:not(:disabled)`)||row?.querySelector('[data-fi-mv]:not(:disabled)'))?.focus();
+  }));
   root.querySelectorAll('[data-fun-folder-idx]').forEach(sec=>{
     const fi=Number(sec.dataset.funFolderIdx);
     sec.addEventListener('dragstart',e=>{
@@ -216,6 +222,15 @@ function bindFunDragDrop(root,onRedraw){
     });
   });
 }
+/* Edit mode looks different from the normal page on purpose: a solid bar with Cancel and Save, then plain rows. The menu uses the same bar. */
+let FUN_KEEP='';
+function funEditToggle(){if(!FUN_EDIT)FUN_KEEP=JSON.stringify(funLoadFolders());FUN_EDIT=!FUN_EDIT}
+const editBarHTML=(name,tip,cancel,save)=>`<div class="edit-bar" role="group" aria-label="Edit ${esc(name)}" tabindex="-1"><span><b>Editing ${esc(name)}</b><small>${tip}</small></span><button type="button" ${cancel}>Cancel</button><button type="button" class="go" ${save}>Save</button></div>`;
+const EDIT_BIN='<svg class="svi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function funEditRow(fi,it,up,down){
+  const mv=(to,dir)=>`<button type="button" data-fi-mv="${fi}:${esc(it.id)}:${esc(to?.id||'')}" data-dir="${dir}" aria-label="Move ${esc(it.name)} ${dir}" title="Move ${dir}"${to?'':' disabled'}><svg class="svi" viewBox="0 0 24 24" aria-hidden="true"><path d="${dir==='up'?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  return `<div class="ed-row fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}"><span class="ed-grip" aria-hidden="true"></span><span class="ed-ic" aria-hidden="true">${ic(it.ic)}</span><span class="ed-tx"><b>${esc(it.name)}</b><small>${esc(it.desc)}</small></span>${mv(up,'up')}${mv(down,'down')}<button type="button" class="ed-x" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove ${esc(it.name)}" title="Remove">${EDIT_BIN}</button></div>`;
+}
 function funFolderPage(folderId){
   VIEW='entertainment';
   if(!FEAT.games){app.innerHTML=featOffHTML('Fun');return}
@@ -231,19 +246,17 @@ function funFolderPage(folderId){
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
         <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px;${FUN_EDIT?'cursor:pointer':''}" id="ff-title" title="${FUN_EDIT?'Click to rename':''}">${ic(folder?.ic||'folder')} ${esc(folder?.name||'Folder')}</h2><p class="mut" style="margin:0;font-size:12.5px">${FUN_EDIT?'Drag tiles to reorder · click title to rename':`${items.length} item${items.length===1?'':'s'} in this folder`}</p></div>
+        <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px;${FUN_EDIT?'cursor:pointer':''}" id="ff-title" title="${FUN_EDIT?'Click to rename':''}">${ic(folder?.ic||'folder')} ${esc(folder?.name||'Folder')}</h2><p class="mut" style="margin:0;font-size:12.5px">${items.length} item${items.length===1?'':'s'} in this folder</p></div>
       </div>
       ${guest?'':`<div class="row" style="gap:6px;align-items:center">
-        ${FUN_EDIT?`<button type="button" class="chip" id="ff-add-pg" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>`:''}
-        <button type="button" class="chip${FUN_EDIT?' on':''}" id="ff-ed-tog" title="Edit folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+        ${FUN_EDIT?'':'<button type="button" class="chip" id="ff-ed-tog" title="Edit folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">✏️ Edit</button>'}
       </div>`}
     </header>
-    ${items.length?`<section class="gm-grid fun-folder-sec" data-fun-folder-idx="${fi}">${items.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
-      <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
-      <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
-    </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">This folder is empty. Click Edit → ＋ Page to add any page or game here.</p></section>'}
+    ${FUN_EDIT&&!guest?editBarHTML(folder?.name||'Folder','Drag a row or use the arrows. Click the title to rename.','data-fun-cancel','id="ff-ed-tog"'):''}
+    ${items.length?`<section class="${FUN_EDIT&&!guest?'ed-list':'gm-grid'} fun-folder-sec" data-fun-folder-idx="${fi}">${items.map((it,i,all)=>FUN_EDIT&&!guest?funEditRow(fi,it,all[i-1],all[i+1]):`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">This folder is empty. Press Edit, then Add a page.</p></section>'}
+    ${FUN_EDIT&&!guest?'<button type="button" class="ed-add" id="ff-add-pg">＋ Add a page</button>':''}
   </div>`;
-  document.getElementById('ff-ed-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;funFolderPage(folder.id)});
+  document.getElementById('ff-ed-tog')?.addEventListener('click',()=>{funEditToggle();funFolderPage(folder.id)});
   document.getElementById('ff-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>funFolderPage(folder.id)));
   if(FUN_EDIT&&!guest){
     document.getElementById('ff-title')?.addEventListener('click',()=>{
@@ -274,20 +287,16 @@ function funOverviewPage(){
 
   app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
-      <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('star')} Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${FUN_EDIT?'Drag cards or folders to reorder · click a folder name to rename':`${funPool.length} activities ready · organize your own folders`}</p></div>
+      <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('star')} Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${funPool.length} activities ready · organize your own folders</p></div>
       <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
         ${guest?'<button type="button" class="btn" data-a="see-login">Sign in to unlock all</button>':`
-          ${FUN_EDIT?`
-            <button type="button" class="chip" id="fun-new-folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Folder</button>
-            <button type="button" class="chip" id="fun-add-page" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>
-            <button type="button" class="chip" id="fun-reset-lay" style="min-height:34px;padding:4px 10px;font-size:12px">Restore defaults</button>
-          `:''}
-          <button type="button" class="chip${FUN_EDIT?' on':''}" id="fun-edit-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+          ${FUN_EDIT?'':'<button type="button" class="chip" id="fun-edit-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">✏️ Edit</button>'}
           <button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard">${coinTag()}</button>`}
       </div>
     </header>
 
-    <div class="ov-sum3" style="margin-bottom:14px">
+    ${FUN_EDIT&&!guest?editBarHTML('Fun','Drag rows or folders, or use the arrows. Click a folder name to rename it.','data-fun-cancel','id="fun-edit-tog"')+'<div class="ed-tools"><button type="button" class="ed-add" id="fun-add-page">＋ Add a page</button><button type="button" class="ed-add" id="fun-new-folder">＋ New folder</button><button type="button" class="nav-reset-lnk" id="fun-reset-lay">Restore defaults</button></div>':''}
+    <div class="ov-sum3" style="margin-bottom:14px${FUN_EDIT&&!guest?';display:none':''}">
       <button type="button" class="ov-scard" data-a="games" style="text-align:left;cursor:pointer">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('game')} Games</h3><span class="tag">${gameCount}</span></div>
         <div class="ov-scard-val">${gameCount} Available</div>
@@ -325,16 +334,13 @@ function funOverviewPage(){
             `:guest?'':`<button type="button" class="chip" data-fun-open="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder</button>`}
           </div>
         </div>
-        ${fItems.length?`<div class="gm-grid">${fItems.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
-          <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
-          <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
-        </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">Empty folder — drag any card here or click ＋ Add.</p>'}
+        ${fItems.length?`<div class="${FUN_EDIT&&!guest?'ed-list':'gm-grid'}">${fItems.map((it,i,all)=>FUN_EDIT&&!guest?funEditRow(fi,it,all[i-1],all[i+1]):`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">Empty folder. Drag a row here or press ＋ Add.</p>'}
       </section>`;
     }).join('')}
   </div>`;
 
   app.querySelectorAll('[data-fun-open]').forEach(b=>b.addEventListener('click',()=>{funFolderPage(b.dataset.funOpen);window.scrollTo(0,0)}));
-  document.getElementById('fun-edit-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;funOverviewPage()});
+  document.getElementById('fun-edit-tog')?.addEventListener('click',()=>{funEditToggle();funOverviewPage()});
   document.getElementById('fun-reset-lay')?.addEventListener('click',()=>{funSaveFolders(funDefaultFolders());funOverviewPage()});
   document.getElementById('fun-add-page')?.addEventListener('click',()=>openFunPagePicker('',()=>funOverviewPage()));
   document.getElementById('fun-new-folder')?.addEventListener('click',()=>{
@@ -404,20 +410,18 @@ function gamesPage(){
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
         <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div><h2 style="margin:0">${esc(folder?.name||'Games')}</h2><p class="mut" style="margin:0;font-size:12.5px">${FUN_EDIT?'Drag cards to reorder · ＋ Page to add':`${items.length} item${items.length===1?'':'s'} in this folder`}</p></div>
+        <div><h2 style="margin:0">${esc(folder?.name||'Games')}</h2><p class="mut" style="margin:0;font-size:12.5px">${items.length} item${items.length===1?'':'s'} in this folder</p></div>
       </div>
       <div class="row" style="gap:6px;align-items:center">
-        ${FUN_EDIT?'<button type="button" class="chip" id="gm-add-pg" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>':''}
-        <button type="button" class="chip${FUN_EDIT?' on':''}" id="gm-ed-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+        ${FUN_EDIT?'':'<button type="button" class="chip" id="gm-ed-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">✏️ Edit</button>'}
         <button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>
       </div>
     </header>
-    ${items.length?`<section class="gm-grid fun-folder-sec" data-fun-folder-idx="${fi}" aria-label="Choose a game">${items.map(it=>FUN_EDIT?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
-      <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
-      <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
-    </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">No games in this folder yet. Click Edit → ＋ Page to add.</p></section>'}
+    ${FUN_EDIT?editBarHTML(folder?.name||'Games','Drag a row or use the arrows.','data-fun-cancel','id="gm-ed-tog"'):''}
+    ${items.length?`<section class="${FUN_EDIT?'ed-list':'gm-grid'} fun-folder-sec" data-fun-folder-idx="${fi}" aria-label="${FUN_EDIT?'Games in this folder':'Choose a game'}">${items.map((it,i,all)=>FUN_EDIT?funEditRow(fi,it,all[i-1],all[i+1]):`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">No games in this folder yet. Press Edit, then Add a page.</p></section>'}
+    ${FUN_EDIT?'<button type="button" class="ed-add" id="gm-add-pg">＋ Add a page</button>':''}
   </div>`;
-  document.getElementById('gm-ed-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;gamesPage()});
+  document.getElementById('gm-ed-tog')?.addEventListener('click',()=>{funEditToggle();gamesPage()});
   document.getElementById('gm-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>gamesPage()));
   if(FUN_EDIT){
     app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{

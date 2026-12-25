@@ -119,7 +119,7 @@ function navRender(){
   if(isGuestNav){
     NAV_ED.on=false;
     dest.innerHTML=`<button type="button" data-page="games">${navIcoHTML('gamepad')}Games</button>${window.hasPerm?.('analytics')?`<button type="button" data-page="analytics">${navIcoHTML('search')}Analytics</button>`:''}<button type="button" data-page="signin">${navIcoHTML('user')}Sign in</button>`;
-    const bar=document.getElementById('nav-edit-bar');if(bar){bar.hidden=true;bar.innerHTML=''}
+    for(const id of ['nav-edit-bar','nav-edit-top']){const bar=document.getElementById(id);if(bar){bar.hidden=true;bar.innerHTML=''}}
     return;
   }
   const isMob=mobileNav.matches&&!NAV_ED.on;
@@ -148,7 +148,7 @@ function navRender(){
       ?`<input class="nav-ren-in" id="nav-ren-in" type="text" aria-label="Name for ${esc(it.label)}" maxlength="24" value="${esc(it.label)}" data-ren-id="${esc(it.id)}">`
       :navRenameButton(it);
     const navLocked=it=>!!it&&(it.id==='sec-project'||it.id==='sec-fun'||it.id==='p-profile'||['overview','fun','profile'].includes(it.page));
-    const delBtn=(it,kind)=>navLocked(it)?'':`<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove ${kind}" aria-label="Remove ${esc(it.label)}">✕</button>`;
+    const delBtn=(it,kind)=>navLocked(it)?'':`<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove ${kind}" aria-label="Remove ${esc(it.label)}">${EDIT_BIN}</button>`;
     dest.innerHTML=items.map(it=>{
       if(it.type==='section'){
         return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}" data-nav-sec="${esc(it.id)}" draggable="false">
@@ -159,6 +159,9 @@ function navRender(){
       return `<div class="nav-item-row" data-nav-id="${esc(it.id)}" data-drop-id="${esc(it.id)}" draggable="false">${lblHTML(it)}${delBtn(it,'page')}</div>`;
     }).join('');
   }
+  let top=document.getElementById('nav-edit-top');
+  if(!top){top=document.createElement('div');top.id='nav-edit-top';dest.before(top)}
+  top.hidden=!NAV_ED.on;top.innerHTML=NAV_ED.on?editBarHTML('menu','Drag to move. Click a name to rename it.','data-nav-ed="cancel"','data-nav-ed="save"'):'';
   let bar=document.getElementById('nav-edit-bar');
   if(!bar){bar=document.createElement('div');bar.id='nav-edit-bar';bar.className='nav-edit-bar';dest.after(bar)}
   if(!NAV_ED.on){
@@ -177,10 +180,8 @@ function navRender(){
         <div class="nav-eb-row"><button type="submit" class="nav-edit-btn">Add page</button><button type="button" class="nav-edit-btn" data-nav-ed="add-cancel">Close</button></div>
       </form>`})()
       :'';
-    bar.innerHTML=`<div class="nav-edit-heading"><strong>Edit sidebar</strong><p>Drag to reorder. Select a name to rename it.</p></div>
-      <div class="nav-eb-row"><button type="button" class="nav-edit-btn" data-nav-ed="add-sec" aria-expanded="${NAV_ED.addMode==='sec'}">${ic('plus')} Folder</button><button type="button" class="nav-edit-btn" data-nav-ed="add-pg" aria-expanded="${NAV_ED.addMode==='page'}">${ic('plus')} Page</button></div>
+    bar.innerHTML=`<button type="button" class="ed-add" data-nav-ed="add-pg" aria-expanded="${NAV_ED.addMode==='page'}">＋ Add a page</button><button type="button" class="ed-add" data-nav-ed="add-sec" aria-expanded="${NAV_ED.addMode==='sec'}">＋ New folder</button>
       ${addUI}<div class="nav-edit-footer">
-        <div class="nav-eb-row"><button type="button" class="nav-edit-btn" data-nav-ed="cancel">Cancel</button><button type="button" class="btn" data-nav-ed="save">Save changes</button></div>
         <button type="button" class="nav-reset-lnk" data-nav-ed="reset">${ic('reset')} Restore defaults</button>
         <p class="nav-edit-status" role="status" hidden></p>
       </div>`;

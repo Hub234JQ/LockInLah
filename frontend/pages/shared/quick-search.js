@@ -179,7 +179,7 @@ function updateNavigation(){
   document.body.classList.toggle('is-guest',out);
   if(guestChanged)navRender();
   nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="timetable"],[data-page="note"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"],[data-page="manga"],[data-page="anime-watch"]').forEach(b=>{b.hidden=out});
-  const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;
+  const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;const et=document.getElementById('nav-edit-top');if(et)et.hidden=out||mobileNav.matches||!NAV_ED.on;
   const eico=document.getElementById('nav-edit-ico');if(eico)eico.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
   const adminButton=nav.querySelector('.nav-destinations [data-page="admin"]');

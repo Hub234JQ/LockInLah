@@ -11,7 +11,7 @@ const MOUTH = { REST: [0, .25, 0, 0], A: [.72, .4, .1, 0], I: [.28, .85, 0, 0], 
 const KEYS = ['ParamMouthOpenY', 'ParamMouthForm', 'ParamMouthFunnel', 'ParamMouthPucker'];
 const canvas = document.getElementById('stage');
 const st = { mode: 'sleep', feel: '', calm: false, slow: false, off: false, line: null, pos: 0, mouth: [0, .25, 0, 0], look: [0, 0], t: 0, last: 0, busy: 0 };
-let player = null, box = null, turn = 0;
+let name0 = '', player = null, box = null, turn = 0;
 const tell = (t, more) => parent.postMessage({ from: 'revi-anime', t, ...more }, '*');
 
 /* head and shoulders fill the frame, whatever its shape */
@@ -33,7 +33,7 @@ async function show(id) {
     if (mine !== turn) { next.destroy(); return; }
     const top = Math.max(0, Math.min(...rig.parts.map(p => p.bounds.y)));
     box = { w: rig.canvasWidth, h: rig.canvasHeight, x: rig.headPivot[0], top, head: rig.headPivot[1] - top };
-    player = next; st.feel = ''; frame(); feel(); player.step(1 / 60); tell('ready', { id: name });
+    player = next; name0 = name; st.feel = ''; frame(); feel(); player.step(1 / 60); tell('ready', { id: name });
   } catch (e) { if (mine === turn) tell('fail', { why: String(e?.message || e).slice(0, 160) }); }
 }
 function feel(once) {
@@ -61,7 +61,9 @@ function tick(now) {
   if (st.mode === 'think') { x = .45 + a; y = .5 + b * .5; }
   else if (st.mode === 'listen') { x = -.12 + a * .5; y = .05; }
   else if (st.mode === 'sleep') { x = a * .5; y = -.35 + b; }
-  player.setCursor(x * s, y * s);
+  /* Sori's neck is drawn to end under the chin: with her head up, a gap would show */
+  y *= s; if (name0 === 'sori') y = Math.min(-.16, y * .6 - .22);
+  player.setCursor(x * s, y);
   player.step(dt);
 }
 const DO = {

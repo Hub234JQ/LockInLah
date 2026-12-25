@@ -25,9 +25,12 @@ function updAIsel(){document.querySelectorAll('select[data-gm]').forEach(el=>{co
 const MMAKER={gemma:'Google',gemini:'Google',nemotron:'NVIDIA',llama:'Meta',qwen:'Alibaba',deepseek:'DeepSeek',mistral:'Mistral',phi:'Microsoft',gpt:'OpenAI',kimi:'Moonshot',glm:'Zhipu'};
 const mShort=m=>{const id=String(m).replace(/:free$/,'').split('/').pop();let size=false;
   return id.split('-').filter(w=>{if(/^(it|instruct|chat|preview|latest|a\d+(\.\d+)?b)$/i.test(w))return false;if(/^\d+(\.\d+)?b$/i.test(w)){if(size)return false;size=true}return true})
-    .map(w=>/^\d+(\.\d+)?b$/i.test(w)?w.toUpperCase():/^(vl|ai|gpt)$/i.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ')||id};
+    .map(w=>/^\d+(\.\d+)?b$/i.test(w)?w.toUpperCase():/^(vl|ai|gpt|qat)$/i.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ')||id};
 const mName=m=>{if(MOPT[m])return MOPT[m];const id=String(m).toLowerCase(),fam=Object.keys(MMAKER).find(k=>id.includes(k));return mShort(m)+(fam?' · '+MMAKER[fam]:'')+(/-vl\b|vision/.test(id)?' · reads images':'')};
-const mOpts=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
+/* two Gemma 3 sizes on the laptop: Revi can choose one for each question, or you pick one and it stays */
+const lmsAuto=()=>new Set(PROVS.lmstudio.models.map(m=>window.reviModels?.size(m)).filter(Boolean)).size>1;
+const mOpts=(P_,cur)=>P_===PROVS.lmstudio&&lmsAuto()&&window.reviModels.size(cur)?`<option value="@auto"${ls.get('rq-revi-auto',true)?' selected':''}>Auto, 4B or 12B</option>`+mOptsOf(P_,ls.get('rq-revi-auto',true)?'':cur):mOptsOf(P_,cur);
+const mOptsOf=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
 /* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
 const provNow=()=>{
   if(OLLAMA_LOCAL&&ls.get(OLLAMA_USE,false)&&ls.get(PROVS.ollama.mkey,''))return 'ollama';
@@ -251,6 +254,7 @@ function ollamaSettings(){
 function lmStudioSettings(){
   const P_=PROVS.lmstudio,saved=ls.get(P_.mkey,''),using=provNow()==='lmstudio',models=[...new Set([...P_.models,...(saved?[saved]:[])])];
   const backup=provChain()[0],find=`<button type="button" class="chip" data-a="lms-find" ${LMS_BUSY?'disabled':''}>${LMS_BUSY?'Looking…':using?'Refresh list':'Find models'}</button>`;
+  if(using)setTimeout(lmsList);
   return `<div id="lms-zone" class="ai-lms"><p class="mut ai-cost">Runs on this laptop. No key and no daily limit.${using?backup?` When it is off, Revi uses <b>${esc(PROVS[backup].name)}</b>.`:' Save a free Gemini or OpenRouter key too, so Revi still works when this laptop is off.':''}</p>
     ${using?'':`<ol class="mut ai-steps"><li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model.</li><li>Start its server: press <b>Start AI</b> below on Windows, or turn it on in LM Studio with <b>Enable CORS</b>.</li><li>Press Find models. If the browser asks to reach apps on this device, choose Allow.</li></ol>`}
     <div class="lms-controls">
@@ -263,9 +267,23 @@ function lmStudioSettings(){
         ${window.aiServer?.guide()||''}
       </details>
     </div>
-    <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${models.map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label>`:''}${using?'':find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
+    <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${lmsPicks(P_.models)}</select></label>`:''}${using?'':find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
     <p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
 }
+const lmsIds=j=>[...new Set((j?.data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id)))];
+/* models added in LM Studio show up by themselves: asked again when the chat or the AI settings open */
+let LMS_SEEN=0;
+async function lmsList(){
+  if(provNow()!=='lmstudio'||Date.now()-LMS_SEEN<15000)return;
+  LMS_SEEN=Date.now();
+  try{
+    const r=await lmsModels(AbortSignal.timeout(6000)),list=r.ok?lmsIds(await r.json()):[];
+    if(!list.length||list.join()===PROVS.lmstudio.models.join())return;
+    PROVS.lmstudio.models=list;updAIsel();
+    const pick=document.getElementById('lms-model');if(pick)pick.innerHTML=lmsPicks(list);
+  }catch{LMS_SEEN=0}
+}
+const lmsPicks=models=>{const saved=ls.get(PROVS.lmstudio.mkey,'');return [...new Set([...models,...(saved?[saved]:[])])].map(m=>`<option value="${esc(m)}"${saved===m?' selected':''}>${esc(mName(m))}</option>`).join('')};
 async function findLMStudioModels(){
   if(!LMS_OK||LMS_BUSY)return;
   LMS_BUSY=true;LMS_MSG='';settings();
@@ -274,8 +292,7 @@ async function findLMStudioModels(){
     const response=await lmsModels(AbortSignal.timeout(30000));
     if(response.status===401)throw {detail:'LM Studio is asking for a key. Turn off Require Authentication in its Server Settings.'};
     if(!response.ok)throw 0;
-    const list=((await response.json()).data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id));
-    PROVS.lmstudio.models=[...new Set(list)];window.aiServer?.connected();
+    const list=PROVS.lmstudio.models=lmsIds(await response.json());window.aiServer?.connected();
     LMS_MSG=list.length?provNow()==='lmstudio'?'':'Choose a model, then press Use LM Studio.':'No models found. Download one in LM Studio first.';
   }catch(e){LMS_MSG=e?.detail||await lmsWhy()}
   finally{LMS_BUSY=false;if(VIEW==='settings')settings()}

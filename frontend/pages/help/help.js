@@ -4,6 +4,11 @@ const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
     'Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"',
+    'New: pick a colour for the whole app, or make your own. Settings → Look → Colour',
+    'Editing the menu and Games has its own look now, with Cancel, Save and arrows to move things on a phone',
+    'Say “open music” or the name of any page to Revi and it really opens',
+    'Revi’s settings are shorter: six choices, and the rest under More',
+    'New models you add in LM Studio show up in Revi by themselves',
     'Revi has a new Anime look with three characters to pick. Open Revi, then its Settings → Look',
     'Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in',
     'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',

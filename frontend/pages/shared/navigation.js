@@ -191,7 +191,7 @@ window.aiBridge={saveVideo:reviSaveVideo,localStatus:()=>({
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
   setup:()=>{SETTAB='ai';settings();window.scrollTo(0,0)},
-  pages:()=>navAddablePages().map(([page,label])=>[page,label]),go:openNavPage,
+  pages:()=>navAddablePages().map(([page,label])=>[page,label]),go:openNavPage,find:rvOpen,
   addNote:n=>ntSave([{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:n.text,desc:'',day:n.day,time:n.time,kind:'todo',done:false,notified:false,createdAt:Date.now()},...ntLoad()])!==false,
   today:()=>{const get=(f,d)=>{try{return f()}catch{return d}};return {project:PNAME,
     classes:get(()=>ovDayScheduleData(ntTodayIso()).timeline.filter(c=>c.type!=='brk').map(c=>({name:String(c.mod||c.title||'Class'),time:ovFmtTimeRange(c.time,TT.use24),at:c.span?ovFmtMin(c.span.s,TT.use24).toLowerCase():'',room:c.isHbl||c.elearn?'':ovClassRoom(c),s:c.span?.s??null,e:c.span?.e??null})),[]),

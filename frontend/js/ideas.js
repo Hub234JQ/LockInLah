@@ -103,11 +103,80 @@
       video: 'e2JqtCQZt-k', by: 'AI Coding Tools with G Channel', links: [['Video: LM Studio as a coding helper', 'https://www.youtube.com/watch?v=zAYQGSAn1a8']] }
   ];
 
-  const ST = { part: 'picked', kind: 'All', open: '', topic: 'AI', y: 0 };
+  /* newer finds: `day` is the day the article or tool came out. The ones above were all checked on 25 Dec 2026. */
+  IDEAS.push(
+    { id: 'weight', day: '2026-12-24', kind: 'Coding', size: 'Small', name: 'A size limit for every page', line: 'A test that fails when the site gets too heavy for a phone.',
+      what: 'Leo Wong measured every site they run against one rule: everything the browser loads must stay under 1 MB. One of their home pages was 6.1 MB without anyone noticing. A limit stops slow growth like that.',
+      see: 'Nothing on the page. The checks on GitHub turn red when a change makes LockInLah much bigger, and name the file.',
+      steps: ['Add up the size of index.html and each file it loads.', 'Write today’s sizes in a small list.', 'Fail the test when a file grows by more than 10%.'],
+      care: 'LockInLah is a big app, so start from today’s size and not from 1 MB. The useful part is noticing when it grows.',
+      links: [['Leo Wong: what a 1 MB budget forced me to change', 'https://dev.to/leo_wong_12555ba8c901c8ce/what-a-1-mb-page-weight-budget-actually-forced-me-to-change-55nk']] },
+    { id: 'walkcards', day: '2026-12-24', kind: 'Study', size: 'Big', name: 'Find study cards on the way to school', line: 'Walk past a place and open a card pack hidden there.',
+      what: 'Wikimile is a new walking game: Wikipedia articles are hidden at real places as cards, and you collect them by walking up to them. LockInLah already has a map and card packs, so a study version could join the two.',
+      see: 'A few pins near you on the Direction Map. Get close, answer one question, and open a free pack.',
+      steps: ['Pick a few places near the student each day, on the phone only.', 'Check the distance when they press “I am here”.', 'Give one quiz question, then one pack.'],
+      care: 'It needs your location, so it must ask first and never save where you were. Keep it off roads and MRT tracks.',
+      links: [['Wikimile', 'https://wikimile.com/']] },
+    { id: 'datepick', day: '2026-12-23', kind: 'Design', size: 'Small', name: 'A date box that matches the app', line: 'Your own button, with the phone’s normal calendar behind it.',
+      what: 'Date boxes look different in every browser and are hard to restyle. Browsers have a small command, showPicker(), that opens the normal calendar from any button you design.',
+      see: 'In notes and tests, “Pick a date” is a clean LockInLah button that shows “Fri 16 Jan”. Pressing it opens the calendar you already know.',
+      steps: ['Hide the plain date box but keep it for keyboards and screen readers.', 'Add a button that shows the date in words.', 'Call showPicker() when it is pressed.'],
+      care: 'It only works from a real press, and very old browsers do not have it, so the plain box must still be there for them.',
+      links: [['Parsa J: showPicker() replaced my date picker CSS', 'https://dev.to/parsajiravand/i-stopped-writing-custom-date-picker-css-showpicker-replaced-it-9p5'], ['How showPicker works (MDN)', 'https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/showPicker']] },
+    { id: 'tinyvoice', day: '2026-12-22', kind: 'AI', size: 'Medium', name: 'A tiny voice for Revi', line: 'A clear voice in under 1 MB that runs in the browser.',
+      what: 'MesmerTools shared a free voice made by shrinking Kokoro. Its main voice is one 930 kB file, and nine more, American and British, are about 5 MB each. It reads on your own device.',
+      see: 'In Revi’s settings, “Which voice” has one more choice that sounds the same on your laptop, tablet and phone.',
+      steps: ['Listen to it on their page and check its licence.', 'Load the voice only when it is picked, and keep it on the device.', 'Send Revi’s sentences to it, and use the old voice if it fails.'],
+      care: 'English only. Test it on your phone first, because a slow phone may pause between sentences.',
+      links: [['Try the voices', 'https://mesmer.tools/free-tools/tts-generator']] },
+    { id: 'readalong', day: '2026-12-22', kind: 'Study', size: 'Medium', name: 'Notes that play like a film', line: 'Each sentence shows as a subtitle while it is read aloud.',
+      what: 'Andrzej Stacherski added a “listen” player to a website with the voice already in the browser, then a full-screen mode where the sentence being read appears like a subtitle. It is two small scripts and nothing leaves the device.',
+      see: 'A play button on a note, with speed and 15 seconds back. Full screen shows one big sentence at a time.',
+      steps: ['Split the note into sentences and skip code.', 'Read them one by one, because Chrome cuts off long speech.', 'Show the sentence being read, big and centred.'],
+      care: 'Phones stop the browser’s voice when the screen locks, so this is for reading along and not for a pocket.',
+      links: [['Andrzej Stacherski: a read-aloud player with a cinema mode', 'https://dev.to/andrzej_stacherski/a-read-aloud-player-with-a-cinema-mode-in-two-small-scripts-and-no-library-g78']] },
+    { id: 'icons', day: '2026-12-21', kind: 'Design', size: 'Small', name: 'Icons that move when you point at them', line: 'The bell rings and the timer ticks, only on hover.',
+      what: 'Sway is a free set of 633 line icons by Suparva Baranwal. Each has its own short movement made with plain CSS, and it always ends where it started. The icons use the MIT licence, so you may use them.',
+      see: 'Point at Reminders and the bell swings once. Everything stays still until you do.',
+      steps: ['Choose five or six icons where movement helps, like the bell.', 'Copy only those, not the whole set.', 'Turn them off for people who asked for less motion.'],
+      care: 'Phones have no hover, so it changes nothing there. Too many moving icons get annoying fast. Your purple Files icon stays as it is.',
+      links: [['Suparva Baranwal: how I made 633 icons that animate', 'https://dev.to/suparva/how-i-made-633-icons-that-animate-on-hover-with-plain-css-434e']] },
+    { id: 'worksheet', day: '2026-12-20', kind: 'Study', size: 'Small', name: 'Print a quiz as a worksheet', line: 'Questions on the first pages, answers on the last.',
+      what: 'Miro, who makes a daily word puzzle, found that a child and some teachers liked paper more. The browser can print a clean sheet by itself, so no PDF tool is needed.',
+      see: 'In a quiz, the menu has “Print”. You get 10 or 20 questions with space to write, and an answer page at the end.',
+      steps: ['Make a plain page with the picked questions.', 'Add print rules so a question never splits across two pages.', 'Put the answers on their own last page.'],
+      care: 'Check that code and pictures fit on A4 before sharing it.',
+      links: [['Miro: printing a daily puzzle without leaking answers', 'https://dev.to/lengxuehx/printing-a-daily-puzzle-without-leaking-tomorrows-answers-2f51']] },
+    { id: 'swipe', day: '2026-12-17', kind: 'Design', size: 'Small', name: 'Swipe through questions with your thumb', line: 'Left for next, right for back, and the page still scrolls.',
+      what: 'BZDev wrote about cards you can swipe without breaking normal scrolling. The trick is one CSS line, touch-action: pan-y, which leaves up and down to the browser and gives sideways to the page.',
+      see: 'On your phone, swipe left after answering to get the next question. The buttons stay for people who like them.',
+      steps: ['Set touch-action: pan-y on the question card.', 'Wait until the finger clearly moves sideways before moving the card.', 'Do nothing when the finger starts on a button or on code that scrolls.'],
+      care: 'Phones use a swipe from the screen edge for “back”, so ignore swipes that start there.',
+      links: [['BZDev: swipeable cards without hijacking page scroll', 'https://dev.to/bzdevelopments/how-i-built-swipeable-cards-in-react-without-hijacking-page-scroll-3olo']] },
+    { id: 'sky', day: '2026-12-16', kind: 'Design', size: 'Big', name: 'A calm live sky for the focus timer', line: 'Slow 3D clouds behind the countdown.',
+      what: 'Cloud Lab draws soft 3D clouds in the browser as you watch, with your own light, wind and time of day. It uses WebGL 2, which most laptops and phones have.',
+      see: 'Start a 25-minute timer in full screen and the sky slowly goes from morning to evening as the time runs out.',
+      steps: ['Start with a simple sky picture that changes colour with the timer.', 'Add moving clouds only on laptops that are fast enough.', 'Stop drawing when the tab is hidden.'],
+      care: 'Drawing clouds all the time drains the battery, so it must be a choice and never the default. Ask the maker before using any of their code.',
+      links: [['Cloud Lab', 'https://cloud-lab-lovis.vercel.app']] }
+  );
+  Object.assign(PIC, {
+    weight: pic('#e8e4da', T(40, 46, 'Page size', 13, '#171717', 700) + [['index.html', 200, '#2f6f52'], ['noema.js', 120, '#2f6f52'], ['new picture', 236, '#c0452c']].map(([t, w, c], i) => T(40, 76 + i * 34, t, 10) + R(40, 82 + i * 34, w, 10, c, 3)).join('') + `<path d="M252 60V164" stroke="#171717" stroke-width="2" stroke-dasharray="5 4"/>` + T(214, 52, 'Limit', 10, '#171717', 700)),
+    walkcards: pic('#cfe0cf', `<path d="M-10 130C70 110 90 60 170 74S270 60 330 24" fill="none" stroke="#fff" stroke-width="16"/><path d="M96 -10V190M226 -10V190" stroke="#fff" stroke-width="8"/>` + [[70, 96, '#2d5fa8'], [170, 58, '#a14410'], [262, 34, '#6a3fb5']].map(([x, y, c]) => R(x - 14, y - 34, 28, 38, c, 4) + R(x - 9, y - 28, 18, 14, '#fff', 2) + `<path d="M${x - 5} ${y + 4}h10l-5 8z" fill="${c}"/>`).join('') + `<circle cx="130" cy="112" r="9" fill="#171717" stroke="#fff" stroke-width="3"/>`),
+    datepick: pic('#d8d2ea', R(40, 24, 150, 36, '#fff', 8) + T(56, 47, 'Fri 16 Jan', 13, '#171717', 700) + R(40, 68, 190, 96, '#fff', 8) + Array.from({ length: 21 }, (_, i) => { const x = 54 + i % 7 * 25, y = 90 + (i / 7 | 0) * 26, on = i === 11; return (on ? R(x - 6, y - 15, 24, 22, '#6a3fb5', 5) : '') + T(x, y, i + 5, 11, on ? '#fff' : '#171717', on ? 700 : 500); }).join('')),
+    tinyvoice: pic('#171717', Array.from({ length: 27 }, (_, i) => { const h = 14 + Math.abs(Math.sin(i * .9) * 62 * Math.sin(i / 27 * Math.PI)); return R(40 + i * 9, 84 - h / 2, 5, h.toFixed(1), i % 4 ? '#7fd8cf' : '#fff', 2.5); }).join('') + T(40, 152, 'Heart · 930 kB', 13, '#fff', 700)),
+    readalong: pic('#26323f', `<circle cx="244" cy="54" r="24" fill="#f3d9a0"/><path d="M0 132L70 84l60 40 70-54 120 70v40H0z" fill="#3e5166"/>` + R(0, 128, 320, 52, '#0009', 0) + T(38, 158, 'Dropout switches off random neurons.', 13, '#fff', 700)),
+    icons: pic('#f0e2c8', [80, 160, 240].map((x, i) => `<g transform="translate(${x} 88) rotate(${[-16, 0, 14][i]})" fill="none" stroke="#171717" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M-20 14h40c-6-6-7-12-7-20a13 13 0 0 0-26 0c0 8-1 14-7 20zM-5 22a5 5 0 0 0 10 0"/></g>`).join('')),
+    worksheet: pic('#9db7c9', `<g transform="rotate(-4 120 90)">` + R(60, 16, 116, 156, '#fff', 3) + T(72, 40, 'EGX quiz', 12, '#171717', 700) + [58, 92, 126].map((y, i) => T(72, y, i + 1 + '.', 10) + R(86, y - 7, 76, 5, '#c9c9c4', 2) + R(86, y + 6, 76, 1.5, '#171717', 0)).join('') + `</g><g transform="rotate(5 230 100)">` + R(180, 36, 96, 124, '#fff', 3) + T(192, 58, 'Answers', 11, '#171717', 700) + T(192, 80, '1. B', 10) + T(192, 98, '2. D', 10) + T(192, 116, '3. A', 10) + '</g>'),
+    swipe: pic('#d7e6f3', R(24, 34, 84, 112, '#b4cbe0', 10) + R(190, 34, 110, 112, '#fff', 10) + `<g transform="rotate(-6 130 90)">` + R(72, 24, 120, 132, '#fff', 12) + T(88, 54, 'What is recall?', 12, '#171717', 700) + [70, 94, 118].map((y, i) => R(88, y, 88, 18, i === 1 ? '#cfe6d6' : '#efefec', 5)).join('') + `</g><path d="M236 92h-44m12-12l-12 12 12 12" fill="none" stroke="#2d5fa8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`),
+    sky: pic('#7fa3c7', `<g fill="#fff" opacity=".9"><circle cx="70" cy="140" r="38"/><circle cx="118" cy="150" r="46"/><circle cx="170" cy="146" r="34"/></g><g fill="#e8eef5"><circle cx="230" cy="154" r="40"/><circle cx="280" cy="144" r="46"/></g><circle cx="256" cy="44" r="18" fill="#ffe3a3"/>` + T(98, 84, '24:36', 42, '#fff', 700))
+  });
+
+  const ST = { part: 'picked', kind: 'All', open: '', topic: 'AI', y: 0, days: 4 };
   let root = null, run = 0;
 
   const css = `.idx{display:grid;gap:16px;min-width:0}.idx p{margin:0}.idx-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .idx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:24px 20px}
+  .idx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:24px 20px}.idx-day{display:grid;gap:10px;min-width:0}.idx-day h4{margin:8px 0 0;font-size:17px}#idx-fresh{display:grid;gap:18px}
   .idx-card{display:grid;gap:4px;align-content:start;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;min-width:0}
   .idx-pic{display:block;border-radius:8px;overflow:hidden;aspect-ratio:16/9;margin-bottom:6px;background:var(--zone,#8882)}.idx-pic svg,.idx-pic img,.idx-pic iframe{display:block;width:100%;height:100%;border:0;object-fit:cover}
   .idx-card b{font-size:16px;line-height:1.3}.idx-card:hover b{text-decoration:underline;text-underline-offset:3px}.idx-card:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:8px}
@@ -122,6 +191,10 @@
   const chips = (act, list, on) => `<div class="idx-row" role="group">${list.map(x => `<button type="button" class="chip${x === on ? ' on' : ''}" aria-pressed="${x === on}" data-idx="${act}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
   const vidBox = (id, title) => `<button type="button" class="idx-pic idx-vid" data-idx="play" data-v="${esc(id)}" aria-label="Play video: ${esc(title)}"><img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`;
   const out = (url, label) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+  /* days: things are grouped under Today, Yesterday, then the date */
+  const CHECKED = '2026-12-25', dayOf = d => { const x = d instanceof Date ? d : /^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T00:00') : new Date(d); return isNaN(x) ? 0 : new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+  const dayName = t => { const n = Math.round((dayOf(new Date()) - t) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : new Date(t).toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  const byDay = (list, day) => { const m = new Map(); list.forEach(x => { const t = dayOf(day(x)); if (t) m.set(t, [...(m.get(t) || []), x]); }); return [...m].sort((a, b) => b[0] - a[0]); };
   const say = t => { const s = root?.querySelector('#idx-say'); if (s) s.textContent = t; };
 
   function draw(focus) {
@@ -143,30 +216,30 @@
     if (!kinds.includes(ST.kind)) ST.kind = 'All';
     const order = { want: 0, undefined: 1, later: 2, no: 3 };
     const list = IDEAS.filter(x => ST.kind === 'All' || (ST.kind === 'Wanted' ? d.m[x.id] === 'want' : x.kind === ST.kind)).sort((a, b) => order[d.m[a.id]] - order[d.m[b.id]]);
-    return `<div class="idx"><p class="idx-sub">Free tools and tricks that would suit LockInLah, checked on 25 Dec 2026. Open one to see how it works and how it would be built.</p>
+    return `<div class="idx"><p class="idx-sub">Free tools and tricks that would suit LockInLah, newest first. Open one to see how it works and how it would be built. For new things every day, open Fresh.</p>
       ${chips('kind', kinds, ST.kind)}
-      <div class="idx-grid">${list.map(x => `<button type="button" class="idx-card" data-idx="open" data-v="${x.id}"><span class="idx-pic">${PIC[x.id]}</span><b>${esc(x.name)}</b><span class="idx-sub">${esc(x.line)}</span><span class="idx-meta">${x.kind} · ${x.size} job${d.m[x.id] ? ` · <i>${MARKS.find(m => m[0] === d.m[x.id])?.[1] || ''}</i>` : ''}</span></button>`).join('')}</div></div>`;
+      ${byDay(list, x => x.day || CHECKED).map(([t, l]) => `<section class="idx-day"><h4>${dayName(t)}</h4><div class="idx-grid">${l.map(x => `<button type="button" class="idx-card" data-idx="open" data-v="${x.id}"><span class="idx-pic">${PIC[x.id]}</span><b>${esc(x.name)}</b><span class="idx-sub">${esc(x.line)}</span><span class="idx-meta">${x.kind} · ${x.size} job${d.m[x.id] ? ` · <i>${MARKS.find(m => m[0] === d.m[x.id])?.[1] || ''}</i>` : ''}</span></button>`).join('')}</div></section>`).join('')}</div>`;
   }
 
   function drawOne(x, d) {
     return `<article class="idx-one">
       <div>${btn('back', '‹ All ideas')}</div>
-      <div><h3 tabindex="-1">${esc(x.name)}</h3><p class="idx-sub" style="margin-top:6px">${esc(x.line)}</p><p class="idx-meta" style="margin-top:6px">${x.kind} · ${x.size} job · free</p></div>
+      <div><h3 tabindex="-1">${esc(x.name)}</h3><p class="idx-sub" style="margin-top:6px">${esc(x.line)}</p><p class="idx-meta" style="margin-top:6px">${x.kind} · ${x.size} job · free · ${x.day ? 'came out ' + dayName(dayOf(x.day)).replace(/^(?:To|Ye)/, c => c.toLowerCase()) : 'checked on 25 Dec 2026'}</p></div>
       <div class="idx-pic">${PIC[x.id]}</div>
       <section><h4>What it is</h4><p>${esc(x.what)}</p></section>
       <section><h4>What you would see</h4><p>${esc(x.see)}</p></section>
       <section><h4>How it would be built</h4><ol>${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
       <section><h4>Good to know</h4><p>${esc(x.care)}</p></section>
-      ${x.video ? `<section><h4>Video</h4>${vidBox(x.video, x.name)}<p class="idx-meta" style="margin-top:6px">By ${esc(x.by)}. It loads from YouTube when you press play.</p></section>` : ''}
+      ${x.video ? `<section><h4>Video</h4>${vidBox(x.video, x.name)}<p class="idx-meta" style="margin-top:6px">By ${esc(x.by)}. It loads from YouTube when you press play.</p></section>` : `<section><h4>Video</h4><p>${out('https://www.youtube.com/results?search_query=' + encodeURIComponent(x.name + ' web app'), 'Look for one on YouTube')}</p></section>`}
       <section><h4>Read more</h4><p class="idx-row" style="gap:8px 18px">${x.links.map(([t, u]) => out(u, t)).join('')}</p></section>
       <div class="idx-row" role="group" aria-label="What do you think?">${MARKS.map(([k, t]) => `<button type="button" class="chip${d.m[x.id] === k ? ' on' : ''}" aria-pressed="${d.m[x.id] === k}" data-idx="mark" data-v="${k}">${t}</button>`).join('')}</div>
       <div class="idx-row">${btn('ask', 'Ask Revi about it', '', 'btn')}${btn('copy', 'Copy as a request')}</div></article>`;
   }
 
-  /* Fresh: three free public lists that need no key. Kept for an hour so the lists are not asked again and again. */
-  const TOPICS = { AI: ['LLM', 'ai', 'topic:llm'], Coding: ['JavaScript', 'javascript', 'language:javascript'], Design: ['CSS', 'css', 'topic:css'], Study: ['learning', 'learning', 'topic:education'] };
+  /* Fresh: three free public lists that need no key, the last two weeks sorted into days. Kept for an hour so the lists are not asked again and again. */
+  const TOPICS = { AI: ['AI', 'ai', 'topic:llm', 100], Coding: ['Show HN', 'javascript', 'language:javascript', 60], Design: ['design', 'css', 'topic:css', 15], Study: ['learning', 'learning', 'topic:education', 15] };
   const TAGS = { AI: 'aitools', Coding: 'webdeveloper', Design: 'webdesign', Study: 'studytips' };
-  const drawFresh = () => `<div class="idx"><p class="idx-sub">New this month from Hacker News, DEV and GitHub. Instagram does not let websites search it, so use the button to look there and paste what you like in My links.</p>
+  const drawFresh = () => `<div class="idx"><p class="idx-sub">The last two weeks from Hacker News, DEV and GitHub, day by day. Instagram does not let websites search it, so use the button to look there and paste what you like in My links.</p>
       ${chips('topic', Object.keys(TOPICS), ST.topic)}
       <div class="idx-row" style="gap:6px 18px">${out(`https://www.youtube.com/results?search_query=${encodeURIComponent('new ' + ST.topic + ' tools for websites 2026')}`, 'Look on YouTube')}${out(`https://www.instagram.com/explore/tags/${TAGS[ST.topic]}/`, 'Look on Instagram')}${out(`https://news.google.com/search?q=${encodeURIComponent(ST.topic === 'AI' ? 'new AI tools' : ST.topic + ' web tools')}`, 'Look in the news')}</div>
       <div id="idx-fresh"><p class="idx-meta">Loading…</p></div></div>`;
@@ -178,17 +251,23 @@
     return r.json();
   }
   async function fresh(topic) {
-    const k = 'idx-fresh-' + topic;
+    const k = 'idx-days-' + topic;
     try { const c = JSON.parse(sessionStorage.getItem(k)); if (c && Date.now() - c.at < 36e5) return c.v; } catch {}
-    const [hn, dev, gh] = TOPICS[topic], from = Math.floor(Date.now() / 1000) - 30 * 86400, day = new Date(from * 1000).toISOString().slice(0, 10);
+    const [hn, dev, gh, min] = TOPICS[topic], from = Math.floor(Date.now() / 1000) - 14 * 86400, day = new Date(from * 1000).toISOString().slice(0, 10);
     const got = await Promise.allSettled([
-      getJSON(`https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=8&query=${encodeURIComponent(hn)}&numericFilters=${encodeURIComponent(`created_at_i>${from},points>30`)}`).then(j => j.hits.map(h => ({ t: h.title, u: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`, s: 'Hacker News', n: `${h.points} points`, d: h.created_at }))),
-      getJSON(`https://dev.to/api/articles?tag=${dev}&top=30&per_page=8`).then(j => j.map(a => ({ t: a.title, x: a.description, u: a.url, s: 'DEV', n: `${a.positive_reactions_count} likes`, d: a.published_at }))),
-      getJSON(`https://api.github.com/search/repositories?q=${encodeURIComponent(`${gh} created:>${day}`)}&sort=stars&per_page=8`).then(j => j.items.map(g => ({ t: g.name, x: g.description, u: g.html_url, s: 'GitHub', n: `${g.stargazers_count} stars`, d: g.created_at })))
+      getJSON(`https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=80&restrictSearchableAttributes=title&typoTolerance=false&query=${encodeURIComponent(hn)}&numericFilters=${encodeURIComponent(`created_at_i>${from},points>${min}`)}`).then(j => j.hits.map(h => ({ t: h.title, u: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`, s: 'Hacker News', n: `${h.points} points`, r: h.points, d: h.created_at }))),
+      getJSON(`https://dev.to/api/articles?tag=${dev}&top=14&per_page=60`).then(j => j.map(a => ({ t: a.title, x: a.description, u: a.url, s: 'DEV', n: `${a.positive_reactions_count} likes`, r: a.positive_reactions_count, d: a.published_at }))),
+      getJSON(`https://api.github.com/search/repositories?q=${encodeURIComponent(`${gh} created:>${day}`)}&sort=stars&per_page=40`).then(j => j.items.map(g => ({ t: g.name, x: g.description, u: g.html_url, s: 'GitHub', n: `${g.stargazers_count} stars`, r: g.stargazers_count, d: g.created_at })))
     ]);
     const lists = got.map(g => g.status === 'fulfilled' ? g.value.filter(i => i.t && /^https:\/\//.test(i.u || '')) : []);
     const v = { items: [], missing: ['Hacker News', 'DEV', 'GitHub'].filter((_, i) => got[i].status !== 'fulfilled') };
-    for (let i = 0; i < 8; i++) for (const l of lists) if (l[i]) v.items.push(l[i]);
+    /* each day: the best of each list in turn, eight at most */
+    const days = lists.map(l => new Map(byDay(l, x => x.d)));
+    for (const t of [...new Set(days.flatMap(m => [...m.keys()]))].sort((a, b) => b - a)) {
+      const each = days.map(m => (m.get(t) || []).sort((a, b) => b.r - a.r)), pick = [];
+      for (let i = 0; i < 8; i++) for (const l of each) if (l[i] && pick.length < 8 && !pick.some(p => p.u === l[i].u)) pick.push(l[i]);
+      v.items.push(...pick);
+    }
     if (v.items.length && !v.missing.length) try { sessionStorage.setItem(k, JSON.stringify({ at: Date.now(), v })); } catch {}
     return v;
   }
@@ -200,9 +279,9 @@
     const box = root?.querySelector('#idx-fresh');
     if (id !== run || !box || ST.part !== 'fresh') return;
     FRESH = v.items;
-    const have = new Set(read().l.map(x => x.u));
+    const days = byDay(v.items, x => x.d), have = new Set(read().l.map(x => x.u));
     box.innerHTML = (v.missing.length ? `<p class="idx-meta">Could not reach ${esc(v.missing.join(' and '))}. ${btn('again', 'Try again')}</p>` : '')
-      + (v.items.length ? `<div class="idx-list">${v.items.map((x, i) => `<div class="idx-item"><div>${out(x.u, short(x.t, 120))}${x.x ? `<p class="idx-sub">${esc(short(x.x))}</p>` : ''}<p class="idx-meta">${esc([x.s, x.n, ago(x.d)].filter(Boolean).join(' · '))}</p></div><div class="idx-row">${btn('keep', have.has(x.u) ? 'Saved' : 'Save', `data-v="${i}" ${have.has(x.u) ? 'disabled' : ''}`)}${btn('askfresh', 'Ask Revi', `data-v="${i}"`)}</div></div>`).join('')}</div>` : v.missing.length ? '' : '<p class="idx-meta">Nothing new this month.</p>');
+      + (v.items.length ? days.slice(0, ST.days).map(([t, l]) => `<section class="idx-day"><h4>${dayName(t)}</h4><div class="idx-list">${l.map(x => { const i = v.items.indexOf(x); return `<div class="idx-item"><div>${out(x.u, short(x.t, 120))}${x.x ? `<p class="idx-sub">${esc(short(x.x))}</p>` : ''}<p class="idx-meta">${esc([x.s, x.n].filter(Boolean).join(' · '))}</p></div><div class="idx-row">${btn('keep', have.has(x.u) ? 'Saved' : 'Save', `data-v="${i}" ${have.has(x.u) ? 'disabled' : ''}`)}${btn('askfresh', 'Ask Revi', `data-v="${i}"`)}</div></div>`; }).join('')}</div></section>`).join('') + (days.length > ST.days ? `<div>${btn('older', 'Show earlier days')}</div>` : '') : v.missing.length ? '' : '<p class="idx-meta">Nothing new in the last two weeks.</p>');
   }
 
   /* My links */
@@ -246,7 +325,8 @@
     const v = b.dataset.v, act = b.dataset.idx;
     if (act === 'part') { ST.part = v; ST.open = ''; run++; draw(`[data-idx=part][data-v=${v}]`); }
     else if (act === 'kind') { ST.kind = v; draw(`[data-idx=kind][data-v=${v}]`); }
-    else if (act === 'topic') { ST.topic = v; draw(`[data-idx=topic][data-v=${v}]`); }
+    else if (act === 'older') { ST.days += 4; const y = scrollY; loadFresh().then(() => scrollTo(0, y)); }
+    else if (act === 'topic') { ST.topic = v; ST.days = 4; draw(`[data-idx=topic][data-v=${v}]`); }
     else if (act === 'open') { ST.y = scrollY; ST.open = v; draw('.idx-one h3'); scrollTo(0, 0); }
     else if (act === 'back') { const o = ST.open; ST.open = ''; draw(`[data-idx=open][data-v=${o}]`); scrollTo(0, ST.y); }
     else if (act === 'mark') { const d = read(); if (d.m[ST.open] === v) delete d.m[ST.open]; else d.m[ST.open] = v; write(d); const y = scrollY; draw(`[data-idx=mark][data-v=${v}]`); scrollTo(0, y); }

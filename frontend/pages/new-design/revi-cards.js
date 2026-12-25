@@ -120,6 +120,15 @@ function rvPage(want){
   if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];
   return w.length<3?null:all.find(p=>rvPlain(p[1])===w||p[0]===w)||all.find(p=>rvPlain(p[1])===w.replace(/s$/,''))||null;
 }
+/* anything the app can open by its name: pages first, then the panels, games and settings that Search knows. Revi's own page uses it too (aiBridge.find). */
+function rvOpen(want){
+  const w=rvPlain(want).replace(/^(?:the|my|some) /,'').replace(/ (?:page|tab|screen|app|please|now|for me)$/,'');
+  if(/^(?:music|songs?|spotify|(?:music )?(?:player|panel))$/.test(w))return {name:'Music',go:()=>openMusic()};
+  const p=rvPage(w);if(p)return {name:p[1],go:()=>openNavPage(p[0])};
+  if(w.length<3)return null;
+  const l=cmdCatalog(),n=x=>rvPlain(x.t),hit=l.find(x=>n(x)===w)||l.find(x=>n(x).startsWith(w))||l.find(x=>(' '+n(x)).includes(' '+w))||l.find(x=>String(x.k||'').split(' ').includes(w));
+  return hit?{name:hit.t.replace(' — ',', '),go:hit.go}:null;
+}
 function rvDaySay(n){
   const l=rvClasses(n),name=c=>`${rvMod(c)}${c.span?' at '+rvAt(c.span.s):''}${c.type==='hbl'?' at home':ovClassRoom(c)&&!c.elearn?' in '+ovClassRoom(c):''}`,m=rvNow();
   const nx=()=>{const x=rvNextDay(Math.max(1,n+1));return x?` Next is ${name(x.l[0])} ${rvDate(x.n,1)}.`:''};
@@ -149,7 +158,12 @@ function rvKnow(typed){
     const n=ndNoteWhen(m[1].trim());ndNoteAdd(n);const it=ntLoad()[0];if(VIEW==='note')notePage();else if(VIEW==='overview')overviewPage();
     return {say:`**Added “${it.text}”**${it.day?' for '+ndWhen(it.day,it.time).replace(/^T(?=o)/,'t'):''}.`,cards:['todo'],undo:it.id};
   }
-  if(m=t.match(/^(?:open|go to|take me to|bring me to|bring up) (.+)$/)){const p=rvPage(m[1]);if(p)return {say:`Opening ${p[1]}.`,go:()=>setTimeout(()=>rvAway(()=>openNavPage(p[0])),350)}}
+  if(m=t.match(/^(?:(?:please|pls|can you|could you) )?(?:(?:open|launch|go to|take me to|bring me to|bring up) (.+)|play (?:some |my |the )?(music|songs?))$/)){
+    const want=m[1]||m[2],p=rvOpen(want);
+    if(p)return {say:`Opening ${p.name}.`,go:()=>setTimeout(()=>rvAway(()=>p.go()),350)};
+    /* never leave this to the AI: it would say "opening it now" and nothing would happen */
+    if(!onQ&&want.split(' ').length<4&&!/\bsource\b/.test(want))return {say:`I cannot find “${want}” in LockInLah. Try Search at the top, or say “open games” or “open music”.`};
+  }
   const sum=window.aiFacts?.sum(typed);if(sum)return {say:sum,from:'Worked out by the app'};
   if(onQ)return null; /* on a quiz question, everything else is about the question */
 
