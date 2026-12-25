@@ -485,7 +485,7 @@ function projects(){
     ${lfSubHTML}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px"><h2 style="font-size:22px;margin:0">My projects</h2><button type="button" class="chip ov-ic" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button></div><div class="pj-grid">`;LF.msg='';
     const orderedCards=ovSortProjects([...(AMLON?[{id:'aml',name:AML_NAME(),custom:false}]:[]),...PROJS.map(p=>({id:p.id,name:p.name,custom:true}))]);
     orderedCards.forEach(c=>{h+=card(c.id,c.name,c.custom)});
-    if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
+    if(!PROJS.length)h+=NEW_DESIGN?`<div class="d2-none"><h3>No modules yet</h3><p class="mut">Make one from your notes or slides, or load one a friend sent you.</p><div class="row"><button type="button" class="btn" data-a="npnew">New project</button><button type="button" class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`:`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
     h+=`</div>`;
     if(SHARED&&SHARED.length){
       h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Shared projects</h2><p class="mut" style="margin:0 0 12px">Ready-made projects anyone can add.</p><div class="plist">`;

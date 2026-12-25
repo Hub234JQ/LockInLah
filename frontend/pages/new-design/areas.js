@@ -35,9 +35,9 @@ function areaNav(phone){
      Inside Study, Games or Cool stuff: only the pages of that part (the back arrow on its first page goes Home) */
   if(!AREA)return [areaItem('start'),areaItem('all',phone?'All':''),areaItem('profile')||{id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}].filter(Boolean);
   if(phone){
-    /* the owner's choice (25 Dec 2026): three for Study, the first four tiles for Games and Cool stuff */
-    const list={study:['overview','home','timetable'],games:['anime-play','chess','tcg','puzzles'],cool:['jutsu','booth','dance','karaoke']}[AREA];
-    return list.map(p=>areaItem(p,({tcg:'Cards',jutsu:'Anime Cam',booth:'Booth','anime-play':'Anime quiz'})[p])).filter(Boolean);
+    /* the owner's choice (25 Dec 2026): three for Study and All for the rest, the first four tiles for Games and Cool stuff */
+    const list={study:['overview','home','timetable','study'],games:['anime-play','chess','tcg','puzzles'],cool:['jutsu','booth','dance','karaoke']}[AREA];
+    return list.map(p=>areaItem(p,({study:'All',tcg:'Cards',jutsu:'Anime Cam',booth:'Booth','anime-play':'Anime quiz'})[p])).filter(Boolean);
   }
   /* laptop: the student's own menu, without what belongs to the other two parts */
   const lay=navGetLayout(),mine=['profile','settings','admin'],flat=lay.flatMap(x=>[...(x.type==='section'?[]:[x]),...(x.items||[])]);

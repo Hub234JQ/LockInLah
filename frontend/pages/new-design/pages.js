@@ -75,10 +75,12 @@ function ndOverview(){
 
   const e=combined?evs[0]:evs.find(x=>x._projectId===cur),pid=combined&&e?e._projectId:cur,p=allP.find(x=>x.id===pid)||{id:cur,name:PNAME},s=sums.get(pid)||{c:0,w:0,t:0},tried=s.c+s.w,acc=tried?Math.round(s.c/tried*100):0;
   const n=e?ovIn(e.date):0,pct=e&&/(\d{1,3})\s*%/.exec(e.title+' '+(e.desc||''))?.[1],due=e?.kind==='deadline'?'due ':'';
-  const title=e?`${esc(ndShort(p.name))} ${esc(ndTitle(e))} is ${due}${n===0?'today':n===1?'tomorrow':`in ${n} days`}`:`${esc(ndShort(p.name))} has no test date yet`;
-  const sub=[pct&&`It counts for ${pct}%.`,tried?`You got ${s.c} of ${tried} right so far.`:'',s.t?(s.t>tried?`${s.t-tried} question${s.t-tried===1?'':'s'} left to try.`:'Every question tried.'):'Add your notes to make questions.',!e&&'Add a date and it shows up here.'].filter(Boolean).join(' ');
+  /* a new student: no module of their own, no questions and no dates yet */
+  const fresh=!PROJS.length&&!allP.length&&!s.t&&!e;
+  const title=fresh?'Add your first module':e?`${esc(ndShort(p.name))} ${esc(ndTitle(e))} is ${due}${n===0?'today':n===1?'tomorrow':`in ${n} days`}`:`${esc(ndShort(p.name))} has no test date yet`;
+  const sub=fresh?'Pick your notes or slides and get a quiz from them. Your test dates show up here too.':[pct&&`It counts for ${pct}%.`,tried?`You got ${s.c} of ${tried} right so far.`:'',s.t?(s.t>tried?`${s.t-tried} question${s.t-tried===1?'':'s'} left to try.`:'Every question tried.'):'Add your notes to make questions.',!e&&'Add a date and it shows up here.'].filter(Boolean).join(' ');
   const cont=pid===tkPid()&&resumeAny(),left=cont?.cur?S.ids.filter(id=>!S.res[id]).length:0;
-  const next=ndEl('section','d2-next',`<div><h3>${title}</h3><p class="mut">${sub}</p></div><div class="btns">${e?'':'<button type="button" class="btn alt" data-a="ov-new">Add a date</button>'}${!s.t?`<button type="button" class="btn" data-a="ov-open-quiz">Make a quiz</button>`:left?ndCta('Continue your quiz',`${left} more to go`,'data-a="resume-any"'):ndCta(`Practise ${Math.min(10,s.t)} questions`,acc?acc===100?'Keep your 100%':`Beat your ${acc}%`:'Get your first one right',`data-nd="practise" data-v="${esc(pid)}"`)}</div>`);
+  const next=ndEl('section','d2-next',`<div><h3>${title}</h3><p class="mut">${sub}</p></div><div class="btns">${e?'':'<button type="button" class="btn alt" data-a="ov-new">Add a date</button>'}${fresh?'<button type="button" class="btn" data-a="npnew">Add a module</button>':!s.t?`<button type="button" class="btn" data-a="ov-open-quiz">Make a quiz</button>`:left?ndCta('Continue your quiz',`${left} more to go`,'data-a="resume-any"'):ndCta(`Practise ${Math.min(10,s.t)} questions`,acc?acc===100?'Keep your 100%':`Beat your ${acc}%`:'Get your first one right',`data-nd="practise" data-v="${esc(pid)}"`)}</div>`);
 
   /* to do: notes, tests in the next 30 days and tracker items in one list, nearest first */
   const rows=[...ntLoad().filter(x=>!x.done).map(x=>({t:x.text,day:x.day||'',time:x.time||'',tag:ndModule(x.text),tick:`data-nd="tick" data-v="${esc(x.id)}"`,open:`data-nd="note" data-v="${esc(x.id)}"`})),
@@ -92,7 +94,7 @@ function ndOverview(){
   const show=ND_ALL?rows:rows.slice(0,5);
   const todo=ndEl('section','d2-sect',`<h3>To do <span>${rows.length?rows.length+' left':'nothing left'}</span></h3><ul>${show.map(r=>`<li class="d2-row${r.day&&r.day<tod?' late':''}"><button type="button" class="d2-tick" ${r.tick} aria-label="Mark done: ${esc(r.t)}">${ND_I.tick}</button><button type="button" class="g" ${r.open}>${esc(r.t)}</button>${ndTag(r.tag)}<span class="w">${esc(ndWhen(r.day,r.time))}</span></li>`).join('')}</ul>`);
   form.className='d2-quick';form.querySelector('.btn').innerHTML='Add';form.querySelector('[data-a=notes-open]')?.remove();form.insertAdjacentHTML('afterbegin',ND_I.plus);
-  const inp=form.querySelector('input');inp.placeholder='Add a note, like: revise CNN tomorrow 8pm';
+  const inp=form.querySelector('input');inp.placeholder=mobileNav.matches?'Add a note':'Add a note, like: revise CNN tomorrow 8pm';
   form.onsubmit=ev=>{ev.preventDefault();const txt=inp.value.trim();if(!txt)return;const w=ndNoteWhen(txt);ndNoteAdd(w);overviewPage();const st=app.querySelector('#ov-note-status');if(st)st.textContent=`Added${w.day?' for '+ndWhen(w.day,w.time):''}`;app.querySelector('#ov-note-title')?.focus({preventScroll:true})};
   todo.append(form);
   if(rows.length>5)todo.insertAdjacentHTML('beforeend',`<button type="button" class="d2-more" data-nd="all">${ND_ALL?'Show less':`Show all ${rows.length}`}</button>`);

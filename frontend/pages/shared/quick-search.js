@@ -212,7 +212,7 @@ function updateNavigation(){
     :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':hasNav('study')?'study':'overview')
     :VIEW==='note'?(hasNav('note')?'note':hasNav('study')||areasOn()?'study':'overview')
     :VIEW==='files'?(hasNav('files')?'files':hasNav('study')||areasOn()?'study':'overview')
-    :['overview','proj','obsidian'].includes(VIEW)?'overview'
+    :['overview','proj','obsidian'].includes(VIEW)?(VIEW!=='overview'&&areasOn()&&mobileNav.matches?'study':'overview')
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW
     :VIEW==='admin'?'profile'
