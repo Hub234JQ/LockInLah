@@ -1309,7 +1309,7 @@
     } else if (ANA_TAB === 'ggg') {
       media.mount(body);
     } else if (ANA_TAB === 'ideas' || ANA_TAB === 'hacker') {
-      const own = ANA_TAB, [file, mountName, name] = own === 'ideas' ? ['ideas.js?v=3', 'ideasMount', 'Ideas'] : ['hacker-checks.js?v=1', 'hackerChecksMount', 'Hacker checks'];
+      const own = ANA_TAB, [file, mountName, name] = own === 'ideas' ? ['ideas.js?v=4', 'ideasMount', 'Ideas'] : ['hacker-checks.js?v=1', 'hackerChecksMount', 'Hacker checks'];
       // Loaded only when this tab opens, so nobody else downloads it.
       const show = () => { if (ANA_TAB === own && body.isConnected) window[mountName](body); };
       if (typeof window[mountName] === 'function') show();
