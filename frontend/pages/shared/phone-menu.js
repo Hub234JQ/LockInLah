@@ -60,7 +60,6 @@ function mobFolderOpen(sec){
     const it=rows[+btn.dataset.mfsI];mobFolderClose();if(!it)return;
     if(it.url){window.open(it.url,'_blank','noopener,noreferrer');return}
     LAST_NAV_VIA_SIDEBAR=true;
-    document.body.classList.add('from-sidebar');
     if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;
     openNavPage(it.page);
   };
@@ -141,14 +140,13 @@ document.getElementById('app-nav').addEventListener('click',e=>{
       if(sec){
         const opening=sec.open===false;
         sec.open=opening;ls.set(NAV_LAYOUT_KEY,lay);navRender();updateNavigation();
-        if(opening&&page==='overview'&&VIEW!=='overview'){LAST_NAV_VIA_SIDEBAR=true;document.body.classList.add('from-sidebar');if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;openNavPage(page)}
+        if(opening&&page==='overview'&&VIEW!=='overview'){LAST_NAV_VIA_SIDEBAR=true;if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;openNavPage(page)}
         return;
       }
     }
   }
   // On mobile, tapping Project or Fun navigates straight to the page (no pop-up sheet).
   LAST_NAV_VIA_SIDEBAR=true;
-  document.body.classList.add('from-sidebar');
   if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;
   openNavPage(page);
 });

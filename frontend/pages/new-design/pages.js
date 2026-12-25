@@ -57,6 +57,34 @@ function ndTop(){
   const b=row.querySelector('[data-a=nt-open]'),dot=b.querySelector('.nt-dot');b.className='d2-ib';b.innerHTML=ND_I.bell;if(dot)b.append(dot);
 }
 
+/* The book in the middle comes forward while the shelf slides. With a mouse, the book under the pointer does.
+   The spot moves from the left edge to the right edge as you slide, so the first and the last book get their turn too */
+let ND_SHELF_AT=null;
+function ndShelfMove(shelf){
+  if(!shelf.isConnected||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const books=[...shelf.querySelectorAll('.d2-book:not(.add)')],mid=b=>b.offsetLeft+b.offsetWidth/2-shelf.offsetLeft;if(books.length<2)return;
+  const max=()=>shelf.scrollWidth-shelf.clientWidth,slides=()=>max()>8,to=b=>Math.min(max(),Math.max(0,mid(b)/(1+shelf.clientWidth/max())));
+  let mouse=null,due=0,calm=0,held=false;
+  const draw=()=>{
+    due=0;const x=mouse??(slides()?shelf.scrollLeft+shelf.clientWidth*shelf.scrollLeft/max():null);
+    for(const b of books){const d=x==null?1:Math.min(1,Math.abs(mid(b)-x)/125);b.style.setProperty('--up',((1+Math.cos(Math.PI*d))/2).toFixed(3))}
+  };
+  const soon=()=>{due||=requestAnimationFrame(draw)};
+  /* let go between two books: slide the nearest one into place */
+  const settle=()=>{clearTimeout(calm);calm=setTimeout(()=>{
+    if(held||!slides()||!shelf.isConnected||mouse!=null)return;const x=shelf.scrollLeft+shelf.clientWidth*shelf.scrollLeft/max(),b=books.reduce((p,c)=>Math.abs(mid(c)-x)<Math.abs(mid(p)-x)?c:p);
+    if(max()-shelf.scrollLeft>30&&Math.abs(to(b)-shelf.scrollLeft)>4)shelf.scrollTo({left:to(b),behavior:'smooth'});
+  },170)};
+  shelf.classList.add('wave');
+  const on=books.find(b=>b.getAttribute('aria-pressed')==='true')||books[0];
+  if(slides()){const goal=to(on);if(ND_SHELF_AT==null)shelf.scrollLeft=goal;else{shelf.scrollLeft=ND_SHELF_AT;if(Math.abs(goal-ND_SHELF_AT)>4)shelf.scrollTo({left:goal,behavior:'smooth'})}}
+  shelf.addEventListener('scroll',()=>{ND_SHELF_AT=shelf.scrollLeft;soon();settle()},{passive:true});
+  shelf.addEventListener('touchstart',()=>{held=true},{passive:true});for(const e of ['touchend','touchcancel'])shelf.addEventListener(e,()=>{held=false;settle()},{passive:true});
+  shelf.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse=e.clientX-shelf.getBoundingClientRect().left+shelf.scrollLeft;soon()}});
+  shelf.addEventListener('pointerleave',()=>{mouse=null;soon()});
+  draw();
+}
+
 /* ---------- Overview ---------- */
 let ND_ALL=false;
 function ndOverview(){
@@ -71,6 +99,7 @@ function ndOverview(){
     +allP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
       return `<button type="button" class="d2-book" style="${ndBook(p.id,name)}" data-a="ov-switch" data-v="${esc(p.id)}" aria-pressed="${!combined&&p.id===cur}" title="${esc(p.name)}"><span class="lb"><b class="${name.length>5?'long':''}">${esc(name)}</b>${e?`${kind[e.kind]||'On'} ${ndDay(e.date)}`:'No date yet'}</span><span class="p">${s.t?`${s.c+s.w} of ${s.t}`:'No quiz yet'}</span></button>`}).join('')
     +`<button type="button" class="d2-book add" data-a="projects" title="Add or change modules" aria-label="Add or change modules">${ND_I.plus}</button>`);
+  requestAnimationFrame(()=>ndShelfMove(shelf));
   shelf.setAttribute('role','group');shelf.setAttribute('aria-label','Your modules');
 
   const e=combined?evs[0]:evs.find(x=>x._projectId===cur),pid=combined&&e?e._projectId:cur,p=allP.find(x=>x.id===pid)||{id:cur,name:PNAME},s=sums.get(pid)||{c:0,w:0,t:0},tried=s.c+s.w,acc=tried?Math.round(s.c/tried*100):0;

@@ -54,14 +54,15 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
   else{
-    const part=areasOn()&&areaOf(currentTrailKey());if(!part||!(document.body.classList.contains('from-sidebar')||part==='cool'&&['games','fun-overview'].includes(b.dataset.a)))return;
-    e.preventDefault();e.stopImmediatePropagation();openNavPage(AREA_HOME[part]);window.scrollTo(0,0);
+    /* opened from the menu: up to the first page of its part. A page inside a page (a quiz, a profile page) goes to its own parent */
+    if(!areasOn()||!['games','fun-overview','overview','trail-back'].includes(b.dataset.a))return;
+    const part=areaOf(currentTrailKey());
+    e.preventDefault();e.stopImmediatePropagation();openNavPage(AREA_HOME[part]||'start');window.scrollTo(0,0);
   }
 },true);
 function pageTrailBack(){
   let prev;while(PAGE_TRAIL.length&&(prev=PAGE_TRAIL.pop())===PAGE_CUR)prev=null;
   if(!prev)return false;
-  if(!PAGE_TRAIL.length)LAST_NAV_VIA_SIDEBAR=true;
   PAGE_RESTORING=true;
   try{
     if(prev==='anime-watch'&&typeof AW!=='undefined'){AW.watch=null;AW.sel=null}

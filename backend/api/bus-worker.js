@@ -42,9 +42,10 @@ function minutesUntil(iso) {
   if (!iso) return null;
   const t = new Date(iso).getTime();
   if (isNaN(t)) return null;
-  const mins = Math.round((t - Date.now()) / 60000);
+  const mins = Math.floor((t - Date.now()) / 60000); // LTA counts whole minutes left: 7 min 50 s is 7, never 8
   return mins < 0 ? 0 : mins;
 }
+const secondsUntil = iso => { const t = new Date(iso).getTime(); return isNaN(t) ? null : Math.round((t - Date.now()) / 1000); };
 
 const LOAD = { SEA: 'Seats available', SDA: 'Standing available', LSD: 'Limited standing' };
 const TYPE = { SD: 'Single', DD: 'Double', BD: 'Bendy' };
@@ -138,6 +139,8 @@ export default {
         .filter(b => b && b.EstimatedArrival)
         .map(b => ({
           mins: minutesUntil(b.EstimatedArrival),
+          sec: secondsUntil(b.EstimatedArrival), // seconds left, so the app can count down by itself
+          live: Number(b.Monitored) === 1, // false: from the timetable, the bus is not tracked yet
           load: LOAD[b.Load] || b.Load || '',
           type: TYPE[b.Type] || b.Type || '',
           feature: b.Feature === 'WAB' ? 'Wheelchair' : '',

@@ -37,6 +37,7 @@
   .d2-book{position:relative;display:flex;flex-direction:column;flex:1 0 92px;min-width:0;max-width:122px;height:152px;padding:12px 9px 10px 17px;border:0;border-radius:2px 7px 0 0;background:var(--c);color:var(--t);text-align:left;cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
   .d2-book::before{content:"";position:absolute;inset:0 auto 0 0;width:8px;border-radius:2px 0 0 0;background:#0000002b}
   .d2-book:hover{transform:translateY(-7px)}.d2-book[aria-pressed=true]{transform:translateY(-14px)}
+  .d2-shelf.wave{padding-top:40px;margin-top:4px}.d2-shelf.wave .d2-book:not(.add){transform:translateY(calc(var(--up,0)*-10px)) scale(calc(1 + var(--up,0)*.13));transform-origin:50% 100%;transition:transform .12s ease-out;z-index:calc(1 + var(--up,0)*10)}.d2-shelf.wave .d2-book[aria-pressed=true]{transform:translateY(calc(-8px - var(--up,0)*6px)) scale(calc(1 + var(--up,0)*.13))}
   .d2-book .lb{display:block;padding:6px 7px 7px;border-radius:2px;background:#fff;color:#171717;font-size:13px;line-height:1.2}
   .d2-book .lb b{display:block;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid #bdbdb8;font-size:18px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.d2-book .lb b.long{font-size:14px;line-height:22px}
   .d2-book .p{margin-top:auto;font-size:13px;font-weight:600}
@@ -190,7 +191,7 @@
   .ptcg-page .ptcg-todos{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ptcg-page .ptcg-todo.ok{grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 10px;align-content:start}.ptcg-page .ptcg-todo.ok>small{display:none}.ptcg-page .ptcg-todo:not(.ok){grid-column:1/-1}
   .tb-opts{gap:6px 24px}.tb-opts>div{flex-wrap:nowrap}.tb-opts b{min-width:78px}
   .arc-bar.su-tools{margin-right:0}
-  .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf::-webkit-scrollbar{display:none}
+  .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf.wave{margin-top:-10px;padding-top:42px}.d2-shelf::-webkit-scrollbar{display:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
   .d2-next{margin-top:22px}.d2-next .btns{width:100%}.d2-next .btn{flex:1;white-space:nowrap}
   .d2-sect,.d2-folds{margin-top:26px}.d2-fold>div{padding-left:0}
@@ -206,11 +207,11 @@
   .sem-wk{flex-basis:80vw}
 }}
 
+/* a finger has no hover: the line under a title would stay after a tap */
+@media(hover:none){:root[data-design=new] :is(.d2-row,.d2-more,.nt-row-b,.ar-card,.ar-row,.rv-li,.rv-t,.rv-news,.dr-news a,.hk-news a,.tk-file,.edit-bar button):hover,:root[data-design=new] :is(.d2-row,.nt-row-b,.ar-card,.ar-row,.rv-li,.rv-news,.dr-news a,.hk-news a):hover *{text-decoration:none!important}}
+
 /* Home: three choices, then only the pages of that part */
 :root[data-design=new]{
-  body.from-sidebar .backbtn.ar-back{display:inline-grid!important}
-  /* phone: the menu only shows four pages of a part, so every page can go back to the first page of its part */
-  @media (max-width:600px), (max-width:960px) and (max-height:500px){body.from-sidebar.ar-in .backbtn{display:inline-grid!important}}
   .ar-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:22px}
   .ar-card{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer}
   .ar-pic{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.ar-pic svg{display:block;width:100%;height:100%}.ar-card:hover .ar-pic{transform:translateY(-5px)}

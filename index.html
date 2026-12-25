@@ -691,8 +691,6 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-pop-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .nt-pop-acts .chip,.nt-pop-acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
 @media(max-width:480px){.nt-modal{padding:14px!important}.nt-add-row{gap:6px}.nt-add-meta{gap:5px}}
-/* no Back button on a page opened straight from the menu. Back buttons inside a page (leave a song, a chat, a pack) always show */
-body.from-sidebar .backbtn:is([data-a=home],[data-a=games],[data-a=anime-hub],[data-a=profile],[data-a=settings],[data-a=overview],[data-a=fun-overview],[data-a=trail-back]){display:none!important}
 #chvoice .svi{margin:0}
 /* talking in the small Revi chat: one line above the typing box */
 .chv{flex:none;display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--zone);color:var(--ink);font-size:14px;line-height:1.35}.chv[hidden]{display:none}
@@ -979,7 +977,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .help-find{display:flex;gap:10px;margin:0 0 4px}.help-find .help-q{flex:1 1 auto;min-width:0;margin:0}.help-find select{flex:none;width:184px;min-height:46px;margin:0}
 .help-group{margin-top:26px}.help-group>h3{margin:0 0 4px;font-size:18px}.help-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:0 40px;align-items:start}
 .help-row{min-width:0;border-bottom:1px solid var(--line)}.help-row[hidden],.help-group[hidden]{display:none}.help-row summary{display:flex;align-items:center;gap:14px;min-height:74px;padding:8px 0;cursor:pointer;list-style:none;font-size:16px}.help-row summary::-webkit-details-marker{display:none}.help-row summary img{flex:none;width:86px;height:56px;object-fit:cover;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.help-row summary b{flex:1;min-width:0;line-height:1.3}
-.help-row summary::after{content:'';flex:none;width:9px;height:9px;margin:0 6px 5px 0;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);rotate:45deg;transition:rotate .15s}.help-row[open] summary::after{rotate:225deg;margin-bottom:-5px}.help-row summary:hover b{text-decoration:underline;text-underline-offset:3px}.help-row[open] summary img{display:none}.help-row[open] summary{min-height:52px;padding-bottom:0}.help-row[open]{padding-bottom:18px}.help-row .help-go{margin:0}
+.help-row summary::after{content:'';flex:none;width:9px;height:9px;margin:0 6px 5px 0;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);rotate:45deg;transition:rotate .15s}.help-row[open] summary::after{rotate:225deg;margin-bottom:-5px}.help-row[open] summary img{display:none}.help-row[open] summary{min-height:52px;padding-bottom:0}.help-row[open]{padding-bottom:18px}.help-row .help-go{margin:0}
 .help-new{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f0883e;color:#111;text-transform:uppercase;letter-spacing:.4px}
 .upd-btn[hidden]{display:none}.upd-btn:hover{background:var(--co);color:var(--bg)}.upd-btn .svi{margin:0}
 .upd-btn::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#f0883e;border:2px solid var(--bg)}
@@ -2049,14 +2047,18 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bo-page [hidden]{display:none!important}
 .bo-cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,38%,340px);gap:16px;align-items:start}
 .bo-main{position:sticky;top:12px;min-width:0}
-.bo-stage{position:relative;aspect-ratio:4/3;max-height:calc(100dvh - 170px);max-width:100%;margin:0 auto;border-radius:14px;overflow:hidden;background:#171717;color:#fff}
+.bo-stage{position:relative;aspect-ratio:var(--r,1.333);width:min(100%,calc((100dvh - 210px)*var(--r,1.333)));margin:0 auto;border-radius:14px;overflow:hidden;background:#171717;color:#fff}
 .bo-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .bo-hello{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:20px;text-align:center}
-.bo-stage:has(.bo-hello){background:var(--zone);color:var(--ink);border:1px solid var(--line)}
+.bo-stage:has(.bo-hello){width:100%;aspect-ratio:auto;min-height:min(430px,60dvh);background:var(--zone);color:var(--ink);border:1px solid var(--line)}
 .bo-mini{display:grid;place-items:center;height:clamp(110px,24vh,190px);margin-bottom:10px}
-.bo-mini>div{display:grid;grid-template-columns:repeat(var(--n),auto);gap:4px;padding:7px 7px 16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2);rotate:-3deg}
-.bo-mini i{width:46px;aspect-ratio:4/3;background:#c9c7c1}
-.bo-mini i:only-child{width:110px}
+.bo-mini>div{height:100%;rotate:-3deg}.bo-mini svg{display:block;width:auto;height:100%;max-width:min(300px,70vw);filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+.bo-page svg .p{fill:#fff}.bo-page svg .c{fill:#b9b6ae}.bo-page svg .l{fill:none;stroke:#77746d;stroke-width:22;stroke-linecap:round}
+/* pick a layout by its drawing */
+.bo-lays{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.bo-lays button{display:grid;grid-template-rows:54px auto;justify-items:center;align-items:center;gap:5px;min-width:0;min-height:0;margin:0;padding:8px 3px 6px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font-size:12px;font-weight:500;line-height:1.2;text-align:center;cursor:pointer}
+.bo-lays button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--zone)}
+.bo-lays svg{display:block;width:auto;height:auto;max-width:100%;max-height:54px;filter:drop-shadow(0 0 1px rgba(0,0,0,.45))}
 .bo-hello b{font-size:clamp(20px,3.4vw,28px)}
 .bo-hello p{max-width:300px;margin:0;font-size:14px;line-height:1.5;color:var(--mut)}
 .bo-step{position:absolute;left:12px;top:12px;padding:5px 11px;border-radius:9px;background:rgba(0,0,0,.6);font-size:14px;font-weight:600}
@@ -2069,24 +2071,23 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bo-side{display:grid;gap:14px;margin:0;padding:16px}
 .bo-field{display:grid;gap:6px;min-width:0}
 .bo-label{font-size:13px;font-weight:600;color:var(--mut)}
-.bo-seg{width:100%;margin:0;flex-wrap:wrap}
+.bo-seg{width:100%;margin:0;flex-wrap:nowrap}
+.bo-keep [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .bo-seg .chip{flex:1 1 auto;margin:0;white-space:nowrap}
 @media(min-width:721px) and (max-width:1180px){.bo-side .bo-seg{gap:0 2px}.bo-side .bo-seg .chip{padding-inline:6px;font-size:13.5px}}
 .bo-frames{display:grid;grid-template-columns:repeat(8,minmax(0,40px));gap:7px}
-.bo-frame{width:100%;aspect-ratio:1;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--b);cursor:pointer}
+.bo-frame{width:100%;aspect-ratio:1;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--b) center/cover;cursor:pointer}
 .bo-frame[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
-.bo-frame[data-kind=checks]{background:repeating-conic-gradient(var(--m) 0 25%,var(--b) 0 50%) 0 0/16px 16px}
-.bo-frame[data-kind=dots]{background:radial-gradient(var(--m) 0 2.5px,transparent 3px) 0 0/10px 10px var(--b)}
-.bo-frame[data-kind=reel]{background:linear-gradient(90deg,transparent 18%,var(--b) 18% 82%,transparent 82%),repeating-linear-gradient(var(--m) 0 4px,var(--b) 4px 8px)}
 .bo-side input[type=text]{width:100%;margin:0}
 .bo-date{display:flex;align-items:center;gap:8px;min-height:32px;margin:0;font-size:14px;cursor:pointer}
 .bo-date input{width:18px;height:18px;min-height:0;margin:0}
 .bo-shots{display:flex;gap:8px}
-.bo-shots>*{flex:1 1 0;max-width:84px;aspect-ratio:4/3;min-height:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--zone)}
+.bo-shots>*{flex:0 1 auto;min-width:0;height:62px;min-height:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--zone)}
 .bo-shots button{cursor:pointer}
-.bo-shots canvas{display:block;width:100%;height:100%}
+.bo-shots canvas{display:block;width:auto;height:100%}
+.bo-shots span:empty{width:46px}
 .bo-over{position:absolute;left:12px;right:12px;bottom:12px;justify-content:center}
-.bo-over>*{max-width:72px;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.4)}
+.bo-over>*{height:46px;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.4)}
 .bo-go{display:flex;flex-wrap:wrap;gap:8px}
 .bo-go .btn{flex:1 1 auto;margin:0;min-height:44px}
 .bo-go .btn:first-child{flex-basis:100%}
@@ -2108,7 +2109,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bo-result{display:grid;justify-items:center;padding:16px;border-radius:14px;background:var(--zone)}
 .bo-slot{display:block;width:min(100%,460px);height:10px;border-radius:5px;background:#171717;box-shadow:inset 0 -1px 0 rgba(255,255,255,.25)}
 .bo-out{max-width:100%;margin-top:-5px;padding:0 12px 14px;overflow:hidden}
-.bo-result canvas{display:block;max-width:100%;max-height:calc(100dvh - 215px);width:auto;height:auto;box-shadow:0 2px 10px rgba(0,0,0,.25);touch-action:auto}
+.bo-result :is(canvas,img){display:block;max-width:100%;max-height:calc(100dvh - 215px);width:auto;height:auto;box-shadow:0 2px 10px rgba(0,0,0,.25);touch-action:auto}
 .bo-result canvas:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .print canvas{animation:bo-print 1.7s linear}
 @keyframes bo-print{0%{transform:translateY(-100%)}22%,28%{transform:translateY(-74%)}48%,54%{transform:translateY(-46%)}74%,80%{transform:translateY(-18%)}94%{transform:translateY(1%)}to{transform:none}}
@@ -2117,9 +2118,19 @@ body.chat-open #menufab:not(.open){z-index:40}
 .phg h2,.phg p{margin:0}
 .phg img{display:block;max-width:100%;max-height:62dvh;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .phg .bo-go{width:100%}
-@media(max-width:860px){.bo-mini{height:auto;margin:0 0 8px}.bo-mini i{width:30px}.bo-mini i:only-child{width:90px}}
+/* the library of saved pictures */
+.bo-page #booth-n:empty{display:none}.bo-page #booth-n{margin-left:5px;font-size:13px;font-weight:400;opacity:.75}
+.bo-lib{display:grid;gap:14px}
+.bo-lib .bo-result{padding:20px}
+.bo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:18px 14px}
+.bo-pic{display:grid;gap:7px;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.bo-pic span{display:grid;place-items:center;height:200px;padding:12px;border-radius:12px;background:var(--zone);overflow:hidden}
+.bo-pic img{display:block;width:auto;height:auto;max-width:100%;max-height:176px;box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .15s}
+.bo-pic:hover img{transform:scale(1.03)}
+.bo-pic small{overflow:hidden;font-size:14px;text-overflow:ellipsis;white-space:nowrap}
+.bo-none{display:grid;justify-items:center;gap:8px;padding:56px 20px;text-align:center}.bo-none p{margin:0 0 8px}
 /* one column: picture on top, tools right under it. Nothing floats over the buttons */
-@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{max-height:46dvh}.bo-page{padding-bottom:72px}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:42dvh}[data-tab=friend] .bo-result canvas{max-height:24dvh}.bo-keep{display:grid;grid-template-columns:1fr 1fr}.bo-keep .btn{width:100%;min-width:0;padding-inline:8px}}
+@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{width:min(100%,calc(58dvh*var(--r,1.333)))}.bo-stage:has(.bo-hello){min-height:270px}.bo-frames{grid-template-columns:repeat(9,minmax(0,1fr))}.bo-page{padding-bottom:72px}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:42dvh}[data-tab=friend] .bo-result canvas{max-height:24dvh}[data-tab=stickers] .bo-result canvas,[data-tab=draw] .bo-result canvas{max-height:34dvh}.bo-page>.set-tabs{margin-bottom:0}.bo-page[data-phase=done]{gap:12px}.bo-keep{display:grid;grid-template-columns:1fr 1fr}.bo-keep .btn{width:100%;min-width:0;padding-inline:8px}.bo-keep .btn:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.bo-count.go,.bo-flash.go,.print canvas{animation:none}}
 /*@file frontend/css/games/dance.css*/
 /* Dance Tracker (frontend/js/dance.js) */
@@ -4823,6 +4834,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .d2-book{position:relative;display:flex;flex-direction:column;flex:1 0 92px;min-width:0;max-width:122px;height:152px;padding:12px 9px 10px 17px;border:0;border-radius:2px 7px 0 0;background:var(--c);color:var(--t);text-align:left;cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
   .d2-book::before{content:"";position:absolute;inset:0 auto 0 0;width:8px;border-radius:2px 0 0 0;background:#0000002b}
   .d2-book:hover{transform:translateY(-7px)}.d2-book[aria-pressed=true]{transform:translateY(-14px)}
+  .d2-shelf.wave{padding-top:40px;margin-top:4px}.d2-shelf.wave .d2-book:not(.add){transform:translateY(calc(var(--up,0)*-10px)) scale(calc(1 + var(--up,0)*.13));transform-origin:50% 100%;transition:transform .12s ease-out;z-index:calc(1 + var(--up,0)*10)}.d2-shelf.wave .d2-book[aria-pressed=true]{transform:translateY(calc(-8px - var(--up,0)*6px)) scale(calc(1 + var(--up,0)*.13))}
   .d2-book .lb{display:block;padding:6px 7px 7px;border-radius:2px;background:#fff;color:#171717;font-size:13px;line-height:1.2}
   .d2-book .lb b{display:block;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid #bdbdb8;font-size:18px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.d2-book .lb b.long{font-size:14px;line-height:22px}
   .d2-book .p{margin-top:auto;font-size:13px;font-weight:600}
@@ -4976,7 +4988,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .ptcg-page .ptcg-todos{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ptcg-page .ptcg-todo.ok{grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 10px;align-content:start}.ptcg-page .ptcg-todo.ok>small{display:none}.ptcg-page .ptcg-todo:not(.ok){grid-column:1/-1}
   .tb-opts{gap:6px 24px}.tb-opts>div{flex-wrap:nowrap}.tb-opts b{min-width:78px}
   .arc-bar.su-tools{margin-right:0}
-  .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf::-webkit-scrollbar{display:none}
+  .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf.wave{margin-top:-10px;padding-top:42px}.d2-shelf::-webkit-scrollbar{display:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
   .d2-next{margin-top:22px}.d2-next .btns{width:100%}.d2-next .btn{flex:1;white-space:nowrap}
   .d2-sect,.d2-folds{margin-top:26px}.d2-fold>div{padding-left:0}
@@ -4992,11 +5004,11 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .sem-wk{flex-basis:80vw}
 }}
 
+/* a finger has no hover: the line under a title would stay after a tap */
+@media(hover:none){:root[data-design=new] :is(.d2-row,.d2-more,.nt-row-b,.ar-card,.ar-row,.rv-li,.rv-t,.rv-news,.dr-news a,.hk-news a,.tk-file,.edit-bar button):hover,:root[data-design=new] :is(.d2-row,.nt-row-b,.ar-card,.ar-row,.rv-li,.rv-news,.dr-news a,.hk-news a):hover *{text-decoration:none!important}}
+
 /* Home: three choices, then only the pages of that part */
 :root[data-design=new]{
-  body.from-sidebar .backbtn.ar-back{display:inline-grid!important}
-  /* phone: the menu only shows four pages of a part, so every page can go back to the first page of its part */
-  @media (max-width:600px), (max-width:960px) and (max-height:500px){body.from-sidebar.ar-in .backbtn{display:inline-grid!important}}
   .ar-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:22px}
   .ar-card{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer}
   .ar-pic{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.ar-pic svg{display:block;width:100%;height:100%}.ar-card:hover .ar-pic{transform:translateY(-5px)}
@@ -7200,7 +7212,9 @@ function areaBack(){
 }
 
 /* ---------- Home ---------- */
-const AREA_BOOKS=`<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="#e9e2d3"/><rect y="168" width="320" height="32" fill="#8a6a48"/>${[[34,40,120,'#2f6b4f'],[78,34,138,'#c9512f'],[116,46,108,'#2d5fa8'],[166,30,128,'#e2ad27']].map(([x,w,h,c])=>`<rect x="${x}" y="${168-h}" width="${w}" height="${h}" rx="3" fill="${c}"/><rect x="${x+8}" y="${168-h+16}" width="${w-16}" height="22" rx="2" fill="#fff"/><rect x="${x}" y="152" width="${w}" height="5" fill="#00000026"/>`).join('')}<g transform="rotate(13 240 168)"><rect x="206" y="50" width="36" height="118" rx="3" fill="#75384f"/><rect x="214" y="66" width="20" height="22" rx="2" fill="#fff"/></g><path d="M262 168v-30h26v30z" fill="#1d7378"/><path d="M268 138V96M276 138v-50M283 138v-36" stroke="#171717" stroke-width="5" stroke-linecap="round"/></svg>`;
+/* 320 x 240. Everything that matters sits in the middle square (x 40 to 280), because a phone shows these as squares */
+const AREA_BOOKS=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#efe7d8"/><circle cx="236" cy="66" r="25" fill="#fff"/><circle cx="236" cy="66" r="25" fill="none" stroke="#c9512f" stroke-width="7"/><path d="M236 52v15l10 7" fill="none" stroke="#2b2320" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect y="200" width="320" height="40" fill="#a57b51"/><rect y="200" width="320" height="7" fill="#8a6440"/>${[[60,34,128,'#2f6b4f'],[96,30,106,'#c9512f'],[128,38,138,'#2d5fa8']].map(([x,w,h,c])=>`<rect x="${x}" y="${200-h}" width="${w}" height="${h}" rx="4" fill="${c}"/><rect x="${x+7}" y="${200-h+17}" width="${w-14}" height="30" rx="2" fill="#fff"/><path d="M${x} ${200-20}h${w}M${x} ${200-28}h${w}" stroke="#00000030" stroke-width="3"/>`).join('')}<rect x="176" y="174" width="96" height="26" rx="4" fill="#e2ad27"/><path d="M190 174v26M198 174v26" stroke="#00000030" stroke-width="3"/><rect x="186" y="150" width="80" height="24" rx="4" fill="#75384f"/><path d="M252 150v24M244 150v24" stroke="#ffffff55" stroke-width="3"/><g transform="translate(190 139)"><rect width="66" height="11" rx="2" fill="#1d7378"/><path d="M66 0l15 5.500-15 5.500z" fill="#f0c8a4"/><path d="M75.500 3.400l5.500 2.100-5.500 2.100z" fill="#2b2320"/><rect x="-9" width="11" height="11" rx="3" fill="#e58a8a"/></g></svg>`;
+const AREA_COOL=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#26395f"/><g transform="translate(-5 0) rotate(9 226 120)"><rect x="188" y="26" width="76" height="196" rx="3" fill="#fff"/>${[['#e2ad27','#7b3f98'],['#8fc6e8','#c9512f'],['#e58a8a','#1d7378']].map(([b,c],i)=>`<g transform="translate(196 ${34+i*58})"><rect width="60" height="50" fill="${b}"/><path d="M12 50c0-12 8-17 18-17s18 5 18 17z" fill="${c}"/><circle cx="30" cy="22" r="12" fill="#f0c8a4"/><path d="M18 21c0-9 5-14 12-14s12 5 12 14c-6-1-9-3-11-6-3 4-7 6-13 6z" fill="#2b2320"/><path d="M26 26.500q4 3.500 8 0" fill="none" stroke="#2b2320" stroke-width="1.800" stroke-linecap="round"/></g>`).join('')}</g><g transform="rotate(-32 116 124)"><path d="M96 104h40l-6 112a8 8 0 0 1-8 8h-12a8 8 0 0 1-8-8z" fill="#17181c"/><rect x="109" y="134" width="14" height="24" rx="7" fill="#7fd4ff"/><rect x="88" y="90" width="56" height="16" rx="6" fill="#c9512f"/><path d="M84 92V62a32 32 0 0 1 64 0v30z" fill="#d9dce3"/><path d="M84 62h64M84 77h64M100 34v58M116 30v62M132 34v58M88 47h56" stroke="#8d93a3" stroke-width="3.500"/></g><g fill="none" stroke="#7fd4ff" stroke-width="6" stroke-linecap="round"><path d="M66 128c-9-6-15-14-18-24"/><path d="M132 40c-6-7-13-11-21-14"/></g></svg>`;
 function areaNext(){
   try{
     const all=ovAllProjects().filter(p=>p.id!=='aml'||AMLON||ovLoadProj('aml').length),e=ovVisibleAssessments(ovLoadAll(all)).filter(x=>x.kind!=='hbl'&&!ovIsDone(x)&&ovIn(x.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -7217,7 +7231,7 @@ function startPage(){
     <section class="ar-pick" aria-label="Pick one">
       ${card('study',AREA_BOOKS,'Quiz, notes, timetable and files',areaNext())}
       ${card('games',ndPicture('chess'),'Chess, puzzles, cards and anime quiz',coins()?`${coins().toLocaleString()} coins`:'')}
-      ${card('cool',ndPicture('jutsu'),canMediaAdmin()&&FEAT.manga?'Camera fun, singing, manga and anime':'Camera fun, singing, dance and guitar','')}
+      ${card('cool',AREA_COOL,canMediaAdmin()&&FEAT.manga?'Camera fun, singing, manga and anime':'Camera fun, singing, dance and guitar','')}
     </section>`;
 }
 const ndTry=fn=>{try{return fn()}catch{return ''}};
@@ -8946,11 +8960,11 @@ function profile(){
   }).join('');
   const anime=ls.get(ANIME_ACCURACY,{tried:0,correct:0});
   const acc=attempted?Math.round(correct/attempted*100)+'%':'–';
-  app.innerHTML=`<section class="zone"><div class="pf-head">
+  app.innerHTML=`${NEW_DESIGN?'<div class="dashboard-head"><h2>Profile</h2></div>':''}<section class="zone"><div class="pf-head">
     <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">${ic('camera')}</span>
       ${PF.menu?`<div class="pf-menu" role="menu">${avatar?'<button role="menuitem" data-a="pf-view">🔍 View photo</button>':''}<label role="menuitem" for="profile-photo" tabindex="0">📷 ${avatar?'Change photo':'Add photo'}</label>${own.noPhoto&&googlePhoto()?'<button role="menuitem" data-a="pf-google">↩️ Use Google photo</button>':''}${avatar?`<button role="menuitem" class="del" data-a="pf-remove">🗑️ Remove photo</button>`:''}</div>`:''}
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
-    <div class="pf-id"><p class="mut pf-kicker">Profile <span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
+    <div class="pf-id"><p class="mut pf-kicker">${NEW_DESIGN?'':'Profile '}<span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
       :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
       ${!editing?`<div class="pf-acct"><button class="pf-acct-btn pf-gear" data-a="settings" title="Settings" aria-label="Settings">${ic('gear')}</button><button class="pf-acct-btn pf-gear" data-a="help-open" title="Help" aria-label="Help">${ic('help')}</button>${ISADMIN?`<button class="pf-acct-btn pf-gear" data-a="admin" title="Admin" aria-label="Admin">${ic('shield')}</button>`:''}${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn pf-gear" data-a="install-app" title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`:''}${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button>`:''}</div>`:''}
       ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
@@ -29656,7 +29670,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=471; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=472; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41064,11 +41078,15 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    ['Photo Booth: ten layouts, more frames and photo styles, and a Library that keeps every picture you save','booth'],
+    'Bus times: the minutes count down steadily, and the buses stay in number order',
+    'Overview: slide the books and the middle one comes forward',
+    'Home has new pictures, and every page has a Back arrow, on a laptop too',
     'Phone Mic: phones can join again. They stopped at “Could not connect”',
     'Quiz: the longest answer is no longer the giveaway. 141 questions have new wrong answers, and quizzes made by AI follow the same rule',
     'Daily 5-Min Quiz: the answers come in a new order each time, and Continue is no longer under the Revi button',
     'Revi: the page fits a phone without sliding, and the round arrow sits in the middle above the questions',
-    'Phone: every page has a Back arrow, also while a song is playing in K Sing or Rhythm',
+    'K Sing and Rhythm have a Back arrow while a song is playing',
     'Phone and laptop: a change on one device shows on the other by itself, and an open game no longer saves an old copy over the new one',
     'Notes: a long note keeps every word, and the note window has clear Done and Edit buttons',
     'Timetable: easier to read on a phone, and deleting a test or project now asks first',
@@ -41416,10 +41434,9 @@ const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
+/* Every page has a Back button, also when it was opened from the menu: page, then its part (Study, Games, Cool stuff), then Home */
 function ensureContextualBackBtn(){
-  const part=areasOn()&&areaOf(currentTrailKey());document.body.classList.toggle('ar-in',!!part);
-  if(VIEW==='start'||areaBack())return;
-  if(!(part&&mobileNav.matches)&&(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length)||VIEW==='overview')return;
+  if(VIEW==='start'||VIEW==='boot'||VIEW==='gate'||VIEW==='signin'||areaBack()||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
   const hd=app.querySelector('.dashboard-head,.top');
   if(!hd)return;
@@ -41427,7 +41444,7 @@ function ensureContextualBackBtn(){
   btn.type='button';btn.className='backbtn';btn.dataset.a='trail-back';
   btn.title='Back';btn.setAttribute('aria-label','Back');
   btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  btn.onclick=()=>{if(!pageTrailBack())openNavPage('overview')};
+  btn.onclick=()=>{if(!pageTrailBack())openNavPage(areasOn()?'start':'overview')};
   const first=hd.firstElementChild;
   if(first&&first.tagName==='DIV'&&!first.classList.contains('row')){
     const wrap=document.createElement('div');
@@ -41650,19 +41667,15 @@ function updateAppView(){
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
-    if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
-    else{
-      document.body.classList.remove('from-sidebar');
-      if(!PAGE_RESTORING&&PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
-        PAGE_TRAIL.push(PAGE_CUR);
-        if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
-      }
+    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
+      PAGE_TRAIL.push(PAGE_CUR);
+      if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
     }
+    LAST_NAV_VIA_SIDEBAR=false;
     PAGE_CUR=curKey;
     PREV_VIEW_FOR_BACK=VIEW;
   }else if(VIEW!==PREV_VIEW_FOR_BACK){
-    if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
-    else document.body.classList.remove('from-sidebar');
+    LAST_NAV_VIA_SIDEBAR=false;
     PREV_VIEW_FOR_BACK=VIEW;
   }
   ensureContextualBackBtn();areaFollow();
@@ -42508,7 +42521,6 @@ function mobFolderOpen(sec){
     const it=rows[+btn.dataset.mfsI];mobFolderClose();if(!it)return;
     if(it.url){window.open(it.url,'_blank','noopener,noreferrer');return}
     LAST_NAV_VIA_SIDEBAR=true;
-    document.body.classList.add('from-sidebar');
     if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;
     openNavPage(it.page);
   };
@@ -42589,14 +42601,13 @@ document.getElementById('app-nav').addEventListener('click',e=>{
       if(sec){
         const opening=sec.open===false;
         sec.open=opening;ls.set(NAV_LAYOUT_KEY,lay);navRender();updateNavigation();
-        if(opening&&page==='overview'&&VIEW!=='overview'){LAST_NAV_VIA_SIDEBAR=true;document.body.classList.add('from-sidebar');if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;openNavPage(page)}
+        if(opening&&page==='overview'&&VIEW!=='overview'){LAST_NAV_VIA_SIDEBAR=true;if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;openNavPage(page)}
         return;
       }
     }
   }
   // On mobile, tapping Project or Fun navigates straight to the page (no pop-up sheet).
   LAST_NAV_VIA_SIDEBAR=true;
-  document.body.classList.add('from-sidebar');
   if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;
   openNavPage(page);
 });
@@ -42657,14 +42668,15 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
   else{
-    const part=areasOn()&&areaOf(currentTrailKey());if(!part||!(document.body.classList.contains('from-sidebar')||part==='cool'&&['games','fun-overview'].includes(b.dataset.a)))return;
-    e.preventDefault();e.stopImmediatePropagation();openNavPage(AREA_HOME[part]);window.scrollTo(0,0);
+    /* opened from the menu: up to the first page of its part. A page inside a page (a quiz, a profile page) goes to its own parent */
+    if(!areasOn()||!['games','fun-overview','overview','trail-back'].includes(b.dataset.a))return;
+    const part=areaOf(currentTrailKey());
+    e.preventDefault();e.stopImmediatePropagation();openNavPage(AREA_HOME[part]||'start');window.scrollTo(0,0);
   }
 },true);
 function pageTrailBack(){
   let prev;while(PAGE_TRAIL.length&&(prev=PAGE_TRAIL.pop())===PAGE_CUR)prev=null;
   if(!prev)return false;
-  if(!PAGE_TRAIL.length)LAST_NAV_VIA_SIDEBAR=true;
   PAGE_RESTORING=true;
   try{
     if(prev==='anime-watch'&&typeof AW!=='undefined'){AW.watch=null;AW.sel=null}
@@ -47277,10 +47289,10 @@ if(location.hostname==='localhost')window.__rqsync={SY,syncStart,syncPush,syncHT
 /* ---------- NEW DESIGN: a small drawing for each game and tool, so a card shows the thing itself instead of an icon ---------- */
 const ND_PICS=(()=>{
   const sv=(b,x)=>`<svg viewBox="0 0 320 ${200}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="${b}"/>${x}</svg>`;
-  const chess=sv('#5c4a38',Array.from({length:40},(_,k)=>{const c=k%8,r=k>>3;return (c+r)%2?'':`<rect x="${c*40}" y="${r*40}" width="40" height="40" fill="#e3cda6"/>`}).join('')+'<path fill="#171717" d="M128 190h64v-12h-8c0-22 12-30 12-54 0-26-18-42-40-46l-4-12-8 12c-14 8-26 20-32 38l10 10 22-8c-2 20-24 32-24 60h-8z"/><circle cx="146" cy="98" r="4" fill="#e3cda6"/><path fill="#fff" d="M248 190h52v-10h-6v-14l-8-34c8-4 12-10 12-18a24 24 0 0 0-48 0c0 8 4 14 12 18l-8 34v14h-6z"/>');
+  const chess=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#cfdccb"/><g>${[0,1,2].map(r=>{const y=[172,190,212][r],h=[18,22,28][r],k=[1,1.16,1.36][r],k2=[1.16,1.36,1.64][r];return Array.from({length:12},(_,i)=>{const a=160+(i-6)*46*k,b=160+(i-5)*46*k,c=160+(i-5)*46*k2,d=160+(i-6)*46*k2;return `<path d="M${a} ${y}H${b}L${c} ${y+h}H${d}z" fill="${(i+r)%2?'#5d4a37':'#ecd9b4'}"/>`}).join('')}).join('')}</g><g fill="#fff"><circle cx="232" cy="118" r="19"/><rect x="214" y="134" width="36" height="9" rx="4.500"/><path d="M222 143h20c1 20 6 32 14 42h-48c8-10 13-22 14-42z"/><rect x="202" y="184" width="60" height="14" rx="5"/></g><g fill="#1b1b1d"><path d="M74 186c0-34 38-46 41-78-8 7-17 10-27 10-5 7-14 11-21 7-8-4-10-13-5-20 9-13 17-23 21-36 3-9 9-15 17-18l1-15 14 11c33 3 56 31 56 74 0 27-5 45-9 65z"/><rect x="64" y="184" width="112" height="16" rx="6"/></g><circle cx="106" cy="72" r="5" fill="#cfdccb"/><path d="M129 58c20 9 30 33 29 66" fill="none" stroke="#cfdccb" stroke-width="5" stroke-linecap="round"/></svg>`;
   const sing=sv('#b5362c','<g font-family="Schibsted Grotesk,sans-serif" font-weight="700"><text x="24" y="78" font-size="25" fill="#ffffff80">and every night I</text><text x="24" y="120" font-size="35" fill="#fff">sing it</text><text x="140" y="120" font-size="35" fill="#ffffff66">out loud</text></g><g fill="#fff"><rect x="24" y="150" width="52" height="9" rx="4.500"/><rect x="84" y="141" width="34" height="9" rx="4.500"/><rect x="126" y="150" width="24" height="9" rx="4.500" fill="#ffffff66"/><rect x="158" y="163" width="66" height="9" rx="4.500" fill="#ffffff66"/></g>');
   const cards=sv('#e2ad27','<g><rect x="74" y="42" width="98" height="138" rx="8" fill="#fff" transform="rotate(-13 123 111)"/><g transform="rotate(9 200 108)"><rect x="150" y="36" width="104" height="146" rx="8" fill="#171717"/><rect x="158" y="44" width="88" height="70" rx="4" fill="#2d5fa8"/><path d="M202 54l8 16 18 3-13 12 3 18-16-9-16 9 3-18-13-12 18-3z" fill="#fff"/><rect x="158" y="124" width="60" height="8" rx="3" fill="#fff"/><rect x="158" y="140" width="82" height="6" rx="3" fill="#7d7d79"/><rect x="158" y="152" width="70" height="6" rx="3" fill="#7d7d79"/></g></g>');
-  const cam=sv('#223a5e','<path fill="#e9b48f" d="M128 200v-46l-18-34c-5-9 7-15 13-7l15 20V62c0-11 16-11 16 0v44-58c0-11 17-11 17 0v58-52c0-11 16-11 16 0v56-36c0-10 15-10 15 0v66c0 22-8 34-14 42v18z"/><circle cx="226" cy="70" r="30" fill="#7fd4ff"/><circle cx="226" cy="70" r="17" fill="#fff"/><path d="M186 70a40 40 0 0 1 70-27M266 72a40 40 0 0 1-70 27" fill="none" stroke="#7fd4ff" stroke-width="5" stroke-linecap="round"/>');
+  const cam=sv('#223a5e','<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M70 52V30h22M250 52V30h-22M70 148v22h22M250 148v22h-22"/></g><circle cx="238" cy="112" r="25" fill="#7fd4ff"/><circle cx="238" cy="112" r="13" fill="#fff"/><path d="M98 200c2-34 26-46 58-46s56 12 58 46z" fill="#c9512f"/><path d="M142 134h28v24c0 10-28 10-28 0z" fill="#e2ab82"/><path d="M118 92c0-30 16-46 38-46s38 16 38 46-16 54-38 54-38-24-38-54z" fill="#f0c8a4"/><path d="M110 98l2-36 14-2 2-18 16 6 12-16 14 14 18-6 2 18 14 4 0 36-10-14-8 6-8-14-10 12-10-14-12 14-10-10-8 14z" fill="#20222b"/><g fill="#20222b"><ellipse cx="141" cy="104" rx="6" ry="9"/><ellipse cx="172" cy="104" rx="6" ry="9"/></g><circle cx="143" cy="100" r="2.500" fill="#fff"/><circle cx="174" cy="100" r="2.500" fill="#fff"/><path d="M149 125q8 6 16 0" fill="none" stroke="#9b4a3a" stroke-width="3" stroke-linecap="round"/>');
   const sudo=sv('#eceae4','<g stroke="#171717" fill="none"><path stroke-width="1.500" d="M85 25v150M110 25v150M160 25v150M185 25v150M235 25v0M60 50h150M60 75h150M60 125h150M60 150h150"/><path stroke-width="4" d="M60 25h150v150H60zM135 25v150M60 100h150"/></g><g font-family="Schibsted Grotesk,sans-serif" font-size="19" font-weight="700" fill="#171717" text-anchor="middle"><text x="72" y="44">5</text><text x="122" y="69">3</text><text x="172" y="44">7</text><text x="97" y="119">9</text><text x="147" y="144">1</text><text x="197" y="169">4</text><text x="72" y="169">8</text></g><rect x="160" y="100" width="25" height="25" fill="#2d5fa8"/><text x="172" y="119" font-family="Schibsted Grotesk,sans-serif" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">6</text>');
   const ani=sv('#2f6b4f','<g transform="translate(0 -9)"><rect x="54" y="34" width="212" height="122" rx="6" fill="#171717"/><rect x="62" y="42" width="196" height="106" fill="#cfe8dc"/><path d="M62 148v-26l40-32 34 26 40-44 82 56v20z" fill="#5f9b80"/><circle cx="222" cy="68" r="13" fill="#fff"/></g><text x="160" y="170" text-anchor="middle" font-family="Schibsted Grotesk,sans-serif" font-size="19" font-weight="700" fill="#fff">Which anime is this?</text>');
   const F='font-family="Space Grotesk,sans-serif" font-weight="700" text-anchor="middle"';
@@ -47404,6 +47416,34 @@ function ndTop(){
   const b=row.querySelector('[data-a=nt-open]'),dot=b.querySelector('.nt-dot');b.className='d2-ib';b.innerHTML=ND_I.bell;if(dot)b.append(dot);
 }
 
+/* The book in the middle comes forward while the shelf slides. With a mouse, the book under the pointer does.
+   The spot moves from the left edge to the right edge as you slide, so the first and the last book get their turn too */
+let ND_SHELF_AT=null;
+function ndShelfMove(shelf){
+  if(!shelf.isConnected||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const books=[...shelf.querySelectorAll('.d2-book:not(.add)')],mid=b=>b.offsetLeft+b.offsetWidth/2-shelf.offsetLeft;if(books.length<2)return;
+  const max=()=>shelf.scrollWidth-shelf.clientWidth,slides=()=>max()>8,to=b=>Math.min(max(),Math.max(0,mid(b)/(1+shelf.clientWidth/max())));
+  let mouse=null,due=0,calm=0,held=false;
+  const draw=()=>{
+    due=0;const x=mouse??(slides()?shelf.scrollLeft+shelf.clientWidth*shelf.scrollLeft/max():null);
+    for(const b of books){const d=x==null?1:Math.min(1,Math.abs(mid(b)-x)/125);b.style.setProperty('--up',((1+Math.cos(Math.PI*d))/2).toFixed(3))}
+  };
+  const soon=()=>{due||=requestAnimationFrame(draw)};
+  /* let go between two books: slide the nearest one into place */
+  const settle=()=>{clearTimeout(calm);calm=setTimeout(()=>{
+    if(held||!slides()||!shelf.isConnected||mouse!=null)return;const x=shelf.scrollLeft+shelf.clientWidth*shelf.scrollLeft/max(),b=books.reduce((p,c)=>Math.abs(mid(c)-x)<Math.abs(mid(p)-x)?c:p);
+    if(max()-shelf.scrollLeft>30&&Math.abs(to(b)-shelf.scrollLeft)>4)shelf.scrollTo({left:to(b),behavior:'smooth'});
+  },170)};
+  shelf.classList.add('wave');
+  const on=books.find(b=>b.getAttribute('aria-pressed')==='true')||books[0];
+  if(slides()){const goal=to(on);if(ND_SHELF_AT==null)shelf.scrollLeft=goal;else{shelf.scrollLeft=ND_SHELF_AT;if(Math.abs(goal-ND_SHELF_AT)>4)shelf.scrollTo({left:goal,behavior:'smooth'})}}
+  shelf.addEventListener('scroll',()=>{ND_SHELF_AT=shelf.scrollLeft;soon();settle()},{passive:true});
+  shelf.addEventListener('touchstart',()=>{held=true},{passive:true});for(const e of ['touchend','touchcancel'])shelf.addEventListener(e,()=>{held=false;settle()},{passive:true});
+  shelf.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse=e.clientX-shelf.getBoundingClientRect().left+shelf.scrollLeft;soon()}});
+  shelf.addEventListener('pointerleave',()=>{mouse=null;soon()});
+  draw();
+}
+
 /* ---------- Overview ---------- */
 let ND_ALL=false;
 function ndOverview(){
@@ -47418,6 +47458,7 @@ function ndOverview(){
     +allP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
       return `<button type="button" class="d2-book" style="${ndBook(p.id,name)}" data-a="ov-switch" data-v="${esc(p.id)}" aria-pressed="${!combined&&p.id===cur}" title="${esc(p.name)}"><span class="lb"><b class="${name.length>5?'long':''}">${esc(name)}</b>${e?`${kind[e.kind]||'On'} ${ndDay(e.date)}`:'No date yet'}</span><span class="p">${s.t?`${s.c+s.w} of ${s.t}`:'No quiz yet'}</span></button>`}).join('')
     +`<button type="button" class="d2-book add" data-a="projects" title="Add or change modules" aria-label="Add or change modules">${ND_I.plus}</button>`);
+  requestAnimationFrame(()=>ndShelfMove(shelf));
   shelf.setAttribute('role','group');shelf.setAttribute('aria-label','Your modules');
 
   const e=combined?evs[0]:evs.find(x=>x._projectId===cur),pid=combined&&e?e._projectId:cur,p=allP.find(x=>x.id===pid)||{id:cur,name:PNAME},s=sums.get(pid)||{c:0,w:0,t:0},tried=s.c+s.w,acc=tried?Math.round(s.c/tried*100):0;
@@ -48302,7 +48343,7 @@ if(!GATE)enterApp();
     </article>
 </template>
 <script src="./frontend/js/sg-mrt-classic.js?v=1" defer></script>
-<script src="./frontend/js/sg-mrt.js?v=12" defer></script>
+<script src="./frontend/js/sg-mrt.js?v=13" defer></script>
 <script src="./frontend/js/guitar-chords.js?v=5" defer></script>
 <script src="./frontend/js/chess-3d-view.js?v=7" defer></script>
 <script src="./frontend/js/lang-learn.js?v=6" defer></script>
@@ -48317,7 +48358,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/cam-kit.js?v=5" defer></script>
 <script src="./frontend/js/anime-jutsu.js?v=6" defer></script>
 <script src="./frontend/js/anime-face.js?v=5" defer></script>
-<script src="./frontend/js/photo-booth.js?v=2" defer></script>
+<script src="./frontend/js/photo-booth.js?v=3" defer></script>
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=5" defer></script>

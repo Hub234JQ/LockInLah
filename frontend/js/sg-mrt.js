@@ -233,10 +233,25 @@
     const old = times.get(code); if (old && Date.now() - old.at < 12000) return old.v;
     const r = await fetch(BUS + encodeURIComponent(code), { signal: AbortSignal.timeout(12000) }), j = await r.json();
     if (!r.ok) throw new Error('Live bus times are not available right now.');
-    times.set(code, { at: Date.now(), v: j.services || [] }); return j.services || [];
+    const v = steady(old?.v || [], j.services || []); times.set(code, { at: Date.now(), v }); return v;
   }
+  /* The minutes used to jump up and down, because every reading was rounded and shown as it came. Now each bus keeps one arrival time.
+     It counts down by itself, and moves only when a new reading no longer fits it. Buses stay in number order, so a row never changes place */
+  function steady(before, list) {
+    const now = Date.now(), next = list.map(s => {
+      const had = [...(before.find(o => o.no === s.no)?.next || [])];
+      return { ...s, seen: now, next: (s.next || []).filter(b => b.mins != null).map(b => {
+        const exact = b.sec != null, mid = now + (exact ? b.sec * 1000 : b.mins * 60000), room = exact ? 15000 : 30000; let k = -1, gap = 150000;
+        had.forEach((o, i) => { const d = Math.abs(o.t - mid); if (d < gap) { gap = d; k = i; } });
+        const same = k < 0 ? null : had.splice(k, 1)[0]; return { ...b, t: same ? Math.min(mid + room, Math.max(mid - room, same.t)) : mid };
+      }).sort((a, b) => a.t - b.t) };
+    });
+    for (const o of before) if (now - o.seen < 90000 && !next.some(s => s.no === o.no)) next.push({ ...o, next: o.next.filter(b => b.t > now - 20000) }); // left out of one reading: keep the row a little longer
+    return next.sort((a, b) => parseInt(a.no) - parseInt(b.no) || (a.no < b.no ? -1 : 1));
+  }
+  const left = b => Math.max(0, Math.floor((b.t - Date.now()) / 60000)), leftText = b => left(b) ? (b.live === false ? '~' : '') + left(b) : 'Now'; // whole minutes left, never rounded up
   const destOf = (no, code) => { const rs = NET?.svcs[no]?.routes || [], r = rs.find(x => x.includes(code) && x.at(-1) !== code) || rs[0]; const n = r && NET.nodes[NET.idx.get(r.at(-1))]; return n ? n.name : ''; };
-  const eta = b => { if (!b) return '<span class="dm-eta"><b>–</b></span>'; const w = /Seats/.test(b.load) ? 33 : /Standing available/.test(b.load) ? 66 : b.load ? 100 : 0, c = w < 40 ? '#22a652' : w < 70 ? '#e0a100' : '#e5484d'; return `<span class="dm-eta" title="${esc([b.load, b.type && b.type + ' deck'].filter(Boolean).join(' · '))}"><b>${b.mins <= 0 ? 'Now' : b.mins}</b><i><u style="width:${w}%;background:${c}"></u></i></span>`; };
+  const eta = b => { if (!b) return '<span class="dm-eta"><b>–</b></span>'; const w = /Seats/.test(b.load) ? 33 : /Standing available/.test(b.load) ? 66 : b.load ? 100 : 0, c = w < 40 ? '#22a652' : w < 70 ? '#e0a100' : '#e5484d'; return `<span class="dm-eta" title="${esc([b.load, b.type && b.type + ' deck', b.live === false && 'from the timetable, not tracked'].filter(Boolean).join(' · '))}"><b data-t="${Math.round(b.t)}"${b.live === false ? ' data-guess' : ''}>${leftText(b)}</b><i><u style="width:${w}%;background:${c}"></u></i></span>`; };
   const busRow = (s, code) => { const on = saved().buses.some(b => b.no === s.no && b.stop === code); return `<div class="dm-bus"><button type="button" class="dm-busno" data-dm="svc" data-v="${esc(s.no)}" data-stop="${esc(code)}"><b>${esc(s.no)}</b><small>${esc(destOf(s.no, code))}</small></button>${eta(s.next[0])}${eta(s.next[1])}${eta(s.next[2])}<button type="button" class="dm-ib${on ? ' on' : ''}" data-dm="savebus" data-v="${esc(s.no)}" data-stop="${esc(code)}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Save'} bus ${esc(s.no)}">${ic('heart', on)}</button></div>`; };
   const busHead = '<div class="dm-bus dm-bushead" aria-hidden="true"><span>Bus</span><span>Next</span><span>2nd</span><span>3rd</span><span></span></div>';
 
@@ -280,7 +295,9 @@
     root.addEventListener('focusin', e => { const f = e.target.dataset?.f; if (f && S.field !== f) { S.field = f; S.q = ''; e.target.select(); S.hits = []; drawList(); } });
     root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('input')) { e.preventDefault(); $('.dm-list [data-dm=hit],.dm-list [data-dm=stop],.dm-list [data-dm=svc]')?.click(); } });
     clearInterval(timer);
-    timer = setInterval(() => { if (!root?.isConnected) { clearInterval(timer); return; } if (document.visibilityState === 'visible') refreshLive(); }, 20000);
+    let beat = 0; const wake = () => { if (!root?.isConnected) { document.removeEventListener('visibilitychange', wake); return; } if (document.visibilityState === 'visible') { beat = 0; void refreshLive(); } };
+    document.addEventListener('visibilitychange', wake); // back from another app: read the times at once
+    timer = setInterval(() => { if (!root?.isConnected) { clearInterval(timer); return; } if (document.visibilityState !== 'visible') return; if (++beat % 10 === 0) void refreshLive(); countDown(); }, 2000);
     draw();
     loadNet().then(() => { if (root?.isConnected) { drawList(); showStops(); if (S.tab === 'dir' && S.from && S.to && !S.trips) void go(); } }, () => { S.err = 'Could not load bus data. Check your connection, then reopen this page.'; if (root?.isConnected) drawList(); });
   };
@@ -350,7 +367,7 @@
     const n = NET?.nodes[NET.idx.get(S.stop)], on = saved().stops.includes(S.stop);
     return `<div class="dm-card dm-title"><button type="button" class="dm-ib" data-dm="close" aria-label="Back to list">${ic('back')}</button><div><b>${esc(n?.name || 'Bus stop')}</b><small>${esc(S.stop)}${n ? ' · ' + esc(n.road) : ''}</small></div><button type="button" class="dm-ib${on ? ' on' : ''}" data-dm="savestop" aria-pressed="${on}" aria-label="${on ? 'Remove saved stop' : 'Save this stop'}">${ic('heart', on)}</button></div>
       <div class="dm-acts"><button type="button" class="dm-chip" data-dm="here" data-v="from">Start here</button><button type="button" class="dm-chip main" data-dm="here" data-v="to">Go here</button></div>
-      ${S.arrErr ? note(esc(S.arrErr)) : !S.arr ? note('Loading live times…') : S.arr.length ? busHead + S.arr.map(s => busRow(s, S.stop)).join('') + note('Minutes to arrival. The bar shows how full the bus is. Updates every 20 seconds.') : note('No buses are coming right now. Services may have ended for the night.')}`;
+      ${S.arrErr ? note(esc(S.arrErr)) : !S.arr ? note('Loading live times…') : S.arr.length ? busHead + S.arr.map(s => busRow(s, S.stop)).join('') + note(`Minutes to arrival. The bar shows how full the bus is.${S.arr.some(s => s.next.some(b => b.live === false)) ? ' ~ is from the timetable, not a tracked bus.' : ''} <span data-ago></span>`) : note('No buses are coming right now. Services may have ended for the night.')}`;
   }
   function svcHTML() {
     const { no, dir } = S.svc, s = NET.svcs[no], seq = s.routes[dir].map(c => NET.nodes[NET.idx.get(c)]).filter(Boolean);
@@ -365,7 +382,7 @@
       const list = mid ? `<details><summary>${n} stops</summary><ol>${mid}</ol></details>` : '<small>1 stop</small>';
       if (l.type === 'bus') {
         const live = times.get(l.a.node.code)?.v, nos = [l.line, ...(l.also || [])];
-        const up = live ? nos.map(no => [no, live.find(s => s.no === no)?.next?.filter(b => b.mins != null).slice(0, 2).map(b => b.mins <= 0 ? 'now' : b.mins)]).filter(x => x[1]?.length) : [];
+        const up = live ? nos.map(no => [no, live.find(s => s.no === no)?.next?.slice(0, 2).map(b => left(b) || 'now')]).filter(x => x[1]?.length) : [];
         return `<div class="dm-step" style="--c:#1f7a3d">${ic('bus')}<div><p>${nos.map(no => `<span class="dm-no">${esc(no)}</span>`).join(' or ')}</p><p>From <b>${esc(l.a.name)}</b> <small>${esc(l.a.node.code)}</small></p>${up.length ? `<p class="dm-live">${up.map(([no, m]) => `${esc(no)}: ${m.join(', ')}${m.at(-1) === 'now' ? '' : ' min'}`).join(' · ')}</p>` : live && start < 45 ? '<p><small>No live time right now</small></p>' : ''}${list}<p>Get off at <b>${esc(l.b.name)}</b></p></div><time>${mins(l.min)}</time></div>`;
       }
       const L = LINES[l.line], end = NET.nodes[l.p.seq.at(-1)].name, loop = l.p.seq[0] === l.p.seq.at(-1) || l.line === 'CC', h = sgHour(), peak = (h > 7 && h < 9.5) || (h > 17.5 && h < 20);
@@ -396,6 +413,11 @@
     const n = NET?.nodes[NET.idx.get(code)]; if (n && map) map.setView([n.lat, n.lng], Math.max(17, map.getZoom()));
     $('.dm-list').scrollTop = 0; await refreshLive();
   }
+  /* between two readings: count down, and say how old the last one is */
+  function countDown() {
+    root.querySelectorAll('.dm-eta [data-t]').forEach(e => { const t = leftText({ t: +e.dataset.t, live: 'guess' in e.dataset ? false : true }); if (e.textContent !== t) e.textContent = t; });
+    const a = root.querySelector('[data-ago]'), at = times.get(S.stop)?.at; if (a && at) { const s = Math.round((Date.now() - at) / 1000), t = s < 45 ? 'Updated just now.' : `Updated ${Math.max(1, Math.round(s / 60))} min ago. Check your connection.`; if (a.textContent !== t) a.textContent = t; }
+  }
   async function refreshLive() {
     const codes = S.stop && !S.svc ? [S.stop] : S.tab === 'saved' && !S.svc ? [...new Set(saved().buses.map(b => b.stop))].slice(0, 6) : S.tab === 'dir' && S.trip ? S.trip.legs.filter(l => l.type === 'bus').slice(0, 1).map(l => l.a.node.code) : [];
     if (!codes.length) return;
@@ -404,7 +426,7 @@
     if (S.stop) { if (res[0].status === 'fulfilled') { S.arr = res[0].value; S.arrErr = ''; } else if (!S.arr) S.arrErr = 'Live bus times are not available right now. Try again soon.'; }
     else codes.forEach((c, i) => { if (res[i].status === 'rejected' && !times.has(c)) times.set(c, { at: Date.now(), v: [] }); });
     const open = [...root.querySelectorAll('.dm-list details')].map(d => d.open), y = $('.dm-list').scrollTop, foc = document.activeElement?.dataset?.dm ? [document.activeElement.dataset.dm, document.activeElement.dataset.v] : null;
-    drawList();
+    drawList(); countDown();
     root.querySelectorAll('.dm-list details').forEach((d, i) => { d.open = !!open[i]; }); $('.dm-list').scrollTop = y;
     if (foc) [...root.querySelectorAll('.dm-list [data-dm]')].find(b => b.dataset.dm === foc[0] && b.dataset.v === foc[1])?.focus({ preventScroll: true });
   }

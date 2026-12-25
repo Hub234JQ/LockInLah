@@ -3,10 +3,9 @@ const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
+/* Every page has a Back button, also when it was opened from the menu: page, then its part (Study, Games, Cool stuff), then Home */
 function ensureContextualBackBtn(){
-  const part=areasOn()&&areaOf(currentTrailKey());document.body.classList.toggle('ar-in',!!part);
-  if(VIEW==='start'||areaBack())return;
-  if(!(part&&mobileNav.matches)&&(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length)||VIEW==='overview')return;
+  if(VIEW==='start'||VIEW==='boot'||VIEW==='gate'||VIEW==='signin'||areaBack()||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
   const hd=app.querySelector('.dashboard-head,.top');
   if(!hd)return;
@@ -14,7 +13,7 @@ function ensureContextualBackBtn(){
   btn.type='button';btn.className='backbtn';btn.dataset.a='trail-back';
   btn.title='Back';btn.setAttribute('aria-label','Back');
   btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  btn.onclick=()=>{if(!pageTrailBack())openNavPage('overview')};
+  btn.onclick=()=>{if(!pageTrailBack())openNavPage(areasOn()?'start':'overview')};
   const first=hd.firstElementChild;
   if(first&&first.tagName==='DIV'&&!first.classList.contains('row')){
     const wrap=document.createElement('div');
@@ -237,19 +236,15 @@ function updateAppView(){
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
-    if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
-    else{
-      document.body.classList.remove('from-sidebar');
-      if(!PAGE_RESTORING&&PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
-        PAGE_TRAIL.push(PAGE_CUR);
-        if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
-      }
+    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
+      PAGE_TRAIL.push(PAGE_CUR);
+      if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
     }
+    LAST_NAV_VIA_SIDEBAR=false;
     PAGE_CUR=curKey;
     PREV_VIEW_FOR_BACK=VIEW;
   }else if(VIEW!==PREV_VIEW_FOR_BACK){
-    if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
-    else document.body.classList.remove('from-sidebar');
+    LAST_NAV_VIA_SIDEBAR=false;
     PREV_VIEW_FOR_BACK=VIEW;
   }
   ensureContextualBackBtn();areaFollow();
