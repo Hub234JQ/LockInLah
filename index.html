@@ -7958,6 +7958,12 @@ document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==
 async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
+    if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
+    if(t)t.value='';
+    openReviPage(false,typed);
+    return;
+  }
   /* New design: what the app already knows is answered at once, without AI */
   if(rvOn()&&typed&&!voice&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
@@ -15431,7 +15437,7 @@ const STORY_IMAGE_MODEL='google/gemini-2.5-flash-image';
 const storyImageKeyFor=provider=>ls.get(PROVS[provider].key,'');
 const storyImageType=mime=>/^image\/(png|jpeg|webp)$/.test(mime);
 const STORY_COMFY_MODEL='lil-story-comfy-checkpoint';
-const STORY_COMFY_URL='http://'+location.hostname+':8188';
+const STORY_COMFY_URL=OLLAMA_LOCAL?'http://'+location.hostname+':8188':'http://127.0.0.1:8188';
 const storyComfyModel=()=>OLLAMA_LOCAL?ls.get(STORY_COMFY_MODEL,''):'';
 const storyImageName=provider=>provider==='comfy'?'ComfyUI':PROVS[provider]?.name||'the image service';
 const storyImageLinks=()=>`<div class="row story-image-links" aria-label="Free image generators">
@@ -15461,9 +15467,8 @@ async function storyComfyFetch(path,options){
   if(!response.ok)throw new Error('ComfyUI returned HTTP '+response.status+'. Check its window for details.');
   return response;
 }
-async function storyComfyImage(checkpoint,text,kind){
-  const signal=AbortSignal.timeout(480000);
-  const [width,height]=kind==='cast'?[1024,768]:[768,1024];
+async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(480000)){
+  const [width,height]=kind==='revi'?[768,768]:kind==='cast'?[1024,768]:[768,1024];
   const prompt={
     '1':{class_type:'CheckpointLoaderSimple',inputs:{ckpt_name:checkpoint}},
     '2':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text}},
@@ -29083,7 +29088,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=449; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=450; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40863,7 +40868,13 @@ async function reviSaveVideo(video){
     return awFavorites(owner).some(row=>row.url===item.url)?'verified':'unknown';
   }catch{return 'unknown'}
 }
-window.aiBridge={saveVideo:reviSaveVideo,localStatus:()=>({
+window.aiBridge={
+  artModels:async()=>{
+    const names=await (await storyComfyFetch('/models/checkpoints',{signal:AbortSignal.timeout(6500)})).json();
+    return names.filter(name=>typeof name==='string'&&/\.safetensors$/i.test(name));
+  },
+  drawImage:(model,text,signal)=>storyComfyImage(model,text,'revi',AbortSignal.any([signal,AbortSignal.timeout(1200000)])),
+  saveVideo:reviSaveVideo,localStatus:()=>({
   model:ls.get(PROVS.lmstudio.mkey,''),version:APP_SHELL_VERSION,
   signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
@@ -47373,7 +47384,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-session.js?v=9" defer></script>
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
 <script src="./frontend/js/revi-anime.js?v=3" defer></script>
-<script src="./frontend/js/noema.js?v=29" defer></script>
+<script src="./frontend/js/revi-art.js?v=1" defer></script>
+<script src="./frontend/js/noema.js?v=30" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=2" defer></script>
 <script src="./frontend/js/guide.js?v=2" defer></script>
 <script src="./frontend/js/site-debug.js?v=7" defer></script>

@@ -175,7 +175,13 @@ async function reviSaveVideo(video){
     return awFavorites(owner).some(row=>row.url===item.url)?'verified':'unknown';
   }catch{return 'unknown'}
 }
-window.aiBridge={saveVideo:reviSaveVideo,localStatus:()=>({
+window.aiBridge={
+  artModels:async()=>{
+    const names=await (await storyComfyFetch('/models/checkpoints',{signal:AbortSignal.timeout(6500)})).json();
+    return names.filter(name=>typeof name==='string'&&/\.safetensors$/i.test(name));
+  },
+  drawImage:(model,text,signal)=>storyComfyImage(model,text,'revi',AbortSignal.any([signal,AbortSignal.timeout(1200000)])),
+  saveVideo:reviSaveVideo,localStatus:()=>({
   model:ls.get(PROVS.lmstudio.mkey,''),version:APP_SHELL_VERSION,
   signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
