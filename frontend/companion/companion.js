@@ -95,7 +95,7 @@ function tick(now) {
   player.step(dt);
 }
 const DO = {
-  copy: d => { copy = Math.min(720, Math.max(200, +d.size || 480)); canvas.style.width = canvas.style.height = copy / (devicePixelRatio || 1) + 'px'; show(d.id); },
+  copy: d => { copy = Math.min(1024, Math.max(240, +d.size || 768)); canvas.style.width = canvas.style.height = copy / (devicePixelRatio || 1) + 'px'; show(d.id); },
   pose: async d => { /* one pose in, one picture out */
     let img = null; if (copy && player) try { const p = {}; for (const [k, v] of Object.entries(d.p || {})) if (/^Param[A-Za-z]{2,24}$/.test(k) && Number.isFinite(v)) p[k] = v; player.setParams(p); player.step(Math.min(.1, +d.dt || .03)); const [bx, by] = [d.bend?.[0], d.bend?.[1]].map(v => Math.max(-.32, Math.min(.32, +v || 0))); img = await createImageBitmap(Math.abs(bx) + Math.abs(by) > .01 ? bend(bx, by) : canvas); } catch {}
     parent.postMessage({ from: 'revi-anime', t: 'pic', img }, '*', img ? [img] : []);

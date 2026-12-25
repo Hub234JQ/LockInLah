@@ -458,6 +458,35 @@
     /* paint: of every two opposite neighbours, keep the one more like this spot. Noise and texture melt into flat brush-like areas, edges stay sharp */
     paint: 'uniform sampler2D A;uniform float st;void main(){vec3 c=texture2D(A,u).rgb,s=c*2.;float n=2.;for(int j=0;j<5;j++)for(int i=-4;i<5;i++){vec2 o=vec2(float(i),float(j));if((j==0&&i<1)||dot(o,o)>18.5)continue;vec3 a=texture2D(A,u+o*px*st).rgb,b=texture2D(A,u-o*px*st).rgb;s+=dot(a-c,a-c)<dot(b-c,b-c)?a:b;n+=1.;}gl_FragColor=vec4(s/n,1.);}',
     blur: 'uniform sampler2D A;uniform vec2 dir;void main(){vec3 c=texture2D(A,u).rgb*.1964;c+=(texture2D(A,u+dir*1.411).rgb+texture2D(A,u-dir*1.411).rgb)*.2969;c+=(texture2D(A,u+dir*3.294).rgb+texture2D(A,u-dir*3.294).rgb)*.0945;c+=(texture2D(A,u+dir*5.176).rgb+texture2D(A,u-dir*5.176).rgb)*.0104;gl_FragColor=vec4(c,1.);}',
+    /* crisp HD anime cel-shade: smooth flat color regions while keeping edges sharp, vibrant anime tones, and subtle ink linework */
+    cel: `uniform sampler2D A,K;void main(){
+      vec3 raw=texture2D(A,u).rgb,k=texture2D(K,u).rgb;
+      float y=L(k);
+      float a=L(texture2D(A,u+px*vec2(-1.,-1.)).rgb),b=L(texture2D(A,u+px*vec2(0.,-1.)).rgb),c=L(texture2D(A,u+px*vec2(1.,-1.)).rgb);
+      float d=L(texture2D(A,u+px*vec2(-1.,0.)).rgb),e=L(texture2D(A,u+px*vec2(1.,0.)).rgb);
+      float f=L(texture2D(A,u+px*vec2(-1.,1.)).rgb),g=L(texture2D(A,u+px*vec2(0.,1.)).rgb),h=L(texture2D(A,u+px).rgb);
+      float edge=length(vec2(a+2.*d+f-c-2.*e-h,a+2.*b+c-f-2.*g-h));
+      float ink=smoothstep(.24,.68,edge);
+      /* blend sharp source detail with smooth edge-preserving paint so it looks crisp instead of muddy */
+      vec3 base=mix(k,raw,.42);
+      float yb=L(base);
+      float band=yb*9.;float q=(floor(band)+smoothstep(.22,.78,fract(band)))/9.;
+      vec3 o=base*(q+.06)/(yb+.06);
+      /* vibrant anime colour grading: rich midtones, gentle cool shadows, warm luminous highlights */
+      o=mix(vec3(L(o)),o,1.18+.22*smoothstep(.12,.55,yb));
+      o=pow(clamp(o,0.,1.),vec3(.92));
+      o=mix(o*vec3(.90,.92,1.08)+vec3(.008,.008,.02),o*vec3(1.03,1.01,.98),smoothstep(.1,.65,yb));
+      o=mix(o,vec3(.09,.07,.13),ink*.52);
+      gl_FragColor=vec4(clamp(o,0.,1.),1.);}`,
+    /* soft dreamy bokeh background: keeps the live scene clean and gently luminous behind the sharp anime head */
+    softbg: `uniform sampler2D A,B;void main(){
+      vec3 c=texture2D(A,u).rgb,b=texture2D(B,u).rgb;
+      float r=length((u-.5)*vec2(1.15,1.));
+      float blurMix=smoothstep(.22,.68,r)*.78+.14;
+      vec3 o=mix(c,b,blurMix);
+      o=mix(vec3(L(o)),o,1.12);
+      o=mix(o,o*vec3(.88,.90,1.06),smoothstep(.45,.95,r)*.32);
+      gl_FragColor=vec4(clamp(o,0.,1.),1.);}`,
     heat: 'uniform sampler2D K,B;void main(){vec3 k=texture2D(K,u).rgb;float v=mix(L(k),L(texture2D(B,u).rgb),.15)+(k.r-k.b)*.55;v=smoothstep(.02,.98,v)*.88+.06;gl_FragColor=vec4(clamp(vec3(min(4.*v-1.5,-4.*v+4.5),min(4.*v-.5,-4.*v+3.5),min(4.*v+.5,-4.*v+2.5)),0.,1.),1.);}',
     /* fog: a very soft picture under a realistic frosted condensation layer with organic mottled dew edges and wet wipe highlights */
     fog: NOISE + `uniform sampler2D A,B,M;uniform vec4 fit;uniform float mir;void main(){vec2 v=(u-fit.xy)/fit.zw;if(mir>.5)v.x=1.-v.x;vec3 c=texture2D(A,v).rgb,b=texture2D(B,v).rgb;
@@ -584,15 +613,17 @@
   const small = () => Math.min(window.innerWidth, window.innerHeight) < 700 || (CAM.fps > 0 && CAM.fps < 18);
   let paintSize = 0;
   function painted(vid) {
-    paintSize ||= small() ? 520 : 720; const [w, h] = sizes(vid, paintSize), v = upload('vid', vid);
-    const c = run('copy', target('p0', w, h), { A: v }), k1 = run('paint', target('p1', w, h), { A: c.x }, { st: 1 }), k2 = run('paint', target('p2', w, h), { A: k1.x }, { st: 1.7 });
-    return { w, h, k: run('paint', target('p1', w, h), { A: k2.x }, { st: 1 }), soft: soften(c.x, even(w / 6), even(h / 6), 2, 's') };
+    paintSize ||= small() ? 860 : 1200; const [w, h] = sizes(vid, paintSize), v = upload('vid', vid);
+    const c = run('copy', target('p0', w, h), { A: v }), k1 = run('paint', target('p1', w, h), { A: c.x }, { st: .85 });
+    return { w, h, v: c, k: k1, soft: soften(c.x, even(w / 5), even(h / 5), 2, 's') };
   }
   const fx = {
     ok: boot, ready, warm(names) { if (boot()) names.forEach(prepare); },
     heat(vid) { const p = painted(vid); return run('heat', [p.w, p.h], { K: p.k.x, B: p.soft.x }); },
-    /* the camera picture as flat paint, like an anime background */
-    paint(vid) { const p = painted(vid); return run('copy', [p.w, p.h], { A: p.k.x }); },
+    /* crisp HD anime cel-shaded background (replaces muddy 3-pass oil blur) */
+    paint(vid) { const p = painted(vid); return run('cel', [p.w, p.h], { A: p.v.x, K: p.k.x }); },
+    /* gentle edge-bokeh background so the ultra-sharp anime character pops */
+    soft(vid) { const p = painted(vid); return run('softbg', [p.w, p.h], { A: p.v.x, B: p.soft.x }); },
     fog(vid, mask, cw, ch, version) {
       const v = upload('vid', vid), [w, h] = sizes(vid, 960), half = run('copy', target('f0', even(w / 2), even(h / 2)), { A: v }), q = soften(half.x, even(w / 4), even(h / 4), 2, 'f'), b = soften(q.x, even(w / 8), even(h / 8), 4, 'g');
       return run('fog', [cw, ch], { A: v, B: b.x, M: upload('fogm', mask, version) }, { fit: [FIT.ox / cw, FIT.oy / ch, FIT.dw / cw, FIT.dh / ch], mir: CAM.mirror ? 1 : 0 });
