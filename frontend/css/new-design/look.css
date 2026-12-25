@@ -86,7 +86,8 @@
   .ov-bar i,.ov-card .ov-bar i{background:var(--ok)}
 
   /* windows on top of the page */
-  :is(.cmd-pop,.fr-menu>div,.sem-filter>div,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
+  :is(.cmd-pop,.fr-menu>div,.sem-filter>div,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog,.fx-menu,.kk-finding,.uq-title-options){background:var(--pop);border-radius:12px;border-color:var(--line)}
+  .ob-foot{position:sticky;bottom:-20px;margin:14px -20px -20px!important;padding:12px 20px;border-top:1px solid var(--line);background:var(--pop)!important}
   .modal .card,.ov-mbd>:not(.unsaved-bd),.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
   dialog::backdrop{background:#0007}
 }

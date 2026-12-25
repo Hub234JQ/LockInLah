@@ -273,7 +273,7 @@ oEHaWH3Lo8EtPPKG0QugG|Zhonghua SS Sheltered Court|1.3484|103.8694|k`.split('\n')
       <section class="ct-now"><h3>Free on which day?</h3>
         <div class="ct-days" role="group" aria-label="Day">${Array.from({ length: DAYS }, (_, i) => { const x = dayAt(i); return `<button type="button" data-ct="day" data-v="${i}" aria-pressed="${i === day}"><small>${i ? say(x, { weekday: 'short' }) : 'Today'}</small><b>${x.getDate()}</b><small>${say(x, { month: 'short' })}</small></button>`; }).join('')}</div>
         <a class="btn ct-go" id="ct-go" target="_blank" rel="noopener noreferrer" href="${daySearch()}" data-ct="go">See free courts, ${day ? long(iso(d)) : 'today'} ${I.out}</a>
-        <p class="ct-say">Opens ActiveSG with every hall that still has a free ${name.toLowerCase()} court that day. You log in there only to book.</p></section>
+        <p class="ct-say">ActiveSG does not let other sites check its courts, so the free ones open on ActiveSG. No login needed to look.</p></section>
       <section><div class="ct-h"><h3>One hall</h3><button type="button" class="btn alt" data-ct="near">${I.pin} ${me ? 'Nearest first' : 'Near me'}</button></div>
         <label class="ct-find">${I.find}<input id="ct-q" type="search" placeholder="Hall name, like Bishan" aria-label="Find a hall" autocomplete="off" value="${esc(q)}"></label>
         <div class="project-strip" role="group" aria-label="Kind of hall">${Object.entries(KINDS).map(([k, n]) => `<button type="button" class="chip${k === kind ? ' on' : ''}" data-ct="kind" data-v="${k}" aria-pressed="${k === kind}">${n}</button>`).join('')}</div>

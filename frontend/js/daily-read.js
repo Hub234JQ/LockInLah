@@ -2,7 +2,7 @@
    Loaded only when the page opens. Bible text comes from bible-api.com (free, public domain) and is kept for offline reading. */
 (function () {
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TAB = 'rq-read-tab', KEY = 'amlq-bible', CACHE = 'rq-bible-text', TABS = { bible: 'Bible', news: 'Singapore news', learn: 'Learn something' };
+  const TAB = 'rq-read-tab', KEY = 'amlq-bible', CACHE = 'rq-bible-text2', TABS = { today: 'Today', bible: 'Bible', plans: 'Plans', saved: 'Saved' }, ALL = ['today', 'bible', 'plans', 'saved', 'plan', 'news', 'learn'];
   const WORDS = 1000; // about five minutes at a calm pace
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const today = () => new Date().toLocaleDateString('en-CA'), dayBack = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); };
@@ -15,10 +15,12 @@
   const chapters = plan => PLANS[plan][1].flatMap(b => Array.from({ length: b.n }, (_, c) => [b, c + 1]));
   const VERSIONS = { web: 'Modern English', bbe: 'Easy English', kjv: 'King James' };
   /* what is saved: plan, version, place in each plan, days read, verses kept, and today's reading */
-  const B = Object.assign({ plan: 'john', v: 'web', at: {}, days: [], kept: [], t: null, size: 18 }, read(KEY, {}));
-  if (!PLANS[B.plan]) B.plan = 'john'; if (!VERSIONS[B.v]) B.v = 'web'; if (!Array.isArray(B.days)) B.days = []; if (!Array.isArray(B.kept)) B.kept = []; if (!B.at || typeof B.at !== 'object') B.at = {}; B.size = Math.min(26, Math.max(15, +B.size || 18));
-  const save = () => keep(KEY, B);
-  let tab = TABS[read(TAB, '')] ? read(TAB, '') : 'bible', run = 0, passage = null, more = false, speaking = false, newsAll = false, newsKind = '', sum = '';
+  const B = Object.assign({ plan: 'john', v: 'web', at: {}, days: [], kept: [], t: null, size: 18, hl: {}, pos: ['JHN', 1] }, read(KEY, {}));
+  const pair = x => typeof x === 'string' ? x.split(',').map(y => /^\d+$/.test(y) ? +y : y) : x;
+  function tidy() { B.pos = pair(B.pos); if (B.at && typeof B.at === 'object') for (const k of Object.keys(B.at)) { B.at[k] = pair(B.at[k]); if (!Array.isArray(B.at[k]) || !(+B.at[k][1] > 0)) delete B.at[k]; } if (B.t) { B.t = { ...B.t, at: pair(B.t.at) }; if (!Array.isArray(B.t.at)) B.t = null; } if (Array.isArray(B.kept)) B.kept = B.kept.filter(x => x?.r).map(x => ({ id: x.r, ...x })); if (!PLANS[B.plan]) B.plan = 'john'; if (!VERSIONS[B.v]) B.v = 'web'; if (!Array.isArray(B.days)) B.days = []; if (!Array.isArray(B.kept)) B.kept = []; if (!B.at || typeof B.at !== 'object') B.at = {}; B.size = Math.min(26, Math.max(15, +B.size || 18)); if (!B.hl || typeof B.hl !== 'object' || Array.isArray(B.hl)) B.hl = {}; if (!Array.isArray(B.pos) || !BOOKS.some(b => b.id === B.pos[0])) B.pos = ['JHN', 1]; }
+  tidy();
+  const save = () => keep(KEY, { ...B, pos: String(B.pos), at: Object.fromEntries(Object.entries(B.at).map(([k, x]) => [k, String(x)])), t: B.t && { ...B.t, at: String(B.t.at) } });
+  let tab = ALL.includes(read(TAB, '')) ? read(TAB, '') : 'today', run = 0, passage = null, more = false, speaking = false, newsAll = false, newsKind = '', sum = '';
 
   async function chapter(b, c, v) {
     const k = v + b.id + c, all = read(CACHE, {}); if (all[k]) return all[k];
@@ -26,6 +28,7 @@
     try { const r = await fetch(`https://bible-api.com/data/${v}/${b.id}/${c}`, { credentials: 'omit', signal: AbortSignal.timeout(9000) }); if (r.ok) l = (await r.json()).verses?.map(x => [x.verse, String(x.text).replace(/\s+/g, ' ').trim()]); } catch {}
     if (!l?.length && v !== 'bbe') try { const r = await fetch(`https://bolls.life/get-text/${v.toUpperCase()}/${b.i + 1}/${c}/`, { credentials: 'omit', signal: AbortSignal.timeout(9000) }); if (r.ok) l = (await r.json()).map(x => [x.verse, String(x.text).replace(/<S>.*?<\/S>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()]); } catch {}
     l = l?.filter(x => x[1]); if (!l?.length) throw Error('The reading could not load. Check your internet and try again.');
+    if (v === 'kjv') l = l.map(([n, t]) => [n, t.replace(/([.?!;:,)])\s+[^.?!;:]{1,60}?: (?:or|Heb|Gr|Chald?|that is|That is|also|called)\b[\s\S]*$/, '$1')]); // the old margin notes are not part of the verse
     const now = read(CACHE, {}), keys = Object.keys(now); while (keys.length > 11) delete now[keys.shift()]; now[k] = l; keep(CACHE, now); return l;
   }
   const count = l => l.reduce((n, x) => n + x[1].split(' ').length, 0);
@@ -46,57 +49,129 @@
   const label = p => p.parts.map((x, i) => { const whole = x.l[0][0] === 1 && !(p.next && p.next[1] > 1 && i === p.parts.length - 1); return `${i ? '' : x.b.name + ' '}${x.c}${whole ? '' : ':' + x.l[0][0] + '–' + x.l[x.l.length - 1][0]}`; }).join(', ');
   function streak() { let n = 0; const has = new Set(B.days); if (!has.has(today())) { if (!has.has(dayBack(1))) return 0; n = 1; } let k = 0; while (has.has(dayBack(n))) { n++; k++; } return k; }
 
-  const shell = body => `<div class="gm-page dr-page" id="daily-read">
+  /* ---------- the frame: its own tabs, at the bottom on a phone ---------- */
+  const svg = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = { today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>'), bible: svg('<path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2ZM12 6v14"/>'), plans: svg('<path d="m4 7 1.500 1.500L8 6M4 13l1.500 1.500L8 12M4 19l1.500 1.500L8 18M12 7h8M12 13h8M12 19h8"/>'), saved: svg('<path d="M6 4h12v16l-6-4-6 4Z"/>'), back: svg('<path d="m15 5-7 7 7 7"/>'), next: svg('<path d="m9 5 7 7-7 7"/>'), play: svg('<path d="M8 5v14l11-7Z" fill="currentColor"/>'), stop: svg('<rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/>'), copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>'), x: svg('<path d="M6 6l12 12M18 6 6 18"/>'), down: svg('<path d="m6 9 6 6 6-6"/>') };
+  const face = (b, on) => { b.innerHTML = on ? I.stop : I.play; b.setAttribute('aria-label', on ? 'Stop reading aloud' : 'Read aloud'); };
+  const SUB = { news: 'Singapore news', learn: 'Learn something', plan: 'Today’s reading' }, main = () => TABS[tab] ? tab : 'today';
+  const tabs = cls => `<div class="${cls}" role="tablist" aria-label="Daily Read">${Object.entries(TABS).map(([k, t]) => `<button type="button" role="tab" class="${cls === 'own-bar' ? '' : 'chip '}${k === main() ? 'on' : ''}" aria-selected="${k === main()}" data-dr="tab" data-v="${k}">${cls === 'own-bar' ? I[k] : ''}<span>${t}</span></button>`).join('')}</div>`;
+  const shell = body => `<div class="gm-page dr-page own-page" id="daily-read">
     <header class="dashboard-head gm-head dr-head"><button type="button" class="backbtn" data-a="games" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Daily Read</h2></header>
-    <div class="project-strip" role="tablist" aria-label="Daily Read">${Object.entries(TABS).map(([k, t]) => `<button type="button" class="chip${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-dr="tab" data-v="${k}">${t}</button>`).join('')}</div>
-    <div id="dr-body">${body}</div></div>`;
-  const wait = t => `<p class="mut dr-wait" role="status">${t}</p>`, oops = t => `<div class="zone dr-oops" role="alert"><p>${esc(t)}</p><button type="button" class="btn alt" data-dr="again">Try again</button></div>`;
-
-  function draw() {
-    quiet(); const root = $('app'); if (!root) return; root.innerHTML = shell(wait('Opening…')); $('daily-read').addEventListener('click', tap); $('daily-read').addEventListener('change', change);
-    fill();
-  }
-  function fill() { run++; if (tab === 'bible') void bible(); else if (tab === 'news') void news(); else void learn(); }
+    ${tabs('project-strip own-tabs')}<div id="dr-body">${body}</div>${tabs('own-bar')}<div id="dr-act" class="dr-act" hidden></div></div>`;
+  const wait = t => `<p class="mut dr-wait" role="status">${t}</p>`, oops = t => `<div class="dr-oops" role="alert"><p>${esc(t)}</p><button type="button" class="btn alt" data-dr="again">Try again</button></div>`;
   const body = html => { const b = $('dr-body'); if (b) b.innerHTML = html; };
+  function draw() {
+    quiet(); const root = $('app'); if (!root) return; picked.clear(); root.innerHTML = shell(wait('Opening…')); $('daily-read').addEventListener('click', tap); $('daily-read').addEventListener('input', find); fill();
+  }
+  function go(to) { quiet(); picked.clear(); tab = to; keep(TAB, to); draw(); scrollTo(0, 0); }
+  function fill() { run++; acts(); ({ today: home, bible: reader, plans, saved, plan: reading, news, learn })[tab](); }
+  const sub = () => `<button type="button" class="dr-up" data-dr="tab" data-v="today">${I.back}<span>Today</span></button><h3 class="dr-h">${SUB[tab]}</h3>`;
 
-  /* ---------- Bible tab ---------- */
-  async function bible() {
-    const mine = run, d = today(); body(wait('Getting today’s reading…'));
+  /* ---------- Today ---------- */
+  const VERSES = 'JHN 3 16|PSA 23 1|PHP 4 13|PRO 3 5|ISA 40 31|ROM 8 28|JOS 1 9|MAT 11 28|PSA 46 1|2TI 1 7|1CO 13 4|JER 29 11|PSA 119 105|GAL 5 22|HEB 11 1|MAT 6 33|PSA 27 1|ROM 12 2|EPH 2 8|1JN 4 19|PRO 16 3|PSA 37 4|JAS 1 5|1PE 5 7|COL 3 23|PSA 121 1|JHN 14 27|MAT 5 16|LAM 3 22|PSA 118 24|ROM 15 13'.split('|');
+  const book = id => BOOKS.find(b => b.id === id) || BOOKS[0];
+  const week = () => Array.from({ length: 7 }, (_, i) => { const x = dayBack(6 - i), dt = new Date(); dt.setDate(dt.getDate() - (6 - i)); return `<i class="${B.days.includes(x) ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${dt.toLocaleDateString('en-SG', { weekday: 'long' })}${B.days.includes(x) ? ', read' : ''}">${dt.toLocaleDateString('en-SG', { weekday: 'narrow' })}</i>`; }).join('');
+  const progress = k => { const all = chapters(k).length, n = Math.min(all, B.at[k]?.[0] || 0); return { all, n, pc: Math.round(n / all * 100) }; };
+  async function home() {
+    const mine = run, day = Math.floor(Date.parse(today()) / 864e5), [id, c, n] = VERSES[day % VERSES.length].split(' '), b = book(id), ref = `${b.name} ${c}:${n}`, s = streak(), p = progress(B.plan), done = B.days.includes(today());
+    const hi = new Date().getHours(), row = (to, icon, t, x) => `<button type="button" class="dr-row" data-dr="tab" data-v="${to}">${icon}<span><b>${t}</b><small>${x}</small></span>${I.next}</button>`;
+    body(`<div class="dr-hello"><h3>${hi < 12 ? 'Good morning' : hi < 18 ? 'Good afternoon' : 'Good evening'}</h3><div class="dr-streak"><b>${s ? `${s} day${s > 1 ? 's' : ''} in a row` : 'Start today'}</b><div class="dr-week" aria-label="The last seven days">${week()}</div></div></div>
+      <section class="dr-votd" aria-label="Verse of the day"><small>Verse of the day</small><p id="dr-votd">Opening…</p><b>${esc(ref)}</b><div class="row"><button type="button" class="btn" data-dr="open" data-v="${id} ${c} ${n}">Read chapter</button><button type="button" class="btn alt" data-dr="votd" data-v="${esc(ref)}">${B.kept.some(k => k.r === ref) ? 'Saved' : 'Save'}</button></div></section>
+      <section class="dr-plan"><div><small>Your plan</small><b>${esc(PLANS[B.plan][0])}</b><span class="dr-bar"><i style="width:${p.pc}%"></i></span><small>${p.n} of ${p.all} chapters</small></div><button type="button" class="btn${done ? ' alt' : ''}" data-dr="tab" data-v="plan">${done ? 'Read again' : p.n ? 'Continue' : 'Start'}</button></section>
+      <div class="dr-rows">${row('news', I.today, 'Singapore news', 'Today’s headlines')}${row('learn', I.bible, 'Learn something', 'One article from Wikipedia')}</div>`);
+    try { const l = await chapter(b, +c, B.v), x = l.find(v => v[0] === +n); if (mine === run && $('dr-votd')) $('dr-votd').textContent = x ? x[1] : 'This verse could not load.'; } catch { if (mine === run && $('dr-votd')) $('dr-votd').textContent = 'Connect to the internet to see it.'; }
+  }
+
+  /* ---------- Bible: read any chapter ---------- */
+  const INKS = ['yellow', 'green', 'blue', 'pink'], picked = new Map();
+  const line = (b, c, [n, t]) => { const ref = `${b.name} ${c}:${n}`, h = B.hl[ref]; return `<span class="dr-v${h ? ' hl-' + h : ''}${B.kept.some(k => k.r === ref) ? ' kept' : ''}" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(ref)}" data-dr="verse" data-v="${esc(ref)}"><sup>${n}</sup>${esc(t)}</span> `; };
+  async function reader(at) {
+    const mine = run, b = book(B.pos[0]), c = Math.min(b.n, Math.max(1, +B.pos[1] || 1)); let l;
+    body(`<div class="dr-top"><button type="button" class="dr-pick" data-dr="books">${esc(b.name)} ${c}${I.down}</button><button type="button" class="dr-pick" data-dr="words">${VERSIONS[B.v]}${I.down}</button><span></span><button type="button" class="dr-ib" data-dr="size" data-v="-1" aria-label="Smaller text">A−</button><button type="button" class="dr-ib" data-dr="size" data-v="1" aria-label="Bigger text">A+</button></div><div id="dr-chap">${wait('Opening the chapter…')}</div>`);
+    try { l = await chapter(b, c, B.v); } catch (e) { if (mine === run && $('dr-chap')) $('dr-chap').innerHTML = oops(e.message); return; }
+    if (mine !== run || !$('dr-chap')) return; const first = b.i === 0 && c === 1, last = b.i === BOOKS.length - 1 && c === b.n;
+    $('dr-chap').innerHTML = `<article class="dr-text dr-open" id="dr-text" style="font-size:${B.size}px"><p class="dr-bk">${esc(b.name)}</p><p class="dr-ch">${c}</p><p>${l.map(x => line(b, c, x)).join('')}</p><p class="mut" id="dr-say" role="status">${B.days.includes(today()) ? 'You have read today.' : ''}</p>${B.days.includes(today()) ? '' : '<button type="button" class="btn" data-dr="read">I have read this</button>'}</article>
+      <div class="dr-nav"><button type="button" class="dr-ib" data-dr="step" data-v="-1" aria-label="Chapter before"${first ? ' disabled' : ''}>${I.back}</button><button type="button" class="dr-ib big" data-dr="listen" id="dr-listen" aria-label="Read aloud">${I.play}</button><button type="button" class="dr-ib" data-dr="step" data-v="1" aria-label="Next chapter"${last ? ' disabled' : ''}>${I.next}</button></div>`;
+    if (at) { const v = [...document.querySelectorAll('.dr-v')].find(x => x.dataset.v === `${b.name} ${c}:${at}`); v?.scrollIntoView({ block: 'center' }); v?.classList.add('now'); }
+  }
+  function step(n) { let b = book(B.pos[0]), c = +B.pos[1] + n; if (c < 1) { b = BOOKS[b.i - 1]; c = b?.n; } else if (c > b.n) { b = BOOKS[b.i + 1]; c = 1; } if (!b) return; open(b.id, c); }
+  function open(id, c, v) { quiet(); picked.clear(); B.pos = [id, +c]; save(); shut(); if (tab !== 'bible') { tab = 'bible'; keep(TAB, tab); draw(); if (v) { run++; void reader(+v); } } else { run++; acts(); void reader(v ? +v : 0); } scrollTo(0, 0); }
+
+  /* a sheet from the bottom on a phone, a box on a laptop */
+  function sheet(title, html) { shut(); const d = document.createElement('dialog'); d.className = 'dr-sheet'; d.id = 'dr-sheet'; d.setAttribute('aria-label', title); d.innerHTML = `<header><h3>${title}</h3><button type="button" class="dr-ib" data-dr="shut" aria-label="Close">${I.x}</button></header><div class="dr-sheet-b">${html}</div>`; $('daily-read').append(d); d.addEventListener('click', e => { if (e.target === d) shut(); }); d.showModal(); d.querySelector('.on')?.scrollIntoView({ block: 'center' }); }
+  function shut() { const d = $('dr-sheet'); if (d) { try { d.close(); } catch {} d.remove(); } }
+  function books() {
+    const part = (t, a, z) => `<h4>${t}</h4>${BOOKS.slice(a, z).map(b => `<details class="dr-book${b.id === B.pos[0] ? ' on' : ''}" name="dr-book"${b.id === B.pos[0] ? ' open' : ''} data-n="${esc(b.name.toLowerCase())}"><summary>${esc(b.name)}<small>${b.n}</small></summary><div class="dr-chs">${Array.from({ length: b.n }, (_, i) => `<button type="button" class="${b.id === B.pos[0] && i + 1 === +B.pos[1] ? 'on' : ''}" data-dr="open" data-v="${b.id} ${i + 1}">${i + 1}</button>`).join('')}</div></details>`).join('')}`;
+    sheet('Books', `<input type="search" id="dr-find" placeholder="Find a book" aria-label="Find a book" autocomplete="off">${part('Old Testament', 0, 39)}${part('New Testament', 39, 66)}`);
+  }
+  function find(e) { if (e.target.id !== 'dr-find') return; const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('.dr-book').forEach(d => { d.hidden = !!q && !d.dataset.n.includes(q); }); }
+
+  /* ---------- verses you tap: colour, copy or save them ---------- */
+  function verse(el) { const r = el.dataset.v, t = el.textContent.replace(/^\d+/, '').trim(); picked.has(r) ? picked.delete(r) : picked.set(r, t); el.classList.toggle('sel', picked.has(r)); el.setAttribute('aria-pressed', picked.has(r)); acts(); }
+  function acts() {
+    const a = $('dr-act'); if (!a) return; const l = [...picked.keys()]; a.hidden = !l.length; if (!l.length) { a.innerHTML = ''; return; }
+    a.innerHTML = `<b>${esc(l.length > 1 ? `${l.length} verses` : l[0])}</b><div class="dr-inks">${INKS.map(c => `<button type="button" class="ink hl-${c}" data-dr="ink" data-v="${c}" aria-label="Colour ${c}"></button>`).join('')}<button type="button" class="ink none" data-dr="ink" data-v="" aria-label="No colour">${I.x}</button></div><button type="button" class="btn alt" data-dr="copy">Copy</button><button type="button" class="btn alt" data-dr="pic">Picture</button><button type="button" class="btn" data-dr="keep">${l.every(r => B.kept.some(k => k.r === r)) ? 'Remove' : 'Save'}</button>`;
+  }
+  const seen = f => document.querySelectorAll('.dr-v').forEach(x => { if (picked.has(x.dataset.v)) f(x); });
+  function clear() { seen(x => { x.classList.remove('sel'); x.setAttribute('aria-pressed', false); }); picked.clear(); acts(); }
+  const say = t => { const s = $('dr-say'); if (s) s.textContent = t; };
+  function ink(c) { picked.forEach((_, r) => { if (c) B.hl[r] = c; else delete B.hl[r]; }); save(); seen(x => { INKS.forEach(k => x.classList.toggle('hl-' + k, k === c)); }); clear(); }
+  function keepThem() { const off = [...picked.keys()].every(r => B.kept.some(k => k.r === r)); if (off) B.kept = B.kept.filter(k => !picked.has(k.r)); else B.kept = [...[...picked].filter(([r]) => !B.kept.some(k => k.r === r)).map(([r, t]) => ({ id: r, r, t: t.slice(0, 400), v: B.v })), ...B.kept].slice(0, 100); save(); seen(x => x.classList.toggle('kept', !off)); clear(); say(off ? 'Taken off your saved verses.' : 'Saved. Find it under Saved.'); }
+  async function copy(b) { const t = [...picked].map(([r, x]) => `${x} (${r})`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Could not copy'; } }
+
+  /* ---------- a verse as a picture to save or share, in the site's own flat colours ---------- */
+  const TINT = [['#75384f', '#fff'], ['#223a5e', '#fff'], ['#256b3a', '#fff'], ['#e2ad27', '#171717'], ['#f3efe6', '#171717']]; let pic = null;
+  function picture() {
+    const l = [...picked]; if (!l.length) return; const refs = l.map(x => x[0]), m = refs.map(r => /^(.+ \d+):(\d+)$/.exec(r)), ns = m.map(x => +x[2]).sort((a, b) => a - b), one = m.every(x => x[1] === m[0][1]), run_ = one && ns.every((x, i) => !i || x === ns[i - 1] + 1);
+    l.sort((a, b) => +a[0].split(':')[1] - +b[0].split(':')[1]); pic = { t: l.map(x => x[1]).join(' '), r: one ? `${m[0][1]}:${run_ && ns.length > 1 ? `${ns[0]}–${ns.at(-1)}` : ns.join(', ')}` : refs.join(', '), c: 0 };
+    sheet('Verse picture', `<canvas id="dr-pic" width="1080" height="1080" role="img" aria-label="${esc(pic.r)}"></canvas><div class="dr-tints" role="group" aria-label="Colour">${TINT.map(([c], i) => `<button type="button" class="${i ? '' : 'on'}" style="background:${c}" data-dr="tint" data-v="${i}" aria-label="Colour ${i + 1}"></button>`).join('')}</div><button type="button" class="btn dr-wide" data-dr="savepic">${phone() ? 'Share or save' : 'Save picture'}</button>`); paint();
+  }
+  const phone = () => matchMedia('(pointer:coarse)').matches && !!navigator.canShare;
+  function paint() {
+    const v = $('dr-pic'); if (!v || !pic) return; const c = v.getContext('2d'), [bg, fg] = TINT[pic.c], W = 1080, pad = 100; c.fillStyle = bg; c.fillRect(0, 0, W, W); c.fillStyle = fg; c.textBaseline = 'alphabetic'; let size = 74, lines;
+    for (; size > 26; size -= 3) { c.font = `600 ${size}px Georgia, "Times New Roman", serif`; lines = []; let line = ''; for (const w of pic.t.split(/\s+/)) { const x = line ? line + ' ' + w : w; if (c.measureText(x).width > W - pad * 2 && line) { lines.push(line); line = w; } else line = x; } lines.push(line); if (lines.length * size * 1.38 < W - 330) break; }
+    const h = size * 1.38, top = (W - 90 - lines.length * h) / 2 + size; lines.forEach((x, i) => c.fillText(x, pad, top + i * h)); c.fillRect(pad, W - 172, 64, 6); c.font = '600 34px system-ui, sans-serif'; c.fillText(pic.r, pad, W - 104); c.textAlign = 'right'; c.font = '400 26px system-ui, sans-serif'; c.fillText('LockInLah', W - pad, W - 104); c.textAlign = 'left';
+  }
+  async function savePic(b) {
+    const f = await new Promise(y => $('dr-pic').toBlob(y, 'image/png')); if (!f) return; const file = new File([f], pic.r.replace(/[^\w]+/g, '-') + '.png', { type: 'image/png' });
+    if (phone() && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { if (e?.name !== 'AbortError') b.textContent = 'Could not share'; } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); b.textContent = 'Saved to your downloads';
+  }
+
+  /* ---------- Plans and Saved ---------- */
+  function plans() {
+    const one = k => { const p = progress(k), on = k === B.plan; return `<li class="dr-pl${on ? ' on' : ''}"><div><b>${esc(PLANS[k][0])}</b><small>${p.n ? `${p.n} of ${p.all} chapters` : `${p.all} chapters`} · about 5 minutes a day</small>${on || p.n ? `<span class="dr-bar"><i style="width:${p.pc}%"></i></span>` : ''}</div><button type="button" class="btn${on ? '' : ' alt'}" data-dr="plan" data-v="${k}">${on ? 'Continue' : p.n ? 'Go on' : 'Start'}</button></li>`; };
+    body(`<h3 class="dr-h">My plan</h3><ul class="dr-pls">${one(B.plan)}</ul><h3 class="dr-h">Find a plan</h3><ul class="dr-pls">${Object.keys(PLANS).filter(k => k !== B.plan).map(one).join('')}</ul>`);
+  }
+  const spot = r => { const m = /^(.+) (\d+):(\d+)$/.exec(r), b = m && BOOKS.find(x => x.name === m[1]); return b ? `${b.id} ${m[2]} ${m[3]}` : ''; };
+  function saved() {
+    const marks = Object.entries(B.hl);
+    body(`<h3 class="dr-h">Saved verses</h3>${B.kept.length ? `<ul class="dr-sv">${B.kept.map(k => `<li><button type="button" class="g" data-dr="open" data-v="${spot(k.r)}"><span>${esc(k.t)}</span><small>${esc(k.r)}</small></button><button type="button" class="dr-ib" data-dr="drop" data-v="${esc(k.r)}" aria-label="Remove ${esc(k.r)}">${I.x}</button></li>`).join('')}</ul>` : '<p class="mut">Nothing saved yet. Tap a verse in Bible, then Save.</p>'}
+      ${marks.length ? `<h3 class="dr-h">Coloured</h3><div class="dr-marks">${marks.map(([r, c]) => `<button type="button" class="hl-${INKS.includes(c) ? c : 'yellow'}" data-dr="open" data-v="${spot(r)}">${esc(r)}</button>`).join('')}</div>` : ''}`);
+  }
+
+  /* ---------- today's reading in the plan ---------- */
+  async function reading() {
+    const mine = run, d = today(); body(sub() + wait('Getting today’s reading…'));
     /* today's reading stays the same all day, even after it is marked as read */
     if (!B.t || B.t.d !== d || B.t.plan !== B.plan) { B.t = { d, plan: B.plan, at: B.at[B.plan] || [0, 1] }; more = false; save(); }
-    try { passage = await portion(B.plan, B.v, B.t.at); } catch (e) { if (mine === run) body(oops(e.message)); return; }
-    if (mine !== run || !$('dr-body')) return; const done = B.days.includes(d) && !more, s = streak(), all = chapters(B.plan).length, now = Math.min(all, (B.at[B.plan]?.[0] || 0));
-    const week = Array.from({ length: 7 }, (_, i) => { const x = dayBack(6 - i), dt = new Date(); dt.setDate(dt.getDate() - (6 - i)); return `<i class="${B.days.includes(x) ? 'on' : ''}" title="${dt.toLocaleDateString('en-SG', { weekday: 'long' })}${B.days.includes(x) ? ', read' : ''}">${dt.toLocaleDateString('en-SG', { weekday: 'narrow' })}</i>`; }).join('');
-    body(`<div class="dr-cols"><article class="dr-text" style="font-size:${B.size}px" id="dr-text">
-        <h3>${esc(label(passage))}</h3><p class="mut dr-sub">About ${Math.max(1, Math.round(passage.words / 200))} minutes · ${VERSIONS[B.v]}</p>
-        ${passage.parts.map(p => `${passage.parts.length > 1 ? `<h4>${esc(p.b.name)} ${p.c}</h4>` : ''}<p>${p.l.map(([n, t]) => { const ref = `${p.b.name} ${p.c}:${n}`; return `<span class="dr-v${B.kept.some(k => k.r === ref) ? ' kept' : ''}" tabindex="0" role="button" aria-label="${esc(ref)}, keep this verse" data-dr="verse" data-v="${esc(ref)}"><sup>${n}</sup>${esc(t)}</span> `; }).join('')}</p>`).join('')}
-        <div class="dr-go"><button type="button" class="btn${done ? ' alt' : ''}" data-dr="${done ? 'more' : 'done'}">${done ? 'Read a bit more' : 'Done for today'}</button><button type="button" class="btn alt" data-dr="listen" id="dr-listen">Listen</button></div>
-        <p class="mut" id="dr-say" role="status">${done ? 'You have read today. See you tomorrow.' : ''}</p>
-      </article>
-      <aside class="dr-side">
-        <section><b>${s ? `${s} day${s > 1 ? 's' : ''} in a row` : 'Start today'}</b><div class="dr-week" aria-label="The last seven days">${week}</div></section>
-        <section><label for="dr-plan">What to read</label><select id="dr-plan">${Object.entries(PLANS).map(([k, [n]]) => `<option value="${k}"${k === B.plan ? ' selected' : ''}>${n}</option>`).join('')}</select><small class="mut">${now ? `${now} of ${all} chapters read` : `${all} chapters`}</small></section>
-        <section><label for="dr-ver">Wording</label><select id="dr-ver">${Object.entries(VERSIONS).map(([k, n]) => `<option value="${k}"${k === B.v ? ' selected' : ''}>${n}</option>`).join('')}</select></section>
-        <section class="dr-size"><span>Text size</span><button type="button" class="chip" data-dr="size" data-v="-1" aria-label="Smaller text">A−</button><button type="button" class="chip" data-dr="size" data-v="1" aria-label="Bigger text">A+</button></section>
-        <section><b>Kept verses</b>${B.kept.length ? `<ul class="dr-kept">${B.kept.slice(0, 6).map(k => `<li><span>${esc(k.t.length > 110 ? k.t.slice(0, 108) + '…' : k.t)}</span><small class="mut">${esc(k.r)}</small></li>`).join('')}</ul>` : '<small class="mut">Tap a verse to keep it here.</small>'}</section>
-      </aside></div>`);
+    try { passage = await portion(B.plan, B.v, B.t.at); } catch (e) { if (mine === run) body(sub() + oops(e.message)); return; }
+    if (mine !== run || !$('dr-body')) return; const done = B.days.includes(d) && !more;
+    body(`${sub()}<article class="dr-text" style="font-size:${B.size}px" id="dr-text"><p class="dr-bk">${esc(label(passage))}</p><p class="mut dr-sub">About ${Math.max(1, Math.round(passage.words / 200))} minutes · ${esc(PLANS[B.plan][0])}</p>
+        ${passage.parts.map(p => `<p class="dr-ch">${p.c}</p><p>${p.l.map(x => line(p.b, p.c, x)).join('')}</p>`).join('')}
+        <div class="dr-go"><button type="button" class="btn${done ? ' alt' : ''}" data-dr="${done ? 'more' : 'done'}">${done ? 'Read a bit more' : 'Done for today'}</button></div><p class="mut" id="dr-say" role="status">${done ? 'You have read today. See you tomorrow.' : ''}</p></article>
+      <div class="dr-nav"><button type="button" class="dr-ib big" data-dr="listen" id="dr-listen" aria-label="Read aloud">${I.play}</button></div>`);
   }
   function finish() {
     const d = today(); if (!B.days.includes(d)) B.days = [...B.days, d].slice(-400);
-    const end = !passage.next; B.at[B.plan] = passage.next || [0, 1]; more = false; save(); const s = streak(); void bible().then(() => { const x = $('dr-say'); if (x) x.textContent = end ? `You finished ${PLANS[B.plan][0]}. It starts again from the beginning, or pick another one.` : s > 1 ? `${s} days in a row. See you tomorrow.` : 'Done. See you tomorrow.'; });
+    const end = !passage.next; B.at[B.plan] = passage.next || [0, 1]; more = false; save(); const s = streak(); void reading().then(() => say(end ? `You finished ${PLANS[B.plan][0]}. It starts again from the beginning, or pick another one in Plans.` : s > 1 ? `${s} days in a row. See you tomorrow.` : 'Done. See you tomorrow.'));
     if (passage.next && navigator.onLine) portion(B.plan, B.v, passage.next).catch(() => {}); // tomorrow's reading, ready even without internet
   }
-  function verse(el) {
-    const r = el.dataset.v, i = B.kept.findIndex(k => k.r === r), t = el.textContent.replace(/^\d+/, '');
-    if (i >= 0) B.kept.splice(i, 1); else B.kept = [{ r, t: t.slice(0, 400), v: B.v }, ...B.kept].slice(0, 100); save(); el.classList.toggle('kept', i < 0);
-    const s = $('dr-say'); if (s) s.textContent = i < 0 ? `${r} kept.` : `${r} taken off your list.`;
-    const box = document.querySelector('.dr-side section:last-child'); if (box) box.innerHTML = '<b>Kept verses</b>' + (B.kept.length ? `<ul class="dr-kept">${B.kept.slice(0, 6).map(k => `<li><span>${esc(k.t.length > 110 ? k.t.slice(0, 108) + '…' : k.t)}</span><small class="mut">${esc(k.r)}</small></li>`).join('')}</ul>` : '<small class="mut">Tap a verse to keep it here.</small>');
-  }
   /* reads one verse at a time and marks it, so it is easy to follow */
-  function quiet() { if (speaking) { speaking = false; try { speechSynthesis.cancel(); } catch {} } document.querySelectorAll('.dr-v.now').forEach(x => x.classList.remove('now')); const b = $('dr-listen'); if (b) b.textContent = 'Listen'; }
+  function quiet() { if (speaking) { speaking = false; try { speechSynthesis.cancel(); } catch {} } document.querySelectorAll('.dr-v.now').forEach(x => x.classList.remove('now')); const b = $('dr-listen'); if (b) face(b, 0); }
   function listen() {
     if (speaking) return quiet(); if (!('speechSynthesis' in window)) { $('dr-say').textContent = 'This browser cannot read aloud.'; return; }
-    speaking = true; $('dr-listen').textContent = 'Stop'; speechSynthesis.cancel(); const l = [...document.querySelectorAll('.dr-v')]; let i = 0;
+    speaking = true; face($('dr-listen'), 1); speechSynthesis.cancel(); const l = [...document.querySelectorAll('.dr-v')]; let i = 0;
     const next = () => {
       if (!speaking || !$('dr-text')) return quiet(); l[i - 1]?.classList.remove('now'); const el = l[i++]; if (!el) return quiet(); el.classList.add('now');
       const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 90) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -107,13 +182,13 @@
   /* ---------- Singapore news tab ---------- */
   const ago = at => { const m = Math.max(1, Math.round((Date.now() - at) / 60000)); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(at).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' }); };
   async function news(force) {
-    const mine = run; if (!sgNews.saved().length || force) body(wait('Getting the news…')); let l;
-    try { l = await sgNews.get(force); } catch { if (mine === run) body(oops('The news could not load. Check your internet and try again.')); return; }
+    const mine = run; if (!sgNews.saved().length || force) body(sub() + wait('Getting the news…')); let l;
+    try { l = await sgNews.get(force); } catch { if (mine === run) body(sub() + oops('The news could not load. Check your internet and try again.')); return; }
     if (mine !== run || !$('dr-body')) return;
     const bad = sgNews.bad(l), t0 = sgNews.today(bad), kinds = sgNews.kinds.map(k => [k, bad.filter(x => x.k === k).length]).filter(x => x[1]); if (newsKind && !kinds.some(k => k[0] === newsKind)) newsKind = '';
     const show = (newsAll ? l : bad).filter(x => !newsKind || x.k === newsKind), days = new Map(); show.forEach(x => { const d = sgNews.day(x.at); days.set(d, [...(days.get(d) || []), x]); });
     const y = sgNews.day(Date.now() - 86400000), name = d => d === sgNews.day(Date.now()) ? 'Today' : d === y ? 'Yesterday' : new Date(d + 'T12:00').toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long' });
-    body(`<div class="dr-newshead"><div><h3>${t0.length ? `${t0.length} bad ${t0.length > 1 ? 'things' : 'thing'} in the headlines today` : 'Nothing bad in the headlines today'}</h3><p class="mut">From CNA and The Straits Times. Sorted by words in the headline, so one can be in the wrong group.</p></div>
+    body(`${sub()}<div class="dr-newshead"><div><h3>${t0.length ? `${t0.length} bad ${t0.length > 1 ? 'things' : 'thing'} in the headlines today` : 'Nothing bad in the headlines today'}</h3><p class="mut">From CNA and The Straits Times. Sorted by words in the headline, so one can be in the wrong group.</p></div>
         <div class="row"><button type="button" class="btn alt" data-dr="refresh">Refresh</button>${window.aiBridge?.ready?.() ? '<button type="button" class="btn" data-dr="sum">Sum it up</button>' : ''}</div></div>
       <div id="dr-sum" class="zone dr-sum" role="status"${sum ? '' : ' hidden'}>${sum}</div>
       <div class="dr-kinds" role="group" aria-label="Show"><button type="button" class="chip${!newsAll && !newsKind ? ' on' : ''}" aria-pressed="${!newsAll && !newsKind}" data-dr="kind" data-v="">Bad news</button>${kinds.map(([k, n]) => `<button type="button" class="chip${newsKind === k ? ' on' : ''}" aria-pressed="${newsKind === k}" data-dr="kind" data-v="${k}">${k} <span class="project-count">${n}</span></button>`).join('')}<button type="button" class="chip${newsAll ? ' on' : ''}" aria-pressed="${newsAll}" data-dr="all">All news</button></div>
@@ -131,40 +206,48 @@
 
   /* ---------- Learn something tab: Wikipedia's article of the day, and this day in history ---------- */
   async function learn() {
-    const mine = run, d = today(), k = 'rq-read-wiki'; let w = read(k, null); body(wait('Finding today’s article…'));
+    const mine = run, d = today(), k = 'rq-read-wiki'; let w = read(k, null); body(sub() + wait('Finding today’s article…'));
     if (w?.d !== d) {
       const get = async day => { const r = await fetch(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${day.replace(/-/g, '/')}`, { credentials: 'omit', signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error(r.status); return r.json(); };
       try {
         let j = await get(d).catch(() => null); if (!j?.tfa) j = await get(dayBack(1)); const a = j.tfa;
         const full = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=extracts&explaintext=1&exsectionformat=plain&exintro=1&titles=' + encodeURIComponent(a.titles?.normalized || a.title), { signal: AbortSignal.timeout(12000) }).then(r => r.json()).then(x => x.query.pages[0].extract).catch(() => '');
         w = { d, t: a.titles?.normalized || a.title, x: String(full || a.extract || '').slice(0, 9000), u: a.content_urls?.desktop?.page || '', p: a.thumbnail?.source || '', on: (j.onthisday || []).slice(0, 5).map(o => ({ y: o.year, t: o.text, u: o.pages?.[0]?.content_urls?.desktop?.page || '' })) }; keep(k, w);
-      } catch { if (mine === run) body(oops('Today’s article could not load. Check your internet and try again.')); return; }
+      } catch { if (mine === run) body(sub() + oops('Today’s article could not load. Check your internet and try again.')); return; }
     }
     if (mine !== run || !$('dr-body')) return; const wiki = u => /^https:\/\/en\.wikipedia\.org\//.test(u) ? esc(u) : '', pic = /^https:\/\/[a-z.]+\.wikimedia\.org\//.test(w.p) ? esc(w.p) : '';
-    body(`<div class="dr-cols"><article class="dr-text" style="font-size:${B.size}px"><h3>${esc(w.t)}</h3><p class="mut dr-sub">Today’s pick from Wikipedia · about ${Math.max(1, Math.round(w.x.split(' ').length / 200))} minutes</p>${pic ? `<img class="dr-pic" src="${pic}" alt="" referrerpolicy="no-referrer">` : ''}${w.x.split(/\n+/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')}
+    body(`${sub()}<div class="dr-cols"><article class="dr-text" style="font-size:${B.size}px"><h3>${esc(w.t)}</h3><p class="mut dr-sub">Today’s pick from Wikipedia · about ${Math.max(1, Math.round(w.x.split(' ').length / 200))} minutes</p>${pic ? `<img class="dr-pic" src="${pic}" alt="" referrerpolicy="no-referrer">` : ''}${w.x.split(/\n+/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')}
       <p class="mut dr-from">${wiki(w.u) ? `<a href="${wiki(w.u)}" target="_blank" rel="noopener noreferrer">Read the whole article</a> · ` : ''}Text from Wikipedia, CC BY-SA 4.0</p></article>
       <aside class="dr-side"><section><b>On this day</b><ul class="dr-kept">${w.on.map(o => `<li><span><b>${esc(o.y)}</b> ${wiki(o.u) ? `<a href="${wiki(o.u)}" target="_blank" rel="noopener noreferrer">${esc(o.t)}</a>` : esc(o.t)}</span></li>`).join('')}</ul></section></aside></div>`);
   }
 
   function tap(e) {
     const b = e.target.closest('[data-dr]'); if (!b) return; const k = b.dataset.dr, v = b.dataset.v;
-    if (k === 'tab') { quiet(); tab = v; keep(TAB, v); more = false; document.querySelectorAll('#daily-read [role=tab]').forEach(t => { const on = t === b; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); }); fill(); }
+    if (k === 'tab') { more = false; go(v); }
     else if (k === 'again') { run++; if (tab === 'news') void news(true); else fill(); }
     else if (k === 'done') { quiet(); finish(); }
-    else if (k === 'more') { more = true; B.t = { d: today(), plan: B.plan, at: B.at[B.plan] || [0, 1] }; save(); run++; void bible().then(() => $('daily-read')?.scrollIntoView({ block: 'start' })); }
-    else if (k === 'verse') verse(b); else if (k === 'listen') listen();
+    else if (k === 'more') { more = true; B.t = { d: today(), plan: B.plan, at: B.at[B.plan] || [0, 1] }; save(); run++; void reading().then(() => scrollTo(0, 0)); }
+    else if (k === 'plan') { if (v !== B.plan) { B.plan = v; B.t = null; save(); } go('plan'); }
+    else if (k === 'verse') verse(b); else if (k === 'listen') listen(); else if (k === 'ink') ink(v); else if (k === 'copy') void copy(b); else if (k === 'pic') picture(); else if (k === 'savepic') void savePic(b); else if (k === 'tint') { pic.c = +v; paint(); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); } else if (k === 'keep') keepThem();
+    else if (k === 'books') books(); else if (k === 'words') sheet('Wording', Object.entries(VERSIONS).map(([x, n]) => `<button type="button" class="dr-opt${x === B.v ? ' on' : ''}" data-dr="ver" data-v="${x}">${n}</button>`).join(''));
+    else if (k === 'ver') { B.v = v; save(); shut(); fill(); } else if (k === 'shut') shut(); else if (k === 'step') step(+v);
+    else if (k === 'open') { const [id, c, n] = v.split(' '); if (id) open(id, c, n); }
+    else if (k === 'read') { const d = today(); if (!B.days.includes(d)) B.days = [...B.days, d].slice(-400); save(); b.remove(); const s = streak(); say(s > 1 ? `${s} days in a row. See you tomorrow.` : 'Done. See you tomorrow.'); }
+    else if (k === 'votd') { const i = B.kept.findIndex(x => x.r === v), t = $('dr-votd')?.textContent || ''; if (i >= 0) B.kept.splice(i, 1); else if (/could not|internet|Opening/.test(t)) return; else B.kept = [{ id: v, r: v, t: t.slice(0, 400), v: B.v }, ...B.kept].slice(0, 100); save(); b.textContent = i < 0 ? 'Saved' : 'Save'; }
+    else if (k === 'drop') { B.kept = B.kept.filter(x => x.r !== v); save(); saved(); }
     else if (k === 'size') { B.size = Math.min(26, Math.max(15, B.size + +v)); save(); const t = $('dr-text'); if (t) t.style.fontSize = B.size + 'px'; }
     else if (k === 'refresh') { sum = ''; run++; void news(true); } else if (k === 'sum') void sumUp(b);
     else if (k === 'kind') { newsKind = v; newsAll = false; run++; void news(); } else if (k === 'all') { newsAll = true; newsKind = ''; run++; void news(); }
   }
-  function change(e) {
-    if (e.target.id === 'dr-plan') { B.plan = e.target.value; B.t = null; more = false; } else if (e.target.id === 'dr-ver') B.v = e.target.value; else return;
-    const id = e.target.id; quiet(); save(); run++; void bible().then(() => $(id)?.focus({ preventScroll: true }));
-  }
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.dr-v')) { e.preventDefault(); verse(e.target); } });
+  /* swipe to turn the page on a phone, arrow keys on a laptop */
+  let from = null; const turn = n => { const b = document.querySelector(`.dr-nav [data-dr=step][data-v="${n}"]`); if (b && !b.disabled && !picked.size && !$('dr-sheet')) step(n); };
+  document.addEventListener('touchstart', e => { from = e.touches.length === 1 && e.target.closest?.('#dr-chap') ? [e.touches[0].clientX, e.touches[0].clientY, Date.now()] : null; }, { passive: true });
+  document.addEventListener('touchend', e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1], quick = Date.now() - from[2] < 700, edge = from[0] < 24 || from[0] > innerWidth - 24; from = null; if (quick && !edge && Math.abs(x) > 70 && Math.abs(x) > Math.abs(y) * 2.2) turn(x < 0 ? 1 : -1); }, { passive: true });
+  document.addEventListener('keydown', e => { if (!$('dr-chap') || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest?.('input,textarea,select,[contenteditable],dialog')) return; if (e.key === 'ArrowRight') turn(1); else if (e.key === 'ArrowLeft') turn(-1); });
   addEventListener('pagehide', quiet); setInterval(() => { if (speaking && !$('dr-text')) quiet(); }, 800);
-  window.dailyReadMount = want => { if (TABS[want]) { tab = want; keep(TAB, want); } if (typeof setAppView === 'function') setAppView('read'); draw(); };
+  window.dailyReadMount = want => { if (ALL.includes(want)) { tab = want; keep(TAB, want); } if (typeof setAppView === 'function') setAppView('read'); draw(); };
   /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */
-  addEventListener('lil-sync', e => { if (e.detail.includes(KEY)) Object.assign(B, read(KEY, {})); });
-  addEventListener('lil-sync-draw', e => { if (e.detail.view === 'read' && e.detail.keys.includes(KEY) && !speaking && $('dr-body')) draw(); });
+  addEventListener('lil-sync', e => { if (e.detail.includes(KEY)) { Object.assign(B, read(KEY, {})); tidy(); } });
+  addEventListener('lil-sync-draw', e => { if (e.detail.view === 'read' && e.detail.keys.includes(KEY) && !speaking && !picked.size && $('dr-body') && !$('dr-sheet')) draw(); });
 })();

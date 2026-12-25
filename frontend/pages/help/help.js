@@ -2,6 +2,11 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    ['Languages is new: a path of short lessons with hearts, sentences to build, your words and a daily goal. Your old progress and own words are kept','lang'],
+    ['Daily Read works like a Bible app now: Today, Bible, Plans and Saved. Tap a verse to colour it, save it or make a picture, and swipe to turn the page','daily'],
+    ['Dance: search any dance video and follow it next to your camera. On a laptop you get a score. Left and right are now compared the right way round','dance'],
+    'The first guide opens each page for you, has one Skip button, and its boxes are solid in Glass',
+    'Offline Tools is in Cool stuff too, and Court Finder says plainly that free courts open on ActiveSG',
     ['Revi now searches the web first and answers with numbered sources. Tap a number to see where it comes from, then ask a follow-up','ask'],
     'Revi: pick where it looks (web, my notes, papers, forums, news), press Deep for a longer answer, and find old questions in Library. The talking page is under Voice',
     ['Alerts looks like Notes now: plain rows, the module colour, and how soon on the right','notes'],
@@ -185,9 +190,9 @@ const HELP_CARDS=[
   ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
   ['ask','Revi: ask with sources','Revi → type a question → Enter','Revi',2,'study'],
   ['revi','Revi: small chat','Hold the round button','Revi',1,'study'],
-  ['lang','Languages','Study → Languages → Start Lesson','Language Learning',0,'study'],
+  ['lang','Languages','Study → Languages → press the round lesson','Language Learning',1,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
-  ['daily','Daily Read','Study → Daily Read','Daily Read',1,'study'],
+  ['daily','Daily Read','Study → Daily Read → Bible → tap a verse','Daily Read',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
   ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'fun'],
@@ -200,7 +205,7 @@ const HELP_CARDS=[
   ['fog','Fog Mirror','Cool stuff → Anime Cam → Fog Mirror','Anime Cam',0,'anime'],
   ['character','Anime Character','Cool stuff → Anime Cam → Anime Character','Anime Cam',1,'anime'],
   ['booth','Photo Booth','Cool stuff → Photo Booth','Photo Booth',1,'anime'],
-  ['dance','Dance','Cool stuff → Dance','Dance',1,'anime'],
+  ['dance','Dance','Cool stuff → Dance → Copy a video → search','Dance',1,'anime'],
   ['courts','Court Finder','Cool stuff → Court Finder → pick a day','Court Finder',1,'anime'],
   ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],

@@ -13,6 +13,7 @@ frontend/css/games/dance.css
 frontend/css/games/court-finder.css
 frontend/css/games/ice-breaker.css
 frontend/css/fun/daily-read.css
+frontend/css/fun/languages.css
 frontend/css/fun/anime-list.css
 frontend/css/friends/friends.css
 frontend/css/ai/chat-messages.css

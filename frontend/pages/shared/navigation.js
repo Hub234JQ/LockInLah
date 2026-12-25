@@ -162,9 +162,9 @@ function lazyPage(file,ver,mount){
   s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',2,'dailyReadMount')};
-window.dancePage=()=>{VIEW='dance';lazyPage('dance',2,'danceMount')};
-window.courtsPage=()=>{VIEW='courts';lazyPage('courts',1,'courtsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',3,'dailyReadMount')};
+window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
+window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
 /* a booked court is also a note with a date, so the bell and the to-do list show it. Without a note it is taken away */
 window.courtReminder=(id,note)=>{

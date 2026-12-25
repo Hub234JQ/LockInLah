@@ -103,13 +103,12 @@ function openFolderOnboarding(userName=''){
         ${row('ob-link-ainotes','AI Notes Sync','Auto-saves Notes locally for AI coding tools',aiName?esc(aiName)+'/MY_NOTES.md':'','🤖')}
         ${swfOwner?row('ob-link-swf','Smart Watch Folder','Local video folder for offline watching',swfName?esc(swfName):'','🎬'):''}
       </div>
-      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="ob-skip">Skip for now</button><button type="button" class="btn" id="ob-done">Done</button></div>`
+      <div class="row ob-foot" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="ob-done">Done</button></div>`
       :`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your study or Obsidian folders on your laptop anytime — your synced Markdown notes, timetables, and pinned files will automatically show up here on mobile.</p>
       <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="ob-done">Get started</button></div>`}
     </div>`;
     const finish=()=>{ls.set('amlq-onboard-done',true);bd.remove();void ovSyncLinkFoldersBtn()};
     bd.querySelector('#ob-x').onclick=finish;
-    bd.querySelector('#ob-skip')?.addEventListener('click',finish);
     bd.querySelector('#ob-done').onclick=finish;
     bd.querySelector('#ob-link-files')?.addEventListener('click',async()=>{
       await fxPick();

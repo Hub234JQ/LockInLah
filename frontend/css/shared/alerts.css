@@ -199,3 +199,5 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-mcard{width:100%;max-width:540px;max-height:92dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:15px 18px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:10px}
 .ov-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ov-mhead .ov-mx{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none;box-sizing:border-box}
+/* the last button of a long box stays in view */
+.ob-foot{position:sticky;bottom:-15px;margin:12px -18px -15px!important;padding:12px 18px;border-top:1px solid var(--line);background:var(--zone)}

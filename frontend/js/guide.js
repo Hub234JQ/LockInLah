@@ -6,26 +6,27 @@
   const pick = (...all) => all.flatMap(s => typeof s === 'string' ? [...document.querySelectorAll(s)] : [s()]).find(seen) || null;
   const nav = page => () => pick(`.nav-destinations [data-page="${page}"]`);
   const withText = text => () => [...document.querySelectorAll('#app button,#app [data-a]')].find(el => seen(el) && el.innerText.includes(text));
-  const laptop = () => typeof showDirectoryPicker === 'function' && innerWidth > 820;
+  const laptop = () => typeof showDirectoryPicker === 'function' && innerWidth > 820 && !localStorage.getItem('amlq-lf-proj-name'); // already linked: nothing to do
   const save = v => { try { v == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, v); } catch { /* private window */ } };
   const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
   const neu = () => document.documentElement.dataset.design === 'new';
   const TASKS = [
     { id: 'folder', title: 'Link your school folder', text: 'Choose the folder that holds your notes and projects, then press Done. No folder yet? Just press Done.', when: laptop, open: () => openFolderOnboarding(), at: () => $('#ob-onboard-bd .ov-mcard'), done: () => !$('#ob-onboard-bd'), free: true },
-    { id: 'project', title: neu() ? 'Open Study' : 'Open Project', text: 'It shows your quiz, tasks and next deadline.', at: nav('overview') },
-    { id: 'note', title: 'Start a note', text: 'Press Add to open a new note.', at: () => pick('#ov-note-quick button[type="submit"]', '#ov-note-quick button'), done: () => !!$('#nt-ed-bd') },
-    { id: 'close', title: 'Close the note', text: 'Write something and press Save, or press ✕ to close it.', at: () => $('#nt-ed-bd .ov-mx'), done: () => !$('#nt-ed-bd'), free: true },
-    { id: 'quiz', title: 'Find your quiz', text: 'Upload notes or slides here and they become practice questions.', at: () => pick(withText('Open Quiz'), nav('home')) },
-    { id: 'fun', title: 'Take a break', text: neu() ? 'Home takes you back to Study, Games and Cool stuff.' : 'Games, music and handy tools are in Fun.', at: () => pick(nav('fun'), nav('start')) },
+    { id: 'project', title: neu() ? 'Open Study' : 'Open Project', text: 'It shows your quiz, tasks and next deadline.', at: neu() ? () => pick('#app [data-a="nav:overview"]', nav('overview')) : nav('overview'), page: neu() ? 'start' : 'overview' },
+    { id: 'write', title: 'Write a note', text: 'Type something like "revise tomorrow 8pm", then press Enter.', when: neu, page: 'overview', at: () => pick('#ov-note-quick'), done: () => sent },
+    { id: 'note', when: () => !neu(), title: 'Start a note', text: 'Press Add to open a new note.', page: 'overview', at: () => pick('#ov-note-quick button[type="submit"]', '#ov-note-quick button'), done: () => !!$('#nt-ed-bd') },
+    { id: 'close', when: () => !neu(), title: 'Close the note', text: 'Write something and press Save, or press ✕ to close it.', at: () => $('#nt-ed-bd .ov-mx'), done: () => !$('#nt-ed-bd'), free: true },
+    { id: 'quiz', title: 'Find your quiz', text: 'Upload notes or slides here and they become practice questions.', page: 'overview', at: () => pick(neu() ? nav('home') : withText('Open Quiz'), nav('home')) },
+    { id: 'fun', title: 'Take a break', text: neu() ? 'Home takes you to Games, Cool stuff and Entertainment.' : 'Games, music and handy tools are here.', page: neu() ? 'start' : 'overview', at: () => pick('#app [data-a="nav:fun"]', nav('fun'), nav('start')) },
     { id: 'menu', title: 'Open the ✦ menu', text: 'Search, timer and calculator are here on every page.', at: () => pick('#menufab'), after: () => setTimeout(() => { if (seen($('#fabmenu'))) $('#menufab')?.click(); }, 900) },
-    { id: 'profile', title: 'Open Profile', text: 'Your settings, friends and coins are here.', at: nav('profile') }
+    { id: 'profile', title: 'Open Profile', text: 'Your settings, friends and coins are here.', page: neu() ? 'start' : '', at: nav('profile') }
   ];
 
-  let list = [], at = -1, box = null, timer = 0, target = null, clicked = false, shownAt = 0, opener = null;
+  let list = [], at = -1, box = null, timer = 0, target = null, clicked = false, opened = false, sent = false, shownAt = 0, opener = null;
   const css = `#gd{position:fixed;inset:0;z-index:2147483000;pointer-events:none}#gd .gd-b{position:fixed;background:rgba(8,5,12,.68);pointer-events:auto}#gd .gd-r{position:fixed;border:2px solid var(--co);border-radius:14px;box-shadow:0 0 0 5px color-mix(in srgb,var(--co) 28%,transparent);transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease}
-#gd .gd-c{position:fixed;width:min(320px,calc(100vw - 24px));padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--zone);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.5);pointer-events:auto}#gd .gd-c.mid{left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 32px));padding:22px}
-#gd h3{margin:0 0 6px;font-size:18px}#gd .mid h3{font-size:22px}#gd p{margin:0;font-size:14.5px;line-height:1.5}#gd .gd-n{color:var(--mut);font-size:12.5px;font-weight:600;margin-bottom:8px}#gd .gd-p{height:5px;margin-bottom:12px;border-radius:5px;background:color-mix(in srgb,var(--co) 20%,transparent);overflow:hidden}#gd .gd-p i{display:block;height:100%;border-radius:5px;background:var(--co);transition:width .25s ease}
+#gd .gd-c{position:fixed;width:min(320px,calc(100vw - 24px));padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--pop,var(--bg));color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.5);pointer-events:auto}#gd .gd-c.mid{left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 32px));padding:22px}
+#gd h3{margin:0 0 6px;font-size:18px}#gd .mid h3{font-size:22px}#gd p{margin:0;font-size:14.5px;line-height:1.5}#gd .gd-n{display:flex;align-items:center;justify-content:space-between;color:var(--mut);font-size:12.5px;font-weight:600;margin-bottom:8px}#gd .gd-x{display:grid;place-items:center;width:40px;height:40px;margin:-10px -10px -8px 0;padding:0;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}#gd .gd-p{height:5px;margin-bottom:12px;border-radius:5px;background:color-mix(in srgb,var(--co) 20%,transparent);overflow:hidden}#gd .gd-p i{display:block;height:100%;border-radius:5px;background:var(--co);transition:width .25s ease}
 #gd .gd-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#gd .gd-a button{min-height:42px;margin:0;padding:6px 14px;font-size:14px}#gd .gd-list{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}#gd .gd-list li::before{content:"✓";margin-right:8px;color:var(--co);font-weight:700}
 @media(prefers-reduced-motion:reduce){#gd .gd-r,#gd .gd-p i{transition:none}}`;
 
@@ -40,7 +41,7 @@
   function start(name = '') {
     stop(false); opener = document.activeElement; list = TASKS.filter(t => !t.when || t.when()); at = -1; save('0');
     const safe = String(name).replace(/[<>&"]/g, '').slice(0, 24);
-    card(`Welcome${safe ? ', ' + safe : ' to LockInLah'}`, `Learn the site by doing ${list.length} small tasks. We highlight what to press, and the rest is locked until you finish.`, [['go', 'Start'], ['quit', 'Skip all']]);
+    card(`Welcome${safe ? ', ' + safe : ' to LockInLah'}`, `Learn the site by doing ${list.length} small tasks. We highlight what to press, and the rest is locked until you finish.`, [['go', 'Start'], ['quit', 'Not now']]);
   }
   function resume() { const id = saved(); list = TASKS.filter(t => !t.when || t.when()); const i = list.findIndex(t => t.id === id); if (i < 0) return start(); show(i); }
   function stop(done = true) {
@@ -48,10 +49,10 @@
     if (done) { save(null); window.guideFinished?.(); if (opener?.isConnected) opener.focus?.(); opener = null; }
   }
   function show(i) {
-    clearInterval(timer); at = i; clicked = false; target = null; shownAt = Date.now();
-    if (i >= list.length) { save(null); window.guideFinished?.(); card('You’re ready', 'You can do this again any time from Help → Guide me.', [['quit', 'Done'], ['again', 'Guide me again']], `<ul class="gd-list">${list.map(t => `<li>${t.title}</li>`).join('')}</ul>`); return; }
+    clearInterval(timer); at = i; clicked = false; target = null; opened = false; sent = false; shownAt = Date.now();
+    if (i >= list.length) { save(null); window.guideFinished?.(); card('You’re ready', 'You can do this again any time from Help → Guide me.', [['quit', 'Done']], `<ul class="gd-list">${list.map(t => `<li>${t.title}</li>`).join('')}</ul>`); return; }
     const t = list[i]; save(t.id); if (t.open) t.open();
-    mount().innerHTML = `${t.free ? '' : '<div class="gd-b"></div>'.repeat(4)}<div class="gd-r" hidden></div><section class="gd-c" role="dialog" aria-live="polite" aria-labelledby="gd-t"><div class="gd-n">Task ${i + 1} of ${list.length}</div><div class="gd-p"><i style="width:${i / list.length * 100}%"></i></div><h3 id="gd-t">${t.title}</h3><p>${t.text}</p><div class="gd-a"><button type="button" class="btn alt" data-gd="skip">Skip task</button><button type="button" class="btn alt" data-gd="quit">Skip all</button></div></section>`;
+    mount().innerHTML = `${t.free ? '' : '<div class="gd-b"></div>'.repeat(4)}<div class="gd-r" hidden></div><section class="gd-c" role="dialog" aria-live="polite" aria-labelledby="gd-t"><div class="gd-n"><span>Task ${i + 1} of ${list.length}</span><button type="button" class="gd-x" data-gd="quit" aria-label="End the guide">✕</button></div><div class="gd-p"><i style="width:${i / list.length * 100}%"></i></div><h3 id="gd-t">${t.title}</h3><p>${t.text}</p>${t.id === 'folder' ? '' : '<div class="gd-a"><button type="button" class="btn alt" data-gd="skip">Skip</button></div>'}</section>`;
     place(); timer = setInterval(place, 120);
   }
   function next() { const t = list[at]; t?.after?.(); show(at + 1); }
@@ -60,8 +61,8 @@
     if ($('#app-nav')?.hidden) return stop(false); // signed out: carry on from this task after sign-in
     const found = t.at(), ready = Date.now() - shownAt > 350;
     if (ready && (t.done ? t.done() && (clicked || t.free) : clicked)) return next();
-    if (!found) { if (Date.now() - shownAt > 5000) next(); return cover(null, t); } // not on this account's page: move on
-    if (found !== target) { target = found; const r = found.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) found.scrollIntoView({ block: 'center' }); }
+    if (!found) { const w = Date.now() - shownAt; if (!opened && t.page && w > 250) { opened = true; window.openNavPage?.(t.page); } else if (w > 5000) next(); return cover(null, t); } // not on this account's page: move on
+    if (found !== target) { target = found; const r = found.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 170) found.scrollIntoView({ block: 'center' }); }
     cover(found.getBoundingClientRect(), t);
   }
   function cover(r, t) {
@@ -88,6 +89,7 @@
     if (e.target.closest?.('[data-a="guide-start"]')) { e.preventDefault(); e.stopPropagation(); start(); return; }
     if (box && target?.contains(e.target)) clicked = true;
   }, true);
+  document.addEventListener('submit', e => { if (box && target === e.target && e.target.querySelector('input')?.value.trim()) sent = clicked = true; }, true);
   // Keep the keyboard inside the task too.
   document.addEventListener('keydown', e => {
     if (!box || list[at]?.free || box.contains(e.target) || target?.contains(e.target)) return;
