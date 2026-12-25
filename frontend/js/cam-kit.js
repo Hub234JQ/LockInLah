@@ -157,21 +157,27 @@
   }
 
   /* Between two finds, and when a quick move blurs a hand so much that the finder misses it, each hand is followed by its colours:
-     look for the same small patch of palm near the place it was in the picture before. It takes about a millisecond */
+     look for the same small patch of palm near the place it was in the picture before, rejecting flat walls and clamping drift so it never leaves the hand. */
   const GW = 96, GH = 72, grid = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(GW, GH).getContext('2d', { alpha: false, willReadFrequently: true }) : null;
   const moved = (k, from, to) => { let x = 0, y = 0; for (const f of k.flow) if (f.t > from + 1 && f.t <= to + 1) { x += f.x; y += f.y; } return { x, y }; };
   function carry(r) {
     if (!grid) return; grid.drawImage(tiny, 0, 0, GW, GH); r.s = grid.getImageData(0, 0, GW, GH).data;
     const old = ring[(head + 7) % 8]; if (!old?.s || old.n !== r.n - 1) return; const A = old.s, B = r.s;
     for (const k of tracks.hands) {
-      const z = k.s[k.s.length - 1]; if (r.t - z.t > 900) continue; const m = moved(k, z.t, r.t), p = z.p, cx = Math.round(((p[0] + p[18] * 2) / 3 + m.x) * GW), cy = Math.round(((p[1] + p[19] * 2) / 3 + m.y) * GH);
+      const z = k.s[k.s.length - 1]; if (r.t - z.t > 360) continue; const m = moved(k, z.t, r.t), p = z.p, span = Math.max(.05, Math.hypot(p[0] - p[18], p[1] - p[19]));
+      if (Math.hypot(m.x, m.y) > span * 1.15) { k.flow.push({ t: r.t, x: 0, y: 0, ok: false }); if (k.flow.length > 24) k.flow.shift(); continue; }
+      const cx = Math.round(((p[0] + p[18] * 2) / 3 + m.x) * GW), cy = Math.round(((p[1] + p[19] * 2) / 3 + m.y) * GH);
       const q = Math.max(2, Math.min(6, Math.round(Math.hypot((p[0] - p[18]) * GW, (p[1] - p[19]) * GH) * .42))), last = k.flow[k.flow.length - 1], gx = last?.ok ? last.x * GW : 0, gy = last?.ok ? last.y * GH : 0;
       if (cx < q || cy < q || cx >= GW - q || cy >= GH - q) { k.flow.push({ t: r.t, x: 0, y: 0, ok: false }); continue; }
-      const cost = (dx, dy) => { const x = cx + dx, y = cy + dy; if (x < q || y < q || x >= GW - q || y >= GH - q) return 1e9; let c = 0; for (let j = -q; j <= q; j++) { let a = ((cy + j) * GW + cx - q) * 4, b = ((y + j) * GW + x - q) * 4; for (let i = -q; i <= q; i++, a += 4, b += 4) c += Math.abs(A[a] - B[b]) + Math.abs(A[a + 1] - B[b + 1]) + Math.abs(A[a + 2] - B[b + 2]); } return c / ((2 * q + 1) ** 2 * 3) + Math.hypot(dx - gx, dy - gy) * .12 + Math.hypot(dx, dy) * .08; };
-      let best = 1e9, bx = 0, by = 0, bright = 0; for (let j = -q; j <= q; j += 2) for (let i = -q; i <= q; i += 2) bright += A[((cy + j) * GW + cx + i) * 4 + 1] / (q + 1) ** 2; for (let dy = -22; dy <= 22; dy += 2) for (let dx = -32; dx <= 32; dx += 2) { const c = cost(dx, dy); if (c < best) { best = c; bx = dx; by = dy; } }
+      const cost = (dx, dy) => { const x = cx + dx, y = cy + dy; if (x < q || y < q || x >= GW - q || y >= GH - q) return 1e9; let c = 0; for (let j = -q; j <= q; j++) { let a = ((cy + j) * GW + cx - q) * 4, b = ((y + j) * GW + x - q) * 4; for (let i = -q; i <= q; i++, a += 4, b += 4) c += Math.abs(A[a] - B[b]) + Math.abs(A[a + 1] - B[b + 1]) + Math.abs(A[a + 2] - B[b + 2]); } return c / ((2 * q + 1) ** 2 * 3) + Math.hypot(dx - gx, dy - gy) * .16 + Math.hypot(dx, dy) * .12; };
+      let best = 1e9, bx = 0, by = 0, bright = 0, lo = 255, hi = 0, cnt = 0;
+      for (let j = -q; j <= q; j += 2) for (let i = -q; i <= q; i += 2) { const g = A[((cy + j) * GW + cx + i) * 4 + 1]; bright += g; if (g < lo) lo = g; if (g > hi) hi = g; cnt++; }
+      bright /= Math.max(1, cnt);
+      if (hi - lo < 10) { k.flow.push({ t: r.t, x: 0, y: 0, ok: false }); if (k.flow.length > 24) k.flow.shift(); continue; } // flat wall/shirt: do not latch on
+      for (let dy = -14; dy <= 14; dy += 2) for (let dx = -16; dx <= 16; dx += 2) { const c = cost(dx, dy); if (c < best) { best = c; bx = dx; by = dy; } }
       for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([a, b]) => [bx + a, by + b])) { const c = cost(dx, dy); if (c < best) { best = c; bx = dx; by = dy; } }
       const fine = (a, b, c) => { const d = a + c - 2 * b; return d > 1e-6 && a < 1e8 && c < 1e8 ? Math.max(-.5, Math.min(.5, (a - c) / d / 2)) : 0; };
-      k.flow.push({ t: r.t, x: (bx + fine(cost(bx - 1, by), best, cost(bx + 1, by))) / GW, y: (by + fine(cost(bx, by - 1), best, cost(bx, by + 1))) / GH, ok: best < 6 + bright * .17 }); if (k.flow.length > 30) k.flow.shift();
+      k.flow.push({ t: r.t, x: (bx + fine(cost(bx - 1, by), best, cost(bx + 1, by))) / GW, y: (by + fine(cost(bx, by - 1), best, cost(bx, by + 1))) / GH, ok: best < 5.5 + bright * .11 }); if (k.flow.length > 24) k.flow.shift();
     }
   }
   function pickPicture(now) {
@@ -238,13 +244,13 @@
       const sure = (find, keep) => ({ minHandDetectionConfidence: find, minHandPresenceConfidence: keep, minTrackingConfidence: keep });
       const make = n => V.HandLandmarker.createFromOptions(F, opt('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', { numHands: n, ...sure(.01, .01) })), both = await make(2), one = await make(1);
       /* the first hand is slow to find, because the graphics chip has to be prepared. So let it "find" one in random colours before the camera starts */
-      for (const m of [both, one]) { try { const c = pad(320, 240), x = c.getContext('2d'); for (let n = 1, got = 0; n < 5 && !got; n++) { for (let i = 0; i < 400; i++) { x.fillStyle = `hsl(${Math.random() * 50} 50% ${30 + Math.random() * 50}%)`; x.fillRect(Math.random() * 320, Math.random() * 240, 40, 40); } got = m.detectForVideo(c, n).landmarks.length; } } catch {} await m.setOptions(sure(.5, .35)); }
+      for (const m of [both, one]) { try { const c = pad(320, 240), x = c.getContext('2d'); for (let n = 1, got = 0; n < 5 && !got; n++) { for (let i = 0; i < 400; i++) { x.fillStyle = `hsl(${Math.random() * 50} 50% ${30 + Math.random() * 50}%)`; x.fillRect(Math.random() * 320, Math.random() * 240, 40, 40); } got = m.detectForVideo(c, n).landmarks.length; } } catch {} await m.setOptions(sure(.58, .45)); }
       /* searching the whole picture for a second hand takes most of the time. So while one hand is up, only follow that one, and search
-         every sixth picture, or at once in the same picture when a quick move got away */
+         every fourth picture, or at once in the same picture when a quick move got away */
       let last = null, n = 0; const look = (m, img, t) => m.detectForVideo(img, t).landmarks || [];
       return (img, t) => {
         let got = null;
-        if (last && ++n % 6) { got = look(one, img, t); const h = got[0], size = h ? Math.max(.05, Math.hypot(h[0].x - h[9].x, h[0].y - h[9].y)) : 1; if (!h || Math.hypot(h[9].x - last.x, h[9].y - last.y) > size * 3) got = null; }
+        if (last && ++n % 4) { got = look(one, img, t); const h = got[0], size = h ? Math.max(.05, Math.hypot(h[0].x - h[9].x, h[0].y - h[9].y)) : 1; if (!h || Math.hypot(h[9].x - last.x, h[9].y - last.y) > size * 2.5) got = null; }
         got ||= look(both, img, t); last = got.length === 1 ? { x: got[0][9].x, y: got[0][9].y } : null;
         return { list: got.map(lm => ({ p: flat(lm) })) };
       };
@@ -368,33 +374,63 @@
   const masks = [], SPOT = { hands: [9, 0, 9], faces: [1, 234, 454], body: [11, 11, 24] }; let nextId = 1;
   function learn(kind, list, t) {
     const T = tracks[kind], [mid, e1, e2] = SPOT[kind], span = p => Math.max(.04, Math.hypot(p[e1 * 2] - p[e2 * 2], p[e1 * 2 + 1] - p[e2 * 2 + 1])), pairs = [];
-    T.forEach(k => { k.taken = false; const z = k.s[k.s.length - 1]; const go = moved(k, z.t, t); list.forEach(d => { const far = Math.hypot(d.p[mid * 2] - z.p[mid * 2] - go.x, d.p[mid * 2 + 1] - z.p[mid * 2 + 1] - go.y) / Math.max(span(z.p), span(d.p)); if (far < 1.3 + Math.min(1.6, (t - z.t) / 160)) pairs.push({ k, d, far }); }); });
+    /* reject collapsed or phantom hands before matching */
+    const clean = kind === 'hands' ? list.filter(d => { const w = Math.hypot(d.p[0] - d.p[18], d.p[1] - d.p[19]), px = d.p[18], py = d.p[19]; return w >= .025 && w <= .92 && px > -.12 && px < 1.12 && py > -.12 && py < 1.12; }) : list;
+    T.forEach(k => { k.taken = false; const z = k.s[k.s.length - 1]; const go = moved(k, z.t, t); clean.forEach(d => { const far = Math.hypot(d.p[mid * 2] - z.p[mid * 2] - go.x, d.p[mid * 2 + 1] - z.p[mid * 2 + 1] - go.y) / Math.max(span(z.p), span(d.p)); if (far < 1.3 + Math.min(1.4, (t - z.t) / 160)) pairs.push({ k, d, far }); }); });
     pairs.sort((a, b) => a.far - b.far);
-    /* a very quick move: one hand went and one came in the same moment, so it is the same hand */
-    const lone = () => { const gone = T.filter(k => !k.taken && t - k.s[k.s.length - 1].t < 500), came = list.filter(d => !d.k); if (gone.length !== 1 || came.length !== 1) return; const z = gone[0].s[gone[0].s.length - 1], big = span(came[0].p) / span(z.p); if (big > .5 && big < 2) { gone[0].taken = true; came[0].k = gone[0]; } };
+    /* a quick move: one hand went and one came nearby in the same moment, so it is the same hand (reject cross-screen teleports) */
+    const lone = () => { const gone = T.filter(k => !k.taken && t - k.s[k.s.length - 1].t < 380), came = clean.filter(d => !d.k); if (gone.length !== 1 || came.length !== 1) return; const z = gone[0].s[gone[0].s.length - 1], s0 = span(z.p), s1 = span(came[0].p), big = s1 / s0, far = Math.hypot(came[0].p[mid * 2] - z.p[mid * 2], came[0].p[mid * 2 + 1] - z.p[mid * 2 + 1]) / Math.max(s0, s1); if (big > .55 && big < 1.85 && far < 3.1) { gone[0].taken = true; came[0].k = gone[0]; } };
     for (const { k, d } of pairs) {
-      if (k.taken || d.k) continue; k.taken = true; d.k = k; const z = k.s[k.s.length - 1], w = span(d.p);
-      if (t - z.t < 250) for (let i = 0; i < d.p.length; i += 2) { const dx = d.p[i] - z.p[i], dy = d.p[i + 1] - z.p[i + 1], a = kind === 'faces' ? .4 + Math.hypot(dx, dy) / w * 22 : .55 + Math.hypot(dx, dy) / w * 9; if (a < 1) { d.p[i] = z.p[i] + dx * a; d.p[i + 1] = z.p[i + 1] + dy * a; } } // takes the shake out when still, no lag when moving
+      if (k.taken || d.k) continue; k.taken = true; d.k = k; const z = k.s[k.s.length - 1], w = span(d.p), dt = t - z.t;
+      if (dt > 0 && dt < 240) {
+        const palmShift = Math.hypot(d.p[mid * 2] - z.p[mid * 2], d.p[mid * 2 + 1] - z.p[mid * 2 + 1]) / w;
+        for (let i = 0; i < d.p.length; i += 2) {
+          const dx = d.p[i] - z.p[i], dy = d.p[i + 1] - z.p[i + 1], mv = Math.hypot(dx, dy) / w;
+          /* damp isolated single-joint glitch spikes while keeping whole-hand movement instant */
+          let a = kind === 'faces' ? .4 + mv * 22 : mv < .06 ? .34 : .52 + mv * 10;
+          if (kind === 'hands' && palmShift < .25 && mv > 1.25 && dt < 70) a = .38;
+          if (a < 1) { d.p[i] = z.p[i] + dx * a; d.p[i + 1] = z.p[i + 1] + dy * a; }
+        }
+      }
       if (d.bs && z.bs) for (const n in d.bs) d.bs[n] = z.bs[n] + (d.bs[n] - z.bs[n]) * .7;
     }
     lone();
-    for (const d of list) {
+    for (const d of clean) {
       const k = d.k || { id: nextId++, s: [], flow: [], view: null }; if (!d.k) { const lm = Array.from({ length: d.p.length / 2 }, () => ({ x: 0, y: 0 })); lm.id = k.id; k.view = kind === 'hands' ? lm : { lm, id: k.id, bs: {}, tone: null }; T.push(k); }
       if (d.tone) k.view.tone = k.view.tone ? k.view.tone.map((v, i) => v + (d.tone[i] - v) * .25) : d.tone;
       k.s.push({ t, p: d.p, bs: d.bs }); if (k.s.length > 6) k.s.shift();
     }
-    for (let i = T.length - 1; i >= 0; i--) if (t - T[i].s[T[i].s.length - 1].t > 1500) T.splice(i, 1);
+    for (let i = T.length - 1; i >= 0; i--) if (t - T[i].s[T[i].s.length - 1].t > 1200) T.splice(i, 1);
   }
   function seen(kind, t, hold) {
-    const out = [];
+    const out = [], clamp01 = v => Math.max(-.04, Math.min(1.04, v));
     for (const k of tracks[kind]) {
-      const s = k.s, end = s[s.length - 1].t, age = t - end, held = k.flow.filter(f => f.t > end + 1 && f.t <= t + 1), sure = held.length && held.every(f => f.ok); if (age > (sure ? Math.max(hold, 600) : hold) || t < s[0].t - 5) continue;
+      const s = k.s, end = s[s.length - 1].t, age = t - end, held = k.flow.filter(f => f.t > end + 1 && f.t <= t + 1), sure = held.length && held.every(f => f.ok);
+      const maxHold = sure ? Math.max(hold, 240) : hold;
+      if (age > maxHold || t < s[0].t - 5) continue;
       let i = s.length - 1; while (i > 0 && s[i].t > t) i--;
-      let a = s[i], b = s[i + 1], f = 0; if (b && b.t - a.t < 400) f = (t - a.t) / (b.t - a.t); else if (!b && !sure && i > 0 && a.t - s[i - 1].t < 200 && t > a.t) { b = a; a = s[i - 1]; f = 1 + Math.min(t - b.t, 45) * .6 / (b.t - a.t); } else b = a;
-      /* follow the path the colours took, not a straight line */
-      let ox = 0, oy = 0; if (k.flow.length) { if (a !== b && b.t > t) { const u = moved(k, a.t, t), w = moved(k, a.t, b.t), ok = k.flow.every(v => v.ok || v.t <= a.t || v.t > b.t + 1); if (ok) { ox = u.x - w.x * f; oy = u.y - w.y * f; } } else if (sure) { const u = moved(k, end, t); ox = u.x; oy = u.y; } }
-      const lm = kind === 'hands' ? k.view : k.view.lm; for (let j = 0; j < lm.length; j++) { const o = lm[j], n = j * 2; o.x = a.p[n] + (b.p[n] - a.p[n]) * f + ox; o.y = a.p[n + 1] + (b.p[n + 1] - a.p[n + 1]) * f + oy; }
-      k.view.age = Math.max(0, age); if (kind !== 'hands') k.view.bs = (f > .5 ? b : a).bs; out.push(k.view);
+      let a = s[i], b = s[i + 1], f = 0;
+      const [mid, e1, e2] = SPOT[kind], handSpan = Math.max(.04, Math.hypot(a.p[e1 * 2] - a.p[e2 * 2], a.p[e1 * 2 + 1] - a.p[e2 * 2 + 1]));
+      if (b && b.t - a.t < 350) f = (t - a.t) / (b.t - a.t);
+      else if (!b && !sure && i > 0 && a.t - s[i - 1].t < 180 && t > a.t) {
+        b = a; a = s[i - 1];
+        const rawF = Math.min(t - b.t, 28) * .45 / Math.max(12, b.t - a.t);
+        const step = Math.hypot(b.p[mid * 2] - a.p[mid * 2], b.p[mid * 2 + 1] - a.p[mid * 2 + 1]);
+        const capF = step > 1e-4 ? Math.min(rawF, (handSpan * .32) / step) : 0;
+        f = 1 + capF;
+      } else b = a;
+      /* follow the path the colours took, clamped strictly to plausible hand reach so it never drifts away */
+      let ox = 0, oy = 0;
+      if (k.flow.length) {
+        if (a !== b && b.t > t) { const u = moved(k, a.t, t), w = moved(k, a.t, b.t), ok = k.flow.every(v => v.ok || v.t <= a.t || v.t > b.t + 1); if (ok) { ox = u.x - w.x * f; oy = u.y - w.y * f; } }
+        else if (sure) { const u = moved(k, end, t), damp = age > 80 ? Math.max(0, 1 - (age - 80) / 220) : 1; ox = u.x * damp; oy = u.y * damp; }
+        const mag = Math.hypot(ox, oy), lim = handSpan * .95;
+        if (mag > lim) { ox = ox / mag * lim; oy = oy / mag * lim; }
+      }
+      const lm = kind === 'hands' ? k.view : k.view.lm;
+      for (let j = 0; j < lm.length; j++) { const o = lm[j], n = j * 2; o.x = clamp01(a.p[n] + (b.p[n] - a.p[n]) * f + ox); o.y = clamp01(a.p[n + 1] + (b.p[n + 1] - a.p[n + 1]) * f + oy); }
+      k.view.age = Math.max(0, age); k.view.conf = age <= 0 ? 1 : Math.max(0, 1 - age / Math.max(1, maxHold));
+      if (kind !== 'hands') k.view.bs = (f > .5 ? b : a).bs; out.push(k.view);
     }
     return out;
   }
@@ -426,29 +462,45 @@
     fog: NOISE + `uniform sampler2D A,B,M;uniform vec4 fit;uniform float mir;void main(){vec2 v=(u-fit.xy)/fit.zw;if(mir>.5)v.x=1.-v.x;vec3 c=texture2D(A,v).rgb,b=texture2D(B,v).rgb;
       float m=smoothstep(.06,.94,texture2D(M,u).a),y=L(b);b=mix(vec3(y),b,.82);vec3 fog=mix(pow(b,vec3(.8)),vec3(.90,.895,.95),.46+.05*(fb(u*3.5)-.5));
       float up=texture2D(M,u-vec2(0.,px.y*3.)).a,dn=texture2D(M,u+vec2(0.,px.y*3.)).a;vec3 o=mix(c,fog,m);o+=(dn-up)*.11*(1.-abs(m*2.-1.)*.4);gl_FragColor=vec4(o,1.);}`,
-    /* balls of energy, on a clear background */
+    /* balls of energy, on a clear background: 0 = Rasengan, 1 = Fireball, 2 = Hollow Purple / Chidori, 3 = Blue Lapse / Red Reversal */
     orb: NOISE + `uniform float kind,power;uniform vec3 c1,c2;void main(){vec2 p=(u-.5)*2.;float r=length(p),a=atan(p.y,p.x);vec3 o=vec3(0.);float al=0.;
-      if(kind<.5){float R=.5,z=sqrt(max(0.,1.-r*r/(R*R)));float in1=smoothstep(R,R-.03,r);
-        float s1=pow(ns(vec2(cos(a+t*4.7+r*4.7),sin(a+t*4.7+r*4.7))*2.4+vec2(0.,r*7.-t*2.)),2.),s2=pow(abs(sin(a*2.+t*13.-r*15.)),7.),s3=pow(abs(sin(a*3.-t*10.+r*20.)),12.);
-        o=mix(c2*.75,c1,z)*in1*.8+vec3(1.)*(s1*.5+s2*.55*z+s3*.5)*in1+vec3(1.)*exp(-r*r*46.)*1.4;o+=c1*exp(-abs(r-R)*34.)*1.3;
-        float w=pow(max(0.,sin(a*2.-t*11.+r*9.)),18.)*smoothstep(.98,.55,r)*smoothstep(R,R+.05,r);o+=vec3(.85,.96,1.)*w*(.4+power*.6);o+=c2*exp(-(r-R)*7.)*step(R,r)*.42*smoothstep(1.,.6,r);}
-      else if(kind<1.5){vec2 q=p;q.y+=.12;float f=fb(vec2(q.x*2.6,q.y*2.1+t*2.8))+.5*fb(q*5.+vec2(t*.7,t*5.));float up=max(0.,-q.y);float d=length(q*vec2(1.12+up*.75,q.y<0.?.72:1.25));float v=1.18-d*1.75-(f-.62)*(.75+up*1.1);v*=smoothstep(1.,.72,r);
-        v=clamp(v,0.,1.);o=vec3(1.7,.62,.12)*pow(v,.9)+vec3(1.2,.95,.35)*pow(v,2.4)+vec3(.8,.9,1.)*pow(v,7.);o=mix(vec3(.8,.08,.02)*v*2.,o,smoothstep(.05,.4,v));}
-      else{vec2 e=p/max(r,.001);float f=fb(e*1.35+vec2(t*.5,r*5.-t*3.))*.6+fb(p*4.+t)*.6;float R=.42+.03*sin(t*9.);float body=smoothstep(R+.1*f,R-.16,r);o=mix(c2,c1,f)*body*1.15+vec3(1.)*exp(-r*r*(26.-8.*power))*1.2;o+=c1*exp(-abs(r-R)*20.)*(.5+f);o+=c2*exp(-(r-R)*5.5)*step(R,r)*.5*smoothstep(1.,.55,r);
-        float arc=smoothstep(.045,0.,abs(fb(e*2.6+vec2(-t*1.4,t*2.))-.5))*smoothstep(1.,.5,r)*smoothstep(R-.1,R+.08,r);o+=vec3(1.,.9,1.)*arc*.55;}
-      al=clamp(max(o.r,max(o.g,o.b)),0.,1.);gl_FragColor=vec4(min(o,1.),al*.9);}`,
-    /* a black hole in deep space */
-    void: NOISE + `uniform float asp,open;void main(){vec2 p=(u-vec2(.5,.42))*vec2(asp,1.);float r=length(p),a=atan(p.y,p.x);vec2 w=p*(1.-.09/(r+.12));
-      float n=fb(w*2.6+vec2(t*.05,-t*.03)),n2=fb(w*5.-n*2.+t*.06);vec3 o=vec3(.012,.012,.05)+vec3(.10,.16,.62)*pow(n,2.4)*1.6+vec3(.55,.10,.70)*pow(n2,3.)*1.5+vec3(.05,.5,.7)*pow(max(0.,n-n2+.15),2.)*1.4;
-      for(int i=0;i<3;i++){float k=26.+float(i)*22.;float id=floor((a+3.1416)/6.2832*k);float h=hs(vec2(id,float(i)*7.));float f=fract((a+3.1416)/6.2832*k)-.5;float z=fract(h*9.+t*(.22+h*.4));float len=smoothstep(.0,.2,z)*(.05+z*.22);float at=.17+z*1.15;float s=smoothstep(.5,.0,abs(f)*(5.-z*2.2)*(.35+r*1.6))*smoothstep(len,0.,abs(r-at))*step(.45,h);o+=mix(vec3(.6,.85,1.),vec3(1.,.8,1.),h)*s*(.35+z);}
-      vec2 g=floor(w*90.);float st=step(.992,hs(g))*smoothstep(.5,.1,length(fract(w*90.)-.5));o+=st*(.5+.5*sin(t*3.+hs(g+3.)*20.));
-      float R=.165;o*=smoothstep(R*.96,R*1.25,r);o+=vec3(.85,.93,1.)*exp(-abs(r-R*1.04)*95.)*1.5+vec3(.45,.55,1.)*exp(-abs(r-R*1.1)*17.)*.75;
-      vec2 d=vec2(p.x,p.y*4.6+p.x*.55);float dr=length(d),da=atan(d.y,d.x)-t*.8;float disk=exp(-abs(dr-R*1.75)*13.)*(.55+.7*fb(vec2(cos(da),sin(da))*3.+vec2(0.,dr*20.)));float front=step(0.,p.y+p.x*.12);disk*=mix(smoothstep(R,R*1.1,r),1.,front);o+=vec3(1.,.86,.96)*disk*1.05;
-      float e=length((u-.5)*vec2(asp,1.)),E=open*1.25;float al=smoothstep(E,E-.03,e);o+=vec3(.8,.9,1.)*exp(-abs(e-E)*26.)*(1.-smoothstep(.85,1.,open));gl_FragColor=vec4(min(o,1.),1.)*max(al,exp(-abs(e-E)*26.)*step(open,.98)*.8);}`,
-    /* blood-red sky, moon and still water */
-    shrine: NOISE + `uniform float asp,open;vec3 sky(vec2 p){float n=fb(p*vec2(1.7,3.)+vec2(t*.05,0.)),n2=fb(p*vec2(3.5,7.)-vec2(t*.09,n));vec3 o=mix(vec3(.05,.004,.012),vec3(.52,.03,.035),smoothstep(-.1,.62,p.y+n*.35));o+=vec3(.55,.09,.03)*pow(n2,3.)*1.3;float m=length(p-vec2(0.,.27));o=mix(o,vec3(1.,.36,.22)*(.72+.42*fb(p*9.)),smoothstep(.172,.166,m)*.96);o+=vec3(1.,.16,.07)*exp(-max(0.,m-.17)*6.5)*.5;return o*(1.-.55*smoothstep(.45,.75,n)*smoothstep(.0,.3,p.y));}
-      void main(){vec2 p=(u-.5)*vec2(asp,1.);float H=.17;vec3 o;if(p.y<H)o=sky(vec2(p.x,p.y));else{float d=p.y-H;float w=(ns(vec2(p.x*7./(d*2.+.2),d*60.-t*2.))-.5)*.05*(1.+d*3.);o=sky(vec2(p.x+w,H-d*1.35+w))*vec3(.72,.42,.42)+vec3(.7,.06,.04)*pow(ns(vec2(p.x*5.,d*95.-t*3.)),6.)*.5;}
-      for(int i=0;i<2;i++){float k=26.+float(i)*22.;vec2 g=vec2(p.x*k+sin(t*.9+p.y*7.)*.7,p.y*k+t*(3.+float(i)*2.)),c=floor(g);float h=hs(c+float(i)*31.);vec2 q=fract(g)-.5-(vec2(fract(h*37.),fract(h*91.))-.5)*.6;o+=vec3(1.,.42,.14)*step(.93,h)*exp(-dot(q,q)*70.)*(.6+.4*sin(t*6.+h*60.));}float e=length(p),E=open*1.25;gl_FragColor=vec4(min(o,1.),1.)*smoothstep(E,E-.05,e);}`
+      if(kind<.5){float R=.48+.04*power,z=sqrt(max(0.,1.-r*r/(R*R)));float in1=smoothstep(R+.015,R-.035,r);
+        float sp=6.5+power*7.;float s1=pow(ns(vec2(cos(a+t*sp+r*5.4),sin(a+t*sp+r*5.4))*2.6+vec2(0.,r*8.-t*3.2)),1.8);
+        float helix1=pow(abs(sin(a*2.+t*(12.+power*8.)-r*18.)),8.),helix2=pow(abs(sin(a*3.-t*(9.+power*7.)+r*23.)),11.),shell=pow(abs(sin(p.x*14.+p.y*9.+t*11.)),14.)*z;
+        o=mix(c2*.72,c1,pow(z,.75))*in1*.9+vec3(.88,.97,1.)*(s1*.48+helix1*.65*z+helix2*.55+shell*.4)*in1+vec3(1.)*exp(-r*r*(38.-10.*power))*1.65;
+        o+=c1*exp(-abs(r-R)*38.)*(1.35+.5*power);
+        float w1=pow(max(0.,sin(a*2.-t*14.+r*11.)),14.)*smoothstep(.98,.52,r)*smoothstep(R-.02,R+.06,r);
+        float w2=pow(max(0.,sin(a*3.+t*10.-r*13.)),18.)*smoothstep(.96,.58,r)*smoothstep(R,R+.08,r);
+        o+=vec3(.82,.96,1.)*(w1+w2*.7)*(.45+power*.75)+c2*exp(-(r-R)*6.5)*step(R,r)*(.42+.18*power)*smoothstep(1.,.55,r);}
+      else if(kind<1.5){vec2 q=p;q.y+=.14;float f=fb(vec2(q.x*2.4,q.y*2.2+t*(3.2+power*1.4)))+.55*fb(q*5.4+vec2(t*.9,t*5.6));float up=max(0.,-q.y);float d=length(q*vec2(1.06+up*.78,q.y<0.?.68:1.22));float v=1.22-d*(1.72-.18*power)-(f-.60)*(.78+up*1.15);v*=smoothstep(1.,.68,r);
+        v=clamp(v,0.,1.);float cel=smoothstep(.12,.22,v)*.35+smoothstep(.35,.48,v)*.35+smoothstep(.62,.76,v)*.3;
+        vec3 body=mix(vec3(.92,.14,.02),vec3(1.45,.46,.05),smoothstep(.12,.45,v));body=mix(body,vec3(1.55,.95,.25),smoothstep(.45,.75,v));body=mix(body,vec3(1.,.98,.85),smoothstep(.76,.94,v));
+        o=body*(.55+.75*cel)+vec3(1.1,.35,.04)*exp(-r*r*3.5)*(.28+.22*power)*smoothstep(1.,.5,r);}
+      else if(kind<2.5){vec2 e=p/max(r,.001);float f=fb(e*1.45+vec2(t*.65,r*5.8-t*3.8))*.6+fb(p*4.4+t*1.4)*.6;float R=.42+.04*power+.025*sin(t*11.);float body=smoothstep(R+.1*f,R-.15,r);
+        float darkCore=c2.b>.6&&c2.r>.25?smoothstep(.26,.04,r)*(.55+.25*power):0.;
+        o=mix(c2,c1,f)*body*1.25*(1.-darkCore*.75)+vec3(1.)*exp(-r*r*(28.-8.*power))*(1.25-darkCore*.65);
+        o+=c1*exp(-abs(r-R)*24.)*(.7+f*.85)+vec3(1.,.92,1.)*exp(-abs(r-R*.82)*45.)*(.35+.35*power);
+        o+=c2*exp(-(r-R)*5.2)*step(R,r)*(.55+.2*power)*smoothstep(1.,.52,r);
+        float arc1=smoothstep(.042,0.,abs(fb(e*2.9+vec2(-t*1.8,t*2.5))-.5))*smoothstep(1.,.48,r)*smoothstep(R-.12,R+.08,r);
+        float arc2=smoothstep(.035,0.,abs(fb(e*3.8+vec2(t*2.1,-t*1.9))-.5))*smoothstep(.96,.4,r)*smoothstep(R-.05,R+.14,r);
+        o+=vec3(1.,.92,1.)*(arc1*.68+arc2*.48);}
+      else{vec2 e=p/max(r,.001);float push=c1.r>c1.b?1.:-1.;float swirl=fb(vec2(cos(a+t*5.*push+r*6.*push),sin(a+t*5.*push+r*6.*push))*2.2+vec2(0.,r*7.-t*4.5*push));
+        float R=.38+.05*power;float core=exp(-r*r*(30.-6.*power));float ring=exp(-abs(r-R)*30.)*(.8+.6*swirl);
+        float lens=exp(-abs(r-(R+.16))*18.)*.55*smoothstep(1.,.5,r);
+        o=mix(c2,c1,swirl)*smoothstep(R+.12,R-.18,r)*1.1+vec3(1.)*core*1.45+c1*ring+mix(c2,vec3(1.),.35)*lens+c2*exp(-(r-R)*6.)*step(R,r)*.45*smoothstep(1.,.52,r);}
+      al=clamp(max(o.r,max(o.g,o.b)),0.,1.);gl_FragColor=vec4(min(o,1.),al*.94);}`,
+    /* a black hole in deep space (Unlimited Void) */
+    void: NOISE + `uniform float asp,open;void main(){vec2 p=(u-vec2(.5,.42))*vec2(asp,1.);float r=length(p),a=atan(p.y,p.x);vec2 w=p*(1.-.11/(r+.11));
+      float n=fb(w*2.6+vec2(t*.06,-t*.04)),n2=fb(w*5.2-n*2.2+t*.08);vec3 o=vec3(.008,.008,.038)+vec3(.11,.18,.72)*pow(n,2.2)*1.75+vec3(.58,.12,.82)*pow(n2,2.8)*1.6+vec3(.06,.62,.88)*pow(max(0.,n-n2+.16),2.)*1.5;
+      for(int i=0;i<3;i++){float k=28.+float(i)*24.;float id=floor((a+3.1416)/6.2832*k);float h=hs(vec2(id,float(i)*7.));float f=fract((a+3.1416)/6.2832*k)-.5;float z=fract(h*9.+t*(.32+h*.52));float len=smoothstep(.0,.18,z)*(.06+z*.28);float at=.16+z*1.18;float s=smoothstep(.48,.0,abs(f)*(5.2-z*2.3)*(.34+r*1.6))*smoothstep(len,0.,abs(r-at))*step(.4,h);o+=mix(vec3(.65,.92,1.),vec3(.92,.78,1.),h)*s*(.45+z*1.1);}
+      vec2 g=floor(w*92.);float st=step(.991,hs(g))*smoothstep(.5,.08,length(fract(w*92.)-.5));o+=st*(.6+.4*sin(t*4.+hs(g+3.)*20.));
+      float R=.17;o*=smoothstep(R*.95,R*1.24,r);o+=vec3(.94,.97,1.)*exp(-abs(r-R*1.03)*105.)*1.85+vec3(.5,.68,1.)*exp(-abs(r-R*1.12)*18.)*.95+vec3(.25,.75,1.)*exp(-abs(r-R*1.28)*26.)*.35;
+      vec2 d=vec2(p.x,p.y*4.5+p.x*.52);float dr=length(d),da=atan(d.y,d.x)-t*1.05;float disk=exp(-abs(dr-R*1.78)*12.5)*(.6+.75*fb(vec2(cos(da),sin(da))*3.2+vec2(0.,dr*22.)));float front=step(0.,p.y+p.x*.12);disk*=mix(smoothstep(R,R*1.08,r),1.,front);o+=mix(vec3(.9,.94,1.),vec3(1.,.82,.98),fb(vec2(da,dr*8.)))*disk*1.2;
+      float e=length((u-.5)*vec2(asp,1.)),E=open*1.32;float al=smoothstep(E,E-.035,e);float edge=exp(-abs(e-E)*28.)*(1.-smoothstep(.88,1.,open));o+=vec3(.85,.94,1.)*edge*1.4;gl_FragColor=vec4(min(o,1.),1.)*max(al,edge*.9);}`,
+    /* blood-red sky, eclipsed crimson moon, and rippling blood water (Malevolent Shrine) */
+    shrine: NOISE + `uniform float asp,open;vec3 sky(vec2 p){float n=fb(p*vec2(1.8,3.2)+vec2(t*.06,0.)),n2=fb(p*vec2(3.8,7.4)-vec2(t*.11,n));vec3 o=mix(vec3(.04,.003,.01),vec3(.58,.03,.035),smoothstep(-.12,.64,p.y+n*.36));o+=vec3(.65,.10,.03)*pow(n2,2.8)*1.45;float m=length(p-vec2(0.,.26));float moon=smoothstep(.192,.184,m);o=mix(o,vec3(1.,.32,.18)*(.68+.46*fb(p*8.5+vec2(t*.04,0.))),moon*.96);o+=vec3(1.,.14,.05)*exp(-max(0.,m-.185)*6.)*.62;return o*(1.-.58*smoothstep(.44,.74,n)*smoothstep(-.05,.32,p.y));}
+      void main(){vec2 p=(u-.5)*vec2(asp,1.);float H=.17;vec3 o;if(p.y<H)o=sky(vec2(p.x,p.y));else{float d=p.y-H;float w=(ns(vec2(p.x*7.5/(d*2.+.2),d*65.-t*2.4))-.5)*.055*(1.+d*3.);o=sky(vec2(p.x+w,H-d*1.35+w))*vec3(.74,.38,.38)+vec3(.82,.07,.04)*pow(ns(vec2(p.x*5.5,d*98.-t*3.6)),5.5)*.65;o+=vec3(.95,.22,.12)*exp(-abs(p.x)*6.5)*exp(-d*4.)*.35;}
+      for(int i=0;i<2;i++){float k=24.+float(i)*22.;vec2 g=vec2(p.x*k+sin(t*1.1+p.y*7.)*.75,p.y*k+t*(3.4+float(i)*2.2)),c=floor(g);float h=hs(c+float(i)*31.);vec2 q=fract(g)-.5-(vec2(fract(h*37.),fract(h*91.))-.5)*.6;o+=vec3(1.,.44,.14)*step(.91,h)*exp(-dot(q,q)*68.)*(.65+.35*sin(t*7.+h*60.));}float e=length(p),E=open*1.32;float edge=exp(-abs(e-E)*24.)*(1.-smoothstep(.88,1.,open));o+=vec3(1.,.24,.12)*edge*1.2;gl_FragColor=vec4(min(o,1.),1.)*max(smoothstep(E,E-.05,e),edge*.85);}`
   };
 
   let gl = null, glCv = null, noGL = false, progs = {}, texs = {}, targets = {};

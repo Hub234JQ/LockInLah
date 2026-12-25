@@ -92,9 +92,23 @@ window.makeJutsuSound = function (c, to) {
       else if (id === 'chidori') { crack(t, .5, pan, 9); weight(t, { from: 210, to: 70, down: .16, v: .35, pan }); crack(t + .11, .3, pan, 6); }
       else if (id === 'fireball') { air(t, { from: 900, to: 380, q: .8, up: .13, down: .06, slide: .16, v: .16, pan }); weight(t + .16, { from: 120, to: 45, drop: .08, down: .45, v: .6, pan }); air(t + .16, { buf: BROWN, type: 'lowpass', from: 1700, to: 260, q: .5, up: .015, down: .6, v: 1.1, pan, wet: .3 }); }
       else if (id === 'purple') { for (const s of [-1, 1]) { air(t, { from: s < 0 ? 380 : 760, to: s < 0 ? 210 : 1300, q: 1.6, up: .1, down: .35, v: .22, pan: s * .9 }); weight(t + (s > 0 ? .07 : 0), { from: s < 0 ? 96 : 140, to: s < 0 ? 44 : 66, down: .4, v: .4, pan: s * .7 }); } }
-      else if (id === 'void') { weight(t, { from: 74, to: 27, drop: .22, down: 1.5, v: .85, wet: .5 }); air(t, { from: 5200, to: 240, q: .7, up: .01, down: .5, v: .2, wet: .8 }); ring(t + .3, 233.4, [[1, 1, 1], [2.67, .5, .8], [5.2, .2, .5]], { v: .05, down: 2.6, wet: 1, up: .35 }); }
-      else if (id === 'shrine') { ring(t, 98, BELL, { v: .3, down: 3.6, wet: .7 }); air(t, { type: 'bandpass', from: 1300, q: 1.2, up: .001, down: .03, v: .25, wet: .3 }); weight(t + .02, { from: 130, to: 42, drop: .05, down: .8, v: .6, wet: .5 }); weight(t + .52, { from: 118, to: 40, drop: .05, down: .7, v: .45, wet: .5 }); }
+      else if (id === 'void') { air(t, { from: 4800, to: 180, q: .8, up: .008, down: .06, slide: .06, v: .22, wet: .7 }); weight(t + .055, { from: 78, to: 28, drop: .22, down: 1.55, v: .88, wet: .55 }); air(t + .055, { from: 5400, to: 220, q: .7, up: .01, down: .55, v: .22, wet: .85 }); ring(t + .32, 233.4, [[1, 1, 1], [2.67, .5, .8], [5.2, .2, .5]], { v: .055, down: 2.7, wet: 1, up: .35 }); }
+      else if (id === 'shrine') { air(t, { from: 1600, to: 260, q: 1.1, up: .004, down: .045, slide: .045, v: .26, wet: .3 }); ring(t + .04, 98, BELL, { v: .32, down: 3.7, wet: .75 }); weight(t + .045, { from: 132, to: 42, drop: .05, down: .85, v: .65, wet: .55 }); weight(t + .54, { from: 118, to: 40, drop: .05, down: .72, v: .48, wet: .5 }); }
       loop = hold(id, t + .05);
+    },
+    /* Blue + Red snapping together into Hollow Purple */
+    merge(pan = 0, t = c.currentTime) {
+      duck(t, .18, .45);
+      air(t, { from: 420, to: 2800, q: 1.8, up: .012, down: .14, slide: .15, v: .28, pan, wet: .35 });
+      weight(t + .03, { from: 138, to: 44, drop: .08, down: .65, v: .72, pan, wet: .35, hard: 1.3 });
+      ring(t + .035, 82, [[1, 1, 1], [1.51, .45, .65], [2.04, .22, .45]], { v: .14, down: 1.1, pan, wet: .45 });
+    },
+    /* subtle tactile lock-in when a technique reaches 100% charge, using its own material */
+    ready(id, pan = 0, t = c.currentTime) {
+      if (id === 'chidori') crack(t, .22, pan, 4);
+      else if (id === 'fireball') air(t, { buf: BROWN, type: 'lowpass', from: 1100, to: 380, up: .01, down: .14, v: .45, pan, wet: .2 });
+      else if (id === 'purple') weight(t, { from: 112, to: 52, drop: .04, down: .22, v: .32, pan, wet: .25 });
+      else air(t, { from: 760, to: 1900, q: 2.2, up: .015, down: .12, slide: .13, v: .18, pan, wet: .2 });
     },
     hold(charge, pan = 0, t = c.currentTime) { loop?.set(charge, pan, t); },
     stop(t = c.currentTime, soft) { loop?.end(t, soft); loop = null; },
