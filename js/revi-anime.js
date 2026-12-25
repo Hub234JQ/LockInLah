@@ -24,7 +24,7 @@
     box.setAttribute('sandbox', 'allow-scripts'); box.referrerPolicy = 'no-referrer';
     box.src = './companion/index.html?v=1';
     root.prepend(box);
-    clearTimeout(timer); timer = setTimeout(() => { if (!ready) lost(); }, 30000);
+    clearTimeout(timer); timer = setTimeout(function late() { if (ready) return; if (document.hidden) timer = setTimeout(late, 30000); else lost(); }, 30000);
   }
   function off() { clearTimeout(timer); box?.remove(); box = null; ready = false; gone = null; }
   /* called on every picture of Revi's page: keep the frame above the words */

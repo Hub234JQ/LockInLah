@@ -474,7 +474,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(awFolderTab!==next){awFolderTab=next;bonusQuiz.error='';smartWatchPage()}
   }
   else if(a==='swf-tab'){
-    const next=['downloads','link','library','watch'].includes(b.dataset.v)?b.dataset.v:'folder';
+    const next=['downloads','link','library','watch','shrink'].includes(b.dataset.v)?b.dataset.v:'folder';
     if(next===SWF_TAB)return;
     const returningToBrowse=next==='link'&&awLinkPageActive();
     awRememberBrowsePosition();

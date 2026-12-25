@@ -323,7 +323,7 @@
     const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime;
     V.root.classList.toggle('cinematic', cinema);
     V.root.classList.toggle('anime', girl);
-    if (girl) reviAnime.on(V.root, CFG.animeGirl, () => { CFG.display = 'classic'; saveCfg(); const pick = $('#noe-display'); if (pick) pick.value = 'classic'; if (V.root) { displayMode(); voiceNotice('The anime look could not load, so this is Classic. Check your internet and pick it again.'); } });
+    if (girl) reviAnime.on(V.root, CFG.animeGirl, () => { CFG.display = 'classic'; const pick = $('#noe-display'); if (pick) pick.value = 'classic'; if (V.root) { displayMode(); voiceNotice('The anime look could not load, so this is Classic for now. Check your internet and pick Anime again.'); } });
     else window.reviAnime?.off();
   }
   // An engraved band of geometric marks, drawn once in unit coordinates.

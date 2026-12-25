@@ -47,7 +47,7 @@ function smartWatchPage(){
   const canWatch=!!AW.videoInput;
   if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
   const title='<h2 class="aw-page-title">Smart Watch Folder</h2>';
-  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
+  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['shrink','Make smaller'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
   if(!playing&&SWF_TAB==='link'){
     if(!Object.hasOwn(AW_WATCH_PROVIDERS,AW.browseSource))AW.browseSource=AW_BROWSE_SOURCES[0][0];
     const source=AW.browseSource,provider=AW_WATCH_PROVIDERS[source];
@@ -146,6 +146,18 @@ function smartWatchPage(){
     app.innerHTML=`${title}${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
     awBindFavoriteLibrary();
     if(AW.smartLibraryTab!=='history')void awFillFavoriteImages();
+    return;
+  }
+  if(!playing&&SWF_TAB==='shrink'){
+    app.innerHTML=`${title}${tabs}<div id="video-shrink"><p class="mut">Loading…</p></div>`;
+    const mount=()=>{const el=document.getElementById('video-shrink');if(el&&bonusQuizOwner())window.shrinkMount(el)};
+    if(window.shrinkMount)mount();
+    else{
+      const script=document.createElement('script');script.src='./js/video-shrink.js?v=1'; // only downloaded when this tab opens
+      script.onload=mount;
+      script.onerror=()=>{script.remove();const el=document.getElementById('video-shrink');if(el)el.innerHTML='<p class="mut">This could not load. Check your internet and open the tab again.</p>'};
+      document.head.append(script);
+    }
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){

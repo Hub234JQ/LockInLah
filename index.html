@@ -2229,7 +2229,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .mg-browse-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
 .mg-browse-filters select{width:auto;max-width:100%;min-height:40px}
 .aw-tabs-search .btn{min-height:38px;padding:6px 14px;border-radius:10px;white-space:nowrap}
-@media(max-width:600px){.aw-tabs-search{flex:1 0 100%;max-width:none;margin-inline-start:0}}
+@media(max-width:600px){.aw-tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%}.aw-tabs .chip{flex:none}.aw-tabs-search{flex:1 0 100%;max-width:none;margin-inline-start:0}}
 .aw-top-btn{position:fixed;right:24px;bottom:86px;z-index:45;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card,var(--zone));color:var(--fg);box-shadow:0 6px 18px rgba(0,0,0,.28);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .18s,transform .18s,border-color .15s}
 .aw-top-btn.show{opacity:1;pointer-events:auto;transform:translateY(0)}
 .aw-top-btn:hover{border-color:var(--co);color:var(--co)}
@@ -28584,7 +28584,7 @@ function smartWatchPage(){
   const canWatch=!!AW.videoInput;
   if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
   const title='<h2 class="aw-page-title">Smart Watch Folder</h2>';
-  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
+  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['shrink','Make smaller'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
   if(!playing&&SWF_TAB==='link'){
     if(!Object.hasOwn(AW_WATCH_PROVIDERS,AW.browseSource))AW.browseSource=AW_BROWSE_SOURCES[0][0];
     const source=AW.browseSource,provider=AW_WATCH_PROVIDERS[source];
@@ -28683,6 +28683,18 @@ function smartWatchPage(){
     app.innerHTML=`${title}${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
     awBindFavoriteLibrary();
     if(AW.smartLibraryTab!=='history')void awFillFavoriteImages();
+    return;
+  }
+  if(!playing&&SWF_TAB==='shrink'){
+    app.innerHTML=`${title}${tabs}<div id="video-shrink"><p class="mut">Loading…</p></div>`;
+    const mount=()=>{const el=document.getElementById('video-shrink');if(el&&bonusQuizOwner())window.shrinkMount(el)};
+    if(window.shrinkMount)mount();
+    else{
+      const script=document.createElement('script');script.src='./js/video-shrink.js?v=1'; // only downloaded when this tab opens
+      script.onload=mount;
+      script.onerror=()=>{script.remove();const el=document.getElementById('video-shrink');if(el)el.innerHTML='<p class="mut">This could not load. Check your internet and open the tab again.</p>'};
+      document.head.append(script);
+    }
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
@@ -28957,7 +28969,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file src/main/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=442; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=443; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -42165,7 +42177,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(awFolderTab!==next){awFolderTab=next;bonusQuiz.error='';smartWatchPage()}
   }
   else if(a==='swf-tab'){
-    const next=['downloads','link','library','watch'].includes(b.dataset.v)?b.dataset.v:'folder';
+    const next=['downloads','link','library','watch','shrink'].includes(b.dataset.v)?b.dataset.v:'folder';
     if(next===SWF_TAB)return;
     const returningToBrowse=next==='link'&&awLinkPageActive();
     awRememberBrowsePosition();
@@ -43939,7 +43951,7 @@ function restoreTabView(){
     case 'bonus-quiz': {
       if(!bonusQuizOwner()){pendingSmartWatchRestore=true;return false}
       const saved=state.smartWatch;
-      SWF_TAB=['library','folder','downloads'].includes(saved?.tab)?saved.tab:'link';
+      SWF_TAB=['library','folder','shrink','downloads'].includes(saved?.tab)?saved.tab:'link';
       awFolderTab=saved?.folderTab==='saved'?'saved':'choose';
       if(AW_BROWSE_SOURCES.some(([key])=>key===saved?.source))AW.browseSource=saved.source;
       if(saved?.source==='eporner'){
@@ -47220,8 +47232,8 @@ if(!GATE)enterApp();
 <script src="./js/ai-facts.js?v=2" defer></script>
 <script src="./js/revi-session.js?v=9" defer></script>
 <script src="./js/revi-models.js?v=2" defer></script>
-<script src="./js/revi-anime.js?v=1" defer></script>
-<script src="./js/noema.js?v=27" defer></script>
+<script src="./js/revi-anime.js?v=2" defer></script>
+<script src="./js/noema.js?v=28" defer></script>
 <script src="./js/daily-quiz.js?v=2" defer></script>
 <script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=7" defer></script>
