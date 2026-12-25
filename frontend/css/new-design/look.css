@@ -70,6 +70,7 @@
   /* tabs: words with a line under the one you are on */
   :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs,.mg-subtabs){background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:20px;width:auto;max-width:100%;scrollbar-width:none;margin:0 0 18px}
   :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs):not(.compact-view-switch) .chip,.mg-subtabs button{flex:none;border:0;border-radius:0;background:none!important;min-height:44px;padding:0 1px;font-size:15px;font-weight:500;color:var(--mut);border-bottom:3px solid transparent;box-shadow:none}
+  .set-tabs.settings-tabs .chip,.help-tabs .chip{position:relative}:is(.settings-tabs,.help-tabs) .chip::before{content:'';position:absolute;inset:0 -9px}/* short names such as AI are easy to press */
   :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs) .chip:hover{color:var(--ink);background:none}
   :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs):not(.compact-view-switch) .chip.on{color:var(--ink);border-bottom-color:var(--ink)}
   :is(.set-tabs,.help-tabs).has-pill .chip.on{border-bottom-color:transparent}
@@ -85,7 +86,7 @@
   .ov-bar i,.ov-card .ov-bar i{background:var(--ok)}
 
   /* windows on top of the page */
-  :is(.cmd-pop,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
+  :is(.cmd-pop,.fr-menu>div,.sem-filter>div,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
   .modal .card,.ov-mbd>:not(.unsaved-bd),.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
   dialog::backdrop{background:#0007}
 }

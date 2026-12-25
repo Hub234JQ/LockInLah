@@ -262,12 +262,16 @@ function ndTiles(){
 }
 
 /* ---------- Profile ---------- */
+/* one list with everything that is yours, in place of a row of small buttons and a second list of the same things */
 function ndProfile(){
   const links=app.querySelector('.pf-links');if(!links)return;
-  const row=(t,n,a)=>ndLink(t,n,a),f=ndEl('div','d2-folds',row('Friends','Chat and invite','data-a="friends"')+row('Leaderboard','Coins and scores','data-a="leaderboard"')
-    +row('Look',esc(LOOKS.find(([k])=>k===ndLook())[1])+', design and start page','data-nd="set" data-v="look"')+row('AI',FEAT.ai?'Which AI answers':'Off','data-nd="set" data-v="ai"')+row('Account','Sign-in, backup and privacy','data-nd="set" data-v="account"')+row('Help','Guide and what is new','data-a="help-open"'));
-  const prog=app.querySelector('.pf-progress');if(prog){prog.className='d2-fold';prog.dataset.fold='pf';const s=prog.querySelector('summary');s.innerHTML=`${ND_I.go}<b>Accuracy in each module</b><span></span>`;f.prepend(prog)}
-  links.replaceWith(f);
+  const old=app.querySelector('.pf-acct'),has=a=>old?.querySelector(`[data-a="${a}"]`),down='<svg class="svi" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',out='<svg class="svi" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>';
+  const row=(i,t,note,at,end=1)=>`<button type="button" class="d2-fold d2-link pf-row" ${at}><i class="pf-ri">${i}</i><b>${t}</b><span>${note||''}</span>${end?ND_I.go:''}</button>`,group=h=>h?`<div class="d2-folds pf-rows">${h}</div>`:'';
+  const f=ndEl('div','pf-groups',group(row(ic('users'),'Friends','Chat and play','data-a="friends"')+row(ic('trophy'),'Leaderboard','Coins and scores','data-a="leaderboard"'))
+    +group(row(ic('gear'),'Settings','Look, AI and account','data-a="settings"')+row(ic('help'),'Help','Guide and what is new','data-a="help-open"')+(has('install-app')?row(down,'Install app','Opens like an app','data-a="install-app"'):'')+(has('admin')?row(ic('shield'),'Admin','','data-a="admin"'):''))
+    +group(has('syncout')?row(ic('users'),'Switch account','','data-a="syncin-switch"',0)+row(out,'Sign out','','data-a="syncout"',0):''));
+  const prog=app.querySelector('.pf-progress');if(prog){prog.className='d2-fold pf-row';prog.dataset.fold='pf';const s=prog.querySelector('summary');s.innerHTML=`<i class="pf-ri">${ic('target')}</i><b>Accuracy in each module</b><span></span>${ND_I.go}`;f.firstElementChild.prepend(prog)}
+  old?.remove();links.replaceWith(f);
 }
 
 /* ---------- which page needs what ---------- */

@@ -90,7 +90,11 @@
   .fx-tabs{background:none;border-bottom-color:var(--line)}.fx-tab.on{background:none!important;border-color:transparent!important;box-shadow:inset 0 -3px 0 var(--ink);color:var(--ink)}
   .fx-hbtn{border-radius:8px;background:none}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}
 
-  /* Profile: numbers first */
+  /* Profile: numbers first, then one list */
+  .pf-groups{display:grid;gap:26px;margin-top:30px}.pf-groups>.d2-folds{margin:0}
+  .pf-row>.d2-i,.pf-row>summary>.d2-i{flex:none;margin-left:4px}.pf-ri{flex:none;display:grid;place-items:center;width:24px;font-style:normal;color:var(--mut)}.pf-ri .svi{width:20px;height:20px;margin:0}.pf-row:hover .pf-ri,.pf-row>summary:hover .pf-ri{color:var(--ink)}
+  .pf-row ul{margin:0;padding:0 4px 14px 36px;list-style:none}.pf-row li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}.pf-row li b{font-weight:500;overflow-wrap:anywhere}.pf-row li .mut{flex:none}#app .pf-head:has(.pf-name-edit) .pf-coins{display:none}#app .pf-name-edit{max-width:none}#app .pf-name-edit input{min-width:0;width:100%}
+  .pf-row[data-a=syncout]:hover :is(b,.pf-ri){color:var(--no)}#app .pf-head{flex-wrap:nowrap}#app .pf-coins{flex:none;margin:0 0 0 auto;align-self:center;position:static}#app .pf-pen{width:44px;height:44px;margin:-5px 0}
   .profile-avatar{border-color:var(--line);background:var(--zone);color:var(--ink)}.pf-kicker{font-size:14px;text-transform:none;letter-spacing:0}
   .pf-stats{display:flex;flex-wrap:wrap;gap:20px 44px;margin:26px 0 0}
   .pf-stat{display:block;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;text-align:left;line-height:1.2}
@@ -151,8 +155,10 @@
   .tt-sq{border-radius:8px!important}.tt-sq:not(.on){background:none}.tt-sq:hover{border-color:var(--ink)}
   .sem-bar{margin:4px 0 12px;padding:0;border:0;background:none}.sem-bar>div>b{font-size:16px}.sem-bar .mut{font-size:14px}.sem-nav{border-radius:8px;background:none}
   .sem-wk{padding:12px 14px;border-radius:8px;background:none;min-height:190px}.sem-wk.now{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.sem-wk.brk{border-style:solid;background:var(--zone)}
+  .d2-fold[data-fold=tl] .ov-tlhead h3{display:none}/* the row you pressed already says Timeline */
+  .sem-wkh{align-items:flex-start}.sem-wkh>div:first-child{min-width:0}.sem-brkpill{white-space:nowrap}
   .sem-wkh b{font-size:15px}.sem-wkh small{font-size:13px}.sem-now{background:var(--co);color:var(--coi);border-radius:4px;letter-spacing:0;font-size:12px}.sem-brkpill{border:0;padding:0;font-size:13px}.sem-stat{border:0;padding:0;font-size:13px;font-weight:400;opacity:1}.sem-stat:is(.has-t,.has-p){background:none;color:var(--ink);font-weight:600}
-  .sem-wkh .sem-add{width:auto;min-width:28px;height:28px;padding:0 5px;border:0;color:var(--mut);font-size:13px}.sem-wkh .sem-add:hover{background:var(--zone);color:var(--ink)}.sem-wk.brk .sem-add:hover{background:var(--bg)}
+  .sem-wkh .sem-add{width:auto;min-width:28px;height:28px;padding:0 5px;position:relative;border:0;color:var(--mut);font-size:13px}.sem-wkh .sem-add::after{content:'';position:absolute;inset:-8px -3px}.sem-wkh .sem-add:hover{background:var(--zone);color:var(--ink)}.sem-wk.brk .sem-add:hover{background:var(--bg)}
   .sem-ev{padding:9px 11px 10px;border:0;border-radius:4px;background:var(--zone)}.sem-ev strong{font-size:15px}.sem-ev .sem-evd{font-size:13px}
   /* Help: tabs on one line */
   .help-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto}.help-tabs .chip{flex:none!important;width:auto!important}
@@ -201,6 +207,7 @@
   .d2-topic{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0}.d2-topic>.d2-sq{grid-row:2;grid-column:1/-1;padding-left:35px}.d2-topic>.w{grid-row:1;grid-column:2}
   .d2-sq>:is(i,button){width:13px;height:13px}
   .gm-grid.d2-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.gm-grid.d2-games .gm-tile{grid-column:auto!important}.gm-grid.d2-games .gm-tile.big:first-child{grid-column:1/-1!important}.d2-games .gm-tile.big:not(:first-child)>.d2-pic{aspect-ratio:16/10}.d2-games .gm-tile b{font-size:16px}
+  #app .pf-head{gap:14px}#app .pf-head .profile-avatar{width:68px;height:68px}#app .pf-id{flex:1 1 0;width:auto}#app .pf-id h2{font-size:22px}
   .pf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px}.pf-stat b{font-size:32px}.pf-stat :is(span,small){font-size:13px}
   .ka-nums{justify-content:space-between;gap:8px!important}.ka-nums b{font-size:22px!important}
   .set-tabs.settings-tabs{gap:17px}

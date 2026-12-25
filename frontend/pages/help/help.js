@@ -4,6 +4,8 @@ const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     ['Revi now searches the web first and answers with numbered sources. Tap a number to see where it comes from, then ask a follow-up','ask'],
     'Revi: pick where it looks (web, my notes, papers, forums, news), press Deep for a longer answer, and find old questions in Library. The talking page is under Voice',
+    ['Friends: the chat fits a phone with the message box always in view, links can be tapped, and a message that fails to send is kept. Search now works','friends'],
+    ['Profile is one simple list: Friends, Leaderboard, Settings, Help and Sign out','profile'],
     ['Chess: clearer pieces, a game that is not finished stays when you leave or reload, and more kinds of draw','chess'],
     ['Mines: Medium and Hard fit a phone. Hold a square to put one flag','mines'],
     ['Anime quiz: the picture, the four answers and Next fit on one phone screen','animequiz'],
@@ -53,7 +55,7 @@ const CHANGES=[
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
     'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns left, right, up and down, blinks, smiles and talks with you. Use Head size to fit your face. A friend beside you gets one too',
     'Files: code is easy to read again in light mode',
-    'New Home: pick Study, Games or Cool stuff. The menu then only shows those pages. Press back or Home to pick again. Search still finds everything. Turn it off in Settings, Features',
+    'New Home: pick a part. The menu then only shows those pages. Press back or Home to pick again. Search still finds everything. Turn it off in Settings, Features',
     'Help: a guide with a clip for every page. Press a row to open it, or pick a group',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
@@ -168,7 +170,7 @@ const HELP_GUIDE=[
 /* one guide for every page: [clip, name, where to go, page, new, group]. The clips are in assets/help (light and dark) */
 const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['media','Entertainment'],['app','You and settings']];
 const HELP_CARDS=[
-  ['home','Home: pick Study, Games or Cool stuff','Home in the menu','Home',1,'study'],
+  ['home','Home: pick a part','Home in the menu','Home',1,'study'],
   ['all','All pages in one list','All in the menu, on Home','All pages',1,'study'],
   ['overview','Overview','Press a book to see its test','Overview',0,'study'],
   ['quiz','Quiz','Quiz → pick topics → Start','Quiz',0,'study'],
@@ -178,7 +180,7 @@ const HELP_CARDS=[
   ['notes','Notes','Notes → type it → Enter','Notes',0,'study'],
   ['files','Files','Files → Link folder → pick a file','Files',0,'study'],
   ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
-  ['ask','Revi: ask with sources','Revi → type a question → Enter','Revi',0,'study'],
+  ['ask','Revi: ask with sources','Revi → type a question → Enter','Revi',2,'study'],
   ['revi','Revi: small chat','Hold the round button','Revi',1,'study'],
   ['lang','Languages','Study → Languages → Start Lesson','Language Learning',0,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
@@ -201,14 +203,14 @@ const HELP_CARDS=[
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
   ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
-  ['ent','Entertainment','Home → Entertainment','Entertainment',0,'media'],
+  ['ent','Entertainment','Home → Entertainment','Entertainment',2,'media'],
   ['watch','Anime Watch','Entertainment → Anime → search → press a picture','Anime Watch',0,'media'],
   ['manga','Manga','Entertainment → Manga → Browse → pick one','Manga',0,'media'],
   ['mylist','My List','Entertainment → My List','My List (anime and manga)',1,'media'],
   ['search','Find any page','Search icon at the top, or Ctrl K','',0,'app'],
   ['circle','Your shortcuts','Press the round button','',1,'app'],
   ['profile','Profile','Profile in the menu','Profile',0,'app'],
-  ['friends','Friends','Profile → Friends → type their code','Friends',0,'app'],
+  ['friends','Friends','Profile → Friends → Chat','Friends',2,'app'],
   ['leaders','Leaderboard','Profile → Leaderboard','Leaderboard',0,'app'],
   ['look','Settings: colours and design','Settings → Look','Settings — Look',1,'app'],
   ['features','Settings: turn pages on or off','Settings → Features','Settings — Features',0,'app'],
@@ -244,7 +246,7 @@ const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Coo
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: every card open. Guide: one row for each page, press it to see the clip */
 function helpCards(){
-  return `<div class="help-cards">${helpOpenTo().filter(c=>c[4]).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${helpWhere(where,page)}${helpClip(clip,name)}</article>`).join('')}</div>`;
+  return `<div class="help-cards">${helpOpenTo().filter(c=>c[4]).sort((a,b)=>b[4]-a[4]).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${helpWhere(where,page)}${helpClip(clip,name)}</article>`).join('')}</div>`;
 }
 let HELP_GROUP='all';
 function helpRows(){

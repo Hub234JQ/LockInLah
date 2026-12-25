@@ -972,7 +972,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .own-go{opacity:.45;font-size:13px}.own-row:hover .own-go{opacity:1}.own-copy{flex:0 0 auto;background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:6px 8px;margin-right:2px;border-radius:8px;opacity:0}.own-row:hover .own-copy,.own-copy:focus-visible{opacity:1}.own-copy:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}
 @media(hover:none){.own-copy{opacity:.7}}.own-none{margin-top:10px}
 .help-tabs{display:inline-flex;align-items:center;gap:4px;margin:4px 0 14px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border:1px solid transparent;border-radius:10px;min-height:36px;padding:5px 13px;font-size:13px;gap:6px;white-space:nowrap;flex:0 0 auto}.help-tabs .chip:not(.on){background:transparent}.help-tabs .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}@media(max-width:560px){.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.help-tabs .chip{padding-inline:6px}}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}
-.help-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:30px 24px;margin-top:16px}.help-cards .help-sec{min-width:0}.help-cards h3{margin:0;font-size:18px;line-height:1.3}.help-go{display:block;width:fit-content;max-width:100%;margin:2px 0 0;padding:5px 0;border:0;background:none;color:var(--mut);font:inherit;font-size:15px;line-height:1.4;text-align:left}button.help-go{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mut);cursor:pointer}button.help-go:hover{text-decoration-color:currentColor}.help-clip{position:relative;margin:6px 0 0;max-width:560px}.help-clip video{display:block;width:100%;height:auto;aspect-ratio:860/560;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.help-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:30px 24px;margin-top:16px}.help-cards .help-sec{min-width:0}.help-cards h3{margin:0;font-size:18px;line-height:1.3}.help-go{display:block;width:fit-content;max-width:100%;margin:0;padding:9px 0;border:0;background:none;color:var(--mut);font:inherit;font-size:15px;line-height:1.4;text-align:left}button.help-go{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mut);cursor:pointer}button.help-go:hover{text-decoration-color:currentColor}.help-clip{position:relative;margin:6px 0 0;max-width:560px}.help-clip video{display:block;width:100%;height:auto;aspect-ratio:860/560;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
 .help-clip-b{position:absolute;right:10px;top:10px;width:40px;height:40px;padding:9px;border:0;border-radius:50%;background:#171717;color:#fff;cursor:pointer}.help-clip-b svg{display:block;width:22px;height:22px}.help-clip.on .help-clip-b{opacity:.55}.help-clip.on .help-clip-b:is(:hover,:focus-visible){opacity:1}
 .help-find{display:flex;gap:10px;margin:0 0 4px}.help-find .help-q{flex:1 1 auto;min-width:0;margin:0}.help-find select{flex:none;width:184px;min-height:46px;margin:0}
 .help-group{margin-top:26px}.help-group>h3{margin:0 0 4px;font-size:18px}.help-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:0 40px;align-items:start}
@@ -2338,6 +2338,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fr-half .lbl{margin:0 0 8px}
 .fr-codeline{display:flex;align-items:center;gap:10px;margin-bottom:12px}.fr-codeline .fr-code{margin:0;font-size:28px}
 .fr-hint{font-size:12.5px;margin:8px 0 0}
+.fr-menu.sem-filter>div{left:auto;right:0}.fr-menu.sem-filter>div button::before{display:none}#app .fr-bub a{color:inherit!important;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.fr-row[hidden]{display:none!important}/* the search box hides the others */
+/* chat with one friend: the whole chat fits the screen, with the message box always in view */
+body:has(.fr-chat) :is(#chatfab,#menufab,#lil-global-top){display:none!important}
+.dashboard-head:has(.fr-chat-name){flex-wrap:nowrap!important;gap:8px}.dashboard-head:has(.fr-chat-name)>.row{flex:1 1 0;min-width:0}.dashboard-head:has(.fr-chat-name)>.row>div{min-width:0}#app .dashboard-head:has(.fr-chat-name)>:is(button,details){flex:none!important;order:1!important;width:auto!important;min-width:44px;margin:0;justify-content:center}#app .dashboard-head:has(.fr-chat-name)>.d2-own.fr-menu.fr-menu{flex:0 0 44px!important}.dashboard-head:has(.fr-chat-name) .fr-nudge1 .svi{margin:0}.fr-chat-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body:has(#app .fr-chat) :is(#app,#study-layout){padding-bottom:0!important}.fr-chat{--top:150px;height:calc(100dvh - var(--top));min-height:300px;margin-bottom:0}:root[data-design=new] .fr-chat{--top:100px}@media(min-width:768px){:root:not([data-design=new]) .fr-chat{--top:108px}}.fr-chat .fr-games,.fr-chat .fr-send{flex:none}.fr-chat .fr-msgs{flex:1 1 0;height:auto;min-height:0}
+@media(max-width:767px){.fr-chat{--top:calc(160px + env(safe-area-inset-bottom))}:root[data-design=new] .fr-chat{--top:calc(134px + env(safe-area-inset-bottom))}body:has(.fr-chat) .dashboard-head .d2-top{display:none!important}.fr-chat .fr-games{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;padding:8px 0;overflow:visible}.fr-chat .fr-games button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:58px;padding:6px 4px;text-align:center}.fr-chat .fr-games small{display:none}.fr-chat .fr-games b{font-size:13px;white-space:nowrap}.fr-chat .fr-send{padding:10px 0}}
 /*@file frontend/css/ai/chat-messages.css*/
 /* chat */
 .fr-chat-name{font-size:22px!important;margin:0}
@@ -3924,6 +3931,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 @media(max-width:640px){.obs-pop-bd{padding:0!important}.obs-pop-card{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:0!important;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))!important}.obs-vacts{opacity:1}}
 .obs-vhead .row{gap:6px}
 @media(max-width:640px){.obs-ed-row{grid-template-columns:1fr}.obs-list{grid-template-columns:1fr}}
+.mob-set-grid:not(:has(.mob-prev-wrap)){grid-template-columns:1fr}.mob-set-grid:not(:has(.mob-prev-wrap)) .mob-form-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}.mob-set-grid:not(:has(.mob-prev-wrap)) .mob-form-col>p{grid-column:1/-1}
 /*@file frontend/css/manga/manga.css*/
 /* --- Manga (Mihon-style Material You reader) --- */
 .mg-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -4736,6 +4744,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   /* tabs: words with a line under the one you are on */
   :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs,.mg-subtabs){background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:20px;width:auto;max-width:100%;scrollbar-width:none;margin:0 0 18px}
   :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs):not(.compact-view-switch) .chip,.mg-subtabs button{flex:none;border:0;border-radius:0;background:none!important;min-height:44px;padding:0 1px;font-size:15px;font-weight:500;color:var(--mut);border-bottom:3px solid transparent;box-shadow:none}
+  .set-tabs.settings-tabs .chip,.help-tabs .chip{position:relative}:is(.settings-tabs,.help-tabs) .chip::before{content:'';position:absolute;inset:0 -9px}/* short names such as AI are easy to press */
   :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs) .chip:hover{color:var(--ink);background:none}
   :is(.set-tabs,.trk-tabs,.help-tabs,.project-strip,.quiz-tabs):not(.compact-view-switch) .chip.on{color:var(--ink);border-bottom-color:var(--ink)}
   :is(.set-tabs,.help-tabs).has-pill .chip.on{border-bottom-color:transparent}
@@ -4751,7 +4760,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .ov-bar i,.ov-card .ov-bar i{background:var(--ok)}
 
   /* windows on top of the page */
-  :is(.cmd-pop,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
+  :is(.cmd-pop,.fr-menu>div,.sem-filter>div,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
   .modal .card,.ov-mbd>:not(.unsaved-bd),.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
   dialog::backdrop{background:#0007}
 }
@@ -4949,7 +4958,11 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .fx-tabs{background:none;border-bottom-color:var(--line)}.fx-tab.on{background:none!important;border-color:transparent!important;box-shadow:inset 0 -3px 0 var(--ink);color:var(--ink)}
   .fx-hbtn{border-radius:8px;background:none}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}
 
-  /* Profile: numbers first */
+  /* Profile: numbers first, then one list */
+  .pf-groups{display:grid;gap:26px;margin-top:30px}.pf-groups>.d2-folds{margin:0}
+  .pf-row>.d2-i,.pf-row>summary>.d2-i{flex:none;margin-left:4px}.pf-ri{flex:none;display:grid;place-items:center;width:24px;font-style:normal;color:var(--mut)}.pf-ri .svi{width:20px;height:20px;margin:0}.pf-row:hover .pf-ri,.pf-row>summary:hover .pf-ri{color:var(--ink)}
+  .pf-row ul{margin:0;padding:0 4px 14px 36px;list-style:none}.pf-row li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}.pf-row li b{font-weight:500;overflow-wrap:anywhere}.pf-row li .mut{flex:none}#app .pf-head:has(.pf-name-edit) .pf-coins{display:none}#app .pf-name-edit{max-width:none}#app .pf-name-edit input{min-width:0;width:100%}
+  .pf-row[data-a=syncout]:hover :is(b,.pf-ri){color:var(--no)}#app .pf-head{flex-wrap:nowrap}#app .pf-coins{flex:none;margin:0 0 0 auto;align-self:center;position:static}#app .pf-pen{width:44px;height:44px;margin:-5px 0}
   .profile-avatar{border-color:var(--line);background:var(--zone);color:var(--ink)}.pf-kicker{font-size:14px;text-transform:none;letter-spacing:0}
   .pf-stats{display:flex;flex-wrap:wrap;gap:20px 44px;margin:26px 0 0}
   .pf-stat{display:block;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;text-align:left;line-height:1.2}
@@ -5010,8 +5023,10 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .tt-sq{border-radius:8px!important}.tt-sq:not(.on){background:none}.tt-sq:hover{border-color:var(--ink)}
   .sem-bar{margin:4px 0 12px;padding:0;border:0;background:none}.sem-bar>div>b{font-size:16px}.sem-bar .mut{font-size:14px}.sem-nav{border-radius:8px;background:none}
   .sem-wk{padding:12px 14px;border-radius:8px;background:none;min-height:190px}.sem-wk.now{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.sem-wk.brk{border-style:solid;background:var(--zone)}
+  .d2-fold[data-fold=tl] .ov-tlhead h3{display:none}/* the row you pressed already says Timeline */
+  .sem-wkh{align-items:flex-start}.sem-wkh>div:first-child{min-width:0}.sem-brkpill{white-space:nowrap}
   .sem-wkh b{font-size:15px}.sem-wkh small{font-size:13px}.sem-now{background:var(--co);color:var(--coi);border-radius:4px;letter-spacing:0;font-size:12px}.sem-brkpill{border:0;padding:0;font-size:13px}.sem-stat{border:0;padding:0;font-size:13px;font-weight:400;opacity:1}.sem-stat:is(.has-t,.has-p){background:none;color:var(--ink);font-weight:600}
-  .sem-wkh .sem-add{width:auto;min-width:28px;height:28px;padding:0 5px;border:0;color:var(--mut);font-size:13px}.sem-wkh .sem-add:hover{background:var(--zone);color:var(--ink)}.sem-wk.brk .sem-add:hover{background:var(--bg)}
+  .sem-wkh .sem-add{width:auto;min-width:28px;height:28px;padding:0 5px;position:relative;border:0;color:var(--mut);font-size:13px}.sem-wkh .sem-add::after{content:'';position:absolute;inset:-8px -3px}.sem-wkh .sem-add:hover{background:var(--zone);color:var(--ink)}.sem-wk.brk .sem-add:hover{background:var(--bg)}
   .sem-ev{padding:9px 11px 10px;border:0;border-radius:4px;background:var(--zone)}.sem-ev strong{font-size:15px}.sem-ev .sem-evd{font-size:13px}
   /* Help: tabs on one line */
   .help-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto}.help-tabs .chip{flex:none!important;width:auto!important}
@@ -5060,6 +5075,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .d2-topic{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0}.d2-topic>.d2-sq{grid-row:2;grid-column:1/-1;padding-left:35px}.d2-topic>.w{grid-row:1;grid-column:2}
   .d2-sq>:is(i,button){width:13px;height:13px}
   .gm-grid.d2-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.gm-grid.d2-games .gm-tile{grid-column:auto!important}.gm-grid.d2-games .gm-tile.big:first-child{grid-column:1/-1!important}.d2-games .gm-tile.big:not(:first-child)>.d2-pic{aspect-ratio:16/10}.d2-games .gm-tile b{font-size:16px}
+  #app .pf-head{gap:14px}#app .pf-head .profile-avatar{width:68px;height:68px}#app .pf-id{flex:1 1 0;width:auto}#app .pf-id h2{font-size:22px}
   .pf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px}.pf-stat b{font-size:32px}.pf-stat :is(span,small){font-size:13px}
   .ka-nums{justify-content:space-between;gap:8px!important}.ka-nums b{font-size:22px!important}
   .set-tabs.settings-tabs{gap:17px}
@@ -7179,7 +7195,7 @@ function mobIsDefault(d){return d.deskSp===(NEW_DESIGN?'start':'overview')&&!d.m
 let MEDIA_VIEWER=false;
 const canMediaAdmin=()=>(typeof ISADMIN!=='undefined'&&!!ISADMIN)||MEDIA_VIEWER;
 const MOB_FIRST=NEW_DESIGN?['overview','Overview','home']:['overview','Project','folder'];
-const MOB_START_OPTS=()=>[...(areasOn()?[['start','Home (3 choices)','home']]:[]),MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+const MOB_START_OPTS=()=>[...(areasOn()?[['start','Home','home']]:[]),MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
 const MOB_NAV_POOL=[MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
@@ -7213,7 +7229,7 @@ function appearance(){
   const statusHtml=dirty?`<span class="mob-status dirty">Unsaved changes</span>`:MOB_SAVED_MSG?`<span class="mob-status ok">${esc(MOB_SAVED_MSG)}</span>`:'';
   MOB_SAVED_MSG='';
   const ct=getCustomTheme();
-  return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label>Desktop start page</label><button type="button" id="set-desk-sp" class="mob-pick-btn" data-a="mob-pick-desk"><span class="mp-l">${ic(deskMeta[2])}<span>${esc(deskMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile homepage</label><button type="button" id="set-mob-sp" class="mob-pick-btn" data-a="mob-pick-mob"><span class="mp-l">${ic(mobMeta[2])}<span>${esc(mobMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div>${areasOn()?'<p class="mut" style="margin:0;font-size:14px">The phone menu follows the part you are in. To pick your own buttons, turn off Home with 3 choices in Features.</p>':`<div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<button type="button" id="set-mob-add" class="mob-add-btn" data-a="mob-pick-add">＋ Add tab…</button>`:''}</div></div>`}</div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Cancel</button>':''}${statusHtml}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div></div></section><div class="gap"></div><section class="zone">
+  return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label>Desktop start page</label><button type="button" id="set-desk-sp" class="mob-pick-btn" data-a="mob-pick-desk"><span class="mp-l">${ic(deskMeta[2])}<span>${esc(deskMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile homepage</label><button type="button" id="set-mob-sp" class="mob-pick-btn" data-a="mob-pick-mob"><span class="mp-l">${ic(mobMeta[2])}<span>${esc(mobMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div>${areasOn()?'<p class="mut" style="margin:0;font-size:14px">The phone menu follows the part you are in. To pick your own buttons, turn off <b>Home with parts</b> in Features.</p>':`<div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<button type="button" id="set-mob-add" class="mob-add-btn" data-a="mob-pick-add">＋ Add tab…</button>`:''}</div></div>`}</div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Cancel</button>':''}${statusHtml}</div></div>${areasOn()?'':`<div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div>`}</div></section><div class="gap"></div><section class="zone">
     <div class="theme-hd"><h3>Theme</h3><div class="theme-seg" role="group" aria-label="Display mode">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div></div>
     <p class="lbl" style="margin:0">Color palette</p>
     <div class="theme-options">${THEME_PICKS.map(([id,label])=>{const [,bg,accent,darkBg,darkAccent]=THEMES[id];return `<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span><span>${label}</span></button>`}).join('')}<button type="button" class="theme-option" data-theme-choice="custom" aria-pressed="${theme==='custom'}" style="--sample-bg:${ct.bg};--sample:${ct.accent}"><span class="theme-swatch" id="theme-custom-sw" aria-hidden="true"></span><span>Custom</span></button></div>
@@ -9143,7 +9159,7 @@ function profile(){
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
     <div class="pf-id"><p class="mut pf-kicker">${NEW_DESIGN?'':'Profile '}<span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
       :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
-      ${!editing?`<div class="pf-acct"><button class="pf-acct-btn pf-gear" data-a="settings" title="Settings" aria-label="Settings">${ic('gear')}</button><button class="pf-acct-btn pf-gear" data-a="help-open" title="Help" aria-label="Help">${ic('help')}</button>${ISADMIN?`<button class="pf-acct-btn pf-gear" data-a="admin" title="Admin" aria-label="Admin">${ic('shield')}</button>`:''}${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn pf-gear" data-a="install-app" title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`:''}${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button>`:''}</div>`:''}
+      ${!editing||NEW_DESIGN?`<div class="pf-acct"><button class="pf-acct-btn pf-gear" data-a="settings" title="Settings" aria-label="Settings">${ic('gear')}</button><button class="pf-acct-btn pf-gear" data-a="help-open" title="Help" aria-label="Help">${ic('help')}</button>${ISADMIN?`<button class="pf-acct-btn pf-gear" data-a="admin" title="Admin" aria-label="Admin">${ic('shield')}</button>`:''}${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn pf-gear" data-a="install-app" title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`:''}${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button>`:''}</div>`:''}
       ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
     <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     <div class="pf-stats">
@@ -11118,6 +11134,8 @@ try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('ches
   const t=q.get('tcg');if(t&&/^[a-z0-9]{10}$/.test(t))PENDING_TCG=t;
   if(f||c||t){const u=new URL(location.href);u.searchParams.delete('tcg');u.searchParams.delete('friend');u.searchParams.delete('chess');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 const FCODE_KEY='amlq-friend-code';
+/* what went wrong, in words a student can act on; the admin also sees the code */
+const frOops=(what,e)=>{const code=String(e?.code||'').replace(/^.*\//,'');return code==='resource-exhausted'?'Friends are resting: today’s free database limit is used up. They come back at about 4 pm.':`${what}. ${navigator.onLine===false||code==='unavailable'?'Check your internet, then try again.':'Please try again in a moment.'}`+(typeof ISADMIN!=='undefined'&&ISADMIN&&code==='permission-denied'?' (Admin: the Firestore rules may need publishing.)':'')};
 const signedUser=()=>!!(SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db);
 /* what a page shows when it needs an account: why, and the button. The private copy cannot sign in, so it links to the website */
 function signInBox(title,text){
@@ -11152,13 +11170,13 @@ function frReport(uid,name){
       await fs.addDoc(fs.collection(SY.db,'feedback'),{uid:SY.user.uid,name:myNick(),kind:'other',text:('REPORT · '+why+'\nAbout: '+name+' ('+uid+')'+(said.length?'\nTheir last messages:\n- '+said.join('\n- '):'')).slice(0,2000),page:'friends',ver:APP_VER,ua:fbBrowser(),status:'new',at:fs.serverTimestamp()});
       if(block)await frBlock(uid,name);
       FR.msg='Report sent. Thank you.'+(block?' '+name+' is blocked.':'');
-    }catch(e){FR.msg='Could not send the report ('+(e?.code||'error')+'). Try again.'}
+    }catch(e){FR.msg=frOops('The report was not sent',e)}
     friendsPage();
   },true);
   MODAL.addEventListener('change',event=>{if(event.target.id==='fr-why')why=event.target.value;if(event.target.id==='fr-also')block=event.target.checked});
 }
 async function friendsLoad(){
-  if(!signedUser()||FR.busy)return;FR.busy=true;
+  if(!signedUser()||FR.busy)return;FR.busy=true;FR.bad='';
   const fs=SY.fs,me=SY.user.uid;
   try{
     const [code,snap,inv,tcgInv]=await Promise.all([myFriendCode(),fs.getDocs(fs.collection(SY.db,'friends',me,'list')),
@@ -11172,7 +11190,7 @@ async function friendsLoad(){
     FR.tcgInvites=tcgInv?tcgInv.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.expiresAt?.toMillis?.()||0)>Date.now()&&kept(g)):[];
     if(FR.chat==='__first')FR.chat=FR.rows.length===1?FR.rows[0].uid:null;
     frLoadLast();void frSettleOpen();
-  }catch(e){FR.msg=e?.code==='resource-exhausted'?'Friends are resting: today’s free database limit is used up. They come back at about 4 pm.':'Could not load friends ('+(e?.code||'error')+'). If this keeps happening, the Firestore rules may need publishing.';FR.rows=FR.rows||[]}
+  }catch(e){FR.bad=frOops('Your friends could not load',e);FR.rows=FR.rows||[]}
   FR.busy=false;
   if(PENDING_FRIEND){const c=PENDING_FRIEND;PENDING_FRIEND=null;return friendAdd(c)}
   if(VIEW==='friends')friendsPage();else if(VIEW==='chess'&&CH?.mode==='online'&&!CH.started)chessPage();
@@ -11192,20 +11210,20 @@ async function friendAdd(code){
     /* the code proves they shared it with you (checked by the Firestore rules) */
     await fs.setDoc(fs.doc(SY.db,'friends',uid,'list',me),{name:myNick(),at:fs.serverTimestamp(),code});
     FR.msg='🎉 '+name+' is now your friend.';FR.rows=null;
-  }catch(e){FR.msg='Could not add friend ('+(e?.code||'error')+').'}
+  }catch(e){FR.msg=frOops('Your friend was not added',e)}
   friendsPage();
 }
 async function friendRemove(uid,name){
   FR.del=null;
   const fs=SY.fs,me=SY.user.uid;
   try{await fs.deleteDoc(fs.doc(SY.db,'friends',me,'list',uid));await fs.deleteDoc(fs.doc(SY.db,'friends',uid,'list',me)).catch(()=>{});FR.rows=(FR.rows||[]).filter(r=>r.uid!==uid);FR.msg='Removed '+name+'.'}
-  catch(e){FR.msg='Could not remove ('+(e?.code||'error')+').'}
+  catch(e){FR.msg=frOops(name+' was not removed',e)}
   friendsPage();
 }
 function friendsPage(){
   VIEW='friends';RV=null;
   const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>👥 Friends</h2></div><div class="row" style="gap:6px;align-items:center">${signedUser()?`<button type="button" class="chip${ls.get('amlq-nudge-mute',false)?' on':''}" data-a="fr-nudge-mute" title="Mute incoming friend nudges" style="min-height:34px;font-size:12px">${ls.get('amlq-nudge-mute',false)?'🔕 Nudges muted':'🔔 Nudges on'}</button><button class="backbtn" data-a="fr-refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}</div></div>`;
-  if(!signedUser()){app.innerHTML=head+signInBox('Sign in to add friends','Then you can chat, share quizzes and play chess together.');return}
+  if(!signedUser()){app.innerHTML=head+signInBox('Sign in to add friends','Then you can chat, send a quiz, and play chess or Pokémon cards together.');return}
   if(FR.rows==null&&!FR.busy)friendsLoad();
   const link=FR.code?siteURL()+'?friend='+FR.code:'';
   const av=n=>`<span class="adm-av">${esc(String(n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
@@ -11222,14 +11240,15 @@ function friendsPage(){
       <form id="fr-send" class="fr-send"><input id="fr-text" maxlength="1000" placeholder="Message ${esc(n)}" aria-label="Message ${esc(n)}" autocomplete="off"><button class="btn" type="submit" aria-label="Send">Send</button></form></section>`;
     document.getElementById('fr-send').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('fr-text');frChatSend(input.value);input.value='';input.focus()});
     frChatStart(chatFriend.uid);frChatPaint();
-    document.getElementById('fr-text')?.focus({preventScroll:true});
+    if(matchMedia('(pointer:fine)').matches)document.getElementById('fr-text')?.focus({preventScroll:true}); // on a phone the keyboard would cover the chat
     return;
   }
   if(FRCHAT.uid)frChatStop();
   const row=r=>{const n=r.name||'Friend',unread=FR.last?.[r.uid];
     if(FR.del===r.uid)return `<div class="fr-row fr-confirm" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>Remove ${esc(n)}?</b><span class="mut">You can add them again with their code.</span></div><div class="adm-act"><button class="chip fr-danger" data-a="fr-remove-yes" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Remove</button><button class="chip" data-a="fr-remove-no">Cancel</button></div></div>`;
     return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(frInviteOf(unread)?'Invited you to play '+frInviteOf(unread).name:String(unread).slice(0,70)):esc(frScoreLine(r.uid)||since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button>${FEAT.games?`<details class="sem-filter fr-menu"><summary class="chip">${ic('gamepad')} Play</summary><div>${FR_GAMES.map(g=>playBtn(r,g)).join('')}</div></details>`:''}<details class="sem-filter fr-menu"><summary class="chip fr-ico" title="More" aria-label="More for ${esc(n)}">⋯</summary><div><button class="chip" data-a="fr-nudge" data-uid="${esc(r.uid)}" data-name="${esc(n)}">${ic('bell')} Nudge</button><button class="chip fr-x2" data-a="fr-report" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Report</button><button class="chip fr-x2" data-a="fr-block" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Block</button><button class="chip fr-x2" data-a="fr-remove" data-uid="${esc(r.uid)}">${ic('trash')} Remove</button></div></details></div></div>`};
-  const list=FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
+  const list=FR.bad&&!FR.rows?.length?`<div class="fr-empty"><p style="margin:0 0 12px" role="alert">${esc(FR.bad)}</p><button class="btn" data-a="fr-refresh">Try again</button></div>`
+    :FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
     :FR.rows.length?`<div class="fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
     :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0">Share your invite link below. When they open it and sign in, you're friends.</p></div>`;
   app.innerHTML=head+`${FR.msg?`<p class="fr-msg" role="status">${esc(FR.msg)}</p>`:''}${inv}
@@ -11340,16 +11359,18 @@ function frChatStart(uid){
     FRCHAT.err='';FRCHAT.msgs=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));frChatPaint();
   },e=>{FRCHAT.err=e?.code||'error';frChatPaint()});
 }
+/* web addresses in a message can be tapped; everything else stays plain text */
+const frLinks=text=>String(text||'').split(/(https?:\/\/[^\s<>"']+)/g).map((part,i)=>{if(i%2===0)return esc(part);const end=part.match(/[.,!?)]*$/)[0],url=part.slice(0,part.length-end.length);return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(url)}</a>${esc(end)}`}).join('');
 function frChatPaint(){
   const box=document.getElementById('fr-msgs');if(!box||!FRCHAT.uid)return;
   const me=SY.user.uid;
-  if(FRCHAT.err){box.innerHTML=`<p class="mut fr-chat-empty">Chat could not load (${esc(FRCHAT.err)}). If this keeps happening, the Firestore rules need publishing.</p>`;return}
+  if(FRCHAT.err){box.innerHTML=`<p class="mut fr-chat-empty">${esc(frOops('The chat could not load',{code:FRCHAT.err}))}</p>`;return}
   if(!FRCHAT.unsub&&!FRCHAT.msgs.length)return;
   let lastDay='';
   box.innerHTML=FRCHAT.msgs.length?FRCHAT.msgs.map(m=>{
     const t=m.at?.toDate?.(),mine=m.from===me,day=t?t.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}):'';
     const sep=day&&day!==lastDay?`<p class="fr-day">${esc(day)}</p>`:'';if(day)lastDay=day;
-    return `${sep}<div class="fr-bub${mine?' me':''}">${frInviteHTML(m,mine)||`<p>${esc(m.text)}</p>`}<small>${t?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sending…'}</small></div>`}).join('')
+    return `${sep}<div class="fr-bub${mine?' me':''}">${frInviteHTML(m,mine)||`<p>${frLinks(m.text)}</p>`}<small>${t?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sending…'}</small></div>`}).join('')
     :`<p class="mut fr-chat-empty">No messages yet. Say hi 👋</p>`;
   box.scrollTop=box.scrollHeight;
   const seen=ls.get(CHAT_SEEN,{});seen[chatId(FRCHAT.uid)]=Date.now();ls.set(CHAT_SEEN,seen);
@@ -11360,7 +11381,7 @@ async function frChatSend(text){
   if(!AGREE.ok()&&!window.claude?.use){agreeCard();FRCHAT.hold=text;const input=document.getElementById('fr-text');setTimeout(()=>{if(input)input.value=text});return}
   const fs=SY.fs;
   try{await fs.addDoc(fs.collection(SY.db,'chats',chatId(FRCHAT.uid),'messages'),{from:SY.user.uid,text,at:fs.serverTimestamp()})}
-  catch(e){FRCHAT.err=e?.code||'error';frChatPaint()}
+  catch(e){const input=document.getElementById('fr-text');if(input&&!input.value)input.value=text;tellUser('Message not sent',frOops('Your words are still in the box',e))} // nothing typed is lost
 }
 /* newest message per friend, for the unread dot */
 async function frLoadLast(){
@@ -29924,7 +29945,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=476; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=477; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41475,6 +41496,8 @@ const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     ['Revi now searches the web first and answers with numbered sources. Tap a number to see where it comes from, then ask a follow-up','ask'],
     'Revi: pick where it looks (web, my notes, papers, forums, news), press Deep for a longer answer, and find old questions in Library. The talking page is under Voice',
+    ['Friends: the chat fits a phone with the message box always in view, links can be tapped, and a message that fails to send is kept. Search now works','friends'],
+    ['Profile is one simple list: Friends, Leaderboard, Settings, Help and Sign out','profile'],
     ['Chess: clearer pieces, a game that is not finished stays when you leave or reload, and more kinds of draw','chess'],
     ['Mines: Medium and Hard fit a phone. Hold a square to put one flag','mines'],
     ['Anime quiz: the picture, the four answers and Next fit on one phone screen','animequiz'],
@@ -41524,7 +41547,7 @@ const CHANGES=[
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
     'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns left, right, up and down, blinks, smiles and talks with you. Use Head size to fit your face. A friend beside you gets one too',
     'Files: code is easy to read again in light mode',
-    'New Home: pick Study, Games or Cool stuff. The menu then only shows those pages. Press back or Home to pick again. Search still finds everything. Turn it off in Settings, Features',
+    'New Home: pick a part. The menu then only shows those pages. Press back or Home to pick again. Search still finds everything. Turn it off in Settings, Features',
     'Help: a guide with a clip for every page. Press a row to open it, or pick a group',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
@@ -41639,7 +41662,7 @@ const HELP_GUIDE=[
 /* one guide for every page: [clip, name, where to go, page, new, group]. The clips are in assets/help (light and dark) */
 const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['media','Entertainment'],['app','You and settings']];
 const HELP_CARDS=[
-  ['home','Home: pick Study, Games or Cool stuff','Home in the menu','Home',1,'study'],
+  ['home','Home: pick a part','Home in the menu','Home',1,'study'],
   ['all','All pages in one list','All in the menu, on Home','All pages',1,'study'],
   ['overview','Overview','Press a book to see its test','Overview',0,'study'],
   ['quiz','Quiz','Quiz → pick topics → Start','Quiz',0,'study'],
@@ -41649,7 +41672,7 @@ const HELP_CARDS=[
   ['notes','Notes','Notes → type it → Enter','Notes',0,'study'],
   ['files','Files','Files → Link folder → pick a file','Files',0,'study'],
   ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
-  ['ask','Revi: ask with sources','Revi → type a question → Enter','Revi',0,'study'],
+  ['ask','Revi: ask with sources','Revi → type a question → Enter','Revi',2,'study'],
   ['revi','Revi: small chat','Hold the round button','Revi',1,'study'],
   ['lang','Languages','Study → Languages → Start Lesson','Language Learning',0,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
@@ -41672,14 +41695,14 @@ const HELP_CARDS=[
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
   ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
-  ['ent','Entertainment','Home → Entertainment','Entertainment',0,'media'],
+  ['ent','Entertainment','Home → Entertainment','Entertainment',2,'media'],
   ['watch','Anime Watch','Entertainment → Anime → search → press a picture','Anime Watch',0,'media'],
   ['manga','Manga','Entertainment → Manga → Browse → pick one','Manga',0,'media'],
   ['mylist','My List','Entertainment → My List','My List (anime and manga)',1,'media'],
   ['search','Find any page','Search icon at the top, or Ctrl K','',0,'app'],
   ['circle','Your shortcuts','Press the round button','',1,'app'],
   ['profile','Profile','Profile in the menu','Profile',0,'app'],
-  ['friends','Friends','Profile → Friends → type their code','Friends',0,'app'],
+  ['friends','Friends','Profile → Friends → Chat','Friends',2,'app'],
   ['leaders','Leaderboard','Profile → Leaderboard','Leaderboard',0,'app'],
   ['look','Settings: colours and design','Settings → Look','Settings — Look',1,'app'],
   ['features','Settings: turn pages on or off','Settings → Features','Settings — Features',0,'app'],
@@ -41715,7 +41738,7 @@ const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Coo
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: every card open. Guide: one row for each page, press it to see the clip */
 function helpCards(){
-  return `<div class="help-cards">${helpOpenTo().filter(c=>c[4]).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${helpWhere(where,page)}${helpClip(clip,name)}</article>`).join('')}</div>`;
+  return `<div class="help-cards">${helpOpenTo().filter(c=>c[4]).sort((a,b)=>b[4]-a[4]).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${helpWhere(where,page)}${helpClip(clip,name)}</article>`).join('')}</div>`;
 }
 let HELP_GROUP='all';
 function helpRows(){
@@ -45558,7 +45581,7 @@ let reminderMessage='';
 const remindersAvailable=()=>appCanInstall()&&'Notification' in window;
 function checkTimelineReminders(){ntCheckReminders()}
 const FEAT_INFO=[
-  ...(NEW_DESIGN?[['areas','Home with 3 choices','Study, Games and Cool stuff each show only their own pages','home','home areas study games cool stuff focus menu simple']]:[]),
+  ...(NEW_DESIGN?[['areas','Home with parts','Study, Games, Cool stuff and Entertainment each show only their own pages','home','home areas parts choices study games cool stuff entertainment focus menu simple']]:[]),
   ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
@@ -45614,8 +45637,8 @@ function featuresSettings(){
       </select>
     </div>
   </section>`:'';
-  return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Turn parts of the app on or off on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
-    <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
+  return `<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Turn parts of the app on or off on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
+    <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>${watchPrompt}`;
 }
 app.addEventListener('input',e=>{
   if(e.target.id!=='feat-search')return;
@@ -48148,12 +48171,16 @@ function ndTiles(){
 }
 
 /* ---------- Profile ---------- */
+/* one list with everything that is yours, in place of a row of small buttons and a second list of the same things */
 function ndProfile(){
   const links=app.querySelector('.pf-links');if(!links)return;
-  const row=(t,n,a)=>ndLink(t,n,a),f=ndEl('div','d2-folds',row('Friends','Chat and invite','data-a="friends"')+row('Leaderboard','Coins and scores','data-a="leaderboard"')
-    +row('Look',esc(LOOKS.find(([k])=>k===ndLook())[1])+', design and start page','data-nd="set" data-v="look"')+row('AI',FEAT.ai?'Which AI answers':'Off','data-nd="set" data-v="ai"')+row('Account','Sign-in, backup and privacy','data-nd="set" data-v="account"')+row('Help','Guide and what is new','data-a="help-open"'));
-  const prog=app.querySelector('.pf-progress');if(prog){prog.className='d2-fold';prog.dataset.fold='pf';const s=prog.querySelector('summary');s.innerHTML=`${ND_I.go}<b>Accuracy in each module</b><span></span>`;f.prepend(prog)}
-  links.replaceWith(f);
+  const old=app.querySelector('.pf-acct'),has=a=>old?.querySelector(`[data-a="${a}"]`),down='<svg class="svi" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',out='<svg class="svi" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>';
+  const row=(i,t,note,at,end=1)=>`<button type="button" class="d2-fold d2-link pf-row" ${at}><i class="pf-ri">${i}</i><b>${t}</b><span>${note||''}</span>${end?ND_I.go:''}</button>`,group=h=>h?`<div class="d2-folds pf-rows">${h}</div>`:'';
+  const f=ndEl('div','pf-groups',group(row(ic('users'),'Friends','Chat and play','data-a="friends"')+row(ic('trophy'),'Leaderboard','Coins and scores','data-a="leaderboard"'))
+    +group(row(ic('gear'),'Settings','Look, AI and account','data-a="settings"')+row(ic('help'),'Help','Guide and what is new','data-a="help-open"')+(has('install-app')?row(down,'Install app','Opens like an app','data-a="install-app"'):'')+(has('admin')?row(ic('shield'),'Admin','','data-a="admin"'):''))
+    +group(has('syncout')?row(ic('users'),'Switch account','','data-a="syncin-switch"',0)+row(out,'Sign out','','data-a="syncout"',0):''));
+  const prog=app.querySelector('.pf-progress');if(prog){prog.className='d2-fold pf-row';prog.dataset.fold='pf';const s=prog.querySelector('summary');s.innerHTML=`<i class="pf-ri">${ic('target')}</i><b>Accuracy in each module</b><span></span>${ND_I.go}`;f.firstElementChild.prepend(prog)}
+  old?.remove();links.replaceWith(f);
 }
 
 /* ---------- which page needs what ---------- */
@@ -48902,9 +48929,9 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-anime.js?v=5" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
 <script src="./frontend/js/noema.js?v=36" defer></script>
-<script src="./frontend/js/revi-search.js?v=1" defer></script>
+<script src="./frontend/js/revi-search.js?v=2" defer></script>
 <script src="./frontend/js/revi-answers.js?v=1" defer></script>
-<script src="./frontend/js/daily-quiz.js?v=5" defer></script>
+<script src="./frontend/js/daily-quiz.js?v=6" defer></script>
 <script src="./frontend/js/guide.js?v=3" defer></script>
 <script src="./frontend/js/site-debug.js?v=8" defer></script>
 </body>

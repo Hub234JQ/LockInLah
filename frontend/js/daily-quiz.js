@@ -442,16 +442,16 @@
         </div>
       </header>
 
-      <section class="dq-hero">
+      ${mods.length ? `<section class="dq-hero">
         <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
-            <h3 style="margin:0;font-size:16px">${st.remaining === 0 && st.total ? '🎉 All modules completed today!' : `Today's Goal: ${st.done} of ${st.total} modules done`}</h3>
-            <p class="mut" style="margin:2px 0 0;font-size:12.5px">${st.remaining > 0 ? `${st.remaining} module${st.remaining === 1 ? '' : 's'} left (about ${minutes()} minutes each) to keep your streak strong.` : 'Awesome consistency! You can replay any module anytime.'}</p>
+            <h3 style="margin:0;font-size:17px">${st.remaining === 0 ? 'All done for today' : `${st.done} of ${st.total} done today`}</h3>
+            <p class="mut" style="margin:2px 0 0;font-size:14px">${st.remaining > 0 ? `About ${minutes()} minutes each. Do one a day to keep your streak.` : 'Come back tomorrow, or practise any module again.'}</p>
           </div>
-          ${st.modulesLeft.length ? `<button type="button" class="btn" id="dq-quick-start">▶ Start ${esc(st.modulesLeft[0].name)}</button>` : ''}
+          ${st.modulesLeft.length ? `<button type="button" class="btn" id="dq-quick-start">Start ${esc(st.modulesLeft[0].name)}</button>` : ''}
         </div>
         <div class="dq-pbar"><i style="width:${pct}%"></i></div>
-      </section>
+      </section>` : ''}
 
       ${mods.length ? `<div class="dq-grid">
         ${mods.map(m => {
@@ -468,7 +468,7 @@
             <button type="button" class="btn alt" data-dq-start="${esc(m.id)}" aria-label="${isDone ? 'Practise again' : 'Start'}: ${esc(m.name)}">${isDone ? 'Practise again' : 'Start'}</button>
           </div>`;
         }).join('')}
-      </div>` : `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">No modules with quiz questions found yet. Import or create a project quiz first!</p></section>`}
+      </div>` : `<section class="card" style="padding:28px 20px;text-align:center"><h3 style="margin:0 0 4px;font-size:18px">No quiz to do yet</h3><p class="mut" style="margin:0 0 14px">Add a module with your notes or slides, and it shows up here every day.</p><button type="button" class="btn" data-a="npnew">Add a module</button></section>`}
     </div>`;
 
     root.querySelector('#dq-quick-start')?.addEventListener('click', () => {

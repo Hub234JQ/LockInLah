@@ -3,7 +3,7 @@ let reminderMessage='';
 const remindersAvailable=()=>appCanInstall()&&'Notification' in window;
 function checkTimelineReminders(){ntCheckReminders()}
 const FEAT_INFO=[
-  ...(NEW_DESIGN?[['areas','Home with 3 choices','Study, Games and Cool stuff each show only their own pages','home','home areas study games cool stuff focus menu simple']]:[]),
+  ...(NEW_DESIGN?[['areas','Home with parts','Study, Games, Cool stuff and Entertainment each show only their own pages','home','home areas parts choices study games cool stuff entertainment focus menu simple']]:[]),
   ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
@@ -59,8 +59,8 @@ function featuresSettings(){
       </select>
     </div>
   </section>`:'';
-  return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Turn parts of the app on or off on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
-    <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
+  return `<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Turn parts of the app on or off on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
+    <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>${watchPrompt}`;
 }
 app.addEventListener('input',e=>{
   if(e.target.id!=='feat-search')return;

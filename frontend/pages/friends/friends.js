@@ -10,6 +10,8 @@ try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('ches
   const t=q.get('tcg');if(t&&/^[a-z0-9]{10}$/.test(t))PENDING_TCG=t;
   if(f||c||t){const u=new URL(location.href);u.searchParams.delete('tcg');u.searchParams.delete('friend');u.searchParams.delete('chess');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 const FCODE_KEY='amlq-friend-code';
+/* what went wrong, in words a student can act on; the admin also sees the code */
+const frOops=(what,e)=>{const code=String(e?.code||'').replace(/^.*\//,'');return code==='resource-exhausted'?'Friends are resting: today’s free database limit is used up. They come back at about 4 pm.':`${what}. ${navigator.onLine===false||code==='unavailable'?'Check your internet, then try again.':'Please try again in a moment.'}`+(typeof ISADMIN!=='undefined'&&ISADMIN&&code==='permission-denied'?' (Admin: the Firestore rules may need publishing.)':'')};
 const signedUser=()=>!!(SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db);
 /* what a page shows when it needs an account: why, and the button. The private copy cannot sign in, so it links to the website */
 function signInBox(title,text){
@@ -44,13 +46,13 @@ function frReport(uid,name){
       await fs.addDoc(fs.collection(SY.db,'feedback'),{uid:SY.user.uid,name:myNick(),kind:'other',text:('REPORT · '+why+'\nAbout: '+name+' ('+uid+')'+(said.length?'\nTheir last messages:\n- '+said.join('\n- '):'')).slice(0,2000),page:'friends',ver:APP_VER,ua:fbBrowser(),status:'new',at:fs.serverTimestamp()});
       if(block)await frBlock(uid,name);
       FR.msg='Report sent. Thank you.'+(block?' '+name+' is blocked.':'');
-    }catch(e){FR.msg='Could not send the report ('+(e?.code||'error')+'). Try again.'}
+    }catch(e){FR.msg=frOops('The report was not sent',e)}
     friendsPage();
   },true);
   MODAL.addEventListener('change',event=>{if(event.target.id==='fr-why')why=event.target.value;if(event.target.id==='fr-also')block=event.target.checked});
 }
 async function friendsLoad(){
-  if(!signedUser()||FR.busy)return;FR.busy=true;
+  if(!signedUser()||FR.busy)return;FR.busy=true;FR.bad='';
   const fs=SY.fs,me=SY.user.uid;
   try{
     const [code,snap,inv,tcgInv]=await Promise.all([myFriendCode(),fs.getDocs(fs.collection(SY.db,'friends',me,'list')),
@@ -64,7 +66,7 @@ async function friendsLoad(){
     FR.tcgInvites=tcgInv?tcgInv.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.expiresAt?.toMillis?.()||0)>Date.now()&&kept(g)):[];
     if(FR.chat==='__first')FR.chat=FR.rows.length===1?FR.rows[0].uid:null;
     frLoadLast();void frSettleOpen();
-  }catch(e){FR.msg=e?.code==='resource-exhausted'?'Friends are resting: today’s free database limit is used up. They come back at about 4 pm.':'Could not load friends ('+(e?.code||'error')+'). If this keeps happening, the Firestore rules may need publishing.';FR.rows=FR.rows||[]}
+  }catch(e){FR.bad=frOops('Your friends could not load',e);FR.rows=FR.rows||[]}
   FR.busy=false;
   if(PENDING_FRIEND){const c=PENDING_FRIEND;PENDING_FRIEND=null;return friendAdd(c)}
   if(VIEW==='friends')friendsPage();else if(VIEW==='chess'&&CH?.mode==='online'&&!CH.started)chessPage();
@@ -84,20 +86,20 @@ async function friendAdd(code){
     /* the code proves they shared it with you (checked by the Firestore rules) */
     await fs.setDoc(fs.doc(SY.db,'friends',uid,'list',me),{name:myNick(),at:fs.serverTimestamp(),code});
     FR.msg='🎉 '+name+' is now your friend.';FR.rows=null;
-  }catch(e){FR.msg='Could not add friend ('+(e?.code||'error')+').'}
+  }catch(e){FR.msg=frOops('Your friend was not added',e)}
   friendsPage();
 }
 async function friendRemove(uid,name){
   FR.del=null;
   const fs=SY.fs,me=SY.user.uid;
   try{await fs.deleteDoc(fs.doc(SY.db,'friends',me,'list',uid));await fs.deleteDoc(fs.doc(SY.db,'friends',uid,'list',me)).catch(()=>{});FR.rows=(FR.rows||[]).filter(r=>r.uid!==uid);FR.msg='Removed '+name+'.'}
-  catch(e){FR.msg='Could not remove ('+(e?.code||'error')+').'}
+  catch(e){FR.msg=frOops(name+' was not removed',e)}
   friendsPage();
 }
 function friendsPage(){
   VIEW='friends';RV=null;
   const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>👥 Friends</h2></div><div class="row" style="gap:6px;align-items:center">${signedUser()?`<button type="button" class="chip${ls.get('amlq-nudge-mute',false)?' on':''}" data-a="fr-nudge-mute" title="Mute incoming friend nudges" style="min-height:34px;font-size:12px">${ls.get('amlq-nudge-mute',false)?'🔕 Nudges muted':'🔔 Nudges on'}</button><button class="backbtn" data-a="fr-refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}</div></div>`;
-  if(!signedUser()){app.innerHTML=head+signInBox('Sign in to add friends','Then you can chat, share quizzes and play chess together.');return}
+  if(!signedUser()){app.innerHTML=head+signInBox('Sign in to add friends','Then you can chat, send a quiz, and play chess or Pokémon cards together.');return}
   if(FR.rows==null&&!FR.busy)friendsLoad();
   const link=FR.code?siteURL()+'?friend='+FR.code:'';
   const av=n=>`<span class="adm-av">${esc(String(n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
@@ -114,14 +116,15 @@ function friendsPage(){
       <form id="fr-send" class="fr-send"><input id="fr-text" maxlength="1000" placeholder="Message ${esc(n)}" aria-label="Message ${esc(n)}" autocomplete="off"><button class="btn" type="submit" aria-label="Send">Send</button></form></section>`;
     document.getElementById('fr-send').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('fr-text');frChatSend(input.value);input.value='';input.focus()});
     frChatStart(chatFriend.uid);frChatPaint();
-    document.getElementById('fr-text')?.focus({preventScroll:true});
+    if(matchMedia('(pointer:fine)').matches)document.getElementById('fr-text')?.focus({preventScroll:true}); // on a phone the keyboard would cover the chat
     return;
   }
   if(FRCHAT.uid)frChatStop();
   const row=r=>{const n=r.name||'Friend',unread=FR.last?.[r.uid];
     if(FR.del===r.uid)return `<div class="fr-row fr-confirm" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>Remove ${esc(n)}?</b><span class="mut">You can add them again with their code.</span></div><div class="adm-act"><button class="chip fr-danger" data-a="fr-remove-yes" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Remove</button><button class="chip" data-a="fr-remove-no">Cancel</button></div></div>`;
     return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(frInviteOf(unread)?'Invited you to play '+frInviteOf(unread).name:String(unread).slice(0,70)):esc(frScoreLine(r.uid)||since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button>${FEAT.games?`<details class="sem-filter fr-menu"><summary class="chip">${ic('gamepad')} Play</summary><div>${FR_GAMES.map(g=>playBtn(r,g)).join('')}</div></details>`:''}<details class="sem-filter fr-menu"><summary class="chip fr-ico" title="More" aria-label="More for ${esc(n)}">⋯</summary><div><button class="chip" data-a="fr-nudge" data-uid="${esc(r.uid)}" data-name="${esc(n)}">${ic('bell')} Nudge</button><button class="chip fr-x2" data-a="fr-report" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Report</button><button class="chip fr-x2" data-a="fr-block" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Block</button><button class="chip fr-x2" data-a="fr-remove" data-uid="${esc(r.uid)}">${ic('trash')} Remove</button></div></details></div></div>`};
-  const list=FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
+  const list=FR.bad&&!FR.rows?.length?`<div class="fr-empty"><p style="margin:0 0 12px" role="alert">${esc(FR.bad)}</p><button class="btn" data-a="fr-refresh">Try again</button></div>`
+    :FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
     :FR.rows.length?`<div class="fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
     :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0">Share your invite link below. When they open it and sign in, you're friends.</p></div>`;
   app.innerHTML=head+`${FR.msg?`<p class="fr-msg" role="status">${esc(FR.msg)}</p>`:''}${inv}

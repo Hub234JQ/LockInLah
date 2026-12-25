@@ -93,16 +93,18 @@ function frChatStart(uid){
     FRCHAT.err='';FRCHAT.msgs=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));frChatPaint();
   },e=>{FRCHAT.err=e?.code||'error';frChatPaint()});
 }
+/* web addresses in a message can be tapped; everything else stays plain text */
+const frLinks=text=>String(text||'').split(/(https?:\/\/[^\s<>"']+)/g).map((part,i)=>{if(i%2===0)return esc(part);const end=part.match(/[.,!?)]*$/)[0],url=part.slice(0,part.length-end.length);return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(url)}</a>${esc(end)}`}).join('');
 function frChatPaint(){
   const box=document.getElementById('fr-msgs');if(!box||!FRCHAT.uid)return;
   const me=SY.user.uid;
-  if(FRCHAT.err){box.innerHTML=`<p class="mut fr-chat-empty">Chat could not load (${esc(FRCHAT.err)}). If this keeps happening, the Firestore rules need publishing.</p>`;return}
+  if(FRCHAT.err){box.innerHTML=`<p class="mut fr-chat-empty">${esc(frOops('The chat could not load',{code:FRCHAT.err}))}</p>`;return}
   if(!FRCHAT.unsub&&!FRCHAT.msgs.length)return;
   let lastDay='';
   box.innerHTML=FRCHAT.msgs.length?FRCHAT.msgs.map(m=>{
     const t=m.at?.toDate?.(),mine=m.from===me,day=t?t.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}):'';
     const sep=day&&day!==lastDay?`<p class="fr-day">${esc(day)}</p>`:'';if(day)lastDay=day;
-    return `${sep}<div class="fr-bub${mine?' me':''}">${frInviteHTML(m,mine)||`<p>${esc(m.text)}</p>`}<small>${t?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sending…'}</small></div>`}).join('')
+    return `${sep}<div class="fr-bub${mine?' me':''}">${frInviteHTML(m,mine)||`<p>${frLinks(m.text)}</p>`}<small>${t?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sending…'}</small></div>`}).join('')
     :`<p class="mut fr-chat-empty">No messages yet. Say hi 👋</p>`;
   box.scrollTop=box.scrollHeight;
   const seen=ls.get(CHAT_SEEN,{});seen[chatId(FRCHAT.uid)]=Date.now();ls.set(CHAT_SEEN,seen);
@@ -113,7 +115,7 @@ async function frChatSend(text){
   if(!AGREE.ok()&&!window.claude?.use){agreeCard();FRCHAT.hold=text;const input=document.getElementById('fr-text');setTimeout(()=>{if(input)input.value=text});return}
   const fs=SY.fs;
   try{await fs.addDoc(fs.collection(SY.db,'chats',chatId(FRCHAT.uid),'messages'),{from:SY.user.uid,text,at:fs.serverTimestamp()})}
-  catch(e){FRCHAT.err=e?.code||'error';frChatPaint()}
+  catch(e){const input=document.getElementById('fr-text');if(input&&!input.value)input.value=text;tellUser('Message not sent',frOops('Your words are still in the box',e))} // nothing typed is lost
 }
 /* newest message per friend, for the unread dot */
 async function frLoadLast(){

@@ -140,6 +140,8 @@
     signal?.throwIfAborted();
     /* read, but not about the question after all */
     const good = list.filter(x => !(x.fit < .6) && (x.k !== 'web' || x.score > .75)); if (good.length > 2) list = good;
+    /* pages that could not be opened are only worth showing when there is little else */
+    if (list.filter(x => x.full && x.k !== 'note').length > 3) list = list.filter(x => x.full || x.k === 'news' || x.k === 'note');
     list = [...list.filter(x => x.full && x.k !== 'note' || x.k === 'news'), ...list.filter(x => !x.full && x.k !== 'news')].concat(list.filter(x => x.k === 'note')).sort((a, b) => (b.k === 'note') - (a.k === 'note'));
     const sources = list.filter(x => x.x && x.x.length > 40).map(x => ({ t: x.t.slice(0, 160), u: x.u, s: x.s, k: x.k, at: x.at || 0, img: x.img || '', x: x.full && x.x.length > room && x.k !== 'note' ? pieces(x.x.replace(/([.!?]) (?=[A-Z])/g, '$1\n\n'), w, room, q).text || x.x.slice(0, room) : x.x.slice(0, room) }));
     /* pages that were read come first, so [1] is the best one */
