@@ -4761,6 +4761,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   #app .dashboard-head{gap:6px 4px}#app .dashboard-head :is(h2,h1){font-size:25px}#app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 0}
   #app .dashboard-head:not(.d2-cover) p.mut{display:none}
   .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
+  #app .d2-own.d2-one{order:1;flex:none!important;width:auto}
+  #app .fx-head.d2-head{flex-wrap:wrap}#app .fx-head.d2-head .fx-head-l{flex:1 1 0}#app .fx-head.d2-head .fx-sub:not(:has(span)),.fx-sub i:has(+.fx-count){display:none}#app .mg-head.d2-head{flex-wrap:nowrap}
   .d2-find{border:0;width:44px;height:44px;padding:0;justify-content:center;color:var(--ink)}.d2-find :is(span,kbd){display:none}
   .d2-ib{width:44px;height:44px}
 }}
@@ -29603,7 +29605,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=463; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=464; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41003,7 +41005,7 @@ const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     'The phone menu is the same everywhere, Manga too: Home is first and Profile is last',
-    'Files and Anime Watch have a back button',
+    'Files and Anime Watch have a back button, and Files has search and alerts at the top',
     'Timetable, Daily Quiz and Tracker are less crowded on a phone. Timetable: tests or projects only is now inside Filter',
     'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
@@ -47270,10 +47272,12 @@ const ndCta=(say,win,attrs)=>`<button type="button" class="btn d2-cta" ${attrs}>
 
 /* ---------- top of a page: title, search, bell ---------- */
 function ndTop(){
-  const head=app.querySelector('.dashboard-head');if(!head||head.querySelector('.d2-find')||VIEW==='gate')return;
+  const head=app.querySelector('.dashboard-head')||app.querySelector('.mg-head,.fx-head');if(!head||head.querySelector('.d2-find')||VIEW==='gate')return;
+  if(head.matches('.fx-head')&&typeof FX==='object'&&FX.src&&FX.mobHide&&mobileNav.matches)return; // an open file on a phone needs the room
   if(head.closest('.d2-cover')||head.classList.contains('d2-cover'))return;
   const own=[...head.children].filter(x=>!x.matches('.backbtn,h1,h2,p,.project-strip,.set-tabs')&&!x.querySelector('h1,h2')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
-  bell?.remove();if(own){own.classList.add('d2-own');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
+  head.classList.add('d2-head');
+  bell?.remove();if(own){own.classList.add('d2-own');/* one small icon stays beside the title */const one=own.querySelectorAll('button,summary,a,select,input');if(one.length===1&&!own.textContent.trim())own.classList.add('d2-one');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
   /* tabs get a line of their own under the title */
   const tabs=[...head.children].find(x=>x.matches('.project-strip,.set-tabs'));if(tabs)head.after(tabs);
   if(signedOutVisitor())return;
