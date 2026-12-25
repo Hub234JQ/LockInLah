@@ -846,7 +846,7 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 @media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}`;
     document.head.append(st);
   }
-  const I = { image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/>', back: '<path d="M19 12H5m6-7-7 7 7 7"/>',
+  const I = { look: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>', image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/>', back: '<path d="M19 12H5m6-7-7 7 7 7"/>',
     log: '<path d="M4 6h16M4 12h16M4 18h10"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     send: '<path d="M12 19V5M6 11l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', new: '<path d="M12 5v14M5 12h14"/>',
@@ -1722,6 +1722,7 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
   }
   function act(b) {
     const a = b.dataset.noe;
+    if (a === 'search') return window.reviAnswers?.open();
     if (a === 'art-setup') {
       if (S.drawer !== 'set') openDrawer('set');
       $('#noe-art').open=true; $('#art-find').focus();
@@ -1777,6 +1778,7 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
   document.addEventListener('visibilitychange', () => { if (!V.root) return; if (document.hidden) earOff(); else earSoon(); });
 
   /* the chat's mic button: open this page (if needed) and start listening */
+  window.reviKit = { context, when, sayWhen, findPage, plain }; // the search page (revi-answers.js) uses these too
   window.reviInSession = () => !!S.session;
   window.reviTemporary = q => { if (V.root && q) askNoema(q); };
   window.reviTalk = () => { if (V.root) listen(); };
@@ -1786,7 +1788,7 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
     if (V.root) leave(); css(); if (CFG.voice) voices(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}<select id="noe-display" aria-label="Look" title="Look"><option value="classic">Classic</option><option value="cinematic"${CFG.display === 'cinematic' ? ' selected' : ''}>Cinematic</option>${window.reviAnime ? `<option value="anime"${CFG.display === 'anime' ? ' selected' : ''}>Anime</option>` : ''}</select>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns">${window.aiServer?.slot('mini') || ''}<select id="noe-display" aria-label="Look" title="Look"><option value="classic">Classic</option><option value="cinematic"${CFG.display === 'cinematic' ? ' selected' : ''}>Cinematic</option>${window.reviAnime ? `<option value="anime"${CFG.display === 'anime' ? ' selected' : ''}>Anime</option>` : ''}</select>${window.reviAnswers ? btn('search', 'look', 'Search with sources') : ''}${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>

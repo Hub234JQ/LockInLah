@@ -7606,6 +7606,20 @@ function makeGemini(key){
     const t=await call(c,true,o.best?GMODELS[0]:'',o.signal);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }
+/* Google Search inside Gemini, for Revi's search page. Only this one model searches free of charge (500 a day), and Google gives it only to keys that used Gemini 2.5 before.
+   Any refusal: not asked again today, and Revi uses the free web sources instead. Gives { text with [1] numbers, src, queries, chips } or null */
+const GSEARCH='gemini-2.5-flash-lite',GNO='rq-gemini-search-off';
+async function geminiSearch(prompt,signal){
+  const key=ls.get(GKEY,'');if(!key||ls.get(GNO,'')===ptDay())return null;
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GSEARCH+':generateContent',{method:'POST',signal:requestSignal(AbortSignal.timeout(25000),signal),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{maxOutputTokens:1600,temperature:.3}})})}catch(e){signal?.throwIfAborted();return null}
+  if(!r.ok){if(r.status<500)ls.set(GNO,ptDay());return null}
+  useCount(GSEARCH);const c=(await r.json()).candidates?.[0],g=c?.groundingMetadata||{},text=(c?.content?.parts||[]).map(p=>p.text||'').join('');if(!text)return null;
+  /* Google says which piece of the answer (counted in bytes) came from which page */
+  const src=[],num=(g.groundingChunks||[]).map(k=>{const u=/^https:\/\//.test(k.web?.uri||'')?k.web.uri:'',t=k.web?.title||'';if(!u)return 0;let i=src.findIndex(s=>s.t===t);if(i<0)i=src.push({t,u,s:t,k:'web',x:'',at:0})-1;return i+1});
+  let bytes=new TextEncoder().encode(text);const cuts=(g.groundingSupports||[]).map(s=>({at:s.segment?.endIndex||0,say:s.segment?.text||'',n:[...new Set((s.groundingChunkIndices||[]).map(i=>num[i]).filter(Boolean))].slice(0,3)})).filter(s=>s.at&&s.n.length).sort((a,b)=>b.at-a.at),out=[];let end=bytes.length;const dec=new TextDecoder();
+  for(const s of cuts){for(const n of s.n)src[n-1].x=src[n-1].x||s.say.replace(/[*_#]/g,'').slice(0,220);if(s.at>end)continue;out.unshift(s.n.map(n=>'['+n+']').join(''),dec.decode(bytes.slice(s.at,end)));end=s.at}
+  out.unshift(dec.decode(bytes.slice(0,end)));return{text:out.join(''),src,queries:(g.webSearchQueries||[]).slice(0,4),chips:String(g.searchEntryPoint?.renderedContent||'')};
+}
 /* Claude (Anthropic API, the student's own key, called straight from the browser) */
 function makeClaude(key){
   async function call(messages,json,signal){
@@ -8159,8 +8173,8 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
 function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
-function openReviPage(talk,question){
-  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
+function openReviPage(talk,question,search){
+  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(search)question?window.reviAnswers?.asks(question):window.reviAnswers?.open();else if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
   if(!toolShouldPin('chatpanel'))chatClose();
   if(!CHAT_POPPING)return go();
   window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
@@ -8288,6 +8302,7 @@ function clearQuestionChats(key,ids){
   if(KEY===key&&CHAT.id&&(!ids||ids.includes(CHAT.id)))CHAT.removed=true;
 }
 function expireChatHistory(){
+  window.reviAnswers?.tidy();
   const cutoff=chatCutoff();if(!cutoff)return;
   const keys=new Map();
   for(const key of localKeys('amlq-')){
@@ -29909,7 +29924,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=475; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=476; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41458,6 +41473,8 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    ['Revi now searches the web first and answers with numbered sources. Tap a number to see where it comes from, then ask a follow-up','ask'],
+    'Revi: pick where it looks (web, my notes, papers, forums, news), press Deep for a longer answer, and find old questions in Library. The talking page is under Voice',
     ['Chess: clearer pieces, a game that is not finished stays when you leave or reload, and more kinds of draw','chess'],
     ['Mines: Medium and Hard fit a phone. Hold a square to put one flag','mines'],
     ['Anime quiz: the picture, the four answers and Next fit on one phone screen','animequiz'],
@@ -41612,7 +41629,7 @@ const HELP_GUIDE=[
   ['folder','Your files',['On a laptop, open <b>Files</b> and link your study folder to read notes, slides, PDFs and Excel sheets here.','Click inside a Markdown note to edit it. <b>Ctrl Z</b> undoes, <b>Ctrl F</b> finds.','Your files stay on your device unless you sync or pin them.']],
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
-  ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu and type a question. Revi searches the web, reads the best pages and writes a short answer with small numbers. Tap a number to see the page it comes from.','<b>Links</b> lists every source, <b>Pictures</b> and <b>Videos</b> show more. Type under the answer to ask a follow-up: Revi remembers what you are talking about.','Beside the box, choose where to look: Web, My notes, Papers, Forums, News or No search. <b>Deep</b> looks in more places and writes a longer answer, so it takes longer.','<b>Library</b> keeps your questions on all your devices. Delete one with its bin, or set how long they stay in Settings → AI → Chat history.','Without an AI you still get the best links and what they say. With one, Revi writes the answer. Always check important facts by opening the source.','Press <b>Voice</b> for the talking page: press the microphone and speak, and it answers on screen and out loud. It also reads out your day, and draws pictures. The magnifier there brings you back.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','In the small chat, <b>⋯ → Search with sources</b> sends what you typed to this page.','Using LM Studio on a Windows laptop? Press the power button at the top of the talking page to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI.']],
   ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
@@ -41632,7 +41649,8 @@ const HELP_CARDS=[
   ['notes','Notes','Notes → type it → Enter','Notes',0,'study'],
   ['files','Files','Files → Link folder → pick a file','Files',0,'study'],
   ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
-  ['revi','Revi','Hold the round button, or Revi in the menu','Revi',1,'study'],
+  ['ask','Revi: ask with sources','Revi → type a question → Enter','Revi',0,'study'],
+  ['revi','Revi: small chat','Hold the round button','Revi',1,'study'],
   ['lang','Languages','Study → Languages → Start Lesson','Language Learning',0,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
   ['daily','Daily Read','Study → Daily Read','Daily Read',1,'study'],
@@ -42042,7 +42060,7 @@ window.aiBridge={
   signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
   base:AW_EPORNER,mixed:AW_P1_MIXED_FORMAT,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
-}),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+}),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',google:()=>FEAT.ai&&provNow()==='gemini'&&ls.get(GKEY,'')&&ls.get(GNO,'')!==ptDay()?geminiSearch:null,backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   prepareImage:chImg,format:md,clean:esc,coinTest:()=>[-50,'abc',Infinity,NaN].every(n=>coinAmount(n)===0),
   /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
   askLocal:(messages,o)=>makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o}),
@@ -43846,7 +43864,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- the same list changed on two devices: keep both changes ----------
    Before the first change here, the copy that the server also has is kept as the base (amlq-sync-b:<key>).
    When another device's copy arrives, base + mine + theirs are put together, so nothing is lost. */
-const SYNC_MIX=/^amlq-(?:ideas|daily-notes|weekly-classes|off-weeks-v1|tracker|courts|anime-list|list-gone|manga-(?:list|lib|prog|shelves|shelfmap|pins)|manga-private:.+|fun-folders-v1|kk-(?:favs|playlist)|bus-favs|dir-saved|fx-stars|book-colors|proj-pins|lang-v1|aw-pos|nt-days|nt-tt-seen|timeline:.+|.+:(?:p|quiz-sets|gen|bank))$/;
+const SYNC_MIX=/^amlq-(?:ideas|revi-lib|daily-notes|weekly-classes|off-weeks-v1|tracker|courts|anime-list|list-gone|manga-(?:list|lib|prog|shelves|shelfmap|pins)|manga-private:.+|fun-folders-v1|kk-(?:favs|playlist)|bus-favs|dir-saved|fx-stars|book-colors|proj-pins|lang-v1|aw-pos|nt-days|nt-tt-seen|timeline:.+|.+:(?:p|quiz-sets|gen|bank))$/;
 const SYNC_BASE='amlq-sync-b:',SYNC_BASE_MAX=400000;
 /* one list: the thing that tells its items apart, or null */
 function syncItemKey(lists){
@@ -48260,14 +48278,14 @@ function rvPanel(pan){
   $('#chclose').before(more);
   /* everything that is not needed for asking lives under ⋯ */
   const menu=ndEl('div','rv-menu'),row=(b,label)=>{b.className='rv-mi';b.innerHTML=label;return b};menu.id='rvmenu';menu.hidden=true;
-  const page=row(ndEl('button'),'Open Revi’s page');page.type='button';page.dataset.rv='page';
+  const page=row(ndEl('button'),'Search with sources');page.type='button';page.dataset.rv='page';
   $('#chsplit').className='rv-mi';
   const model=$('#chmod');model.classList.add('rv-model');
   menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),page,row($('#chclr'),'Clear chats'),model,ndEl('div','rv-tools'));
   const core=ndEl('div','rv-core','<canvas data-core="big"></canvas>');core.setAttribute('aria-hidden','true');
   head.after(menu,core);
   more.onclick=()=>rvMenu();
-  menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tool=b.dataset.tool;rvMenu(false);if(b.dataset.rv==='page')openReviPage();else if(tool)rvAway(()=>fabPick(tool))});
+  menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tool=b.dataset.tool;rvMenu(false);if(b.dataset.rv==='page'){const t=document.getElementById('askin'),q=(t?.value||'').trim();if(t)t.value='';openReviPage(false,q,true)}else if(tool)rvAway(()=>fabPick(tool))});
   pan.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('.rv-menu,#rvmore'))rvMenu(false)});
   pan.addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();if(!menu.hidden){rvMenu(false);more.focus()}else{chatClose();document.getElementById('menufab')?.focus({preventScroll:true})}});
   /* phones: keep the window above the keyboard, and pull it down to close */
@@ -48768,7 +48786,7 @@ if(!GATE)enterApp();
 </script>
 <template id="privacy-policy-content">
     <article class="privacy-content">
-      <p class="privacy-updated">Updated <time datetime="2026-12-24">24 December 2026</time></p>
+      <p class="privacy-updated">Updated <time datetime="2026-12-25">25 December 2026</time></p>
       <p class="privacy-intro">Your LockInLah account syncs study data across devices. See what data we collect and share, and how to manage or delete it.</p>
       <nav class="privacy-topics" aria-labelledby="privacy-topics-title">
         <p id="privacy-topics-title" class="privacy-topics-title">On this page</p>
@@ -48792,7 +48810,7 @@ if(!GATE)enterApp();
       <p>Google sign-in provides basic account information. LockInLah does not request access to Gmail, Drive, contacts or calendars. LockInLah does not sell Google account information or use it for advertising.</p>
 
       <h2 id="privacy-study" tabindex="-1">Study data and social features</h2>
-      <p>While you’re signed in, Firebase can save your study projects, imported note text, tracker entries, timetable dates, quiz answers and progress, Revi chats and settings. Firestore access rules restrict private study data to its owner through the app. The project operator can access data stored in Firebase for administration and support.</p>
+      <p>While you’re signed in, Firebase can save your study projects, imported note text, tracker entries, timetable dates, quiz answers and progress, Revi chats, the questions you ask on Revi’s page with their answers and links, and settings. Firestore access rules restrict private study data to its owner through the app. The project operator can access data stored in Firebase for administration and support.</p>
       <p>Other players can see information you share in live games, such as your display name and scores. A guest nickname and temporary Firebase account can identify you in an online game. Leaderboards display names and scores. You can hide your leaderboard entries in Profile. When you use Help to submit feedback, the site sends your message, account ID, display name, app page, browser details and app version to the site operator.</p>
 
       <h2 id="privacy-device" tabindex="-1">Files, storage and permissions</h2>
@@ -48822,7 +48840,8 @@ if(!GATE)enterApp();
         <li><strong>Anime and manga:</strong> AniList, MyAnimeList (Jikan), Kitsu, AnimeThemes, MangaDex and other catalogs you open, some through the site’s own Cloudflare Worker. They receive titles you search or open, or the user name you type to bring your list over. If you link a Kitsu or AniList account, your progress is sent there and brought back. The Kitsu sign-in stays on your device and its password is not kept. An AniList token is saved with your settings.</li>
         <li><strong>Pokémon cards:</strong> TCGdex, Pokémon TCG images and Frankfurter exchange rates. They receive card names only.</li>
         <li><strong>Maps and buses:</strong> OneMap, Photon, OpenStreetMap routing, BusRouter and LTA. They receive places, points and stops you look up.</li>
-        <li><strong>Pictures and web search:</strong> Wikipedia, Openverse, Serper and Jina Reader. They receive your search words or the link you open.</li>
+        <li><strong>Pictures and web search:</strong> Wikipedia, Wikimedia Commons, Openverse, Serper and Jina Reader. They receive your search words or the link you open.</li>
+        <li><strong>Revi’s search:</strong> Mwmbl, Wikipedia, Stack Exchange, Hacker News (Algolia), Crossref, Europe PMC and Jina Reader. They receive your question or its main words, and the addresses of the pages to read. If Gemini is your AI, Google Search inside Gemini receives the question instead. Questions about your own notes, classes or results are not searched. Choose <strong>No search</strong> or <strong>My notes</strong> beside the question box to keep a question off the web.</li>
         <li><strong>Reminders:</strong> the site’s own Cloudflare Worker and your browser’s push service. They receive reminder times and text.</li>
         <li><strong>Embedded players and links:</strong> an outside video or picture site you open from the app follows its own policy.</li>
       </ul>
@@ -48882,7 +48901,9 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
 <script src="./frontend/js/revi-anime.js?v=5" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=35" defer></script>
+<script src="./frontend/js/noema.js?v=36" defer></script>
+<script src="./frontend/js/revi-search.js?v=1" defer></script>
+<script src="./frontend/js/revi-answers.js?v=1" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=5" defer></script>
 <script src="./frontend/js/guide.js?v=3" defer></script>
 <script src="./frontend/js/site-debug.js?v=8" defer></script>

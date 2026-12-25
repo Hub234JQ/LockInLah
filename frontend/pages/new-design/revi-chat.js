@@ -86,14 +86,14 @@ function rvPanel(pan){
   $('#chclose').before(more);
   /* everything that is not needed for asking lives under ⋯ */
   const menu=ndEl('div','rv-menu'),row=(b,label)=>{b.className='rv-mi';b.innerHTML=label;return b};menu.id='rvmenu';menu.hidden=true;
-  const page=row(ndEl('button'),'Open Revi’s page');page.type='button';page.dataset.rv='page';
+  const page=row(ndEl('button'),'Search with sources');page.type='button';page.dataset.rv='page';
   $('#chsplit').className='rv-mi';
   const model=$('#chmod');model.classList.add('rv-model');
   menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),page,row($('#chclr'),'Clear chats'),model,ndEl('div','rv-tools'));
   const core=ndEl('div','rv-core','<canvas data-core="big"></canvas>');core.setAttribute('aria-hidden','true');
   head.after(menu,core);
   more.onclick=()=>rvMenu();
-  menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tool=b.dataset.tool;rvMenu(false);if(b.dataset.rv==='page')openReviPage();else if(tool)rvAway(()=>fabPick(tool))});
+  menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tool=b.dataset.tool;rvMenu(false);if(b.dataset.rv==='page'){const t=document.getElementById('askin'),q=(t?.value||'').trim();if(t)t.value='';openReviPage(false,q,true)}else if(tool)rvAway(()=>fabPick(tool))});
   pan.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('.rv-menu,#rvmore'))rvMenu(false)});
   pan.addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();if(!menu.hidden){rvMenu(false);more.focus()}else{chatClose();document.getElementById('menufab')?.focus({preventScroll:true})}});
   /* phones: keep the window above the keyboard, and pull it down to close */

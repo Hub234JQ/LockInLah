@@ -207,8 +207,8 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
 function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
-function openReviPage(talk,question){
-  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
+function openReviPage(talk,question,search){
+  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(search)question?window.reviAnswers?.asks(question):window.reviAnswers?.open();else if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
   if(!toolShouldPin('chatpanel'))chatClose();
   if(!CHAT_POPPING)return go();
   window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
@@ -336,6 +336,7 @@ function clearQuestionChats(key,ids){
   if(KEY===key&&CHAT.id&&(!ids||ids.includes(CHAT.id)))CHAT.removed=true;
 }
 function expireChatHistory(){
+  window.reviAnswers?.tidy();
   const cutoff=chatCutoff();if(!cutoff)return;
   const keys=new Map();
   for(const key of localKeys('amlq-')){

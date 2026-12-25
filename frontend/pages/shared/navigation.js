@@ -218,7 +218,7 @@ window.aiBridge={
   signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
   base:AW_EPORNER,mixed:AW_P1_MIXED_FORMAT,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
-}),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+}),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',google:()=>FEAT.ai&&provNow()==='gemini'&&ls.get(GKEY,'')&&ls.get(GNO,'')!==ptDay()?geminiSearch:null,backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   prepareImage:chImg,format:md,clean:esc,coinTest:()=>[-50,'abc',Infinity,NaN].every(n=>coinAmount(n)===0),
   /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
   askLocal:(messages,o)=>makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o}),

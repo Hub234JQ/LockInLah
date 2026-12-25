@@ -109,6 +109,20 @@ function makeGemini(key){
     const t=await call(c,true,o.best?GMODELS[0]:'',o.signal);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }
+/* Google Search inside Gemini, for Revi's search page. Only this one model searches free of charge (500 a day), and Google gives it only to keys that used Gemini 2.5 before.
+   Any refusal: not asked again today, and Revi uses the free web sources instead. Gives { text with [1] numbers, src, queries, chips } or null */
+const GSEARCH='gemini-2.5-flash-lite',GNO='rq-gemini-search-off';
+async function geminiSearch(prompt,signal){
+  const key=ls.get(GKEY,'');if(!key||ls.get(GNO,'')===ptDay())return null;
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GSEARCH+':generateContent',{method:'POST',signal:requestSignal(AbortSignal.timeout(25000),signal),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{maxOutputTokens:1600,temperature:.3}})})}catch(e){signal?.throwIfAborted();return null}
+  if(!r.ok){if(r.status<500)ls.set(GNO,ptDay());return null}
+  useCount(GSEARCH);const c=(await r.json()).candidates?.[0],g=c?.groundingMetadata||{},text=(c?.content?.parts||[]).map(p=>p.text||'').join('');if(!text)return null;
+  /* Google says which piece of the answer (counted in bytes) came from which page */
+  const src=[],num=(g.groundingChunks||[]).map(k=>{const u=/^https:\/\//.test(k.web?.uri||'')?k.web.uri:'',t=k.web?.title||'';if(!u)return 0;let i=src.findIndex(s=>s.t===t);if(i<0)i=src.push({t,u,s:t,k:'web',x:'',at:0})-1;return i+1});
+  let bytes=new TextEncoder().encode(text);const cuts=(g.groundingSupports||[]).map(s=>({at:s.segment?.endIndex||0,say:s.segment?.text||'',n:[...new Set((s.groundingChunkIndices||[]).map(i=>num[i]).filter(Boolean))].slice(0,3)})).filter(s=>s.at&&s.n.length).sort((a,b)=>b.at-a.at),out=[];let end=bytes.length;const dec=new TextDecoder();
+  for(const s of cuts){for(const n of s.n)src[n-1].x=src[n-1].x||s.say.replace(/[*_#]/g,'').slice(0,220);if(s.at>end)continue;out.unshift(s.n.map(n=>'['+n+']').join(''),dec.decode(bytes.slice(s.at,end)));end=s.at}
+  out.unshift(dec.decode(bytes.slice(0,end)));return{text:out.join(''),src,queries:(g.webSearchQueries||[]).slice(0,4),chips:String(g.searchEntryPoint?.renderedContent||'')};
+}
 /* Claude (Anthropic API, the student's own key, called straight from the browser) */
 function makeClaude(key){
   async function call(messages,json,signal){

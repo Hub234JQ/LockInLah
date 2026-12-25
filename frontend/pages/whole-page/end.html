@@ -2,7 +2,7 @@
 </script>
 <template id="privacy-policy-content">
     <article class="privacy-content">
-      <p class="privacy-updated">Updated <time datetime="2026-12-24">24 December 2026</time></p>
+      <p class="privacy-updated">Updated <time datetime="2026-12-25">25 December 2026</time></p>
       <p class="privacy-intro">Your LockInLah account syncs study data across devices. See what data we collect and share, and how to manage or delete it.</p>
       <nav class="privacy-topics" aria-labelledby="privacy-topics-title">
         <p id="privacy-topics-title" class="privacy-topics-title">On this page</p>
@@ -26,7 +26,7 @@
       <p>Google sign-in provides basic account information. LockInLah does not request access to Gmail, Drive, contacts or calendars. LockInLah does not sell Google account information or use it for advertising.</p>
 
       <h2 id="privacy-study" tabindex="-1">Study data and social features</h2>
-      <p>While you’re signed in, Firebase can save your study projects, imported note text, tracker entries, timetable dates, quiz answers and progress, Revi chats and settings. Firestore access rules restrict private study data to its owner through the app. The project operator can access data stored in Firebase for administration and support.</p>
+      <p>While you’re signed in, Firebase can save your study projects, imported note text, tracker entries, timetable dates, quiz answers and progress, Revi chats, the questions you ask on Revi’s page with their answers and links, and settings. Firestore access rules restrict private study data to its owner through the app. The project operator can access data stored in Firebase for administration and support.</p>
       <p>Other players can see information you share in live games, such as your display name and scores. A guest nickname and temporary Firebase account can identify you in an online game. Leaderboards display names and scores. You can hide your leaderboard entries in Profile. When you use Help to submit feedback, the site sends your message, account ID, display name, app page, browser details and app version to the site operator.</p>
 
       <h2 id="privacy-device" tabindex="-1">Files, storage and permissions</h2>
@@ -56,7 +56,8 @@
         <li><strong>Anime and manga:</strong> AniList, MyAnimeList (Jikan), Kitsu, AnimeThemes, MangaDex and other catalogs you open, some through the site’s own Cloudflare Worker. They receive titles you search or open, or the user name you type to bring your list over. If you link a Kitsu or AniList account, your progress is sent there and brought back. The Kitsu sign-in stays on your device and its password is not kept. An AniList token is saved with your settings.</li>
         <li><strong>Pokémon cards:</strong> TCGdex, Pokémon TCG images and Frankfurter exchange rates. They receive card names only.</li>
         <li><strong>Maps and buses:</strong> OneMap, Photon, OpenStreetMap routing, BusRouter and LTA. They receive places, points and stops you look up.</li>
-        <li><strong>Pictures and web search:</strong> Wikipedia, Openverse, Serper and Jina Reader. They receive your search words or the link you open.</li>
+        <li><strong>Pictures and web search:</strong> Wikipedia, Wikimedia Commons, Openverse, Serper and Jina Reader. They receive your search words or the link you open.</li>
+        <li><strong>Revi’s search:</strong> Mwmbl, Wikipedia, Stack Exchange, Hacker News (Algolia), Crossref, Europe PMC and Jina Reader. They receive your question or its main words, and the addresses of the pages to read. If Gemini is your AI, Google Search inside Gemini receives the question instead. Questions about your own notes, classes or results are not searched. Choose <strong>No search</strong> or <strong>My notes</strong> beside the question box to keep a question off the web.</li>
         <li><strong>Reminders:</strong> the site’s own Cloudflare Worker and your browser’s push service. They receive reminder times and text.</li>
         <li><strong>Embedded players and links:</strong> an outside video or picture site you open from the app follows its own policy.</li>
       </ul>
@@ -116,7 +117,9 @@
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
 <script src="./frontend/js/revi-anime.js?v=5" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=35" defer></script>
+<script src="./frontend/js/noema.js?v=36" defer></script>
+<script src="./frontend/js/revi-search.js?v=1" defer></script>
+<script src="./frontend/js/revi-answers.js?v=1" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=5" defer></script>
 <script src="./frontend/js/guide.js?v=3" defer></script>
 <script src="./frontend/js/site-debug.js?v=8" defer></script>
