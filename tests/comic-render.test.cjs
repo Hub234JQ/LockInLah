@@ -43,3 +43,17 @@ test('pausing between panels preserves the current job and resumes once',async()
  await c.comicRun();assert.deepEqual(done,[1]);
  c.comicHold(false);await c.comicRun();assert.deepEqual(done,[1,2]);
 });
+test('panel directions are scoped to the enabled editor and override automatic framing',()=>{
+ const c=setup(),scene={id:'s'},duo=[...cast,{name:'B',look:'man with black hair'}];
+ vm.runInNewContext("COMIC_EDIT='s'",c);
+ assert.doesNotMatch(c.comicPageHTML([panel],cast,scene),/data-cm-f="direction"/);
+ const selected={...panel,direction:'kiss'};
+ assert.match(c.comicPageHTML([selected],duo,scene,true),/value="kiss" selected/);
+ assert.match(c.comicPrompt(selected,duo,{adult:true}),/two faces in profile/);
+ assert.throws(()=>c.comicPrompt(selected,cast,{adult:true}),/two adult characters/);
+ assert.doesNotMatch(c.comicPrompt(selected,duo),/two faces in profile/);
+ assert.equal(c.comicSceneDirection({...panel,picture:'a kiss'} )[0],'kiss');
+ assert.equal(c.comicSceneDirection({...panel,picture:'no kiss'} )[0],'portrait');
+ assert.equal(c.comicSceneDirection({...panel,direction:'invalid'})[0],'portrait');
+ assert.throws(()=>c.comicPrompt(selected,[...cast,{name:'B',look:'teenager'}],{adult:true}));
+});
