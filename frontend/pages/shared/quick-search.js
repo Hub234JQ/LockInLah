@@ -2,14 +2,21 @@
 const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
   const list=[
-    {t:'Project overview',k:'home dashboard timeline',cat:'Page',ic:'folder',go:()=>overviewPage()},
-    {t:'Quiz (Study)',k:'study practice questions labs',cat:'Page',ic:'book',go:()=>openScheduledQuiz()},
-    {t:'Projects',k:'switch new import notes',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
-    {t:'Files & Obsidian Vault',k:'files markdown obsidian vault notes pdf',cat:'Page',ic:'folder',go:()=>filesPage()},
-    {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',go:()=>trackerPage()},
-    {t:'All Timetables',k:'calendar semester schedule exams hbl y2s2 all projects',cat:'Page',ic:'calendar',go:()=>timetablePage()},
-    {t:'Note',k:'today tomorrow todo tasks reminders daily notes',cat:'Page',ic:'file',go:()=>notePage()},
-    {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',go:()=>gamesPage()},
+    {t:'Overview',k:'project home dashboard timeline today next',cat:'Page',ic:'home',v:'overview',go:()=>overviewPage()},
+    {t:'Quiz',k:'study practice questions labs revise',cat:'Page',ic:'book',v:'home',go:()=>openScheduledQuiz()},
+    {t:'Projects',k:'switch new import notes module subject',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
+    {t:'Files',k:'markdown obsidian vault notes pdf',cat:'Page',ic:'folder',v:'files',go:()=>filesPage()},
+    {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',v:'tracker',go:()=>trackerPage()},
+    {t:'Timetable',k:'calendar semester schedule exams hbl y2s2 all projects class',cat:'Page',ic:'calendar',v:'timetable',go:()=>timetablePage()},
+    {t:'Notes',k:'today tomorrow todo tasks reminders daily note',cat:'Page',ic:'file',v:'note',go:()=>notePage()},
+    {t:'Revi',k:'ai chat voice talk assistant ask noema',cat:'Page',ic:'sparkles',v:'noema'},
+    {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',v:'games'},
+    {t:'Pocket TCG',k:'pokemon cards packs battle deck',cat:'Game',ic:'star',v:'tcg'},
+    {t:'Anime Cam',k:'camera jutsu hand signs fog mirror face filter',cat:'Game',ic:'zap',v:'jutsu'},
+    {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
+    {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
+    {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
+    {t:'Analytics',k:'scan idea videos storage songs',cat:'Tool',ic:'search',v:'analytics'},
     ...(canMediaAdmin()?[
       {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
       {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()}
@@ -18,9 +25,9 @@ function cmdCatalog(){
     {t:'Anime Rhythm',k:'beat tapper music game',cat:'Game',ic:'zap',go:()=>arcOpen('rhythm')},
     {t:'K Sing',k:'karaoke sing lyrics english romaji pitch mic',cat:'Game',ic:'music',go:()=>arcOpen('karaoke')},
     {t:'Chess',k:'board solo online',cat:'Game',ic:'trophy',go:()=>{chessPage();chAiTurn()}},
-    {t:'Puzzles — Sudoku',k:'numbers grid',cat:'Game',ic:'pencil',go:()=>arcOpen('sudoku')},
-    {t:'Puzzles — Mines',k:'minesweeper flags',cat:'Game',ic:'flag',go:()=>arcOpen('mines')},
-    {t:'Puzzles — Block Drop',k:'tetris blocks',cat:'Game',ic:'gamepad',go:()=>arcOpen('blocks')},
+    {t:'Sudoku',k:'puzzles numbers grid',cat:'Game',ic:'pencil',go:()=>arcOpen('sudoku')},
+    {t:'Mines',k:'puzzles minesweeper flags',cat:'Game',ic:'flag',go:()=>arcOpen('mines')},
+    {t:'Block Drop',k:'puzzles tetris blocks',cat:'Game',ic:'gamepad',go:()=>arcOpen('blocks')},
     {t:'Profile',k:'account stats coins',cat:'Page',ic:'user',go:()=>profile()},
     {t:'Friends',k:'chat invite code',cat:'Page',ic:'users',go:()=>{FR.rows=null;FR.msg='';FR.chat=null;friendsPage()}},
     {t:'Leaderboard',k:'ranks scores coins',cat:'Page',ic:'trophy',go:()=>leaderboard()},
@@ -46,7 +53,7 @@ function cmdCatalog(){
       {t:'Admin — Bonus Videos',k:'watch folder manage',cat:'Admin',ic:'film',go:()=>{ADM.tab='bonus-videos';adminPage();}}
     );
   }
-  return list;
+  return list.filter(x=>!x.v||typeof window.canAccessView!=='function'||window.canAccessView(x.v)).map(x=>x.go?x:{...x,go:()=>openNavPage(x.v)});
 }
 function cmdClose(){
   const opener=CMD.pick?.returnFocus;
@@ -59,7 +66,10 @@ function cmdRenderList(){
   const box=document.getElementById('cmd-list');if(!box)return;
   const q=CMD.q.trim().toLowerCase();
   const all=CMD.pick?CMD.pick.items:cmdCatalog();
-  CMD.items=q?all.filter(x=>(x.t+' '+(x.k||'')+' '+(x.cat||'')).toLowerCase().includes(q)):all;
+  /* names that start with the words come first, then names that hold them, then the hidden key words */
+  const rank=x=>{const t=x.t.toLowerCase();return t.startsWith(q)?0:t.includes(q)?1:(t+' '+(x.k||'')+' '+(x.cat||'')).toLowerCase().includes(q)?2:9};
+  CMD.items=q?all.filter(x=>rank(x)<9).sort((a,b)=>rank(a)-rank(b)):all.slice();
+  if(q&&!CMD.pick&&SAMPLE&&(!CMD.items.length||/\s/.test(q))){const text=CMD.q.trim();CMD.items.push({t:'Ask Revi: '+text,cat:'AI',ic:'sparkles',go:()=>questionToChat(text)})}
   if(CMD.idx>=CMD.items.length)CMD.idx=0;
   box.innerHTML=CMD.items.length
     ?CMD.items.map((x,i)=>`<button type="button" class="cmd-item${i===CMD.idx?' on':''}" data-cmd-i="${i}">${ic(x.ic)}<b>${esc(x.t)}</b><span class="cmd-cat">${esc(x.cat||'')}</span></button>`).join('')
@@ -77,11 +87,11 @@ function cmdOpen(pickOpts){
   if(VIEW==='gate')return;
   if(CMD.open){cmdClose();if(!pickOpts)return}
   CMD.open=true;CMD.q='';CMD.idx=0;CMD.pick=pickOpts||null;
-  const ph=pickOpts?.placeholder||`Jump to any page${ISADMIN?' (incl. Admin)':''}…`;
-  const foot=pickOpts?.title||(ISADMIN?'Admin + All pages':'All pages');
+  const ph=pickOpts?.placeholder||(SAMPLE?'Find a page or ask Revi':'Find a page');
+  const foot=pickOpts?.title||'';
   const bd=document.createElement('div');bd.id='cmd-bd';bd.className='cmd-bd';bd.onclick=cmdClose;
   const pop=document.createElement('div');pop.id='cmd-pop';pop.className='cmd-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label',pickOpts?.title||'Quick page search');
-  pop.innerHTML=`<div class="cmd-top">${ic('search')}<input id="cmd-in" type="search" aria-label="${esc(ph)}" placeholder="${esc(ph)}" autocomplete="off"><kbd>Esc</kbd></div><div class="cmd-list" id="cmd-list"></div><div class="cmd-foot"><span>${esc(foot)}</span><span>↑↓ move · Enter ${pickOpts?'select':'open'}</span></div>`;
+  pop.innerHTML=`<div class="cmd-top">${ic('search')}<input id="cmd-in" type="search" aria-label="${esc(ph)}" placeholder="${esc(ph)}" autocomplete="off"><kbd class="has-keys">Esc</kbd></div><div class="cmd-list" id="cmd-list"></div><div class="cmd-foot has-keys"><span>${esc(foot)}</span><span>↑↓ move · Enter ${pickOpts?'select':'open'}</span></div>`;
   document.body.append(bd,pop);
   cmdRenderList();
   const inp=document.getElementById('cmd-in');

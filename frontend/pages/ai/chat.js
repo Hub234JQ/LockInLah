@@ -233,6 +233,14 @@ const labThread=lab=>'lab@'+lab;
 const tkThread=id=>'tracker@'+id;
 let CHAT_EXTRA='';var MISTAKES_NEXT=false;
 /* "Ask AI about my mistakes": open Revi's general chat and send the question with the quiz results attached */
+function questionToChat(text){
+  if(!SAMPLE||ASKING||!text)return;
+  if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  CHAT_VIEW='';chatOffset=null;fillAsk();
+  const t=document.getElementById('askin');if(!t)return;
+  t.value=text;ask();
+}
 function noteToChat(it){
   if(!it||!SAMPLE||ASKING)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}

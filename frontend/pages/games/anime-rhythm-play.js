@@ -286,7 +286,7 @@ function rhHTML(){
         <div id="rh-pause-layer" class="rh-pause-layer"${r.paused?'':' hidden'}><button type="button" class="btn" data-arc="rh-pause">Resume game</button></div>
       </div>
       ${circles
-        ?`<p class="mut" style="text-align:center;margin:8px 0 0;font-size:12.5px">Tap each circle when the ring closes in. Keys <b>D F J K</b> also hit the next circle.</p>`
+        ?`<p class="mut" style="text-align:center;margin:8px 0 0;font-size:12.5px">Tap each circle when the ring closes in.<span class="has-keys"> Keys <b>D F J K</b> also hit the next circle.</span></p>`
         :`<div class="rh-pads">${RH_LANES.map((col,i)=>`<button type="button" class="rh-pad" aria-label="Lane ${i+1}, key ${RH_KEYS[i]}" data-rh-lane="${i}" style="--lc:${col}">${RH_KEYS[i]}</button>`).join('')}</div>`}
     </div>`;
   }
@@ -296,11 +296,11 @@ function rhHTML(){
   const bests=arcBest();
   const listHTML=RH.results.length?`<ul class="kk-results" style="margin-top:10px">${RH.results.map((x,i)=>{const bs=bests['rhythm:'+x.key+':'+RH.diff];return `<li><button type="button" data-arc="rh-pick" data-v="${i}">${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}${Number.isFinite(bs)?' · Best '+bs.toLocaleString():''}</small></span><span class="kk-sel">▶</span></button></li>`}).join('')}</ul>`:'';
   return `${resHTML}<section class="kk-card rh-setup">
-    <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Search a song, then tap the note when it hits the line. Hold long notes to the end. Keys <b>D F J K</b>. Anime songs play full; others are short clips.</p></div></div>
+    <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Search a song, then tap the note when it hits the line. Hold long notes to the end.<span class="has-keys"> Keys <b>D F J K</b>.</span> Anime songs play full; others are short clips.</p></div></div>
     <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search songs or artists" value="${esc(RH.q)}" aria-label="Search songs or artists"><button type="button" class="btn alt" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'Searching…':'Search'}</button></div>
     <div class="row"><span class="mut">Mode</span><div class="aq-levels" role="group" aria-label="Game mode">
-      <button type="button" class="chip${RH.mode==='lanes'?' on':''}" data-arc="rh-mode" data-v="lanes" aria-pressed="${RH.mode==='lanes'}">⬇ Lanes (D F J K)</button>
-      <button type="button" class="chip${RH.mode==='circles'?' on':''}" data-arc="rh-mode" data-v="circles" aria-pressed="${RH.mode==='circles'}">◎ Circles (tap)</button>
+      <button type="button" class="chip${RH.mode==='lanes'?' on':''}" data-arc="rh-mode" data-v="lanes" aria-pressed="${RH.mode==='lanes'}">⬇ Lanes</button>
+      <button type="button" class="chip${RH.mode==='circles'?' on':''}" data-arc="rh-mode" data-v="circles" aria-pressed="${RH.mode==='circles'}">◎ Circles</button>
     </div></div>
     <div class="row"><span class="mut">Difficulty</span><div class="aq-levels" role="group" aria-label="Song difficulty">${diffChips}</div></div>
     ${RH.msg?`<p class="mut kk-note" role="status">${esc(RH.msg)}</p>`:''}

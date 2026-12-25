@@ -44,7 +44,7 @@ function mobFolderOpen(sec){
       if(!have.has(pk)){have.add(pk);funExtra.push({page:pk,label:f.name||'Folder',icon:f.ic||'folder'})}
     }
   }
-  const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]
+  const rows=sec.page==='overview'?[{page:'overview',label:'Overview',icon:'home'},...kids]
     :sec.page==='fun'?[{page:'fun',label:'Fun Hub',icon:'star'},...kids,...funExtra]
     :kids;
   if(!rows.length)return;

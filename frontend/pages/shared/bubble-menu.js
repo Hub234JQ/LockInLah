@@ -11,7 +11,7 @@ function fabAllCatalog(){
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),'Quick calculator'],
     ['ai','AI','Revi AI',aiOK,CHATOPEN,aiOK?'Ask Revi AI':'Open a question or Study to ask'],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):'Study countdown timer'],
-    ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,ISADMIN?'Jump to any page (incl. Admin)':'Jump to any page'],
+    ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,'Find a page'],
     ['reminders','🔔','Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
     ['note','📝','Note',true,VIEW==='note','Daily notes and to-dos'],
     ...(signedUser()?[['chat','💬','Chat',true,VIEW==='friends'&&!!FR.chat,FR.unread?FR.unread+' unread':'Message your friends']]:[]),

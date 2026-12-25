@@ -2604,6 +2604,7 @@ mark.fx-mark{background:rgba(250,204,21,.32);color:inherit;border-radius:3px;pad
 @media(max-width:760px){.wrap:has(.fx-wrap){padding:10px 12px 92px!important}.fx-head{gap:8px;margin-bottom:8px;flex-wrap:nowrap}.fx-head-l{gap:6px;flex-wrap:nowrap;overflow:hidden}.fx-head-l h2{font-size:19px}.fx-head-r{gap:5px;flex-wrap:nowrap;flex:none}.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-menu .fx-mob-only{display:flex}.fx-desk-only{display:none!important}.fx-side{position:static;height:calc(100dvh - 156px);max-height:none}.fx-main{height:auto;max-height:none;min-height:calc(100dvh - 156px)}.fx-wrap:not(.mob-hide) .fx-main{display:none}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{min-height:68vh;height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px;padding-bottom:8px}.fx-ta{min-height:320px}.fx-view{padding:12px 12px 28px}}
 pre.lil-code .ln{display:block;min-height:1.3em}pre.lil-code{width:100%;box-sizing:border-box}pre.lil-code .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.lil-code .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.lil-code .tk{color:#c9a0ff}pre.lil-code .ts{color:#a8e07a}pre.lil-code .tn{color:#ffad7a}pre.lil-code .tc{color:#8b98b8}
+@media (hover:none) and (pointer:coarse),(max-width:600px){.has-keys.has-keys{display:none}} /* keyboard tips are only for a keyboard */
 /*@file frontend/css/quiz/quiz-wide.css*/
 /* desktop: keep a whole question on one screen */
 @media (min-width:700px){.opts2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.opts2 .opt{margin:0}}
@@ -4648,7 +4649,10 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 @keyframes d2-write{0%,100%{transform:none}25%{transform:translate(3px,-1px) rotate(-7deg)}50%{transform:translate(-2px,1px) rotate(5deg)}75%{transform:translate(4px,0) rotate(-4deg)}}
 
 @media(max-width:1000px){:root[data-design=new] .gm-grid.d2-games{grid-template-columns:repeat(3,minmax(0,1fr))}}
+:root[data-design=new] .tb .btn:not(.alt,.bad){background:#f2f3f5;border-color:#f2f3f5;color:#141414} /* the card battle board is always dark */
+:root[data-design=new] .tb .btn:not(.alt,.bad):disabled{background:rgba(148,163,184,.22);border-color:transparent;color:#b6c2d6;opacity:1}
 @media(max-width:600px){:root[data-design=new]{
+  .tb-deck{flex-direction:row;gap:9px}.tb-deck b{font-size:15px;line-height:1.3}
   .su-pad+.arc-bar{justify-content:flex-start!important;gap:8px}
   .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf::-webkit-scrollbar{display:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
@@ -7548,6 +7552,14 @@ const labThread=lab=>'lab@'+lab;
 const tkThread=id=>'tracker@'+id;
 let CHAT_EXTRA='';var MISTAKES_NEXT=false;
 /* "Ask AI about my mistakes": open Revi's general chat and send the question with the quiz results attached */
+function questionToChat(text){
+  if(!SAMPLE||ASKING||!text)return;
+  if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  CHAT_VIEW='';chatOffset=null;fillAsk();
+  const t=document.getElementById('askin');if(!t)return;
+  t.value=text;ask();
+}
 function noteToChat(it){
   if(!it||!SAMPLE||ASKING)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
@@ -14842,7 +14854,7 @@ function rhHTML(){
         <div id="rh-pause-layer" class="rh-pause-layer"${r.paused?'':' hidden'}><button type="button" class="btn" data-arc="rh-pause">Resume game</button></div>
       </div>
       ${circles
-        ?`<p class="mut" style="text-align:center;margin:8px 0 0;font-size:12.5px">Tap each circle when the ring closes in. Keys <b>D F J K</b> also hit the next circle.</p>`
+        ?`<p class="mut" style="text-align:center;margin:8px 0 0;font-size:12.5px">Tap each circle when the ring closes in.<span class="has-keys"> Keys <b>D F J K</b> also hit the next circle.</span></p>`
         :`<div class="rh-pads">${RH_LANES.map((col,i)=>`<button type="button" class="rh-pad" aria-label="Lane ${i+1}, key ${RH_KEYS[i]}" data-rh-lane="${i}" style="--lc:${col}">${RH_KEYS[i]}</button>`).join('')}</div>`}
     </div>`;
   }
@@ -14852,11 +14864,11 @@ function rhHTML(){
   const bests=arcBest();
   const listHTML=RH.results.length?`<ul class="kk-results" style="margin-top:10px">${RH.results.map((x,i)=>{const bs=bests['rhythm:'+x.key+':'+RH.diff];return `<li><button type="button" data-arc="rh-pick" data-v="${i}">${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}${Number.isFinite(bs)?' · Best '+bs.toLocaleString():''}</small></span><span class="kk-sel">▶</span></button></li>`}).join('')}</ul>`:'';
   return `${resHTML}<section class="kk-card rh-setup">
-    <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Search a song, then tap the note when it hits the line. Hold long notes to the end. Keys <b>D F J K</b>. Anime songs play full; others are short clips.</p></div></div>
+    <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Search a song, then tap the note when it hits the line. Hold long notes to the end.<span class="has-keys"> Keys <b>D F J K</b>.</span> Anime songs play full; others are short clips.</p></div></div>
     <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search songs or artists" value="${esc(RH.q)}" aria-label="Search songs or artists"><button type="button" class="btn alt" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'Searching…':'Search'}</button></div>
     <div class="row"><span class="mut">Mode</span><div class="aq-levels" role="group" aria-label="Game mode">
-      <button type="button" class="chip${RH.mode==='lanes'?' on':''}" data-arc="rh-mode" data-v="lanes" aria-pressed="${RH.mode==='lanes'}">⬇ Lanes (D F J K)</button>
-      <button type="button" class="chip${RH.mode==='circles'?' on':''}" data-arc="rh-mode" data-v="circles" aria-pressed="${RH.mode==='circles'}">◎ Circles (tap)</button>
+      <button type="button" class="chip${RH.mode==='lanes'?' on':''}" data-arc="rh-mode" data-v="lanes" aria-pressed="${RH.mode==='lanes'}">⬇ Lanes</button>
+      <button type="button" class="chip${RH.mode==='circles'?' on':''}" data-arc="rh-mode" data-v="circles" aria-pressed="${RH.mode==='circles'}">◎ Circles</button>
     </div></div>
     <div class="row"><span class="mut">Difficulty</span><div class="aq-levels" role="group" aria-label="Song difficulty">${diffChips}</div></div>
     ${RH.msg?`<p class="mut kk-note" role="status">${esc(RH.msg)}</p>`:''}
@@ -14911,12 +14923,12 @@ function funAllCatalog(){
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
     {id:'mrt',a:'mrt',ic:'map',name:'Direction Map',desc:'Bus, MRT and walking directions',color:'#10b981',cat:'Tool'},
     {id:'noema',a:'nav:noema',ic:'sparkles',name:'Revi',desc:'Talk to your AI guide, with voice and sound',color:'#ba78ff',cat:'Page'},
-    {id:'overview',a:'nav:overview',ic:'folder',name:'Project overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
-    {id:'home',a:'nav:home',ic:'book',name:'Quiz (Study)',desc:'Practice questions & Unlimited mode',color:'#818cf8',cat:'Page'},
+    {id:'overview',a:'nav:overview',ic:'folder',name:'Overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
+    {id:'home',a:'nav:home',ic:'book',name:'Quiz',desc:'Practice questions & Unlimited mode',color:'#818cf8',cat:'Page'},
     {id:'proj',a:'nav:proj',ic:'folder',name:'Projects',desc:'Manage all your study modules',color:'#38bdf8',cat:'Page'},
-    {id:'files',a:'nav:files',ic:'obsidian',name:'Files & Obsidian',desc:'Local notes, PDFs, slides & mobile sync',color:'#a855f7',cat:'Page'},
+    {id:'files',a:'nav:files',ic:'obsidian',name:'Files',desc:'Local notes, PDFs, slides & mobile sync',color:'#a855f7',cat:'Page'},
     {id:'tracker',a:'nav:tracker',ic:'list',name:'Tracker',desc:'Project steps & to-do checklist',color:'#34d399',cat:'Page'},
-    {id:'timetable',a:'nav:timetable',ic:'cal',name:'All Timetables',desc:'Semester calendar & test deadlines',color:'#fb923c',cat:'Page'},
+    {id:'timetable',a:'nav:timetable',ic:'cal',name:'Timetable',desc:'Semester calendar & test deadlines',color:'#fb923c',cat:'Page'},
     {id:'note',a:'nav:note',ic:'file',name:'Note',desc:'Quick notes & reminder alerts',color:'#fbbf24',cat:'Page'},
     {id:'friends',a:'nav:friends',ic:'users',name:'Friends',desc:'Chat, invite links & streak nudges',color:'#f472b6',cat:'Page'},
     {id:'leaderboard',a:'nav:leaderboard',ic:'trophy',name:'Leaderboard',desc:'Top coins & study rankings',color:'#eab308',cat:'Page'},
@@ -28999,7 +29011,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=446; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=447; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36403,7 +36415,7 @@ function fabAllCatalog(){
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),'Quick calculator'],
     ['ai','AI','Revi AI',aiOK,CHATOPEN,aiOK?'Ask Revi AI':'Open a question or Study to ask'],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):'Study countdown timer'],
-    ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,ISADMIN?'Jump to any page (incl. Admin)':'Jump to any page'],
+    ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,'Find a page'],
     ['reminders','🔔','Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
     ['note','📝','Note',true,VIEW==='note','Daily notes and to-dos'],
     ...(signedUser()?[['chat','💬','Chat',true,VIEW==='friends'&&!!FR.chat,FR.unread?FR.unread+' unread':'Message your friends']]:[]),
@@ -40363,6 +40375,7 @@ const CHANGES=[
     'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
+    'Search finds every page by its menu name, and can pass your question to Revi',
     'Sudoku keeps your puzzle when you close the page, and the clock waits for you',
     'Pocket TCG packs show up on your first visit',
     'The guitar tuner turns the microphone off when you leave the page',
@@ -41002,14 +41015,21 @@ window.addEventListener('popstate',()=>{
 const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
   const list=[
-    {t:'Project overview',k:'home dashboard timeline',cat:'Page',ic:'folder',go:()=>overviewPage()},
-    {t:'Quiz (Study)',k:'study practice questions labs',cat:'Page',ic:'book',go:()=>openScheduledQuiz()},
-    {t:'Projects',k:'switch new import notes',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
-    {t:'Files & Obsidian Vault',k:'files markdown obsidian vault notes pdf',cat:'Page',ic:'folder',go:()=>filesPage()},
-    {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',go:()=>trackerPage()},
-    {t:'All Timetables',k:'calendar semester schedule exams hbl y2s2 all projects',cat:'Page',ic:'calendar',go:()=>timetablePage()},
-    {t:'Note',k:'today tomorrow todo tasks reminders daily notes',cat:'Page',ic:'file',go:()=>notePage()},
-    {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',go:()=>gamesPage()},
+    {t:'Overview',k:'project home dashboard timeline today next',cat:'Page',ic:'home',v:'overview',go:()=>overviewPage()},
+    {t:'Quiz',k:'study practice questions labs revise',cat:'Page',ic:'book',v:'home',go:()=>openScheduledQuiz()},
+    {t:'Projects',k:'switch new import notes module subject',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
+    {t:'Files',k:'markdown obsidian vault notes pdf',cat:'Page',ic:'folder',v:'files',go:()=>filesPage()},
+    {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',v:'tracker',go:()=>trackerPage()},
+    {t:'Timetable',k:'calendar semester schedule exams hbl y2s2 all projects class',cat:'Page',ic:'calendar',v:'timetable',go:()=>timetablePage()},
+    {t:'Notes',k:'today tomorrow todo tasks reminders daily note',cat:'Page',ic:'file',v:'note',go:()=>notePage()},
+    {t:'Revi',k:'ai chat voice talk assistant ask noema',cat:'Page',ic:'sparkles',v:'noema'},
+    {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',v:'games'},
+    {t:'Pocket TCG',k:'pokemon cards packs battle deck',cat:'Game',ic:'star',v:'tcg'},
+    {t:'Anime Cam',k:'camera jutsu hand signs fog mirror face filter',cat:'Game',ic:'zap',v:'jutsu'},
+    {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
+    {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
+    {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
+    {t:'Analytics',k:'scan idea videos storage songs',cat:'Tool',ic:'search',v:'analytics'},
     ...(canMediaAdmin()?[
       {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
       {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()}
@@ -41018,9 +41038,9 @@ function cmdCatalog(){
     {t:'Anime Rhythm',k:'beat tapper music game',cat:'Game',ic:'zap',go:()=>arcOpen('rhythm')},
     {t:'K Sing',k:'karaoke sing lyrics english romaji pitch mic',cat:'Game',ic:'music',go:()=>arcOpen('karaoke')},
     {t:'Chess',k:'board solo online',cat:'Game',ic:'trophy',go:()=>{chessPage();chAiTurn()}},
-    {t:'Puzzles — Sudoku',k:'numbers grid',cat:'Game',ic:'pencil',go:()=>arcOpen('sudoku')},
-    {t:'Puzzles — Mines',k:'minesweeper flags',cat:'Game',ic:'flag',go:()=>arcOpen('mines')},
-    {t:'Puzzles — Block Drop',k:'tetris blocks',cat:'Game',ic:'gamepad',go:()=>arcOpen('blocks')},
+    {t:'Sudoku',k:'puzzles numbers grid',cat:'Game',ic:'pencil',go:()=>arcOpen('sudoku')},
+    {t:'Mines',k:'puzzles minesweeper flags',cat:'Game',ic:'flag',go:()=>arcOpen('mines')},
+    {t:'Block Drop',k:'puzzles tetris blocks',cat:'Game',ic:'gamepad',go:()=>arcOpen('blocks')},
     {t:'Profile',k:'account stats coins',cat:'Page',ic:'user',go:()=>profile()},
     {t:'Friends',k:'chat invite code',cat:'Page',ic:'users',go:()=>{FR.rows=null;FR.msg='';FR.chat=null;friendsPage()}},
     {t:'Leaderboard',k:'ranks scores coins',cat:'Page',ic:'trophy',go:()=>leaderboard()},
@@ -41046,7 +41066,7 @@ function cmdCatalog(){
       {t:'Admin — Bonus Videos',k:'watch folder manage',cat:'Admin',ic:'film',go:()=>{ADM.tab='bonus-videos';adminPage();}}
     );
   }
-  return list;
+  return list.filter(x=>!x.v||typeof window.canAccessView!=='function'||window.canAccessView(x.v)).map(x=>x.go?x:{...x,go:()=>openNavPage(x.v)});
 }
 function cmdClose(){
   const opener=CMD.pick?.returnFocus;
@@ -41059,7 +41079,10 @@ function cmdRenderList(){
   const box=document.getElementById('cmd-list');if(!box)return;
   const q=CMD.q.trim().toLowerCase();
   const all=CMD.pick?CMD.pick.items:cmdCatalog();
-  CMD.items=q?all.filter(x=>(x.t+' '+(x.k||'')+' '+(x.cat||'')).toLowerCase().includes(q)):all;
+  /* names that start with the words come first, then names that hold them, then the hidden key words */
+  const rank=x=>{const t=x.t.toLowerCase();return t.startsWith(q)?0:t.includes(q)?1:(t+' '+(x.k||'')+' '+(x.cat||'')).toLowerCase().includes(q)?2:9};
+  CMD.items=q?all.filter(x=>rank(x)<9).sort((a,b)=>rank(a)-rank(b)):all.slice();
+  if(q&&!CMD.pick&&SAMPLE&&(!CMD.items.length||/\s/.test(q))){const text=CMD.q.trim();CMD.items.push({t:'Ask Revi: '+text,cat:'AI',ic:'sparkles',go:()=>questionToChat(text)})}
   if(CMD.idx>=CMD.items.length)CMD.idx=0;
   box.innerHTML=CMD.items.length
     ?CMD.items.map((x,i)=>`<button type="button" class="cmd-item${i===CMD.idx?' on':''}" data-cmd-i="${i}">${ic(x.ic)}<b>${esc(x.t)}</b><span class="cmd-cat">${esc(x.cat||'')}</span></button>`).join('')
@@ -41077,11 +41100,11 @@ function cmdOpen(pickOpts){
   if(VIEW==='gate')return;
   if(CMD.open){cmdClose();if(!pickOpts)return}
   CMD.open=true;CMD.q='';CMD.idx=0;CMD.pick=pickOpts||null;
-  const ph=pickOpts?.placeholder||`Jump to any page${ISADMIN?' (incl. Admin)':''}…`;
-  const foot=pickOpts?.title||(ISADMIN?'Admin + All pages':'All pages');
+  const ph=pickOpts?.placeholder||(SAMPLE?'Find a page or ask Revi':'Find a page');
+  const foot=pickOpts?.title||'';
   const bd=document.createElement('div');bd.id='cmd-bd';bd.className='cmd-bd';bd.onclick=cmdClose;
   const pop=document.createElement('div');pop.id='cmd-pop';pop.className='cmd-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label',pickOpts?.title||'Quick page search');
-  pop.innerHTML=`<div class="cmd-top">${ic('search')}<input id="cmd-in" type="search" aria-label="${esc(ph)}" placeholder="${esc(ph)}" autocomplete="off"><kbd>Esc</kbd></div><div class="cmd-list" id="cmd-list"></div><div class="cmd-foot"><span>${esc(foot)}</span><span>↑↓ move · Enter ${pickOpts?'select':'open'}</span></div>`;
+  pop.innerHTML=`<div class="cmd-top">${ic('search')}<input id="cmd-in" type="search" aria-label="${esc(ph)}" placeholder="${esc(ph)}" autocomplete="off"><kbd class="has-keys">Esc</kbd></div><div class="cmd-list" id="cmd-list"></div><div class="cmd-foot has-keys"><span>${esc(foot)}</span><span>↑↓ move · Enter ${pickOpts?'select':'open'}</span></div>`;
   document.body.append(bd,pop);
   cmdRenderList();
   const inp=document.getElementById('cmd-in');
@@ -41604,7 +41627,7 @@ function mobFolderOpen(sec){
       if(!have.has(pk)){have.add(pk);funExtra.push({page:pk,label:f.name||'Folder',icon:f.ic||'folder'})}
     }
   }
-  const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]
+  const rows=sec.page==='overview'?[{page:'overview',label:'Overview',icon:'home'},...kids]
     :sec.page==='fun'?[{page:'fun',label:'Fun Hub',icon:'star'},...kids,...funExtra]
     :kids;
   if(!rows.length)return;
@@ -47225,7 +47248,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/chess-3d-view.js?v=7" defer></script>
 <script src="./frontend/js/lang-learn.js?v=2" defer></script>
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
-<script src="./frontend/js/tcg-battle.js?v=5" defer></script>
+<script src="./frontend/js/tcg-battle.js?v=6" defer></script>
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
 <script src="./frontend/js/chess-4d.js?v=3" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
