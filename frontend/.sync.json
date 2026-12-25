@@ -144,8 +144,8 @@
 "frontend/pages/tracker/github.js":"7e12afd08445",
 "frontend/pages/tracker/linked-folder.js":"7384503f83b6",
 "frontend/pages/tracker/checklist-import.js":"4d5ae809642f",
-"frontend/pages/help/help.js":"1b10b0e9dff5",
-"frontend/pages/shared/navigation.js":"4b7467bd0840",
+"frontend/pages/help/help.js":"b7212fccec1f",
+"frontend/pages/shared/navigation.js":"e4d0123439d5",
 "frontend/pages/shared/quick-search.js":"4f045856b657",
 "frontend/pages/shared/sidebar.js":"7915a5d2b852",
 "frontend/pages/shared/phone-menu.js":"9748c2a7023a",
@@ -172,4 +172,4 @@
 "frontend/pages/new-design/revi-chat.js":"a4fcde3164f7",
 "frontend/pages/new-design/revi-cards.js":"1f95ab022ad2",
 "frontend/pages/shared/first-visit.js":"fe84d13ca52b",
-"frontend/pages/whole-page/end.html":"664d11d7daec"}
+"frontend/pages/whole-page/end.html":"1023f0469a35"}

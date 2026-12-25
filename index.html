@@ -40364,6 +40364,8 @@ const CHANGES=[
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
     'Sudoku keeps your puzzle when you close the page, and the clock waits for you',
+    'Pocket TCG packs show up on your first visit',
+    'The guitar tuner turns the microphone off when you leave the page',
     'Help is shorter, and this list has its own tab'
   ]},
   {v:'4.6',d:'21 Dec 2026',items:[
@@ -40733,6 +40735,9 @@ window.initMediaAnalytics=(anime=false)=>{
   });
 };
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
+/* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
+for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER}))
+  Object.defineProperty(window,name,{configurable:true,get(){try{return read()}catch{return undefined}}}); // undefined until that part of the page has loaded
 /* what frontend/js/admin-permissions.js needs to know about the open page */
 /* what frontend/js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
 // Keep temporary requests on the local server even with an online default.
@@ -47221,7 +47226,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/lang-learn.js?v=2" defer></script>
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
 <script src="./frontend/js/tcg-battle.js?v=5" defer></script>
-<script src="./frontend/js/poke-tcg.js?v=30" defer></script>
+<script src="./frontend/js/poke-tcg.js?v=31" defer></script>
 <script src="./frontend/js/chess-4d.js?v=3" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
 <script src="./frontend/js/ksing-analyzer.js?v=36" defer></script>

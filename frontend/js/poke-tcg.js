@@ -933,6 +933,7 @@
     if (STATE.liveLoading) return;
     if (!STATE.liveSets) STATE.liveSets = getCachedLiveSets();
     if (STATE.liveSets && (Date.now() - liveAt < LIVE_REFRESH_MS)) return;
+    if (!STATE.liveSets && Date.now() - liveTried < 20000) return; // it just failed: show the built-in packs, do not ask again at once
     liveTried = Date.now();
     const before = STATE.liveSets;
     STATE.liveLoading = true;

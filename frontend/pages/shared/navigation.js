@@ -151,6 +151,9 @@ window.initMediaAnalytics=(anime=false)=>{
   });
 };
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
+/* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
+for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER}))
+  Object.defineProperty(window,name,{configurable:true,get(){try{return read()}catch{return undefined}}}); // undefined until that part of the page has loaded
 /* what frontend/js/admin-permissions.js needs to know about the open page */
 /* what frontend/js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
 // Keep temporary requests on the local server even with an online default.
