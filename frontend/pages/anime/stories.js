@@ -521,6 +521,7 @@ function storyPage(){
       <h3>Review your story</h3>
       <p class="mut">Edit the description before starting. No pages or pictures have been created.</p>
       <details><summary>Your original idea</summary><p>${esc(STORY.premise)}</p></details>
+      ${STORY.adult&&storyAllowed()?'<small data-opening-preview aria-live="polite"></small>':''}
       <label class="field">Story description<textarea id="story-description" rows="10" maxlength="3000" required>${esc(STORY.draft)}</textarea></label>
       <div class="row"><button type="submit" class="btn">Confirm &amp; start</button>
       <button type="button" class="chip" data-story-again>Try another version</button>
@@ -555,7 +556,16 @@ function storyPage(){
   </div>`;
   const description=app.querySelector('#story-description');
   if(description){
-    const update=()=>{STORY.draft=description.value;description.form.querySelector('[type=submit]').disabled=!description.value.trim()};
+    const preview=description.form.querySelector('[data-opening-preview]');
+    const update=()=>{
+      STORY.draft=description.value;
+      description.form.querySelector('[type=submit]').disabled=!description.value.trim();
+      if(preview){
+        const first=description.value.trim().split(/\n\s*\n/,1)[0];
+        const opening=comicOpening(first);
+        preview.textContent='Opening panel · '+(opening?.[1]||'Follow the story')+(opening?.[0]==='solo'&&comicScreen(first)?' · Monitor':'');
+      }
+    };
     description.oninput=update;update();
     description.form.onsubmit=e=>{e.preventDefault();if(description.value.trim())storyGenerate(null,-1,description.value.trim())};
     app.querySelector('[data-story-again]').onclick=()=>storyExpand(STORY.premise);
@@ -674,7 +684,7 @@ async function storyExpand(value){
       'Write 2 or 3 short paragraphs, about 100 to 160 words. Start with the exact requested opening action, people and place. Preserve all details, names, relationships, tone, constraints and order. Fill only missing details.',
       'Establish the setting, character appearances, motivation and stakes. Describe how events escalate to a concrete decision. Leave the ending open. No dialogue script, numbered panels, headings or commentary.',
       adult?'Original illustrated fiction only. All characters are clearly mature consenting adults aged 25+. No real people.':'Keep romance non-graphic and between adults.',
-      target?'Keep the requested opening action in the first sentence. Use the same direct wording. Only include the requested participants, without observers.':'',
+      target?'Start the first sentence with the protagonist doing this action directly: '+target[1]+'. Keep simultaneous actions together. Correct spelling. Avoid euphemisms, unrelated backstory and extra observers.':'',
       STORY.draft?'Give a different development for this same idea, keeping the opening intact.':'',
       JSON.stringify(context)
     ].join('\n');
@@ -684,10 +694,10 @@ async function storyExpand(value){
     if(key!==storyKey()||STORY.request!==request||adult&&!storyAllowed())return;
     const text=typeof reply?.description==='string'?reply.description.trim():'';
     if(!text||text===idea||text.length>3000||adult&&comicRestricted(text))throw Error();
-    if(target&&comicOpening(text)?.[0]!==target[0]){
-      STORY.error='The draft changed your opening. Edit the description or try another version before confirming.';
-    }
-    STORY.draft=text;
+    const draft=comicReviewOpening(idea,text,target);
+    if(draft.length>3000)throw Error();
+    STORY.draft=draft;
+    if(draft!==text)STORY.note='The writer missed part of your opening. Your idea is included first for review.';
   }catch{
     if(STORY.request===request)STORY.error=request.signal.aborted?'Cancelled. Your idea is still here.':'Couldn’t draft a description. Check the writing model or edit your idea and try again.';
   }finally{
@@ -704,7 +714,10 @@ async function storyGenerate(story,base,value){
   if(adult&&(!storyOnLaptop()||story&&story.writingFormat!=='comic')){
     STORY.error='Select LM Studio and Comic for an 18+ story.';storyPage();return;
   }
-  const opening=adult?comicOpening(value):null;
+  const openingText=value.split(/\n\s*\n/,1)[0];
+  const opening=adult?comicOpening(openingText):null;
+  const solo=opening?.[0]==='solo';
+  const screen=solo&&comicScreen(openingText);
   const model=adult?makeLocalFirst(true):storyAI();
   if(story&&!value||!model||STORY.busy)return;
   const anime=story?(story.anime||''):STORY.anime.trim(),style=story?(story.style||''):STORY.style,mangaProvider=story?storyAutoProvider(story):STORY.mangaProvider;
@@ -753,6 +766,7 @@ async function storyGenerate(story,base,value){
       action?'Panel 1 shows the main character doing playerAction. Then show what happens because of it. Move the story on from recentScenes and keep its names, places and facts.':'Open on the first moment described in the premise. Show who is there, where they are, and what they want.',
       context.cast?.length?'Use the characters in cast, with exactly these names and looks.':'',adult?COMIC_ASK.replace('Keep romantic moments non-graphic and between adults.', 'Adult erotic manga. Follow the requested level of intimacy, including explicit scenes when requested. All characters are original, visibly mature consenting adults aged 25 or older. No minors, age ambiguity, coercion or real people.'):COMIC_ASK,
       opening?'Show '+opening[1]+' in the opening picture. Include '+(opening[3]||1)+' clearly mature adult participants in the cast and panel who list.':'',
+      solo?'Show only the named protagonist in panel one, with their face and hands in frame.'+(screen?' Include the monitor beside them.':''):'',
       adult?'Follow the requested setting and participants. Use natural direct dialogue. No unrelated characters or fantasy subplot. Describe each action concretely. Keep faces fully in frame.':'',
       adult?'Use English for picture descriptions only. Give the visible action explicitly and frame it naturally. Use the premise language for all dialogue and captions.': 'Start with a face close-up. Describe the visible expression, gesture and setting in each picture. Keep both eyes visible. Give each speaker a consistent hair colour and outfit. Put narration in caption, never in a speech bubble.',
       'Use anime titles only as loose inspiration for an original setting and cast.',
@@ -781,6 +795,10 @@ async function storyGenerate(story,base,value){
     request.signal.throwIfAborted();
     const duo=opening?.[3]===2&&!story&&own.length<=2&&!/\b(?:three|third|trio|group|observer|audience|friend|watcher)\b/i.test(value);
     const wrongCast=()=>{
+      if(solo&&pages.length){
+        const names=pages[0].who;
+        return names.length!==1||![...own,...(story?.cast||[]),...storyCast(out?.cast)].some(c=>comicSame(c.name,names[0]));
+      }
       if(!duo||!pages.length)return false;
       const pair=pages[0].who;
       const known=name=>pair.some(person=>comicSame(person,name));
@@ -796,7 +814,13 @@ async function storyGenerate(story,base,value){
     }
     if(adult&&comicRestricted(out))throw {detail:'This page could not be verified as adult-only illustrated fiction. Try another premise.'};
     if(missedOpening())throw {detail:'The writer missed the requested opening twice. No new page was painted. Try a clearer opening or another local model.'};
-    if(opening&&pages.length)pages[0].direction=opening[0];
+    if(opening&&pages.length){
+      pages[0].direction=opening[0];
+      if(screen&&!comicScreen(pages[0].picture)){
+        pages[0].picture=comicWords('Beside a monitor, '+pages[0].picture,300);
+        body=comicText(pages);
+      }
+    }
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>storyTidyChoice(c).slice(0,240)).filter(Boolean))].slice(0,3):[];
     if(!title||!body||choices.length<2)throw {detail:'The AI returned an incomplete scene. Try again.'};

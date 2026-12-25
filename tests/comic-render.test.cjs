@@ -87,3 +87,22 @@ test('verified role required for restricted options and saved entries',()=>{
  listeners.admins(doc(null));check(false);
  c.SY.user=null;check(false);
 });
+test('review restores missed directions and respects edits',()=>{
+ const c=setup(),idea='Two adults kiss',draft='The rain begins.';
+ assert.equal(c.comicReviewOpening(idea,draft,c.comicOpening(idea)),idea+'.\n\n'+draft);
+ assert.equal(c.comicReviewOpening(idea,idea+'.',c.comicOpening(idea)),idea+'.');
+ assert.equal(c.comicOpening('They do not kiss'),null);
+ assert.equal(c.comicOpening('They embrace')[0],'embrace');
+});
+test('single participant direction uses controlled setting and respects access',()=>{
+ const c=setup(),direction=c.comicDirection('solo');
+ assert.equal(c.comicOpening(direction[1])[0],direction[0]);
+ assert.equal(c.comicOpening("She doesn't "+direction[1]),null);
+ const scene={...panel,direction:direction[0],picture:'monitor privateMarker'};
+ const text=c.comicPrompt(scene,cast,{adult:true});
+ assert.match(text,/monitor beside subject/);
+ assert.ok(text.includes(direction[2]));
+ assert.doesNotMatch(text,/privateMarker/);
+ c.storyAllowed=()=>false;
+ assert.throws(()=>c.comicPrompt(scene,cast,{adult:true}));
+});

@@ -157,6 +157,7 @@ const comicQuality=()=>LMS_OK?`<label class="cm-quality">Image quality <select d
 /* Only these fixed scene directions reach the local illustrator. */
 const comicDirections=[
   ['portrait','Portrait','waist-up portrait, entire head and shoulders visible'],
+  ['solo','Masturbation','solo masturbation, nude seated adult, hand touching own genitals, three-quarter view from head to knees'],
   ['kiss','Kiss','consensual kiss, two faces in profile',2],
   ['chest','Bare breasts','topless adult woman, exposed breasts, waist-up portrait including face'],
   ['nude','Nude figure','nude adult figure, three-quarter view, head to thighs'],
@@ -171,9 +172,20 @@ function comicDirection(value){
 function comicDirectionSelect(value){
   return `<label class="cm-quality">Scene<select data-cm-f="direction"><option value="">Follow the story</option>${comicDirections.map(([id,label])=>`<option value="${id}"${id===value?' selected':''}>${label}</option>`).join('')}</select></label>`;
 }
+function comicScreen(text){
+  return /\b(?:monitor|laptop|television|tv|computer screen|watch(?:es|ing|ed)?\s+(?:\w+\s+){0,3}(?:hentai|anime|porn|video|movie))\b/i.test(text);
+}
+function comicReviewOpening(idea,text,target){
+  if(!target)return text;
+  const first=text.split(/[.!?\n]/,1)[0];
+  if(comicOpening(text.split(/\n\s*\n/,1)[0])?.[0]===target[0]&&comicOpening(first)?.[0]===target[0]&&(!comicScreen(idea)||comicScreen(first)))return text;
+  // Keep the opening visible and editable. Confirmation uses only the edited draft.
+  const original=idea.trim().replace(/\bmusterbat/gi,'masturbat');
+  return original+(/[.!?]$/.test(original)?'':'.')+'\n\n'+text;
+}
 function comicOpening(value){
   const words=String(value||'').normalize('NFKC').toLowerCase().split(/\b(?:then|afterwards|later|eventually|before)\b/)[0];
-  if(!words||comicRestricted(words)||/\b(?:no|never|avoid|without|not|don’t|don't|after)\b/.test(words))return null;
+  if(!words||comicRestricted(value)||/\b(?:no|never|avoid|without|not|don’t|don't|\w+n['’]t|after)\b/.test(words))return null;
   const direction=comicSceneDirection({picture:words});
   return direction[0]==='portrait'?null:direction;
 }
@@ -181,8 +193,10 @@ function comicSceneDirection(panel){
   const chosen=comicDirection(panel.direction);
   if(chosen)return chosen;
   const words=panel.picture.toLowerCase();
-  if(/\b(?:no|without|avoid|never|not)\b/.test(words))return comicDirection('portrait');
+  if(/\b(?:no|without|avoid|never|not|\w+n['’]t)\b/.test(words))return comicDirection('portrait');
+  if(/\bwatch(?:ing|es|ed)?\s+(?:(?:a|an|the|another)\s+)?(?:woman|man|someone|others?|people|couple|video of|scene of)\b/.test(words))return comicDirection('portrait');
   const cues=[
+    ['solo',/\b(?:m[au]st[eu]rbat(?:e[sd]?|ing|ion)|self[ -]pleasur(?:e[sd]?|ing))\b/],
     ['fellatio',/\b(?:blow[ -]?jobs?|fellatio|suck(?:s|ing|ed)?\s+(?:[\w’\x27]+\s+){0,3}(?:dick|cock|penis))\b/],
     ['oral',/\b(?:oral sex|cunnilingus)\b/],
     ['sex',/\b(?:sex|intercourse|making love|make love)\b/],
@@ -226,7 +240,7 @@ function comicPrompt(panel,cast,job={}){
     });
     const emotion=/smil|laugh/.test(words)?'smiling':/blush|shy/.test(words)?'blushing':'expressive gaze';
     const finish=job.ink?'crosshatched shadows, brush pen lines':'glossy highlights, dramatic rim light';
-    const place=/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
+    const place=comicScreen(words)?'monitor beside subject, anime playing, screen glow':/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
     return [style,people.length===2?'exactly two distinct adult characters together, both fully in frame':'one adult character centered in frame',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
   }
   return [style,shot,focus,...who.map(c=>c.look),panel.picture.replace(/\b(?:back view|from behind|facing away|wide shot|long shot)\b/gi,'front view'),'one scene, cinematic light'].join(', ');
