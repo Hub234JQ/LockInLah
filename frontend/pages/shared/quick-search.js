@@ -196,13 +196,13 @@ function updateNavigation(){
     :subGame?(hasNav(subGame)?subGame:(hasNav('games')?'games':'fun'))
     :VIEW==='games'?(hasNav('games')?'games':'fun')
     :funToolViews.includes(VIEW)?(hasNav(VIEW)?VIEW:'fun')
-    :['home','quiz','review','story','edit'].includes(VIEW)?'home'
+    :['home','quiz','result','review','daily-quiz','live','story','edit'].includes(VIEW)?'home'
     :'';
   let active=page;
-  if(mobileNav.matches){
+  if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active='fun';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');

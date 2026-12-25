@@ -4649,6 +4649,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 
 @media(max-width:1000px){:root[data-design=new] .gm-grid.d2-games{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){:root[data-design=new]{
+  .su-pad+.arc-bar{justify-content:flex-start!important;gap:8px}
   .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf::-webkit-scrollbar{display:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
   .d2-next{margin-top:22px}.d2-next .btns{width:100%}.d2-next .btn{flex:1;white-space:nowrap}
@@ -10837,6 +10838,7 @@ function arcPage(){
   if(g==='rhythm')rhMount();
 }
 function arcTickDraw(){
+  if(VIEW!=='arcade'||ARC.game!=='sudoku'||document.hidden)suPause();else suResume();
   if(VIEW!=='arcade'){clearInterval(ARC.tick);ARC.tick=null;if(BD&&!BD.over)BD.paused=true;rhStop();return}
   const el=document.getElementById('arc-time');if(!el)return;
   if(ARC.game==='sudoku'&&SU)el.textContent=arcTime((SU.end||Date.now())-SU.start);
@@ -10866,9 +10868,27 @@ function suNew(lv){
   for(const i of shuffle([...Array(81).keys()])){if(holes>=SU_LV[lv].holes)break;const k=puz[i];puz[i]=0;if(suSolve(puz,2).count!==1)puz[i]=k;else holes++}
   SU={lv,sol:full,given:puz.map(x=>x>0),cells:puz.slice(),notes:new Array(81).fill(0),sel:-1,notesOn:false,mistakes:0,start:Date.now(),end:0,won:false,best:false};
 }
+/* The puzzle is kept on this device, so a reload or another page does not lose it. The clock only counts while it is open. */
+const SU_SAVED='rq-sudoku';
+function suSave(){
+  if(!SU)return;
+  try{if(SU.won)localStorage.removeItem(SU_SAVED);else localStorage.setItem(SU_SAVED,JSON.stringify({lv:SU.lv,sol:SU.sol.join(''),given:SU.given.map(Number).join(''),cells:SU.cells.join(''),notes:SU.notes,mistakes:SU.mistakes,used:(SU.hold||Date.now())-SU.start}))}catch{}
+}
+function suLoad(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SU_SAVED)),list=(t,re)=>re.test(t)?[...t].map(Number):null;if(!s||!SU_LV[s.lv])return false;
+    const sol=list(s.sol,/^[1-9]{81}$/),given=list(s.given,/^[01]{81}$/),cells=list(s.cells,/^[0-9]{81}$/);
+    if(!sol||!given||!cells||!Array.isArray(s.notes)||s.notes.length!==81)return false;
+    SU={lv:s.lv,sol,given:given.map(Boolean),cells,notes:s.notes.map(x=>x&1022),sel:-1,notesOn:false,mistakes:+s.mistakes||0,start:Date.now()-Math.max(0,+s.used||0),end:0,won:false,best:false};return true;
+  }catch{return false}
+}
+function suPause(){if(SU&&!SU.end&&!SU.hold){SU.hold=Date.now();suSave()}}
+function suResume(){if(SU?.hold){SU.start+=Date.now()-SU.hold;SU.hold=0}}
+addEventListener('pagehide',()=>suSave());
 const suPeer=(a,b)=>a!==b&&((a/9|0)===(b/9|0)||a%9===b%9||suBox(a)===suBox(b));
 function suHTML(){
-  if(!SU)suNew('easy');
+  if(!SU&&!suLoad())suNew('easy');
+  suResume();suSave();
   const s=SU,selV=s.sel>=0?s.cells[s.sel]:0,best=arcBest()['sudoku:'+s.lv],left=d=>9-s.cells.filter((x,i)=>x===d&&x===s.sol[i]).length;
   const cells=s.cells.map((v,i)=>{const cls=['su-c',s.given[i]?'g':'',i===s.sel?'sel':s.sel>=0&&suPeer(i,s.sel)?'peer':'',v&&selV&&v===selV&&i!==s.sel?'same':'',v&&!s.given[i]&&v!==s.sol[i]?'bad':''].filter(Boolean).join(' ');
     const inner=v?v:s.notes[i]?`<span class="su-notes">${[1,2,3,4,5,6,7,8,9].map(d=>`<span>${s.notes[i]&(1<<d)?d:''}</span>`).join('')}</span>`:'';
@@ -28979,7 +28999,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=445; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=446; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40343,6 +40363,7 @@ const CHANGES=[
     'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
+    'Sudoku keeps your puzzle when you close the page, and the clock waits for you',
     'Help is shorter, and this list has its own tab'
   ]},
   {v:'4.6',d:'21 Dec 2026',items:[
@@ -41170,13 +41191,13 @@ function updateNavigation(){
     :subGame?(hasNav(subGame)?subGame:(hasNav('games')?'games':'fun'))
     :VIEW==='games'?(hasNav('games')?'games':'fun')
     :funToolViews.includes(VIEW)?(hasNav(VIEW)?VIEW:'fun')
-    :['home','quiz','review','story','edit'].includes(VIEW)?'home'
+    :['home','quiz','result','review','daily-quiz','live','story','edit'].includes(VIEW)?'home'
     :'';
   let active=page;
-  if(mobileNav.matches){
+  if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active='fun';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');

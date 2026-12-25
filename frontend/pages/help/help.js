@@ -9,6 +9,7 @@ const CHANGES=[
     'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
+    'Sudoku keeps your puzzle when you close the page, and the clock waits for you',
     'Help is shorter, and this list has its own tab'
   ]},
   {v:'4.6',d:'21 Dec 2026',items:[

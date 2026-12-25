@@ -29,6 +29,7 @@ function arcPage(){
   if(g==='rhythm')rhMount();
 }
 function arcTickDraw(){
+  if(VIEW!=='arcade'||ARC.game!=='sudoku'||document.hidden)suPause();else suResume();
   if(VIEW!=='arcade'){clearInterval(ARC.tick);ARC.tick=null;if(BD&&!BD.over)BD.paused=true;rhStop();return}
   const el=document.getElementById('arc-time');if(!el)return;
   if(ARC.game==='sudoku'&&SU)el.textContent=arcTime((SU.end||Date.now())-SU.start);
@@ -58,9 +59,27 @@ function suNew(lv){
   for(const i of shuffle([...Array(81).keys()])){if(holes>=SU_LV[lv].holes)break;const k=puz[i];puz[i]=0;if(suSolve(puz,2).count!==1)puz[i]=k;else holes++}
   SU={lv,sol:full,given:puz.map(x=>x>0),cells:puz.slice(),notes:new Array(81).fill(0),sel:-1,notesOn:false,mistakes:0,start:Date.now(),end:0,won:false,best:false};
 }
+/* The puzzle is kept on this device, so a reload or another page does not lose it. The clock only counts while it is open. */
+const SU_SAVED='rq-sudoku';
+function suSave(){
+  if(!SU)return;
+  try{if(SU.won)localStorage.removeItem(SU_SAVED);else localStorage.setItem(SU_SAVED,JSON.stringify({lv:SU.lv,sol:SU.sol.join(''),given:SU.given.map(Number).join(''),cells:SU.cells.join(''),notes:SU.notes,mistakes:SU.mistakes,used:(SU.hold||Date.now())-SU.start}))}catch{}
+}
+function suLoad(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SU_SAVED)),list=(t,re)=>re.test(t)?[...t].map(Number):null;if(!s||!SU_LV[s.lv])return false;
+    const sol=list(s.sol,/^[1-9]{81}$/),given=list(s.given,/^[01]{81}$/),cells=list(s.cells,/^[0-9]{81}$/);
+    if(!sol||!given||!cells||!Array.isArray(s.notes)||s.notes.length!==81)return false;
+    SU={lv:s.lv,sol,given:given.map(Boolean),cells,notes:s.notes.map(x=>x&1022),sel:-1,notesOn:false,mistakes:+s.mistakes||0,start:Date.now()-Math.max(0,+s.used||0),end:0,won:false,best:false};return true;
+  }catch{return false}
+}
+function suPause(){if(SU&&!SU.end&&!SU.hold){SU.hold=Date.now();suSave()}}
+function suResume(){if(SU?.hold){SU.start+=Date.now()-SU.hold;SU.hold=0}}
+addEventListener('pagehide',()=>suSave());
 const suPeer=(a,b)=>a!==b&&((a/9|0)===(b/9|0)||a%9===b%9||suBox(a)===suBox(b));
 function suHTML(){
-  if(!SU)suNew('easy');
+  if(!SU&&!suLoad())suNew('easy');
+  suResume();suSave();
   const s=SU,selV=s.sel>=0?s.cells[s.sel]:0,best=arcBest()['sudoku:'+s.lv],left=d=>9-s.cells.filter((x,i)=>x===d&&x===s.sol[i]).length;
   const cells=s.cells.map((v,i)=>{const cls=['su-c',s.given[i]?'g':'',i===s.sel?'sel':s.sel>=0&&suPeer(i,s.sel)?'peer':'',v&&selV&&v===selV&&i!==s.sel?'same':'',v&&!s.given[i]&&v!==s.sol[i]?'bad':''].filter(Boolean).join(' ');
     const inner=v?v:s.notes[i]?`<span class="su-notes">${[1,2,3,4,5,6,7,8,9].map(d=>`<span>${s.notes[i]&(1<<d)?d:''}</span>`).join('')}</span>`:'';
