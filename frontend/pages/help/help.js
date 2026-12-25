@@ -2,6 +2,7 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
     ['Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"','revi'],
     ['The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts','circle'],

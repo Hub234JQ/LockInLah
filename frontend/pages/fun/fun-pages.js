@@ -34,7 +34,7 @@ function funAllCatalog(){
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
-    {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
+    {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Find songs and videos that do not play',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
     {id:'mrt',a:'mrt',ic:'map',name:'Direction Map',desc:'Bus, MRT and walking directions',color:'#10b981',cat:'Tool'},
     {id:'noema',a:'nav:noema',ic:'sparkles',name:'Revi',desc:'Talk to your AI guide, with voice and sound',color:'#ba78ff',cat:'Page'},

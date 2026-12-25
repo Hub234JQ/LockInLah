@@ -360,7 +360,7 @@
   .idx-vid{position:relative;border:0;padding:0;cursor:pointer;width:100%}.idx-vid::after{content:'';position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:#171717 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 7v10l8-5z'/%3E%3C/svg%3E") center/30px no-repeat}
   .idx-list{display:grid}.idx-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 0;border-top:1px solid var(--line);align-items:center}.idx-item:first-child{border-top:0}.idx-item a{color:inherit;font-weight:600;overflow-wrap:anywhere}.idx-item .idx-pic{grid-column:1/-1;max-width:420px;margin:4px 0 0}.idx-item .idx-tall{aspect-ratio:auto;height:560px;max-width:400px}
   .idx-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}.idx-from{display:flex;align-items:center;gap:8px;font-size:14px}.idx-from select{width:auto;min-height:44px;margin:0}
-  .idx-pic{position:relative}.idx-tile{display:grid;place-items:center;width:100%;height:100%;padding:12px;text-align:center;font-weight:700;font-size:17px;color:#fff;background:var(--t,#33475b);overflow-wrap:anywhere}.idx-pic .idx-shot{position:absolute;inset:0}.idx-fit .idx-tile{background:#171717}
+  .idx-pic{position:relative}.idx-tile{display:grid;place-items:center;width:100%;height:100%;padding:12px;text-align:center;font-weight:700;font-size:17px;color:#fff;background:var(--t,#33475b);overflow-wrap:anywhere}.idx-pic .idx-shot[hidden]{display:none}.idx-pic .idx-shot{position:absolute;inset:0}.idx-fit .idx-tile{background:#171717}
   .idx-go{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:n}.idx-one ol.idx-go{padding:0;gap:12px}.idx-go li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;counter-increment:n;line-height:1.5}.idx-go li::before{content:counter(n);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--co);color:var(--coi);font-weight:700;font-size:14px}
   .idx-gal{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,520px);gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}.idx-gal figure{margin:0;scroll-snap-align:start;min-width:0}.idx-gal figure:only-child{grid-column:1/-1}.idx-gal figcaption{margin-top:6px;color:var(--mut);font-size:13px}.idx-gal .idx-pic{max-width:none}.idx-gal .idx-fit img{object-fit:contain}
   .idx-text{display:grid;gap:10px;line-height:1.6;overflow-wrap:anywhere}.idx-text pre{margin:0;padding:12px;border-radius:8px;background:var(--zone,#8882);overflow-x:auto;font-size:13.5px;line-height:1.5;white-space:pre}.idx-text ul,.idx-text ol{margin:0;padding-left:20px;display:grid;gap:5px}.idx-text ol.idx-go{padding:0;gap:12px}.idx-text h1,.idx-text h2,.idx-text h3,.idx-text h4{font-size:16px;margin:4px 0 0}.idx-vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}.idx-one .idx-vids .idx-pic{max-width:none}
@@ -384,20 +384,19 @@
     root.innerHTML = `<style>${css}</style><div class="idx">
       <div id="idx-body">${one ? one.u ? drawNew(one, d) : drawOne(one, d) : drawPicked(d)}</div>
       <p id="idx-say" class="idx-meta" role="status" aria-live="polite"></p></div>`;
-    shots(root); if (one) fill(one); else if (wantsNew()) loadFresh();
+    shots(root); if (one) fill(one); else { watchEnd(); if (wantsNew()) loadFresh(); }
     if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
     document.querySelector('[data-ana-tab=ideas]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   /* One list: our own ideas and the new things from the internet together, sorted into days. Two filters: what it is about, and where it is from. */
-  const FROM = { all: 'Everything', ours: 'Ready to build', web: 'New from the internet', github: 'GitHub', dev: 'DEV', hn: 'Hacker News', ig: 'Instagram', vid: 'With a video', want: 'Ones I want' };
-  const wantsNew = () => ['all', 'web', 'github', 'dev', 'hn'].includes(ST.from), SITE = { github: 'GitHub', dev: 'DEV', hn: 'Hacker News' };
-  const SEEN = new Map(); let NEW = { items: [], missing: [], at: '' };
-  const pickIdeas = d => ['web', 'github', 'dev', 'hn'].includes(ST.from) ? [] : IDEAS.filter(x => (ST.kind === 'All' || x.kind === ST.kind) && (ST.from === 'ig' ? x.links.some(l => /instagram\.com/.test(l[1])) : ST.from === 'vid' ? x.video : ST.from === 'want' ? d.m[x.id] === 'want' : true));
+  const FROM = { all: 'Everything', ours: 'Ready to build', web: 'New from the internet', github: 'GitHub', dev: 'DEV', hn: 'Hacker News', demo: 'Live demos', vid: 'Videos', ig: 'Instagram', want: 'Ones I want' };
+  const wantsNew = () => ['all', 'web', 'github', 'dev', 'hn', 'demo', 'vid'].includes(ST.from), SITE = { github: 'GitHub', dev: 'DEV', hn: 'Hacker News', demo: 'Live demo', vid: 'YouTube' };
+  const SEEN = new Map(); let NEW = { items: [], missing: [], at: '', page: 0, vids: [] };
+  const pickIdeas = d => ['web', 'github', 'dev', 'hn', 'demo'].includes(ST.from) ? [] : IDEAS.filter(x => (ST.kind === 'All' || x.kind === ST.kind) && (ST.from === 'ig' ? x.links.some(l => /instagram\.com/.test(l[1])) : ST.from === 'vid' ? x.video : ST.from === 'want' ? d.m[x.id] === 'want' : true));
   function drawPicked(d) {
     if (!FROM[ST.from]) ST.from = 'all';
-    return `<div class="idx"><p class="idx-sub">Free tools and tricks for LockInLah, newest first. Open one, then press <b>Copy for AI</b> and paste it to Claude or ChatGPT.</p>
-      <div class="idx-bar">${chips('kind', ['All', ...KINDS], ST.kind)}<label class="idx-from">Show <select id="idx-from">${Object.entries(FROM).map(([k, t]) => `<option value="${k}"${k === ST.from ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    return `<div class="idx"><div class="idx-bar">${chips('kind', ['All', ...KINDS], ST.kind)}<label class="idx-from">Show <select id="idx-from">${Object.entries(FROM).map(([k, t]) => `<option value="${k}"${k === ST.from ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <div id="idx-all" class="idx">${drawDays(d)}</div></div>`;
   }
   /* everything marked Want it: our own ideas, then the new things you kept */
@@ -407,9 +406,11 @@
   function drawDays(d) {
     const key = ST.kind, busy = wantsNew() && NEW.at !== key, fresh = wantsNew() && !busy ? NEW.items.filter(x => !SITE[ST.from] || x.s === SITE[ST.from]) : [], order = { want: 0, undefined: 1, later: 2, no: 3 };
     const ours = (ST.from === 'want' ? wanted(d).filter(x => ST.kind === 'All' || !x.kind || x.kind === ST.kind) : pickIdeas(d)).sort((a, b) => order[d.m[a.id]] - order[d.m[b.id]]), n = wanted(d).length, days = byDay(mix(ours, fresh), x => x.u ? x.d : x.day || CHECKED), have = new Set(d.l.map(x => x.u));
+    const vids = busy || !['all', 'web', 'vid'].includes(ST.from) ? [] : NEW.vids, vidRow = v => v ? `<section class="idx-day"><h4>${esc(v.q)}</h4><div class="idx-grid">${v.l.map(x => newCard(x, have.has(x.u))).join('')}</div></section>` : '', all = days.length <= ST.days, every = 2;
     return (n && ['all', 'want'].includes(ST.from) ? `<div class="idx-row idx-all4ai"><span><b>${n} you want</b></span>${btn('copyall', 'Copy for AI', '', 'btn')}${canSend ? btn('sendall', 'Send to an app') : ''}</div>` : '') + (busy ? '<p class="idx-meta" role="status">Looking for new things…</p>' : '') + (!busy && wantsNew() && NEW.missing.length ? `<p class="idx-meta">Could not reach ${esc(NEW.missing.join(' and '))}. ${btn('again', 'Try again')}</p>` : '')
-      + days.slice(0, ST.days).map(([t, l]) => `<section class="idx-day"><h4>${dayName(t)}</h4><div class="idx-grid">${l.map(x => x.u ? newCard(x, have.has(x.u)) : `<button type="button" class="idx-card" data-idx="open" data-v="${x.id}"><span class="idx-pic">${PIC[x.id]}</span><b>${esc(x.name)}</b><span class="idx-sub">${esc(x.line)}</span><span class="idx-meta">${x.kind} · ${x.size} job${x.video ? ' · video' : ''}${d.m[x.id] ? ` · <i>${MARKS.find(m => m[0] === d.m[x.id])?.[1] || ''}</i>` : ''}</span></button>`).join('')}</div></section>`).join('')
-      + (days.length > ST.days ? `<div>${btn('older', 'Show earlier days')}</div>` : '') + (!days.length && !busy ? `<p class="idx-sub">${ST.from === 'want' ? 'Nothing yet. Open an idea and press Want it.' : 'Nothing here. Try another filter.'}</p>` : '');
+      + (ST.from === 'ig' ? IG() : '') + days.slice(0, ST.days).map(([t, l], i) => `<section class="idx-day"><h4>${dayName(t)}</h4><div class="idx-grid">${l.map(x => x.u ? newCard(x, have.has(x.u)) : `<button type="button" class="idx-card" data-idx="open" data-v="${x.id}"><span class="idx-pic">${PIC[x.id]}</span><b>${esc(x.name)}</b><span class="idx-sub">${esc(x.line)}</span><span class="idx-meta">${x.kind} · ${x.size} job${x.video ? ' · video' : ''}${d.m[x.id] ? ` · <i>${MARKS.find(m => m[0] === d.m[x.id])?.[1] || ''}</i>` : ''}</span></button>`).join('')}</div></section>${i % every === 0 ? vidRow(vids[i / every]) : ''}`).join('')
+      + (all ? vids.slice(Math.ceil(days.length / every)).map(vidRow).join('') : '')
+      + (!busy && (!all || wantsNew()) ? `<div id="idx-more" class="idx-row">${NEW.end && all ? '<p class="idx-sub">That is everything for now. Come back tomorrow.</p>' : btn(all ? 'more' : 'older', all ? 'Find more' : 'Show more')}</div>` : '') + (!days.length && !vids.length && !busy ? `<p class="idx-sub">${ST.from === 'want' ? 'Nothing yet. Open an idea and press Want it.' : 'Nothing here. Try another filter.'}</p>` : '');
   }
   const TILE = ['#33475b', '#2f6f52', '#75384f', '#8a5a2b', '#3b4f8f', '#5a2f2f'], tint = t => TILE[[...String(t)].reduce((a, c) => a + c.charCodeAt(0), 0) % TILE.length];
   /* a real picture on top of a plain tile, so there is never a hole while it loads or when it fails */
@@ -457,11 +458,11 @@
       <div>${btn('back', '‹ All ideas')}</div>
       <div><h3 tabindex="-1">${esc(x.t)}</h3>${x.x ? `<p class="idx-sub" style="margin-top:6px">${esc(short(x.x, 300))}</p>` : ''}<p class="idx-meta" style="margin-top:6px">${esc([x.k, x.s, x.n, ago(x.d)].filter(Boolean).join(' · '))}</p></div>
       <div class="idx-row">${btn('copy', 'Copy for AI', '', 'btn')}${canSend ? btn('send', 'Send to an app') : ''}${btn('ask', 'Ask Revi')}</div>
-      <div class="idx-gal" id="idx-gal">${fig(shot(x.i || pageShot(x.u), x.t, x.i ? ' idx-fit' : ''), site(x.u))}</div>
+      ${ytId(x.u) ? vidBox(ytId(x.u), x.t) : `<div class="idx-gal" id="idx-gal">${fig(shot(x.i || pageShot(x.u), x.t, x.i ? ' idx-fit' : ''), site(x.u))}</div>`}
       <section><h4>Simple steps from Revi</h4><div id="idx-ai" class="idx-text">${note ? say2(note) : `<p class="idx-sub">Revi reads the page and writes what it is, what it could do for LockInLah, and the steps to build it.</p><div>${btn('explain', 'Write the steps', '', 'btn')}</div>`}</div></section>
-      <section><h4>What it is</h4><div id="idx-what" class="idx-text"><p class="idx-meta">Reading the page…</p></div></section>
+      <section${ytId(x.u) ? ' hidden' : ''}><h4>What it is</h4><div id="idx-what" class="idx-text"><p class="idx-meta">Reading the page…</p></div></section>
       <section id="idx-how" hidden><h4>How to use it</h4><div class="idx-text"></div></section>
-      ${videoPart}
+      ${ytId(x.u) ? '' : videoPart}
       <section><h4>How to get it into LockInLah</h4>${BUILD}</section>
       <div class="idx-row">${out(x.u, 'Open the page')}${x.c ? out(x.c, 'Read what people say') : ''}</div>
       <div class="idx-row"><button type="button" class="chip${saved ? ' on' : ''}" aria-pressed="${saved}" data-idx="keep">Want it</button></div></article>`;
@@ -512,7 +513,7 @@
   async function fill(x) {
     const id = ++run, here = () => id === run && root?.querySelector('.idx-one'), $i = q => root.querySelector(q), name = x.t || x.name;
     if ($i('#idx-video')) videos(x).catch(() => null).then(v => { if (!here()) return; $i('#idx-video').innerHTML = (v?.l.length ? `${v.same ? '' : '<p class="idx-sub" style="margin-bottom:8px">Not about this exact one, but the same subject.</p>'}<div class="idx-vids">${v.l.map(k => `<div>${vidBox(k.id, k.title)}<p class="idx-meta" style="margin-top:6px">${esc(short(k.title, 90))}${k.ch ? ' · ' + esc(k.ch) : ''}</p></div>`).join('')}</div>` : '<p class="idx-sub">No video that really matches was found.</p>') + `<p style="margin-top:8px">${out('https://www.youtube.com/results?search_query=' + encodeURIComponent(short(name, 80) + ' web tutorial'), 'Look for more on YouTube')}</p>`; });
-    if (!x.u) return;
+    if (!x.u || ytId(x.u)) return;
     let p; try { p = await page(x); } catch { if (here()) $i('#idx-what').innerHTML = `<p>${esc(x.x || 'The page could not be read here.')}</p><p class="idx-sub">Open the page to see the rest.</p>`; return; } if (!here()) return;
     $i('#idx-what').innerHTML = (p.what.length ? p.what.map(t => `<p>${esc(t)}</p>`).join('') : `<p>${esc(x.x || 'The page has no short text about itself.')}</p>`) + (!p.how.length && p.heads.length > 2 ? `<h4>What it covers</h4><ul>${p.heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '');
     if (p.how.length) { const h = $i('#idx-how'); h.hidden = false; h.querySelector('.idx-text').innerHTML = p.how.map(k => `<h4>${esc(k.h)}</h4>${block(k.b)}`).join(''); }
@@ -542,17 +543,20 @@
   /* DEV refuses several requests at once, so they wait for each other and try a second time */
   let line = Promise.resolve();
   const oneByOne = url => (line = line.catch(() => {}).then(() => getJSON(url).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => getJSON(url)))));
-  async function fresh(topic) {
-    const k = 'idx-days2-' + topic;
+  /* page 0 is the last 14 days, page 1 the 14 days before that, and so on */
+  async function fresh(topic, page = 0, few = false) {
+    const k = 'idx-days3-' + topic + page;
     try { const c = JSON.parse(sessionStorage.getItem(k)); if (c && Date.now() - c.at < 36e5) return c.v; } catch {}
-    const [hn, dev, gh, min] = TOPICS[topic], from = Math.floor(Date.now() / 1000) - 14 * 86400, day = new Date(from * 1000).toISOString().slice(0, 10);
+    const [hn, dev, gh, min] = TOPICS[topic], to = Math.floor(Date.now() / 1000) - page * 14 * 86400, from = to - 14 * 86400, [day, last] = [from, to].map(t => new Date(t * 1000).toISOString().slice(0, 10));
     const got = await Promise.allSettled([
-      getJSON(`https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=80&restrictSearchableAttributes=title&typoTolerance=false&query=${encodeURIComponent(hn)}&numericFilters=${encodeURIComponent(`created_at_i>${from},points>${min}`)}`).then(j => j.hits.map(h => ({ t: h.title, u: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`, c: `https://news.ycombinator.com/item?id=${h.objectID}`, k: topic, s: 'Hacker News', n: `${h.points} points`, r: h.points, d: h.created_at }))),
-      oneByOne(`https://dev.to/api/articles?tag=${dev}&top=14&per_page=60`).then(j => j.map(a => ({ t: a.title, x: a.description, u: a.url, id: a.id, i: a.cover_image || a.social_image || '', k: topic, s: 'DEV', n: `${a.positive_reactions_count} likes`, r: a.positive_reactions_count, d: a.published_at }))),
-      getJSON(`https://api.github.com/search/repositories?q=${encodeURIComponent(`${gh} created:>${day}`)}&sort=stars&per_page=40`).then(j => j.items.map(g => ({ t: g.name, x: g.description, u: g.html_url, k: topic, s: 'GitHub', n: `${g.stargazers_count} stars`, r: g.stargazers_count, d: g.created_at })))
+      getJSON(`https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=80&restrictSearchableAttributes=title&typoTolerance=false&query=${encodeURIComponent(hn)}&numericFilters=${encodeURIComponent(`created_at_i>${from},created_at_i<=${to},points>${min}`)}`).then(j => j.hits.map(h => ({ t: h.title, u: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`, c: `https://news.ycombinator.com/item?id=${h.objectID}`, k: topic, s: 'Hacker News', n: `${h.points} points`, r: h.points, d: h.created_at }))),
+      oneByOne(`https://dev.to/api/articles?tag=${dev}&top=${14 * (page + 1)}&per_page=60${page ? '&page=2' : ''}`).then(j => j.filter(a => !page || Date.parse(a.published_at) / 1000 <= to).map(a => ({ t: a.title, x: a.description, u: a.url, id: a.id, i: a.cover_image || a.social_image || '', k: topic, s: 'DEV', n: `${a.positive_reactions_count} likes`, r: a.positive_reactions_count, d: a.published_at }))),
+      few ? Promise.resolve([]) : getJSON(`https://api.github.com/search/repositories?q=${encodeURIComponent(`${gh} created:${day}..${last}`)}&sort=stars&per_page=40`).then(j => j.items.map(g => ({ t: g.name, x: g.description, u: g.html_url, k: topic, s: 'GitHub', n: `${g.stargazers_count} stars`, r: g.stargazers_count, d: g.created_at }))),
+      /* small working apps you can try in the browser */
+      topic !== 'AI' ? Promise.resolve([]) : getJSON(`https://huggingface.co/api/spaces?sort=likes7d&direction=-1&limit=${40 * (page + 1)}&full=true`).then(j => j.slice(40 * page).filter(g => !g.private && Date.now() - new Date(g.createdAt) < 90 * 864e5).map(g => ({ t: g.cardData?.title || g.id.split('/').pop(), x: g.cardData?.short_description || `A small AI app by ${g.author} that you can try now.`, u: `https://huggingface.co/spaces/${g.id}`, i: `https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/${g.id}.png`, k: topic, s: 'Live demo', n: `${g.likes} likes`, r: g.likes, d: g.createdAt })))
     ]);
     const lists = got.map(g => g.status === 'fulfilled' ? g.value.filter(i => i.t && /^https:\/\//.test(i.u || '')) : []);
-    const v = { items: [], missing: ['Hacker News', 'DEV', 'GitHub'].filter((_, i) => got[i].status !== 'fulfilled') };
+    const v = { items: [], missing: ['Hacker News', 'DEV', 'GitHub', 'the live demos'].filter((_, i) => got[i].status !== 'fulfilled') };
     /* each day: the best of each list in turn, eight at most */
     const days = lists.map(l => new Map(byDay(l, x => x.d)));
     for (const t of [...new Set(days.flatMap(m => [...m.keys()]))].sort((a, b) => b - a)) {
@@ -566,14 +570,48 @@
   const ago = d => { const n = Math.floor((Date.now() - new Date(d)) / 864e5); return !(n >= 0) ? '' : n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`; };
   const short = (s, n = 160) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s; };
   async function loadFresh() {
-    const id = ++run, kind = ST.kind; if (NEW.at === kind && !NEW.missing.length && Date.now() - NEW.time < 36e5) return;
+    const id = ++run, kind = ST.kind; if (NEW.at === kind && !NEW.missing.length && Date.now() - NEW.time < 36e5) return; vidAsked.clear();
     const got = await Promise.all((kind === 'All' ? KINDS : [kind]).map(k => fresh(k).catch(() => ({ items: [], missing: ['the internet'] }))));
     if (id !== run || ST.kind !== kind) return; const u = new Set(), items = [];
     /* with everything on, the best three of each subject a day are plenty */
     for (const g of got) { const n = new Map(); for (const x of g.items) { const t = dayOf(x.d), c = n.get(t) || 0; if (u.has(x.u) || kind === 'All' && c >= 3) continue; n.set(t, c + 1); u.add(x.u); items.push(x); } }
-    NEW = { items, missing: [...new Set(got.flatMap(g => g.missing))].filter(m => !items.some(x => x.s === m)), at: kind, time: Date.now() }; again();
+    NEW = { items, missing: [...new Set(got.flatMap(g => g.missing))].filter(m => !items.some(x => x.s === m)), at: kind, time: Date.now(), page: 0, vids: [] }; again();
+    void moreVids(id);
   }
-  const again = () => { const box = root?.querySelector('#idx-all'); if (box) { box.innerHTML = drawDays(read()); shots(root); } };
+  /* videos on many small subjects, one after the other, so there is always another one */
+  const WATCH = {
+    Study: ['Study methods that work', 'Active recall app tutorial', 'Spaced repetition explained', 'Build a flashcard app', 'Build a quiz app javascript', 'Pomodoro timer javascript', 'Better notes for students', 'Study with AI for free'],
+    AI: ['Run AI on your own laptop', 'LM Studio local AI tutorial', 'AI agents explained simply', 'Hand tracking in the browser', 'Speech to text in the browser', 'Chat with your own notes AI', 'Free AI tools for students', 'Write better prompts'],
+    Design: ['New CSS features', 'Website animation ideas CSS', 'UI design tips for beginners', 'Mobile app design tips', 'CSS scroll animation', 'Dark mode done right', 'Website design inspiration', 'Micro interactions UI'],
+    Coding: ['JavaScript projects for beginners', 'Vibe coding tips', 'Web app offline PWA tutorial', 'Browser games javascript', 'Useful web APIs', 'Canvas effects javascript', 'WebGL shader for beginners', 'Firebase tips web']
+  };
+  let vidN = 0; const vidAsked = new Set();
+  async function moreVids(id) {
+    const base = window.mgProxy?.(); if (!base) return; const kinds = ST.kind === 'All' ? KINDS : [ST.kind], left = kinds.flatMap(k => WATCH[k].map((q, i) => [i, k, q])).sort((a, b) => a[0] - b[0]).filter(x => !vidAsked.has(ST.kind + x[2])).slice(0, 2);
+    for (const [, k, q] of left) try {
+      const key = 'idx-vid-' + q; let l; try { l = JSON.parse(sessionStorage.getItem(key)); } catch {}
+      if (!l) { const r = await fetch(`${base}/?yt=${encodeURIComponent(q)}`, { credentials: 'omit', signal: AbortSignal.timeout(9000) }); l = (await r.json()).filter(v => /^[\w-]{11}$/.test(v?.id || '') && v.title).slice(0, 6).map(v => ({ id: v.id, title: v.title, ch: v.ch, len: v.len, ago: v.ago })); try { sessionStorage.setItem(key, JSON.stringify(l)); } catch {} }
+      if (id !== run) return; vidAsked.add(ST.kind + q);
+      if (l.length) NEW.vids.push({ q, l: l.map(v => ({ u: 'https://www.youtube.com/watch?v=' + v.id, t: v.title, k, s: 'YouTube', n: [v.len, v.ago].filter(Boolean).join(' · '), x: v.ch })) });
+    } catch {}
+    if (id === run && !ST.open) again(); return left.length;
+  }
+  /* the next page: two weeks further back, and two more subjects to watch */
+  let finding = false;
+  async function findMore() {
+    if (finding || NEW.end || NEW.at !== ST.kind) return; finding = true; const id = run, kind = ST.kind, page = NEW.page + 1, b = root?.querySelector('#idx-more .btn'); if (b) { b.disabled = true; b.textContent = 'Finding more…'; }
+    try {
+      const had = NEW.items.length, kinds = kind === 'All' ? KINDS : [kind], got = page > 12 ? [] : await Promise.all(kinds.map((k, i) => fresh(k, page, kinds.length > 1 && i !== page % kinds.length).catch(() => ({ items: [] }))));
+      if (id !== run || ST.kind !== kind) return; const u = new Set(NEW.items.map(x => x.u));
+      for (const g of got) { const n = new Map(); for (const x of g.items) { const t = dayOf(x.d), c = n.get(t) || 0; if (u.has(x.u) || kind === 'All' && c >= 3) continue; n.set(t, c + 1); u.add(x.u); NEW.items.push(x); } }
+      NEW.page = page; ST.days += 5; const v = await moreVids(id); if (id === run && !v && NEW.items.length === had) { NEW.end = true; again(); }
+    } finally { finding = false; }
+  }
+  /* when the end of the list comes into view, the next part comes by itself */
+  const eye = new IntersectionObserver(l => { if (!l.some(e => e.isIntersecting) || !root?.isConnected || ST.open) return; const b = root.querySelector('#idx-more .btn'); if (b && !b.disabled && scrollY > 200) b.click(); }, { rootMargin: '500px' });
+  const IG = () => `<section class="idx-day"><h4>Look on Instagram</h4><p class="idx-sub">Instagram does not let a website read its posts, so these open Instagram for you.</p><div class="idx-row">${[['Web design', 'explore/tags/webdesign/'], ['UI design', 'explore/tags/uidesign/'], ['Coding tips', 'explore/tags/codingtips/'], ['AI tools', 'explore/tags/aitools/'], ['Study tips', 'explore/tags/studytips/'], ['Vibe coding', 'explore/tags/vibecoding/'], ['GitHub Projects', 'githubprojects/'], ['CSS Buttons', 'cssbuttons/']].map(([t, p]) => out('https://www.instagram.com/' + p, t)).join('')}</div></section>`;
+  const again = () => { const box = root?.querySelector('#idx-all'); if (box) { box.innerHTML = drawDays(read()); shots(root); watchEnd(); } };
+  const watchEnd = () => { eye.disconnect(); const m = root?.querySelector('#idx-more'); if (m) eye.observe(m); };
 
   const ytId = u => { try { const x = new URL(u), h = x.hostname.replace(/^(www|m|music)\./, ''); const id = h === 'youtu.be' ? x.pathname.slice(1) : h === 'youtube.com' ? (x.searchParams.get('v') || (x.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/) || [])[1]) : ''; return /^[\w-]{11}$/.test(id || '') ? id : ''; } catch { return ''; } };
   const igPath = u => { try { const x = new URL(u); return /(^|\.)instagram\.com$/.test(x.hostname) ? (x.pathname.match(/\/(p|reel|reels|tv)\/([\w-]+)/) || []).slice(1, 3).join('/').replace(/^reels/, 'reel') : ''; } catch { return ''; } };
@@ -626,8 +664,9 @@ Tell me in three short lines: what changed, where to find it, and what you did n
   function click(e) {
     const b = e.target.closest('[data-idx]'); if (!b || !root.contains(b)) return;
     const v = b.dataset.v, act = b.dataset.idx;
-    if (act === 'kind') { ST.kind = v; ST.days = 5; draw(`[data-idx=kind][data-v=${v}]`); }
+    if (act === 'kind') { ST.kind = v; ST.days = 5; vidAsked.clear(); draw(`[data-idx=kind][data-v=${v}]`); }
     else if (act === 'older') { ST.days += 5; const y = scrollY; again(); scrollTo(0, y); }
+    else if (act === 'more') void findMore();
     else if (act === 'explain') void explain(b);
     else if (act === 'showpost') { b.closest('section').append(frame(b, `https://www.instagram.com/${igPath(v)}/embed`, 'Instagram post', true)); b.closest('.idx-row').remove(); }
     else if (act === 'open') { ST.y = scrollY; ST.open = v; draw('.idx-one h3'); scrollTo(0, 0); }
@@ -641,6 +680,7 @@ Tell me in three short lines: what changed, where to find it, and what you did n
     else if (act === 'keep') { const x = SEEN.get(ST.open), d = read(), i = d.l.findIndex(l => l.u === x.u); if (i >= 0) d.l.splice(i, 1); else d.l.unshift({ u: x.u, t: short(x.t, 120), at: Date.now() }); d.l = d.l.slice(0, 100); write(d); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); say(i < 0 ? 'Kept. Find it under Show: Ones I want.' : 'Taken off your list.'); }
   }
 
+  window.ideasKit = { pageShot, shot, shots, vidBox, css, frame };
   window.ideasMount = function (el) {
     root = el;
     if (!el.dataset.idx0) { el.dataset.idx0 = '1'; el.addEventListener('error', e => { if (e.target.matches?.('.idx-vid img')) e.target.remove(); }, true); el.addEventListener('click', click); el.addEventListener('change', e => { if (e.target.id === 'idx-from') { ST.from = e.target.value; ST.days = 5; draw('#idx-from'); } }); }

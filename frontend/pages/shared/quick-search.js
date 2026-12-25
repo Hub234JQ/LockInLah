@@ -21,7 +21,7 @@ function cmdCatalog(){
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
     {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
     {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
-    {t:'Analytics',k:'scan idea videos storage songs',cat:'Tool',ic:'search',v:'analytics'},
+    {t:'Analytics',k:'scan ideas videos music storage songs safety hacker health errors demos',cat:'Tool',ic:'search',v:'analytics'},
     ...(canMediaAdmin()?[
       {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
       {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()}
@@ -135,7 +135,7 @@ function animateTabsAndPage(){
     }
   }
   /* on a narrow phone the open tab slides into view, once */
-  app.querySelectorAll('.set-tabs,.help-tabs,.mg-subtabs,.analytics-nav').forEach(bar=>{
+  app.querySelectorAll('.set-tabs,.help-tabs,.mg-subtabs,.analytics-nav,.ana-sub').forEach(bar=>{
     const on=bar.querySelector('.chip.on,button.on');if(!on||bar._on===on)return;
     bar._on=on;
     const show=()=>{const a=bar.getBoundingClientRect(),b=on.getBoundingClientRect();if(b.right>a.right+1||b.left<a.left-1)bar.scrollLeft+=b.left-a.left-24};

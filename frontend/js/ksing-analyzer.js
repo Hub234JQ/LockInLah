@@ -1222,19 +1222,25 @@
 
   window.ksingAnalyzerMount = createMusicScanner(false);
   const mountRhythm = createMusicScanner(true);
-  let musicMode = 'ksing';
-
-  let ANA_TAB = 'music';
+  /* Analytics: three tabs, each with its own small list. The line under the title says what the open part is for. */
+  let ANA_TAB = 'ksing';
+  const ANA = [
+    ['Music & videos', [['ksing', 'K Sing', 'Finds songs that do not play or have no lyrics.'], ['rhythm', 'Rhythm', 'Finds rhythm songs that do not play.'], ['video', 'Videos', 'Finds anime and videos that do not play.'], ['sites', 'Anime sites', 'Finds anime sites that work and keeps the good ones.'], ['ggg', 'GGG', 'Finds and saves sites, then checks if they work.']]],
+    ['Ideas & safety', [['ideas', 'New ideas', 'Free things to add. Open one, press Copy for AI, then paste it to Claude or ChatGPT.'], ['hacker', 'Safety checks', 'Tries what hackers try, and shows how each trick works.']]],
+    ['Storage & health', [['storage', 'Storage', 'Shows what takes up space and helps you clear it.'], ['health', 'Site health', 'Shows errors on the site and how to fix them.']]]
+  ];
+  const ANA_OWNER = ['health', 'ideas', 'hacker'], anaLast = {};
   window.analyticsPage = function analyticsPage() {
     if (typeof setAppView === 'function') setAppView('analytics'); else if (typeof VIEW !== 'undefined') VIEW = 'analytics';
     const root = document.getElementById('app');
     if (!root) return;
     const media = window.initMediaAnalytics?.();
     media?.watch(() => analyticsPage());
-    const showMedia = media?.allowed();
+    const showMedia = media?.allowed(), canFind = !!window.initMediaAnalytics?.(true)?.allowed();
     const isSuper = typeof accountRole === 'function' && accountRole() === 'superadmin';
-    if (ANA_TAB === 'ggg' && !showMedia) ANA_TAB = 'music';
-    if ((ANA_TAB === 'health' || ANA_TAB === 'ideas' || ANA_TAB === 'hacker') && !isSuper) ANA_TAB = 'music';
+    if (ANA_TAB === 'ggg' && !showMedia || ANA_TAB === 'sites' && !canFind || ANA_OWNER.includes(ANA_TAB) && !isSuper) ANA_TAB = 'ksing';
+    const groups = ANA.map(([name, list]) => [name, list.filter(([id]) => id === 'ggg' ? showMedia : id === 'sites' ? canFind : isSuper || !ANA_OWNER.includes(id))]).filter(g => g[1].length), group = groups.find(g => g[1].some(i => i[0] === ANA_TAB)), now = group[1].find(i => i[0] === ANA_TAB);
+    anaLast[group[0]] = ANA_TAB;
     media?.closePanel();
     window.animeSiteAnalytics?.closePanel();
     const errCnt = typeof window.siteDebugErrorCount === 'function' ? window.siteDebugErrorCount() : 0;
@@ -1244,82 +1250,52 @@
           <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div style="min-width:0">
             <h2 style="margin:0">Analytics</h2>
-            <p class="mut" style="margin:0;font-size:12.5px">Music, Video &amp; Storage scanners and live Site Health diagnostics</p>
           </div>
         </div>
-        <div class="project-strip analytics-nav" role="tablist" aria-label="Analytics sections">
-          <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
-          <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
-          <button type="button" class="chip${ANA_TAB === 'storage' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'storage'}" data-ana-tab="storage">Storage</button>
-          ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
-          ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'ideas' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ideas'}" data-ana-tab="ideas">Ideas</button>` : ''}
-          ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'hacker' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'hacker'}" data-ana-tab="hacker">Hacker checks</button>` : ''}
-          ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="tab-badge" id="ana-health-badge" style="${errCnt ? '' : 'display:none'}">${errCnt}</span></button>` : ''}
-        </div>
       </header>
+      <div class="set-tabs ana-tabs" role="tablist" aria-label="Analytics">${groups.map(([name, list]) => { const on = name === group[0]; return `<button type="button" class="chip${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-ana-group="${esc(name)}">${esc(list.length > 1 ? name : list[0][1])}${list.some(i => i[0] === 'health') ? ` <span class="tab-badge" id="ana-health-badge"${errCnt ? '' : ' style="display:none"'}>${errCnt}</span>` : ''}</button>`; }).join('')}</div>
+      <div class="ana-pick">${group[1].length > 1 ? `<div class="ana-sub" role="group" aria-label="${esc(group[0])}">${group[1].map(([id, name]) => `<button type="button" class="chip${ANA_TAB === id ? ' on' : ''}" aria-pressed="${ANA_TAB === id}" data-ana-tab="${id}">${name}</button>`).join('')}</div>` : ''}<p class="mut">${now[2]}</p></div>
       <div id="ana-body"></div>
     </div>`;
 
-    root.querySelectorAll('[data-ana-tab]').forEach(b => b.addEventListener('click', () => {
-      const tab = b.dataset.anaTab;
+    const open = (tab, focus) => {
       if (tab === 'ggg' && !media?.allowed()) return;
-      if ((tab === 'health' || tab === 'ideas' || tab === 'hacker') && !(typeof accountRole === 'function' && accountRole() === 'superadmin')) return;
+      if (ANA_OWNER.includes(tab) && !(typeof accountRole === 'function' && accountRole() === 'superadmin')) return;
       ANA_TAB = tab;
       analyticsPage();
-      root.querySelector('[data-ana-tab][aria-selected="true"]')?.focus({preventScroll: true});
-    }));
+      root.querySelector(focus)?.focus({ preventScroll: true });
+    };
+    root.querySelectorAll('[data-ana-tab]').forEach(b => b.addEventListener('click', () => open(b.dataset.anaTab, `[data-ana-tab="${b.dataset.anaTab}"]`)));
+    root.querySelectorAll('[data-ana-group]').forEach(b => b.addEventListener('click', () => { const g = groups.find(x => x[0] === b.dataset.anaGroup); open(g[1].some(i => i[0] === anaLast[g[0]]) ? anaLast[g[0]] : g[1][0][0], '[data-ana-group][aria-selected="true"]'); }));
 
     const body = document.getElementById('ana-body');
-    if (ANA_TAB === 'music') {
-      body.innerHTML = `<div style="display:grid;gap:14px">
-        <div class="project-strip analytics-nav" role="group" aria-label="Music scanner">
-          ${[['ksing', 'K Sing'], ['rhythm', 'Rhythm']].map(([mode, label]) => `<button type="button" class="chip${musicMode === mode ? ' on' : ''}" aria-pressed="${musicMode === mode}" data-music-mode="${mode}">${label}</button>`).join('')}
-        </div>
-        <div id="music-scanner"></div>
-      </div>`;
-      const showScanner = () => {
-        const mount = musicMode === 'rhythm' ? mountRhythm : window.ksingAnalyzerMount;
-        mount(body.querySelector('#music-scanner'));
-      };
-      body.querySelectorAll('[data-music-mode]').forEach(button => button.addEventListener('click', () => {
-        if (musicMode === button.dataset.musicMode) return;
-        musicMode = button.dataset.musicMode;
-        body.querySelectorAll('[data-music-mode]').forEach(option => {
-          const selected = option === button;
-          option.classList.toggle('on', selected);
-          option.setAttribute('aria-pressed', String(selected));
-        });
-        // Swap the mount element so a background scan cannot render into the other mode.
-        const previous = body.querySelector('#music-scanner');
-        previous.replaceWith(previous.cloneNode(false));
-        showScanner();
-      }));
-      showScanner();
+    if (ANA_TAB === 'ksing' || ANA_TAB === 'rhythm') {
+      body.innerHTML = '<div id="music-scanner"></div>';
+      (ANA_TAB === 'rhythm' ? mountRhythm : window.ksingAnalyzerMount)(body.firstChild);
     } else if (ANA_TAB === 'video') {
-      const mountScanner = el => {
-        if (typeof window.videoAnalyzerMount === 'function') window.videoAnalyzerMount(el);
-        else el.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
-      };
-      const anime = window.initMediaAnalytics?.(true);
-      if (anime?.allowed()) anime.mount(body, mountScanner);
-      else mountScanner(body);
+      if (typeof window.videoAnalyzerMount === 'function') window.videoAnalyzerMount(body);
+      else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
+    } else if (ANA_TAB === 'sites') {
+      window.initMediaAnalytics(true).mount(body);
     } else if (ANA_TAB === 'storage') {
       if (typeof window.storageAnalyzerMount === 'function') window.storageAnalyzerMount(body);
       else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Storage Checker…</p></section>`;
     } else if (ANA_TAB === 'ggg') {
       media.mount(body);
     } else if (ANA_TAB === 'ideas' || ANA_TAB === 'hacker') {
-      const own = ANA_TAB, [file, mountName, name] = own === 'ideas' ? ['ideas.js?v=5', 'ideasMount', 'Ideas'] : ['hacker-checks.js?v=1', 'hackerChecksMount', 'Hacker checks'];
+      const own = ANA_TAB, [file, mountName, name] = own === 'ideas' ? ['ideas.js?v=6', 'ideasMount', 'New ideas'] : ['hacker-checks.js?v=2', 'hackerChecksMount', 'Safety checks'];
       // Loaded only when this tab opens, so nobody else downloads it.
       const show = () => { if (ANA_TAB === own && body.isConnected) window[mountName](body); };
+      const need = own === 'hacker' && !window.ideasKit ? ['ideas.js?v=6', file] : [file];
       if (typeof window[mountName] === 'function') show();
       else {
         body.innerHTML = '<p class="mut">Loading…</p>';
-        const s = document.createElement('script');
-        s.src = './frontend/js/' + file;
-        s.onload = show;
+        const next = () => { const f = need.shift(); if (!f) return show(); const s = document.createElement('script');
+        s.src = './frontend/js/' + f;
+        s.onload = next;
         s.onerror = () => { s.remove(); if (body.isConnected) body.innerHTML = `<p class="mut">${name} could not load. Check your internet and open the tab again.</p>`; };
-        document.head.append(s);
+        document.head.append(s); };
+        next();
       }
     } else if (ANA_TAB === 'health') {
       if (typeof window.siteDebugMount === 'function') window.siteDebugMount(body);

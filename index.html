@@ -2205,11 +2205,16 @@ body.chat-open #menufab:not(.open){z-index:40}
 .hk-head h3{margin:0}.hk-head .btn{margin:0}
 #hk-top{display:grid;gap:3px;flex:1 1 280px}#hk-top b{font-size:20px;line-height:1.3}
 .hk-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.hk-list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.hk-pic svg{display:block;width:100%;border-radius:8px}.hk-see{justify-self:start;min-height:44px;margin:0 0 -8px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hk-steps,.hk-vid,.hk-news{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}.hk-list li>.hk-steps,.hk-list li>.hk-vid{grid-column:1/-1;gap:14px;margin-top:10px}.hk-steps figure{margin:0}.hk-steps svg{display:block;width:100%;border-radius:8px}.hk-steps figcaption{margin-top:6px;font-size:14px}
+.hk-vid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}.hk-play{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:8px;overflow:hidden;background:#171717;cursor:pointer}.hk-play img{width:100%;height:100%;object-fit:cover}button.hk-play::after{content:'';position:absolute;inset:0;margin:auto;width:0;height:0;border:16px solid transparent;border-left:26px solid #fff;border-right:0;filter:drop-shadow(0 0 6px #000)}
+.hk-news{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:20px}.hk-news a{display:grid;gap:4px;align-content:start;color:inherit;text-decoration:none}.hk-news b{color:var(--ink);line-height:1.35}.hk-news a:hover b{text-decoration:underline}
+.hk-list li{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:4px 12px;padding:13px 0;border-bottom:1px solid var(--line)}
 .hk-list div{display:grid;gap:3px}.hk-list p{margin:4px 0 0;max-width:70ch;line-height:1.5}
 .hk-n{color:var(--mut);font-variant-numeric:tabular-nums}
 .hk-mark{align-self:start;font-size:14px;font-weight:600;color:var(--mut)}
 [data-s=ok]>.hk-mark{color:light-dark(#1d6b3a,#7fd29b)}[data-s=warn]>.hk-mark{color:light-dark(#7a5200,#f5c451)}[data-s=fail]>.hk-mark{padding:3px 9px;border-radius:7px;background:#b3261e;color:#fff}
+@media(max-width:600px){.hk-list li{grid-template-columns:96px minmax(0,1fr)}.hk-list .hk-mark{grid-column:2;justify-self:start}.hk-list li>.hk-steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto}}
 .hk-sum{margin:0 0 8px}.hk-tool{padding:10px 0;border-bottom:1px solid var(--line)}.hk-tool p{margin:4px 0 0}
 #hk-new h4{margin:20px 0 6px}
 /*@file frontend/css/fun/anime-list.css*/
@@ -4407,6 +4412,9 @@ strong.kk-p1,strong.kk-p2{color:var(--p)}
 
 .analytics-nav,.ka-toolbar,.ka-filters{--analytics-control-height:28px}
 .analytics-nav{width:fit-content;flex-wrap:wrap}
+.ana-tabs{margin:0}.ana-tabs .tab-badge{margin-left:4px}.ana-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.ana-pick p{margin:0;font-size:14px}
+.ana-sub{display:inline-flex;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:4px;padding:4px;border-radius:10px;background:var(--zone,#8882)}.ana-sub .chip{flex:none;min-height:40px;margin:0;padding:0 14px;border:0;border-radius:7px;background:none;color:var(--mut);font-size:14px;font-weight:600}@media(max-width:600px){#app .ana-tabs{gap:13px}#app .ana-tabs .chip{font-size:14px}.ana-sub .chip{padding:0 11px}}
+.ana-sub .chip.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .project-strip.analytics-nav .chip,.ka-control,.ka-control:is(input,select),.ka-scan-count{height:var(--analytics-control-height);min-height:var(--analytics-control-height);padding:2px 10px;font-size:12px}
 .ka-toolbar,.ka-scan-actions,.ka-filter-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .ka-toolbar{justify-content:space-between;gap:8px}
@@ -15459,7 +15467,7 @@ function funAllCatalog(){
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
-    {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
+    {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Find songs and videos that do not play',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
     {id:'mrt',a:'mrt',ic:'map',name:'Direction Map',desc:'Bus, MRT and walking directions',color:'#10b981',cat:'Tool'},
     {id:'noema',a:'nav:noema',ic:'sparkles',name:'Revi',desc:'Talk to your AI guide, with voice and sound',color:'#ba78ff',cat:'Page'},
@@ -29588,7 +29596,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=460; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=461; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40986,6 +40994,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
     ['Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"','revi'],
     ['The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts','circle'],
@@ -41779,7 +41788,7 @@ function cmdCatalog(){
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
     {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
     {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
-    {t:'Analytics',k:'scan idea videos storage songs',cat:'Tool',ic:'search',v:'analytics'},
+    {t:'Analytics',k:'scan ideas videos music storage songs safety hacker health errors demos',cat:'Tool',ic:'search',v:'analytics'},
     ...(canMediaAdmin()?[
       {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
       {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()}
@@ -41893,7 +41902,7 @@ function animateTabsAndPage(){
     }
   }
   /* on a narrow phone the open tab slides into view, once */
-  app.querySelectorAll('.set-tabs,.help-tabs,.mg-subtabs,.analytics-nav').forEach(bar=>{
+  app.querySelectorAll('.set-tabs,.help-tabs,.mg-subtabs,.analytics-nav,.ana-sub').forEach(bar=>{
     const on=bar.querySelector('.chip.on,button.on');if(!on||bar._on===on)return;
     bar._on=on;
     const show=()=>{const a=bar.getBoundingClientRect(),b=on.getBoundingClientRect();if(b.right>a.right+1||b.left<a.left-1)bar.scrollLeft+=b.left-a.left-24};
@@ -44487,7 +44496,7 @@ function openAdminCatalogAccess(button){
     <h3 id="adm-catalog-dialog-title">${on?'Allow':'Revoke'} GGG access?</h3>
     <p>${esc(name)} will ${on?'gain':'lose'} access to:</p>
     <ul>
-      <li><b>Analytics → GGG → Discover sites</b> to search for sources and check compatibility.</li>
+      <li><b>Analytics → Music &amp; videos → GGG</b> to search for sources and check compatibility.</li>
       <li><b>Analytics → GGG → Saved</b> to review and export saved sources.</li>
       <li><b>Settings → Connections → Web Search</b> to copy the service URL.</li>
     </ul>
@@ -48159,8 +48168,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
 <script src="./frontend/js/chess-4d.js?v=4" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=42" defer></script>
-<script src="./frontend/js/video-analyzer.js?v=18" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=43" defer></script>
+<script src="./frontend/js/video-analyzer.js?v=19" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
 <script src="./frontend/js/cam-kit.js?v=5" defer></script>
 <script src="./frontend/js/anime-jutsu.js?v=5" defer></script>

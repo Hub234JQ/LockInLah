@@ -425,7 +425,7 @@ function openAdminCatalogAccess(button){
     <h3 id="adm-catalog-dialog-title">${on?'Allow':'Revoke'} GGG access?</h3>
     <p>${esc(name)} will ${on?'gain':'lose'} access to:</p>
     <ul>
-      <li><b>Analytics → GGG → Discover sites</b> to search for sources and check compatibility.</li>
+      <li><b>Analytics → Music &amp; videos → GGG</b> to search for sources and check compatibility.</li>
       <li><b>Analytics → GGG → Saved</b> to review and export saved sources.</li>
       <li><b>Settings → Connections → Web Search</b> to copy the service URL.</li>
     </ul>
