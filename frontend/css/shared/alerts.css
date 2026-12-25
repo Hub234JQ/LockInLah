@@ -1,8 +1,8 @@
 /* Make the Alerts tabs fill the whole bar (override the generic .nt-tabs inline-flex rule above) */
 .nt-rem{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.nt-rem .nt-cfg-row{border:0;padding:0}.nt-rem small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .nt-sw{appearance:none;-webkit-appearance:none;flex:none;width:42px!important;height:24px!important;min-height:0!important;margin:0;padding:0!important;border-radius:99px!important;border:1px solid var(--line)!important;background:var(--bg)!important;position:relative;cursor:pointer;transition:background .15s}.nt-sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}.nt-sw:checked{background:var(--co)!important;border-color:var(--co)!important}.nt-sw:checked::after{transform:translateX(18px);background:var(--coi,#111)}
-.nt-modal .nt-tabs{display:grid!important;grid-template-columns:auto auto auto auto!important;width:100%!important;gap:4px!important;overflow:visible!important}
-.nt-modal .nt-tabs>button{flex:1 1 auto!important;justify-content:center!important;white-space:nowrap}
+.nt-modal .nt-tabs{display:flex!important;width:100%!important;gap:4px!important;overflow-x:auto!important;scrollbar-width:none}.nt-modal .nt-tabs .nt-cnt{flex:none}.nt-modal .nt-row{border-left-width:3px}.nt-modal .ov-mfoot>.chip{min-height:44px;margin:0}
+.nt-modal .nt-tabs>button{flex:1 0 auto!important;overflow:visible!important;justify-content:center!important;white-space:nowrap}
 .nt-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 12.5px/1.2 inherit;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden}
 .nt-tabs button:hover{color:var(--ink)}
 .nt-tabs button.on{background:var(--co);color:var(--on-co,#1a0f18)}

@@ -11,6 +11,11 @@ try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('ches
   if(f||c||t){const u=new URL(location.href);u.searchParams.delete('tcg');u.searchParams.delete('friend');u.searchParams.delete('chess');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 const FCODE_KEY='amlq-friend-code';
 const signedUser=()=>!!(SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db);
+/* what a page shows when it needs an account: why, and the button. The private copy cannot sign in, so it links to the website */
+function signInBox(title,text){
+  const web=typeof FIREBASE!=='undefined'&&FIREBASE&&!(window.claude&&window.claude.use);
+  return `<section class="zone" style="max-width:560px"><h3>${title}</h3><p class="mut" style="margin:8px 0 14px">${text}</p>${web?'<button type="button" class="btn" data-a="see-login">Sign in</button>':'<a class="btn" href="https://hub234jq.github.io/LockInLah/" target="_blank" rel="noopener">Open the website</a>'}</section>`;
+}
 const myNick=()=>(firstName(SY.user?.displayName)||'Player').replace(/[^A-Za-z0-9 _-]/g,'').slice(0,24)||'Player';
 const siteURL=()=>location.origin+location.pathname;
 async function myFriendCode(){
@@ -92,7 +97,7 @@ async function friendRemove(uid,name){
 function friendsPage(){
   VIEW='friends';RV=null;
   const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>👥 Friends</h2></div><div class="row" style="gap:6px;align-items:center">${signedUser()?`<button type="button" class="chip${ls.get('amlq-nudge-mute',false)?' on':''}" data-a="fr-nudge-mute" title="Mute incoming friend nudges" style="min-height:34px;font-size:12px">${ls.get('amlq-nudge-mute',false)?'🔕 Nudges muted':'🔔 Nudges on'}</button><button class="backbtn" data-a="fr-refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}</div></div>`;
-  if(!signedUser()){app.innerHTML=head+`<section class="zone"><p style="margin:0">Sign in with Google to add friends and play chess with them.</p></section>`;return}
+  if(!signedUser()){app.innerHTML=head+signInBox('Sign in to add friends','Then you can chat, share quizzes and play chess together.');return}
   if(FR.rows==null&&!FR.busy)friendsLoad();
   const link=FR.code?siteURL()+'?friend='+FR.code:'';
   const av=n=>`<span class="adm-av">${esc(String(n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;

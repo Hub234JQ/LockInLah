@@ -274,7 +274,7 @@ function drawLiveGame(preserveInputs=true){
       <p class="mut">${{scene:'10 rounds. Everyone sees a screenshot and picks the anime.',song:'10 rounds. The host plays each clip. Players pick the anime on their devices.',char:'10 rounds. Everyone sees a zoomed-in character and picks their name.',mix:'10 rounds: 5 scenes and 5 openings. Clips play on the host’s device.'}[game.src]||''}</p>
       ${game.src==='char'?`<label class="field">Anime or manga<input id="live-series" type="text" maxlength="80" value="${esc(game.series)}" placeholder="Example: Naruto"></label>`:''}`;
     app.innerHTML=`${head}
-      ${!liveAccess()?'<section class="zone"><p>Live games need Google sign-in, so they only work on the website. <a href="https://hub234jq.github.io/LockInLah/" target="_blank" rel="noopener">Open the live site ↗</a></p></section>':`<div class="lv-grid">
+      ${!liveAccess()?signInBox('Sign in to host a live game','Friends then join on their phones with a QR code.'):`<div class="lv-grid">
       <section class="zone lv-card"><div><h3>Host a game</h3><p class="mut lv-sub">Show a QR code on your screen. Friends join on their phones.</p></div>
       ${anime?animeOpts:`<p class="lbl">${UNIT}</p><div class="chips">${(()=>{const L=game.labs||[];const chip=(v,t,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="live-lab" data-v="${esc(v)}">${esc(t)}</button>`;return chip('','All',!L.length)+LABS.map(([k])=>chip(k,PROJ?(LN[k]||k):k,L.includes(k))).join('')})()}</div>
       <p class="mut">Up to 20 random single-answer questions from the ${UNIT.toLowerCase()} you pick.</p>`}

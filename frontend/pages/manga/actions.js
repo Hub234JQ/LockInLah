@@ -142,7 +142,7 @@ function mangaAction(a,b){
   }
   else if(a==='mg-pin-src'){const p=mgPins(),i=p.indexOf(v);if(i>=0)p.splice(i,1);else p.push(v);mgSavePins(p);mangaPage()}
   else if(a==='mg-def-mode'){const c=mgCfg();c.mode=v;mgSaveCfg(c);mangaPage()}
-  else if(a==='mg-al-tok-del'){ls.del(MG_AL_TOK_KEY);MG.syncMsg='AniList access token removed.';mangaPage()}
+  else if(a==='mg-trackers')openMyList('manga',b.dataset.v==='link');
   else if(a==='mg-bak-import'){document.getElementById(v)?.click()}
   else if(a==='mg-bak-exp'){mgExportBackupJson()}
   else if(a==='mg-upd-check'){mgCheckLibUpdates()}

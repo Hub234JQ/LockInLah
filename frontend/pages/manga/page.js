@@ -1,5 +1,5 @@
 function mangaPage(){
-  VIEW='manga';queueMicrotask(mgWatchMore);
+  VIEW='manga';queueMicrotask(mgWatchMore);queueMicrotask(mgPullLists);
   if((MG.activeSrc==='other'&&!mgOtherOwner())||!mgOtherItemAllowed(MG.cur))mgOtherReset();
   if(!canMediaAdmin()){document.body.classList.remove('mg-shell');app.innerHTML=mediaDeniedHTML('Manga');return}
   if(!FEAT.games||!FEAT.manga){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML(!FEAT.manga?'Manga':'Games');return}
@@ -88,6 +88,7 @@ function mangaPage(){
             <button type="button" class="chip mg-icon-action${saved?' on':''}" data-a="mg-lib-cur" aria-haspopup="dialog" aria-label="${saved?'Manage library folder':'Add to library'}" title="${saved?'In your library':'Add to library'}">${ic('book')}</button>
             ${privateTitle||m.mdId||m.wcId||m.mpPath?`<button type="button" class="chip mg-icon-action" data-a="mg-refresh" aria-label="Refresh chapters" title="Refresh chapters" ${MG.chBusy?'disabled':''}>${ic('refresh')}</button>`:''}
           </div>
+          ${privateTitle?'':'<div class="mg-trk" id="mg-trk"></div>'}
         </div>
       </div>
       ${m.desc?`<div class="mg-syn"><p class="mg-desc${MG.descOpen?'':' clamp'}">${esc(m.desc)}</p>${m.desc.length>180?`<button type="button" class="chip" data-a="mg-desc" style="margin-top:6px;font-size:11px;padding:3px 10px">${MG.descOpen?'Show less':'Show more'}</button>`:''}</div>`:''}
@@ -99,6 +100,11 @@ function mangaPage(){
     ${bnav(MG.tab)}`;
     const langSel=document.getElementById('mg-lang');
     if(langSel)langSel.onchange=()=>{MG.lang=langSel.value;mgLoadChapters()};
+    const tr=document.getElementById('mg-trk');
+    if(tr){
+      const read=MG.chapters.reduce((n,c)=>pr.read?.[c.id]?Math.max(n,parseInt(c.ch,10)||mgExtractChNum(mgChLabel(c))):n,Number(m.alProg||0));
+      loadListCode().then(()=>{if(tr.isConnected)window.mediaRow(tr,'manga',{alId:m.alId,title:m.title,cover:m.cover,read})}).catch(()=>{});
+    }
     return;
   }
 
@@ -151,22 +157,9 @@ function mangaPage(){
         </div>
       </section>
       <section class="mg-more-row" aria-labelledby="mg-tracking-title">
-        <h3 id="mg-tracking-title">AniList tracking</h3>
-        <p class="mut">Import your public AniList list by username.</p>
-        <form id="mg-al-form" class="mg-sync-form">
-          <input type="text" id="mg-al-user" value="${esc(ls.get(MG_AL_KEY,null)?.user||'')}" placeholder="AniList username" aria-label="AniList username" autocomplete="off">
-          <button type="submit" class="btn" ${MG.syncBusy?'disabled':''}>${MG.syncBusy?'Importing…':'Import list'}</button>
-        </form>
-        ${(()=>{const hasToken=!!String(ls.get(MG_AL_TOK_KEY,'')||'').trim();return `<div class="mg-tracking-token">
-          <div class="mg-more-top">
-            <b>Send chapter progress to AniList</b>
-            ${hasToken?'<button type="button" class="chip" data-a="mg-al-tok-del">Disconnect</button>':'<a href="https://anilist.co/settings/developer" target="_blank" rel="noopener noreferrer">Get token ↗</a>'}
-          </div>
-          ${hasToken?'<p class="mut">On: finished chapters update AniList.</p>':`<form id="mg-al-tok-form" class="mg-sync-form">
-            <input type="password" id="mg-al-tok" placeholder="AniList access token" aria-label="AniList access token" autocomplete="off" required>
-            <button type="submit" class="chip">Save</button>
-          </form>`}
-        </div>`})()}
+        <h3 id="mg-tracking-title">Trackers</h3>
+        <p class="mut">Bring your list from Kitsu, AniList or MyAnimeList. Chapters you finish here are counted on My List and sent back. Link the same account in Mihon, and the chapters you read there show up here.</p>
+        <div class="mg-backup-actions"><button type="button" class="btn" data-a="mg-trackers" data-v="link">Link my accounts</button><button type="button" class="chip" data-a="mg-trackers">Open My List</button></div>
       </section>
       ${MG.syncMsg?`<p class="zone mut" role="status">${esc(MG.syncMsg)}</p>`:''}
       </div>
@@ -426,11 +419,9 @@ function mangaPage(){
   const lf=document.getElementById('mg-local-files'),ld=document.getElementById('mg-local-dir'),dr=document.getElementById('mg-drop');
   if(lf)lf.onchange=()=>mgOpenLocalFiles(lf.files);
   if(ld)ld.onchange=()=>mgOpenLocalFiles(ld.files);
-  const tb=document.getElementById('mg-tachibk-file'),jf=document.getElementById('mg-json-file'),af=document.getElementById('mg-al-form'),tf=document.getElementById('mg-al-tok-form');
+  const tb=document.getElementById('mg-tachibk-file'),jf=document.getElementById('mg-json-file');
   if(tb)tb.onchange=()=>{if(tb.files?.[0])mgImportTachibk(tb.files[0])};
   if(jf)jf.onchange=()=>{if(jf.files?.[0])mgImportBackupJson(jf.files[0])};
-  if(af)af.onsubmit=e=>{e.preventDefault();mgSyncAniList(document.getElementById('mg-al-user')?.value||'')};
-  if(tf)tf.onsubmit=e=>{e.preventDefault();const token=document.getElementById('mg-al-tok').value.trim();if(!token)return;ls.set(MG_AL_TOK_KEY,token);MG.syncMsg='AniList access token saved.';mangaPage()};
   if(dr){
     dr.ondragover=e=>{e.preventDefault();dr.classList.add('drag')};
     dr.ondragleave=()=>dr.classList.remove('drag');

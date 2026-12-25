@@ -1,4 +1,4 @@
-/* LockInLah - camera kit shared by the three tabs of the Anime Cam page (Anime Jutsu, Fog Mirror, Anime Face).
+/* LockInLah - camera kit shared by the three tabs of the Anime Cam page (Anime Jutsu, Fog Mirror, Anime Character).
    Part 1: the page around the camera (tabs, buttons, start/stop, photo).  Part 2: hand, face and person finding.
    Part 3: picture effects drawn by the graphics chip. Everything runs on the device; the video is never sent anywhere. */
 (function () {
@@ -17,12 +17,12 @@
   };
 
   /* ---------- 1. Page and camera ---------- */
-  const CAM = { on: false, starting: false, facing: 'user', mirror: true, fps: 0, err: '', hands: [], faces: [], def: null };
+  const CAM = { on: false, starting: false, facing: 'user', mirror: true, fps: 0, err: '', hands: [], faces: [], bodies: [], def: null };
   const FIT = { dw: 1, dh: 1, ox: 0, oy: 0 };
   let stream = null, rafId = 0, frames = 0, stamp = 0, wantPhoto = false, uses = {}, drawnAt = 0, shape = '';
 
   const canOpen = v => window.canAccessView?.(v) !== false;
-  const TABS = [['jutsu', 'Anime Jutsu', 'jutsu'], ['fog', 'Fog Mirror', 'fog'], ['face', 'Anime Face', 'jutsu']];
+  const TABS = [['jutsu', 'Anime Jutsu', 'jutsu'], ['fog', 'Fog Mirror', 'fog'], ['face', 'Anime Character', 'jutsu']];
   const openTab = id => id === 'fog' ? window.fogMirrorPage() : id === 'face' ? window.animeFacePage() : window.jutsuPage('jutsu');
   /* the card on the Fun page goes back to the tab used last */
   function lastTab() { const id = localStorage.getItem('amlq-cam-tab'), t = TABS.find(x => x[0] === id); return t && id !== 'jutsu' && canOpen(t[2]) ? id : ''; }
@@ -144,7 +144,7 @@
   const toPx = p => ({ x: (CAM.mirror ? 1 - p.x : p.x) * FIT.dw + FIT.ox, y: p.y * FIT.dh + FIT.oy });
 
   /* ---------- camera pictures. The last few are kept, so each one can be shown together with the points found in it ---------- */
-  const tracks = { hands: [], faces: [] }, ring = []; let head = -1, count = 0, shown = 0, delay = 0, newAt = 0, lastTime = -1, calls = 0, usedCalls = 0, callAt = 0, slowSince = 0, slowSaid = false, came = 0;
+  const tracks = { hands: [], faces: [], body: [] }, ring = []; let head = -1, count = 0, shown = 0, delay = 0, newAt = 0, lastTime = -1, calls = 0, usedCalls = 0, callAt = 0, slowSince = 0, slowSaid = false, came = 0;
   function watch(v) { if (!v.requestVideoFrameCallback || v.watched) return; v.watched = true; const on = () => { calls++; callAt = performance.now(); if (v.isConnected) v.requestVideoFrameCallback(on); }; v.requestVideoFrameCallback(on); }
   function isNew(v, now) {
     if (now - callAt < 700) { lastTime = v.currentTime; if (calls === usedCalls) return false; usedCalls = calls; return true; }
@@ -180,7 +180,7 @@
     best ||= first || ring.reduce((a, r) => r?.n && (!a || r.n < a.n) ? r : a, null);
     return best && first && best.n < shown ? first : best; // never step back in time
   }
-  function forget() { ring.forEach(r => { r.n = 0; }); head = -1; shown = 0; lastTime = -1; CAM.hands = []; CAM.faces = []; tracks.hands.length = tracks.faces.length = 0; masks.length = 0; now0 = null; for (const k in finders) finders[k].n = 0; }
+  function forget() { ring.forEach(r => { r.n = 0; }); head = -1; shown = 0; lastTime = -1; CAM.hands = []; CAM.faces = []; CAM.bodies = []; tracks.hands.length = tracks.faces.length = tracks.body.length = 0; masks.length = 0; now0 = null; for (const k in finders) finders[k].n = 0; }
 
   function loop0() { cancelAnimationFrame(rafId); stamp = performance.now(); frames = came = 0; shape = ''; rafId = requestAnimationFrame(loop); }
   let now0 = null; // the picture on screen
@@ -202,7 +202,7 @@
     if (live) dpr = Math.min(dpr, Math.max(1, 1280 / (cv.clientWidth || 720)), 1920 / (cv.clientWidth || 720)); // the camera picture is not sharper than this
     const cw = Math.round((cv.clientWidth || 720) * dpr), ch = Math.round((cv.clientHeight || 450) * dpr); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     const vw = live ? pic.c.width : cw, vh = live ? pic.c.height : ch, s = Math.max(cw / vw, ch / vh); FIT.dw = vw * s; FIT.dh = vh * s; FIT.ox = (cw - FIT.dw) / 2; FIT.oy = (ch - FIT.dh) / 2;
-    if (fresh) { shown = pic.n; now0 = pic; frames++; setDelay(); CAM.hands = uses.hands ? seen('hands', pic.t, def.hold?.hands ?? 180) : []; CAM.faces = uses.faces ? seen('faces', pic.t, def.hold?.faces ?? 400) : []; }
+    if (fresh) { shown = pic.n; now0 = pic; frames++; setDelay(); CAM.hands = uses.hands ? seen('hands', pic.t, def.hold?.hands ?? 180) : []; CAM.faces = uses.faces ? seen('faces', pic.t, def.hold?.faces ?? 400) : []; CAM.bodies = uses.body ? seen('body', pic.t, def.hold?.body ?? 400) : []; }
     const ctx = cv.getContext('2d'), photo = wantPhoto; wantPhoto = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     try { def.frame(ctx, { cw, ch, dpr, now, t: now / 1000, vid: live ? pic.c : vid, live, fresh, photo }); }
@@ -225,8 +225,8 @@
   /* ---------- 2. Finding hands, faces and the person ----------
      Each finder works in its own background worker, so the picture never waits for it. Pictures are shown a few hundredths
      of a second late, together with the points found in that same picture, so nothing slides about. */
-  const AI = { hands: false, faces: false, person: false, loading: 0, err: '' }, finders = {}, asked = {};
-  const CHIP_KEY = 'amlq-cam-chip', chips = Object.assign({ hands: 'GPU', faces: 'CPU', person: 'CPU' }, (() => { try { return JSON.parse(localStorage.getItem(CHIP_KEY)) || {}; } catch { return {}; } })());
+  const AI = { hands: false, faces: false, body: false, person: false, loading: 0, err: '' }, finders = {}, asked = {};
+  const CHIP_KEY = 'amlq-cam-chip', chips = Object.assign({ hands: 'GPU', faces: 'CPU', body: 'GPU', person: 'CPU' }, (() => { try { return JSON.parse(localStorage.getItem(CHIP_KEY)) || {}; } catch { return {}; } })());
 
   /* runs inside the workers (or on the page in old browsers), so it cannot use anything from outside itself */
   async function finderCore(kind, chip) {
@@ -262,6 +262,10 @@
         }
         return { list };
       };
+    }
+    if (kind === 'body') { /* 33 points from head to feet, how sure each one is, and which way the chest points */
+      const m = await V.PoseLandmarker.createFromOptions(F, opt('pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', { numPoses: 1 }));
+      return (img, t) => ({ list: (m.detectForVideo(img, t).landmarks || []).map(lm => { const bs = { yaw: Math.atan2((lm[12].z - lm[11].z) * .6, Math.max(.02, Math.abs(lm[11].x - lm[12].x))) }; lm.forEach((p, i) => { bs['v' + i] = p.visibility ?? 1; }); return { p: flat(lm), bs }; }) });
     }
     const m = await V.ImageSegmenter.createFromOptions(F, opt('image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false })); let c = null, x, im;
     return (img, t) => {
@@ -360,7 +364,7 @@
 
   /* the same hand or face keeps its place in the list. Between two finds its points are worked out for the exact moment of the picture;
      when it is lost for a moment it stays where it was, so one bad picture does not break the effect */
-  const masks = [], SPOT = { hands: [9, 0, 9], faces: [1, 234, 454] }; let nextId = 1;
+  const masks = [], SPOT = { hands: [9, 0, 9], faces: [1, 234, 454], body: [11, 11, 24] }; let nextId = 1;
   function learn(kind, list, t) {
     const T = tracks[kind], [mid, e1, e2] = SPOT[kind], span = p => Math.max(.04, Math.hypot(p[e1 * 2] - p[e2 * 2], p[e1 * 2 + 1] - p[e2 * 2 + 1])), pairs = [];
     T.forEach(k => { k.taken = false; const z = k.s[k.s.length - 1]; const go = moved(k, z.t, t); list.forEach(d => { const far = Math.hypot(d.p[mid * 2] - z.p[mid * 2] - go.x, d.p[mid * 2 + 1] - z.p[mid * 2 + 1] - go.y) / Math.max(span(z.p), span(d.p)); if (far < 1.3 + Math.min(1.6, (t - z.t) / 160)) pairs.push({ k, d, far }); }); });
@@ -389,7 +393,7 @@
       /* follow the path the colours took, not a straight line */
       let ox = 0, oy = 0; if (k.flow.length) { if (a !== b && b.t > t) { const u = moved(k, a.t, t), w = moved(k, a.t, b.t), ok = k.flow.every(v => v.ok || v.t <= a.t || v.t > b.t + 1); if (ok) { ox = u.x - w.x * f; oy = u.y - w.y * f; } } else if (sure) { const u = moved(k, end, t); ox = u.x; oy = u.y; } }
       const lm = kind === 'hands' ? k.view : k.view.lm; for (let j = 0; j < lm.length; j++) { const o = lm[j], n = j * 2; o.x = a.p[n] + (b.p[n] - a.p[n]) * f + ox; o.y = a.p[n + 1] + (b.p[n + 1] - a.p[n + 1]) * f + oy; }
-      k.view.age = Math.max(0, age); if (kind === 'faces') k.view.bs = (f > .5 ? b : a).bs; out.push(k.view);
+      k.view.age = Math.max(0, age); if (kind !== 'hands') k.view.bs = (f > .5 ? b : a).bs; out.push(k.view);
     }
     return out;
   }
@@ -416,21 +420,6 @@
     /* paint: of every two opposite neighbours, keep the one more like this spot. Noise and texture melt into flat brush-like areas, edges stay sharp */
     paint: 'uniform sampler2D A;uniform float st;void main(){vec3 c=texture2D(A,u).rgb,s=c*2.;float n=2.;for(int j=0;j<5;j++)for(int i=-4;i<5;i++){vec2 o=vec2(float(i),float(j));if((j==0&&i<1)||dot(o,o)>18.5)continue;vec3 a=texture2D(A,u+o*px*st).rgb,b=texture2D(A,u-o*px*st).rgb;s+=dot(a-c,a-c)<dot(b-c,b-c)?a:b;n+=1.;}gl_FragColor=vec4(s/n,1.);}',
     blur: 'uniform sampler2D A;uniform vec2 dir;void main(){vec3 c=texture2D(A,u).rgb*.1964;c+=(texture2D(A,u+dir*1.411).rgb+texture2D(A,u-dir*1.411).rgb)*.2969;c+=(texture2D(A,u+dir*3.294).rgb+texture2D(A,u-dir*3.294).rgb)*.0945;c+=(texture2D(A,u+dir*5.176).rgb+texture2D(A,u-dir*5.176).rgb)*.0104;gl_FragColor=vec4(c,1.);}',
-    /* anime colours: flat steps, two-tone skin in the person's own skin tone, dark ink lines. M: red = face, green = features to paint over, blue = where skin can be */
-    anime: `uniform sampler2D K,B,M,S;uniform float skinOn;vec2 C(vec3 c){float y=L(c);return vec2(c.r-y,c.b-y);}
-      void main(){vec3 k=texture2D(K,u).rgb;float y=L(k);
-      float a=L(texture2D(K,u+px*vec2(-1.,-1.)).rgb),b=L(texture2D(K,u+px*vec2(0.,-1.)).rgb),c=L(texture2D(K,u+px*vec2(1.,-1.)).rgb),d=L(texture2D(K,u+px*vec2(-1.,0.)).rgb),e=L(texture2D(K,u+px*vec2(1.,0.)).rgb),f=L(texture2D(K,u+px*vec2(-1.,1.)).rgb),g=L(texture2D(K,u+px*vec2(0.,1.)).rgb),h=L(texture2D(K,u+px).rgb);
-      float ink=smoothstep(.19,.56,length(vec2(a+2.*d+f-c-2.*e-h,a+2.*b+c-f-2.*g-h)));
-      vec4 m=texture2D(M,u);vec3 bl=texture2D(B,u).rgb,sk=texture2D(S,u).rgb;
-      float n=y*7.,q=(floor(n)+smoothstep(.25,.75,fract(n)))/7.;vec3 o=k*(q+.05)/(y+.05);
-      o=mix(vec3(L(o)),o,1.12+.4*smoothstep(.12,.5,y));o=pow(clamp(o,0.,1.),vec3(.84));o=mix(o*vec3(.84,.86,1.12)+vec3(.012,.012,.03),o,smoothstep(.06,.36,y));
-      float sy=max(L(sk),.05),tol=1.+3.*m.r,near=1.-smoothstep(.06*tol,.13*tol,distance(C(k)/max(y,.12),C(sk)/sy)*max(sy,.45))*(1.-smoothstep(sy*2.1+.12,sy*2.5+.2,y)*(1.-m.r));
-      float s=skinOn*clamp(max(m.g,near*smoothstep(sy*.36,sy*.6,y)*max(m.r,m.b)),0.,1.);
-      float lit=smoothstep(.735,.765,mix(y,L(bl),mix(.5,1.,max(m.g,m.r)))/sy);lit=mix(lit,1.,max(m.g,m.r)); // the face is one flat colour
-      float ly=mix(sy,sqrt(sy),.68);vec3 tone=mix(vec3(1.36,.93,.69),vec3(1.155,.97,.86),smoothstep(.2,.78,sy));
-      vec3 hi=mix(sk/sy,tone,.62);hi*=ly/L(hi);vec3 sh=hi*mix(vec3(.90,.78,.76),vec3(.93,.84,.84),smoothstep(.3,.8,sy));
-      o=mix(o,mix(sh,min(hi,1.),lit),s);
-      float line=ink*(1.-max(m.g,m.r*.8));o=mix(o,mix(vec3(.07,.05,.09),sh*.42,s),line*mix(.72,.86,s));gl_FragColor=vec4(o,1.);}`,
     heat: 'uniform sampler2D K,B;void main(){vec3 k=texture2D(K,u).rgb;float v=mix(L(k),L(texture2D(B,u).rgb),.15)+(k.r-k.b)*.55;v=smoothstep(.02,.98,v)*.88+.06;gl_FragColor=vec4(clamp(vec3(min(4.*v-1.5,-4.*v+4.5),min(4.*v-.5,-4.*v+3.5),min(4.*v+.5,-4.*v+2.5)),0.,1.),1.);}',
     /* fog: a very soft picture under a milky layer; M is where the fog still is */
     fog: NOISE + `uniform sampler2D A,B,M;uniform vec4 fit;uniform float mir;void main(){vec2 v=(u-fit.xy)/fit.zw;if(mir>.5)v.x=1.-v.x;vec3 c=texture2D(A,v).rgb,b=texture2D(B,v).rgb;
@@ -540,8 +529,6 @@
   }
   const fx = {
     ok: boot, ready, warm(names) { if (boot()) names.forEach(prepare); },
-    /* mask and skin: small canvases in camera shape drawn by the Anime Face tab */
-    anime(vid, mask, skin) { const p = painted(vid); return run('anime', [p.w, p.h], { K: p.k.x, B: p.soft.x, M: upload('mask', mask), S: upload('skin', skin || mask) }, { skinOn: skin ? 1 : 0 }); },
     heat(vid) { const p = painted(vid); return run('heat', [p.w, p.h], { K: p.k.x, B: p.soft.x }); },
     fog(vid, mask, cw, ch, version) {
       const v = upload('vid', vid), [w, h] = sizes(vid, 960), half = run('copy', target('f0', even(w / 2), even(h / 2)), { A: v }), q = soften(half.x, even(w / 4), even(h / 4), 2, 'f'), b = soften(q.x, even(w / 8), even(h / 8), 4, 'g');

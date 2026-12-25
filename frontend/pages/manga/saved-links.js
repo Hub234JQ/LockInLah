@@ -209,7 +209,7 @@ function mgActivityHistory(){
       <div class="mg-hist">${group.rows.map(({manga,last})=>`<div class="mg-upd-card"><div class="mg-upd-main">
         <button type="button" class="mg-upd-tap" data-a="mg-open-hist" data-v="${esc(manga.id)}" title="Resume reading">
           <span class="mg-hcov" aria-hidden="true">${mgCoverHTML(manga)}</span>
-          <span class="mg-hinfo"><b>${esc(manga.title)}</b><small>${esc([last.chLabel||'Chapter',last.total?`Page ${last.page+1}/${last.total}`:''].filter(Boolean).join(' · '))}</small></span>
+          <span class="mg-hinfo"><b>${esc(manga.title)}</b><small>${esc([last.chLabel||'Chapter',last.total?`Page ${last.page+1}/${last.total}`:last.from?'From '+last.from:''].filter(Boolean).join(' · '))}</small></span>
         </button>
         <div class="mg-upd-acts">
           <button type="button" class="chip mg-icon-action" data-a="mg-open-hist" data-v="${esc(manga.id)}" title="Resume reading" aria-label="Resume ${esc(manga.title)}">${ic('play')}</button>

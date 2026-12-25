@@ -61,14 +61,16 @@ const FAB_MAIN_KEY='amlq-fab-main',FAB_MAIN_OPTS=[3,4,5];
 const fabMainCount=()=>{const v=Number(ls.get(FAB_MAIN_KEY,5));return FAB_MAIN_OPTS.includes(v)?v:5};
 /* what one tap on the round button opens. Hold it or right-click it for the other one */
 const FAB_TAP_KEY='amlq-fab-tap',fabTapRevi=()=>ls.get(FAB_TAP_KEY,'tools')==='revi';
+/* shortcuts that are kept but cannot show yet: say why */
+const FAB_WAIT={chat:['chat','Chat','after you sign in']};
 function fabSettingsHTML(){
   const catalog=new Map(fabCatalog().map(item=>[item[0],item]));
   const all=fabShortcuts(),main=fabMainCount();
   const row=(entry,i)=>{
     const id=entry?.id||entry,cat=typeof entry==='string'?catalog.get(id):null,label=cat?cat[2]:entry?.label;
     if(!id)return '';
-    const icon=cat?cat[1]:ic('link'),name=esc(label||'Unavailable shortcut');
-    return `<li><span class="fs-ico" aria-hidden="true">${icon}</span><span class="fs-name">${name}</span><span class="fs-acts">
+    const [icoWait,nameWait,why]=FAB_WAIT[id]||[],icon=cat?cat[1]:ic(icoWait||'link'),name=esc(label||nameWait||'Page you cannot open'),note=id==='music'&&UTILITY_MOBILE.matches?'laptop only':!cat&&typeof entry==='string'?why||'':'';
+    return `<li><span class="fs-ico" aria-hidden="true">${icon}</span><span class="fs-name">${name}${note?` <small class="mut">${note}</small>`:''}</span><span class="fs-acts">
       <button type="button" class="chip fs-btn" data-a="fab-move" data-v="${esc(id)}" data-d="-1" aria-label="Move ${name} up" title="Move up" ${i===0?'disabled':''}>${ic('chevron-up')||'↑'}</button>
       <button type="button" class="chip fs-btn" data-a="fab-move" data-v="${esc(id)}" data-d="1" aria-label="Move ${name} down" title="Move down" ${i===all.length-1?'disabled':''}>${ic('chevron-down')||'↓'}</button>
       <button type="button" class="chip fs-btn fs-rm" data-a="fab-remove" data-v="${esc(id)}" aria-label="Remove ${name}" title="Remove">✕</button></span></li>`;

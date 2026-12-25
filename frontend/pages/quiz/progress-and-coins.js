@@ -228,14 +228,13 @@ function drawSprintBoard(board){
       <div class="lb-me"><div><small>Your rank</small><span class="lb-big">${myRank}</span></div><div><small>${B_.unit==='coins'?'Your coins':'Your best'}</small><span class="lb-big">${myScore}</span></div>
         <div class="lb-act"><button class="btn" data-a="${B_.play}">${best===null?'Play now':'Play again'}</button></div></div>
       ${best===null?`<p class="mut" style="margin:10px 0 0">${esc(B_.how)}.</p>`:''}
-      <p class="mut" role="status" style="margin:10px 0 0">${esc(board.message)}</p>
+      <p class="mut" role="status" style="margin:10px 0 0" ${board.message?'':'hidden'}>${esc(board.message)}</p>
       ${board.api&&!board.rows&&!board.busy?'<button class="chip" data-a="leaderboard">Try again</button>':''}
-      ${board.api?'':'<p><a href="https://hub234jq.github.io/LockInLah/" target="_blank" rel="noopener">Open the live site ↗</a></p>'}
       ${podium}${list?`<div class="lb-list">${list}</div>`:''}
       ${board.rows&&!ranked.length?'<p class="mut" style="text-align:center;margin:18px 0">No scores yet. Be the first!</p>':''}
       ${board.api?`<div class="lb-foot mut">${hidden?`<span>You are hidden from the leaderboards.</span><button class="chip" data-a="board-show" ${board.busy?'disabled':''}>Show me</button>`
         :`<span>You appear as <b style="color:var(--ink)">${esc(boardName())}</b> (your Profile name, updates by itself).</span><button class="chip" data-a="board-remove" ${board.busy?'disabled':''}>Hide me</button>`}</div>`:''}
-    </section>`;
+    </section>${board.api?'':'<div class="gap"></div>'+signInBox('Sign in to see the scores','You can still play and earn coins without an account.')}`;
 }
 
 async function refreshSprintBoard(board,action,message){
@@ -258,7 +257,7 @@ function leaderboard(kind){
   VIEW='leaderboard';
   if(!BOARDS[kind])kind=sprintBoard?.kind||'coins';
   const api=sprintBoardApi(kind);
-  const board=sprintBoard={kind,api,name:sprintBoard?.name||'',message:'Open the live quiz and sign in with Google to see shared scores.'};
+  const board=sprintBoard={kind,api,name:sprintBoard?.name||'',message:''};
   if(api)refreshSprintBoard(board,ls.get(BOARD_OFF,false)?null:()=>boardsPush(true),'');else drawSprintBoard(board);
   window.scrollTo(0,0);
 }

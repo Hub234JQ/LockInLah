@@ -93,7 +93,8 @@ function mgWatchMore(){
 function mangaCardHTML(m,idx,fromLib,rank){
   const pr=fromLib?(m.src==='other'?mgOtherProgress(m.owner):mgProg())[m.id]:null;
   const readN=Object.keys(pr?.read||{}).length;
-  const badge=fromLib?(readN?`<span class="mg-badge">${readN} read</span>`:''):(mgInLib(m.id)?'<span class="mg-badge lib">In library</span>':(m.srcTag&&(MG.source==='all'||MG.browseTab==='search'&&MG.activeSrc==='other'&&MG.otherSearchSource==='all')?`<span class="mg-badge">${esc(m.srcTag)}</span>`:''));
+  const nowN=fromLib&&m.src!=='other'?mgNowCh(m,pr):0;
+  const badge=fromLib?(nowN?`<span class="mg-badge" title="Read up to chapter ${nowN}">Ch. ${nowN}</span>`:readN?`<span class="mg-badge">${readN} read</span>`:''):(mgInLib(m.id)?'<span class="mg-badge lib">In library</span>':(m.srcTag&&(MG.source==='all'||MG.browseTab==='search'&&MG.activeSrc==='other'&&MG.otherSearchSource==='all')?`<span class="mg-badge">${esc(m.srcTag)}</span>`:''));
   return `<article class="mg-card"${fromLib?` data-library-title="${esc([m.title,m.altTitle].filter(Boolean).join(' '))}" data-library-source="${esc(m.src||'unknown')}"`: ''}>
     ${badge}${rank?`<span class="mg-rankb" aria-label="Rank ${rank}">#${rank}</span>`:''}
     <button type="button" class="mg-cov-btn" data-a="mg-open" data-v="${fromLib?'lib':'res'}:${idx}">

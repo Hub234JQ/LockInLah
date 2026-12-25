@@ -31,9 +31,8 @@
   .sem-bar .sem-filter{grid-area:1/2}.sem-bar .sem-reload{grid-area:1/3}
   .sem-bar .compact-view-switch{grid-row:2;grid-column:1;justify-self:start}.sem-bar .sem-nav{grid-row:2;grid-column:2/-1;justify-self:end}
   .sem-bar .sem-filter>div{left:auto;right:-50px}
-  /* Alerts: three tabs that fit their words and numbers */
-  .nt-modal .nt-tabs{grid-template-columns:auto auto auto auto!important}
-  .nt-modal .nt-tabs>button{padding:5px 2px!important;font-size:11.5px!important;gap:3px;min-width:0}.nt-modal .nt-tabs .nt-cnt{min-width:16px;height:16px;padding:0 3px;font-size:10px}
+  /* Alerts: tabs keep the width of their words and numbers, and slide when the letters are big */
+  .nt-modal .nt-tabs>button{padding:5px 2px!important;gap:5px}.nt-modal .nt-tabs .nt-cnt{min-width:16px;height:16px;padding:0 3px;font-size:10px}
   /* Note */
   .nt-add-meta .nt-grp{max-width:100%;min-width:0;flex-wrap:wrap}
   .nt-add-meta .nt-grp .nt-pre{padding-inline:9px}

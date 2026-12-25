@@ -35,7 +35,6 @@
   .help-tabs{max-width:none}
   .help-tabs .chip{min-height:42px;padding-left:6px;padding-right:6px;font-size:13.5px;gap:4px}
   .help-tabs .help-new{display:none}
-  .help-sec summary{font-size:16px}
   #ov-head{overflow-wrap:anywhere}
   .ov-card .ov-cta .btn{min-height:44px;flex:1;white-space:nowrap;padding-left:10px;padding-right:10px}
   .ov-kpis{gap:8px}.ov-kpi{padding:10px 12px}.ov-kpi b{font-size:19px}.ov-kpi span{font-size:12px;display:block;line-height:1.3}

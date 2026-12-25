@@ -352,7 +352,6 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
   else if(a==='ov-save')ovSaveForm();
   else if(a==='help-open'){helpPage('guide');window.scrollTo(0,0)}
-  else if(a==='help-all'){document.querySelectorAll('.help-sec,.help-ver').forEach(d=>d.open=b.dataset.v==='1')}
   else if(a==='help-tab'){helpPage(['new','fb'].includes(b.dataset.v)?b.dataset.v:'guide');window.scrollTo(0,0)}
   else if(a==='ov-cal'){const pk=document.getElementById('ov-dpick');if(pk){const d=ovParseDate(document.getElementById('ov-date')?.value||'');if(d)pk.value=d;try{pk.showPicker()}catch(e){pk.focus();pk.click()}}}
   else if(a==='ov-review-date'){

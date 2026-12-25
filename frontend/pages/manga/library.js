@@ -1056,14 +1056,20 @@ async function mgOpenDetail(item){
   else{await mgAutoMatchSource(item)}
 }
 function mgNormTitle(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+/* a source may call it "12.5", "Ch.12.5" or "Episode 12.5" */
+function mgChNum(c){
+  const n=parseFloat(c?.ch);if(!isNaN(n))return n;
+  const t=[c?.ch,c?.title].filter(Boolean).join(' ').replace(/\b(?:vol(?:ume)?|season|s)\.?\s*\d+/ig,'').match(/\d+(?:\.\d+)?/);
+  return t?Number(t[0]):0;
+}
 function mgApplySyncedProg(m,list){
   const cap=Number(m?.alProg||0);if(!cap||!m?.id||!list?.length)return;
   const all=mgProg(),e=all[m.id]||{read:{},last:null};
   if(!e.read)e.read={};
   let changed=false;
   for(const ch of list){
-    const n=parseFloat(ch.ch);
-    if(!isNaN(n)&&n>0&&n<=cap&&!e.read[ch.id]){e.read[ch.id]=1;changed=true}
+    const n=mgChNum(ch);
+    if(n>0&&Math.floor(n)<=cap&&!e.read[ch.id]){e.read[ch.id]=1;changed=true}
   }
   if(changed){all[m.id]=e;mgSaveProg(all)}
 }
@@ -1121,40 +1127,46 @@ async function mgAutoMatchSource(item){
   }catch(e){MG.chErr=e.message||'Could not auto-match chapters.'}
   finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
 }
-async function mgSyncAniList(username){
-  const u=String(username||'').trim().replace(/^@/,'');
-  if(!u){MG.syncMsg='Enter your AniList username first.';mangaPage();return}
-  MG.syncBusy=true;MG.syncMsg='Syncing from AniList…';mangaPage();
-  try{
-    const q='query($u:String){MediaListCollection(userName:$u,type:MANGA){lists{name status entries{progress status media{id title{english romaji} coverImage{large medium} status startDate{year} description(asHtml:false) genres}}}}}';
-    const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:q,variables:{u}})});
-    if(!r.ok)throw new Error('AniList returned HTTP '+r.status+' — check the username.');
-    const j=await r.json();
-    if(j.errors?.length)throw new Error(j.errors[0].message||'AniList user not found.');
-    const lists=j.data?.MediaListCollection?.lists||[];
-    const items=[];
-    for(const l of lists){
-      for(const e of (l.entries||[])){
-        const m=e.media;if(!m)continue;
-        const title=m.title?.english||m.title?.romaji||'';if(!title)continue;
-        items.push({
-          id:'al:'+m.id,src:'anilist',alId:m.id,title,
-          cover:m.coverImage?.large||m.coverImage?.medium||'',
-          status:String(m.status||'').toLowerCase(),
-          year:m.startDate?.year||'',
-          tags:(m.genres||[]).slice(0,4),
-          desc:stripHtml(m.description),
-          alList:l.name||e.status||'',
-          alProg:Number(e.progress||0)
-        });
-      }
+/* My List hands over what it brought from Kitsu, AniList or MyAnimeList, and can open one of its titles here */
+const mgListOK=()=>FEAT.manga&&canMediaAdmin();
+Object.defineProperty(window,'mangaTake',{configurable:true,get:()=>mgListOK()?list=>{const was=mgLib();mgMergeLib(list.map(x=>({src:'anilist',alId:x.al||null,title:x.t,cover:x.img||'',alList:x.list||'',alProg:Number(x.p||0)})));return ()=>mgSaveLib(was)}:undefined});
+/* chapters read in Mihon or another app, once they arrive from Kitsu or AniList: the shelf, the read marks and the history follow */
+Object.defineProperty(window,'mangaPulled',{configurable:true,get:()=>mgListOK()?list=>{
+  const find=(lib,x)=>{const nt=mgNormTitle(x.t);return lib.find(m=>(x.al&&String(m.alId)===String(x.al))||mgNormTitle(m.title)===nt)};
+  const fresh=list.filter(x=>x.fresh&&!find(mgLib(),x));
+  if(fresh.length)mgMergeLib(fresh.map(x=>({src:'anilist',alId:x.al||null,title:x.t,cover:x.img||'',alList:x.list||'',alProg:Number(x.p||0)})));
+  const lib=mgLib(),all=mgProg();let cur=null;
+  for(const x of list){
+    const m=find(lib,x);if(!m||!x.p)continue;
+    const e=all[m.id]||{read:{},last:null};
+    if(x.p>mgNowCh({...m,alProg:fresh.includes(x)?0:m.alProg},e)&&(x.at||0)>(e.last?.at||0)){
+      e.last={chId:'',page:0,total:0,frac:0,at:x.at,chLabel:'Ch.'+x.p,from:x.site};
+      e.manga={id:m.id,mdId:m.mdId,wcId:m.wcId,mpPath:m.mpPath,alId:m.alId,src:m.src,title:m.title,cover:m.cover,status:m.status,year:m.year,tags:m.tags,desc:m.desc};
+      all[m.id]=e;
     }
-    const res=mgMergeLib(items);
-    ls.set(MG_AL_KEY,{user:u,at:Date.now(),count:items.length});
-    MG.syncMsg=items.length?`Synced ${items.length} manga from AniList (${u}) — ${res.added} added, ${res.updated} updated.`:`No public manga found for ${u} on AniList.`;
-  }catch(e){MG.syncMsg='AniList sync failed: '+(e.message||e)}
-  finally{MG.syncBusy=false;if(VIEW==='manga')mangaPage()}
+    m.alProg=Math.max(x.p,Number(m.alProg||0));m.alId=m.alId||x.al||null;
+    if(MG.cur&&MG.cur.id===m.id)cur=m;
+  }
+  mgSaveLib(lib);mgSaveProg(all);
+  if(cur){MG.cur.alProg=cur.alProg;mgApplySyncedProg(MG.cur,MG.chapters)}
+}:undefined});
+/* the chapter you are at, wherever you read it */
+const mgNowCh=(m,pr)=>Math.max(Number(m?.alProg||0),mgExtractChNum(pr?.last?.chLabel));
+let mgPullAt=0;
+function mgPullLists(){
+  if(document.hidden||VIEW!=='manga'||MG.reader||!mgListOK()||Date.now()-mgPullAt<6e5||!navigator.onLine||!(localStorage.getItem('rq-kitsu')||localStorage.getItem('amlq-manga-al-tok')))return;
+  mgPullAt=Date.now();
+  loadListCode().then(()=>window.mediaPull('manga')).then(r=>{
+    if(!r?.n||VIEW!=='manga'||MG.reader||!MG.cur&&MG.tab!=='library'&&MG.tab!=='activity'||document.activeElement?.matches?.('input,select,textarea'))return;
+    const y=scrollY;mangaPage();window.scrollTo(0,y);
+  }).catch(()=>{});
 }
+document.addEventListener('visibilitychange',mgPullLists);
+Object.defineProperty(window,'mangaOpenTracked',{configurable:true,get:()=>mgListOK()?async item=>{
+  const nt=mgNormTitle(item.title),saved=mgLib().find(x=>(item.alId&&String(x.alId)===String(item.alId))||mgNormTitle(x.title)===nt);
+  if(saved&&Number(item.alProg||0)>Number(saved.alProg||0))saved.alProg=item.alProg;
+  MG.tab='library';await openNavPage('manga');if(VIEW==='manga')mgOpenDetail(saved||{id:'al:'+(item.alId||nt.replace(/\s+/g,'-').slice(0,40)),src:'anilist',...item});
+}:undefined});
 function mgProtoRead(u8){
   const out=[],dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
   let i=0,n=u8.length;
@@ -1291,9 +1303,13 @@ async function mgCheckLibUpdates(){
   if(mgUpdatesVisible())mangaPage();
 }
 async function mgActivityRead(manga,chId){
+  const own=manga.src!=='other'&&mgLib().find(x=>x.id===manga.id);
+  if(own)manga={...manga,alProg:own.alProg,alId:manga.alId||own.alId,wcId:manga.wcId||own.wcId,mpPath:manga.mpPath||own.mpPath,mdId:manga.mdId||own.mdId};
   await mgOpenDetail(manga);
   if(VIEW!=='manga'||MG.cur!==manga||MG.reader)return;
-  const idx=MG.chapters.findIndex(c=>String(c.id)===String(chId));
+  let idx=MG.chapters.findIndex(c=>String(c.id)===String(chId));
+  /* read on another app: go on with the first chapter after it */
+  if(!chId){const done=mgProg()[manga.id]?.read||{},left=MG.chapters.map((c,i)=>[mgChNum(c),i,c.id]).filter(x=>!done[x[2]]).sort((a,b)=>a[0]-b[0]);idx=left.length?left[0][1]:-1}
   if(idx>=0)mgOpenChapter(idx);
 }
 async function mgImportTachibk(file){
@@ -1370,34 +1386,19 @@ async function mgMatchOnDex(){
     await mgLoadChapters();
   }catch(e){MG.chErr=e.message||'MangaDex lookup failed.';MG.chBusy=false;mangaPage()}
 }
+/* "Vol.2 · Ch.12" is chapter 12, not 2 */
 function mgExtractChNum(label){
-  const m=String(label||'').match(/(?:ch(?:apter)?\.?\s*|#)?(\d+(?:\.\d+)?)/i);
-  return m?Math.floor(parseFloat(m[1])):0;
+  const t=String(label||''),m=t.match(/\bch(?:apter|ap)?\.?\s*(\d+)/i)||t.replace(/\b(?:vol(?:ume)?|season|s)\.?\s*\d+/ig,'').match(/(\d+)/);
+  return m?parseInt(m[1],10):0;
 }
-async function mgPushAniListProgress(mangaObj,chLabel){
-  const tok=String(ls.get(MG_AL_TOK_KEY,'')||'').trim();
-  if(!tok||!mangaObj||mangaObj.id==='local')return;
-  const num=mgExtractChNum(chLabel);
-  if(!num||num<=0)return;
-  const lib=mgLib(),idx=lib.findIndex(x=>x.id===mangaObj.id||(mangaObj.alId&&x.alId===mangaObj.alId));
-  let alId=mangaObj.alId||(idx>=0?lib[idx].alId:null);
-  const prevProg=idx>=0?Number(lib[idx].alProg||0):Number(mangaObj.alProg||0);
-  if(num<=prevProg)return;
-  try{
-    if(!alId&&mangaObj.title){
-      const rq=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:'query($s:String){Media(search:$s,type:MANGA){id}}',variables:{s:mangaObj.title}})});
-      if(rq.ok){const j=await rq.json();alId=j.data?.Media?.id||null}
-    }
-    if(!alId)return;
-    const r=await fetch('https://graphql.anilist.co',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+tok},
-      body:JSON.stringify({query:'mutation($id:Int,$p:Int){SaveMediaListEntry(mediaId:$id,progress:$p,status:CURRENT){id progress}}',variables:{id:Number(alId),p:num}})
-    });
-    if(!r.ok)return;
-    if(idx>=0){lib[idx].alId=alId;lib[idx].alProg=num;mgSaveLib(lib)}
-    mangaObj.alId=alId;mangaObj.alProg=num;
-  }catch{}
+/* a finished chapter goes to My List, which passes it on to Kitsu and AniList */
+async function mgTrackRead(manga,chLabel){
+  if(!manga?.title||manga.id==='local'||manga.src==='other')return;
+  const num=mgExtractChNum(chLabel);if(!num)return;
+  const x=await trackMedia('manga',{alId:manga.alId,title:manga.title,cover:manga.cover},num);if(!x)return;
+  const lib=mgLib(),mine=lib.find(m=>m.id===manga.id);
+  if(mine&&(num>Number(mine.alProg||0)||!mine.alId&&x.al)){mine.alProg=Math.max(num,Number(mine.alProg||0));mine.alId=mine.alId||x.al||null;mgSaveLib(lib)}
+  manga.alId=manga.alId||x.al||null;
 }
 function mgExportBackupJson(){
   const payload={app:'LockInLah-Manga',v:1,at:Date.now(),lib:mgLib(),prog:mgProg(),cfg:mgCfg(),al:ls.get(MG_AL_KEY,null)};
@@ -1446,7 +1447,7 @@ function mgMarkRead(mangaId,chId,page,total,mangaObj,chLabel,pageFrac){
   if(finished){
     const wasRead=!!e.read[chId];
     e.read[chId]=1;
-    if(!privateTitle&&!wasRead)mgPushAniListProgress(mangaObj||e.manga,chLabel||e.last.chLabel);
+    if(!privateTitle&&!wasRead)mgTrackRead(mangaObj||e.manga,chLabel||e.last.chLabel);
   }
   all[mangaId]=e;
   if(privateTitle)ls.set(mgOtherDataKey(mangaObj.owner,'progress'),all);
@@ -1512,6 +1513,6 @@ function mgToggleRead(mangaId,chId){
   mangaPage();
   if(!privateTitle&&nowRead&&MG.cur&&MG.cur.id===mangaId){
     const ch=MG.chapters.find(c=>String(c.id)===String(chId));
-    if(ch)mgPushAniListProgress(MG.cur,mgChLabel(ch));
+    if(ch)mgTrackRead(MG.cur,mgChLabel(ch));
   }
 }

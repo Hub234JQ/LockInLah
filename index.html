@@ -537,8 +537,8 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 /* Make the Alerts tabs fill the whole bar (override the generic .nt-tabs inline-flex rule above) */
 .nt-rem{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.nt-rem .nt-cfg-row{border:0;padding:0}.nt-rem small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 .nt-sw{appearance:none;-webkit-appearance:none;flex:none;width:42px!important;height:24px!important;min-height:0!important;margin:0;padding:0!important;border-radius:99px!important;border:1px solid var(--line)!important;background:var(--bg)!important;position:relative;cursor:pointer;transition:background .15s}.nt-sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}.nt-sw:checked{background:var(--co)!important;border-color:var(--co)!important}.nt-sw:checked::after{transform:translateX(18px);background:var(--coi,#111)}
-.nt-modal .nt-tabs{display:grid!important;grid-template-columns:auto auto auto auto!important;width:100%!important;gap:4px!important;overflow:visible!important}
-.nt-modal .nt-tabs>button{flex:1 1 auto!important;justify-content:center!important;white-space:nowrap}
+.nt-modal .nt-tabs{display:flex!important;width:100%!important;gap:4px!important;overflow-x:auto!important;scrollbar-width:none}.nt-modal .nt-tabs .nt-cnt{flex:none}.nt-modal .nt-row{border-left-width:3px}.nt-modal .ov-mfoot>.chip{min-height:44px;margin:0}
+.nt-modal .nt-tabs>button{flex:1 0 auto!important;overflow:visible!important;justify-content:center!important;white-space:nowrap}
 .nt-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 12.5px/1.2 inherit;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden}
 .nt-tabs button:hover{color:var(--ink)}
 .nt-tabs button.on{background:var(--co);color:var(--on-co,#1a0f18)}
@@ -969,13 +969,9 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .own-txt{display:grid;flex:1;min-width:0;line-height:1.3}.own-txt b{font-size:14.5px}.own-txt .mut{font-size:12.5px}.own-txt small{font-size:11px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .own-go{opacity:.45;font-size:13px}.own-row:hover .own-go{opacity:1}.own-copy{flex:0 0 auto;background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:6px 8px;margin-right:2px;border-radius:8px;opacity:0}.own-row:hover .own-copy,.own-copy:focus-visible{opacity:1}.own-copy:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}
 @media(hover:none){.own-copy{opacity:.7}}.own-none{margin-top:10px}
-.help-tabs{display:inline-flex;align-items:center;gap:4px;margin:4px 0 14px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border:1px solid transparent;border-radius:10px;min-height:36px;padding:5px 13px;font-size:13px;gap:6px;white-space:nowrap;flex:0 0 auto}.help-tabs .chip:not(.on){background:transparent}.help-tabs .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}@media(max-width:560px){.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.help-tabs .chip{padding-inline:6px}}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
-.help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
-.help-clip{position:relative;margin:12px 0 14px;max-width:560px}.help-clip video{display:block;width:100%;height:auto;aspect-ratio:860/560;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
-.help-clip-b{position:absolute;right:10px;top:10px;width:40px;height:40px;padding:9px;border:0;border-radius:50%;background:#171717;color:#fff;cursor:pointer}.help-clip-b svg{display:block;width:22px;height:22px}.help-clip.on .help-clip-b{opacity:.55}.help-clip.on .help-clip-b:is(:hover,:focus-visible){opacity:1}.help-clip figcaption{margin-top:6px;font-size:13.5px;color:var(--mut)}
-.help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
-.help-sec ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
-.help-vh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;list-style:none}.help-vh::-webkit-details-marker{display:none}.help-vh .mut{margin-left:auto;font-size:13px}.help-vh::after{content:'+';color:var(--mut);font-size:20px;width:14px;text-align:center}.help-ver[open] .help-vh::after{content:'–'}.help-acts{display:flex;gap:8px;justify-content:flex-end;margin:-6px 0 10px}.help-ver ul{margin:10px 0 0;padding-left:20px;display:grid;gap:6px;line-height:1.5}
+.help-tabs{display:inline-flex;align-items:center;gap:4px;margin:4px 0 14px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border:1px solid transparent;border-radius:10px;min-height:36px;padding:5px 13px;font-size:13px;gap:6px;white-space:nowrap;flex:0 0 auto}.help-tabs .chip:not(.on){background:transparent}.help-tabs .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}@media(max-width:560px){.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.help-tabs .chip{padding-inline:6px}}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}
+.help-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:30px 24px;margin-top:16px}.help-cards .help-sec{min-width:0}.help-cards h3{margin:0;font-size:18px;line-height:1.3}.help-go{display:block;width:fit-content;max-width:100%;margin:2px 0 0;padding:5px 0;border:0;background:none;color:var(--mut);font:inherit;font-size:15px;line-height:1.4;text-align:left}button.help-go{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mut);cursor:pointer}button.help-go:hover{text-decoration-color:currentColor}.help-clip{position:relative;margin:6px 0 0;max-width:560px}.help-clip video{display:block;width:100%;height:auto;aspect-ratio:860/560;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.help-clip-b{position:absolute;right:10px;top:10px;width:40px;height:40px;padding:9px;border:0;border-radius:50%;background:#171717;color:#fff;cursor:pointer}.help-clip-b svg{display:block;width:22px;height:22px}.help-clip.on .help-clip-b{opacity:.55}.help-clip.on .help-clip-b:is(:hover,:focus-visible){opacity:1}
 .help-new{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f0883e;color:#111;text-transform:uppercase;letter-spacing:.4px}
 .upd-btn[hidden]{display:none}.upd-btn:hover{background:var(--co);color:var(--bg)}.upd-btn .svi{margin:0}
 .upd-btn::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#f0883e;border:2px solid var(--bg)}
@@ -1684,7 +1680,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cam-dock>*{flex:0 0 auto}
 .cam-dock .chip{min-height:42px;margin:0;padding:6px 13px;border-color:transparent;background:rgba(255,255,255,.1);color:#fff;font-size:13.5px;white-space:nowrap}
 .cam-dock .chip:hover{background:rgba(255,255,255,.2)}
-.cam-dock .chip.on,.cam-dock .chip.on:hover{background:var(--co);color:var(--coi)}
+.cam-stage .cam-dock .chip.on,.cam-stage .cam-dock .chip.on:hover{background:#fff!important;color:#14141c!important}
 .cam-dock .cam-ico{display:grid;place-items:center;width:42px;padding:0}
 .cam-seg{display:flex;gap:2px;padding:2px;border-radius:13px;background:rgba(255,255,255,.08)}
 .cam-seg .chip:not(.on){background:transparent}
@@ -1704,12 +1700,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cam-spell[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
 .cam-over{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0}
 .cam-over .btn{margin-inline-start:auto}
-.cam-eyes{display:flex;align-items:center;gap:4px;font-size:14px}
-.cam-eyes .mut{margin-inline-end:6px}
-.cam-dot{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
-.cam-dot::before{content:"";width:26px;height:26px;border-radius:50%;background:linear-gradient(var(--c1),var(--c2));box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)}
-.cam-dot[aria-pressed="true"]::before{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ac)}
-@media(max-width:680px){.cam-game-page{gap:10px}.cam-head h2{flex-basis:auto}.cam-tabs{width:100%}.cam-tabs .chip{flex:1 1 auto;padding-inline:8px}.cam-stage{aspect-ratio:auto;height:calc(100dvh - 330px);min-height:400px;max-height:none;border-radius:16px}.cam-stage[data-tab="fog"],.cam-stage[data-tab="face"]{height:calc(100dvh - 290px);max-height:none}.cam-dock{left:8px;right:8px;transform:none;max-width:none;justify-content:safe center}.cam-spells{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.cam-spell{flex:0 0 auto}}
+.cam-cast{display:grid;gap:10px}.cam-cast .project-strip{margin:0}.cam-cast p{margin:0;font-size:13px}
+.cam-cast-row{display:flex;flex-wrap:wrap;gap:10px}
+.cam-cast .cam-seg{background:var(--card);border:1px solid var(--line)}.cam-cast .cam-seg .chip{min-height:42px;margin:0;border-color:transparent}
+.cam-stage[data-tab="face"] .cam-start{place-items:center end;padding-inline-end:6%}
+.cam-stage[data-tab="face"] .cam-start>div{max-width:290px;padding:18px 20px;border-radius:14px;background:rgba(12,14,28,.78);text-shadow:none}
+@media(max-width:680px){.cam-stage[data-tab="face"] .cam-start{place-items:end center;padding-inline-end:16px}.cam-game-page{gap:10px}.cam-head h2{flex-basis:auto}.cam-tabs{width:100%}.cam-tabs .chip{flex:1 1 auto;padding-inline:8px}.cam-stage{aspect-ratio:auto;height:calc(100dvh - 330px);min-height:400px;max-height:none;border-radius:16px}.cam-stage[data-tab="fog"],.cam-stage[data-tab="face"]{height:calc(100dvh - 290px);max-height:none}.cam-dock{left:8px;right:8px;transform:none;max-width:none;justify-content:center;flex-wrap:wrap;overflow:visible}.cam-dock .chip{padding-inline:10px;font-size:13px}.cam-stage[data-tab="face"] .cam-dock{gap:4px 6px;padding:5px}.cam-stage[data-tab="face"] .cam-dock .chip{min-height:38px}.cam-stage[data-tab="face"] #cam-flip{order:1}.cam-stage[data-tab="face"] .cam-seg~.cam-seg{order:2}.cam-stage[data-tab="face"] #cam-stop{order:3}.cam-cast .project-strip{padding-inline-end:64px}.cam-spells{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.cam-spell{flex:0 0 auto}}
 
 .aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 .adm-pages-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.adm-pages-head h3{margin:0;white-space:nowrap}.adm-pages-head input{width:min(240px,60%);min-height:42px;margin:0;font-size:16px}.adm-pages{margin:0;padding:12px 0 4px}.adm-pages h4{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--mut)}.adm-pages>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}.adm-pages button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;margin:0;padding:7px 12px 7px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.adm-pages button:is(:hover,:focus-visible){border-color:var(--co)}.adm-pages i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--co)}.adm-pages i svg{width:18px;height:18px;margin:0}.adm-pages span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.adm-pages [hidden]{display:none!important}.dashboard-head:has([data-a="adm-load"]){flex-wrap:nowrap}@media(max-width:600px){.adm-pages>div{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-pages button{font-size:13px;gap:8px}}
@@ -2226,6 +2222,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:700px){.al-bring{grid-template-columns:minmax(0,1fr)}.al-find input{flex-basis:100%}.al-find .btn{flex:1}}
 .al-page .project-strip[hidden]{display:none}
 :root:not([data-design=new]) :is(.al-page,.dn-page,#daily-read)>.gm-head{justify-content:flex-start;gap:12px}
+.al-bring section{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}.al-bring h3{margin:0;font-size:16px}.al-bring section>p{margin:0}.al-bring form{width:100%}
+.al-site{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;padding:10px 0;border-top:1px solid var(--line)}.al-site>b{flex:1 0 100%}.al-site small{flex:1 0 100%;font-size:13px;line-height:1.45}.al-site small[role=alert]:empty{display:none}.al-site .chip{margin:0;min-height:38px}
+.mg-trk{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;font-size:14px}.mg-trk:empty{display:none}.mg-trk select{width:auto;min-height:40px;margin:0;padding-block:4px}.mg-trk .chip{margin:0;min-height:40px;min-width:44px;justify-content:center}.mg-trk small{flex:1 1 100%;font-size:12.5px}
 /*@file frontend/css/friends/friends.css*/
 /* friends list rows: tap the name or Chat to open the conversation */
 .fr-list{display:flex;flex-direction:column;gap:8px}
@@ -3019,7 +3018,6 @@ body:has(.privacy-dialog[open]){overflow:hidden}
   .help-tabs{max-width:none}
   .help-tabs .chip{min-height:42px;padding-left:6px;padding-right:6px;font-size:13.5px;gap:4px}
   .help-tabs .help-new{display:none}
-  .help-sec summary{font-size:16px}
   #ov-head{overflow-wrap:anywhere}
   .ov-card .ov-cta .btn{min-height:44px;flex:1;white-space:nowrap;padding-left:10px;padding-right:10px}
   .ov-kpis{gap:8px}.ov-kpi{padding:10px 12px}.ov-kpi b{font-size:19px}.ov-kpi span{font-size:12px;display:block;line-height:1.3}
@@ -3659,6 +3657,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .mob-bar-pill{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--co) 40%,var(--line));background:color-mix(in srgb,var(--co) 12%,var(--bg));color:var(--ink);font:600 12.5px/1 inherit}
 .mob-bar-pill .svi{margin:0;width:14px;height:14px;display:block}
 .mob-bar-pill button{all:unset;cursor:pointer;display:grid;place-items:center;width:18px;height:18px;border-radius:999px;color:var(--mut);font-size:10px;transition:background .15s,color .15s}
+.mob-bar-pill button{position:relative}.mob-bar-pill button::after{content:"";position:absolute;inset:-13px -10px}.mob-bar-pill button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .mob-bar-pill button:hover{background:var(--no);color:#fff}
 .mob-add-sel{width:auto!important;max-width:none!important;min-height:34px!important;padding:4px 26px 4px 12px!important;border-radius:999px!important;border:1px dashed color-mix(in srgb,var(--co) 55%,var(--line))!important;background:color-mix(in srgb,var(--co) 8%,var(--bg))!important;color:var(--co)!important;font:600 12.5px/1 inherit!important;cursor:pointer}
 .mob-add-sel:hover{border-style:solid!important;background:color-mix(in srgb,var(--co) 15%,var(--bg))!important}
@@ -4290,9 +4289,6 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .help-grp.collapsed .help-grp-chev{transform:rotate(-90deg)}
 .help-grp.collapsed .help-grp-body{display:none}
 .help-grp-body{margin-top:8px;display:grid;gap:8px}
-.help-ver .help-vh{display:flex;align-items:center;gap:8px;width:100%}
-.help-ver .help-vh .mut{margin-left:auto;margin-right:8px;font-size:12.5px;white-space:nowrap}
-.help-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 /* True 3D Chessboard & Standing 3D Pieces */
 .ch-3d-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--zone) 70%,var(--bg));font-size:12px}
 .ch-3d-stage{perspective:1050px;padding:28px 12px 34px;overflow:visible}
@@ -4549,9 +4545,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .sem-bar .sem-filter{grid-area:1/2}.sem-bar .sem-reload{grid-area:1/3}
   .sem-bar .compact-view-switch{grid-row:2;grid-column:1;justify-self:start}.sem-bar .sem-nav{grid-row:2;grid-column:2/-1;justify-self:end}
   .sem-bar .sem-filter>div{left:auto;right:-50px}
-  /* Alerts: three tabs that fit their words and numbers */
-  .nt-modal .nt-tabs{grid-template-columns:auto auto auto auto!important}
-  .nt-modal .nt-tabs>button{padding:5px 2px!important;font-size:11.5px!important;gap:3px;min-width:0}.nt-modal .nt-tabs .nt-cnt{min-width:16px;height:16px;padding:0 3px;font-size:10px}
+  /* Alerts: tabs keep the width of their words and numbers, and slide when the letters are big */
+  .nt-modal .nt-tabs>button{padding:5px 2px!important;gap:5px}.nt-modal .nt-tabs .nt-cnt{min-width:16px;height:16px;padding:0 3px;font-size:10px}
   /* Note */
   .nt-add-meta .nt-grp{max-width:100%;min-width:0;flex-wrap:wrap}
   .nt-add-meta .nt-grp .nt-pre{padding-inline:9px}
@@ -4900,11 +4895,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .sem-wkh b{font-size:15px}.sem-wkh small{font-size:13px}.sem-now{background:var(--co);color:var(--coi);border-radius:4px;letter-spacing:0;font-size:12px}.sem-brkpill{border:0;padding:0;font-size:13px}.sem-stat{border:0;padding:0;font-size:13px;font-weight:400;opacity:1}.sem-stat:is(.has-t,.has-p){background:none;color:var(--ink);font-weight:600}
   .sem-wkh .sem-add{width:auto;min-width:28px;height:28px;padding:0 5px;border:0;color:var(--mut);font-size:13px}.sem-wkh .sem-add:hover{background:var(--zone);color:var(--ink)}.sem-wk.brk .sem-add:hover{background:var(--bg)}
   .sem-ev{padding:9px 11px 10px;border:0;border-radius:4px;background:var(--zone)}.sem-ev strong{font-size:15px}.sem-ev .sem-evd{font-size:13px}
-  /* Help: one plain list */
-  .help-list{gap:0;border-top:1px solid var(--line)}.help-list>.help-sec{margin:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
-  .help-sec>summary{min-height:52px;padding:0 2px;font-size:16px}.help-ic{width:auto!important;height:auto!important;padding:0;border:0;background:none!important;box-shadow:none}.help-ic svg{width:19px;height:19px;display:block;margin:0}
-  .help-sec>ul{margin:0!important;padding:0 8px 18px 50px!important;display:grid;gap:9px;line-height:1.5;max-width:78ch}.help-ver>ul{padding-left:22px!important}.help-pager{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:14px}
-  .help-ver .help-vh::after{margin-left:0!important}.help-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto}.help-tabs .chip{flex:none!important;width:auto!important}
+  /* Help: tabs on one line */
+  .help-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto}.help-tabs .chip{flex:none!important;width:auto!important}
   /* Settings: the small phone looks like the real bottom bar */
   .mob-prev-tab.ctr .ic{width:28px;height:28px;margin-top:0;background:none;color:inherit;box-shadow:none}.mob-prev-tab.ctr :is(svg,.svi){width:14px;height:14px}.mob-prev-tab .ic{border-radius:0}.mob-prev-tab.on .ic{background:none;color:var(--ink)}
   .mob-prev-tab::after{content:attr(title);font-size:8px;line-height:1;margin-top:-4px}.mob-prev-phone{box-shadow:none;border-color:var(--line)}.mob-prev-card{border-radius:6px;background:none}
@@ -8622,14 +8614,13 @@ function drawSprintBoard(board){
       <div class="lb-me"><div><small>Your rank</small><span class="lb-big">${myRank}</span></div><div><small>${B_.unit==='coins'?'Your coins':'Your best'}</small><span class="lb-big">${myScore}</span></div>
         <div class="lb-act"><button class="btn" data-a="${B_.play}">${best===null?'Play now':'Play again'}</button></div></div>
       ${best===null?`<p class="mut" style="margin:10px 0 0">${esc(B_.how)}.</p>`:''}
-      <p class="mut" role="status" style="margin:10px 0 0">${esc(board.message)}</p>
+      <p class="mut" role="status" style="margin:10px 0 0" ${board.message?'':'hidden'}>${esc(board.message)}</p>
       ${board.api&&!board.rows&&!board.busy?'<button class="chip" data-a="leaderboard">Try again</button>':''}
-      ${board.api?'':'<p><a href="https://hub234jq.github.io/LockInLah/" target="_blank" rel="noopener">Open the live site ↗</a></p>'}
       ${podium}${list?`<div class="lb-list">${list}</div>`:''}
       ${board.rows&&!ranked.length?'<p class="mut" style="text-align:center;margin:18px 0">No scores yet. Be the first!</p>':''}
       ${board.api?`<div class="lb-foot mut">${hidden?`<span>You are hidden from the leaderboards.</span><button class="chip" data-a="board-show" ${board.busy?'disabled':''}>Show me</button>`
         :`<span>You appear as <b style="color:var(--ink)">${esc(boardName())}</b> (your Profile name, updates by itself).</span><button class="chip" data-a="board-remove" ${board.busy?'disabled':''}>Hide me</button>`}</div>`:''}
-    </section>`;
+    </section>${board.api?'':'<div class="gap"></div>'+signInBox('Sign in to see the scores','You can still play and earn coins without an account.')}`;
 }
 
 async function refreshSprintBoard(board,action,message){
@@ -8652,7 +8643,7 @@ function leaderboard(kind){
   VIEW='leaderboard';
   if(!BOARDS[kind])kind=sprintBoard?.kind||'coins';
   const api=sprintBoardApi(kind);
-  const board=sprintBoard={kind,api,name:sprintBoard?.name||'',message:'Open the live quiz and sign in with Google to see shared scores.'};
+  const board=sprintBoard={kind,api,name:sprintBoard?.name||'',message:''};
   if(api)refreshSprintBoard(board,ls.get(BOARD_OFF,false)?null:()=>boardsPush(true),'');else drawSprintBoard(board);
   window.scrollTo(0,0);
 }
@@ -9262,7 +9253,7 @@ function drawLiveGame(preserveInputs=true){
       <p class="mut">${{scene:'10 rounds. Everyone sees a screenshot and picks the anime.',song:'10 rounds. The host plays each clip. Players pick the anime on their devices.',char:'10 rounds. Everyone sees a zoomed-in character and picks their name.',mix:'10 rounds: 5 scenes and 5 openings. Clips play on the host’s device.'}[game.src]||''}</p>
       ${game.src==='char'?`<label class="field">Anime or manga<input id="live-series" type="text" maxlength="80" value="${esc(game.series)}" placeholder="Example: Naruto"></label>`:''}`;
     app.innerHTML=`${head}
-      ${!liveAccess()?'<section class="zone"><p>Live games need Google sign-in, so they only work on the website. <a href="https://hub234jq.github.io/LockInLah/" target="_blank" rel="noopener">Open the live site ↗</a></p></section>':`<div class="lv-grid">
+      ${!liveAccess()?signInBox('Sign in to host a live game','Friends then join on their phones with a QR code.'):`<div class="lv-grid">
       <section class="zone lv-card"><div><h3>Host a game</h3><p class="mut lv-sub">Show a QR code on your screen. Friends join on their phones.</p></div>
       ${anime?animeOpts:`<p class="lbl">${UNIT}</p><div class="chips">${(()=>{const L=game.labs||[];const chip=(v,t,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="live-lab" data-v="${esc(v)}">${esc(t)}</button>`;return chip('','All',!L.length)+LABS.map(([k])=>chip(k,PROJ?(LN[k]||k):k,L.includes(k))).join('')})()}</div>
       <p class="mut">Up to 20 random single-answer questions from the ${UNIT.toLowerCase()} you pick.</p>`}
@@ -10673,6 +10664,11 @@ try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('ches
   if(f||c||t){const u=new URL(location.href);u.searchParams.delete('tcg');u.searchParams.delete('friend');u.searchParams.delete('chess');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 const FCODE_KEY='amlq-friend-code';
 const signedUser=()=>!!(SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db);
+/* what a page shows when it needs an account: why, and the button. The private copy cannot sign in, so it links to the website */
+function signInBox(title,text){
+  const web=typeof FIREBASE!=='undefined'&&FIREBASE&&!(window.claude&&window.claude.use);
+  return `<section class="zone" style="max-width:560px"><h3>${title}</h3><p class="mut" style="margin:8px 0 14px">${text}</p>${web?'<button type="button" class="btn" data-a="see-login">Sign in</button>':'<a class="btn" href="https://hub234jq.github.io/LockInLah/" target="_blank" rel="noopener">Open the website</a>'}</section>`;
+}
 const myNick=()=>(firstName(SY.user?.displayName)||'Player').replace(/[^A-Za-z0-9 _-]/g,'').slice(0,24)||'Player';
 const siteURL=()=>location.origin+location.pathname;
 async function myFriendCode(){
@@ -10754,7 +10750,7 @@ async function friendRemove(uid,name){
 function friendsPage(){
   VIEW='friends';RV=null;
   const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>👥 Friends</h2></div><div class="row" style="gap:6px;align-items:center">${signedUser()?`<button type="button" class="chip${ls.get('amlq-nudge-mute',false)?' on':''}" data-a="fr-nudge-mute" title="Mute incoming friend nudges" style="min-height:34px;font-size:12px">${ls.get('amlq-nudge-mute',false)?'🔕 Nudges muted':'🔔 Nudges on'}</button><button class="backbtn" data-a="fr-refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}</div></div>`;
-  if(!signedUser()){app.innerHTML=head+`<section class="zone"><p style="margin:0">Sign in with Google to add friends and play chess with them.</p></section>`;return}
+  if(!signedUser()){app.innerHTML=head+signInBox('Sign in to add friends','Then you can chat, share quizzes and play chess together.');return}
   if(FR.rows==null&&!FR.busy)friendsLoad();
   const link=FR.code?siteURL()+'?friend='+FR.code:'';
   const av=n=>`<span class="adm-av">${esc(String(n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
@@ -15297,13 +15293,13 @@ function funAllCatalog(){
     ...(bonusQuizOwner()?[{id:'watch-folder',a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa',cat:'Entertainment'}]:[]),
     {id:'tcg',a:'tcg',ic:'star',name:'Pocket TCG',desc:'Themed booster packs, evolutions, Trainers & battles',color:'#f97316',cat:'Game'},
     /* one page with three tabs. Fog Mirror only has its own card when the owner has turned the other two off */
-    {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Cam',desc:'Anime Jutsu, Fog Mirror & Anime Face',color:'#a855f7',cat:'Game'},
+    {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Cam',desc:'Anime Jutsu, Fog Mirror & Anime Character',color:'#a855f7',cat:'Game'},
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
     {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
     {id:'dance',a:'nav:dance',ic:'music',name:'Dance',desc:'Copy the moves and the camera scores you',color:'#b5a4e8',cat:'Game'},
     ...(FEAT.story?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Write an anime story, one scene at a time',color:'#f472b6',cat:'Game'}]:[]),
     {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'5 minutes of the Bible, Singapore news and one new thing',color:'#8fb7a3',cat:'Tool'},
-    {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My Anime List',desc:'What you watch, from Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
+    {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
@@ -17334,14 +17330,20 @@ async function mgOpenDetail(item){
   else{await mgAutoMatchSource(item)}
 }
 function mgNormTitle(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+/* a source may call it "12.5", "Ch.12.5" or "Episode 12.5" */
+function mgChNum(c){
+  const n=parseFloat(c?.ch);if(!isNaN(n))return n;
+  const t=[c?.ch,c?.title].filter(Boolean).join(' ').replace(/\b(?:vol(?:ume)?|season|s)\.?\s*\d+/ig,'').match(/\d+(?:\.\d+)?/);
+  return t?Number(t[0]):0;
+}
 function mgApplySyncedProg(m,list){
   const cap=Number(m?.alProg||0);if(!cap||!m?.id||!list?.length)return;
   const all=mgProg(),e=all[m.id]||{read:{},last:null};
   if(!e.read)e.read={};
   let changed=false;
   for(const ch of list){
-    const n=parseFloat(ch.ch);
-    if(!isNaN(n)&&n>0&&n<=cap&&!e.read[ch.id]){e.read[ch.id]=1;changed=true}
+    const n=mgChNum(ch);
+    if(n>0&&Math.floor(n)<=cap&&!e.read[ch.id]){e.read[ch.id]=1;changed=true}
   }
   if(changed){all[m.id]=e;mgSaveProg(all)}
 }
@@ -17399,40 +17401,46 @@ async function mgAutoMatchSource(item){
   }catch(e){MG.chErr=e.message||'Could not auto-match chapters.'}
   finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
 }
-async function mgSyncAniList(username){
-  const u=String(username||'').trim().replace(/^@/,'');
-  if(!u){MG.syncMsg='Enter your AniList username first.';mangaPage();return}
-  MG.syncBusy=true;MG.syncMsg='Syncing from AniList…';mangaPage();
-  try{
-    const q='query($u:String){MediaListCollection(userName:$u,type:MANGA){lists{name status entries{progress status media{id title{english romaji} coverImage{large medium} status startDate{year} description(asHtml:false) genres}}}}}';
-    const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:q,variables:{u}})});
-    if(!r.ok)throw new Error('AniList returned HTTP '+r.status+' — check the username.');
-    const j=await r.json();
-    if(j.errors?.length)throw new Error(j.errors[0].message||'AniList user not found.');
-    const lists=j.data?.MediaListCollection?.lists||[];
-    const items=[];
-    for(const l of lists){
-      for(const e of (l.entries||[])){
-        const m=e.media;if(!m)continue;
-        const title=m.title?.english||m.title?.romaji||'';if(!title)continue;
-        items.push({
-          id:'al:'+m.id,src:'anilist',alId:m.id,title,
-          cover:m.coverImage?.large||m.coverImage?.medium||'',
-          status:String(m.status||'').toLowerCase(),
-          year:m.startDate?.year||'',
-          tags:(m.genres||[]).slice(0,4),
-          desc:stripHtml(m.description),
-          alList:l.name||e.status||'',
-          alProg:Number(e.progress||0)
-        });
-      }
+/* My List hands over what it brought from Kitsu, AniList or MyAnimeList, and can open one of its titles here */
+const mgListOK=()=>FEAT.manga&&canMediaAdmin();
+Object.defineProperty(window,'mangaTake',{configurable:true,get:()=>mgListOK()?list=>{const was=mgLib();mgMergeLib(list.map(x=>({src:'anilist',alId:x.al||null,title:x.t,cover:x.img||'',alList:x.list||'',alProg:Number(x.p||0)})));return ()=>mgSaveLib(was)}:undefined});
+/* chapters read in Mihon or another app, once they arrive from Kitsu or AniList: the shelf, the read marks and the history follow */
+Object.defineProperty(window,'mangaPulled',{configurable:true,get:()=>mgListOK()?list=>{
+  const find=(lib,x)=>{const nt=mgNormTitle(x.t);return lib.find(m=>(x.al&&String(m.alId)===String(x.al))||mgNormTitle(m.title)===nt)};
+  const fresh=list.filter(x=>x.fresh&&!find(mgLib(),x));
+  if(fresh.length)mgMergeLib(fresh.map(x=>({src:'anilist',alId:x.al||null,title:x.t,cover:x.img||'',alList:x.list||'',alProg:Number(x.p||0)})));
+  const lib=mgLib(),all=mgProg();let cur=null;
+  for(const x of list){
+    const m=find(lib,x);if(!m||!x.p)continue;
+    const e=all[m.id]||{read:{},last:null};
+    if(x.p>mgNowCh({...m,alProg:fresh.includes(x)?0:m.alProg},e)&&(x.at||0)>(e.last?.at||0)){
+      e.last={chId:'',page:0,total:0,frac:0,at:x.at,chLabel:'Ch.'+x.p,from:x.site};
+      e.manga={id:m.id,mdId:m.mdId,wcId:m.wcId,mpPath:m.mpPath,alId:m.alId,src:m.src,title:m.title,cover:m.cover,status:m.status,year:m.year,tags:m.tags,desc:m.desc};
+      all[m.id]=e;
     }
-    const res=mgMergeLib(items);
-    ls.set(MG_AL_KEY,{user:u,at:Date.now(),count:items.length});
-    MG.syncMsg=items.length?`Synced ${items.length} manga from AniList (${u}) — ${res.added} added, ${res.updated} updated.`:`No public manga found for ${u} on AniList.`;
-  }catch(e){MG.syncMsg='AniList sync failed: '+(e.message||e)}
-  finally{MG.syncBusy=false;if(VIEW==='manga')mangaPage()}
+    m.alProg=Math.max(x.p,Number(m.alProg||0));m.alId=m.alId||x.al||null;
+    if(MG.cur&&MG.cur.id===m.id)cur=m;
+  }
+  mgSaveLib(lib);mgSaveProg(all);
+  if(cur){MG.cur.alProg=cur.alProg;mgApplySyncedProg(MG.cur,MG.chapters)}
+}:undefined});
+/* the chapter you are at, wherever you read it */
+const mgNowCh=(m,pr)=>Math.max(Number(m?.alProg||0),mgExtractChNum(pr?.last?.chLabel));
+let mgPullAt=0;
+function mgPullLists(){
+  if(document.hidden||VIEW!=='manga'||MG.reader||!mgListOK()||Date.now()-mgPullAt<6e5||!navigator.onLine||!(localStorage.getItem('rq-kitsu')||localStorage.getItem('amlq-manga-al-tok')))return;
+  mgPullAt=Date.now();
+  loadListCode().then(()=>window.mediaPull('manga')).then(r=>{
+    if(!r?.n||VIEW!=='manga'||MG.reader||!MG.cur&&MG.tab!=='library'&&MG.tab!=='activity'||document.activeElement?.matches?.('input,select,textarea'))return;
+    const y=scrollY;mangaPage();window.scrollTo(0,y);
+  }).catch(()=>{});
 }
+document.addEventListener('visibilitychange',mgPullLists);
+Object.defineProperty(window,'mangaOpenTracked',{configurable:true,get:()=>mgListOK()?async item=>{
+  const nt=mgNormTitle(item.title),saved=mgLib().find(x=>(item.alId&&String(x.alId)===String(item.alId))||mgNormTitle(x.title)===nt);
+  if(saved&&Number(item.alProg||0)>Number(saved.alProg||0))saved.alProg=item.alProg;
+  MG.tab='library';await openNavPage('manga');if(VIEW==='manga')mgOpenDetail(saved||{id:'al:'+(item.alId||nt.replace(/\s+/g,'-').slice(0,40)),src:'anilist',...item});
+}:undefined});
 function mgProtoRead(u8){
   const out=[],dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
   let i=0,n=u8.length;
@@ -17569,9 +17577,13 @@ async function mgCheckLibUpdates(){
   if(mgUpdatesVisible())mangaPage();
 }
 async function mgActivityRead(manga,chId){
+  const own=manga.src!=='other'&&mgLib().find(x=>x.id===manga.id);
+  if(own)manga={...manga,alProg:own.alProg,alId:manga.alId||own.alId,wcId:manga.wcId||own.wcId,mpPath:manga.mpPath||own.mpPath,mdId:manga.mdId||own.mdId};
   await mgOpenDetail(manga);
   if(VIEW!=='manga'||MG.cur!==manga||MG.reader)return;
-  const idx=MG.chapters.findIndex(c=>String(c.id)===String(chId));
+  let idx=MG.chapters.findIndex(c=>String(c.id)===String(chId));
+  /* read on another app: go on with the first chapter after it */
+  if(!chId){const done=mgProg()[manga.id]?.read||{},left=MG.chapters.map((c,i)=>[mgChNum(c),i,c.id]).filter(x=>!done[x[2]]).sort((a,b)=>a[0]-b[0]);idx=left.length?left[0][1]:-1}
   if(idx>=0)mgOpenChapter(idx);
 }
 async function mgImportTachibk(file){
@@ -17648,34 +17660,19 @@ async function mgMatchOnDex(){
     await mgLoadChapters();
   }catch(e){MG.chErr=e.message||'MangaDex lookup failed.';MG.chBusy=false;mangaPage()}
 }
+/* "Vol.2 · Ch.12" is chapter 12, not 2 */
 function mgExtractChNum(label){
-  const m=String(label||'').match(/(?:ch(?:apter)?\.?\s*|#)?(\d+(?:\.\d+)?)/i);
-  return m?Math.floor(parseFloat(m[1])):0;
+  const t=String(label||''),m=t.match(/\bch(?:apter|ap)?\.?\s*(\d+)/i)||t.replace(/\b(?:vol(?:ume)?|season|s)\.?\s*\d+/ig,'').match(/(\d+)/);
+  return m?parseInt(m[1],10):0;
 }
-async function mgPushAniListProgress(mangaObj,chLabel){
-  const tok=String(ls.get(MG_AL_TOK_KEY,'')||'').trim();
-  if(!tok||!mangaObj||mangaObj.id==='local')return;
-  const num=mgExtractChNum(chLabel);
-  if(!num||num<=0)return;
-  const lib=mgLib(),idx=lib.findIndex(x=>x.id===mangaObj.id||(mangaObj.alId&&x.alId===mangaObj.alId));
-  let alId=mangaObj.alId||(idx>=0?lib[idx].alId:null);
-  const prevProg=idx>=0?Number(lib[idx].alProg||0):Number(mangaObj.alProg||0);
-  if(num<=prevProg)return;
-  try{
-    if(!alId&&mangaObj.title){
-      const rq=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:'query($s:String){Media(search:$s,type:MANGA){id}}',variables:{s:mangaObj.title}})});
-      if(rq.ok){const j=await rq.json();alId=j.data?.Media?.id||null}
-    }
-    if(!alId)return;
-    const r=await fetch('https://graphql.anilist.co',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+tok},
-      body:JSON.stringify({query:'mutation($id:Int,$p:Int){SaveMediaListEntry(mediaId:$id,progress:$p,status:CURRENT){id progress}}',variables:{id:Number(alId),p:num}})
-    });
-    if(!r.ok)return;
-    if(idx>=0){lib[idx].alId=alId;lib[idx].alProg=num;mgSaveLib(lib)}
-    mangaObj.alId=alId;mangaObj.alProg=num;
-  }catch{}
+/* a finished chapter goes to My List, which passes it on to Kitsu and AniList */
+async function mgTrackRead(manga,chLabel){
+  if(!manga?.title||manga.id==='local'||manga.src==='other')return;
+  const num=mgExtractChNum(chLabel);if(!num)return;
+  const x=await trackMedia('manga',{alId:manga.alId,title:manga.title,cover:manga.cover},num);if(!x)return;
+  const lib=mgLib(),mine=lib.find(m=>m.id===manga.id);
+  if(mine&&(num>Number(mine.alProg||0)||!mine.alId&&x.al)){mine.alProg=Math.max(num,Number(mine.alProg||0));mine.alId=mine.alId||x.al||null;mgSaveLib(lib)}
+  manga.alId=manga.alId||x.al||null;
 }
 function mgExportBackupJson(){
   const payload={app:'LockInLah-Manga',v:1,at:Date.now(),lib:mgLib(),prog:mgProg(),cfg:mgCfg(),al:ls.get(MG_AL_KEY,null)};
@@ -17724,7 +17721,7 @@ function mgMarkRead(mangaId,chId,page,total,mangaObj,chLabel,pageFrac){
   if(finished){
     const wasRead=!!e.read[chId];
     e.read[chId]=1;
-    if(!privateTitle&&!wasRead)mgPushAniListProgress(mangaObj||e.manga,chLabel||e.last.chLabel);
+    if(!privateTitle&&!wasRead)mgTrackRead(mangaObj||e.manga,chLabel||e.last.chLabel);
   }
   all[mangaId]=e;
   if(privateTitle)ls.set(mgOtherDataKey(mangaObj.owner,'progress'),all);
@@ -17790,7 +17787,7 @@ function mgToggleRead(mangaId,chId){
   mangaPage();
   if(!privateTitle&&nowRead&&MG.cur&&MG.cur.id===mangaId){
     const ch=MG.chapters.find(c=>String(c.id)===String(chId));
-    if(ch)mgPushAniListProgress(MG.cur,mgChLabel(ch));
+    if(ch)mgTrackRead(MG.cur,mgChLabel(ch));
   }
 }
 /*@file frontend/pages/manga/offline.js*/
@@ -18905,7 +18902,8 @@ function mgWatchMore(){
 function mangaCardHTML(m,idx,fromLib,rank){
   const pr=fromLib?(m.src==='other'?mgOtherProgress(m.owner):mgProg())[m.id]:null;
   const readN=Object.keys(pr?.read||{}).length;
-  const badge=fromLib?(readN?`<span class="mg-badge">${readN} read</span>`:''):(mgInLib(m.id)?'<span class="mg-badge lib">In library</span>':(m.srcTag&&(MG.source==='all'||MG.browseTab==='search'&&MG.activeSrc==='other'&&MG.otherSearchSource==='all')?`<span class="mg-badge">${esc(m.srcTag)}</span>`:''));
+  const nowN=fromLib&&m.src!=='other'?mgNowCh(m,pr):0;
+  const badge=fromLib?(nowN?`<span class="mg-badge" title="Read up to chapter ${nowN}">Ch. ${nowN}</span>`:readN?`<span class="mg-badge">${readN} read</span>`:''):(mgInLib(m.id)?'<span class="mg-badge lib">In library</span>':(m.srcTag&&(MG.source==='all'||MG.browseTab==='search'&&MG.activeSrc==='other'&&MG.otherSearchSource==='all')?`<span class="mg-badge">${esc(m.srcTag)}</span>`:''));
   return `<article class="mg-card"${fromLib?` data-library-title="${esc([m.title,m.altTitle].filter(Boolean).join(' '))}" data-library-source="${esc(m.src||'unknown')}"`: ''}>
     ${badge}${rank?`<span class="mg-rankb" aria-label="Rank ${rank}">#${rank}</span>`:''}
     <button type="button" class="mg-cov-btn" data-a="mg-open" data-v="${fromLib?'lib':'res'}:${idx}">
@@ -19129,7 +19127,7 @@ function mgActivityHistory(){
       <div class="mg-hist">${group.rows.map(({manga,last})=>`<div class="mg-upd-card"><div class="mg-upd-main">
         <button type="button" class="mg-upd-tap" data-a="mg-open-hist" data-v="${esc(manga.id)}" title="Resume reading">
           <span class="mg-hcov" aria-hidden="true">${mgCoverHTML(manga)}</span>
-          <span class="mg-hinfo"><b>${esc(manga.title)}</b><small>${esc([last.chLabel||'Chapter',last.total?`Page ${last.page+1}/${last.total}`:''].filter(Boolean).join(' · '))}</small></span>
+          <span class="mg-hinfo"><b>${esc(manga.title)}</b><small>${esc([last.chLabel||'Chapter',last.total?`Page ${last.page+1}/${last.total}`:last.from?'From '+last.from:''].filter(Boolean).join(' · '))}</small></span>
         </button>
         <div class="mg-upd-acts">
           <button type="button" class="chip mg-icon-action" data-a="mg-open-hist" data-v="${esc(manga.id)}" title="Resume reading" aria-label="Resume ${esc(manga.title)}">${ic('play')}</button>
@@ -19307,7 +19305,7 @@ function mgOtherSearchHTML(formats){
 }
 /*@file frontend/pages/manga/page.js*/
 function mangaPage(){
-  VIEW='manga';queueMicrotask(mgWatchMore);
+  VIEW='manga';queueMicrotask(mgWatchMore);queueMicrotask(mgPullLists);
   if((MG.activeSrc==='other'&&!mgOtherOwner())||!mgOtherItemAllowed(MG.cur))mgOtherReset();
   if(!canMediaAdmin()){document.body.classList.remove('mg-shell');app.innerHTML=mediaDeniedHTML('Manga');return}
   if(!FEAT.games||!FEAT.manga){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML(!FEAT.manga?'Manga':'Games');return}
@@ -19396,6 +19394,7 @@ function mangaPage(){
             <button type="button" class="chip mg-icon-action${saved?' on':''}" data-a="mg-lib-cur" aria-haspopup="dialog" aria-label="${saved?'Manage library folder':'Add to library'}" title="${saved?'In your library':'Add to library'}">${ic('book')}</button>
             ${privateTitle||m.mdId||m.wcId||m.mpPath?`<button type="button" class="chip mg-icon-action" data-a="mg-refresh" aria-label="Refresh chapters" title="Refresh chapters" ${MG.chBusy?'disabled':''}>${ic('refresh')}</button>`:''}
           </div>
+          ${privateTitle?'':'<div class="mg-trk" id="mg-trk"></div>'}
         </div>
       </div>
       ${m.desc?`<div class="mg-syn"><p class="mg-desc${MG.descOpen?'':' clamp'}">${esc(m.desc)}</p>${m.desc.length>180?`<button type="button" class="chip" data-a="mg-desc" style="margin-top:6px;font-size:11px;padding:3px 10px">${MG.descOpen?'Show less':'Show more'}</button>`:''}</div>`:''}
@@ -19407,6 +19406,11 @@ function mangaPage(){
     ${bnav(MG.tab)}`;
     const langSel=document.getElementById('mg-lang');
     if(langSel)langSel.onchange=()=>{MG.lang=langSel.value;mgLoadChapters()};
+    const tr=document.getElementById('mg-trk');
+    if(tr){
+      const read=MG.chapters.reduce((n,c)=>pr.read?.[c.id]?Math.max(n,parseInt(c.ch,10)||mgExtractChNum(mgChLabel(c))):n,Number(m.alProg||0));
+      loadListCode().then(()=>{if(tr.isConnected)window.mediaRow(tr,'manga',{alId:m.alId,title:m.title,cover:m.cover,read})}).catch(()=>{});
+    }
     return;
   }
 
@@ -19459,22 +19463,9 @@ function mangaPage(){
         </div>
       </section>
       <section class="mg-more-row" aria-labelledby="mg-tracking-title">
-        <h3 id="mg-tracking-title">AniList tracking</h3>
-        <p class="mut">Import your public AniList list by username.</p>
-        <form id="mg-al-form" class="mg-sync-form">
-          <input type="text" id="mg-al-user" value="${esc(ls.get(MG_AL_KEY,null)?.user||'')}" placeholder="AniList username" aria-label="AniList username" autocomplete="off">
-          <button type="submit" class="btn" ${MG.syncBusy?'disabled':''}>${MG.syncBusy?'Importing…':'Import list'}</button>
-        </form>
-        ${(()=>{const hasToken=!!String(ls.get(MG_AL_TOK_KEY,'')||'').trim();return `<div class="mg-tracking-token">
-          <div class="mg-more-top">
-            <b>Send chapter progress to AniList</b>
-            ${hasToken?'<button type="button" class="chip" data-a="mg-al-tok-del">Disconnect</button>':'<a href="https://anilist.co/settings/developer" target="_blank" rel="noopener noreferrer">Get token ↗</a>'}
-          </div>
-          ${hasToken?'<p class="mut">On: finished chapters update AniList.</p>':`<form id="mg-al-tok-form" class="mg-sync-form">
-            <input type="password" id="mg-al-tok" placeholder="AniList access token" aria-label="AniList access token" autocomplete="off" required>
-            <button type="submit" class="chip">Save</button>
-          </form>`}
-        </div>`})()}
+        <h3 id="mg-tracking-title">Trackers</h3>
+        <p class="mut">Bring your list from Kitsu, AniList or MyAnimeList. Chapters you finish here are counted on My List and sent back. Link the same account in Mihon, and the chapters you read there show up here.</p>
+        <div class="mg-backup-actions"><button type="button" class="btn" data-a="mg-trackers" data-v="link">Link my accounts</button><button type="button" class="chip" data-a="mg-trackers">Open My List</button></div>
       </section>
       ${MG.syncMsg?`<p class="zone mut" role="status">${esc(MG.syncMsg)}</p>`:''}
       </div>
@@ -19734,11 +19725,9 @@ function mangaPage(){
   const lf=document.getElementById('mg-local-files'),ld=document.getElementById('mg-local-dir'),dr=document.getElementById('mg-drop');
   if(lf)lf.onchange=()=>mgOpenLocalFiles(lf.files);
   if(ld)ld.onchange=()=>mgOpenLocalFiles(ld.files);
-  const tb=document.getElementById('mg-tachibk-file'),jf=document.getElementById('mg-json-file'),af=document.getElementById('mg-al-form'),tf=document.getElementById('mg-al-tok-form');
+  const tb=document.getElementById('mg-tachibk-file'),jf=document.getElementById('mg-json-file');
   if(tb)tb.onchange=()=>{if(tb.files?.[0])mgImportTachibk(tb.files[0])};
   if(jf)jf.onchange=()=>{if(jf.files?.[0])mgImportBackupJson(jf.files[0])};
-  if(af)af.onsubmit=e=>{e.preventDefault();mgSyncAniList(document.getElementById('mg-al-user')?.value||'')};
-  if(tf)tf.onsubmit=e=>{e.preventDefault();const token=document.getElementById('mg-al-tok').value.trim();if(!token)return;ls.set(MG_AL_TOK_KEY,token);MG.syncMsg='AniList access token saved.';mangaPage()};
   if(dr){
     dr.ondragover=e=>{e.preventDefault();dr.classList.add('drag')};
     dr.ondragleave=()=>dr.classList.remove('drag');
@@ -19836,7 +19825,7 @@ async function awLoadBrowse(){
   if(VIEW==='anime-watch'&&AW.tab==='browse'&&!AW.sel)animeWatchPage();
 }
 async function awSyncAniList(){
-  const user=String(ls.get(MG_AL_KEY,'')||'').trim();
+  const kept=ls.get(MG_AL_KEY,''),user=String(kept?.user||(typeof kept==='string'?kept:'')).trim();
   if(!user){AW.alMsg='Enter your AniList username in Streams / Sync first.';if(VIEW==='anime-watch')animeWatchPage();return}
   AW.alBusy=true;AW.alMsg='Syncing from AniList…';if(VIEW==='anime-watch')animeWatchPage();
   try{
@@ -19855,13 +19844,6 @@ async function awSyncAniList(){
   }catch(e){AW.alMsg='Sync failed: '+(e?.message||e)}
   AW.alBusy=false;
   if(VIEW==='anime-watch')animeWatchPage();
-}
-async function awPushAniList(mediaId,progress,status){
-  const tok=String(ls.get(MG_AL_TOK_KEY,'')||'').trim();
-  if(!tok||!mediaId)return;
-  try{
-    await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({query:`mutation($m:Int,$p:Int,$s:MediaListStatus){SaveMediaListEntry(mediaId:$m,progress:$p,status:$s){id progress}}`,variables:{m:Number(mediaId),p:Number(progress),s:status||'CURRENT'}})});
-  }catch{}
 }
 function awResetPlayback(){
   ++AW.playRequest;
@@ -25095,7 +25077,7 @@ function awAction(a,b){
     if(!lib[m.id])lib[m.id]={...m,status:'WATCHING',progress:0};
     lib[m.id].progress=(lib[m.id].progress||0)+1;
     if(m.episodes&&lib[m.id].progress>=m.episodes)lib[m.id].status='COMPLETED';
-    awSaveLib(lib);awPushAniList(m.id,lib[m.id].progress,lib[m.id].status==='COMPLETED'?'COMPLETED':'CURRENT');
+    awSaveLib(lib);void trackMedia('anime',{alId:m.id,title:m.title,cover:m.cover,total:m.episodes},lib[m.id].progress);
     animeWatchPage();return;
   }
   if(a==='aw-mode-trailer'){awResetPlayback();AW.streamMode='trailer';animeWatchPage();return}
@@ -25168,7 +25150,7 @@ function awAction(a,b){
     return;
   }
   if(a==='aw-clip'){const th=AW.themes[+v];if(th){awResetPlayback();AW.streamMode='clip';AW.streamUrl=th.link;animeWatchPage()}return}
-  if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,u);awSyncAniList();return}
+  if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,{user:u});awSyncAniList();return}
 
 }
 /*@file frontend/pages/manga/actions.js*/
@@ -25316,7 +25298,7 @@ function mangaAction(a,b){
   }
   else if(a==='mg-pin-src'){const p=mgPins(),i=p.indexOf(v);if(i>=0)p.splice(i,1);else p.push(v);mgSavePins(p);mangaPage()}
   else if(a==='mg-def-mode'){const c=mgCfg();c.mode=v;mgSaveCfg(c);mangaPage()}
-  else if(a==='mg-al-tok-del'){ls.del(MG_AL_TOK_KEY);MG.syncMsg='AniList access token removed.';mangaPage()}
+  else if(a==='mg-trackers')openMyList('manga',b.dataset.v==='link');
   else if(a==='mg-bak-import'){document.getElementById(v)?.click()}
   else if(a==='mg-bak-exp'){mgExportBackupJson()}
   else if(a==='mg-upd-check'){mgCheckLibUpdates()}
@@ -29451,7 +29433,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=454; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=455; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36935,14 +36917,16 @@ const FAB_MAIN_KEY='amlq-fab-main',FAB_MAIN_OPTS=[3,4,5];
 const fabMainCount=()=>{const v=Number(ls.get(FAB_MAIN_KEY,5));return FAB_MAIN_OPTS.includes(v)?v:5};
 /* what one tap on the round button opens. Hold it or right-click it for the other one */
 const FAB_TAP_KEY='amlq-fab-tap',fabTapRevi=()=>ls.get(FAB_TAP_KEY,'tools')==='revi';
+/* shortcuts that are kept but cannot show yet: say why */
+const FAB_WAIT={chat:['chat','Chat','after you sign in']};
 function fabSettingsHTML(){
   const catalog=new Map(fabCatalog().map(item=>[item[0],item]));
   const all=fabShortcuts(),main=fabMainCount();
   const row=(entry,i)=>{
     const id=entry?.id||entry,cat=typeof entry==='string'?catalog.get(id):null,label=cat?cat[2]:entry?.label;
     if(!id)return '';
-    const icon=cat?cat[1]:ic('link'),name=esc(label||'Unavailable shortcut');
-    return `<li><span class="fs-ico" aria-hidden="true">${icon}</span><span class="fs-name">${name}</span><span class="fs-acts">
+    const [icoWait,nameWait,why]=FAB_WAIT[id]||[],icon=cat?cat[1]:ic(icoWait||'link'),name=esc(label||nameWait||'Page you cannot open'),note=id==='music'&&UTILITY_MOBILE.matches?'laptop only':!cat&&typeof entry==='string'?why||'':'';
+    return `<li><span class="fs-ico" aria-hidden="true">${icon}</span><span class="fs-name">${name}${note?` <small class="mut">${note}</small>`:''}</span><span class="fs-acts">
       <button type="button" class="chip fs-btn" data-a="fab-move" data-v="${esc(id)}" data-d="-1" aria-label="Move ${name} up" title="Move up" ${i===0?'disabled':''}>${ic('chevron-up')||'↑'}</button>
       <button type="button" class="chip fs-btn" data-a="fab-move" data-v="${esc(id)}" data-d="1" aria-label="Move ${name} down" title="Move down" ${i===all.length-1?'disabled':''}>${ic('chevron-down')||'↓'}</button>
       <button type="button" class="chip fs-btn fs-rm" data-a="fab-remove" data-v="${esc(id)}" aria-label="Remove ${name}" title="Remove">✕</button></span></li>`;
@@ -40851,14 +40835,16 @@ const CHANGES=[
     'Ideas (owner only): one list with filters. New things from the internet sit beside the picked ones, each with pictures, a video and steps',
     'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and one new thing to learn. Your place and streak are kept',
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
-    'New: My Anime List. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode',
+    'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
+    'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
+    'Anime Cam: Anime Character replaces Anime Face. A whole character copies your face, arms, fingers and legs. Four worlds, each with a female and a male character',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
-    'Help and What’s new show short clips, so you can see how each part works',
+    'Help and What’s new show a short clip and where to go, with no long text','Alerts: the tab names and numbers no longer overlap on a phone',
     'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
     'The menu shows your profile picture',
     'The shortcut circles are solid, so they stay readable over any page',
-    'Anime Cam follows fast hands and works in dim light. Fog needs an open mouth, and Anime Face is now flat 2D',
+    'Anime Cam follows fast hands and works in dim light. Fog needs an open mouth',
     'New sounds for Anime Jutsu and Revi',
     'LM Studio is now the only AI that runs on your laptop. Ollama is gone from Settings',
     'Phone Mic no longer drops when the phone screen turns off or you open another tab. It joins again by itself, even after a refresh',
@@ -40872,7 +40858,7 @@ const CHANGES=[
     'New models you add in LM Studio show up in Revi by themselves',
     'Revi has a new Anime look with three characters to pick. Open Revi, then its Settings → Look',
     ['Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in','notes'],
-    'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
+    'Anime Cam: Anime Jutsu, Fog Mirror and Anime Character are now one page with three tabs, with smoother video',
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
     'Search finds every page by its menu name, and can pass your question to Revi',
@@ -40956,21 +40942,32 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
-  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My Anime List</b> keeps track of what you watch. Press <b>Bring my list</b> to copy it from Kitsu, AniList or MyAnimeList.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns you into a character that copies how you move. Step back to show your arms and legs, or pick <b>Close up</b> for the face.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
-/* Short silent clips of the app with made-up data. They load only when a section is open and on screen.
-   Files: assets/help/<name>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
-const HELP_CLIPS={
-  search:'Search opens a page by its name',quiz:'Pick topics, start, and check an answer',timetable:'Add a test and see it in its week',
-  notes:'A note gets its day and time from your words',tracker:'Add a project and tick off its steps',games:'Playing chess against the computer',
-  booth:'Photo Booth: a strip with a frame and stickers',revi:'Revi answers with cards',circle:'The round button opens your shortcuts',look:'Pick a colour for the whole app'
-};
-const HELP_SEE={'Find your way':'search','Do a quiz':'quiz','Tests, projects and classes':'timetable','Notes and reminders':'notes','Track a project':'tracker','Games and tools':'games','Revi, the AI guide':'revi'};
-function helpClip(name){
-  if(!HELP_CLIPS[name])return '';
-  const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0],dark=ink[0]*1+ink[1]*1+ink[2]*1>384,file='assets/help/'+name+(dark?'-dark':'-light');
-  return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(HELP_CLIPS[name])}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button><figcaption>${esc(HELP_CLIPS[name])}</figcaption></figure>`;
+/* What people see on Help: a name, where to go, and a short silent clip with made-up data. No other text.
+   [clip, name, where to go, the page's name in quick search, new in this version]. A page you cannot open is left out.
+   The clips load only when they are on screen. Files: assets/help/<clip>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
+const HELP_CARDS=[
+  ['search','Find any page','Search icon at the top, or Ctrl K',''],
+  ['quiz','Do a quiz','Quiz → pick topics → Start','Quiz'],
+  ['timetable','Add a test','Timetable → ＋','Timetable'],
+  ['classes','See your classes','Timetable → Classes','Timetable'],
+  ['notes','Write a note','Notes → type it → Enter','Notes'],
+  ['tracker','Track a project','Tracker → Add tracker','Tracker'],
+  ['revi','Ask Revi','Hold the round button, or Revi in the menu','Revi',1],
+  ['circle','Open your shortcuts','Press the round button','',1],
+  ['look','Change colours and design','Settings → Look','Settings — Look',1],
+  ['character','Be an anime character','Games → Anime Cam → Anime Character','Anime Cam',1],
+  ['booth','Take a photo strip','Games → Photo Booth','Photo Booth',1],
+  ['dance','Dance and get a score','Games → Dance','Dance',1],
+  ['mylist','Track anime and manga','Games → My List','My List (anime and manga)',1],
+  ['daily','Read the Bible, news and one new thing','Games → Daily Read','Daily Read',1],
+  ['games','Play a game','Games → pick one','Games']
+];
+function helpClip(name,label){
+    const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0],dark=ink[0]*1+ink[1]*1+ink[2]*1>384,file='assets/help/'+name+(dark?'-dark':'-light');
+  return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(label)}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button></figure>`;
 }
 const HELP_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',HELP_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z" fill="currentColor"/></svg>';
 function helpClipsStart(){
@@ -40990,17 +40987,13 @@ function helpClipsStart(){
     look?.observe(v);
   });
 }
-/* the games in the guide follow what is switched on */
-function helpGuide(admin){
-  const list=[...HELP_GUIDE];
-  if(FEAT.games)list.splice(5,0,['gamepad','Games and tools',[...GAMES.map(g=>`<b>${esc(g.name)}</b>: ${esc(g.desc)}`),'<b>Fun</b> also has the direction map, language lessons, guitar chords and more. <b>Surprise me</b> picks one for you.']]);
-  if(!FEAT.ai)list.splice(list.findIndex(x=>x[0]==='star'),1);
-  if(admin)list.push(['shield','For admins',['<b>Admin</b> has accounts and roles, visits, feedback and what each kind of account can open.','<b>Analytics</b> checks songs, videos and storage, has ideas for the site, and Hacker checks tries 14 common attacks on it.','<b>Smart Watch Folder</b> plays your own videos, joins clips and makes videos smaller.'],true]);
-  return list;
+function helpCards(onlyNew){
+  const pages=new Map(cmdCatalog().map(x=>[x.t,x]));
+  return `<div class="help-cards">${HELP_CARDS.filter(c=>(!onlyNew||c[4])&&(!c[3]||pages.has(c[3]))).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`}${helpClip(clip,name)}</article>`).join('')}</div>`;
 }
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
-let HELP_TAB='guide',HELP_VER_PAGE=0;
+let HELP_TAB='guide';
 function helpPage(tab){
   if(VIEW!=='help')FB.from=VIEW;
   if(tab)HELP_TAB=tab;
@@ -41008,43 +41001,20 @@ function helpPage(tab){
   if(!['guide','new','fb'].includes(HELP_TAB))HELP_TAB='guide';
   VIEW='help';RV=null;
   if(HELP_TAB==='new')ls.set('amlq-seen-ver',APP_VER);
-  const isAdm=!!(ISADMIN||(typeof bonusQuizOwner==='function'&&bonusQuizOwner()));
-  const perPage=5,totalPages=Math.max(1,Math.ceil(CHANGES.length/perPage));
-  HELP_VER_PAGE=Math.max(0,Math.min(HELP_VER_PAGE,totalPages-1));
-  const pageStart=HELP_VER_PAGE*perPage,pageEnd=pageStart+perPage;
   const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
-  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===pageStart?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>Array.isArray(x)?`<li>${esc(x[0])}${helpClip(x[1])}</li>`:`<li>${esc(x)}</li>`).join('')}</ul></details>`;
-  const find=(what,label)=>`<input id="help-q" class="help-q" type="search" placeholder="${what}" aria-label="${label}" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p>`;
   const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
-    ?`${find('Search the guide','Search the guide')}<div class="help-list">${helpGuide(isAdm).map(([icon,title,steps,admin],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${ic(icon)}</span>${esc(title)}${admin?' <span class="help-new">Admin</span>':''}</summary>${helpClip(HELP_SEE[title])}<ul>${steps.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`
-    :`${find('Search every version','Search what is new')}<div class="help-list" id="help-ver-list">${CHANGES.map((c,i)=>verCard(c,i,i<pageStart||i>=pageEnd)).join('')}</div>
-      <div class="help-pager" id="help-ver-pager">
-        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE-1}" ${HELP_VER_PAGE<=0?'disabled':''}>Newer</button>
-        <span class="mut">${pageStart+1} to ${Math.min(pageEnd,CHANGES.length)} of ${CHANGES.length}</span>
-        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE+1}" ${HELP_VER_PAGE>=totalPages-1?'disabled':''}>Older</button>
-      </div>`;
+    ?`<input id="help-q" class="help-q" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>${helpCards()}`
+    :helpCards(true);
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER}</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${body}`;
   helpDot();
   helpClipsStart();
-  app.querySelectorAll('[data-hvp]').forEach(btn=>btn.addEventListener('click',()=>{
-    HELP_VER_PAGE=Number(btn.dataset.hvp)||0;helpPage();window.scrollTo(0,0);
-  }));
+  app.querySelectorAll('[data-help-go]').forEach(b=>b.addEventListener('click',()=>{cmdCatalog().find(x=>x.t===b.dataset.helpGo)?.go();window.scrollTo(0,0)}));
   const hq=document.getElementById('help-q');
   if(hq)hq.addEventListener('input',()=>{
     const q=hq.value.trim().toLowerCase();let n=0;
-    const pager=document.getElementById('help-ver-pager');
-    if(pager)pager.hidden=!!q;
-    app.querySelectorAll('.help-sec').forEach((d,i)=>{
-      const isVer=d.classList.contains('help-ver');
-      const vIdx=Number(d.dataset.vidx);
-      const inPage=!isVer||(vIdx>=pageStart&&vIdx<pageEnd);
-      const hit=q?d.textContent.toLowerCase().includes(q):inPage;
-      d.hidden=!hit;
-      if(hit)n++;
-      d.open=q?hit:(i===(isVer?pageStart:0));
-    });
+    app.querySelectorAll('.help-sec').forEach(d=>{d.hidden=!d.textContent.toLowerCase().includes(q);if(!d.hidden)n++});
     document.getElementById('help-none').hidden=n>0;
   });
 }
@@ -41064,7 +41034,7 @@ async function fbLoadMine(){
   if(VIEW==='help'&&HELP_TAB==='fb')helpPage();
 }
 function fbHTML(){
-  if(!fbUser())return `<section class="zone"><h3>Send feedback</h3><p class="mut">Sign in to report a bug or share an idea, so we can tell you when it is fixed.</p></section>`;
+  if(!fbUser())return signInBox('Send feedback','Sign in to report a bug or share an idea, so we can tell you when it is fixed.');
   if(FB.mine==null)fbLoadMine();
   const kinds=Object.entries(FB_KINDS).map(([k,l])=>`<button class="chip${FB.kind===k?' on':''}" aria-pressed="${FB.kind===k}" data-a="fb-kind" data-v="${k}">${l}</button>`).join('');
   const ph=FB.kind==='bug'?'What happened? What did you expect? Steps to make it happen again help a lot.':FB.kind==='idea'?'What would make the app better for you?':'Tell us anything.';
@@ -41292,7 +41262,12 @@ function lazyPage(file,ver,mount){
 }
 window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',1,'dailyReadMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',1,'danceMount')};
-window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',1,'animeListMount')};
+window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',2,'animeListMount')};
+/* My List also counts what is read in Manga and watched in Anime. Its file is only loaded when there is something to count */
+let listCode=null;
+const loadListCode=()=>window.mediaTrack?Promise.resolve():listCode||(listCode=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./frontend/js/anime-list.js?v=2';s.onload=ok;s.onerror=()=>{listCode=null;s.remove();no()};document.head.append(s)}));
+const trackMedia=(kind,item,num)=>loadListCode().then(()=>window.mediaTrack(kind,item,num)).catch(()=>null);
+function openMyList(kind,link){window.MEDIA_KIND=kind;window.MEDIA_LINK=!!link;openNavPage('anime-list')}
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
 for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER}))
@@ -41588,7 +41563,7 @@ function cmdCatalog(){
     {t:'Photo Booth',k:'photobooth camera picture strip selfie frame',cat:'Game',ic:'film',v:'booth'},
     {t:'Dance',k:'dance tracker moves camera body pose music exercise',cat:'Game',ic:'music',v:'dance'},
     {t:'Daily Read',k:'bible verse devotion 5 minutes reading singapore news bad news today learn',cat:'Tool',ic:'book',v:'read'},
-    {t:'My Anime List',k:'kitsu myanimelist mal anilist watching episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
+    {t:'My List (anime and manga)',k:'my anime list manga tracker kitsu myanimelist mal anilist watching reading chapters episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
     {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
     {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
@@ -41809,7 +41784,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['read','Daily Read','book'],['anime-list','My Anime List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['read','Daily Read','book'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -42654,7 +42629,6 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
   else if(a==='ov-save')ovSaveForm();
   else if(a==='help-open'){helpPage('guide');window.scrollTo(0,0)}
-  else if(a==='help-all'){document.querySelectorAll('.help-sec,.help-ver').forEach(d=>d.open=b.dataset.v==='1')}
   else if(a==='help-tab'){helpPage(['new','fb'].includes(b.dataset.v)?b.dataset.v:'guide');window.scrollTo(0,0)}
   else if(a==='ov-cal'){const pk=document.getElementById('ov-dpick');if(pk){const d=ovParseDate(document.getElementById('ov-date')?.value||'');if(d)pk.value=d;try{pk.showPicker()}catch(e){pk.focus();pk.click()}}}
   else if(a==='ov-review-date'){
@@ -45318,7 +45292,6 @@ function ntOpenModal(startFilter='all'){
       <div class="nt-row-b">
         <div class="nt-row-top"><b>Daily ${dqMin()}-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
         <div class="nt-row-sub">${dqSt.streak?`${dqSt.streak}-day streak · `:''}Next: ${esc(dqSt.modulesLeft[0]?.name||'Module')} (~${dqMin()} min)</div>
-        <div class="nt-row-meta"><span>MCQ · Code · SAQ · Explain in your own words</span></div>
       </div>
       <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </li>`:'';
@@ -45326,18 +45299,9 @@ function ntOpenModal(startFilter='all'){
       <label class="nt-cfg-row"><span><b>Daily quiz reminder</b><small>${dqMin()?'Every day at 9:00 AM until you finish it':'Off'}</small></span><input type="checkbox" role="switch" class="nt-sw" id="nt-dq-on"${dqMin()?' checked':''}></label>
       ${dqMin()?`<div class="nt-add-meta" role="group" aria-label="Quiz length">${DQ_MINS.filter(([m])=>m).map(([m,l])=>`<button type="button" class="chip nt-pre${dqMin()===m?' on':''}" data-nt="set-dq" data-v="${m}" aria-pressed="${dqMin()===m}">${l}</button>`).join('')}</div>`:''}
     </div>`;
-    const updCardHTML=dqCardHTML+(unreadUpds.length&&tab==='all'?unreadUpds.map((chg,idx)=>`<li class="nt-row" style="border-left:3px solid var(--co);background:color-mix(in srgb,var(--co) 8%,var(--bg));align-items:flex-start;cursor:default">
-      <span aria-hidden="true" style="margin-top:2px">✨</span>
-      <div class="nt-row-b" style="gap:4px">
-        <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
-          <b>Just updated · Version ${esc(chg.v)} <span class="mut" style="font-weight:400;font-size:11.5px">${esc(chg.d||'')}</span></b>
-          ${idx===0?'<button type="button" class="chip" data-nt="open-features" style="min-height:24px;padding:1px 8px;font-size:11px">App features</button>':''}
-        </div>
-        <ul style="margin:4px 0 2px;padding-left:16px;font-size:12px;color:var(--mut);display:grid;gap:3px;line-height:1.38">
-          ${(chg.items||[]).map(item=>`<li>${esc(item)}</li>`).join('')}
-        </ul>
-      </div>
-    </li>`).join(''):'');
+    const cnt=n=>n?`<span class="nt-cnt">${n}</span>`:'';
+    /* one line for a new version. The pictures are on the What's new page */
+    const updCardHTML=dqCardHTML+(unreadUpds.length&&tab==='all'?`<li class="nt-row nt-card-click" data-nt="open-features" role="button" tabindex="0"><span class="nt-row-ic" aria-hidden="true">${ic('star')}</span><div class="nt-row-b"><div class="nt-row-top"><b>What’s new in ${esc(unreadUpds[0].v)}</b></div><div class="nt-row-sub">See it in short clips</div></div><svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></li>`:'');
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="${showCfg?'Alert settings':'Alerts and notifications'}">
       <div class="ov-mhead">
         <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${ic(showCfg?'gear':'bell')}</span><span>${showCfg?'Alert Settings':'Alerts'}</span></h3>
@@ -45355,7 +45319,7 @@ function ntOpenModal(startFilter='all'){
         </div>
         <div class="nt-cfg-grp">
           <span class="nt-cfg-lbl">Bell count shows</span>
-          <div class="nt-add-meta">${[['all','All'],['tt','Test / Project'],['notes','My Note'],['rem','Reminder']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
+          <div class="nt-add-meta">${[['all','All'],['tt','Tests'],['notes','Notes'],['rem','Daily quiz']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
           <span class="nt-cfg-lbl">Timetable range</span>
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
@@ -45370,10 +45334,10 @@ function ntOpenModal(startFilter='all'){
         <div class="ov-mfoot-r"><button type="button" class="btn" data-nt="cfg">Done</button></div>
       </div>`:`
       <div class="nt-tabs" role="tablist" aria-label="Filter alerts">
-        <button type="button" role="tab" aria-selected="${tab==='all'}" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all"><span>All</span><span class="nt-cnt">${allItems.length+unreadUpds.length+(dqCardHTML?1:0)}</span></button>
-        <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Test / Project</span><span class="nt-cnt">${ttItems.length}</span></button>
-        <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>My Note</span><span class="nt-cnt">${noteItems.length}</span></button>
-        <button type="button" role="tab" aria-selected="${tab==='rem'}" class="${tab==='rem'?'on':''}" data-nt="atab" data-v="rem"><span>Reminder</span><span class="nt-cnt">${dqDue}</span></button>
+        <button type="button" role="tab" aria-selected="${tab==='all'}" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all"><span>All</span>${cnt(allItems.length+unreadUpds.length+(dqCardHTML?1:0))}</button>
+        <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Tests</span>${cnt(ttItems.length)}</button>
+        <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>Notes</span>${cnt(noteItems.length)}</button>
+        <button type="button" role="tab" aria-selected="${tab==='rem'}" class="${tab==='rem'?'on':''}" data-nt="atab" data-v="rem"><span>Daily quiz</span>${cnt(dqDue)}</button>
       </div>
       ${remHTML}<ul class="nt-list">${updCardHTML}${tab==='rem'?(updCardHTML?'':`<li class="nt-empty"><span>${!dqMin()?'Daily quiz reminder is off':dqSt?.total?'Daily quiz done for today 🎉':'No daily quiz yet'}</span><small>${!dqMin()?'Turn it on above to see it here and in the bell.':dqSt?.total?'It comes back tomorrow.':'Add questions to a project first.'}</small></li>`):shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
         <span class="nt-row-ic" aria-hidden="true">${svgIc}</span>
@@ -45383,10 +45347,9 @@ function ntOpenModal(startFilter='all'){
           <div class="nt-row-meta"><span style="${pc===' urg'?'color:#f87171':pc===' soon'?'color:#fbbf24':''}">${esc(x.dateStr)}</span>${x.time?`<span>· ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</div>
         </div>
         <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'Semester break — paused':'No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable alerts are paused for semester break. Toggle in Alert Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes with dates appear here automatically.':'Upcoming Timetable deadlines and dated Notes appear here.'}</small></li>`:''}</ul>
+      </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'Semester break — paused':'No upcoming '+(tab==='tt'?'tests or projects':tab==='notes'?'notes':'alerts')}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable alerts are paused for semester break. Toggle in Alert Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes with dates appear here automatically.':'Upcoming Timetable deadlines and dated Notes appear here.'}</small></li>`:''}</ul>
       <div class="ov-mfoot">
         ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt" style="display:inline-flex;align-items:center;gap:6px">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Open Note</button>`}
-        <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
       </div>`}
     </div>`;
   };
@@ -47927,7 +47890,7 @@ if(!GATE)enterApp();
         <li><strong>Daily Read and news:</strong> bible-api.com, bolls.life, Wikipedia, CNA, The Straits Times and rss2json. They receive the chapter or headlines asked for, not who you are.</li>
         <li><strong>Gmail, only if an admin connects it:</strong> the site can read your newest emails and cannot send or delete. They go from Google straight to your browser, are read by LM Studio on your own computer, and are not saved or sent to anyone else.</li>
         <li><strong>Phone Mic:</strong> Google and Cloudflare connection servers help your two devices find each other. Sound goes straight between them, or through a private relay in encrypted form.</li>
-        <li><strong>Anime and manga:</strong> AniList, MyAnimeList (Jikan), Kitsu, AnimeThemes, MangaDex and other catalogs you open, some through the site’s own Cloudflare Worker. They receive titles you search or open, or the user name you type to bring your list over.</li>
+        <li><strong>Anime and manga:</strong> AniList, MyAnimeList (Jikan), Kitsu, AnimeThemes, MangaDex and other catalogs you open, some through the site’s own Cloudflare Worker. They receive titles you search or open, or the user name you type to bring your list over. If you link a Kitsu or AniList account, your progress is sent there and brought back. The Kitsu sign-in stays on your device and its password is not kept. An AniList token is saved with your settings.</li>
         <li><strong>Pokémon cards:</strong> TCGdex, Pokémon TCG images and Frankfurter exchange rates. They receive card names only.</li>
         <li><strong>Maps and buses:</strong> OneMap, Photon, OpenStreetMap routing, BusRouter and LTA. They receive places, points and stops you look up.</li>
         <li><strong>Pictures and web search:</strong> Wikipedia, Openverse, Serper and Jina Reader. They receive your search words or the link you open.</li>
@@ -47969,14 +47932,14 @@ if(!GATE)enterApp();
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
 <script src="./frontend/js/tcg-battle.js?v=6" defer></script>
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
-<script src="./frontend/js/chess-4d.js?v=3" defer></script>
+<script src="./frontend/js/chess-4d.js?v=4" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
 <script src="./frontend/js/ksing-analyzer.js?v=40" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=17" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
-<script src="./frontend/js/cam-kit.js?v=2" defer></script>
+<script src="./frontend/js/cam-kit.js?v=3" defer></script>
 <script src="./frontend/js/anime-jutsu.js?v=5" defer></script>
-<script src="./frontend/js/anime-face.js?v=2" defer></script>
+<script src="./frontend/js/anime-face.js?v=3" defer></script>
 <script src="./frontend/js/photo-booth.js?v=1" defer></script>
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>

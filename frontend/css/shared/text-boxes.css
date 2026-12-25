@@ -10,9 +10,6 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .help-grp.collapsed .help-grp-chev{transform:rotate(-90deg)}
 .help-grp.collapsed .help-grp-body{display:none}
 .help-grp-body{margin-top:8px;display:grid;gap:8px}
-.help-ver .help-vh{display:flex;align-items:center;gap:8px;width:100%}
-.help-ver .help-vh .mut{margin-left:auto;margin-right:8px;font-size:12.5px;white-space:nowrap}
-.help-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 /* True 3D Chessboard & Standing 3D Pieces */
 .ch-3d-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--zone) 70%,var(--bg));font-size:12px}
 .ch-3d-stage{perspective:1050px;padding:28px 12px 34px;overflow:visible}

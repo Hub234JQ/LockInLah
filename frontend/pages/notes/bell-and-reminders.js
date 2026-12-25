@@ -330,7 +330,6 @@ function ntOpenModal(startFilter='all'){
       <div class="nt-row-b">
         <div class="nt-row-top"><b>Daily ${dqMin()}-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
         <div class="nt-row-sub">${dqSt.streak?`${dqSt.streak}-day streak · `:''}Next: ${esc(dqSt.modulesLeft[0]?.name||'Module')} (~${dqMin()} min)</div>
-        <div class="nt-row-meta"><span>MCQ · Code · SAQ · Explain in your own words</span></div>
       </div>
       <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </li>`:'';
@@ -338,18 +337,9 @@ function ntOpenModal(startFilter='all'){
       <label class="nt-cfg-row"><span><b>Daily quiz reminder</b><small>${dqMin()?'Every day at 9:00 AM until you finish it':'Off'}</small></span><input type="checkbox" role="switch" class="nt-sw" id="nt-dq-on"${dqMin()?' checked':''}></label>
       ${dqMin()?`<div class="nt-add-meta" role="group" aria-label="Quiz length">${DQ_MINS.filter(([m])=>m).map(([m,l])=>`<button type="button" class="chip nt-pre${dqMin()===m?' on':''}" data-nt="set-dq" data-v="${m}" aria-pressed="${dqMin()===m}">${l}</button>`).join('')}</div>`:''}
     </div>`;
-    const updCardHTML=dqCardHTML+(unreadUpds.length&&tab==='all'?unreadUpds.map((chg,idx)=>`<li class="nt-row" style="border-left:3px solid var(--co);background:color-mix(in srgb,var(--co) 8%,var(--bg));align-items:flex-start;cursor:default">
-      <span aria-hidden="true" style="margin-top:2px">✨</span>
-      <div class="nt-row-b" style="gap:4px">
-        <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
-          <b>Just updated · Version ${esc(chg.v)} <span class="mut" style="font-weight:400;font-size:11.5px">${esc(chg.d||'')}</span></b>
-          ${idx===0?'<button type="button" class="chip" data-nt="open-features" style="min-height:24px;padding:1px 8px;font-size:11px">App features</button>':''}
-        </div>
-        <ul style="margin:4px 0 2px;padding-left:16px;font-size:12px;color:var(--mut);display:grid;gap:3px;line-height:1.38">
-          ${(chg.items||[]).map(item=>`<li>${esc(item)}</li>`).join('')}
-        </ul>
-      </div>
-    </li>`).join(''):'');
+    const cnt=n=>n?`<span class="nt-cnt">${n}</span>`:'';
+    /* one line for a new version. The pictures are on the What's new page */
+    const updCardHTML=dqCardHTML+(unreadUpds.length&&tab==='all'?`<li class="nt-row nt-card-click" data-nt="open-features" role="button" tabindex="0"><span class="nt-row-ic" aria-hidden="true">${ic('star')}</span><div class="nt-row-b"><div class="nt-row-top"><b>What’s new in ${esc(unreadUpds[0].v)}</b></div><div class="nt-row-sub">See it in short clips</div></div><svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></li>`:'');
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="${showCfg?'Alert settings':'Alerts and notifications'}">
       <div class="ov-mhead">
         <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${ic(showCfg?'gear':'bell')}</span><span>${showCfg?'Alert Settings':'Alerts'}</span></h3>
@@ -367,7 +357,7 @@ function ntOpenModal(startFilter='all'){
         </div>
         <div class="nt-cfg-grp">
           <span class="nt-cfg-lbl">Bell count shows</span>
-          <div class="nt-add-meta">${[['all','All'],['tt','Test / Project'],['notes','My Note'],['rem','Reminder']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
+          <div class="nt-add-meta">${[['all','All'],['tt','Tests'],['notes','Notes'],['rem','Daily quiz']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
           <span class="nt-cfg-lbl">Timetable range</span>
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
@@ -382,10 +372,10 @@ function ntOpenModal(startFilter='all'){
         <div class="ov-mfoot-r"><button type="button" class="btn" data-nt="cfg">Done</button></div>
       </div>`:`
       <div class="nt-tabs" role="tablist" aria-label="Filter alerts">
-        <button type="button" role="tab" aria-selected="${tab==='all'}" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all"><span>All</span><span class="nt-cnt">${allItems.length+unreadUpds.length+(dqCardHTML?1:0)}</span></button>
-        <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Test / Project</span><span class="nt-cnt">${ttItems.length}</span></button>
-        <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>My Note</span><span class="nt-cnt">${noteItems.length}</span></button>
-        <button type="button" role="tab" aria-selected="${tab==='rem'}" class="${tab==='rem'?'on':''}" data-nt="atab" data-v="rem"><span>Reminder</span><span class="nt-cnt">${dqDue}</span></button>
+        <button type="button" role="tab" aria-selected="${tab==='all'}" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all"><span>All</span>${cnt(allItems.length+unreadUpds.length+(dqCardHTML?1:0))}</button>
+        <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Tests</span>${cnt(ttItems.length)}</button>
+        <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>Notes</span>${cnt(noteItems.length)}</button>
+        <button type="button" role="tab" aria-selected="${tab==='rem'}" class="${tab==='rem'?'on':''}" data-nt="atab" data-v="rem"><span>Daily quiz</span>${cnt(dqDue)}</button>
       </div>
       ${remHTML}<ul class="nt-list">${updCardHTML}${tab==='rem'?(updCardHTML?'':`<li class="nt-empty"><span>${!dqMin()?'Daily quiz reminder is off':dqSt?.total?'Daily quiz done for today 🎉':'No daily quiz yet'}</span><small>${!dqMin()?'Turn it on above to see it here and in the bell.':dqSt?.total?'It comes back tomorrow.':'Add questions to a project first.'}</small></li>`):shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
         <span class="nt-row-ic" aria-hidden="true">${svgIc}</span>
@@ -395,10 +385,9 @@ function ntOpenModal(startFilter='all'){
           <div class="nt-row-meta"><span style="${pc===' urg'?'color:#f87171':pc===' soon'?'color:#fbbf24':''}">${esc(x.dateStr)}</span>${x.time?`<span>· ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</div>
         </div>
         <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'Semester break — paused':'No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable alerts are paused for semester break. Toggle in Alert Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes with dates appear here automatically.':'Upcoming Timetable deadlines and dated Notes appear here.'}</small></li>`:''}</ul>
+      </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'Semester break — paused':'No upcoming '+(tab==='tt'?'tests or projects':tab==='notes'?'notes':'alerts')}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable alerts are paused for semester break. Toggle in Alert Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes with dates appear here automatically.':'Upcoming Timetable deadlines and dated Notes appear here.'}</small></li>`:''}</ul>
       <div class="ov-mfoot">
         ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt" style="display:inline-flex;align-items:center;gap:6px">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Open Note</button>`}
-        <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
       </div>`}
     </div>`;
   };

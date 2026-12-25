@@ -16,7 +16,7 @@ function cmdCatalog(){
     {t:'Photo Booth',k:'photobooth camera picture strip selfie frame',cat:'Game',ic:'film',v:'booth'},
     {t:'Dance',k:'dance tracker moves camera body pose music exercise',cat:'Game',ic:'music',v:'dance'},
     {t:'Daily Read',k:'bible verse devotion 5 minutes reading singapore news bad news today learn',cat:'Tool',ic:'book',v:'read'},
-    {t:'My Anime List',k:'kitsu myanimelist mal anilist watching episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
+    {t:'My List (anime and manga)',k:'my anime list manga tracker kitsu myanimelist mal anilist watching reading chapters episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
     {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
     {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},

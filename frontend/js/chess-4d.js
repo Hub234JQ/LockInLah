@@ -305,7 +305,7 @@
                         const isMv = isPresent && G.sel && G.sel.tl === tlIdx && G.sel.bi === bi && selMoves.some(([mr, mc]) => mr === r && mc === c);
                         const isWarp = !isPresent && warps.some(w => w.tl === tlIdx && w.bi === bi && w.r === r && w.c === c);
                         const cls = ['c4-sq', (r + c) % 2 === 0 ? 'lt' : 'dk', cell ? (cell[0] === 'w' ? 'wpc' : 'bpc') : '', isSel ? 'sel' : '', isMv ? 'mv' : '', isWarp ? 'warp' : '', !isPresent && !isWarp ? 'past' : ''].filter(Boolean).join(' ');
-                        return `<button type="button" class="${cls}" data-c4="${tlIdx},${bi},${r},${c}" title="${isWarp ? 'Time-Jump here to branch timeline!' : ''}">${cell ? GLYPH[cell] : ''}</button>`;
+                        return `<button type="button" class="${cls}" data-c4="${tlIdx},${bi},${r},${c}" ${isWarp ? 'title="Time-Jump here to branch timeline!" ' : ''}aria-label="${'abcdefgh'[c]}${bObj.b.length - r}${cell ? ', ' + (cell[0] === 'w' ? 'white ' : 'black ') + ({ K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' }[cell[1].toUpperCase()] || 'piece') : ', empty'}${isSel ? ', picked' : isMv ? ', can move here' : isWarp ? ', time jump' : ''}">${cell ? GLYPH[cell] : ''}</button>`;
                       }).join('')).join('')}
                     </div>
                   </div>`;

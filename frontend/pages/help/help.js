@@ -10,14 +10,16 @@ const CHANGES=[
     'Ideas (owner only): one list with filters. New things from the internet sit beside the picked ones, each with pictures, a video and steps',
     'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and one new thing to learn. Your place and streak are kept',
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
-    'New: My Anime List. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode',
+    'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
+    'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
+    'Anime Cam: Anime Character replaces Anime Face. A whole character copies your face, arms, fingers and legs. Four worlds, each with a female and a male character',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
-    'Help and What’s new show short clips, so you can see how each part works',
+    'Help and What’s new show a short clip and where to go, with no long text','Alerts: the tab names and numbers no longer overlap on a phone',
     'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
     'The menu shows your profile picture',
     'The shortcut circles are solid, so they stay readable over any page',
-    'Anime Cam follows fast hands and works in dim light. Fog needs an open mouth, and Anime Face is now flat 2D',
+    'Anime Cam follows fast hands and works in dim light. Fog needs an open mouth',
     'New sounds for Anime Jutsu and Revi',
     'LM Studio is now the only AI that runs on your laptop. Ollama is gone from Settings',
     'Phone Mic no longer drops when the phone screen turns off or you open another tab. It joins again by itself, even after a refresh',
@@ -31,7 +33,7 @@ const CHANGES=[
     'New models you add in LM Studio show up in Revi by themselves',
     'Revi has a new Anime look with three characters to pick. Open Revi, then its Settings → Look',
     ['Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in','notes'],
-    'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
+    'Anime Cam: Anime Jutsu, Fog Mirror and Anime Character are now one page with three tabs, with smoother video',
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
     'Search finds every page by its menu name, and can pass your question to Revi',
@@ -115,21 +117,32 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
-  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My Anime List</b> keeps track of what you watch. Press <b>Bring my list</b> to copy it from Kitsu, AniList or MyAnimeList.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns you into a character that copies how you move. Step back to show your arms and legs, or pick <b>Close up</b> for the face.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
-/* Short silent clips of the app with made-up data. They load only when a section is open and on screen.
-   Files: assets/help/<name>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
-const HELP_CLIPS={
-  search:'Search opens a page by its name',quiz:'Pick topics, start, and check an answer',timetable:'Add a test and see it in its week',
-  notes:'A note gets its day and time from your words',tracker:'Add a project and tick off its steps',games:'Playing chess against the computer',
-  booth:'Photo Booth: a strip with a frame and stickers',revi:'Revi answers with cards',circle:'The round button opens your shortcuts',look:'Pick a colour for the whole app'
-};
-const HELP_SEE={'Find your way':'search','Do a quiz':'quiz','Tests, projects and classes':'timetable','Notes and reminders':'notes','Track a project':'tracker','Games and tools':'games','Revi, the AI guide':'revi'};
-function helpClip(name){
-  if(!HELP_CLIPS[name])return '';
-  const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0],dark=ink[0]*1+ink[1]*1+ink[2]*1>384,file='assets/help/'+name+(dark?'-dark':'-light');
-  return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(HELP_CLIPS[name])}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button><figcaption>${esc(HELP_CLIPS[name])}</figcaption></figure>`;
+/* What people see on Help: a name, where to go, and a short silent clip with made-up data. No other text.
+   [clip, name, where to go, the page's name in quick search, new in this version]. A page you cannot open is left out.
+   The clips load only when they are on screen. Files: assets/help/<clip>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
+const HELP_CARDS=[
+  ['search','Find any page','Search icon at the top, or Ctrl K',''],
+  ['quiz','Do a quiz','Quiz → pick topics → Start','Quiz'],
+  ['timetable','Add a test','Timetable → ＋','Timetable'],
+  ['classes','See your classes','Timetable → Classes','Timetable'],
+  ['notes','Write a note','Notes → type it → Enter','Notes'],
+  ['tracker','Track a project','Tracker → Add tracker','Tracker'],
+  ['revi','Ask Revi','Hold the round button, or Revi in the menu','Revi',1],
+  ['circle','Open your shortcuts','Press the round button','',1],
+  ['look','Change colours and design','Settings → Look','Settings — Look',1],
+  ['character','Be an anime character','Games → Anime Cam → Anime Character','Anime Cam',1],
+  ['booth','Take a photo strip','Games → Photo Booth','Photo Booth',1],
+  ['dance','Dance and get a score','Games → Dance','Dance',1],
+  ['mylist','Track anime and manga','Games → My List','My List (anime and manga)',1],
+  ['daily','Read the Bible, news and one new thing','Games → Daily Read','Daily Read',1],
+  ['games','Play a game','Games → pick one','Games']
+];
+function helpClip(name,label){
+    const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0],dark=ink[0]*1+ink[1]*1+ink[2]*1>384,file='assets/help/'+name+(dark?'-dark':'-light');
+  return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(label)}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button></figure>`;
 }
 const HELP_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',HELP_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z" fill="currentColor"/></svg>';
 function helpClipsStart(){
@@ -149,17 +162,13 @@ function helpClipsStart(){
     look?.observe(v);
   });
 }
-/* the games in the guide follow what is switched on */
-function helpGuide(admin){
-  const list=[...HELP_GUIDE];
-  if(FEAT.games)list.splice(5,0,['gamepad','Games and tools',[...GAMES.map(g=>`<b>${esc(g.name)}</b>: ${esc(g.desc)}`),'<b>Fun</b> also has the direction map, language lessons, guitar chords and more. <b>Surprise me</b> picks one for you.']]);
-  if(!FEAT.ai)list.splice(list.findIndex(x=>x[0]==='star'),1);
-  if(admin)list.push(['shield','For admins',['<b>Admin</b> has accounts and roles, visits, feedback and what each kind of account can open.','<b>Analytics</b> checks songs, videos and storage, has ideas for the site, and Hacker checks tries 14 common attacks on it.','<b>Smart Watch Folder</b> plays your own videos, joins clips and makes videos smaller.'],true]);
-  return list;
+function helpCards(onlyNew){
+  const pages=new Map(cmdCatalog().map(x=>[x.t,x]));
+  return `<div class="help-cards">${HELP_CARDS.filter(c=>(!onlyNew||c[4])&&(!c[3]||pages.has(c[3]))).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`}${helpClip(clip,name)}</article>`).join('')}</div>`;
 }
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
-let HELP_TAB='guide',HELP_VER_PAGE=0;
+let HELP_TAB='guide';
 function helpPage(tab){
   if(VIEW!=='help')FB.from=VIEW;
   if(tab)HELP_TAB=tab;
@@ -167,43 +176,20 @@ function helpPage(tab){
   if(!['guide','new','fb'].includes(HELP_TAB))HELP_TAB='guide';
   VIEW='help';RV=null;
   if(HELP_TAB==='new')ls.set('amlq-seen-ver',APP_VER);
-  const isAdm=!!(ISADMIN||(typeof bonusQuizOwner==='function'&&bonusQuizOwner()));
-  const perPage=5,totalPages=Math.max(1,Math.ceil(CHANGES.length/perPage));
-  HELP_VER_PAGE=Math.max(0,Math.min(HELP_VER_PAGE,totalPages-1));
-  const pageStart=HELP_VER_PAGE*perPage,pageEnd=pageStart+perPage;
   const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
-  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===pageStart?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>Array.isArray(x)?`<li>${esc(x[0])}${helpClip(x[1])}</li>`:`<li>${esc(x)}</li>`).join('')}</ul></details>`;
-  const find=(what,label)=>`<input id="help-q" class="help-q" type="search" placeholder="${what}" aria-label="${label}" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p>`;
   const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
-    ?`${find('Search the guide','Search the guide')}<div class="help-list">${helpGuide(isAdm).map(([icon,title,steps,admin],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${ic(icon)}</span>${esc(title)}${admin?' <span class="help-new">Admin</span>':''}</summary>${helpClip(HELP_SEE[title])}<ul>${steps.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`
-    :`${find('Search every version','Search what is new')}<div class="help-list" id="help-ver-list">${CHANGES.map((c,i)=>verCard(c,i,i<pageStart||i>=pageEnd)).join('')}</div>
-      <div class="help-pager" id="help-ver-pager">
-        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE-1}" ${HELP_VER_PAGE<=0?'disabled':''}>Newer</button>
-        <span class="mut">${pageStart+1} to ${Math.min(pageEnd,CHANGES.length)} of ${CHANGES.length}</span>
-        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE+1}" ${HELP_VER_PAGE>=totalPages-1?'disabled':''}>Older</button>
-      </div>`;
+    ?`<input id="help-q" class="help-q" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>${helpCards()}`
+    :helpCards(true);
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER}</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${body}`;
   helpDot();
   helpClipsStart();
-  app.querySelectorAll('[data-hvp]').forEach(btn=>btn.addEventListener('click',()=>{
-    HELP_VER_PAGE=Number(btn.dataset.hvp)||0;helpPage();window.scrollTo(0,0);
-  }));
+  app.querySelectorAll('[data-help-go]').forEach(b=>b.addEventListener('click',()=>{cmdCatalog().find(x=>x.t===b.dataset.helpGo)?.go();window.scrollTo(0,0)}));
   const hq=document.getElementById('help-q');
   if(hq)hq.addEventListener('input',()=>{
     const q=hq.value.trim().toLowerCase();let n=0;
-    const pager=document.getElementById('help-ver-pager');
-    if(pager)pager.hidden=!!q;
-    app.querySelectorAll('.help-sec').forEach((d,i)=>{
-      const isVer=d.classList.contains('help-ver');
-      const vIdx=Number(d.dataset.vidx);
-      const inPage=!isVer||(vIdx>=pageStart&&vIdx<pageEnd);
-      const hit=q?d.textContent.toLowerCase().includes(q):inPage;
-      d.hidden=!hit;
-      if(hit)n++;
-      d.open=q?hit:(i===(isVer?pageStart:0));
-    });
+    app.querySelectorAll('.help-sec').forEach(d=>{d.hidden=!d.textContent.toLowerCase().includes(q);if(!d.hidden)n++});
     document.getElementById('help-none').hidden=n>0;
   });
 }
@@ -223,7 +209,7 @@ async function fbLoadMine(){
   if(VIEW==='help'&&HELP_TAB==='fb')helpPage();
 }
 function fbHTML(){
-  if(!fbUser())return `<section class="zone"><h3>Send feedback</h3><p class="mut">Sign in to report a bug or share an idea, so we can tell you when it is fixed.</p></section>`;
+  if(!fbUser())return signInBox('Send feedback','Sign in to report a bug or share an idea, so we can tell you when it is fixed.');
   if(FB.mine==null)fbLoadMine();
   const kinds=Object.entries(FB_KINDS).map(([k,l])=>`<button class="chip${FB.kind===k?' on':''}" aria-pressed="${FB.kind===k}" data-a="fb-kind" data-v="${k}">${l}</button>`).join('');
   const ph=FB.kind==='bug'?'What happened? What did you expect? Steps to make it happen again help a lot.':FB.kind==='idea'?'What would make the app better for you?':'Tell us anything.';

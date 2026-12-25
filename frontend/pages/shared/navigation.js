@@ -161,7 +161,12 @@ function lazyPage(file,ver,mount){
 }
 window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',1,'dailyReadMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',1,'danceMount')};
-window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',1,'animeListMount')};
+window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',2,'animeListMount')};
+/* My List also counts what is read in Manga and watched in Anime. Its file is only loaded when there is something to count */
+let listCode=null;
+const loadListCode=()=>window.mediaTrack?Promise.resolve():listCode||(listCode=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./frontend/js/anime-list.js?v=2';s.onload=ok;s.onerror=()=>{listCode=null;s.remove();no()};document.head.append(s)}));
+const trackMedia=(kind,item,num)=>loadListCode().then(()=>window.mediaTrack(kind,item,num)).catch(()=>null);
+function openMyList(kind,link){window.MEDIA_KIND=kind;window.MEDIA_LINK=!!link;openNavPage('anime-list')}
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
 for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER}))

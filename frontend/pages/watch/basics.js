@@ -88,7 +88,7 @@ async function awLoadBrowse(){
   if(VIEW==='anime-watch'&&AW.tab==='browse'&&!AW.sel)animeWatchPage();
 }
 async function awSyncAniList(){
-  const user=String(ls.get(MG_AL_KEY,'')||'').trim();
+  const kept=ls.get(MG_AL_KEY,''),user=String(kept?.user||(typeof kept==='string'?kept:'')).trim();
   if(!user){AW.alMsg='Enter your AniList username in Streams / Sync first.';if(VIEW==='anime-watch')animeWatchPage();return}
   AW.alBusy=true;AW.alMsg='Syncing from AniList…';if(VIEW==='anime-watch')animeWatchPage();
   try{
@@ -107,13 +107,6 @@ async function awSyncAniList(){
   }catch(e){AW.alMsg='Sync failed: '+(e?.message||e)}
   AW.alBusy=false;
   if(VIEW==='anime-watch')animeWatchPage();
-}
-async function awPushAniList(mediaId,progress,status){
-  const tok=String(ls.get(MG_AL_TOK_KEY,'')||'').trim();
-  if(!tok||!mediaId)return;
-  try{
-    await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({query:`mutation($m:Int,$p:Int,$s:MediaListStatus){SaveMediaListEntry(mediaId:$m,progress:$p,status:$s){id progress}}`,variables:{m:Number(mediaId),p:Number(progress),s:status||'CURRENT'}})});
-  }catch{}
 }
 function awResetPlayback(){
   ++AW.playRequest;

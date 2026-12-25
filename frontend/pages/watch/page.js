@@ -377,7 +377,7 @@ function awAction(a,b){
     if(!lib[m.id])lib[m.id]={...m,status:'WATCHING',progress:0};
     lib[m.id].progress=(lib[m.id].progress||0)+1;
     if(m.episodes&&lib[m.id].progress>=m.episodes)lib[m.id].status='COMPLETED';
-    awSaveLib(lib);awPushAniList(m.id,lib[m.id].progress,lib[m.id].status==='COMPLETED'?'COMPLETED':'CURRENT');
+    awSaveLib(lib);void trackMedia('anime',{alId:m.id,title:m.title,cover:m.cover,total:m.episodes},lib[m.id].progress);
     animeWatchPage();return;
   }
   if(a==='aw-mode-trailer'){awResetPlayback();AW.streamMode='trailer';animeWatchPage();return}
@@ -450,6 +450,6 @@ function awAction(a,b){
     return;
   }
   if(a==='aw-clip'){const th=AW.themes[+v];if(th){awResetPlayback();AW.streamMode='clip';AW.streamUrl=th.link;animeWatchPage()}return}
-  if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,u);awSyncAniList();return}
+  if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,{user:u});awSyncAniList();return}
 
 }

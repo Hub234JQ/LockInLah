@@ -25,6 +25,7 @@
 .mob-bar-pill{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--co) 40%,var(--line));background:color-mix(in srgb,var(--co) 12%,var(--bg));color:var(--ink);font:600 12.5px/1 inherit}
 .mob-bar-pill .svi{margin:0;width:14px;height:14px;display:block}
 .mob-bar-pill button{all:unset;cursor:pointer;display:grid;place-items:center;width:18px;height:18px;border-radius:999px;color:var(--mut);font-size:10px;transition:background .15s,color .15s}
+.mob-bar-pill button{position:relative}.mob-bar-pill button::after{content:"";position:absolute;inset:-13px -10px}.mob-bar-pill button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .mob-bar-pill button:hover{background:var(--no);color:#fff}
 .mob-add-sel{width:auto!important;max-width:none!important;min-height:34px!important;padding:4px 26px 4px 12px!important;border-radius:999px!important;border:1px dashed color-mix(in srgb,var(--co) 55%,var(--line))!important;background:color-mix(in srgb,var(--co) 8%,var(--bg))!important;color:var(--co)!important;font:600 12.5px/1 inherit!important;cursor:pointer}
 .mob-add-sel:hover{border-style:solid!important;background:color-mix(in srgb,var(--co) 15%,var(--bg))!important}
