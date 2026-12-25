@@ -131,9 +131,10 @@ async function comicPaint(scene,only){
 }
 
 /* saved stories: the first painted panel is the cover */
-async function comicThumbs(){
+async function comicThumbs(library){
+  const covers=new Map(library.map(s=>[s.id,s.scenes[0]]));
   for(const box of app.querySelectorAll('[data-cm-thumb]')){
-    const scene=storyLibrary().find(s=>s.id===box.dataset.cmThumb)?.scenes[0],image=scene&&await storyArtRecord(comicKey(scene,0)).catch(()=>null);
+    const scene=covers.get(box.dataset.cmThumb),image=scene&&await storyArtRecord(comicKey(scene,0)).catch(()=>null);
     if(image&&box.isConnected){const img=new Image();img.alt='';img.src='data:'+image.mimeType+';base64,'+image.data;box.replaceChildren(img)}
   }
 }
@@ -152,7 +153,7 @@ async function comicFind(again){
   }catch{COMIC.model=''}
   return COMIC.model;
 }
-const comicQuality=()=>LMS_OK?`<label class="cm-quality">Painting <select data-cm-pref="cm-speed"><option value="fast">Quick</option><option value="detail"${ls.get('cm-speed','fast')==='detail'?' selected':''}>Fine detail</option></select></label>`:'';
+const comicQuality=()=>LMS_OK?`<label class="cm-quality">Image quality <select data-cm-pref="cm-speed"><option value="fast">Quick</option><option value="detail"${ls.get('cm-speed','fast')==='detail'?' selected':''}>Fine detail (slower)</option></select></label>`:'';
 /* Only these fixed scene directions reach the local illustrator. */
 const comicDirections=[
   ['portrait','Portrait','waist-up portrait, entire head and shoulders visible'],
@@ -196,7 +197,7 @@ function comicSceneDirection(panel){
 }
 function comicOptions(){
   if(!LMS_OK)return '';
-  return `<div class="cm-settings"><label class="cm-quality">Artwork <select data-cm-pref="cm-ink"><option value="color">Anime colour</option><option value="ink"${ls.get('cm-ink','color')==='ink'?' selected':''}>Manga ink</option></select></label>${comicQuality()}</div>
+  return `<div class="cm-settings"><label class="cm-quality">Art style <select data-cm-pref="cm-ink"><option value="color">Anime colour</option><option value="ink"${ls.get('cm-ink','color')==='ink'?' selected':''}>Black &amp; white manga</option></select></label>${comicQuality()}</div>
 ${storyAllowed()?`    <label class="story-check"><input type="checkbox" id="cm-adult"${STORY.adult?' checked':''}> I’m 18+ · Enable erotic manga for this story</label>
     <small class="mut">The opening follows your idea. Original consenting adults aged 25+ only. LM Studio writes locally. Saved text may sync to your account. ComfyUI keeps files and history.</small>`:''}`;
 }

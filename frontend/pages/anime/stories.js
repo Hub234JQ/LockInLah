@@ -347,7 +347,7 @@ function storyEndAccess(){
 function storyClearRestricted(){
   if(STORY.adult||STORY.privateRequest){
     STORY.request?.abort();
-    Object.assign(STORY,{adult:false,premise:'',action:'',live:'',liveCast:[],panels:[],busy:false,request:null,privateRequest:false});
+    Object.assign(STORY,{adult:false,draft:null,expanding:false,premise:'',action:'',live:'',liveCast:[],panels:[],busy:false,request:null,privateRequest:false});
   }
   if(COMIC.now?.adult)COMIC.stop?.abort();
   COMIC.jobs=COMIC.jobs.filter(j=>!j.adult);
@@ -427,8 +427,22 @@ const STORY_IDEAS=[
 ];
 function storySelect(id='',screen=''){
   if(STORY.busy){storyPage();return} // the scene being written is shown first
-  Object.assign(STORY,{id,screen,note:'',cast:[],adult:false,premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,error:''});
+  Object.assign(STORY,{id,screen,note:'',cast:[],adult:false,draft:null,expanding:false,premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,error:''});
   storyPage();window.scrollTo(0,0);
+}
+function storyCard(s,disabled){
+  const panels=s.scenes[0].comic,comic=!!panels?.length,n=s.scenes.length;
+  const cover=comic?`<span class="cm-thumb" data-cm-thumb="${esc(s.id)}">${comicSketch(panels[0],s.cast||[],0,panels.length)}</span>`:storyArtSlot(storyImageKey(s,'cover'),'','cover','thumb');
+  return `<div class="story-row">
+    <button type="button" data-story-id="${esc(s.id)}"${disabled}>
+      ${cover}<span class="story-info">
+        <span class="story-format">${comic?'Comic':s.writingFormat==='manga'?'Script':'Light novel'} · ${n} ${comic?'page':'scene'}${n===1?'':'s'}</span>
+        <b title="${esc(s.title)}">${esc(s.title)}</b>
+        <small>${[s.style&&esc(s.style),s.branch&&'Branch',s.at&&seenAgo(s.at)].filter(Boolean).join(' · ')}</small>
+      </span>
+    </button>
+    <button type="button" class="story-del" data-story-del="${esc(s.id)}" aria-label="Delete ${esc(s.title)}" title="Delete"${disabled}>${ic('trash')}</button>
+  </div>`;
 }
 function storyPage(){
   VIEW='story';
@@ -437,7 +451,7 @@ function storyPage(){
   const key=storyKey();
   if(STORY.key!==key){
     STORY.request?.abort();
-    Object.assign(STORY,{key,id:'',screen:'',cast:[],adult:false,premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,busy:false,error:'',note:'',live:'',request:null});
+    Object.assign(STORY,{key,id:'',screen:'',cast:[],adult:false,draft:null,expanding:false,premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,busy:false,error:'',note:'',live:'',request:null});
   }
   const ai=storyAI(),library=storyLibrary(),story=library.find(s=>s.id===STORY.id);
   const showLibrary=!story&&STORY.screen!=='new'&&library.length>0;
@@ -463,7 +477,8 @@ function storyPage(){
   app.innerHTML=`<div class="story-page">
     <header class="dashboard-head"><div class="row">${!STORY.busy&&(story||STORY.screen==='new'&&library.length)?`<button type="button" class="backbtn" data-story-screen="library" aria-label="Back to saved stories">${ic('chevl')}</button>`:''}<h2>AI Story</h2></div>
     ${showLibrary?'<button type="button" class="btn" data-story-screen="new">New story</button>':''}</header>
-    ${showLibrary?`<section class="zone story-library"><h3>Saved stories</h3><div class="story-rows">${library.map(s=>`<div class="story-row"><button type="button" data-story-id="${esc(s.id)}"${disabled}>${s.scenes[0].comic?.length?`<span class="cm-thumb" data-cm-thumb="${esc(s.id)}">${comicSketch(s.scenes[0].comic[0],s.cast||[],1,4)}</span>`:storyArtSlot(storyImageKey(s,'cover'),'','cover','thumb')}<span><b>${esc(s.title)}</b><small>${s.scenes.length} ${s.scenes[0].comic?'page':'scene'}${s.scenes.length===1?'':'s'}${s.style?' · '+esc(s.style):''}${s.branch?' · Branch':''}${s.at?' · '+seenAgo(s.at):''}</small></span></button><button type="button" class="story-del" data-story-del="${esc(s.id)}" aria-label="Delete ${esc(s.title)}" title="Delete">${ic('trash')}</button></div>`).join('')}</div>${noTextProvider}</section>`:
+    ${showLibrary?`<section class="zone story-library"><h3>Saved stories <span class="story-total">${library.length}</span></h3>
+      <div class="story-rows">${library.map(s=>storyCard(s,disabled)).join('')}</div>${noTextProvider}</section>`:
     story?`<article class="zone story-reader">
       <header class="story-book">
         ${scene.comic?'':art('cover','Cover art for '+story.title,'thumb')}
@@ -499,12 +514,25 @@ function storyPage(){
         <details class="story-setup-options"><summary>Writing options</summary>${storyWritingSelect(storyWritingFormat(story.writingFormat),disabled)}${aiSelect}</details>
         ${status}
       </form>`}
-    </article>`:STORY.busy?`<article class="zone story-reader"><h3>New story</h3>${writing}</article>`:
+    </article>`:
+    STORY.expanding?`<section class="zone"><h3 role="status">Drafting your story description…</h3><button type="button" class="chip" data-story-stop>Cancel</button></section>`:
+    STORY.busy?`<article class="zone story-reader"><h3>New story</h3>${writing}</article>`:
+    STORY.draft!==null&&STORY.draft!==undefined?`<form id="story-review" class="zone story-controls">
+      <h3>Review your story</h3>
+      <p class="mut">Edit the description before starting. No pages or pictures have been created.</p>
+      <details><summary>Your original idea</summary><p>${esc(STORY.premise)}</p></details>
+      <label class="field">Story description<textarea id="story-description" rows="10" maxlength="3000" required>${esc(STORY.draft)}</textarea></label>
+      <div class="row"><button type="submit" class="btn">Confirm &amp; start</button>
+      <button type="button" class="chip" data-story-again>Try another version</button>
+      <button type="button" class="chip" data-story-back>Edit idea</button></div>
+      ${status}
+    </form>`:
     `<form id="story-form" class="zone story-controls story-new">
       <h3>New story</h3>
       ${noTextProvider}
       <div class="project-strip story-kind" role="group" aria-label="What to make">${[['comic','Comic'],['novel','Light novel']].map(([v,t])=>`<button type="button" class="chip${STORY.writingFormat===v?' on':''}" aria-pressed="${STORY.writingFormat===v}" data-story-kind="${v}">${t}</button>`).join('')}</div>
-      <label class="field">Story idea<textarea id="story-input" rows="4" maxlength="3000" placeholder="Who is in it, where it starts, and the first moment you want to see. Leave it empty for a surprise."${disabled}>${esc(STORY.premise)}</textarea></label>
+      <small class="mut story-kind-help">${STORY.writingFormat==='comic'?'Manga panels with artwork and speech bubbles.':'Written scenes with optional illustrations.'}</small>
+      <label class="field">Story idea<textarea id="story-input" rows="4" maxlength="3000" placeholder="A few words are enough. Review the full description before you start."${disabled}>${esc(STORY.premise)}</textarea></label>
       <div class="story-ideas" role="group" aria-label="Ideas to start with">${STORY_IDEAS.map(([name],i)=>`<button type="button" class="chip" data-story-idea="${i}">${esc(name)}</button>`).join('')}</div>
       ${STORY.writingFormat==='comic'?comicOptions():''}
       ${comicPickHTML()}
@@ -516,7 +544,7 @@ function storyPage(){
         ${storyComfySetup()}
         ${!storyImageKeyFor('gemini')&&!ON_LOCALHOST?`<p class="mut">Connect Gemini to draw each scene automatically. ${settingsButton}</p>`:''}`}
       </details>
-      <div class="row"><button type="submit" class="btn"${!ai?' disabled':disabled}>Start story</button></div>
+      <div class="row"><button type="submit" class="btn"${!ai?' disabled':disabled}>Draft description</button></div>
       ${status}
     </form>`}
     ${scenes.length>1&&!STORY.busy?`<details class="zone story-history"><summary>Earlier ${scene.comic?'pages':'scenes'} (${scenes.length-1})</summary>
@@ -525,6 +553,14 @@ function storyPage(){
       <button type="button" class="chip" data-story-fork="${i}"${disabled}>Branch from ${s.comic?'page':'scene'} ${i+1}</button></details>`).join('')}</details>`:''}
     ${!showLibrary&&!STORY.busy?modelLabel:''}
   </div>`;
+  const description=app.querySelector('#story-description');
+  if(description){
+    const update=()=>{STORY.draft=description.value;description.form.querySelector('[type=submit]').disabled=!description.value.trim()};
+    description.oninput=update;update();
+    description.form.onsubmit=e=>{e.preventDefault();if(description.value.trim())storyGenerate(null,-1,description.value.trim())};
+    app.querySelector('[data-story-again]').onclick=()=>storyExpand(STORY.premise);
+    app.querySelector('[data-story-back]').onclick=()=>{STORY.draft=null;STORY.error='';storyPage();app.querySelector('#story-input')?.focus()};
+  }
   const input=app.querySelector('#story-input');
   input?.addEventListener('input',()=>{STORY[story?'action':'premise']=input.value});
   const animeInput=app.querySelector('#story-anime'),styleInput=app.querySelector('#story-style'),mangaInput=app.querySelector('#story-manga');
@@ -561,7 +597,9 @@ function storyPage(){
   }
   for(const key of new Set([...app.querySelectorAll('[data-story-art-key]')].map(el=>el.dataset.storyArtKey)))void storyPaintArt(key);
   app.querySelector('#story-form')?.addEventListener('submit',ev=>{
-    ev.preventDefault();storyGenerate(story,base,input.value.trim());
+    ev.preventDefault();
+    if(story)storyGenerate(story,base,input.value.trim());
+    else storyExpand(input.value.trim());
   });
   app.querySelectorAll('[data-story-idea]').forEach(b=>b.onclick=()=>{input.value=STORY.premise=STORY_IDEAS[b.dataset.storyIdea][1];input.focus()});
   app.querySelectorAll('[data-story-del]').forEach(b=>b.onclick=()=>storyDelete(library.find(s=>s.id===b.dataset.storyDel)));
@@ -570,7 +608,7 @@ function storyPage(){
   if(adultBox)adultBox.onchange=()=>{STORY.adult=adultBox.checked&&storyAllowed()};
   for(const select of app.querySelectorAll('[data-cm-pref]'))select.onchange=()=>ls.set(select.dataset.cmPref,select.value);
   const paint=app.querySelector('#story-paint');if(paint)paint.onchange=()=>paint.checked?ls.del(COMIC_ART_OFF):ls.set(COMIC_ART_OFF,true);
-  void comicThumbs();comicBindCast(story);if(!STORY.busy)comicBind(story,scene);
+  if(showLibrary)void comicThumbs(library);comicBindCast(story);if(!STORY.busy)comicBind(story,scene);
   for(const [i,entry] of app.querySelectorAll('.story-history > details').entries()){
     const old=scenes[i];
     if(old?.comic)entry.addEventListener('toggle',()=>{if(entry.open)void comicPaint(old)});
@@ -613,6 +651,48 @@ function storyDelete(story){
     storyPage();
   },true);
 }
+/* A preview lives in memory. Only the separate confirmation starts the existing writer. */
+async function storyExpand(value){
+  if(STORY.busy)return;
+  const comic=STORY.writingFormat==='comic',adult=comic&&STORY.adult;
+  const fail=message=>{STORY.error=message;storyPage()};
+  if(adult&&(!storyAllowed()||!storyOnLaptop()))return fail('This option requires an authorised account and LM Studio.');
+  if(!adult&&/\b(hentai|porn(?:ography)?|erotic manga)\b/i.test(value))return fail(storyAllowed()?'Enable 18+ under Comic and select LM Studio first.':'This request is unavailable.');
+  const cast=comic?comicMine().filter(c=>STORY.cast.includes(c.id)).map(({name,look})=>({name,look})):[];
+  const idea=value||(adult?'Two consenting adults, both 30, on a romantic evening in Tokyo.':storySurprise());
+  const context={idea,cast,style:STORY.style,inspiration:STORY.anime,format:STORY.writingFormat};
+  if(adult&&comicRestricted(context))return fail('Use original consenting adult characters aged 25+ in an illustrated setting.');
+  const model=adult?makeLocalFirst(true):storyAI();
+  if(!model)return fail('Choose a writing model first.');
+  const request=new AbortController(),key=storyKey();
+  Object.assign(STORY,{busy:true,expanding:true,privateRequest:adult,premise:idea,error:'',note:'',request,requestProvider:model.prov});
+  comicHold(true);storyPage();
+  try{
+    const prompt=[
+      'Expand the idea into an editable story synopsis in the language of the idea. Return JSON with one string field description.',
+      'Write 2 or 3 short paragraphs, about 100 to 160 words. Start with the exact requested opening action, people and place. Preserve all details, names, relationships, tone, constraints and order. Fill only missing details.',
+      'Establish the setting, character appearances, motivation and stakes. Describe how events escalate to a concrete decision. Leave the ending open. No dialogue script, numbered panels, headings or commentary.',
+      adult?'Original illustrated fiction only. All characters are clearly mature consenting adults aged 25+. No real people.':'Keep romance non-graphic and between adults.',
+      STORY.draft?'Give a different development for this same idea, keeping the opening intact.':'',
+      JSON.stringify(context)
+    ].join('\n');
+    const reply=await askJson(prompt,model,{cache:false,max_tokens:650,signal:request.signal,
+      ...(PROVS[model.prov]?.local?{schema:{type:'object',required:['description'],properties:{description:{type:'string',maxLength:3000}}}}:{})});
+    request.signal.throwIfAborted();
+    if(key!==storyKey()||STORY.request!==request||adult&&!storyAllowed())return;
+    const text=typeof reply?.description==='string'?reply.description.trim():'';
+    if(!text||text===idea||text.length>3000||adult&&comicRestricted(text))throw Error();
+    STORY.draft=text;
+  }catch{
+    if(STORY.request===request)STORY.error=request.signal.aborted?'Cancelled. Your idea is still here.':'Couldn’t draft a description. Check the writing model or edit your idea and try again.';
+  }finally{
+    comicHold(false);
+    if(STORY.request===request){
+      Object.assign(STORY,{busy:false,expanding:false,privateRequest:false,request:null});
+      if(VIEW==='story'){storyPage();app.querySelector('#story-description')?.focus()}
+    }
+  }
+}
 async function storyGenerate(story,base,value){
   const adult=story?!!story.adult:STORY.writingFormat==='comic'&&STORY.adult;
   if(adult&&!storyAllowed())return;
@@ -627,7 +707,7 @@ async function storyGenerate(story,base,value){
   const writingFormat=storyWritingFormat(story?story.writingFormat:STORY.writingFormat);
   const scenes=story?story.scenes.slice(0,base+1):[];
   if(story)STORY.action=action;
-  else STORY.premise=value;
+  else if(STORY.draft==null)STORY.premise=value;
   const request=new AbortController();
   const comic=writingFormat==='comic',own=story?[]:comicMine().filter(c=>STORY.cast.includes(c.id)).map(({name,look})=>({name,look}));
   if(!adult&&/\b(hentai|porn(?:ography)?|erotic manga)\b/i.test(value)){
@@ -728,7 +808,7 @@ async function storyGenerate(story,base,value){
     if(STORY.request===request){
       const box=VIEW==='story'&&app.querySelector('.story-live:not([hidden])'),top=box?box.getBoundingClientRect().top:null;
       Object.assign(STORY,{busy:false,privateRequest:false,request:null,live:'',panels:[],liveCast:[],note});
-      if(saved)Object.assign(STORY,{cast:[],id:saved.id,premise:'',action:'',fork:null});
+      if(saved)Object.assign(STORY,{draft:null,cast:[],id:saved.id,premise:'',action:'',fork:null});
       if(VIEW==='story'&&storyKey()===key){
         storyPage();
         /* the scene you were reading stays where it was on the screen */
