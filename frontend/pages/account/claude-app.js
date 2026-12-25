@@ -13,7 +13,7 @@ async function cdbPush(){
       for(const x of Object.keys(SY.pushed).filter(x=>x.startsWith('proj~')&&!seen.has(x.slice(5)))){if(await put(x,{del:true,t,dev:SDEV}))delete SY.pushed[x]}
       continue}
     const v=localStorage.getItem(k);if(SY.pushed[k]===v)continue;
-    if(await put(k,v==null?{del:true,t,dev:SDEV}:{v,t,dev:SDEV}))SY.pushed[k]=v;else SY.queue.add(k);
+    if(await put(k,v==null?{del:true,t,dev:SDEV}:{v,t,dev:SDEV})){SY.pushed[k]=v;syncSent(k,v)}else SY.queue.add(k);
   }
   CDB.busy=false;
   if(bad){syncStatus('Could not save to your claude.ai account. Will retry.');clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,15000)}

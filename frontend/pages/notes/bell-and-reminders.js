@@ -362,7 +362,7 @@ function ntOpenModal(startFilter='all'){
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
         <div class="nt-cfg-grp">
-          <span class="nt-cfg-lbl">🔥 Daily quiz reminder</span>
+          <span class="nt-cfg-lbl">🔔 Daily quiz reminder</span>
           <div class="nt-add-meta">${DQ_MINS.map(([m,l])=>`<button type="button" class="chip nt-pre${dqMin()===m?' on':''}" data-nt="set-dq" data-v="${m}" aria-pressed="${dqMin()===m}">${l}</button>`).join('')}</div>
         </div>
         <label class="nt-cfg-row"><span>Pause during semester break (Wk 10–11)</span><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}></label>

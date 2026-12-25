@@ -91,6 +91,10 @@ async function fxShow(path,scroll=true){
   if(FX.url){URL.revokeObjectURL(FX.url);FX.url=null}
   for(const u of FX.officeUrls||[])URL.revokeObjectURL(u);FX.officeUrls=[];
   FX.sel=path;
+  /* the list shows where the open file is: its folders open and its row is marked */
+  if(document.querySelector('.fx-tree .fx-item.on .fx-row')?.dataset.v!==path){
+    (async()=>{let acc='';for(const seg of fxParent(path).split('/').filter(Boolean)){acc=acc?acc+'/'+seg:seg;FX.open.add(acc);await fxKids(acc)}if(FX.sel===path&&VIEW==='files')fxRefreshTree()})().catch(()=>{});
+  }
   if(!FX.tabs.includes(path))FX.tabs.push(path);
   FX.recent=[path,...FX.recent.filter(x=>x!==path)].slice(0,12);
   fxSavePrefs();
@@ -123,7 +127,7 @@ async function fxShow(path,scroll=true){
             ${canEditText&&fxCanUndo(path)?`<button type="button" data-a="fx-undo">${ic('undo')}<span>Undo (Ctrl+Z)</span></button>`:''}
             ${canEditText&&fxCanRevert(path)?`<button type="button" data-a="fx-revert">${ic('reset')}<span>Revert to original</span></button>`:''}
             ${FX.officeOrig?.has(path)?`<button type="button" data-a="fx-office-revert" data-v="${esc(path)}">${ic('reset')}<span>Revert to original</span></button>`:''}
-            ${isMd&&canEditText?`<button type="button" data-fxm="${FX.editMode==='view'?'edit':'view'}">${ic('code')}<span>${FX.editMode==='view'?'Raw Markdown':'Live Read View'}</span></button>`:''}
+            ${isMd&&canEditText?`<button type="button" data-fxm="${FX.editMode==='view'?'edit':'view'}">${ic('code')}<span>${FX.editMode==='view'?'Edit whole note':'Done editing'}</span></button>`:''}
             <button type="button" data-a="fx-star" data-v="${esc(path)}">${ic('star')}<span>${isStar?'Unstar':'Star file'}</span></button>
             ${isMd?`<a href="${obsUri}">${ic('obsidian')}<span>Open in Obsidian</span></a>
             <button type="button" data-a="fx-quiz" data-v="${esc(path)}">${ic('book')}<span>Make quiz</span></button>`:''}
@@ -161,8 +165,11 @@ async function fxShow(path,scroll=true){
   let body='',rawText=null;
   try{
     if(canEditText){
-      rawText=(FX.draft?.path===path)?FX.draft.text:await f.text();
-      if(!FX.draft||FX.draft.path!==path)FX.draft={path,text:rawText,orig:rawText,dirty:false};
+      /* always the file as it is now: it may have been changed in Obsidian since it was last open here */
+      const now=await f.text(),d=FX.draft?.path===path?FX.draft:null;
+      if(d&&!d.dirty&&d.orig!==now){fxPushHist(path,now);d.text=d.orig=now}
+      if(!d)FX.draft={path,text:now,orig:now,dirty:false};
+      rawText=FX.draft.text;
       fxInitHist(path,rawText);
     }
     if(isMd&&FX.editMode!=='view'){
@@ -211,7 +218,7 @@ async function fxShow(path,scroll=true){
       body=await fxOffice(f,name);
     }else if(/\.ipynb$/i.test(name)){
       const nb=JSON.parse(await f.text());
-      body=(nb.cells||[]).map(c=>{const t=[].concat(c.source||[]).join('');return c.cell_type==='markdown'?`<div class="obs-md">${obsMd(t)}</div>`:`<pre class="fx-code">${fxCode(t)}</pre>`}).join('');
+      body='<div class="fx-nb">'+(nb.cells||[]).map(c=>{const t=[].concat(c.source||[]).join('');return c.cell_type==='markdown'?`<div class="obs-md">${obsMd(t)}</div>`:`<pre class="fx-code">${fxCode(t)}</pre>${(c.outputs||[]).map(fxNbOut).join('')}`}).join('')+'</div>';
     }else if(/\.(html?)$/i.test(name)){
       const t=rawText??await f.text();
       body=`<iframe class="fx-frame" sandbox="allow-scripts allow-forms allow-modals" srcdoc="${esc(t)}" title="Preview"></iframe>`;
@@ -237,6 +244,7 @@ async function fxShow(path,scroll=true){
   /* Wire viewer controls */
   box.querySelectorAll('[data-fxm]').forEach(b=>b.onclick=async()=>{
     if(FX.draft?.office&&FX.draft.dirty&&!await fxSaveOffice(true))return; // Read saves first, so typed words are never lost
+    if(FX.draft?.dirty&&!('office' in FX.draft)&&!await fxSaveActive(true))return;
     FX.editMode=b.dataset.fxm;fxShow(path,false)});
   if(canEditOffice&&FX.draft?.office)await fxStartOffice(path,name,f);
   const toggleFs=()=>{
@@ -281,6 +289,15 @@ async function fxShow(path,scroll=true){
         const target=(wl.dataset?.obsWiki||wl.textContent||'').trim().toLowerCase().replace(/\.md$/,'');
         const found=FX.allItems.find(it=>!it.dir&&(it.name.replace(/\.md$/i,'').toLowerCase()===target||it.path.replace(/\.md$/i,'').toLowerCase()===target));
         if(found){ev.preventDefault();ev.stopPropagation();FX.editMode='view';fxShow(found.path)}
+        else if(FX.src?.kind==='handle'&&wl.matches('[data-obs-wiki]')){
+          /* a link to a note that is not there yet: offer to make it, as Obsidian does */
+          ev.preventDefault();ev.stopPropagation();
+          const nm=(wl.dataset.obsWiki||'').trim().replace(/\.md$/i,'').replace(/[\\:*?"<>|]/g,'').replace(/^\/+|\.\.+/g,''),to=nm.includes('/')?nm+'.md':[fxParent(path),nm+'.md'].filter(Boolean).join('/');
+          if(nm)showModal('No note with this name',`Make a new note called “${esc(fxBase(nm))}” here?`,'Make note',async()=>{
+            const init=`# ${fxBase(nm)}\n\n`;
+            try{if(FX.draft?.dirty&&!await fxSaveActive(true))return;await FX.src.write(to,init);FX.kids.delete(fxParent(to));await fxBuildIndex();FX.draft={path:to,text:init,orig:init,dirty:false};FX.editMode='edit';fxRefreshTree();fxShow(to)}catch(e){tellUser('Could not make the note',e?.message||'Please try again.')}
+          });
+        }
       }
     },true);
   }
@@ -347,7 +364,8 @@ async function fxShow(path,scroll=true){
   if(ta){
     const updateDirty=()=>{
       if(!FX.draft)return;
-      FX.draft.text=ta.value;FX.draft.dirty=ta.value!==FX.draft.orig;
+      /* a box always gives plain line ends; a file made on Windows keeps its own */
+      FX.draft.text=/\r\n/.test(FX.draft.orig)?ta.value.replace(/\n/g,'\r\n'):ta.value;FX.draft.dirty=FX.draft.text!==FX.draft.orig;
       const sb=document.getElementById('fx-save');
       if(sb){sb.textContent=FX.draft.dirty?'Save •':'Saved';sb.classList.toggle('pri',FX.draft.dirty)}
       const pv=document.getElementById('fx-pv');
@@ -358,7 +376,7 @@ async function fxShow(path,scroll=true){
         else st.textContent=`${ta.value.split('\n').length} lines · ${ta.value.length} chars`;
       }
     };
-    ta.addEventListener('input',updateDirty);
+    ta.addEventListener('input',()=>{updateDirty();fxAutoSave()});
     ta.addEventListener('keydown',ev=>{
       if(ev.key==='Tab'){ev.preventDefault();const s=ta.selectionStart,e=ta.selectionEnd;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(e);ta.selectionStart=ta.selectionEnd=s+2;updateDirty();return}
       // Ctrl/Cmd+B bold, Ctrl/Cmd+I italic — like Obsidian
@@ -370,7 +388,7 @@ async function fxShow(path,scroll=true){
       }
     });
     document.getElementById('fx-tb')?.addEventListener('click',ev=>{
-      const b=ev.target.closest('[data-fmt]');if(!b)return;
+      const b=ev.target.closest('[data-fmt]');if(!b)return;fxAutoSave();
       const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e);
       const wrap=(a,z,ph)=>{const v=sel||ph;ta.value=ta.value.slice(0,s)+a+v+z+ta.value.slice(e);ta.focus();ta.selectionStart=s+a.length;ta.selectionEnd=s+a.length+v.length;updateDirty()};
       // Add a prefix to the start of every selected line (for lists, quotes, headings)
@@ -401,6 +419,13 @@ async function fxShow(path,scroll=true){
   }
 }
 
+/* what a notebook cell printed or drew. Tables come as plain text: a page inside a page could run code */
+function fxNbOut(o){
+  const s=x=>[].concat(x??[]).join(''),d=o.data||{},img=['image/png','image/jpeg'].find(k=>d[k]);
+  if(img)return `<img class="fx-nbimg" src="data:${img};base64,${esc(s(d[img]).replace(/\s+/g,''))}" alt="Chart from this cell">`;
+  const t=o.output_type==='error'?s([o.ename,': ',o.evalue]):s(o.text??d['text/plain']);
+  return t.trim()?`<pre class="fx-nbout">${esc(t.replace(/\x1b\[[0-9;]*m/g,'').slice(0,20000))}</pre>`:'';
+}
 async function fxHydrateMdImages(root){
   if(!root)return;
   const imgs=[...root.querySelectorAll('img.obs-img[data-obs-img]')];
@@ -421,22 +446,60 @@ async function fxHydrateMdImages(root){
   if(typeof obsHydrateImages==='function'&&owner)obsHydrateImages(root,{owner});
 }
 
-async function fxSaveActive(quiet=false,skipHist=false){
-  if(!FX.draft||!FX.src?.write)return;
+/* Typing saves itself after a short rest, when the page is left, and when the window is put away */
+let fxAutoT=0;
+function fxAutoSave(now=false){
+  clearTimeout(fxAutoT);
+  const go=async()=>{
+    const d=FX.draft;if(!d?.dirty||'office' in d||!FX.src?.write||FX.asking)return;
+    /* no question about folder access out of the blue: that waits for the Save button */
+    if(FX.src.kind==='handle'&&await FX.src.root.queryPermission?.({mode:'readwrite'}).catch(()=>'prompt')!=='granted')return;
+    await fxSaveActive('auto');
+  };
+  if(now===true)return go();
+  fxAutoT=setTimeout(go,obsCloudReady()?5000:2500);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)fxAutoSave(true)});
+addEventListener('pagehide',()=>fxAutoSave(true));
+/* true = saved (or nothing to save) */
+async function fxSaveActive(quiet=false,skipHist=false,over=false){
+  if(!FX.draft||!FX.src?.write)return true;
   if('office' in FX.draft)return fxSaveOffice(quiet);
-  const {path,text}=FX.draft;
+  const draft=FX.draft,{path,text}=draft;
+  clearTimeout(fxAutoT);
+  if(FX.src.kind==='handle'){
+    const there=await FX.src.file(path).then(f=>f.text()).catch(()=>null);
+    if(there!==null&&there!==draft.orig&&there!==text){
+      if(!over){
+        /* a change in another app, such as Obsidian: never write over it without asking */
+        if(FX.asking)return false;FX.asking=true;
+        const end=()=>{FX.asking=false};
+        showModal('Changed in another app',`“${esc(fxBase(path))}” was changed in another app, such as Obsidian, after you opened it here. Which one do you want to keep? You can still get the other one back with Undo.`,'Keep mine',async()=>{end();if(FX.draft===draft){await fxSaveActive(true,false,true);if(FX.sel===path&&VIEW==='files')fxShow(path,false)}},false,
+          {label:'Keep the other one',run:()=>{end();if(FX.draft!==draft)return;fxPushHist(path,draft.text);fxPushHist(path,there);draft.text=draft.orig=there;draft.dirty=false;if(FX.sel===path&&VIEW==='files')fxShow(path,false)}});
+        const m=MODAL,w=setInterval(()=>{if(MODAL!==m){clearInterval(w);end()}},400);
+        return false;
+      }
+      fxPushHist(path,there);
+    }
+  }
   if(!skipHist)fxPushHist(path,text);
   try{
     const f=await FX.src.write(path,text);
-    FX.draft.orig=text;FX.draft.dirty=false;
+    draft.orig=text;draft.dirty=draft.text!==text; // words typed while it was saving are still to save
+    if(draft.dirty)fxAutoSave();
     if(fxIsMd(path)&&obsCloudReady()&&FX.src.kind==='handle'&&text.length<=250000){
       FX.cloudNotes.set(path,{path,modified:f.lastModified||Date.now(),size:f.size||text.length,pending:false});
       fxPushObsidianDelta([{path,text,modified:f.lastModified||Date.now(),size:f.size||text.length,pending:false}],[]).catch(()=>{});
     }
     const sb=document.getElementById('fx-save');
-    if(sb){sb.textContent='Saved';sb.classList.remove('pri')}
+    if(sb&&FX.draft===draft&&!draft.dirty){sb.textContent='Saved';sb.classList.remove('pri')}
     const tabsEl=document.querySelector('.fx-tabs');if(tabsEl)tabsEl.outerHTML=fxTabsHTML();
     if(!quiet){FX.msg=`Saved "${fxBase(path)}"${fxIsMd(path)&&obsCloudReady()?' & synced to cloud':''}.`;const st=document.querySelector('[role="status"]');if(st)st.textContent=FX.msg}
-  }catch(e){FX.msg='Could not save: '+(e?.message||e);fxDraw()}
+    return true;
+  }catch(e){
+    FX.msg='Could not save: '+(e?.message||e);
+    if(quiet==='auto'){const st=document.querySelector('.fx-sub');if(st)st.textContent=FX.msg}else fxDraw();
+    return false;
+  }
 }
 

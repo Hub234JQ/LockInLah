@@ -37,7 +37,7 @@ function editProj(id){
 function renameProj(id,name){
   const nm=String(name||'').trim().slice(0,60);if(!nm)return false;
   if(id==='aml'){if(nm==='AML Test 2')ls.del(AMLNK);else ls.set(AMLNK,nm);return true}
-  const p=PROJS.find(x=>x.id===id);if(!p)return false;p.name=nm;return saveProjs();
+  const p=PROJS.find(x=>x.id===id);if(!p)return false;if(p.name!==nm)ndKeepColor(id,p.name);p.name=nm;return saveProjs();
 }
 function openProj(id){
   if(id==='aml'&&!AMLON)ls.set(AMLK,true);

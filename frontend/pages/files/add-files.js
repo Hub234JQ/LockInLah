@@ -13,7 +13,7 @@ function npListHTML(){
   return NPSEL.map((f,i)=>{const [k,t]=npMode(f);return `<div class="np-file"><span title="${esc(f.webkitRelativePath||f.name)}">${IMGEXT.test(f.name)?'🖼️':'📄'} ${esc(f.webkitRelativePath||f.name)}</span><small class="np-mode ${k}">${esc(t)}</small><small>${npSize(f.size)}</small><button class="np-x" data-a="np-rm" data-v="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></div>`}).join('')
     +(NPSEL.length>1?'<p style="margin:2px 0 0;text-align:right"><button class="chip" data-a="np-clear" style="min-height:28px;padding:2px 10px;font-size:12px">Remove all</button></p>':'');
 }
-function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
+function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();const go=document.querySelector('[data-a=npgo]');if(go&&!go.disabled&&!NPRETRY)go.textContent=projectSubmitLabel(NPT);return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 let projectImportNotice;
 const setMsg=t=>{NPMSG=t;projectImportNotice?.update(t.split('\n')[0]);const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
@@ -135,7 +135,7 @@ function pfGuide(tgt){
   </ol>
   <details style="margin-top:6px"><summary class="mut" style="cursor:pointer">See the prompt</summary><textarea id="pfprompt" readonly style="min-height:160px;margin-top:8px">${esc(PF_PROMPT)}</textarea></details></details>`;
 }
-const projectSubmitLabel=tgt=>projectMethod()==='manual'?'Next: make the prompt':tgt?'Add and make questions':'Create project';
+const projectSubmitLabel=tgt=>!tgt&&!NPSEL.length?'Create project':projectMethod()==='manual'?'Next: make the prompt':tgt?'Add and make questions':'Create project';
 async function createProj(){
   if(NPBUSY||projectImportNotice)return;
   const files=npPicked();

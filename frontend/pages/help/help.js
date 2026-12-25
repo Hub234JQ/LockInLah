@@ -2,6 +2,10 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    ['Files: notes save by themselves while you type, and a note you changed in Obsidian is never written over without asking','files'],
+    ['Files: formulas such as $x^2$ are drawn, notebooks show their results, and code has a copy button','files'],
+    'Changes made on your phone and laptop at the same time are now both kept',
+    'Back after a quiz or Retry missed now takes one press',
     ['New: Court Finder in Cool stuff. Pick a sport and a day to see every free ActiveSG court, find halls near you, and keep your bookings with a reminder','courts'],
     ['New: Ice Breaker in Games. Seven quick games for a new class or group, and it can pick a person or make groups','icebreaker'],
     ['All pages has a search box, your five most used pages and the pages you opened last','all'],

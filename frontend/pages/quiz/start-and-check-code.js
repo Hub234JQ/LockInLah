@@ -31,7 +31,7 @@ function startSetup(){
     <details class="set-more" ${CFG.mix&&mixTotal(CFG.mix)?'open':''}><summary>Or set counts by type</summary><p class="mut" style="margin:6px 0">Leave blank to use the limit above.</p>${mixFields('start',CFG.mix||{})}</details>
     <div class="start-timer"><b>🔀 Order</b><div class="chips">${chip('order','shuffle','Shuffled',d.order!=='lab')}${chip('order','lab','In lab order',d.order==='lab')}</div></div>
     <div class="start-timer"><b>⏱️ Timer per question</b><div class="chips">${[[0,'Off'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min']].map(([v,l])=>chip('timer',v,l,d.timer===v)).join('')}</div></div>
-    <div class="start-timer"><b>🔥 Daily quiz reminder</b><p class="mut" style="margin:2px 0 6px">Shows in Alerts (the bell) once a day.</p><div class="chips">${DQ_MINS.map(([v,l])=>chip('dq',v,l,d.dq===v)).join('')}</div></div>
+    <div class="start-timer"><b>🔔 Daily quiz reminder</b><p class="mut" style="margin:2px 0 6px">Shows in Alerts (the bell) once a day.</p><div class="chips">${DQ_MINS.map(([v,l])=>chip('dq',v,l,d.dq===v)).join('')}</div></div>
     <p class="mut" role="status"></p>
     <div class="row start-actions">
       <button class="btn" data-start-choice="save">Save</button>

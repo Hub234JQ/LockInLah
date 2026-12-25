@@ -161,6 +161,8 @@ function fxEmptyHTML(){
 function fxRefreshTree(){
   const t=document.querySelector('.fx-tree');
   if(t)t.innerHTML=fxTreeHTML('',0)||fxEmptyHTML();
+  const n=FX.allItems.length,c=document.querySelector('.fx-count');if(c&&n)c.textContent=`${n} item${n===1?'':'s'}`;
+  if(n&&!FX.sel){const home=document.querySelector('.fx-home');if(home)home.outerHTML=fxHomeHTML()}
   fxBindTreeDrag();
 }
 

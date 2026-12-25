@@ -1,7 +1,7 @@
 const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const fmt=t=>esc(t).split(/(`[^`\n]+`)/g).map((p,i)=>i%2?'<code>'+p.slice(1,-1)+'</code>':p.replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>')).join('');
+const fmt=t=>esc(t).split(/(`[^`\n]+`)/g).map((p,i)=>i%2?'<code>'+p.slice(1,-1)+'</code>':p.replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>').replace(/(^|[\s(])\*\*(?=\S)([^*\n]*[^*\s])\*\*(?=$|[\s).,:;!?])/g,'$1<b>$2</b>')).join('');
 const WEB_IMAGE_HOSTS=new Set(['upload.wikimedia.org','thumb.wikimedia.org','s4.anilist.co','media.kitsu.app','media.kitsu.io','api.openverse.org']);
 const WEB_SOURCE_HOSTS=new Set(['en.wikipedia.org','commons.wikimedia.org']);
 function allowedWebUrl(value,hosts){

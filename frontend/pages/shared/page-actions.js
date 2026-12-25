@@ -68,7 +68,7 @@ function pageTrailBack(){
   PAGE_RESTORING=true;
   try{
     if(prev==='anime-watch'&&typeof AW!=='undefined'){AW.watch=null;AW.sel=null}
-    openNavPage(prev);
+    if(prev==='obsidian')obsidianOpen();else openNavPage(TRAIL_PAGE[prev]||prev);
     PAGE_CUR=prev;
   }finally{PAGE_RESTORING=false}
   window.scrollTo(0,0);return true;

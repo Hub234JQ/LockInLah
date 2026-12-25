@@ -216,7 +216,7 @@ function tkFileBarHTML(p){
       ${file?`<button type="button" class="chip ov-ic" data-tk="fs-unlink" data-tv="${esc(p.id)}" title="Stop syncing the file" aria-label="Stop syncing the file"${busy}>✕</button>`:''}
     </div></div>${inp}`;
 }
-const tkShareMenu=(p,isShared)=>`<button role="menuitem" data-tk="move-project" data-tv="${esc(p.id)}">Move to project</button><button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}`;
+const tkShareMenu=(p,isShared)=>`<button role="menuitem" data-tk="move-project" data-tv="${esc(p.id)}">${ic('folder')}Move to project</button><button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">${ic('eye')}${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">${ic('eyeoff')}Stop sharing</button>`:''}`;
 function tkGitAuto(p){
   if(!p||TK_GIT.busy)return;
   const d=tkLoad(),repo=tkRepo(d,p);if(!repo||!tkGitInfo(repo))return;
@@ -424,7 +424,7 @@ function tkFormHTML(p){
   return `<div class="gap"></div><form class="zone tk-form" id="tk-pform"><h3>${p?'Edit tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="Optional, e.g. Front end"></label>${p?tkProjSelect(p.proj):''}${tkParentSelect(p)}</div>
     <details class="tk-fsec"${gitOpen?' open':''}><summary>🔗 Link GitHub or GitLab <span class="mut">optional · brings in commits and merge requests</span></summary>
       <label class="field">Repository link<input id="tk-frepo" type="url" maxlength="220" value="${esc(own)}" placeholder="${inh?esc('Uses '+tkTopOf(d,p).name+'’s: '+inh.replace(/^https:\/\//,'')):'https://gitlab.com/group/project'}"></label>
-      <div class="row field-row"><label class="field">Whose work<input id="tk-fgituser" type="text" maxlength="120" value="${esc(p?.gituser||'')}" placeholder="Username or commit name, e.g. Hub234JQ, Kok Jun Qi" title="Several names: put commas between" autocomplete="off"></label>
+      <div class="row field-row"><label class="field">Whose work<input id="tk-fgituser" type="text" maxlength="120" value="${esc(p?.gituser||'')}" placeholder="Username or commit name, e.g. jane123, Jane Tan" title="Several names: put commas between" autocomplete="off"></label>
       <label class="field">Access token<input id="tk-ftoken" type="password" maxlength="200" autocomplete="off" placeholder="${hasTok?'Saved on this device · type to replace, a space to remove':'Private repo only: paste a read-only token'}"></label></div>
       <ol class="tk-how"><li><b>Public repo:</b> paste the link. That’s all.</li><li><b>Private repo:</b> ${tokLinks}, tick <b>read_api</b> (GitLab) or <b>Contents + Pull requests: read</b> (GitHub), then paste it above. It stays on this device only.</li><li>Save, then press <b>🔄 Get new work</b> on the tracker.</li></ol>
     </details>

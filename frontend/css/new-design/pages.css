@@ -24,7 +24,7 @@
   :is(.d2-fold>summary,.d2-link)>span{margin-left:auto;font-weight:400;font-size:14px;color:var(--mut);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   :is(.d2-fold>summary,.d2-link)>b{font-weight:600;white-space:nowrap}
   :is(.d2-fold>summary,.d2-link)>.d2-i{color:var(--mut);transition:transform .2s}.d2-fold[open]>summary>.d2-i{transform:rotate(90deg)}:is(.d2-fold>summary,.d2-link):hover>.d2-i{color:var(--ink)}
-  .d2-fold>div{padding:4px 0 20px 31px}.d2-fold>div .d2-row:last-child{border-bottom:0}
+  .d2-fold>div{padding:4px 0 20px 31px}.d2-fold>div>.chips+:is(.chips,.row){margin-top:10px}.d2-fold>div .d2-row:last-child{border-bottom:0}
 
   /* main button: pointing at it slides in what you win */
   .d2-cta{position:relative;gap:10px;min-height:46px;padding:0 20px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
@@ -80,6 +80,7 @@
   #ch-look{margin:0!important;border-bottom:0}#ch-look .ch-appearance{border-top:0;padding-top:4px}#ch-look .ch-appearance-title{display:none}
   .aq-more.aq-opts{border:0;border-block:1px solid var(--line);border-radius:0;padding:0;margin:10px 0 16px!important}.aq-opts>summary{min-height:48px;gap:10px;list-style:none}.aq-opts>summary::-webkit-details-marker{display:none}.aq-opts>summary .mut{flex:1;min-width:0;font-weight:500;font-size:14px}.aq-opts>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 4px 0;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.aq-opts[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}.aq-opts .aq-group{border-top:0!important;padding:6px 0!important}
   .dq-grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:0!important;border-top:1px solid var(--line)}.dq-grid .dq-mcard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important;transform:none!important}.dq-grid .dq-mcard .btn{min-width:88px;margin:0}.dq-grid .dq-mcard:not(.done) .tag{display:none}
+  @media(max-width:720px){.tk-kpis{display:flex;gap:6px}.tk-kpi{flex:1 1 0;min-width:0;padding:9px 8px;border-radius:8px}.tk-kpi b{font-size:21px}.tk-kpi span{font-size:12px;line-height:1.2}#app .lf-bar{flex-wrap:nowrap}.lf-bar-acts{flex:none}.tk-addl{display:none}.tk-addm>summary{display:grid;place-items:center;width:44px;height:44px;min-height:44px!important;padding:0!important}}
   .tk-heading [data-tk=md-help]{border:0;background:none;color:var(--mut)!important;min-width:44px!important;min-height:44px!important}
   .dq-hero,.lb-me{background:none!important;border:1px solid var(--line)!important;box-shadow:none!important}
   .cell-ok,.cell-warn,.cell-bad{border-color:var(--line)!important}

@@ -495,7 +495,7 @@ function projects(){
     app.innerHTML=h;return;
   }
   const npBack=quizFolderFromQuiz(tgt)?'Back to Quiz':'Back to Projects';
-  h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="${MAN?'manback':'npcancel'}" title="${MAN?'Back to step 1':npBack}" aria-label="${MAN?'Back to step 1':npBack}">${ic('chevl')}</button><b>${MAN?'Step 1: choose files':npBack}</b></div><div class="gap"></div><section class="zone">${tgt?.quizId?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
+  h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="${MAN?'manback':'npcancel'}" title="${MAN?'Back to step 1':npBack}" aria-label="${MAN?'Back to step 1':npBack}">${ic('chevl')}</button><h2 style="margin:0">${tgt?'Add files':'New project'}</h2></div><div class="gap"></div><section class="zone">${tgt?.quizId?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}${tgt?`<h3 style="margin-bottom:6px">To ${esc(tgt.name)}</h3>`:''}`;
   if(MAN){
     const last=MAN.part>=MAN.srcs.length-1;
     h+=`<p style="margin:0 0 4px"><b>Step 2 of 2: get the questions from your AI</b></p><p class="mut" style="margin:0 0 12px">${MAN.srcs.length>1?`File ${MAN.part+1} of ${MAN.srcs.length}: `:'File: '}<b>${esc(MAN.srcs[MAN.part].name)}</b>${MAN.warn.length?'<br>'+esc(MAN.warn.join(' ')):''}</p>

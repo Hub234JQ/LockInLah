@@ -62,8 +62,8 @@ function review(){
     q.o.forEach((t,i)=>{const cl=ok(i)?'ok':(mine(i)?'no':'');h+=`<div class="opt ${cl}"><span class="L">${ok(i)?'✓':(mine(i)?'✗':'')}</span><span>${fmt(t)}${mine(i)?' <b>(your answer)</b>':''}</span></div>`});
     h+=`<div class="exp ${r&&r.r==='c'?'c':'w'}">${fmt(q.e)}</div>`;
   }else{
-    if(r&&r.ans)h+=`<b>Your answer</b><pre style="margin-top:8px">${esc(r.ans)}</pre>`;
-    h+=`<div class="ans"><b>Model answer</b><pre style="margin-top:8px">${esc(q.a)}</pre><b>Key points</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
+    if(r&&r.ans)h+=`<b>Your answer</b><pre class="${looksLikeCode(r.ans)?'':'wrap'}" style="margin-top:8px">${esc(r.ans)}</pre>`;
+    h+=`<div class="ans"><b>Model answer</b><pre class="${hasProse(q.a)?'wrap':''}" style="margin-top:8px">${esc(q.a)}</pre><b>Key points</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
   }
   h+=questionSource(q);
   h+=`<div id="askslot"></div></section>`;

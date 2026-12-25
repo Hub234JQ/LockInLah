@@ -181,7 +181,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   h+=quizTabsHTML(quizzes);
   h+=quizFolderHTML();
   if(!quizSetId&&ls.get(KEY+':main-hidden',false)){app.innerHTML=h+`<section class="card"><h3>No quizzes</h3><p class="mut">Press New quiz above to make one.</p></section>`;return}
-  if(separateQuiz&&!LABS.length){
+  if(separateQuiz&&!LABS.length||!B.length){
     app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or a LockInLah question file.</p>${QF.open?'':'<button type="button" class="btn" data-a="quiz-bank-add" style="margin-top:12px">＋ Add files</button>'}</section>`;
     return;
   }

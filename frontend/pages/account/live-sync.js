@@ -53,8 +53,10 @@ function syncTouch(k){
   if((SY.user||CDB.on)&&syncable(k)){SY.queue.add(k);clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,2500)}
 }
 {const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
-  Storage.prototype.setItem=function(k,v){_set.call(this,k,v);if(this===localStorage&&!SY.applying)syncTouch(k)};
-  Storage.prototype.removeItem=function(k){_rm.call(this,k);if(this===localStorage&&!SY.applying)syncTouch(k)};}
+  const mine=(s,k)=>s===localStorage&&!SY.applying,was=(s,k)=>mine(s,k)&&SYNC_MIX.test(k)?s.getItem(k):undefined;
+  const after=(k,old)=>{if(old!==undefined)try{syncBaseKeep(k,old)}catch{}syncTouch(k)};
+  Storage.prototype.setItem=function(k,v){const old=was(this,k);_set.call(this,k,v);if(mine(this,k))after(k,old)};
+  Storage.prototype.removeItem=function(k){const old=was(this,k);_rm.call(this,k);if(mine(this,k))after(k,old)};}
 async function syncPush(){
   if(CDB.on)return cdbPush();
   if(offlineAppSession||!navigator.onLine)return;
@@ -92,6 +94,8 @@ async function flushSync(keys,user){
     put(k,localStorage.getItem(k));
   }
   if(!pending.size&&!coinChanged)return;
+  await syncLookFirst(pending,user);
+  if(SY.user!==user)return;
   const writes=[...pending];
   for(let i=0;i<writes.length;i+=400){
     if(SY.user!==user)return;
@@ -100,7 +104,7 @@ async function flushSync(keys,user){
     await batch.commit();
     if(SY.user!==user)return;
     for(const [id,value] of chunk){
-      syncKnow(id,value,t);
+      syncKnow(id,value,t);syncSent(id,value);
       if(value===null&&id.startsWith('proj~'))delete SY.pushed[id];else{SY.pushed[id]=value;if(id.startsWith('proj~'))finishProjectRestore(id.slice(5))}
     }
   }
@@ -108,9 +112,27 @@ async function flushSync(keys,user){
   syncKnownSave();
   syncStatus('Synced ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
 }
+/* Back after a while (screen was off, no internet): another device may have changed the same list. Look before sending. */
+let syncAway=0,syncLook=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)syncAway=Date.now();else if(syncAway&&Date.now()-syncAway>15000)syncLook=Date.now()});
+addEventListener('online',()=>{syncLook=Date.now()});
+async function syncLookFirst(pending,user){
+  if(!syncLook||Date.now()-syncLook>120000)return;
+  syncLook=0;
+  const ids=[...pending.keys()].filter(id=>pending.get(id)!==null&&(id.startsWith('proj~')||syncBaseGet(id)!==null)).slice(0,12),ch=[];
+  for(const x of await Promise.all(ids.map(id=>SY.fs.getDocFromServer(sref(id)).catch(()=>null)))){
+    if(SY.user!==user)return;
+    const d=x?.exists()?x.data():null;if(!d||d.dev===SDEV||d.del)continue;
+    const r=syncApply(x.id,d);if(r)ch.push(r);
+    const now=syncLocalValue(x.id);if(now===d.v)pending.delete(x.id);else if(now!=null)pending.set(x.id,now);
+  }
+  if(ch.length)syncRefresh(ch);
+}
+const syncSoon=()=>{clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,1200)};
 /* apply one remote doc to this device; returns what changed */
 function syncApply(id,d){
   if(!d)return false;
+  const known=syncKnownNew[id]||(id.startsWith('proj~')?lsr(SYNC_KNOWN,{})[id]:null);
   if(SY.user&&!CDB.on)syncKnow(id,d.del?null:d.v,d.t);
   if(id.startsWith('proj~')){
     const pid=id.slice(5),i=PROJS.findIndex(p=>p.id===pid);
@@ -126,17 +148,32 @@ function syncApply(id,d){
     }else{
       let p;try{p=JSON.parse(d.v)}catch{return false}
       if(!p||p.id!==pid)return false;
-      SY.projectDeletes.delete(pid);SY.pushed[id]=d.v;
-      if(i>=0){if(JSON.stringify(PROJS[i])===d.v)return false;PROJS[i]=p}else PROJS.push(p);
+      const last=SY.pushed[id];SY.projectDeletes.delete(pid);SY.pushed[id]=d.v;
+      if(i>=0){
+        const here=syncLocalValue(id);if(here===d.v)return false;
+        const when=lsr(SMETA,{})[PKEY]||0,sure=!!known&&!known.del&&when>known.t,old=typeof last==='string'?last:sure&&known.h===syncHash(d.v)?d.v:null;
+        const changed=old!==null?here!==old:sure&&syncHash(here)!==known.h; // changed here and not sent yet
+        if(changed&&old===d.v){SY.queue.add(PKEY);syncSoon();return false}
+        if(changed){let b;try{b=old===null?undefined:JSON.parse(old)}catch{}
+          p=syncMix(b,PROJS[i],p,when>d.t);SY.queue.add(PKEY);syncSoon()}
+        else if(p.files&&!Object.keys(p.files).length&&JSON.stringify(PROJS[i]).length>400000)p.files=PROJS[i].files||p.files; // too big to send with its files
+        PROJS[i]=p;
+      }else PROJS.push(p);
     }
     rawSet(PKEY,JSON.stringify(PROJS));return 'proj';
   }
   if(!syncable(id))return false;
   if(id===COINS&&SY.user&&!CDB.on)return coinApply(d);
   const cur=localStorage.getItem(id),v=d.del?null:d.v;
-  if(cur===v){SY.pushed[id]=v;return false}
-  const m=lsr(SMETA,{});if((m[id]||0)>d.t){SY.queue.add(id);return false}
-  SY.pushed[id]=v;rawSet(id,v);m[id]=d.t;rawSet(SMETA,JSON.stringify(m));return id;
+  if(cur===v){SY.pushed[id]=v;syncSent(id,null);return false}
+  const m=lsr(SMETA,{}),both=syncBoth(id,v,(m[id]||0)>d.t);
+  if(both!==null&&both!==v){
+    SY.pushed[id]=v;syncBaseSet(id,v);SY.queue.add(id);syncSoon();
+    if(both===cur)return false;
+    rawSet(id,both);m[id]=Date.now();rawSet(SMETA,JSON.stringify(m));return id;
+  }
+  if(both===null&&(m[id]||0)>d.t){SY.queue.add(id);return false}
+  SY.pushed[id]=v;rawSet(id,v);syncSent(id,null);m[id]=d.t;rawSet(SMETA,JSON.stringify(m));return id;
 }
 /* reload what the open page holds in memory */
 function syncRefresh(ch){
@@ -223,8 +260,9 @@ async function syncStart(){
   };
   const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});extra.forEach(d=>{if(d.exists())remote[d.id]??=d.data();else if(localStorage.getItem(d.id)!==null)SY.queue.add(d.id)});
   if(part)for(const [id,value] of Object.entries(part.pushed)){if(!(id in SY.pushed))SY.pushed[id]=value;if(value===undefined&&!id.startsWith('proj~'))SY.queue.add(id)}
-  else{rawSet(SYNC_SINCE,null);rawSet(SYNC_KNOWN,'{}');syncKnownNew={}}
+  else{rawSet(SYNC_SINCE,null);syncKnownNew={}}
   for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+  if(!part)rawSet(SYNC_KNOWN,'{}'); // after the lines above: they need what was known before
   if(part)for(const [id,k] of Object.entries(part.known))remote[id]??={t:k.t,del:!!k.del};
   let needsMangaMigration=!!snap.metadata?.fromCache;
   if(!needsMangaMigration)migrateManga(remote,ch);

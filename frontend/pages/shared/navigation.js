@@ -3,6 +3,8 @@ const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
+/* steps inside a page: Back never stops on them, it goes to the page they were opened from */
+const TRAIL_STEPS=new Set(['quiz','result','review','live','story','webquiz','tkview','restricted-anime']),TRAIL_PAGE={guess:'anime-play','bonus-quiz':'watch-folder','tracker-locked':'tracker'};
 /* Every page has a Back button, also when it was opened from the menu: page, then its part (Study, Games, Cool stuff), then Home */
 function ensureContextualBackBtn(){
   if(VIEW==='start'||VIEW==='boot'||VIEW==='gate'||VIEW==='signin'||areaBack()||VIEW==='overview')return;
@@ -243,7 +245,7 @@ function updateAppView(){
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
-    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
+    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&!TRAIL_STEPS.has(PAGE_CUR)&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
       PAGE_TRAIL.push(PAGE_CUR);
       if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
     }

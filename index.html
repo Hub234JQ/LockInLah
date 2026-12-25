@@ -2904,7 +2904,7 @@ pre.lil-code .tk{color:#c9a0ff}pre.lil-code .ts{color:#a8e07a}pre.lil-code .tn{c
 #ta[spellcheck=false],#manprompt,#manreply{font-family:"JetBrains Mono",monospace}
 .ans{background:var(--zone);border-radius:10px;padding:12px 14px;margin-top:12px;white-space:pre-line}
 .ans pre{min-height:0;height:auto}.ans ul{margin:6px 0 0;padding-left:20px;white-space:normal}
-.rs-top{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center}.rs-ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--zone) 78%,transparent 80%),conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0)}.rs-ring b{font-size:22px}.rs-sum h3{margin:2px 0 4px;font-size:22px}.rs-sum p{margin:0 0 4px}.rs-acts{grid-column:1/-1}
+.rs-top{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center}.rs-ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,var(--zone) 78%,transparent 80%),conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0)}.rs-ring b{font-size:22px}[data-look=glass] .rs-ring{background:radial-gradient(closest-side,#2f2a36 78%,transparent 80%),conic-gradient(var(--ok) calc(var(--p)*1%),#ffffff33 0)}.rs-sum h3{margin:2px 0 4px;font-size:22px}.rs-sum p{margin:0 0 4px}.rs-acts{grid-column:1/-1}
 .rs-labs{display:grid;gap:12px}.rs-labs>div{display:grid;grid-template-columns:1fr auto;gap:4px 12px}.rs-labs span{min-width:0;overflow-wrap:anywhere}.rs-labs i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.rs-labs u{display:block;height:100%;background:var(--ok)}
 .rs-miss{display:grid;gap:10px}.rs-miss details{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.rs-miss summary{cursor:pointer;line-height:1.45}.rs-miss details>div{margin-top:10px;display:grid;gap:8px}.rs-miss details>div>*{margin:0;min-width:0}.rs-miss pre{margin:0;max-width:100%;overflow-x:auto}.rs-a{border-left:3px solid var(--no);padding:2px 0 2px 12px}.rs-a.ok{border-color:var(--ok)}.rs-a small{display:block;opacity:.75;margin-bottom:2px}.rs-a ul{margin:0;padding-left:18px}pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit}
 .key-pts{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.key-pts li{display:flex;gap:8px}.key-pts i{flex:none;width:18px;font-style:normal;font-weight:700;text-align:center}.key-pts small{opacity:.7;margin-left:8px}.key-pts .s2 i{color:var(--ok)}.key-pts .s0 i{color:var(--no)}
@@ -3793,6 +3793,9 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .obs-note-path{margin:0;font-size:12px;color:var(--mut);font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 .obs-md{font-size:14.5px;line-height:1.6;color:var(--ink);display:grid;gap:6px;padding-left:18px}
 .obs-md p{margin:0}
+.obs-mathbox{overflow-x:auto;overflow-y:hidden;padding:8px 2px;text-align:center}.obs-math{font-size:1.08em}.obs-mathbox .obs-math{font-size:1.2em}
+.obs-code{position:relative;min-width:0}.obs-code pre{margin:0;padding-right:46px}.obs-copy{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:6px;background:#1d2436;color:#dfe5f2;cursor:pointer}.obs-copy .svi{width:16px;height:16px}.obs-copy:hover{background:#333c55}
+.fx-nb{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start}.fx-nb .fx-code{max-height:none;margin:0}.fx-nbout{margin:0;padding:8px 12px;background:none!important;border-radius:0;border-left:3px solid var(--line);overflow:auto;max-height:360px;font:12.5px/1.5 'JetBrains Mono',ui-monospace,Consolas,monospace;white-space:pre;color:var(--ink)}.fx-nbimg{display:block;justify-self:start;max-width:100%;height:auto;background:#fff;border-radius:4px}
 .obs-md h1,.obs-md h2,.obs-md h3,.obs-md h4,.obs-md h5,.obs-md h6{margin:0;line-height:1.35;font-weight:700;color:var(--ink);flex:1;min-width:0}
 .obs-md h1{font-size:1.45em;padding-bottom:5px;border-bottom:1px solid var(--line)}
 .obs-md h2{font-size:1.22em;padding-bottom:0;border-bottom:0}
@@ -4872,7 +4875,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   :is(.d2-fold>summary,.d2-link)>span{margin-left:auto;font-weight:400;font-size:14px;color:var(--mut);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   :is(.d2-fold>summary,.d2-link)>b{font-weight:600;white-space:nowrap}
   :is(.d2-fold>summary,.d2-link)>.d2-i{color:var(--mut);transition:transform .2s}.d2-fold[open]>summary>.d2-i{transform:rotate(90deg)}:is(.d2-fold>summary,.d2-link):hover>.d2-i{color:var(--ink)}
-  .d2-fold>div{padding:4px 0 20px 31px}.d2-fold>div .d2-row:last-child{border-bottom:0}
+  .d2-fold>div{padding:4px 0 20px 31px}.d2-fold>div>.chips+:is(.chips,.row){margin-top:10px}.d2-fold>div .d2-row:last-child{border-bottom:0}
 
   /* main button: pointing at it slides in what you win */
   .d2-cta{position:relative;gap:10px;min-height:46px;padding:0 20px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
@@ -4928,6 +4931,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   #ch-look{margin:0!important;border-bottom:0}#ch-look .ch-appearance{border-top:0;padding-top:4px}#ch-look .ch-appearance-title{display:none}
   .aq-more.aq-opts{border:0;border-block:1px solid var(--line);border-radius:0;padding:0;margin:10px 0 16px!important}.aq-opts>summary{min-height:48px;gap:10px;list-style:none}.aq-opts>summary::-webkit-details-marker{display:none}.aq-opts>summary .mut{flex:1;min-width:0;font-weight:500;font-size:14px}.aq-opts>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 4px 0;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.aq-opts[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}.aq-opts .aq-group{border-top:0!important;padding:6px 0!important}
   .dq-grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:0!important;border-top:1px solid var(--line)}.dq-grid .dq-mcard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important;transform:none!important}.dq-grid .dq-mcard .btn{min-width:88px;margin:0}.dq-grid .dq-mcard:not(.done) .tag{display:none}
+  @media(max-width:720px){.tk-kpis{display:flex;gap:6px}.tk-kpi{flex:1 1 0;min-width:0;padding:9px 8px;border-radius:8px}.tk-kpi b{font-size:21px}.tk-kpi span{font-size:12px;line-height:1.2}#app .lf-bar{flex-wrap:nowrap}.lf-bar-acts{flex:none}.tk-addl{display:none}.tk-addm>summary{display:grid;place-items:center;width:44px;height:44px;min-height:44px!important;padding:0!important}}
   .tk-heading [data-tk=md-help]{border:0;background:none;color:var(--mut)!important;min-width:44px!important;min-height:44px!important}
   .dq-hero,.lb-me{background:none!important;border:1px solid var(--line)!important;box-shadow:none!important}
   .cell-ok,.cell-warn,.cell-bad{border-color:var(--line)!important}
@@ -8640,7 +8644,7 @@ addEventListener('pagehide',()=>chatVoiceStop());
 const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const fmt=t=>esc(t).split(/(`[^`\n]+`)/g).map((p,i)=>i%2?'<code>'+p.slice(1,-1)+'</code>':p.replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>')).join('');
+const fmt=t=>esc(t).split(/(`[^`\n]+`)/g).map((p,i)=>i%2?'<code>'+p.slice(1,-1)+'</code>':p.replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>').replace(/(^|[\s(])\*\*(?=\S)([^*\n]*[^*\s])\*\*(?=$|[\s).,:;!?])/g,'$1<b>$2</b>')).join('');
 const WEB_IMAGE_HOSTS=new Set(['upload.wikimedia.org','thumb.wikimedia.org','s4.anilist.co','media.kitsu.app','media.kitsu.io','api.openverse.org']);
 const WEB_SOURCE_HOSTS=new Set(['en.wikipedia.org','commons.wikimedia.org']);
 function allowedWebUrl(value,hosts){
@@ -8814,8 +8818,8 @@ function review(){
     q.o.forEach((t,i)=>{const cl=ok(i)?'ok':(mine(i)?'no':'');h+=`<div class="opt ${cl}"><span class="L">${ok(i)?'✓':(mine(i)?'✗':'')}</span><span>${fmt(t)}${mine(i)?' <b>(your answer)</b>':''}</span></div>`});
     h+=`<div class="exp ${r&&r.r==='c'?'c':'w'}">${fmt(q.e)}</div>`;
   }else{
-    if(r&&r.ans)h+=`<b>Your answer</b><pre style="margin-top:8px">${esc(r.ans)}</pre>`;
-    h+=`<div class="ans"><b>Model answer</b><pre style="margin-top:8px">${esc(q.a)}</pre><b>Key points</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
+    if(r&&r.ans)h+=`<b>Your answer</b><pre class="${looksLikeCode(r.ans)?'':'wrap'}" style="margin-top:8px">${esc(r.ans)}</pre>`;
+    h+=`<div class="ans"><b>Model answer</b><pre class="${hasProse(q.a)?'wrap':''}" style="margin-top:8px">${esc(q.a)}</pre><b>Key points</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
   }
   h+=questionSource(q);
   h+=`<div id="askslot"></div></section>`;
@@ -9317,7 +9321,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   h+=quizTabsHTML(quizzes);
   h+=quizFolderHTML();
   if(!quizSetId&&ls.get(KEY+':main-hidden',false)){app.innerHTML=h+`<section class="card"><h3>No quizzes</h3><p class="mut">Press New quiz above to make one.</p></section>`;return}
-  if(separateQuiz&&!LABS.length){
+  if(separateQuiz&&!LABS.length||!B.length){
     app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or a LockInLah question file.</p>${QF.open?'':'<button type="button" class="btn" data-a="quiz-bank-add" style="margin-top:12px">＋ Add files</button>'}</section>`;
     return;
   }
@@ -29795,7 +29799,7 @@ async function restrictedAnimeAction(action,choice){
 }
 /*@file frontend/pages/shared/icons.js*/
 /* swap emoji in the page for the line icons above (skips chat, inputs and the chess board) */
-const EMOJI_ICON={'❓':'help','📖':'book','🆕':'star','🚀':'zap','🔢':'hash','🔀':'shuffle','✅':'check','📝':'note','🗺':'map','🗺️':'map','📄':'file','💡':'bulb','🚩':'flag','📚':'book','📘':'book','🎮':'gamepad','👤':'user','📋':'clipboard','🗑️':'trash','🗑':'trash','✨':'bulb','🪙':'coin','🔞':'eyeoff','⚡':'zap','🎬':'film','🎵':'music','🧑':'user','🎌':'tv','🏆':'trophy','📷':'camera','🔍':'search','↩️':'undo','✏️':'pencil','👥':'users','⚙️':'gear','📁':'folder','⭐':'star','⏳':'hourglass','⏰':'clock','🗓':'calendar','🗓️':'calendar','🎯':'target','💻':'code','🎉':'star','🔗':'link','👋':'wave','📤':'share','🙂':'user','🌐':'globe','🤖':'bot','🏁':'flag','🏳️':'flag','🖼️':'image','📄':'file','⏱️':'clock','⏱':'clock','💬':'chat','🎨':'palette','📝':'pencil','✅':'check','📥':'inbox','🔒':'lock','🛡️':'shield','🟢':'dot','♟️':'pawn','🎲':'dice'};
+const EMOJI_ICON={'❓':'help','🔔':'bell','📖':'book','🆕':'star','🚀':'zap','🔢':'hash','🔀':'shuffle','✅':'check','📝':'note','🗺':'map','🗺️':'map','📄':'file','💡':'bulb','🚩':'flag','📚':'book','📘':'book','🎮':'gamepad','👤':'user','📋':'clipboard','🗑️':'trash','🗑':'trash','✨':'bulb','🪙':'coin','🔞':'eyeoff','⚡':'zap','🎬':'film','🎵':'music','🧑':'user','🎌':'tv','🏆':'trophy','📷':'camera','🔍':'search','↩️':'undo','✏️':'pencil','👥':'users','⚙️':'gear','📁':'folder','⭐':'star','⏳':'hourglass','⏰':'clock','🗓':'calendar','🗓️':'calendar','🎯':'target','💻':'code','🎉':'star','🔗':'link','👋':'wave','📤':'share','🙂':'user','🌐':'globe','🤖':'bot','🏁':'flag','🏳️':'flag','🖼️':'image','📄':'file','⏱️':'clock','⏱':'clock','💬':'chat','🎨':'palette','📝':'pencil','✅':'check','📥':'inbox','🔒':'lock','🛡️':'shield','🟢':'dot','♟️':'pawn','🎲':'dice'};
 const EMOJI_RE=new RegExp(Object.keys(EMOJI_ICON).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu');
 const EMOJI_SKIP='#chatbody,.ch-board,textarea,input,script,style,code,pre,[contenteditable],.q-text,.msg-answer,.no-ic';
 function iconizeText(node){
@@ -29821,7 +29825,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=473; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=474; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33277,6 +33281,70 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
     if(!quiet||previousFolder!==state.folder||previousMessage!==state.message)obsidianDraw(state);
   }
 }
+/*@file frontend/pages/files/formulas.js*/
+/* ---------- formulas in notes: $x^2$ in a line and $$ … $$ on its own, drawn with the browser's own MathML ---------- */
+const TEX_SIGN=Object.fromEntries((
+'alpha α|beta β|gamma γ|delta δ|epsilon ϵ|varepsilon ε|zeta ζ|eta η|theta θ|vartheta ϑ|iota ι|kappa κ|lambda λ|mu μ|nu ν|xi ξ|pi π|rho ρ|sigma σ|tau τ|upsilon υ|phi ϕ|varphi φ|chi χ|psi ψ|omega ω|'+
+'Gamma Γ|Delta Δ|Theta Θ|Lambda Λ|Xi Ξ|Pi Π|Sigma Σ|Phi Φ|Psi Ψ|Omega Ω|infty ∞|partial ∂|nabla ∇|ell ℓ|hbar ℏ|emptyset ∅|dots …|ldots …|cdots ⋯|vdots ⋮|ddots ⋱|prime ′|top ⊤|bot ⊥|'+
+'times ×|div ÷|cdot ⋅|pm ±|mp ∓|ast ∗|star ⋆|circ ∘|bullet ∙|oplus ⊕|otimes ⊗|odot ⊙|le ≤|leq ≤|ge ≥|geq ≥|ne ≠|neq ≠|approx ≈|sim ∼|simeq ≃|equiv ≡|propto ∝|ll ≪|gg ≫|in ∈|notin ∉|ni ∋|subset ⊂|subseteq ⊆|supset ⊃|supseteq ⊇|cup ∪|cap ∩|setminus ∖|'+
+'to →|rightarrow →|leftarrow ←|Rightarrow ⇒|Leftarrow ⇐|leftrightarrow ↔|Leftrightarrow ⇔|iff ⇔|implies ⇒|mapsto ↦|uparrow ↑|downarrow ↓|forall ∀|exists ∃|neg ¬|land ∧|wedge ∧|lor ∨|vee ∨|mid ∣|parallel ∥|perp ⊥|angle ∠|triangle △|therefore ∴|because ∵|'+
+'sum ∑|prod ∏|coprod ∐|int ∫|iint ∬|oint ∮|bigcup ⋃|bigcap ⋂|langle ⟨|rangle ⟩|lfloor ⌊|rfloor ⌋|lceil ⌈|rceil ⌉|lVert ‖|rVert ‖|Vert ‖|lvert ||rvert ||vert |').split(/\|(?=[a-zA-Z])/).map(x=>{const i=x.indexOf(' ');return [x.slice(0,i),x.slice(i+1).replace(/\|+$/,'')||'|']}));
+const TEX_BIG=new Set(['sum','prod','coprod','bigcup','bigcap','lim','max','min','sup','inf','argmax','argmin']);
+const TEX_WORD=new Set('log ln exp sin cos tan sec csc cot sinh cosh tanh arcsin arccos arctan det dim ker deg gcd Pr lim max min sup inf argmax argmin'.split(' '));
+const TEX_ACCENT={hat:'^',widehat:'^',bar:'¯',overline:'¯',vec:'→',tilde:'~',widetilde:'~',dot:'˙',ddot:'¨'};
+const TEX_FONT={mathbf:'bold',boldsymbol:'bold',bm:'bold',textbf:'bold',mathrm:'normal',text:'normal',textit:'italic',operatorname:'normal',mathbb:'double-struck',mathcal:'script',mathsf:'normal',mathtt:'normal'};
+const TEX_BB={R:'ℝ',N:'ℕ',Z:'ℤ',Q:'ℚ',C:'ℂ',E:'𝔼',P:'ℙ',1:'𝟙'};
+const TEX_ENV={pmatrix:['(',')'],bmatrix:['[',']'],vmatrix:['|','|'],Bmatrix:['{','}'],cases:['{',''],matrix:['',''],aligned:['',''],align:['',''],'align*':['',''],array:['',''],split:['',''],gathered:['','']};
+function texHTML(src,block=false){
+  const tk=String(src).match(/\\[a-zA-Z]+\*?|\\.|[{}^_&]|\d+(?:\.\d+)?|\s+|[^\s]/gu)||[];let at=0,deep=0;
+  const mo=(c,x='')=>`<mo${x}>${esc(c)}</mo>`,row=a=>a.length===1?a[0]:`<mrow>${a.join('')}</mrow>`,skip=()=>{while(/^\s+$/.test(tk[at]||''))at++};
+  const plain=()=>{skip();if(tk[at]!=='{')return tk[at++]||'';let n=0,out='';do{const t=tk[at++];if(t==='{'){if(n++)out+=t}else if(t==='}'){if(--n)out+=t}else out+=t??''}while(n&&at<tk.length);return out};
+  const one=()=>{skip();if(tk[at]==='{'){at++;const r=line(['}']);at++;return row(r)}return atom()||'<mrow></mrow>'};
+  const side=()=>{skip();const t=tk[at++]||'';return t==='.'?'':t[0]==='\\'?TEX_SIGN[t.slice(1)]||({'\\{':'{','\\}':'}','\\|':'‖'})[t]||'':t};
+  function atom(){
+    skip();const t=tk[at++];if(t===undefined)return '';
+    if(t==='{'){const r=line(['}']);at++;return row(r)}
+    if(/^\d/.test(t))return `<mn>${t}</mn>`;
+    if(/^\p{L}$/u.test(t))return `<mi>${esc(t)}</mi>`;
+    if(t==="'")return mo('′');
+    if(t[0]!=='\\')return mo(t==='-'?'−':t==='*'?'∗':t,/[()[\]|]/.test(t)?' stretchy="false"':'');
+    const c=t.slice(1);
+    if(/^[dt]?frac$/.test(c)){const a=one(),b=one();return `<mfrac>${a}${b}</mfrac>`}
+    if(c==='binom'){const a=one(),b=one();return `<mrow>${mo('(')}<mfrac linethickness="0">${a}${b}</mfrac>${mo(')')}</mrow>`}
+    if(c==='sqrt'){skip();if(tk[at]==='['){at++;const n=row(line([']']));at++;return `<mroot>${one()}${n}</mroot>`}return `<msqrt>${one()}</msqrt>`}
+    if(TEX_ACCENT[c])return `<mover accent="true">${one()}${mo(TEX_ACCENT[c],/^(?:over|wide)/.test(c)?'':' stretchy="false"')}</mover>`;
+    if(c==='underbrace'||c==='overbrace'){const u=c[0]==='u';return `<m${u?'under':'over'}>${one()}${mo(u?'⏟':'⏞')}</m${u?'under':'over'}>`}
+    if(TEX_FONT[c]){const w=plain().trim();return c==='mathbb'?`<mi mathvariant="normal">${esc([...w].map(x=>TEX_BB[x]||x).join(''))}</mi>`:TEX_FONT[c]==='bold'&&/\\/.test(w)?`<mrow style="font-weight:700">${texRow(w)}</mrow>`:c==='text'||c==='textit'||c==='textbf'?`<mtext${c==='textbf'?' style="font-weight:700"':''}>${esc(w.replace(/ /g,' '))}</mtext>`:`<mi mathvariant="normal"${TEX_FONT[c]==='bold'?' style="font-weight:700"':c==='mathcal'?' style="font-family:cursive;font-style:italic"':''}>${esc(w)}</mi>`}
+    if(c==='left'){const a=side(),r=line(['\\right']);at++;const b=side();return `<mrow>${a?mo(a):''}${r.join('')}${b?mo(b):''}</mrow>`}
+    if(c==='begin'){const e=plain();if(e==='array')plain();const [a,b]=TEX_ENV[e]||['',''],rows=[[]];let cell=[];
+      while(at<tk.length&&tk[at]!=='\\end'){const x=tk[at];if(x==='&'){at++;rows.at(-1).push(row(cell));cell=[]}else if(x==='\\\\'){at++;rows.at(-1).push(row(cell));cell=[];rows.push([])}else cell.push(...line(['&','\\\\','\\end']))}
+      at++;plain();if(cell.length||rows.at(-1).length)rows.at(-1).push(row(cell));
+      const left=/^(?:cases|align|split)/.test(e);return `<mrow>${a?mo(a):''}<mtable${left?' columnalign="left"':''}>${rows.filter(r=>r.length).map(r=>`<mtr>${r.map((x,i)=>`<mtd${left?` style="text-align:${/^(?:align|split)/.test(e)&&i%2===0?'right':'left'}"`:''}>${x}</mtd>`).join('')}</mtr>`).join('')}</mtable>${b?mo(b):''}</mrow>`}
+    if(/^[,:;! ]$/.test(c))return `<mspace width="${c==='!'?'0':c===' '?'.3':'.2'}em"/>`;
+    if(c==='quad'||c==='qquad')return `<mspace width="${c==='quad'?1:2}em"/>`;
+    if(c==='\\')return '<mspace linebreak="newline"/>';
+    if(TEX_WORD.has(c))return `<mi>${c==='argmax'||c==='argmin'?c.slice(0,3)+' '+c.slice(3):c}</mi>`;
+    if(TEX_SIGN[c])return /^[a-zA-Z]+$/.test(c)&&/\p{L}/u.test(TEX_SIGN[c])&&c!=='ell'?`<mi>${TEX_SIGN[c]}</mi>`:mo(TEX_SIGN[c]);
+    if(/^(?:big|Big|bigg|Bigg)[lr]?$|^(?:displaystyle|limits|nolimits|textstyle|label|tag|nonumber)\*?$/.test(c))return '';
+    return /^[a-zA-Z]/.test(c)?`<mtext>${esc(c)}</mtext>`:mo(c);
+  }
+  function line(end){
+    const out=[];if(++deep>60)return out;
+    for(;;){
+      skip();if(at>=tk.length||end.includes(tk[at]))break;
+      if(!end.length&&/^[}&]$/.test(tk[at])){at++;continue}
+      const name=(tk[at]||'').slice(1),big=block&&tk[at][0]==='\\'&&TEX_BIG.has(name);
+      let base=/^[\^_]$/.test(tk[at])?'<mrow></mrow>':atom(),lo='',hi='';
+      for(;;){skip();if(tk[at]==='_'&&!lo){at++;lo=one()}else if(tk[at]==='^'&&!hi){at++;hi=one()}else if(tk[at]==="'"&&!hi){at++;hi=mo('′')}else break}
+      if(!base&&!lo&&!hi)continue;
+      out.push(lo&&hi?(big?`<munderover>${base}${lo}${hi}</munderover>`:`<msubsup>${base}${lo}${hi}</msubsup>`):lo?(big?`<munder>${base}${lo}</munder>`:`<msub>${base}${lo}</msub>`):hi?(big?`<mover>${base}${hi}</mover>`:`<msup>${base}${hi}</msup>`):base);
+    }
+    deep--;return out;
+  }
+  const texRow=s=>texHTML(s,'row');
+  const body=line([]).join('');
+  return block==='row'?body:`<math class="obs-math"${block?' display="block"':''} title="${esc(src.trim())}"><mrow>${body}</mrow></math>`;
+}
 /*@file frontend/pages/files/note-editor.js*/
 async function obsidianSaveNote(state){
   const folderIn=document.getElementById('obs-ed-folder')?.value||'';
@@ -33409,6 +33477,8 @@ function obsidianRows(state){
 function obsMdInline(raw){
   const codeSlots=[];
   let s=String(raw||'').replace(/`([^`\n]+)`/g,(_,c)=>{codeSlots.push('<code>'+esc(c)+'</code>');return '\x00C'+(codeSlots.length-1)+'\x00'});
+  /* formulas: a price such as $5 or $10 is not one */
+  s=s.replace(/\$\$([^$\n]+)\$\$|(^|[^\\$\w])\$(?=[^\s$])((?:\\.|[^$\\\n])*[^\s\\$]|[^\s$])\$(?![\d$])/g,(_,b,pre,t)=>{codeSlots.push(texHTML(b||t,!!b));return (pre||'')+'\x00C'+(codeSlots.length-1)+'\x00'});
   s=esc(s);
   /* Obsidian embedded image ![[image.png|400]] */
   s=s.replace(/!\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g,(_,tgt,opt)=>{
@@ -33514,8 +33584,16 @@ function obsMd(raw){
       i++;const buf=[];
       while(i<lines.length&&!/^```/.test(lines[i].trim())){buf.push(lines[i]);i++}
       if(i<lines.length)i++;
-      blocks.push({type:'html',html:`<pre><code>${esc(buf.join('\n'))}</code></pre>`});
+      blocks.push({type:'html',html:`<div class="obs-code"><pre><code>${esc(buf.join('\n'))}</code></pre><button type="button" class="obs-copy" data-obs-copy title="Copy code" aria-label="Copy code">${ic('copy')}</button></div>`});
       continue;
+    }
+    if(/^\$\$/.test(l.trim())){
+      /* $$ … $$ over one or more lines. No closing $$: show the lines as they are */
+      const one=/^\$\$(.+)\$\$$/.exec(l.trim());let end=i;if(!one){end=i+1;while(end<lines.length&&!/\$\$\s*$/.test(lines[end])&&lines[end].trim())end++}
+      if(one||end<lines.length&&lines[end].trim()){
+        const tex=one?one[1]:[l.trim().slice(2),...lines.slice(i+1,end),lines[end].replace(/\$\$\s*$/,'')].join('\n');
+        blocks.push({type:'html',html:`<div class="obs-mathbox">${texHTML(tex,true)}</div>`});i=end+1;continue;
+      }
     }
     const hm=/^(#{1,6})\s+(.*)$/.exec(l.trim());
     if(hm){blocks.push({type:'head',lv:hm[1].length,lineIdx:i,text:hm[2]});i++;continue}
@@ -33544,7 +33622,7 @@ function obsMd(raw){
     }
     if(isListLine(l)){blocks.push({type:'html',html:parseListBlock()});continue}
     const pl=[];
-    while(i<lines.length&&lines[i].trim()&&!/^```/.test(lines[i].trim())&&!/^#{1,6}\s+/.test(lines[i].trim())&&!/^\s*>\s?/.test(lines[i])&&!isListLine(lines[i])&&!(lines[i].includes('|')&&i+1<lines.length&&isTableSep(lines[i+1]))){
+    while(i<lines.length&&lines[i].trim()&&!/^```/.test(lines[i].trim())&&(!pl.length||!/^\$\$/.test(lines[i].trim()))&&!/^#{1,6}\s+/.test(lines[i].trim())&&!/^\s*>\s?/.test(lines[i])&&!isListLine(lines[i])&&!(lines[i].includes('|')&&i+1<lines.length&&isTableSep(lines[i+1]))){
       pl.push({idx:i,txt:lines[i]});i++;
     }
     blocks.push({type:'html',html:`<p>${pl.map(x=>`<span class="obs-pl" data-obs-edit-line="${x.idx}" data-obs-edit-kind="text" title="Click to edit">${obsMdInline(x.txt)}</span>`).join('<br>')}</p>`});
@@ -33662,6 +33740,8 @@ function obsBindMdInteractions(root,state){
         return;
       }
     }
+    const cpb=ev.target.closest('[data-obs-copy]');
+    if(cpb){ev.preventDefault();ev.stopPropagation();const t=cpb.parentElement.querySelector('code')?.textContent||'';navigator.clipboard?.writeText(t).then(()=>{cpb.innerHTML=ic('check');setTimeout(()=>{cpb.innerHTML=ic('copy')},1400)},()=>{});return}
     const hf=ev.target.closest('[data-obs-hfold]');
     if(hf){ev.preventDefault();ev.stopPropagation();hf.closest('.obs-sec')?.classList.toggle('folded');return}
     const f=ev.target.closest('[data-obs-fold],.obs-dots');
@@ -34494,6 +34574,8 @@ function fxEmptyHTML(){
 function fxRefreshTree(){
   const t=document.querySelector('.fx-tree');
   if(t)t.innerHTML=fxTreeHTML('',0)||fxEmptyHTML();
+  const n=FX.allItems.length,c=document.querySelector('.fx-count');if(c&&n)c.textContent=`${n} item${n===1?'':'s'}`;
+  if(n&&!FX.sel){const home=document.querySelector('.fx-home');if(home)home.outerHTML=fxHomeHTML()}
   fxBindTreeDrag();
 }
 
@@ -34691,6 +34773,10 @@ async function fxShow(path,scroll=true){
   if(FX.url){URL.revokeObjectURL(FX.url);FX.url=null}
   for(const u of FX.officeUrls||[])URL.revokeObjectURL(u);FX.officeUrls=[];
   FX.sel=path;
+  /* the list shows where the open file is: its folders open and its row is marked */
+  if(document.querySelector('.fx-tree .fx-item.on .fx-row')?.dataset.v!==path){
+    (async()=>{let acc='';for(const seg of fxParent(path).split('/').filter(Boolean)){acc=acc?acc+'/'+seg:seg;FX.open.add(acc);await fxKids(acc)}if(FX.sel===path&&VIEW==='files')fxRefreshTree()})().catch(()=>{});
+  }
   if(!FX.tabs.includes(path))FX.tabs.push(path);
   FX.recent=[path,...FX.recent.filter(x=>x!==path)].slice(0,12);
   fxSavePrefs();
@@ -34723,7 +34809,7 @@ async function fxShow(path,scroll=true){
             ${canEditText&&fxCanUndo(path)?`<button type="button" data-a="fx-undo">${ic('undo')}<span>Undo (Ctrl+Z)</span></button>`:''}
             ${canEditText&&fxCanRevert(path)?`<button type="button" data-a="fx-revert">${ic('reset')}<span>Revert to original</span></button>`:''}
             ${FX.officeOrig?.has(path)?`<button type="button" data-a="fx-office-revert" data-v="${esc(path)}">${ic('reset')}<span>Revert to original</span></button>`:''}
-            ${isMd&&canEditText?`<button type="button" data-fxm="${FX.editMode==='view'?'edit':'view'}">${ic('code')}<span>${FX.editMode==='view'?'Raw Markdown':'Live Read View'}</span></button>`:''}
+            ${isMd&&canEditText?`<button type="button" data-fxm="${FX.editMode==='view'?'edit':'view'}">${ic('code')}<span>${FX.editMode==='view'?'Edit whole note':'Done editing'}</span></button>`:''}
             <button type="button" data-a="fx-star" data-v="${esc(path)}">${ic('star')}<span>${isStar?'Unstar':'Star file'}</span></button>
             ${isMd?`<a href="${obsUri}">${ic('obsidian')}<span>Open in Obsidian</span></a>
             <button type="button" data-a="fx-quiz" data-v="${esc(path)}">${ic('book')}<span>Make quiz</span></button>`:''}
@@ -34761,8 +34847,11 @@ async function fxShow(path,scroll=true){
   let body='',rawText=null;
   try{
     if(canEditText){
-      rawText=(FX.draft?.path===path)?FX.draft.text:await f.text();
-      if(!FX.draft||FX.draft.path!==path)FX.draft={path,text:rawText,orig:rawText,dirty:false};
+      /* always the file as it is now: it may have been changed in Obsidian since it was last open here */
+      const now=await f.text(),d=FX.draft?.path===path?FX.draft:null;
+      if(d&&!d.dirty&&d.orig!==now){fxPushHist(path,now);d.text=d.orig=now}
+      if(!d)FX.draft={path,text:now,orig:now,dirty:false};
+      rawText=FX.draft.text;
       fxInitHist(path,rawText);
     }
     if(isMd&&FX.editMode!=='view'){
@@ -34811,7 +34900,7 @@ async function fxShow(path,scroll=true){
       body=await fxOffice(f,name);
     }else if(/\.ipynb$/i.test(name)){
       const nb=JSON.parse(await f.text());
-      body=(nb.cells||[]).map(c=>{const t=[].concat(c.source||[]).join('');return c.cell_type==='markdown'?`<div class="obs-md">${obsMd(t)}</div>`:`<pre class="fx-code">${fxCode(t)}</pre>`}).join('');
+      body='<div class="fx-nb">'+(nb.cells||[]).map(c=>{const t=[].concat(c.source||[]).join('');return c.cell_type==='markdown'?`<div class="obs-md">${obsMd(t)}</div>`:`<pre class="fx-code">${fxCode(t)}</pre>${(c.outputs||[]).map(fxNbOut).join('')}`}).join('')+'</div>';
     }else if(/\.(html?)$/i.test(name)){
       const t=rawText??await f.text();
       body=`<iframe class="fx-frame" sandbox="allow-scripts allow-forms allow-modals" srcdoc="${esc(t)}" title="Preview"></iframe>`;
@@ -34837,6 +34926,7 @@ async function fxShow(path,scroll=true){
   /* Wire viewer controls */
   box.querySelectorAll('[data-fxm]').forEach(b=>b.onclick=async()=>{
     if(FX.draft?.office&&FX.draft.dirty&&!await fxSaveOffice(true))return; // Read saves first, so typed words are never lost
+    if(FX.draft?.dirty&&!('office' in FX.draft)&&!await fxSaveActive(true))return;
     FX.editMode=b.dataset.fxm;fxShow(path,false)});
   if(canEditOffice&&FX.draft?.office)await fxStartOffice(path,name,f);
   const toggleFs=()=>{
@@ -34881,6 +34971,15 @@ async function fxShow(path,scroll=true){
         const target=(wl.dataset?.obsWiki||wl.textContent||'').trim().toLowerCase().replace(/\.md$/,'');
         const found=FX.allItems.find(it=>!it.dir&&(it.name.replace(/\.md$/i,'').toLowerCase()===target||it.path.replace(/\.md$/i,'').toLowerCase()===target));
         if(found){ev.preventDefault();ev.stopPropagation();FX.editMode='view';fxShow(found.path)}
+        else if(FX.src?.kind==='handle'&&wl.matches('[data-obs-wiki]')){
+          /* a link to a note that is not there yet: offer to make it, as Obsidian does */
+          ev.preventDefault();ev.stopPropagation();
+          const nm=(wl.dataset.obsWiki||'').trim().replace(/\.md$/i,'').replace(/[\\:*?"<>|]/g,'').replace(/^\/+|\.\.+/g,''),to=nm.includes('/')?nm+'.md':[fxParent(path),nm+'.md'].filter(Boolean).join('/');
+          if(nm)showModal('No note with this name',`Make a new note called “${esc(fxBase(nm))}” here?`,'Make note',async()=>{
+            const init=`# ${fxBase(nm)}\n\n`;
+            try{if(FX.draft?.dirty&&!await fxSaveActive(true))return;await FX.src.write(to,init);FX.kids.delete(fxParent(to));await fxBuildIndex();FX.draft={path:to,text:init,orig:init,dirty:false};FX.editMode='edit';fxRefreshTree();fxShow(to)}catch(e){tellUser('Could not make the note',e?.message||'Please try again.')}
+          });
+        }
       }
     },true);
   }
@@ -34947,7 +35046,8 @@ async function fxShow(path,scroll=true){
   if(ta){
     const updateDirty=()=>{
       if(!FX.draft)return;
-      FX.draft.text=ta.value;FX.draft.dirty=ta.value!==FX.draft.orig;
+      /* a box always gives plain line ends; a file made on Windows keeps its own */
+      FX.draft.text=/\r\n/.test(FX.draft.orig)?ta.value.replace(/\n/g,'\r\n'):ta.value;FX.draft.dirty=FX.draft.text!==FX.draft.orig;
       const sb=document.getElementById('fx-save');
       if(sb){sb.textContent=FX.draft.dirty?'Save •':'Saved';sb.classList.toggle('pri',FX.draft.dirty)}
       const pv=document.getElementById('fx-pv');
@@ -34958,7 +35058,7 @@ async function fxShow(path,scroll=true){
         else st.textContent=`${ta.value.split('\n').length} lines · ${ta.value.length} chars`;
       }
     };
-    ta.addEventListener('input',updateDirty);
+    ta.addEventListener('input',()=>{updateDirty();fxAutoSave()});
     ta.addEventListener('keydown',ev=>{
       if(ev.key==='Tab'){ev.preventDefault();const s=ta.selectionStart,e=ta.selectionEnd;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(e);ta.selectionStart=ta.selectionEnd=s+2;updateDirty();return}
       // Ctrl/Cmd+B bold, Ctrl/Cmd+I italic — like Obsidian
@@ -34970,7 +35070,7 @@ async function fxShow(path,scroll=true){
       }
     });
     document.getElementById('fx-tb')?.addEventListener('click',ev=>{
-      const b=ev.target.closest('[data-fmt]');if(!b)return;
+      const b=ev.target.closest('[data-fmt]');if(!b)return;fxAutoSave();
       const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e);
       const wrap=(a,z,ph)=>{const v=sel||ph;ta.value=ta.value.slice(0,s)+a+v+z+ta.value.slice(e);ta.focus();ta.selectionStart=s+a.length;ta.selectionEnd=s+a.length+v.length;updateDirty()};
       // Add a prefix to the start of every selected line (for lists, quotes, headings)
@@ -35001,6 +35101,13 @@ async function fxShow(path,scroll=true){
   }
 }
 
+/* what a notebook cell printed or drew. Tables come as plain text: a page inside a page could run code */
+function fxNbOut(o){
+  const s=x=>[].concat(x??[]).join(''),d=o.data||{},img=['image/png','image/jpeg'].find(k=>d[k]);
+  if(img)return `<img class="fx-nbimg" src="data:${img};base64,${esc(s(d[img]).replace(/\s+/g,''))}" alt="Chart from this cell">`;
+  const t=o.output_type==='error'?s([o.ename,': ',o.evalue]):s(o.text??d['text/plain']);
+  return t.trim()?`<pre class="fx-nbout">${esc(t.replace(/\x1b\[[0-9;]*m/g,'').slice(0,20000))}</pre>`:'';
+}
 async function fxHydrateMdImages(root){
   if(!root)return;
   const imgs=[...root.querySelectorAll('img.obs-img[data-obs-img]')];
@@ -35021,23 +35128,61 @@ async function fxHydrateMdImages(root){
   if(typeof obsHydrateImages==='function'&&owner)obsHydrateImages(root,{owner});
 }
 
-async function fxSaveActive(quiet=false,skipHist=false){
-  if(!FX.draft||!FX.src?.write)return;
+/* Typing saves itself after a short rest, when the page is left, and when the window is put away */
+let fxAutoT=0;
+function fxAutoSave(now=false){
+  clearTimeout(fxAutoT);
+  const go=async()=>{
+    const d=FX.draft;if(!d?.dirty||'office' in d||!FX.src?.write||FX.asking)return;
+    /* no question about folder access out of the blue: that waits for the Save button */
+    if(FX.src.kind==='handle'&&await FX.src.root.queryPermission?.({mode:'readwrite'}).catch(()=>'prompt')!=='granted')return;
+    await fxSaveActive('auto');
+  };
+  if(now===true)return go();
+  fxAutoT=setTimeout(go,obsCloudReady()?5000:2500);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)fxAutoSave(true)});
+addEventListener('pagehide',()=>fxAutoSave(true));
+/* true = saved (or nothing to save) */
+async function fxSaveActive(quiet=false,skipHist=false,over=false){
+  if(!FX.draft||!FX.src?.write)return true;
   if('office' in FX.draft)return fxSaveOffice(quiet);
-  const {path,text}=FX.draft;
+  const draft=FX.draft,{path,text}=draft;
+  clearTimeout(fxAutoT);
+  if(FX.src.kind==='handle'){
+    const there=await FX.src.file(path).then(f=>f.text()).catch(()=>null);
+    if(there!==null&&there!==draft.orig&&there!==text){
+      if(!over){
+        /* a change in another app, such as Obsidian: never write over it without asking */
+        if(FX.asking)return false;FX.asking=true;
+        const end=()=>{FX.asking=false};
+        showModal('Changed in another app',`“${esc(fxBase(path))}” was changed in another app, such as Obsidian, after you opened it here. Which one do you want to keep? You can still get the other one back with Undo.`,'Keep mine',async()=>{end();if(FX.draft===draft){await fxSaveActive(true,false,true);if(FX.sel===path&&VIEW==='files')fxShow(path,false)}},false,
+          {label:'Keep the other one',run:()=>{end();if(FX.draft!==draft)return;fxPushHist(path,draft.text);fxPushHist(path,there);draft.text=draft.orig=there;draft.dirty=false;if(FX.sel===path&&VIEW==='files')fxShow(path,false)}});
+        const m=MODAL,w=setInterval(()=>{if(MODAL!==m){clearInterval(w);end()}},400);
+        return false;
+      }
+      fxPushHist(path,there);
+    }
+  }
   if(!skipHist)fxPushHist(path,text);
   try{
     const f=await FX.src.write(path,text);
-    FX.draft.orig=text;FX.draft.dirty=false;
+    draft.orig=text;draft.dirty=draft.text!==text; // words typed while it was saving are still to save
+    if(draft.dirty)fxAutoSave();
     if(fxIsMd(path)&&obsCloudReady()&&FX.src.kind==='handle'&&text.length<=250000){
       FX.cloudNotes.set(path,{path,modified:f.lastModified||Date.now(),size:f.size||text.length,pending:false});
       fxPushObsidianDelta([{path,text,modified:f.lastModified||Date.now(),size:f.size||text.length,pending:false}],[]).catch(()=>{});
     }
     const sb=document.getElementById('fx-save');
-    if(sb){sb.textContent='Saved';sb.classList.remove('pri')}
+    if(sb&&FX.draft===draft&&!draft.dirty){sb.textContent='Saved';sb.classList.remove('pri')}
     const tabsEl=document.querySelector('.fx-tabs');if(tabsEl)tabsEl.outerHTML=fxTabsHTML();
     if(!quiet){FX.msg=`Saved "${fxBase(path)}"${fxIsMd(path)&&obsCloudReady()?' & synced to cloud':''}.`;const st=document.querySelector('[role="status"]');if(st)st.textContent=FX.msg}
-  }catch(e){FX.msg='Could not save: '+(e?.message||e);fxDraw()}
+    return true;
+  }catch(e){
+    FX.msg='Could not save: '+(e?.message||e);
+    if(quiet==='auto'){const st=document.querySelector('.fx-sub');if(st)st.textContent=FX.msg}else fxDraw();
+    return false;
+  }
 }
 
 /*@file frontend/pages/files/windows.js*/
@@ -35232,7 +35377,7 @@ async function fxRevertOffice(path){
   const was=FX.officeOrig?.get(path);if(!was)return;
   try{await FX.src.write(path,new Blob([was]));FX.officeOrig.delete(path);FX.draft=null;fxShow(path,false)}catch(e){showModal('Not reverted','Close the file in PowerPoint or Word, then try again. '+(e?.message||''),'OK',()=>{})}
 }
-addEventListener('beforeunload',e=>{if(FX.draft?.office&&FX.draft.dirty)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(FX.draft?.dirty){fxAutoSave(true);e.preventDefault()}});
 async function fxOffice(f,name){
   if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
   const zip=await JSZIP.loadAsync(f),xml=async p=>{const e=zip.file(p);return e?new DOMParser().parseFromString(await e.async('text'),'application/xml'):null};
@@ -35299,9 +35444,9 @@ async function fxAction(a,b){
     if(p){FX.open.add(p);let acc='';for(const seg of p.split('/')){acc=acc?acc+'/'+seg:seg;FX.open.add(acc);await fxKids(acc)}}
     FX.sideOff=false;FX.mobHide=false;fxDraw();return;
   }
-  if(a==='fx-tab'){if(FX.draft?.dirty&&FX.draft.path!==p)await fxSaveActive(true);FX.editMode='view';FX.xlsxSheet=0;return fxShow(p)}
+  if(a==='fx-tab'){if(FX.draft?.dirty&&FX.draft.path!==p&&!await fxSaveActive(true))return;FX.editMode='view';FX.xlsxSheet=0;return fxShow(p)}
   if(a==='fx-tab-close'){
-    if(FX.draft?.dirty&&FX.draft.path===p)await fxSaveActive(true);
+    if(FX.draft?.dirty&&FX.draft.path===p&&!await fxSaveActive(true))return;
     FX.tabs=FX.tabs.filter(x=>x!==p);
     if(FX.sel===p){FX.sel=FX.tabs[FX.tabs.length-1]||'';FX.draft=null;FX.editMode='view'}
     fxSavePrefs();return fxDraw();
@@ -35318,7 +35463,7 @@ async function fxAction(a,b){
     return;
   }
   if(a==='fx-dir'){if(FX.open.has(p))FX.open.delete(p);else{FX.open.add(p);await fxKids(p)}return fxRefreshTree()}
-  if(a==='fx-file'){if(FX.draft?.dirty&&FX.draft.path!==p)await fxSaveActive(true);FX.sel=p;FX.editMode='view';FX.xlsxSheet=0;document.querySelectorAll('.fx-item.on').forEach(x=>x.classList.remove('on'));b.closest('.fx-item')?.classList.add('on');return fxShow(p)}
+  if(a==='fx-file'){if(FX.draft?.dirty&&FX.draft.path!==p&&!await fxSaveActive(true))return;FX.sel=p;FX.editMode='view';FX.xlsxSheet=0;document.querySelectorAll('.fx-item.on').forEach(x=>x.classList.remove('on'));b.closest('.fx-item')?.classList.add('on');return fxShow(p)}
 }
 
 async function fxGetChatContext(){
@@ -35850,7 +35995,7 @@ function projects(){
     app.innerHTML=h;return;
   }
   const npBack=quizFolderFromQuiz(tgt)?'Back to Quiz':'Back to Projects';
-  h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="${MAN?'manback':'npcancel'}" title="${MAN?'Back to step 1':npBack}" aria-label="${MAN?'Back to step 1':npBack}">${ic('chevl')}</button><b>${MAN?'Step 1: choose files':npBack}</b></div><div class="gap"></div><section class="zone">${tgt?.quizId?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
+  h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="${MAN?'manback':'npcancel'}" title="${MAN?'Back to step 1':npBack}" aria-label="${MAN?'Back to step 1':npBack}">${ic('chevl')}</button><h2 style="margin:0">${tgt?'Add files':'New project'}</h2></div><div class="gap"></div><section class="zone">${tgt?.quizId?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}${tgt?`<h3 style="margin-bottom:6px">To ${esc(tgt.name)}</h3>`:''}`;
   if(MAN){
     const last=MAN.part>=MAN.srcs.length-1;
     h+=`<p style="margin:0 0 4px"><b>Step 2 of 2: get the questions from your AI</b></p><p class="mut" style="margin:0 0 12px">${MAN.srcs.length>1?`File ${MAN.part+1} of ${MAN.srcs.length}: `:'File: '}<b>${esc(MAN.srcs[MAN.part].name)}</b>${MAN.warn.length?'<br>'+esc(MAN.warn.join(' ')):''}</p>
@@ -35898,7 +36043,7 @@ function npListHTML(){
   return NPSEL.map((f,i)=>{const [k,t]=npMode(f);return `<div class="np-file"><span title="${esc(f.webkitRelativePath||f.name)}">${IMGEXT.test(f.name)?'🖼️':'📄'} ${esc(f.webkitRelativePath||f.name)}</span><small class="np-mode ${k}">${esc(t)}</small><small>${npSize(f.size)}</small><button class="np-x" data-a="np-rm" data-v="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></div>`}).join('')
     +(NPSEL.length>1?'<p style="margin:2px 0 0;text-align:right"><button class="chip" data-a="np-clear" style="min-height:28px;padding:2px 10px;font-size:12px">Remove all</button></p>':'');
 }
-function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
+function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();const go=document.querySelector('[data-a=npgo]');if(go&&!go.disabled&&!NPRETRY)go.textContent=projectSubmitLabel(NPT);return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 let projectImportNotice;
 const setMsg=t=>{NPMSG=t;projectImportNotice?.update(t.split('\n')[0]);const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
@@ -36020,7 +36165,7 @@ function pfGuide(tgt){
   </ol>
   <details style="margin-top:6px"><summary class="mut" style="cursor:pointer">See the prompt</summary><textarea id="pfprompt" readonly style="min-height:160px;margin-top:8px">${esc(PF_PROMPT)}</textarea></details></details>`;
 }
-const projectSubmitLabel=tgt=>projectMethod()==='manual'?'Next: make the prompt':tgt?'Add and make questions':'Create project';
+const projectSubmitLabel=tgt=>!tgt&&!NPSEL.length?'Create project':projectMethod()==='manual'?'Next: make the prompt':tgt?'Add and make questions':'Create project';
 async function createProj(){
   if(NPBUSY||projectImportNotice)return;
   const files=npPicked();
@@ -38827,7 +38972,7 @@ function editProj(id){
 function renameProj(id,name){
   const nm=String(name||'').trim().slice(0,60);if(!nm)return false;
   if(id==='aml'){if(nm==='AML Test 2')ls.del(AMLNK);else ls.set(AMLNK,nm);return true}
-  const p=PROJS.find(x=>x.id===id);if(!p)return false;p.name=nm;return saveProjs();
+  const p=PROJS.find(x=>x.id===id);if(!p)return false;if(p.name!==nm)ndKeepColor(id,p.name);p.name=nm;return saveProjs();
 }
 function openProj(id){
   if(id==='aml'&&!AMLON)ls.set(AMLK,true);
@@ -38982,7 +39127,7 @@ function startSetup(){
     <details class="set-more" ${CFG.mix&&mixTotal(CFG.mix)?'open':''}><summary>Or set counts by type</summary><p class="mut" style="margin:6px 0">Leave blank to use the limit above.</p>${mixFields('start',CFG.mix||{})}</details>
     <div class="start-timer"><b>🔀 Order</b><div class="chips">${chip('order','shuffle','Shuffled',d.order!=='lab')}${chip('order','lab','In lab order',d.order==='lab')}</div></div>
     <div class="start-timer"><b>⏱️ Timer per question</b><div class="chips">${[[0,'Off'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min']].map(([v,l])=>chip('timer',v,l,d.timer===v)).join('')}</div></div>
-    <div class="start-timer"><b>🔥 Daily quiz reminder</b><p class="mut" style="margin:2px 0 6px">Shows in Alerts (the bell) once a day.</p><div class="chips">${DQ_MINS.map(([v,l])=>chip('dq',v,l,d.dq===v)).join('')}</div></div>
+    <div class="start-timer"><b>🔔 Daily quiz reminder</b><p class="mut" style="margin:2px 0 6px">Shows in Alerts (the bell) once a day.</p><div class="chips">${DQ_MINS.map(([v,l])=>chip('dq',v,l,d.dq===v)).join('')}</div></div>
     <p class="mut" role="status"></p>
     <div class="row start-actions">
       <button class="btn" data-start-choice="save">Save</button>
@@ -39666,7 +39811,7 @@ function trackerPage(){
   let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">
     ${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}
     <input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><input type="file" id="tk-checklist-html" accept=".html,.htm,text/html" aria-label="Choose HTML checklist" hidden>
-    <details class="xio tk-addm"><summary class="btn" aria-label="Add tracker">＋ Add tracker</summary><div class="pf-menu" role="menu">
+    <details class="xio tk-addm"><summary class="btn" title="Add tracker" aria-label="Add tracker">＋<span class="tk-addl"> Add tracker</span></summary><div class="pf-menu" role="menu">
       <button role="menuitem" data-tk="new">New tracker</button><button role="menuitem" data-a="lf-tk-open">From project folder</button><button role="menuitem" data-tk="import-files">Choose files</button><button role="menuitem" data-tk="checklist-import">Import HTML checklist</button><button role="menuitem" data-tk="imp-open">Import chat or notes</button>
     </div></details></div></div>`;
   /* one-tap switch between this project's trackers (team tracker first, then each person), same look as the project strip */
@@ -39685,7 +39830,7 @@ function trackerPage(){
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
   if(!p&&LF.tkBusy){app.innerHTML=h;return}
   if(!p){
-    app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 0">Use Add tracker to start from a folder, import a checklist, or create your own.</p></section>`;
+    app.innerHTML=TK.form?h:h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">It keeps what you did each week, what is left, and your project files in one place.</p><div class="row"><button type="button" class="btn" data-tk="new">New tracker</button><button type="button" class="btn alt" data-tk="imp-open">Import chat or notes</button></div></section>`;
     return;
   }
   const all=tkWeeks(p.steps).flatMap(g=>g.items),num=new Map(all.map((s,i)=>[s.id,i+1]));
@@ -40518,7 +40663,7 @@ function tkFileBarHTML(p){
       ${file?`<button type="button" class="chip ov-ic" data-tk="fs-unlink" data-tv="${esc(p.id)}" title="Stop syncing the file" aria-label="Stop syncing the file"${busy}>✕</button>`:''}
     </div></div>${inp}`;
 }
-const tkShareMenu=(p,isShared)=>`<button role="menuitem" data-tk="move-project" data-tv="${esc(p.id)}">Move to project</button><button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}`;
+const tkShareMenu=(p,isShared)=>`<button role="menuitem" data-tk="move-project" data-tv="${esc(p.id)}">${ic('folder')}Move to project</button><button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">${ic('eye')}${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">${ic('eyeoff')}Stop sharing</button>`:''}`;
 function tkGitAuto(p){
   if(!p||TK_GIT.busy)return;
   const d=tkLoad(),repo=tkRepo(d,p);if(!repo||!tkGitInfo(repo))return;
@@ -40726,7 +40871,7 @@ function tkFormHTML(p){
   return `<div class="gap"></div><form class="zone tk-form" id="tk-pform"><h3>${p?'Edit tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="Optional, e.g. Front end"></label>${p?tkProjSelect(p.proj):''}${tkParentSelect(p)}</div>
     <details class="tk-fsec"${gitOpen?' open':''}><summary>🔗 Link GitHub or GitLab <span class="mut">optional · brings in commits and merge requests</span></summary>
       <label class="field">Repository link<input id="tk-frepo" type="url" maxlength="220" value="${esc(own)}" placeholder="${inh?esc('Uses '+tkTopOf(d,p).name+'’s: '+inh.replace(/^https:\/\//,'')):'https://gitlab.com/group/project'}"></label>
-      <div class="row field-row"><label class="field">Whose work<input id="tk-fgituser" type="text" maxlength="120" value="${esc(p?.gituser||'')}" placeholder="Username or commit name, e.g. Hub234JQ, Kok Jun Qi" title="Several names: put commas between" autocomplete="off"></label>
+      <div class="row field-row"><label class="field">Whose work<input id="tk-fgituser" type="text" maxlength="120" value="${esc(p?.gituser||'')}" placeholder="Username or commit name, e.g. jane123, Jane Tan" title="Several names: put commas between" autocomplete="off"></label>
       <label class="field">Access token<input id="tk-ftoken" type="password" maxlength="200" autocomplete="off" placeholder="${hasTok?'Saved on this device · type to replace, a space to remove':'Private repo only: paste a read-only token'}"></label></div>
       <ol class="tk-how"><li><b>Public repo:</b> paste the link. That’s all.</li><li><b>Private repo:</b> ${tokLinks}, tick <b>read_api</b> (GitLab) or <b>Contents + Pull requests: read</b> (GitHub), then paste it above. It stays on this device only.</li><li>Save, then press <b>🔄 Get new work</b> on the tracker.</li></ol>
     </details>
@@ -41229,6 +41374,10 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    ['Files: notes save by themselves while you type, and a note you changed in Obsidian is never written over without asking','files'],
+    ['Files: formulas such as $x^2$ are drawn, notebooks show their results, and code has a copy button','files'],
+    'Changes made on your phone and laptop at the same time are now both kept',
+    'Back after a quiz or Retry missed now takes one press',
     ['New: Court Finder in Cool stuff. Pick a sport and a day to see every free ActiveSG court, find halls near you, and keep your bookings with a reminder','courts'],
     ['New: Ice Breaker in Games. Seven quick games for a new class or group, and it can pick a person or make groups','icebreaker'],
     ['All pages has a search box, your five most used pages and the pages you opened last','all'],
@@ -41591,6 +41740,8 @@ const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
+/* steps inside a page: Back never stops on them, it goes to the page they were opened from */
+const TRAIL_STEPS=new Set(['quiz','result','review','live','story','webquiz','tkview','restricted-anime']),TRAIL_PAGE={guess:'anime-play','bonus-quiz':'watch-folder','tracker-locked':'tracker'};
 /* Every page has a Back button, also when it was opened from the menu: page, then its part (Study, Games, Cool stuff), then Home */
 function ensureContextualBackBtn(){
   if(VIEW==='start'||VIEW==='boot'||VIEW==='gate'||VIEW==='signin'||areaBack()||VIEW==='overview')return;
@@ -41831,7 +41982,7 @@ function updateAppView(){
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
-    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
+    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&!TRAIL_STEPS.has(PAGE_CUR)&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
       PAGE_TRAIL.push(PAGE_CUR);
       if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
     }
@@ -42848,7 +42999,7 @@ function pageTrailBack(){
   PAGE_RESTORING=true;
   try{
     if(prev==='anime-watch'&&typeof AW!=='undefined'){AW.watch=null;AW.sel=null}
-    openNavPage(prev);
+    if(prev==='obsidian')obsidianOpen();else openNavPage(TRAIL_PAGE[prev]||prev);
     PAGE_CUR=prev;
   }finally{PAGE_RESTORING=false}
   window.scrollTo(0,0);return true;
@@ -43604,6 +43755,67 @@ document.addEventListener('keydown',e=>{
   if(!S.res[q.id]&&k in m&&m[k]<q.o.length){selOpt(m[k])}
   else if(k==='enter'){e.preventDefault();const btn=document.querySelector('[data-a=check],[data-a=next]');if(btn&&!btn.disabled)btn.click()}
 });
+/*@file frontend/pages/account/merge-changes.js*/
+/* ---------- the same list changed on two devices: keep both changes ----------
+   Before the first change here, the copy that the server also has is kept as the base (amlq-sync-b:<key>).
+   When another device's copy arrives, base + mine + theirs are put together, so nothing is lost. */
+const SYNC_MIX=/^amlq-(?:daily-notes|weekly-classes|off-weeks-v1|tracker|courts|anime-list|list-gone|manga-(?:list|lib|prog|shelves|shelfmap|pins)|manga-private:.+|fun-folders-v1|kk-(?:favs|playlist)|bus-favs|dir-saved|fx-stars|book-colors|proj-pins|lang-v1|aw-pos|nt-days|nt-tt-seen|timeline:.+|.+:(?:p|quiz-sets|gen|bank))$/;
+const SYNC_BASE='amlq-sync-b:',SYNC_BASE_MAX=400000;
+/* one list: the thing that tells its items apart, or null */
+function syncItemKey(lists){
+  const all=lists.flat();if(!all.length)return null;
+  const tries=[x=>typeof x==='string'||typeof x==='number'?typeof x+x:null,x=>Array.isArray(x)&&typeof x[0]==='string'?x[0]:null,
+    ...['id','key','k','url','name'].map(f=>x=>x&&typeof x==='object'&&!Array.isArray(x)&&(typeof x[f]==='string'||typeof x[f]==='number')&&x[f]!==''?String(x[f]):null)];
+  return tries.find(f=>all.every(x=>f(x)!==null)&&lists.every(l=>new Set(l.map(f)).size===l.length))||null;
+}
+/* b: the copy both devices had (undefined: not known, then nothing counts as deleted), m: here, t: the other device, mine: here is newer */
+function syncMix(b,m,t,mine){
+  const J=JSON.stringify,jm=J(m),jt=J(t);
+  if(jm===jt)return m;
+  if(b!==undefined){const jb=J(b);if(jm===jb)return t;if(jt===jb)return m}
+  const map=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  if(map(m)&&map(t)){
+    const base=map(b)?b:null,had=k=>!!base&&Object.hasOwn(base,k),out={};
+    for(const k of new Set([...Object.keys(t),...Object.keys(m)])){
+      const inM=Object.hasOwn(m,k),inT=Object.hasOwn(t,k);
+      if(inM&&inT)out[k]=syncMix(had(k)?base[k]:undefined,m[k],t[k],mine);
+      else if(!had(k)||J(base[k])!==J(inM?m[k]:t[k]))out[k]=inM?m[k]:t[k]; // new, or changed after the other device deleted it
+    }
+    return out;
+  }
+  if(Array.isArray(m)&&Array.isArray(t)){
+    const base=Array.isArray(b)?b:null,key=syncItemKey(base?[m,t,base]:[m,t]);
+    if(!key)return mine?m:t;
+    const M=new Map(m.map(x=>[key(x),x])),T=new Map(t.map(x=>[key(x),x])),B=new Map((base||[]).map(x=>[key(x),x]));
+    const pick=k=>{
+      if(M.has(k)&&T.has(k))return syncMix(B.get(k),M.get(k),T.get(k),mine);
+      const only=M.has(k)?M.get(k):T.get(k);
+      return B.has(k)&&J(B.get(k))===J(only)?undefined:only;
+    };
+    const first=mine?m:t,second=mine?t:m,order=first.map(key),seen=new Set(order);
+    let at=-1;for(const x of second){const k=key(x);if(seen.has(k)){at=order.indexOf(k);continue}order.splice(++at,0,k);seen.add(k)}
+    return order.map(pick).filter(x=>x!==undefined);
+  }
+  return mine?m:t;
+}
+const syncBaseGet=id=>{const v=localStorage.getItem(SYNC_BASE+id);return v==null?null:v};
+const syncBaseSet=(id,v)=>rawSet(SYNC_BASE+id,v);
+/* first change since the last sync: remember what it was. '' means the server had nothing */
+function syncBaseKeep(k,was){
+  if(!SYNC_MIX.test(k)||was===localStorage.getItem(k)||syncBaseGet(k)!==null||(was||'').length>SYNC_BASE_MAX)return;
+  const known=lsr(SYNC_KNOWN,{})[k];
+  if(was==null){if((lsr(SUID,'')||SY.user)&&(!known||known.del)&&SY.pushed[k]==null)syncBaseSet(k,'');return}
+  if(SY.pushed[k]===was||known&&!known.del&&known.h===syncHash(was))syncBaseSet(k,was);
+}
+/* the server took this value: the next change starts from here */
+function syncSent(id,value){if(syncBaseGet(id)!==null)syncBaseSet(id,value==null||localStorage.getItem(id)===value?null:value)}
+/* both copies put together, or null when this list was not changed here */
+function syncBoth(id,theirs,mine){
+  const base=syncBaseGet(id),here=localStorage.getItem(id);
+  if(base===null||here==null||theirs==null)return null;
+  if(base===here)return theirs; // changed and put back
+  try{return JSON.stringify(syncMix(base?JSON.parse(base):undefined,JSON.parse(here),JSON.parse(theirs),mine))}catch{return null}
+}
 /*@file frontend/pages/account/live-sync.js*/
 /* ---------- Live sync (Firebase): sign in with Google on phone + laptop, data stays in step ---------- */
 const FIREBASE={apiKey:'AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc',authDomain:'revision-quiz-aab03.firebaseapp.com',projectId:'revision-quiz-aab03',storageBucket:'revision-quiz-aab03.firebasestorage.app',messagingSenderId:'156069238223',appId:'1:156069238223:web:2a1a25d886227460f22eba'}; /* public web config; data is protected by Firestore rules (each user can only touch users/{their uid}) */
@@ -43660,8 +43872,10 @@ function syncTouch(k){
   if((SY.user||CDB.on)&&syncable(k)){SY.queue.add(k);clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,2500)}
 }
 {const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
-  Storage.prototype.setItem=function(k,v){_set.call(this,k,v);if(this===localStorage&&!SY.applying)syncTouch(k)};
-  Storage.prototype.removeItem=function(k){_rm.call(this,k);if(this===localStorage&&!SY.applying)syncTouch(k)};}
+  const mine=(s,k)=>s===localStorage&&!SY.applying,was=(s,k)=>mine(s,k)&&SYNC_MIX.test(k)?s.getItem(k):undefined;
+  const after=(k,old)=>{if(old!==undefined)try{syncBaseKeep(k,old)}catch{}syncTouch(k)};
+  Storage.prototype.setItem=function(k,v){const old=was(this,k);_set.call(this,k,v);if(mine(this,k))after(k,old)};
+  Storage.prototype.removeItem=function(k){const old=was(this,k);_rm.call(this,k);if(mine(this,k))after(k,old)};}
 async function syncPush(){
   if(CDB.on)return cdbPush();
   if(offlineAppSession||!navigator.onLine)return;
@@ -43699,6 +43913,8 @@ async function flushSync(keys,user){
     put(k,localStorage.getItem(k));
   }
   if(!pending.size&&!coinChanged)return;
+  await syncLookFirst(pending,user);
+  if(SY.user!==user)return;
   const writes=[...pending];
   for(let i=0;i<writes.length;i+=400){
     if(SY.user!==user)return;
@@ -43707,7 +43923,7 @@ async function flushSync(keys,user){
     await batch.commit();
     if(SY.user!==user)return;
     for(const [id,value] of chunk){
-      syncKnow(id,value,t);
+      syncKnow(id,value,t);syncSent(id,value);
       if(value===null&&id.startsWith('proj~'))delete SY.pushed[id];else{SY.pushed[id]=value;if(id.startsWith('proj~'))finishProjectRestore(id.slice(5))}
     }
   }
@@ -43715,9 +43931,27 @@ async function flushSync(keys,user){
   syncKnownSave();
   syncStatus('Synced ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
 }
+/* Back after a while (screen was off, no internet): another device may have changed the same list. Look before sending. */
+let syncAway=0,syncLook=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)syncAway=Date.now();else if(syncAway&&Date.now()-syncAway>15000)syncLook=Date.now()});
+addEventListener('online',()=>{syncLook=Date.now()});
+async function syncLookFirst(pending,user){
+  if(!syncLook||Date.now()-syncLook>120000)return;
+  syncLook=0;
+  const ids=[...pending.keys()].filter(id=>pending.get(id)!==null&&(id.startsWith('proj~')||syncBaseGet(id)!==null)).slice(0,12),ch=[];
+  for(const x of await Promise.all(ids.map(id=>SY.fs.getDocFromServer(sref(id)).catch(()=>null)))){
+    if(SY.user!==user)return;
+    const d=x?.exists()?x.data():null;if(!d||d.dev===SDEV||d.del)continue;
+    const r=syncApply(x.id,d);if(r)ch.push(r);
+    const now=syncLocalValue(x.id);if(now===d.v)pending.delete(x.id);else if(now!=null)pending.set(x.id,now);
+  }
+  if(ch.length)syncRefresh(ch);
+}
+const syncSoon=()=>{clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,1200)};
 /* apply one remote doc to this device; returns what changed */
 function syncApply(id,d){
   if(!d)return false;
+  const known=syncKnownNew[id]||(id.startsWith('proj~')?lsr(SYNC_KNOWN,{})[id]:null);
   if(SY.user&&!CDB.on)syncKnow(id,d.del?null:d.v,d.t);
   if(id.startsWith('proj~')){
     const pid=id.slice(5),i=PROJS.findIndex(p=>p.id===pid);
@@ -43733,17 +43967,32 @@ function syncApply(id,d){
     }else{
       let p;try{p=JSON.parse(d.v)}catch{return false}
       if(!p||p.id!==pid)return false;
-      SY.projectDeletes.delete(pid);SY.pushed[id]=d.v;
-      if(i>=0){if(JSON.stringify(PROJS[i])===d.v)return false;PROJS[i]=p}else PROJS.push(p);
+      const last=SY.pushed[id];SY.projectDeletes.delete(pid);SY.pushed[id]=d.v;
+      if(i>=0){
+        const here=syncLocalValue(id);if(here===d.v)return false;
+        const when=lsr(SMETA,{})[PKEY]||0,sure=!!known&&!known.del&&when>known.t,old=typeof last==='string'?last:sure&&known.h===syncHash(d.v)?d.v:null;
+        const changed=old!==null?here!==old:sure&&syncHash(here)!==known.h; // changed here and not sent yet
+        if(changed&&old===d.v){SY.queue.add(PKEY);syncSoon();return false}
+        if(changed){let b;try{b=old===null?undefined:JSON.parse(old)}catch{}
+          p=syncMix(b,PROJS[i],p,when>d.t);SY.queue.add(PKEY);syncSoon()}
+        else if(p.files&&!Object.keys(p.files).length&&JSON.stringify(PROJS[i]).length>400000)p.files=PROJS[i].files||p.files; // too big to send with its files
+        PROJS[i]=p;
+      }else PROJS.push(p);
     }
     rawSet(PKEY,JSON.stringify(PROJS));return 'proj';
   }
   if(!syncable(id))return false;
   if(id===COINS&&SY.user&&!CDB.on)return coinApply(d);
   const cur=localStorage.getItem(id),v=d.del?null:d.v;
-  if(cur===v){SY.pushed[id]=v;return false}
-  const m=lsr(SMETA,{});if((m[id]||0)>d.t){SY.queue.add(id);return false}
-  SY.pushed[id]=v;rawSet(id,v);m[id]=d.t;rawSet(SMETA,JSON.stringify(m));return id;
+  if(cur===v){SY.pushed[id]=v;syncSent(id,null);return false}
+  const m=lsr(SMETA,{}),both=syncBoth(id,v,(m[id]||0)>d.t);
+  if(both!==null&&both!==v){
+    SY.pushed[id]=v;syncBaseSet(id,v);SY.queue.add(id);syncSoon();
+    if(both===cur)return false;
+    rawSet(id,both);m[id]=Date.now();rawSet(SMETA,JSON.stringify(m));return id;
+  }
+  if(both===null&&(m[id]||0)>d.t){SY.queue.add(id);return false}
+  SY.pushed[id]=v;rawSet(id,v);syncSent(id,null);m[id]=d.t;rawSet(SMETA,JSON.stringify(m));return id;
 }
 /* reload what the open page holds in memory */
 function syncRefresh(ch){
@@ -43830,8 +44079,9 @@ async function syncStart(){
   };
   const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});extra.forEach(d=>{if(d.exists())remote[d.id]??=d.data();else if(localStorage.getItem(d.id)!==null)SY.queue.add(d.id)});
   if(part)for(const [id,value] of Object.entries(part.pushed)){if(!(id in SY.pushed))SY.pushed[id]=value;if(value===undefined&&!id.startsWith('proj~'))SY.queue.add(id)}
-  else{rawSet(SYNC_SINCE,null);rawSet(SYNC_KNOWN,'{}');syncKnownNew={}}
+  else{rawSet(SYNC_SINCE,null);syncKnownNew={}}
   for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+  if(!part)rawSet(SYNC_KNOWN,'{}'); // after the lines above: they need what was known before
   if(part)for(const [id,k] of Object.entries(part.known))remote[id]??={t:k.t,del:!!k.del};
   let needsMangaMigration=!!snap.metadata?.fromCache;
   if(!needsMangaMigration)migrateManga(remote,ch);
@@ -43877,7 +44127,7 @@ async function cdbPush(){
       for(const x of Object.keys(SY.pushed).filter(x=>x.startsWith('proj~')&&!seen.has(x.slice(5)))){if(await put(x,{del:true,t,dev:SDEV}))delete SY.pushed[x]}
       continue}
     const v=localStorage.getItem(k);if(SY.pushed[k]===v)continue;
-    if(await put(k,v==null?{del:true,t,dev:SDEV}:{v,t,dev:SDEV}))SY.pushed[k]=v;else SY.queue.add(k);
+    if(await put(k,v==null?{del:true,t,dev:SDEV}:{v,t,dev:SDEV})){SY.pushed[k]=v;syncSent(k,v)}else SY.queue.add(k);
   }
   CDB.busy=false;
   if(bad){syncStatus('Could not save to your claude.ai account. Will retry.');clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,15000)}
@@ -45874,7 +46124,7 @@ function ntOpenModal(startFilter='all'){
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
         <div class="nt-cfg-grp">
-          <span class="nt-cfg-lbl">🔥 Daily quiz reminder</span>
+          <span class="nt-cfg-lbl">🔔 Daily quiz reminder</span>
           <div class="nt-add-meta">${DQ_MINS.map(([m,l])=>`<button type="button" class="chip nt-pre${dqMin()===m?' on':''}" data-nt="set-dq" data-v="${m}" aria-pressed="${dqMin()===m}">${l}</button>`).join('')}</div>
         </div>
         <label class="nt-cfg-row"><span>Pause during semester break (Wk 10–11)</span><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}></label>
@@ -47537,12 +47787,14 @@ const ndIcon=(d,c='')=>`<svg class="d2-i ${c}" viewBox="0 0 24 24" aria-hidden="
 const ND_I={go:ndIcon('<path d="m9 6 6 6-6 6"/>'),pen:ndIcon('<path d="M4 20l1-4.5L16 4.5l3.500 3.500L8.500 19z"/>','pen'),tick:ndIcon('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),find:ndIcon('<circle cx="11" cy="11" r="6"/><path d="m15.500 15.500 4.500 4.500"/>'),bell:ndIcon('<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>'),plus:ndIcon('<path d="M12 5v14M5 12h14"/>'),x:ndIcon('<path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/>')};
 const ndEl=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 /* each module has one flat colour, the same on its book, quiz, classes and notes */
+const ndFirst=name=>String(name||'').trim().split(/[\s·:()\-]+/)[0].toUpperCase();
+/* a renamed module keeps its colour */
+function ndKeepColor(id,was){const n=ND_KNOWN[ndFirst(was)],saved=ls.get('amlq-book-colors',{})||{};if(n!=null&&saved[id]==null)ls.set('amlq-book-colors',{...saved,[id]:n})}
 function ndBook(id,name){
-  const first=String(name||id||'').trim().split(/[\s·:()\-]+/)[0].toUpperCase();
-  let n=ND_KNOWN[first];
+  let n=ND_KNOWN[ndFirst(name||id)];
   if(n==null){
     const saved=ls.get('amlq-book-colors',{})||{};n=saved[id];
-    if(n==null){const used=new Set(Object.values(saved));n=ND_COLORS.findIndex((_,i)=>!used.has(i));if(n<0)n=Object.keys(saved).length%ND_COLORS.length;ls.set('amlq-book-colors',{...saved,[id]:n})}
+    if(n==null){const used=new Set([...Object.values(saved),...(PROJS||[]).map(p=>ND_KNOWN[ndFirst(p.name)])]);n=ND_COLORS.findIndex((_,i)=>!used.has(i));if(n<0)n=Object.keys(saved).length%ND_COLORS.length;ls.set('amlq-book-colors',{...saved,[id]:n})}
   }
   const [c,dark]=ND_COLORS[n]||ND_COLORS[7];return `--c:${c};--t:${dark?'#171717':'#fff'}`;
 }
@@ -47578,7 +47830,7 @@ function ndTop(){
   if(head.closest('.d2-cover')||head.classList.contains('d2-cover'))return;
   const own=[...head.children].filter(x=>!x.matches('.backbtn,h1,h2,p,.project-strip,.set-tabs')&&!x.querySelector('h1,h2')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
   head.classList.add('d2-head');
-  bell?.remove();if(own){own.classList.add('d2-own');/* one small icon stays beside the title */const one=own.querySelectorAll('button,summary,a,select,input');if(one.length===1&&!own.textContent.trim()||head.matches('.top'))own.classList.add('d2-one');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
+  bell?.remove();if(own){own.classList.add('d2-own');/* one small icon stays beside the title */const one=own.querySelectorAll('button,summary,a,select,input');if(one.length===1&&!own.textContent.trim()||head.matches('.top')||own.querySelector('.tk-addm'))own.classList.add('d2-one');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
   /* tabs get a line of their own under the title */
   const tabs=[...head.children].find(x=>x.matches('.project-strip,.set-tabs'));if(tabs)head.after(tabs);
   if(signedOutVisitor())return;

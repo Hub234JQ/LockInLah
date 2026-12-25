@@ -6,12 +6,14 @@ const ndIcon=(d,c='')=>`<svg class="d2-i ${c}" viewBox="0 0 24 24" aria-hidden="
 const ND_I={go:ndIcon('<path d="m9 6 6 6-6 6"/>'),pen:ndIcon('<path d="M4 20l1-4.5L16 4.5l3.500 3.500L8.500 19z"/>','pen'),tick:ndIcon('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),find:ndIcon('<circle cx="11" cy="11" r="6"/><path d="m15.500 15.500 4.500 4.500"/>'),bell:ndIcon('<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4"/>'),plus:ndIcon('<path d="M12 5v14M5 12h14"/>'),x:ndIcon('<path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/>')};
 const ndEl=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 /* each module has one flat colour, the same on its book, quiz, classes and notes */
+const ndFirst=name=>String(name||'').trim().split(/[\s·:()\-]+/)[0].toUpperCase();
+/* a renamed module keeps its colour */
+function ndKeepColor(id,was){const n=ND_KNOWN[ndFirst(was)],saved=ls.get('amlq-book-colors',{})||{};if(n!=null&&saved[id]==null)ls.set('amlq-book-colors',{...saved,[id]:n})}
 function ndBook(id,name){
-  const first=String(name||id||'').trim().split(/[\s·:()\-]+/)[0].toUpperCase();
-  let n=ND_KNOWN[first];
+  let n=ND_KNOWN[ndFirst(name||id)];
   if(n==null){
     const saved=ls.get('amlq-book-colors',{})||{};n=saved[id];
-    if(n==null){const used=new Set(Object.values(saved));n=ND_COLORS.findIndex((_,i)=>!used.has(i));if(n<0)n=Object.keys(saved).length%ND_COLORS.length;ls.set('amlq-book-colors',{...saved,[id]:n})}
+    if(n==null){const used=new Set([...Object.values(saved),...(PROJS||[]).map(p=>ND_KNOWN[ndFirst(p.name)])]);n=ND_COLORS.findIndex((_,i)=>!used.has(i));if(n<0)n=Object.keys(saved).length%ND_COLORS.length;ls.set('amlq-book-colors',{...saved,[id]:n})}
   }
   const [c,dark]=ND_COLORS[n]||ND_COLORS[7];return `--c:${c};--t:${dark?'#171717':'#fff'}`;
 }
@@ -47,7 +49,7 @@ function ndTop(){
   if(head.closest('.d2-cover')||head.classList.contains('d2-cover'))return;
   const own=[...head.children].filter(x=>!x.matches('.backbtn,h1,h2,p,.project-strip,.set-tabs')&&!x.querySelector('h1,h2')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
   head.classList.add('d2-head');
-  bell?.remove();if(own){own.classList.add('d2-own');/* one small icon stays beside the title */const one=own.querySelectorAll('button,summary,a,select,input');if(one.length===1&&!own.textContent.trim()||head.matches('.top'))own.classList.add('d2-one');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
+  bell?.remove();if(own){own.classList.add('d2-own');/* one small icon stays beside the title */const one=own.querySelectorAll('button,summary,a,select,input');if(one.length===1&&!own.textContent.trim()||head.matches('.top')||own.querySelector('.tk-addm'))own.classList.add('d2-one');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
   /* tabs get a line of their own under the title */
   const tabs=[...head.children].find(x=>x.matches('.project-strip,.set-tabs'));if(tabs)head.after(tabs);
   if(signedOutVisitor())return;

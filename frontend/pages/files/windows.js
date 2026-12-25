@@ -189,7 +189,7 @@ async function fxRevertOffice(path){
   const was=FX.officeOrig?.get(path);if(!was)return;
   try{await FX.src.write(path,new Blob([was]));FX.officeOrig.delete(path);FX.draft=null;fxShow(path,false)}catch(e){showModal('Not reverted','Close the file in PowerPoint or Word, then try again. '+(e?.message||''),'OK',()=>{})}
 }
-addEventListener('beforeunload',e=>{if(FX.draft?.office&&FX.draft.dirty)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(FX.draft?.dirty){fxAutoSave(true);e.preventDefault()}});
 async function fxOffice(f,name){
   if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
   const zip=await JSZIP.loadAsync(f),xml=async p=>{const e=zip.file(p);return e?new DOMParser().parseFromString(await e.async('text'),'application/xml'):null};
@@ -256,9 +256,9 @@ async function fxAction(a,b){
     if(p){FX.open.add(p);let acc='';for(const seg of p.split('/')){acc=acc?acc+'/'+seg:seg;FX.open.add(acc);await fxKids(acc)}}
     FX.sideOff=false;FX.mobHide=false;fxDraw();return;
   }
-  if(a==='fx-tab'){if(FX.draft?.dirty&&FX.draft.path!==p)await fxSaveActive(true);FX.editMode='view';FX.xlsxSheet=0;return fxShow(p)}
+  if(a==='fx-tab'){if(FX.draft?.dirty&&FX.draft.path!==p&&!await fxSaveActive(true))return;FX.editMode='view';FX.xlsxSheet=0;return fxShow(p)}
   if(a==='fx-tab-close'){
-    if(FX.draft?.dirty&&FX.draft.path===p)await fxSaveActive(true);
+    if(FX.draft?.dirty&&FX.draft.path===p&&!await fxSaveActive(true))return;
     FX.tabs=FX.tabs.filter(x=>x!==p);
     if(FX.sel===p){FX.sel=FX.tabs[FX.tabs.length-1]||'';FX.draft=null;FX.editMode='view'}
     fxSavePrefs();return fxDraw();
@@ -275,7 +275,7 @@ async function fxAction(a,b){
     return;
   }
   if(a==='fx-dir'){if(FX.open.has(p))FX.open.delete(p);else{FX.open.add(p);await fxKids(p)}return fxRefreshTree()}
-  if(a==='fx-file'){if(FX.draft?.dirty&&FX.draft.path!==p)await fxSaveActive(true);FX.sel=p;FX.editMode='view';FX.xlsxSheet=0;document.querySelectorAll('.fx-item.on').forEach(x=>x.classList.remove('on'));b.closest('.fx-item')?.classList.add('on');return fxShow(p)}
+  if(a==='fx-file'){if(FX.draft?.dirty&&FX.draft.path!==p&&!await fxSaveActive(true))return;FX.sel=p;FX.editMode='view';FX.xlsxSheet=0;document.querySelectorAll('.fx-item.on').forEach(x=>x.classList.remove('on'));b.closest('.fx-item')?.classList.add('on');return fxShow(p)}
 }
 
 async function fxGetChatContext(){

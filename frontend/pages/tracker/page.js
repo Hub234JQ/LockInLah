@@ -19,7 +19,7 @@ function trackerPage(){
   let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">
     ${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}
     <input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><input type="file" id="tk-checklist-html" accept=".html,.htm,text/html" aria-label="Choose HTML checklist" hidden>
-    <details class="xio tk-addm"><summary class="btn" aria-label="Add tracker">＋ Add tracker</summary><div class="pf-menu" role="menu">
+    <details class="xio tk-addm"><summary class="btn" title="Add tracker" aria-label="Add tracker">＋<span class="tk-addl"> Add tracker</span></summary><div class="pf-menu" role="menu">
       <button role="menuitem" data-tk="new">New tracker</button><button role="menuitem" data-a="lf-tk-open">From project folder</button><button role="menuitem" data-tk="import-files">Choose files</button><button role="menuitem" data-tk="checklist-import">Import HTML checklist</button><button role="menuitem" data-tk="imp-open">Import chat or notes</button>
     </div></details></div></div>`;
   /* one-tap switch between this project's trackers (team tracker first, then each person), same look as the project strip */
@@ -38,7 +38,7 @@ function trackerPage(){
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
   if(!p&&LF.tkBusy){app.innerHTML=h;return}
   if(!p){
-    app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 0">Use Add tracker to start from a folder, import a checklist, or create your own.</p></section>`;
+    app.innerHTML=TK.form?h:h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">It keeps what you did each week, what is left, and your project files in one place.</p><div class="row"><button type="button" class="btn" data-tk="new">New tracker</button><button type="button" class="btn alt" data-tk="imp-open">Import chat or notes</button></div></section>`;
     return;
   }
   const all=tkWeeks(p.steps).flatMap(g=>g.items),num=new Map(all.map((s,i)=>[s.id,i+1]));

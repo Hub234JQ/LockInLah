@@ -129,6 +129,8 @@ function obsidianRows(state){
 function obsMdInline(raw){
   const codeSlots=[];
   let s=String(raw||'').replace(/`([^`\n]+)`/g,(_,c)=>{codeSlots.push('<code>'+esc(c)+'</code>');return '\x00C'+(codeSlots.length-1)+'\x00'});
+  /* formulas: a price such as $5 or $10 is not one */
+  s=s.replace(/\$\$([^$\n]+)\$\$|(^|[^\\$\w])\$(?=[^\s$])((?:\\.|[^$\\\n])*[^\s\\$]|[^\s$])\$(?![\d$])/g,(_,b,pre,t)=>{codeSlots.push(texHTML(b||t,!!b));return (pre||'')+'\x00C'+(codeSlots.length-1)+'\x00'});
   s=esc(s);
   /* Obsidian embedded image ![[image.png|400]] */
   s=s.replace(/!\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g,(_,tgt,opt)=>{
@@ -234,8 +236,16 @@ function obsMd(raw){
       i++;const buf=[];
       while(i<lines.length&&!/^```/.test(lines[i].trim())){buf.push(lines[i]);i++}
       if(i<lines.length)i++;
-      blocks.push({type:'html',html:`<pre><code>${esc(buf.join('\n'))}</code></pre>`});
+      blocks.push({type:'html',html:`<div class="obs-code"><pre><code>${esc(buf.join('\n'))}</code></pre><button type="button" class="obs-copy" data-obs-copy title="Copy code" aria-label="Copy code">${ic('copy')}</button></div>`});
       continue;
+    }
+    if(/^\$\$/.test(l.trim())){
+      /* $$ … $$ over one or more lines. No closing $$: show the lines as they are */
+      const one=/^\$\$(.+)\$\$$/.exec(l.trim());let end=i;if(!one){end=i+1;while(end<lines.length&&!/\$\$\s*$/.test(lines[end])&&lines[end].trim())end++}
+      if(one||end<lines.length&&lines[end].trim()){
+        const tex=one?one[1]:[l.trim().slice(2),...lines.slice(i+1,end),lines[end].replace(/\$\$\s*$/,'')].join('\n');
+        blocks.push({type:'html',html:`<div class="obs-mathbox">${texHTML(tex,true)}</div>`});i=end+1;continue;
+      }
     }
     const hm=/^(#{1,6})\s+(.*)$/.exec(l.trim());
     if(hm){blocks.push({type:'head',lv:hm[1].length,lineIdx:i,text:hm[2]});i++;continue}
@@ -264,7 +274,7 @@ function obsMd(raw){
     }
     if(isListLine(l)){blocks.push({type:'html',html:parseListBlock()});continue}
     const pl=[];
-    while(i<lines.length&&lines[i].trim()&&!/^```/.test(lines[i].trim())&&!/^#{1,6}\s+/.test(lines[i].trim())&&!/^\s*>\s?/.test(lines[i])&&!isListLine(lines[i])&&!(lines[i].includes('|')&&i+1<lines.length&&isTableSep(lines[i+1]))){
+    while(i<lines.length&&lines[i].trim()&&!/^```/.test(lines[i].trim())&&(!pl.length||!/^\$\$/.test(lines[i].trim()))&&!/^#{1,6}\s+/.test(lines[i].trim())&&!/^\s*>\s?/.test(lines[i])&&!isListLine(lines[i])&&!(lines[i].includes('|')&&i+1<lines.length&&isTableSep(lines[i+1]))){
       pl.push({idx:i,txt:lines[i]});i++;
     }
     blocks.push({type:'html',html:`<p>${pl.map(x=>`<span class="obs-pl" data-obs-edit-line="${x.idx}" data-obs-edit-kind="text" title="Click to edit">${obsMdInline(x.txt)}</span>`).join('<br>')}</p>`});
@@ -382,6 +392,8 @@ function obsBindMdInteractions(root,state){
         return;
       }
     }
+    const cpb=ev.target.closest('[data-obs-copy]');
+    if(cpb){ev.preventDefault();ev.stopPropagation();const t=cpb.parentElement.querySelector('code')?.textContent||'';navigator.clipboard?.writeText(t).then(()=>{cpb.innerHTML=ic('check');setTimeout(()=>{cpb.innerHTML=ic('copy')},1400)},()=>{});return}
     const hf=ev.target.closest('[data-obs-hfold]');
     if(hf){ev.preventDefault();ev.stopPropagation();hf.closest('.obs-sec')?.classList.toggle('folded');return}
     const f=ev.target.closest('[data-obs-fold],.obs-dots');

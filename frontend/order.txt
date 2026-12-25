@@ -128,6 +128,7 @@ frontend/pages/timetable/event-details.js
 frontend/pages/timetable/page.js
 frontend/pages/files/linked-notes.js
 frontend/pages/files/note-pictures.js
+frontend/pages/files/formulas.js
 frontend/pages/files/note-editor.js
 frontend/pages/files/explorer.js
 frontend/pages/files/tree.js
@@ -162,6 +163,7 @@ frontend/pages/shared/quick-search.js
 frontend/pages/shared/sidebar.js
 frontend/pages/shared/phone-menu.js
 frontend/pages/shared/page-actions.js
+frontend/pages/account/merge-changes.js
 frontend/pages/account/live-sync.js
 frontend/pages/account/claude-app.js
 frontend/pages/account/sign-in.js

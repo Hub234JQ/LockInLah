@@ -1,0 +1,11 @@
+// Formulas in notes (frontend/pages/files/formulas.js)
+const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path'),vm=require('vm');
+const box={esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])};
+vm.createContext(box);vm.runInContext(fs.readFileSync(path.join(__dirname,'../frontend/pages/files/formulas.js'),'utf8')+';globalThis.tex=texHTML',box);
+const body=(s,b)=>box.tex(s,b).replace(/^<math[^>]*><mrow>|<\/mrow><\/math>$/g,'');
+const balanced=h=>{const st=[];for(const m of h.matchAll(/<(\/?)([a-z]+)[^>]*?(\/?)>/g)){if(m[3])continue;if(m[1])assert.equal(st.pop(),m[2],h);else st.push(m[2])}assert.equal(st.length,0,h)};
+test('powers and small numbers below',()=>{assert.equal(body('x^2'),'<msup><mi>x</mi><mn>2</mn></msup>');assert.equal(body('x_i^2'),'<msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup>')});
+test('fractions and roots',()=>{assert.equal(body('\\frac{a}{b}'),'<mfrac><mi>a</mi><mi>b</mi></mfrac>');assert.match(body('\\sqrt[3]{x}'),/<mroot><mi>x<\/mi><mn>3<\/mn><\/mroot>/)});
+test('a sum on its own line has its limits above and below',()=>{assert.match(body('\\sum_{i=1}^{n} x_i',true),/<munderover><mo>∑<\/mo>/);assert.match(body('\\sum_{i=1}^{n} x_i'),/<msubsup><mo>∑/)});
+test('everyday machine learning formulas are well formed',()=>{for(const s of ['\\sigma(z)=\\frac{1}{1+e^{-z}}','L=-\\frac{1}{N}\\sum_{i=1}^{N}\\left[y_i\\log(\\hat{y}_i)+(1-y_i)\\log(1-\\hat{y}_i)\\right]','\\theta := \\theta-\\alpha\\nabla_\\theta J(\\theta)','\\mathbf{w}^T\\mathbf{x}+b \\geq 0','f(x)=\\begin{cases}x & x>0\\\\ 0 & \\text{otherwise}\\end{cases}','A=\\begin{bmatrix}1&2\\\\3&4\\end{bmatrix}','\\begin{aligned}a&=b+c\\\\&=d\\end{aligned}','P(A\\mid B)=\\frac{P(B\\mid A)P(A)}{P(B)}','\\mathbb{R}^{n\\times m}','\\text{Precision}=\\frac{TP}{TP+FP}','\\operatorname{softmax}(z)_i','\\boldsymbol{\\beta}','\\lVert x\\rVert_2',"f''(x)"]){balanced(box.tex(s,true));balanced(box.tex(s))}});
+test('unfinished or odd text never hangs and never makes a tag',()=>{for(const s of ['\\frac{a','{{{{','}}}','^','_','\\begin{matrix}a&b','\\left(','&&&','\\sqrt[','\\unknown{x}','<img src=x onerror=alert(1)>','\\text{<b>x</b>}','a'.repeat(3000),'{'.repeat(500),'\\begin{<b>}x\\end{<b>}']){const h=box.tex(s,true);assert.doesNotMatch(h,/<img|<b>/);balanced(h)}});
