@@ -16,7 +16,15 @@ const kmButtonLabel=()=>{const count=kmInputs().length;return ic('mic')+(count==
 const kmButton=()=>`<button type="button" class="chip km-btn${kmInputs().length?' on':''}" data-a="km-pair">${kmButtonLabel()}</button>`;
 let kmLastCount=0;
 const kmPairURL=(code,player=0)=>LIVE_SITE+'?mic='+encodeURIComponent(code)+(player?'&p='+player:'');
-const kmAudioModule=()=>import('./frontend/js/phone-audio-relay.js?v=4');
+const kmAudioModule=()=>import('./frontend/js/phone-audio-relay.js?v=5');
+/* the phone remembers its pairing in this tab only, so a refresh can join again without a new code */
+const KM_BACK='lil-mic-back';
+const kmBack=code=>{try{const b=JSON.parse(sessionStorage.getItem(KM_BACK)||'null');return b?.code===code&&Date.now()-b.at<2*3600000?b.config:null}catch{return null}};
+const kmForget=()=>{try{sessionStorage.removeItem(KM_BACK)}catch{}};
+/* opening K Sing wakes the Phone Mic service, so the window is ready sooner. Once in 4 minutes at most, and only if this account uses one. */
+async function kmWake(){
+  try{if(!SY.user||SY.user.isAnonymous||!liveAccess())return;const config=await kmRelayConfig();if(config)await (await kmAudioModule()).wakePhoneAudio(config)}catch{}
+}
 const kmSettingsKey=owner=>'lil-phone-audio:'+owner;
 async function kmRelayConfig(){
   const owner=SY.user?.uid;
@@ -135,7 +143,7 @@ async function kmStartRelayHost(session,ref,room,config,active,pending,fail){
       if(!active())return;
       if(state==='ended'){fail('Phone Mic ended. Start a new pairing.');return}
       if(state==='connected')kmAttachHostAudio(session,relay.stream);
-      pending(state==='connected'?'connected':'Audio interrupted. Reconnecting through the relay…');
+      pending(state==='connected'?'connected':'The phone is asleep or on another page. It joins again by itself when you open it.');
       kmPaintButtons();
     });
     if(!active())return;
@@ -181,7 +189,7 @@ async function kmStartHost(session=KM){
     const config=session.meterContext?await kmRelayConfig():null;
     if(!active())return;
     if(config){
-      pending('Opening a Phone Mic relay room…');
+      session.wakeAt=Date.now();pending('Getting Phone Mic ready…');
       try{
         await kmStartRelayHost(session,ref,room,config,active,pending,fail);
         return;
@@ -234,14 +242,14 @@ async function kmStartHost(session=KM){
     pending('waiting');
   }catch(error){
     fail(error?.code==='permission-denied'?'This site could not create a Phone Mic room. Check sign-in and the Firestore rules.':
-      [403,429].includes(error?.status)?error.message:'Could not open Phone Mic. Check the hosted connection and try again.');
+      [403,429].includes(error?.status)?error.message:error?.code==='phone-audio-asleep'?'The Phone Mic service is not answering. Try again in a minute.':'Could not open Phone Mic. Check your internet and try again.');
   }
 }
 function kmRenderModal(){
   const bd=document.getElementById('km-bd');if(!bd)return;
   const session=kmSlots[kmSelected],url=kmPairURL(session.code,kmSelected+1);
   const n=kmSelected+1,on=session.status==='connected',other=kmSlots[1-kmSelected];
-  const busy=['waiting','Creating a pairing link…','Opening a Phone Mic relay room…','Phone found. Connecting audio…'].includes(session.status);
+  const busy=['waiting','Creating a pairing link…','Getting Phone Mic ready…','Phone found. Connecting audio…','The phone is asleep or on another page. It joins again by itself when you open it.'].includes(session.status);
   const sound=session.relay&&session.meterContext?.state!=='running'?'<button type="button" class="btn" data-km="audio">Allow sound from the phone</button>':'';
   bd.innerHTML=`<div class="ov-mcard km-card" role="dialog" aria-modal="true" aria-label="Phone Mic">
     <div class="ov-mhead"><h3>Phone Mic</h3><button type="button" class="ov-mx" data-km="close" aria-label="Close">✕</button></div>
@@ -256,7 +264,7 @@ function kmRenderModal(){
         ${session.code?`<div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div>`:''}
         <div class="km-steps">${session.code?`<ol><li>Scan this with <b>Player ${n}'s</b> phone camera.</li><li>Tap <b>Start Mic</b> and allow the microphone.</li></ol>
           <div class="km-code"><span class="mut">Code</span><b class="mic-code">${esc(session.code)}</b></div>`:''}
-          <p class="km-status" role="status">${busy?'<span class="km-dot" aria-hidden="true"></span>':''}${session.status==='waiting'?'Waiting for the phone…':esc(session.status)}</p>${sound}
+          <p class="km-status" role="status">${busy?'<span class="km-dot" aria-hidden="true"></span>':''}${session.status==='waiting'?'Waiting for the phone…':esc(session.status)}</p>${session.status==='Getting Phone Mic ready…'?`<div class="km-wake" aria-hidden="true"><i style="--d:-${Math.round((Date.now()-session.wakeAt)/1000)}s"></i></div><p class="mut km-tip">The first time can take up to a minute. It carries on by itself, so there is no need to refresh.</p>`:''}${sound}
           ${kmSelected===0?'<p class="mut km-tip">No phone? Player 1 sings into this laptop\'s mic.</p>':''}</div>
       </div>
       <div class="ov-mfoot">${SY.user&&!SY.user.isAnonymous?'<button type="button" class="km-link" data-km="conn">Connection settings</button>':''}<div class="ov-mfoot-r">${session.code?'<button type="button" class="chip" data-km="copy">Copy link</button>':''}${busy?'':'<button type="button" class="btn" data-km="new">Try again</button>'}</div></div>`}
@@ -395,7 +403,7 @@ function micRemotePage(code){
     <header class="mic-remote-top"><h2>${known?'Player '+player:'Phone Mic'}</h2><button type="button" class="chip" id="km-exit">Exit</button></header>
     <section class="mic-remote-card" aria-label="Microphone">
       <div class="pm-stage"><canvas id="km-wave" class="pm-wave" aria-hidden="true"></canvas>${PM_MIC}<button type="button" id="km-tap" class="pm-tap" aria-label="Start Mic"></button></div>
-      <div role="status" class="pm-status"><h3 id="km-state">Ready to sing</h3><p id="km-rst" class="mut">Tap the mic to start.</p></div>
+      <div role="status" class="pm-status"><h3 id="km-state">Ready to sing</h3><p id="km-rst" class="mut">${kmBack(c)?'Tap the mic to join again.':'Tap the mic to start.'}</p></div>
       <div class="mic-remote-actions">
         <button type="button" class="btn" id="km-go">Start Mic</button>
         <button type="button" class="chip" id="km-mute" aria-pressed="false" hidden>Mute</button>
@@ -423,7 +431,7 @@ function micRemotePage(code){
   const leave=async()=>{
     if(node('km-exit').disabled)return;
     node('km-exit').disabled=true;
-    PENDING_MIC=null;
+    PENDING_MIC=null;kmForget();
     await Promise.race([kmClose(KM_REMOTE),new Promise(resolve=>setTimeout(resolve,1000))]);
     const url=new URL(location.href);url.searchParams.delete('mic');url.searchParams.delete('p');
     location.replace(url.href);
@@ -434,7 +442,7 @@ function micRemotePage(code){
     event.preventDefault();
     const next=node('km-code-input').value.trim().toUpperCase();
     if(!/^[A-Z0-9]{6}$/.test(next))return;
-    await kmClose(KM_REMOTE);
+    kmForget();await kmClose(KM_REMOTE);
     if(start.isConnected&&!node('km-exit').disabled){const url=new URL(location.href);url.searchParams.delete('p');history.replaceState(history.state,'',url.href);PENDING_MIC=next;micRemotePage(next)}
   };
   start.onclick=async()=>{
@@ -444,6 +452,8 @@ function micRemotePage(code){
     try{
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('Open this pairing link in a browser with microphone access over HTTPS.');
       const step=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
+      const back=kmBack(c);let room=back?{relay:true}:null,fs,ref;
+      if(!back){
       await step(syncLoad(),15000,'Could not load the app (step 1). Check your connection and tap Try again.');
       if(!current())return;
       if(!SY.auth||!SY.fs||!SY.db)throw new Error('Could not load sign-in. Check your connection and retry.');
@@ -453,13 +463,13 @@ function micRemotePage(code){
       const user=SY.auth.currentUser||(await step(SY.au.signInAnonymously(SY.auth),12000,'Guest sign-in timed out (step 3). Turn off Private Browsing or content blockers, then try again.')).user;
       if(!current())return;
       show('Connecting','Finding the host…');
-      const fs=SY.fs,ref=fs.doc(SY.db,'micRooms',c);
-      let room;
+      fs=SY.fs;ref=fs.doc(SY.db,'micRooms',c);
       try{room=(await step(fs.getDocFromServer(ref),10000,'slow')).data()}
       catch(e){if(e?.message!=='slow')throw e;room=(await step(fs.getDoc(ref),10000,'Could not reach the pairing service. Check your internet connection, then try again.')).data()}
       if(!current())return;
       if(!room||room.phone){
         void kmClose(KM_REMOTE);inactive(false);show('New code needed','Ask the host for a fresh pairing code or link.');return;
+      }
       }
       show('Microphone permission','Allow access to continue.');
       const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
@@ -467,7 +477,7 @@ function micRemotePage(code){
       KM_REMOTE.localStream=stream;
       const fail=message=>{
         if(!current())return;
-        void kmClose(KM_REMOTE);inactive(false);show('Disconnected',message+' Ask the host for a new code.');
+        kmForget();void kmClose(KM_REMOTE);inactive(false);show('Disconnected',message+' Ask the host for a new code.');
       };
       const connected=()=>show(KM_REMOTE.muted?'Muted':'Connected',
         KM_REMOTE.muted?'Tap the mic when you’re ready to sing.':'Sing into your phone. Keep this page open; the screen stays on.');
@@ -476,6 +486,8 @@ function micRemotePage(code){
         if(!ctx?.audioWorklet)throw new Error('Open this link in Safari or Chrome to use the Phone Mic relay.');
         const audio=await kmAudioModule();
         if(!current())return;
+        let config=back;
+        if(!back){
         const relayRef=fs.doc(ref,'relayConfig','connection');
         await fs.runTransaction(SY.db,async tx=>{
           const roomNow=(await tx.get(ref)).data();
@@ -485,15 +497,17 @@ function micRemotePage(code){
         });
         if(!current()){void kmDeleteRoom(ref,relayRef);return}
         Object.assign(KM_REMOTE,{ref,relayRef});
-        const config=(await fs.getDocFromServer(relayRef)).data();
+        config=(await fs.getDocFromServer(relayRef)).data();
         if(!current())return;
+        try{sessionStorage.setItem(KM_BACK,JSON.stringify({code:c,config,at:Date.now()}))}catch{}
+        }
         const relay=await audio.sendPhoneAudio(config,ctx,stream,relayState=>{
           if(!current())return;
           if(relayState==='ended'){fail('The Phone Mic relay ended.');return}
           KM_REMOTE.status=relayState;
           if(relayState==='connected'){
             clearTimeout(KM_REMOTE.timer);connected();
-          }else show('Reconnecting','Keep this screen open while the relay recovers.');
+          }else show('Reconnecting','This takes a few seconds. No new code is needed.');
         },current);
         if(!current()){void relay?.close();return}
         KM_REMOTE.relay=relay;
@@ -579,12 +593,12 @@ function micRemotePage(code){
     mute.textContent=KM_REMOTE.muted?'Unmute':'Mute';mute.setAttribute('aria-pressed',String(KM_REMOTE.muted));
     if(KM_REMOTE.status==='connected'||KM_REMOTE.pc?.connectionState==='connected')show(KM_REMOTE.muted?'Muted':'Connected',KM_REMOTE.muted?'Tap the mic when you’re ready to sing.':'Sing into your phone. Keep this page open; the screen stays on.');
   };
-  stop.onclick=()=>{void kmClose(KM_REMOTE);inactive(false);show('Disconnected','Use a fresh code to connect again.')};
+  stop.onclick=()=>{kmForget();void kmClose(KM_REMOTE);inactive(false);show('Disconnected','Use a fresh code to connect again.')};
 }
 
 window.addEventListener('pagehide',event=>{
   if(event.persisted)return; /* the page is only paused, not closed */
-  if(VIEW==='mic-remote')void kmClose(KM_REMOTE);
+  if(VIEW==='mic-remote'&&!KM_REMOTE.relay)void kmClose(KM_REMOTE); /* with the relay, a refreshed phone joins the same pairing again */
   for(const session of kmSlots)if(session.relay)void kmClose(session);
 });
 

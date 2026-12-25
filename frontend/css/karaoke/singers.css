@@ -1,0 +1,38 @@
+/* K Sing Pitch Match panel: rock-steady layout (zero jumping/bouncing) + polished HUD */
+#kk-voice-status{flex:1 0 100%;display:block;min-height:20px;line-height:20px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#kk-voice-panel{display:grid;gap:8px;margin-top:6px}
+#kk-voice-panel[hidden]{display:none}
+#kk-voice-status:empty{display:none}
+.kk-p1{--p:light-dark(#1d5fe0,#6ea8ff)}.kk-p2{--p:light-dark(#7c3aed,#c79bff)}
+strong.kk-p1,strong.kk-p2{color:var(--p)}
+.kk-match-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:34px}.kk-match-head>b{font:600 16px/1.2 'Space Grotesk',Inter,sans-serif}.kk-match-head>span{font-size:12.5px;flex:1;min-width:0}.kk-match-head .chip{flex:none;min-height:32px;padding:4px 10px;font-size:12.5px}
+.kk-singer{display:grid;grid-template-columns:150px 52px minmax(0,1fr) 72px;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--p) 9%,var(--bg));font-variant-numeric:tabular-nums}.kk-singer[hidden]{display:none}
+.kk-singer-id{display:grid;gap:3px;min-width:0}.kk-singer-id b{color:var(--p);font-size:14px}.kk-singer-id small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kk-singer-note{font:700 22px/1 'Space Grotesk',Inter,sans-serif;color:var(--p);text-align:center}
+.kk-singer .kk-tuner-dot{background:var(--mut);box-shadow:none}.kk-singer .kk-tuner-dot.ok{background:var(--p)}.kk-singer .kk-tuner-dot.off{background:transparent;border:3px solid var(--p)}
+.kk-level{display:block;height:4px;border-radius:9px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden}.kk-level i{display:block;height:100%;width:0;border-radius:9px;background:var(--p);transition:width .08s linear}
+@media(max-width:600px){.kk-singer{grid-template-columns:minmax(0,1fr) auto 64px;gap:8px 12px}.kk-singer .kk-tuner{grid-column:1/-1;grid-row:2}}
+.km-btn{display:inline-flex;align-items:center;gap:6px}
+#km-bd:focus{outline:none}.km-card{max-width:560px}
+.km-players{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.km-player{display:grid;gap:4px;margin:0;min-width:0;text-align:left;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}.km-player b{color:var(--p);font-size:15px}.km-player small{font-size:12.5px;color:var(--mut)}
+.km-player[aria-pressed=true]{border-color:var(--p);background:color-mix(in srgb,var(--p) 14%,var(--bg))}.km-player:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.km-pair{display:flex;align-items:center;gap:20px;padding:6px 0}.km-pair .mic-qr{margin:0;flex:none}.km-steps{display:grid;gap:12px;min-width:0;flex:1}.km-steps ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;line-height:1.45}.km-steps p{margin:0}
+.km-code{display:flex;align-items:baseline;gap:10px;font-size:13px}.km-code .mic-code{color:var(--p);margin:0;font-size:24px;letter-spacing:4px}
+.km-status{display:flex;align-items:center;gap:8px;font-size:13.5px}.km-tip{font-size:12.5px}.km-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--p);animation:km-pulse 1.2s ease-in-out infinite}@keyframes km-pulse{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.km-dot{animation:none}}
+.km-done{display:grid;gap:8px;padding:10px 0;font-size:14px}.km-done>b{color:var(--p);font-size:16px}.km-mon{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.km-link{background:none;border:0;padding:6px 0;color:var(--mut);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+@media(max-width:520px){.km-pair{flex-direction:column;gap:12px}.km-steps{width:100%}}
+#kk-voice-panel .kk-hud{align-items:center;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--zone) 75%,var(--bg));border:1px solid var(--line);font-variant-numeric:tabular-nums}
+#kk-hud-note{min-width:64px;text-align:center;flex:none;font-variant-numeric:tabular-nums}
+#kk-hud-acc{min-width:68px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+#kk-hud-dot{transition:left .08s linear,background-color .14s ease}
+#kk-track-status{min-height:20px;line-height:20px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+/* the service behind Phone Mic can need a minute to wake up */
+.km-wake{height:4px;border-radius:4px;background:var(--line);overflow:hidden}.km-wake i{display:block;height:100%;width:100%;transform-origin:left;background:var(--p);animation:kmWake 70s cubic-bezier(.2,.6,.3,1) both;animation-delay:var(--d,0s)}@keyframes kmWake{from{transform:scaleX(.02)}to{transform:scaleX(.96)}}
+/* Options while singing: a button that opens a tidy panel */
+.kk-sing-options{margin:12px 0 0}.kk-sing-options>summary{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:8px;font-size:14.5px;font-weight:600;cursor:pointer;list-style:none}.kk-sing-options>summary::-webkit-details-marker{display:none}
+.kk-sing-options>summary::after{content:'';width:7px;height:7px;margin:-3px 2px 0;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}.kk-sing-options[open]>summary::after{margin-top:4px;transform:rotate(225deg)}.kk-sing-options>summary:hover{border-color:var(--ink)}
+.kk-sing-options[open]>.kk-practice-bar{margin-top:10px}#kk-voice-panel{margin-top:14px}
+.kk-singer .kk-tuner-lbl,.kk-singer .kk-hud-acc small{font-size:12px}
+@media(max-width:600px){.kk-match-head>b{flex:1}.kk-match-head>span{order:3;flex:1 0 100%}}

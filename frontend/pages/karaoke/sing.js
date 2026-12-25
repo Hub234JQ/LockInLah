@@ -145,7 +145,7 @@ async function kkStart(){
 }
 function kkStop(){
   const run=KK.run;if(!run)return;
-  KK.run=null;cancelAnimationFrame(run.raf);
+  KK.run=null;cancelAnimationFrame(run.raf);if(MUSICOPEN)setTimeout(updateMusicControls);
   if(run.manualLyrics)KK.lyrOff=kkSavedOffset(KK.track);
   if(run.video){
     clearTimeout(run.readyTimer);

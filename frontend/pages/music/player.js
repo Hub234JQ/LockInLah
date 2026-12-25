@@ -316,9 +316,9 @@ function updateMusicControls(){
   /* a song from this laptop or Spotify is showing: hide search and queue until asked */
   {const q=document.querySelector('#music-body .music-queue-section');if(q)q.classList.toggle('ext',laptopMode()&&!musicSearchOpen)}
   const art=document.getElementById('music-art');
-  if(art){const ytid=laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
+  if(art){const sing=kkNow(),ytid=sing?sing.videoId:laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
     const curThumb=current?(current.thumb||(current.videoId?'https://i.ytimg.com/vi/'+encodeURIComponent(current.videoId)+'/mqdefault.jpg':'')):'';
-    const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&(!isMusicVideo(current)||musicIsPinned())?hiThumb(curThumb):'';
+    const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':sing?sing.art:laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&(!isMusicVideo(current)||musicIsPinned())?hiThumb(curThumb):'';
     const safeUrl=safeMediaUrl(url);
     art.hidden=!safeUrl;if(safeUrl&&art.dataset.want!==safeUrl){art.dataset.want=safeUrl;art.setAttribute('src',safeUrl)}}
   if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
@@ -332,7 +332,7 @@ function updateMusicControls(){
     const seekable=!sp&&t.canSeek&&t.duration>0;
     document.getElementById('music-prev').disabled=t.canPrevious===false&&!seekable;
     document.getElementById('music-next').disabled=t.canNext===false&&!seekable;
-    document.getElementById('music-status').textContent=lf?(t.recent?'Recent Spotify listen from ListenBrainz. Live playback is unavailable.':'Now playing on Spotify via ListenBrainz. Control playback in Spotify.'):sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+' in '+(t.app||'an app on this laptop');
+    document.getElementById('music-status').textContent=lf?(t.recent?'Recent Spotify listen from ListenBrainz. Live playback is unavailable.':'Now playing on Spotify via ListenBrainz. Control playback in Spotify.'):t.source==='ksing'?(t.playing?'Playing':'Paused')+' in K Sing. These buttons control it.':sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+' in '+(t.app||'an app on this laptop');
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
@@ -422,7 +422,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else musicAction(action,id);
 }
 function musicAction(action,id){
-  if(['toggle','next','previous'].includes(action)&&laptopMode()){const t=extTrack();if(t.source==='listenbrainz')return;if(t.source==='spotify'){spotControl(action);return}
+  if(['toggle','next','previous'].includes(action)&&laptopMode()){const t=extTrack();if(t.source==='listenbrainz')return;if(t.source==='ksing'){kkBarControl(action);return}if(t.source==='spotify'){spotControl(action);return}
     /* a single YouTube video has no Next/Previous: jump to its end (autoplay plays the next one) or back to the start */
     if(action==='next'&&t.canNext===false&&t.canSeek&&t.duration){laptopSeek(t,Math.max(0,t.duration-1));return}
     if(action==='previous'&&t.canPrevious===false&&t.canSeek){laptopSeek(t,0);return}

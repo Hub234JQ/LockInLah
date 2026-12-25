@@ -37,13 +37,13 @@ const storyImageKeyFor=provider=>ls.get(PROVS[provider].key,'');
 const storyImageType=mime=>/^image\/(png|jpeg|webp)$/.test(mime);
 const STORY_COMFY_MODEL='lil-story-comfy-checkpoint';
 const STORY_COMFY_URL='http://'+location.hostname+':8188';
-const storyComfyModel=()=>OLLAMA_LOCAL?ls.get(STORY_COMFY_MODEL,''):'';
+const storyComfyModel=()=>ON_LOCALHOST?ls.get(STORY_COMFY_MODEL,''):'';
 const storyImageName=provider=>provider==='comfy'?'ComfyUI':PROVS[provider]?.name||'the image service';
 const storyImageLinks=()=>`<div class="row story-image-links" aria-label="Free image generators">
   <a class="chip" href="https://www.bing.com/images/create" target="_blank" rel="noopener noreferrer">Bing Image Creator ↗</a>
   <a class="chip" href="https://huggingface.co/spaces?search=text-to-image" target="_blank" rel="noopener noreferrer">Hugging Face Spaces ↗</a>
 </div>`;
-const storyComfySetup=()=>OLLAMA_LOCAL?`<details class="story-comfy"><summary>Set up ComfyUI</summary>
+const storyComfySetup=()=>ON_LOCALHOST?`<details class="story-comfy"><summary>Set up ComfyUI</summary>
   <p class="mut">Start ComfyUI on this computer, then choose an SDXL checkpoint. <a href="docs/local-setup.html#comfyui" target="_blank" rel="noopener">Windows setup guide</a></p>
   <div class="row"><button type="button" class="chip" data-comfy-find>Find checkpoints</button>
     <label>SDXL checkpoint <select data-comfy-checkpoint><option value="">Choose a checkpoint</option>${storyComfyModel()?`<option selected value="${esc(storyComfyModel())}">${esc(storyComfyModel())}</option>`:''}</select></label></div>
@@ -52,11 +52,11 @@ const storyComfySetup=()=>OLLAMA_LOCAL?`<details class="story-comfy"><summary>Se
 const storyAutoProvider=story=>story?.manga?(story.mangaProvider==='comfy'?'comfy':'gemini'):'';
 function storyAutoArtSelect(story,disabled){
   const selected=story?storyAutoProvider(story):STORY.mangaProvider;
-  if(!OLLAMA_LOCAL&&!storyImageKeyFor('gemini')&&!selected)return '';
+  if(!ON_LOCALHOST&&!storyImageKeyFor('gemini')&&!selected)return '';
   return `<label class="field story-auto-art">Draw each scene automatically
     <select id="story-manga"${disabled}>
       <option value="">Off</option>
-      ${OLLAMA_LOCAL||selected==='comfy'?`<option value="comfy"${selected==='comfy'?' selected':''}${!storyComfyModel()?' disabled':''}>ComfyUI${!storyComfyModel()?' (setup required)':''}</option>`:''}
+      ${ON_LOCALHOST||selected==='comfy'?`<option value="comfy"${selected==='comfy'?' selected':''}${!storyComfyModel()?' disabled':''}>ComfyUI${!storyComfyModel()?' (setup required)':''}</option>`:''}
       ${storyImageKeyFor('gemini')||selected==='gemini'?`<option value="gemini"${selected==='gemini'?' selected':''}${!storyImageKeyFor('gemini')?' disabled':''}>Gemini</option>`:''}
     </select>
   </label>`;
@@ -148,7 +148,7 @@ function storyArtSlot(key,alt,kind,variant='editor'){
   return `<${tag} class="story-art story-art-${variant}"${editor?'':' hidden'} data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${variant==='page'?'<p class="mut" role="status" hidden></p>':''}${!editor?'':`<div class="row story-art-actions">
       ${gemini?`<button type="button" class="chip" data-story-art-generate="gemini">${action}</button>`:''}
       ${router?`<button type="button" class="chip" data-story-art-generate="openrouter"${gemini?' hidden':''}>${gemini?'Use OpenRouter':action+' with OpenRouter'} (paid)</button>`:''}
-      ${OLLAMA_LOCAL?`<button type="button" class="chip" data-story-art-generate="comfy"${storyComfyModel()?'':' hidden'}>${action} with ComfyUI</button>`:''}
+      ${ON_LOCALHOST?`<button type="button" class="chip" data-story-art-generate="comfy"${storyComfyModel()?'':' hidden'}>${action} with ComfyUI</button>`:''}
       <button type="button" class="chip" data-story-art-upload>Upload image</button>
       <input type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label="Select image for ${esc(alt)}">
       <button type="button" class="chip" data-story-art-connect hidden>Set up OpenRouter</button>
@@ -253,7 +253,7 @@ async function storyUploadArt(key,file){
 async function storyIllustrate(story,scene,index,kind,provider='gemini'){
   const apiKey=provider==='comfy'?storyComfyModel():storyImageKeyFor(provider),key=storyImageKey(story,kind,scene,index);
   if(!apiKey){
-    if(provider==='comfy'&&OLLAMA_LOCAL){
+    if(provider==='comfy'&&ON_LOCALHOST){
       STORY_ART_ERRORS.set(key,{message:'Choose an SDXL checkpoint under Set up ComfyUI to draw this page.'});
       void storyPaintArt(key);
     }
@@ -336,7 +336,7 @@ function storyPage(){
             ${storyAutoArtSelect(story,disabled)}
             ${storyComfySetup()}
             <div><p class="mut">Create an image on either site, then upload it below.</p>${storyImageLinks()}</div>
-            ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')&&!OLLAMA_LOCAL?`<p class="mut">Connect Gemini or OpenRouter to generate artwork here. ${settingsButton}</p>`:''}
+            ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')&&!ON_LOCALHOST?`<p class="mut">Connect Gemini or OpenRouter to generate artwork here. ${settingsButton}</p>`:''}
             <section><h4>Cover</h4>${art('cover','Cover art for '+story.title)}</section>
             <section><h4>Scene ${base+1}</h4>${art('panel','Manga page for scene '+(base+1))}</section>
             ${story.cast?.length?`<section><h4>Characters</h4>${art('cast','Illustrated cast')}<ul>${story.cast.map(c=>`<li><b>${esc(c.name)}</b> · ${esc(c.look)}</li>`).join('')}</ul></section>`:''}
@@ -373,7 +373,7 @@ function storyPage(){
         ${storyWritingSelect(STORY.writingFormat,disabled)}
         ${storyAutoArtSelect(null,disabled)}
         ${storyComfySetup()}
-        ${!storyImageKeyFor('gemini')&&!OLLAMA_LOCAL?`<p class="mut">Connect Gemini to draw each scene automatically. ${settingsButton}</p>`:''}
+        ${!storyImageKeyFor('gemini')&&!ON_LOCALHOST?`<p class="mut">Connect Gemini to draw each scene automatically. ${settingsButton}</p>`:''}
       </details>
       <div class="row"><button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':'Start story'}</button>${stopButton}</div>
       ${status}

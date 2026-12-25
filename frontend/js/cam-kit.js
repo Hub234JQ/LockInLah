@@ -144,7 +144,7 @@
   const toPx = p => ({ x: (CAM.mirror ? 1 - p.x : p.x) * FIT.dw + FIT.ox, y: p.y * FIT.dh + FIT.oy });
 
   /* ---------- camera pictures. The last few are kept, so each one can be shown together with the points found in it ---------- */
-  const ring = []; let head = -1, count = 0, shown = 0, delay = 0, newAt = 0, lastTime = -1, calls = 0, usedCalls = 0, callAt = 0, slowSince = 0, slowSaid = false, came = 0;
+  const tracks = { hands: [], faces: [] }, ring = []; let head = -1, count = 0, shown = 0, delay = 0, newAt = 0, lastTime = -1, calls = 0, usedCalls = 0, callAt = 0, slowSince = 0, slowSaid = false, came = 0;
   function watch(v) { if (!v.requestVideoFrameCallback || v.watched) return; v.watched = true; const on = () => { calls++; callAt = performance.now(); if (v.isConnected) v.requestVideoFrameCallback(on); }; v.requestVideoFrameCallback(on); }
   function isNew(v, now) {
     if (now - callAt < 700) { lastTime = v.currentTime; if (calls === usedCalls) return false; usedCalls = calls; return true; }
@@ -153,7 +153,26 @@
   function keepPicture(v, now) {
     const w = v.videoWidth, h = v.videoHeight; head = (head + 1) % 8; let r = ring[head];
     if (!r || r.c.width !== w || r.c.height !== h) { const c = document.createElement('canvas'); c.width = c.videoWidth = w; c.height = c.videoHeight = h; r = ring[head] = { c, x: c.getContext('2d', { alpha: false }) }; }
-    r.x.drawImage(v, 0, 0, w, h); r.t = now; r.n = ++count; if (tiny || typeof OffscreenCanvas === 'function') shrinkFrom(v, w, h); return r;
+    r.x.drawImage(v, 0, 0, w, h); r.t = now; r.n = ++count; if (tiny || typeof OffscreenCanvas === 'function') shrinkFrom(v, w, h); if (uses.hands === 1 && tiny) carry(r); return r;
+  }
+
+  /* Between two finds, and when a quick move blurs a hand so much that the finder misses it, each hand is followed by its colours:
+     look for the same small patch of palm near the place it was in the picture before. It takes about a millisecond */
+  const GW = 96, GH = 72, grid = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(GW, GH).getContext('2d', { alpha: false, willReadFrequently: true }) : null;
+  const moved = (k, from, to) => { let x = 0, y = 0; for (const f of k.flow) if (f.t > from + 1 && f.t <= to + 1) { x += f.x; y += f.y; } return { x, y }; };
+  function carry(r) {
+    if (!grid) return; grid.drawImage(tiny, 0, 0, GW, GH); r.s = grid.getImageData(0, 0, GW, GH).data;
+    const old = ring[(head + 7) % 8]; if (!old?.s || old.n !== r.n - 1) return; const A = old.s, B = r.s;
+    for (const k of tracks.hands) {
+      const z = k.s[k.s.length - 1]; if (r.t - z.t > 900) continue; const m = moved(k, z.t, r.t), p = z.p, cx = Math.round(((p[0] + p[18] * 2) / 3 + m.x) * GW), cy = Math.round(((p[1] + p[19] * 2) / 3 + m.y) * GH);
+      const q = Math.max(2, Math.min(6, Math.round(Math.hypot((p[0] - p[18]) * GW, (p[1] - p[19]) * GH) * .42))), last = k.flow[k.flow.length - 1], gx = last?.ok ? last.x * GW : 0, gy = last?.ok ? last.y * GH : 0;
+      if (cx < q || cy < q || cx >= GW - q || cy >= GH - q) { k.flow.push({ t: r.t, x: 0, y: 0, ok: false }); continue; }
+      const cost = (dx, dy) => { const x = cx + dx, y = cy + dy; if (x < q || y < q || x >= GW - q || y >= GH - q) return 1e9; let c = 0; for (let j = -q; j <= q; j++) { let a = ((cy + j) * GW + cx - q) * 4, b = ((y + j) * GW + x - q) * 4; for (let i = -q; i <= q; i++, a += 4, b += 4) c += Math.abs(A[a] - B[b]) + Math.abs(A[a + 1] - B[b + 1]) + Math.abs(A[a + 2] - B[b + 2]); } return c / ((2 * q + 1) ** 2 * 3) + Math.hypot(dx - gx, dy - gy) * .12 + Math.hypot(dx, dy) * .08; };
+      let best = 1e9, bx = 0, by = 0, bright = 0; for (let j = -q; j <= q; j += 2) for (let i = -q; i <= q; i += 2) bright += A[((cy + j) * GW + cx + i) * 4 + 1] / (q + 1) ** 2; for (let dy = -22; dy <= 22; dy += 2) for (let dx = -32; dx <= 32; dx += 2) { const c = cost(dx, dy); if (c < best) { best = c; bx = dx; by = dy; } }
+      for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].map(([a, b]) => [bx + a, by + b])) { const c = cost(dx, dy); if (c < best) { best = c; bx = dx; by = dy; } }
+      const fine = (a, b, c) => { const d = a + c - 2 * b; return d > 1e-6 && a < 1e8 && c < 1e8 ? Math.max(-.5, Math.min(.5, (a - c) / d / 2)) : 0; };
+      k.flow.push({ t: r.t, x: (bx + fine(cost(bx - 1, by), best, cost(bx + 1, by))) / GW, y: (by + fine(cost(bx, by - 1), best, cost(bx, by + 1))) / GH, ok: best < 6 + bright * .17 }); if (k.flow.length > 30) k.flow.shift();
+    }
   }
   function pickPicture(now) {
     let best = null, first = null;
@@ -169,7 +188,7 @@
     const cv = $('cam-canvas'), def = CAM.def;
     if (!cv || !def) { stop(); return; }
     rafId = requestAnimationFrame(loop);
-    const vid = $('cam-video'), now = performance.now(), dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const vid = $('cam-video'), now = performance.now(); let dpr = Math.min(1.5, window.devicePixelRatio || 1);
     uses = CAM.on ? def.uses?.() || Object.fromEntries(def.needs().map(k => [k, 1])) : {};
     if (CAM.on && vid.readyState >= 2 && vid.videoWidth > 0 && isNew(vid, now)) { newAt = now; came++; keepPicture(vid, now); for (const k in uses) feed(k, uses[k]); }
     else if (CAM.on && now - newAt > 2500) { newAt = now - 1500; if (vid.paused || vid.readyState < 2) vid.play().catch(() => {}); if (++loop.stuck >= 4) { loop.stuck = 0; bringBack(); } } // no new picture for a while
@@ -178,8 +197,9 @@
 
     const pic = CAM.on ? pickPicture(now) : null, live = !!pic, fresh = live && pic.n !== shown, key = `${cv.clientWidth}x${cv.clientHeight}|${def.tab}|${live}`;
     /* draw only when there is something new to show: this leaves the graphics chip free for finding hands */
-    if (!wantPhoto && key === shape && ((typeof def.still === 'function' ? def.still() : def.still) ? live ? !fresh : now - drawnAt < 250 : now - drawnAt < 13)) return;
+    if (!wantPhoto && key === shape && ((typeof def.still === 'function' ? def.still() : def.still) ? live ? !fresh : now - drawnAt < 250 : live ? !fresh && now - drawnAt < 31 : now - drawnAt < 13)) return;
     shape = key; drawnAt = now;
+    if (live) dpr = Math.min(dpr, Math.max(1, 1280 / (cv.clientWidth || 720)), 1920 / (cv.clientWidth || 720)); // the camera picture is not sharper than this
     const cw = Math.round((cv.clientWidth || 720) * dpr), ch = Math.round((cv.clientHeight || 450) * dpr); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     const vw = live ? pic.c.width : cw, vh = live ? pic.c.height : ch, s = Math.max(cw / vw, ch / vh); FIT.dw = vw * s; FIT.dh = vh * s; FIT.ox = (cw - FIT.dw) / 2; FIT.oy = (ch - FIT.dh) / 2;
     if (fresh) { shown = pic.n; now0 = pic; frames++; setDelay(); CAM.hands = uses.hands ? seen('hands', pic.t, def.hold?.hands ?? 180) : []; CAM.faces = uses.faces ? seen('faces', pic.t, def.hold?.faces ?? 400) : []; }
@@ -216,11 +236,18 @@
     const pad = (w, h) => typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
     if (kind === 'hands') {
       const sure = (find, keep) => ({ minHandDetectionConfidence: find, minHandPresenceConfidence: keep, minTrackingConfidence: keep });
-      const m = await V.HandLandmarker.createFromOptions(F, opt('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', { numHands: 2, ...sure(.01, .01) }));
+      const make = n => V.HandLandmarker.createFromOptions(F, opt('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', { numHands: n, ...sure(.01, .01) })), both = await make(2), one = await make(1);
       /* the first hand is slow to find, because the graphics chip has to be prepared. So let it "find" one in random colours before the camera starts */
-      try { const c = pad(320, 240), x = c.getContext('2d'); for (let n = 1, got = 0; n < 5 && !got; n++) { for (let i = 0; i < 400; i++) { x.fillStyle = `hsl(${Math.random() * 50} 50% ${30 + Math.random() * 50}%)`; x.fillRect(Math.random() * 320, Math.random() * 240, 40, 40); } got = m.detectForVideo(c, n).landmarks.length; } } catch {}
-      await m.setOptions(sure(.5, .4));
-      return (img, t) => ({ list: (m.detectForVideo(img, t).landmarks || []).map(lm => ({ p: flat(lm) })) });
+      for (const m of [both, one]) { try { const c = pad(320, 240), x = c.getContext('2d'); for (let n = 1, got = 0; n < 5 && !got; n++) { for (let i = 0; i < 400; i++) { x.fillStyle = `hsl(${Math.random() * 50} 50% ${30 + Math.random() * 50}%)`; x.fillRect(Math.random() * 320, Math.random() * 240, 40, 40); } got = m.detectForVideo(c, n).landmarks.length; } } catch {} await m.setOptions(sure(.5, .35)); }
+      /* searching the whole picture for a second hand takes most of the time. So while one hand is up, only follow that one, and search
+         every sixth picture, or at once in the same picture when a quick move got away */
+      let last = null, n = 0; const look = (m, img, t) => m.detectForVideo(img, t).landmarks || [];
+      return (img, t) => {
+        let got = null;
+        if (last && ++n % 6) { got = look(one, img, t); const h = got[0], size = h ? Math.max(.05, Math.hypot(h[0].x - h[9].x, h[0].y - h[9].y)) : 1; if (!h || Math.hypot(h[9].x - last.x, h[9].y - last.y) > size * 3) got = null; }
+        got ||= look(both, img, t); last = got.length === 1 ? { x: got[0][9].x, y: got[0][9].y } : null;
+        return { list: got.map(lm => ({ p: flat(lm) })) };
+      };
     }
     if (kind === 'faces') {
       const m = await V.FaceLandmarker.createFromOptions(F, opt('face_landmarker/face_landmarker/float16/1/face_landmarker.task', { numFaces: 4, minFaceDetectionConfidence: .5, minFacePresenceConfidence: .4, minTrackingConfidence: .4, outputFaceBlendshapes: true }));
@@ -286,11 +313,16 @@
   function free() { if (CAM.on) return; for (const k in finders) { finders[k].run?.end(); finders[k].rival?.end(); delete finders[k]; asked[k] = null; AI[k] = false; } }
 
   /* the finders get a smaller copy, kept in normal memory, so handing it over does not hold up the graphics chip */
-  let tiny = null;
+  let tiny = null, lift = 0;
   function shrinkFrom(v, vw, vh) {
     const k = Math.min(1, 640 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k);
     if (!tiny || tiny.width !== w || tiny.height !== h) { tiny = new OffscreenCanvas(w, h); tiny.x = tiny.getContext('2d', { alpha: false, willReadFrequently: true }); }
-    tiny.x.drawImage(v, 0, 0, w, h);
+    const x = tiny.x; x.drawImage(v, 0, 0, w, h);
+    /* a dark hand in front of a bright window is hard to find, so the finders get a picture with the shadows lifted */
+    if (grid) {
+      if (count % 12 === 1) { grid.drawImage(tiny, 0, 0, GW, GH); const d = grid.getImageData(0, 0, GW, GH).data, l = []; for (let i = 0; i < d.length; i += 52) l.push(d[i] * .3 + d[i + 1] * .6 + d[i + 2] * .1); l.sort((a, b) => a - b); const v = l[Math.floor(l.length * .35)]; if (lift ? v > 82 : v < 66) lift = lift ? 0 : 1; if (lift) lift = v < (lift > 1 ? 38 : 30) ? 2 : 1; }
+      x.globalCompositeOperation = 'screen'; for (let i = 0; i < lift; i++) x.drawImage(tiny, 0, 0); x.globalCompositeOperation = 'source-over';
+    }
   }
   const shrink = c => createImageBitmap(tiny || c);
   /* every: 1 = look in each picture, 3 = in every third one */
@@ -328,18 +360,21 @@
 
   /* the same hand or face keeps its place in the list. Between two finds its points are worked out for the exact moment of the picture;
      when it is lost for a moment it stays where it was, so one bad picture does not break the effect */
-  const tracks = { hands: [], faces: [] }, masks = [], SPOT = { hands: [9, 0, 9], faces: [1, 234, 454] }; let nextId = 1;
+  const masks = [], SPOT = { hands: [9, 0, 9], faces: [1, 234, 454] }; let nextId = 1;
   function learn(kind, list, t) {
     const T = tracks[kind], [mid, e1, e2] = SPOT[kind], span = p => Math.max(.04, Math.hypot(p[e1 * 2] - p[e2 * 2], p[e1 * 2 + 1] - p[e2 * 2 + 1])), pairs = [];
-    T.forEach(k => { k.taken = false; const z = k.s[k.s.length - 1]; list.forEach(d => { const far = Math.hypot(d.p[mid * 2] - z.p[mid * 2], d.p[mid * 2 + 1] - z.p[mid * 2 + 1]) / Math.max(span(z.p), span(d.p)); if (far < 1.3 + Math.min(1.6, (t - z.t) / 160)) pairs.push({ k, d, far }); }); });
+    T.forEach(k => { k.taken = false; const z = k.s[k.s.length - 1]; const go = moved(k, z.t, t); list.forEach(d => { const far = Math.hypot(d.p[mid * 2] - z.p[mid * 2] - go.x, d.p[mid * 2 + 1] - z.p[mid * 2 + 1] - go.y) / Math.max(span(z.p), span(d.p)); if (far < 1.3 + Math.min(1.6, (t - z.t) / 160)) pairs.push({ k, d, far }); }); });
     pairs.sort((a, b) => a.far - b.far);
+    /* a very quick move: one hand went and one came in the same moment, so it is the same hand */
+    const lone = () => { const gone = T.filter(k => !k.taken && t - k.s[k.s.length - 1].t < 500), came = list.filter(d => !d.k); if (gone.length !== 1 || came.length !== 1) return; const z = gone[0].s[gone[0].s.length - 1], big = span(came[0].p) / span(z.p); if (big > .5 && big < 2) { gone[0].taken = true; came[0].k = gone[0]; } };
     for (const { k, d } of pairs) {
       if (k.taken || d.k) continue; k.taken = true; d.k = k; const z = k.s[k.s.length - 1], w = span(d.p);
       if (t - z.t < 250) for (let i = 0; i < d.p.length; i += 2) { const dx = d.p[i] - z.p[i], dy = d.p[i + 1] - z.p[i + 1], a = kind === 'faces' ? .4 + Math.hypot(dx, dy) / w * 22 : .55 + Math.hypot(dx, dy) / w * 9; if (a < 1) { d.p[i] = z.p[i] + dx * a; d.p[i + 1] = z.p[i + 1] + dy * a; } } // takes the shake out when still, no lag when moving
       if (d.bs && z.bs) for (const n in d.bs) d.bs[n] = z.bs[n] + (d.bs[n] - z.bs[n]) * .7;
     }
+    lone();
     for (const d of list) {
-      const k = d.k || { id: nextId++, s: [], view: null }; if (!d.k) { const lm = Array.from({ length: d.p.length / 2 }, () => ({ x: 0, y: 0 })); lm.id = k.id; k.view = kind === 'hands' ? lm : { lm, id: k.id, bs: {}, tone: null }; T.push(k); }
+      const k = d.k || { id: nextId++, s: [], flow: [], view: null }; if (!d.k) { const lm = Array.from({ length: d.p.length / 2 }, () => ({ x: 0, y: 0 })); lm.id = k.id; k.view = kind === 'hands' ? lm : { lm, id: k.id, bs: {}, tone: null }; T.push(k); }
       if (d.tone) k.view.tone = k.view.tone ? k.view.tone.map((v, i) => v + (d.tone[i] - v) * .25) : d.tone;
       k.s.push({ t, p: d.p, bs: d.bs }); if (k.s.length > 6) k.s.shift();
     }
@@ -348,10 +383,12 @@
   function seen(kind, t, hold) {
     const out = [];
     for (const k of tracks[kind]) {
-      const s = k.s, age = t - s[s.length - 1].t; if (age > hold || t < s[0].t - 5) continue;
+      const s = k.s, end = s[s.length - 1].t, age = t - end, held = k.flow.filter(f => f.t > end + 1 && f.t <= t + 1), sure = held.length && held.every(f => f.ok); if (age > (sure ? Math.max(hold, 600) : hold) || t < s[0].t - 5) continue;
       let i = s.length - 1; while (i > 0 && s[i].t > t) i--;
-      let a = s[i], b = s[i + 1], f = 0; if (b && b.t - a.t < 400) f = (t - a.t) / (b.t - a.t); else if (!b && i > 0 && a.t - s[i - 1].t < 200 && t > a.t) { b = a; a = s[i - 1]; f = 1 + Math.min(t - b.t, 45) * .6 / (b.t - a.t); } else b = a;
-      const lm = kind === 'hands' ? k.view : k.view.lm; for (let j = 0; j < lm.length; j++) { const o = lm[j], n = j * 2; o.x = a.p[n] + (b.p[n] - a.p[n]) * f; o.y = a.p[n + 1] + (b.p[n + 1] - a.p[n + 1]) * f; }
+      let a = s[i], b = s[i + 1], f = 0; if (b && b.t - a.t < 400) f = (t - a.t) / (b.t - a.t); else if (!b && !sure && i > 0 && a.t - s[i - 1].t < 200 && t > a.t) { b = a; a = s[i - 1]; f = 1 + Math.min(t - b.t, 45) * .6 / (b.t - a.t); } else b = a;
+      /* follow the path the colours took, not a straight line */
+      let ox = 0, oy = 0; if (k.flow.length) { if (a !== b && b.t > t) { const u = moved(k, a.t, t), w = moved(k, a.t, b.t), ok = k.flow.every(v => v.ok || v.t <= a.t || v.t > b.t + 1); if (ok) { ox = u.x - w.x * f; oy = u.y - w.y * f; } } else if (sure) { const u = moved(k, end, t); ox = u.x; oy = u.y; } }
+      const lm = kind === 'hands' ? k.view : k.view.lm; for (let j = 0; j < lm.length; j++) { const o = lm[j], n = j * 2; o.x = a.p[n] + (b.p[n] - a.p[n]) * f + ox; o.y = a.p[n + 1] + (b.p[n + 1] - a.p[n + 1]) * f + oy; }
       k.view.age = Math.max(0, age); if (kind === 'faces') k.view.bs = (f > .5 ? b : a).bs; out.push(k.view);
     }
     return out;
@@ -383,17 +420,17 @@
     anime: `uniform sampler2D K,B,M,S;uniform float skinOn;vec2 C(vec3 c){float y=L(c);return vec2(c.r-y,c.b-y);}
       void main(){vec3 k=texture2D(K,u).rgb;float y=L(k);
       float a=L(texture2D(K,u+px*vec2(-1.,-1.)).rgb),b=L(texture2D(K,u+px*vec2(0.,-1.)).rgb),c=L(texture2D(K,u+px*vec2(1.,-1.)).rgb),d=L(texture2D(K,u+px*vec2(-1.,0.)).rgb),e=L(texture2D(K,u+px*vec2(1.,0.)).rgb),f=L(texture2D(K,u+px*vec2(-1.,1.)).rgb),g=L(texture2D(K,u+px*vec2(0.,1.)).rgb),h=L(texture2D(K,u+px).rgb);
-      float ink=smoothstep(.14,.46,length(vec2(a+2.*d+f-c-2.*e-h,a+2.*b+c-f-2.*g-h)));
+      float ink=smoothstep(.19,.56,length(vec2(a+2.*d+f-c-2.*e-h,a+2.*b+c-f-2.*g-h)));
       vec4 m=texture2D(M,u);vec3 bl=texture2D(B,u).rgb,sk=texture2D(S,u).rgb;
       float n=y*7.,q=(floor(n)+smoothstep(.25,.75,fract(n)))/7.;vec3 o=k*(q+.05)/(y+.05);
       o=mix(vec3(L(o)),o,1.12+.4*smoothstep(.12,.5,y));o=pow(clamp(o,0.,1.),vec3(.84));o=mix(o*vec3(.84,.86,1.12)+vec3(.012,.012,.03),o,smoothstep(.06,.36,y));
-      float sy=max(L(sk),.05),tol=1.+1.3*m.r,near=1.-smoothstep(.06*tol,.13*tol,distance(C(k)/max(y,.12),C(sk)/sy)*sy);
+      float sy=max(L(sk),.05),tol=1.+3.*m.r,near=1.-smoothstep(.06*tol,.13*tol,distance(C(k)/max(y,.12),C(sk)/sy)*max(sy,.45))*(1.-smoothstep(sy*2.1+.12,sy*2.5+.2,y)*(1.-m.r));
       float s=skinOn*clamp(max(m.g,near*smoothstep(sy*.36,sy*.6,y)*max(m.r,m.b)),0.,1.);
-      float lit=smoothstep(.735,.765,mix(y,L(bl),mix(.5,1.,max(m.g,m.r)))/sy);
+      float lit=smoothstep(.735,.765,mix(y,L(bl),mix(.5,1.,max(m.g,m.r)))/sy);lit=mix(lit,1.,max(m.g,m.r)); // the face is one flat colour
       float ly=mix(sy,sqrt(sy),.68);vec3 tone=mix(vec3(1.36,.93,.69),vec3(1.155,.97,.86),smoothstep(.2,.78,sy));
       vec3 hi=mix(sk/sy,tone,.62);hi*=ly/L(hi);vec3 sh=hi*mix(vec3(.90,.78,.76),vec3(.93,.84,.84),smoothstep(.3,.8,sy));
       o=mix(o,mix(sh,min(hi,1.),lit),s);
-      float line=ink*(1.-max(m.g,m.r*.8));o=mix(o,mix(vec3(.07,.05,.09),sh*.42,s),line*.86);gl_FragColor=vec4(o,1.);}`,
+      float line=ink*(1.-max(m.g,m.r*.8));o=mix(o,mix(vec3(.07,.05,.09),sh*.42,s),line*mix(.72,.86,s));gl_FragColor=vec4(o,1.);}`,
     heat: 'uniform sampler2D K,B;void main(){vec3 k=texture2D(K,u).rgb;float v=mix(L(k),L(texture2D(B,u).rgb),.15)+(k.r-k.b)*.55;v=smoothstep(.02,.98,v)*.88+.06;gl_FragColor=vec4(clamp(vec3(min(4.*v-1.5,-4.*v+4.5),min(4.*v-.5,-4.*v+3.5),min(4.*v+.5,-4.*v+2.5)),0.,1.),1.);}',
     /* fog: a very soft picture under a milky layer; M is where the fog still is */
     fog: NOISE + `uniform sampler2D A,B,M;uniform vec4 fit;uniform float mir;void main(){vec2 v=(u-fit.xy)/fit.zw;if(mir>.5)v.x=1.-v.x;vec3 c=texture2D(A,v).rgb,b=texture2D(B,v).rgb;
@@ -519,5 +556,5 @@
     }
   };
 
-  window.camKit = { CAM, FIT, AI, ICON, fx, need, render, update, hud, hint, start, stop, toPx, drawVideo, person, esc, open: openTab, last: lastTab, speed, tracks };
+  window.camKit = { CAM, FIT, AI, ICON, fx, need, render, update, hud, hint, start, stop, toPx, drawVideo, person, esc, open: openTab, last: lastTab, speed, tracks, dark: () => lift > 0 };
 })();

@@ -524,22 +524,16 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   
 
   else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
-  else if(a==='ollama-find')findOllamaModels();
-  else if(a==='ollama-use'&&OLLAMA_LOCAL){
-    const model=document.getElementById('ollama-model')?.value;
-    if(model){ls.set(PROVS.ollama.mkey,model);ls.del(LMS_USE);ls.set(OLLAMA_USE,true);OLLAMA_MSG='Using '+model+' on this computer.';setAI();refreshAI()}
-  }
-  else if(a==='ollama-stop'&&OLLAMA_LOCAL){ls.del(OLLAMA_USE);OLLAMA_MSG='Ollama is off.';setAI();refreshAI()}
   else if(a==='lms-find')findLMStudioModels();
   else if(a==='lms-use'&&LMS_OK){
     const model=document.getElementById('lms-model')?.value;
-    if(model){ls.set(PROVS.lmstudio.mkey,model);ls.del(OLLAMA_USE);ls.set(LMS_USE,true);LMS_MSG='Now using '+model+'.';setAI();refreshAI()}
+    if(model){ls.set(PROVS.lmstudio.mkey,model);ls.set(LMS_USE,true);LMS_MSG='Now using '+model+'.';setAI();refreshAI()}
   }
   else if(a==='lms-test')testLMStudio();
   else if(a==='lms-stop'){ls.del(LMS_USE);LMS_MSG='LM Studio is off.';setAI();refreshAI()}
   else if(a==='gsave'){const pv=settingsProvider(),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];const had=provNow();ls.set(PROVS[pv].key,k);if(!had||had===pv){ls.set(AIKEY,pv);GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…'}else GMSG='Saved. Choose Select '+PROVS[pv].name+' to use it.';SETP=pv;setAI();settings();if(provNow()===pv)gtest()}
   else if(a==='ai-unf'){ls.set(AI_UNF,!aiUnfiltered());settings()}
-  else if(a==='guse'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
+  else if(a==='guse'){const pv=settingsProvider();ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
   else if(a==='gtest'){GMSG='Testing…';settings();gtest(settingsProvider())}
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
@@ -551,7 +545,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='auto-bak-del'){void autoBakAction(b.dataset.v,'del')}
   else if(a==='nt-ai-sync'){void ntPickAiDir()}
   else if(a==='install-app')installLockInLah();
-  else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
+  else if(a==='feat'){featPick(b.dataset.v)}
+  else if(a==='feat-save'){Object.assign(FEAT,FEAT_WAIT);ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
+  else if(a==='feat-cancel'){FEAT_WAIT={};featDraw();document.getElementById('feat-search')?.focus({preventScroll:true})}
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
   else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
   else if(a==='conn-settings'){SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0)}

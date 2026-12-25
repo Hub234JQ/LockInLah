@@ -2,9 +2,9 @@
 :where(summary:focus-visible){outline:2px solid var(--co);outline-offset:2px;border-radius:8px}
 @media(hover:hover) and (pointer:fine){
   :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit)){cursor:pointer}
-  :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit)):where(:hover){box-shadow:inset 0 0 0 200px color-mix(in srgb,var(--co) 14%,transparent)}
-  .btn:not(:disabled):hover,.chip.on:not(:disabled):hover{box-shadow:inset 0 0 0 200px color-mix(in srgb,var(--coi) 16%,transparent)}
-  .btn.alt:not(:disabled):hover,.chip:not(.on,:disabled):hover,.lab:hover,.quiz-filter>summary:hover{border-color:var(--co);box-shadow:inset 0 0 0 200px color-mix(in srgb,var(--co) 14%,transparent)}
+  :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit)):where(:hover){box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--co) 14%,transparent)}
+  .btn:not(:disabled):hover,.chip.on:not(:disabled):hover{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--coi) 16%,transparent)}
+  .btn.alt:not(:disabled):hover,.chip:not(.on,:disabled):hover,.lab:hover,.quiz-filter>summary:hover{border-color:var(--co);box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--co) 14%,transparent)}
 }
 .full{width:100%}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}

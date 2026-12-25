@@ -74,12 +74,12 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi on its page">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     if(rvOn())rvPanel(pan);
-    pan.querySelector('#chvoice').addEventListener('click',()=>openReviPage(true));
+    pan.querySelector('#chvoice').addEventListener('click',()=>chatVoice());
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
       const threads=chatThreads(),id='thread@'+Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36)).join('-');
@@ -205,7 +205,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
 function openReviPage(talk,question){
   let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
@@ -572,7 +572,7 @@ async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
   /* New design: what the app already knows is answered at once, without AI */
-  if(rvOn()&&typed&&!voice&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
+  if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
   if(window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.()){
     if(t)t.value='';

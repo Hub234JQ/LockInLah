@@ -185,10 +185,8 @@ async function readLink(u){
   catch(e){return null}
 }
 const VISION_RE=/-vl\b|vl-|vision|gemma-?[34]|llama-4|pixtral|mistral-(medium|small)|gpt-4o|gpt-4\.1|gpt-5/i;
-const OLLAMA_URL='http://localhost:11434';
-const OLLAMA_USE='rq-ollama-selected';
-const OLLAMA_LOCAL=location.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-let OLLAMA_BUSY=false,OLLAMA_MSG='';
-/* LM Studio also runs on this computer. Its server can allow websites (CORS), so it works on the live site too, on laptops only. */
+/* the site opened from this computer itself (docs/local-setup.html) */
+const ON_LOCALHOST=location.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+/* LM Studio runs on this computer. Its server can allow websites (CORS), so it works on the live site too, on laptops only. */
 const LMS_URL='http://localhost:1234/v1',LMS_USE='rq-lmstudio-selected';
-const LMS_OK=OLLAMA_LOCAL||!matchMedia('(pointer:coarse)').matches;
+const LMS_OK=ON_LOCALHOST||!matchMedia('(pointer:coarse)').matches;

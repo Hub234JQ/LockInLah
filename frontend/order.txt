@@ -24,6 +24,7 @@ frontend/css/shared/phone-sizes.css
 frontend/css/music/music-wide.css
 frontend/css/shared/text-boxes.css
 frontend/css/fun/edit-mode.css
+frontend/css/karaoke/singers.css
 frontend/css/karaoke/lyrics.css
 frontend/css/karaoke/full-screen.css
 frontend/css/shared/phones-last.css
@@ -39,6 +40,7 @@ frontend/pages/quiz/question-bank.js
 frontend/pages/ai/online-providers.js
 frontend/pages/ai/laptop-ai.js
 frontend/pages/ai/chat.js
+frontend/pages/ai/chat-voice.js
 frontend/pages/shared/text-and-pictures.js
 frontend/pages/quiz/progress-and-coins.js
 frontend/pages/profile/profile.js

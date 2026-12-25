@@ -12,14 +12,14 @@ function fabAllCatalog(){
     ['ai','AI','Revi AI',aiOK,CHATOPEN,aiOK?'Ask Revi AI':'Open a question or Study to ask'],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):'Study countdown timer'],
     ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,'Find a page'],
-    ['reminders','🔔','Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
-    ['note','📝','Note',true,VIEW==='note','Daily notes and to-dos'],
-    ...(signedUser()?[['chat','💬','Chat',true,VIEW==='friends'&&!!FR.chat,FR.unread?FR.unread+' unread':'Message your friends']]:[]),
+    ['reminders',ic('bell'),'Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
+    ['note',ic('file'),'Note',true,VIEW==='note','Daily notes and to-dos'],
+    ...(signedUser()?[['chat',ic('chat'),'Chat',true,VIEW==='friends'&&!!FR.chat,FR.unread?FR.unread+' unread':'Message your friends']]:[]),
     ['music','♪','Music',true,MUSICOPEN,musicTrack()&&musicPlaying()?'Playing: '+musicTrack().name:laptopMusic.track?.title?(laptopMusic.track.playing?'Playing: ':'Paused: ')+laptopMusic.track.title:'Study music player'],
     ['obsidian',ic('obsidian'),'Obsidian',!!FEAT.obsidian,VIEW==='obsidian','Open Obsidian vault notes'],
     ['timetable',ic('calendar'),'Timetable',true,VIEW==='timetable','All Timetables & Classes'],
     ['games',ic('gamepad'),'Games',!!FEAT.games,VIEW==='games','Anime Quiz, K Sing, Chess, Puzzles'],
-    ['karaoke','🎤','K Sing',!!FEAT.games,VIEW==='arcade'&&ARC.game==='karaoke','Sing with English lyrics & Phone Mic'],
+    ['karaoke',ic('mic'),'K Sing',!!FEAT.games,VIEW==='arcade'&&ARC.game==='karaoke','Sing with English lyrics & Phone Mic'],
     ['settings',ic('gear'),'Settings',true,VIEW==='settings','App & AI settings']
   ];
 }
@@ -59,6 +59,8 @@ function fabItems(){
 /* how many shortcuts sit around the circle; the rest wait under "+N" until you scroll, swipe or tap it */
 const FAB_MAIN_KEY='amlq-fab-main',FAB_MAIN_OPTS=[3,4,5];
 const fabMainCount=()=>{const v=Number(ls.get(FAB_MAIN_KEY,5));return FAB_MAIN_OPTS.includes(v)?v:5};
+/* what one tap on the round button opens. Hold it or right-click it for the other one */
+const FAB_TAP_KEY='amlq-fab-tap',fabTapRevi=()=>ls.get(FAB_TAP_KEY,'tools')==='revi';
 function fabSettingsHTML(){
   const catalog=new Map(fabCatalog().map(item=>[item[0],item]));
   const all=fabShortcuts(),main=fabMainCount();
@@ -73,7 +75,8 @@ function fabSettingsHTML(){
   };
   const first=all.slice(0,main).map((e,i)=>row(e,i)).join(''),more=all.slice(main).map((e,i)=>row(e,i+main)).join('');
   return `<div class="gap"></div><section class="zone fab-settings" aria-labelledby="fab-settings-title">
-    <div class="set-row"><div><h3 id="fab-settings-title">Circle shortcuts</h3><p class="mut fs-sub">${rvOn()?'Hold the Revi button, or right-click it, to open these. They are also in the chat under ⋯.':'Tap ✦ to open the circle.'} Use the arrows to change the order.</p></div><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
+    <div class="set-row"><div><h3 id="fab-settings-title">Circle shortcuts</h3><p class="mut fs-sub">${rvOn()&&fabTapRevi()?'Hold the Revi button, or right-click it, to open these. They are also in the chat under ⋯.':'Tap ✦ to open the circle.'} Use the arrows to change the order.</p></div><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
+    ${rvOn()?`<div class="fs-main"><label for="fab-tap">Tapping the round button opens</label><select id="fab-tap"><option value="tools"${fabTapRevi()?'':' selected'}>Tools circle</option><option value="revi"${fabTapRevi()?' selected':''}>Revi chat</option></select></div>`:''}
     <div class="fs-main"><label for="fab-main-count">Show around the circle</label><select id="fab-main-count">${FAB_MAIN_OPTS.map(v=>`<option value="${v}"${v===main?' selected':''}>First ${v}</option>`).join('')}</select></div>
     ${all.length?`<h4 class="fs-h">Shown first</h4><ol class="fs-list">${first}</ol>
     <h4 class="fs-h">More <span class="mut">· tap +${Math.max(0,all.length-main)} in the circle, scroll or swipe to see these</span></h4>${more?`<ol class="fs-list" start="${main+1}">${more}</ol>`:'<p class="mut fs-empty">Nothing here. Shortcuts after the first '+main+' go here.</p>'}`:'<p class="mut">No shortcuts added.</p>'}
@@ -93,6 +96,7 @@ function fabMoveShortcut(id,d){
   saveFabShortcuts(items,`[data-a="fab-move"][data-v="${CSS.escape(id)}"][data-d="${d}"]:not([disabled])`);
 }
 document.addEventListener('change',e=>{
+  if(e.target.id==='fab-tap'){ls.set(FAB_TAP_KEY,e.target.value);toggleFabMenu(false);const fab=document.getElementById('menufab');if(fab)rvBubble(fab);const y=scrollY;settings();scrollTo(0,y);document.getElementById('fab-tap')?.focus({preventScroll:true});return}
   if(e.target.id!=='fab-main-count')return;
   ls.set(FAB_MAIN_KEY,Number(e.target.value));
   saveFabShortcuts(fabShortcuts(),'#fab-main-count');

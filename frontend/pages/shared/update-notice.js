@@ -1,5 +1,5 @@
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=449; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=450; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -92,7 +92,7 @@ function showUpdate(){
   UPD.shownFor=UPD.version;UPD.later=0;
   try{localStorage.setItem(UPD_SHOWN_KEY,String(Date.now()))}catch{}
   if(!p){p=document.createElement('div');p.className='upd-pop';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
-    p.innerHTML='<span class="upd-ic">'+ic('update')+'</span><span class="upd-tx"><b></b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="chip" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
+    p.innerHTML='<span class="upd-tx"><b></b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="btn alt" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
     p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+12*3600000;p.hidden=true;stopUpdateAuto()};
     document.body.append(p)}
   p.querySelector('.upd-tx b').textContent=count===1?'1 update ready':count+' updates ready';
@@ -114,8 +114,9 @@ function showUpdated(){
   let from=0;try{from=Number(sessionStorage.getItem(UPD_FROM_KEY)||0);sessionStorage.removeItem(UPD_FROM_KEY)}catch{}
   const n=from?APP_SHELL_VERSION-from:0;if(n<1)return;
   const p=document.createElement('div');p.className='upd-pop upd-done';p.setAttribute('role','status');
-  p.innerHTML=`<span class="upd-ic">${ic('check')}</span><span class="upd-tx"><b>${n===1?'1 update added':n+' updates added'}</b><small>You have the latest version.</small></span><span class="upd-acts"><button type="button" class="btn">OK</button></span>`;
-  p.querySelector('button').onclick=()=>p.remove();
+  p.innerHTML=`<span class="upd-tx"><b>${n===1?'1 update added':n+' updates added'}</b><button type="button" class="upd-new">See what’s new</button></span><span class="upd-acts"><button type="button" class="btn">OK</button></span>`;
+  p.querySelector('.btn').onclick=()=>p.remove();
+  p.querySelector('.upd-new').onclick=()=>{p.remove();helpPage('new');scrollTo(0,0)};
   document.body.append(p);
   const seen=()=>{for(const e of ['pointermove','pointerdown','keydown'])document.removeEventListener(e,seen,true);setTimeout(()=>p.remove(),8000)};
   setTimeout(()=>{for(const e of ['pointermove','pointerdown','keydown'])document.addEventListener(e,seen,true)},1000);

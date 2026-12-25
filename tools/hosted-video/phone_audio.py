@@ -10,6 +10,9 @@ from dataclasses import dataclass, field
 
 MAX_REQUEST = 16384
 MAX_ROOMS = 16
+# A quiet phone (screen off, another tab) keeps its room this long; so does a laptop that is briefly asleep or offline.
+PHONE_AWAY = 2 * 60 * 60
+HOST_AWAY = 10 * 60
 ROOM_ID = re.compile(r'[A-Za-z0-9_-]{43}')
 PACKET = re.compile(r'[A-Za-z0-9+/]{1,12000}={0,2}')
 
@@ -34,7 +37,7 @@ class PhoneAudioRelay:
         now = time.monotonic()
         with self.changed:
             expired = [key for key, room in self.rooms.items()
-                       if room.expires <= now or (room.last_sequence >= 0 and now - room.host_seen > 40)]
+                       if room.expires <= now or (room.last_sequence >= 0 and now - room.host_seen > HOST_AWAY)]
             for key in expired:
                 del self.rooms[key]
             if action == 'create':
@@ -69,7 +72,7 @@ class PhoneAudioRelay:
                 if sequence > room.last_sequence:
                     room.last_sequence = sequence
                     room.packets.append({'sequence': sequence, 'packet': packet})
-                    room.expires = now + 60
+                    room.expires = now + PHONE_AWAY
                     self.changed.notify_all()
                 return 200, {}
 

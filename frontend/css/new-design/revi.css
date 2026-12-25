@@ -3,6 +3,7 @@
   /* the round button is the crystal */
   #menufab.rv-bub{right:22px;bottom:22px;width:62px;height:62px;display:grid;place-items:center;border:0;background:light-dark(#171717,#2b2b2a);box-shadow:0 8px 22px -8px #000a;
     canvas{width:52px;height:52px;pointer-events:none}
+    >span:first-child{color:#fff;font-size:26px;line-height:1}
     &:hover{background:light-dark(#2b2b2a,#393937)}
     &.open{transform:none}&.open .fab-badge{transform:translateX(-50%)}
   }

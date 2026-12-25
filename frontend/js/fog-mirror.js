@@ -82,22 +82,34 @@
     } catch { S.mic = false; }
     K.update();
   }
-  function micOff() { micAsk++; micStream?.getTracks().forEach(t => t.stop()); actx?.close?.().catch?.(() => {}); micStream = actx = an = null; S.mic = false; S.breath = 0; }
-  function breath() {
-    let v = 0;
-    if (an) { an.getByteFrequencyData(bins); let low = 0, air = 0; for (let i = 2; i < 7; i++) low += bins[i]; for (let i = 7; i < 42; i++) air += bins[i]; air /= 35 * 255; low /= 5 * 255; v = Math.max(0, Math.min(1, (air - .07) * 4.2 * (air > low * .45 ? 1 : .4))); }
-    S.breath += (v - S.breath) * .3; return S.breath;
+  function micOff() { micAsk++; micStream?.getTracks().forEach(t => t.stop()); actx?.close?.().catch?.(() => {}); micStream = actx = an = null; S.mic = false; S.breath = 0; room = -1; mouth.open = false; }
+  /* Your breath only fogs the glass when the camera sees your mouth open AND the microphone hears air above the room's own noise (a fan or a video playing is not breath). */
+  const mouth = { open: false, since: 0 }; let room = -1;
+  function mouthOpen(now) {
+    const l = CAM.faces[0]?.lm; if (!l) { mouth.open = false; return false; }
+    const d = (a, b) => Math.hypot(l[a].x * CAM.wide - l[b].x * CAM.wide, l[a].y * CAM.high - l[b].y * CAM.high), gap = d(13, 14) / Math.max(1, d(10, 152));
+    if (gap > .03) { if (!mouth.open) { mouth.open = true; mouth.since = now; } } else if (gap < .018) mouth.open = false;
+    return mouth.open && now - mouth.since > 120;
   }
-  function blow(cw, ch) {
-    const b = breath(), f = CAM.faces[0];
-    if (b > .15) { const m = f ? toPx({ x: (f.lm[13].x + f.lm[14].x) / 2, y: (f.lm[13].y + f.lm[14].y) / 2 }) : { x: cw / 2, y: ch * .55 }; if (puffs.length < 26) puffs.push({ x: m.x + (Math.random() - .5) * 40 * dpr, y: m.y + (Math.random() - .5) * 30 * dpr, r: 34 * dpr, max: (120 + b * 190) * dpr, a: .14 + b * .2 }); }
+  function breath(now) {
+    let v = 0; const open = mouthOpen(now);
+    if (an) {
+      an.getByteFrequencyData(bins); let low = 0, air = 0; for (let i = 2; i < 7; i++) low += bins[i]; for (let i = 7; i < 42; i++) air += bins[i]; air /= 35 * 255; low /= 5 * 255;
+      if (room < 0) room = air; else if (!open) room += (air - room) * (air < room ? .2 : .03); // learn the room only while your mouth is closed
+      if (open) v = Math.max(0, Math.min(1, (air - room - .05) * 4.2 * (air > low * .45 ? 1 : .4)));
+    }
+    S.breath += (v - S.breath) * (open ? .3 : .5); return S.breath;
+  }
+  function blow(cw, ch, now) {
+    const b = breath(now), f = CAM.faces[0];
+    if (b > .15 && mouth.open && f) { const m = toPx({ x: (f.lm[13].x + f.lm[14].x) / 2, y: (f.lm[13].y + f.lm[14].y) / 2 }); if (puffs.length < 26) puffs.push({ x: m.x + (Math.random() - .5) * 40 * dpr, y: m.y + (Math.random() - .5) * 30 * dpr, r: 34 * dpr, max: (120 + b * 190) * dpr, a: .14 + b * .2 }); }
     for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; S.v++; fc.globalCompositeOperation = 'source-over'; fc.globalAlpha = p.a; fc.drawImage(puffBrush, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); p.r += 5 * dpr; p.a *= .93; if (p.r > p.max || p.a < .012) puffs.splice(i, 1); }
     fc.globalAlpha = 1;
   }
 
   const plain = document.createElement('canvas'), layer = document.createElement('canvas');
   function frame(ctx, o) {
-    dpr = o.dpr; fit(o.cw, o.ch); readHands(o.now, o.fresh); if (o.live) blow(o.cw, o.ch);
+    dpr = o.dpr; CAM.wide = o.cw; CAM.high = o.ch; fit(o.cw, o.ch); readHands(o.now, o.fresh); if (o.live) blow(o.cw, o.ch, o.now);
     if (o.live && fx.ready('fog') && fx.ready('blur') && fx.ready('copy')) ctx.drawImage(fx.fog(o.vid, fog, o.cw, o.ch, S.v), 0, 0, o.cw, o.ch);
     else { /* no camera yet, or no graphics chip: the same idea with plain drawing */
       const scene = c => { if (o.live) K.drawVideo(c, o.cw, o.vid); else { const g = c.createLinearGradient(0, 0, o.cw, o.ch); g.addColorStop(0, '#3a2f4f'); g.addColorStop(.55, '#5a4560'); g.addColorStop(1, '#233049'); c.fillStyle = g; c.fillRect(0, 0, o.cw, o.ch); } };
@@ -112,10 +124,10 @@
   const at = e => { const c = bound, r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; };
   const def = {
     tab: 'fog', view: 'fog', effects: ['fog', 'blur', 'copy'], noCam: 'You can still draw on the glass with your finger or mouse.',
-    start: { title: 'Fog Mirror', text: 'Pinch to draw, wipe with a fist, and blow to fog it up. Uses your camera and microphone, on this device only.' },
-    needs: () => ['hands', 'faces'], still: () => !ptr && (CAM.on || !S.touched), uses: () => ({ hands: 1, faces: S.breath > .1 ? 2 : 6 }), demo: () => S.touched && !CAM.on,
+    start: { title: 'Fog Mirror', text: 'Pinch to draw, wipe with a fist, and blow with your mouth open to fog it up. Uses your camera and microphone, on this device only.' },
+    needs: () => ['hands', 'faces'], still: () => !ptr && (CAM.on || !S.touched), uses: () => ({ hands: 1, faces: S.mic ? 3 : 0 }), demo: () => S.touched && !CAM.on,
     status: () => tracks.some(t => t.pinch) ? 'drawing' : tracks.some(t => t.fist) ? 'wiping' : S.breath > .15 ? 'fogging' : `${CAM.hands.length}/2 hands`,
-    dock: () => `<label class="cam-slide" title="Brush size">${K.ICON.spark}<input type="range" min="6" max="46" value="${S.brush}" id="fog-brush" aria-label="Brush size"></label><button type="button" class="chip cam-ico" id="fog-undo" title="Undo" aria-label="Undo">${K.ICON.undo}</button><button type="button" class="chip" id="fog-up">Fog up</button><button type="button" class="chip" id="fog-clear">Clear</button>${CAM.on ? `<button type="button" class="chip cam-ico${S.mic ? ' on' : ''}" id="fog-mic" aria-pressed="${S.mic}" title="Blow into the microphone to add fog" aria-label="Blow to add fog">${K.ICON.mic}</button>` : ''}`,
+    dock: () => `<label class="cam-slide" title="Brush size">${K.ICON.spark}<input type="range" min="6" max="46" value="${S.brush}" id="fog-brush" aria-label="Brush size"></label><button type="button" class="chip cam-ico" id="fog-undo" title="Undo" aria-label="Undo">${K.ICON.undo}</button><button type="button" class="chip" id="fog-up">Fog up</button><button type="button" class="chip" id="fog-clear">Clear</button>${CAM.on ? `<button type="button" class="chip cam-ico${S.mic ? ' on' : ''}" id="fog-mic" aria-pressed="${S.mic}" title="Breath: open your mouth and blow to add fog" aria-label="Open your mouth and blow to add fog">${K.ICON.mic}</button>` : ''}`,
     bind(root) {
       root.querySelector('#fog-brush').addEventListener('input', e => { S.brush = +e.target.value; try { localStorage.setItem(KEY, S.brush); } catch {} });
       root.querySelector('#fog-undo').addEventListener('click', back);

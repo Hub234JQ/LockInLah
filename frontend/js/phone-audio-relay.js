@@ -57,13 +57,40 @@ async function request(endpoint, token, body, lifetime, timeout = 6000) {
   }
 }
 
+/* A free host sleeps when nobody uses it and can need a minute to wake up, so ask again until it answers. */
+const WAKE = new Map();
+export function wakePhoneAudio(config, limit = 110000) {
+  const {endpoint} = phoneAudioSettings(config), known = WAKE.get(endpoint);
+  if (known && (!known.done || Date.now() - known.done < 240000)) return known.result;
+  const entry = {done: 0};
+  entry.result = (async () => {
+    const until = Date.now() + limit;
+    for (;;) {
+      try {
+        const answer = await fetch(endpoint + '/health', {
+          credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+          signal: AbortSignal.timeout(Math.max(5000, Math.min(60000, until - Date.now())))
+        });
+        const health = answer.ok ? await answer.json().catch(() => null) : null;
+        if (health) { entry.done = Date.now(); return health; }
+        if (answer.status === 404) { entry.done = Date.now(); return {}; } // awake, but an older service
+      } catch {}
+      if (Date.now() + 2000 > until) {
+        const error = new Error('The Phone Mic service did not answer.');
+        error.code = 'phone-audio-asleep';
+        throw error;
+      }
+      await wait(2000);
+    }
+  })();
+  entry.result.catch(() => { if (WAKE.get(endpoint) === entry) WAKE.delete(endpoint); });
+  WAKE.set(endpoint, entry);
+  return entry.result;
+}
+
 export async function createPhoneAudio(config) {
   const {endpoint, token} = phoneAudioSettings(config);
-  const health = await fetch(endpoint + '/health', {
-    credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
-    signal: AbortSignal.timeout(35000)
-  });
-  if (!health.ok || (await health.json()).phoneAudioRelay !== true) {
+  if ((await wakePhoneAudio(config)).phoneAudioRelay !== true) {
     const error = new Error('The hosted service does not have the Phone Mic relay yet.');
     error.code = 'phone-audio-unavailable';
     throw error;
@@ -78,6 +105,19 @@ export async function createPhoneAudio(config) {
 export function closePhoneAudio({connection, host}) {
   const {endpoint, room} = connection;
   return request(endpoint, host, {action: 'close', room}).catch(() => {});
+}
+
+/* A phone that sleeps or shows another tab goes quiet, and that must not end the pairing.
+   AWAY: how long the laptop waits for a quiet phone. LOST: how long either side keeps trying without a connection (time asleep does not count). */
+const AWAY = 2 * 60 * 60000, LOST = 10 * 60000;
+/* Packet numbers follow the clock, so a phone that comes back or reloads is always ahead of what was sent before. */
+const stamp = () => Math.max(0, Math.floor((Date.now() - 1.79e12) / 100));
+function patience() {
+  let down = 0, last = 0;
+  return {
+    ok() { down = last = 0; },
+    failed() { const now = Date.now(); down += last ? Math.min(now - last, 8000) : 0; last = now; return down > LOST; }
+  };
 }
 
 async function channel(connection, token, stopAction) {
@@ -116,7 +156,8 @@ export async function receivePhoneAudio(room, context, onState) {
   let playAt = 0;
   let lastSequence = -1;
   let lastAudio = 0;
-  let failedSince = 0;
+  let top = -1, kept = Date.now();
+  const tries = patience();
   let connected = false;
   let queued = 0.15;
 
@@ -145,14 +186,24 @@ export async function receivePhoneAudio(room, context, onState) {
     playAt += buffer.duration;
   }
 
+  /* The service drops a room 60 seconds after the last packet. While the phone is quiet, the laptop sends a tiny one itself to keep it. */
+  async function keepRoom() {
+    const now = Date.now();
+    if (!lastAudio || now - lastAudio < 15000 || now - lastAudio > AWAY || now - kept < 20000) return;
+    kept = now;
+    await request(room.connection.endpoint, room.connection.phone, {action: 'push', room: room.connection.room, sequence: ++top, packet: 'AAAA'}, relay.signal).catch(() => {});
+  }
+
   async function poll() {
     while (!relay.signal.aborted) {
       try {
         const result = await relay.send('poll');
         if (relay.signal.aborted) return;
-        failedSince = 0;
+        tries.ok();
         for (const item of result.packets) {
-          if (!Number.isSafeInteger(item.sequence) || item.sequence <= lastSequence) continue;
+          if (!Number.isSafeInteger(item.sequence)) continue;
+          top = Math.max(top, item.sequence);
+          if (item.sequence <= lastSequence) continue;
           const audio = await relay.decrypt(item).catch(() => null);
           if (relay.signal.aborted) return;
           if (audio?.byteLength !== 3200) continue;
@@ -162,10 +213,10 @@ export async function receivePhoneAudio(room, context, onState) {
           setConnected(true);
         }
         if (Date.now() - lastAudio > 4200) setConnected(false);
+        await keepRoom();
       } catch (error) {
         if (relay.signal.aborted) return;
-        failedSince ||= Date.now();
-        if ([403, 404, 410].includes(error.status) || Date.now() - failedSince > 60000) {
+        if ([403, 404, 410].includes(error.status) || tries.failed()) {
           onState('ended');
           return;
         }
@@ -203,7 +254,7 @@ export async function sendPhoneAudio(connection, context, stream, onState, activ
   let busy = false;
   let sequence = 0;
   let reported;
-  let failedSince = 0;
+  const tries = patience();
 
   function report(state) {
     if (reported === state || relay.signal.aborted) return;
@@ -217,16 +268,15 @@ export async function sendPhoneAudio(connection, context, stream, onState, activ
     while (latest && !relay.signal.aborted && active()) {
       const audio = latest;
       latest = null;
-      const currentSequence = sequence++;
+      const currentSequence = sequence = Math.max(sequence + 1, stamp());
       try {
         const packet = await relay.encrypt(currentSequence, audio);
         if (relay.signal.aborted || !active()) break;
         await relay.send('push', {sequence: currentSequence, packet});
-        failedSince = 0;
+        tries.ok();
         report('connected');
       } catch (error) {
-        failedSince ||= Date.now();
-        if ([403, 404, 410].includes(error.status) || Date.now() - failedSince > 60000) {
+        if ([403, 404, 410].includes(error.status) || tries.failed()) {
           report('ended');
           break;
         }

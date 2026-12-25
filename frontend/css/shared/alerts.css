@@ -155,7 +155,17 @@
 .nt-pop-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .nt-pop-acts .chip,.nt-pop-acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
 @media(max-width:480px){.nt-modal{padding:14px!important}.nt-add-row{gap:6px}.nt-add-meta{gap:5px}}
+/* no Back button on a page opened straight from the menu */
+body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 #chvoice .svi{margin:0}
+/* talking in the small Revi chat: one line above the typing box */
+.chv{flex:none;display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--zone);color:var(--ink);font-size:14px;line-height:1.35}.chv[hidden]{display:none}
+.chv span{flex:1;min-width:0}.chv .chip{flex:none;min-height:36px;margin:0;padding:4px 14px}
+.chv i{display:flex;align-items:center;gap:3px;height:20px;flex:none}.chv i b{width:3px;height:6px;border-radius:2px;background:currentColor}
+.chv:is([data-mode=listen],[data-mode=speak]) i b{animation:chvBar .8s ease-in-out infinite alternate}.chv i b:nth-child(2){animation-delay:-.3s!important}.chv i b:nth-child(3){animation-delay:-.55s!important}
+.chv[data-mode=note] i{display:none}@keyframes chvBar{to{height:18px}}
+#chatpanel #chvoice.on{background:var(--co);color:var(--coi)}
+@media(prefers-reduced-motion:reduce){.chv i b{animation:none!important}}
 .mic-qr{width:190px;height:190px;margin:0 auto;background:#fff;border-radius:12px;padding:8px;display:grid;place-items:center}
 .mic-qr svg{width:100%;height:100%}
 .mic-code{font:700 28px/1 'JetBrains Mono',monospace;letter-spacing:5px;color:var(--co);text-align:center;margin:4px 0}

@@ -188,7 +188,7 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
       }
       saving=false;close();
       if(draft?.onSave)draft.onSave();
-      else if(orig)notePage();
+      else if(orig)ntRedraw();
       else{
         const quickTitle=document.getElementById('ov-note-title'),status=document.getElementById('ov-note-status');
         if(quickTitle)quickTitle.value='';

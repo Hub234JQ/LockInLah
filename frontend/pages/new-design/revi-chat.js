@@ -59,20 +59,21 @@ function rvToggle(){
   document.getElementById('rv-hint')?.remove();ls.set('amlq-revi-seen',1);
 }
 function rvBubble(fab){
-  const on=rvOn(),face=fab.firstElementChild;fab.classList.toggle('rv-bub',on);
-  if(on&&face.tagName!=='CANVAS'){
+  const on=rvOn(),revi=on&&fabTapRevi(),face=fab.firstElementChild;fab.classList.toggle('rv-bub',on);
+  if(revi&&face.tagName!=='CANVAS'){
     const c=ndEl('canvas');c.dataset.core='bub';c.setAttribute('aria-hidden','true');face.replaceWith(c);
     fab.setAttribute('aria-label','Ask Revi');fab.title='Ask Revi. Hold it or right-click for your tools.';fab.removeAttribute('aria-controls');fab.removeAttribute('aria-expanded');rvSpin(4000);
-  }else if(!on&&face.tagName==='CANVAS')face.replaceWith(ndEl('span','','✦'));
+  }else if(!revi&&face.tagName==='CANVAS'){face.replaceWith(ndEl('span','','✦'));fab.setAttribute('aria-controls','fabmenu');fab.setAttribute('aria-expanded','false')}
+  if(on&&!revi){fab.setAttribute('aria-label','Tools');fab.title='Tools. Hold it or right-click to ask Revi.'}
   if(fab._rv)return;fab._rv=true;
-  fab.addEventListener('click',e=>{if(!rvOn()||Date.now()-(fab._dragEnd||0)<400||Date.now()-(fab._held||0)<700)return;e.stopImmediatePropagation();rvToggle()},true);
-  fab.addEventListener('contextmenu',e=>{if(!rvOn())return;e.preventDefault();if(!fab.classList.contains('dragging')){fab._held=Date.now();toggleFabMenu(true)}});
+  fab.addEventListener('click',e=>{if(!rvOn()||Date.now()-(fab._dragEnd||0)<400||Date.now()-(fab._held||0)<700)return;if(!fabTapRevi()){if(CHATOPEN){e.stopImmediatePropagation();chatClose()}return}e.stopImmediatePropagation();rvToggle()},true);
+  fab.addEventListener('contextmenu',e=>{if(!rvOn())return;e.preventDefault();if(!fab.classList.contains('dragging')){fab._held=Date.now();if(fabTapRevi())toggleFabMenu(true);else rvToggle()}});
   fab.addEventListener('pointerenter',()=>rvSpin(2500));
 }
 /* the first time only: say what the crystal is for */
 function rvHint(){
   const fab=document.getElementById('menufab');
-  if(!rvOn()||!fab||fab.hidden||CHATOPEN||ls.get('amlq-revi-seen',0)||document.getElementById('rv-hint')||document.querySelector('dialog[open],.modal'))return;
+  if(!rvOn()||!fabTapRevi()||!fab||fab.hidden||CHATOPEN||ls.get('amlq-revi-seen',0)||document.getElementById('rv-hint')||document.querySelector('dialog[open],.modal'))return;
   const b=ndEl('button','rv-hint','Ask Revi about your classes, tests or notes');b.id='rv-hint';b.type='button';b.onclick=rvToggle;document.body.append(b);
   setTimeout(()=>{b.remove();ls.set('amlq-revi-seen',1)},9000);
 }

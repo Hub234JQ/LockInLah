@@ -28,6 +28,7 @@ const kkIcon10=way=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const kkIconFill=path=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
 const KK_ICON={back:kkIcon10(-1),forward:kkIcon10(1),play:kkIconFill('M8 5v14l11-7z'),pause:kkIconFill('M7 5h3.500v14H7zM13.500 5H17v14h-3.500z'),next:kkIconFill('M6 5v14l9.500-7zM16.500 5H19v14h-2.500z')};
 function kkPlayIcon(playing){
+  if(MUSICOPEN)updateMusicControls();
   const button=document.getElementById('kk-play-btn'),label=playing?'Pause':'Play';
   const tv=app.querySelector('.kk-tv [data-arc="kk-play-toggle"]');if(tv)tv.innerHTML=playing?KK_ICON.pause:KK_ICON.play;
   if(!button||button.title===label)return;

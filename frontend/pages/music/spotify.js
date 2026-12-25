@@ -173,14 +173,30 @@ async function watchListenbrainz(){
   if(musicWatchOK()&&!document.hidden)lb.timer=setTimeout(()=>{lb.timer=null;watchListenbrainz()},lb.state==='bad'?30000:15000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListenbrainz();else watchListenbrainz()});
+/* a song playing in K Sing, for the music bar: it shows that song, and its buttons work it */
+const kkNow=()=>{
+  const run=KK.run,t=KK.track;if(!run?.video||!t||run.previewSeconds||VIEW!=='arcade')return null;
+  const el=run.element,p=run.player,n=(f,d=0)=>{try{const v=f();return Number.isFinite(v)?v:d}catch{return d}};
+  return {source:'ksing',app:'K Sing',title:run.P?.title||t.title||'K Sing',artist:t.artist||'',videoId:t.kind==='youtube'?t.id:'',art:t.art||'',
+    playing:el?!el.paused&&!el.ended:n(()=>p.getPlayerState(),-1)===1,position:el?n(()=>el.currentTime):n(()=>p.getCurrentTime()),duration:el?n(()=>el.duration,t.dur||0):n(()=>p.getDuration())||t.dur||0,
+    canToggle:true,canPrevious:true,canNext:true,canSeek:true,previous:'Back 10 seconds'};
+};
+const kkBarControl=(action,position)=>{
+  const run=KK.run;if(!run?.video)return;
+  if(action==='seek'){if(run.element)run.element.currentTime=position;else run.player?.seekTo?.(position,true)}
+  else app.querySelector(action==='toggle'?'#kk-play-btn':action==='next'?'[data-arc="kk-next-song"]':'[data-arc="kk-seek"][data-v="-10"]')?.click();
+  setTimeout(updateMusicControls,400);
+};
 const extTrack=()=>{
+  const sing=kkNow();if(sing)return sing;
   const laptop=laptopMusic.track,spotify=spot.track,listen=lb.track;
   return [laptop,spotify].find(t=>t?.playing)||laptop||spotify||(!musicTrack()?listen:null);
 };
-const laptopMode=()=>!!extTrack()&&!(musicTrack()&&(music.queueActive||musicPlaying()));
+const laptopMode=()=>!!kkNow()||!!extTrack()&&!(musicTrack()&&(music.queueActive||musicPlaying()));
 function laptopPosition(){
   const t=extTrack();if(!t||!t.duration)return [0,0];
   if(t.source==='spotify')return [spotPos(t),t.duration];
+  if(t.source==='ksing')return [Math.min(t.duration,t.position),t.duration];
   const moved=t.playing?(Date.now()-laptopMusic.at)/1000:0;
   return [Math.min(t.duration,(t.position||0)+moved),t.duration];
 }
@@ -210,7 +226,7 @@ async function loadLaptopArt(id){
   }catch{laptopMusic.art={id,url:''}}
   finally{laptopMusic.artLoading=null;updateMusicControls()}
 }
-function laptopSeek(t,pos){t.position=pos;laptopMusic.at=Date.now();laptopMusic.hold={title:t.title,pos,at:Date.now()};updateMusicTime();laptopControl('seek',pos)}
+function laptopSeek(t,pos){if(t.source==='ksing'){kkBarControl('seek',pos);return}t.position=pos;laptopMusic.at=Date.now();laptopMusic.hold={title:t.title,pos,at:Date.now()};updateMusicTime();laptopControl('seek',pos)}
 async function laptopControl(action,position){
   try{
     const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{...(laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{}),'Content-Type':'application/json'},body:JSON.stringify(position===undefined?{action}:{action,position}),cache:'no-store',credentials:'omit',redirect:'error'});

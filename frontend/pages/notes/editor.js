@@ -169,12 +169,18 @@ function ntDetailsHTML(text){
   }
   return html+(list?`</${list}>`:'');
 }
+/* a note can be opened from any page, so draw the page you are on again, never jump to Notes */
+function ntRedraw(){
+  const y=scrollY;
+  if(VIEW==='note')notePage();else if(VIEW==='overview')overviewPage();else if(VIEW==='timetable')timetablePage();
+  ntRefreshBell();if(typeof rvRefresh==='function')rvRefresh();scrollTo(0,y);
+}
 function ntConfirmDel(id,onDone){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
   showModal('Delete note?',`Delete "${it.text}"? This cannot be undone.`,'Delete',()=>{
     ntSave(ntLoad().filter(x=>x.id!==id));
     if(onDone)onDone();
-    notePage();
+    ntRedraw();
   },true);
 }
 function ntConfirmToggle(id,nextDone,onDone){
@@ -187,7 +193,7 @@ function ntConfirmToggle(id,nextDone,onDone){
     ()=>{
       ntSave(ntLoad().map(x=>x.id===id?{...x,done:markDone,doneAt:markDone?Date.now():0}:x));
       if(onDone)onDone();
-      notePage();
+      ntRedraw();
     }
   );
 }

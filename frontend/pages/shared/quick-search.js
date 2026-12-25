@@ -206,7 +206,7 @@ function updateNavigation(){
     :subGame?(hasNav(subGame)?subGame:(hasNav('games')?'games':'fun'))
     :VIEW==='games'?(hasNav('games')?'games':'fun')
     :funToolViews.includes(VIEW)?(hasNav(VIEW)?VIEW:'fun')
-    :['home','quiz','result','review','daily-quiz','live','story','edit'].includes(VIEW)?'home'
+    :['home','quiz','result','review','daily-quiz','live','edit'].includes(VIEW)?'home'
     :'';
   let active=page;
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to

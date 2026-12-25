@@ -690,7 +690,17 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-pop-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .nt-pop-acts .chip,.nt-pop-acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
 @media(max-width:480px){.nt-modal{padding:14px!important}.nt-add-row{gap:6px}.nt-add-meta{gap:5px}}
+/* no Back button on a page opened straight from the menu */
+body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 #chvoice .svi{margin:0}
+/* talking in the small Revi chat: one line above the typing box */
+.chv{flex:none;display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--zone);color:var(--ink);font-size:14px;line-height:1.35}.chv[hidden]{display:none}
+.chv span{flex:1;min-width:0}.chv .chip{flex:none;min-height:36px;margin:0;padding:4px 14px}
+.chv i{display:flex;align-items:center;gap:3px;height:20px;flex:none}.chv i b{width:3px;height:6px;border-radius:2px;background:currentColor}
+.chv:is([data-mode=listen],[data-mode=speak]) i b{animation:chvBar .8s ease-in-out infinite alternate}.chv i b:nth-child(2){animation-delay:-.3s!important}.chv i b:nth-child(3){animation-delay:-.55s!important}
+.chv[data-mode=note] i{display:none}@keyframes chvBar{to{height:18px}}
+#chatpanel #chvoice.on{background:var(--co);color:var(--coi)}
+@media(prefers-reduced-motion:reduce){.chv i b{animation:none!important}}
 .mic-qr{width:190px;height:190px;margin:0 auto;background:#fff;border-radius:12px;padding:8px;display:grid;place-items:center}
 .mic-qr svg{width:100%;height:100%}
 .mic-code{font:700 28px/1 'JetBrains Mono',monospace;letter-spacing:5px;color:var(--co);text-align:center;margin:4px 0}
@@ -966,14 +976,13 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .help-new{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f0883e;color:#111;text-transform:uppercase;letter-spacing:.4px}
 .upd-btn[hidden]{display:none}.upd-btn:hover{background:var(--co);color:var(--bg)}.upd-btn .svi{margin:0}
 .upd-btn::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#f0883e;border:2px solid var(--bg)}
-.upd-pop{position:fixed;bottom:20px;right:86px;z-index:10100;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(420px,calc(100vw - 24px));padding:10px 12px 12px 12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--co) 42%,var(--line));background:color-mix(in srgb,var(--zone) 88%,var(--bg));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--ink);box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.04) inset;overflow:hidden;animation:updIn .24s cubic-bezier(.22,1,.36,1)}
+.upd-pop{position:fixed;bottom:22px;right:98px;z-index:10100;display:flex;align-items:center;gap:18px;width:max-content;max-width:min(440px,calc(100vw - 24px));padding:14px 14px 14px 18px;border-radius:12px;border:1px solid var(--line);background:var(--pop,var(--zone));color:var(--ink);box-shadow:0 18px 40px -20px rgba(0,0,0,.6);overflow:hidden;animation:updIn .24s cubic-bezier(.22,1,.36,1)}
 .upd-pop[hidden]{display:none}
-.upd-pop .upd-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--co) 18%,transparent);color:var(--co)}.upd-pop .upd-ic .svi{margin:0}
-.upd-pop .upd-tx{min-width:0;line-height:1.28;flex:1}.upd-pop .upd-tx b{display:block;font-size:14px;font-weight:700}.upd-pop .upd-tx small{color:var(--mut);font-size:12px}
-.upd-pop .upd-acts{display:flex;gap:6px;flex:none;align-items:center}.upd-pop .btn,.upd-pop .chip{min-height:32px;padding:5px 12px;font-size:12.5px}.upd-pop .chip[data-upd-later]{border-color:transparent;background:transparent;color:var(--mut)}.upd-pop .chip[data-upd-later]:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.upd-pop .upd-bar{position:absolute;left:0;right:0;bottom:0;height:2.5px;background:color-mix(in srgb,var(--co) 18%,transparent)}
-.upd-pop .upd-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--co),color-mix(in srgb,var(--co) 65%,#ff7ab6));transition:width .45s linear}
-@media(max-width:600px){.upd-pop{left:12px;right:12px;width:auto;max-width:none;bottom:calc(84px + env(safe-area-inset-bottom))}}
+.upd-pop .upd-tx{min-width:0;flex:1;line-height:1.4}.upd-pop .upd-tx b{display:block;font-size:15.5px;font-weight:650}.upd-pop .upd-tx small{color:var(--mut);font-size:14px}
+.upd-pop .upd-new{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.upd-pop .upd-acts{display:flex;gap:8px;flex:none;align-items:center}.upd-pop .upd-acts button{min-height:42px;margin:0;padding:0 16px;border-radius:8px;font-size:14.5px}
+.upd-pop .upd-bar{position:absolute;left:0;right:0;bottom:0;height:2px}.upd-pop .upd-bar i{display:block;height:100%;width:0;background:var(--co);transition:width .45s linear}
+@media(max-width:600px){.upd-pop{left:12px;right:12px;width:auto;max-width:none;flex-wrap:wrap;gap:12px;bottom:calc(84px + env(safe-area-inset-bottom))}}
 @keyframes updIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.upd-pop{animation:none}}.nav-ic{margin-right:6px}
 /*@file frontend/css/shared/sidebar.css*/
@@ -2525,9 +2534,9 @@ details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details
 :where(summary:focus-visible){outline:2px solid var(--co);outline-offset:2px;border-radius:8px}
 @media(hover:hover) and (pointer:fine){
   :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit)){cursor:pointer}
-  :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit)):where(:hover){box-shadow:inset 0 0 0 200px color-mix(in srgb,var(--co) 14%,transparent)}
-  .btn:not(:disabled):hover,.chip.on:not(:disabled):hover{box-shadow:inset 0 0 0 200px color-mix(in srgb,var(--coi) 16%,transparent)}
-  .btn.alt:not(:disabled):hover,.chip:not(.on,:disabled):hover,.lab:hover,.quiz-filter>summary:hover{border-color:var(--co);box-shadow:inset 0 0 0 200px color-mix(in srgb,var(--co) 14%,transparent)}
+  :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit)):where(:hover){box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--co) 14%,transparent)}
+  .btn:not(:disabled):hover,.chip.on:not(:disabled):hover{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--coi) 16%,transparent)}
+  .btn.alt:not(:disabled):hover,.chip:not(.on,:disabled):hover,.lab:hover,.quiz-filter>summary:hover{border-color:var(--co);box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--co) 14%,transparent)}
 }
 .full{width:100%}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -3168,7 +3177,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 @media(max-width:600px){.kk-track .kk-video-actions .btn{flex:1 1 auto}.kk-track .kk-video-actions .btn:not(.alt){flex-basis:100%}}
 .kk-video-stage .kk-video-frame{max-width:120vh;max-width:120svh}
 .kk-video-frame{aspect-ratio:16/9;width:100%;min-width:0;background:#000;margin:8px auto;border-radius:10px;overflow:hidden}
-.kk-video-frame[hidden]{display:none}.kk-video-frame{position:relative}#kk-youtube-video,#kk-youtube-video iframe{pointer-events:none}.kk-shield{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:none;cursor:pointer}.kk-shield:hover{background:none}.kk-open #kk-youtube-video,.kk-open #kk-youtube-video iframe{pointer-events:auto}.kk-open .kk-shield{display:none}.kk-shield:focus-visible{outline:3px solid var(--co);outline-offset:-3px}
+.kk-video-frame[hidden]{display:none}.kk-video-frame{position:relative}#kk-youtube-video,#kk-youtube-video iframe{pointer-events:none}.kk-shield{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:none;cursor:pointer}.kk-shield:hover{background:none;box-shadow:none}.kk-open #kk-youtube-video,.kk-open #kk-youtube-video iframe{pointer-events:auto}.kk-open .kk-shield{display:none}.kk-shield:focus-visible{outline:3px solid var(--co);outline-offset:-3px}
 .kk-seasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.kk-seasons .chip{min-height:38px;padding:6px 14px;font-size:14px}.kk-season-name{margin:20px 0 0;font:600 17px/1.3 'Space Grotesk',Inter,sans-serif}.kk-video-stage .kk-video-frame video{object-fit:contain}.kk-video-frame :is(video,iframe,#kk-youtube-video){width:100%;height:100%;display:block;border:0}
 .kk-player-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;margin:6px 0}
 .kk-player-note>a{margin-left:auto}
@@ -4105,6 +4114,7 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .ch-board.is-3d .ch-sq.sel .pc{transform:translateZ(18px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,44deg) * -0.78)) translateY(-25%) scale(1.22)}
 /*@file frontend/css/fun/edit-mode.css*/
 /* Edit mode, the same in the menu and in Games / Fun: a solid bar with Cancel and Save, plain rows to move, and dashed "add" rows */
+#feat-bar{display:contents}
 .edit-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:10px 12px 10px 16px;border-radius:10px;background:var(--co);color:var(--coi,#fff);position:sticky;top:8px;z-index:6;outline:none}
 .edit-bar>span{flex:1 1 170px;min-width:0;display:grid;gap:2px}.edit-bar b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}.edit-bar small{font-size:13px;line-height:1.35}
 .edit-bar button{min-height:42px;margin:0;padding:0 18px;border-radius:8px;border:1px solid color-mix(in srgb,currentColor 50%,transparent);background:none;color:inherit;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
@@ -4118,7 +4128,7 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .ed-row button{flex:none;display:grid;place-items:center;width:40px;height:44px;margin:0 -4px 0 0;padding:0;border:0;border-radius:8px;background:none;color:var(--mut);cursor:pointer}.ed-row button .svi{width:19px;height:19px;margin:0}.ed-row button:not(:disabled):hover{background:var(--zone);color:var(--ink)}.ed-row button:disabled{opacity:.3;cursor:default}.ed-row .ed-x:hover{color:var(--no,#c22)!important}
 .ed-add{display:flex;align-items:center;justify-content:center;width:100%;max-width:760px;min-height:48px;margin:6px 0 0;border:1.5px dashed var(--line);border-radius:10px;background:none;color:var(--ink);font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer}.ed-add:hover,.ed-add[aria-expanded=true]{border-color:var(--co)}
 @media(pointer:coarse){.ed-grip{display:none}}
-@media(max-width:600px){.ed-row{gap:10px;padding-left:12px}.edit-bar button{flex:1}}
+@media(max-width:600px){.ed-row{gap:10px;padding-left:12px}.edit-bar button{flex:1 0 auto}.edit-bar>span{flex-basis:100%}}
 @media(min-width:601px) and (min-height:501px){
   #nav-edit-top .edit-bar{position:static;margin:0 0 8px;padding:11px;gap:7px}#nav-edit-top .edit-bar>span{flex-basis:100%}#nav-edit-top .edit-bar button{flex:1;min-height:36px;padding:0 6px;font-size:13px}#nav-edit-top small{font-size:12.5px}
   #app-nav.nav-editing .nav-destinations{gap:5px}
@@ -4133,6 +4143,45 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
   #app-nav.nav-editing .nav-del{width:32px;height:38px;right:2px}#app-nav.nav-editing .nav-del .svi{width:16px;height:16px;margin:0}
   #app-nav.nav-editing .nav-edit-bar{border:0;padding-top:4px;gap:6px}#app-nav .nav-edit-bar .ed-add{min-height:40px;margin:0;font-size:13px}#app-nav .nav-edit-footer{border:0;padding:2px 0 0}
 }
+/*@file frontend/css/karaoke/singers.css*/
+/* K Sing Pitch Match panel: rock-steady layout (zero jumping/bouncing) + polished HUD */
+#kk-voice-status{flex:1 0 100%;display:block;min-height:20px;line-height:20px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#kk-voice-panel{display:grid;gap:8px;margin-top:6px}
+#kk-voice-panel[hidden]{display:none}
+#kk-voice-status:empty{display:none}
+.kk-p1{--p:light-dark(#1d5fe0,#6ea8ff)}.kk-p2{--p:light-dark(#7c3aed,#c79bff)}
+strong.kk-p1,strong.kk-p2{color:var(--p)}
+.kk-match-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:34px}.kk-match-head>b{font:600 16px/1.2 'Space Grotesk',Inter,sans-serif}.kk-match-head>span{font-size:12.5px;flex:1;min-width:0}.kk-match-head .chip{flex:none;min-height:32px;padding:4px 10px;font-size:12.5px}
+.kk-singer{display:grid;grid-template-columns:150px 52px minmax(0,1fr) 72px;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--p) 9%,var(--bg));font-variant-numeric:tabular-nums}.kk-singer[hidden]{display:none}
+.kk-singer-id{display:grid;gap:3px;min-width:0}.kk-singer-id b{color:var(--p);font-size:14px}.kk-singer-id small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kk-singer-note{font:700 22px/1 'Space Grotesk',Inter,sans-serif;color:var(--p);text-align:center}
+.kk-singer .kk-tuner-dot{background:var(--mut);box-shadow:none}.kk-singer .kk-tuner-dot.ok{background:var(--p)}.kk-singer .kk-tuner-dot.off{background:transparent;border:3px solid var(--p)}
+.kk-level{display:block;height:4px;border-radius:9px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden}.kk-level i{display:block;height:100%;width:0;border-radius:9px;background:var(--p);transition:width .08s linear}
+@media(max-width:600px){.kk-singer{grid-template-columns:minmax(0,1fr) auto 64px;gap:8px 12px}.kk-singer .kk-tuner{grid-column:1/-1;grid-row:2}}
+.km-btn{display:inline-flex;align-items:center;gap:6px}
+#km-bd:focus{outline:none}.km-card{max-width:560px}
+.km-players{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.km-player{display:grid;gap:4px;margin:0;min-width:0;text-align:left;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}.km-player b{color:var(--p);font-size:15px}.km-player small{font-size:12.5px;color:var(--mut)}
+.km-player[aria-pressed=true]{border-color:var(--p);background:color-mix(in srgb,var(--p) 14%,var(--bg))}.km-player:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.km-pair{display:flex;align-items:center;gap:20px;padding:6px 0}.km-pair .mic-qr{margin:0;flex:none}.km-steps{display:grid;gap:12px;min-width:0;flex:1}.km-steps ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14.5px;line-height:1.45}.km-steps p{margin:0}
+.km-code{display:flex;align-items:baseline;gap:10px;font-size:13px}.km-code .mic-code{color:var(--p);margin:0;font-size:24px;letter-spacing:4px}
+.km-status{display:flex;align-items:center;gap:8px;font-size:13.5px}.km-tip{font-size:12.5px}.km-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--p);animation:km-pulse 1.2s ease-in-out infinite}@keyframes km-pulse{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.km-dot{animation:none}}
+.km-done{display:grid;gap:8px;padding:10px 0;font-size:14px}.km-done>b{color:var(--p);font-size:16px}.km-mon{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.km-link{background:none;border:0;padding:6px 0;color:var(--mut);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+@media(max-width:520px){.km-pair{flex-direction:column;gap:12px}.km-steps{width:100%}}
+#kk-voice-panel .kk-hud{align-items:center;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--zone) 75%,var(--bg));border:1px solid var(--line);font-variant-numeric:tabular-nums}
+#kk-hud-note{min-width:64px;text-align:center;flex:none;font-variant-numeric:tabular-nums}
+#kk-hud-acc{min-width:68px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+#kk-hud-dot{transition:left .08s linear,background-color .14s ease}
+#kk-track-status{min-height:20px;line-height:20px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+/* the service behind Phone Mic can need a minute to wake up */
+.km-wake{height:4px;border-radius:4px;background:var(--line);overflow:hidden}.km-wake i{display:block;height:100%;width:100%;transform-origin:left;background:var(--p);animation:kmWake 70s cubic-bezier(.2,.6,.3,1) both;animation-delay:var(--d,0s)}@keyframes kmWake{from{transform:scaleX(.02)}to{transform:scaleX(.96)}}
+/* Options while singing: a button that opens a tidy panel */
+.kk-sing-options{margin:12px 0 0}.kk-sing-options>summary{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:8px;font-size:14.5px;font-weight:600;cursor:pointer;list-style:none}.kk-sing-options>summary::-webkit-details-marker{display:none}
+.kk-sing-options>summary::after{content:'';width:7px;height:7px;margin:-3px 2px 0;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}.kk-sing-options[open]>summary::after{margin-top:4px;transform:rotate(225deg)}.kk-sing-options>summary:hover{border-color:var(--ink)}
+.kk-sing-options[open]>.kk-practice-bar{margin-top:10px}#kk-voice-panel{margin-top:14px}
+.kk-singer .kk-tuner-lbl,.kk-singer .kk-hud-acc small{font-size:12px}
+@media(max-width:600px){.kk-match-head>b{flex:1}.kk-match-head>span{order:3;flex:1 0 100%}}
 /*@file frontend/css/karaoke/lyrics.css*/
 /* Upgraded K Sing Lyrics UI/UX: spacious fade-masked stage, live line progress sweep & inline sync controls */
 .kk-lyr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
@@ -4696,6 +4745,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   /* the round button is the crystal */
   #menufab.rv-bub{right:22px;bottom:22px;width:62px;height:62px;display:grid;place-items:center;border:0;background:light-dark(#171717,#2b2b2a);box-shadow:0 8px 22px -8px #000a;
     canvas{width:52px;height:52px;pointer-events:none}
+    >span:first-child{color:#fff;font-size:26px;line-height:1}
     &:hover{background:light-dark(#2b2b2a,#393937)}
     &.open{transform:none}&.open .fab-badge{transform:translateX(-50%)}
   }
@@ -7046,13 +7096,11 @@ async function readLink(u){
   catch(e){return null}
 }
 const VISION_RE=/-vl\b|vl-|vision|gemma-?[34]|llama-4|pixtral|mistral-(medium|small)|gpt-4o|gpt-4\.1|gpt-5/i;
-const OLLAMA_URL='http://localhost:11434';
-const OLLAMA_USE='rq-ollama-selected';
-const OLLAMA_LOCAL=location.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-let OLLAMA_BUSY=false,OLLAMA_MSG='';
-/* LM Studio also runs on this computer. Its server can allow websites (CORS), so it works on the live site too, on laptops only. */
+/* the site opened from this computer itself (docs/local-setup.html) */
+const ON_LOCALHOST=location.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+/* LM Studio runs on this computer. Its server can allow websites (CORS), so it works on the live site too, on laptops only. */
 const LMS_URL='http://localhost:1234/v1',LMS_USE='rq-lmstudio-selected';
-const LMS_OK=OLLAMA_LOCAL||!matchMedia('(pointer:coarse)').matches;
+const LMS_OK=ON_LOCALHOST||!matchMedia('(pointer:coarse)').matches;
 /*@file frontend/pages/ai/laptop-ai.js*/
 let LMS_BUSY=false,LMS_MSG='';
 const PROVS={
@@ -7063,7 +7111,6 @@ const PROVS={
   claudeai:{name:'Claude',hidden:true,key:'amlq-claudeai-none',mkey:'amlq-claudeai-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5']},
   claude:{name:'Claude',key:'amlq-claude-key',mkey:'amlq-claude-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],get:'https://console.anthropic.com/settings/keys',where:'Claude Console → API keys',cost:'Pay per use: add credits in the Claude Console. This is separate from a Claude Pro or Max subscription.'},
   openai:{name:'ChatGPT',key:'amlq-openai-key',mkey:'amlq-openai-model',url:'https://api.openai.com/v1',models:['gpt-5-mini','gpt-5','gpt-4.1-mini'],get:'https://platform.openai.com/api-keys',where:'OpenAI Platform → API keys',cost:'Pay per use: add credits on the OpenAI Platform. This is separate from a ChatGPT Plus subscription.'},
-  ollama:{name:'Ollama',hidden:true,local:true,mkey:'rq-ollama-model',url:OLLAMA_URL+'/v1',models:[]},
   lmstudio:{name:'LM Studio',hidden:true,local:true,mkey:'rq-lmstudio-model',url:LMS_URL,models:[]}};
 /* free providers change their model list often: ask once per visit which ones exist */
 const DISC={};
@@ -7089,7 +7136,6 @@ const mOpts=(P_,cur)=>P_===PROVS.lmstudio&&lmsAuto()&&window.reviModels.size(cur
 const mOptsOf=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
 /* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
 const provNow=()=>{
-  if(OLLAMA_LOCAL&&ls.get(OLLAMA_USE,false)&&ls.get(PROVS.ollama.mkey,''))return 'ollama';
   if(LMS_OK&&ls.get(LMS_USE,false)&&ls.get(PROVS.lmstudio.mkey,''))return 'lmstudio';
   const p=ls.get(AIKEY,'');
   /* hidden providers (removed from Settings) are never used, even if a key was saved */
@@ -7109,50 +7155,6 @@ function makeAuto(first){
       catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;if(!err)w.why=PROVS[p].name+(e.code==='rate_limited'?(/per-day|per day|daily|quota/i.test(e.detail||'')?' used up its free limit for today':' got too many questions a minute'):e.code==='busy'||e.code==='timeout'?' was busy':e.code==='network'?" couldn't be reached":e.code==='bad_key'?"'s key didn't work":e.code==='error'&&/picture/.test(e.detail||'')?" can't read pictures":' had an error');err=err||e}}
     throw err};
   const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov=first;w.gemini=first==='gemini';w.switched='';return w}
-function makeOllama(){
-  async function call(input,opts,json){
-    const model=ls.get(PROVS.ollama.mkey,'');
-    if(!model)throw {detail:'Select an Ollama model in AI settings.'};
-    GTRY=model;
-    const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
-    if(opts.media?.length)messages.at(-1).images=opts.media.map(m=>m.data);
-    const max=opts.max_tokens??(json?null:900);
-    const timeout=AbortSignal.timeout(opts.schema?150000:json?240000:180000);
-    let response,data;
-    try{
-      response=await fetch(OLLAMA_URL+'/api/chat',{
-        method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({model,messages,stream:false,think:false,
-          ...(opts.schema?{format:opts.schema}:{}),
-          ...(max?{options:{num_predict:max}}:{})})
-      });
-      data=await response.json().catch(()=>null);
-    }catch{
-      opts.signal?.throwIfAborted();
-      if(timeout.aborted)throw {detail:'Ollama took too long. Check that the model responds in PowerShell, then try again.'};
-      throw {detail:'The browser could not connect to Ollama at localhost:11434. Keep Ollama open and use the local LockInLah address.'};
-    }
-    opts.signal?.throwIfAborted();
-    if(timeout.aborted)throw {detail:'Ollama timed out while returning the reply. Try a shorter prompt or a faster model.'};
-    if(response.status===404)throw {detail:`Ollama could not find “${model}”. Select an installed model in AI settings.`};
-    if(!response.ok){
-      const detail=typeof data?.error==='string'?data.error.slice(0,180):`HTTP ${response.status}`;
-      throw {detail:`Ollama returned ${detail}`};
-    }
-    if(!data)throw {detail:'Ollama returned an unreadable reply. Check that Ollama is running and up to date.'};
-    const text=typeof data.message?.content==='string'?data.message.content.trim():'';
-    if(!text)throw {detail:'Ollama returned an empty response. Try a short prompt or select another model.'};
-    if(!json){opts.onText?.({text});return {text}}
-    try{return JSON.parse(text.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,''))}
-    catch{
-      throw {detail:data.done_reason==='length'?'Ollama reached the scene length limit. Try a shorter premise or action.':'Ollama returned an invalid scene response. Try again or select another model.'};
-    }
-  }
-  const model=(input,opts={})=>call(input,opts,false);
-  model.json=(input,opts={})=>call(input,opts,true);
-  model.prov='ollama';
-  return model;
-}
 /* Why LM Studio did not answer, in words that say what to do. */
 const lmsBase=()=>window.aiServer?.base||LMS_URL;
 const lmsModels=signal=>window.aiServer?.models(signal)??fetch(LMS_URL+'/models',{signal,cache:'no-store'});
@@ -7292,20 +7294,9 @@ function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
   if(window.claude&&window.claude.use)return;
   const p=provNow(),k=PROVS[p]?.key?ls.get(PROVS[p].key,''):'';GMODEL=null;
-  SAMPLE=p?(p==='ollama'?makeOllama():p==='lmstudio'?makeLocalFirst():makeAuto(p)):null;
+  SAMPLE=p?(p==='lmstudio'?makeLocalFirst():makeAuto(p)):null;
   if(SAMPLE)SAMPLE.prov=p;AINAME=p?PROVS[p].name:'AI';
   if(p&&PROVS[p].auto)discover(p,k);
-}
-function ollamaSettings(){
-  const saved=ls.get(PROVS.ollama.mkey,''),using=provNow()==='ollama';
-  const models=[...new Set([...PROVS.ollama.models,...(saved?[saved]:[])])];
-  return `<div class="gap"></div><section class="zone"><h3>Ollama on this device</h3>
-    <p class="mut">Open Ollama and download a model, then find it here. The quiz sends requests to <code>localhost:11434</code>.</p>
-    <div class="row"><button class="btn alt" data-a="ollama-find" ${OLLAMA_BUSY?'disabled':''}>${OLLAMA_BUSY?'Looking for models…':'Find models'}</button>
-    ${models.length?`<select id="ollama-model" aria-label="Ollama model">${models.map(m=>`<option value="${esc(m)}" ${saved===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
-    <button class="btn" data-a="ollama-use">Use Ollama</button>`:''}
-    ${using?'<button class="chip" data-a="ollama-stop">Stop using Ollama</button>':''}</div>
-    <p class="mut" role="status" style="margin-bottom:0">${esc(OLLAMA_MSG||(using?'Using Ollama.':''))}</p></section>`;
 }
 function lmStudioSettings(){
   const P_=PROVS.lmstudio,saved=ls.get(P_.mkey,''),using=provNow()==='lmstudio',models=[...new Set([...P_.models,...(saved?[saved]:[])])];
@@ -7362,18 +7353,6 @@ async function testLMStudio(){
     window.aiServer?.connected();
     const r=await makeLMStudio()('Reply with just the word OK.');LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
   if(VIEW==='settings')settings();
-}
-async function findOllamaModels(){
-  if(!OLLAMA_LOCAL||OLLAMA_BUSY)return;
-  OLLAMA_BUSY=true;OLLAMA_MSG='';settings();
-  try{
-    const response=await fetch(OLLAMA_URL+'/api/tags',{signal:AbortSignal.timeout(5000)});
-    if(!response.ok)throw new Error('Could not reach Ollama');
-    const {models}=await response.json();
-    PROVS.ollama.models=[...new Set((models||[]).map(model=>model.name).filter(name=>typeof name==='string'&&name))];
-    OLLAMA_MSG=PROVS.ollama.models.length?'Choose a model, then select Use Ollama.':'No models found. Download one in Ollama first.';
-  }catch{OLLAMA_MSG='Could not connect. Make sure Ollama is running on this device, then try again.'}
-  finally{OLLAMA_BUSY=false;if(VIEW==='settings')settings()}
 }
 /* ask in your own Claude / ChatGPT app (uses your subscription, no key) */
 function subPrompt(){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=(document.getElementById('askin')?.value||'').trim();
@@ -7461,12 +7440,12 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi on its page">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     if(rvOn())rvPanel(pan);
-    pan.querySelector('#chvoice').addEventListener('click',()=>openReviPage(true));
+    pan.querySelector('#chvoice').addEventListener('click',()=>chatVoice());
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
       const threads=chatThreads(),id='thread@'+Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36)).join('-');
@@ -7592,7 +7571,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
 function openReviPage(talk,question){
   let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
@@ -7959,7 +7938,7 @@ async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
   /* New design: what the app already knows is answered at once, without AI */
-  if(rvOn()&&typed&&!voice&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
+  if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
   if(window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.()){
     if(t)t.value='';
@@ -8019,6 +7998,72 @@ async function ask(spokenText){
   drawChat();
   if(!a.err)return a.content;
 }
+/*@file frontend/pages/ai/chat-voice.js*/
+/* ---------- talk to Revi inside the small chat ----------
+   Tap the microphone and speak. Your words appear, are sent when you stop, and the answer is read out. Tap again to stop at any time.
+   Revi's own page has its own listening and voice (frontend/js/noema.js); both share the voice you picked there. */
+const CHV={rec:null,turn:0,timer:0};
+const chvPick=()=>{const c=lsr('rq-noema-settings',{});return c&&typeof c==='object'?c:{}};
+/* the line above the typing box: mode is listen, wait, speak, note or nothing */
+function chvShow(mode='',text=''){
+  const pan=document.getElementById('chatpanel'),mic=document.getElementById('chvoice');if(!pan)return;
+  let bar=document.getElementById('chv');
+  if(!bar){bar=document.createElement('div');bar.id='chv';bar.className='chv';bar.setAttribute('role','status');bar.innerHTML='<i aria-hidden="true"><b></b><b></b><b></b></i><span></span><button type="button" class="chip">Stop</button>';bar.querySelector('button').onclick=()=>chatVoiceStop();pan.querySelector('.chf').before(bar)}
+  clearTimeout(CHV.timer);bar.hidden=!mode;bar.dataset.mode=mode;bar.querySelector('span').textContent=text;bar.querySelector('button').textContent=mode==='note'?'OK':'Stop';
+  const on=mode==='listen';if(mic){mic.classList.toggle('on',on);mic.setAttribute('aria-pressed',on);mic.title=on?'Stop listening':'Talk to Revi';mic.setAttribute('aria-label',mic.title)}
+  updateChatJump?.();
+}
+function chatVoiceStop(){
+  CHV.turn++;const r=CHV.rec;CHV.rec=null;try{r?.abort()}catch{}
+  if(CHV.talking){CHV.talking=false;try{speechSynthesis.cancel()}catch{}}
+  if(!document.getElementById('chv')?.hidden)chvShow();
+}
+function chatVoice(){
+  if(CHV.rec){try{CHV.rec.stop()}catch{chatVoiceStop()}return} // a second tap: send what was heard so far
+  if(CHV.talking){chatVoiceStop();return}
+  if(ASKING){chvShow('note','Wait for the answer to finish first.');return}
+  const SR=vcRecognition();if(!SR){chvShow('note','This browser cannot listen. Open the site in Chrome or Edge, or type your question.');return}
+  chatVoiceStop();const turn=CHV.turn,rec=new SR(),box=document.getElementById('askin'),before=box?.value||'';let heard='',bad='';
+  CHV.rec=rec;rec.lang=navigator.language||'en-US';rec.interimResults=true;
+  const mine=()=>CHV.rec===rec&&CHV.turn===turn;
+  rec.onresult=e=>{if(!mine())return;heard=Array.from(e.results).map(r=>r[0].transcript).join(' ').replace(/\s+/g,' ').trim();if(box){box.value=heard;box.dispatchEvent(new Event('input',{bubbles:true}))}};
+  rec.onerror=e=>{bad=e.error==='no-speech'||e.error==='aborted'?'':e.error==='not-allowed'||e.error==='service-not-allowed'?'The microphone is blocked. Allow it in the browser’s site settings, then try again.':e.error==='audio-capture'?'No microphone was found.':e.error==='network'?reviMic.net():'Listening stopped. Try again, or type your question.'};
+  rec.onend=()=>{
+    if(!mine())return;CHV.rec=null;
+    if(box){box.value=heard?'':before;box.dispatchEvent(new Event('input',{bubbles:true}))}
+    if(heard){void chvAsk(heard,turn);return}
+    if(bad){chvShow('note',bad);return}
+    chvShow('wait','I did not hear anything. Checking your microphone…');reviMic.why().then(t=>{if(CHV.turn===turn&&!CHV.rec)chvShow('note',t)});
+  };
+  chvShow('listen','Listening… tap the microphone when you are done');
+  try{rec.start()}catch{CHV.rec=null;chvShow('note','Listening could not start. Try again.')}
+}
+async function chvAsk(text,turn){
+  chvShow('wait','Thinking…');const n=CHAT.m.at(-1)?.time;
+  const answer=await ask(text);if(CHV.turn!==turn)return;
+  const last=CHAT.m.at(-1),said=typeof answer==='string'?answer:last&&last.role==='assistant'&&last.time!==n&&!last.err&&!last.pending?last.content:'';
+  if(!said){
+    if(VIEW==='noema'||!CHATOPEN){chvShow();return}
+    if(last&&last.time===n&&!SAMPLE){const box=document.getElementById('askin');if(box)box.value=text;chvShow('note','Connect an AI in Settings first. Your question is in the box.')}else chvShow();
+    return;
+  }
+  await chvSpeak(said,turn);if(CHV.turn===turn)chvShow();
+}
+/* read one sentence at a time: some browsers cut a long text off in the middle */
+async function chvSpeak(text,turn){
+  const set=chvPick(),synth=window.speechSynthesis;if(!synth||set.voice===false)return;
+  const plain=String(text).replace(/```[\s\S]*?```/g,' The code is on the screen. ').replace(/https?:\/\/\S+/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^\s*[-*•]\s+/gm,'').replace(/[*_#>~`|]/g,' ').replace(/([^.!?:])\n+/g,'$1. ').replace(/\s+/g,' ').trim();
+  const parts=(plain.match(/[^.!?。！？]+[.!?。！？]*\s*/g)||[]).reduce((a,s)=>{const l=a.length-1;if(l>=0&&(a[l]+s).length<170)a[l]+=s;else a.push(s);return a},[]);if(!parts.length)return;
+  const all=synth.getVoices().filter(v=>/^en/i.test(v.lang)),voice=all.find(v=>v.name===set.voiceName)||all.find(v=>/natural/i.test(v.name))||all.find(v=>/UK English Female|Samantha|Zira/i.test(v.name))||all[0];
+  CHV.talking=true;chvShow('speak','Reading the answer');
+  for(const part of parts){
+    if(CHV.turn!==turn||!CHV.talking)break;
+    const bad=await new Promise(done=>{const u=new SpeechSynthesisUtterance(part);CHV.u=u;const t=setTimeout(()=>{synth.cancel();done(true)},8000+part.length*160);u.onend=()=>{clearTimeout(t);done(false)};u.onerror=()=>{clearTimeout(t);done(true)};if(voice)u.voice=voice;u.lang=voice?.lang||'en-US';u.rate=Number(set.rate)||1;if(synth.paused)synth.resume();synth.speak(u)});
+    if(bad)break;
+  }
+  if(CHV.turn===turn)CHV.talking=false;
+}
+addEventListener('pagehide',()=>chatVoiceStop());
 /*@file frontend/pages/shared/text-and-pictures.js*/
 const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
@@ -10914,7 +10959,7 @@ function arcPage(){
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" ${backAction} title="${backLabel}" aria-label="${backLabel}">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' K Sing':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
   if(g==='blocks')bdMount();
-  if(g==='karaoke')kkMountSample();
+  if(g==='karaoke'){kkMountSample();void kmWake()}
   if(g==='rhythm')rhMount();
 }
 function arcTickDraw(){
@@ -12958,6 +13003,7 @@ const kkIcon10=way=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const kkIconFill=path=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
 const KK_ICON={back:kkIcon10(-1),forward:kkIcon10(1),play:kkIconFill('M8 5v14l11-7z'),pause:kkIconFill('M7 5h3.500v14H7zM13.500 5H17v14h-3.500z'),next:kkIconFill('M6 5v14l9.500-7zM16.500 5H19v14h-2.500z')};
 function kkPlayIcon(playing){
+  if(MUSICOPEN)updateMusicControls();
   const button=document.getElementById('kk-play-btn'),label=playing?'Pause':'Play';
   const tv=app.querySelector('.kk-tv [data-arc="kk-play-toggle"]');if(tv)tv.innerHTML=playing?KK_ICON.pause:KK_ICON.play;
   if(!button||button.title===label)return;
@@ -13299,7 +13345,7 @@ async function kkStart(){
 }
 function kkStop(){
   const run=KK.run;if(!run)return;
-  KK.run=null;cancelAnimationFrame(run.raf);
+  KK.run=null;cancelAnimationFrame(run.raf);if(MUSICOPEN)setTimeout(updateMusicControls);
   if(run.manualLyrics)KK.lyrOff=kkSavedOffset(KK.track);
   if(run.video){
     clearTimeout(run.readyTimer);
@@ -14985,6 +15031,7 @@ function funAllCatalog(){
     /* one page with three tabs. Fog Mirror only has its own card when the owner has turned the other two off */
     {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Cam',desc:'Anime Jutsu, Fog Mirror & Anime Face',color:'#a855f7',cat:'Game'},
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
+    ...(FEAT.story?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Write an anime story, one scene at a time',color:'#f472b6',cat:'Game'}]:[]),
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
@@ -15010,7 +15057,7 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','puzzles']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','puzzles','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
     {id:'tools',name:'Offline Tools',ic:'map',items:['lang','analytics','guitar','mrt']}
   ];
@@ -15047,6 +15094,12 @@ function funLoadFolders(){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('fog')){g.items.push('fog');seen.add('fog')}
     ls.set('amlq-fun-seed-fog',true);
+    funSaveFolders(list);
+  }
+  if(saved&&FEAT.story&&!ls.get('amlq-fun-seed-story',false)){
+    const g=list.find(f=>f.id==='games')||list[0];
+    if(g&&!seen.has('story')){g.items.push('story');seen.add('story')}
+    ls.set('amlq-fun-seed-story',true);
     funSaveFolders(list);
   }
   return list;
@@ -15432,13 +15485,13 @@ const storyImageKeyFor=provider=>ls.get(PROVS[provider].key,'');
 const storyImageType=mime=>/^image\/(png|jpeg|webp)$/.test(mime);
 const STORY_COMFY_MODEL='lil-story-comfy-checkpoint';
 const STORY_COMFY_URL='http://'+location.hostname+':8188';
-const storyComfyModel=()=>OLLAMA_LOCAL?ls.get(STORY_COMFY_MODEL,''):'';
+const storyComfyModel=()=>ON_LOCALHOST?ls.get(STORY_COMFY_MODEL,''):'';
 const storyImageName=provider=>provider==='comfy'?'ComfyUI':PROVS[provider]?.name||'the image service';
 const storyImageLinks=()=>`<div class="row story-image-links" aria-label="Free image generators">
   <a class="chip" href="https://www.bing.com/images/create" target="_blank" rel="noopener noreferrer">Bing Image Creator ↗</a>
   <a class="chip" href="https://huggingface.co/spaces?search=text-to-image" target="_blank" rel="noopener noreferrer">Hugging Face Spaces ↗</a>
 </div>`;
-const storyComfySetup=()=>OLLAMA_LOCAL?`<details class="story-comfy"><summary>Set up ComfyUI</summary>
+const storyComfySetup=()=>ON_LOCALHOST?`<details class="story-comfy"><summary>Set up ComfyUI</summary>
   <p class="mut">Start ComfyUI on this computer, then choose an SDXL checkpoint. <a href="docs/local-setup.html#comfyui" target="_blank" rel="noopener">Windows setup guide</a></p>
   <div class="row"><button type="button" class="chip" data-comfy-find>Find checkpoints</button>
     <label>SDXL checkpoint <select data-comfy-checkpoint><option value="">Choose a checkpoint</option>${storyComfyModel()?`<option selected value="${esc(storyComfyModel())}">${esc(storyComfyModel())}</option>`:''}</select></label></div>
@@ -15447,11 +15500,11 @@ const storyComfySetup=()=>OLLAMA_LOCAL?`<details class="story-comfy"><summary>Se
 const storyAutoProvider=story=>story?.manga?(story.mangaProvider==='comfy'?'comfy':'gemini'):'';
 function storyAutoArtSelect(story,disabled){
   const selected=story?storyAutoProvider(story):STORY.mangaProvider;
-  if(!OLLAMA_LOCAL&&!storyImageKeyFor('gemini')&&!selected)return '';
+  if(!ON_LOCALHOST&&!storyImageKeyFor('gemini')&&!selected)return '';
   return `<label class="field story-auto-art">Draw each scene automatically
     <select id="story-manga"${disabled}>
       <option value="">Off</option>
-      ${OLLAMA_LOCAL||selected==='comfy'?`<option value="comfy"${selected==='comfy'?' selected':''}${!storyComfyModel()?' disabled':''}>ComfyUI${!storyComfyModel()?' (setup required)':''}</option>`:''}
+      ${ON_LOCALHOST||selected==='comfy'?`<option value="comfy"${selected==='comfy'?' selected':''}${!storyComfyModel()?' disabled':''}>ComfyUI${!storyComfyModel()?' (setup required)':''}</option>`:''}
       ${storyImageKeyFor('gemini')||selected==='gemini'?`<option value="gemini"${selected==='gemini'?' selected':''}${!storyImageKeyFor('gemini')?' disabled':''}>Gemini</option>`:''}
     </select>
   </label>`;
@@ -15543,7 +15596,7 @@ function storyArtSlot(key,alt,kind,variant='editor'){
   return `<${tag} class="story-art story-art-${variant}"${editor?'':' hidden'} data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${variant==='page'?'<p class="mut" role="status" hidden></p>':''}${!editor?'':`<div class="row story-art-actions">
       ${gemini?`<button type="button" class="chip" data-story-art-generate="gemini">${action}</button>`:''}
       ${router?`<button type="button" class="chip" data-story-art-generate="openrouter"${gemini?' hidden':''}>${gemini?'Use OpenRouter':action+' with OpenRouter'} (paid)</button>`:''}
-      ${OLLAMA_LOCAL?`<button type="button" class="chip" data-story-art-generate="comfy"${storyComfyModel()?'':' hidden'}>${action} with ComfyUI</button>`:''}
+      ${ON_LOCALHOST?`<button type="button" class="chip" data-story-art-generate="comfy"${storyComfyModel()?'':' hidden'}>${action} with ComfyUI</button>`:''}
       <button type="button" class="chip" data-story-art-upload>Upload image</button>
       <input type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label="Select image for ${esc(alt)}">
       <button type="button" class="chip" data-story-art-connect hidden>Set up OpenRouter</button>
@@ -15648,7 +15701,7 @@ async function storyUploadArt(key,file){
 async function storyIllustrate(story,scene,index,kind,provider='gemini'){
   const apiKey=provider==='comfy'?storyComfyModel():storyImageKeyFor(provider),key=storyImageKey(story,kind,scene,index);
   if(!apiKey){
-    if(provider==='comfy'&&OLLAMA_LOCAL){
+    if(provider==='comfy'&&ON_LOCALHOST){
       STORY_ART_ERRORS.set(key,{message:'Choose an SDXL checkpoint under Set up ComfyUI to draw this page.'});
       void storyPaintArt(key);
     }
@@ -15731,7 +15784,7 @@ function storyPage(){
             ${storyAutoArtSelect(story,disabled)}
             ${storyComfySetup()}
             <div><p class="mut">Create an image on either site, then upload it below.</p>${storyImageLinks()}</div>
-            ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')&&!OLLAMA_LOCAL?`<p class="mut">Connect Gemini or OpenRouter to generate artwork here. ${settingsButton}</p>`:''}
+            ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')&&!ON_LOCALHOST?`<p class="mut">Connect Gemini or OpenRouter to generate artwork here. ${settingsButton}</p>`:''}
             <section><h4>Cover</h4>${art('cover','Cover art for '+story.title)}</section>
             <section><h4>Scene ${base+1}</h4>${art('panel','Manga page for scene '+(base+1))}</section>
             ${story.cast?.length?`<section><h4>Characters</h4>${art('cast','Illustrated cast')}<ul>${story.cast.map(c=>`<li><b>${esc(c.name)}</b> · ${esc(c.look)}</li>`).join('')}</ul></section>`:''}
@@ -15768,7 +15821,7 @@ function storyPage(){
         ${storyWritingSelect(STORY.writingFormat,disabled)}
         ${storyAutoArtSelect(null,disabled)}
         ${storyComfySetup()}
-        ${!storyImageKeyFor('gemini')&&!OLLAMA_LOCAL?`<p class="mut">Connect Gemini to draw each scene automatically. ${settingsButton}</p>`:''}
+        ${!storyImageKeyFor('gemini')&&!ON_LOCALHOST?`<p class="mut">Connect Gemini to draw each scene automatically. ${settingsButton}</p>`:''}
       </details>
       <div class="row"><button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':'Start story'}</button>${stopButton}</div>
       ${status}
@@ -29083,7 +29136,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=449; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=450; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -29176,7 +29229,7 @@ function showUpdate(){
   UPD.shownFor=UPD.version;UPD.later=0;
   try{localStorage.setItem(UPD_SHOWN_KEY,String(Date.now()))}catch{}
   if(!p){p=document.createElement('div');p.className='upd-pop';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
-    p.innerHTML='<span class="upd-ic">'+ic('update')+'</span><span class="upd-tx"><b></b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="chip" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
+    p.innerHTML='<span class="upd-tx"><b></b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="btn alt" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
     p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+12*3600000;p.hidden=true;stopUpdateAuto()};
     document.body.append(p)}
   p.querySelector('.upd-tx b').textContent=count===1?'1 update ready':count+' updates ready';
@@ -29198,8 +29251,9 @@ function showUpdated(){
   let from=0;try{from=Number(sessionStorage.getItem(UPD_FROM_KEY)||0);sessionStorage.removeItem(UPD_FROM_KEY)}catch{}
   const n=from?APP_SHELL_VERSION-from:0;if(n<1)return;
   const p=document.createElement('div');p.className='upd-pop upd-done';p.setAttribute('role','status');
-  p.innerHTML=`<span class="upd-ic">${ic('check')}</span><span class="upd-tx"><b>${n===1?'1 update added':n+' updates added'}</b><small>You have the latest version.</small></span><span class="upd-acts"><button type="button" class="btn">OK</button></span>`;
-  p.querySelector('button').onclick=()=>p.remove();
+  p.innerHTML=`<span class="upd-tx"><b>${n===1?'1 update added':n+' updates added'}</b><button type="button" class="upd-new">See what’s new</button></span><span class="upd-acts"><button type="button" class="btn">OK</button></span>`;
+  p.querySelector('.btn').onclick=()=>p.remove();
+  p.querySelector('.upd-new').onclick=()=>{p.remove();helpPage('new');scrollTo(0,0)};
   document.body.append(p);
   const seen=()=>{for(const e of ['pointermove','pointerdown','keydown'])document.removeEventListener(e,seen,true);setTimeout(()=>p.remove(),8000)};
   setTimeout(()=>{for(const e of ['pointermove','pointerdown','keydown'])document.addEventListener(e,seen,true)},1000);
@@ -35838,14 +35892,30 @@ async function watchListenbrainz(){
   if(musicWatchOK()&&!document.hidden)lb.timer=setTimeout(()=>{lb.timer=null;watchListenbrainz()},lb.state==='bad'?30000:15000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListenbrainz();else watchListenbrainz()});
+/* a song playing in K Sing, for the music bar: it shows that song, and its buttons work it */
+const kkNow=()=>{
+  const run=KK.run,t=KK.track;if(!run?.video||!t||run.previewSeconds||VIEW!=='arcade')return null;
+  const el=run.element,p=run.player,n=(f,d=0)=>{try{const v=f();return Number.isFinite(v)?v:d}catch{return d}};
+  return {source:'ksing',app:'K Sing',title:run.P?.title||t.title||'K Sing',artist:t.artist||'',videoId:t.kind==='youtube'?t.id:'',art:t.art||'',
+    playing:el?!el.paused&&!el.ended:n(()=>p.getPlayerState(),-1)===1,position:el?n(()=>el.currentTime):n(()=>p.getCurrentTime()),duration:el?n(()=>el.duration,t.dur||0):n(()=>p.getDuration())||t.dur||0,
+    canToggle:true,canPrevious:true,canNext:true,canSeek:true,previous:'Back 10 seconds'};
+};
+const kkBarControl=(action,position)=>{
+  const run=KK.run;if(!run?.video)return;
+  if(action==='seek'){if(run.element)run.element.currentTime=position;else run.player?.seekTo?.(position,true)}
+  else app.querySelector(action==='toggle'?'#kk-play-btn':action==='next'?'[data-arc="kk-next-song"]':'[data-arc="kk-seek"][data-v="-10"]')?.click();
+  setTimeout(updateMusicControls,400);
+};
 const extTrack=()=>{
+  const sing=kkNow();if(sing)return sing;
   const laptop=laptopMusic.track,spotify=spot.track,listen=lb.track;
   return [laptop,spotify].find(t=>t?.playing)||laptop||spotify||(!musicTrack()?listen:null);
 };
-const laptopMode=()=>!!extTrack()&&!(musicTrack()&&(music.queueActive||musicPlaying()));
+const laptopMode=()=>!!kkNow()||!!extTrack()&&!(musicTrack()&&(music.queueActive||musicPlaying()));
 function laptopPosition(){
   const t=extTrack();if(!t||!t.duration)return [0,0];
   if(t.source==='spotify')return [spotPos(t),t.duration];
+  if(t.source==='ksing')return [Math.min(t.duration,t.position),t.duration];
   const moved=t.playing?(Date.now()-laptopMusic.at)/1000:0;
   return [Math.min(t.duration,(t.position||0)+moved),t.duration];
 }
@@ -35875,7 +35945,7 @@ async function loadLaptopArt(id){
   }catch{laptopMusic.art={id,url:''}}
   finally{laptopMusic.artLoading=null;updateMusicControls()}
 }
-function laptopSeek(t,pos){t.position=pos;laptopMusic.at=Date.now();laptopMusic.hold={title:t.title,pos,at:Date.now()};updateMusicTime();laptopControl('seek',pos)}
+function laptopSeek(t,pos){if(t.source==='ksing'){kkBarControl('seek',pos);return}t.position=pos;laptopMusic.at=Date.now();laptopMusic.hold={title:t.title,pos,at:Date.now()};updateMusicTime();laptopControl('seek',pos)}
 async function laptopControl(action,position){
   try{
     const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{...(laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{}),'Content-Type':'application/json'},body:JSON.stringify(position===undefined?{action}:{action,position}),cache:'no-store',credentials:'omit',redirect:'error'});
@@ -36218,9 +36288,9 @@ function updateMusicControls(){
   /* a song from this laptop or Spotify is showing: hide search and queue until asked */
   {const q=document.querySelector('#music-body .music-queue-section');if(q)q.classList.toggle('ext',laptopMode()&&!musicSearchOpen)}
   const art=document.getElementById('music-art');
-  if(art){const ytid=laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
+  if(art){const sing=kkNow(),ytid=sing?sing.videoId:laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
     const curThumb=current?(current.thumb||(current.videoId?'https://i.ytimg.com/vi/'+encodeURIComponent(current.videoId)+'/mqdefault.jpg':'')):'';
-    const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&(!isMusicVideo(current)||musicIsPinned())?hiThumb(curThumb):'';
+    const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':sing?sing.art:laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&(!isMusicVideo(current)||musicIsPinned())?hiThumb(curThumb):'';
     const safeUrl=safeMediaUrl(url);
     art.hidden=!safeUrl;if(safeUrl&&art.dataset.want!==safeUrl){art.dataset.want=safeUrl;art.setAttribute('src',safeUrl)}}
   if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
@@ -36234,7 +36304,7 @@ function updateMusicControls(){
     const seekable=!sp&&t.canSeek&&t.duration>0;
     document.getElementById('music-prev').disabled=t.canPrevious===false&&!seekable;
     document.getElementById('music-next').disabled=t.canNext===false&&!seekable;
-    document.getElementById('music-status').textContent=lf?(t.recent?'Recent Spotify listen from ListenBrainz. Live playback is unavailable.':'Now playing on Spotify via ListenBrainz. Control playback in Spotify.'):sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+' in '+(t.app||'an app on this laptop');
+    document.getElementById('music-status').textContent=lf?(t.recent?'Recent Spotify listen from ListenBrainz. Live playback is unavailable.':'Now playing on Spotify via ListenBrainz. Control playback in Spotify.'):t.source==='ksing'?(t.playing?'Playing':'Paused')+' in K Sing. These buttons control it.':sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+' in '+(t.app||'an app on this laptop');
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
@@ -36324,7 +36394,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else musicAction(action,id);
 }
 function musicAction(action,id){
-  if(['toggle','next','previous'].includes(action)&&laptopMode()){const t=extTrack();if(t.source==='listenbrainz')return;if(t.source==='spotify'){spotControl(action);return}
+  if(['toggle','next','previous'].includes(action)&&laptopMode()){const t=extTrack();if(t.source==='listenbrainz')return;if(t.source==='ksing'){kkBarControl(action);return}if(t.source==='spotify'){spotControl(action);return}
     /* a single YouTube video has no Next/Previous: jump to its end (autoplay plays the next one) or back to the start */
     if(action==='next'&&t.canNext===false&&t.canSeek&&t.duration){laptopSeek(t,Math.max(0,t.duration-1));return}
     if(action==='previous'&&t.canPrevious===false&&t.canSeek){laptopSeek(t,0);return}
@@ -36427,7 +36497,7 @@ function menuFab(){
     fab.addEventListener('pointerup',()=>requestAnimationFrame(placeFabMenu));
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab',null,true);
     const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
-    menu.addEventListener('click',e=>{if(e.target.closest('[data-fm-more]')){const n=menu.querySelectorAll('.fm-item').length,M=Math.min(fabMainCount(),n),start=Math.floor((M-1)/2),end=start+n-M;FAB_DIAL.idx=FAB_DIAL.idx===end?start:Math.min(end,(FAB_DIAL.idx<start||FAB_DIAL.idx>end?start:FAB_DIAL.idx)+M);FAB_DIAL.scrolled=false;placeFabMenu();return}const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){openReviPage(true);return}fabPick(b.dataset.fm);});
+    menu.addEventListener('click',e=>{if(e.target.closest('[data-fm-more]')){const n=menu.querySelectorAll('.fm-item').length,M=Math.min(fabMainCount(),n),start=Math.floor((M-1)/2),end=start+n-M;FAB_DIAL.idx=FAB_DIAL.idx===end?start:Math.min(end,(FAB_DIAL.idx<start||FAB_DIAL.idx>end?start:FAB_DIAL.idx)+M);FAB_DIAL.scrolled=false;placeFabMenu();return}const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){if(!CHATOPEN)fabPick('ai');chatVoice();return}fabPick(b.dataset.fm);});
     const spin=step=>{
       const btns=[...menu.querySelectorAll('.fm-item')];if(!btns.length)return;
       FAB_DIAL.idx=(FAB_DIAL.idx+step+btns.length)%btns.length;
@@ -36501,14 +36571,14 @@ function fabAllCatalog(){
     ['ai','AI','Revi AI',aiOK,CHATOPEN,aiOK?'Ask Revi AI':'Open a question or Study to ask'],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):'Study countdown timer'],
     ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,'Find a page'],
-    ['reminders','🔔','Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
-    ['note','📝','Note',true,VIEW==='note','Daily notes and to-dos'],
-    ...(signedUser()?[['chat','💬','Chat',true,VIEW==='friends'&&!!FR.chat,FR.unread?FR.unread+' unread':'Message your friends']]:[]),
+    ['reminders',ic('bell'),'Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
+    ['note',ic('file'),'Note',true,VIEW==='note','Daily notes and to-dos'],
+    ...(signedUser()?[['chat',ic('chat'),'Chat',true,VIEW==='friends'&&!!FR.chat,FR.unread?FR.unread+' unread':'Message your friends']]:[]),
     ['music','♪','Music',true,MUSICOPEN,musicTrack()&&musicPlaying()?'Playing: '+musicTrack().name:laptopMusic.track?.title?(laptopMusic.track.playing?'Playing: ':'Paused: ')+laptopMusic.track.title:'Study music player'],
     ['obsidian',ic('obsidian'),'Obsidian',!!FEAT.obsidian,VIEW==='obsidian','Open Obsidian vault notes'],
     ['timetable',ic('calendar'),'Timetable',true,VIEW==='timetable','All Timetables & Classes'],
     ['games',ic('gamepad'),'Games',!!FEAT.games,VIEW==='games','Anime Quiz, K Sing, Chess, Puzzles'],
-    ['karaoke','🎤','K Sing',!!FEAT.games,VIEW==='arcade'&&ARC.game==='karaoke','Sing with English lyrics & Phone Mic'],
+    ['karaoke',ic('mic'),'K Sing',!!FEAT.games,VIEW==='arcade'&&ARC.game==='karaoke','Sing with English lyrics & Phone Mic'],
     ['settings',ic('gear'),'Settings',true,VIEW==='settings','App & AI settings']
   ];
 }
@@ -36548,6 +36618,8 @@ function fabItems(){
 /* how many shortcuts sit around the circle; the rest wait under "+N" until you scroll, swipe or tap it */
 const FAB_MAIN_KEY='amlq-fab-main',FAB_MAIN_OPTS=[3,4,5];
 const fabMainCount=()=>{const v=Number(ls.get(FAB_MAIN_KEY,5));return FAB_MAIN_OPTS.includes(v)?v:5};
+/* what one tap on the round button opens. Hold it or right-click it for the other one */
+const FAB_TAP_KEY='amlq-fab-tap',fabTapRevi=()=>ls.get(FAB_TAP_KEY,'tools')==='revi';
 function fabSettingsHTML(){
   const catalog=new Map(fabCatalog().map(item=>[item[0],item]));
   const all=fabShortcuts(),main=fabMainCount();
@@ -36562,7 +36634,8 @@ function fabSettingsHTML(){
   };
   const first=all.slice(0,main).map((e,i)=>row(e,i)).join(''),more=all.slice(main).map((e,i)=>row(e,i+main)).join('');
   return `<div class="gap"></div><section class="zone fab-settings" aria-labelledby="fab-settings-title">
-    <div class="set-row"><div><h3 id="fab-settings-title">Circle shortcuts</h3><p class="mut fs-sub">${rvOn()?'Hold the Revi button, or right-click it, to open these. They are also in the chat under ⋯.':'Tap ✦ to open the circle.'} Use the arrows to change the order.</p></div><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
+    <div class="set-row"><div><h3 id="fab-settings-title">Circle shortcuts</h3><p class="mut fs-sub">${rvOn()&&fabTapRevi()?'Hold the Revi button, or right-click it, to open these. They are also in the chat under ⋯.':'Tap ✦ to open the circle.'} Use the arrows to change the order.</p></div><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
+    ${rvOn()?`<div class="fs-main"><label for="fab-tap">Tapping the round button opens</label><select id="fab-tap"><option value="tools"${fabTapRevi()?'':' selected'}>Tools circle</option><option value="revi"${fabTapRevi()?' selected':''}>Revi chat</option></select></div>`:''}
     <div class="fs-main"><label for="fab-main-count">Show around the circle</label><select id="fab-main-count">${FAB_MAIN_OPTS.map(v=>`<option value="${v}"${v===main?' selected':''}>First ${v}</option>`).join('')}</select></div>
     ${all.length?`<h4 class="fs-h">Shown first</h4><ol class="fs-list">${first}</ol>
     <h4 class="fs-h">More <span class="mut">· tap +${Math.max(0,all.length-main)} in the circle, scroll or swipe to see these</span></h4>${more?`<ol class="fs-list" start="${main+1}">${more}</ol>`:'<p class="mut fs-empty">Nothing here. Shortcuts after the first '+main+' go here.</p>'}`:'<p class="mut">No shortcuts added.</p>'}
@@ -36582,6 +36655,7 @@ function fabMoveShortcut(id,d){
   saveFabShortcuts(items,`[data-a="fab-move"][data-v="${CSS.escape(id)}"][data-d="${d}"]:not([disabled])`);
 }
 document.addEventListener('change',e=>{
+  if(e.target.id==='fab-tap'){ls.set(FAB_TAP_KEY,e.target.value);toggleFabMenu(false);const fab=document.getElementById('menufab');if(fab)rvBubble(fab);const y=scrollY;settings();scrollTo(0,y);document.getElementById('fab-tap')?.focus({preventScroll:true});return}
   if(e.target.id!=='fab-main-count')return;
   ls.set(FAB_MAIN_KEY,Number(e.target.value));
   saveFabShortcuts(fabShortcuts(),'#fab-main-count');
@@ -37703,7 +37777,6 @@ function connectionsSettingsHTML(){
 function settings(){VIEW='settings';RV=null;const g={look:designSettingsHTML()+appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
-      if(OLLAMA_LOCAL)h+=ollamaSettings();
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],lms=pv==='lmstudio',key=lms?'':ls.get(P_.key,''),spare=cur==='lmstudio'?provChain()[0]:'';
       const provList=[...(LMS_OK?[['lmstudio',PROVS.lmstudio]]:[]),...Object.entries(PROVS).filter(([k,v])=>!v.hidden)];
       const providerCard=([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?'Free · this laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`};
@@ -40455,6 +40528,15 @@ const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
     'Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"',
+    'The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts',
+    'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
+    'Anime Cam follows fast hands and works in dim light. Fog needs an open mouth, and Anime Face is now flat 2D',
+    'New sounds for Anime Jutsu and Revi',
+    'LM Studio is now the only AI that runs on your laptop. Ollama is gone from Settings',
+    'Phone Mic no longer drops when the phone screen turns off or you open another tab. It joins again by itself, even after a refresh',
+    'Phone Mic gets ready by itself when you open K Sing, and its window looks right again',
+    'The music bar shows the song you are singing in K Sing',
+    'Turning a feature on or off asks you to Save or Cancel first',
     'New: pick a colour for the whole app, or make your own. Settings → Look → Colour',
     'Editing the menu and Games has its own look now, with Cancel, Save and arrows to move things on a phone',
     'Say “open music” or the name of any page to Revi and it really opens',
@@ -40545,7 +40627,7 @@ const HELP_GUIDE=[
   ['folder','Your files',['On a laptop, open <b>Files</b> and link your study folder to read notes, slides, PDFs and Excel sheets here.','Click inside a Markdown note to edit it. <b>Ctrl Z</b> undoes, <b>Ctrl F</b> finds.','Your files stay on your device unless you sync or pin them.']],
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
-  ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or press the microphone at the top of the Revi chat to open it and start talking. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* the games in the guide follow what is switched on */
@@ -41310,7 +41392,7 @@ function updateNavigation(){
     :subGame?(hasNav(subGame)?subGame:(hasNav('games')?'games':'fun'))
     :VIEW==='games'?(hasNav('games')?'games':'fun')
     :funToolViews.includes(VIEW)?(hasNav(VIEW)?VIEW:'fun')
-    :['home','quiz','result','review','daily-quiz','live','story','edit'].includes(VIEW)?'home'
+    :['home','quiz','result','review','daily-quiz','live','edit'].includes(VIEW)?'home'
     :'';
   let active=page;
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
@@ -42353,22 +42435,16 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   
 
   else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
-  else if(a==='ollama-find')findOllamaModels();
-  else if(a==='ollama-use'&&OLLAMA_LOCAL){
-    const model=document.getElementById('ollama-model')?.value;
-    if(model){ls.set(PROVS.ollama.mkey,model);ls.del(LMS_USE);ls.set(OLLAMA_USE,true);OLLAMA_MSG='Using '+model+' on this computer.';setAI();refreshAI()}
-  }
-  else if(a==='ollama-stop'&&OLLAMA_LOCAL){ls.del(OLLAMA_USE);OLLAMA_MSG='Ollama is off.';setAI();refreshAI()}
   else if(a==='lms-find')findLMStudioModels();
   else if(a==='lms-use'&&LMS_OK){
     const model=document.getElementById('lms-model')?.value;
-    if(model){ls.set(PROVS.lmstudio.mkey,model);ls.del(OLLAMA_USE);ls.set(LMS_USE,true);LMS_MSG='Now using '+model+'.';setAI();refreshAI()}
+    if(model){ls.set(PROVS.lmstudio.mkey,model);ls.set(LMS_USE,true);LMS_MSG='Now using '+model+'.';setAI();refreshAI()}
   }
   else if(a==='lms-test')testLMStudio();
   else if(a==='lms-stop'){ls.del(LMS_USE);LMS_MSG='LM Studio is off.';setAI();refreshAI()}
   else if(a==='gsave'){const pv=settingsProvider(),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];const had=provNow();ls.set(PROVS[pv].key,k);if(!had||had===pv){ls.set(AIKEY,pv);GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…'}else GMSG='Saved. Choose Select '+PROVS[pv].name+' to use it.';SETP=pv;setAI();settings();if(provNow()===pv)gtest()}
   else if(a==='ai-unf'){ls.set(AI_UNF,!aiUnfiltered());settings()}
-  else if(a==='guse'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
+  else if(a==='guse'){const pv=settingsProvider();ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
   else if(a==='gtest'){GMSG='Testing…';settings();gtest(settingsProvider())}
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
@@ -42380,7 +42456,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='auto-bak-del'){void autoBakAction(b.dataset.v,'del')}
   else if(a==='nt-ai-sync'){void ntPickAiDir()}
   else if(a==='install-app')installLockInLah();
-  else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
+  else if(a==='feat'){featPick(b.dataset.v)}
+  else if(a==='feat-save'){Object.assign(FEAT,FEAT_WAIT);ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
+  else if(a==='feat-cancel'){FEAT_WAIT={};featDraw();document.getElementById('feat-search')?.focus({preventScroll:true})}
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
   else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
   else if(a==='conn-settings'){SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0)}
@@ -44212,14 +44290,25 @@ const FEAT_INFO=[
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
   ['obsidian','Obsidian','Sync notes from your Obsidian vault','obsidian','obsidian markdown vault notes'],
-  ['story','AI Story','Interactive anime story · Requires paid AI','book','ai story interactive anime novel paid']
+  ['story','AI Story','Write an anime story with your own AI. Opens from Games','book','ai story interactive anime novel']
 ];
-let FEAT_Q='';
+let FEAT_Q='',FEAT_WAIT={};
+/* turning a feature on or off needs a reload, so nothing happens until Save */
+function featPick(k){
+  if(!(k in FEAT))return;
+  const on=!(FEAT_WAIT[k]??FEAT[k]);if(on===!!FEAT[k])delete FEAT_WAIT[k];else FEAT_WAIT[k]=on;
+  featDraw();document.querySelector(`#feat-grid [data-a=feat][data-v="${k}"]`)?.focus({preventScroll:true});
+}
+function featBarHTML(){
+  const names=on=>FEAT_INFO.filter(([k])=>FEAT_WAIT[k]===on).map(x=>x[1]).join(', '),on=names(true),off=names(false);
+  return on||off?`<div class="edit-bar" role="group" aria-label="Save feature changes"><span role="status"><b>${[on&&'Turn on '+esc(on),off&&(on?'turn off ':'Turn off ')+esc(off)].filter(Boolean).join(' and ')}?</b><small>The page reloads when you save.</small></span><button type="button" data-a="feat-cancel">Cancel</button><button type="button" class="go" data-a="feat-save">Save</button></div>`:'';
+}
+function featDraw(){const g=document.getElementById('feat-grid'),b=document.getElementById('feat-bar');if(g)g.innerHTML=featCardsHTML(featCardList());if(b)b.innerHTML=featBarHTML()}
 function featCardList(){
   const autoUpd=updAutoOn(),fSync=folderSyncOn(),canRem=remindersAvailable()&&SY.user&&!SY.user.isAnonymous;
   const remOn=canRem&&ls.get(REMINDERS,false)===true&&Notification.permission==='granted';
   const cards=[
-    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
+    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:FEAT_WAIT[k]??!!FEAT[k],act:'feat',v:k})),
     {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle',ico:'clock',kw:'auto update reload version',on:autoUpd,act:'upd-auto',v:''},
     {k:'fsync',name:'Folder auto-sync',what:`Tracker & Obsidian local sync (${folderSyncLbl()})`,ico:'folder',kw:'folder auto sync obsidian tracker interval',on:fSync,act:'fsync-on',v:fSync?'0':'1',cfg:'fsync'},
     {k:'onboard',name:'Linked folders',what:'See and manage all your linked folders (Files, Tracker, Quiz, Timetable, AI Notes) in one place',ico:'folder',kw:'onboarding setup link folders wizard ai notes my_notes linked manage local',on:false,act:'open-onboard',v:'',btnLabel:'Manage'},
@@ -44253,7 +44342,7 @@ function featuresSettings(){
     </div>
   </section>`:'';
   return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle and configure features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
-    <div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
+    <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
 }
 app.addEventListener('input',e=>{
   if(e.target.id!=='feat-search')return;
@@ -45168,12 +45257,18 @@ function ntDetailsHTML(text){
   }
   return html+(list?`</${list}>`:'');
 }
+/* a note can be opened from any page, so draw the page you are on again, never jump to Notes */
+function ntRedraw(){
+  const y=scrollY;
+  if(VIEW==='note')notePage();else if(VIEW==='overview')overviewPage();else if(VIEW==='timetable')timetablePage();
+  ntRefreshBell();if(typeof rvRefresh==='function')rvRefresh();scrollTo(0,y);
+}
 function ntConfirmDel(id,onDone){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
   showModal('Delete note?',`Delete "${it.text}"? This cannot be undone.`,'Delete',()=>{
     ntSave(ntLoad().filter(x=>x.id!==id));
     if(onDone)onDone();
-    notePage();
+    ntRedraw();
   },true);
 }
 function ntConfirmToggle(id,nextDone,onDone){
@@ -45186,7 +45281,7 @@ function ntConfirmToggle(id,nextDone,onDone){
     ()=>{
       ntSave(ntLoad().map(x=>x.id===id?{...x,done:markDone,doneAt:markDone?Date.now():0}:x));
       if(onDone)onDone();
-      notePage();
+      ntRedraw();
     }
   );
 }
@@ -45434,7 +45529,7 @@ function ntOpenEditModal(id,draftTitle='',draft=null){
       }
       saving=false;close();
       if(draft?.onSave)draft.onSave();
-      else if(orig)notePage();
+      else if(orig)ntRedraw();
       else{
         const quickTitle=document.getElementById('ov-note-title'),status=document.getElementById('ov-note-status');
         if(quickTitle)quickTitle.value='';
@@ -45732,7 +45827,15 @@ const kmButtonLabel=()=>{const count=kmInputs().length;return ic('mic')+(count==
 const kmButton=()=>`<button type="button" class="chip km-btn${kmInputs().length?' on':''}" data-a="km-pair">${kmButtonLabel()}</button>`;
 let kmLastCount=0;
 const kmPairURL=(code,player=0)=>LIVE_SITE+'?mic='+encodeURIComponent(code)+(player?'&p='+player:'');
-const kmAudioModule=()=>import('./frontend/js/phone-audio-relay.js?v=4');
+const kmAudioModule=()=>import('./frontend/js/phone-audio-relay.js?v=5');
+/* the phone remembers its pairing in this tab only, so a refresh can join again without a new code */
+const KM_BACK='lil-mic-back';
+const kmBack=code=>{try{const b=JSON.parse(sessionStorage.getItem(KM_BACK)||'null');return b?.code===code&&Date.now()-b.at<2*3600000?b.config:null}catch{return null}};
+const kmForget=()=>{try{sessionStorage.removeItem(KM_BACK)}catch{}};
+/* opening K Sing wakes the Phone Mic service, so the window is ready sooner. Once in 4 minutes at most, and only if this account uses one. */
+async function kmWake(){
+  try{if(!SY.user||SY.user.isAnonymous||!liveAccess())return;const config=await kmRelayConfig();if(config)await (await kmAudioModule()).wakePhoneAudio(config)}catch{}
+}
 const kmSettingsKey=owner=>'lil-phone-audio:'+owner;
 async function kmRelayConfig(){
   const owner=SY.user?.uid;
@@ -45851,7 +45954,7 @@ async function kmStartRelayHost(session,ref,room,config,active,pending,fail){
       if(!active())return;
       if(state==='ended'){fail('Phone Mic ended. Start a new pairing.');return}
       if(state==='connected')kmAttachHostAudio(session,relay.stream);
-      pending(state==='connected'?'connected':'Audio interrupted. Reconnecting through the relay…');
+      pending(state==='connected'?'connected':'The phone is asleep or on another page. It joins again by itself when you open it.');
       kmPaintButtons();
     });
     if(!active())return;
@@ -45897,7 +46000,7 @@ async function kmStartHost(session=KM){
     const config=session.meterContext?await kmRelayConfig():null;
     if(!active())return;
     if(config){
-      pending('Opening a Phone Mic relay room…');
+      session.wakeAt=Date.now();pending('Getting Phone Mic ready…');
       try{
         await kmStartRelayHost(session,ref,room,config,active,pending,fail);
         return;
@@ -45950,14 +46053,14 @@ async function kmStartHost(session=KM){
     pending('waiting');
   }catch(error){
     fail(error?.code==='permission-denied'?'This site could not create a Phone Mic room. Check sign-in and the Firestore rules.':
-      [403,429].includes(error?.status)?error.message:'Could not open Phone Mic. Check the hosted connection and try again.');
+      [403,429].includes(error?.status)?error.message:error?.code==='phone-audio-asleep'?'The Phone Mic service is not answering. Try again in a minute.':'Could not open Phone Mic. Check your internet and try again.');
   }
 }
 function kmRenderModal(){
   const bd=document.getElementById('km-bd');if(!bd)return;
   const session=kmSlots[kmSelected],url=kmPairURL(session.code,kmSelected+1);
   const n=kmSelected+1,on=session.status==='connected',other=kmSlots[1-kmSelected];
-  const busy=['waiting','Creating a pairing link…','Opening a Phone Mic relay room…','Phone found. Connecting audio…'].includes(session.status);
+  const busy=['waiting','Creating a pairing link…','Getting Phone Mic ready…','Phone found. Connecting audio…','The phone is asleep or on another page. It joins again by itself when you open it.'].includes(session.status);
   const sound=session.relay&&session.meterContext?.state!=='running'?'<button type="button" class="btn" data-km="audio">Allow sound from the phone</button>':'';
   bd.innerHTML=`<div class="ov-mcard km-card" role="dialog" aria-modal="true" aria-label="Phone Mic">
     <div class="ov-mhead"><h3>Phone Mic</h3><button type="button" class="ov-mx" data-km="close" aria-label="Close">✕</button></div>
@@ -45972,7 +46075,7 @@ function kmRenderModal(){
         ${session.code?`<div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div>`:''}
         <div class="km-steps">${session.code?`<ol><li>Scan this with <b>Player ${n}'s</b> phone camera.</li><li>Tap <b>Start Mic</b> and allow the microphone.</li></ol>
           <div class="km-code"><span class="mut">Code</span><b class="mic-code">${esc(session.code)}</b></div>`:''}
-          <p class="km-status" role="status">${busy?'<span class="km-dot" aria-hidden="true"></span>':''}${session.status==='waiting'?'Waiting for the phone…':esc(session.status)}</p>${sound}
+          <p class="km-status" role="status">${busy?'<span class="km-dot" aria-hidden="true"></span>':''}${session.status==='waiting'?'Waiting for the phone…':esc(session.status)}</p>${session.status==='Getting Phone Mic ready…'?`<div class="km-wake" aria-hidden="true"><i style="--d:-${Math.round((Date.now()-session.wakeAt)/1000)}s"></i></div><p class="mut km-tip">The first time can take up to a minute. It carries on by itself, so there is no need to refresh.</p>`:''}${sound}
           ${kmSelected===0?'<p class="mut km-tip">No phone? Player 1 sings into this laptop\'s mic.</p>':''}</div>
       </div>
       <div class="ov-mfoot">${SY.user&&!SY.user.isAnonymous?'<button type="button" class="km-link" data-km="conn">Connection settings</button>':''}<div class="ov-mfoot-r">${session.code?'<button type="button" class="chip" data-km="copy">Copy link</button>':''}${busy?'':'<button type="button" class="btn" data-km="new">Try again</button>'}</div></div>`}
@@ -46111,7 +46214,7 @@ function micRemotePage(code){
     <header class="mic-remote-top"><h2>${known?'Player '+player:'Phone Mic'}</h2><button type="button" class="chip" id="km-exit">Exit</button></header>
     <section class="mic-remote-card" aria-label="Microphone">
       <div class="pm-stage"><canvas id="km-wave" class="pm-wave" aria-hidden="true"></canvas>${PM_MIC}<button type="button" id="km-tap" class="pm-tap" aria-label="Start Mic"></button></div>
-      <div role="status" class="pm-status"><h3 id="km-state">Ready to sing</h3><p id="km-rst" class="mut">Tap the mic to start.</p></div>
+      <div role="status" class="pm-status"><h3 id="km-state">Ready to sing</h3><p id="km-rst" class="mut">${kmBack(c)?'Tap the mic to join again.':'Tap the mic to start.'}</p></div>
       <div class="mic-remote-actions">
         <button type="button" class="btn" id="km-go">Start Mic</button>
         <button type="button" class="chip" id="km-mute" aria-pressed="false" hidden>Mute</button>
@@ -46139,7 +46242,7 @@ function micRemotePage(code){
   const leave=async()=>{
     if(node('km-exit').disabled)return;
     node('km-exit').disabled=true;
-    PENDING_MIC=null;
+    PENDING_MIC=null;kmForget();
     await Promise.race([kmClose(KM_REMOTE),new Promise(resolve=>setTimeout(resolve,1000))]);
     const url=new URL(location.href);url.searchParams.delete('mic');url.searchParams.delete('p');
     location.replace(url.href);
@@ -46150,7 +46253,7 @@ function micRemotePage(code){
     event.preventDefault();
     const next=node('km-code-input').value.trim().toUpperCase();
     if(!/^[A-Z0-9]{6}$/.test(next))return;
-    await kmClose(KM_REMOTE);
+    kmForget();await kmClose(KM_REMOTE);
     if(start.isConnected&&!node('km-exit').disabled){const url=new URL(location.href);url.searchParams.delete('p');history.replaceState(history.state,'',url.href);PENDING_MIC=next;micRemotePage(next)}
   };
   start.onclick=async()=>{
@@ -46160,6 +46263,8 @@ function micRemotePage(code){
     try{
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('Open this pairing link in a browser with microphone access over HTTPS.');
       const step=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
+      const back=kmBack(c);let room=back?{relay:true}:null,fs,ref;
+      if(!back){
       await step(syncLoad(),15000,'Could not load the app (step 1). Check your connection and tap Try again.');
       if(!current())return;
       if(!SY.auth||!SY.fs||!SY.db)throw new Error('Could not load sign-in. Check your connection and retry.');
@@ -46169,13 +46274,13 @@ function micRemotePage(code){
       const user=SY.auth.currentUser||(await step(SY.au.signInAnonymously(SY.auth),12000,'Guest sign-in timed out (step 3). Turn off Private Browsing or content blockers, then try again.')).user;
       if(!current())return;
       show('Connecting','Finding the host…');
-      const fs=SY.fs,ref=fs.doc(SY.db,'micRooms',c);
-      let room;
+      fs=SY.fs;ref=fs.doc(SY.db,'micRooms',c);
       try{room=(await step(fs.getDocFromServer(ref),10000,'slow')).data()}
       catch(e){if(e?.message!=='slow')throw e;room=(await step(fs.getDoc(ref),10000,'Could not reach the pairing service. Check your internet connection, then try again.')).data()}
       if(!current())return;
       if(!room||room.phone){
         void kmClose(KM_REMOTE);inactive(false);show('New code needed','Ask the host for a fresh pairing code or link.');return;
+      }
       }
       show('Microphone permission','Allow access to continue.');
       const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
@@ -46183,7 +46288,7 @@ function micRemotePage(code){
       KM_REMOTE.localStream=stream;
       const fail=message=>{
         if(!current())return;
-        void kmClose(KM_REMOTE);inactive(false);show('Disconnected',message+' Ask the host for a new code.');
+        kmForget();void kmClose(KM_REMOTE);inactive(false);show('Disconnected',message+' Ask the host for a new code.');
       };
       const connected=()=>show(KM_REMOTE.muted?'Muted':'Connected',
         KM_REMOTE.muted?'Tap the mic when you’re ready to sing.':'Sing into your phone. Keep this page open; the screen stays on.');
@@ -46192,6 +46297,8 @@ function micRemotePage(code){
         if(!ctx?.audioWorklet)throw new Error('Open this link in Safari or Chrome to use the Phone Mic relay.');
         const audio=await kmAudioModule();
         if(!current())return;
+        let config=back;
+        if(!back){
         const relayRef=fs.doc(ref,'relayConfig','connection');
         await fs.runTransaction(SY.db,async tx=>{
           const roomNow=(await tx.get(ref)).data();
@@ -46201,15 +46308,17 @@ function micRemotePage(code){
         });
         if(!current()){void kmDeleteRoom(ref,relayRef);return}
         Object.assign(KM_REMOTE,{ref,relayRef});
-        const config=(await fs.getDocFromServer(relayRef)).data();
+        config=(await fs.getDocFromServer(relayRef)).data();
         if(!current())return;
+        try{sessionStorage.setItem(KM_BACK,JSON.stringify({code:c,config,at:Date.now()}))}catch{}
+        }
         const relay=await audio.sendPhoneAudio(config,ctx,stream,relayState=>{
           if(!current())return;
           if(relayState==='ended'){fail('The Phone Mic relay ended.');return}
           KM_REMOTE.status=relayState;
           if(relayState==='connected'){
             clearTimeout(KM_REMOTE.timer);connected();
-          }else show('Reconnecting','Keep this screen open while the relay recovers.');
+          }else show('Reconnecting','This takes a few seconds. No new code is needed.');
         },current);
         if(!current()){void relay?.close();return}
         KM_REMOTE.relay=relay;
@@ -46295,12 +46404,12 @@ function micRemotePage(code){
     mute.textContent=KM_REMOTE.muted?'Unmute':'Mute';mute.setAttribute('aria-pressed',String(KM_REMOTE.muted));
     if(KM_REMOTE.status==='connected'||KM_REMOTE.pc?.connectionState==='connected')show(KM_REMOTE.muted?'Muted':'Connected',KM_REMOTE.muted?'Tap the mic when you’re ready to sing.':'Sing into your phone. Keep this page open; the screen stays on.');
   };
-  stop.onclick=()=>{void kmClose(KM_REMOTE);inactive(false);show('Disconnected','Use a fresh code to connect again.')};
+  stop.onclick=()=>{kmForget();void kmClose(KM_REMOTE);inactive(false);show('Disconnected','Use a fresh code to connect again.')};
 }
 
 window.addEventListener('pagehide',event=>{
   if(event.persisted)return; /* the page is only paused, not closed */
-  if(VIEW==='mic-remote')void kmClose(KM_REMOTE);
+  if(VIEW==='mic-remote'&&!KM_REMOTE.relay)void kmClose(KM_REMOTE); /* with the relay, a refreshed phone joins the same pairing again */
   for(const session of kmSlots)if(session.relay)void kmClose(session);
 });
 
@@ -46746,20 +46855,21 @@ function rvToggle(){
   document.getElementById('rv-hint')?.remove();ls.set('amlq-revi-seen',1);
 }
 function rvBubble(fab){
-  const on=rvOn(),face=fab.firstElementChild;fab.classList.toggle('rv-bub',on);
-  if(on&&face.tagName!=='CANVAS'){
+  const on=rvOn(),revi=on&&fabTapRevi(),face=fab.firstElementChild;fab.classList.toggle('rv-bub',on);
+  if(revi&&face.tagName!=='CANVAS'){
     const c=ndEl('canvas');c.dataset.core='bub';c.setAttribute('aria-hidden','true');face.replaceWith(c);
     fab.setAttribute('aria-label','Ask Revi');fab.title='Ask Revi. Hold it or right-click for your tools.';fab.removeAttribute('aria-controls');fab.removeAttribute('aria-expanded');rvSpin(4000);
-  }else if(!on&&face.tagName==='CANVAS')face.replaceWith(ndEl('span','','✦'));
+  }else if(!revi&&face.tagName==='CANVAS'){face.replaceWith(ndEl('span','','✦'));fab.setAttribute('aria-controls','fabmenu');fab.setAttribute('aria-expanded','false')}
+  if(on&&!revi){fab.setAttribute('aria-label','Tools');fab.title='Tools. Hold it or right-click to ask Revi.'}
   if(fab._rv)return;fab._rv=true;
-  fab.addEventListener('click',e=>{if(!rvOn()||Date.now()-(fab._dragEnd||0)<400||Date.now()-(fab._held||0)<700)return;e.stopImmediatePropagation();rvToggle()},true);
-  fab.addEventListener('contextmenu',e=>{if(!rvOn())return;e.preventDefault();if(!fab.classList.contains('dragging')){fab._held=Date.now();toggleFabMenu(true)}});
+  fab.addEventListener('click',e=>{if(!rvOn()||Date.now()-(fab._dragEnd||0)<400||Date.now()-(fab._held||0)<700)return;if(!fabTapRevi()){if(CHATOPEN){e.stopImmediatePropagation();chatClose()}return}e.stopImmediatePropagation();rvToggle()},true);
+  fab.addEventListener('contextmenu',e=>{if(!rvOn())return;e.preventDefault();if(!fab.classList.contains('dragging')){fab._held=Date.now();if(fabTapRevi())toggleFabMenu(true);else rvToggle()}});
   fab.addEventListener('pointerenter',()=>rvSpin(2500));
 }
 /* the first time only: say what the crystal is for */
 function rvHint(){
   const fab=document.getElementById('menufab');
-  if(!rvOn()||!fab||fab.hidden||CHATOPEN||ls.get('amlq-revi-seen',0)||document.getElementById('rv-hint')||document.querySelector('dialog[open],.modal'))return;
+  if(!rvOn()||!fabTapRevi()||!fab||fab.hidden||CHATOPEN||ls.get('amlq-revi-seen',0)||document.getElementById('rv-hint')||document.querySelector('dialog[open],.modal'))return;
   const b=ndEl('button','rv-hint','Ask Revi about your classes, tests or notes');b.id='rv-hint';b.type='button';b.onclick=rvToggle;document.body.append(b);
   setTimeout(()=>{b.remove();ls.set('amlq-revi-seen',1)},9000);
 }
@@ -47361,19 +47471,19 @@ if(!GATE)enterApp();
 <script src="./frontend/js/ksing-analyzer.js?v=38" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=17" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
-<script src="./frontend/js/cam-kit.js?v=1" defer></script>
-<script src="./frontend/js/anime-jutsu.js?v=4" defer></script>
-<script src="./frontend/js/anime-face.js?v=1" defer></script>
+<script src="./frontend/js/cam-kit.js?v=2" defer></script>
+<script src="./frontend/js/anime-jutsu.js?v=5" defer></script>
+<script src="./frontend/js/anime-face.js?v=2" defer></script>
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
-<script src="./frontend/js/fog-mirror.js?v=4" defer></script>
+<script src="./frontend/js/fog-mirror.js?v=5" defer></script>
 <script src="./frontend/js/admin-permissions.js?v=7" defer></script>
 <script src="./frontend/js/ai-server.js?v=8" defer></script>
 <script src="./frontend/js/ai-facts.js?v=2" defer></script>
 <script src="./frontend/js/revi-session.js?v=9" defer></script>
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
 <script src="./frontend/js/revi-anime.js?v=3" defer></script>
-<script src="./frontend/js/noema.js?v=29" defer></script>
+<script src="./frontend/js/noema.js?v=30" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=2" defer></script>
 <script src="./frontend/js/guide.js?v=2" defer></script>
 <script src="./frontend/js/site-debug.js?v=7" defer></script>

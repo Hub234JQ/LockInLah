@@ -180,13 +180,15 @@ AI can write questions from your notes, generate new quizzes and help you unders
 - **Provider options** include Gemini, OpenRouter and Mistral (free), Cerebras (free with a card required at sign-up), and Claude and ChatGPT (pay per use).
 - **On claude.ai**, the artifact uses Claude without a separate API key. To refresh the artifact, give Claude the current repository file. GitHub Pages updates separately. [Latest index.html](https://github.com/Hub234JQ/LockInLah/blob/main/index.html)
 
-### Ollama on your computer
+### LM Studio on your computer
 
-See the [Windows local setup guide](https://hub234jq.github.io/LockInLah/docs/local-setup.html) for first-time setup, updates, and troubleshooting.
+To run the whole site from your own computer, see the [Windows local setup guide](https://hub234jq.github.io/LockInLah/docs/local-setup.html).
 
-Install [Ollama](https://ollama.com/download) and download a model, for example with `ollama pull qwen2.5-coder:3b`. Keep Ollama running. In the downloaded project folder, run `python -m http.server 8765 --bind 127.0.0.1`, then open `http://localhost:8765/?nogate`. Go to **Settings → Ollama on this device → Find models**, choose an installed model and select **Use Ollama**. All requests for that provider go to the local Ollama service at `http://localhost:11434`.
+1. Install [LM Studio](https://lmstudio.ai/) and download a model in it.
+2. In LM Studio, open **Developer**, start the server and turn on **Enable CORS**.
+3. In LockInLah, go to **Settings → AI**, press **Find models** under LM Studio, then choose a model.
 
-Ollama needs no API key and can work offline after downloading a local model. Speed and answer quality depend on your model and hardware. Gemini can be easier to set up and may be stronger than a small local model for harder questions.
+It needs no API key, has no daily limit and works offline once the model is downloaded. Your questions go to `http://localhost:1234` on your own computer. Speed and answer quality depend on your model and hardware.
 
 ## More practice and progress
 

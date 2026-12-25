@@ -7,14 +7,25 @@ const FEAT_INFO=[
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
   ['obsidian','Obsidian','Sync notes from your Obsidian vault','obsidian','obsidian markdown vault notes'],
-  ['story','AI Story','Interactive anime story · Requires paid AI','book','ai story interactive anime novel paid']
+  ['story','AI Story','Write an anime story with your own AI. Opens from Games','book','ai story interactive anime novel']
 ];
-let FEAT_Q='';
+let FEAT_Q='',FEAT_WAIT={};
+/* turning a feature on or off needs a reload, so nothing happens until Save */
+function featPick(k){
+  if(!(k in FEAT))return;
+  const on=!(FEAT_WAIT[k]??FEAT[k]);if(on===!!FEAT[k])delete FEAT_WAIT[k];else FEAT_WAIT[k]=on;
+  featDraw();document.querySelector(`#feat-grid [data-a=feat][data-v="${k}"]`)?.focus({preventScroll:true});
+}
+function featBarHTML(){
+  const names=on=>FEAT_INFO.filter(([k])=>FEAT_WAIT[k]===on).map(x=>x[1]).join(', '),on=names(true),off=names(false);
+  return on||off?`<div class="edit-bar" role="group" aria-label="Save feature changes"><span role="status"><b>${[on&&'Turn on '+esc(on),off&&(on?'turn off ':'Turn off ')+esc(off)].filter(Boolean).join(' and ')}?</b><small>The page reloads when you save.</small></span><button type="button" data-a="feat-cancel">Cancel</button><button type="button" class="go" data-a="feat-save">Save</button></div>`:'';
+}
+function featDraw(){const g=document.getElementById('feat-grid'),b=document.getElementById('feat-bar');if(g)g.innerHTML=featCardsHTML(featCardList());if(b)b.innerHTML=featBarHTML()}
 function featCardList(){
   const autoUpd=updAutoOn(),fSync=folderSyncOn(),canRem=remindersAvailable()&&SY.user&&!SY.user.isAnonymous;
   const remOn=canRem&&ls.get(REMINDERS,false)===true&&Notification.permission==='granted';
   const cards=[
-    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
+    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:FEAT_WAIT[k]??!!FEAT[k],act:'feat',v:k})),
     {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle',ico:'clock',kw:'auto update reload version',on:autoUpd,act:'upd-auto',v:''},
     {k:'fsync',name:'Folder auto-sync',what:`Tracker & Obsidian local sync (${folderSyncLbl()})`,ico:'folder',kw:'folder auto sync obsidian tracker interval',on:fSync,act:'fsync-on',v:fSync?'0':'1',cfg:'fsync'},
     {k:'onboard',name:'Linked folders',what:'See and manage all your linked folders (Files, Tracker, Quiz, Timetable, AI Notes) in one place',ico:'folder',kw:'onboarding setup link folders wizard ai notes my_notes linked manage local',on:false,act:'open-onboard',v:'',btnLabel:'Manage'},
@@ -48,7 +59,7 @@ function featuresSettings(){
     </div>
   </section>`:'';
   return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle and configure features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
-    <div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
+    <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
 }
 app.addEventListener('input',e=>{
   if(e.target.id!=='feat-search')return;

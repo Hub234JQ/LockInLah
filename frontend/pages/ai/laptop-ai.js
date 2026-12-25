@@ -7,7 +7,6 @@ const PROVS={
   claudeai:{name:'Claude',hidden:true,key:'amlq-claudeai-none',mkey:'amlq-claudeai-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5']},
   claude:{name:'Claude',key:'amlq-claude-key',mkey:'amlq-claude-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],get:'https://console.anthropic.com/settings/keys',where:'Claude Console → API keys',cost:'Pay per use: add credits in the Claude Console. This is separate from a Claude Pro or Max subscription.'},
   openai:{name:'ChatGPT',key:'amlq-openai-key',mkey:'amlq-openai-model',url:'https://api.openai.com/v1',models:['gpt-5-mini','gpt-5','gpt-4.1-mini'],get:'https://platform.openai.com/api-keys',where:'OpenAI Platform → API keys',cost:'Pay per use: add credits on the OpenAI Platform. This is separate from a ChatGPT Plus subscription.'},
-  ollama:{name:'Ollama',hidden:true,local:true,mkey:'rq-ollama-model',url:OLLAMA_URL+'/v1',models:[]},
   lmstudio:{name:'LM Studio',hidden:true,local:true,mkey:'rq-lmstudio-model',url:LMS_URL,models:[]}};
 /* free providers change their model list often: ask once per visit which ones exist */
 const DISC={};
@@ -33,7 +32,6 @@ const mOpts=(P_,cur)=>P_===PROVS.lmstudio&&lmsAuto()&&window.reviModels.size(cur
 const mOptsOf=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
 /* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
 const provNow=()=>{
-  if(OLLAMA_LOCAL&&ls.get(OLLAMA_USE,false)&&ls.get(PROVS.ollama.mkey,''))return 'ollama';
   if(LMS_OK&&ls.get(LMS_USE,false)&&ls.get(PROVS.lmstudio.mkey,''))return 'lmstudio';
   const p=ls.get(AIKEY,'');
   /* hidden providers (removed from Settings) are never used, even if a key was saved */
@@ -53,50 +51,6 @@ function makeAuto(first){
       catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;if(!err)w.why=PROVS[p].name+(e.code==='rate_limited'?(/per-day|per day|daily|quota/i.test(e.detail||'')?' used up its free limit for today':' got too many questions a minute'):e.code==='busy'||e.code==='timeout'?' was busy':e.code==='network'?" couldn't be reached":e.code==='bad_key'?"'s key didn't work":e.code==='error'&&/picture/.test(e.detail||'')?" can't read pictures":' had an error');err=err||e}}
     throw err};
   const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov=first;w.gemini=first==='gemini';w.switched='';return w}
-function makeOllama(){
-  async function call(input,opts,json){
-    const model=ls.get(PROVS.ollama.mkey,'');
-    if(!model)throw {detail:'Select an Ollama model in AI settings.'};
-    GTRY=model;
-    const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
-    if(opts.media?.length)messages.at(-1).images=opts.media.map(m=>m.data);
-    const max=opts.max_tokens??(json?null:900);
-    const timeout=AbortSignal.timeout(opts.schema?150000:json?240000:180000);
-    let response,data;
-    try{
-      response=await fetch(OLLAMA_URL+'/api/chat',{
-        method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({model,messages,stream:false,think:false,
-          ...(opts.schema?{format:opts.schema}:{}),
-          ...(max?{options:{num_predict:max}}:{})})
-      });
-      data=await response.json().catch(()=>null);
-    }catch{
-      opts.signal?.throwIfAborted();
-      if(timeout.aborted)throw {detail:'Ollama took too long. Check that the model responds in PowerShell, then try again.'};
-      throw {detail:'The browser could not connect to Ollama at localhost:11434. Keep Ollama open and use the local LockInLah address.'};
-    }
-    opts.signal?.throwIfAborted();
-    if(timeout.aborted)throw {detail:'Ollama timed out while returning the reply. Try a shorter prompt or a faster model.'};
-    if(response.status===404)throw {detail:`Ollama could not find “${model}”. Select an installed model in AI settings.`};
-    if(!response.ok){
-      const detail=typeof data?.error==='string'?data.error.slice(0,180):`HTTP ${response.status}`;
-      throw {detail:`Ollama returned ${detail}`};
-    }
-    if(!data)throw {detail:'Ollama returned an unreadable reply. Check that Ollama is running and up to date.'};
-    const text=typeof data.message?.content==='string'?data.message.content.trim():'';
-    if(!text)throw {detail:'Ollama returned an empty response. Try a short prompt or select another model.'};
-    if(!json){opts.onText?.({text});return {text}}
-    try{return JSON.parse(text.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,''))}
-    catch{
-      throw {detail:data.done_reason==='length'?'Ollama reached the scene length limit. Try a shorter premise or action.':'Ollama returned an invalid scene response. Try again or select another model.'};
-    }
-  }
-  const model=(input,opts={})=>call(input,opts,false);
-  model.json=(input,opts={})=>call(input,opts,true);
-  model.prov='ollama';
-  return model;
-}
 /* Why LM Studio did not answer, in words that say what to do. */
 const lmsBase=()=>window.aiServer?.base||LMS_URL;
 const lmsModels=signal=>window.aiServer?.models(signal)??fetch(LMS_URL+'/models',{signal,cache:'no-store'});
@@ -236,20 +190,9 @@ function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
   if(window.claude&&window.claude.use)return;
   const p=provNow(),k=PROVS[p]?.key?ls.get(PROVS[p].key,''):'';GMODEL=null;
-  SAMPLE=p?(p==='ollama'?makeOllama():p==='lmstudio'?makeLocalFirst():makeAuto(p)):null;
+  SAMPLE=p?(p==='lmstudio'?makeLocalFirst():makeAuto(p)):null;
   if(SAMPLE)SAMPLE.prov=p;AINAME=p?PROVS[p].name:'AI';
   if(p&&PROVS[p].auto)discover(p,k);
-}
-function ollamaSettings(){
-  const saved=ls.get(PROVS.ollama.mkey,''),using=provNow()==='ollama';
-  const models=[...new Set([...PROVS.ollama.models,...(saved?[saved]:[])])];
-  return `<div class="gap"></div><section class="zone"><h3>Ollama on this device</h3>
-    <p class="mut">Open Ollama and download a model, then find it here. The quiz sends requests to <code>localhost:11434</code>.</p>
-    <div class="row"><button class="btn alt" data-a="ollama-find" ${OLLAMA_BUSY?'disabled':''}>${OLLAMA_BUSY?'Looking for models…':'Find models'}</button>
-    ${models.length?`<select id="ollama-model" aria-label="Ollama model">${models.map(m=>`<option value="${esc(m)}" ${saved===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
-    <button class="btn" data-a="ollama-use">Use Ollama</button>`:''}
-    ${using?'<button class="chip" data-a="ollama-stop">Stop using Ollama</button>':''}</div>
-    <p class="mut" role="status" style="margin-bottom:0">${esc(OLLAMA_MSG||(using?'Using Ollama.':''))}</p></section>`;
 }
 function lmStudioSettings(){
   const P_=PROVS.lmstudio,saved=ls.get(P_.mkey,''),using=provNow()==='lmstudio',models=[...new Set([...P_.models,...(saved?[saved]:[])])];
@@ -306,18 +249,6 @@ async function testLMStudio(){
     window.aiServer?.connected();
     const r=await makeLMStudio()('Reply with just the word OK.');LMS_MSG='Working. It replied “'+r.text.slice(0,40)+'”.'}catch(e){LMS_MSG=errMsg(e)}
   if(VIEW==='settings')settings();
-}
-async function findOllamaModels(){
-  if(!OLLAMA_LOCAL||OLLAMA_BUSY)return;
-  OLLAMA_BUSY=true;OLLAMA_MSG='';settings();
-  try{
-    const response=await fetch(OLLAMA_URL+'/api/tags',{signal:AbortSignal.timeout(5000)});
-    if(!response.ok)throw new Error('Could not reach Ollama');
-    const {models}=await response.json();
-    PROVS.ollama.models=[...new Set((models||[]).map(model=>model.name).filter(name=>typeof name==='string'&&name))];
-    OLLAMA_MSG=PROVS.ollama.models.length?'Choose a model, then select Use Ollama.':'No models found. Download one in Ollama first.';
-  }catch{OLLAMA_MSG='Could not connect. Make sure Ollama is running on this device, then try again.'}
-  finally{OLLAMA_BUSY=false;if(VIEW==='settings')settings()}
 }
 /* ask in your own Claude / ChatGPT app (uses your subscription, no key) */
 function subPrompt(){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=(document.getElementById('askin')?.value||'').trim();

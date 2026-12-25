@@ -16,76 +16,90 @@
 
   const S = { mode: 'idle', turn: 0, retry: '', utter: null, release: null, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, drawer: '', lit: '', ask: null, byVoice: false, clock: 0 };
 
-  /* ---------- Sound: everything is made in the browser, no audio files ---------- */
-  const A = { ctx: null, out: null, hum: null, noise: null };
+  /* ---------- Sound ----------
+     Revi sounds like paper and a small wooden harp in a quiet room: folds, taps and plucked strings, all made here, no audio files.
+     No beeps, sweeps or glassy arpeggios. Rules are in docs/AUDIO.md. */
+  const A = { ctx: null, out: null, hum: null, noise: null, strings: new Map(), last: {}, turn: 0 };
   function mixEffects() {
     if (!A.ctx) return;
     const t = A.ctx.currentTime, quiet = S.mode === 'listen' || !!S.utter;
-    const target = (CFG.effectsLevel ?? .5) * (quiet ? .18 : 1);
+    const target = (CFG.effectsLevel ?? .5) * 1.5 * (quiet ? .18 : 1);
     A.out.gain.setTargetAtTime(target, t, .045);
     if (A.hum) {
       A.hum.g.gain.cancelScheduledValues(t);
-      A.hum.g.gain.setTargetAtTime(quiet ? .012 : .09, t, .15);
+      A.hum.g.gain.setTargetAtTime(quiet ? .1 : 1, t, .25);
     }
   }
+  const vary = (a, b) => a + Math.random() * (b - a);
   function audio() {
     if (!A.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       try { A.ctx = new AC(); } catch { return null; }
-      const c = A.ctx, comp = c.createDynamicsCompressor(), delay = c.createDelay(1), fb = c.createGain(), wet = c.createGain();
-      A.out = c.createGain(); A.out.gain.value = (CFG.effectsLevel ?? .5) * (S.mode === 'listen' || S.utter ? .18 : 1);
-      delay.delayTime.value = .23; fb.gain.value = .34; wet.gain.value = .3;
-      A.out.connect(comp); A.out.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(comp); comp.connect(c.destination);
-      const len = c.sampleRate; A.noise = c.createBuffer(1, len, len);
-      const d = A.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const c = A.ctx, comp = c.createDynamicsCompressor(), room = c.createConvolver(), wet = c.createGain(), rate = c.sampleRate;
+      comp.threshold.value = -12; A.out = c.createGain(); A.out.gain.value = (CFG.effectsLevel ?? .5) * 1.5 * (S.mode === 'listen' || S.utter ? .18 : 1);
+      const n = Math.floor(rate * .9), b = c.createBuffer(2, n, rate); // a small furnished room: a few early echoes, then a short dark tail
+      for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let low = 0; for (let i = 0; i < n; i++) { const t = i / rate; low += (Math.random() * 2 - 1 - low) * (.5 * Math.exp(-t * 5) + .05); d[i] = t < .006 ? 0 : low * Math.exp(-t * 7); } for (const at of [.007, .012, .019, .027]) d[Math.floor((at + ch * .0021) * rate)] += .45; }
+      room.buffer = b; wet.gain.value = .32; A.out.connect(comp); A.out.connect(room); room.connect(wet); wet.connect(comp); comp.connect(c.destination);
+      A.noise = c.createBuffer(1, rate * 2, rate); const d = A.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (A.ctx.state === 'suspended') A.ctx.resume().catch(() => {});
     return A.ctx;
   }
-  /* a glass note: one tone plus a quick-fading higher one */
-  function glass(freq, at = 0, vol = .16, long = 1.1) {
-    const c = CFG.sfx && audio(); if (!c) return;
-    const t = c.currentTime + at;
-    for (const [mul, v, l] of [[1, vol, long], [2.76, vol * .35, long * .4], [5.4, vol * .12, long * .18]]) {
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = 'sine'; o.frequency.value = freq * mul;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + l);
-      o.connect(g); g.connect(A.out); o.start(t); o.stop(t + l + .05);
+  /* a plucked string, worked out sample by sample so it starts bright and turns soft by itself. Three takes of each note, used in turn */
+  function string(hz) {
+    const c = A.ctx, key = Math.round(hz); let takes = A.strings.get(key);
+    if (!takes) {
+      takes = [0, 1, 2].map(() => {
+        const rate = c.sampleRate, n = Math.floor(rate * 1.5), b = c.createBuffer(1, n, rate), d = b.getChannelData(0), len = Math.max(8, Math.round(rate / (hz * vary(.998, 1.002)))), line = new Float32Array(len), soft = vary(.2, .32); let low = 0, top = 0;
+        for (let i = 0; i < len; i++) { low += (Math.random() * 2 - 1 - low) * soft; line[i] = low; } const pick = Math.floor(len * vary(.16, .24)); for (let i = len - 1; i >= pick; i--) line[i] -= line[i - pick] * .7;
+        for (let i = 0, p = 0; i < n; i++) { const q = (p + 1) % len, v = line[p]; line[p] = (v * .52 + line[q] * .48) * .9965; d[i] = v; top = Math.max(top, Math.abs(v)); p = q; }
+        for (let i = 0; i < n; i++) d[i] = d[i] / (top || 1) * Math.min(1, (n - i) / (rate * .2));
+        return b;
+      }); A.strings.set(key, takes);
+    }
+    return takes[A.turn++ % 3];
+  }
+  function pluck(hz, at = 0, vol = .3, damp = 1.2) {
+    const c = CFG.sfx && audio(); if (!c) return; const t = c.currentTime + at + vary(0, .008), s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), v = vol * vary(.85, 1);
+    s.buffer = string(hz); f.type = 'lowpass'; f.frequency.value = vary(2100, 3000); g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t + damp * .3, damp / 4); s.connect(f); f.connect(g); g.connect(A.out); s.start(t); s.stop(t + damp * 1.6);
+  }
+  /* paper: many tiny uneven crackles close together. A fold is long, a tap is short */
+  function paper(at = 0, long = .16, vol = .16, bright = 1) {
+    const c = CFG.sfx && audio(); if (!c) return; const t0 = c.currentTime + at, n = Math.round(4 + long * 70);
+    for (let i = 0; i < n; i++) {
+      const k = (i + Math.random()) / n, t = t0 + long * k, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), d = vary(.004, .02);
+      s.buffer = A.noise; f.type = 'bandpass'; f.frequency.value = vary(1500, 5200) * bright; f.Q.value = vary(.6, 1.8); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 8 * Math.random() ** 1.6 * Math.sin(Math.PI * (.12 + k * .85)), t + .001); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(A.out); s.start(t, vary(0, 1.9)); s.stop(t + d + .01);
     }
   }
-  function sweep(from, to, secs, vol = .12) {
-    const c = CFG.sfx && audio(); if (!c) return;
-    const t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    n.buffer = A.noise; n.loop = true; f.type = 'bandpass'; f.Q.value = 2.4;
-    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + secs);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + secs * .4); g.gain.linearRampToValueAtTime(0, t + secs);
-    n.connect(f); f.connect(g); g.connect(A.out); n.start(t); n.stop(t + secs + .05);
+  /* a knuckle on a wooden box */
+  function knock(at = 0, hz = 190, vol = .3) {
+    const c = CFG.sfx && audio(); if (!c) return; const t = c.currentTime + at, k = vary(.96, 1.04);
+    for (const [m, v, l] of [[1, 1, .09], [2.42, .35, .045], [4.3, .14, .02]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(hz * m * k * 1.12, t); o.frequency.exponentialRampToValueAtTime(hz * m * k, t + .02); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 1.8 * v, t + .0015); g.gain.exponentialRampToValueAtTime(.0001, t + l); o.connect(g); g.connect(A.out); o.start(t); o.stop(t + l + .02); }
   }
-  const SCALE = [293.66, 349.23, 440, 523.25, 587.33, 698.46, 880];
+  /* the same sound never comes twice within a moment, and each has a few versions that take turns */
+  const often = (name, ms) => { const t = performance.now(); if (t - (A.last[name] || -1e9) < ms) return true; A.last[name] = t; return false; };
+  const oneOf = (name, list) => { const k = 'n-' + name, i = A.last[k] = ((A.last[k] ?? -1) + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length; return list[i]; };
   const SFX = {
-    wake() { sweep(180, 2600, 1.1, .1); [0, 2, 3, 5, 6].forEach((n, i) => glass(SCALE[n], .25 + i * .11, .13, 1.6)); },
-    listen() { glass(SCALE[2], 0, .12, .5); glass(SCALE[4], .09, .12, .7); },
-    send() { sweep(500, 3200, .38, .1); glass(SCALE[6], .02, .07, .4); },
-    think() { glass(SCALE[Math.floor(Math.random() * SCALE.length)] * (Math.random() < .4 ? 2 : 1), 0, .035, .5); },
-    answer() { sweep(2400, 260, .7, .09); [0, 2, 4, 6].forEach((n, i) => glass(SCALE[n], i * .035, .12, 2.2)); },
-    tick() { glass(SCALE[3], 0, .05, .5); glass(SCALE[5], .06, .035, .4); },
-    card() { glass(SCALE[5] * 2, 0, .03, .3); },
-    stop() { glass(SCALE[2], 0, .09, .35); glass(SCALE[0], .08, .09, .5); },
-    error() { glass(196, 0, .13, .5); glass(174.6, .13, .13, .8); }
+    wake() { if (often('wake', 900)) return; paper(0, .5, .2, .8); paper(.42, .22, .14, 1.1); pluck(146.8, .3, .3, 1.8); pluck(220, .62, .24, 1.8); },
+    listen() { if (often('listen', 250)) return; paper(0, .035, .16, 1.2); pluck(329.6, .02, .26, .5); },
+    send() { if (often('send', 250)) return; paper(0, .13, .22, 1.25); knock(.1, 240, .1); },
+    think() { if (often('think', 1500)) return; paper(0, vary(.03, .09), .05, vary(.7, 1)); },
+    answer() { if (often('answer', 700)) return; paper(0, .17, .12, .9); for (const [hz, at, v] of oneOf('answer', [[[220, .05, .28], [329.6, .15, .2]], [[196, .05, .28], [293.7, .17, .22]], [[246.9, .05, .24], [220, .19, .24]], [[174.6, .05, .3], [261.6, .14, .18]]])) pluck(hz, at, v, 1.5); },
+    tick() { if (often('tick', 90)) return; paper(0, .02, .12, vary(.9, 1.2)); knock(0, vary(300, 360), .07); },
+    card() { if (often('card', 60)) return; paper(0, vary(.05, .09), .09, vary(.8, 1.1)); },
+    stop() { if (often('stop', 250)) return; knock(0, 165, .2); paper(.01, .05, .08, .7); },
+    error() { if (often('error', 400)) return; knock(0, 128, .34); knock(.13, 112, .3); }
   };
+  /* the room Revi sits in: soft air that breathes, with two low strings resonating far behind it */
   function humOn() {
     if (!CFG.hum || A.hum) return;
     const c = audio(); if (!c) return;
-    const g = c.createGain(), f = c.createBiquadFilter(), lfo = c.createOscillator(), depth = c.createGain(), parts = [];
-    f.type = 'lowpass'; f.frequency.value = 420; lfo.frequency.value = .07; depth.gain.value = 160; lfo.connect(depth); depth.connect(f.frequency);
-    for (const [hz, v] of [[73.42, .5], [110.2, .32], [146.6, .22], [220.7, .1]]) {
-      const o = c.createOscillator(), og = c.createGain(); o.type = 'triangle'; o.frequency.value = hz; og.gain.value = v;
-      o.connect(og); og.connect(f); o.start(); parts.push(o);
-    }
-    lfo.start(); parts.push(lfo);
-    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(.09, c.currentTime + 3);
-    f.connect(g); g.connect(A.ctx.destination);
+    const g = c.createGain(), parts = [], on = (n, to) => { n.connect(to); return n; };
+    const air = c.createBufferSource(), f = c.createBiquadFilter(), ag = c.createGain(), slow = c.createOscillator(), deep = c.createGain(); air.buffer = A.noise; air.loop = true; air.playbackRate.value = .31; f.type = 'lowpass'; f.frequency.value = 340; f.Q.value = .4; ag.gain.value = .045; slow.frequency.value = .083; deep.gain.value = .02; on(slow, deep); deep.connect(ag.gain); on(air, f); on(f, ag); ag.connect(g); air.start(); slow.start(); parts.push(air, slow);
+    for (const [hz, v, beat] of [[110, .014, .061], [164.4, .008, .043]]) { const o = c.createOscillator(), og = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.frequency.value = hz; og.gain.value = v; l.frequency.value = beat; lg.gain.value = v * .9; on(l, lg); lg.connect(og.gain); on(o, og); og.connect(g); o.start(); l.start(); parts.push(o, l); }
+    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + 4);
+    g.connect(c.destination);
     A.hum = { g, parts };
   }
   function humOff() {
@@ -1612,7 +1626,7 @@ body.noe-on #app{max-width:1600px!important}
       : sw('voice', 'Voice', canTalk ? 'Revi reads replies aloud' : 'Not available in this browser')
         + `<div class="noe-opt"><label for="noe-when">Listen<small>Chrome may send your voice to Google</small></label><select id="noe-when">${[['tap', 'When I tap'], ['reply', 'After each reply'], ...(SR() ? [['name', 'When I say its name']] : [])].map(([v, t]) => `<option value="${v}"${listenWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
         + `<div class="noe-opt" id="noe-name"${CFG.ear && SR() ? '' : ' hidden'}><label for="noe-ear">Name to say<small>Say “Hi ${esc(CFG.earName)}”</small></label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>`
-        + `<div class="noe-opt"><label for="noe-sound">Sounds</label><select id="noe-sound">${[['off', 'Off'], ['soft', 'Soft chimes'], ['full', 'Chimes and hum']].map(([v, t]) => `<option value="${v}"${soundWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
+        + `<div class="noe-opt"><label for="noe-sound">Sounds</label><select id="noe-sound">${[['off', 'Off'], ['soft', 'Soft'], ['full', 'Normal, with room sound']].map(([v, t]) => `<option value="${v}"${soundWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
         + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
         + `<div class="noe-opt"><span>AI<small>${esc(B().ready?.() ? B().name() : 'None connected')}</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`
         + `<div class="noe-opt noe-chats"><span>Chats<small>A temporary chat uses LM Studio only and clears when you leave. Rankings and previews still go online.</small></span><span><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End temporary' : 'Temporary chat'}</button></span></div>`
@@ -1668,7 +1682,7 @@ body.noe-on #app{max-width:1600px!important}
   }
   function muteIcon() { const m = $('[data-noe=mute]'), on = CFG.voice || CFG.sfx || CFG.hum; if (m) { m.innerHTML = icon(on ? 'loud' : 'mute'); m.title = on ? 'Mute everything' : 'Turn sound on'; m.setAttribute('aria-label', m.title); } }
   function ideas(list = IDEAS) { const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
-  function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : 'Tap the crystal to wake Revi.'}</p></div>`; reveal(box); } }
+  function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : 'Tap the microphone, or type below, to start.'}</p></div>`; reveal(box); } }
   function greet() {
     const h = new Date().getHours(), t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m Revi. What are we working on?`, turn = ++S.turn;
     showAnswer('', t, true); setMode('speak'); (CFG.voice && canTalk ? speak(t, turn, greetingJa() + 'レヴィです。今日は何から始めましょうか。') : new Promise(r => setTimeout(r, 1200)))

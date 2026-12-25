@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Run LockInLah on Windows, update your local copy, and connect Ollama and ComfyUI.">
+  <meta name="description" content="Run LockInLah on Windows, update your local copy, and connect LM Studio and ComfyUI.">
   <title>Local setup on Windows · LockInLah</title>
   <link rel="icon" href="../icons/icon-64.png">
   <link rel="stylesheet" href="../frontend/css/privacy.css">
@@ -28,13 +28,13 @@
   <main>
     <h1>Run LockInLah locally on Windows</h1>
     <article class="privacy-content local-setup">
-      <p class="privacy-intro">Use your laptop’s own copy of LockInLah. You can connect Ollama to generate story text and choices on the same laptop.</p>
+      <p class="privacy-intro">Use your laptop’s own copy of LockInLah. You can connect LM Studio to generate story text and choices on the same laptop.</p>
       <nav class="privacy-topics" aria-labelledby="setup-topics">
         <p class="privacy-topics-title" id="setup-topics">On this page</p>
         <ul>
           <li><a href="#download">Get the files</a></li>
           <li><a href="#start">Start the site</a></li>
-          <li><a href="#ollama">Connect Ollama</a></li>
+          <li><a href="#lmstudio">Connect LM Studio</a></li>
           <li><a href="#comfyui">Connect ComfyUI for artwork</a></li>
           <li><a href="#update">Update your copy</a></li>
           <li><a href="#troubleshoot">Troubleshoot</a></li>
@@ -54,14 +54,11 @@
       <p>Open <a href="http://localhost:8765/?nogate">http://localhost:8765/?nogate</a> in Chrome. The <code>?nogate</code> address skips the sign-in screen for local use. To stop the server, press <strong>Ctrl+C</strong> in PowerShell.</p>
       <p>Keep using the same Chrome profile and <code>localhost:8765</code> address. Browser-local settings and stories are tied to that address and port.</p>
 
-      <h2 id="ollama">Connect Ollama for AI Story</h2>
+      <h2 id="lmstudio">Connect LM Studio for AI Story</h2>
       <ol>
-        <li>Install and open <a href="https://ollama.com/download/windows">Ollama for Windows</a>. Leave it running.</li>
-        <li>In a separate PowerShell window, download a model if you don’t already have one. For example:
-          <pre><code>ollama pull qwen2.5-coder:3b</code></pre>
-        </li>
-        <li>On the local LockInLah page, go to <strong>Profile → Settings → AI → Ollama on this device</strong>. Select <strong>Find models</strong>, pick a model, and select <strong>Use Ollama</strong>.</li>
-        <li>Open <strong>Games → Anime → AI Story</strong> to generate the story and choices. For local artwork, connect ComfyUI below.</li>
+        <li>Install and open <a href="https://lmstudio.ai/">LM Studio</a>, then download a model in it.</li>
+        <li>Open <strong>Developer</strong> in LM Studio, start the server and turn on <strong>Enable CORS</strong>. Leave it running.</li>
+        <li>In LockInLah, go to <strong>Settings → AI</strong>. Under LM Studio, select <strong>Find models</strong> and pick a model.</li>
       </ol>
 
       <h2 id="comfyui">Connect ComfyUI for artwork</h2>
@@ -88,8 +85,8 @@
         <li><strong>Port 8765 is already in use.</strong> Stop the earlier LockInLah server in its PowerShell window, then start the server from your current folder.</li>
         <li><strong>The browser shows a file list.</strong> Reopen PowerShell in the folder that contains <code>index.html</code> and restart the server.</li>
         <li><strong>AI Story is missing.</strong> Update the local files, restart the server from that folder, and press <strong>Ctrl+Shift+R</strong>. Open <strong>Games → Anime</strong> to find the tile.</li>
-        <li><strong>Ollama stays on “Writing scene…”</strong> Use <strong>Cancel generation</strong> and try a short premise. In PowerShell, run <code>ollama list</code>. For example, if the list shows <code>qwen3:0.6b</code>, run <code>ollama run qwen3:0.6b "Reply with OK."</code>. If PowerShell also stalls, check Ollama and the model on your laptop.</li>
-        <li><strong>Find models can’t connect.</strong> Check that Ollama is running and that you opened LockInLah at <code>http://localhost:8765/?nogate</code>. Run <code>ollama list</code> in PowerShell to see downloaded models.</li>
+        <li><strong>The story stays on “Writing scene…”</strong> Use <strong>Cancel generation</strong> and try a short premise. If LM Studio is also slow in its own chat, choose a smaller model.</li>
+        <li><strong>Find models can’t connect.</strong> Check that the LM Studio server is running and that <strong>Enable CORS</strong> is on.</li>
       </ul>
     </article>
   </main>
