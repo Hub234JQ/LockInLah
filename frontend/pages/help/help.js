@@ -12,7 +12,7 @@ const CHANGES=[
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
     'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
-    'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns, blinks, looks around, smiles and talks with you. A friend beside you gets one too',
+    'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns left, right, up and down, blinks, smiles and talks with you. Use Head size to fit your face. A friend beside you gets one too',
     'Files: code is easy to read again in light mode',
     'New Home: pick Study, Games or Cool stuff. The menu then only shows those pages. Press back or Home to pick again. Search still finds everything. Turn it off in Settings, Features',
     'Help: a guide with a clip for every page. Press a row to open it, or pick a group',

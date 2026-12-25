@@ -4,7 +4,7 @@
 (function () {
   const K = window.camKit, { CAM, toPx, fx } = K, KEY = 'amlq-anime-face', PI = Math.PI;
   const CAST = [['sori', 'Sori', 'Jake-wide7god'], ['nukoruku', 'Nukoruku', 'Nukoruk7'], ['lana', 'LanA', 'aed312961-web']], ART = 'https://creativecommons.org/licenses/by-nc-nd/4.0/';
-  const SET = Object.assign({ look: 'anime', place: 'whole', girl: 'sori' }, (() => { try { const { look, place, girl } = JSON.parse(localStorage.getItem(KEY)) || {}; return Object.fromEntries(Object.entries({ look, place, girl }).filter(e => e[1])); } catch { return {}; } })());
+  const SET = Object.assign({ look: 'anime', place: 'whole', girl: 'sori', size: 100 }, (() => { try { const { look, place, girl, size } = JSON.parse(localStorage.getItem(KEY)) || {}; return Object.fromEntries(Object.entries({ look, place, girl, size: Math.max(80, Math.min(130, +size || 100)) }).filter(e => e[1])); } catch { return {}; } })());
   if (!CAST.some(c => c[0] === SET.girl)) SET.girl = 'sori';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SET)); } catch {} };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -16,7 +16,7 @@
     const id = idFor(n); let h = heads[n];
     if (!h) {
       const box = document.createElement('iframe'); box.className = 'cam-puppet'; box.title = ''; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true');
-      box.setAttribute('sandbox', 'allow-scripts'); box.referrerPolicy = 'no-referrer'; box.src = './frontend/companion/index.html?v=3';
+      box.setAttribute('sandbox', 'allow-scripts'); box.referrerPolicy = 'no-referrer'; box.src = './frontend/companion/index.html?v=4';
       h = heads[n] = { box, id, img: null, spot: null, ready: false, sent: 0, last: 0, on: 0, m: null }; document.body.append(box);
     } else if (h.id !== id) { h.id = id; h.ready = false; h.sent = 0; tell(h, 'show', { id }); }
     return h;
@@ -33,12 +33,16 @@
 
   /* ---------- from the camera to a face ---------- */
   function readFace(f) {
-    const P = i => toPx(f.lm[i]), top = P(10), chin = P(152), eyeA = mid(P(33), P(133)), eyeB = mid(P(263), P(362)), first = eyeA.x < eyeB.x, [l, r] = first ? [eyeA, eyeB] : [eyeB, eyeA], U = Math.max(dist(top, chin) * .8, dist(P(234), P(454)));
+    const P = i => toPx(f.lm[i]), top = P(10), chin = P(152), eyeA = mid(P(33), P(133)), eyeB = mid(P(263), P(362)), first = eyeA.x < eyeB.x, [l, r] = first ? [eyeA, eyeB] : [eyeB, eyeA], b = f.bs, yaw = (b.yaw || 0) * (CAM.mirror ? -1 : 1), tip = b.pitch || 0;
+    /* a camera above or below you makes you look tilted all the time: learn, slowly, what straight ahead looks like */
+    f.flat = f.flat === undefined ? clamp(tip, -.35, .35) : clamp(f.flat + (tip - f.flat) * .002, -.35, .35); const pitch = tip - f.flat;
+    /* the width of the head stays the same when it turns away */
+    const U = Math.max(dist(top, chin) * .8 / Math.max(.8, Math.cos(pitch)), dist(P(234), P(454)) / Math.max(.6, Math.cos(yaw)));
     const lean = Math.atan2(r.y - l.y, r.x - l.x), up = Math.atan2(chin.y - top.y, chin.x - top.x) - PI / 2, a = Math.abs(lean - up) < .5 ? lean * .5 + up * .5 : up, ex = { x: Math.cos(a), y: Math.sin(a) }, to = (p, o) => ({ x: ((p.x - o.x) * ex.x + (p.y - o.y) * ex.y) / U, y: ((p.x - o.x) * -ex.y + (p.y - o.y) * ex.x) / U });
-    const cheek = mid(P(234), P(454)), nose = to(P(1), cheek), lids = (a1, b1, c, d) => dist(P(a1), P(b1)) / Math.max(1, dist(P(c), P(d))), b = f.bs;
+    const cheek = mid(P(234), P(454)), lids = (a1, b1, c, d) => dist(P(a1), P(b1)) / Math.max(1, dist(P(c), P(d)));
     f.wide ??= [.2, .2]; const eo = [lids(159, 145, 33, 133), lids(386, 374, 263, 362)].map((v, i) => { f.wide[i] = Math.max(f.wide[i] * .9995, Math.min(v, .42)); return v / f.wide[i]; });
     const open = (blink, lid) => Math.min(clamp((.74 - (blink || 0)) / .4), clamp((lid - .22) / .55)), oa = open(b.eyeBlinkRight, eo[0]), ob = open(b.eyeBlinkLeft, eo[1]), la = to(P(468), eyeA), lb = to(P(473), eyeB);
-    return { x: cheek.x, y: cheek.y, chin, U, a, turn: clamp(nose.x * 1.9, -.75, .75), nod: clamp((nose.y - .1) * 4, -1, 1), ol: first ? oa : ob, or: first ? ob : oa, gx: clamp((la.x + lb.x) / 2 * 11, -1, 1), gy: clamp((la.y + lb.y) / 2 * 9, -.6, .8), smile: ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2, gap: dist(P(13), P(14)) / U, mw: dist(P(78), P(308)) / U, brow: clamp((to(mid(P(105), P(334)), mid(l, r)).y + .2) * -6, -.5, 1) };
+    return { x: cheek.x, y: cheek.y, chin, U, a, turn: clamp(yaw * 57.3, -60, 60), nod: clamp(pitch * 57.3, -45, 45), ol: first ? oa : ob, or: first ? ob : oa, gx: clamp((la.x + lb.x) / 2 * 11, -1, 1), gy: clamp((la.y + lb.y) / 2 * 9, -.6, .8), smile: ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2, gap: dist(P(13), P(14)) / U, mw: dist(P(78), P(308)) / U, brow: clamp((to(mid(P(105), P(334)), mid(l, r)).y + .2) * -6, -.5, 1) };
   }
   const near = (o, n, k) => o + (n - o) * k;
   const still = () => ({ x: 0, y: 0, U: 0, a: 0, turn: 0, nod: 0, ol: 1, or: 1, gx: 0, gy: 0, smile: .5, gap: 0, mw: .4, brow: 0, fun: 0, puck: 0 });
@@ -49,17 +53,18 @@
     for (const k in SOFT) if (Number.isFinite(F[k])) m[k] = m.fresh ? F[k] : near(m[k], F[k], 1 - Math.exp(-dt / SOFT[k])); m.fresh = false;
     if (!h.ready || h.sent && now - h.sent < 700) return m;
     const smile = clamp(m.smile * 1.5), up = clamp(m.brow * 5, -1, 1), eye = v => clamp(v * 1.05);
-    tell(h, 'pose', { dt: h.last ? (now - h.last) / 1000 : .03, p: {
-      ParamAngleX: m.turn * 42, ParamAngleY: -m.nod * 24, ParamAngleZ: m.a * 57 * .25, ParamEyeLOpen: eye(m.or), ParamEyeROpen: eye(m.ol), ParamEyeLSmile: smile > .6 ? (smile - .6) * 1.6 : 0, ParamEyeRSmile: smile > .6 ? (smile - .6) * 1.6 : 0,
+    m.bx = Math.sign(m.turn) * clamp((Math.abs(m.turn) - 18) / 130, 0, .3); m.by = clamp(m.nod / 200, -.2, .2);
+    tell(h, 'pose', { bend: [m.bx, m.by], dt: h.last ? (now - h.last) / 1000 : .03, p: {
+      ParamAngleX: clamp(m.turn * 1.15, -30, 30), ParamAngleY: clamp(-m.nod * 1.2, -30, 30), ParamAngleZ: m.a * 57 * .25, ParamEyeLOpen: eye(m.or), ParamEyeROpen: eye(m.ol), ParamEyeLSmile: smile > .6 ? (smile - .6) * 1.6 : 0, ParamEyeRSmile: smile > .6 ? (smile - .6) * 1.6 : 0,
       ParamEyeBallX: clamp(m.gx, -1, 1), ParamEyeBallY: clamp(-m.gy, -1, 1), ParamBrowLY: up, ParamBrowRY: up, ParamMouthOpenY: clamp((m.gap - .012) * 6.5), ParamMouthForm: clamp(smile * 1.5 - .25 - m.puck, -1, 1), ParamMouthFunnel: clamp(m.fun), ParamMouthPucker: clamp(m.puck), ParamCheek: smile * .6 } });
     h.sent = h.last = now; return m;
   }
-  /* the drawn head goes over yours: chin on chin, a little bigger so your own face does not show */
+  /* the drawn head goes over yours: chin on chin (the drawn chin moves when the head turns), a touch wider so your own face does not show */
   function place(ctx, h, x, y, U, a, alpha = 1) {
-    if (!h.img || !h.spot) return; const s = U * SIZE / h.spot.w;
-    ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingQuality = 'high'; ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(h.img, -h.spot.x * s, -h.spot.chin * s, s, s); ctx.restore();
+    if (!h.img || !h.spot) return; const s = U * SIZE * SET.size / 100 / h.spot.w, m = h.m || {}, cx = clamp((m.turn || 0) / 26, -1, 1) * .045 + (m.bx || 0) * .17, cy = clamp((m.nod || 0) / 25, -1, 1) * .035 + (m.by || 0) * .12;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingQuality = 'high'; ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(h.img, -(h.spot.x + cx) * s, -(h.spot.chin + cy) * s, s, s); ctx.restore();
   }
-  const SIZE = 1.3;
+  const SIZE = 1.12;
   function people(ctx, now, dt) {
     const list = CAM.faces.slice(0, 2).map(f => ({ f, F: readFace(f) })).filter(o => o.F.U > 8);
     /* each head stays with its own person */
@@ -77,7 +82,7 @@
   /* before the camera is on: the character looks around by itself */
   function alone(ctx, cw, ch, t, now) {
     ctx.fillStyle = '#34506b'; ctx.fillRect(0, 0, cw, ch);
-    const wide = cw > ch * 1.2, h = head(0), U = wide ? ch * .3 : Math.min(ch * .22, cw * .34); h.on = 0; const m = pose(h, { ...still(), U, a: Math.sin(t * .8) * .06, turn: Math.sin(t * .6) * .35, nod: Math.sin(t * .9) * .12, ol: t % 3.7 < .13 ? 0 : 1, or: t % 3.7 < .13 ? 0 : 1, gx: Math.sin(t * .6) * .5, smile: .45, gap: t % 9 > 7.4 ? .05 + Math.sin(t * 14) * .04 : 0 }, now);
+    const wide = cw > ch * 1.2, h = head(0), U = wide ? ch * .34 : Math.min(ch * .25, cw * .38); h.on = 0; const m = pose(h, { ...still(), U, a: Math.sin(t * .8) * .06, turn: Math.sin(t * .6) * 30, nod: Math.sin(t * .9) * 10, ol: t % 3.7 < .13 ? 0 : 1, or: t % 3.7 < .13 ? 0 : 1, gx: Math.sin(t * .6) * .5, smile: .45, gap: t % 9 > 7.4 ? .05 + Math.sin(t * 14) * .04 : 0 }, now);
     place(ctx, h, cw * (wide ? .3 : .5), ch * (wide ? .62 : .43), U, m.a);
   }
 
@@ -123,8 +128,9 @@
     status: () => SET.look === 'heat' ? '' : CAM.faces.length > 1 ? 'Copying you both' : CAM.faces.length ? 'Copying you' : '',
     dock: () => `<span class="cam-seg" role="group" aria-label="Look">${pick('look', 'anime', 'Character')}${pick('look', 'heat', 'Heatmap')}</span><span class="cam-seg" role="group" aria-label="Where it shows">${pick('place', 'whole', 'Whole view')}${pick('place', 'frame', 'Hand frame')}</span>`,
     under: () => SET.look !== 'anime' ? '' : `<div class="cam-cast"><div class="cam-faces" role="group" aria-label="Character">${CAST.map(([id, name]) => `<button type="button" class="cam-face${SET.girl === id ? ' on' : ''}" aria-pressed="${SET.girl === id}" data-face="girl:${id}"><img src="./frontend/companion/characters/${id}/avatar.png" alt="" width="64" height="64" loading="lazy">${name}</button>`).join('')}</div>
+      <label class="cam-size">Head size <input type="range" id="face-size" min="80" max="130" step="5" value="${SET.size}"></label>
       <p class="mut">Your video stays on this device. A friend beside you becomes the next one. Art by ${CAST.map(c => c[2]).join(', ')}, <a href="${ART}" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>.</p></div>`,
-    bind(root) { root.querySelectorAll('[data-face]').forEach(b => b.addEventListener('click', () => { const [k, v] = b.dataset.face.split(':'); SET[k] = v; save(); win.p = null; win.grow = 0; if (CAM.on) K.need?.(def.needs()); K.update(); document.querySelector(`[data-face="${b.dataset.face}"]`)?.focus({ preventScroll: true }); })); },
+    bind(root) { root.querySelector('#face-size')?.addEventListener('input', e => { SET.size = +e.target.value; save(); }); root.querySelectorAll('[data-face]').forEach(b => b.addEventListener('click', () => { const [k, v] = b.dataset.face.split(':'); SET[k] = v; save(); win.p = null; win.grow = 0; if (CAM.on) K.need?.(def.needs()); K.update(); document.querySelector(`[data-face="${b.dataset.face}"]`)?.focus({ preventScroll: true }); })); },
     frame, stop() { win.p = null; win.grow = 0; for (const h of heads) if (h) { h.m = null; h.on = 0; } K.hint(''); setTimeout(() => { if (CAM.def !== def || !document.getElementById('cam-stage')) closeHeads(); });  }
   };
   window.animeFacePage = () => { broken = false; K.render(def); };

@@ -1710,7 +1710,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cam-spell[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
 .cam-over{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0}
 .cam-over .btn{margin-inline-start:auto}
-.cam-cast{display:grid;gap:10px}.cam-cast .project-strip{margin:0}.cam-cast p{margin:0;font-size:13px}
+.cam-cast{display:grid;gap:10px}.cam-size{display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;font-weight:600}.cam-size input{flex:0 1 180px;min-width:0;accent-color:var(--ink)}.cam-cast .project-strip{margin:0}.cam-cast p{margin:0;font-size:13px}
 .cam-puppet{position:fixed;left:0;bottom:0;width:560px;height:560px;max-width:100vw;border:0;opacity:0;pointer-events:none;z-index:-1}
 .cam-faces{display:flex;flex-wrap:wrap;gap:10px 18px}.cam-face{display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.cam-face img{display:block;width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--card);outline:2px solid transparent;outline-offset:3px}.cam-face:hover{color:var(--ink)}.cam-face:hover img{outline-color:var(--line)}.cam-face.on{color:var(--ink)}.cam-face.on img{outline-color:var(--ink)}
 .cam-cast .cam-seg{background:var(--card);border:1px solid var(--line)}.cam-cast .cam-seg .chip{min-height:42px;margin:0;border-color:transparent}
@@ -29588,7 +29588,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=459; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=460; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40996,7 +40996,7 @@ const CHANGES=[
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
     'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
-    'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns, blinks, looks around, smiles and talks with you. A friend beside you gets one too',
+    'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns left, right, up and down, blinks, smiles and talks with you. Use Head size to fit your face. A friend beside you gets one too',
     'Files: code is easy to read again in light mode',
     'New Home: pick Study, Games or Cool stuff. The menu then only shows those pages. Press back or Home to pick again. Search still finds everything. Turn it off in Settings, Features',
     'Help: a guide with a clip for every page. Press a row to open it, or pick a group',
@@ -48162,9 +48162,9 @@ if(!GATE)enterApp();
 <script src="./frontend/js/ksing-analyzer.js?v=42" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=18" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
-<script src="./frontend/js/cam-kit.js?v=4" defer></script>
+<script src="./frontend/js/cam-kit.js?v=5" defer></script>
 <script src="./frontend/js/anime-jutsu.js?v=5" defer></script>
-<script src="./frontend/js/anime-face.js?v=4" defer></script>
+<script src="./frontend/js/anime-face.js?v=5" defer></script>
 <script src="./frontend/js/photo-booth.js?v=1" defer></script>
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
@@ -48176,7 +48176,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=9" defer></script>
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
-<script src="./frontend/js/revi-anime.js?v=4" defer></script>
+<script src="./frontend/js/revi-anime.js?v=5" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
 <script src="./frontend/js/noema.js?v=33" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=2" defer></script>

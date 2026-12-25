@@ -6,7 +6,7 @@
 "frontend/css/shared/sidebar.css":"3717703b3c71",
 "frontend/css/music/music.css":"a484e3fd82ba",
 "frontend/css/ai/chat.css":"cd0a4e24c24b",
-"frontend/css/games/anime-boards.css":"413a22876d11",
+"frontend/css/games/anime-boards.css":"e0af16c22529",
 "frontend/css/games/photo-booth.css":"c6c00ae62b80",
 "frontend/css/games/dance.css":"1517f609567f",
 "frontend/css/fun/daily-read.css":"fe6e261a92e0",
@@ -111,7 +111,7 @@
 "frontend/pages/games/anime-answers.js":"5dc1650f6355",
 "frontend/pages/watch/clip-page.js":"13c4b31759fa",
 "frontend/pages/shared/icons.js":"e5822f90f26f",
-"frontend/pages/shared/update-notice.js":"ed1f4366717a",
+"frontend/pages/shared/update-notice.js":"fd90ff609853",
 "frontend/pages/ai/web-quiz.js":"d245d2b4b5ed",
 "frontend/pages/ai/make-quiz.js":"fe8790f82f70",
 "frontend/pages/projects/linked-folders.js":"392e1729501e",
@@ -152,7 +152,7 @@
 "frontend/pages/tracker/github.js":"7e12afd08445",
 "frontend/pages/tracker/linked-folder.js":"7384503f83b6",
 "frontend/pages/tracker/checklist-import.js":"4d5ae809642f",
-"frontend/pages/help/help.js":"44b2454c2d26",
+"frontend/pages/help/help.js":"00ef63b2b699",
 "frontend/pages/shared/navigation.js":"ecf20d686dab",
 "frontend/pages/shared/quick-search.js":"69cc745df8b1",
 "frontend/pages/shared/sidebar.js":"b98da6385b69",
@@ -181,4 +181,4 @@
 "frontend/pages/new-design/revi-chat.js":"42fa68acd523",
 "frontend/pages/new-design/revi-cards.js":"ba638b419a81",
 "frontend/pages/shared/first-visit.js":"fe84d13ca52b",
-"frontend/pages/whole-page/end.html":"58e466c144ed"}
+"frontend/pages/whole-page/end.html":"ad7f8373ca54"}

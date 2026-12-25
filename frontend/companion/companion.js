@@ -14,7 +14,24 @@ const canvas = document.getElementById('stage');
 const st = { mode: 'sleep', feel: '', calm: false, slow: false, off: false, line: null, pos: 0, mouth: [0, .25, 0, 0], look: [0, 0], t: 0, last: 0, busy: 0 };
 /* the parts that make up the head, for Anime Cam */
 const HEAD = /^(back_hair|ear_|face_|nose|eye_|mouth_|brow_|hair_|twintail_|ahoge|glasses|bow_head|headdress)/;
-let copy = 0, spot = null;
+let copy = 0, spot = null, bent = null;
+/* The drawing itself turns about 30 degrees. For more, the finished picture is bent as if it lay on a ball: the far side gets narrower,
+   the near side wider, and the outline stays where it is. x and y are from -1 to 1. */
+function bend(x, y) {
+  if (!bent) {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true }); if (!gl) { bent = { c: null }; return canvas; }
+    const p = gl.createProgram(), add = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); };
+    add(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 u;void main(){u=a;gl_Position=vec4(a,0.,1.);}');
+    add(gl.FRAGMENT_SHADER, 'precision highp float;varying vec2 u;uniform vec2 k,m,h;uniform sampler2D T;float b(float v,float q){return abs(v)>=1.||abs(q)<.002?v:(1.-sqrt(max(0.,1.-4.*q*(v-q))))/(2.*q);}void main(){vec2 v=(u-m)/h;float r=clamp(1.-v.y*v.y*.35,0.,1.),s=clamp(1.-v.x*v.x*.35,0.,1.);vec2 w=vec2(b(v.x,k.x*r),b(v.y,k.y*s))*h+m;gl_FragColor=texture2D(T,w*.5+.5);}');
+    gl.linkProgram(p); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); bent = { c, gl, at: n => gl.getUniformLocation(p, n) };
+  }
+  const { c, gl, at } = bent; if (!c || !spot) return canvas;
+  if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+  gl.viewport(0, 0, c.width, c.height); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.uniform2f(at('k'), x, -y); gl.uniform2f(at('m'), spot.x * 2 - 1, 1 - (spot.chin - spot.h * .55) * 2); gl.uniform2f(at('h'), spot.w * 1.75, spot.h * 2.1); gl.drawArrays(gl.TRIANGLES, 0, 3); return c;
+}
 let name0 = '', player = null, box = null, turn = 0;
 const tell = (t, more) => parent.postMessage({ from: 'revi-anime', t, ...more }, '*');
 
@@ -80,7 +97,7 @@ function tick(now) {
 const DO = {
   copy: d => { copy = Math.min(720, Math.max(200, +d.size || 480)); canvas.style.width = canvas.style.height = copy / (devicePixelRatio || 1) + 'px'; show(d.id); },
   pose: async d => { /* one pose in, one picture out */
-    let img = null; if (copy && player) try { const p = {}; for (const [k, v] of Object.entries(d.p || {})) if (/^Param[A-Za-z]{2,24}$/.test(k) && Number.isFinite(v)) p[k] = v; player.setParams(p); player.step(Math.min(.1, +d.dt || .03)); img = await createImageBitmap(canvas); } catch {}
+    let img = null; if (copy && player) try { const p = {}; for (const [k, v] of Object.entries(d.p || {})) if (/^Param[A-Za-z]{2,24}$/.test(k) && Number.isFinite(v)) p[k] = v; player.setParams(p); player.step(Math.min(.1, +d.dt || .03)); const [bx, by] = [d.bend?.[0], d.bend?.[1]].map(v => Math.max(-.32, Math.min(.32, +v || 0))); img = await createImageBitmap(Math.abs(bx) + Math.abs(by) > .01 ? bend(bx, by) : canvas); } catch {}
     parent.postMessage({ from: 'revi-anime', t: 'pic', img }, '*', img ? [img] : []);
   },
   show: d => show(d.id),

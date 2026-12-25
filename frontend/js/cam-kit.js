@@ -254,7 +254,8 @@
       const x = pad(20, 16).getContext('2d', { willReadFrequently: true }); let n = 0;
       return (img, t) => {
         const r = m.detectForVideo(img, t), W = img.width, H = img.height;
-        const list = (r.faceLandmarks || []).map((lm, i) => { const bs = {}; for (const k of r.faceBlendshapes?.[i]?.categories || []) if (/Blink|Smile|jawOpen/.test(k.categoryName)) bs[k.categoryName] = k.score; return { p: flat(lm), bs }; });
+        const list = (r.faceLandmarks || []).map((lm, i) => { const bs = {}; for (const k of r.faceBlendshapes?.[i]?.categories || []) if (/Blink|Smile|jawOpen/.test(k.categoryName)) bs[k.categoryName] = k.score; /* how far the head is turned: + is towards the right of the picture, and down */
+          const deep = (a, b) => lm[b].z - lm[a].z, tall = (img.videoHeight || img.height || 3) / (img.videoWidth || img.width || 4); bs.yaw = Math.atan2(deep(234, 454), Math.max(.01, Math.abs(lm[454].x - lm[234].x))); bs.pitch = Math.atan2(deep(10, 152), Math.max(.01, Math.abs(lm[152].y - lm[10].y) * tall)); return { p: flat(lm), bs }; });
         if (list.length && (n++ < 4 || n % 6 === 0)) { /* skin colour: five small patches of each face */
           r.faceLandmarks.forEach((lm, i) => { const q = Math.max(1, Math.hypot((lm[10].x - lm[152].x) * W, (lm[10].y - lm[152].y) * H) * .05); [50, 280, 151, 205, 425].forEach((j, c) => x.drawImage(img, lm[j].x * W - q, lm[j].y * H - q, q * 2, q * 2, c * 4, i * 4, 4, 4)); });
           const d = x.getImageData(0, 0, 20, 16).data;
