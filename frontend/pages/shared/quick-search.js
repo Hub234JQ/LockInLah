@@ -133,6 +133,13 @@ function animateTabsAndPage(){
       app.classList.add('page-enter');
     }
   }
+  /* on a narrow phone the open tab slides into view, once */
+  app.querySelectorAll('.set-tabs,.help-tabs,.mg-subtabs,.analytics-nav').forEach(bar=>{
+    const on=bar.querySelector('.chip.on,button.on');if(!on||bar._on===on)return;
+    bar._on=on;
+    const show=()=>{const a=bar.getBoundingClientRect(),b=on.getBoundingClientRect();if(b.right>a.right+1||b.left<a.left-1)bar.scrollLeft+=b.left-a.left-24};
+    show();setTimeout(show,120); /* again once the page has settled */
+  });
   app.querySelectorAll('.set-tabs,.help-tabs,.mg-subtabs').forEach((bar,idx)=>{
     const on=bar.querySelector('.chip.on,button.on');
     if(!on)return;

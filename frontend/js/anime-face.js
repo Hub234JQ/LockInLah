@@ -1,19 +1,37 @@
-/* LockInLah - Anime Character tab of the Anime Cam page. You become a whole anime character that copies you: head, eyes, mouth, arms, fingers and legs.
-   The characters and places are drawn in anime-cast.js. This file turns what the camera sees into their pose. */
+/* LockInLah - Anime Character tab of the Anime Cam page. Your camera picture stays; your head becomes a real anime character's head
+   that copies you: turning, nodding, blinking, where you look, eyebrows, smile and talking.
+   The heads are the same drawings Revi uses (frontend/companion/, unchanged art, credits in its README.md). They are drawn there, in a locked frame. */
 (function () {
-  const K = window.camKit, { CAM, FIT, toPx, fx } = K, KEY = 'amlq-anime-face', PI = Math.PI;
-  const SET = Object.assign({ look: 'anime', place: 'whole', world: 'comet', who: 'f', size: 'full' }, (() => { try { const { look, place, world, who, size } = JSON.parse(localStorage.getItem(KEY)) || {}; return Object.fromEntries(Object.entries({ look, place, world, who, size }).filter(e => e[1])); } catch { return {}; } })());
+  const K = window.camKit, { CAM, toPx, fx } = K, KEY = 'amlq-anime-face', PI = Math.PI;
+  const CAST = [['sori', 'Sori', 'Jake-wide7god'], ['nukoruku', 'Nukoruku', 'Nukoruk7'], ['lana', 'LanA', 'aed312961-web']], ART = 'https://creativecommons.org/licenses/by-nc-nd/4.0/';
+  const SET = Object.assign({ look: 'anime', place: 'whole', girl: 'sori' }, (() => { try { const { look, place, girl } = JSON.parse(localStorage.getItem(KEY)) || {}; return Object.fromEntries(Object.entries({ look, place, girl }).filter(e => e[1])); } catch { return {}; } })());
+  if (!CAST.some(c => c[0] === SET.girl)) SET.girl = 'sori';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SET)); } catch {} };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
-  /* the drawings are only fetched when this tab is opened */
-  let cast = null, asked = false;
-  function getCast() {
-    if (window.animeCast) { cast = window.animeCast; if (!cast.WORLDS[SET.world]) SET.world = 'comet'; return; } if (asked) return; asked = true;
-    const s = document.createElement('script'); s.src = './frontend/js/anime-cast.js?v=1'; s.onload = () => { getCast(); if (CAM.def === def) K.update(); }; s.onerror = () => { asked = false; s.remove(); }; document.head.append(s);
+  /* ---------- the drawn heads: one for you, one for a friend beside you ---------- */
+  const heads = []; let broken = false;
+  const idFor = n => CAST[(CAST.findIndex(c => c[0] === SET.girl) + n) % CAST.length][0];
+  function head(n) {
+    const id = idFor(n); let h = heads[n];
+    if (!h) {
+      const box = document.createElement('iframe'); box.className = 'cam-puppet'; box.title = ''; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true');
+      box.setAttribute('sandbox', 'allow-scripts'); box.referrerPolicy = 'no-referrer'; box.src = './frontend/companion/index.html?v=3';
+      h = heads[n] = { box, id, img: null, spot: null, ready: false, sent: 0, last: 0, on: 0, m: null }; document.body.append(box);
+    } else if (h.id !== id) { h.id = id; h.ready = false; h.sent = 0; tell(h, 'show', { id }); }
+    return h;
   }
+  const tell = (h, t, more) => { try { h.box.contentWindow?.postMessage({ t, ...more }, '*'); } catch {} };
+  addEventListener('message', e => {
+    if (e.data?.from !== 'revi-anime') return; const h = heads.find(x => x && x.box.contentWindow === e.source); if (!h) return;
+    if (e.data.t === 'hello') tell(h, 'copy', { id: h.id, size: Math.min(innerWidth, innerHeight) < 700 ? 420 : 560 });
+    else if (e.data.t === 'ready' && e.data.id === h.id) { h.next = e.data.spot; h.ready = true; h.sent = 0; }
+    else if (e.data.t === 'pic') { h.sent = 0; if (e.data.img) { if (!h.ready) { e.data.img.close(); return; } h.img?.close(); h.img = e.data.img; h.spot = h.next; } }
+    else if (e.data.t === 'fail') broken = true;
+  });
+  function closeHeads() { for (const h of heads) { h.img?.close(); h.box.remove(); } heads.length = 0; }
 
-  /* ---------- from the camera to a pose ---------- */
+  /* ---------- from the camera to a face ---------- */
   function readFace(f) {
     const P = i => toPx(f.lm[i]), top = P(10), chin = P(152), eyeA = mid(P(33), P(133)), eyeB = mid(P(263), P(362)), first = eyeA.x < eyeB.x, [l, r] = first ? [eyeA, eyeB] : [eyeB, eyeA], U = Math.max(dist(top, chin) * .8, dist(P(234), P(454)));
     const lean = Math.atan2(r.y - l.y, r.x - l.x), up = Math.atan2(chin.y - top.y, chin.x - top.x) - PI / 2, a = Math.abs(lean - up) < .5 ? lean * .5 + up * .5 : up, ex = { x: Math.cos(a), y: Math.sin(a) }, to = (p, o) => ({ x: ((p.x - o.x) * ex.x + (p.y - o.y) * ex.y) / U, y: ((p.x - o.x) * -ex.y + (p.y - o.y) * ex.x) / U });
@@ -22,62 +40,45 @@
     const open = (blink, lid) => Math.min(clamp((.74 - (blink || 0)) / .4), clamp((lid - .22) / .55)), oa = open(b.eyeBlinkRight, eo[0]), ob = open(b.eyeBlinkLeft, eo[1]), la = to(P(468), eyeA), lb = to(P(473), eyeB);
     return { x: cheek.x, y: cheek.y, chin, U, a, turn: clamp(nose.x * 1.9, -.75, .75), nod: clamp((nose.y - .1) * 4, -1, 1), ol: first ? oa : ob, or: first ? ob : oa, gx: clamp((la.x + lb.x) / 2 * 11, -1, 1), gy: clamp((la.y + lb.y) / 2 * 9, -.6, .8), smile: ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2, gap: dist(P(13), P(14)) / U, mw: dist(P(78), P(308)) / U, brow: clamp((to(mid(P(105), P(334)), mid(l, r)).y + .2) * -6, -.5, 1) };
   }
-  const sure = v => clamp((v - .4) / .3);
-  /* the smoothed pose. Angles go the short way round */
-  const now0 = { t: 0 }; let me = null, seenAt = 0, swayV = 0, sway = 0, lastX = 0, trails = [[], []];
-  const near = (o, n, k) => o + (n - o) * k, turnTo = (o, n, k) => o + Math.atan2(Math.sin(n - o), Math.cos(n - o)) * k;
-  function follow(t, cw, ch, look) {
-    const dt = clamp(t - now0.t, .001, .1); now0.t = t; const k = s => 1 - Math.exp(-dt / s);
-    me ||= { ...cast.rest(), cx: cw / 2, cy: 0, sw: cw * .2, on: 0, armOn: [0, 0], legOn: 0, drop: 0 };
-    const body = look && CAM.bodies[0], face = look && CAM.faces[0], idle = Math.sin(t * 1.1) * .02, F = face && readFace(face);
-    let want = null;
-    if (body) {
-      const P = i => toPx(body.lm[i]), V = i => sure(body.bs['v' + i] || 0) * (body.lm[i].x > -.04 && body.lm[i].x < 1.04 && body.lm[i].y < 1.04 && body.lm[i].y > -.06 ? 1 : 0), flip = P(11).x > P(12).x, S = flip ? [[12, 14, 16, 24, 26, 28], [11, 13, 15, 23, 25, 27]] : [[11, 13, 15, 23, 25, 27], [12, 14, 16, 24, 26, 28]];
-      const a = P(S[0][0]), b = P(S[1][0]), n = mid(a, b), yaw = clamp((body.bs.yaw || 0) * (CAM.mirror ? 1 : -1), -.9, .9), sw = Math.max(dist(a, b) / Math.max(.55, Math.cos(yaw)), F ? F.U * 1.15 : 0, 8), hips = V(23) * V(24), h = mid(P(23), P(24));
-      want = { x: n.x, y: n.y, sw, yaw, lean: hips > .5 ? clamp(Math.atan2(n.x - h.x, h.y - n.y), -.45, .45) : clamp(Math.atan2(b.y - a.y, b.x - a.x) * .5, -.25, .25), arms: S.map(s => ({ s: P(s[0]), e: P(s[1]), w: P(s[2]), on: V(s[0]) * V(s[1]), on2: V(s[1]) * V(s[2]) })), legs: S.map(s => ({ h: P(s[3]), k: P(s[4]), a: P(s[5]), on: V(s[3]) * V(s[4]), on2: V(s[4]) * V(s[5]) })) };
-    } else if (F) want = { x: F.chin.x, y: F.chin.y + F.U * .45, sw: F.U * 1.9, yaw: 0, lean: F.a * .3, arms: null, legs: null };
-    if (want) seenAt = t; const lost = t - seenAt > .6;
-    if (want) { const q = k(.05); me.cx = near(me.cx, want.x, q); me.cy = near(me.cy, want.y, q); me.sw = near(me.sw, want.sw, k(.14)); me.yaw = near(me.yaw, want.yaw, k(.12)); me.lean = near(me.lean, want.lean + idle * .5, k(.1)); }
-    else if (lost) { me.lean = near(me.lean, idle, k(.4)); me.yaw = near(me.yaw, 0, k(.4)); me.cx = near(me.cx, cw / 2, k(.5)); }
-    /* arms: seen ones copy you, the others hang down. With no one there, one hand waves */
-    const R0 = cast.rest(), hello = lost && !CAM.on; me.lift = 0;
-    me.arms.forEach((m, i) => {
-      const e = i ? 1 : -1, w = want?.arms?.[i]; let ta = R0.arms[i].a - e * idle, tb = R0.arms[i].b - e * idle * 1.5, fa = 1, fb = 1, q = k(.25);
-      if (hello && i) { ta = -.15; tb = -1.35 + Math.sin(t * 5) * .28; q = k(.12); }
-      if (w && w.on > .3) { ta = Math.atan2(w.e.y - w.s.y, w.e.x - w.s.x); fa = clamp(dist(w.s, w.e) / (me.sw * .86), .45, 1); if (w.on2 > .3) { tb = Math.atan2(w.w.y - w.e.y, w.w.x - w.e.x); fb = clamp(dist(w.e, w.w) / (me.sw * .74), .45, 1); } else tb = ta + (tb - ta) * .5; q = k(.045); }
-      m.a = turnTo(m.a, ta, q); m.b = turnTo(m.b, tb, q); m.fa = near(m.fa, fa, k(.09)); m.fb = near(m.fb, fb, k(.09)); m.hand = null;
-      if (w && w.on2 > .2) { let best = null, far = me.sw * .55; for (const lm of CAM.hands) { const d = dist(toPx(lm[0]), w.w); if (d < far) { far = d; best = lm; } } if (best) { const o = toPx(best[0]), kn = toPx(best[9]), side = Math.max(dist(toPx(best[5]), toPx(best[17])) * 1.55, dist(o, kn), 4); m.hand = best.map(p => { const z = toPx(p); return { x: (z.x - o.x) / side * .345, y: (z.y - o.y) / side * .345 }; }); } }
-    });
-    me.legs.forEach((m, i) => { const w = want?.legs?.[i], e = i ? 1 : -1; let ta = R0.legs[i].a - me.lean * .15, tb = R0.legs[i].b + me.lean * .1, q = k(.25); if (w && w.on > .4) { ta = clamp(Math.atan2(w.k.y - w.h.y, w.k.x - w.h.x), -.3, PI + .3); if (w.on2 > .4) tb = clamp(Math.atan2(w.a.y - w.k.y, w.a.x - w.k.x), .2, PI - .2); q = k(.06); } m.a = turnTo(m.a, ta, q); m.b = turnTo(m.b, tb, q); });
-    const H = me.head, E = me.face; if (F) { for (const [o, n, s] of [['a', clamp(F.a, -.6, .6), .06], ['turn', F.turn, .06], ['nod', F.nod, .08]]) H[o] = near(H[o], n, k(s)); for (const [n, s] of [['ol', .03], ['or', .03], ['gx', .06], ['gy', .06], ['smile', .07], ['gap', .035], ['mw', .05], ['brow', .09]]) E[n] = near(E[n], F[n], k(s)); }
-    else { const blink = t % 3.7 < .13 ? 0 : 1; for (const [o, n] of [['a', want ? me.lean * .4 : idle], ['turn', Math.sin(t * .5) * .18], ['nod', 0]]) H[o] = near(H[o], n, k(.3)); E.ol = near(E.ol, blink, k(.03)); E.or = near(E.or, blink, k(.03)); E.gx = E.gy = 0; E.gap = near(E.gap, hello ? .06 : 0, k(.1)); E.smile = near(E.smile, .55, k(.2)); E.brow = near(E.brow, 0, k(.2)); }
-    /* clothes lag behind when you move */
-    const vx = (me.cx - lastX) / Math.max(40, me.sw) / dt; lastX = me.cx; swayV += (-clamp(vx, -4, 4) * .09 - sway) * dt * 60 * .06; swayV *= .86; sway += swayV * dt * 60; me.sway = clamp(sway, -.35, .35); me.lost = lost;
-    return me;
+  const near = (o, n, k) => o + (n - o) * k;
+  const still = () => ({ x: 0, y: 0, U: 0, a: 0, turn: 0, nod: 0, ol: 1, or: 1, gx: 0, gy: 0, smile: .5, gap: 0, mw: .4, brow: 0, fun: 0, puck: 0 });
+  /* small shakes are smoothed away; blinks and lips stay quick */
+  const SOFT = { x: .025, y: .025, U: .1, a: .05, turn: .06, nod: .07, ol: .03, or: .03, gx: .06, gy: .06, smile: .07, gap: .03, mw: .05, brow: .08, fun: .05, puck: .05 };
+  function pose(h, F, now, idle) {
+    const m = h.m ||= { ...still(), fresh: true }, dt = clamp((now - (h.at || now)) / 1000, .001, .1); h.at = now;
+    for (const k in SOFT) if (Number.isFinite(F[k])) m[k] = m.fresh ? F[k] : near(m[k], F[k], 1 - Math.exp(-dt / SOFT[k])); m.fresh = false;
+    if (!h.ready || h.sent && now - h.sent < 700) return m;
+    const smile = clamp(m.smile * 1.5), up = clamp(m.brow * 5, -1, 1), eye = v => clamp(v * 1.05);
+    tell(h, 'pose', { dt: h.last ? (now - h.last) / 1000 : .03, p: {
+      ParamAngleX: m.turn * 42, ParamAngleY: -m.nod * 24, ParamAngleZ: m.a * 57 * .25, ParamEyeLOpen: eye(m.or), ParamEyeROpen: eye(m.ol), ParamEyeLSmile: smile > .6 ? (smile - .6) * 1.6 : 0, ParamEyeRSmile: smile > .6 ? (smile - .6) * 1.6 : 0,
+      ParamEyeBallX: clamp(m.gx, -1, 1), ParamEyeBallY: clamp(-m.gy, -1, 1), ParamBrowLY: up, ParamBrowRY: up, ParamMouthOpenY: clamp((m.gap - .012) * 6.5), ParamMouthForm: clamp(smile * 1.5 - .25 - m.puck, -1, 1), ParamMouthFunnel: clamp(m.fun), ParamMouthPucker: clamp(m.puck), ParamCheek: smile * .6 } });
+    h.sent = h.last = now; return m;
   }
-
-  /* a ribbon of light behind a quick hand */
-  function ribbons(ctx, hands, H, t, colour) {
-    hands.forEach((p, i) => {
-      const l = trails[i]; l.push({ ...p, t }); while (l.length && t - l[0].t > .28) l.shift(); if (l.length < 4) return; let long = 0; for (let n = 1; n < l.length; n++) long += dist(l[n], l[n - 1]); if (long < H * 1.1 || long > H * 14) return;
-      const a = clamp((long / H - 1.1) / 1.6); ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
-      for (const [w, c, o] of [[.3, colour, .35], [.17, colour, .8], [.06, '#fff', .95]]) for (let n = 1; n < l.length; n++) { ctx.globalAlpha = a * o * (n / l.length); ctx.strokeStyle = c; ctx.lineWidth = H * w * (n / l.length); ctx.beginPath(); ctx.moveTo(l[n - 1].x, l[n - 1].y); ctx.lineTo(l[n].x, l[n].y); ctx.stroke(); }
-      ctx.restore();
-    });
+  /* the drawn head goes over yours: chin on chin, a little bigger so your own face does not show */
+  function place(ctx, h, x, y, U, a, alpha = 1) {
+    if (!h.img || !h.spot) return; const s = U * SIZE / h.spot.w;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingQuality = 'high'; ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(h.img, -h.spot.x * s, -h.spot.chin * s, s, s); ctx.restore();
   }
-
-  /* how much of the picture the buttons cover at the bottom: the ground is lifted by that, so the feet stay in view */
-  let room = 0, roomAt = 0;
-  function lift() { const now = performance.now(); if (now - roomAt > 400) { roomAt = now; const d = document.getElementById('cam-dock'), s = d?.closest('.cam-stage'); room = s?.clientHeight ? Math.min(.3, (d.offsetHeight + 6) / s.clientHeight) : 0; } return room; }
-  function paintWorld(ctx, cw, ch, t, live, still) {
-    const w = SET.world, full = SET.size === 'full' && SET.place === 'whole'; pic = cast.scene(w, cw, ch), up = full ? Math.round(ch * lift()) : 0; ctx.drawImage(pic, 0, -up); if (up) ctx.drawImage(pic, 0, ch - 2, cw, 2, 0, ch - up - 1, cw, up + 1);
-    const p = follow(t, cw, ch, live); let H;
-    if (full) { /* the whole character stands on the ground, at one size, and steps sideways with you */
-      const foot = Math.max(...p.legs.map(l => Math.sin(l.a) * 1.52 + Math.sin(l.b) * 1.5)) + 1.94 + .26; H = Math.min((ch * .955 - up) * .93 / 6.75, cw / 5.2); p.drop = p.drop ? near(p.drop, foot, .3) : foot;
-      p.x = cw / 2 + clamp((p.cx - cw / 2) * .75, -cw / 2 + H * 1.3, cw / 2 - H * 1.3); p.y = ch * .955 - up - p.drop * H; p.H = H;
-      ctx.fillStyle = 'rgba(8,8,30,.32)'; ctx.beginPath(); ctx.ellipse(p.x - Math.sin(p.lean) * H * 1.7, ch * .955 - up, H * .95, H * .13, 0, 0, 7); ctx.fill();
-    } else if (live && !p.lost) { H = p.sw / (SET.who === 'f' ? .92 : 1.12); p.H = H; p.x = p.cx; p.y = p.cy - H * .12; } else { H = ch * .3; p.H = near(p.H || H, H, .1); p.x = p.cx; p.y = ch * .55; }
-    const out = cast.draw(ctx, w + '-' + SET.who, p, t); if (live && out) ribbons(ctx, out.hands, p.H, t, cast.WORLDS[w].trail); if (!still) cast.air(ctx, w, cw, ch, t);
+  const SIZE = 1.3;
+  function people(ctx, now, dt) {
+    const list = CAM.faces.slice(0, 2).map(f => ({ f, F: readFace(f) })).filter(o => o.F.U > 8);
+    /* each head stays with its own person */
+    const free = [0, 1].filter(n => !list.some(o => o.f.who === n)); for (const o of list) if (o.f.who === undefined || o.f.who > 1) o.f.who = free.shift() ?? 1;
+    if (list.length === 1 && list[0].f.who === 1 && !(heads[0]?.on > 0)) list[0].f.who = 0;
+    const shown = new Set();
+    for (const { f, F } of list.sort((p, q) => p.F.U - q.F.U)) {
+      const h = head(f.who); shown.add(h); if (h.on <= 0 && h.m) h.m.fresh = true; h.on = Math.min(1, h.on + dt * 6);
+      const b = f.bs, open = F.gap * F.U * .75, m = pose(h, { ...F, x: F.chin.x + Math.sin(F.a) * open, y: F.chin.y - Math.cos(F.a) * open, fun: b.mouthFunnel || 0, puck: (b.mouthPucker || 0) * .8 }, now);
+      place(ctx, h, m.x - Math.sin(m.a) * m.U * .07, m.y + Math.cos(m.a) * m.U * .07, m.U, m.a, h.on);
+    }
+    for (const h of heads) if (h && !shown.has(h) && h.on > 0) { h.on -= dt * 5; if (h.m && h.on > 0) place(ctx, h, h.m.x, h.m.y + h.m.U * .07, h.m.U, h.m.a, h.on); }
+    return list.length;
+  }
+  /* before the camera is on: the character looks around by itself */
+  function alone(ctx, cw, ch, t, now) {
+    ctx.fillStyle = '#34506b'; ctx.fillRect(0, 0, cw, ch);
+    const wide = cw > ch * 1.2, h = head(0), U = wide ? ch * .3 : Math.min(ch * .22, cw * .34); h.on = 0; const m = pose(h, { ...still(), U, a: Math.sin(t * .8) * .06, turn: Math.sin(t * .6) * .35, nod: Math.sin(t * .9) * .12, ol: t % 3.7 < .13 ? 0 : 1, or: t % 3.7 < .13 ? 0 : 1, gx: Math.sin(t * .6) * .5, smile: .45, gap: t % 9 > 7.4 ? .05 + Math.sin(t * 14) * .04 : 0 }, now);
+    place(ctx, h, cw * (wide ? .3 : .5), ch * (wide ? .62 : .43), U, m.a);
   }
 
   /* ---------- the window between your fingers ---------- */
@@ -93,34 +94,38 @@
     return win.p.map(q => ({ x: c.x + (q.x - c.x) * e, y: c.y + (q.y - c.y) * e }));
   }
 
-  let everFramed = false;
+  let everFramed = false, lastDraw = 0;
   function frame(ctx, o) {
-    const { cw, ch, vid, live, now, t } = o, heat = SET.look === 'heat', whole = SET.place === 'whole';
-    if (!live) { if (cast) { ctx.save(); paintWorld(ctx, cw, ch, t, false); ctx.restore(); } else { ctx.fillStyle = '#151a30'; ctx.fillRect(0, 0, cw, ch); } return; }
+    const { cw, ch, vid, live, now, t, photo } = o, heat = SET.look === 'heat', whole = SET.place === 'whole', dt = clamp((now - lastDraw) / 1000, 0, .1); lastDraw = now;
+    if (!live) { alone(ctx, cw, ch, t, now); return; }
     const shape = whole ? null : windowShape(now); if (shape && win.grow === 1) everFramed = true;
-    const busy = K.AI.loading || !cast && !heat;
-    K.hint(whole ? (heat || busy || CAM.bodies.length || CAM.faces.length ? '' : 'Step into the picture') : shape || everFramed ? '' : 'Make an L shape with each hand, like holding a picture frame');
-    if (!whole || heat || !cast) K.drawVideo(ctx, cw, vid);
-    if (!whole && !shape || !heat && !cast) return;
+    const got = CAM.faces.length, busy = K.AI.loading, canPaint = fx.ok() && ['paint', 'blur', 'copy', 'heat'].map(fx.ready).every(Boolean);
+    K.hint(whole ? heat || busy || got ? broken && !heat ? 'The character could not load. Check your internet, then open this page again.' : '' : 'Show your face' : shape || everFramed ? '' : 'Make an L shape with each hand, like holding a picture frame');
+    if (!whole || !canPaint) K.drawVideo(ctx, cw, vid);
+    if (!whole && !shape) { if (!heat) for (const h of heads) if (h) h.on = 0; return; }
     if (heat && !fx.ok()) { K.hint('This browser cannot draw the effect'); return; }
-    if (heat && !['paint', 'blur', 'copy', 'heat'].map(fx.ready).every(Boolean)) return; // still being prepared
     ctx.save();
     if (shape) { ctx.beginPath(); shape.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.clip('evenodd'); }
-    if (heat) K.drawVideo(ctx, cw, fx.heat(vid)); else paintWorld(ctx, cw, ch, t, true);
+    if (canPaint) K.drawVideo(ctx, cw, heat ? fx.heat(vid) : fx.paint(vid));
+    if (!heat) people(ctx, now, dt);
     ctx.restore();
+    if (photo && !heat && got) { /* the artists are named on every saved photo */
+      const names = [...new Set(CAM.faces.slice(0, 2).map(f => idFor(f.who || 0)))].map(id => CAST.find(c => c[0] === id)), text = 'Art: ' + names.map(c => c[1] + ' by ' + c[2]).join(', ') + ' (CC BY-NC-ND 4.0)', z = Math.max(11, ch * .018);
+      ctx.font = `600 ${z}px system-ui,sans-serif`; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, ch - z * 1.9, ctx.measureText(text).width + z * 1.6, z * 1.9); ctx.fillStyle = '#fff'; ctx.fillText(text, z * .8, ch - z * .65);
+    }
   }
 
   const pick = (key, val, text) => `<button type="button" class="chip${SET[key] === val ? ' on' : ''}" aria-pressed="${SET[key] === val}" data-face="${key}:${val}">${text}</button>`;
   const def = {
     tab: 'face', view: 'jutsu', effects: ['paint', 'blur', 'copy', 'heat'], noCam: 'The anime character needs a camera to copy you.', demo: () => false,
-    start: { title: 'Anime Character', text: 'Your character copies how you move. Your video stays on this device.' },
-    needs: () => SET.look === 'heat' ? ['hands'] : ['body', 'faces', 'hands'], uses: () => SET.look === 'heat' ? (SET.place === 'whole' ? {} : { hands: 1 }) : { body: 1, faces: 2, hands: SET.place === 'whole' ? 2 : 1 }, hold: { hands: 350, faces: 500, body: 400 },
-    status: () => SET.look === 'heat' ? '' : CAM.bodies.length ? 'Following you' : '',
+    start: { title: 'Anime Character', text: 'Your face becomes an anime character that copies you. Your video stays on this device.' },
+    needs: () => [...SET.look === 'heat' ? [] : ['faces'], ...SET.place === 'frame' || SET.look === 'heat' ? ['hands'] : []], uses: () => ({ ...SET.look === 'heat' ? {} : { faces: 1 }, ...SET.place === 'frame' ? { hands: 1 } : {} }), hold: { hands: 350, faces: 500 },
+    status: () => SET.look === 'heat' ? '' : CAM.faces.length > 1 ? 'Copying you both' : CAM.faces.length ? 'Copying you' : '',
     dock: () => `<span class="cam-seg" role="group" aria-label="Look">${pick('look', 'anime', 'Character')}${pick('look', 'heat', 'Heatmap')}</span><span class="cam-seg" role="group" aria-label="Where it shows">${pick('place', 'whole', 'Whole view')}${pick('place', 'frame', 'Hand frame')}</span>`,
-    under: () => SET.look !== 'anime' ? '' : `<div class="cam-cast"><div class="project-strip" role="group" aria-label="World">${Object.entries(cast?.WORLDS || {}).map(([k, w]) => pick('world', k, w.name)).join('')}</div>
-      <div class="cam-cast-row"><span class="cam-seg" role="group" aria-label="Character">${pick('who', 'f', 'Female')}${pick('who', 'm', 'Male')}</span>${SET.place === 'whole' ? `<span class="cam-seg" role="group" aria-label="Size">${pick('size', 'full', 'Full body')}${pick('size', 'close', 'Close up')}</span>` : ''}</div><p class="mut">Our own characters, drawn in the mood of each anime.</p></div>`,
-    bind(root) { root.querySelectorAll('[data-face]').forEach(b => b.addEventListener('click', () => { const [k, v] = b.dataset.face.split(':'); SET[k] = v; save(); win.p = null; win.grow = 0; if (me) me.drop = 0; if (CAM.on) K.need?.(def.needs()); K.update(); document.querySelector(`[data-face="${b.dataset.face}"]`)?.focus({ preventScroll: true }); })); },
-    frame, stop() { win.p = null; win.grow = 0; me = null; trails = [[], []]; K.hint(''); }
+    under: () => SET.look !== 'anime' ? '' : `<div class="cam-cast"><div class="cam-faces" role="group" aria-label="Character">${CAST.map(([id, name]) => `<button type="button" class="cam-face${SET.girl === id ? ' on' : ''}" aria-pressed="${SET.girl === id}" data-face="girl:${id}"><img src="./frontend/companion/characters/${id}/avatar.png" alt="" width="64" height="64" loading="lazy">${name}</button>`).join('')}</div>
+      <p class="mut">Your video stays on this device. A friend beside you becomes the next one. Art by ${CAST.map(c => c[2]).join(', ')}, <a href="${ART}" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>.</p></div>`,
+    bind(root) { root.querySelectorAll('[data-face]').forEach(b => b.addEventListener('click', () => { const [k, v] = b.dataset.face.split(':'); SET[k] = v; save(); win.p = null; win.grow = 0; if (CAM.on) K.need?.(def.needs()); K.update(); document.querySelector(`[data-face="${b.dataset.face}"]`)?.focus({ preventScroll: true }); })); },
+    frame, stop() { win.p = null; win.grow = 0; for (const h of heads) if (h) { h.m = null; h.on = 0; } K.hint(''); setTimeout(() => { if (CAM.def !== def || !document.getElementById('cam-stage')) closeHeads(); });  }
   };
-  window.animeFacePage = () => { getCast(); K.render(def); };
+  window.animeFacePage = () => { broken = false; K.render(def); };
 })();

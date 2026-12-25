@@ -530,6 +530,8 @@
   const fx = {
     ok: boot, ready, warm(names) { if (boot()) names.forEach(prepare); },
     heat(vid) { const p = painted(vid); return run('heat', [p.w, p.h], { K: p.k.x, B: p.soft.x }); },
+    /* the camera picture as flat paint, like an anime background */
+    paint(vid) { const p = painted(vid); return run('copy', [p.w, p.h], { A: p.k.x }); },
     fog(vid, mask, cw, ch, version) {
       const v = upload('vid', vid), [w, h] = sizes(vid, 960), half = run('copy', target('f0', even(w / 2), even(h / 2)), { A: v }), q = soften(half.x, even(w / 4), even(h / 4), 2, 'f'), b = soften(q.x, even(w / 8), even(h / 8), 4, 'g');
       return run('fog', [cw, ch], { A: v, B: b.x, M: upload('fogm', mask, version) }, { fit: [FIT.ox / cw, FIT.oy / ch, FIT.dw / cw, FIT.dh / ch], mir: CAM.mirror ? 1 : 0 });

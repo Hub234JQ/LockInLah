@@ -58,7 +58,7 @@ function featuresSettings(){
       </select>
     </div>
   </section>`:'';
-  return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle and configure features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
+  return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Turn parts of the app on or off on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
     <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
 }
 app.addEventListener('input',e=>{

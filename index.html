@@ -974,6 +974,10 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .help-tabs{display:inline-flex;align-items:center;gap:4px;margin:4px 0 14px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border:1px solid transparent;border-radius:10px;min-height:36px;padding:5px 13px;font-size:13px;gap:6px;white-space:nowrap;flex:0 0 auto}.help-tabs .chip:not(.on){background:transparent}.help-tabs .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}@media(max-width:560px){.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.help-tabs .chip{padding-inline:6px}}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}
 .help-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:30px 24px;margin-top:16px}.help-cards .help-sec{min-width:0}.help-cards h3{margin:0;font-size:18px;line-height:1.3}.help-go{display:block;width:fit-content;max-width:100%;margin:2px 0 0;padding:5px 0;border:0;background:none;color:var(--mut);font:inherit;font-size:15px;line-height:1.4;text-align:left}button.help-go{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mut);cursor:pointer}button.help-go:hover{text-decoration-color:currentColor}.help-clip{position:relative;margin:6px 0 0;max-width:560px}.help-clip video{display:block;width:100%;height:auto;aspect-ratio:860/560;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
 .help-clip-b{position:absolute;right:10px;top:10px;width:40px;height:40px;padding:9px;border:0;border-radius:50%;background:#171717;color:#fff;cursor:pointer}.help-clip-b svg{display:block;width:22px;height:22px}.help-clip.on .help-clip-b{opacity:.55}.help-clip.on .help-clip-b:is(:hover,:focus-visible){opacity:1}
+.help-find{display:flex;gap:10px;margin:0 0 4px}.help-find .help-q{flex:1 1 auto;min-width:0;margin:0}.help-find select{flex:none;width:184px;min-height:46px;margin:0}
+.help-group{margin-top:26px}.help-group>h3{margin:0 0 4px;font-size:18px}.help-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:0 40px;align-items:start}
+.help-row{min-width:0;border-bottom:1px solid var(--line)}.help-row[hidden],.help-group[hidden]{display:none}.help-row summary{display:flex;align-items:center;gap:14px;min-height:74px;padding:8px 0;cursor:pointer;list-style:none;font-size:16px}.help-row summary::-webkit-details-marker{display:none}.help-row summary img{flex:none;width:86px;height:56px;object-fit:cover;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.help-row summary b{flex:1;min-width:0;line-height:1.3}
+.help-row summary::after{content:'';flex:none;width:9px;height:9px;margin:0 6px 5px 0;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);rotate:45deg;transition:rotate .15s}.help-row[open] summary::after{rotate:225deg;margin-bottom:-5px}.help-row summary:hover b{text-decoration:underline;text-underline-offset:3px}.help-row[open] summary img{display:none}.help-row[open] summary{min-height:52px;padding-bottom:0}.help-row[open]{padding-bottom:18px}.help-row .help-go{margin:0}
 .help-new{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f0883e;color:#111;text-transform:uppercase;letter-spacing:.4px}
 .upd-btn[hidden]{display:none}.upd-btn:hover{background:var(--co);color:var(--bg)}.upd-btn .svi{margin:0}
 .upd-btn::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#f0883e;border:2px solid var(--bg)}
@@ -1707,11 +1711,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cam-over{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0}
 .cam-over .btn{margin-inline-start:auto}
 .cam-cast{display:grid;gap:10px}.cam-cast .project-strip{margin:0}.cam-cast p{margin:0;font-size:13px}
-.cam-cast-row{display:flex;flex-wrap:wrap;gap:10px}
+.cam-puppet{position:fixed;left:0;bottom:0;width:560px;height:560px;max-width:100vw;border:0;opacity:0;pointer-events:none;z-index:-1}
+.cam-faces{display:flex;flex-wrap:wrap;gap:10px 18px}.cam-face{display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.cam-face img{display:block;width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--card);outline:2px solid transparent;outline-offset:3px}.cam-face:hover{color:var(--ink)}.cam-face:hover img{outline-color:var(--line)}.cam-face.on{color:var(--ink)}.cam-face.on img{outline-color:var(--ink)}
 .cam-cast .cam-seg{background:var(--card);border:1px solid var(--line)}.cam-cast .cam-seg .chip{min-height:42px;margin:0;border-color:transparent}
 .cam-stage[data-tab="face"] .cam-start{place-items:center end;padding-inline-end:6%}
 .cam-stage[data-tab="face"] .cam-start>div{max-width:290px;padding:18px 20px;border-radius:14px;background:rgba(12,14,28,.78);text-shadow:none}
-@media(max-width:680px){.cam-stage[data-tab="face"] .cam-start{place-items:end center;padding-inline-end:16px}.cam-game-page{gap:10px}.cam-head h2{flex-basis:auto}.cam-tabs{width:100%}.cam-tabs .chip{flex:1 1 auto;padding-inline:8px}.cam-stage{aspect-ratio:auto;height:calc(100dvh - 330px);min-height:400px;max-height:none;border-radius:16px}.cam-stage[data-tab="fog"],.cam-stage[data-tab="face"]{height:calc(100dvh - 290px);max-height:none}.cam-dock{left:8px;right:8px;transform:none;max-width:none;justify-content:center;flex-wrap:wrap;overflow:visible}.cam-dock .chip{padding-inline:10px;font-size:13px}.cam-stage[data-tab="face"] .cam-dock{gap:4px 6px;padding:5px}.cam-stage[data-tab="face"] .cam-dock .chip{min-height:38px}.cam-stage[data-tab="face"] #cam-flip{order:1}.cam-stage[data-tab="face"] .cam-seg~.cam-seg{order:2}.cam-stage[data-tab="face"] #cam-stop{order:3}.cam-cast .project-strip{padding-inline-end:64px}.cam-spells{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.cam-spell{flex:0 0 auto}}
+@media(max-width:680px){.cam-stage[data-tab="face"] .cam-start{place-items:end center;padding-inline-end:16px}.cam-game-page{gap:10px}.cam-head h2{flex-basis:auto}.cam-tabs{width:100%}.cam-tabs .chip{flex:1 1 auto;padding-inline:8px}.cam-stage{aspect-ratio:auto;height:calc(100dvh - 330px);min-height:400px;max-height:none;border-radius:16px}.cam-stage[data-tab="fog"]{height:calc(100dvh - 290px);max-height:none}.cam-stage[data-tab="face"]{height:calc(100dvh - 400px);min-height:380px}.cam-stage[data-tab="face"] .cam-hint{bottom:114px}.cam-stage[data-tab="face"] .cam-start{place-items:end center;padding:0 0 112px}.cam-stage[data-tab="face"] .cam-start>div{padding:0;background:none}.cam-stage[data-tab="face"] .cam-start>div>:not(button,[role]){display:none}.cam-dock{left:8px;right:8px;transform:none;max-width:none;justify-content:center;flex-wrap:wrap;overflow:visible}.cam-dock .chip{padding-inline:10px;font-size:13px}.cam-stage[data-tab="face"] .cam-dock{gap:4px 6px;padding:5px}.cam-stage[data-tab="face"] .cam-dock .chip{min-height:38px}.cam-stage[data-tab="face"] #cam-flip{order:1}.cam-stage[data-tab="face"] .cam-seg~.cam-seg{order:2}.cam-stage[data-tab="face"] #cam-stop{order:3}.cam-cast .project-strip{padding-inline-end:64px}.cam-spells{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.cam-spell{flex:0 0 auto}}
 
 .aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
 .adm-pages-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.adm-pages-head h3{margin:0;white-space:nowrap}.adm-pages-head input{width:min(240px,60%);min-height:42px;margin:0;font-size:16px}.adm-pages{margin:0;padding:12px 0 4px}.adm-pages h4{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--mut)}.adm-pages>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}.adm-pages button{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;margin:0;padding:7px 12px 7px 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.adm-pages button:is(:hover,:focus-visible){border-color:var(--co)}.adm-pages i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--co)}.adm-pages i svg{width:18px;height:18px;margin:0}.adm-pages span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.adm-pages [hidden]{display:none!important}.dashboard-head:has([data-a="adm-load"]){flex-wrap:nowrap}@media(max-width:600px){.adm-pages>div{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-pages button{font-size:13px;gap:8px}}
@@ -2806,7 +2811,7 @@ mark.fx-mark{background:rgba(250,204,21,.32);color:inherit;border-radius:3px;pad
 .fx-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}.fx-split .fx-ta,.fx-split .fx-split-pv{min-height:460px;max-height:calc(100vh - 280px);overflow:auto}
 .fx-ta{width:100%;min-height:460px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone));color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.55;resize:vertical;box-sizing:border-box;tab-size:2}.fx-ta:focus{outline:none;border-color:var(--co)}
 .fx-split-pv{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--zone))}
-.fx-frame{width:100%;flex:1 1 auto;min-height:0;height:100%;border:0;border-radius:10px;background:#fff}.fx-img{max-width:100%;max-height:75vh;border-radius:10px;display:block;margin:0 auto}.fx-code{margin:0;max-height:calc(100vh - 210px);overflow:auto;font-size:12.5px;line-height:1.48;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone))}.fx-ln{display:block;white-space:pre}.fx-ln i{display:inline-block;width:3.2em;margin-right:10px;color:var(--mut);font-style:normal;text-align:right;user-select:none}.fx-md{line-height:1.65}.fx-md h3,.fx-md h4,.fx-md h5{margin:14px 0 6px}.fx-md blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid var(--line);color:var(--mut)}.fx-wl{color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}.fx-sheets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fx-view:fullscreen{overflow:auto;padding:14px;background:var(--bg,#111)}.fx-view:fullscreen .fx-frame,.fx-view:fullscreen .fx-code{height:calc(100vh - 90px);max-height:none}.fx-tbl{border-collapse:collapse;font-size:12.5px}.fx-tbl td{border:1px solid var(--line);padding:4px 9px;white-space:nowrap}
+.fx-frame{width:100%;flex:1 1 auto;min-height:0;height:100%;border:0;border-radius:10px;background:#fff}.fx-img{max-width:100%;max-height:75vh;border-radius:10px;display:block;margin:0 auto}.fx-code{margin:0;color:var(--ink);max-height:calc(100vh - 210px);overflow:auto;font-size:12.5px;line-height:1.48;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone))}.fx-ln{display:block;white-space:pre}.fx-ln i{display:inline-block;width:3.2em;margin-right:10px;color:var(--mut);font-style:normal;text-align:right;user-select:none}.fx-md{line-height:1.65}.fx-md h3,.fx-md h4,.fx-md h5{margin:14px 0 6px}.fx-md blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid var(--line);color:var(--mut)}.fx-wl{color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}.fx-sheets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fx-view:fullscreen{overflow:auto;padding:14px;background:var(--bg,#111)}.fx-view:fullscreen .fx-frame,.fx-view:fullscreen .fx-code{height:calc(100vh - 90px);max-height:none}.fx-tbl{border-collapse:collapse;font-size:12.5px}.fx-tbl td{border:1px solid var(--line);padding:4px 9px;white-space:nowrap}
 .fx-home{display:flex;flex-direction:column;gap:14px;padding:8px 4px;flex:1;justify-content:center}.fx-home.has-rec{justify-content:flex-start}
 .fx-empty{text-align:center;padding:34px 16px;display:grid;gap:8px;justify-items:center}.fx-empty p{margin:0;color:var(--mut);font-size:13.5px;max-width:340px}
 .fx-recents{display:grid;gap:2px;max-width:860px}.fx-home h3{font-size:17px;padding:0 10px}.fx-rrow small{grid-column:2;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-rrow{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:1px 10px;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;width:100%}.fx-rrow:hover{background:color-mix(in srgb,var(--zone) 70%,var(--co) 12%);border-color:var(--line)}
@@ -4908,6 +4913,14 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .pj-card::before{content:'';grid-row:1/3;grid-column:1;align-self:stretch;min-height:44px;border-radius:2px;background:var(--c)}.pj-head{display:contents}.pj-head b{grid-column:2;grid-row:1;font-size:17px;line-height:1.3}.pj-head .xio{grid-column:4;grid-row:1/3}.pj-head .xio summary{width:44px;height:44px;border-color:transparent;background:none}
   .pj-meta{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px}.pj-row{color:var(--mut)}.pj-row.off,.pj-row .svi{display:none}.pj-card:not(:has(.pj-row:not(.off))) .pj-meta::after{content:'Empty so far';color:var(--mut)}
   .pj-card .pj-open,.pj-card>.row{grid-column:3;grid-row:1/3;width:auto;min-width:76px;min-height:40px;margin:0;padding:6px 16px;font-size:15px}.pj-card>.row{padding:0}
+  /* Settings, Features: one line each with a switch */
+  #feat-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 44px}#feat-grid .feat-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 18px;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+  #feat-grid .feat-card-h h4{font-size:16px}#feat-grid .feat-card p{grid-column:1;font-size:14px}#feat-grid .feat-card-acts{grid-column:2;grid-row:1/3;margin:0;flex-direction:row-reverse;gap:10px}#feat-grid .feat-action{width:auto;min-width:64px;min-height:40px}
+  #feat-grid .feat-toggle{position:relative;flex:none;width:46px;min-width:46px;height:27px;min-height:27px;padding:0;border:1px solid var(--mut);border-radius:99px;background:none;font-size:0}#feat-grid .feat-toggle::before{content:'';position:absolute;inset:-10px -6px}#feat-grid .feat-toggle>span:last-child{display:none}#feat-grid .feat-dot{position:absolute;left:3px;top:50%;width:19px;height:19px;margin:0;border-radius:50%;background:var(--mut);translate:0 -50%;transition:translate .15s;box-shadow:none}#feat-grid .feat-toggle.on{border-color:var(--ink);background:var(--ink)}#feat-grid .feat-toggle.on .feat-dot{background:var(--bg);translate:19px -50%}
+  .set-tabs.settings-tabs{display:flex}.settings-tabs .chip{flex-direction:row}
+  /* Analytics: plain numbers in one row, tab rows close together */
+  .analytics-nav{margin:0}.gm-page:has(.analytics-nav){gap:6px!important}.ka-toolbar{margin-bottom:6px}
+  .ka-nums{grid-template-columns:repeat(5,auto)!important;justify-content:start;gap:8px 34px!important}.ka-nums>.card{display:flex;flex-direction:column-reverse;padding:0!important;border:0;background:none}.ka-nums b{font-size:26px!important;line-height:1.1}.ka-nums .mut{font-size:13px!important}
   /* Settings: the small phone looks like the real bottom bar */
   .mob-prev-tab.ctr .ic{width:28px;height:28px;margin-top:0;background:none;color:inherit;box-shadow:none}.mob-prev-tab.ctr :is(svg,.svi){width:14px;height:14px}.mob-prev-tab .ic{border-radius:0}.mob-prev-tab.on .ic{background:none;color:var(--ink)}
   .mob-prev-tab::after{content:attr(title);font-size:8px;line-height:1;margin-top:-4px}.mob-prev-phone{box-shadow:none;border-color:var(--line)}.mob-prev-card{border-radius:6px;background:none}
@@ -4934,7 +4947,9 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .d2-topic{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0}.d2-topic>.d2-sq{grid-row:2;grid-column:1/-1;padding-left:35px}.d2-topic>.w{grid-row:1;grid-column:2}
   .d2-sq>:is(i,button){width:13px;height:13px}
   .gm-grid.d2-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.gm-grid.d2-games .gm-tile{grid-column:auto!important}.gm-grid.d2-games .gm-tile.big:first-child{grid-column:1/-1!important}.d2-games .gm-tile.big:not(:first-child)>.d2-pic{aspect-ratio:16/10}.d2-games .gm-tile b{font-size:16px}
-  .pf-stats{gap:18px 26px}.pf-stat b{font-size:34px}
+  .pf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px}.pf-stat b{font-size:32px}.pf-stat :is(span,small){font-size:13px}
+  .ka-nums{justify-content:space-between;gap:8px!important}.ka-nums b{font-size:22px!important}
+  .set-tabs.settings-tabs{gap:17px}
   #app .nt-acts{display:none}#app .nt-row-b b{flex-basis:140px}.nt-add-row input{font-size:16px}
   .d2-q>.q{font-size:20px}.d2-ask .zone>.row{font-size:15px}
   .sem-wk{flex-basis:80vw}
@@ -29442,7 +29457,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=457; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=458; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38070,8 +38085,8 @@ function connectionsSettingsHTML(){
   const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
   return `<div class="gap"></div><section id="ggg-connection-settings" class="zone ggg-connection" hidden></section><div class="gap"></div><section class="zone" style="display:grid;gap:12px">
     <div>
-      <h3 style="margin:0 0 2px">Connected Services &amp; Relays</h3>
-      <p class="mut" style="margin:0;font-size:12.5px">Background servers and Cloudflare Workers powering LockInLah. Locked to prevent accidental edits — click Copy URL anytime.</p>
+      <h3 style="margin:0 0 2px">Connected services</h3>
+      <p class="mut" style="margin:0;font-size:12.5px">The free servers behind this app. A green dot means it works.</p>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">
       ${connectionServiceCard('mic','Phone Mic Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}
@@ -40848,10 +40863,12 @@ const CHANGES=[
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
     'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
-    'Anime Cam: Anime Character replaces Anime Face. A whole character copies your face, arms, fingers and legs. Four worlds, each with a female and a male character',
+    'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns, blinks, looks around, smiles and talks with you. A friend beside you gets one too',
+    'Files: code is easy to read again in light mode',
+    'Help: a guide with a clip for every page. Press a row to open it, or pick a group',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
-    'Help and What’s new show a short clip and where to go, with no long text','Alerts: the tab names and numbers no longer overlap on a phone','Projects is now a list with the colour of each book, and Edit project fits on one screen','Sudoku and Mines: every button fits beside the round button on a phone','Chess, Languages and Guitar have the same tabs as the other pages, with shorter names',
+    'Help and What’s new show a short clip and where to go, with no long text','Alerts: the tab names and numbers no longer overlap on a phone','Projects is now a list with the colour of each book, and Edit project fits on one screen','Sudoku and Mines: every button fits beside the round button on a phone','Settings: Features is a list of switches, and the open tab is always in view on a phone','Chess, Languages and Guitar have the same tabs as the other pages, with shorter names',
     'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
     'The menu shows your profile picture',
     'The shortcut circles are solid, so they stay readable over any page',
@@ -40953,31 +40970,59 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
-  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns you into a character that copies how you move. Step back to show your arms and legs, or pick <b>Close up</b> for the face.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* What people see on Help: a name, where to go, and a short silent clip with made-up data. No other text.
    [clip, name, where to go, the page's name in quick search, new in this version]. A page you cannot open is left out.
    The clips load only when they are on screen. Files: assets/help/<clip>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
+/* one guide for every page: [clip, name, where to go, page, new, group]. The clips are in assets/help (light and dark) */
+const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Anime and music'],['app','You and settings']];
 const HELP_CARDS=[
-  ['search','Find any page','Search icon at the top, or Ctrl K',''],
-  ['quiz','Do a quiz','Quiz → pick topics → Start','Quiz'],
-  ['timetable','Add a test','Timetable → ＋','Timetable'],
-  ['classes','See your classes','Timetable → Classes','Timetable'],
-  ['notes','Write a note','Notes → type it → Enter','Notes'],
-  ['tracker','Track a project','Tracker → Add tracker','Tracker'],
-  ['revi','Ask Revi','Hold the round button, or Revi in the menu','Revi',1],
-  ['circle','Open your shortcuts','Press the round button','',1],
-  ['look','Change colours and design','Settings → Look','Settings — Look',1],
-  ['character','Be an anime character','Games → Anime Cam → Anime Character','Anime Cam',1],
-  ['booth','Take a photo strip','Games → Photo Booth','Photo Booth',1],
-  ['dance','Dance and get a score','Games → Dance','Dance',1],
-  ['mylist','Track anime and manga','Games → My List','My List (anime and manga)',1],
-  ['daily','Read the Bible, news and one new thing','Games → Daily Read','Daily Read',1],
-  ['games','Play a game','Games → pick one','Games']
+  ['overview','Overview','Press a book to see its test','Overview',0,'study'],
+  ['quiz','Quiz','Quiz → pick topics → Start','Quiz',0,'study'],
+  ['projects','Projects','Overview → Projects → ＋','Projects',0,'study'],
+  ['timetable','Timetable: add a test','Timetable → ＋','Timetable',0,'study'],
+  ['classes','Timetable: your classes','Timetable → Classes','Timetable',0,'study'],
+  ['notes','Notes','Notes → type it → Enter','Notes',0,'study'],
+  ['files','Files','Files → Link folder → pick a file','Files',0,'study'],
+  ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
+  ['revi','Revi','Hold the round button, or Revi in the menu','Revi',1,'study'],
+  ['lang','Languages','Games → Language Learning → Start Lesson','Language Learning',0,'study'],
+  ['map','Direction Map','Games → Direction Map → type a place','Direction Map',0,'study'],
+  ['daily','Daily Read','Games → Daily Read','Daily Read',1,'study'],
+  ['games','All games','Games → pick one','Games',0,'fun'],
+  ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
+  ['chess','Chess','Games → Chess → Start game','Chess',0,'fun'],
+  ['sudoku','Sudoku','Games → Puzzles → Sudoku','Sudoku',0,'fun'],
+  ['mines','Mines','Games → Puzzles → Mines','Mines',0,'fun'],
+  ['blocks','Block Drop','Games → Puzzles → Block Drop','Block Drop',0,'fun'],
+  ['jutsu','Anime Jutsu','Games → Anime Cam → make the hand sign','Anime Cam',0,'fun'],
+  ['fog','Fog Mirror','Games → Anime Cam → Fog Mirror','Anime Cam',0,'fun'],
+  ['character','Anime Character','Games → Anime Cam → Anime Character','Anime Cam',1,'fun'],
+  ['booth','Photo Booth','Games → Photo Booth','Photo Booth',1,'fun'],
+  ['dance','Dance','Games → Dance','Dance',1,'fun'],
+  ['ksing','K Sing','Games → K Sing → search a song','K Sing',0,'anime'],
+  ['rhythm','Rhythm','Games → K Sing → Rhythm','Anime Rhythm',0,'anime'],
+  ['music','Music panel','Round button → Music','Music panel',0,'anime'],
+  ['guitar','Guitar','Games → Guitar & Chords','Guitar & Chords',0,'anime'],
+  ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'anime'],
+  ['watch','Anime Watch','Anime Watch → search → press a picture','Anime Watch',0,'anime'],
+  ['manga','Manga','Manga → Browse → pick one','Manga',0,'anime'],
+  ['mylist','My List','Games → My List','My List (anime and manga)',1,'anime'],
+  ['search','Find any page','Search icon at the top, or Ctrl K','',0,'app'],
+  ['circle','Your shortcuts','Press the round button','',1,'app'],
+  ['profile','Profile','Profile in the menu','Profile',0,'app'],
+  ['friends','Friends','Profile → Friends → type their code','Friends',0,'app'],
+  ['leaders','Leaderboard','Profile → Leaderboard','Leaderboard',0,'app'],
+  ['look','Settings: colours and design','Settings → Look','Settings — Look',1,'app'],
+  ['features','Settings: turn pages on or off','Settings → Features','Settings — Features',0,'app'],
+  ['ai','Settings: pick the AI','Settings → AI','Settings — AI',0,'app'],
+  ['connections','Settings: connections','Settings → Connections','Settings — Connections',0,'app'],
+  ['account','Settings: backups','Settings → Account','Settings — Account',0,'app']
 ];
 function helpClip(name,label){
-    const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0],dark=ink[0]*1+ink[1]*1+ink[2]*1>384,file='assets/help/'+name+(dark?'-dark':'-light');
+  const file='assets/help/'+name+(helpDark()?'-dark':'-light');
   return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(label)}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button></figure>`;
 }
 const HELP_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',HELP_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z" fill="currentColor"/></svg>';
@@ -40998,9 +41043,20 @@ function helpClipsStart(){
     look?.observe(v);
   });
 }
-function helpCards(onlyNew){
-  const pages=new Map(cmdCatalog().map(x=>[x.t,x]));
-  return `<div class="help-cards">${HELP_CARDS.filter(c=>(!onlyNew||c[4])&&(!c[3]||pages.has(c[3]))).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`}${helpClip(clip,name)}</article>`).join('')}</div>`;
+const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0];return ink[0]*1+ink[1]*1+ink[2]*1>384};
+const helpWhere=(where,page)=>page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`;
+const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3]))};
+/* What's new: every card open. Guide: one row for each page, press it to see the clip */
+function helpCards(){
+  return `<div class="help-cards">${helpOpenTo().filter(c=>c[4]).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${helpWhere(where,page)}${helpClip(clip,name)}</article>`).join('')}</div>`;
+}
+let HELP_GROUP='all';
+function helpRows(){
+  const list=helpOpenTo(),end=helpDark()?'-dark.webp':'-light.webp';
+  return `<div class="help-find"><input id="help-q" class="help-q" type="search" placeholder="Search" aria-label="Search the guide" autocomplete="off">
+    <select id="help-group" aria-label="Show"><option value="all">All pages</option>${HELP_GROUPS.map(([k,l])=>{const n=list.filter(c=>c[5]===k).length;return n?`<option value="${k}"${HELP_GROUP===k?' selected':''}>${l}</option>`:''}).join('')}</select></div>
+    <p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>
+    ${HELP_GROUPS.map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary><img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async"><b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
 }
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
@@ -41014,20 +41070,27 @@ function helpPage(tab){
   if(HELP_TAB==='new')ls.set('amlq-seen-ver',APP_VER);
   const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
   const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
-    ?`<input id="help-q" class="help-q" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>${helpCards()}`
-    :helpCards(true);
+    ?helpRows():helpCards();
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER}</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${body}`;
   helpDot();
   helpClipsStart();
   app.querySelectorAll('[data-help-go]').forEach(b=>b.addEventListener('click',()=>{cmdCatalog().find(x=>x.t===b.dataset.helpGo)?.go();window.scrollTo(0,0)}));
-  const hq=document.getElementById('help-q');
-  if(hq)hq.addEventListener('input',()=>{
-    const q=hq.value.trim().toLowerCase();let n=0;
-    app.querySelectorAll('.help-sec').forEach(d=>{d.hidden=!d.textContent.toLowerCase().includes(q);if(!d.hidden)n++});
-    document.getElementById('help-none').hidden=n>0;
-  });
+  const hq=document.getElementById('help-q'),hg=document.getElementById('help-group');
+  if(hq){
+    const show=()=>{
+      const q=hq.value.trim().toLowerCase();let n=0;HELP_GROUP=hg.value;
+      app.querySelectorAll('.help-group').forEach(g=>{
+        let any=0;g.querySelectorAll('.help-row').forEach(d=>{d.hidden=HELP_GROUP!=='all'&&g.dataset.group!==HELP_GROUP||!d.textContent.toLowerCase().includes(q);if(d.hidden)d.open=false;else any++});
+        g.hidden=!any;n+=any;
+      });
+      document.getElementById('help-none').hidden=n>0;
+    };
+    hq.addEventListener('input',show);hg.addEventListener('change',show);show();
+    /* opening one row closes the last one: keep the new row in view */
+    app.querySelectorAll('.help-row').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;const r=d.getBoundingClientRect(),end=innerHeight-(innerWidth<760?90:20);if(r.top<70||r.bottom>end)window.scrollBy({top:r.height>end-80||r.top<70?r.top-80:r.bottom-end,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}));
+  }
 }
 /* Feedback and bug reports: saved to Firestore feedback/{id}; the sender sees their own, admins see all and set a status */
 const FB_KINDS={bug:'🐞 Bug',idea:'💡 Idea',other:'💬 Other'};
@@ -41691,6 +41754,13 @@ function animateTabsAndPage(){
       app.classList.add('page-enter');
     }
   }
+  /* on a narrow phone the open tab slides into view, once */
+  app.querySelectorAll('.set-tabs,.help-tabs,.mg-subtabs,.analytics-nav').forEach(bar=>{
+    const on=bar.querySelector('.chip.on,button.on');if(!on||bar._on===on)return;
+    bar._on=on;
+    const show=()=>{const a=bar.getBoundingClientRect(),b=on.getBoundingClientRect();if(b.right>a.right+1||b.left<a.left-1)bar.scrollLeft+=b.left-a.left-24};
+    show();setTimeout(show,120); /* again once the page has settled */
+  });
   app.querySelectorAll('.set-tabs,.help-tabs,.mg-subtabs').forEach((bar,idx)=>{
     const on=bar.querySelector('.chip.on,button.on');
     if(!on)return;
@@ -44722,7 +44792,7 @@ function featuresSettings(){
       </select>
     </div>
   </section>`:'';
-  return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle and configure features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
+  return `${watchPrompt}<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Turn parts of the app on or off on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
     <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
 }
 app.addEventListener('input',e=>{
@@ -47945,12 +48015,12 @@ if(!GATE)enterApp();
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
 <script src="./frontend/js/chess-4d.js?v=4" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=40" defer></script>
-<script src="./frontend/js/video-analyzer.js?v=17" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=41" defer></script>
+<script src="./frontend/js/video-analyzer.js?v=18" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
-<script src="./frontend/js/cam-kit.js?v=3" defer></script>
+<script src="./frontend/js/cam-kit.js?v=4" defer></script>
 <script src="./frontend/js/anime-jutsu.js?v=5" defer></script>
-<script src="./frontend/js/anime-face.js?v=3" defer></script>
+<script src="./frontend/js/anime-face.js?v=4" defer></script>
 <script src="./frontend/js/photo-booth.js?v=1" defer></script>
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
@@ -47962,7 +48032,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=9" defer></script>
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
-<script src="./frontend/js/revi-anime.js?v=3" defer></script>
+<script src="./frontend/js/revi-anime.js?v=4" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
 <script src="./frontend/js/noema.js?v=33" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=2" defer></script>

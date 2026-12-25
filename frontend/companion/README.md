@@ -3,6 +3,10 @@
 A separate small page that draws Revi as an anime character. LockInLah shows it in a locked frame on the Revi page and tells it only
 what Revi is doing and which sentence is being read aloud. It has no access to accounts, notes or saved data.
 
+Anime Cam (`frontend/js/anime-face.js`) opens the same page to show a head over your own on the camera picture. It sends plain numbers
+(head turn, eyes, mouth) and gets a picture of the head back. The camera picture itself is never sent here. The art files are not changed, and
+saved photos name the artists.
+
 ## Code
 
 - `index.html` and `companion.js`: GNU AGPL-3.0-only. What you see here is the complete source, there is no build step.

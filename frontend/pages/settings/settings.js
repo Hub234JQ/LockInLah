@@ -48,8 +48,8 @@ function connectionsSettingsHTML(){
   const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
   return `<div class="gap"></div><section id="ggg-connection-settings" class="zone ggg-connection" hidden></section><div class="gap"></div><section class="zone" style="display:grid;gap:12px">
     <div>
-      <h3 style="margin:0 0 2px">Connected Services &amp; Relays</h3>
-      <p class="mut" style="margin:0;font-size:12.5px">Background servers and Cloudflare Workers powering LockInLah. Locked to prevent accidental edits — click Copy URL anytime.</p>
+      <h3 style="margin:0 0 2px">Connected services</h3>
+      <p class="mut" style="margin:0;font-size:12.5px">The free servers behind this app. A green dot means it works.</p>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">
       ${connectionServiceCard('mic','Phone Mic Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}

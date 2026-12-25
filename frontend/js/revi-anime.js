@@ -22,7 +22,7 @@
     box = document.createElement('iframe');
     box.className = 'noe-girl'; box.title = 'Revi'; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true');
     box.setAttribute('sandbox', 'allow-scripts'); box.referrerPolicy = 'no-referrer';
-    box.src = './frontend/companion/index.html?v=2';
+    box.src = './frontend/companion/index.html?v=3';
     root.prepend(box);
     clearTimeout(timer); timer = setTimeout(function late() { if (ready) return; if (document.hidden) timer = setTimeout(late, 30000); else lost(); }, 30000);
   }
