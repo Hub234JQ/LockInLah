@@ -162,7 +162,7 @@ function animeWatchPage(){
     body=awAnimeLibraryHTML(lib);
   }
   app.innerHTML=`<div class="aw-shell">
-    <h2 class="aw-page-title">Anime Watch</h2>
+    ${NEW_DESIGN?`<div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Anime Watch</h2></div></div>`:'<h2 class="aw-page-title">Anime Watch</h2>'}
     <div class="aw-tabs-bar"><div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>${AW.tab==='catalog'?`<div class="aw-tabs-search"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Search anime…" value="${esc(AW.faQ||'')}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-fa-search"${(AW.faView==='movies'?AW.movieBusy:AW.faBusy)?' disabled':''}>Search</button></div>`:''}</div>
     ${body}
   </div>`;

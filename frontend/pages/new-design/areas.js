@@ -30,14 +30,16 @@ function areaItem(page,label){
 function areaNav(phone){
   const top=[areaItem('start')],pick=[areaItem('overview','Study'),areaItem('games','Games'),areaItem('cool','Cool stuff')];
   if(phone){
-    if(!AREA)return [...top,...pick,areaItem('profile')].filter(Boolean);
+    /* always the same places: Home first, Profile last */
+    const me=areaItem('profile');
+    if(!AREA)return [...top,...pick,me].filter(Boolean);
     let list=AREA==='games'?['games','chess','tcg','puzzles','anime-play']:['cool','jutsu','karaoke','manga','booth','dance'];
     if(AREA==='study'){
       const own=ls.get('amlq-mobile-nav',null);
       list=[...(Array.isArray(own)?own.filter(p=>areaOf(p)==='study'&&p!=='study'):[]),'overview','home','note'];
-      return [...top,...[...new Set(list)].map(p=>areaItem(p)).filter(Boolean).slice(0,3),areaItem('study','More')].filter(Boolean);
+      return [...top,...[...new Set(list)].map(p=>areaItem(p)).filter(Boolean).slice(0,2),areaItem('study','All'),me].filter(Boolean);
     }
-    return [...top,...list.map(p=>areaItem(p,p==='games'?'Games':p==='cool'?'All':p==='tcg'?'Cards':'')).filter(Boolean).slice(0,4)].filter(Boolean);
+    return [...top,...list.map(p=>areaItem(p,p==='games'||p==='cool'?'All':p==='tcg'?'Cards':'')).filter(Boolean).slice(0,3),me].filter(Boolean);
   }
   /* laptop: the student's own menu, without what belongs to the other two parts */
   const lay=navGetLayout(),mine=['profile','settings','admin'],flat=lay.flatMap(x=>[...(x.type==='section'?[]:[x]),...(x.items||[])]);

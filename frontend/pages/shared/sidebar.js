@@ -126,13 +126,15 @@ function navRender(){
   const mobSaved=isMob?ls.get('amlq-mobile-nav',null):null;
   const mobList=isMob?(Array.isArray(mobSaved)&&mobSaved.length?mobSaved:MOB_DEF_NAV):null;
   const shown=it=>it.type==='section'||(it.page==='admin'?navIsAdmin():fabPageAvailable(it.page));
-  const items=NAV_ED.on?NAV_ED.draft.filter(shown):areasOn()?areaNav(isMob):(mobList?mobList.map(p=>{
+  let items=NAV_ED.on?NAV_ED.draft.filter(shown):areasOn()?areaNav(isMob):(mobList?mobList.map(p=>{
     // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
     const sec=navDefaultLayout().find(x=>x.type==='section'&&x.page===p)||navGetLayout().find(x=>x.type==='section'&&x.page===p);
     if(sec&&!NEW_DESIGN)return sec;
     const meta=navAddablePages().find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:p==='overview'?['overview','Project','folder']:p==='profile'?['profile','Profile','user']:null);
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
   }).filter(Boolean):navGetLayout());
+  /* Profile is always the last one */
+  if(!NAV_ED.on){const me=items.find(x=>x.page==='profile')||(isMob?{id:'m-profile',type:'page',page:'profile',label:'Profile',icon:'user'}:null);if(me)items=[...items.filter(x=>x!==me),me]}
   const caretSvg='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if(!NAV_ED.on){
     dest.innerHTML=items.map(it=>{

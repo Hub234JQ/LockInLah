@@ -2,6 +2,8 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'The phone menu is the same everywhere: Home is first and Profile is last',
+    'Timetable, Daily Quiz and Tracker are less crowded on a phone. Timetable: tests or projects only is now inside Filter',
     'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
     ['Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"','revi'],

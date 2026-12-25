@@ -208,10 +208,10 @@ function updateNavigation(){
     :hasNav(VIEW)?VIEW
     :VIEW==='bonus-quiz'?(hasNav('watch-folder')?'watch-folder':(hasNav('entertainment')?'entertainment':'fun'))
     :entViews.includes(VIEW)?(hasNav(VIEW)?VIEW:(hasNav('entertainment')?'entertainment':'fun'))
-    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':'overview')
-    :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':'overview')
-    :VIEW==='note'?(hasNav('note')?'note':'overview')
-    :VIEW==='files'?(hasNav('files')?'files':'overview')
+    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':hasNav('study')?'study':'overview')
+    :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':hasNav('study')?'study':'overview')
+    :VIEW==='note'?(hasNav('note')?'note':hasNav('study')?'study':'overview')
+    :VIEW==='files'?(hasNav('files')?'files':hasNav('study')?'study':'overview')
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW

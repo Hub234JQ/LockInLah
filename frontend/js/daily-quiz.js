@@ -424,7 +424,7 @@
           <button type="button" class="backbtn" data-a="home" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div>
             <h2 style="margin:0">Daily ${minutes()}-Min Quiz</h2>
-            <p class="mut" style="margin:0;font-size:12.5px">Bite-sized daily understanding per module · MCQ, Code, SAQ &amp; Own Words</p>
+            <p class="mut" style="margin:0;font-size:12.5px">One short quiz for each module, every day</p>
           </div>
         </div>
         <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -437,7 +437,7 @@
         <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
             <h3 style="margin:0;font-size:16px">${st.remaining === 0 && st.total ? '🎉 All modules completed today!' : `Today's Goal: ${st.done} of ${st.total} modules done`}</h3>
-            <p class="mut" style="margin:2px 0 0;font-size:12.5px">${st.remaining > 0 ? `${st.remaining} module${st.remaining === 1 ? '' : 's'} left (~${minutes()} min each) to keep your streak strong.` : 'Awesome consistency! You can replay any module anytime.'}</p>
+            <p class="mut" style="margin:2px 0 0;font-size:12.5px">${st.remaining > 0 ? `${st.remaining} module${st.remaining === 1 ? '' : 's'} left (about ${minutes()} minutes each) to keep your streak strong.` : 'Awesome consistency! You can replay any module anytime.'}</p>
           </div>
           ${st.modulesLeft.length ? `<button type="button" class="btn" id="dq-quick-start">▶ Start ${esc(st.modulesLeft[0].name)}</button>` : ''}
         </div>
@@ -456,8 +456,7 @@
               </div>
               <span class="tag" style="${isDone ? 'background:var(--okz);color:var(--ok)' : ''}">${isDone ? '✓ Done' : minutes() + ' min'}</span>
             </div>
-            <p class="mut" style="margin:0;font-size:12px">MCQ · Code/Applied · SAQ · Explain in your own words</p>
-            <button type="button" class="btn${isDone ? ' alt' : ''}" data-dq-start="${esc(m.id)}" style="margin-top:auto">${isDone ? 'Practice Again' : `Start ${minutes()}-Min Quiz`}</button>
+            <button type="button" class="btn alt" data-dq-start="${esc(m.id)}" aria-label="${isDone ? 'Practise again' : 'Start'}: ${esc(m.name)}">${isDone ? 'Practise again' : 'Start'}</button>
           </div>`;
         }).join('')}
       </div>` : `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">No modules with quiz questions found yet. Import or create a project quiz first!</p></section>`}

@@ -4855,6 +4855,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .fun-folder-sec>.row:first-child{margin-bottom:14px!important;padding-bottom:6px;border-bottom:1px solid var(--line)}.fun-folder-sec h3{font-size:16px!important}.fun-folder-sec h3 span{font-weight:400;font-size:14px;color:var(--mut)}.fun-folder-sec [data-fun-open]{border:0;padding:0!important;color:var(--mut);font-size:14px!important}.fun-folder-sec [data-fun-open]:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
   .lf-bar{padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
   .role-tag,.help-tag,.help-new,.hp-badge{background:none!important;border:1px solid var(--line)!important;color:var(--mut)!important}
+  .dq-grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:0!important;border-top:1px solid var(--line)}.dq-grid .dq-mcard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important;transform:none!important}.dq-grid .dq-mcard .btn{min-width:88px;margin:0}.dq-grid .dq-mcard:not(.done) .tag{display:none}
+  .tk-heading [data-tk=md-help]{border:0;background:none;color:var(--mut)!important;min-width:44px!important;min-height:44px!important}
   .dq-hero,.lb-me{background:none!important;border:1px solid var(--line)!important;box-shadow:none!important}
   .cell-ok,.cell-warn,.cell-bad{border-color:var(--line)!important}
 
@@ -4905,10 +4907,11 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   /* Timetable: flat weeks, classes and tests in the colour of their module */
   .d2-cls{background:var(--c)!important;color:var(--t)!important;border:0!important;border-radius:4px!important;box-shadow:none!important}.d2-cls *{color:inherit!important}.d2-cls :is(.ov-tag,.cls-pill,.sem-ebtn){background:none!important;border-color:color-mix(in srgb,currentColor 45%,transparent)!important}.d2-cls :is(.sem-ebtn,.ov-tag){border:0!important;padding-left:0!important}.d2-cls .sem-ebtn:hover{background:#00000024!important}
   #tt-tl{margin:0;padding:0}
+  .sem-kinds{display:none}@media(max-width:600px){.sem-kinds{display:grid;gap:2px}.tt-fbar :is(.tt-seg,.tt-fgrp){display:none!important}}.sem-kinds [data-a=ov-order]::before{visibility:hidden}
   .tt-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 14px;border-bottom:1px solid var(--line)}.tt-fbar .tt-project-tabs{order:1;flex:1 1 400px;width:auto;min-width:0;margin:0;border:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.tt-fbar .tt-seg{order:2}.tt-fbar .tt-fgrp{order:3}.tt-fbar .tt-project-search{display:none!important}
   .tt-seg,.nt-tabs{padding:0!important;gap:16px!important;border:0!important;border-radius:0!important;background:none!important}
   :is(.tt-seg,.nt-tabs)>button{padding:0 1px!important;min-height:38px!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;background:none!important;color:var(--mut)!important;font-size:14.5px!important;font-weight:500!important}:is(.tt-seg,.nt-tabs)>button.on{color:var(--ink)!important;border-bottom-color:var(--ink)!important}
-  .tt-sq{border-radius:8px!important;background:none}.tt-sq:hover{border-color:var(--ink)}
+  .tt-sq{border-radius:8px!important}.tt-sq:not(.on){background:none}.tt-sq:hover{border-color:var(--ink)}
   .sem-bar{margin:4px 0 12px;padding:0;border:0;background:none}.sem-bar>div>b{font-size:16px}.sem-bar .mut{font-size:14px}.sem-nav{border-radius:8px;background:none}
   .sem-wk{padding:12px 14px;border-radius:8px;background:none;min-height:190px}.sem-wk.now{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.sem-wk.brk{border-style:solid;background:var(--zone)}
   .sem-wkh b{font-size:15px}.sem-wkh small{font-size:13px}.sem-now{background:var(--co);color:var(--coi);border-radius:4px;letter-spacing:0;font-size:12px}.sem-brkpill{border:0;padding:0;font-size:13px}.sem-stat{border:0;padding:0;font-size:13px;font-weight:400;opacity:1}.sem-stat:is(.has-t,.has-p){background:none;color:var(--ink);font-weight:600}
@@ -7131,14 +7134,16 @@ function areaItem(page,label){
 function areaNav(phone){
   const top=[areaItem('start')],pick=[areaItem('overview','Study'),areaItem('games','Games'),areaItem('cool','Cool stuff')];
   if(phone){
-    if(!AREA)return [...top,...pick,areaItem('profile')].filter(Boolean);
+    /* always the same places: Home first, Profile last */
+    const me=areaItem('profile');
+    if(!AREA)return [...top,...pick,me].filter(Boolean);
     let list=AREA==='games'?['games','chess','tcg','puzzles','anime-play']:['cool','jutsu','karaoke','manga','booth','dance'];
     if(AREA==='study'){
       const own=ls.get('amlq-mobile-nav',null);
       list=[...(Array.isArray(own)?own.filter(p=>areaOf(p)==='study'&&p!=='study'):[]),'overview','home','note'];
-      return [...top,...[...new Set(list)].map(p=>areaItem(p)).filter(Boolean).slice(0,3),areaItem('study','More')].filter(Boolean);
+      return [...top,...[...new Set(list)].map(p=>areaItem(p)).filter(Boolean).slice(0,2),areaItem('study','All'),me].filter(Boolean);
     }
-    return [...top,...list.map(p=>areaItem(p,p==='games'?'Games':p==='cool'?'All':p==='tcg'?'Cards':'')).filter(Boolean).slice(0,4)].filter(Boolean);
+    return [...top,...list.map(p=>areaItem(p,p==='games'||p==='cool'?'All':p==='tcg'?'Cards':'')).filter(Boolean).slice(0,3),me].filter(Boolean);
   }
   /* laptop: the student's own menu, without what belongs to the other two parts */
   const lay=navGetLayout(),mine=['profile','settings','admin'],flat=lay.flatMap(x=>[...(x.type==='section'?[]:[x]),...(x.items||[])]);
@@ -25027,7 +25032,7 @@ function animeWatchPage(){
     body=awAnimeLibraryHTML(lib);
   }
   app.innerHTML=`<div class="aw-shell">
-    <h2 class="aw-page-title">Anime Watch</h2>
+    ${NEW_DESIGN?`<div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Anime Watch</h2></div></div>`:'<h2 class="aw-page-title">Anime Watch</h2>'}
     <div class="aw-tabs-bar"><div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>${AW.tab==='catalog'?`<div class="aw-tabs-search"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Search anime…" value="${esc(AW.faQ||'')}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-fa-search"${(AW.faView==='movies'?AW.movieBusy:AW.faBusy)?' disabled':''}>Search</button></div>`:''}</div>
     ${body}
   </div>`;
@@ -29596,7 +29601,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=461; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=462; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -31257,7 +31262,7 @@ function ovSemesterHTML(items,timetable){
   const outside=curMode==='weeks'?items.filter(e=>e.date<startIso||e.date>endIso).length:0;
   const pend=!!OV.pending;
   const modeToggle=`<div class="project-strip compact-view-switch" role="group" aria-label="Display mode"><button type="button" class="chip${curMode==='weeks'?' on':''}" aria-pressed="${curMode==='weeks'}" data-a="${modeAct}" data-v="weeks">Calendar</button><button type="button" class="chip${curMode==='list'?' on':''}" aria-pressed="${curMode==='list'}" data-a="${modeAct}" data-v="list">${esc(uiLbl('list'))}</button></div>`;
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts sem-view-acts">${modeToggle}<details class="sem-filter"><summary class="tt-sq${pend||det?' on':''}" aria-label="Filter timeline">Filter</summary><div><button type="button" data-a="ov-pending" aria-pressed="${pend}">Pending only</button><button type="button" data-a="ov-detail" aria-pressed="${det}">Show details</button></div></details>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq sem-reload" data-a="${loadAct}" title="Reload Y2S2 schedule" aria-label="Reload Y2S2 schedule">${ic('refresh')}</button></div></div>
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts sem-view-acts">${modeToggle}<details class="sem-filter"><summary class="tt-sq${pend||det||timetable&&TT.kind!=='all'?' on':''}" aria-label="Filter timeline">${timetable&&NEW_DESIGN&&TT.kind!=='all'?TT.kind==='tests'?'Tests':'Projects':'Filter'}</summary><div>${timetable&&NEW_DESIGN?`<span class="sem-kinds">${[['all','Tests and projects'],['tests','Tests only'],['projects','Projects only']].map(([k,t])=>`<button type="button" data-a="tt-kind" data-v="${k}" aria-pressed="${TT.kind===k}">${t}</button>`).join('')}<button type="button" data-a="ov-order">Change module order</button></span>`:''}<button type="button" data-a="ov-pending" aria-pressed="${pend}">Pending only</button><button type="button" data-a="ov-detail" aria-pressed="${det}">Show details</button></div></details>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq sem-reload" data-a="${loadAct}" title="Reload Y2S2 schedule" aria-label="Reload Y2S2 schedule">${ic('refresh')}</button></div></div>
   ${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}
   ${outside?`<p class="ov-outside-term">${outside} event${outside===1?'':'s'} outside these weeks <button type="button" class="tt-sq" data-a="${modeAct}" data-v="list">View in list</button></p>`:''}`;
 }
@@ -40994,6 +40999,8 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'The phone menu is the same everywhere: Home is first and Profile is last',
+    'Timetable, Daily Quiz and Tracker are less crowded on a phone. Timetable: tests or projects only is now inside Filter',
     'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
     ['Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"','revi'],
@@ -41975,10 +41982,10 @@ function updateNavigation(){
     :hasNav(VIEW)?VIEW
     :VIEW==='bonus-quiz'?(hasNav('watch-folder')?'watch-folder':(hasNav('entertainment')?'entertainment':'fun'))
     :entViews.includes(VIEW)?(hasNav(VIEW)?VIEW:(hasNav('entertainment')?'entertainment':'fun'))
-    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':'overview')
-    :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':'overview')
-    :VIEW==='note'?(hasNav('note')?'note':'overview')
-    :VIEW==='files'?(hasNav('files')?'files':'overview')
+    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':hasNav('study')?'study':'overview')
+    :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':hasNav('study')?'study':'overview')
+    :VIEW==='note'?(hasNav('note')?'note':hasNav('study')?'study':'overview')
+    :VIEW==='files'?(hasNav('files')?'files':hasNav('study')?'study':'overview')
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW
@@ -42136,13 +42143,15 @@ function navRender(){
   const mobSaved=isMob?ls.get('amlq-mobile-nav',null):null;
   const mobList=isMob?(Array.isArray(mobSaved)&&mobSaved.length?mobSaved:MOB_DEF_NAV):null;
   const shown=it=>it.type==='section'||(it.page==='admin'?navIsAdmin():fabPageAvailable(it.page));
-  const items=NAV_ED.on?NAV_ED.draft.filter(shown):areasOn()?areaNav(isMob):(mobList?mobList.map(p=>{
+  let items=NAV_ED.on?NAV_ED.draft.filter(shown):areasOn()?areaNav(isMob):(mobList?mobList.map(p=>{
     // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
     const sec=navDefaultLayout().find(x=>x.type==='section'&&x.page===p)||navGetLayout().find(x=>x.type==='section'&&x.page===p);
     if(sec&&!NEW_DESIGN)return sec;
     const meta=navAddablePages().find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:p==='overview'?['overview','Project','folder']:p==='profile'?['profile','Profile','user']:null);
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
   }).filter(Boolean):navGetLayout());
+  /* Profile is always the last one */
+  if(!NAV_ED.on){const me=items.find(x=>x.page==='profile')||(isMob?{id:'m-profile',type:'page',page:'profile',label:'Profile',icon:'user'}:null);if(me)items=[...items.filter(x=>x!==me),me]}
   const caretSvg='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if(!NAV_ED.on){
     dest.innerHTML=items.map(it=>{
@@ -48188,7 +48197,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-anime.js?v=5" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
 <script src="./frontend/js/noema.js?v=33" defer></script>
-<script src="./frontend/js/daily-quiz.js?v=2" defer></script>
+<script src="./frontend/js/daily-quiz.js?v=3" defer></script>
 <script src="./frontend/js/guide.js?v=3" defer></script>
 <script src="./frontend/js/site-debug.js?v=8" defer></script>
 </body>
