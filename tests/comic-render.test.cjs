@@ -87,12 +87,17 @@ test('verified role required for restricted options and saved entries',()=>{
  listeners.admins(doc(null));check(false);
  c.SY.user=null;check(false);
 });
-test('review restores missed directions and respects edits',()=>{
- const c=setup(),idea='Two adults kiss',draft='The rain begins.';
- assert.equal(c.comicReviewOpening(idea,draft,c.comicOpening(idea)),idea+'.\n\n'+draft);
- assert.equal(c.comicReviewOpening(idea,idea+'.',c.comicOpening(idea)),idea+'.');
- assert.equal(c.comicOpening('They do not kiss'),null);
- assert.equal(c.comicOpening('They embrace')[0],'embrace');
+test('review separates the idea from prose and uses the edited opening',()=>{
+ const c=setup(),idea='Two adults kiss',draft='The rain begins. They kiss. No one speaks.';
+ assert.equal(c.comicDraftText(idea,draft),draft);
+ assert.equal(c.comicDraftText(idea,idea+'.\n\n'+draft),draft);
+ assert.equal(c.comicReviewOpening(draft).opening[0],'kiss');
+ assert.equal(c.comicReviewOpening('They do not kiss.').opening,null);
+ assert.equal(c.comicReviewOpening('They embrace.').opening[0],'embrace');
+ assert.equal(c.comicReviewOpening('Rain falls.\n\nThey kiss.').opening,null);
+ const scene=c.comicReviewOpening('A laptop glows. '+c.comicDirection('solo')[1]+'. She could not sleep.');
+ assert.equal(scene.opening[0],'solo');
+ assert.equal(scene.screen,true);
 });
 test('single participant direction uses controlled setting and respects access',()=>{
  const c=setup(),direction=c.comicDirection('solo');

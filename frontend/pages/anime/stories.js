@@ -561,9 +561,8 @@ function storyPage(){
       STORY.draft=description.value;
       description.form.querySelector('[type=submit]').disabled=!description.value.trim();
       if(preview){
-        const first=description.value.trim().split(/\n\s*\n/,1)[0];
-        const opening=comicOpening(first);
-        preview.textContent='Opening panel · '+(opening?.[1]||'Follow the story')+(opening?.[0]==='solo'&&comicScreen(first)?' · Monitor':'');
+        const {opening,screen}=comicReviewOpening(description.value);
+        preview.textContent='Opening panel · '+(opening?.[1]||'Follow the story')+(screen?' · Monitor':'');
       }
     };
     description.oninput=update;update();
@@ -684,20 +683,26 @@ async function storyExpand(value){
       'Write 2 or 3 short paragraphs, about 100 to 160 words. Start with the exact requested opening action, people and place. Preserve all details, names, relationships, tone, constraints and order. Fill only missing details.',
       'Establish the setting, character appearances, motivation and stakes. Describe how events escalate to a concrete decision. Leave the ending open. No dialogue script, numbered panels, headings or commentary.',
       adult?'Original illustrated fiction only. All characters are clearly mature consenting adults aged 25+. No real people.':'Keep romance non-graphic and between adults.',
-      target?'Start the first sentence with the protagonist doing this action directly: '+target[1]+'. Keep simultaneous actions together. Correct spelling. Avoid euphemisms, unrelated backstory and extra observers.':'',
+      target?'Start the first sentence with the protagonist doing this action directly: '+target[1]+'. Keep simultaneous actions together. Rewrite the idea in fluent prose without repeating the input. Do not invent violence, shame or distress. Correct spelling. Avoid euphemisms, unrelated backstory and extra observers.':'',
       STORY.draft?'Give a different development for this same idea, keeping the opening intact.':'',
       JSON.stringify(context)
     ].join('\n');
-    const reply=await askJson(prompt,model,{cache:false,max_tokens:650,signal:request.signal,
-      ...(PROVS[model.prov]?.local?{schema:{type:'object',required:['description'],properties:{description:{type:'string',maxLength:3000}}}}:{})});
-    request.signal.throwIfAborted();
-    if(key!==storyKey()||STORY.request!==request||adult&&!storyAllowed())return;
-    const text=typeof reply?.description==='string'?reply.description.trim():'';
-    if(!text||text===idea||text.length>3000||adult&&comicRestricted(text))throw Error();
-    const draft=comicReviewOpening(idea,text,target);
-    if(draft.length>3000)throw Error();
-    STORY.draft=draft;
-    if(draft!==text)STORY.note='The writer missed part of your opening. Your idea is included first for review.';
+    const options={cache:false,max_tokens:650,signal:request.signal,
+      ...(PROVS[model.prov]?.local?{schema:{type:'object',required:['description'],properties:{description:{type:'string',maxLength:3000}}}}:{})};
+    for(let attempt=0;attempt<2;attempt++){
+      const correction=attempt?'\nRewrite the opening paragraph. Include '+target[1]+' and the requested setting in one natural sentence. Do not quote the prompt.':'';
+      const reply=await askJson(prompt+correction,model,options);
+      request.signal.throwIfAborted();
+      if(key!==storyKey()||STORY.request!==request||adult&&!storyAllowed())return;
+      const text=typeof reply?.description==='string'?comicDraftText(idea,reply.description):'';
+      if(!text||text.length>3000||adult&&comicRestricted(text))throw Error();
+      const {opening,screen}=target?comicReviewOpening(text):{};
+      const missed=target&&(opening?.[0]!==target[0]||target[0]==='solo'&&comicScreen(idea)&&!screen);
+      if(missed&&!attempt)continue;
+      STORY.draft=text;
+      if(missed)STORY.note='The writer missed part of your opening. Review the first paragraph before confirming.';
+      break;
+    }
   }catch{
     if(STORY.request===request)STORY.error=request.signal.aborted?'Cancelled. Your idea is still here.':'Couldn’t draft a description. Check the writing model or edit your idea and try again.';
   }finally{
@@ -714,10 +719,8 @@ async function storyGenerate(story,base,value){
   if(adult&&(!storyOnLaptop()||story&&story.writingFormat!=='comic')){
     STORY.error='Select LM Studio and Comic for an 18+ story.';storyPage();return;
   }
-  const openingText=value.split(/\n\s*\n/,1)[0];
-  const opening=adult?comicOpening(openingText):null;
+  const {opening,screen}=adult?comicReviewOpening(value):{};
   const solo=opening?.[0]==='solo';
-  const screen=solo&&comicScreen(openingText);
   const model=adult?makeLocalFirst(true):storyAI();
   if(story&&!value||!model||STORY.busy)return;
   const anime=story?(story.anime||''):STORY.anime.trim(),style=story?(story.style||''):STORY.style,mangaProvider=story?storyAutoProvider(story):STORY.mangaProvider;

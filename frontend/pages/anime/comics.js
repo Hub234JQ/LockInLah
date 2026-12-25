@@ -175,13 +175,20 @@ function comicDirectionSelect(value){
 function comicScreen(text){
   return /\b(?:monitor|laptop|television|tv|computer screen|watch(?:es|ing|ed)?\s+(?:\w+\s+){0,3}(?:hentai|anime|porn|video|movie))\b/i.test(text);
 }
-function comicReviewOpening(idea,text,target){
-  if(!target)return text;
-  const first=text.split(/[.!?\n]/,1)[0];
-  if(comicOpening(text.split(/\n\s*\n/,1)[0])?.[0]===target[0]&&comicOpening(first)?.[0]===target[0]&&(!comicScreen(idea)||comicScreen(first)))return text;
-  // Keep the opening visible and editable. Confirmation uses only the edited draft.
-  const original=idea.trim().replace(/\bmusterbat/gi,'masturbat');
-  return original+(/[.!?]$/.test(original)?'':'.')+'\n\n'+text;
+function comicReviewOpening(text){
+  const paragraph=text.trim().split(/\n\s*\n/,1)[0];
+  // A later sentence can contain unrelated negation. Keep it out of the opening cue.
+  for(const sentence of paragraph.split(/(?<=[.!?])\s+/)){
+    const opening=comicOpening(sentence);
+    if(opening)return {opening,screen:opening[0]==='solo'&&comicScreen(paragraph)};
+    if(/\b(?:then|afterwards|later|eventually|before)\b/i.test(sentence))break;
+  }
+  return {opening:null,screen:false};
+}
+function comicDraftText(idea,text){
+  const key=s=>s.toLowerCase().replace(/\bmusterbat/g,'masturbat').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+  const [first,...rest]=text.trim().split(/\n+/);
+  return key(first)===key(idea)?rest.join('\n\n').trim():text.trim();
 }
 function comicOpening(value){
   const words=String(value||'').normalize('NFKC').toLowerCase().split(/\b(?:then|afterwards|later|eventually|before)\b/)[0];
