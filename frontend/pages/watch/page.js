@@ -444,7 +444,7 @@ function awAction(a,b){
     if(String(x.m.id).startsWith('yt:')){AW.tab='full';const ep=+(String(x.lbl).match(/Ep (\d+)/)||[])[1]||0;awWatch({id:x.vid,title:x.m.title,name:x.m.title,ep,movie:x.lbl==='Movie'},!ep);return}
     AW.tab='full';awOpenDetail(x.m);awPlayVideoInput('https://www.youtube.com/watch?v='+x.vid);window.scrollTo(0,0);return;
   }
-  if(a==='aw-hist-clear'){if(confirm('Clear your watch history?')){ls.set('amlq-aw-history',[]);animeWatchPage()}return}
+  if(a==='aw-hist-clear'){showModal('Clear your watch history?','','Clear',()=>{ls.set('amlq-aw-history',[]);animeWatchPage()},true);return}
   if(a==='aw-licensed-play'){
     const episode=AW.licensed[Number(v)];if(episode)awPlayVideoInput(episode.url);
     return;

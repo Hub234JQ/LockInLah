@@ -60,7 +60,7 @@ function ovDetailPage(id,pid,from){
       <div class="ov-det-meta">
         <div class="ov-det-box"><small>Date</small><b>${esc(fullDate)}</b>${isSunDue?'<small>Due Sun 23:59 · refer to PDF</small>':''}</div>
         <div class="ov-det-box"><small>${k==='test'?'Test details':'Category'}</small><b>${esc(testBits.length?testBits.join(' · '):OV_KINDS[k])}</b></div>
-        <div class="ov-det-box"><small>${isSunDue?'Submission / Online':'Class slot'}</small><b>${isSunDue?'Online · Sun 23:59':cls?`${esc(cls.dayLabel)} · ${esc(ovFmtTimeRange(cls.time,TT.use24))}`:'—'}</b>${!isSunDue&&cls?`<small>${esc(cls.loc)}${cls.lec?' · '+esc(cls.lec):''}</small>`:''}</div>
+        ${NEW_DESIGN&&!isSunDue&&!cls?'':`<div class="ov-det-box"><small>${isSunDue?'Submission / Online':'Class slot'}</small><b>${isSunDue?'Online · Sun 23:59':cls?`${esc(cls.dayLabel)} · ${esc(ovFmtTimeRange(cls.time,TT.use24))}`:'—'}</b>${!isSunDue&&cls?`<small>${esc(cls.loc)}${cls.lec?' · '+esc(cls.lec):''}</small>`:''}</div>`}
       </div>
     </section>
     <div class="ov-det-grid" style="margin-top:0">
@@ -116,11 +116,11 @@ function ovDetailPage(id,pid,from){
     else if(act==='edit'){
       ovCloseDetailModal();
       ovEditEvent(e,usePid,true);
-    }else if(act==='del'){
+    }else if(act==='del')showModal('Delete this date?',`${esc(e.title)} · ${esc(ovNice(e.date))}. This cannot be undone.`,'Delete',()=>{
       ovSaveProj(usePid,ovLoadProj(usePid).filter(x=>x.id!==useId));
       ovCloseDetailModal();
       if(VIEW==='timetable'){TT.msg='Deleted event.';timetablePage()}else{OV.msg='Deleted event.';overviewPage()}
-    }
+    },true);
   });
   const onKey=ev2=>{if(ev2.key==='Escape'){ovCloseDetailModal();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);

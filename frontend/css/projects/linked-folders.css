@@ -49,6 +49,8 @@
 .ov-mfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 .ov-mfoot .btn{min-height:36px;padding:6px 14px;font-size:13.5px}
 .ov-mfoot-r{display:flex;gap:8px;margin-left:auto}
+.nt-nodet{width:100%;min-height:46px;margin:0;padding:10px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--mut);font-size:14px;text-align:center;cursor:pointer}.nt-nodet:hover{color:var(--ink);border-color:var(--ink)}
+.modal .card p{overflow-wrap:anywhere}.ask-text{display:grid;gap:8px}.ask-text input{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
 @media(max-width:520px){.ov-mrow2,.ov-mrow-pt{grid-template-columns:1fr}}
 .sem-empty{font-size:12px;color:var(--mut);margin:2px 0}
 .cls-grid{display:grid;grid-template-columns:repeat(var(--class-days,5),minmax(0,1fr));gap:10px;margin-top:12px}

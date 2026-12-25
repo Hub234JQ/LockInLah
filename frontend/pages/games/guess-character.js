@@ -480,7 +480,7 @@ function openGuessMode(mode,setupType){
 function guessAction(a,b){
   const r=guess.round;
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
-  else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;resetGuessRun();guessPage();window.scrollTo(0,0)}
+  else if(a==='guess-quit'){const quit=()=>{resetGuessRun();guessPage();window.scrollTo(0,0)};if(guess.score)showModal('Quit this game?','Your points so far will not count.','Quit',quit,true,null,'Keep playing');else quit()}
   else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'&&guessRunning(guessRuns.char)?'char':'scene',b.dataset.v==='char'?'char':undefined);
   else if(a==='guess-media'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(ANIME_MEDIA_MODES,b.dataset.v)){
     guess.mediaType=b.dataset.v;guess.msg='';if(!NEW_DESIGN)guess.moreOpen=null;

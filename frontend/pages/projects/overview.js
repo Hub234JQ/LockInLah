@@ -332,17 +332,14 @@ function ovWeekOffLabel(w){
   return Object.prototype.hasOwnProperty.call(m,String(w))?String(m[String(w)]||'Off Week'):'';
 }
 function ovToggleOffWeek(w){
-  const m={...ovOffWeeks()},k=String(w);
-  if(Object.prototype.hasOwnProperty.call(m,k)){
-    delete m[k];
-  }else{
-    const lbl=prompt(`Mark Week ${w} as an Off Week (no school).\nOptional label (e.g. Open House, HBL, Term Break):`,w===12?'Open House':'Off Week');
-    if(lbl===null)return;
-    m[k]=lbl.trim()||'Off Week';
-  }
-  ls.set(OV_OFF_WKS_KEY,m);
-  if(VIEW==='timetable')timetablePage();
-  else if(VIEW==='overview')overviewPage();
+  const k=String(w),save=label=>{
+    const m={...ovOffWeeks()};if(label)m[k]=label;else delete m[k];
+    ls.set(OV_OFF_WKS_KEY,m);
+    if(VIEW==='timetable')timetablePage();
+    else if(VIEW==='overview')overviewPage();
+  };
+  if(Object.prototype.hasOwnProperty.call(ovOffWeeks(),k))return save('');
+  askText(`No school in week ${w}?`,'Why (for example Open House, HBL, Term Break)',w===12?'Open House':'Off Week','Mark as off',save,'Off Week');
 }
 const OV_MOD_DAY={AML:0,ADL:0,DAAPEM:0,AIM:1,PCS2:1,EGX:1,DBBD:2,RR:2,MLO:3};
 const OV_CLASSES=[

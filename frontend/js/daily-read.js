@@ -164,4 +164,7 @@
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.dr-v')) { e.preventDefault(); verse(e.target); } });
   addEventListener('pagehide', quiet); setInterval(() => { if (speaking && !$('dr-text')) quiet(); }, 800);
   window.dailyReadMount = want => { if (TABS[want]) { tab = want; keep(TAB, want); } if (typeof setAppView === 'function') setAppView('read'); draw(); };
+  /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */
+  addEventListener('lil-sync', e => { if (e.detail.includes(KEY)) Object.assign(B, read(KEY, {})); });
+  addEventListener('lil-sync-draw', e => { if (e.detail.view === 'read' && e.detail.keys.includes(KEY) && !speaking && $('dr-body')) draw(); });
 })();

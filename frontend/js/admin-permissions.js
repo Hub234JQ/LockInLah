@@ -510,7 +510,7 @@
     }));
     el.querySelector('#perm-save')?.addEventListener('click', () => void saveCurrentTab());
     el.querySelector('#perm-reset')?.addEventListener('click', () => {
-      if (confirm('Reset these permissions back to defaults?')) void resetCurrentTab();
+      window.showModal('Reset these permissions?', 'This tab goes back to its default settings.', 'Reset', () => void resetCurrentTab(), true);
     });
   };
 })();

@@ -105,8 +105,8 @@ function notePage(){
   });
   app.querySelector('#np-form')?.addEventListener('submit',ev=>{
     ev.preventDefault();
-    const txt=(document.getElementById('np-text')?.value||'').trim().slice(0,160);if(!txt)return;
-    const desc=(document.getElementById('np-desc')?.value||'').trim().slice(0,1500);
+    const [txt,long]=ntTitleFit((document.getElementById('np-text')?.value||'').trim());if(!txt)return;
+    const desc=[long,(document.getElementById('np-desc')?.value||'').trim()].filter(Boolean).join('\n\n').slice(0,1500);
     const list=ntLoad();
     list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,desc,day:NT_PAGE.noDate&&!NT_PAGE.time?'':NT_PAGE.date,time:NT_PAGE.time||'',kind:'todo',done:false,notified:false,createdAt:Date.now()});
     ntSave(list);
@@ -134,10 +134,7 @@ function notePage(){
     if(act==='open-ev'&&v){const [pid,eid]=v.split('|');if(eid&&typeof ovDetailPage==='function')ovDetailPage(eid,pid||'',VIEW);return}
     if(act==='history'){NT_PAGE.showHistory=!NT_PAGE.showHistory;notePage();return}
     if(act==='clear-hist'){
-      if(confirm('Clear all completed and past notes from History?')){
-        ntSave(ntLoad().filter(x=>!x.done));
-        notePage();
-      }
+      showModal('Clear finished notes?','All finished notes are deleted. This cannot be undone.','Clear all',()=>{ntSave(ntLoad().filter(x=>!x.done));notePage()},true);
       return;
     }
     if(act==='toggle-desc'){NT_PAGE.showDesc=!NT_PAGE.showDesc;notePage();return}

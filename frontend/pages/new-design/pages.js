@@ -125,9 +125,9 @@ function ndNoteWhen(text){
   if(!day)take(/\s(?:on\s+|by\s+)?(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?=[\s,.])/i,m=>{const mo='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase())/3,d=new Date(now.getFullYear(),mo,+m[1]);if(d.getDate()!==+m[1])return false;if(ovIso(d)<ovIso(now))d.setFullYear(d.getFullYear()+1);day=ovIso(d)});
   if(!day)take(/\s(?:on\s+|by\s+|this\s+|next\s+)?(mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?(?=[\s,.])/i,m=>{const k=['sun','mon','tue','wed','thu','fri','sat'].indexOf(m[1].toLowerCase());day=plus((k-now.getDay()+7)%7||7)});
   if(time&&!day)day=time>String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')?plus(0):plus(1);
-  t=t.replace(/\s+/g,' ').trim().replace(/[\s,]+$/,'');return {text:(t||text).slice(0,160),day,time};
+  t=t.replace(/\s+/g,' ').trim().replace(/[\s,]+$/,'');return {text:t||text,day,time};
 }
-function ndNoteAdd({text,day,time,desc=''}){const list=ntLoad();list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,desc,day,time,kind:'todo',done:false,notified:false,createdAt:Date.now()});ntSave(list)}
+function ndNoteAdd({text,day,time,desc=''}){const list=ntLoad(),long=ntTitleFit(text);text=long[0];desc=desc||long[1].slice(0,1500);list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,desc,day,time,kind:'todo',done:false,notified:false,createdAt:Date.now()});ntSave(list)}
 
 /* ---------- Quiz ---------- */
 const ndQuestions=()=>{const codes=new Set(quizTopics().map(([c])=>c));return B.filter(q=>!q.g&&codes.has(q.l))};
@@ -179,6 +179,7 @@ function ndNotes(){
     const ref=li.querySelector('[data-np=open-ev]')?.dataset.v,e=ref&&up.find(v=>(v._pid||'')+'|'+(v.id||'')===ref),day=x?x.day:e?.date||'';
     const g=!day?'No date':day<tod?'Late':day===tod?'Today':'Coming up';
     li.classList.toggle('late',g==='Late');
+    if(!x)li.insertAdjacentHTML('afterbegin',`<span class="d2-cal" title="From your timetable">${ic('calendar')}</span>`);
     const tag=x?ndModule(x.text):e?ndBook(e._projectId||e._pid,e._pname):'',b=li.querySelector('.nt-row-b'),sm=b.querySelector('small'),n=x?ntImageRefs(x).length:0;
     if(sm)sm.textContent=[n&&`${n} picture${n===1?'':'s'}`,ndWhen(day,x?.time)].filter(Boolean).join(' · ');if(tag)sm?.insertAdjacentHTML('beforebegin',ndTag(tag));
     G[g].push([day+(x?.time||''),li]);
@@ -201,7 +202,12 @@ function ndTimetable(){
   const head=app.querySelector('.dashboard-head'),tabs=app.querySelector('.set-tabs'),sem=tabs?.querySelector('[data-v=sem]');
   if(sem)sem.textContent='Tests and projects';
   const t=app.querySelector('.sem-bar b');if(t)t.textContent=t.textContent.replace(/^Test\/Project · /,'');
-  if(tabs&&head?.contains(tabs))head.after(tabs);
+  if(tabs&&head?.contains(tabs)){
+    const bar=ndEl('div','d2-tabrow'),add=head.querySelector('[data-a=tt-new]'),more=head.querySelector('details.xio');
+    head.after(bar);bar.append(tabs);if(mobileNav.matches)bar.append(...[add,more].filter(Boolean));
+  }
+  const cb=app.querySelector('.sem-bar:not(:has(.sem-view-acts))');if(cb){if(app.querySelector('.tt-none'))cb.remove();else{cb.classList.add('d2-clsbar');cb.querySelector('[data-a=tt-settings]')?.remove()}}
+  for(const li of app.querySelectorAll('.ov-list>li')){const m=ndModule(li.querySelector('.ov-title-tx')?.textContent);if(m)li.style.cssText+=';'+m}
   const lf=app.querySelector('.lf-bar'),panel=app.querySelector('.lf-panel');
   if(lf){const f=ndEl('div','d2-folds');f.append(ndFold('ttf','Timetable folder',LF.ttName?esc(LF.ttName):'Not linked',[lf,panel],!!panel));app.append(f)}
   ndClasses(app);

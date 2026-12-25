@@ -253,7 +253,7 @@ async function obsidianAction(action,path){
     const targetName=PROJ?`"${PROJ.name}"`:'a new project';
     showModal(
       'Make a quiz from this note?',
-      `This will leave Obsidian and open the quiz builder using "${file}" in ${targetName}.`,
+      `This will leave Obsidian and open the quiz builder using "${esc(file)}" in ${esc(targetName)}.`,
       'Make quiz',
       ()=>{
         document.querySelectorAll('.obs-pop-bd').forEach(el=>el.remove());

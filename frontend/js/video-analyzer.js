@@ -590,7 +590,7 @@
       </div>`;
 
       el.querySelectorAll('[data-va-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.vaView; rerender(); }));
-      el.querySelector('#va-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved video scans?')) { SCANS = []; saveJson(SCANS_KEY, SCANS); rerender(); } });
+      el.querySelector('#va-clear-scans')?.addEventListener('click', () => { window.showModal('Clear all video scans?', 'The saved scans are deleted. Your videos stay.', 'Clear', () => { SCANS = []; saveJson(SCANS_KEY, SCANS); rerender(); }, true); });
       el.querySelectorAll('[data-va-sc-verify]').forEach(b => b.addEventListener('click', () => verifyVideoFixes(b.dataset.vaScVerify)));
       el.querySelectorAll('[data-va-sc-csv]').forEach(b => b.addEventListener('click', () => {
         const sc = issueReports().find(x => x.id === b.dataset.vaScCsv);

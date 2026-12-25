@@ -1,4 +1,6 @@
 /* ---------- Today/Tomorrow Notes, To-Dos & Reminder Notifications (NT) ---------- */
+/* a long note keeps a short title; the whole text goes into its details, so no word is lost */
+const ntTitleFit=t=>{if(t.length<=160)return [t,''];const c=t.slice(0,150),i=c.lastIndexOf(' ');return [c.slice(0,i>90?i:150)+'…',t]};
 const NT_KEY='amlq-daily-notes',NT_LOG_KEY='amlq-notif-log',NT_TT_LINK_KEY='amlq-nt-tt-link',NT_TT_SEEN_KEY='amlq-nt-tt-seen';
 const ntTodayIso=()=>ovIso(new Date());
 const ntTmrIso=()=>{const d=new Date();d.setDate(d.getDate()+1);return ovIso(d)};
@@ -7,7 +9,7 @@ let NT_AI_DIR=null,NT_AI_DIR_NAME='';
 function ntAiDirDB(){return new Promise((res,rej)=>{const r=indexedDB.open('lockinlah-note-sync-dir',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('h'))r.result.createObjectStore('h')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function ntLoadAiDir(){try{const db=await ntAiDirDB();const h=await new Promise((res,rej)=>{const tx=db.transaction('h','readonly');const req=tx.objectStore('h').get('dir');req.onsuccess=()=>res(req.result||null);req.onerror=()=>rej(req.error)});if(h){NT_AI_DIR=h;NT_AI_DIR_NAME=h.name||'docs'}}catch{}}
 async function ntPickAiDir(){
-  if(!window.showDirectoryPicker){alert('Folder auto-sync requires Chrome or Edge on desktop.');return}
+  if(!window.showDirectoryPicker){tellUser('Not in this browser','Saving notes to a folder needs Chrome or Edge on a laptop.');return}
   try{
     const h=await window.showDirectoryPicker({mode:'readwrite'});
     NT_AI_DIR=h;NT_AI_DIR_NAME=h.name||'docs';

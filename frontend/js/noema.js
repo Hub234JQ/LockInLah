@@ -1749,7 +1749,7 @@ body.noe-on #app{max-width:1600px!important}
     else if (a === 'mute') { const on = !(CFG.voice || CFG.sfx || CFG.hum); CFG.voice = CFG.sfx = CFG.hum = on; saveCfg(); if (on) humOn(); else { humOff(); if (S.mode === 'speak' || S.utter) stop(); } muteIcon(); }
     else if (a === 'sw' && b.dataset.k === 'panels') { const on = !panelsOn(); PANELS.forEach(p => { CFG['panel_' + p[0]] = on; }); saveCfg(); b.setAttribute('aria-checked', on); hud(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k.startsWith('panel_')) hud(); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'ear') { E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon() : earOff(); } if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
-    else if (a === 'new') { if (!confirm('Clear this chat and start a new one?')) return; halt(); clearImage(); closePicture(); S.session = null; S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }
+    else if (a === 'new') { window.showModal('Start a new chat?', 'This chat is cleared.', 'New chat', () => { halt(); clearImage(); closePicture(); S.session = null; S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); openDrawer(S.drawer); setMode('idle'); hello(); }, true); }
     else if (a === 'setup') B().setup?.();
     else if (a === 'back') B().bubble?.();
     else if (a === 'full') document.fullscreenElement ? document.exitFullscreen() : document.getElementById('noe').requestFullscreen?.().catch(() => {});

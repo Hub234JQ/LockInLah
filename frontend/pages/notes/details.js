@@ -14,13 +14,13 @@ function ntOpenDetailModal(id){
   const clkSvg='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   bd.innerHTML=`<div class="ov-mcard nt-modal" role="dialog" aria-modal="true" aria-label="Note details">
     <div class="ov-mhead">
-      <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${noteSvg}</span><span>Note details</span></h3>
+      <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${noteSvg}</span><span>${NEW_DESIGN?'Note':'Note details'}</span></h3>
       <button type="button" class="ov-mx" data-nd="close" aria-label="Close">✕</button>
     </div>
     <div style="display:grid;gap:10px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
         <b style="font-size:17px;line-height:1.35;overflow-wrap:anywhere">${esc(it.text)}</b>
-        <span class="nt-tag" style="flex:none;${it.done?'background:var(--okz);color:var(--ok)':''}">${it.done?'✓ Done':'Pending'}</span>
+        ${it.done?'<span class="nt-tag" style="flex:none;background:var(--okz);color:var(--ok)">✓ Done</span>':NEW_DESIGN?'':'<span class="nt-tag" style="flex:none">Pending</span>'}
       </div>
       ${it.day||it.time?`<div class="nt-det-meta">
         ${it.day?`<span>${ic('calendar')} ${esc(fmtDay(it.day))}</span>`:''}
@@ -29,15 +29,15 @@ function ntOpenDetailModal(id){
       </div>`:''}
     </div>
     ${ntKeysHTML()}
-    ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:refs.length?'':'<p class="mut" style="margin:0;font-size:13px;padding:12px;border-radius:10px;border:1px dashed var(--line);text-align:center">No details yet.</p>'}
+    ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:refs.length?'':'<button type="button" class="nt-nodet" data-nd="edit">Add details or a picture</button>'}
     ${refs.length?`<section aria-label="Images"><h4 class="nt-ed-lbl">Images</h4><div class="nt-images" aria-live="polite">Loading images…</div></section>`:''}
     <div class="ov-mfoot">
       <div class="row" style="gap:6px;align-items:center">
         <button type="button" class="btn alt nt-ic" style="color:var(--no)" data-nd="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>
       </div>
       <div class="ov-mfoot-r">
-        <button type="button" class="btn alt nt-ic" style="${it.done?'background:var(--okz);border-color:var(--ok);color:var(--ok)':''}" data-nd="toggle" title="${it.done?'Mark pending':'Mark done'}" aria-label="${it.done?'Mark pending':'Mark done'}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></button>
-        <button type="button" class="btn nt-ic" data-nd="edit" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
+        <button type="button" class="btn alt" data-nd="toggle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg> ${it.done?"Put back":"Done"}</button>
+        <button type="button" class="btn" data-nd="edit">${ic('pencil')} Edit</button>
       </div>
     </div>
   </div>`;

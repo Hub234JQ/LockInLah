@@ -162,11 +162,11 @@ function chRememberRoom(room){
 }
 function chOnlineStop(){try{CH?.online?.unsub?.()}catch{}}
 async function chOnlineCreate(invite,inviteName){
-  if(!signedUser()){alert('Sign in with Google to play online.');return}
+  if(!signedUser()){tellUser('Sign in first','Sign in with Google to play online.');return}
   chNew('online',CH?.level||2);const st=CH;
   const id=chGameId(),fs=SY.fs;
   try{await fs.setDoc(chRef(id),{w:SY.user.uid,b:'',wName:myNick(),bName:'',invite:invite||'',board:st.b.map(x=>x||''),turn:'w',castle:st.castle,ep:-1,last:null,moves:0,status:'waiting',result:'',expiresAt:fs.Timestamp.fromMillis(Date.now()+24*3600000)})}
-  catch(e){alert(e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':'Could not create the game ('+(e?.code||'error')+'). Try again.');return}
+  catch(e){tellUser('No game yet',e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':'Could not create the game ('+(e?.code||'error')+'). Try again.');return}
   if(CH!==st)return;
   if(invite){frRememberOpen({id,game:'chess',uid:invite,name:inviteName});void frSendInvite(invite,'chess',chLink(id))}
   chOnlineListen(id,'w',inviteName||'');VIEW='chess';chessPage();window.scrollTo(0,0);
@@ -186,7 +186,7 @@ async function chOnlineJoin(id,name){
     if(e?.msg)chForgetRoom();
     const m=e?.msg||'Could not join ('+(e?.code||'error')+').';
     if(GUEST||VIEW==='gate'){CHG.status=m;CHG.busy=false;return gate()}
-    alert(m);if(VIEW==='home'&&!app.querySelector('.dashboard-head'))home();
+    tellUser('Could not join',m);if(VIEW==='home'&&!app.querySelector('.dashboard-head'))home();
   }
 }
 // The existing last-move field carries a bounded replay log and its opening position.
@@ -303,9 +303,9 @@ async function chOnlinePush(st,move){
     if(VIEW==='chess')chessPage();
   }
 }
-async function chOnlineEnd(){
-  const st=CH,o=st.online;
-  if(o.status==='playing'&&!st.over){if(!confirm('Resign this game? Your friend wins.'))return;
+async function chOnlineEnd(sure){
+  const st=CH,o=st?.online;if(!o)return;
+  if(o.status==='playing'&&!st.over){if(sure!==true){showModal('Resign this game?','Your friend wins.','Resign',()=>{if(CH===st)void chOnlineEnd(true)},true);return}
     const res=(st.you==='w'?'Black':'White')+' wins ('+myNick()+' resigned)';
     try{await SY.fs.updateDoc(chRef(o.id),{status:'over',result:res})}catch(e){}}
   else if(o.status==='waiting'){try{await SY.fs.deleteDoc(chRef(o.id))}catch(e){}}

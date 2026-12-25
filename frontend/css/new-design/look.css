@@ -86,7 +86,7 @@
 
   /* windows on top of the page */
   :is(.cmd-pop,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
-  .modal .card,.ov-mbd>*,.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
+  .modal .card,.ov-mbd>:not(.unsaved-bd),.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
   dialog::backdrop{background:#0007}
 }
 /* glass: a soft evening picture behind the page, panels let a little of it through */

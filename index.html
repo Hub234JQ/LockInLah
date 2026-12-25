@@ -789,6 +789,8 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-mfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 .ov-mfoot .btn{min-height:36px;padding:6px 14px;font-size:13.5px}
 .ov-mfoot-r{display:flex;gap:8px;margin-left:auto}
+.nt-nodet{width:100%;min-height:46px;margin:0;padding:10px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--mut);font-size:14px;text-align:center;cursor:pointer}.nt-nodet:hover{color:var(--ink);border-color:var(--ink)}
+.modal .card p{overflow-wrap:anywhere}.ask-text{display:grid;gap:8px}.ask-text input{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
 @media(max-width:520px){.ov-mrow2,.ov-mrow-pt{grid-template-columns:1fr}}
 .sem-empty{font-size:12px;color:var(--mut);margin:2px 0}
 .cls-grid{display:grid;grid-template-columns:repeat(var(--class-days,5),minmax(0,1fr));gap:10px;margin-top:12px}
@@ -4677,7 +4679,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 
   /* windows on top of the page */
   :is(.cmd-pop,.pf-menu,.cal-pop,.start-dialog,.fabmenu,#fabmenu,.nt-pop,.upd-pop,.mfs-sheet,.calculator,.timer-panel,.musicpanel,.agree-card,.ob-card,.mg-library-dialog,.cam-dialog){background:var(--pop);border-radius:12px;border-color:var(--line)}
-  .modal .card,.ov-mbd>*,.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
+  .modal .card,.ov-mbd>:not(.unsaved-bd),.nt-ed,.nt-modal{background:var(--pop)!important;border-radius:12px}
   dialog::backdrop{background:#0007}
 }
 /* glass: a soft evening picture behind the page, panels let a little of it through */
@@ -4897,6 +4899,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 
   /* Notes: plain rows, the date on the right */
   .nt-page-head{display:flex!important}.nt-page-title h2 .svi{display:none}
+  .d2-cal{display:grid;place-items:center;flex:none;width:21px;color:var(--mut)}
+  .ov-mfoot{background:inherit!important}.ov-mfoot .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .nt-add{padding:0;margin:14px 0 0!important;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important}.nt-add:focus-within{border-color:var(--ink)}
   .nt-add-row{display:flex;align-items:center;gap:12px;min-height:50px}.nt-add-row>.d2-i{color:var(--mut)}
   .nt-add-row input{flex:1;min-width:0;min-height:44px;padding:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;font-size:16px}.nt-add-row input::placeholder{color:var(--mut);opacity:1}
@@ -4914,7 +4918,17 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   /* Timetable: flat weeks, classes and tests in the colour of their module */
   .d2-cls{background:var(--c)!important;color:var(--t)!important;border:0!important;border-radius:4px!important;box-shadow:none!important}.d2-cls *{color:inherit!important}.d2-cls :is(.ov-tag,.cls-pill,.sem-ebtn){background:none!important;border-color:color-mix(in srgb,currentColor 45%,transparent)!important}.d2-cls :is(.sem-ebtn,.ov-tag){border:0!important;padding-left:0!important}.d2-cls .sem-ebtn:hover{background:#00000024!important}
   #tt-tl{margin:0;padding:0}
-  .sem-kinds{display:none}@media(max-width:600px){.sem-kinds{display:grid;gap:2px}.tt-fbar :is(.tt-seg,.tt-fgrp){display:none!important}}.sem-kinds [data-a=ov-order]::before{visibility:hidden}
+  .d2-tabrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}.d2-tabrow>.set-tabs{flex:1;min-width:0}.d2-tabrow>:is(.btn,.xio){flex:none}
+  .d2-clsbar{display:flex;align-items:center;justify-content:space-between;gap:8px}.d2-clsbar>div:first-child{display:none}.d2-clsbar .sem-bar-acts{display:flex;flex:1;align-items:center;justify-content:space-between;gap:8px}
+  .ov-list .ov-row-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}.ov-list .ov-title-tx{flex:0 1 auto;min-width:0}
+  .ov-list>li{flex-wrap:nowrap;align-items:center;gap:14px;padding:10px 0}.ov-list>li .ov-body-btn{flex:1 1 0}.ov-list .ov-date{border:0;border-left:4px solid var(--c,var(--line));border-radius:0;background:none}.ov-list .ov-title-tx{font-size:16px;overflow-wrap:anywhere}.ov-list .ov-body .when{font-size:14px!important}.ov-body .soon{color:var(--ink)}.ov-when-urg{color:var(--no)}
+  .ov-list>li .ov-acts{width:auto;margin:0}@media(max-width:767px){.ov-list .ov-acts-extra{display:none}}
+  .ov-list .ov-acts .chip{width:44px;min-height:44px;border:0;background:none;color:var(--mut)}.ov-list .ov-acts .chip:hover{background:var(--zone);color:var(--ink)}
+  .ov-det-hero{gap:6px;padding:0!important;border:0!important;border-radius:0;background:none}.ov-det-top h2{font-size:21px!important}.ov-det-cd{padding:0;border:0!important;background:none!important;color:var(--ink)!important;font-size:15px}.ov-det-cd.past{color:var(--mut)!important}.ov-det-cd.done{color:var(--ok)!important}
+  .ov-det-meta{display:block}.ov-det-meta .ov-det-box{grid-template-columns:104px minmax(0,1fr);align-items:baseline;gap:2px 12px;padding:10px 0!important;border-bottom:1px solid var(--line)!important}.ov-det-meta .ov-det-box small{font-size:14px;font-weight:400}.ov-det-meta .ov-det-box small~small{grid-column:2}
+  .ov-det-box{border:0;border-radius:0;background:none;padding:6px 0!important}.ov-det-box b{font-size:15px;font-weight:500}.ov-det-section-heading small{font-size:14px!important;color:var(--ink)}
+  .sem-bar .sem-view-acts{align-items:center}.sem-bar .compact-view-switch{margin:0;padding:0}
+  .sem-kinds{display:none}@media(max-width:1100px){.sem-kinds{display:grid;gap:2px}.tt-fbar :is(.tt-seg,.tt-fgrp){display:none!important}}.sem-kinds [data-a=ov-order]::before{visibility:hidden}
   .tt-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin:0 0 14px;border-bottom:1px solid var(--line)}.tt-fbar .tt-project-tabs{order:1;flex:1 1 400px;width:auto;min-width:0;margin:0;border:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.tt-fbar .tt-seg{order:2}.tt-fbar .tt-fgrp{order:3}.tt-fbar .tt-project-search{display:none!important}
   .tt-seg,.nt-tabs{padding:0!important;gap:16px!important;border:0!important;border-radius:0!important;background:none!important}
   :is(.tt-seg,.nt-tabs)>button{padding:0 1px!important;min-height:38px!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;background:none!important;color:var(--mut)!important;font-size:14.5px!important;font-weight:500!important}:is(.tt-seg,.nt-tabs)>button.on{color:var(--ink)!important;border-bottom-color:var(--ink)!important}
@@ -4948,7 +4962,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 @media(max-width:1000px){:root[data-design=new] .gm-grid.d2-games{grid-template-columns:repeat(3,minmax(0,1fr))}}
 :root[data-design=new]{ /* easy to read in light and dark */
   .coin-tag,.ptcg-coins{color:light-dark(#8a6100,#f0c850)}
-  .ov-tag{font-size:12px}
+  .ov-tag{font-size:13px;border:0!important;padding:0;background:none!important;color:var(--mut)!important;font-weight:400}.d2-cls .ov-tag{color:inherit!important}
   .tb-deck>img{flex:none}.tb-deck>.ptcg-noart{flex:none;width:38px;aspect-ratio:63/88;min-height:0;padding:0;border:0;border-radius:5px;background:color-mix(in srgb,var(--c) 55%,var(--bg));font-size:0}.tb-opts .project-strip{margin:0}
   .tab-badge{background:#c23c25}
   .ka-tone-ok{color:var(--ok)!important}.ka-tone-warn{color:light-dark(#8a6100,#f0c850)!important}.ka-tone-bad{color:var(--no)!important}
@@ -10490,7 +10504,7 @@ function openGuessMode(mode,setupType){
 function guessAction(a,b){
   const r=guess.round;
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
-  else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;resetGuessRun();guessPage();window.scrollTo(0,0)}
+  else if(a==='guess-quit'){const quit=()=>{resetGuessRun();guessPage();window.scrollTo(0,0)};if(guess.score)showModal('Quit this game?','Your points so far will not count.','Quit',quit,true,null,'Keep playing');else quit()}
   else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'&&guessRunning(guessRuns.char)?'char':'scene',b.dataset.v==='char'?'char':undefined);
   else if(a==='guess-media'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(ANIME_MEDIA_MODES,b.dataset.v)){
     guess.mediaType=b.dataset.v;guess.msg='';if(!NEW_DESIGN)guess.moreOpen=null;
@@ -11144,11 +11158,11 @@ function chRememberRoom(room){
 }
 function chOnlineStop(){try{CH?.online?.unsub?.()}catch{}}
 async function chOnlineCreate(invite,inviteName){
-  if(!signedUser()){alert('Sign in with Google to play online.');return}
+  if(!signedUser()){tellUser('Sign in first','Sign in with Google to play online.');return}
   chNew('online',CH?.level||2);const st=CH;
   const id=chGameId(),fs=SY.fs;
   try{await fs.setDoc(chRef(id),{w:SY.user.uid,b:'',wName:myNick(),bName:'',invite:invite||'',board:st.b.map(x=>x||''),turn:'w',castle:st.castle,ep:-1,last:null,moves:0,status:'waiting',result:'',expiresAt:fs.Timestamp.fromMillis(Date.now()+24*3600000)})}
-  catch(e){alert(e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':'Could not create the game ('+(e?.code||'error')+'). Try again.');return}
+  catch(e){tellUser('No game yet',e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':'Could not create the game ('+(e?.code||'error')+'). Try again.');return}
   if(CH!==st)return;
   if(invite){frRememberOpen({id,game:'chess',uid:invite,name:inviteName});void frSendInvite(invite,'chess',chLink(id))}
   chOnlineListen(id,'w',inviteName||'');VIEW='chess';chessPage();window.scrollTo(0,0);
@@ -11168,7 +11182,7 @@ async function chOnlineJoin(id,name){
     if(e?.msg)chForgetRoom();
     const m=e?.msg||'Could not join ('+(e?.code||'error')+').';
     if(GUEST||VIEW==='gate'){CHG.status=m;CHG.busy=false;return gate()}
-    alert(m);if(VIEW==='home'&&!app.querySelector('.dashboard-head'))home();
+    tellUser('Could not join',m);if(VIEW==='home'&&!app.querySelector('.dashboard-head'))home();
   }
 }
 // The existing last-move field carries a bounded replay log and its opening position.
@@ -11285,9 +11299,9 @@ async function chOnlinePush(st,move){
     if(VIEW==='chess')chessPage();
   }
 }
-async function chOnlineEnd(){
-  const st=CH,o=st.online;
-  if(o.status==='playing'&&!st.over){if(!confirm('Resign this game? Your friend wins.'))return;
+async function chOnlineEnd(sure){
+  const st=CH,o=st?.online;if(!o)return;
+  if(o.status==='playing'&&!st.over){if(sure!==true){showModal('Resign this game?','Your friend wins.','Resign',()=>{if(CH===st)void chOnlineEnd(true)},true);return}
     const res=(st.you==='w'?'Black':'White')+' wins ('+myNick()+' resigned)';
     try{await SY.fs.updateDoc(chRef(o.id),{status:'over',result:res})}catch(e){}}
   else if(o.status==='waiting'){try{await SY.fs.deleteDoc(chRef(o.id))}catch(e){}}
@@ -15743,8 +15757,7 @@ function funFolderPage(folderId){
   document.getElementById('ff-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>funFolderPage(folder.id)));
   if(FUN_EDIT&&!guest){
     document.getElementById('ff-title')?.addEventListener('click',()=>{
-      const n=(prompt('Rename folder:',folder.name)||'').trim().slice(0,40);
-      if(n){const fl=funLoadFolders();if(fl[fi]){fl[fi].name=n;funSaveFolders(fl);funFolderPage(folder.id)}}
+      askText('Rename folder','Name',folder.name,'Rename',n=>{const fl=funLoadFolders();if(fl[fi]){fl[fi].name=n;funSaveFolders(fl);funFolderPage(folder.id)}});
     });
     app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
       e.stopPropagation();const [fStr,id]=b.dataset.fiDel.split(':'),fl=funLoadFolders();
@@ -15827,25 +15840,21 @@ function funOverviewPage(){
   document.getElementById('fun-reset-lay')?.addEventListener('click',()=>{funSaveFolders(funDefaultFolders());funOverviewPage()});
   document.getElementById('fun-add-page')?.addEventListener('click',()=>openFunPagePicker('',()=>funOverviewPage()));
   document.getElementById('fun-new-folder')?.addEventListener('click',()=>{
-    const name=(prompt('New folder name:','')||'').trim().slice(0,40);
-    if(!name)return;
-    const list=funLoadFolders();
-    const id='f-'+Date.now().toString(36);
-    list.push({id,name,ic:'folder',items:[]});
-    funSaveFolders(list);FUN_EDIT=true;funOverviewPage();
+    askText('New folder','Name','','Add folder',name=>{
+      const list=funLoadFolders();
+      list.push({id:'f-'+Date.now().toString(36),name,ic:'folder',items:[]});
+      funSaveFolders(list);FUN_EDIT=true;funOverviewPage();
+    });
   });
   if(FUN_EDIT&&!guest){
     app.querySelectorAll('[data-ff-add]').forEach(b=>b.addEventListener('click',()=>openFunPagePicker(b.dataset.ffAdd,()=>funOverviewPage())));
     app.querySelectorAll('[data-ff-ren]').forEach(h=>h.addEventListener('click',()=>{
       const i=Number(h.dataset.ffRen),list=funLoadFolders();
-      const n=(prompt('Rename folder:',list[i]?.name||'')||'').trim().slice(0,40);
-      if(n&&list[i]){list[i].name=n;funSaveFolders(list);funOverviewPage()}
+      if(list[i])askText('Rename folder','Name',list[i].name,'Rename',n=>{list[i].name=n;funSaveFolders(list);funOverviewPage()});
     }));
     app.querySelectorAll('[data-ff-del]').forEach(b=>b.addEventListener('click',()=>{
       const i=Number(b.dataset.ffDel),list=funLoadFolders();
-      if(list.length>1&&list[i]&&confirm(`Delete folder "${list[i].name}"?`)){
-        list.splice(i,1);funSaveFolders(list);funOverviewPage();
-      }
+      if(list.length>1&&list[i])showModal('Delete folder?',`"${esc(list[i].name)}" is removed from this page. Its games stay in the menu.`,'Delete',()=>{list.splice(i,1);funSaveFolders(list);funOverviewPage()},true);
     }));
     app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
       e.stopPropagation();const [fiStr,itemId]=b.dataset.fiDel.split(':'),fi=Number(fiStr),list=funLoadFolders();
@@ -18016,21 +18025,22 @@ async function mgDlDel(key){
   }catch{}
   const idx=mgDlIdx();delete idx[key];mgSaveDlIdx(idx);
 }
-async function mgDlClearAll(){
-  if(!confirm('Delete all offline downloaded manga chapters?'))return;
-  await Promise.all(Object.keys(mgDlIdx()).filter(mgDlVisible).map(mgDlDel));
-  if(VIEW==='manga')mangaPage();
+function mgDlClearAll(){
+  showModal('Delete every saved chapter?','All manga chapters saved on this device for offline reading are deleted.','Delete all',async()=>{
+    await Promise.all(Object.keys(mgDlIdx()).filter(mgDlVisible).map(mgDlDel));
+    if(VIEW==='manga')mangaPage();
+  },true);
 }
 async function mgDownloadChapter(chIdx){
   const m=MG.cur,ch=MG.chapters[chIdx];if(!m||!ch||!mgOtherItemAllowed(m))return;
   const k=mgDlKey(m.id,ch.id);
   if(MG_DL_BUSY[k]||MG_DL_JOBS.get(mgDlKey(m.id,''))?.running)return;
   if(mgDlIdx()[k]){
-    if(confirm('Remove offline copy of this chapter?')){await mgDlDel(k);if(VIEW==='manga')mangaPage()}
+    showModal('Remove the saved copy?','You can still read this chapter online.','Remove',async()=>{await mgDlDel(k);if(VIEW==='manga')mangaPage()},true);
     return;
   }
   try{await mgStoreChapter(m,ch)}
-  catch(e){alert('Offline download failed: '+(e.message||e))}
+  catch(e){tellUser('Not saved','The chapter could not be saved: '+(e.message||e))}
 }
 async function mgDownloadManga(){
   const m=MG.cur;
@@ -22818,7 +22828,7 @@ function awBindHostedSettings(section){
   card.onclick=event=>{
     const act=event.target.closest('[data-host]')?.dataset.host;
     if(act==='add'){open=true;note.textContent='';refresh();if(!endpoint.readOnly)endpoint.focus()}
-    else if(act==='clear'&&confirm('Clear the hosted downloader connection? You will need its address and access key to connect again.'))void save(null);
+    else if(act==='clear')showModal('Clear the downloader connection?','You will need its address and access key to connect again.','Clear',()=>void save(null),true);
   };
   cancel.onclick=()=>{open=false;refresh()};
 }
@@ -25334,7 +25344,7 @@ function awAction(a,b){
     if(String(x.m.id).startsWith('yt:')){AW.tab='full';const ep=+(String(x.lbl).match(/Ep (\d+)/)||[])[1]||0;awWatch({id:x.vid,title:x.m.title,name:x.m.title,ep,movie:x.lbl==='Movie'},!ep);return}
     AW.tab='full';awOpenDetail(x.m);awPlayVideoInput('https://www.youtube.com/watch?v='+x.vid);window.scrollTo(0,0);return;
   }
-  if(a==='aw-hist-clear'){if(confirm('Clear your watch history?')){ls.set('amlq-aw-history',[]);animeWatchPage()}return}
+  if(a==='aw-hist-clear'){showModal('Clear your watch history?','','Clear',()=>{ls.set('amlq-aw-history',[]);animeWatchPage()},true);return}
   if(a==='aw-licensed-play'){
     const episode=AW.licensed[Number(v)];if(episode)awPlayVideoInput(episode.url);
     return;
@@ -25502,7 +25512,7 @@ function mangaAction(a,b){
   }
   else if(a==='mg-hist-del'){mgDeleteHistory(v)}
   else if(a==='mg-hist-clear'){
-    if(confirm('Clear the reading history shown here?'))mgDeleteHistory();
+    showModal('Clear reading history?','This removes the history shown here. Your library stays.','Clear',()=>mgDeleteHistory(),true);
   }
   else if(a==='mg-dl-all'){mgDownloadManga()}
   else if(a==='mg-dl'){mgDownloadChapter(+v)}
@@ -25557,10 +25567,11 @@ function mangaAction(a,b){
   else if(a==='mg-shelf-cancel'){MG.shelfEdit='';mangaPage()}
   else if(a==='mg-shelf-del'&&MG.shelf){
     const x=mgShelves().find(y=>y.id===MG.shelf);
-    if(!x||!confirm(`Delete the library "${x.name}"? Its manga move to Folder 1.`))return;
-    ls.set('amlq-manga-shelves',mgShelves().filter(y=>y.id!==x.id));
-    const m=mgShelfMap();for(const k in m)if(m[k]===x.id)delete m[k];ls.set('amlq-manga-shelfmap',m);
-    MG.shelf='';mangaPage();
+    if(x)showModal('Delete this library?',`"${esc(x.name)}" is removed. Its manga move to Folder 1.`,'Delete',()=>{
+      ls.set('amlq-manga-shelves',mgShelves().filter(y=>y.id!==x.id));
+      const m=mgShelfMap();for(const k in m)if(m[k]===x.id)delete m[k];ls.set('amlq-manga-shelfmap',m);
+      MG.shelf='';mangaPage();
+    },true);
   }
   else if(a==='mg-sort'){MG.sort=MG.sort==='desc'?'asc':'desc';mgLoadChapters()}
   else if(a==='mg-read'){mgOpenChapter(+v)}
@@ -25726,7 +25737,7 @@ function chessAction(a,b){
   if(a==='ch-setup'&&st.online)return chOnlineEnd();
   if(a==='ch-online-link')return chOnlineCreate('','');
   if(a==='ch-copy-link'&&st.online){navigator.clipboard?.writeText(chLink(st.online.id));b.textContent='✓ Copied';return}
-  if(a==='ch-setup'){if(live&&!confirm('End this game? Your moves will not be saved.'))return;chNew(st.mode,st.level);return chessPage()}
+  if(a==='ch-setup'){const again=()=>{chNew(st.mode,st.level);chessPage()};if(live)return showModal('End this game?','Your moves will not be saved.','End game',again,true);return again()}
   if(a==='ch-new')return fresh(st.mode,st.level,true);
   if(a==='ch-mode'){return fresh(['2p','online'].includes(b.dataset.v)?b.dataset.v:'ai',st.level)}
   if(a==='ch-level'){return fresh('ai',+b.dataset.v||2)}
@@ -25744,7 +25755,7 @@ function chessAction(a,b){
   }
   if(a==='ch-sound'){const on=b.dataset.v==='on';localStorage.setItem(CH_SOUND_KEY,JSON.stringify(on));if(on)chSound('move');return chessPage()}
   if(a==='ch-theme'){if(CH_THEMES[b.dataset.v])localStorage.setItem(CH_THEME_KEY,JSON.stringify(b.dataset.v));return chessPage()}
-  if(a==='ch-brain-reset'){if(confirm('Reset what the learning computer has learned?')){localStorage.removeItem(CH_BRAIN_KEY)}return chessPage()}
+  if(a==='ch-brain-reset'){return showModal('Reset the learning computer?','It forgets everything it has learned from your games.','Reset',()=>{localStorage.removeItem(CH_BRAIN_KEY);chessPage()},true)}
   if(a==='ch-sq')chSelectSquare(st,+b.dataset.v);
 }
 function chMarks(marks,flip){
@@ -26578,10 +26589,12 @@ function watchLiveDialog(host,resume){
   if(!host&&!resume)watchResumeState(session.owner,null);
   const requestClose=()=>{
     const connected=session.channel?.readyState==='open';
-    if(host||!connected||confirm('Leave Live Watch? Playback will stop. You can reconnect while the laptop stays available.')){
+    const leave=()=>{
       watchLiveClose(session);
       if(!host&&VIEW==='bonus-quiz'&&SWF_TAB==='folder')smartWatchPage();
-    }
+    };
+    if(host||!connected)leave();
+    else showModal('Leave Live Watch?','Playback will stop. You can connect again while the laptop stays on.','Leave',leave,true,null,'Stay');
   };
   dialog.querySelector('#watch-live-exit').onclick=requestClose;
   dialog.addEventListener('cancel',event=>{event.preventDefault();if(!session.closePlayerLayer?.())requestClose()});
@@ -29625,7 +29638,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=468; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=469; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -30716,17 +30729,14 @@ function ovWeekOffLabel(w){
   return Object.prototype.hasOwnProperty.call(m,String(w))?String(m[String(w)]||'Off Week'):'';
 }
 function ovToggleOffWeek(w){
-  const m={...ovOffWeeks()},k=String(w);
-  if(Object.prototype.hasOwnProperty.call(m,k)){
-    delete m[k];
-  }else{
-    const lbl=prompt(`Mark Week ${w} as an Off Week (no school).\nOptional label (e.g. Open House, HBL, Term Break):`,w===12?'Open House':'Off Week');
-    if(lbl===null)return;
-    m[k]=lbl.trim()||'Off Week';
-  }
-  ls.set(OV_OFF_WKS_KEY,m);
-  if(VIEW==='timetable')timetablePage();
-  else if(VIEW==='overview')overviewPage();
+  const k=String(w),save=label=>{
+    const m={...ovOffWeeks()};if(label)m[k]=label;else delete m[k];
+    ls.set(OV_OFF_WKS_KEY,m);
+    if(VIEW==='timetable')timetablePage();
+    else if(VIEW==='overview')overviewPage();
+  };
+  if(Object.prototype.hasOwnProperty.call(ovOffWeeks(),k))return save('');
+  askText(`No school in week ${w}?`,'Why (for example Open House, HBL, Term Break)',w===12?'Open House':'Off Week','Mark as off',save,'Off Week');
 }
 const OV_MOD_DAY={AML:0,ADL:0,DAAPEM:0,AIM:1,PCS2:1,EGX:1,DBBD:2,RR:2,MLO:3};
 const OV_CLASSES=[
@@ -31120,7 +31130,7 @@ function ttEditClasses(list,note=''){
   const D=['Monday','Tuesday','Wednesday','Thursday','Friday'];
   const row=(c,i)=>`<div class="tt-erow" data-i="${i}"><select data-k="day" aria-label="Day">${D.map((d,k)=>`<option value="${k+1}"${c.day===k+1?' selected':''}>${d}</option>`).join('')}</select><input type="time" data-k="a" value="${esc(c.a)}" aria-label="Start time"><input type="time" data-k="b" value="${esc(c.b)}" aria-label="End time"><input type="text" data-k="mod" maxlength="32" value="${esc(c.mod||'')}" placeholder="Module, e.g. ST0502" aria-label="Module"><input type="text" data-k="loc" maxlength="60" value="${esc(c.loc||'')}" placeholder="Room" aria-label="Room"><input type="text" data-k="kind" maxlength="60" value="${esc(c.kind||'')}" placeholder="Type, e.g. Lab" aria-label="Type"><button type="button" class="ov-ic chip" data-e="del" aria-label="Remove this class" title="Remove">✕</button></div>`;
   const draw=()=>{bd.innerHTML=`<div class="ov-mcard tt-ecard" role="dialog" aria-modal="true" aria-label="Your classes"><div class="ov-mhead"><h3>Your classes</h3><button type="button" class="ov-mx" data-e="close" aria-label="Close">✕</button></div>${note?`<p class="mut" style="margin:0">${esc(note)}</p>`:''}<div class="tt-erows">${rows.map(row).join('')}</div><div><button type="button" class="chip" data-e="add">＋ Add class</button></div><p class="mut" role="alert" style="margin:0"${msg?'':' hidden'}>${esc(msg)}</p><div class="ov-mfoot"><span></span><div class="ov-mfoot-r"><button type="button" class="btn alt" data-e="close">Cancel</button><button type="button" class="btn" data-e="save">Save classes</button></div></div></div>`};
-  const close=()=>{bd.remove();document.removeEventListener('keydown',key)},ask=()=>{if(!dirty||confirm('Close without saving your classes?'))close()},key=e=>{if(e.key==='Escape')ask()};
+  const close=()=>{bd.remove();document.removeEventListener('keydown',key)},ask=()=>{if(!dirty)close();else showModal('Close without saving?','The changes to your classes will be lost.','Close',close,true,null,'Keep editing')},key=e=>{if(e.key==='Escape'&&!MODAL)ask()};
   bd.addEventListener('input',e=>{const r=e.target.closest('[data-i]'),k=e.target.dataset.k;if(!r||!k)return;dirty=true;rows[+r.dataset.i][k]=k==='day'?+e.target.value:e.target.value});
   bd.addEventListener('click',e=>{
     if(e.target===bd)return ask();
@@ -32198,7 +32208,7 @@ function ovDetailPage(id,pid,from){
       <div class="ov-det-meta">
         <div class="ov-det-box"><small>Date</small><b>${esc(fullDate)}</b>${isSunDue?'<small>Due Sun 23:59 · refer to PDF</small>':''}</div>
         <div class="ov-det-box"><small>${k==='test'?'Test details':'Category'}</small><b>${esc(testBits.length?testBits.join(' · '):OV_KINDS[k])}</b></div>
-        <div class="ov-det-box"><small>${isSunDue?'Submission / Online':'Class slot'}</small><b>${isSunDue?'Online · Sun 23:59':cls?`${esc(cls.dayLabel)} · ${esc(ovFmtTimeRange(cls.time,TT.use24))}`:'—'}</b>${!isSunDue&&cls?`<small>${esc(cls.loc)}${cls.lec?' · '+esc(cls.lec):''}</small>`:''}</div>
+        ${NEW_DESIGN&&!isSunDue&&!cls?'':`<div class="ov-det-box"><small>${isSunDue?'Submission / Online':'Class slot'}</small><b>${isSunDue?'Online · Sun 23:59':cls?`${esc(cls.dayLabel)} · ${esc(ovFmtTimeRange(cls.time,TT.use24))}`:'—'}</b>${!isSunDue&&cls?`<small>${esc(cls.loc)}${cls.lec?' · '+esc(cls.lec):''}</small>`:''}</div>`}
       </div>
     </section>
     <div class="ov-det-grid" style="margin-top:0">
@@ -32254,11 +32264,11 @@ function ovDetailPage(id,pid,from){
     else if(act==='edit'){
       ovCloseDetailModal();
       ovEditEvent(e,usePid,true);
-    }else if(act==='del'){
+    }else if(act==='del')showModal('Delete this date?',`${esc(e.title)} · ${esc(ovNice(e.date))}. This cannot be undone.`,'Delete',()=>{
       ovSaveProj(usePid,ovLoadProj(usePid).filter(x=>x.id!==useId));
       ovCloseDetailModal();
       if(VIEW==='timetable'){TT.msg='Deleted event.';timetablePage()}else{OV.msg='Deleted event.';overviewPage()}
-    }
+    },true);
   });
   const onKey=ev2=>{if(ev2.key==='Escape'){ovCloseDetailModal();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
@@ -34972,7 +34982,7 @@ async function fxDoRename(oldPath,newPath,isDir){
 }
 
 function fxConfirmDelete(path,isDir){
-  showModal(`Delete ${isDir?'folder':'file'}?`,`"${path}" will be permanently deleted${isDir?' along with all files inside it':''}.`,'Delete',async()=>{
+  showModal(`Delete ${isDir?'folder':'file'}?`,`"${esc(path)}" will be permanently deleted${isDir?' along with all files inside it':''}.`,'Delete',async()=>{
     try{
       await FX.src.remove(path,isDir);
       if(FX.sel===path||(isDir&&FX.sel.startsWith(path+'/'))){FX.sel='';FX.draft=null}
@@ -35116,7 +35126,7 @@ async function fxAction(a,b){
   if(a==='fx-quiz'){
     try{
       const f=await FX.src.file(p),text=await f.text(),file=fxBase(p);
-      showModal('Make a quiz from this note?',`Create quiz questions from "${file}" in ${PROJ?`"${PROJ.name}"`:'a new project'}.`,'Make quiz',()=>{
+      showModal('Make a quiz from this note?',`Create quiz questions from "${esc(file)}" in ${PROJ?`"${esc(PROJ.name)}"`:'a new project'}.`,'Make quiz',()=>{
         NPT=PROJ?PROJ.id:null;NPFORM=!PROJ;MAN=null;EDP=null;NPSEL=[new File([text],file,{type:'text/markdown'})];
         NPMSG='';NP_METHOD='';NPNAME=file.replace(/\.md$/i,'');NPFOCUS='';NPRETRY=false;
         projects();window.scrollTo(0,0);
@@ -35415,7 +35425,7 @@ async function obsidianAction(action,path){
     const targetName=PROJ?`"${PROJ.name}"`:'a new project';
     showModal(
       'Make a quiz from this note?',
-      `This will leave Obsidian and open the quiz builder using "${file}" in ${targetName}.`,
+      `This will leave Obsidian and open the quiz builder using "${esc(file)}" in ${esc(targetName)}.`,
       'Make quiz',
       ()=>{
         document.querySelectorAll('.obs-pop-bd').forEach(el=>el.remove());
@@ -38486,7 +38496,7 @@ async function autoBakAction(ymd,mode){
     const rec=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').get(ymd);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});
     if(!rec||!rec.payload)return;
     if(mode==='dl'){saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify(rec.payload),'application/json','Backup export');return}
-    if(mode==='rest'&&confirm('Restore your backup from '+ymd+'? Current local data will be replaced.')){restore(rec.payload)}
+    if(mode==='rest')showModal('Restore this backup?','Your data from '+esc(ymd)+' replaces what is on this device now.','Restore',()=>restore(rec.payload),true);
   }catch{}
 }
 setTimeout(()=>{void runDailyAutoBackup(false)},5500);
@@ -38728,10 +38738,21 @@ function openPrivacyPolicy(topic){
 }
 function showModal(title,body,okText,onOk,bad,alternate,cancelText='Cancel'){
   closeModal();MODAL=document.createElement('div');MODAL.className='modal';MODAL.setAttribute('role','dialog');MODAL.setAttribute('aria-modal','true');
-  MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:8px">${esc(title)}</h3><p style="margin:0 0 16px">${body}</p><div class="row" style="justify-content:flex-end"><button class="btn alt" data-m="no">${esc(cancelText)}</button>${alternate?`<button class="btn ${bad?'bad':''}" data-m="alternate">${esc(alternate.label)}</button>`:''}<button class="btn ${bad?'bad':''}" data-m="ok">${esc(okText)}</button></div></div>`;
+  MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:8px">${esc(title)}</h3><p style="margin:0 0 16px">${body}</p><div class="row" style="justify-content:flex-end">${cancelText?`<button class="btn alt" data-m="no">${esc(cancelText)}</button>`:''}${alternate?`<button class="btn ${bad?'bad':''}" data-m="alternate">${esc(alternate.label)}</button>`:''}<button class="btn ${bad?'bad':''}" data-m="ok">${esc(okText)}</button></div></div>`;
   MODAL.addEventListener('click',e=>{const action=e.target.closest('[data-m]')?.dataset.m;if(e.target===MODAL||action==='no')return closeModal();if(action==='ok'||action==='alternate'){closeModal();if(action==='ok')onOk();else alternate.run()}});
-  document.body.appendChild(MODAL);MODAL.querySelector(bad?'[data-m=no]':'[data-m=ok]').focus();
+  /* above an open window of the browser's own kind; when that window closes first, the question stays */
+  const m=MODAL,over=[...document.querySelectorAll('dialog:modal')].pop();(over||document.body).appendChild(m);
+  over?.addEventListener('close',()=>{if(MODAL===m)document.body.append(m)},{once:true});
+  MODAL.querySelector(bad?'[data-m=no]':'[data-m=ok]').focus();
 }
+/* one line of text in our own box, never the browser's grey one. An empty answer goes to onOk only when `blank` is given */
+function askText(title,label,value,okText,onOk,blank=null,max=40){
+  let val=String(value||'');
+  showModal(title,`<label class="ask-text">${esc(label)}<input type="text" id="ask-in" maxlength="${max}" autocomplete="off" value="${esc(val)}"></label>`,okText,()=>{const v=val.trim();if(v)onOk(v);else if(blank!==null)onOk(blank)});
+  const m=MODAL,i=m.querySelector('#ask-in');i.oninput=()=>{val=i.value};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();m.querySelector('[data-m=ok]').click()}};
+  i.focus();i.select();
+}
+function tellUser(title,text,then){showModal(title,esc(text),'OK',()=>then?.(),false,null,'')}
 let STARTMSG='';
 function quizSetSummary(){
   const m=CFG.mix&&mixTotal(CFG.mix)?Object.entries(CFG.mix).filter(([,n])=>n).map(([t,n])=>n+' '+(MIX_TYPES[t]||t).toLowerCase()).join(', '):(CFG.n==='all'?'All':CFG.n||20)+' questions';
@@ -41024,6 +41045,10 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'Phone and laptop: a change on one device shows on the other by itself, and an open game no longer saves an old copy over the new one',
+    'Notes: a long note keeps every word, and the note window has clear Done and Edit buttons',
+    'Timetable: easier to read on a phone, and deleting a test or project now asks first',
+    'Questions like Delete or Rename now open in our own box everywhere, not a grey browser box',
     'Pocket TCG fits a phone better: decks, deck checks and Battle are easier to read',
     'Projects has search and alerts at the top',
     'Starting a quiz no longer says the number of questions twice',
@@ -41524,12 +41549,12 @@ function lazyPage(file,ver,mount){
   s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',1,'dailyReadMount')};
-window.dancePage=()=>{VIEW='dance';lazyPage('dance',1,'danceMount')};
-window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',2,'animeListMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',2,'dailyReadMount')};
+window.dancePage=()=>{VIEW='dance';lazyPage('dance',2,'danceMount')};
+window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',3,'animeListMount')};
 /* My List also counts what is read in Manga and watched in Anime. Its file is only loaded when there is something to count */
 let listCode=null;
-const loadListCode=()=>window.mediaTrack?Promise.resolve():listCode||(listCode=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./frontend/js/anime-list.js?v=2';s.onload=ok;s.onerror=()=>{listCode=null;s.remove();no()};document.head.append(s)}));
+const loadListCode=()=>window.mediaTrack?Promise.resolve():listCode||(listCode=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./frontend/js/anime-list.js?v=3';s.onload=ok;s.onerror=()=>{listCode=null;s.remove();no()};document.head.append(s)}));
 const trackMedia=(kind,item,num)=>loadListCode().then(()=>window.mediaTrack(kind,item,num)).catch(()=>null);
 function openMyList(kind,link){window.MEDIA_KIND=kind;window.MEDIA_LINK=!!link;openNavPage('anime-list')}
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
@@ -43075,8 +43100,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(signedUser())home();else gate();
   }
   else if(a==='live-next'||a==='live-answer'||a==='live-reveal')liveRoomAction(a.slice(5),Number(b.dataset.choice));
-  else if(a==='live-end'&&liveGame?.room){if(confirm('End this game for everyone?'))liveRoomAction('end')}
-  else if(a==='live-leave'&&liveGame){if(!confirm('Leave this game?'))return;const g=GUEST;closeLiveGame();if(g)guestStart('');else home()}
+  else if(a==='live-end'&&liveGame?.room){showModal('End this game for everyone?','','End game',()=>liveRoomAction('end'),true)}
+  else if(a==='live-leave'&&liveGame){showModal('Leave this game?','','Leave',()=>{const g=GUEST;closeLiveGame();if(g)guestStart('');else home()},true,null,'Stay')}
   else if(a==='live-anime'){stopSongPreview();openLiveGame('','anime')}
   else if(a==='live-copy'&&liveGame?.room){
     navigator.clipboard?.writeText(liveGame.code).then(()=>{if(liveGame?.room){liveGame.status='Join code copied.';drawLiveGame()}}).catch(()=>{});
@@ -43361,7 +43386,7 @@ document.addEventListener('keydown',e=>{
     if(i>=0&&opts[i]){e.preventDefault();opts[i].click();return}
     if(e.key==='Enter'&&(e.target===document.body||e.target===app)){const b=[...app.querySelectorAll('button')].find(b=>!b.disabled&&/^(Check answer|Check code|Next|See results|Finish)/.test(b.textContent.trim()));if(b){e.preventDefault();b.click();return}}
   }
-  if(MODAL&&e.key==='Escape'){closeModal();return}
+  if(MODAL&&e.key==='Escape'){e.stopImmediatePropagation();closeModal();return}
   if(e.key==='Escape'&&document.querySelector('#calc-panel:not([hidden])')){closeCalculator(true);return}
   if(CHATOPEN&&e.key==='Escape'){chatClose();return}
   if(e.target.closest?.('#calc-panel,#chatpanel')||e.ctrlKey||e.metaKey||e.altKey||String(window.getSelection()))return;
@@ -43387,7 +43412,9 @@ const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:fals
 const CDB={on:false,col:null,busy:false,first:true,unsub:null};
 /* Logs and lists that can be fetched again stay on the device: syncing them wasted the free daily database limit. */
 const SYNC_LOCAL=['amlq-est','amlq-flash','amlq-chatpos','amlq-debug-log-v1','amlq-debug-log-ver','amlq-kk-shelves','amlq-mg-covers','amlq-tcgdex-sets-v1','amlq-guide-step'];
-const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!SYNC_LOCAL.includes(k)&&
+/* Things that belong to one device: where you dragged a button, menu width, folders linked on this laptop, sound delay, open files. */
+const SYNC_DEVICE=/^amlq-(?:pos-|nav-w$|nav-collapsed$|music-pos$|music-bar-(?:pct|lock)$|chat-layout$|chatpos-new$|lf-|tk-syncdir:|tk-syncat:|tk-mapzoom$|rh-off|push-last$|obs-dirs$|fx-tabs$|settab$|tcg-room$|tcg-match$|just-updated$|swf-)/;
+const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!SYNC_LOCAL.includes(k)&&!SYNC_DEVICE.test(k)&&
   (!k.startsWith(MG_OTHER_DATA_PREFIX)||(!CDB.on&&SY.user&&!SY.user.isAnonymous&&mgOtherAccountDataKey(k,SY.user.uid)));
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
 /* What the server already has: {id:{t,h,del}}. Lets a page load read only the items changed since the last visit. */
@@ -43514,6 +43541,7 @@ function syncApply(id,d){
 function syncRefresh(ch){
   if(!ch.length)return;
   const has=k=>ch.includes(k);
+  dispatchEvent(new CustomEvent('lil-sync',{detail:ch})); // games and tools that keep their data in memory read it again, so an old copy is never saved over the new one
   const projectChanged=has('proj')||has(TK_KEY)||ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets'));
   if(projectChanged&&ovRecoverOrphanProjects()&&!has('proj'))ch.push('proj');
   const inStudy=['quiz','result','review'].includes(VIEW);
@@ -43538,14 +43566,45 @@ function syncRefresh(ch){
   if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
   if(has(THEME_KEY)||has(THEME_MODE))applyTheme();
   if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();
+  syncDraw(ch);
+}
+/* Draw the open page again. Waits while you type or the tab is hidden, so nothing you typed is lost. */
+let syncWait=null,syncTick=0;
+const syncBusy=()=>{const a=document.activeElement;return document.hidden||!!a&&app.contains(a)&&(a.isContentEditable||a.matches('textarea,select,input:not([type=checkbox],[type=radio],[type=button],[type=range],[type=file])'))};
+const syncLater=()=>setTimeout(()=>{if(syncWait)syncDraw([])},300);
+document.addEventListener('focusout',syncLater);document.addEventListener('visibilitychange',syncLater);
+function syncDraw(more){
+  const all=new Set([...(syncWait||[]),...more]);
+  if(syncBusy()){syncWait=all;clearTimeout(syncTick);if(!document.hidden)syncTick=setTimeout(syncLater,3000);return}
+  syncWait=null;
+  const ch=[...all],has=k=>all.has(k),y=scrollY,at=VIEW;
+  const projectChanged=has('proj')||has(TK_KEY)||ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets'));
+  const dayChanged=projectChanged||has(NT_KEY)||has(OV_CLASSES_KEY)||has(OV_OFF_WKS_KEY)||has('amlq-notif-log');
+  if((has('amlq-nav-layout')||has('amlq-mobile-nav'))&&!NAV_ED.on)navRender();
+  if(dayChanged){ntRefreshBell();if(NEW_DESIGN)ndNavCount()}
   if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
   else if(VIEW==='manga'&&!MG.cur&&!MG.reader&&!MG.shelfEdit&&!MODAL&&
     (MG.tab==='library'||MG.tab==='activity')&&ch.some(k=>
       [MG_LIB_KEY,MG_PROG_KEY,'amlq-manga-shelves','amlq-manga-shelfmap'].includes(k)||mgOtherAccountDataKey(k,SY.user?.uid)))mangaPage();
-  else if(VIEW==='overview'&&(projectChanged||ch.some(key=>key.endsWith(':test-date'))))overviewPage();
-  else if(VIEW==='timetable'&&projectChanged&&!TT.form&&!OV.imp)timetablePage();
+  else if(VIEW==='overview'&&(dayChanged||ch.some(key=>/:(?:test-date|p)$/.test(key))))overviewPage();
+  else if(VIEW==='timetable'&&dayChanged&&!TT.form&&!OV.imp)timetablePage();
+  else if(VIEW==='note'&&dayChanged)notePage();
+  else if(VIEW==='start'&&(dayChanged||has(COINS)))startPage();
+  else dispatchEvent(new CustomEvent('lil-sync-draw',{detail:{keys:ch,view:VIEW}}));
+  if(VIEW===at&&Math.abs(scrollY-y)>2)scrollTo(0,y);
 }
+/* The same site open in two tabs: take over what the other tab saved. */
+const tabKeys=new Set();let tabTimer=0;
+addEventListener('storage',e=>{
+  if(e.storageArea!==localStorage||!e.key||e.key===AKEY||!/^amlq-(?!sync)/.test(e.key))return;
+  tabKeys.add(e.key);clearTimeout(tabTimer);
+  tabTimer=setTimeout(()=>{
+    const c=[...tabKeys];tabKeys.clear();
+    if(c.includes(PKEY)){PROJS.splice(0,PROJS.length,...lsr(PKEY,[]).filter(p=>p?.id));c.push('proj')}
+    syncRefresh(c);
+  },400);
+});
 async function syncStart(){
   const user=SY.user;
   if(!user)return;
@@ -43918,7 +43977,7 @@ async function syncDeleteAccount(){
   try{await storyEraseArt(user.uid)}catch{}
   try{localStorage.removeItem(storyKey(user.uid));wipeLocal()}catch{}
   try{ls.del(SON);ls.del('amlq-last-email');rawSet(SUID,'""')}catch{}
-  alert('Your account and saved data were deleted.');location.reload();
+  tellUser('Account deleted','Your account and saved data were deleted.',()=>location.reload());setTimeout(()=>location.reload(),8000);
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);ls.del(APP_REG_CACHE);try{rawSet(SUID,'""')}catch{}await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 /*@file frontend/pages/admin/admin.js*/
@@ -45083,6 +45142,8 @@ function enterApp(){
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
 /*@file frontend/pages/notes/notes.js*/
 /* ---------- Today/Tomorrow Notes, To-Dos & Reminder Notifications (NT) ---------- */
+/* a long note keeps a short title; the whole text goes into its details, so no word is lost */
+const ntTitleFit=t=>{if(t.length<=160)return [t,''];const c=t.slice(0,150),i=c.lastIndexOf(' ');return [c.slice(0,i>90?i:150)+'…',t]};
 const NT_KEY='amlq-daily-notes',NT_LOG_KEY='amlq-notif-log',NT_TT_LINK_KEY='amlq-nt-tt-link',NT_TT_SEEN_KEY='amlq-nt-tt-seen';
 const ntTodayIso=()=>ovIso(new Date());
 const ntTmrIso=()=>{const d=new Date();d.setDate(d.getDate()+1);return ovIso(d)};
@@ -45091,7 +45152,7 @@ let NT_AI_DIR=null,NT_AI_DIR_NAME='';
 function ntAiDirDB(){return new Promise((res,rej)=>{const r=indexedDB.open('lockinlah-note-sync-dir',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('h'))r.result.createObjectStore('h')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function ntLoadAiDir(){try{const db=await ntAiDirDB();const h=await new Promise((res,rej)=>{const tx=db.transaction('h','readonly');const req=tx.objectStore('h').get('dir');req.onsuccess=()=>res(req.result||null);req.onerror=()=>rej(req.error)});if(h){NT_AI_DIR=h;NT_AI_DIR_NAME=h.name||'docs'}}catch{}}
 async function ntPickAiDir(){
-  if(!window.showDirectoryPicker){alert('Folder auto-sync requires Chrome or Edge on desktop.');return}
+  if(!window.showDirectoryPicker){tellUser('Not in this browser','Saving notes to a folder needs Chrome or Edge on a laptop.');return}
   try{
     const h=await window.showDirectoryPicker({mode:'readwrite'});
     NT_AI_DIR=h;NT_AI_DIR_NAME=h.name||'docs';
@@ -45904,7 +45965,7 @@ function ntRedraw(){
 }
 function ntConfirmDel(id,onDone){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
-  showModal('Delete note?',`Delete "${it.text}"? This cannot be undone.`,'Delete',()=>{
+  showModal('Delete note?',`Delete "${esc(it.text)}"? This cannot be undone.`,'Delete',()=>{
     ntSave(ntLoad().filter(x=>x.id!==id));
     if(onDone)onDone();
     ntRedraw();
@@ -45915,7 +45976,7 @@ function ntConfirmToggle(id,nextDone,onDone){
   const markDone=nextDone==null?!it.done:!!nextDone;
   showModal(
     markDone?'Mark note as done?':'Restore note to pending?',
-    markDone?`Mark "${it.text}" as done? It will move to History.`:`Move "${it.text}" back to active notes?`,
+    markDone?`Mark "${esc(it.text)}" as done? It will move to ${NEW_DESIGN?'Done':'History'}.`:`Move "${esc(it.text)}" back to active notes?`,
     markDone?'Mark done':'Restore',
     ()=>{
       ntSave(ntLoad().map(x=>x.id===id?{...x,done:markDone,doneAt:markDone?Date.now():0}:x));
@@ -45994,13 +46055,13 @@ function ntOpenDetailModal(id){
   const clkSvg='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   bd.innerHTML=`<div class="ov-mcard nt-modal" role="dialog" aria-modal="true" aria-label="Note details">
     <div class="ov-mhead">
-      <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${noteSvg}</span><span>Note details</span></h3>
+      <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${noteSvg}</span><span>${NEW_DESIGN?'Note':'Note details'}</span></h3>
       <button type="button" class="ov-mx" data-nd="close" aria-label="Close">✕</button>
     </div>
     <div style="display:grid;gap:10px">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
         <b style="font-size:17px;line-height:1.35;overflow-wrap:anywhere">${esc(it.text)}</b>
-        <span class="nt-tag" style="flex:none;${it.done?'background:var(--okz);color:var(--ok)':''}">${it.done?'✓ Done':'Pending'}</span>
+        ${it.done?'<span class="nt-tag" style="flex:none;background:var(--okz);color:var(--ok)">✓ Done</span>':NEW_DESIGN?'':'<span class="nt-tag" style="flex:none">Pending</span>'}
       </div>
       ${it.day||it.time?`<div class="nt-det-meta">
         ${it.day?`<span>${ic('calendar')} ${esc(fmtDay(it.day))}</span>`:''}
@@ -46009,15 +46070,15 @@ function ntOpenDetailModal(id){
       </div>`:''}
     </div>
     ${ntKeysHTML()}
-    ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:refs.length?'':'<p class="mut" style="margin:0;font-size:13px;padding:12px;border-radius:10px;border:1px dashed var(--line);text-align:center">No details yet.</p>'}
+    ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:refs.length?'':'<button type="button" class="nt-nodet" data-nd="edit">Add details or a picture</button>'}
     ${refs.length?`<section aria-label="Images"><h4 class="nt-ed-lbl">Images</h4><div class="nt-images" aria-live="polite">Loading images…</div></section>`:''}
     <div class="ov-mfoot">
       <div class="row" style="gap:6px;align-items:center">
         <button type="button" class="btn alt nt-ic" style="color:var(--no)" data-nd="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>
       </div>
       <div class="ov-mfoot-r">
-        <button type="button" class="btn alt nt-ic" style="${it.done?'background:var(--okz);border-color:var(--ok);color:var(--ok)':''}" data-nd="toggle" title="${it.done?'Mark pending':'Mark done'}" aria-label="${it.done?'Mark pending':'Mark done'}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></button>
-        <button type="button" class="btn nt-ic" data-nd="edit" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
+        <button type="button" class="btn alt" data-nd="toggle"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg> ${it.done?"Put back":"Done"}</button>
+        <button type="button" class="btn" data-nd="edit">${ic('pencil')} Edit</button>
       </div>
     </div>
   </div>`;
@@ -46376,8 +46437,8 @@ function notePage(){
   });
   app.querySelector('#np-form')?.addEventListener('submit',ev=>{
     ev.preventDefault();
-    const txt=(document.getElementById('np-text')?.value||'').trim().slice(0,160);if(!txt)return;
-    const desc=(document.getElementById('np-desc')?.value||'').trim().slice(0,1500);
+    const [txt,long]=ntTitleFit((document.getElementById('np-text')?.value||'').trim());if(!txt)return;
+    const desc=[long,(document.getElementById('np-desc')?.value||'').trim()].filter(Boolean).join('\n\n').slice(0,1500);
     const list=ntLoad();
     list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,desc,day:NT_PAGE.noDate&&!NT_PAGE.time?'':NT_PAGE.date,time:NT_PAGE.time||'',kind:'todo',done:false,notified:false,createdAt:Date.now()});
     ntSave(list);
@@ -46405,10 +46466,7 @@ function notePage(){
     if(act==='open-ev'&&v){const [pid,eid]=v.split('|');if(eid&&typeof ovDetailPage==='function')ovDetailPage(eid,pid||'',VIEW);return}
     if(act==='history'){NT_PAGE.showHistory=!NT_PAGE.showHistory;notePage();return}
     if(act==='clear-hist'){
-      if(confirm('Clear all completed and past notes from History?')){
-        ntSave(ntLoad().filter(x=>!x.done));
-        notePage();
-      }
+      showModal('Clear finished notes?','All finished notes are deleted. This cannot be undone.','Clear all',()=>{ntSave(ntLoad().filter(x=>!x.done));notePage()},true);
       return;
     }
     if(act==='toggle-desc'){NT_PAGE.showDesc=!NT_PAGE.showDesc;notePage();return}
@@ -47386,9 +47444,9 @@ function ndNoteWhen(text){
   if(!day)take(/\s(?:on\s+|by\s+)?(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?=[\s,.])/i,m=>{const mo='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase())/3,d=new Date(now.getFullYear(),mo,+m[1]);if(d.getDate()!==+m[1])return false;if(ovIso(d)<ovIso(now))d.setFullYear(d.getFullYear()+1);day=ovIso(d)});
   if(!day)take(/\s(?:on\s+|by\s+|this\s+|next\s+)?(mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?(?=[\s,.])/i,m=>{const k=['sun','mon','tue','wed','thu','fri','sat'].indexOf(m[1].toLowerCase());day=plus((k-now.getDay()+7)%7||7)});
   if(time&&!day)day=time>String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')?plus(0):plus(1);
-  t=t.replace(/\s+/g,' ').trim().replace(/[\s,]+$/,'');return {text:(t||text).slice(0,160),day,time};
+  t=t.replace(/\s+/g,' ').trim().replace(/[\s,]+$/,'');return {text:t||text,day,time};
 }
-function ndNoteAdd({text,day,time,desc=''}){const list=ntLoad();list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,desc,day,time,kind:'todo',done:false,notified:false,createdAt:Date.now()});ntSave(list)}
+function ndNoteAdd({text,day,time,desc=''}){const list=ntLoad(),long=ntTitleFit(text);text=long[0];desc=desc||long[1].slice(0,1500);list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,desc,day,time,kind:'todo',done:false,notified:false,createdAt:Date.now()});ntSave(list)}
 
 /* ---------- Quiz ---------- */
 const ndQuestions=()=>{const codes=new Set(quizTopics().map(([c])=>c));return B.filter(q=>!q.g&&codes.has(q.l))};
@@ -47440,6 +47498,7 @@ function ndNotes(){
     const ref=li.querySelector('[data-np=open-ev]')?.dataset.v,e=ref&&up.find(v=>(v._pid||'')+'|'+(v.id||'')===ref),day=x?x.day:e?.date||'';
     const g=!day?'No date':day<tod?'Late':day===tod?'Today':'Coming up';
     li.classList.toggle('late',g==='Late');
+    if(!x)li.insertAdjacentHTML('afterbegin',`<span class="d2-cal" title="From your timetable">${ic('calendar')}</span>`);
     const tag=x?ndModule(x.text):e?ndBook(e._projectId||e._pid,e._pname):'',b=li.querySelector('.nt-row-b'),sm=b.querySelector('small'),n=x?ntImageRefs(x).length:0;
     if(sm)sm.textContent=[n&&`${n} picture${n===1?'':'s'}`,ndWhen(day,x?.time)].filter(Boolean).join(' · ');if(tag)sm?.insertAdjacentHTML('beforebegin',ndTag(tag));
     G[g].push([day+(x?.time||''),li]);
@@ -47462,7 +47521,12 @@ function ndTimetable(){
   const head=app.querySelector('.dashboard-head'),tabs=app.querySelector('.set-tabs'),sem=tabs?.querySelector('[data-v=sem]');
   if(sem)sem.textContent='Tests and projects';
   const t=app.querySelector('.sem-bar b');if(t)t.textContent=t.textContent.replace(/^Test\/Project · /,'');
-  if(tabs&&head?.contains(tabs))head.after(tabs);
+  if(tabs&&head?.contains(tabs)){
+    const bar=ndEl('div','d2-tabrow'),add=head.querySelector('[data-a=tt-new]'),more=head.querySelector('details.xio');
+    head.after(bar);bar.append(tabs);if(mobileNav.matches)bar.append(...[add,more].filter(Boolean));
+  }
+  const cb=app.querySelector('.sem-bar:not(:has(.sem-view-acts))');if(cb){if(app.querySelector('.tt-none'))cb.remove();else{cb.classList.add('d2-clsbar');cb.querySelector('[data-a=tt-settings]')?.remove()}}
+  for(const li of app.querySelectorAll('.ov-list>li')){const m=ndModule(li.querySelector('.ov-title-tx')?.textContent);if(m)li.style.cssText+=';'+m}
   const lf=app.querySelector('.lf-bar'),panel=app.querySelector('.lf-panel');
   if(lf){const f=ndEl('div','d2-folds');f.append(ndFold('ttf','Timetable folder',LF.ttName?esc(LF.ttName):'Not linked',[lf,panel],!!panel));app.append(f)}
   ndClasses(app);
@@ -48213,24 +48277,24 @@ if(!GATE)enterApp();
 <script src="./frontend/js/sg-mrt.js?v=12" defer></script>
 <script src="./frontend/js/guitar-chords.js?v=5" defer></script>
 <script src="./frontend/js/chess-3d-view.js?v=7" defer></script>
-<script src="./frontend/js/lang-learn.js?v=5" defer></script>
+<script src="./frontend/js/lang-learn.js?v=6" defer></script>
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
-<script src="./frontend/js/tcg-battle.js?v=6" defer></script>
-<script src="./frontend/js/poke-tcg.js?v=31" defer></script>
+<script src="./frontend/js/tcg-battle.js?v=7" defer></script>
+<script src="./frontend/js/poke-tcg.js?v=32" defer></script>
 <script src="./frontend/js/chess-4d.js?v=4" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=43" defer></script>
-<script src="./frontend/js/video-analyzer.js?v=19" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=44" defer></script>
+<script src="./frontend/js/video-analyzer.js?v=20" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
 <script src="./frontend/js/cam-kit.js?v=5" defer></script>
-<script src="./frontend/js/anime-jutsu.js?v=5" defer></script>
+<script src="./frontend/js/anime-jutsu.js?v=6" defer></script>
 <script src="./frontend/js/anime-face.js?v=5" defer></script>
 <script src="./frontend/js/photo-booth.js?v=2" defer></script>
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=5" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=9" defer></script>
-<script src="./frontend/js/ai-server.js?v=8" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=10" defer></script>
+<script src="./frontend/js/ai-server.js?v=9" defer></script>
 <script src="./frontend/js/ai-facts.js?v=2" defer></script>
 <script src="./frontend/js/sg-news.js?v=1" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
@@ -48238,8 +48302,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
 <script src="./frontend/js/revi-anime.js?v=5" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=33" defer></script>
-<script src="./frontend/js/daily-quiz.js?v=3" defer></script>
+<script src="./frontend/js/noema.js?v=34" defer></script>
+<script src="./frontend/js/daily-quiz.js?v=4" defer></script>
 <script src="./frontend/js/guide.js?v=3" defer></script>
 <script src="./frontend/js/site-debug.js?v=8" defer></script>
 </body>

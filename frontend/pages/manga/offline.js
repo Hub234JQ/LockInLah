@@ -33,21 +33,22 @@ async function mgDlDel(key){
   }catch{}
   const idx=mgDlIdx();delete idx[key];mgSaveDlIdx(idx);
 }
-async function mgDlClearAll(){
-  if(!confirm('Delete all offline downloaded manga chapters?'))return;
-  await Promise.all(Object.keys(mgDlIdx()).filter(mgDlVisible).map(mgDlDel));
-  if(VIEW==='manga')mangaPage();
+function mgDlClearAll(){
+  showModal('Delete every saved chapter?','All manga chapters saved on this device for offline reading are deleted.','Delete all',async()=>{
+    await Promise.all(Object.keys(mgDlIdx()).filter(mgDlVisible).map(mgDlDel));
+    if(VIEW==='manga')mangaPage();
+  },true);
 }
 async function mgDownloadChapter(chIdx){
   const m=MG.cur,ch=MG.chapters[chIdx];if(!m||!ch||!mgOtherItemAllowed(m))return;
   const k=mgDlKey(m.id,ch.id);
   if(MG_DL_BUSY[k]||MG_DL_JOBS.get(mgDlKey(m.id,''))?.running)return;
   if(mgDlIdx()[k]){
-    if(confirm('Remove offline copy of this chapter?')){await mgDlDel(k);if(VIEW==='manga')mangaPage()}
+    showModal('Remove the saved copy?','You can still read this chapter online.','Remove',async()=>{await mgDlDel(k);if(VIEW==='manga')mangaPage()},true);
     return;
   }
   try{await mgStoreChapter(m,ch)}
-  catch(e){alert('Offline download failed: '+(e.message||e))}
+  catch(e){tellUser('Not saved','The chapter could not be saved: '+(e.message||e))}
 }
 async function mgDownloadManga(){
   const m=MG.cur;

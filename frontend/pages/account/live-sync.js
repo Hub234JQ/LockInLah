@@ -13,7 +13,9 @@ const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:fals
 const CDB={on:false,col:null,busy:false,first:true,unsub:null};
 /* Logs and lists that can be fetched again stay on the device: syncing them wasted the free daily database limit. */
 const SYNC_LOCAL=['amlq-est','amlq-flash','amlq-chatpos','amlq-debug-log-v1','amlq-debug-log-ver','amlq-kk-shelves','amlq-mg-covers','amlq-tcgdex-sets-v1','amlq-guide-step'];
-const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!SYNC_LOCAL.includes(k)&&
+/* Things that belong to one device: where you dragged a button, menu width, folders linked on this laptop, sound delay, open files. */
+const SYNC_DEVICE=/^amlq-(?:pos-|nav-w$|nav-collapsed$|music-pos$|music-bar-(?:pct|lock)$|chat-layout$|chatpos-new$|lf-|tk-syncdir:|tk-syncat:|tk-mapzoom$|rh-off|push-last$|obs-dirs$|fx-tabs$|settab$|tcg-room$|tcg-match$|just-updated$|swf-)/;
+const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!SYNC_LOCAL.includes(k)&&!SYNC_DEVICE.test(k)&&
   (!k.startsWith(MG_OTHER_DATA_PREFIX)||(!CDB.on&&SY.user&&!SY.user.isAnonymous&&mgOtherAccountDataKey(k,SY.user.uid)));
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
 /* What the server already has: {id:{t,h,del}}. Lets a page load read only the items changed since the last visit. */
@@ -140,6 +142,7 @@ function syncApply(id,d){
 function syncRefresh(ch){
   if(!ch.length)return;
   const has=k=>ch.includes(k);
+  dispatchEvent(new CustomEvent('lil-sync',{detail:ch})); // games and tools that keep their data in memory read it again, so an old copy is never saved over the new one
   const projectChanged=has('proj')||has(TK_KEY)||ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets'));
   if(projectChanged&&ovRecoverOrphanProjects()&&!has('proj'))ch.push('proj');
   const inStudy=['quiz','result','review'].includes(VIEW);
@@ -164,14 +167,45 @@ function syncRefresh(ch){
   if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
   if(has(THEME_KEY)||has(THEME_MODE))applyTheme();
   if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();
+  syncDraw(ch);
+}
+/* Draw the open page again. Waits while you type or the tab is hidden, so nothing you typed is lost. */
+let syncWait=null,syncTick=0;
+const syncBusy=()=>{const a=document.activeElement;return document.hidden||!!a&&app.contains(a)&&(a.isContentEditable||a.matches('textarea,select,input:not([type=checkbox],[type=radio],[type=button],[type=range],[type=file])'))};
+const syncLater=()=>setTimeout(()=>{if(syncWait)syncDraw([])},300);
+document.addEventListener('focusout',syncLater);document.addEventListener('visibilitychange',syncLater);
+function syncDraw(more){
+  const all=new Set([...(syncWait||[]),...more]);
+  if(syncBusy()){syncWait=all;clearTimeout(syncTick);if(!document.hidden)syncTick=setTimeout(syncLater,3000);return}
+  syncWait=null;
+  const ch=[...all],has=k=>all.has(k),y=scrollY,at=VIEW;
+  const projectChanged=has('proj')||has(TK_KEY)||ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets'));
+  const dayChanged=projectChanged||has(NT_KEY)||has(OV_CLASSES_KEY)||has(OV_OFF_WKS_KEY)||has('amlq-notif-log');
+  if((has('amlq-nav-layout')||has('amlq-mobile-nav'))&&!NAV_ED.on)navRender();
+  if(dayChanged){ntRefreshBell();if(NEW_DESIGN)ndNavCount()}
   if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
   else if(VIEW==='manga'&&!MG.cur&&!MG.reader&&!MG.shelfEdit&&!MODAL&&
     (MG.tab==='library'||MG.tab==='activity')&&ch.some(k=>
       [MG_LIB_KEY,MG_PROG_KEY,'amlq-manga-shelves','amlq-manga-shelfmap'].includes(k)||mgOtherAccountDataKey(k,SY.user?.uid)))mangaPage();
-  else if(VIEW==='overview'&&(projectChanged||ch.some(key=>key.endsWith(':test-date'))))overviewPage();
-  else if(VIEW==='timetable'&&projectChanged&&!TT.form&&!OV.imp)timetablePage();
+  else if(VIEW==='overview'&&(dayChanged||ch.some(key=>/:(?:test-date|p)$/.test(key))))overviewPage();
+  else if(VIEW==='timetable'&&dayChanged&&!TT.form&&!OV.imp)timetablePage();
+  else if(VIEW==='note'&&dayChanged)notePage();
+  else if(VIEW==='start'&&(dayChanged||has(COINS)))startPage();
+  else dispatchEvent(new CustomEvent('lil-sync-draw',{detail:{keys:ch,view:VIEW}}));
+  if(VIEW===at&&Math.abs(scrollY-y)>2)scrollTo(0,y);
 }
+/* The same site open in two tabs: take over what the other tab saved. */
+const tabKeys=new Set();let tabTimer=0;
+addEventListener('storage',e=>{
+  if(e.storageArea!==localStorage||!e.key||e.key===AKEY||!/^amlq-(?!sync)/.test(e.key))return;
+  tabKeys.add(e.key);clearTimeout(tabTimer);
+  tabTimer=setTimeout(()=>{
+    const c=[...tabKeys];tabKeys.clear();
+    if(c.includes(PKEY)){PROJS.splice(0,PROJS.length,...lsr(PKEY,[]).filter(p=>p?.id));c.push('proj')}
+    syncRefresh(c);
+  },400);
+});
 async function syncStart(){
   const user=SY.user;
   if(!user)return;

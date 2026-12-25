@@ -156,7 +156,7 @@ function chessAction(a,b){
   if(a==='ch-setup'&&st.online)return chOnlineEnd();
   if(a==='ch-online-link')return chOnlineCreate('','');
   if(a==='ch-copy-link'&&st.online){navigator.clipboard?.writeText(chLink(st.online.id));b.textContent='✓ Copied';return}
-  if(a==='ch-setup'){if(live&&!confirm('End this game? Your moves will not be saved.'))return;chNew(st.mode,st.level);return chessPage()}
+  if(a==='ch-setup'){const again=()=>{chNew(st.mode,st.level);chessPage()};if(live)return showModal('End this game?','Your moves will not be saved.','End game',again,true);return again()}
   if(a==='ch-new')return fresh(st.mode,st.level,true);
   if(a==='ch-mode'){return fresh(['2p','online'].includes(b.dataset.v)?b.dataset.v:'ai',st.level)}
   if(a==='ch-level'){return fresh('ai',+b.dataset.v||2)}
@@ -174,7 +174,7 @@ function chessAction(a,b){
   }
   if(a==='ch-sound'){const on=b.dataset.v==='on';localStorage.setItem(CH_SOUND_KEY,JSON.stringify(on));if(on)chSound('move');return chessPage()}
   if(a==='ch-theme'){if(CH_THEMES[b.dataset.v])localStorage.setItem(CH_THEME_KEY,JSON.stringify(b.dataset.v));return chessPage()}
-  if(a==='ch-brain-reset'){if(confirm('Reset what the learning computer has learned?')){localStorage.removeItem(CH_BRAIN_KEY)}return chessPage()}
+  if(a==='ch-brain-reset'){return showModal('Reset the learning computer?','It forgets everything it has learned from your games.','Reset',()=>{localStorage.removeItem(CH_BRAIN_KEY);chessPage()},true)}
   if(a==='ch-sq')chSelectSquare(st,+b.dataset.v);
 }
 function chMarks(marks,flip){

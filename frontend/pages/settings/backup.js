@@ -132,7 +132,7 @@ async function autoBakAction(ymd,mode){
     const rec=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').get(ymd);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});
     if(!rec||!rec.payload)return;
     if(mode==='dl'){saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify(rec.payload),'application/json','Backup export');return}
-    if(mode==='rest'&&confirm('Restore your backup from '+ymd+'? Current local data will be replaced.')){restore(rec.payload)}
+    if(mode==='rest')showModal('Restore this backup?','Your data from '+esc(ymd)+' replaces what is on this device now.','Restore',()=>restore(rec.payload),true);
   }catch{}
 }
 setTimeout(()=>{void runDailyAutoBackup(false)},5500);

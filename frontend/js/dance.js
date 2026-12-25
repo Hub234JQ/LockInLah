@@ -211,4 +211,7 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'live' && here()) { if (S.mode === 'free') return; leave(); phase = 'ready'; err = 'Stopped because you left the page.'; draw(); } });
   window.danceMount = () => { if (typeof setAppView === 'function') setAppView('dance'); if (phase === 'live' || phase === 'load') leave(); if (phase !== 'done') phase = 'ready'; err = ''; draw(); };
+  /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */
+  addEventListener('lil-sync', e => { if (!e.detail.includes(KEY)) return; const l = read().log; if (Array.isArray(l)) S.log = l; });
+  addEventListener('lil-sync-draw', e => { if (e.detail.view === 'dance' && e.detail.keys.includes(KEY) && phase === 'ready') draw(); });
 })();

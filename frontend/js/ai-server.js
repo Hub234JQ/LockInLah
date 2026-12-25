@@ -170,7 +170,7 @@
     if (a === 'offline') offlineCheck(b);
     else if (a === 'check') recheck();
     else if (a === 'start') go('on'); else if (a === 'stop') {
-      if (!b.classList.contains('ais-pow') || confirm('Stop the LM Studio server on this laptop?')) go('off');
+      if (!b.classList.contains('ais-pow')) go('off'); else window.showModal('Stop LM Studio?', 'Revi cannot use the AI on this laptop until you start it again.', 'Stop', () => go('off'), true);
     } else if (a === 'setup') { S.setup = !S.setup; draw(); }
     else if (a === 'cancel') { S.run++; S.state = 'off'; S.msg = ''; check(); }
     else if (a === 'copy') navigator.clipboard?.writeText(SETUP).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select the text and copy it'; });

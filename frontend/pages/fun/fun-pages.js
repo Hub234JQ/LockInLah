@@ -285,8 +285,7 @@ function funFolderPage(folderId){
   document.getElementById('ff-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>funFolderPage(folder.id)));
   if(FUN_EDIT&&!guest){
     document.getElementById('ff-title')?.addEventListener('click',()=>{
-      const n=(prompt('Rename folder:',folder.name)||'').trim().slice(0,40);
-      if(n){const fl=funLoadFolders();if(fl[fi]){fl[fi].name=n;funSaveFolders(fl);funFolderPage(folder.id)}}
+      askText('Rename folder','Name',folder.name,'Rename',n=>{const fl=funLoadFolders();if(fl[fi]){fl[fi].name=n;funSaveFolders(fl);funFolderPage(folder.id)}});
     });
     app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
       e.stopPropagation();const [fStr,id]=b.dataset.fiDel.split(':'),fl=funLoadFolders();
@@ -369,25 +368,21 @@ function funOverviewPage(){
   document.getElementById('fun-reset-lay')?.addEventListener('click',()=>{funSaveFolders(funDefaultFolders());funOverviewPage()});
   document.getElementById('fun-add-page')?.addEventListener('click',()=>openFunPagePicker('',()=>funOverviewPage()));
   document.getElementById('fun-new-folder')?.addEventListener('click',()=>{
-    const name=(prompt('New folder name:','')||'').trim().slice(0,40);
-    if(!name)return;
-    const list=funLoadFolders();
-    const id='f-'+Date.now().toString(36);
-    list.push({id,name,ic:'folder',items:[]});
-    funSaveFolders(list);FUN_EDIT=true;funOverviewPage();
+    askText('New folder','Name','','Add folder',name=>{
+      const list=funLoadFolders();
+      list.push({id:'f-'+Date.now().toString(36),name,ic:'folder',items:[]});
+      funSaveFolders(list);FUN_EDIT=true;funOverviewPage();
+    });
   });
   if(FUN_EDIT&&!guest){
     app.querySelectorAll('[data-ff-add]').forEach(b=>b.addEventListener('click',()=>openFunPagePicker(b.dataset.ffAdd,()=>funOverviewPage())));
     app.querySelectorAll('[data-ff-ren]').forEach(h=>h.addEventListener('click',()=>{
       const i=Number(h.dataset.ffRen),list=funLoadFolders();
-      const n=(prompt('Rename folder:',list[i]?.name||'')||'').trim().slice(0,40);
-      if(n&&list[i]){list[i].name=n;funSaveFolders(list);funOverviewPage()}
+      if(list[i])askText('Rename folder','Name',list[i].name,'Rename',n=>{list[i].name=n;funSaveFolders(list);funOverviewPage()});
     }));
     app.querySelectorAll('[data-ff-del]').forEach(b=>b.addEventListener('click',()=>{
       const i=Number(b.dataset.ffDel),list=funLoadFolders();
-      if(list.length>1&&list[i]&&confirm(`Delete folder "${list[i].name}"?`)){
-        list.splice(i,1);funSaveFolders(list);funOverviewPage();
-      }
+      if(list.length>1&&list[i])showModal('Delete folder?',`"${esc(list[i].name)}" is removed from this page. Its games stay in the menu.`,'Delete',()=>{list.splice(i,1);funSaveFolders(list);funOverviewPage()},true);
     }));
     app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
       e.stopPropagation();const [fiStr,itemId]=b.dataset.fiDel.split(':'),fi=Number(fiStr),list=funLoadFolders();

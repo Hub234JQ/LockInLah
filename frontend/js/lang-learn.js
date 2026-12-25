@@ -720,4 +720,7 @@
       if (w) speak(w.w, deck.locale, false);
     }));
   };
+  /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */
+  addEventListener('lil-sync', e => { if (e.detail.includes(STORE_KEY)) SAVE = loadSave(); });
+  addEventListener('lil-sync-draw', e => { if (e.detail.view === 'lang' && e.detail.keys.includes(STORE_KEY)) window.langPage(); });
 })();

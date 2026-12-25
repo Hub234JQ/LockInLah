@@ -522,8 +522,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(signedUser())home();else gate();
   }
   else if(a==='live-next'||a==='live-answer'||a==='live-reveal')liveRoomAction(a.slice(5),Number(b.dataset.choice));
-  else if(a==='live-end'&&liveGame?.room){if(confirm('End this game for everyone?'))liveRoomAction('end')}
-  else if(a==='live-leave'&&liveGame){if(!confirm('Leave this game?'))return;const g=GUEST;closeLiveGame();if(g)guestStart('');else home()}
+  else if(a==='live-end'&&liveGame?.room){showModal('End this game for everyone?','','End game',()=>liveRoomAction('end'),true)}
+  else if(a==='live-leave'&&liveGame){showModal('Leave this game?','','Leave',()=>{const g=GUEST;closeLiveGame();if(g)guestStart('');else home()},true,null,'Stay')}
   else if(a==='live-anime'){stopSongPreview();openLiveGame('','anime')}
   else if(a==='live-copy'&&liveGame?.room){
     navigator.clipboard?.writeText(liveGame.code).then(()=>{if(liveGame?.room){liveGame.status='Join code copied.';drawLiveGame()}}).catch(()=>{});
@@ -808,7 +808,7 @@ document.addEventListener('keydown',e=>{
     if(i>=0&&opts[i]){e.preventDefault();opts[i].click();return}
     if(e.key==='Enter'&&(e.target===document.body||e.target===app)){const b=[...app.querySelectorAll('button')].find(b=>!b.disabled&&/^(Check answer|Check code|Next|See results|Finish)/.test(b.textContent.trim()));if(b){e.preventDefault();b.click();return}}
   }
-  if(MODAL&&e.key==='Escape'){closeModal();return}
+  if(MODAL&&e.key==='Escape'){e.stopImmediatePropagation();closeModal();return}
   if(e.key==='Escape'&&document.querySelector('#calc-panel:not([hidden])')){closeCalculator(true);return}
   if(CHATOPEN&&e.key==='Escape'){chatClose();return}
   if(e.target.closest?.('#calc-panel,#chatpanel')||e.ctrlKey||e.metaKey||e.altKey||String(window.getSelection()))return;

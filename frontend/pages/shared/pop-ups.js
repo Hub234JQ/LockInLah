@@ -52,10 +52,21 @@ function openPrivacyPolicy(topic){
 }
 function showModal(title,body,okText,onOk,bad,alternate,cancelText='Cancel'){
   closeModal();MODAL=document.createElement('div');MODAL.className='modal';MODAL.setAttribute('role','dialog');MODAL.setAttribute('aria-modal','true');
-  MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:8px">${esc(title)}</h3><p style="margin:0 0 16px">${body}</p><div class="row" style="justify-content:flex-end"><button class="btn alt" data-m="no">${esc(cancelText)}</button>${alternate?`<button class="btn ${bad?'bad':''}" data-m="alternate">${esc(alternate.label)}</button>`:''}<button class="btn ${bad?'bad':''}" data-m="ok">${esc(okText)}</button></div></div>`;
+  MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:8px">${esc(title)}</h3><p style="margin:0 0 16px">${body}</p><div class="row" style="justify-content:flex-end">${cancelText?`<button class="btn alt" data-m="no">${esc(cancelText)}</button>`:''}${alternate?`<button class="btn ${bad?'bad':''}" data-m="alternate">${esc(alternate.label)}</button>`:''}<button class="btn ${bad?'bad':''}" data-m="ok">${esc(okText)}</button></div></div>`;
   MODAL.addEventListener('click',e=>{const action=e.target.closest('[data-m]')?.dataset.m;if(e.target===MODAL||action==='no')return closeModal();if(action==='ok'||action==='alternate'){closeModal();if(action==='ok')onOk();else alternate.run()}});
-  document.body.appendChild(MODAL);MODAL.querySelector(bad?'[data-m=no]':'[data-m=ok]').focus();
+  /* above an open window of the browser's own kind; when that window closes first, the question stays */
+  const m=MODAL,over=[...document.querySelectorAll('dialog:modal')].pop();(over||document.body).appendChild(m);
+  over?.addEventListener('close',()=>{if(MODAL===m)document.body.append(m)},{once:true});
+  MODAL.querySelector(bad?'[data-m=no]':'[data-m=ok]').focus();
 }
+/* one line of text in our own box, never the browser's grey one. An empty answer goes to onOk only when `blank` is given */
+function askText(title,label,value,okText,onOk,blank=null,max=40){
+  let val=String(value||'');
+  showModal(title,`<label class="ask-text">${esc(label)}<input type="text" id="ask-in" maxlength="${max}" autocomplete="off" value="${esc(val)}"></label>`,okText,()=>{const v=val.trim();if(v)onOk(v);else if(blank!==null)onOk(blank)});
+  const m=MODAL,i=m.querySelector('#ask-in');i.oninput=()=>{val=i.value};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();m.querySelector('[data-m=ok]').click()}};
+  i.focus();i.select();
+}
+function tellUser(title,text,then){showModal(title,esc(text),'OK',()=>then?.(),false,null,'')}
 let STARTMSG='';
 function quizSetSummary(){
   const m=CFG.mix&&mixTotal(CFG.mix)?Object.entries(CFG.mix).filter(([,n])=>n).map(([t,n])=>n+' '+(MIX_TYPES[t]||t).toLowerCase()).join(', '):(CFG.n==='all'?'All':CFG.n||20)+' questions';

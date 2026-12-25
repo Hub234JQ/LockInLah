@@ -177,7 +177,7 @@ function ntRedraw(){
 }
 function ntConfirmDel(id,onDone){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
-  showModal('Delete note?',`Delete "${it.text}"? This cannot be undone.`,'Delete',()=>{
+  showModal('Delete note?',`Delete "${esc(it.text)}"? This cannot be undone.`,'Delete',()=>{
     ntSave(ntLoad().filter(x=>x.id!==id));
     if(onDone)onDone();
     ntRedraw();
@@ -188,7 +188,7 @@ function ntConfirmToggle(id,nextDone,onDone){
   const markDone=nextDone==null?!it.done:!!nextDone;
   showModal(
     markDone?'Mark note as done?':'Restore note to pending?',
-    markDone?`Mark "${it.text}" as done? It will move to History.`:`Move "${it.text}" back to active notes?`,
+    markDone?`Mark "${esc(it.text)}" as done? It will move to ${NEW_DESIGN?'Done':'History'}.`:`Move "${esc(it.text)}" back to active notes?`,
     markDone?'Mark done':'Restore',
     ()=>{
       ntSave(ntLoad().map(x=>x.id===id?{...x,done:markDone,doneAt:markDone?Date.now():0}:x));

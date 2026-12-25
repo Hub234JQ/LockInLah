@@ -485,10 +485,12 @@ function watchLiveDialog(host,resume){
   if(!host&&!resume)watchResumeState(session.owner,null);
   const requestClose=()=>{
     const connected=session.channel?.readyState==='open';
-    if(host||!connected||confirm('Leave Live Watch? Playback will stop. You can reconnect while the laptop stays available.')){
+    const leave=()=>{
       watchLiveClose(session);
       if(!host&&VIEW==='bonus-quiz'&&SWF_TAB==='folder')smartWatchPage();
-    }
+    };
+    if(host||!connected)leave();
+    else showModal('Leave Live Watch?','Playback will stop. You can connect again while the laptop stays on.','Leave',leave,true,null,'Stay');
   };
   dialog.querySelector('#watch-live-exit').onclick=requestClose;
   dialog.addEventListener('cancel',event=>{event.preventDefault();if(!session.closePlayerLayer?.())requestClose()});

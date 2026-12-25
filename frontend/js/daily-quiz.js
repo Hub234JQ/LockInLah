@@ -471,4 +471,7 @@
       if (m) startModuleSession(m);
     }));
   };
+  /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */
+  addEventListener('lil-sync', e => { if (e.detail.includes(STORE_KEY)) STORE = loadStore(); });
+  addEventListener('lil-sync-draw', e => { if (e.detail.view === 'daily-quiz' && !SESSION) window.dailyQuizPage(); });
 })();

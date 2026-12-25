@@ -253,6 +253,6 @@ async function syncDeleteAccount(){
   try{await storyEraseArt(user.uid)}catch{}
   try{localStorage.removeItem(storyKey(user.uid));wipeLocal()}catch{}
   try{ls.del(SON);ls.del('amlq-last-email');rawSet(SUID,'""')}catch{}
-  alert('Your account and saved data were deleted.');location.reload();
+  tellUser('Account deleted','Your account and saved data were deleted.',()=>location.reload());setTimeout(()=>location.reload(),8000);
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);ls.del(APP_REG_CACHE);try{rawSet(SUID,'""')}catch{}await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}

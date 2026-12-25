@@ -253,4 +253,7 @@
   }
   const sent = t => { if (t && $('al-note') && !busy) say(note.replace(/ (?:Sent to|\S+(?: and \S+)? did not answer).*$/, '') + ' ' + t); };
   window.animeListMount = () => { setKind(window.MEDIA_KIND || kind); window.MEDIA_KIND = ''; tab = 'w'; open = !!window.MEDIA_LINK; window.MEDIA_LINK = false;  found = null; q = ''; undo = null; if (typeof setAppView === 'function') setAppView('anime-list'); draw(); };
+  /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */
+  addEventListener('lil-sync', e => { if (e.detail.includes(K.key)) { L = readL(kind); undo = null; } });
+  addEventListener('lil-sync-draw', e => { if (e.detail.view === 'anime-list' && e.detail.keys.includes(K.key) && !busy) list(); });
 })();

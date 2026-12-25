@@ -2,6 +2,10 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'Phone and laptop: a change on one device shows on the other by itself, and an open game no longer saves an old copy over the new one',
+    'Notes: a long note keeps every word, and the note window has clear Done and Edit buttons',
+    'Timetable: easier to read on a phone, and deleting a test or project now asks first',
+    'Questions like Delete or Rename now open in our own box everywhere, not a grey browser box',
     'Pocket TCG fits a phone better: decks, deck checks and Battle are easier to read',
     'Projects has search and alerts at the top',
     'Starting a quiz no longer says the number of questions twice',

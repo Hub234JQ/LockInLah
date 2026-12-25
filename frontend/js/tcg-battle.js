@@ -277,7 +277,7 @@
       each('[data-tb-prizes]', b => { M.prizes = Number(b.dataset.tbPrizes); opts(); });
       on('#tb-start', startBot); on('#tb-resume', resume); on('#tb-rejoin', () => join(openRoom())); on('#tb-fix', ctx.openDeck);
       on('#tb-link', () => create());
-      on('#tb-code', () => { const c = prompt('Match code or link:'); const id = /([a-z0-9]{10})\s*$/.exec(String(c || '').trim().toLowerCase())?.[1]; if (id) join(id); else if (c) { M.msg = 'That code does not look right. It has 10 letters and numbers.'; redraw(); } });
+      on('#tb-code', () => { window.askText('Join a match', 'Match code or link from your friend', '', 'Join', c => { const id = /([a-z0-9]{10})$/.exec(c.toLowerCase())?.[1]; if (id) join(id); else { M.msg = 'That code does not look right. It has 10 letters and numbers.'; redraw(); } }, null, 300); });
       on('#tb-ready', () => doIt({ t: 'ready' }));
       on('#tb-end', () => doIt({ t: 'end' })); on('#tb-psy', () => doIt({ t: 'psy' }));
       on('#tb-retreat', () => { M.pick = M.pick?.retreat ? null : { retreat: true }; redraw(); });

@@ -122,7 +122,7 @@ async function fxDoRename(oldPath,newPath,isDir){
 }
 
 function fxConfirmDelete(path,isDir){
-  showModal(`Delete ${isDir?'folder':'file'}?`,`"${path}" will be permanently deleted${isDir?' along with all files inside it':''}.`,'Delete',async()=>{
+  showModal(`Delete ${isDir?'folder':'file'}?`,`"${esc(path)}" will be permanently deleted${isDir?' along with all files inside it':''}.`,'Delete',async()=>{
     try{
       await FX.src.remove(path,isDir);
       if(FX.sel===path||(isDir&&FX.sel.startsWith(path+'/'))){FX.sel='';FX.draft=null}
@@ -266,7 +266,7 @@ async function fxAction(a,b){
   if(a==='fx-quiz'){
     try{
       const f=await FX.src.file(p),text=await f.text(),file=fxBase(p);
-      showModal('Make a quiz from this note?',`Create quiz questions from "${file}" in ${PROJ?`"${PROJ.name}"`:'a new project'}.`,'Make quiz',()=>{
+      showModal('Make a quiz from this note?',`Create quiz questions from "${esc(file)}" in ${PROJ?`"${esc(PROJ.name)}"`:'a new project'}.`,'Make quiz',()=>{
         NPT=PROJ?PROJ.id:null;NPFORM=!PROJ;MAN=null;EDP=null;NPSEL=[new File([text],file,{type:'text/markdown'})];
         NPMSG='';NP_METHOD='';NPNAME=file.replace(/\.md$/i,'');NPFOCUS='';NPRETRY=false;
         projects();window.scrollTo(0,0);

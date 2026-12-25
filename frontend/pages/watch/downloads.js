@@ -478,7 +478,7 @@ function awBindHostedSettings(section){
   card.onclick=event=>{
     const act=event.target.closest('[data-host]')?.dataset.host;
     if(act==='add'){open=true;note.textContent='';refresh();if(!endpoint.readOnly)endpoint.focus()}
-    else if(act==='clear'&&confirm('Clear the hosted downloader connection? You will need its address and access key to connect again.'))void save(null);
+    else if(act==='clear')showModal('Clear the downloader connection?','You will need its address and access key to connect again.','Clear',()=>void save(null),true);
   };
   cancel.onclick=()=>{open=false;refresh()};
 }

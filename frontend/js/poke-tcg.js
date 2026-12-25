@@ -1704,30 +1704,27 @@
       tcgPage();
     }));
     root.querySelector('#tcg-deck-new')?.addEventListener('click', () => {
-      const name = prompt('New Deck name:', 'Deck ' + (SAVE.decks.length + 1));
-      if (!name || !name.trim()) return;
-      const id = 'deck-' + Date.now();
-      SAVE.decks.push({ id, name: name.trim().slice(0, 28), cards: [] });
-      SAVE.activeDeckId = id;
-      persist();
-      tcgPage();
+      window.askText('New deck', 'Name', 'Deck ' + (SAVE.decks.length + 1), 'Add deck', name => {
+        const id = 'deck-' + Date.now();
+        SAVE.decks.push({ id, name, cards: [] });
+        SAVE.activeDeckId = id;
+        persist();
+        tcgPage();
+      }, null, 28);
     });
     root.querySelector('#tcg-deck-ren')?.addEventListener('click', () => {
       const d = getActiveDeck();
-      const name = prompt('Rename Deck:', d.name);
-      if (!name || !name.trim()) return;
-      d.name = name.trim().slice(0, 28);
-      persist();
-      tcgPage();
+      window.askText('Rename deck', 'Name', d.name, 'Rename', name => { d.name = name; persist(); tcgPage(); }, null, 28);
     });
     root.querySelector('#tcg-deck-del')?.addEventListener('click', () => {
       if (SAVE.decks.length <= 1) return;
       const d = getActiveDeck();
-      if (!confirm('Delete deck "' + d.name + '"?')) return;
-      SAVE.decks = SAVE.decks.filter(x => x.id !== d.id);
-      SAVE.activeDeckId = SAVE.decks[0].id;
-      persist();
-      tcgPage();
+      window.showModal('Delete this deck?', '"' + esc(d.name) + '" is removed. Your cards stay in your collection.', 'Delete', () => {
+        SAVE.decks = SAVE.decks.filter(x => x.id !== d.id);
+        SAVE.activeDeckId = SAVE.decks[0].id;
+        persist();
+        tcgPage();
+      }, true);
     });
     root.querySelectorAll('[data-tcg-deck-add]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.tcgDeckAdd;
@@ -1767,30 +1764,27 @@
       tcgPage();
     }));
     root.querySelector('#tcg-binder-new')?.addEventListener('click', () => {
-      const name = prompt('New Binder name:', 'Binder ' + (SAVE.binders.length + 1));
-      if (!name || !name.trim()) return;
-      const id = 'binder-' + Date.now();
-      SAVE.binders.push({ id, name: name.trim().slice(0, 28), cards: [] });
-      SAVE.activeBinderId = id;
-      persist();
-      tcgPage();
+      window.askText('New binder', 'Name', 'Binder ' + (SAVE.binders.length + 1), 'Add binder', name => {
+        const id = 'binder-' + Date.now();
+        SAVE.binders.push({ id, name, cards: [] });
+        SAVE.activeBinderId = id;
+        persist();
+        tcgPage();
+      }, null, 28);
     });
     root.querySelector('#tcg-binder-ren')?.addEventListener('click', () => {
       const bn = getActiveBinder();
-      const name = prompt('Rename Binder:', bn.name);
-      if (!name || !name.trim()) return;
-      bn.name = name.trim().slice(0, 28);
-      persist();
-      tcgPage();
+      window.askText('Rename binder', 'Name', bn.name, 'Rename', name => { bn.name = name; persist(); tcgPage(); }, null, 28);
     });
     root.querySelector('#tcg-binder-del')?.addEventListener('click', () => {
       if (SAVE.binders.length <= 1) return;
       const bn = getActiveBinder();
-      if (!confirm('Delete binder "' + bn.name + '"?')) return;
-      SAVE.binders = SAVE.binders.filter(x => x.id !== bn.id);
-      SAVE.activeBinderId = SAVE.binders[0].id;
-      persist();
-      tcgPage();
+      window.showModal('Delete this binder?', '"' + esc(bn.name) + '" is removed. Your cards stay in your collection.', 'Delete', () => {
+        SAVE.binders = SAVE.binders.filter(x => x.id !== bn.id);
+        SAVE.activeBinderId = SAVE.binders[0].id;
+        persist();
+        tcgPage();
+      }, true);
     });
     root.querySelectorAll('[data-tcg-binder-tog]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.tcgBinderTog;
@@ -1808,4 +1802,7 @@
     if (STATE.tab === 'binder' && STATE.deckSubTab === 'owned' || STATE.sort === 'price' && STATE.tab === 'binder') ownedCards().forEach(c => askPrice(priceId(c)));
     paintPrices();
   };
+  /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */
+  addEventListener('lil-sync', e => { if (e.detail.includes(STORE_KEY)) SAVE = loadSave(); });
+  addEventListener('lil-sync-draw', e => { if (e.detail.view === 'tcg' && e.detail.keys.includes(STORE_KEY) && !STATE.stagePack && !STATE.opened && STATE.tab !== 'battle' && !document.querySelector('dialog[open]')) window.tcgPage(); });
 })();

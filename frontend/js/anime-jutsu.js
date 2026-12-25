@@ -284,4 +284,5 @@
     frame, stop() { quiet(); clearInterval(timer); Object.assign(STATE, { mode: 'free', demo: '', active: '', charge: 0, over: false, open: 0, dom: '', domainUntil: 0, title: null, flash: 0, shake: 0 }); sparks.length = shots.length = cuts.length = 0; hand.ok = second.ok = false; hand.at = hand.size = 0; votes.length = 0; steady = ''; Object.assign(clasp, { near: 0, on: false, two: 0, met: 0, shut: 0, was: [], close: 0, jump: 0 }); K.hint(''); }
   };
   window.jutsuPage = tab => !tab && K.last() ? K.open(K.last()) : K.render(def);
+  addEventListener('lil-sync', e => { if (e.detail.includes(HI_KEY)) STATE.hi = Math.max(STATE.hi, Number(localStorage.getItem(HI_KEY)) || 0); });
 })();

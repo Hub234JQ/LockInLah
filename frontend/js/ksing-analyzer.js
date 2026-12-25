@@ -964,7 +964,7 @@
         </div>`;
 
         el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
-        el.querySelector('#ka-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved scan reports?')) { SCANS = []; saveScans(); rerender(); } });
+        el.querySelector('#ka-clear-scans')?.addEventListener('click', () => { window.showModal('Clear all scan reports?', 'The saved reports are deleted. Your songs stay.', 'Clear', () => { SCANS = []; saveScans(); rerender(); }, true); });
         el.querySelectorAll('[data-ka-sc-verify]').forEach(b => b.addEventListener('click', () => verifyScanFixes(b.dataset.kaScVerify)));
         el.querySelectorAll('[data-ka-sc-csv]').forEach(b => b.addEventListener('click', () => {
           const sc = issueReports().find(x => x.id === b.dataset.kaScCsv);

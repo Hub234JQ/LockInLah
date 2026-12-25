@@ -156,7 +156,7 @@ function mangaAction(a,b){
   }
   else if(a==='mg-hist-del'){mgDeleteHistory(v)}
   else if(a==='mg-hist-clear'){
-    if(confirm('Clear the reading history shown here?'))mgDeleteHistory();
+    showModal('Clear reading history?','This removes the history shown here. Your library stays.','Clear',()=>mgDeleteHistory(),true);
   }
   else if(a==='mg-dl-all'){mgDownloadManga()}
   else if(a==='mg-dl'){mgDownloadChapter(+v)}
@@ -211,10 +211,11 @@ function mangaAction(a,b){
   else if(a==='mg-shelf-cancel'){MG.shelfEdit='';mangaPage()}
   else if(a==='mg-shelf-del'&&MG.shelf){
     const x=mgShelves().find(y=>y.id===MG.shelf);
-    if(!x||!confirm(`Delete the library "${x.name}"? Its manga move to Folder 1.`))return;
-    ls.set('amlq-manga-shelves',mgShelves().filter(y=>y.id!==x.id));
-    const m=mgShelfMap();for(const k in m)if(m[k]===x.id)delete m[k];ls.set('amlq-manga-shelfmap',m);
-    MG.shelf='';mangaPage();
+    if(x)showModal('Delete this library?',`"${esc(x.name)}" is removed. Its manga move to Folder 1.`,'Delete',()=>{
+      ls.set('amlq-manga-shelves',mgShelves().filter(y=>y.id!==x.id));
+      const m=mgShelfMap();for(const k in m)if(m[k]===x.id)delete m[k];ls.set('amlq-manga-shelfmap',m);
+      MG.shelf='';mangaPage();
+    },true);
   }
   else if(a==='mg-sort'){MG.sort=MG.sort==='desc'?'asc':'desc';mgLoadChapters()}
   else if(a==='mg-read'){mgOpenChapter(+v)}

@@ -160,12 +160,12 @@ function lazyPage(file,ver,mount){
   s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',1,'dailyReadMount')};
-window.dancePage=()=>{VIEW='dance';lazyPage('dance',1,'danceMount')};
-window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',2,'animeListMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',2,'dailyReadMount')};
+window.dancePage=()=>{VIEW='dance';lazyPage('dance',2,'danceMount')};
+window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',3,'animeListMount')};
 /* My List also counts what is read in Manga and watched in Anime. Its file is only loaded when there is something to count */
 let listCode=null;
-const loadListCode=()=>window.mediaTrack?Promise.resolve():listCode||(listCode=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./frontend/js/anime-list.js?v=2';s.onload=ok;s.onerror=()=>{listCode=null;s.remove();no()};document.head.append(s)}));
+const loadListCode=()=>window.mediaTrack?Promise.resolve():listCode||(listCode=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./frontend/js/anime-list.js?v=3';s.onload=ok;s.onerror=()=>{listCode=null;s.remove();no()};document.head.append(s)}));
 const trackMedia=(kind,item,num)=>loadListCode().then(()=>window.mediaTrack(kind,item,num)).catch(()=>null);
 function openMyList(kind,link){window.MEDIA_KIND=kind;window.MEDIA_LINK=!!link;openNavPage('anime-list')}
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
