@@ -110,10 +110,11 @@
     const mine = ++ask; CAM.err = ''; if (!again) { CAM.starting = true; update(); }
     clearTimeout(freeing);
     try {
-      const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM.facing, width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
+      const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: CAM.facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, audio: false });
       if (mine !== ask || !$('cam-stage')) { got.getTracks().forEach(t => t.stop()); return; } // the page was left while the camera was starting
       const old = stream; stream = got; if (old) old.getTracks().forEach(t => t.stop());
       const track = got.getVideoTracks()[0];
+      try { if (track.getCapabilities?.().focusMode?.includes('continuous')) void track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch {}
       track.addEventListener('ended', () => { if (stream === got) void bringBack(); });
       track.addEventListener('mute', () => { if (stream === got) notice = 'Another app is using the camera. It comes back by itself.'; });
       track.addEventListener('unmute', () => { if (stream === got) notice = ''; });
@@ -194,7 +195,7 @@
     const cv = $('cam-canvas'), def = CAM.def;
     if (!cv || !def) { stop(); return; }
     rafId = requestAnimationFrame(loop);
-    const vid = $('cam-video'), now = performance.now(); let dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const vid = $('cam-video'), now = performance.now(); let dpr = Math.min(2, window.devicePixelRatio || 1);
     uses = CAM.on ? def.uses?.() || Object.fromEntries(def.needs().map(k => [k, 1])) : {};
     if (CAM.on && vid.readyState >= 2 && vid.videoWidth > 0 && isNew(vid, now)) { newAt = now; came++; keepPicture(vid, now); for (const k in uses) feed(k, uses[k]); }
     else if (CAM.on && now - newAt > 2500) { newAt = now - 1500; if (vid.paused || vid.readyState < 2) vid.play().catch(() => {}); if (++loop.stuck >= 4) { loop.stuck = 0; bringBack(); } } // no new picture for a while
@@ -205,7 +206,7 @@
     /* draw only when there is something new to show: this leaves the graphics chip free for finding hands */
     if (!wantPhoto && key === shape && ((typeof def.still === 'function' ? def.still() : def.still) ? live ? !fresh : now - drawnAt < 250 : live ? !fresh && now - drawnAt < 31 : now - drawnAt < 13)) return;
     shape = key; drawnAt = now;
-    if (live) dpr = Math.min(dpr, Math.max(1, 1280 / (cv.clientWidth || 720)), 1920 / (cv.clientWidth || 720)); // the camera picture is not sharper than this
+    if (live) dpr = Math.min(dpr, Math.max(1, 1920 / Math.max(cv.clientWidth || 720, cv.clientHeight || 450))); // stay crisp on high-DPI phones without wasting GPU above 1080p
     const cw = Math.round((cv.clientWidth || 720) * dpr), ch = Math.round((cv.clientHeight || 450) * dpr); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     const vw = live ? pic.c.width : cw, vh = live ? pic.c.height : ch, s = Math.max(cw / vw, ch / vh); FIT.dw = vw * s; FIT.dh = vh * s; FIT.ox = (cw - FIT.dw) / 2; FIT.oy = (ch - FIT.dh) / 2;
     if (fresh) { shown = pic.n; now0 = pic; frames++; setDelay(); CAM.hands = uses.hands ? seen('hands', pic.t, def.hold?.hands ?? 180) : []; CAM.faces = uses.faces ? seen('faces', pic.t, def.hold?.faces ?? 400) : []; CAM.bodies = uses.body ? seen('body', pic.t, def.hold?.body ?? 400) : []; }
@@ -224,7 +225,7 @@
   }
   /* the plain camera picture, or any picture in camera shape, placed the way the screen shows it */
   function drawVideo(ctx, cw, src) {
-    ctx.save(); if (CAM.mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; if (CAM.mirror) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
     ctx.drawImage(src, FIT.ox, FIT.oy, FIT.dw, FIT.dh); ctx.restore();
   }
 
