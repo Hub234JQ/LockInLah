@@ -7,6 +7,11 @@ const CHANGES=[
     ['The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts','circle'],
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
     ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
+    'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and one new thing to learn. Your place and streak are kept',
+    'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
+    'New: My Anime List. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode',
+    'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
+    'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
     'Help and What’s new show short clips, so you can see how each part works',
     'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
     'The menu shows your profile picture',
@@ -109,6 +114,7 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My Anime List</b> keeps track of what you watch. Press <b>Bring my list</b> to copy it from Kitsu, AniList or MyAnimeList.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* Short silent clips of the app with made-up data. They load only when a section is open and on screen.
@@ -147,7 +153,7 @@ function helpGuide(admin){
   const list=[...HELP_GUIDE];
   if(FEAT.games)list.splice(5,0,['gamepad','Games and tools',[...GAMES.map(g=>`<b>${esc(g.name)}</b>: ${esc(g.desc)}`),'<b>Fun</b> also has the direction map, language lessons, guitar chords and more. <b>Surprise me</b> picks one for you.']]);
   if(!FEAT.ai)list.splice(list.findIndex(x=>x[0]==='star'),1);
-  if(admin)list.push(['shield','For admins',['<b>Admin</b> has accounts and roles, visits, feedback and what each kind of account can open.','<b>Analytics</b> checks songs, videos and storage, and has ideas for the site.','<b>Smart Watch Folder</b> plays your own videos, joins clips and makes videos smaller.'],true]);
+  if(admin)list.push(['shield','For admins',['<b>Admin</b> has accounts and roles, visits, feedback and what each kind of account can open.','<b>Analytics</b> checks songs, videos and storage, has ideas for the site, and Hacker checks tries 14 common attacks on it.','<b>Smart Watch Folder</b> plays your own videos, joins clips and makes videos smaller.'],true]);
   return list;
 }
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;

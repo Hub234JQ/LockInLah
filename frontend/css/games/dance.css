@@ -1,0 +1,34 @@
+/* Dance Tracker (frontend/js/dance.js) */
+.dn-page{max-width:1040px;width:100%;margin:0 auto}
+.dn-page>.project-strip{margin:0 0 16px}
+.dn-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px 40px;align-items:center}
+.dn-hello{display:grid;justify-items:center;gap:8px;padding:28px 16px;border-radius:14px;background:var(--zone);text-align:center}
+.dn-hello h3{margin:8px 0 0;font-size:24px}.dn-hello p{margin:0;max-width:400px;line-height:1.55}
+.dn-pics{display:flex;justify-content:center;gap:clamp(8px,3vw,28px)}
+.dn-pics .dn-fig{width:clamp(74px,15vw,132px);height:auto}
+.dn-pics .dn-fig:nth-child(1){color:#c9566b}.dn-pics .dn-fig:nth-child(2){color:#e0a526}.dn-pics .dn-fig:nth-child(3){color:#2f8f8a}
+.dn-side{display:grid;gap:12px}.dn-side .btn{margin:0;min-height:46px}.dn-side p{margin:0;font-size:14px}
+.dn-l{font-size:14px;font-weight:600}.dn-seg{margin:6px 0 0}.dn-tick{display:flex;align-items:center;gap:9px;min-height:36px;margin:0;cursor:pointer}.dn-tick input{width:18px;height:18px;min-height:0;margin:0}
+.dn-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn-stage{position:relative;overflow:hidden;aspect-ratio:4/3;max-height:calc(100dvh - 190px);width:100%;margin:0 auto;border-radius:14px;background:#171717;color:#fff}
+.dn-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#dn-cam{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.dn-now{position:absolute;left:12px;top:12px;display:grid;justify-items:center;gap:2px;width:clamp(104px,20%,190px);padding:10px 8px;border-radius:12px;background:#171717d9;color:#f5b82e;box-shadow:inset 0 0 0 calc(var(--near,0)*5px) #f5b82e;text-align:center}
+.dn-now .dn-fig{width:100%;height:auto;max-height:30dvh}.dn-now b{font-size:15px;color:#fff}
+.dn-next{position:absolute;right:12px;top:12px;display:grid;justify-items:center;width:clamp(60px,10%,96px);padding:7px;border-radius:10px;background:#171717b3;font-size:12.5px}.dn-next:empty{display:none}.dn-next .dn-fig{width:100%;height:auto}
+.dn-vid{position:absolute;left:12px;top:12px;width:clamp(120px,32%,340px);max-height:62%;border-radius:10px;background:#000;object-fit:contain}
+.dn-score{position:absolute;left:14px;bottom:16px;display:grid;font-size:14px;text-shadow:0 1px 6px #000}.dn-score b{font-size:clamp(24px,4vw,38px);line-height:1.1}
+.dn-word{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:clamp(30px,6vw,58px);font-weight:800;white-space:nowrap;text-shadow:0 2px 12px #000}
+.dn-word[data-k="3"]{color:#ffd24d}.dn-word[data-k="2"]{color:#8fe3a8}.dn-word[data-k="0"]{color:#ffb3ab}
+.dn-word.pop{animation:dn-pop .9s ease-out forwards}[data-mode=free] .dn-word.pop{animation:none}
+@keyframes dn-pop{0%{scale:.7;opacity:0}18%{scale:1.08;opacity:1}30%,75%{scale:1;opacity:1}to{opacity:0}}
+.dn-tip{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);max-width:86%;padding:10px 18px;border-radius:12px;background:#171717d9;font-size:clamp(16px,2.4vw,22px);font-weight:600;text-align:center}.dn-tip[hidden]{display:none}
+.dn-bar{position:absolute;left:0;right:0;bottom:0;height:6px;background:#ffffff40}.dn-bar b{display:block;width:0;height:100%;background:#f5b82e}
+.dn-go{display:flex;justify-content:center;margin-top:12px}.dn-go .btn{margin:0;min-width:160px;min-height:46px}
+.dn-err{margin:14px 0 0;color:light-dark(#b3261e,#ff9d92)}.dn-err[hidden]{display:none}
+.dn-big{font-size:64px;font-weight:800;line-height:1}.dn-big small{font-size:24px;font-weight:600}
+.dn-rows,.dn-log ul{display:grid;margin:0;padding:0;list-style:none}.dn-rows li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+.dn-log{margin-top:28px;max-width:620px}.dn-log h4{margin:0;font-size:17px}.dn-log p{margin:2px 0 8px;font-size:14px}
+.dn-log li{display:grid;grid-template-columns:minmax(0,1fr) auto 56px;gap:14px;padding:9px 0;border-top:1px solid var(--line)}.dn-log li b{text-align:right}
+@media(max-width:760px){.dn-cols{grid-template-columns:minmax(0,1fr)}.dn-hello{padding:20px 14px}.dn-hello h3{font-size:21px}.dn-stage{aspect-ratio:3/4;max-height:calc(100dvh - 230px)}.dn-now{width:112px;padding:8px 6px}.dn-word{bottom:16%}}
+@media(prefers-reduced-motion:reduce){.dn-word.pop{animation:none}}

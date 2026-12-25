@@ -1,0 +1,20 @@
+/* My Anime List (frontend/js/anime-list.js) and Revi's inbox card (gmail-reader.js) */
+.al-page{max-width:1040px;width:100%;margin:0 auto}
+.al-find{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.al-find input{flex:1 1 220px;margin:0;min-width:0}.al-find .btn{margin:0;min-height:44px}
+.al-bring{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px;padding:18px;margin:0 0 12px}.al-bring[hidden]{display:none}.al-bring p{margin:3px 0 10px;font-size:14px;line-height:1.5}
+.al-bring .btn{margin:0;min-height:44px}.al-name{display:flex;flex-wrap:wrap;gap:8px;margin:0}.al-name select{width:auto;margin:0}.al-name input{flex:1 1 130px;min-width:0;margin:0}
+.al-note{min-height:0;margin:0 0 10px}.al-note:empty{display:none}.al-note .chip{margin:0 0 0 6px}
+.al-fh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.al-fh h3,.al-empty h3{margin:0}.al-fh .chip{margin:0}
+.al-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px 24px;margin:16px 0;padding:0;list-style:none}
+.al-grid li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start}
+.al-grid img,.al-none{display:block;width:84px;height:120px;object-fit:cover;border-radius:6px;background:var(--zone)}
+.al-none{display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--mut)}
+.al-grid li>div{display:grid;gap:4px;min-width:0}.al-grid b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}.al-grid small{font-size:13.5px}
+.al-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.al-row .btn{margin:0;min-height:38px;padding:6px 12px;font-size:14px}.al-row select{flex:1 1 96px;width:auto;min-width:0;max-width:150px;min-height:38px;margin:0;padding-block:4px;font-size:14px}
+.al-bar{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.al-bar i{display:block;height:100%;background:var(--co)}
+.al-empty{padding:32px 0;max-width:480px}.al-empty p{margin:6px 0 0}
+.gm-mail{margin:0;padding:0;list-style:none}.gm-mail a{display:grid;gap:1px;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.gm-mail b{overflow:hidden;font-weight:500;text-overflow:ellipsis;white-space:nowrap}.gm-mail .un b{font-weight:700}
+.gm-sum{margin:0 0 8px;padding:10px 12px;border-radius:8px;background:var(--zone);line-height:1.55}.gm-sum[hidden]{display:none}.gm-act{display:flex;gap:8px;margin-top:10px}.gm-act .btn{flex:1;margin:0;min-height:40px;padding:6px 10px;font-size:14px}
+@media(max-width:700px){.al-bring{grid-template-columns:minmax(0,1fr)}.al-find input{flex-basis:100%}.al-find .btn{flex:1}}
+.al-page .project-strip[hidden]{display:none}
+:root:not([data-design=new]) :is(.al-page,.dn-page,#daily-read)>.gm-head{justify-content:flex-start;gap:12px}

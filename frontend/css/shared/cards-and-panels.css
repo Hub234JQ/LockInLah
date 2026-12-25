@@ -104,7 +104,7 @@
 .fcfg-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--co);border:2px solid var(--card,var(--bg));box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent);transition:transform .12s ease}
 .fcfg-slider input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
 .fcfg-slider input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--co);border:2px solid var(--card,var(--bg));box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
-.ytm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.ytm-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .ytm-tabs button{min-height:34px;padding:5px 10px;border-radius:9px;border:0;background:transparent;color:var(--mut);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,color .15s}
 .ytm-tabs button.on{background:var(--co);color:var(--coi)}
 .ytm-box{display:grid;gap:8px}

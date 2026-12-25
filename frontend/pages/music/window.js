@@ -289,6 +289,7 @@ function musicPanel(){
     panel.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.id==='music-close'){closeMusic(true);return}
+      if(b.matches('[data-music-dance]')){if(!musicIsPinned())closeMusic(true);openNavPage('dance');return}
       if(b.matches('[data-music-lock]')){ls.set(MUSIC_BAR_LOCK,!ls.get(MUSIC_BAR_LOCK,false));musicBarButtons(panel);return}
       if(b.matches('[data-music-top]')){ls.del(MUSIC_BAR_POS);musicBarButtons(panel);return}
       if(b.matches('[data-music-minimize]')){
@@ -454,6 +455,7 @@ function drawMusic(){
       <div class="ytm-tabs" role="tablist" aria-label="Music sections">
         <button type="button" role="tab" aria-selected="${ytmState.tab!=='playlists'}" class="${ytmState.tab!=='playlists'?'on':''}" data-music="ytm-tab" data-tab="search">Search</button>
         <button type="button" role="tab" aria-selected="${ytmState.tab==='playlists'}" class="${ytmState.tab==='playlists'?'on':''}" data-music="ytm-tab" data-tab="playlists">Playlists</button>
+        <button type="button" data-music-dance title="Copy the moves in front of the camera">Dance</button>
       </div>
       ${ytmState.tab==='playlists'
         ?`<div class="ytm-box" id="ytm-box">${ytmHTML()}</div>`

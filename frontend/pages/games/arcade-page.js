@@ -17,6 +17,7 @@ app.addEventListener('click',e=>{
   if(a==='kk-start')return kkStart();
   if(a==='kk-romaji-cancel')return KK.lyr?.romajiJob?.stop('cancelled');
   if(a==='kk-voice')return kkToggleVideoVoice(b);
+  if(a==='kk-music-only')return kkMusicOnly(b);
   if(a==='kk-speed'&&KK.run?.video){
     const sp=Number(v)||1;KK.run.speed=sp;
     if(KK.run.element)KK.run.element.playbackRate=sp;

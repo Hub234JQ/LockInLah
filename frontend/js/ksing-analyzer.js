@@ -1234,7 +1234,7 @@
     const showMedia = media?.allowed();
     const isSuper = typeof accountRole === 'function' && accountRole() === 'superadmin';
     if (ANA_TAB === 'ggg' && !showMedia) ANA_TAB = 'music';
-    if ((ANA_TAB === 'health' || ANA_TAB === 'ideas') && !isSuper) ANA_TAB = 'music';
+    if ((ANA_TAB === 'health' || ANA_TAB === 'ideas' || ANA_TAB === 'hacker') && !isSuper) ANA_TAB = 'music';
     media?.closePanel();
     window.animeSiteAnalytics?.closePanel();
     const errCnt = typeof window.siteDebugErrorCount === 'function' ? window.siteDebugErrorCount() : 0;
@@ -1253,6 +1253,7 @@
           <button type="button" class="chip${ANA_TAB === 'storage' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'storage'}" data-ana-tab="storage">Storage</button>
           ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
           ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'ideas' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ideas'}" data-ana-tab="ideas">Ideas</button>` : ''}
+          ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'hacker' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'hacker'}" data-ana-tab="hacker">Hacker checks</button>` : ''}
           ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="tab-badge" id="ana-health-badge" style="${errCnt ? '' : 'display:none'}">${errCnt}</span></button>` : ''}
         </div>
       </header>
@@ -1262,7 +1263,7 @@
     root.querySelectorAll('[data-ana-tab]').forEach(b => b.addEventListener('click', () => {
       const tab = b.dataset.anaTab;
       if (tab === 'ggg' && !media?.allowed()) return;
-      if ((tab === 'health' || tab === 'ideas') && !(typeof accountRole === 'function' && accountRole() === 'superadmin')) return;
+      if ((tab === 'health' || tab === 'ideas' || tab === 'hacker') && !(typeof accountRole === 'function' && accountRole() === 'superadmin')) return;
       ANA_TAB = tab;
       analyticsPage();
       root.querySelector('[data-ana-tab][aria-selected="true"]')?.focus({preventScroll: true});
@@ -1307,16 +1308,17 @@
       else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Storage Checker…</p></section>`;
     } else if (ANA_TAB === 'ggg') {
       media.mount(body);
-    } else if (ANA_TAB === 'ideas') {
+    } else if (ANA_TAB === 'ideas' || ANA_TAB === 'hacker') {
+      const own = ANA_TAB, [file, mountName, name] = own === 'ideas' ? ['ideas.js?v=3', 'ideasMount', 'Ideas'] : ['hacker-checks.js?v=1', 'hackerChecksMount', 'Hacker checks'];
       // Loaded only when this tab opens, so nobody else downloads it.
-      const show = () => { if (ANA_TAB === 'ideas' && body.isConnected) window.ideasMount(body); };
-      if (typeof window.ideasMount === 'function') show();
+      const show = () => { if (ANA_TAB === own && body.isConnected) window[mountName](body); };
+      if (typeof window[mountName] === 'function') show();
       else {
-        body.innerHTML = '<p class="mut">Loading ideas…</p>';
+        body.innerHTML = '<p class="mut">Loading…</p>';
         const s = document.createElement('script');
-        s.src = './frontend/js/ideas.js?v=3';
+        s.src = './frontend/js/' + file;
         s.onload = show;
-        s.onerror = () => { s.remove(); if (body.isConnected) body.innerHTML = '<p class="mut">Ideas could not load. Check your internet and open the tab again.</p>'; };
+        s.onerror = () => { s.remove(); if (body.isConnected) body.innerHTML = `<p class="mut">${name} could not load. Check your internet and open the tab again.</p>`; };
         document.head.append(s);
       }
     } else if (ANA_TAB === 'health') {

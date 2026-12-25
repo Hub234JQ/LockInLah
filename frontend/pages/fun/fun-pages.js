@@ -28,7 +28,10 @@ function funAllCatalog(){
     {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Cam',desc:'Anime Jutsu, Fog Mirror & Anime Face',color:'#a855f7',cat:'Game'},
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
     {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
+    {id:'dance',a:'nav:dance',ic:'music',name:'Dance',desc:'Copy the moves and the camera scores you',color:'#b5a4e8',cat:'Game'},
     ...(FEAT.story?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Write an anime story, one scene at a time',color:'#f472b6',cat:'Game'}]:[]),
+    {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'5 minutes of the Bible, Singapore news and one new thing',color:'#8fb7a3',cat:'Tool'},
+    {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My Anime List',desc:'What you watch, from Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
@@ -54,9 +57,9 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','story']},
-    {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['lang','analytics','guitar','mrt']}
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','story']},
+    {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','lang','analytics','guitar','mrt']}
   ];
 }
 function funLoadFolders(){
@@ -97,6 +100,14 @@ function funLoadFolders(){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('booth')){g.items.push('booth');seen.add('booth')}
     ls.set('amlq-fun-seed-booth',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-453',false)){
+    for(const [folder,id] of [['games','dance'],['tools','read'],['entertainment','anime-list']]){
+      const g=list.find(f=>f.id===folder)||list[0];
+      if(g&&!seen.has(id)){g.items.push(id);seen.add(id)}
+    }
+    ls.set('amlq-fun-seed-453',true);
     funSaveFolders(list);
   }
   if(saved&&FEAT.story&&!ls.get('amlq-fun-seed-story',false)){

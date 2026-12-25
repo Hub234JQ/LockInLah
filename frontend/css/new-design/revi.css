@@ -127,3 +127,8 @@
 @keyframes rv-out{from{opacity:0;transform:translate(150px,30px) scale(.55)}to{opacity:1;transform:none}}
 @keyframes rv-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 @keyframes rv-up{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+/* news and email cards */
+:root[data-design=new]{
+  .rv-news{display:grid;gap:1px;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;font-size:15px;line-height:1.4;text-decoration:none}
+  .rv-news:last-child{border-bottom:0}.rv-news:hover span{text-decoration:underline}.rv-news small{font-size:13px}
+}

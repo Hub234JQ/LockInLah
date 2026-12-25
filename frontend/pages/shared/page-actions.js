@@ -20,6 +20,9 @@ function openNavPage(page){
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
   else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
+  else if(page==='read')dailyReadPage();
+  else if(page==='dance')dancePage();
+  else if(page==='anime-list')animeListPage();
   else if(page==='booth'&&typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}
   else if(page==='fog'&&typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}
   else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}

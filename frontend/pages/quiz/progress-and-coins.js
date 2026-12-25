@@ -117,7 +117,9 @@ function coinsCatchUp(remote){
   const best=lsr(GUESS_BEST,{}),total=Object.values(best).filter(Number.isInteger).reduce((a,b)=>a+b,0);
   ls.set('amlq-coins-seeded',true);if(total>0){ls.set(COINS,total);boardsPush(true);if(VIEW==='profile')profile()}
 }
-function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false;ls.set(COINS,coins()-n);boardsPush();return true}
+/* only a real, sensible number counts. Infinity, NaN, text and minus numbers are 0 */
+const coinAmount=n=>Number.isFinite(+n)?Math.min(100000,Math.max(0,Math.round(+n))):0;
+function spendCoins(n){if(!Number.isFinite(+n)||+n<0)return false;n=Math.round(+n);if(coins()<n)return false;ls.set(COINS,coins()-n);boardsPush();return true}
 /* Admin add-ons with account-level preferences. */
 const ADMIN_FEATURES=[
   {key:'free-reveal',icon:'🪙',name:'Free "Reveal more" for admins',desc:'On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.',def:true},
@@ -126,7 +128,7 @@ const featKey=k=>'amlq-admin-feat-'+k;
 function feat(k){const f=ADMIN_FEATURES.find(x=>x.key===k);const v=ls.get(featKey(k),null);return v==null?!!f?.def:v===true}
 function revealFree(){return ISADMIN&&feat('free-reveal')}
 function revealCost(r){return GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]}
-function addCoins(n){n=Math.max(0,Math.round(+n||0));if(!n)return 0;ls.set(COINS,coins()+n);boardsPush();return n}
+function addCoins(n){n=coinAmount(n);if(!n)return 0;ls.set(COINS,coins()+n);boardsPush();return n}
 /* Two devices can earn or spend at the same time. Each sends only what changed since the last agreed total, so no win is ever overwritten by an older total. */
 const COIN_BASE='amlq-sync-coinbase';
 const coinMerge=(remote,local,base)=>Math.max(0,(Number(remote)||0)+(Number(local)||0)-(Number(base)||0));

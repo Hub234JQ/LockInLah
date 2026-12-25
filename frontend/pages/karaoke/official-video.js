@@ -288,6 +288,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
   const fail=()=>{
     if(KK.run!==run)return;
     kkStop();
+    if(track.sung){KK.track=track.sung;KK.msg='The karaoke version could not play here, so this is the normal one.';void kkFindLyrics(KK.track);kkRefresh();return}
     if(tvPreview||clip&&clip===track.tvAudio){
       if(tvPreview)track.videoFailed=true;
       else track.audioFailed=true;

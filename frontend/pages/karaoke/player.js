@@ -131,15 +131,12 @@ async function kkToggleVideoVoice(button){
     if(run.element){
       /* Attach live real-time vocal-band song melody tracker directly to the playing <video>/<audio> */
       try{
-        if(!run.element._kkMediaSrc){
-          run.element._kkMediaSrc=voice.ctx.createMediaElementSource(run.element);
-          run.element._kkMediaCtx=voice.ctx;
-        }
-        if(run.element._kkMediaCtx===voice.ctx){
-          const bp=voice.ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=0.7;
-          const sa=voice.ctx.createAnalyser();sa.fftSize=2048;
-          run.element._kkMediaSrc.connect(voice.ctx.destination);
-          run.element._kkMediaSrc.connect(bp);bp.connect(sa);
+        /* the song keeps its own sound path, so turning Pitch Match off does not silence it */
+        const sound=kkSound(run);
+        if(sound){
+          const bp=sound.ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=0.7;
+          const sa=sound.ctx.createAnalyser();sa.fftSize=2048;
+          sound.src.connect(bp);bp.connect(sa);
           voice.songAnalyser=sa;voice.songBuf=new Float32Array(2048);voice.songPh=[];
           run.liveNotes=[];
         }

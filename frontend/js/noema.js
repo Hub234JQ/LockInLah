@@ -812,6 +812,7 @@ body.noe-on #app{max-width:1600px!important}
 .noe-photo{display:grid;min-height:0;place-items:center;font-size:13px;color:#cfc4ec}
 .noe-photo a{display:grid;place-items:center;min-height:0;height:100%;width:100%}
 .noe-photo img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:14px;background:#fff;box-shadow:0 10px 40px #05030fb3}
+#noe .noe-mail{width:min(560px,100%);margin:10px auto 0;padding:14px 16px;text-align:left;border:1px solid #ffffff2b;border-radius:14px;background:#151030;color:#f3efff;font-size:15px;--line:#ffffff24;--zone:#ffffff14;--mut:#c9c0e4}#noe .noe-mail p{margin:0 0 10px}#noe .noe-mail a{color:inherit}#noe .noe-news a{display:grid;gap:1px;padding:8px 0;border-bottom:1px solid #ffffff24;line-height:1.4;text-decoration:none}#noe .noe-news a:first-child{padding-top:0}#noe .noe-news a:last-child{padding-bottom:0;border-bottom:0}#noe .noe-news a:hover span{text-decoration:underline}#noe .noe-news small{font-size:13px;color:#c9c0e4}
 #noe .noe-src{margin:8px 0 0;font-size:12px;color:#cfc4ec}.noe-src a{color:inherit}
 .noe-cap{display:flex;align-items:center;justify-content:center;gap:10px;font-size:12px;color:#cfc4ec}.noe-cap a{color:inherit}
 #noe .noe-cap button{border:0;background:none;padding:4px 6px;min-height:0;font-size:12px;text-decoration:underline;cursor:pointer}
@@ -1029,6 +1030,8 @@ body.noe-on #app{max-width:1600px!important}
     out.push(['todo', d.notes.length ? `You have ${many(d.notes.length, 'open note')}. ` + (s.late.length ? `${s.late.length === 1 ? 'One is' : s.late.length + ' are'} late: ${cutTo(s.late[0].text, 60)}.` : s.due.length ? `Due today: ${cutTo(s.due[0].text, 60)}.` : 'None are late.') : 'Your to-do list is clear.']);
     if (d.next.length) { const [a, b] = d.next; out.push(['next', `Coming up: ${cutTo(a.title, 60)}, ${inDays(a.days)}.` + (b ? ` Then ${cutTo(b.title, 60)}, ${inDays(b.days)}.` : '')]); }
     if (s.all) out.push(['quiz', s.tried ? `In ${d.project}, you have tried ${s.tried} of ${many(s.all, 'question')} and got ${s.pct}% right.` + (s.weak[0] ? ` Your weakest topic is ${s.weak[0].name}.` : '') : `You have not tried any ${d.project} questions yet.`]);
+    const bad = window.sgNews ? sgNews.today(sgNews.bad(sgNews.saved())) : [];
+    if (bad.length) out.push(['', `In Singapore today: ${cutTo(bad[0].t, 140)}.` + (bad.length > 1 ? ` There ${bad.length === 2 ? 'is one more story' : 'are ' + (bad.length - 1) + ' more stories'}. Ask me for the bad news.` : '')]);
     const soon = d.next.find(e => e.days <= 7), daily = d.daily?.remaining > 0;
     const tip = s.late.length ? 'clear the late note first' : soon && s.weak[0] ? `revise ${s.weak[0].name} before ${cutTo(soon.title, 40)}` : daily ? 'do your daily quiz' : s.weak[0] ? `practise ${s.weak[0].name}` : s.all ? 'try a short quiz' : '';
     out.push(['', (tip ? `I suggest you ${tip}. ` : '') + 'What should I handle first?']);
@@ -1064,7 +1067,7 @@ body.noe-on #app{max-width:1600px!important}
 
   /* ---------- Commands it can do by itself ---------- */
   const plain = t => String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-  const ALSO = { quizzes: 'home', 'my quiz': 'home', calendar: 'timetable', schedule: 'timetable', classes: 'timetable', reminders: 'note', reminder: 'note', notes: 'note', todo: 'note', 'to do': 'note', 'to do list': 'note', projects: 'overview', dashboard: 'overview', home: 'overview', map: 'mrt', karaoke: 'karaoke', pokemon: 'tcg', 'daily quiz': 'daily-quiz' };
+  const ALSO = { quizzes: 'home', 'my quiz': 'home', calendar: 'timetable', schedule: 'timetable', classes: 'timetable', reminders: 'note', reminder: 'note', notes: 'note', todo: 'note', 'to do': 'note', 'to do list': 'note', projects: 'overview', dashboard: 'overview', home: 'overview', map: 'mrt', karaoke: 'karaoke', pokemon: 'tcg', 'daily quiz': 'daily-quiz', bible: 'read', 'bible reading': 'read', devotion: 'read', 'dance tracker': 'dance', 'anime list': 'anime-list', kitsu: 'anime-list', myanimelist: 'anime-list' };
   function findPage(want) {
     const w = plain(want).replace(/^(the|my) /, '').replace(/ (page|tab|screen)$/, ''), all = (B().pages?.() || []).filter(p => p[0] !== 'noema').map(p => [p[0], p[1], plain(p[1])]);
     if (ALSO[w]) return all.find(p => p[0] === ALSO[w]) || (ALSO[w] === 'daily-quiz' ? ['daily-quiz', 'Daily quiz'] : null);
@@ -1277,6 +1280,20 @@ body.noe-on #app{max-width:1600px!important}
       if (turn===S.turn) { S.abort=null; setMode('idle'); }
     }
   }
+  /* Your inbox. Nothing about it is kept in the chat, so it can never reach an online AI later. */
+  function showMail(q) {
+    halt(); ++S.turn; wake(true); $('.noe-ideas')?.replaceChildren(); showAnswer(q, 'Here is your inbox. It is only read on this laptop.', true);
+    const box = document.createElement('div'); box.className = 'noe-mail'; $('.noe-words').append(box); window.gmailBox.mount(box); setMode('idle');
+  }
+  async function showNews(q) {
+    halt(); const turn = ++S.turn; wake(true); SFX.send(); $('.noe-ideas')?.replaceChildren(); const box = $('.noe-words'); if (box) box.innerHTML = requestHTML(q); setMode('think');
+    const got = await window.sgNews.answer(q); if (turn !== S.turn || !$('.noe-words')) return;
+    S.chat.push({ role: 'user', content: q }, { role: 'assistant', content: got.text }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
+    SFX.answer(); showAnswer(q, got.list.length ? got.text.split('\n')[0] : got.text, true);
+    if (got.list.length) { const d = document.createElement('div'); d.className = 'noe-mail noe-news'; d.innerHTML = got.list.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(x.t)}</span><small>${esc(x.k)} · ${esc(x.from)}</small></a>`).join(''); $('.noe-words').append(d); }
+    ideas(['Open daily read', 'Brief me']); setMode('speak'); await speak(got.list.length ? got.text.split('\n')[0].replace(/:$/, '. ') + got.list.slice(0, 3).map(x => x.t + '.').join(' ') : got.text, turn);
+    if (turn === S.turn && $('.noe-words')) { setMode('idle'); listenNext(turn); }
+  }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q) return;
     S.waitQ = ''; closePicture(); wake(true);
@@ -1294,6 +1311,8 @@ body.noe-on #app{max-width:1600px!important}
     const want = S.ask || image ? null : pictureOf(q);
     if (want?.only) return showRequestedPicture(q, want.topic);
     if (!image && command(q)) return;
+    if (!image && window.gmailBox?.asks(q)) return showMail(q);
+    if (!image && window.sgNews?.asks(q)) return showNews(q);
     const pic = want?.topic || '';
     if (!B().ready?.()) { if (pic) showRequestedPicture(q, pic); else needAI(); return; }
     halt(); const turn = ++S.turn; wake(true); if (pic) showPicture(pic);

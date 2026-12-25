@@ -57,6 +57,8 @@ const RV_CARDS={
   timer(){return {t:'Timer',b:`<b class="rv-big" data-rv-time>${timer.done?'Time’s up':fmtT(timerLeft())}</b>`,go:rvBtn(timer.run?'Pause':'Start','timer','',1)+rvBtn('Reset','timer0')}},
   play(){const l=rvTry(funAllCatalog,[]).filter(x=>x.cat==='Game'&&ndPicture(x.id==='ksing'?'arc-karaoke':x.id));if(!l.length)return null;return {t:'Take a break',b:`<div class="rv-games">${shuffle(l).slice(0,2).map(x=>`<button type="button" data-rv="play" data-v="${esc(x.a)}">${ndPicture(x.id==='ksing'?'arc-karaoke':x.id)}<b>${esc(x.name)}</b></button>`).join('')}</div>`,go:rvBtn('See all games','go','fun')}},
   daily(){const d=rvTry(()=>dqMin()?dailyQuizStatus():null,null);return d?.total?{t:'Daily quiz',b:`<b class="rv-big">${d.total-d.remaining}/${d.total}</b><p class="mut">${d.remaining?'done today':'All done for today'}</p>`,go:d.remaining?rvBtn('Start','go','daily-quiz',1):''}:null},
+  news(){return {t:'Singapore news',b:'<div data-rv-news><p class="mut">Getting the news…</p></div>',go:rvBtn('See all news','news')}},
+  mail(){return {t:'Your Gmail',b:'<div data-rv-mail></div>'}},
   setup(){return {t:'Connect an AI',b:'<p class="mut">Then I can explain topics, look at your code and answer anything else. There are free ones to pick from.</p>',go:rvBtn('Choose one','ai','',1)}}
 };
 
@@ -71,6 +73,8 @@ function rvPlace(redraw){
     const html=RVC.cards.map(([id,v],n)=>{const c=rvTry(()=>RV_CARDS[id](v),null);return c?`<section class="rv-pop" data-n="${n}"><header><b>${c.t}</b><button type="button" data-rv="x" aria-label="Close ${c.t}">${ND_I.x}</button></header>${c.b}${c.go?`<div class="rv-go">${c.go}</div>`:''}</section>`:''}).join('');
     box.classList.toggle('still',!!redraw);box.innerHTML=html;RVC.shown=RVC.cards;if(!html){box.remove();return}
     box.querySelectorAll('[data-rv-pic]').forEach(rvPicture);
+    box.querySelectorAll('[data-rv-news]').forEach(rvNews);
+    box.querySelectorAll('[data-rv-mail]').forEach(el=>window.gmailBox.mount(el));
   }
   /* beside the chat when there is room, otherwise in the chat under the answer */
   const r=pan.getBoundingClientRect(),free=!PHONE()&&!pan.classList.contains('docked'),left=free&&r.left>=330,right=free&&!left&&innerWidth-r.right>=330;
@@ -87,6 +91,11 @@ async function rvPicture(el){
   if(!p){el.innerHTML=`<span class="mut">${window.aiFacts&&!aiFacts.online()?'Looking things up is turned off in Revi’s settings.':'No picture found. Try another word.'}</span>`;return}
   el.innerHTML=`<img src="${esc(p.image)}" alt="${esc(topic)}" referrerpolicy="no-referrer"><a href="${esc(p.credit)}" target="_blank" rel="noopener noreferrer">Picture from Wikipedia</a>`;
 }
+async function rvNews(el){
+  let l;try{l=await sgNews.get()}catch{if(el.isConnected)el.innerHTML='<p class="mut">The news did not answer. Check your internet and ask again.</p>';return}
+  if(!el.isConnected)return;const [b]=sgNews.pick(l);
+  el.innerHTML=b.length?b.slice(0,5).map(x=>`<a class="rv-news" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(x.t)}</span><small class="mut">${esc(x.k)} · ${esc(x.from)}</small></a>`).join(''):'<p class="mut">Nothing bad in the headlines.</p>';rvPlace();
+}
 addEventListener('resize',()=>requestAnimationFrame(()=>rvPlace()));
 setInterval(()=>{const t=document.querySelector('[data-rv-time]');if(!t)return;const s=timer.done?'Time’s up':fmtT(timerLeft());if(t.textContent!==s)t.textContent=s},500);
 
@@ -95,6 +104,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('.rv-pops [data-rv],.rv-after [data-rv]');if(!b)return;const a=b.dataset.rv,v=b.dataset.v;
   if(a==='x'){const n=+b.closest('.rv-pop').dataset.n;RVC.cards=RVC.cards.filter((_,i)=>i!==n);RVC.shown=RVC.cards;b.closest('.rv-pop').remove();document.querySelectorAll('.rv-pop').forEach((p,i)=>p.dataset.n=i);if(!RVC.cards.length)document.getElementById('rv-pops')?.remove()}
   else if(a==='go')rvAway(()=>openNavPage(v));
+  else if(a==='news')rvAway(()=>{ls.set('rq-read-tab','news');openNavPage('read')});
   else if(a==='play')rvAway(()=>{const t=ndEl('button');t.dataset.a=v;t.hidden=true;app.append(t);t.click();t.remove()});
   else if(a==='ai')rvAway(()=>{SETTAB='ai';settings();scrollTo(0,0)});
   else if(a==='practise')rvAway(()=>ndPractise(ndQuestions()));
@@ -114,7 +124,7 @@ function rvUse(q,about){RVC.last1=q.id;RVC.q={id:q.id,ord:shuffle(q.o.map((_,i)=
 /* ---------- answers it can give by itself ---------- */
 const RV_DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 /* the pages by name, so "open timetable" works */
-const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',karaoke:'karaoke',games:'fun',vault:'files'};
+const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',dance:'dance','dance tracker':'dance',bible:'read','bible reading':'read',devotion:'read','daily read':'read','anime list':'anime-list',myanimelist:'anime-list',kitsu:'anime-list',karaoke:'karaoke',games:'fun',vault:'files'};
 function rvPage(want){
   const w=want.replace(/^(?:the|my) /,'').replace(/ (?:page|tab|screen)$/,''),all=navAddablePages();
   if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];
@@ -143,6 +153,9 @@ function rvTestSay(l,none){
   const [a,...rest]=l,n=ovIn(a.date),soon=rest.filter(e=>ovIn(e.date)<=n+14).length;
   return `**${rvTestName(a)} is ${n<2?rvIn(n):'first, '+rvIn(n)}.**`+(soon?` Then ${soon===1?'one more':soon+' more'} within two weeks${soon>1?', so start early':''}.`:rest[0]?` After that, ${rvTestName(rest[0])} ${rvIn(ovIn(rest[0].date))}.`:'');
 }
+/* the bad news Revi already has saved, for today */
+const rvBadNews=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),[]);return b.length?` In the news: ${b[0].t.replace(/[.\s]+$/,'')}.`:''};
+const rvNewsSay=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),[]);return b.length?`**${b.length===1?'One piece':b.length+' pieces'} of bad news in Singapore today.** The latest: ${b[0].t.replace(/[.\s]+$/,'')}.`:'Here is the latest bad news in Singapore.'};
 function rvKnow(typed){
   const t=rvPlain(typed),onQ=!!ASKQ?.q,mine='From your timetable';let m;
   if(!t||typed.length>160)return null;
@@ -164,13 +177,15 @@ function rvKnow(typed){
     /* never leave this to the AI: it would say "opening it now" and nothing would happen */
     if(!onQ&&want.split(' ').length<4&&!/\bsource\b/.test(want))return {say:`I cannot find “${want}” in LockInLah. Try Search at the top, or say “open games” or “open music”.`};
   }
+  if(!onQ&&window.gmailBox?.asks(typed))return {say:'Here is your inbox. It is only read on this laptop.',cards:['mail']};
+  if(!onQ&&window.sgNews?.asks(typed))return {say:rvNewsSay(),cards:['news'],from:'From CNA and The Straits Times'};
   const sum=window.aiFacts?.sum(typed);if(sum)return {say:sum,from:'Worked out by the app'};
   if(onQ)return null; /* on a quiz question, everything else is about the question */
 
   const has=r=>r.test(t),short=t.split(' ').length<=12,other=has(/\b(why|explain|difference|code|python|function|mean|means|meaning|define|definition|write|example|formula|algorithm|between|essay|email)\b/),day=RV_DAYS.findIndex(d=>has(new RegExp('\\b'+d.slice(0,3)+(d==='sunday'||d==='monday'||d==='friday'?'(?:day)?':'[a-z]*')+'\\b'))),ahead=day<0?null:(day-new Date().getDay()+7)%7;
   if(has(/^(?:hi|hello|hey|yo|good (?:morning|afternoon|evening)|brief me|briefing|my day|today|what(?:s| is) (?:on )?(?:today|up)|what do i have (?:today|now)|status)$/)){
     const tests=rvTests(),late=rvOpenNotes().filter(n=>n.day&&n.day<ntTodayIso()),h=new Date().getHours();
-    return {say:`Good ${h<12?'morning':h<18?'afternoon':'evening'}. ${rvHasTimetable()?rvDaySay(0):''}${tests[0]?` ${rvTestName(tests[0])} is ${rvIn(ovIn(tests[0].date))}.`:''}${late.length?` ${late.length===1?'One note is':late.length+' notes are'} late.`:''}`,cards:[rvClasses(0).length&&['day',0],'next','todo'],from:'From your timetable and notes'};
+    return {say:`Good ${h<12?'morning':h<18?'afternoon':'evening'}. ${rvHasTimetable()?rvDaySay(0):''}${tests[0]?` ${rvTestName(tests[0])} is ${rvIn(ovIn(tests[0].date))}.`:''}${late.length?` ${late.length===1?'One note is':late.length+' notes are'} late.`:''}${rvBadNews()}`,cards:[rvClasses(0).length&&['day',0],'next','todo'],from:'From your timetable and notes'};
   }
   if(has(/^(?:help|what can (?:you|u) do|what do you know|how does this work|commands)$/))return {say:'I know your **classes**, **tests**, **notes** and **quiz results**, so I answer those at once. I can also **quiz you**, start a **timer** and **add notes**, like “remind me to submit the report tomorrow 3pm”.'+(SAMPLE?' Anything else goes to your AI.':''),cards:SAMPLE?[]:['setup']};
   if(short&&!other){

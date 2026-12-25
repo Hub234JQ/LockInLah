@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LockInLah – Free quiz and study tools for polytechnic students</title>
 <meta name="description" content="Free revision quiz for polytechnic students. Practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, track tests and deadlines, and play study games.">
@@ -2111,6 +2112,120 @@ body.chat-open #menufab:not(.open){z-index:40}
 /* one column: the picture stays in view while you change it */
 @media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{max-height:46dvh}[data-phase=done] .bo-main{position:sticky;top:0;z-index:4}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:44dvh}}
 @media(prefers-reduced-motion:reduce){.bo-count.go,.bo-flash.go,.print canvas{animation:none}}
+/*@file frontend/css/games/dance.css*/
+/* Dance Tracker (frontend/js/dance.js) */
+.dn-page{max-width:1040px;width:100%;margin:0 auto}
+.dn-page>.project-strip{margin:0 0 16px}
+.dn-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px 40px;align-items:center}
+.dn-hello{display:grid;justify-items:center;gap:8px;padding:28px 16px;border-radius:14px;background:var(--zone);text-align:center}
+.dn-hello h3{margin:8px 0 0;font-size:24px}.dn-hello p{margin:0;max-width:400px;line-height:1.55}
+.dn-pics{display:flex;justify-content:center;gap:clamp(8px,3vw,28px)}
+.dn-pics .dn-fig{width:clamp(74px,15vw,132px);height:auto}
+.dn-pics .dn-fig:nth-child(1){color:#c9566b}.dn-pics .dn-fig:nth-child(2){color:#e0a526}.dn-pics .dn-fig:nth-child(3){color:#2f8f8a}
+.dn-side{display:grid;gap:12px}.dn-side .btn{margin:0;min-height:46px}.dn-side p{margin:0;font-size:14px}
+.dn-l{font-size:14px;font-weight:600}.dn-seg{margin:6px 0 0}.dn-tick{display:flex;align-items:center;gap:9px;min-height:36px;margin:0;cursor:pointer}.dn-tick input{width:18px;height:18px;min-height:0;margin:0}
+.dn-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn-stage{position:relative;overflow:hidden;aspect-ratio:4/3;max-height:calc(100dvh - 190px);width:100%;margin:0 auto;border-radius:14px;background:#171717;color:#fff}
+.dn-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#dn-cam{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.dn-now{position:absolute;left:12px;top:12px;display:grid;justify-items:center;gap:2px;width:clamp(104px,20%,190px);padding:10px 8px;border-radius:12px;background:#171717d9;color:#f5b82e;box-shadow:inset 0 0 0 calc(var(--near,0)*5px) #f5b82e;text-align:center}
+.dn-now .dn-fig{width:100%;height:auto;max-height:30dvh}.dn-now b{font-size:15px;color:#fff}
+.dn-next{position:absolute;right:12px;top:12px;display:grid;justify-items:center;width:clamp(60px,10%,96px);padding:7px;border-radius:10px;background:#171717b3;font-size:12.5px}.dn-next:empty{display:none}.dn-next .dn-fig{width:100%;height:auto}
+.dn-vid{position:absolute;left:12px;top:12px;width:clamp(120px,32%,340px);max-height:62%;border-radius:10px;background:#000;object-fit:contain}
+.dn-score{position:absolute;left:14px;bottom:16px;display:grid;font-size:14px;text-shadow:0 1px 6px #000}.dn-score b{font-size:clamp(24px,4vw,38px);line-height:1.1}
+.dn-word{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:clamp(30px,6vw,58px);font-weight:800;white-space:nowrap;text-shadow:0 2px 12px #000}
+.dn-word[data-k="3"]{color:#ffd24d}.dn-word[data-k="2"]{color:#8fe3a8}.dn-word[data-k="0"]{color:#ffb3ab}
+.dn-word.pop{animation:dn-pop .9s ease-out forwards}[data-mode=free] .dn-word.pop{animation:none}
+@keyframes dn-pop{0%{scale:.7;opacity:0}18%{scale:1.08;opacity:1}30%,75%{scale:1;opacity:1}to{opacity:0}}
+.dn-tip{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);max-width:86%;padding:10px 18px;border-radius:12px;background:#171717d9;font-size:clamp(16px,2.4vw,22px);font-weight:600;text-align:center}.dn-tip[hidden]{display:none}
+.dn-bar{position:absolute;left:0;right:0;bottom:0;height:6px;background:#ffffff40}.dn-bar b{display:block;width:0;height:100%;background:#f5b82e}
+.dn-go{display:flex;justify-content:center;margin-top:12px}.dn-go .btn{margin:0;min-width:160px;min-height:46px}
+.dn-err{margin:14px 0 0;color:light-dark(#b3261e,#ff9d92)}.dn-err[hidden]{display:none}
+.dn-big{font-size:64px;font-weight:800;line-height:1}.dn-big small{font-size:24px;font-weight:600}
+.dn-rows,.dn-log ul{display:grid;margin:0;padding:0;list-style:none}.dn-rows li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+.dn-log{margin-top:28px;max-width:620px}.dn-log h4{margin:0;font-size:17px}.dn-log p{margin:2px 0 8px;font-size:14px}
+.dn-log li{display:grid;grid-template-columns:minmax(0,1fr) auto 56px;gap:14px;padding:9px 0;border-top:1px solid var(--line)}.dn-log li b{text-align:right}
+@media(max-width:760px){.dn-cols{grid-template-columns:minmax(0,1fr)}.dn-hello{padding:20px 14px}.dn-hello h3{font-size:21px}.dn-stage{aspect-ratio:3/4;max-height:calc(100dvh - 230px)}.dn-now{width:112px;padding:8px 6px}.dn-word{bottom:16%}}
+@media(prefers-reduced-motion:reduce){.dn-word.pop{animation:none}}
+/*@file frontend/css/fun/daily-read.css*/
+/* Daily Read page (frontend/js/daily-read.js) */
+.dr-page{max-width:1040px;width:100%;margin:0 auto}
+.dr-page>.project-strip{margin:0 0 16px}
+.dr-page h3{margin:0;font-size:24px;line-height:1.25}
+.dr-cols{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px 48px;align-items:start}
+.dr-text{max-width:660px;line-height:1.75}
+.dr-text p{margin:0 0 1.1em}
+.dr-text h4{margin:1.4em 0 .5em;font-size:1em}
+.dr-text .dr-sub{margin:4px 0 20px;font-size:14px}
+.dr-v{border-radius:4px;cursor:pointer}
+.dr-v sup{margin-right:3px;font-size:.62em;color:var(--mut)}
+.dr-v:hover{background:var(--zone)}
+.dr-v.kept{background:#f5b82e40;box-shadow:0 2px 0 #f5b82e}
+.dr-v.now{background:color-mix(in srgb,var(--co) 16%,transparent)}
+.dr-v:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.dr-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.dr-go .btn{margin:0;min-height:44px}
+.dr-side{display:grid;gap:20px;font-size:14.5px}
+.dr-side section{display:grid;gap:7px}
+.dr-side label{font-weight:600}
+.dr-side select{width:100%;margin:0;min-height:44px}
+.dr-week{display:flex;gap:6px}
+.dr-week i{display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;font-size:12px;font-style:normal;color:var(--mut)}
+.dr-week i.on{border-color:transparent;background:var(--co);color:var(--coi)}
+.dr-side .dr-size{display:flex;align-items:center;gap:8px}.dr-size span{margin-right:auto;font-weight:600}.dr-size .chip{margin:0;min-width:44px;justify-content:center}
+.dr-kept{display:grid;gap:12px;margin:0;padding:0;list-style:none;line-height:1.45}
+.dr-kept small{display:block;margin-top:2px}
+.dr-pic{display:block;max-width:100%;max-height:300px;margin:0 0 18px;border-radius:8px}
+.dr-from{font-size:13.5px}
+.dr-newshead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.dr-newshead p{margin:4px 0 0;font-size:14px}
+.dr-newshead>div:first-child{flex:1 1 320px}
+.dr-newshead .btn{margin:0}
+.dr-sum{margin:0 0 14px;padding:14px 16px;line-height:1.65}
+.dr-kinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.dr-kinds .chip{margin:0}
+.dr-day{margin:20px 0 4px;font-size:15px}
+.dr-news{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.dr-news a{display:grid;gap:3px;padding:12px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;line-height:1.4}
+.dr-news a:hover b{text-decoration:underline}
+.dr-news b{font-weight:600}
+.dr-kind{margin-right:8px;font-weight:600;color:light-dark(#b3261e,#ff9d92)}
+.dr-oops{padding:16px}.dr-oops p{margin:0 0 10px}
+@media(max-width:820px){.dr-cols{grid-template-columns:minmax(0,1fr)}.dr-side{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-top:18px;border-top:1px solid var(--line)}}
+@media(max-width:600px){.dr-kinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}.dr-kinds .chip{flex:none}.dr-page h3{font-size:21px}.dr-go .btn{flex:1}}
+/* Analytics → Hacker checks (frontend/js/hacker-checks.js) */
+.hk-page{display:grid;gap:16px}
+.hk-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.hk-head h3{margin:0}.hk-head .btn{margin:0}
+#hk-top{display:grid;gap:3px;flex:1 1 280px}#hk-top b{font-size:20px;line-height:1.3}
+.hk-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.hk-list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.hk-list div{display:grid;gap:3px}.hk-list p{margin:4px 0 0;max-width:70ch;line-height:1.5}
+.hk-n{color:var(--mut);font-variant-numeric:tabular-nums}
+.hk-mark{align-self:start;font-size:14px;font-weight:600;color:var(--mut)}
+[data-s=ok]>.hk-mark{color:light-dark(#1d6b3a,#7fd29b)}[data-s=warn]>.hk-mark{color:light-dark(#7a5200,#f5c451)}[data-s=fail]>.hk-mark{padding:3px 9px;border-radius:7px;background:#b3261e;color:#fff}
+.hk-sum{margin:0 0 8px}.hk-tool{padding:10px 0;border-bottom:1px solid var(--line)}.hk-tool p{margin:4px 0 0}
+#hk-new h4{margin:20px 0 6px}
+/*@file frontend/css/fun/anime-list.css*/
+/* My Anime List (frontend/js/anime-list.js) and Revi's inbox card (gmail-reader.js) */
+.al-page{max-width:1040px;width:100%;margin:0 auto}
+.al-find{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.al-find input{flex:1 1 220px;margin:0;min-width:0}.al-find .btn{margin:0;min-height:44px}
+.al-bring{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px;padding:18px;margin:0 0 12px}.al-bring[hidden]{display:none}.al-bring p{margin:3px 0 10px;font-size:14px;line-height:1.5}
+.al-bring .btn{margin:0;min-height:44px}.al-name{display:flex;flex-wrap:wrap;gap:8px;margin:0}.al-name select{width:auto;margin:0}.al-name input{flex:1 1 130px;min-width:0;margin:0}
+.al-note{min-height:0;margin:0 0 10px}.al-note:empty{display:none}.al-note .chip{margin:0 0 0 6px}
+.al-fh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.al-fh h3,.al-empty h3{margin:0}.al-fh .chip{margin:0}
+.al-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px 24px;margin:16px 0;padding:0;list-style:none}
+.al-grid li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start}
+.al-grid img,.al-none{display:block;width:84px;height:120px;object-fit:cover;border-radius:6px;background:var(--zone)}
+.al-none{display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--mut)}
+.al-grid li>div{display:grid;gap:4px;min-width:0}.al-grid b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}.al-grid small{font-size:13.5px}
+.al-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.al-row .btn{margin:0;min-height:38px;padding:6px 12px;font-size:14px}.al-row select{flex:1 1 96px;width:auto;min-width:0;max-width:150px;min-height:38px;margin:0;padding-block:4px;font-size:14px}
+.al-bar{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.al-bar i{display:block;height:100%;background:var(--co)}
+.al-empty{padding:32px 0;max-width:480px}.al-empty p{margin:6px 0 0}
+.gm-mail{margin:0;padding:0;list-style:none}.gm-mail a{display:grid;gap:1px;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.gm-mail b{overflow:hidden;font-weight:500;text-overflow:ellipsis;white-space:nowrap}.gm-mail .un b{font-weight:700}
+.gm-sum{margin:0 0 8px;padding:10px 12px;border-radius:8px;background:var(--zone);line-height:1.55}.gm-sum[hidden]{display:none}.gm-act{display:flex;gap:8px;margin-top:10px}.gm-act .btn{flex:1;margin:0;min-height:40px;padding:6px 10px;font-size:14px}
+@media(max-width:700px){.al-bring{grid-template-columns:minmax(0,1fr)}.al-find input{flex-basis:100%}.al-find .btn{flex:1}}
+.al-page .project-strip[hidden]{display:none}
+:root:not([data-design=new]) :is(.al-page,.dn-page,#daily-read)>.gm-head{justify-content:flex-start;gap:12px}
 /*@file frontend/css/friends/friends.css*/
 /* friends list rows: tap the name or Chat to open the conversation */
 .fr-list{display:flex;flex-direction:column;gap:8px}
@@ -2276,7 +2391,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fcfg-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--co);border:2px solid var(--card,var(--bg));box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent);transition:transform .12s ease}
 .fcfg-slider input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
 .fcfg-slider input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--co);border:2px solid var(--card,var(--bg));box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
-.ytm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.ytm-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .ytm-tabs button{min-height:34px;padding:5px 10px;border-radius:9px;border:0;background:transparent;color:var(--mut);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,color .15s}
 .ytm-tabs button.on{background:var(--co);color:var(--coi)}
 .ytm-box{display:grid;gap:8px}
@@ -4951,6 +5066,11 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 @keyframes rv-out{from{opacity:0;transform:translate(150px,30px) scale(.55)}to{opacity:1;transform:none}}
 @keyframes rv-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 @keyframes rv-up{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+/* news and email cards */
+:root[data-design=new]{
+  .rv-news{display:grid;gap:1px;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;font-size:15px;line-height:1.4;text-decoration:none}
+  .rv-news:last-child{border-bottom:0}.rv-news:hover span{text-decoration:underline}.rv-news small{font-size:13px}
+}
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -8391,7 +8511,9 @@ function coinsCatchUp(remote){
   const best=lsr(GUESS_BEST,{}),total=Object.values(best).filter(Number.isInteger).reduce((a,b)=>a+b,0);
   ls.set('amlq-coins-seeded',true);if(total>0){ls.set(COINS,total);boardsPush(true);if(VIEW==='profile')profile()}
 }
-function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false;ls.set(COINS,coins()-n);boardsPush();return true}
+/* only a real, sensible number counts. Infinity, NaN, text and minus numbers are 0 */
+const coinAmount=n=>Number.isFinite(+n)?Math.min(100000,Math.max(0,Math.round(+n))):0;
+function spendCoins(n){if(!Number.isFinite(+n)||+n<0)return false;n=Math.round(+n);if(coins()<n)return false;ls.set(COINS,coins()-n);boardsPush();return true}
 /* Admin add-ons with account-level preferences. */
 const ADMIN_FEATURES=[
   {key:'free-reveal',icon:'🪙',name:'Free "Reveal more" for admins',desc:'On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.',def:true},
@@ -8400,7 +8522,7 @@ const featKey=k=>'amlq-admin-feat-'+k;
 function feat(k){const f=ADMIN_FEATURES.find(x=>x.key===k);const v=ls.get(featKey(k),null);return v==null?!!f?.def:v===true}
 function revealFree(){return ISADMIN&&feat('free-reveal')}
 function revealCost(r){return GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]}
-function addCoins(n){n=Math.max(0,Math.round(+n||0));if(!n)return 0;ls.set(COINS,coins()+n);boardsPush();return n}
+function addCoins(n){n=coinAmount(n);if(!n)return 0;ls.set(COINS,coins()+n);boardsPush();return n}
 /* Two devices can earn or spend at the same time. Each sends only what changed since the last agreed total, so no win is ever overwritten by an older total. */
 const COIN_BASE='amlq-sync-coinbase';
 const coinMerge=(remote,local,base)=>Math.max(0,(Number(remote)||0)+(Number(local)||0)-(Number(base)||0));
@@ -12816,6 +12938,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
   const fail=()=>{
     if(KK.run!==run)return;
     kkStop();
+    if(track.sung){KK.track=track.sung;KK.msg='The karaoke version could not play here, so this is the normal one.';void kkFindLyrics(KK.track);kkRefresh();return}
     if(tvPreview||clip&&clip===track.tvAudio){
       if(tvPreview)track.videoFailed=true;
       else track.audioFailed=true;
@@ -13200,15 +13323,12 @@ async function kkToggleVideoVoice(button){
     if(run.element){
       /* Attach live real-time vocal-band song melody tracker directly to the playing <video>/<audio> */
       try{
-        if(!run.element._kkMediaSrc){
-          run.element._kkMediaSrc=voice.ctx.createMediaElementSource(run.element);
-          run.element._kkMediaCtx=voice.ctx;
-        }
-        if(run.element._kkMediaCtx===voice.ctx){
-          const bp=voice.ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=0.7;
-          const sa=voice.ctx.createAnalyser();sa.fftSize=2048;
-          run.element._kkMediaSrc.connect(voice.ctx.destination);
-          run.element._kkMediaSrc.connect(bp);bp.connect(sa);
+        /* the song keeps its own sound path, so turning Pitch Match off does not silence it */
+        const sound=kkSound(run);
+        if(sound){
+          const bp=sound.ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=0.7;
+          const sa=sound.ctx.createAnalyser();sa.fftSize=2048;
+          sound.src.connect(bp);bp.connect(sa);
           voice.songAnalyser=sa;voice.songBuf=new Float32Array(2048);voice.songPh=[];
           run.liveNotes=[];
         }
@@ -13290,6 +13410,58 @@ async function kkReadVideoGuide(run,voice,track){
     }
     return true;
   }catch{return false}
+}
+/*@file frontend/pages/karaoke/music-only.js*/
+/* ----- K Sing "Music only": keeps the song and takes the singer out, so you sing it yourself. -----
+   A file or preview: the singer is mixed the same into the left and right side, so taking one side from the other removes them (bass is kept).
+   A YouTube song: its sound cannot be changed from here, so a karaoke version of the same song is looked for instead. */
+function kkSound(run){
+  if(run.sound)return run.sound;
+  const media=run.element,AC=window.AudioContext||window.webkitAudioContext;
+  /* sound from another site that does not allow this would go silent, so leave it alone */
+  if(!media||!AC||!media.crossOrigin&&!/^(?:blob|data):/.test(media.src)&&!media.src.startsWith(location.origin+'/'))return null;
+  try{
+    const ctx=new AC(),src=ctx.createMediaElementSource(media),dry=ctx.createGain(),wet=ctx.createGain(),split=ctx.createChannelSplitter(2);
+    const side=ctx.createGain(),flip=ctx.createGain(),low=ctx.createBiquadFilter(),low2=ctx.createBiquadFilter(),half=ctx.createGain(),sideAn=ctx.createAnalyser(),midAn=ctx.createAnalyser();
+    src.connect(dry).connect(ctx.destination);
+    src.connect(split);side.gain.value=.9;flip.gain.value=-1;split.connect(side,0);split.connect(flip,1);flip.connect(side);side.connect(wet);
+    low.type=low2.type='lowpass';low.frequency.value=low2.frequency.value=130;half.gain.value=.5;split.connect(half,0);split.connect(half,1);half.connect(low).connect(low2).connect(wet);wet.gain.value=0;wet.connect(ctx.destination);
+    sideAn.fftSize=midAn.fftSize=2048;side.connect(sideAn);half.connect(midAn);
+    void ctx.resume();run.sound={ctx,src,dry,wet,sideAn,midAn,on:false};return run.sound;
+  }catch{return null}
+}
+const kkLevel=an=>{const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);return Math.sqrt(b.reduce((s,x)=>s+x*x,0)/b.length)};
+const KK_NO_SINGER=/karaoke|instrumental|off[\s-]?vocal|backing track|no vocals?|カラオケ|オフボーカル|伴奏|노래방|\binst\b|\bMR\b/i;
+function kkPickMusicOnly(track,videos){
+  const names=[track.title,track.native].filter(Boolean).flatMap(t=>[kkSongName(kkClean(t)),kkSongName(kkShortTitle(t))]).filter(n=>n.length>1),by=kkCredits(track.artist);let best=null;
+  videos.forEach((v,order)=>{
+    const text=String(v?.title||''),long=awSecs(v?.len);
+    if(!/^[\w-]{11}$/.test(v?.id||'')||long<55||long>900||!KK_NO_SINGER.test(text)||/tutorial|lesson|\bpiano\b|\bguitar\b|music box|8d|slowed|sped up|nightcore|1\s*hour/i.test(text)||!names.some(n=>kkSongName(text).includes(n)))return;
+    if(track.dur>60&&Math.abs(long-track.dur)>track.dur*.3)return;
+    const score=(by.some(c=>(kkArtistKey(text)+' '+kkArtistKey(v.ch)).includes(c))?4:0)+(track.dur?Math.max(0,3-Math.abs(long-track.dur)/8):0)-order*.1;
+    if(!best||score>best.score)best={id:v.id,duration:long,score};
+  });
+  return best;
+}
+async function kkMusicOnly(button){
+  const run=KK.run,track=KK.track,say=t=>{const s=document.getElementById('kk-voice-status');if(s&&KK.run===run)s.textContent=t};if(!run?.video||button.disabled)return;
+  if(track.sung){const sung=track.sung;kkStop();KK.track=sung;void kkFindLyrics(sung);return kkStartVideo(sung)}
+  if(run.element){
+    const s=kkSound(run);if(!s){say('The singer cannot be taken out of this song.');return}
+    s.on=!s.on;const t=s.ctx.currentTime;void s.ctx.resume();s.dry.gain.setTargetAtTime(s.on?0:1,t,.05);s.wet.gain.setTargetAtTime(s.on?1:0,t,.05);
+    button.classList.toggle('on',s.on);button.setAttribute('aria-pressed',s.on);say(s.on?'The singer is turned down. A little may still be heard.':'');clearTimeout(run.monoTimer);
+    /* the same sound on both sides means nothing would be left */
+    if(s.on)run.monoTimer=setTimeout(()=>{if(KK.run===run&&s.on&&!run.element.paused&&kkLevel(s.midAn)>.01&&kkLevel(s.sideAn)<kkLevel(s.midAn)*.03){kkMusicOnly(button);say('This recording has the singer and the music on one track, so they cannot be split.')}},2500);
+    return;
+  }
+  if(!mgProxy()||!track.title){say('No karaoke version was found.');return}
+  button.disabled=true;say('Looking for a karaoke version…');let found=null;
+  const artist=String(track.artist||'').split(/\s*[&＆,，、《(（]\s*/)[0].trim(),title=kkShortTitle(kkClean(track.title));
+  try{const skip=new Set();for(const q of [`${title} ${artist} karaoke instrumental`,`${kkClean(track.native||track.title)} カラオケ off vocal`]){const videos=await kkSearchVideos(q);for(let i=0;i<3&&!found;i++){const pick=kkPickMusicOnly(track,videos.filter(v=>!skip.has(v?.id)));if(!pick)break;if(await kkCanEmbed(pick.id))found=pick;else skip.add(pick.id)}if(found||KK.run!==run)break}}catch{say('The search did not answer. Try again.');button.disabled=false;return}
+  if(KK.run!==run)return;button.disabled=false;
+  if(!found){say('No karaoke version was found for this song.');return}
+  const next={...kkOfficialPlayback(track.fullCandidate||track,found,{}),sung:track};delete next.fullCandidate;delete next.attemptedRecordings;
+  kkStop();KK.track=next;void kkFindLyrics(next);return kkStartVideo(next);
 }
 /*@file frontend/pages/karaoke/sing.js*/
 /* Score one singer against the note that was playing when they sang it. Phone audio arrives late, so each mic
@@ -13443,7 +13615,7 @@ function kkStop(){
   if(run.manualLyrics)KK.lyrOff=kkSavedOffset(KK.track);
   if(run.video){
     clearTimeout(run.readyTimer);
-    kkCloseVideoVoice(run);
+    kkCloseVideoVoice(run);clearTimeout(run.monoTimer);run.sound?.ctx.close().catch(()=>{});
     run.player?.destroy();
     if(run.element){run.element.pause();run.element.removeAttribute('src');run.element.load()}
     if(run.url)URL.revokeObjectURL(run.url);
@@ -13878,6 +14050,7 @@ function kkHTML(){
         ${R.previewSeconds?'':kkFullButton()}
       </div>
       <button type="button" class="chip" data-arc="kk-voice" aria-pressed="false">Pitch Match</button>
+      <button type="button" class="chip${t.sung?' on':''}" data-arc="kk-music-only" aria-pressed="${!!t.sung}" title="${t.sung?'Go back to the version with the singer':'Take the singer out and sing it yourself'}">Music only</button>
       ${kmButton()}
       <span class="mut" id="kk-voice-status" role="status"></span>
     </div>
@@ -14090,6 +14263,7 @@ app.addEventListener('click',e=>{
   if(a==='kk-start')return kkStart();
   if(a==='kk-romaji-cancel')return KK.lyr?.romajiJob?.stop('cancelled');
   if(a==='kk-voice')return kkToggleVideoVoice(b);
+  if(a==='kk-music-only')return kkMusicOnly(b);
   if(a==='kk-speed'&&KK.run?.video){
     const sp=Number(v)||1;KK.run.speed=sp;
     if(KK.run.element)KK.run.element.playbackRate=sp;
@@ -15126,7 +15300,10 @@ function funAllCatalog(){
     {id:'jutsu',a:'jutsu',ic:'zap',name:'Anime Cam',desc:'Anime Jutsu, Fog Mirror & Anime Face',color:'#a855f7',cat:'Game'},
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
     {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
+    {id:'dance',a:'nav:dance',ic:'music',name:'Dance',desc:'Copy the moves and the camera scores you',color:'#b5a4e8',cat:'Game'},
     ...(FEAT.story?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Write an anime story, one scene at a time',color:'#f472b6',cat:'Game'}]:[]),
+    {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'5 minutes of the Bible, Singapore news and one new thing',color:'#8fb7a3',cat:'Tool'},
+    {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My Anime List',desc:'What you watch, from Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
@@ -15152,9 +15329,9 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','story']},
-    {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['lang','analytics','guitar','mrt']}
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','story']},
+    {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','lang','analytics','guitar','mrt']}
   ];
 }
 function funLoadFolders(){
@@ -15195,6 +15372,14 @@ function funLoadFolders(){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('booth')){g.items.push('booth');seen.add('booth')}
     ls.set('amlq-fun-seed-booth',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-453',false)){
+    for(const [folder,id] of [['games','dance'],['tools','read'],['entertainment','anime-list']]){
+      const g=list.find(f=>f.id===folder)||list[0];
+      if(g&&!seen.has(id)){g.items.push(id);seen.add(id)}
+    }
+    ls.set('amlq-fun-seed-453',true);
     funSaveFolders(list);
   }
   if(saved&&FEAT.story&&!ls.get('amlq-fun-seed-story',false)){
@@ -29266,7 +29451,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=452; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=453; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -37220,6 +37405,7 @@ function musicPanel(){
     panel.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.id==='music-close'){closeMusic(true);return}
+      if(b.matches('[data-music-dance]')){if(!musicIsPinned())closeMusic(true);openNavPage('dance');return}
       if(b.matches('[data-music-lock]')){ls.set(MUSIC_BAR_LOCK,!ls.get(MUSIC_BAR_LOCK,false));musicBarButtons(panel);return}
       if(b.matches('[data-music-top]')){ls.del(MUSIC_BAR_POS);musicBarButtons(panel);return}
       if(b.matches('[data-music-minimize]')){
@@ -37385,6 +37571,7 @@ function drawMusic(){
       <div class="ytm-tabs" role="tablist" aria-label="Music sections">
         <button type="button" role="tab" aria-selected="${ytmState.tab!=='playlists'}" class="${ytmState.tab!=='playlists'?'on':''}" data-music="ytm-tab" data-tab="search">Search</button>
         <button type="button" role="tab" aria-selected="${ytmState.tab==='playlists'}" class="${ytmState.tab==='playlists'?'on':''}" data-music="ytm-tab" data-tab="playlists">Playlists</button>
+        <button type="button" data-music-dance title="Copy the moves in front of the camera">Dance</button>
       </div>
       ${ytmState.tab==='playlists'
         ?`<div class="ytm-box" id="ytm-box">${ytmHTML()}</div>`
@@ -40661,6 +40848,11 @@ const CHANGES=[
     ['The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts','circle'],
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
     ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
+    'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and one new thing to learn. Your place and streak are kept',
+    'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
+    'New: My Anime List. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode',
+    'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
+    'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
     'Help and What’s new show short clips, so you can see how each part works',
     'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
     'The menu shows your profile picture',
@@ -40763,6 +40955,7 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or pick <b>Open Revi’s page</b> under ⋯ in the small Revi chat. In the small chat, press the microphone at the top and speak: Revi answers there, on screen and out loud. Press it again to stop. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My Anime List</b> keeps track of what you watch. Press <b>Bring my list</b> to copy it from Kitsu, AniList or MyAnimeList.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* Short silent clips of the app with made-up data. They load only when a section is open and on screen.
@@ -40801,7 +40994,7 @@ function helpGuide(admin){
   const list=[...HELP_GUIDE];
   if(FEAT.games)list.splice(5,0,['gamepad','Games and tools',[...GAMES.map(g=>`<b>${esc(g.name)}</b>: ${esc(g.desc)}`),'<b>Fun</b> also has the direction map, language lessons, guitar chords and more. <b>Surprise me</b> picks one for you.']]);
   if(!FEAT.ai)list.splice(list.findIndex(x=>x[0]==='star'),1);
-  if(admin)list.push(['shield','For admins',['<b>Admin</b> has accounts and roles, visits, feedback and what each kind of account can open.','<b>Analytics</b> checks songs, videos and storage, and has ideas for the site.','<b>Smart Watch Folder</b> plays your own videos, joins clips and makes videos smaller.'],true]);
+  if(admin)list.push(['shield','For admins',['<b>Admin</b> has accounts and roles, visits, feedback and what each kind of account can open.','<b>Analytics</b> checks songs, videos and storage, has ideas for the site, and Hacker checks tries 14 common attacks on it.','<b>Smart Watch Folder</b> plays your own videos, joins clips and makes videos smaller.'],true]);
   return list;
 }
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
@@ -41087,6 +41280,18 @@ window.initMediaAnalytics=(anime=false)=>{
     }
   });
 };
+/* Pages in frontend/js/ that are downloaded only when somebody opens them */
+function lazyPage(file,ver,mount){
+  window.scrollTo(0,0);const view=VIEW,run=()=>{if(VIEW===view)window[mount]()};
+  if(typeof window[mount]==='function')return run();
+  app.innerHTML='<div class="gm-page"><p class="mut" role="status">Opening…</p></div>';
+  const s=document.createElement('script');s.src=`./frontend/js/${file}.js?v=${ver}`;s.onload=run;
+  s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
+  document.head.append(s);
+}
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',1,'dailyReadMount')};
+window.dancePage=()=>{VIEW='dance';lazyPage('dance',1,'danceMount')};
+window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',1,'animeListMount')};
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
 for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER}))
@@ -41129,7 +41334,9 @@ window.aiBridge={
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
   base:AW_EPORNER,mixed:AW_P1_MIXED_FORMAT,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
 }),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
-  prepareImage:chImg,
+  prepareImage:chImg,format:md,clean:esc,coinTest:()=>[-50,'abc',Infinity,NaN].every(n=>coinAmount(n)===0),
+  /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
+  askLocal:(messages,o)=>makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o}),
   ask:(messages,o)=>{
     // Full-screen image attachments stay on this device, even on connection failure.
     if(o?.media?.length&&provNow()!=='lmstudio')throw {detail:'Select LM Studio to read this image.'};
@@ -41378,6 +41585,9 @@ function cmdCatalog(){
     {t:'Pocket TCG',k:'pokemon cards packs battle deck',cat:'Game',ic:'star',v:'tcg'},
     {t:'Anime Cam',k:'camera jutsu hand signs fog mirror face filter',cat:'Game',ic:'zap',v:'jutsu'},
     {t:'Photo Booth',k:'photobooth camera picture strip selfie frame',cat:'Game',ic:'film',v:'booth'},
+    {t:'Dance',k:'dance tracker moves camera body pose music exercise',cat:'Game',ic:'music',v:'dance'},
+    {t:'Daily Read',k:'bible verse devotion 5 minutes reading singapore news bad news today learn',cat:'Tool',ic:'book',v:'read'},
+    {t:'My Anime List',k:'kitsu myanimelist mal anilist watching episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
     {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
     {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
@@ -41552,7 +41762,7 @@ function updateNavigation(){
   if(adminButton)adminButton.hidden=!navIsAdmin();
   else if(navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg','jutsu','booth'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg','jutsu','booth','dance','read','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz','restricted-anime'];
@@ -41578,7 +41788,7 @@ function updateNavigation(){
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','booth','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','booth','dance','read','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -41598,7 +41808,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['read','Daily Read','book'],['anime-list','My Anime List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -42111,6 +42321,9 @@ function openNavPage(page){
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
   else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
+  else if(page==='read')dailyReadPage();
+  else if(page==='dance')dancePage();
+  else if(page==='anime-list')animeListPage();
   else if(page==='booth'&&typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}
   else if(page==='fog'&&typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}
   else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}
@@ -44386,8 +44599,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': case 'booth': case 'noema': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',noema:'noemaPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'read': case 'anime-list': case 'noema': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',read:'dailyReadPage','anime-list':'animeListPage',noema:'noemaPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
@@ -46750,7 +46963,11 @@ const ND_PICS=(()=>{
   const mist=sv('#7f97a8','<g fill="#a9bccb"><circle cx="70" cy="70" r="60"/><circle cx="240" cy="120" r="90"/><circle cx="150" cy="30" r="46"/></g><path fill="none" stroke="#33475a" stroke-width="11" stroke-linecap="round" d="M92 118c10-40 40-46 52-16 14-32 50-24 48 10-2 30-50 54-50 54s-40-18-50-48z"/>');
   const board4=sv('#2f6b4f','<g fill="#fff"><path d="M30 60h72v72H30z"/><path d="M124 60h72v72h-72z"/><path d="M218 60h72v72h-72z"/></g><g fill="#171717">'+[30,124,218].map(x=>[0,1,2].map(r=>[0,1,2].map(c=>(r+c)%2?`<path d="M${x+c*24} ${60+r*24}h24v24h-24z"/>`:'').join('')).join('')).join('')+'</g><path fill="none" stroke="#e2ad27" stroke-width="6" stroke-linecap="round" d="M66 48c30-34 60-34 90-4M160 148c30 34 60 34 90 4"/>');
   const booth=sv('#c9566b','<g transform="rotate(7 160 100)"><rect x="116" y="-14" width="88" height="228" fill="#fff"/>'+[[0,'#bcd6ee'],[1,'#fbeecb'],[2,'#c4dcc0']].map(([i,c])=>`<rect x="126" y="${-2+i*64}" width="68" height="54" fill="${c}"/><circle cx="160" cy="${20+i*64}" r="12" fill="#e9b48f"/><path fill="#171717" d="M138 ${52+i*64}c0-26 44-26 44 0z"/>`).join('')+'</g><g fill="#fff"><circle cx="54" cy="60" r="8"/><circle cx="268" cy="150" r="8"/><circle cx="262" cy="42" r="5"/><circle cx="64" cy="150" r="5"/></g>');
-  return {'anime-play':ani,booth,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':screen,analytics:scan};
+  const man=(x,a,c)=>`<g transform="translate(${x} 0)" fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="52" r="13" fill="${c}" stroke="none"/><path d="${a}"/></g>`;
+  const dance=sv('#4a3f86',`<path fill="#5d50a3" d="M0 164h320v36H0z"/>${man(82,'M0 78v44M0 84l-28-22M0 84l28-22M0 122l-18 48M0 122l22 46','#e2ad27')}${man(160,'M0 78v44M0 84l-34 4M0 84l26 24M0 122l-24 44M0 122l14 48','#fff')}${man(238,'M0 78v44M0 84l-26 24M0 84l32-26M0 122l-14 48M0 122l26 44','#dd9aa6')}`);
+  const read=sv('#2f5f57','<path fill="#fff" d="M160 58c-24-16-62-18-104-10v104c42-8 80-6 104 10 24-16 62-18 104-10V48c-42-8-80-6-104 10z"/><g stroke="#b9c9c2" stroke-width="5" stroke-linecap="round"><path d="M78 74c22-3 42-2 60 4M78 96c22-3 42-2 60 4M78 118c22-3 34-2 46 1M242 74c-22-3-42-2-60 4M242 96c-22-3-42-2-60 4" fill="none"/></g><path fill="none" stroke="#2f5f57" stroke-width="4" d="M160 58v104"/><path fill="#c9302c" d="M206 40h20v66l-10-10-10 10z"/>');
+  const animeList=sv('#8a3f52','<g>'+[[34,'#e2ad27'],[86,'#cfe8dc'],[138,'#dd9aa6']].map(([y,c],i)=>`<rect x="58" y="${y-8}" width="36" height="44" rx="4" fill="${c}"/><path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M112 ${y+4}h${[110,86,122][i]}"/><path stroke="#ffffff66" stroke-width="7" stroke-linecap="round" d="M112 ${y+24}h130"/><path stroke="#fff" stroke-width="7" stroke-linecap="round" d="M112 ${y+24}h${[96,130,40][i]}"/>`).join('')+'</g>');
+  return {'anime-play':ani,booth,'nav:dance':dance,'nav:read':read,'nav:anime-list':animeList,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':screen,analytics:scan};
 })();
 const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[key]]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
 /*@file frontend/pages/new-design/menu.js*/
@@ -47260,6 +47477,8 @@ const RV_CARDS={
   timer(){return {t:'Timer',b:`<b class="rv-big" data-rv-time>${timer.done?'Time’s up':fmtT(timerLeft())}</b>`,go:rvBtn(timer.run?'Pause':'Start','timer','',1)+rvBtn('Reset','timer0')}},
   play(){const l=rvTry(funAllCatalog,[]).filter(x=>x.cat==='Game'&&ndPicture(x.id==='ksing'?'arc-karaoke':x.id));if(!l.length)return null;return {t:'Take a break',b:`<div class="rv-games">${shuffle(l).slice(0,2).map(x=>`<button type="button" data-rv="play" data-v="${esc(x.a)}">${ndPicture(x.id==='ksing'?'arc-karaoke':x.id)}<b>${esc(x.name)}</b></button>`).join('')}</div>`,go:rvBtn('See all games','go','fun')}},
   daily(){const d=rvTry(()=>dqMin()?dailyQuizStatus():null,null);return d?.total?{t:'Daily quiz',b:`<b class="rv-big">${d.total-d.remaining}/${d.total}</b><p class="mut">${d.remaining?'done today':'All done for today'}</p>`,go:d.remaining?rvBtn('Start','go','daily-quiz',1):''}:null},
+  news(){return {t:'Singapore news',b:'<div data-rv-news><p class="mut">Getting the news…</p></div>',go:rvBtn('See all news','news')}},
+  mail(){return {t:'Your Gmail',b:'<div data-rv-mail></div>'}},
   setup(){return {t:'Connect an AI',b:'<p class="mut">Then I can explain topics, look at your code and answer anything else. There are free ones to pick from.</p>',go:rvBtn('Choose one','ai','',1)}}
 };
 
@@ -47274,6 +47493,8 @@ function rvPlace(redraw){
     const html=RVC.cards.map(([id,v],n)=>{const c=rvTry(()=>RV_CARDS[id](v),null);return c?`<section class="rv-pop" data-n="${n}"><header><b>${c.t}</b><button type="button" data-rv="x" aria-label="Close ${c.t}">${ND_I.x}</button></header>${c.b}${c.go?`<div class="rv-go">${c.go}</div>`:''}</section>`:''}).join('');
     box.classList.toggle('still',!!redraw);box.innerHTML=html;RVC.shown=RVC.cards;if(!html){box.remove();return}
     box.querySelectorAll('[data-rv-pic]').forEach(rvPicture);
+    box.querySelectorAll('[data-rv-news]').forEach(rvNews);
+    box.querySelectorAll('[data-rv-mail]').forEach(el=>window.gmailBox.mount(el));
   }
   /* beside the chat when there is room, otherwise in the chat under the answer */
   const r=pan.getBoundingClientRect(),free=!PHONE()&&!pan.classList.contains('docked'),left=free&&r.left>=330,right=free&&!left&&innerWidth-r.right>=330;
@@ -47290,6 +47511,11 @@ async function rvPicture(el){
   if(!p){el.innerHTML=`<span class="mut">${window.aiFacts&&!aiFacts.online()?'Looking things up is turned off in Revi’s settings.':'No picture found. Try another word.'}</span>`;return}
   el.innerHTML=`<img src="${esc(p.image)}" alt="${esc(topic)}" referrerpolicy="no-referrer"><a href="${esc(p.credit)}" target="_blank" rel="noopener noreferrer">Picture from Wikipedia</a>`;
 }
+async function rvNews(el){
+  let l;try{l=await sgNews.get()}catch{if(el.isConnected)el.innerHTML='<p class="mut">The news did not answer. Check your internet and ask again.</p>';return}
+  if(!el.isConnected)return;const [b]=sgNews.pick(l);
+  el.innerHTML=b.length?b.slice(0,5).map(x=>`<a class="rv-news" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(x.t)}</span><small class="mut">${esc(x.k)} · ${esc(x.from)}</small></a>`).join(''):'<p class="mut">Nothing bad in the headlines.</p>';rvPlace();
+}
 addEventListener('resize',()=>requestAnimationFrame(()=>rvPlace()));
 setInterval(()=>{const t=document.querySelector('[data-rv-time]');if(!t)return;const s=timer.done?'Time’s up':fmtT(timerLeft());if(t.textContent!==s)t.textContent=s},500);
 
@@ -47298,6 +47524,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('.rv-pops [data-rv],.rv-after [data-rv]');if(!b)return;const a=b.dataset.rv,v=b.dataset.v;
   if(a==='x'){const n=+b.closest('.rv-pop').dataset.n;RVC.cards=RVC.cards.filter((_,i)=>i!==n);RVC.shown=RVC.cards;b.closest('.rv-pop').remove();document.querySelectorAll('.rv-pop').forEach((p,i)=>p.dataset.n=i);if(!RVC.cards.length)document.getElementById('rv-pops')?.remove()}
   else if(a==='go')rvAway(()=>openNavPage(v));
+  else if(a==='news')rvAway(()=>{ls.set('rq-read-tab','news');openNavPage('read')});
   else if(a==='play')rvAway(()=>{const t=ndEl('button');t.dataset.a=v;t.hidden=true;app.append(t);t.click();t.remove()});
   else if(a==='ai')rvAway(()=>{SETTAB='ai';settings();scrollTo(0,0)});
   else if(a==='practise')rvAway(()=>ndPractise(ndQuestions()));
@@ -47317,7 +47544,7 @@ function rvUse(q,about){RVC.last1=q.id;RVC.q={id:q.id,ord:shuffle(q.o.map((_,i)=
 /* ---------- answers it can give by itself ---------- */
 const RV_DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 /* the pages by name, so "open timetable" works */
-const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',karaoke:'karaoke',games:'fun',vault:'files'};
+const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',dance:'dance','dance tracker':'dance',bible:'read','bible reading':'read',devotion:'read','daily read':'read','anime list':'anime-list',myanimelist:'anime-list',kitsu:'anime-list',karaoke:'karaoke',games:'fun',vault:'files'};
 function rvPage(want){
   const w=want.replace(/^(?:the|my) /,'').replace(/ (?:page|tab|screen)$/,''),all=navAddablePages();
   if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];
@@ -47346,6 +47573,9 @@ function rvTestSay(l,none){
   const [a,...rest]=l,n=ovIn(a.date),soon=rest.filter(e=>ovIn(e.date)<=n+14).length;
   return `**${rvTestName(a)} is ${n<2?rvIn(n):'first, '+rvIn(n)}.**`+(soon?` Then ${soon===1?'one more':soon+' more'} within two weeks${soon>1?', so start early':''}.`:rest[0]?` After that, ${rvTestName(rest[0])} ${rvIn(ovIn(rest[0].date))}.`:'');
 }
+/* the bad news Revi already has saved, for today */
+const rvBadNews=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),[]);return b.length?` In the news: ${b[0].t.replace(/[.\s]+$/,'')}.`:''};
+const rvNewsSay=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),[]);return b.length?`**${b.length===1?'One piece':b.length+' pieces'} of bad news in Singapore today.** The latest: ${b[0].t.replace(/[.\s]+$/,'')}.`:'Here is the latest bad news in Singapore.'};
 function rvKnow(typed){
   const t=rvPlain(typed),onQ=!!ASKQ?.q,mine='From your timetable';let m;
   if(!t||typed.length>160)return null;
@@ -47367,13 +47597,15 @@ function rvKnow(typed){
     /* never leave this to the AI: it would say "opening it now" and nothing would happen */
     if(!onQ&&want.split(' ').length<4&&!/\bsource\b/.test(want))return {say:`I cannot find “${want}” in LockInLah. Try Search at the top, or say “open games” or “open music”.`};
   }
+  if(!onQ&&window.gmailBox?.asks(typed))return {say:'Here is your inbox. It is only read on this laptop.',cards:['mail']};
+  if(!onQ&&window.sgNews?.asks(typed))return {say:rvNewsSay(),cards:['news'],from:'From CNA and The Straits Times'};
   const sum=window.aiFacts?.sum(typed);if(sum)return {say:sum,from:'Worked out by the app'};
   if(onQ)return null; /* on a quiz question, everything else is about the question */
 
   const has=r=>r.test(t),short=t.split(' ').length<=12,other=has(/\b(why|explain|difference|code|python|function|mean|means|meaning|define|definition|write|example|formula|algorithm|between|essay|email)\b/),day=RV_DAYS.findIndex(d=>has(new RegExp('\\b'+d.slice(0,3)+(d==='sunday'||d==='monday'||d==='friday'?'(?:day)?':'[a-z]*')+'\\b'))),ahead=day<0?null:(day-new Date().getDay()+7)%7;
   if(has(/^(?:hi|hello|hey|yo|good (?:morning|afternoon|evening)|brief me|briefing|my day|today|what(?:s| is) (?:on )?(?:today|up)|what do i have (?:today|now)|status)$/)){
     const tests=rvTests(),late=rvOpenNotes().filter(n=>n.day&&n.day<ntTodayIso()),h=new Date().getHours();
-    return {say:`Good ${h<12?'morning':h<18?'afternoon':'evening'}. ${rvHasTimetable()?rvDaySay(0):''}${tests[0]?` ${rvTestName(tests[0])} is ${rvIn(ovIn(tests[0].date))}.`:''}${late.length?` ${late.length===1?'One note is':late.length+' notes are'} late.`:''}`,cards:[rvClasses(0).length&&['day',0],'next','todo'],from:'From your timetable and notes'};
+    return {say:`Good ${h<12?'morning':h<18?'afternoon':'evening'}. ${rvHasTimetable()?rvDaySay(0):''}${tests[0]?` ${rvTestName(tests[0])} is ${rvIn(ovIn(tests[0].date))}.`:''}${late.length?` ${late.length===1?'One note is':late.length+' notes are'} late.`:''}${rvBadNews()}`,cards:[rvClasses(0).length&&['day',0],'next','todo'],from:'From your timetable and notes'};
   }
   if(has(/^(?:help|what can (?:you|u) do|what do you know|how does this work|commands)$/))return {say:'I know your **classes**, **tests**, **notes** and **quiz results**, so I answer those at once. I can also **quiz you**, start a **timer** and **add notes**, like “remind me to submit the report tomorrow 3pm”.'+(SAMPLE?' Anything else goes to your AI.':''),cards:SAMPLE?[]:['setup']};
   if(short&&!other){
@@ -47691,8 +47923,10 @@ if(!GATE)enterApp();
         <li><strong>AI, only with a provider you set up:</strong> Google Gemini, OpenRouter, OpenAI, Anthropic, Mistral, Cerebras and Hugging Face. They receive your question and the notes you choose.</li>
         <li><strong>Tracker:</strong> GitHub and GitLab. They receive the repository name and your token.</li>
         <li><strong>Music and K Sing:</strong> YouTube, iTunes Search, LRCLIB, LyricsPlus, MusicBrainz, ListenBrainz, Spotify and MyMemory translation. They receive song names, lyrics lines or your linked music account.</li>
+        <li><strong>Daily Read and news:</strong> bible-api.com, bolls.life, Wikipedia, CNA, The Straits Times and rss2json. They receive the chapter or headlines asked for, not who you are.</li>
+        <li><strong>Gmail, only if an admin connects it:</strong> the site can read your newest emails and cannot send or delete. They go from Google straight to your browser, are read by LM Studio on your own computer, and are not saved or sent to anyone else.</li>
         <li><strong>Phone Mic:</strong> Google and Cloudflare connection servers help your two devices find each other. Sound goes straight between them, or through a private relay in encrypted form.</li>
-        <li><strong>Anime and manga:</strong> AniList, MyAnimeList (Jikan), Kitsu, AnimeThemes, MangaDex and other catalogs you open, some through the site’s own Cloudflare Worker. They receive titles you search or open.</li>
+        <li><strong>Anime and manga:</strong> AniList, MyAnimeList (Jikan), Kitsu, AnimeThemes, MangaDex and other catalogs you open, some through the site’s own Cloudflare Worker. They receive titles you search or open, or the user name you type to bring your list over.</li>
         <li><strong>Pokémon cards:</strong> TCGdex, Pokémon TCG images and Frankfurter exchange rates. They receive card names only.</li>
         <li><strong>Maps and buses:</strong> OneMap, Photon, OpenStreetMap routing, BusRouter and LTA. They receive places, points and stops you look up.</li>
         <li><strong>Pictures and web search:</strong> Wikipedia, Openverse, Serper and Jina Reader. They receive your search words or the link you open.</li>
@@ -47736,7 +47970,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
 <script src="./frontend/js/chess-4d.js?v=3" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=38" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=39" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=17" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
 <script src="./frontend/js/cam-kit.js?v=2" defer></script>
@@ -47746,16 +47980,18 @@ if(!GATE)enterApp();
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=5" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=8" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=9" defer></script>
 <script src="./frontend/js/ai-server.js?v=8" defer></script>
 <script src="./frontend/js/ai-facts.js?v=2" defer></script>
+<script src="./frontend/js/sg-news.js?v=1" defer></script>
+<script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=9" defer></script>
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
 <script src="./frontend/js/revi-anime.js?v=3" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=32" defer></script>
+<script src="./frontend/js/noema.js?v=33" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=2" defer></script>
 <script src="./frontend/js/guide.js?v=2" defer></script>
-<script src="./frontend/js/site-debug.js?v=7" defer></script>
+<script src="./frontend/js/site-debug.js?v=8" defer></script>
 </body>
 </html>

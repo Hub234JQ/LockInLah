@@ -9,6 +9,9 @@ frontend/css/music/music.css
 frontend/css/ai/chat.css
 frontend/css/games/anime-boards.css
 frontend/css/games/photo-booth.css
+frontend/css/games/dance.css
+frontend/css/fun/daily-read.css
+frontend/css/fun/anime-list.css
 frontend/css/friends/friends.css
 frontend/css/ai/chat-messages.css
 frontend/css/shared/cards-and-panels.css
@@ -65,6 +68,7 @@ frontend/pages/karaoke/find-songs.js
 frontend/pages/karaoke/lyrics.js
 frontend/pages/karaoke/official-video.js
 frontend/pages/karaoke/player.js
+frontend/pages/karaoke/music-only.js
 frontend/pages/karaoke/sing.js
 frontend/pages/karaoke/screen.js
 frontend/pages/karaoke/full-screen.js

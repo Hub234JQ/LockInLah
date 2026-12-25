@@ -149,7 +149,7 @@ function kkStop(){
   if(run.manualLyrics)KK.lyrOff=kkSavedOffset(KK.track);
   if(run.video){
     clearTimeout(run.readyTimer);
-    kkCloseVideoVoice(run);
+    kkCloseVideoVoice(run);clearTimeout(run.monoTimer);run.sound?.ctx.close().catch(()=>{});
     run.player?.destroy();
     if(run.element){run.element.pause();run.element.removeAttribute('src');run.element.load()}
     if(run.url)URL.revokeObjectURL(run.url);

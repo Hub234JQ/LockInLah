@@ -179,6 +179,7 @@ function kkHTML(){
         ${R.previewSeconds?'':kkFullButton()}
       </div>
       <button type="button" class="chip" data-arc="kk-voice" aria-pressed="false">Pitch Match</button>
+      <button type="button" class="chip${t.sung?' on':''}" data-arc="kk-music-only" aria-pressed="${!!t.sung}" title="${t.sung?'Go back to the version with the singer':'Take the singer out and sing it yourself'}">Music only</button>
       ${kmButton()}
       <span class="mut" id="kk-voice-status" role="status"></span>
     </div>

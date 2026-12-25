@@ -150,6 +150,18 @@ window.initMediaAnalytics=(anime=false)=>{
     }
   });
 };
+/* Pages in frontend/js/ that are downloaded only when somebody opens them */
+function lazyPage(file,ver,mount){
+  window.scrollTo(0,0);const view=VIEW,run=()=>{if(VIEW===view)window[mount]()};
+  if(typeof window[mount]==='function')return run();
+  app.innerHTML='<div class="gm-page"><p class="mut" role="status">Opening…</p></div>';
+  const s=document.createElement('script');s.src=`./frontend/js/${file}.js?v=${ver}`;s.onload=run;
+  s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
+  document.head.append(s);
+}
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',1,'dailyReadMount')};
+window.dancePage=()=>{VIEW='dance';lazyPage('dance',1,'danceMount')};
+window.animeListPage=()=>{VIEW='anime-list';lazyPage('anime-list',1,'animeListMount')};
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
 for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER}))
@@ -192,7 +204,9 @@ window.aiBridge={
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
   base:AW_EPORNER,mixed:AW_P1_MIXED_FORMAT,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
 }),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
-  prepareImage:chImg,
+  prepareImage:chImg,format:md,clean:esc,coinTest:()=>[-50,'abc',Infinity,NaN].every(n=>coinAmount(n)===0),
+  /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
+  askLocal:(messages,o)=>makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o}),
   ask:(messages,o)=>{
     // Full-screen image attachments stay on this device, even on connection failure.
     if(o?.media?.length&&provNow()!=='lmstudio')throw {detail:'Select LM Studio to read this image.'};
