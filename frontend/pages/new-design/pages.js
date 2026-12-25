@@ -42,12 +42,12 @@ const ndCta=(say,win,attrs)=>`<button type="button" class="btn d2-cta" ${attrs}>
 
 /* ---------- top of a page: title, search, bell ---------- */
 function ndTop(){
-  const head=app.querySelector('.dashboard-head')||app.querySelector('.mg-head,.fx-head,.dm-head');if(!head||head.querySelector('.d2-find')||VIEW==='gate')return;
+  const head=app.querySelector('.dashboard-head')||app.querySelector('.mg-head,.fx-head,.dm-head')||(VIEW==='proj'?app.querySelector(':scope>.top:has(>h2)'):null);if(!head||head.querySelector('.d2-find')||VIEW==='gate')return;
   if(head.matches('.fx-head')&&typeof FX==='object'&&FX.src&&FX.mobHide&&mobileNav.matches)return; // an open file on a phone needs the room
   if(head.closest('.d2-cover')||head.classList.contains('d2-cover'))return;
   const own=[...head.children].filter(x=>!x.matches('.backbtn,h1,h2,p,.project-strip,.set-tabs')&&!x.querySelector('h1,h2')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
   head.classList.add('d2-head');
-  bell?.remove();if(own){own.classList.add('d2-own');/* one small icon stays beside the title */const one=own.querySelectorAll('button,summary,a,select,input');if(one.length===1&&!own.textContent.trim())own.classList.add('d2-one');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
+  bell?.remove();if(own){own.classList.add('d2-own');/* one small icon stays beside the title */const one=own.querySelectorAll('button,summary,a,select,input');if(one.length===1&&!own.textContent.trim()||head.matches('.top'))own.classList.add('d2-one');if(!own.textContent.trim()&&!own.querySelector('button,summary,a,select,input:not([hidden]),svg'))own.hidden=true}
   /* tabs get a line of their own under the title */
   const tabs=[...head.children].find(x=>x.matches('.project-strip,.set-tabs'));if(tabs)head.after(tabs);
   if(signedOutVisitor())return;

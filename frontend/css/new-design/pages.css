@@ -164,13 +164,18 @@
 :root[data-design=new]{ /* easy to read in light and dark */
   .coin-tag,.ptcg-coins{color:light-dark(#8a6100,#f0c850)}
   .ov-tag{font-size:12px}
+  .tb-deck>img{flex:none}.tb-deck>.ptcg-noart{flex:none;width:38px;aspect-ratio:63/88;min-height:0;padding:0;border:0;border-radius:5px;background:color-mix(in srgb,var(--c) 55%,var(--bg));font-size:0}.tb-opts .project-strip{margin:0}
   .tab-badge{background:#c23c25}
   .ka-tone-ok{color:var(--ok)!important}.ka-tone-warn{color:light-dark(#8a6100,#f0c850)!important}.ka-tone-bad{color:var(--no)!important}
 }
 :root[data-design=new] .tb .btn:not(.alt,.bad){background:#f2f3f5;border-color:#f2f3f5;color:#141414} /* the card battle board is always dark */
 :root[data-design=new] .tb .btn:not(.alt,.bad):disabled{background:rgba(148,163,184,.22);border-color:transparent;color:#b6c2d6;opacity:1}
 @media(max-width:600px){:root[data-design=new]{
-  .tb-deck{flex-direction:row;gap:9px}.tb-deck b{font-size:15px;line-height:1.3}
+  .tb-deck{flex-direction:row;gap:9px;min-height:62px;padding:5px 8px}.tb-deck b{font-size:14.5px;line-height:1.25}.tb-decks{gap:8px}
+  /* cards on a phone: no box inside a box, the three deck checks side by side, a check that needs work gets the full line */
+  .ptcg-page .card.ptcg-panel{padding:0;border:0;background:none;box-shadow:none}
+  .ptcg-page .ptcg-todos{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ptcg-page .ptcg-todo.ok{grid-template-columns:minmax(0,1fr);gap:4px;padding:9px 10px;align-content:start}.ptcg-page .ptcg-todo.ok>small{display:none}.ptcg-page .ptcg-todo:not(.ok){grid-column:1/-1}
+  .tb-opts{gap:6px 24px}.tb-opts>div{flex-wrap:nowrap}.tb-opts b{min-width:78px}
   .arc-bar.su-tools{margin-right:0}
   .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf::-webkit-scrollbar{display:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}

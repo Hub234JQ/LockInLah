@@ -2,6 +2,8 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'Pocket TCG fits a phone better: decks, deck checks and Battle are easier to read',
+    'Projects has search and alerts at the top',
     'Starting a quiz no longer says the number of questions twice',
     'Languages: words you got wrong come back first, and you can practise just those',
     'Anime quiz: Start is near the top, and the other choices are inside Options',
