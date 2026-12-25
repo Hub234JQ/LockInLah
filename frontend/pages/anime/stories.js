@@ -841,11 +841,12 @@ async function storyGenerate(story,base,value){
     let out=await askJson(prompt,model,options),body=readBody(out);
     request.signal.throwIfAborted();
     const duo=opening?.[3]===2&&!story&&own.length<=2&&!/\b(?:three|third|trio|group|observer|audience|friend|watcher)\b/i.test(value);
+    const pageCast=()=>{
+      const known=story?.cast?.length?story.cast:own;
+      return [...known,...storyCast(out?.cast).filter(c=>!known.some(k=>comicSame(k.name,c.name)))].slice(0,6);
+    };
     const wrongCast=()=>{
-      if(solo&&pages.length){
-        const names=pages[0].who;
-        return names.length!==1||![...own,...(story?.cast||[]),...storyCast(out?.cast)].some(c=>comicSame(c.name,names[0]));
-      }
+      if(solo&&pages.length)return !comicSoloSubject(pages[0],pageCast(),value);
       if(!duo||!pages.length)return false;
       const pair=pages[0].who;
       const known=name=>pair.some(person=>comicSame(person,name));
@@ -853,26 +854,33 @@ async function storyGenerate(story,base,value){
         pages.some(p=>p.who.some(name=>!known(name))||p.lines.some(l=>l.who&&!/^narrator$/i.test(l.who)&&!known(l.who)));
     };
     const missedOpening=()=>opening&&(wrongCast()||!pages.length||comicSceneDirection(pages[0])[0]!==opening[0]||opening[3]===2&&new Set(pages[0].who).size<2);
-    if(body&&(repeats(body)||missedOpening())){
+    if(missedOpening()||body&&repeats(body)){
       out=await askJson(prompt+(missedOpening()?'\nCorrect the first panel. Explicitly describe '+opening[1]+' in the first picture field in English. List each participant by name in who and cast. Keep only the requested participants throughout the page. Use the requested setting and everyday dialogue. Do not invent a new subplot.':'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.'),model,options);
       request.signal.throwIfAborted();
       body=readBody(out);
       if(body&&repeats(body))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};
     }
     if(adult&&comicRestricted(out))throw {detail:'This page could not be verified as adult-only illustrated fiction. Try another premise.'};
-    if(missedOpening())throw {detail:'The writer missed the requested opening twice. No new page was painted. Try a clearer opening or another local model.'};
-    if(opening&&pages.length){
-      pages[0].direction=opening[0];
-      if(screen&&!comicScreen(pages[0].picture)){
-        pages[0].picture=comicWords('Beside a monitor, '+pages[0].picture,300);
-        body=comicText(pages);
+    if(comic&&pages.length<2)throw {detail:'The writer returned fewer than two usable panels. No page was saved.'};
+    if(solo){
+      const first=pages[0],subject=comicSoloSubject(first,pageCast(),value);
+      if(!subject)throw {detail:'The writer did not identify one matching adult for the opening. Check the character name and cast.'};
+      first.who=[subject.name];
+      if(comicSceneDirection(first)[0]!==opening[0]){
+        first.picture=subject.name+' — '+opening[1]+'.';
+        first.lines=[];first.caption='';
+        note='The writer missed the first action. The opening panel uses your confirmed direction.';
       }
-    }
+      const setting=[comicOffice(value)?'private office':'',screen?'beside a monitor':''].filter(Boolean);
+      if(setting.length)first.picture=comicWords(setting.join(', ')+', '+first.picture,300);
+      body=comicText(pages);
+    }else if(missedOpening())throw {detail:wrongCast()?'The opening cast did not match the requested participants. Check the character names.':'The writer missed the requested opening twice. No new page was painted. Try a clearer opening or another local model.'};
+    if(opening)pages[0].direction=opening[0];
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>storyTidyChoice(c).slice(0,240)).filter(Boolean))].slice(0,3):[];
     if(!title||!body||choices.length<2)throw {detail:'The AI returned an incomplete scene. Try again.'};
     if(key!==storyKey()||adult&&!storyAllowed())return;
-    const known=story?.cast?.length?story.cast:own,cast=comic?[...known,...storyCast(out?.cast).filter(c=>!known.some(k=>comicSame(k.name,c.name)))].slice(0,6):known.length?known:storyCast(out?.cast);
+    const known=story?.cast?.length?story.cast:own,cast=comic?pageCast():known.length?known:storyCast(out?.cast);
     if(opening?.[3]===2&&cast.filter(c=>pages[0].who.some(name=>comicSame(name,c.name))).length<2)throw {detail:'The writer did not identify both adults. Give both characters names and try again.'};
     const panels=Array.isArray(out?.panels)?out.panels.filter(p=>typeof p==='string'&&p.trim()).slice(0,3).map(p=>p.trim().replace(/^panel\s*\d+\s*[:.–-]\s*/i,'').slice(0,400)):[];
     if(model.switched)note=(model.why||'LM Studio is off')+', so '+model.switched+' wrote this scene.';

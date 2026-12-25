@@ -118,3 +118,12 @@ test('setting validation explains the conflict and clears after editing',()=>{
  assert.equal(c.comicRestriction({idea:'A 27-year-old at home'}),'');
  assert.ok(c.comicRestricted({cast:['A 17-year-old']}));
 });
+test('confirmed opening can recover a missing subject only when unambiguous',()=>{
+ const c=setup(),empty={...panel,who:[]},pair=[...cast,{name:'B',look:'dark hair'}];
+ assert.equal(c.comicSoloSubject(empty,cast,'At work'),cast[0]);
+ assert.equal(c.comicSoloSubject(empty,pair,'At work'),null);
+ assert.equal(c.comicSoloSubject(empty,pair,'Named A'),cast[0]);
+ assert.equal(c.comicSoloSubject(panel,pair,'Named B'),null);
+ assert.equal(c.comicSoloSubject({...panel,who:['A','B']},pair,'Named A'),null);
+ assert.match(c.comicPrompt({...panel,picture:'private office',direction:'solo'},cast,{adult:true}),/private office/);
+});

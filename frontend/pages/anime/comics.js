@@ -185,6 +185,21 @@ function comicReviewOpening(text){
   }
   return {opening:null,screen:false};
 }
+function comicOffice(text){
+  return /\b(?:at work|workplace|office)\b/i.test(text);
+}
+// Only restore a confirmed direction when the subject can be resolved unambiguously.
+function comicSoloSubject(panel,cast,idea){
+  const named=idea.match(/\b(?:called|named)\s+([\p{L}'’-]+)/iu)?.[1];
+  const names=[...new Set(panel.who.map(n=>n.toLowerCase()))];
+  if(names.length>1)return null;
+  const matches=cast.filter(c=>(!named||comicSame(c.name,named))&&(!names.length||comicSame(c.name,names[0])));
+  if(matches.length===1)return matches[0];
+  if(names.length||named)return null;
+  const tokens=idea.toLowerCase().split(/[^\p{L}'’-]+/u);
+  const mentioned=matches.filter(c=>c.name.length>1&&tokens.includes(c.name.toLowerCase()));
+  return mentioned.length===1?mentioned[0]:null;
+}
 function comicDraftText(idea,text){
   const key=s=>s.toLowerCase().replace(/\bmusterbat/g,'masturbat').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
   const [first,...rest]=text.trim().split(/\n+/);
@@ -252,7 +267,7 @@ function comicPrompt(panel,cast,job={}){
     });
     const emotion=/smil|laugh/.test(words)?'smiling':/blush|shy/.test(words)?'blushing':'expressive gaze';
     const finish=job.ink?'crosshatched shadows, brush pen lines':'glossy highlights, dramatic rim light';
-    const place=comicScreen(words)?'monitor beside subject, anime playing, screen glow':/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
+    const place=comicOffice(words)?'private office, desk, closed door'+(comicScreen(words)?', monitor beside subject':''):comicScreen(words)?'monitor beside subject, anime playing, screen glow':/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
     return [style,people.length===2?'exactly two distinct adult characters together, both fully in frame':'one adult character centered in frame',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
   }
   return [style,shot,focus,...who.map(c=>c.look),panel.picture.replace(/\b(?:back view|from behind|facing away|wide shot|long shot)\b/gi,'front view'),'one scene, cinematic light'].join(', ');

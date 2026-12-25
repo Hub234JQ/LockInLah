@@ -17322,11 +17322,12 @@ async function storyGenerate(story,base,value){
     let out=await askJson(prompt,model,options),body=readBody(out);
     request.signal.throwIfAborted();
     const duo=opening?.[3]===2&&!story&&own.length<=2&&!/\b(?:three|third|trio|group|observer|audience|friend|watcher)\b/i.test(value);
+    const pageCast=()=>{
+      const known=story?.cast?.length?story.cast:own;
+      return [...known,...storyCast(out?.cast).filter(c=>!known.some(k=>comicSame(k.name,c.name)))].slice(0,6);
+    };
     const wrongCast=()=>{
-      if(solo&&pages.length){
-        const names=pages[0].who;
-        return names.length!==1||![...own,...(story?.cast||[]),...storyCast(out?.cast)].some(c=>comicSame(c.name,names[0]));
-      }
+      if(solo&&pages.length)return !comicSoloSubject(pages[0],pageCast(),value);
       if(!duo||!pages.length)return false;
       const pair=pages[0].who;
       const known=name=>pair.some(person=>comicSame(person,name));
@@ -17334,26 +17335,33 @@ async function storyGenerate(story,base,value){
         pages.some(p=>p.who.some(name=>!known(name))||p.lines.some(l=>l.who&&!/^narrator$/i.test(l.who)&&!known(l.who)));
     };
     const missedOpening=()=>opening&&(wrongCast()||!pages.length||comicSceneDirection(pages[0])[0]!==opening[0]||opening[3]===2&&new Set(pages[0].who).size<2);
-    if(body&&(repeats(body)||missedOpening())){
+    if(missedOpening()||body&&repeats(body)){
       out=await askJson(prompt+(missedOpening()?'\nCorrect the first panel. Explicitly describe '+opening[1]+' in the first picture field in English. List each participant by name in who and cast. Keep only the requested participants throughout the page. Use the requested setting and everyday dialogue. Do not invent a new subplot.':'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.'),model,options);
       request.signal.throwIfAborted();
       body=readBody(out);
       if(body&&repeats(body))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};
     }
     if(adult&&comicRestricted(out))throw {detail:'This page could not be verified as adult-only illustrated fiction. Try another premise.'};
-    if(missedOpening())throw {detail:'The writer missed the requested opening twice. No new page was painted. Try a clearer opening or another local model.'};
-    if(opening&&pages.length){
-      pages[0].direction=opening[0];
-      if(screen&&!comicScreen(pages[0].picture)){
-        pages[0].picture=comicWords('Beside a monitor, '+pages[0].picture,300);
-        body=comicText(pages);
+    if(comic&&pages.length<2)throw {detail:'The writer returned fewer than two usable panels. No page was saved.'};
+    if(solo){
+      const first=pages[0],subject=comicSoloSubject(first,pageCast(),value);
+      if(!subject)throw {detail:'The writer did not identify one matching adult for the opening. Check the character name and cast.'};
+      first.who=[subject.name];
+      if(comicSceneDirection(first)[0]!==opening[0]){
+        first.picture=subject.name+' — '+opening[1]+'.';
+        first.lines=[];first.caption='';
+        note='The writer missed the first action. The opening panel uses your confirmed direction.';
       }
-    }
+      const setting=[comicOffice(value)?'private office':'',screen?'beside a monitor':''].filter(Boolean);
+      if(setting.length)first.picture=comicWords(setting.join(', ')+', '+first.picture,300);
+      body=comicText(pages);
+    }else if(missedOpening())throw {detail:wrongCast()?'The opening cast did not match the requested participants. Check the character names.':'The writer missed the requested opening twice. No new page was painted. Try a clearer opening or another local model.'};
+    if(opening)pages[0].direction=opening[0];
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>storyTidyChoice(c).slice(0,240)).filter(Boolean))].slice(0,3):[];
     if(!title||!body||choices.length<2)throw {detail:'The AI returned an incomplete scene. Try again.'};
     if(key!==storyKey()||adult&&!storyAllowed())return;
-    const known=story?.cast?.length?story.cast:own,cast=comic?[...known,...storyCast(out?.cast).filter(c=>!known.some(k=>comicSame(k.name,c.name)))].slice(0,6):known.length?known:storyCast(out?.cast);
+    const known=story?.cast?.length?story.cast:own,cast=comic?pageCast():known.length?known:storyCast(out?.cast);
     if(opening?.[3]===2&&cast.filter(c=>pages[0].who.some(name=>comicSame(name,c.name))).length<2)throw {detail:'The writer did not identify both adults. Give both characters names and try again.'};
     const panels=Array.isArray(out?.panels)?out.panels.filter(p=>typeof p==='string'&&p.trim()).slice(0,3).map(p=>p.trim().replace(/^panel\s*\d+\s*[:.–-]\s*/i,'').slice(0,400)):[];
     if(model.switched)note=(model.why||'LM Studio is off')+', so '+model.switched+' wrote this scene.';
@@ -17575,6 +17583,21 @@ function comicReviewOpening(text){
   }
   return {opening:null,screen:false};
 }
+function comicOffice(text){
+  return /\b(?:at work|workplace|office)\b/i.test(text);
+}
+// Only restore a confirmed direction when the subject can be resolved unambiguously.
+function comicSoloSubject(panel,cast,idea){
+  const named=idea.match(/\b(?:called|named)\s+([\p{L}'’-]+)/iu)?.[1];
+  const names=[...new Set(panel.who.map(n=>n.toLowerCase()))];
+  if(names.length>1)return null;
+  const matches=cast.filter(c=>(!named||comicSame(c.name,named))&&(!names.length||comicSame(c.name,names[0])));
+  if(matches.length===1)return matches[0];
+  if(names.length||named)return null;
+  const tokens=idea.toLowerCase().split(/[^\p{L}'’-]+/u);
+  const mentioned=matches.filter(c=>c.name.length>1&&tokens.includes(c.name.toLowerCase()));
+  return mentioned.length===1?mentioned[0]:null;
+}
 function comicDraftText(idea,text){
   const key=s=>s.toLowerCase().replace(/\bmusterbat/g,'masturbat').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
   const [first,...rest]=text.trim().split(/\n+/);
@@ -17642,7 +17665,7 @@ function comicPrompt(panel,cast,job={}){
     });
     const emotion=/smil|laugh/.test(words)?'smiling':/blush|shy/.test(words)?'blushing':'expressive gaze';
     const finish=job.ink?'crosshatched shadows, brush pen lines':'glossy highlights, dramatic rim light';
-    const place=comicScreen(words)?'monitor beside subject, anime playing, screen glow':/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
+    const place=comicOffice(words)?'private office, desk, closed door'+(comicScreen(words)?', monitor beside subject':''):comicScreen(words)?'monitor beside subject, anime playing, screen glow':/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
     return [style,people.length===2?'exactly two distinct adult characters together, both fully in frame':'one adult character centered in frame',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
   }
   return [style,shot,focus,...who.map(c=>c.look),panel.picture.replace(/\b(?:back view|from behind|facing away|wide shot|long shot)\b/gi,'front view'),'one scene, cinematic light'].join(', ');
@@ -31056,7 +31079,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=489; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=490; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
