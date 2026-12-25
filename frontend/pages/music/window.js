@@ -106,16 +106,26 @@ function toggleToolPin(panel){
   panel.querySelector('[data-tool-pin]').focus({preventScroll:true});
 }
 const musicIsPinned=()=>!!document.getElementById('music-panel')?.classList.contains('music-pinned');
+/* the box with the YouTube video. An iframe starts again when it is taken out of the page, so it is moved with moveBefore (it keeps playing) and never drawn over */
+function musicVideoBox(){
+  let v=document.getElementById('music-video');if(v)return v;
+  v=document.createElement('section');v.id='music-video';v.className='music-video';v.hidden=true;v.setAttribute('aria-label','YouTube video');
+  const body=document.getElementById('music-body');if(body)body.before(v);else document.body.append(v);return v;
+}
+function musicMove(parent,node,before=null){
+  if(!node||node.parentElement===parent&&node.nextSibling===before)return;
+  try{parent.moveBefore(node,before)}catch{parent.insertBefore(node,before)}
+}
 function layoutMusicPlayer(panel){
   const player=panel.querySelector('.music-player');
   if(!player)return;
   const cover=panel.querySelector('.music-cover');
   const controls=panel.querySelector('#music-external-controls');
   if(panel.classList.contains('music-pinned')){
-    panel.querySelector('.music-cover-slot').append(cover);
+    musicMove(panel.querySelector('.music-cover-slot'),cover);
     panel.querySelector('.music-controls-slot').append(controls);
   }else{
-    player.prepend(cover);
+    if(player.firstElementChild!==cover)musicMove(player,cover,player.firstChild);
     player.insertBefore(controls,player.querySelector('#music-status'));
   }
 }
@@ -276,7 +286,7 @@ function musicPanel(){
         <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </header><div id="music-body"></div>`;
-    panel.insertBefore(document.getElementById('music-video'),panel.querySelector('#music-body'));
+    panel.insertBefore(musicVideoBox(),panel.querySelector('#music-body'));
     panel.addEventListener('submit',event=>{
       if(event.target.id==='music-youtube-form'){event.preventDefault();addYouTube()}
       else if(event.target.id==='music-search-form'){event.preventDefault();searchMusic(new FormData(event.target).get('song'))}
@@ -289,7 +299,7 @@ function musicPanel(){
     panel.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.id==='music-close'){closeMusic(true);return}
-      if(b.matches('[data-music-dance]')){if(!musicIsPinned())closeMusic(true);openNavPage('dance');return}
+      if(b.matches('[data-music-sing]')){musicSing();return}
       if(b.matches('[data-music-lock]')){ls.set(MUSIC_BAR_LOCK,!ls.get(MUSIC_BAR_LOCK,false));musicBarButtons(panel);return}
       if(b.matches('[data-music-top]')){ls.del(MUSIC_BAR_POS);musicBarButtons(panel);return}
       if(b.matches('[data-music-minimize]')){
@@ -354,8 +364,9 @@ async function openMusic(){
   if(!musicIsPinned()&&!UTILITY_MOBILE.matches)requestAnimationFrame(()=>panel._place());
   setTimeout(()=>{watchLaptopMusic();watchSpotify()});
   if(music.loaded||music.busy){drawMusic();return}
-  music.busy=true;drawMusic();
+  music.busy=true;
   try{
+    drawMusic();
     music.tracks=await readMusic();
     const savedPos=ls.get(MUSIC_POS_KEY,null);
     const lastTrack=music.tracks.find(track=>track.id===ls.get(MUSIC_LAST,null))
@@ -425,14 +436,25 @@ function openFeatureConfigModal(kind){
   document.body.appendChild(MODAL);
 }
 const musicWatchOK=()=>MUSICOPEN||!!document.getElementById('music-sources');
+/* K Sing opens on the song that is playing */
+function musicSing(){
+  const ext=laptopMode()?extTrack():null,t=ext||musicTrack(),raw=ext?.source==='ksing'?'':String(t?.title||t?.name||'');
+  const cut=raw.replace(/^\s*[\[(【「『][^\])】」』]*[\])】」』]\s*/,'').split(/[\[(【「『|｜《]|\s-\s*(?:official|music|lyric)/i)[0].replace(/\b(?:official|lyrics?|music) (?:music )?(?:video|audio)\b/gi,'').trim();
+  const q=[cut.replace(/\s+[-–—·]\s+/g,' '),/\s[-–—]\s/.test(cut)?'':t?.artist].filter(Boolean).join(' ').slice(0,90).trim();
+  if(!musicIsPinned())closeMusic(true);
+  openNavPage('karaoke');
+  if(q&&!KK.run&&!KK.starting&&!KK.track){KK.q=q;void kkSearch()}
+}
 function drawMusic(){
   {const ms=document.querySelector('#music-sources .msrc-list');if(ms)ms.innerHTML=laptopMusicCard()+listenbrainzCard()}
   const box=document.getElementById('music-body');
   if(!MUSICOPEN||!box)return;
   const panel=box.closest('.musicpanel');
   const video=box.querySelector('#music-helper-player iframe');
+  const clip=musicVideoBox(),cover=box.querySelector('.music-cover'),stay=cover?.contains(clip)&&!!clip.querySelector('iframe'); // a video that is playing here stays where it is
+  if(!stay&&panel.contains(clip))musicMove(panel,clip,box);
   for(const slot of panel.querySelectorAll('.music-cover-slot,.music-controls-slot'))slot.replaceChildren();
-  box.innerHTML=`<section class="zone music-player"><div class="music-cover">
+  const html=`<section class="zone music-player"><div class="music-cover">
       <img id="music-art" class="music-art" alt="Cover of the song playing" hidden>
       <span class="music-art-placeholder" aria-hidden="true">♪</span></div>
       <div id="music-helper-video" class="music-helper-video" hidden>
@@ -456,13 +478,21 @@ function drawMusic(){
       <div class="ytm-tabs" role="tablist" aria-label="Music sections">
         <button type="button" role="tab" aria-selected="${ytmState.tab!=='playlists'}" class="${ytmState.tab!=='playlists'?'on':''}" data-music="ytm-tab" data-tab="search">Search</button>
         <button type="button" role="tab" aria-selected="${ytmState.tab==='playlists'}" class="${ytmState.tab==='playlists'?'on':''}" data-music="ytm-tab" data-tab="playlists">Playlists</button>
-        <button type="button" data-music-dance title="Copy the moves in front of the camera">Dance</button>
+        <button type="button" data-music-sing title="Sing this song in K Sing">K Sing</button>
       </div>
       ${ytmState.tab==='playlists'
         ?`<div class="ytm-box" id="ytm-box">${ytmHTML()}</div>`
         :`<form id="music-search-form" class="msearch"><input name="song" type="search" placeholder="Search songs on YouTube Music…" aria-label="Search songs" value="${esc(musicSearch.query||'')}" maxlength="120" required><button class="btn" type="submit" ${music.busy?'disabled':''}>Search</button></form>
           <div id="music-search-results"></div>`}
       <button class="chip" id="music-follow-connected" data-music="follow-connected" type="button" hidden>Follow connected music</button></section>`;
+  if(stay){
+    const t=document.createElement('template');t.innerHTML=html;
+    const player=cover.parentElement,fresh=t.content.querySelector('.music-player');fresh.querySelector('.music-cover').remove();
+    for(const n of [...player.childNodes])if(n!==cover)n.remove();
+    player.append(...fresh.childNodes);
+    for(const n of [...box.childNodes])if(n!==player)n.remove();
+    box.append(t.content.querySelector('.music-queue-section'));
+  }else box.innerHTML=html;
   if(video)box.querySelector('#music-helper-player').append(video);
   layoutMusicPlayer(panel);
   // Show the YouTube video INSIDE the cover box (image-1 layout) instead of a separate chrome-heavy embed.
@@ -472,15 +502,15 @@ function drawMusic(){
   updateMusicControls();
 }
 // Move the YouTube video (#music-video) into the cover box so it plays in the clean
-// image-1 layout. The iframe node is moved, not recreated, so the YT player keeps running.
+// image-1 layout.
 function placeVideoInCover(box){
   if(!box)return;
-  const mv=document.getElementById('music-video');
+  const mv=musicVideoBox();
   const cover=box.querySelector('.music-cover');
   if(!mv||!cover)return;
   const hasVideo=mv.querySelector('iframe')&&!mv.hidden&&!(document.getElementById('music-panel')?.classList.contains('music-pinned'));
   if(hasVideo){
-    if(mv.parentElement!==cover)cover.appendChild(mv);
+    musicMove(cover,mv);
     mv.classList.add('in-cover');
     cover.classList.add('has-video');
   }else{
@@ -505,7 +535,7 @@ function finishMusicEdit(){
   music.busy=false;
   if(!MUSICOPEN)return;
   drawMusicSearch();
-  document.querySelectorAll('#music-panel .music-queue [data-music="remove"], #music-panel [data-music="import"], #music-youtube-form button').forEach(button=>{button.disabled=false});
+  document.querySelectorAll('#music-panel .music-queue [data-music="remove"], #music-panel [data-music="import"], #music-youtube-form button, #music-search-form button').forEach(button=>{button.disabled=false});
   document.querySelectorAll('#music-track-queue > li').forEach((item,i)=>{
     item.querySelector('[data-music="up"]').disabled=i===0;
     item.querySelector('[data-music="down"]').disabled=i===music.tracks.length-1;
@@ -515,8 +545,8 @@ function finishMusicEdit(){
 
 const newTrackId=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-');
 async function appendMusic(tracks){
-  music.busy=true;music.tracks.push(...tracks);drawMusic();
-  await writeMusic(tracks);finishMusicEdit();
+  music.busy=true;music.tracks.push(...tracks);
+  try{drawMusic();await writeMusic(tracks)}finally{finishMusicEdit()} // whatever happens, the list must not stay locked
 }
 
 const YTM_TOK_KEY='amlq-ytm-tok';

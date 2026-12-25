@@ -111,8 +111,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
 .musicpanel #music-body{padding:10px}
 /* Video plays INSIDE the cover box (image-1 layout). The iframe fills it; YouTube's UI is hidden. */
-#music-video.in-cover{display:block;margin:0 0 10px;padding:0;width:100%;max-width:300px}
-#music-video.in-cover iframe{display:block;width:100%;min-width:0;aspect-ratio:1/1;max-height:300px;border:0;border-radius:12px;background:#000;pointer-events:none}
+/* !important: the page's own space for the menu must not push the video out of its window */
+#music-panel #music-video.in-cover:not([hidden]){display:block;margin:0 0 10px!important;padding:0!important;width:100%;max-width:none}
+#music-panel #music-video.in-cover iframe{display:block;width:100%;min-width:0;min-height:0;max-height:none;height:auto;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;pointer-events:none}
 .music-cover.has-video #music-art,.music-cover.has-video .music-art-placeholder{display:none!important}
 #music-panel:not(.music-pinned){backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity 1.8s cubic-bezier(.22,1,.36,1),translate 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),box-shadow .5s ease,border-color .5s ease,visibility 0s}

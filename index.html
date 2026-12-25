@@ -630,7 +630,28 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .story-art img{display:block;width:100%;height:auto;border-radius:10px}.story-art .row{align-items:center}.story-art [role=status]:empty{display:none}.story-art-status{margin:8px 0 0!important}.story-art[hidden],.story-art [hidden]{display:none}.story-art-page img{width:min(100%,600px);margin:0 auto 10px}.story-art-editor img{width:auto;max-width:100%;max-height:150px}
 .story-reader{padding:clamp(14px,3vw,25px)}.story-scene{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.story-scene p{max-width:68ch;margin:0 0 12px}.story-action,.story-hint,.story-model{font-size:.86em}.story-model{margin:4px 0 10px}.story-page summary{cursor:pointer}.story-page summary:not([hidden]){min-height:40px;padding:9px 0}.story-reader .story-controls{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.story-custom,.story-setup-options{margin:8px 0}.story-custom .field{margin-top:4px}.story-history>button{margin:0 0 6px}.story-status{margin:10px 0}
 .story-art-thumb{width:42px;flex:none}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-comfy select{max-width:100%}.story-comfy label{min-width:0}.story-comfy [role=status]:empty{display:none}.story-image-links a{text-decoration:none}.story-auto-art{max-width:320px}.story-controls select{width:100%}
-.story-rows{border-top:1px solid var(--line)}.story-row{display:flex;align-items:center;border-bottom:1px solid var(--line)}.story-row>button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}.story-row>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:13px 4px;text-align:start}.story-row b{display:block}.story-row small{display:block;margin-top:2px;color:var(--mut);font-size:.84em}.story-row .story-del{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--mut);border-radius:8px}.story-row .story-del svg{width:18px;height:18px}@media(hover:hover){.story-row>button:first-child:hover b{text-decoration:underline;text-underline-offset:3px}.story-row .story-del:hover{color:var(--no)}}
+.story-library h3{display:flex;align-items:center;gap:9px}
+.story-total{font-size:.78em;font-weight:500;color:var(--mut)}
+.story-rows{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.story-row{display:flex;align-items:center;min-width:0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,currentColor 5%,transparent);padding:5px}
+.story-row:only-child{grid-column:1/-1;width:min(100%,470px)}
+.story-row>button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:9px}
+.story-row>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:7px;text-align:start}
+.story-row .cm-thumb{width:36%;max-width:138px;height:auto;aspect-ratio:3/2;border-radius:8px;background:#171721}
+.story-row .cm-thumb img{object-fit:contain}
+.story-row .story-art-thumb{width:54px}
+.story-info{min-width:0;overflow-wrap:anywhere}
+.story-format,.story-row small{display:block;font-size:.8em;line-height:1.4;color:var(--mut)}
+.story-format{font-weight:600}
+.story-row b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.25;margin:4px 0}
+.story-row .story-del{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--mut);padding:0}
+.story-row .story-del svg{width:18px;height:18px}
+.story-row button:focus-visible{outline:2px solid var(--co);outline-offset:1px}
+.story-kind-help{display:block;margin:0 0 10px}
+.story-new .cm-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.story-new .cm-settings .cm-quality{display:grid;gap:5px;font-size:.9em}
+.story-new .cm-settings select{width:100%;min-width:0}
+@media(hover:hover){.story-row:has([data-story-id]:hover){border-color:var(--co)}.story-row .story-del:hover{color:var(--no);background:color-mix(in srgb,var(--no) 10%,transparent)}}
 .story-page textarea{min-height:92px}.story-ideas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.story-ai{margin:0 0 14px}.story-ai p{margin:0 0 10px}.story-now{border-top:1px solid var(--line);margin-top:16px;padding-top:16px;scroll-margin-top:76px}.story-now>.story-action{margin:0 0 12px}.story-live p{max-width:68ch;margin:0 0 12px;line-height:1.65;white-space:pre-line}.story-wait{align-items:center;margin-top:4px}.story-wait p{margin:0;flex:1;min-width:160px}
 .story-dots{display:inline-flex;gap:4px}.story-dots i{width:7px;height:7px;border-radius:50%;background:var(--co);animation:story-dot 1.1s infinite}.story-dots i:nth-child(2){animation-delay:.15s}.story-dots i:nth-child(3){animation-delay:.3s}@keyframes story-dot{0%,60%,100%{opacity:.25}30%{opacity:1}}@media(prefers-reduced-motion:reduce){.story-dots i{animation:none;opacity:.6}}
 @media(max-width:580px){.story-setup{grid-template-columns:1fr;gap:0}}
@@ -1202,8 +1223,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
 .musicpanel #music-body{padding:10px}
 /* Video plays INSIDE the cover box (image-1 layout). The iframe fills it; YouTube's UI is hidden. */
-#music-video.in-cover{display:block;margin:0 0 10px;padding:0;width:100%;max-width:300px}
-#music-video.in-cover iframe{display:block;width:100%;min-width:0;aspect-ratio:1/1;max-height:300px;border:0;border-radius:12px;background:#000;pointer-events:none}
+/* !important: the page's own space for the menu must not push the video out of its window */
+#music-panel #music-video.in-cover:not([hidden]){display:block;margin:0 0 10px!important;padding:0!important;width:100%;max-width:none}
+#music-panel #music-video.in-cover iframe{display:block;width:100%;min-width:0;min-height:0;max-height:none;height:auto;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;pointer-events:none}
 .music-cover.has-video #music-art,.music-cover.has-video .music-art-placeholder{display:none!important}
 #music-panel:not(.music-pinned){backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity 1.8s cubic-bezier(.22,1,.36,1),translate 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),box-shadow .5s ease,border-color .5s ease,visibility 0s}
@@ -2249,7 +2271,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 /* Comic pages in AI Story (frontend/pages/anime/comics.js). The page is paper in every look: black ink on white */
 .cm-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;background:#fff;border-radius:6px;color:#171717}
 .cm-panel{margin:0;min-width:0;border:2.5px solid #171717;background:#fff;overflow:hidden}.cm-panel.wide{grid-column:1/-1}.cm-frame{position:relative;aspect-ratio:1;overflow:hidden}.wide>.cm-frame{aspect-ratio:3/2}
-.cm-art{position:absolute;inset:0}.cm-art svg,.cm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:0}.cm-art img{animation:cm-in .5s ease-out}@keyframes cm-in{from{opacity:0}}
+.cm-art{position:absolute;inset:0}.cm-art svg,.cm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;border-radius:0}.cm-art img{animation:cm-in .5s ease-out}@keyframes cm-in{from{opacity:0}}
 .cm-cap{padding:5px 10px;border:2px solid #171717;background:#ffe9a8;color:#171717;font-size:14px;font-weight:600;line-height:1.35}
 .cm-says{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:10px;pointer-events:none}.cm-say.right{align-self:flex-end}.cm-say.low{margin-top:auto!important}.cm-say.low::before,.cm-say.low::after{display:none}.cm-cap[hidden],.cm-say[hidden]{display:none}
 .cm-page .cm-say{position:relative;max-width:min(72%,300px);margin:0;line-height:1.35;padding:8px 14px 9px;border:2px solid #171717;border-radius:18px;background:#fff;color:#171717;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
@@ -2270,6 +2292,28 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:560px){.cm-page{grid-template-columns:minmax(0,1fr);gap:7px;padding:7px}.cm-frame,.wide>.cm-frame{aspect-ratio:4/3}.talk>.cm-frame{aspect-ratio:6/7}.story-reader:has(.cm-page){padding-inline:0}.cm-who-b{grid-template-columns:84px minmax(0,1fr);gap:12px}.cm-big .cm-face{width:84px;height:84px}}
 @media(prefers-reduced-motion:reduce){.cm-art img{animation:none}}
 html:not([data-design=new]) .story-page>.dashboard-head>.row{flex:1;justify-content:flex-start}.story-library .story-ai{margin-top:16px}
+
+/* Keep dialogue in an inked strip outside the image, including on narrow screens. */
+.story-page .cm-page{max-width:920px;margin:0 auto;border-radius:3px;box-shadow:0 10px 32px #0003}
+.cm-panel{position:relative;background:#fffdf8}
+.cm-panel .cm-frame{aspect-ratio:auto;overflow:visible}
+.cm-panel .cm-art{position:relative;aspect-ratio:1;overflow:hidden}
+.cm-panel.wide .cm-art{aspect-ratio:3/2}
+.cm-panel .cm-says{position:relative;padding:12px;gap:8px;flex-flow:row wrap;align-items:start;border-top:2px solid #181720;background:radial-gradient(#21213622 .7px,transparent .9px) 0 0/4px 4px,#faf8f2}
+.cm-panel .cm-says:empty{display:none}
+.cm-page .cm-say{flex:1 1 155px;max-width:100%;min-width:0;border-radius:16px 16px 16px 3px;box-shadow:2px 2px #171717}
+.cm-page .cm-say b{color:#8c2847;letter-spacing:.06em;text-transform:uppercase;font-size:11px;margin-bottom:3px}
+.cm-page .cm-say.right{border-radius:16px 16px 3px 16px}
+.cm-page .cm-say::before,.cm-page .cm-say::after{display:none}
+.cm-page .cm-cap{flex-basis:100%;overflow-wrap:anywhere;border:0;border-left:4px solid #e26085;background:#22212e;color:#fff;font-style:italic}
+.cm-settings,.cm-quality{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.story-page .cm-quality select{width:auto;margin:0;min-height:40px}
+.cm-page .cm-retry,.cm-page .drawing>.cm-frame::after{position:absolute;left:auto;top:9px;right:9px;transform:none;background:#121323e8;color:white;padding:7px 12px;border:1px solid #ffffff78;border-radius:20px;font:600 13px/1.4 system-ui;z-index:2}
+.cm-page .cm-retry{cursor:pointer;min-height:36px}
+.cm-retry:disabled,.cm-editing .cm-retry{display:none}
+.cm-page .drawing>.cm-frame::after{content:attr(data-progress)}
+.cm-retry:hover,.cm-retry:focus-visible{background:#90335b}
+.story-history .cm-retry{display:none}
 /*@file frontend/css/fun/daily-read.css*/
 /* Pages that work like a small app of their own (Daily Read, Languages): tabs on a laptop, their own bar at the bottom of a phone */
 .own-bar{display:none}
@@ -9127,7 +9171,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function chatClose(pop){endMiniSession();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
 function openReviPage(talk,question,search){
   let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(search)question?window.reviAnswers?.asks(question):window.reviAnswers?.open();else if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
@@ -9186,6 +9230,7 @@ function tkChatInfo(){if(VIEW!=='tracker')return null;try{const d=tkLoad(),p=tkC
 const chatThreads=()=>ls.get(KEY+':chat-threads',[]);
 const chatDrafts=new Map();
 function openChatThread(id){
+  endMiniSession();
   const input=document.getElementById('askin');
   if(input.value)chatDrafts.set(CHAT_VIEW,input.value);
   else chatDrafts.delete(CHAT_VIEW);
@@ -9528,6 +9573,7 @@ function chAttDraw(){
 }
 /* what the student can see right now, so Revi knows what "this" means */
 function screenCtx(){try{
+  if(VIEW==='story')return 'AI Story (page contents withheld)';
   const app=document.getElementById('app');if(!app)return '';
   const vh=innerHeight,vw=innerWidth,out=[];let n=0,last=null;
   const title=(app.querySelector('h1,h2')?.textContent||'').replace(/\s+/g,' ').trim();
@@ -9547,9 +9593,64 @@ const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '
 let ASK_BIG=false; /* the next question goes to the bigger model even if it has to be loaded first */
 /* you clicked into the box: the laptop's AI can read the open code file while you type */
 document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==='tk-codeask')&&VIEW==='tracker'){const c=tkCodeCtx(tkPid(),'',true);if(c)lmsPreRead(askBase(c.text,false,null,'')+'\n\nStudent asks: ')}});
+/* Keep temporary questions out of saved study threads and cloud fallback. */
+let miniSession=null;
+function endMiniSession(){
+  miniSession?.request?.abort();
+  miniSession?.box.remove();
+  miniSession=null;
+}
+async function miniReply(question,attachment){
+  const body=document.getElementById('chatbody');
+  if(!body)return;
+  if(!miniSession||!miniSession.box.isConnected||miniSession.user!==SY.user?.uid){
+    endMiniSession();
+    const box=document.createElement('section');
+    box.innerHTML='<p><b>Temporary chat</b> · Local only</p><div></div><button type="button" class="chip">Open full Revi</button> <button type="button" class="chip">End chat</button>';
+    body.append(box);
+    miniSession={user:SY.user?.uid,box,messages:[]};
+    box.lastElementChild.onclick=endMiniSession;
+  }
+  const session=miniSession,log=session.box.querySelector('div');
+  const line=(title,text)=>{
+    const p=document.createElement('p'),name=document.createElement('b'),content=document.createElement('span');
+    name.textContent=title;content.textContent=text;
+    p.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:12px;background:#8882';
+    if(title==='You')p.style.marginLeft='12%';
+    p.append(name,document.createElement('br'),content);log.append(p);
+    body.scrollTop=body.scrollHeight;
+    return content;
+  };
+  session.request?.abort();
+  const request=session.request=new AbortController();
+  const open=session.box.querySelector('button');
+  open.onclick=()=>{endMiniSession();openReviPage(false,question)};
+  open.disabled=attachment;
+  line('You',question);
+  const answer=line('Revi','Thinking…');
+  if(attachment){answer.textContent='Remove the attachment to ask in temporary chat.';return}
+  if(window.reviSession?.libraryRequest(question)||window.reviArt?.request(question)!=null||/\b(?:show|find|play|watch|search|list)\b.*\b(?:videos?|clips?|images?|pictures?|hentai|porn)\b/i.test(question)){
+    answer.textContent='Open full Revi to use the media tools, or ask a question here.';return;
+  }
+  try{
+    const turn={role:'user',content:question};
+    const provider=reviSessionProvider();
+    if(!provider||!lmsHere())throw Error();
+    const reply=await provider.ask([{role:'system',content:'Answer the question directly. Ask for clarification if unclear. You cannot perform actions or search here.'},...session.messages.slice(-6),turn],request.signal,4);
+    if(request.signal.aborted)return;
+    if(!reply?.text)throw Error();
+    answer.textContent=reply.text;
+    session.messages.push(turn,{role:'assistant',content:reply.text});
+  }catch{if(!request.signal.aborted)answer.textContent='Could not get a local answer. Check LM Studio and try again.'}
+}
 async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  if(miniSession&&(!miniSession.box.isConnected||miniSession.user!==userId))endMiniSession();
+  if(typed&&!ASKING&&ASKQ&&(miniSession||window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.())){
+    if(t&&!voice&&!att.length)t.value='';
+    return miniReply(typed,!!att.length);
+  }
   if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
     if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
     if(rvOn()&&!voice)return rvShow(['draw',typed]);
@@ -9560,13 +9661,6 @@ async function ask(spokenText){
   /* New design: what the app already knows is answered at once, without AI */
   if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
-  /* everything is answered here. Only these need the private chat on the full page */
-  if(window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)){
-    if(rvOn()&&!voice)return rvShow(['private',typed]);
-    if(t)t.value='';
-    openReviPage(false,typed);
-    return;
-  }
   const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),folder=att.find(a=>a.kind==='folder'),noPics=model.prov==='claudeai'&&pics.length;
   const text=(typed||(pics.length?'What does this show? Explain it simply.':folder?'What is in this folder? Summarise the key points I need to know.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
   const media=noPics?[]:pics.map(a=>({mime:a.mime,data:a.data}));
@@ -17338,14 +17432,14 @@ async function storyComfyFetch(path,options){
   if(!response.ok)throw new Error('ComfyUI returned HTTP '+response.status+'. Check its window for details.');
   return response;
 }
-async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(480000),seed=crypto.getRandomValues(new Uint32Array(1))[0]){
-  const [width,height]={revi:[768,768],cast:[1024,768],wide:[768,512],square:[768,768]}[kind]||[768,1024],panel=kind==='wide'||kind==='square';
+async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(480000),seed=crypto.getRandomValues(new Uint32Array(1))[0],art={}){
+  const [width,height]={revi:[768,768],cast:[1024,768],wide:art.fast?[576,384]:[960,640],square:art.fast?[512,512]:[832,832]}[kind]||[768,1024],panel=kind==='wide'||kind==='square';
   const prompt={
     '1':{class_type:'CheckpointLoaderSimple',inputs:{ckpt_name:checkpoint}},
     '2':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text}},
-    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:panel?'comic page, multiple panels, split screen, collage, border, frame, white lines, stripes, photo, realistic, 3d render, text, letters, speech bubble, watermark, signature, malformed hands, extra fingers, blurry, nude':'unreadable text, watermark, malformed hands, blurry, low contrast'}},
+    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:panel?'comic page, multiple panels, duplicate person, repeated figures, mirror image, empty background only, split screen, collage, border, frame, white lines, stripes, photo, realistic, 3d render, text, letters, speech bubble, watermark, signature, malformed hands, extra fingers, blurry, featureless face, missing eyes, hair over eyes, back view, silhouette, distant figure, cropped head, extreme close-up, macro, cut off face, isolated body part, photograph, photorealism, child, teenager, youthful proportions'+(art.adult?'':', nude, explicit'):'unreadable text, watermark, malformed hands, blurry, low contrast'}},
     '4':{class_type:'EmptyLatentImage',inputs:{width,height,batch_size:1}},
-    '5':{class_type:'KSampler',inputs:{model:['1',0],positive:['2',0],negative:['3',0],latent_image:['4',0],seed,steps:panel?14:24,cfg:6,sampler_name:'dpmpp_2m',scheduler:'karras',denoise:1}},
+    '5':{class_type:'KSampler',inputs:{model:['1',0],positive:['2',0],negative:['3',0],latent_image:['4',0],seed,steps:panel?(art.fast?10:20):24,cfg:6,sampler_name:'dpmpp_2m',scheduler:'karras',denoise:1}},
     '6':{class_type:'VAEDecode',inputs:{samples:['5',0],vae:['1',2]}},
     '7':{class_type:'SaveImage',inputs:{images:['6',0],filename_prefix:'LockInLah'}}
   };
@@ -17354,7 +17448,9 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
   if(!queued.ok)throw new Error('ComfyUI could not queue the image (HTTP '+queued.status+').');
   const {prompt_id:id}=await queued.json();
   if(typeof id!=='string'||!id||id.length>128)throw new Error('ComfyUI did not return an image job.');
-  if(kind==='revi'||panel)signal.addEventListener('abort',()=>storyComfyCancel(id),{once:true});
+  const cancel=()=>storyComfyCancel(id);
+  if(kind==='revi'||panel)signal.addEventListener('abort',cancel,{once:true});
+  try{
   while(!signal.aborted){
     const history=await (await storyComfyFetch('/history/'+encodeURIComponent(id),{signal})).json();
     const job=history[id];
@@ -17371,6 +17467,7 @@ async function storyComfyImage(checkpoint,text,kind,signal=AbortSignal.timeout(4
     await new Promise(resolve=>setTimeout(resolve,1800));
   }
   signal.throwIfAborted();
+  }finally{signal.removeEventListener('abort',cancel)}
 }
 /* Drawing and the talking model share the laptop's memory. Before a picture LM Studio puts its model down when memory is short
    (it picks it up again at the next question), and ComfyUI gives its memory back three minutes after the last picture. */
@@ -17588,8 +17685,8 @@ const storyWritingFormat=value=>['manga','comic'].includes(value)?value:'novel';
 const storyWritingSelect=(value,disabled)=>`<label class="field story-writing">Writing format
   <select id="story-writing"${disabled}><option value="comic"${value==='comic'?' selected':''}>Comic</option><option value="novel"${value==='novel'?' selected':''}>Light novel</option>${value==='manga'?'<option value="manga" selected>Script</option>':''}</select>
 </label>`;
-function storySceneHTML(scene,cast=[]){
-  if(scene.comic?.length)return comicPageHTML(scene.comic,cast,scene.id?scene:null);
+function storySceneHTML(scene,cast=[],adult=false){
+  if(scene.comic?.length)return comicPageHTML(scene.comic,cast,scene.id?scene:null,adult);
   const paragraphs=text=>text.trim().split(/\n\s*\n/).filter(Boolean).map(block=>'<p>'+esc(block)+'</p>').join('');
   if(scene.writingFormat!=='manga')return paragraphs(scene.text);
   const panels=scene.text.split(/(?:^|\n)[ \t]*(Panel\s+\d+)[.:]?[ \t]*(?=\n|$)/i);
@@ -17603,10 +17700,49 @@ function storySceneHTML(scene,cast=[]){
 const STORY={key:'',id:'',screen:'',premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,busy:false,error:'',note:'',live:'',panels:[],cast:[],liveCast:[],finding:false};
 const storyKey=(uid=SY.user?.uid)=> 'lil-stories:'+(uid||'local');
 /* Each story is saved on its own and syncs with the account, so a story written on the laptop can be read on the phone. Pictures stay on the device */
+/* Resolve both records against the current account. A media viewer is not an admin. */
+let storyGrant=null;
+function storyAllowed(){
+  const g=storyGrant,u=SY.user;
+  return !!u&&!u.isAnonymous&&g?.uid===u.uid&&g.admin&&(g.catalog||g.owner);
+}
+function storyEndAccess(){
+  for(const unsub of storyGrant?.listeners||[])unsub();
+  storyGrant=null;
+}
+function storyClearRestricted(){
+  if(STORY.adult||STORY.privateRequest){
+    STORY.request?.abort();
+    Object.assign(STORY,{adult:false,draft:null,expanding:false,premise:'',action:'',live:'',liveCast:[],panels:[],busy:false,request:null,privateRequest:false});
+  }
+  if(COMIC.now?.adult)COMIC.stop?.abort();
+  COMIC.jobs=COMIC.jobs.filter(j=>!j.adult);
+  clearTimeout(comicBind.t);
+  document.querySelectorAll('dialog.cm-save').forEach(d=>d.close());
+}
+function storyWatchAccess(){
+  const {user,fs,db}=SY;
+  if(!user||user.isAnonymous||!fs||!db||storyGrant?.uid===user.uid)return;
+  const g=storyGrant={uid:user.uid,admin:false,catalog:false,owner:false,listeners:[]};
+  for(const [collection,id] of [['admins',user.uid],['restrictedAnimeControl','manager']]){
+    const update=snap=>{
+      if(g!==storyGrant||SY.user?.uid!==g.uid)return;
+      const before=storyAllowed();
+      const valid=!!snap&&!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites&&snap.exists();
+      if(collection==='admins'){g.admin=valid;g.catalog=valid&&snap.data()?.catalogAccess===true}
+      else g.owner=valid&&snap.data()?.uid===g.uid;
+      if(before===storyAllowed())return;
+      if(before)storyClearRestricted();
+      if(VIEW==='story')storyPage();
+    };
+    g.listeners.push(fs.onSnapshot(fs.doc(db,collection,id),{includeMetadataChanges:true},update,()=>update(null)));
+  }
+}
 const STORY_SAVE='amlq-story:',STORY_FULL=600000;
 function storySave(story){
   const text=JSON.stringify(story);
   if(text.length>STORY_FULL)throw {detail:'This story is full. Start a new one to go on writing.'};
+  if(story.adult&&!storyAllowed())throw {detail:'Access unavailable.'};
   localStorage.setItem(STORY_SAVE+story.id,text);
 }
 function storyLibrary(){
@@ -17616,7 +17752,7 @@ function storyLibrary(){
     localStorage.removeItem(old);
   }catch{}
   return Object.keys(localStorage).filter(k=>k.startsWith(STORY_SAVE)).map(k=>lsr(k,null))
-    .filter(s=>s&&typeof s.id==='string'&&typeof s.title==='string'&&Array.isArray(s.scenes)&&s.scenes.length&&s.scenes.every(x=>typeof x?.text==='string'&&Array.isArray(x.choices))).sort((a,b)=>(b.at||0)-(a.at||0));
+    .filter(s=>s&&(!s.adult||storyAllowed())&&typeof s.id==='string'&&typeof s.title==='string'&&Array.isArray(s.scenes)&&s.scenes.length&&s.scenes.every(x=>typeof x?.text==='string'&&Array.isArray(x.choices))).sort((a,b)=>(b.at||0)-(a.at||0));
 }
 /* LM Studio on this laptop writes the stories when it has a model, even when another AI is picked for the rest of the site.
    When it is off, the online AI takes over. A phone cannot reach the laptop, so it writes with the online AI */
@@ -17657,16 +17793,31 @@ const STORY_IDEAS=[
 ];
 function storySelect(id='',screen=''){
   if(STORY.busy){storyPage();return} // the scene being written is shown first
-  Object.assign(STORY,{id,screen,note:'',cast:[],premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,error:''});
+  Object.assign(STORY,{id,screen,note:'',cast:[],adult:false,draft:null,expanding:false,premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,error:''});
   storyPage();window.scrollTo(0,0);
+}
+function storyCard(s,disabled){
+  const panels=s.scenes[0].comic,comic=!!panels?.length,n=s.scenes.length;
+  const cover=comic?`<span class="cm-thumb" data-cm-thumb="${esc(s.id)}">${comicSketch(panels[0],s.cast||[],0,panels.length)}</span>`:storyArtSlot(storyImageKey(s,'cover'),'','cover','thumb');
+  return `<div class="story-row">
+    <button type="button" data-story-id="${esc(s.id)}"${disabled}>
+      ${cover}<span class="story-info">
+        <span class="story-format">${comic?'Comic':s.writingFormat==='manga'?'Script':'Light novel'} · ${n} ${comic?'page':'scene'}${n===1?'':'s'}</span>
+        <b title="${esc(s.title)}">${esc(s.title)}</b>
+        <small>${[s.style&&esc(s.style),s.branch&&'Branch',s.at&&seenAgo(s.at)].filter(Boolean).join(' · ')}</small>
+      </span>
+    </button>
+    <button type="button" class="story-del" data-story-del="${esc(s.id)}" aria-label="Delete ${esc(s.title)}" title="Delete"${disabled}>${ic('trash')}</button>
+  </div>`;
 }
 function storyPage(){
   VIEW='story';
+  storyWatchAccess();
   if(signedOutVisitor()||!FEAT.games||!FEAT.ai||!FEAT.story)return animeHubPage();
   const key=storyKey();
   if(STORY.key!==key){
     STORY.request?.abort();
-    Object.assign(STORY,{key,id:'',screen:'',cast:[],premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,busy:false,error:'',note:'',live:'',request:null});
+    Object.assign(STORY,{key,id:'',screen:'',cast:[],adult:false,draft:null,expanding:false,premise:'',anime:'',style:'',writingFormat:'comic',mangaProvider:'',action:'',fork:null,busy:false,error:'',note:'',live:'',request:null});
   }
   const ai=storyAI(),library=storyLibrary(),story=library.find(s=>s.id===STORY.id);
   const showLibrary=!story&&STORY.screen!=='new'&&library.length>0;
@@ -17692,7 +17843,8 @@ function storyPage(){
   app.innerHTML=`<div class="story-page">
     <header class="dashboard-head"><div class="row">${!STORY.busy&&(story||STORY.screen==='new'&&library.length)?`<button type="button" class="backbtn" data-story-screen="library" aria-label="Back to saved stories">${ic('chevl')}</button>`:''}<h2>AI Story</h2></div>
     ${showLibrary?'<button type="button" class="btn" data-story-screen="new">New story</button>':''}</header>
-    ${showLibrary?`<section class="zone story-library"><h3>Saved stories</h3><div class="story-rows">${library.map(s=>`<div class="story-row"><button type="button" data-story-id="${esc(s.id)}"${disabled}>${s.scenes[0].comic?.length?`<span class="cm-thumb" data-cm-thumb="${esc(s.id)}">${comicSketch(s.scenes[0].comic[0],s.cast||[],1,4)}</span>`:storyArtSlot(storyImageKey(s,'cover'),'','cover','thumb')}<span><b>${esc(s.title)}</b><small>${s.scenes.length} ${s.scenes[0].comic?'page':'scene'}${s.scenes.length===1?'':'s'}${s.style?' · '+esc(s.style):''}${s.branch?' · Branch':''}${s.at?' · '+seenAgo(s.at):''}</small></span></button><button type="button" class="story-del" data-story-del="${esc(s.id)}" aria-label="Delete ${esc(s.title)}" title="Delete">${ic('trash')}</button></div>`).join('')}</div>${noTextProvider}</section>`:
+    ${showLibrary?`<section class="zone story-library"><h3>Saved stories <span class="story-total">${library.length}</span></h3>
+      <div class="story-rows">${library.map(s=>storyCard(s,disabled)).join('')}</div>${noTextProvider}</section>`:
     story?`<article class="zone story-reader">
       <header class="story-book">
         ${scene.comic?'':art('cover','Cover art for '+story.title,'thumb')}
@@ -17711,8 +17863,8 @@ function storyPage(){
       </header>
       <div class="story-scene">
         ${scene.action?`<p class="story-action mut">Your choice · ${esc(scene.action)}</p>`:''}
-        ${scene.comic?`<div class="story-transcript">${storySceneHTML(scene,story.cast)}</div>
-        <div class="cm-tools"><button type="button" class="chip" data-cm="save">Save as picture</button><button type="button" class="chip" data-cm="edit" aria-pressed="${COMIC_EDIT===scene.id}">${COMIC_EDIT===scene.id?'Done':'Edit words'}</button></div>
+        ${scene.comic?`<div class="story-transcript">${storySceneHTML(scene,story.cast,story.adult)}</div>
+        <div class="cm-tools">${comicQuality()}<button type="button" class="chip" data-cm="save">Save as picture</button><button type="button" class="chip" data-cm="edit" aria-pressed="${COMIC_EDIT===scene.id}">${COMIC_EDIT===scene.id?'Done':story.adult?'Edit panels':'Edit words'}</button></div>
         <div class="cm-note" data-scene="${esc(scene.id)}"></div>${comicCastHTML(story)}`:`${art('panel','Manga page for scene '+(base+1),'page')}
         <details class="story-transcript" open><summary hidden>Read scene text</summary>${storySceneHTML(scene)}</details>`}
       </div>
@@ -17728,13 +17880,28 @@ function storyPage(){
         <details class="story-setup-options"><summary>Writing options</summary>${storyWritingSelect(storyWritingFormat(story.writingFormat),disabled)}${aiSelect}</details>
         ${status}
       </form>`}
-    </article>`:STORY.busy?`<article class="zone story-reader"><h3>New story</h3>${writing}</article>`:
+    </article>`:
+    STORY.expanding?`<section class="zone"><h3 role="status">Drafting your story description…</h3><button type="button" class="chip" data-story-stop>Cancel</button></section>`:
+    STORY.busy?`<article class="zone story-reader"><h3>New story</h3>${writing}</article>`:
+    STORY.draft!==null&&STORY.draft!==undefined?`<form id="story-review" class="zone story-controls">
+      <h3>Review your story</h3>
+      <p class="mut">Edit the description before starting. No pages or pictures have been created.</p>
+      <details><summary>Your original idea</summary><p>${esc(STORY.premise)}</p></details>
+      ${STORY.adult&&storyAllowed()?'<small data-opening-preview aria-live="polite"></small>':''}
+      <label class="field">Story description<textarea id="story-description" rows="10" maxlength="3000" required>${esc(STORY.draft)}</textarea></label>
+      <div class="row"><button type="submit" class="btn">Confirm &amp; start</button>
+      <button type="button" class="chip" data-story-again>Try another version</button>
+      <button type="button" class="chip" data-story-back>Edit idea</button></div>
+      ${status}
+    </form>`:
     `<form id="story-form" class="zone story-controls story-new">
       <h3>New story</h3>
       ${noTextProvider}
       <div class="project-strip story-kind" role="group" aria-label="What to make">${[['comic','Comic'],['novel','Light novel']].map(([v,t])=>`<button type="button" class="chip${STORY.writingFormat===v?' on':''}" aria-pressed="${STORY.writingFormat===v}" data-story-kind="${v}">${t}</button>`).join('')}</div>
-      <label class="field">Story idea<textarea id="story-input" rows="4" maxlength="3000" placeholder="Who is in it, where it starts, and the first moment you want to see. Leave it empty for a surprise."${disabled}>${esc(STORY.premise)}</textarea></label>
+      <small class="mut story-kind-help">${STORY.writingFormat==='comic'?'Manga panels with artwork and speech bubbles.':'Written scenes with optional illustrations.'}</small>
+      <label class="field">Story idea<textarea id="story-input" rows="4" maxlength="3000" placeholder="A few words are enough. Review the full description before you start."${disabled}>${esc(STORY.premise)}</textarea></label>
       <div class="story-ideas" role="group" aria-label="Ideas to start with">${STORY_IDEAS.map(([name],i)=>`<button type="button" class="chip" data-story-idea="${i}">${esc(name)}</button>`).join('')}</div>
+      ${STORY.writingFormat==='comic'?comicOptions():''}
       ${comicPickHTML()}
       <details class="story-setup-options" ${STORY.anime||STORY.style||STORY.mangaProvider?'open':''}><summary>Story options</summary>
         <div class="story-setup"><label class="field">Anime title or inspiration<input id="story-anime" maxlength="120" placeholder="e.g. A summer at a magic academy" value="${esc(STORY.anime)}"${disabled}></label>
@@ -17744,7 +17911,7 @@ function storyPage(){
         ${storyComfySetup()}
         ${!storyImageKeyFor('gemini')&&!ON_LOCALHOST?`<p class="mut">Connect Gemini to draw each scene automatically. ${settingsButton}</p>`:''}`}
       </details>
-      <div class="row"><button type="submit" class="btn"${!ai?' disabled':disabled}>Start story</button></div>
+      <div class="row"><button type="submit" class="btn"${!ai?' disabled':disabled}>Draft description</button></div>
       ${status}
     </form>`}
     ${scenes.length>1&&!STORY.busy?`<details class="zone story-history"><summary>Earlier ${scene.comic?'pages':'scenes'} (${scenes.length-1})</summary>
@@ -17753,6 +17920,22 @@ function storyPage(){
       <button type="button" class="chip" data-story-fork="${i}"${disabled}>Branch from ${s.comic?'page':'scene'} ${i+1}</button></details>`).join('')}</details>`:''}
     ${!showLibrary&&!STORY.busy?modelLabel:''}
   </div>`;
+  const description=app.querySelector('#story-description');
+  if(description){
+    const preview=description.form.querySelector('[data-opening-preview]');
+    const update=()=>{
+      STORY.draft=description.value;
+      description.form.querySelector('[type=submit]').disabled=!description.value.trim();
+      if(preview){
+        const {opening,screen}=comicReviewOpening(description.value);
+        preview.textContent='Opening panel · '+(opening?.[1]||'Follow the story')+(screen?' · Monitor':'');
+      }
+    };
+    description.oninput=update;update();
+    description.form.onsubmit=e=>{e.preventDefault();if(description.value.trim())storyGenerate(null,-1,description.value.trim())};
+    app.querySelector('[data-story-again]').onclick=()=>storyExpand(STORY.premise);
+    app.querySelector('[data-story-back]').onclick=()=>{STORY.draft=null;STORY.error='';storyPage();app.querySelector('#story-input')?.focus()};
+  }
   const input=app.querySelector('#story-input');
   input?.addEventListener('input',()=>{STORY[story?'action':'premise']=input.value});
   const animeInput=app.querySelector('#story-anime'),styleInput=app.querySelector('#story-style'),mangaInput=app.querySelector('#story-manga');
@@ -17789,14 +17972,22 @@ function storyPage(){
   }
   for(const key of new Set([...app.querySelectorAll('[data-story-art-key]')].map(el=>el.dataset.storyArtKey)))void storyPaintArt(key);
   app.querySelector('#story-form')?.addEventListener('submit',ev=>{
-    ev.preventDefault();storyGenerate(story,base,input.value.trim());
+    ev.preventDefault();
+    if(story)storyGenerate(story,base,input.value.trim());
+    else storyExpand(input.value.trim());
   });
   app.querySelectorAll('[data-story-idea]').forEach(b=>b.onclick=()=>{input.value=STORY.premise=STORY_IDEAS[b.dataset.storyIdea][1];input.focus()});
   app.querySelectorAll('[data-story-del]').forEach(b=>b.onclick=()=>storyDelete(library.find(s=>s.id===b.dataset.storyDel)));
   app.querySelectorAll('[data-story-kind]').forEach(b=>b.onclick=()=>{STORY.writingFormat=b.dataset.storyKind;storyPage();app.querySelector(`[data-story-kind=${STORY.writingFormat}]`)?.focus()});
+  const adultBox=app.querySelector('#cm-adult');
+  if(adultBox)adultBox.onchange=()=>{STORY.adult=adultBox.checked&&storyAllowed()};
+  for(const select of app.querySelectorAll('[data-cm-pref]'))select.onchange=()=>ls.set(select.dataset.cmPref,select.value);
   const paint=app.querySelector('#story-paint');if(paint)paint.onchange=()=>paint.checked?ls.del(COMIC_ART_OFF):ls.set(COMIC_ART_OFF,true);
-  void comicThumbs();comicBindCast(story);if(!STORY.busy)comicBind(story,scene);
-  for(const old of scenes)if(old!==scene&&old.comic)void comicPaint(old);
+  if(showLibrary)void comicThumbs(library);comicBindCast(story);if(!STORY.busy)comicBind(story,scene);
+  for(const [i,entry] of app.querySelectorAll('.story-history > details').entries()){
+    const old=scenes[i];
+    if(old?.comic)entry.addEventListener('toggle',()=>{if(entry.open)void comicPaint(old)});
+  }
   const useLaptop=app.querySelector('[data-story-laptop]'),aiPick=app.querySelector('#story-ai');
   if(useLaptop)useLaptop.onclick=()=>storyUseLaptop();
   if(aiPick)aiPick.onchange=()=>{aiPick.value?ls.set(STORY_AI,aiPick.value):ls.del(STORY_AI);storyPage();app.querySelector('.story-setup-options')?.setAttribute('open','');app.querySelector('#story-ai')?.focus()};
@@ -17829,24 +18020,90 @@ const storyTidy=text=>text.replace(/\n+(?:\**what (?:do|will|would) you do(?: ne
 const storyTidyChoice=text=>text.replace(/^\s*(?:\(?[\dA-Ca-c][).:]|[-•*])\s*/,'').trim();
 function storyDelete(story){
   if(!story)return;
-  showModal('Delete this story?',`“${esc(story.title)}” is deleted on all your devices.`,'Delete',()=>{
+  showModal('Delete this story?',`“${esc(story.title)}” will be removed from this browser and sync when connected. Shared artwork, separate files and ComfyUI history may remain.`,'Delete',()=>{
     localStorage.removeItem(STORY_SAVE+story.id);
     void storyDropArt(story,storyLibrary());
     storyPage();
   },true);
 }
+/* A preview lives in memory. Only the separate confirmation starts the existing writer. */
+async function storyExpand(value){
+  if(STORY.busy)return;
+  const comic=STORY.writingFormat==='comic',adult=comic&&STORY.adult;
+  const fail=message=>{STORY.error=message;storyPage()};
+  if(adult&&(!storyAllowed()||!storyOnLaptop()))return fail('This option requires an authorised account and LM Studio.');
+  if(!adult&&/\b(hentai|porn(?:ography)?|erotic manga)\b/i.test(value))return fail(storyAllowed()?'Enable 18+ under Comic and select LM Studio first.':'This request is unavailable.');
+  const cast=comic?comicMine().filter(c=>STORY.cast.includes(c.id)).map(({name,look})=>({name,look})):[];
+  const idea=value||(adult?'Two consenting adults, both 30, on a romantic evening in Tokyo.':storySurprise());
+  const target=adult?comicOpening(idea):null;
+  const context={idea,cast,style:STORY.style,inspiration:STORY.anime,format:STORY.writingFormat};
+  if(adult&&comicRestricted(context))return fail('Use original consenting adult characters aged 25+ in an illustrated setting.');
+  const model=adult?makeLocalFirst(true):storyAI();
+  if(!model)return fail('Choose a writing model first.');
+  const request=new AbortController(),key=storyKey();
+  Object.assign(STORY,{busy:true,expanding:true,privateRequest:adult,premise:idea,error:'',note:'',request,requestProvider:model.prov});
+  comicHold(true);storyPage();
+  try{
+    const prompt=[
+      'Expand the idea into an editable story synopsis in the language of the idea. Return JSON with one string field description.',
+      'Write 2 or 3 short paragraphs, about 100 to 160 words. Start with the exact requested opening action, people and place. Preserve all details, names, relationships, tone, constraints and order. Fill only missing details.',
+      'Establish the setting, character appearances, motivation and stakes. Describe how events escalate to a concrete decision. Leave the ending open. No dialogue script, numbered panels, headings or commentary.',
+      adult?'Original illustrated fiction only. All characters are clearly mature consenting adults aged 25+. No real people.':'Keep romance non-graphic and between adults.',
+      target?'Start the first sentence with the protagonist doing this action directly: '+target[1]+'. Keep simultaneous actions together. Rewrite the idea in fluent prose without repeating the input. Do not invent violence, shame or distress. Correct spelling. Avoid euphemisms, unrelated backstory and extra observers.':'',
+      STORY.draft?'Give a different development for this same idea, keeping the opening intact.':'',
+      JSON.stringify(context)
+    ].join('\n');
+    const options={cache:false,max_tokens:650,signal:request.signal,
+      ...(PROVS[model.prov]?.local?{schema:{type:'object',required:['description'],properties:{description:{type:'string',maxLength:3000}}}}:{})};
+    for(let attempt=0;attempt<2;attempt++){
+      const correction=attempt?'\nRewrite the opening paragraph. Include '+target[1]+' and the requested setting in one natural sentence. Do not quote the prompt.':'';
+      const reply=await askJson(prompt+correction,model,options);
+      request.signal.throwIfAborted();
+      if(key!==storyKey()||STORY.request!==request||adult&&!storyAllowed())return;
+      const text=typeof reply?.description==='string'?comicDraftText(idea,reply.description):'';
+      if(!text||text.length>3000||adult&&comicRestricted(text))throw Error();
+      const {opening,screen}=target?comicReviewOpening(text):{};
+      const missed=target&&(opening?.[0]!==target[0]||target[0]==='solo'&&comicScreen(idea)&&!screen);
+      if(missed&&!attempt)continue;
+      STORY.draft=text;
+      if(missed)STORY.note='The writer missed part of your opening. Review the first paragraph before confirming.';
+      break;
+    }
+  }catch{
+    if(STORY.request===request)STORY.error=request.signal.aborted?'Cancelled. Your idea is still here.':'Couldn’t draft a description. Check the writing model or edit your idea and try again.';
+  }finally{
+    comicHold(false);
+    if(STORY.request===request){
+      Object.assign(STORY,{busy:false,expanding:false,privateRequest:false,request:null});
+      if(VIEW==='story'){storyPage();app.querySelector('#story-description')?.focus()}
+    }
+  }
+}
 async function storyGenerate(story,base,value){
-  const model=storyAI();
+  const adult=story?!!story.adult:STORY.writingFormat==='comic'&&STORY.adult;
+  if(adult&&!storyAllowed())return;
+  if(adult&&(!storyOnLaptop()||story&&story.writingFormat!=='comic')){
+    STORY.error='Select LM Studio and Comic for an 18+ story.';storyPage();return;
+  }
+  const {opening,screen}=adult?comicReviewOpening(value):{};
+  const solo=opening?.[0]==='solo';
+  const model=adult?makeLocalFirst(true):storyAI();
   if(story&&!value||!model||STORY.busy)return;
   const anime=story?(story.anime||''):STORY.anime.trim(),style=story?(story.style||''):STORY.style,mangaProvider=story?storyAutoProvider(story):STORY.mangaProvider;
-  const key=storyKey(),premise=story?.premise||value||storySurprise(),action=story?value:'',branch=STORY.fork!==null;
+  const key=storyKey(),premise=story?.premise||value||(adult?'Two consenting adults, both 30, on a romantic evening in Tokyo.':storySurprise()),action=story?value:'',branch=STORY.fork!==null;
   const writingFormat=storyWritingFormat(story?story.writingFormat:STORY.writingFormat);
   const scenes=story?story.scenes.slice(0,base+1):[];
   if(story)STORY.action=action;
-  else STORY.premise=value;
+  else if(STORY.draft==null)STORY.premise=value;
   const request=new AbortController();
   const comic=writingFormat==='comic',own=story?[]:comicMine().filter(c=>STORY.cast.includes(c.id)).map(({name,look})=>({name,look}));
-  Object.assign(STORY,{busy:true,error:'',note:'',live:'',panels:[],liveCast:story?.cast||own,request,requestProvider:model.prov});
+  if(!adult&&/\b(hentai|porn(?:ography)?|erotic manga)\b/i.test(value)){
+    STORY.error=storyAllowed()?'Choose Comic and enable 18+ for a new adult story with LM Studio.':'This request is unavailable.';storyPage();return;
+  }
+  if(adult&&comicRestricted([premise,action,anime,style,story?.cast||own])){
+    STORY.error='Use original, consenting adult characters aged 25+ and drawn manga only. Give each character an adult age.';storyPage();return;
+  }
+  Object.assign(STORY,{busy:true,privateRequest:adult,error:'',note:'',live:'',panels:[],liveCast:story?.cast||own,request,requestProvider:model.prov});
   comicHold(true);storyPage();
   app.querySelector('.story-now')?.scrollIntoView({block:story?'start':'nearest'});
   let saved,note='';
@@ -17863,7 +18120,7 @@ async function storyGenerate(story,base,value){
   };
   try{
     const local=!!PROVS[model.prov]?.local,historySize=local?3:6;
-    const context={playerAction:action,premise,animeInspiration:anime,style,cast:story?.cast||(own.length?own:undefined),storyTitle:story?.title,sceneNumber:scenes.length+1,
+    const context={playerAction:action,premise:adult?premise.replace(/\bgirl\b/gi,'adult woman aged 30').replace(/\bboy\b/gi,'adult man aged 30'):premise,animeInspiration:anime,style,cast:story?.cast||(own.length?own:undefined),storyTitle:story?.title,sceneNumber:scenes.length+1,
       earlierChoices:scenes.slice(0,-historySize).map(s=>s.action).filter(Boolean).join('\n').slice(local?-800:-4000),
       recentScenes:scenes.slice(-historySize).map(({action,text})=>({action,text:local?text.slice(0,1200):text}))};
     const direction=action
@@ -17876,7 +18133,11 @@ async function storyGenerate(story,base,value){
     const prompt=comic?[
       'Write the next page of an original, interactive anime comic in the language of the premise.',
       action?'Panel 1 shows the main character doing playerAction. Then show what happens because of it. Move the story on from recentScenes and keep its names, places and facts.':'Open on the first moment described in the premise. Show who is there, where they are, and what they want.',
-      context.cast?.length?'Use the characters in cast, with exactly these names and looks.':'',COMIC_ASK,
+      context.cast?.length?'Use the characters in cast, with exactly these names and looks.':'',adult?COMIC_ASK.replace('Keep romantic moments non-graphic and between adults.', 'Adult erotic manga. Follow the requested level of intimacy, including explicit scenes when requested. All characters are original, visibly mature consenting adults aged 25 or older. No minors, age ambiguity, coercion or real people.'):COMIC_ASK,
+      opening?'Show '+opening[1]+' in the opening picture. Include '+(opening[3]||1)+' clearly mature adult participants in the cast and panel who list.':'',
+      solo?'Show only the named protagonist in panel one, with their face and hands in frame.'+(screen?' Include the monitor beside them.':''):'',
+      adult?'Follow the requested setting and participants. Use natural direct dialogue. No unrelated characters or fantasy subplot. Describe each action concretely. Keep faces fully in frame.':'',
+      adult?'Use English for picture descriptions only. Give the visible action explicitly and frame it naturally. Use the premise language for all dialogue and captions.': 'Start with a face close-up. Describe the visible expression, gesture and setting in each picture. Keep both eyes visible. Give each speaker a consistent hair colour and outfit. Put narration in caption, never in a speech bubble.',
       'Use anime titles only as loose inspiration for an original setting and cast.',
       'The story so far follows as JSON.',
     ].filter(Boolean).join('\n')+'\n'+JSON.stringify(context):[
@@ -17896,26 +18157,49 @@ async function storyGenerate(story,base,value){
       const opening=normalize(body.split(/\n\s*\n/,1)[0]);
       return previous.has(normalize(body))||pastParagraphs.has(opening);
     };
-    const options={max_tokens:local?1700:2400,...(local?{schema:comic?COMIC_SCHEMA:STORY_TEXT_SCHEMA,onPart,reviSize:4}:{}),signal:request.signal};
+    const options={max_tokens:local?1700:2400,...(local?{schema:comic?COMIC_SCHEMA:STORY_TEXT_SCHEMA,onPart:adult?undefined:onPart,reviSize:adult?0:4}:{}),signal:request.signal};
     let pages=[];
     const readBody=reply=>{if(comic){pages=comicPanels(reply?.panels);return pages.length>1?comicText(pages):''}return typeof reply?.text==='string'?storyTidy(reply.text.trim()).slice(0,5000):''};
     let out=await askJson(prompt,model,options),body=readBody(out);
     request.signal.throwIfAborted();
-    if(body&&repeats(body)){
-      out=await askJson(prompt+'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.',model,options);
+    const duo=opening?.[3]===2&&!story&&own.length<=2&&!/\b(?:three|third|trio|group|observer|audience|friend|watcher)\b/i.test(value);
+    const wrongCast=()=>{
+      if(solo&&pages.length){
+        const names=pages[0].who;
+        return names.length!==1||![...own,...(story?.cast||[]),...storyCast(out?.cast)].some(c=>comicSame(c.name,names[0]));
+      }
+      if(!duo||!pages.length)return false;
+      const pair=pages[0].who;
+      const known=name=>pair.some(person=>comicSame(person,name));
+      return pair.length!==2||comicSame(pair[0],pair[1])||storyCast(out?.cast).some(c=>!known(c.name))||
+        pages.some(p=>p.who.some(name=>!known(name))||p.lines.some(l=>l.who&&!/^narrator$/i.test(l.who)&&!known(l.who)));
+    };
+    const missedOpening=()=>opening&&(wrongCast()||!pages.length||comicSceneDirection(pages[0])[0]!==opening[0]||opening[3]===2&&new Set(pages[0].who).size<2);
+    if(body&&(repeats(body)||missedOpening())){
+      out=await askJson(prompt+(missedOpening()?'\nCorrect the first panel. Explicitly describe '+opening[1]+' in the first picture field in English. List each participant by name in who and cast. Keep only the requested participants throughout the page. Use the requested setting and everyday dialogue. Do not invent a new subplot.':'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.'),model,options);
       request.signal.throwIfAborted();
       body=readBody(out);
       if(body&&repeats(body))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};
     }
+    if(adult&&comicRestricted(out))throw {detail:'This page could not be verified as adult-only illustrated fiction. Try another premise.'};
+    if(missedOpening())throw {detail:'The writer missed the requested opening twice. No new page was painted. Try a clearer opening or another local model.'};
+    if(opening&&pages.length){
+      pages[0].direction=opening[0];
+      if(screen&&!comicScreen(pages[0].picture)){
+        pages[0].picture=comicWords('Beside a monitor, '+pages[0].picture,300);
+        body=comicText(pages);
+      }
+    }
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>storyTidyChoice(c).slice(0,240)).filter(Boolean))].slice(0,3):[];
     if(!title||!body||choices.length<2)throw {detail:'The AI returned an incomplete scene. Try again.'};
-    if(key!==storyKey())return;
+    if(key!==storyKey()||adult&&!storyAllowed())return;
     const known=story?.cast?.length?story.cast:own,cast=comic?[...known,...storyCast(out?.cast).filter(c=>!known.some(k=>comicSame(k.name,c.name)))].slice(0,6):known.length?known:storyCast(out?.cast);
+    if(opening?.[3]===2&&cast.filter(c=>pages[0].who.some(name=>comicSame(name,c.name))).length<2)throw {detail:'The writer did not identify both adults. Give both characters names and try again.'};
     const panels=Array.isArray(out?.panels)?out.panels.filter(p=>typeof p==='string'&&p.trim()).slice(0,3).map(p=>p.trim().replace(/^panel\s*\d+\s*[:.–-]\s*/i,'').slice(0,400)):[];
     if(model.switched)note=(model.why||'LM Studio is off')+', so '+model.switched+' wrote this scene.';
     const id=story&&!branch?story.id:crypto.randomUUID();
-    saved={id,at:Date.now(),artId:story?.artId||story?.id||id,title,premise,anime,style,writingFormat,manga:!comic&&!!mangaProvider,mangaProvider:comic?'':mangaProvider,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,...(comic?{comic:pages}:{panels}),writingFormat}]};
+    saved={id,adult,ink:story?!!story.ink:ls.get('cm-ink','color')==='ink',at:Date.now(),artId:story?.artId||story?.id||id,title,premise,anime,style,writingFormat,manga:!comic&&!!mangaProvider,mangaProvider:comic?'':mangaProvider,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,...(comic?{comic:pages}:{panels}),writingFormat}]};
     try{storySave(saved)}
     catch(e){throw e?.detail?e:{detail:'The scene was generated, but this browser could not save it. Check site storage and try again.'}}
   }catch(e){
@@ -17929,8 +18213,8 @@ async function storyGenerate(story,base,value){
     if(PROVS[model.prov]?.local&&model!==SAMPLE)AINAME=PROVS[provNow()]?.name||'AI'; // the rest of the site keeps its own AI
     if(STORY.request===request){
       const box=VIEW==='story'&&app.querySelector('.story-live:not([hidden])'),top=box?box.getBoundingClientRect().top:null;
-      Object.assign(STORY,{busy:false,request:null,live:'',panels:[],liveCast:[],note});
-      if(saved)Object.assign(STORY,{cast:[],id:saved.id,premise:'',action:'',fork:null});
+      Object.assign(STORY,{busy:false,privateRequest:false,request:null,live:'',panels:[],liveCast:[],note});
+      if(saved)Object.assign(STORY,{draft:null,cast:[],id:saved.id,premise:'',action:'',fork:null});
       if(VIEW==='story'&&storyKey()===key){
         storyPage();
         /* the scene you were reading stays where it was on the screen */
@@ -18009,7 +18293,7 @@ function comicPerson(name,look=''){
   if(robot)return `<g><path fill="${coat}" d="M22 170v-34a14 14 0 0 1 14-14h48a14 14 0 0 1 14 14v34z"/><rect x="52" y="108" width="16" height="16" fill="${ink}"/><rect x="30" y="52" width="60" height="56" rx="12" fill="${hair===ink?'#c4c8cf':hair}"/><rect x="38" y="68" width="44" height="22" rx="10" fill="${ink}"/><circle cx="50" cy="79" r="5" fill="#8fe0f0"/><circle cx="70" cy="79" r="5" fill="#8fe0f0"/><path stroke="${ink}" stroke-width="4" d="M60 52V38"/><circle cx="60" cy="35" r="5" fill="#e2ad27"/></g>`;
   const back=bald?'':long?`<path fill="${hair}" d="M27 74c0-28 16-42 33-42s33 14 33 42c0 22 5 38 2 62H25c-3-24 2-40 2-62z"/>`:bun?`<circle cx="60" cy="27" r="13" fill="${hair}"/>`:'';
   const front=bald?'':spiky?`<path fill="${hair}" d="M30 78l-7-14 10 1-6-18 13 5 1-18 13 10 7-16 7 16 13-9 1 18 12-5-6 18 10-2-7 14c-3-14-9-20-14-22l-5 8-6-9-8 10-7-9-6 8c-6 1-12 4-15 14z"/>`:`<path fill="${hair}" d="M29 80c-3-32 12-48 31-48s34 16 31 48c-4-12-8-20-14-25-10 7-26 9-39 8-4 4-7 9-9 17z"/>`;
-  return `<g>${back}<path fill="${coat}" d="M14 170v-16c0-16 12-24 28-27l18 9 18-9c16 3 28 11 28 27v16z"/><path fill="${skin}" d="M51 108h18v18c0 5-4 9-9 9s-9-4-9-9z"/><path fill="${ink}" opacity=".16" d="M51 112h18v6c-5 5-13 5-18 0z"/><path fill="${skin}" d="M33 76c0-20 11-32 27-32s27 12 27 32c0 24-14 38-27 38S33 100 33 76z"/><g fill="${ink}"><ellipse cx="49" cy="82" rx="3.400" ry="5"/><ellipse cx="71" cy="82" rx="3.400" ry="5"/></g><path fill="none" stroke="${ink}" stroke-width="2.600" stroke-linecap="round" d="M54 99c4 3 8 3 12 0${old?'M44 91l7 2M76 91l-7 2':''}"/>${front}</g>`;
+  return `<g>${back}<path fill="${coat}" d="M14 170v-16c0-16 12-24 28-27l18 9 18-9c16 3 28 11 28 27v16z"/><path fill="${skin}" d="M51 108h18v18c0 5-4 9-9 9s-9-4-9-9z"/><path fill="${ink}" opacity=".16" d="M51 112h18v6c-5 5-13 5-18 0z"/><path fill="${skin}" d="M33 76c0-20 11-32 27-32s27 12 27 32c0 24-14 38-27 38S33 100 33 76z"/><g fill="${ink}">${[49,71].map(cx=>`<g transform="translate(${cx} 81)"><path d="M-8 -2 Q-1 -9 8 -2 Q2 8 -6 3Z" fill="white"/><ellipse rx="4.5" ry="5.4"/><circle cy="2" r="2.6" fill="${coat}"/><circle cx="-1.8" cy="-2.3" r="1.7" fill="white"/><path d="M-9 -1 Q-1 -11 9 -1 Q-1 -6 -9 -1 M-8 -9 Q-1 -14 7 -9 Q-2 -12 -8 -9"/></g>`).join('')}<path d="M60 85l-2 5 3 1" opacity=".45"/></g><path fill="none" stroke="${ink}" stroke-width="2.600" stroke-linecap="round" d="M54 99c4 3 8 3 12 0${old?'M44 91l7 2M76 91l-7 2':''}"/>${front}</g>`;
 }
 /* the place. w and h are the panel's own size */
 function comicPlace(text,w,h,seed){
@@ -18035,7 +18319,7 @@ function comicPlace(text,w,h,seed){
 }
 const comicWide=(i,n)=>n===2||i===0||n===4&&i===3||n===1;
 function comicSketch(panel,cast,i,n){
-  const [w,h]=comicWide(i,n)?[768,512]:[640,640],names=panel.who.length?panel.who:[...new Set(panel.lines.map(l=>l.who).filter(Boolean))],size=h*(names.length>2?.6:.68),step=w/(names.length+1);
+  const [w,h]=comicWide(i,n)?[768,512]:[640,640],names=panel.who.length?panel.who:[...new Set(panel.lines.map(l=>l.who).filter(Boolean))],step=w/(names.length+1),size=Math.min(h*1.12,step*1.75);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${comicPlace(panel.picture,w,h,panel.picture)}${names.slice(0,3).map((name,k)=>{const who=cast.find(c=>comicSame(c.name,name)),s=size/170;return `<g transform="translate(${step*(k+1)-60*s} ${h-size+4}) scale(${s})">${comicPerson(name,who?.look)}</g>`}).join('')}</svg>`;
 }
 /* "Ren", "ren" and "Ren Aoki" are the same person */
@@ -18044,15 +18328,17 @@ const comicSame=(a,b)=>{const x=a.toLowerCase().trim(),y=b.toLowerCase().trim();
 /* ---------- the page ---------- */
 const comicKey=(scene,i)=>JSON.stringify([storyKey(),scene.id,'cm'+i]);
 let COMIC_EDIT='';
-function comicPageHTML(panels,cast,scene){
+function comicPageHTML(panels,cast,scene,adult=false){
   const n=panels.length,edit=!!scene&&COMIC_EDIT===scene.id;
-  return `<div class="cm-page${edit?' cm-editing':''}"${scene?` data-cm-scene="${esc(scene.id)}"`:''}>${panels.map((p,i)=>`<figure class="cm-panel${comicWide(i,n)?' wide':''}${p.lines.length+(p.caption?1:0)>1?' talk':''}" data-cm-i="${i}"><div class="cm-frame">
+  return `<div class="cm-page${edit?' cm-editing':''}"${scene?` data-cm-scene="${esc(scene.id)}"`:''}>${panels.map((p,i)=>`<figure class="cm-panel${comicWide(i,n)?' wide':''}${p.lines.length+(p.caption?1:0)>1?' talk':''}" data-cm-i="${i}"><div class="cm-frame" data-progress="Painting…">
     <div class="cm-art">${comicSketch(p,cast,i,n)}</div>
     <figcaption class="cm-says">${p.caption?`<span class="cm-cap">${esc(p.caption)}</span>`:''}${p.lines.map((l,k)=>`<p class="cm-say${comicRight(p,l,k)?' right':''}${k?' low':''}">${l.who?`<b>${esc(l.who)}</b> `:''}${esc(l.says)}</p>`).join('')}</figcaption></div>
+    ${scene&&!edit&&LMS_OK?`<button type="button" class="cm-retry" data-cm="redraw" aria-label="Redraw panel ${i+1}">↻ Redraw</button>`:''}
     ${edit?`<div class="cm-form">
       <label>Caption<input type="text" maxlength="120" data-cm-f="caption" value="${esc(p.caption)}"></label>
       ${p.lines.map((l,k)=>`<label>${esc(l.who||'Bubble')}<textarea rows="2" maxlength="140" data-cm-f="line" data-k="${k}">${esc(l.says)}</textarea></label>`).join('')}
       ${p.lines.length<2?`<button type="button" class="chip" data-cm="add">Add a bubble</button>`:''}
+      ${adult?comicDirectionSelect(p.direction):''}
       <label>Picture<textarea rows="3" maxlength="300" data-cm-f="picture">${esc(p.picture)}</textarea></label>
       ${comicCanDraw()?'<button type="button" class="chip" data-cm="redraw">Draw this panel again</button>':''}</div>`:''}
   </figure>`).join('')}</div>`;
@@ -18069,15 +18355,17 @@ async function comicPaint(scene,only){
       art.querySelector('img')?.remove();
       if(src){const img=new Image();img.alt=scene.comic[i].picture;img.src=src;art.append(img)}
       const job=COMIC.jobs.find(j=>j.scene.id===scene.id&&j.i===i);
+      const redraw=panel.querySelector('[data-cm=redraw]');if(redraw)redraw.disabled=!!job;
       panel.classList.toggle('drawing',COMIC.now===job&&!!job);
     }
   }
 }
 
 /* saved stories: the first painted panel is the cover */
-async function comicThumbs(){
+async function comicThumbs(library){
+  const covers=new Map(library.map(s=>[s.id,s.scenes[0]]));
   for(const box of app.querySelectorAll('[data-cm-thumb]')){
-    const scene=storyLibrary().find(s=>s.id===box.dataset.cmThumb)?.scenes[0],image=scene&&await storyArtRecord(comicKey(scene,0)).catch(()=>null);
+    const scene=covers.get(box.dataset.cmThumb),image=scene&&await storyArtRecord(comicKey(scene,0)).catch(()=>null);
     if(image&&box.isConnected){const img=new Image();img.alt='';img.src='data:'+image.mimeType+';base64,'+image.data;box.replaceChildren(img)}
   }
 }
@@ -18096,52 +18384,149 @@ async function comicFind(again){
   }catch{COMIC.model=''}
   return COMIC.model;
 }
-/* names mean nothing to the painter: say what the person looks like */
-function comicPrompt(panel,cast){
-  const who=panel.who.map(name=>cast.find(c=>comicSame(c.name,name))).filter(Boolean).slice(0,2);
-  let picture=panel.picture.replace(/[^.]*\b(?:camera|close-up|zoom|angle)\b[^.]*\.?/gi,'').trim()||panel.picture;
-  for(const c of cast){
-    const hair=/[^,;.]*\bhair\b/i.exec(c.look)?.[0].trim().toLowerCase(),first=c.name.split(/\s+/)[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    picture=picture.replace(new RegExp('\\b(?:'+c.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|'+first+')\\b','g'),hair?'the person with '+hair:'the person');
+const comicQuality=()=>LMS_OK?`<label class="cm-quality">Image quality <select data-cm-pref="cm-speed"><option value="fast">Quick</option><option value="detail"${ls.get('cm-speed','fast')==='detail'?' selected':''}>Fine detail (slower)</option></select></label>`:'';
+/* Only these fixed scene directions reach the local illustrator. */
+const comicDirections=[
+  ['portrait','Portrait','waist-up portrait, entire head and shoulders visible'],
+  ['solo','Masturbation','solo masturbation, nude seated adult, hand touching own genitals, three-quarter view from head to knees'],
+  ['kiss','Kiss','consensual kiss, two faces in profile',2],
+  ['chest','Bare breasts','topless adult woman, exposed breasts, waist-up portrait including face'],
+  ['nude','Nude figure','nude adult figure, three-quarter view, head to thighs'],
+  ['embrace','Embrace','embracing, waist-up two shot',2],
+  ['oral','Oral sex','consensual oral sex, side view, two adults in frame',2],
+  ['fellatio','Blowjob','consensual fellatio, side view, both adults visible',2],
+  ['sex','Sex scene','consensual sexual intercourse, full body two shot, side view',2]
+];
+function comicDirection(value){
+  return comicDirections.find(([id])=>id===value);
+}
+function comicDirectionSelect(value){
+  return `<label class="cm-quality">Scene<select data-cm-f="direction"><option value="">Follow the story</option>${comicDirections.map(([id,label])=>`<option value="${id}"${id===value?' selected':''}>${label}</option>`).join('')}</select></label>`;
+}
+function comicScreen(text){
+  return /\b(?:monitor|laptop|television|tv|computer screen|watch(?:es|ing|ed)?\s+(?:\w+\s+){0,3}(?:hentai|anime|porn|video|movie))\b/i.test(text);
+}
+function comicReviewOpening(text){
+  const paragraph=text.trim().split(/\n\s*\n/,1)[0];
+  // A later sentence can contain unrelated negation. Keep it out of the opening cue.
+  for(const sentence of paragraph.split(/(?<=[.!?])\s+/)){
+    const opening=comicOpening(sentence);
+    if(opening)return {opening,screen:opening[0]==='solo'&&comicScreen(paragraph)};
+    if(/\b(?:then|afterwards|later|eventually|before)\b/i.test(sentence))break;
   }
-  return `anime film still, one single scene, ${who.length===1?'one person, medium shot, empty space above the head':who.length===2?'two people, medium shot, empty space above their heads':'wide shot'}. ${who.map(c=>c.look.replace(/[;.]+/g,',')).join(' and ')}. ${picture} Clean ink lines, flat cel shading, expressive faces, detailed background.`;
+  return {opening:null,screen:false};
+}
+function comicDraftText(idea,text){
+  const key=s=>s.toLowerCase().replace(/\bmusterbat/g,'masturbat').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+  const [first,...rest]=text.trim().split(/\n+/);
+  return key(first)===key(idea)?rest.join('\n\n').trim():text.trim();
+}
+function comicOpening(value){
+  const words=String(value||'').normalize('NFKC').toLowerCase().split(/\b(?:then|afterwards|later|eventually|before)\b/)[0];
+  if(!words||comicRestricted(value)||/\b(?:no|never|avoid|without|not|don’t|don't|\w+n['’]t|after)\b/.test(words))return null;
+  const direction=comicSceneDirection({picture:words});
+  return direction[0]==='portrait'?null:direction;
+}
+function comicSceneDirection(panel){
+  const chosen=comicDirection(panel.direction);
+  if(chosen)return chosen;
+  const words=panel.picture.toLowerCase();
+  if(/\b(?:no|without|avoid|never|not|\w+n['’]t)\b/.test(words))return comicDirection('portrait');
+  if(/\bwatch(?:ing|es|ed)?\s+(?:(?:a|an|the|another)\s+)?(?:woman|man|someone|others?|people|couple|video of|scene of)\b/.test(words))return comicDirection('portrait');
+  const cues=[
+    ['solo',/\b(?:m[au]st[eu]rbat(?:e[sd]?|ing|ion)|self[ -]pleasur(?:e[sd]?|ing))\b/],
+    ['fellatio',/\b(?:blow[ -]?jobs?|fellatio|suck(?:s|ing|ed)?\s+(?:[\w’\x27]+\s+){0,3}(?:dick|cock|penis))\b/],
+    ['oral',/\b(?:oral sex|cunnilingus)\b/],
+    ['sex',/\b(?:sex|intercourse|making love|make love)\b/],
+    ['chest',/\b(?:boobs?|breasts?|topless|bare chest)\b/],
+    ['kiss',/\bkiss(?:ing|es|ed)?\b/],
+    ['nude',/\b(?:naked|nude|undress\w*)\b/],
+    ['embrace',/\b(?:hug\w*|embrac\w*)\b/]
+  ];
+  const hits=cues.map(([id,re])=>[id,words.search(re)]).filter(([,at])=>at>=0);
+  hits.sort((a,b)=>a[1]-b[1]);
+  return comicDirection(hits[0]?.[0]||'portrait');
+}
+function comicOptions(){
+  if(!LMS_OK)return '';
+  return `<div class="cm-settings"><label class="cm-quality">Art style <select data-cm-pref="cm-ink"><option value="color">Anime colour</option><option value="ink"${ls.get('cm-ink','color')==='ink'?' selected':''}>Black &amp; white manga</option></select></label>${comicQuality()}</div>
+${storyAllowed()?`    <label class="story-check"><input type="checkbox" id="cm-adult"${STORY.adult?' checked':''}> I’m 18+ · Enable erotic manga for this story</label>
+    <small class="mut">The opening follows your idea. Original consenting adults aged 25+ only. LM Studio writes locally. Saved text may sync to your account. ComfyUI keeps files and history.</small>`:''}`;
+}
+function comicRestricted(data){
+  const words=JSON.stringify(data).normalize('NFKC').replace(/[_-]/g,' ');
+  return /\b(?:underage|minor[s]?|child(?:ren)?|kids?|preteen|teen\w*|school\w*|loli\w*|shota\w*|young|youth\w*|infant|toddler|rape|forced|unconscious|photoreal\w*|realistic|live action|real person|celebrity|non consensual)\b|\b(?:[0-9]|1\d|2[0-4])\s*(?:years? old|yo\b|yrs?\b)|\baged?\s*(?:[0-9]|1\d|2[0-4])\b|未成年|幼女|小学生|中学生|高校生/i.test(words);
+}
+/* Adult artwork uses a controlled illustrated vocabulary. No free-form input goes into the diffusion prompt. */
+function comicPrompt(panel,cast,job={}){
+  const names=panel.who.length?panel.who:panel.lines.map(l=>l.who).filter(Boolean);
+  const who=names.map(name=>cast.find(c=>comicSame(c.name,name))).filter(Boolean).slice(0,2);
+  if(!who.length&&cast.length)who.push(cast[0]);
+  const style=job.ink?'black and white Japanese manga drawing, crisp ink contours, screentone shadows':'hand drawn anime keyframe, vivid cel shading, clean ink contours';
+  const pair=who.length>1||names.length>1;
+  const shot=pair?'two people, waist-up two shot, front view':'solo waist-up portrait, entire head in frame, facing viewer';
+  const focus='large expressive detailed eyes, visible nose and lips, unobstructed face, eye highlights';
+  if(job.adult){
+    if(!storyAllowed())throw new Error('Access unavailable.');
+    if(comicRestricted([cast,panel]))throw new Error('Use consenting adults aged 25+ in an illustrated scene.');
+    const words=panel.picture.toLowerCase(),[,label,pose,count]=comicSceneDirection(panel);
+    const participants=[...new Set([...who,...cast])].slice(0,count||1);
+    if(count===2&&participants.length!==2)throw new Error(label+' needs two adult characters. Add another to the cast or choose a different scene.');
+    const people=(participants.length?participants:[{look:''}]).map(c=>{
+      const hair=c.look.match(/\b(black|silver|red|blue|pink|brown|white|blonde|purple|golden) hair\b/i)?.[0]||'dark hair';
+      return 'mature 30 year old '+(/\b(man|male|beard|he|his)\b/i.test(c.look)?'man':'woman')+', angular adult features, '+hair;
+    });
+    const emotion=/smil|laugh/.test(words)?'smiling':/blush|shy/.test(words)?'blushing':'expressive gaze';
+    const finish=job.ink?'crosshatched shadows, brush pen lines':'glossy highlights, dramatic rim light';
+    const place=comicScreen(words)?'monitor beside subject, anime playing, screen glow':/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
+    return [style,people.length===2?'exactly two distinct adult characters together, both fully in frame':'one adult character centered in frame',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
+  }
+  return [style,shot,focus,...who.map(c=>c.look),panel.picture.replace(/\b(?:back view|from behind|facing away|wide shot|long shot)\b/gi,'front view'),'one scene, cinematic light'].join(', ');
 }
 async function comicDraw(story,scene,only){
-  if(!await comicFind()){comicNote();return}
+  if(story.adult&&!storyAllowed())return;
+  if(!comicArtOn()){tellUser('Painting is off','Enable ComfyUI painting in the new story options.');return}
+  if(!await comicFind(true)){tellUser('ComfyUI unavailable','Start ComfyUI and check the checkpoint.');comicNote();return}
   const mine=[];
   for(let i=0;i<scene.comic.length;i++){
     if(only!==undefined&&only!==i||COMIC.jobs.some(j=>j.scene.id===scene.id&&j.i===i))continue;
     if(only===undefined&&await storyArtRecord(comicKey(scene,i)).catch(()=>null))continue;
-    /* one seed for the whole story keeps the people and the style alike. A panel drawn again gets a new one */
-    mine.push({cast:story.cast||[],scene,i,account:storyKey(),seed:only===undefined?comicHash(story.id):undefined});
+    /* Keep panel seeds distinct even when two descriptions match. */
+    mine.push({adult:!!story.adult,ink:!!story.ink,fast:ls.get('cm-speed','fast')!=='detail',cast:story.cast||[],scene,i,account:storyKey(),seed:only===undefined?comicHash(story.id+scene.id+i):undefined});
   }
   /* the page on the screen goes before the ones that still wait */
-  COMIC.jobs.splice(COMIC.now?1:0,0,...mine);COMIC.error='';void comicRun();
+  COMIC.jobs.splice(COMIC.now?1:0,0,...mine.filter(m=>!COMIC.jobs.some(j=>j.scene.id===m.scene.id&&j.i===m.i)));COMIC.error='';void comicRun();
 }
 async function comicRun(){
   if(COMIC.now||COMIC.hold)return;
   while(COMIC.jobs.length&&!COMIC.hold){
     const job=COMIC.now=COMIC.jobs[0],ctrl=COMIC.stop=new AbortController(),began=Date.now();
-    if(job.account!==storyKey()){COMIC.jobs.length=0;break}
+    if(job.account!==storyKey()||job.adult&&!storyAllowed()){COMIC.jobs.length=0;break}
     comicNote();void comicPaint(job.scene,job.i);
+    const tick=()=>{for(const frame of app.querySelectorAll('.cm-panel.drawing .cm-frame'))frame.dataset.progress='Painting · '+Math.floor((Date.now()-began)/1000)+'s'};
+    const timer=setInterval(tick,1000);
     try{
       await storyComfyRoom();ctrl.signal.throwIfAborted();
-      const panel=job.scene.comic[job.i],image=await storyComfyImage(COMIC.model,comicPrompt(panel,job.cast),comicWide(job.i,job.scene.comic.length)?'wide':'square',AbortSignal.any([ctrl.signal,AbortSignal.timeout(600000)]),job.seed);
-      await storyArtRecord(comicKey(job.scene,job.i),await comicSmall(image));
+      const panel=job.scene.comic[job.i],image=await storyComfyImage(COMIC.model,comicPrompt(panel,job.cast,job),comicWide(job.i,job.scene.comic.length)?'wide':'square',AbortSignal.any([ctrl.signal,AbortSignal.timeout(600000)]),job.seed,job);
+      const small=await comicSmall(image);
+      ctrl.signal.throwIfAborted();
+      if(job.account!==storyKey()||job.adult&&!storyAllowed()){COMIC.jobs.length=0;break}
+      await storyArtRecord(comicKey(job.scene,job.i),small);
       const old=ls.get(COMIC_TOOK,0),took=(Date.now()-began)/1000;ls.set(COMIC_TOOK,Math.round(old?old*.6+took*.4:took));
       COMIC.jobs.shift();
     }catch(error){
-      if(ctrl.signal.aborted){if(!COMIC.hold)COMIC.jobs.length=0}
+      if(ctrl.signal.aborted){COMIC.jobs.length=0}
       else{COMIC.jobs.length=0;COMIC.error=error instanceof TypeError?'ComfyUI stopped answering. Start it, then press Draw the pictures.':error.name==='TimeoutError'?'This picture took too long. Try again.':error.message||'The picture could not be drawn.'}
     }
+    finally{clearInterval(timer)}
     COMIC.now=null;COMIC.stop=null;void comicPaint(job.scene,job.i);
   }
   COMIC.now=null;storyComfyDone();comicNote();
 }
-/* the talking AI and the painter share the laptop's memory: writing goes first, the pictures wait */
+/* Finish the current panel instead of throwing it away. Pause before the next one. */
 function comicHold(on){
   COMIC.hold=on;
-  if(on)COMIC.stop?.abort();else setTimeout(()=>{if(!COMIC.hold)void comicRun()},200);
+  if(!on) setTimeout(()=>{if(!COMIC.hold)void comicRun()},200);
 }
 /* a PNG of 900 KB becomes about 90 KB */
 async function comicSmall(image){
@@ -18158,13 +18543,13 @@ async function comicNote(){
   const scene=storyLibrary().find(s=>s.id===STORY.id)?.scenes.find(s=>s.id===box.dataset.scene);if(!scene?.comic)return;
   const mine=COMIC.jobs.filter(j=>j.scene.id===scene.id),say=(text,button='')=>{box.innerHTML=(text?`<p class="mut" role="status">${text}</p>`:'')+button};
   if(mine.length&&COMIC.now){
-    const each=ls.get(COMIC_TOOK,0)||45,left=Math.round(each*mine.length/60),n=scene.comic.length;
-    return say(`<span class="story-dots" aria-hidden="true"><i></i><i></i><i></i></span> ComfyUI is painting panel ${COMIC.now.scene.id===scene.id?COMIC.now.i+1:mine[0].i+1} of ${n}. About ${left<1?'a minute':left+(left===1?' minute':' minutes')} left.`,'<button type="button" class="chip" data-cm="stop">Stop</button>');
+    const n=scene.comic.length;
+    return say(`<span class="story-dots" aria-hidden="true"><i></i><i></i><i></i></span> ${COMIC.now.scene.id===scene.id?'Painting panel '+(COMIC.now.i+1)+' of '+n:'Waiting for the current panel'} · ${mine.length} remaining.`,'<button type="button" class="chip" data-cm="stop">Stop</button>');
   }
   if(!comicArtOn())return say('');
   let missing=0;for(let i=0;i<scene.comic.length;i++)if(!await storyArtRecord(comicKey(scene,i)).catch(()=>null))missing++;
   if(!box.isConnected)return;
-  if(!missing)return say('');
+  if(!missing)return say(esc(COMIC.error));
   if(await comicFind())return say(esc(COMIC.error),`<button type="button" class="chip" data-cm="draw">Draw the pictures</button>`);
   say(esc(COMIC.error||'Start ComfyUI on this laptop to paint the panels.'),'<button type="button" class="chip" data-cm="find">Try again</button>');
 }
@@ -18177,8 +18562,24 @@ async function comicCanvas(story,scene){
     if(comicWide(i,n)){const h=Math.round((W-M*2)*2/3);rows.push([M,y,W-M*2,h]);y+=h+G}
     else{const pair=!comicWide(i+1,n)&&i+1<n;rows.push([M,y,pair?half:W-M*2,half]);if(pair){rows.push([M+half+G,y,half,half]);i++}y+=half+G}
   }
-  c.width=W;c.height=Math.round(y+34);
   const font=(size,weight=500)=>x.font=`${weight} ${size}px "Schibsted Grotesk","Segoe UI",system-ui,sans-serif`;
+  // Reserve space below each picture. Paired panels share the taller caption area.
+  let extra=0;
+  for(let i=0;i<n;){
+    const end=i+1<n&&rows[i+1][1]===rows[i][1]?i+2:i+1;
+    let depth=0;
+    for(let j=i;j<end;j++){
+      const p=scene.comic[j],width=rows[j][2];
+      rows[j][1]+=extra;
+      font(24,600);
+      let h=p.caption?comicWrap(x,p.caption,width-80).length*31+34:0;
+      font(25,500);
+      for(const l of p.lines)h+=comicWrap(x,l.says,width-80).length*32+(l.who?26:0)+44;
+      depth=Math.max(depth,h?h+16:0);
+    }
+    extra+=depth;i=end;
+  }
+  c.width=W;c.height=Math.round(y+extra+34);
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#171717';x.textBaseline='middle';font(30,700);x.fillText(story.title,M,M+18,W-M*2-120);
   font(22,500);x.textAlign='right';x.fillText('Page '+(story.scenes.indexOf(scene)+1),W-M,M+18);x.textAlign='left';
   for(let i=0;i<n;i++){
@@ -18186,19 +18587,17 @@ async function comicCanvas(story,scene){
     const svg=comicSketch(p,story.cast||[],i,n).replace('<svg ',`<svg width="${comicWide(i,n)?768:640}" height="${comicWide(i,n)?512:640}" `);
     img.src=image?'data:'+image.mimeType+';base64,'+image.data:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
     x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();
-    const k=Math.max(pw/img.naturalWidth,ph/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore();
+    const k=Math.min(pw/img.naturalWidth,ph/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore();
     x.strokeStyle='#171717';x.lineWidth=5;x.strokeRect(px,py,pw,ph);
-    let top=py+18;
+    let top=py+ph+16;
     if(p.caption){font(24,600);const lines=comicWrap(x,p.caption,pw-80),h=lines.length*31+20,w=Math.max(...lines.map(t=>x.measureText(t).width))+32;
       x.fillStyle='#ffe9a8';x.fillRect(px+14,top,w,h);x.lineWidth=3;x.strokeRect(px+14,top,w,h);x.fillStyle='#171717';lines.forEach((t,j)=>x.fillText(t,px+30,top+26+j*31));top+=h+14}
     p.lines.forEach((l,j)=>{
-      font(25,500);const lines=comicWrap(x,l.says,Math.min(pw*.62,440)),name=l.who?comicWords(l.who,24):'';font(19,700);const nw=name?x.measureText(name).width:0;font(25,500);
-      const w=Math.max(nw,...lines.map(t=>x.measureText(t).width))+44,h=lines.length*32+(name?26:0)+30,right=comicRight(p,l,j),bx=right?px+pw-w-16:px+16;
-      if(j)top=Math.max(top,py+ph-h-16);
+      font(25,500);const lines=comicWrap(x,l.says,pw-80),name=l.who?comicWords(l.who,24):'';font(19,700);const nw=name?x.measureText(name).width:0;font(25,500);
+      const w=Math.min(pw-32,Math.max(nw,...lines.map(t=>x.measureText(t).width))+44),h=lines.length*32+(name?26:0)+30,right=comicRight(p,l,j),bx=right?px+pw-w-16:px+16;
       x.fillStyle='#fff';x.strokeStyle='#171717';x.lineWidth=4;x.beginPath();x.roundRect(bx,top,w,h,22);x.fill();x.stroke();
-      const tx=right?bx+w-56:bx+34;if(!j){x.beginPath();x.moveTo(tx,top+h-2);x.lineTo(tx+(right?24:-4),top+h+20);x.lineTo(tx+24,top+h-2);x.fill();x.beginPath();x.moveTo(tx,top+h);x.lineTo(tx+(right?24:-4),top+h+20);x.lineTo(tx+24,top+h);x.stroke()}
-      x.fillStyle='#171717';let ly=top+30;if(name){font(19,700);x.fillStyle='#666';x.fillText(name,bx+22,ly-4);x.fillStyle='#171717';ly+=26}
-      font(25,500);lines.forEach((t,q)=>x.fillText(t,bx+22,ly+q*32));top+=h+28;
+      x.fillStyle='#171717';let ly=top+30;if(name){font(19,700);x.fillStyle='#666';x.fillText(name,bx+22,ly-4,w-44);x.fillStyle='#171717';ly+=26}
+      font(25,500);lines.forEach((t,q)=>x.fillText(t,bx+22,ly+q*32));top+=h+14;
     });
   }
   font(20,500);x.fillStyle='#666';x.fillText('Made with LockInLah',M,c.height-24);
@@ -18206,7 +18605,16 @@ async function comicCanvas(story,scene){
 }
 function comicWrap(x,text,max){
   const out=[];let line='';
-  for(const word of text.split(' ')){const next=line?line+' '+word:word;if(line&&x.measureText(next).width>max){out.push(line);line=word}else line=next}
+  for(const word of text.split(' ')){
+    const next=line?line+' '+word:word;
+    if(x.measureText(next).width<=max){line=next;continue}
+    if(line)out.push(line);
+    line='';
+    for(const char of word){
+      if(line&&x.measureText(line+char).width>max){out.push(line);line=''}
+      line+=char;
+    }
+  }
   if(line)out.push(line);return out;
 }
 const comicFileName=(story,scene)=>(story.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'comic')+'-page-'+(story.scenes.indexOf(scene)+1)+'.jpg';
@@ -18217,6 +18625,7 @@ async function comicFile(story,scene){
 /* a window with the finished picture: save, share, or scan with a phone */
 async function comicSaveOpen(story,scene){
   const file=await comicFile(story,scene),url=URL.createObjectURL(file),d=document.createElement('dialog');let share=false;
+  if(story.adult&&!storyAllowed()){URL.revokeObjectURL(url);return}
   try{share=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare?.({files:[file]})}catch{}
   d.className='cm-save';d.setAttribute('aria-labelledby','cm-save-h');
   d.innerHTML=`<div class="cm-save-h"><h3 id="cm-save-h">Save this page</h3><button type="button" class="cm-x" data-x aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
@@ -18241,14 +18650,15 @@ async function comicSaveOpen(story,scene){
 
 /* ---------- buttons on a comic page ---------- */
 async function comicAct(button,story,scene){
-  const act=button.dataset.cm,i=Number(button.closest('[data-cm-i]')?.dataset.cmI),key=()=>comicKey(scene,i);
+  if(story.adult&&!storyAllowed())return;
+  const act=button.dataset.cm,i=Number(button.closest('[data-cm-i]')?.dataset.cmI);
   if(act==='edit'){COMIC_EDIT=COMIC_EDIT===scene.id?'':scene.id;storyPage();app.querySelector('[data-cm=edit]')?.focus()}
   else if(act==='save'){button.disabled=true;try{await comicSaveOpen(story,scene)}catch{tellUser('Not saved','This browser could not make the picture. Try again.')}finally{button.disabled=false}}
   else if(act==='draw')void comicDraw(story,scene);
   else if(act==='find'){COMIC.error='';await comicFind(true);if(COMIC.model)void comicDraw(story,scene);else comicNote()}
   else if(act==='stop')COMIC.stop?.abort();
   else if(act==='add'){scene.comic[i].lines.push({who:scene.comic[i].who[scene.comic[i].lines.length]||scene.comic[i].who[0]||'',says:'…'});comicSaveScene(story,scene);storyPage()}
-  else if(act==='redraw'){await storyArtDrop([key()]);await comicPaint(scene,i);void comicDraw(story,scene,i)}
+  else if(act==='redraw'){if(COMIC.jobs.some(j=>j.scene.id===scene.id&&j.i===i))return;void comicDraw(story,scene,i)}
 }
 function comicSaveScene(story,scene){scene.text=comicText(scene.comic);try{storySave(story)}catch{}}
 function comicBind(story,scene){
@@ -18257,6 +18667,11 @@ function comicBind(story,scene){
   page?.addEventListener('input',e=>{
     const field=e.target.dataset.cmF,figure=e.target.closest('[data-cm-i]'),i=Number(figure?.dataset.cmI),p=scene.comic[i];if(!field||!p)return;
     const v=e.target.value.replace(/\s+/g,' ').trim();
+    if(field==='direction'){
+      if(!story.adult)return;
+      p.direction=comicDirection(v)?.[0]||'';
+      clearTimeout(comicBind.t);comicSaveScene(story,scene);return;
+    }
     if(field==='line'){p.lines[e.target.dataset.k].says=v;const say=figure.querySelectorAll('.cm-say')[e.target.dataset.k];if(say){say.lastChild.textContent=v;say.hidden=!v}}
     else p[field]=v;
     if(field==='caption'){let cap=figure.querySelector('.cm-cap');if(!cap){cap=document.createElement('span');cap.className='cm-cap';figure.querySelector('.cm-says').prepend(cap)}cap.textContent=v;cap.hidden=!v}
@@ -31470,7 +31885,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=482; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=489; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38510,7 +38925,7 @@ function clearYouTube(){
   const session=youtube.session;
   youtube.session=null;
   if(session){clearTimeout(session.timer);clearInterval(session.clock);session.player?.destroy()}
-  document.getElementById('music-video').replaceChildren();
+  musicVideoBox().replaceChildren();
 }
 
 function pauseMusic(){
@@ -38547,7 +38962,7 @@ async function playYouTube(track){
       if(resumeAt>0&&!track.playlistId)url.searchParams.set('start',String(resumeAt));
       iframe.src=url.href;
     }
-    document.getElementById('music-video').replaceChildren(iframe);
+    musicVideoBox().replaceChildren(iframe);
     session.timer=setTimeout(()=>fail('YouTube could not load. Try opening the video on YouTube.'),12000);
     session.player=new YT.Player(iframe,{events:{
       onReady:e=>{
@@ -38735,7 +39150,7 @@ var musicSearchOpen=false;
 document.addEventListener('click',e=>{if(!e.target.closest('[data-mq-show]'))return;musicSearchOpen=true;updateMusicControls();document.querySelector('#music-search-form input')?.focus()});
 function updateMusicControls(){
   const current=musicTrack(),next=nextMusicTrack();
-  document.getElementById('music-video').hidden=!MUSICOPEN||!youtube.session||laptopMode();
+  musicVideoBox().hidden=!MUSICOPEN||!youtube.session||laptopMode();
   if(MUSICOPEN)placeVideoInCover(document.getElementById('music-body'));
   if(isMusicVideo(current)&&!MUSICOPEN)pauseMusic();
   const running=current&&musicPlaying(),finished=musicFinished();
@@ -38781,8 +39196,7 @@ function updateMusicControls(){
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
     return;
   }
-  const isYtExpanded=!!(youtube.session&&current&&(current.videoId||current.playlistId)&&!musicIsPinned());
-  document.getElementById('music-external-controls').hidden=isYtExpanded;
+  document.getElementById('music-external-controls').hidden=false; // the video has no buttons of its own
   document.getElementById('music-next-info').hidden=false;
   document.getElementById('music-current-label').textContent='Current track';document.getElementById('music-current-label').hidden=false;
   now.textContent=title;
@@ -39381,16 +39795,26 @@ function toggleToolPin(panel){
   panel.querySelector('[data-tool-pin]').focus({preventScroll:true});
 }
 const musicIsPinned=()=>!!document.getElementById('music-panel')?.classList.contains('music-pinned');
+/* the box with the YouTube video. An iframe starts again when it is taken out of the page, so it is moved with moveBefore (it keeps playing) and never drawn over */
+function musicVideoBox(){
+  let v=document.getElementById('music-video');if(v)return v;
+  v=document.createElement('section');v.id='music-video';v.className='music-video';v.hidden=true;v.setAttribute('aria-label','YouTube video');
+  const body=document.getElementById('music-body');if(body)body.before(v);else document.body.append(v);return v;
+}
+function musicMove(parent,node,before=null){
+  if(!node||node.parentElement===parent&&node.nextSibling===before)return;
+  try{parent.moveBefore(node,before)}catch{parent.insertBefore(node,before)}
+}
 function layoutMusicPlayer(panel){
   const player=panel.querySelector('.music-player');
   if(!player)return;
   const cover=panel.querySelector('.music-cover');
   const controls=panel.querySelector('#music-external-controls');
   if(panel.classList.contains('music-pinned')){
-    panel.querySelector('.music-cover-slot').append(cover);
+    musicMove(panel.querySelector('.music-cover-slot'),cover);
     panel.querySelector('.music-controls-slot').append(controls);
   }else{
-    player.prepend(cover);
+    if(player.firstElementChild!==cover)musicMove(player,cover,player.firstChild);
     player.insertBefore(controls,player.querySelector('#music-status'));
   }
 }
@@ -39551,7 +39975,7 @@ function musicPanel(){
         <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </header><div id="music-body"></div>`;
-    panel.insertBefore(document.getElementById('music-video'),panel.querySelector('#music-body'));
+    panel.insertBefore(musicVideoBox(),panel.querySelector('#music-body'));
     panel.addEventListener('submit',event=>{
       if(event.target.id==='music-youtube-form'){event.preventDefault();addYouTube()}
       else if(event.target.id==='music-search-form'){event.preventDefault();searchMusic(new FormData(event.target).get('song'))}
@@ -39564,7 +39988,7 @@ function musicPanel(){
     panel.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.id==='music-close'){closeMusic(true);return}
-      if(b.matches('[data-music-dance]')){if(!musicIsPinned())closeMusic(true);openNavPage('dance');return}
+      if(b.matches('[data-music-sing]')){musicSing();return}
       if(b.matches('[data-music-lock]')){ls.set(MUSIC_BAR_LOCK,!ls.get(MUSIC_BAR_LOCK,false));musicBarButtons(panel);return}
       if(b.matches('[data-music-top]')){ls.del(MUSIC_BAR_POS);musicBarButtons(panel);return}
       if(b.matches('[data-music-minimize]')){
@@ -39629,8 +40053,9 @@ async function openMusic(){
   if(!musicIsPinned()&&!UTILITY_MOBILE.matches)requestAnimationFrame(()=>panel._place());
   setTimeout(()=>{watchLaptopMusic();watchSpotify()});
   if(music.loaded||music.busy){drawMusic();return}
-  music.busy=true;drawMusic();
+  music.busy=true;
   try{
+    drawMusic();
     music.tracks=await readMusic();
     const savedPos=ls.get(MUSIC_POS_KEY,null);
     const lastTrack=music.tracks.find(track=>track.id===ls.get(MUSIC_LAST,null))
@@ -39700,14 +40125,25 @@ function openFeatureConfigModal(kind){
   document.body.appendChild(MODAL);
 }
 const musicWatchOK=()=>MUSICOPEN||!!document.getElementById('music-sources');
+/* K Sing opens on the song that is playing */
+function musicSing(){
+  const ext=laptopMode()?extTrack():null,t=ext||musicTrack(),raw=ext?.source==='ksing'?'':String(t?.title||t?.name||'');
+  const cut=raw.replace(/^\s*[\[(【「『][^\])】」』]*[\])】」』]\s*/,'').split(/[\[(【「『|｜《]|\s-\s*(?:official|music|lyric)/i)[0].replace(/\b(?:official|lyrics?|music) (?:music )?(?:video|audio)\b/gi,'').trim();
+  const q=[cut.replace(/\s+[-–—·]\s+/g,' '),/\s[-–—]\s/.test(cut)?'':t?.artist].filter(Boolean).join(' ').slice(0,90).trim();
+  if(!musicIsPinned())closeMusic(true);
+  openNavPage('karaoke');
+  if(q&&!KK.run&&!KK.starting&&!KK.track){KK.q=q;void kkSearch()}
+}
 function drawMusic(){
   {const ms=document.querySelector('#music-sources .msrc-list');if(ms)ms.innerHTML=laptopMusicCard()+listenbrainzCard()}
   const box=document.getElementById('music-body');
   if(!MUSICOPEN||!box)return;
   const panel=box.closest('.musicpanel');
   const video=box.querySelector('#music-helper-player iframe');
+  const clip=musicVideoBox(),cover=box.querySelector('.music-cover'),stay=cover?.contains(clip)&&!!clip.querySelector('iframe'); // a video that is playing here stays where it is
+  if(!stay&&panel.contains(clip))musicMove(panel,clip,box);
   for(const slot of panel.querySelectorAll('.music-cover-slot,.music-controls-slot'))slot.replaceChildren();
-  box.innerHTML=`<section class="zone music-player"><div class="music-cover">
+  const html=`<section class="zone music-player"><div class="music-cover">
       <img id="music-art" class="music-art" alt="Cover of the song playing" hidden>
       <span class="music-art-placeholder" aria-hidden="true">♪</span></div>
       <div id="music-helper-video" class="music-helper-video" hidden>
@@ -39731,13 +40167,21 @@ function drawMusic(){
       <div class="ytm-tabs" role="tablist" aria-label="Music sections">
         <button type="button" role="tab" aria-selected="${ytmState.tab!=='playlists'}" class="${ytmState.tab!=='playlists'?'on':''}" data-music="ytm-tab" data-tab="search">Search</button>
         <button type="button" role="tab" aria-selected="${ytmState.tab==='playlists'}" class="${ytmState.tab==='playlists'?'on':''}" data-music="ytm-tab" data-tab="playlists">Playlists</button>
-        <button type="button" data-music-dance title="Copy the moves in front of the camera">Dance</button>
+        <button type="button" data-music-sing title="Sing this song in K Sing">K Sing</button>
       </div>
       ${ytmState.tab==='playlists'
         ?`<div class="ytm-box" id="ytm-box">${ytmHTML()}</div>`
         :`<form id="music-search-form" class="msearch"><input name="song" type="search" placeholder="Search songs on YouTube Music…" aria-label="Search songs" value="${esc(musicSearch.query||'')}" maxlength="120" required><button class="btn" type="submit" ${music.busy?'disabled':''}>Search</button></form>
           <div id="music-search-results"></div>`}
       <button class="chip" id="music-follow-connected" data-music="follow-connected" type="button" hidden>Follow connected music</button></section>`;
+  if(stay){
+    const t=document.createElement('template');t.innerHTML=html;
+    const player=cover.parentElement,fresh=t.content.querySelector('.music-player');fresh.querySelector('.music-cover').remove();
+    for(const n of [...player.childNodes])if(n!==cover)n.remove();
+    player.append(...fresh.childNodes);
+    for(const n of [...box.childNodes])if(n!==player)n.remove();
+    box.append(t.content.querySelector('.music-queue-section'));
+  }else box.innerHTML=html;
   if(video)box.querySelector('#music-helper-player').append(video);
   layoutMusicPlayer(panel);
   // Show the YouTube video INSIDE the cover box (image-1 layout) instead of a separate chrome-heavy embed.
@@ -39747,15 +40191,15 @@ function drawMusic(){
   updateMusicControls();
 }
 // Move the YouTube video (#music-video) into the cover box so it plays in the clean
-// image-1 layout. The iframe node is moved, not recreated, so the YT player keeps running.
+// image-1 layout.
 function placeVideoInCover(box){
   if(!box)return;
-  const mv=document.getElementById('music-video');
+  const mv=musicVideoBox();
   const cover=box.querySelector('.music-cover');
   if(!mv||!cover)return;
   const hasVideo=mv.querySelector('iframe')&&!mv.hidden&&!(document.getElementById('music-panel')?.classList.contains('music-pinned'));
   if(hasVideo){
-    if(mv.parentElement!==cover)cover.appendChild(mv);
+    musicMove(cover,mv);
     mv.classList.add('in-cover');
     cover.classList.add('has-video');
   }else{
@@ -39780,7 +40224,7 @@ function finishMusicEdit(){
   music.busy=false;
   if(!MUSICOPEN)return;
   drawMusicSearch();
-  document.querySelectorAll('#music-panel .music-queue [data-music="remove"], #music-panel [data-music="import"], #music-youtube-form button').forEach(button=>{button.disabled=false});
+  document.querySelectorAll('#music-panel .music-queue [data-music="remove"], #music-panel [data-music="import"], #music-youtube-form button, #music-search-form button').forEach(button=>{button.disabled=false});
   document.querySelectorAll('#music-track-queue > li').forEach((item,i)=>{
     item.querySelector('[data-music="up"]').disabled=i===0;
     item.querySelector('[data-music="down"]').disabled=i===music.tracks.length-1;
@@ -39790,8 +40234,8 @@ function finishMusicEdit(){
 
 const newTrackId=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-');
 async function appendMusic(tracks){
-  music.busy=true;music.tracks.push(...tracks);drawMusic();
-  await writeMusic(tracks);finishMusicEdit();
+  music.busy=true;music.tracks.push(...tracks);
+  try{drawMusic();await writeMusic(tracks)}finally{finishMusicEdit()} // whatever happens, the list must not stay locked
 }
 
 const YTM_TOK_KEY='amlq-ytm-tok';
@@ -39926,10 +40370,11 @@ async function clearMusicQueue(){
   if(music.busy||!music.tracks.length)return;
   music.busy=true;
   const ids=music.tracks.map(t=>t.id);
-  pauseMusic();
-  music.tracks=[];setMusicTrack(null,false);drawMusic();
-  for(const id of ids){try{await writeMusic([],id)}catch{}}
-  finishMusicEdit();
+  try{
+    pauseMusic();
+    music.tracks=[];setMusicTrack(null,false);drawMusic();
+    for(const id of ids){try{await writeMusic([],id)}catch{}}
+  }finally{finishMusicEdit()}
 }
 
 function resetMusicSearch(){
@@ -45935,6 +46380,7 @@ function clearAppRegistrationWatch(){
 }
 function handleGoogleSession(user){
   if(SY.user?.uid!==user?.uid){
+    storyEndAccess();storyClearRestricted();
     window.mediaAnalytics?.stop();
     window.animeSiteAnalytics?.stop();
     if(VIEW==='analytics'){
@@ -50073,7 +50519,6 @@ const RV_CARDS={
   news(){return {t:'Singapore news',b:'<div data-rv-news><p class="mut">Getting the news…</p></div>',go:rvBtn('See all news','news')}},
   mail(){return {t:'Your Gmail',b:'<div data-rv-mail></div>'}},
   /* these need the full Revi page. Nothing jumps there by itself: you press the button */
-  private(v){return {t:'Private chat',b:'<p class="mut">This one uses only LM Studio and stays on this device, never in your account.</p>',go:rvBtn('Open private chat','page',v,1)}},
   draw(v){return {t:'Draw a picture',b:'<p class="mut">Revi draws on its full page.</p>',go:rvBtn('Draw it','page',v,1)}},
   setup(){return {t:'Connect an AI',b:'<p class="mut">Then I can explain topics, look at your code and answer anything else. There are free ones to pick from.</p>',go:rvBtn('Choose one','ai','',1)}}
 };

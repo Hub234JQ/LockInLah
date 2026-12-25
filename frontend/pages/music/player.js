@@ -67,7 +67,7 @@ function clearYouTube(){
   const session=youtube.session;
   youtube.session=null;
   if(session){clearTimeout(session.timer);clearInterval(session.clock);session.player?.destroy()}
-  document.getElementById('music-video').replaceChildren();
+  musicVideoBox().replaceChildren();
 }
 
 function pauseMusic(){
@@ -104,7 +104,7 @@ async function playYouTube(track){
       if(resumeAt>0&&!track.playlistId)url.searchParams.set('start',String(resumeAt));
       iframe.src=url.href;
     }
-    document.getElementById('music-video').replaceChildren(iframe);
+    musicVideoBox().replaceChildren(iframe);
     session.timer=setTimeout(()=>fail('YouTube could not load. Try opening the video on YouTube.'),12000);
     session.player=new YT.Player(iframe,{events:{
       onReady:e=>{
@@ -292,7 +292,7 @@ var musicSearchOpen=false;
 document.addEventListener('click',e=>{if(!e.target.closest('[data-mq-show]'))return;musicSearchOpen=true;updateMusicControls();document.querySelector('#music-search-form input')?.focus()});
 function updateMusicControls(){
   const current=musicTrack(),next=nextMusicTrack();
-  document.getElementById('music-video').hidden=!MUSICOPEN||!youtube.session||laptopMode();
+  musicVideoBox().hidden=!MUSICOPEN||!youtube.session||laptopMode();
   if(MUSICOPEN)placeVideoInCover(document.getElementById('music-body'));
   if(isMusicVideo(current)&&!MUSICOPEN)pauseMusic();
   const running=current&&musicPlaying(),finished=musicFinished();
@@ -338,8 +338,7 @@ function updateMusicControls(){
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
     return;
   }
-  const isYtExpanded=!!(youtube.session&&current&&(current.videoId||current.playlistId)&&!musicIsPinned());
-  document.getElementById('music-external-controls').hidden=isYtExpanded;
+  document.getElementById('music-external-controls').hidden=false; // the video has no buttons of its own
   document.getElementById('music-next-info').hidden=false;
   document.getElementById('music-current-label').textContent='Current track';document.getElementById('music-current-label').hidden=false;
   now.textContent=title;

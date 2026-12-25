@@ -5,6 +5,7 @@ function clearAppRegistrationWatch(){
 }
 function handleGoogleSession(user){
   if(SY.user?.uid!==user?.uid){
+    storyEndAccess();storyClearRestricted();
     window.mediaAnalytics?.stop();
     window.animeSiteAnalytics?.stop();
     if(VIEW==='analytics'){

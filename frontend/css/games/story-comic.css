@@ -1,7 +1,7 @@
 /* Comic pages in AI Story (frontend/pages/anime/comics.js). The page is paper in every look: black ink on white */
 .cm-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;background:#fff;border-radius:6px;color:#171717}
 .cm-panel{margin:0;min-width:0;border:2.5px solid #171717;background:#fff;overflow:hidden}.cm-panel.wide{grid-column:1/-1}.cm-frame{position:relative;aspect-ratio:1;overflow:hidden}.wide>.cm-frame{aspect-ratio:3/2}
-.cm-art{position:absolute;inset:0}.cm-art svg,.cm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:0}.cm-art img{animation:cm-in .5s ease-out}@keyframes cm-in{from{opacity:0}}
+.cm-art{position:absolute;inset:0}.cm-art svg,.cm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;border-radius:0}.cm-art img{animation:cm-in .5s ease-out}@keyframes cm-in{from{opacity:0}}
 .cm-cap{padding:5px 10px;border:2px solid #171717;background:#ffe9a8;color:#171717;font-size:14px;font-weight:600;line-height:1.35}
 .cm-says{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:10px;pointer-events:none}.cm-say.right{align-self:flex-end}.cm-say.low{margin-top:auto!important}.cm-say.low::before,.cm-say.low::after{display:none}.cm-cap[hidden],.cm-say[hidden]{display:none}
 .cm-page .cm-say{position:relative;max-width:min(72%,300px);margin:0;line-height:1.35;padding:8px 14px 9px;border:2px solid #171717;border-radius:18px;background:#fff;color:#171717;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
@@ -22,3 +22,25 @@
 @media(max-width:560px){.cm-page{grid-template-columns:minmax(0,1fr);gap:7px;padding:7px}.cm-frame,.wide>.cm-frame{aspect-ratio:4/3}.talk>.cm-frame{aspect-ratio:6/7}.story-reader:has(.cm-page){padding-inline:0}.cm-who-b{grid-template-columns:84px minmax(0,1fr);gap:12px}.cm-big .cm-face{width:84px;height:84px}}
 @media(prefers-reduced-motion:reduce){.cm-art img{animation:none}}
 html:not([data-design=new]) .story-page>.dashboard-head>.row{flex:1;justify-content:flex-start}.story-library .story-ai{margin-top:16px}
+
+/* Keep dialogue in an inked strip outside the image, including on narrow screens. */
+.story-page .cm-page{max-width:920px;margin:0 auto;border-radius:3px;box-shadow:0 10px 32px #0003}
+.cm-panel{position:relative;background:#fffdf8}
+.cm-panel .cm-frame{aspect-ratio:auto;overflow:visible}
+.cm-panel .cm-art{position:relative;aspect-ratio:1;overflow:hidden}
+.cm-panel.wide .cm-art{aspect-ratio:3/2}
+.cm-panel .cm-says{position:relative;padding:12px;gap:8px;flex-flow:row wrap;align-items:start;border-top:2px solid #181720;background:radial-gradient(#21213622 .7px,transparent .9px) 0 0/4px 4px,#faf8f2}
+.cm-panel .cm-says:empty{display:none}
+.cm-page .cm-say{flex:1 1 155px;max-width:100%;min-width:0;border-radius:16px 16px 16px 3px;box-shadow:2px 2px #171717}
+.cm-page .cm-say b{color:#8c2847;letter-spacing:.06em;text-transform:uppercase;font-size:11px;margin-bottom:3px}
+.cm-page .cm-say.right{border-radius:16px 16px 3px 16px}
+.cm-page .cm-say::before,.cm-page .cm-say::after{display:none}
+.cm-page .cm-cap{flex-basis:100%;overflow-wrap:anywhere;border:0;border-left:4px solid #e26085;background:#22212e;color:#fff;font-style:italic}
+.cm-settings,.cm-quality{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.story-page .cm-quality select{width:auto;margin:0;min-height:40px}
+.cm-page .cm-retry,.cm-page .drawing>.cm-frame::after{position:absolute;left:auto;top:9px;right:9px;transform:none;background:#121323e8;color:white;padding:7px 12px;border:1px solid #ffffff78;border-radius:20px;font:600 13px/1.4 system-ui;z-index:2}
+.cm-page .cm-retry{cursor:pointer;min-height:36px}
+.cm-retry:disabled,.cm-editing .cm-retry{display:none}
+.cm-page .drawing>.cm-frame::after{content:attr(data-progress)}
+.cm-retry:hover,.cm-retry:focus-visible{background:#90335b}
+.story-history .cm-retry{display:none}

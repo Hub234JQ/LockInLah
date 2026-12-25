@@ -128,10 +128,11 @@ async function clearMusicQueue(){
   if(music.busy||!music.tracks.length)return;
   music.busy=true;
   const ids=music.tracks.map(t=>t.id);
-  pauseMusic();
-  music.tracks=[];setMusicTrack(null,false);drawMusic();
-  for(const id of ids){try{await writeMusic([],id)}catch{}}
-  finishMusicEdit();
+  try{
+    pauseMusic();
+    music.tracks=[];setMusicTrack(null,false);drawMusic();
+    for(const id of ids){try{await writeMusic([],id)}catch{}}
+  }finally{finishMusicEdit()}
 }
 
 function resetMusicSearch(){

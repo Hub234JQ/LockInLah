@@ -60,7 +60,6 @@ const RV_CARDS={
   news(){return {t:'Singapore news',b:'<div data-rv-news><p class="mut">Getting the news…</p></div>',go:rvBtn('See all news','news')}},
   mail(){return {t:'Your Gmail',b:'<div data-rv-mail></div>'}},
   /* these need the full Revi page. Nothing jumps there by itself: you press the button */
-  private(v){return {t:'Private chat',b:'<p class="mut">This one uses only LM Studio and stays on this device, never in your account.</p>',go:rvBtn('Open private chat','page',v,1)}},
   draw(v){return {t:'Draw a picture',b:'<p class="mut">Revi draws on its full page.</p>',go:rvBtn('Draw it','page',v,1)}},
   setup(){return {t:'Connect an AI',b:'<p class="mut">Then I can explain topics, look at your code and answer anything else. There are free ones to pick from.</p>',go:rvBtn('Choose one','ai','',1)}}
 };
