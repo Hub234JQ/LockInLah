@@ -14128,6 +14128,7 @@ function kkTrackPills(){
     L?.romajiFailed?pill('bad',Object.keys(L.romaji||{}).length?'Partial romaji':'Romaji unavailable'):L?.romaji?pill('ok','Romaji'):'';
   return `${mel}${ly}${romaji}${tr}`;
 }
+const kkClock=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0'); // 83 seconds is 1:23
 function kkTimingControl(dis){
   const lines=KK.run?.video?(KK.lyr?.referenceLines||kkTimedLines()||[]):[];
   const syncLine=lines.some(line=>line.text)?`<div class="kk-off-actions">
@@ -24981,7 +24982,7 @@ function animeWatchPage(){
       <details class="aw-more"><summary>Other ways to watch</summary>
         ${AW.licensed.length?`<div class="aw-eps">${AW.licensed.map((episode,i)=>awYouTube(episode.url)?`<button type="button" class="chip" data-a="aw-licensed-play" data-v="${i}">${esc(episode.title)}</button>`:'').join('')}</div>`:''}
         ${awVideoForm()}
-        <div class="row aw-file-row">${awLocalVideoHTML()}${!api?'<button type="button" class="chip" data-a="aw-tab" data-v="streams">Connect a Stream API</button>':''}</div>
+        <div class="row aw-file-row">${awLocalVideoHTML()}</div>
       </details>
     </section>`;
     app.innerHTML=`<div class="aw-shell">
@@ -29655,7 +29656,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=470; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=471; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41063,6 +41064,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'Phone Mic: phones can join again. They stopped at “Could not connect”',
     'Quiz: the longest answer is no longer the giveaway. 141 questions have new wrong answers, and quizzes made by AI follow the same rule',
     'Daily 5-Min Quiz: the answers come in a new order each time, and Continue is no longer under the Revi button',
     'Revi: the page fits a phone without sliding, and the round arrow sits in the middle above the questions',
@@ -46986,7 +46988,7 @@ function micRemotePage(code){
     try{
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('Open this pairing link in a browser with microphone access over HTTPS.');
       const step=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
-      const back=kmBack(c);let room=back?{relay:true}:null,fs,ref;
+      const back=kmBack(c);let room=back?{relay:true}:null,fs,ref,user;
       if(!back){
       await step(syncLoad(),15000,'Could not load the app (step 1). Check your connection and tap Try again.');
       if(!current())return;
@@ -46994,7 +46996,7 @@ function micRemotePage(code){
       show('Connecting','Signing in as a guest…');
       await step(Promise.resolve(SY.auth.authStateReady?.()),8000,'Sign-in is stuck (step 2). Turn off Private Browsing or open the link in Safari, then try again.');
       if(!current())return;
-      const user=SY.auth.currentUser||(await step(SY.au.signInAnonymously(SY.auth),12000,'Guest sign-in timed out (step 3). Turn off Private Browsing or content blockers, then try again.')).user;
+      user=SY.auth.currentUser||(await step(SY.au.signInAnonymously(SY.auth),12000,'Guest sign-in timed out (step 3). Turn off Private Browsing or content blockers, then try again.')).user;
       if(!current())return;
       show('Connecting','Finding the host…');
       fs=SY.fs;ref=fs.doc(SY.db,'micRooms',c);

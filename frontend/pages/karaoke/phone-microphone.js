@@ -452,7 +452,7 @@ function micRemotePage(code){
     try{
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('Open this pairing link in a browser with microphone access over HTTPS.');
       const step=(p,ms,msg)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
-      const back=kmBack(c);let room=back?{relay:true}:null,fs,ref;
+      const back=kmBack(c);let room=back?{relay:true}:null,fs,ref,user;
       if(!back){
       await step(syncLoad(),15000,'Could not load the app (step 1). Check your connection and tap Try again.');
       if(!current())return;
@@ -460,7 +460,7 @@ function micRemotePage(code){
       show('Connecting','Signing in as a guest…');
       await step(Promise.resolve(SY.auth.authStateReady?.()),8000,'Sign-in is stuck (step 2). Turn off Private Browsing or open the link in Safari, then try again.');
       if(!current())return;
-      const user=SY.auth.currentUser||(await step(SY.au.signInAnonymously(SY.auth),12000,'Guest sign-in timed out (step 3). Turn off Private Browsing or content blockers, then try again.')).user;
+      user=SY.auth.currentUser||(await step(SY.au.signInAnonymously(SY.auth),12000,'Guest sign-in timed out (step 3). Turn off Private Browsing or content blockers, then try again.')).user;
       if(!current())return;
       show('Connecting','Finding the host…');
       fs=SY.fs;ref=fs.doc(SY.db,'micRooms',c);

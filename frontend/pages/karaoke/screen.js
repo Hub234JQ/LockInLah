@@ -40,6 +40,7 @@ function kkTrackPills(){
     L?.romajiFailed?pill('bad',Object.keys(L.romaji||{}).length?'Partial romaji':'Romaji unavailable'):L?.romaji?pill('ok','Romaji'):'';
   return `${mel}${ly}${romaji}${tr}`;
 }
+const kkClock=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.floor(Math.max(0,s)%60)).padStart(2,'0'); // 83 seconds is 1:23
 function kkTimingControl(dis){
   const lines=KK.run?.video?(KK.lyr?.referenceLines||kkTimedLines()||[]):[];
   const syncLine=lines.some(line=>line.text)?`<div class="kk-off-actions">

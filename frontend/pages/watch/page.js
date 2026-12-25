@@ -64,7 +64,7 @@ function animeWatchPage(){
       <details class="aw-more"><summary>Other ways to watch</summary>
         ${AW.licensed.length?`<div class="aw-eps">${AW.licensed.map((episode,i)=>awYouTube(episode.url)?`<button type="button" class="chip" data-a="aw-licensed-play" data-v="${i}">${esc(episode.title)}</button>`:'').join('')}</div>`:''}
         ${awVideoForm()}
-        <div class="row aw-file-row">${awLocalVideoHTML()}${!api?'<button type="button" class="chip" data-a="aw-tab" data-v="streams">Connect a Stream API</button>':''}</div>
+        <div class="row aw-file-row">${awLocalVideoHTML()}</div>
       </details>
     </section>`;
     app.innerHTML=`<div class="aw-shell">

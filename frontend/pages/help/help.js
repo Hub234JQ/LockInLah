@@ -2,6 +2,7 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'Phone Mic: phones can join again. They stopped at “Could not connect”',
     'Quiz: the longest answer is no longer the giveaway. 141 questions have new wrong answers, and quizzes made by AI follow the same rule',
     'Daily 5-Min Quiz: the answers come in a new order each time, and Continue is no longer under the Revi button',
     'Revi: the page fits a phone without sliding, and the round arrow sits in the middle above the questions',
