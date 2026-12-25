@@ -162,7 +162,8 @@ function lazyPage(file,ver,mount){
   s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',3,'dailyReadMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',4,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',4,'dailyNewsMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
@@ -218,7 +219,15 @@ window.aiBridge={
   signedIn:!!SY.user?.uid&&ls.get(APP_REG_CACHE,null)?.uid===SY.user.uid
 }),diagnoseLocal:lmsWhy,sessionProvider:reviSessionProvider,rankingSource:()=>({
   base:AW_EPORNER,mixed:AW_P1_MIXED_FORMAT,image:awEpornerImage,readPage:awReadProviderPage,browserPage:awReadBrowserPage,parsePage:awParsePage
-}),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',google:()=>FEAT.ai&&provNow()==='gemini'&&ls.get(GKEY,'')&&ls.get(GNO,'')!==ptDay()?geminiSearch:null,backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
+}),notesText:()=>Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN[k]||k,v])),picture:topic=>wikiImage('s:'+topic),view:()=>VIEW,ready:()=>!!SAMPLE,name:()=>AINAME,local:()=>FEAT.ai&&provNow()==='lmstudio',google:()=>FEAT.ai&&provNow()==='gemini'&&ls.get(GKEY,'')&&ls.get(GNO,'')!==ptDay()?geminiSearch:null,backup:()=>PROVS[provChain()[0]]?.name||'',warm:lmsWarm,bubble:()=>reviBubble(),musicOff:()=>{const on=musicPlaying();if(on)pauseMusic();return on},off:()=>!FEAT.ai,
+  /* how much the AI in use can read at once, in tokens. LM Studio says what the loaded model was given */
+  context:async()=>{
+    const p=provNow();if(!FEAT.ai||!p)return null;
+    if(p!=='lmstudio')return {size:p==='gemini'?1048576:131072,local:false,name:AINAME};
+    const list=(await (await lmsFetch('/api/v0/models',{signal:AbortSignal.timeout(lapOn()?15000:3000),cache:'no-store'})).json()).data||[];
+    const on=list.filter(m=>m.state==='loaded'&&m.type!=='embeddings'),m=on.find(x=>x.id===ls.get(PROVS.lmstudio.mkey,''))||on[0];
+    return {size:m?.loaded_context_length||4096,local:true,name:'LM Studio'};
+  },offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   prepareImage:chImg,format:md,clean:esc,coinTest:()=>[-50,'abc',Infinity,NaN].every(n=>coinAmount(n)===0),
   /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
   askLocal:(messages,o)=>makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o}),

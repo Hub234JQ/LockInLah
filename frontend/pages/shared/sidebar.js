@@ -3,11 +3,16 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['news','News','list'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
-  const base=NAV_ADDABLE_PAGES.filter(([page])=>page!=='watch-folder'||bonusQuizOwner());
+  const base=NAV_ADDABLE_PAGES.filter(([page])=>page!=='watch-folder'||bonusQuizOwner()).map(p=>NEW_DESIGN&&p[1]==='Project'?['overview','Overview','folder']:NEW_DESIGN&&p[1]==='Note'?['note','Notes','file']:p);
+  if(areasOn()){ // the parts have pages of their own now, and Rhythm is a tab of K Sing
+    for(const p of ['fun','rhythm'])base.splice(base.findIndex(x=>x[0]===p),1);
+    base.push(['proj','Projects','folder'],['daily-quiz','Daily Quiz','zap'],['cool','Cool stuff','star'],['study','All study pages','list'],['all','All pages','list']);
+    const e=base.find(x=>x[0]==='entertainment');base[base.indexOf(e)]=['ent','Entertainment','film'];if(!entOn())base.splice(base.findIndex(x=>x[0]==='ent'),1);
+  }
   const seen=new Set(base.map(x=>x[0]));
   if(typeof funLoadFolders==='function'){
     for(const f of funLoadFolders()){
@@ -72,7 +77,7 @@ function navSavedLayout(){
   }
   return navDefaultLayout();
 }
-const NAV_ED={on:false,draft:null,addMode:'',newPg:'overview',drag:null,renId:null,rendered:false};
+const NAV_ED={on:false,draft:null,part:'',addMode:'',newPg:'overview',drag:null,renId:null,rendered:false};
 function navFindById(list,id){
   for(const x of list){
     if(x.id===id)return x;
@@ -113,8 +118,9 @@ function navRender(){
   const nav=document.getElementById('app-nav'),dest=nav?.querySelector('.nav-destinations');
   if(!nav||!dest)return;
   NAV_ED.rendered=true;
-  nav.classList.toggle('nav-editing',NAV_ED.on);
-  nav.querySelector('#nav-edit-ico')?.setAttribute('aria-pressed',String(NAV_ED.on));
+  const edit=NAV_ED.on&&!(NEW_DESIGN&&mobileNav.matches); // on a phone only the page itself is edited, the bar at the bottom stays
+  nav.classList.toggle('nav-editing',edit&&!NEW_DESIGN);nav.classList.toggle('nav-ed2',edit&&NEW_DESIGN);
+  nav.querySelector('#nav-edit-ico')?.setAttribute('aria-pressed',String(edit));
   const isGuestNav=signedOutVisitor();
   if(isGuestNav){
     NAV_ED.on=false;
@@ -122,11 +128,11 @@ function navRender(){
     for(const id of ['nav-edit-bar','nav-edit-top']){const bar=document.getElementById(id);if(bar){bar.hidden=true;bar.innerHTML=''}}
     return;
   }
-  const isMob=mobileNav.matches&&!NAV_ED.on;
+  const isMob=mobileNav.matches&&!edit;
   const mobSaved=isMob?ls.get('amlq-mobile-nav',null):null;
   const mobList=isMob?(Array.isArray(mobSaved)&&mobSaved.length?mobSaved:MOB_DEF_NAV):null;
   const shown=it=>it.type==='section'||(it.page==='admin'?navIsAdmin():fabPageAvailable(it.page));
-  let items=NAV_ED.on?NAV_ED.draft.filter(shown):areasOn()?areaNav(isMob):(mobList?mobList.map(p=>{
+  let items=edit?NAV_ED.draft.filter(shown):areasOn()?areaNav(isMob):(mobList?mobList.map(p=>{
     // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
     const sec=navDefaultLayout().find(x=>x.type==='section'&&x.page===p)||navGetLayout().find(x=>x.type==='section'&&x.page===p);
     if(sec&&!NEW_DESIGN)return sec;
@@ -134,9 +140,9 @@ function navRender(){
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
   }).filter(Boolean):navGetLayout());
   /* Profile is always the last one */
-  if(!NAV_ED.on&&!areasOn()){const me=items.find(x=>x.page==='profile')||(isMob?{id:'m-profile',type:'page',page:'profile',label:'Profile',icon:'user'}:null);if(me)items=[...items.filter(x=>x!==me),me]}
+  if(!edit&&!areasOn()){const me=items.find(x=>x.page==='profile')||(isMob?{id:'m-profile',type:'page',page:'profile',label:'Profile',icon:'user'}:null);if(me)items=[...items.filter(x=>x!==me),me]}
   const caretSvg='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  if(!NAV_ED.on){
+  if(!edit){
     dest.innerHTML=items.map(it=>{
       if(it.type==='section'){
         const pg=it.page||it.items?.[0]?.page||'overview';
@@ -151,7 +157,7 @@ function navRender(){
       :navRenameButton(it);
     const navLocked=it=>!!it&&(it.id==='sec-project'||it.id==='sec-fun'||it.id==='p-profile'||['overview','fun','profile'].includes(it.page));
     const delBtn=(it,kind)=>navLocked(it)?'':`<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove ${kind}" aria-label="Remove ${esc(it.label)}">${EDIT_BIN}</button>`;
-    dest.innerHTML=items.map(it=>{
+    dest.innerHTML=NEW_DESIGN?ndEditRows(items):items.map(it=>{
       if(it.type==='section'){
         return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}" data-nav-sec="${esc(it.id)}" draggable="false">
           <div class="nav-item-row" data-drop-id="${esc(it.id)}" data-drop-sec="${esc(it.id)}">${lblHTML(it)}${delBtn(it,'folder')}</div>
@@ -163,10 +169,10 @@ function navRender(){
   }
   let top=document.getElementById('nav-edit-top');
   if(!top){top=document.createElement('div');top.id='nav-edit-top';dest.before(top)}
-  top.hidden=!NAV_ED.on;top.innerHTML=NAV_ED.on?editBarHTML('menu','Drag to move. Click a name to rename it.','data-nav-ed="cancel"','data-nav-ed="save"'):'';
+  top.hidden=!edit||NEW_DESIGN;top.innerHTML=edit&&!NEW_DESIGN?editBarHTML('menu','Drag to move. Click a name to rename it.','data-nav-ed="cancel"','data-nav-ed="save"'):'';
   let bar=document.getElementById('nav-edit-bar');
   if(!bar){bar=document.createElement('div');bar.id='nav-edit-bar';bar.className='nav-edit-bar';dest.after(bar)}
-  if(!NAV_ED.on){
+  if(!edit){
     bar.hidden=true;bar.innerHTML='';
   }else{
     bar.hidden=false;bar.style.borderTop='';bar.style.paddingTop='';
@@ -182,12 +188,13 @@ function navRender(){
         <div class="nav-eb-row"><button type="submit" class="nav-edit-btn">Add page</button><button type="button" class="nav-edit-btn" data-nav-ed="add-cancel">Close</button></div>
       </form>`})()
       :'';
-    bar.innerHTML=`<button type="button" class="ed-add" data-nav-ed="add-pg" aria-expanded="${NAV_ED.addMode==='page'}">＋ Add a page</button><button type="button" class="ed-add" data-nav-ed="add-sec" aria-expanded="${NAV_ED.addMode==='sec'}">＋ New folder</button>
+    if(NEW_DESIGN){bar.innerHTML=ndEditFoot();dest.querySelector('.ne-new').insertAdjacentHTML('beforeend',addUI);dest.querySelector('#nav-add-box')?.scrollIntoView({block:'nearest'});ndFace()}
+    else bar.innerHTML=`<button type="button" class="ed-add" data-nav-ed="add-pg" aria-expanded="${NAV_ED.addMode==='page'}">＋ Add a page</button><button type="button" class="ed-add" data-nav-ed="add-sec" aria-expanded="${NAV_ED.addMode==='sec'}">＋ New folder</button>
       ${addUI}<div class="nav-edit-footer">
         <button type="button" class="nav-reset-lnk" data-nav-ed="reset">${ic('reset')} Restore defaults</button>
         <p class="nav-edit-status" role="status" hidden></p>
       </div>`;
-    const addForm=bar.querySelector('form');
+    const addForm=document.getElementById('nav-add-box');
     if(addForm){
       addForm.onsubmit=event=>{event.preventDefault();navAddDraftItem()};
       addForm.oninput=event=>event.target.setCustomValidity('');
@@ -206,12 +213,12 @@ function navRender(){
       const finish=(save,focus)=>{
         if(NAV_ED.renId!==ri.dataset.renId)return;
         const item=navFindById(NAV_ED.draft,ri.dataset.renId);
-        if(save&&ri.value.trim())item.label=ri.value.trim();
+        if(save&&ri.value.trim()&&!(NEW_DESIGN&&ri.value.trim()===ndEditShown(item)))item.label=ri.value.trim();
         NAV_ED.renId=null;
         const row=ri.closest('.nav-item-row');
-        ri.outerHTML=navRenameButton(item);
+        if(NEW_DESIGN)ri.closest('.ne-name').outerHTML=ndEditName(item);else ri.outerHTML=navRenameButton(item);
         row.querySelector('[data-nav-del]')?.setAttribute('aria-label','Remove '+item.label);
-        navBindDrag(dest);
+        navBindDrag(dest);if(NEW_DESIGN)listDraw();
         if(focus)row.querySelector('[data-nav-ren]').focus();
       };
       ri.onblur=()=>finish(true,false);
@@ -220,6 +227,7 @@ function navRender(){
     navBindDrag(dest);
   }
   updateNavigation();
+  if(NEW_DESIGN)listDraw();
   animateTabsAndPage();
 }
 function navEnsureRendered(){if(!NAV_ED.rendered)navRender()}
@@ -257,14 +265,14 @@ function navBindDrag(dest){
   const clearHi=()=>dest.querySelectorAll('.nav-drop-before,.nav-drop-after,.nav-drop-inside,.nav-dragging').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-after','nav-drop-inside','nav-dragging'));
   /* Pointer-based drag & drop (works even when grabbing on <button> labels, on both mouse and touch) */
   let ptr=null;
-  const finishDrop=(srcId,tgtRow,tgtSec,after)=>{
+  const finishDrop=(srcId,tgtRow,tgtSec,after,first)=>{
     clearHi();
     if(!srcId)return;
     const topObj=NAV_ED.draft.find(x=>x.id===srcId);
     if(tgtSec&&tgtSec!==srcId&&topObj?.type!=='section'){
       const node=navFindAndRemove(NAV_ED.draft,srcId);
       const sec=navFindSec(NAV_ED.draft,tgtSec);
-      if(node&&sec){if(!sec.items)sec.items=[];sec.items.push(node)}
+      if(node&&sec){if(!sec.items)sec.items=[];if(first)sec.items.unshift(node);else sec.items.push(node)}
       else if(node)NAV_ED.draft.push(node);
       navRender();return;
     }
@@ -301,24 +309,16 @@ function navBindDrag(dest){
     let sc=dest;while(sc&&sc!==document.body&&!(sc.scrollHeight>sc.clientHeight+2&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
     if(sc&&sc!==document.body){const b=sc.getBoundingClientRect();if(e.clientY<b.top+40)sc.scrollTop-=12;else if(e.clientY>b.bottom-40)sc.scrollTop+=12}
     const under=document.elementFromPoint(e.clientX,e.clientY);
-    const row=under?.closest?.('[data-drop-id],[data-nav-sec]');
-    const sec=under?.closest?.('[data-drop-sec]');
-    ptr.tgtRow=null;ptr.tgtSec=null;ptr.after=false;
-    if(row){
-      const rid=row.dataset.dropId||row.dataset.navSec;
-      if(rid&&rid!==ptr.id){
-        const hd=row.dataset.navSec?(row.querySelector('.nav-item-row,.nav-grp')||row):row,rb=hd.getBoundingClientRect();
-        ptr.tgtRow=rid;ptr.after=!row.dataset.navSec&&e.clientY>rb.top+rb.height/2;
-        row.classList.add(ptr.after?'nav-drop-after':'nav-drop-before');return;
-      }
+    const row=under?.closest?.('[data-drop-id]'),wrap=under?.closest?.('[data-nav-sec]');
+    ptr.tgtRow=null;ptr.tgtSec=null;ptr.after=ptr.first=false;
+    const mark=(box,id)=>{const r=box.getBoundingClientRect();ptr.tgtRow=id;ptr.after=e.clientY>r.top+r.height/2;box.classList.add(ptr.after?'nav-drop-after':'nav-drop-before')};
+    if(NAV_ED.draft.find(x=>x.id===ptr.id)?.type==='section'){ // a folder moves between the other folders and pages, never into one
+      const box=wrap||row,id=wrap?wrap.dataset.navSec:row?.dataset.dropId;if(box&&id!==ptr.id)mark(box,id);return;
     }
-    if(sec&&sec.dataset.dropSec!==ptr.id){
-      const topObj=NAV_ED.draft.find(x=>x.id===ptr.id);
-      if(topObj?.type!=='section'){
-        ptr.tgtSec=sec.dataset.dropSec;
-        sec.closest('.nav-sec-wrap')?.classList.add('nav-drop-inside');
-      }
-    }
+    if(wrap&&(!row||row.dataset.dropSec)){ptr.tgtSec=wrap.dataset.navSec;ptr.first=!!row;wrap.classList.add('nav-drop-inside');return} // on its name: first in the folder. On its empty part: last
+    if(row){if(row.dataset.dropId!==ptr.id)mark(row,row.dataset.dropId);return}
+    const ends=[...dest.children].filter(x=>x.matches('[data-nav-id]')),end=ends.at(-1); // below the list: last of all
+    if(end&&dest.contains(under)&&e.clientY>end.getBoundingClientRect().bottom&&end.dataset.navId!==ptr.id){ptr.tgtRow=end.dataset.navId;ptr.after=true;end.classList.add('nav-drop-after')}
   };
   const onUp=()=>{
     if(!ptr)return;
@@ -328,7 +328,7 @@ function navBindDrag(dest){
       const swallow=ce=>{ce.preventDefault();ce.stopPropagation()};
       dest.addEventListener('click',swallow,{capture:true,once:true});
       setTimeout(()=>dest.removeEventListener('click',swallow,{capture:true}),60);
-      finishDrop(cur.id,cur.tgtRow,cur.tgtSec,cur.after);
+      finishDrop(cur.id,cur.tgtRow,cur.tgtSec,cur.after,cur.first);
     }
   };
   if(dest._navMove)window.removeEventListener('pointermove',dest._navMove);

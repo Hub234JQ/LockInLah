@@ -119,7 +119,7 @@
   }
   const LOOK = {
     web: q => [['the web', web], ['Wikipedia', wiki], ...(CODE.test(q) || STATS.test(q) ? [['Stack Exchange', forum]] : []), ...(/\b(?:news|today|latest|singapore|this week)\b/i.test(q) ? [['news', news]] : [])],
-    papers: () => [['Crossref and Europe PMC', papers]], talk: () => [['Stack Exchange', forum], ['Hacker News', hacker]], news: () => [['CNA and The Straits Times', news], ['the web', web]], notes: () => []
+    papers: () => [['Crossref and Europe PMC', papers]], talk: () => [['Stack Exchange', forum], ['Hacker News', hacker], ['the web', web]], news: () => [['CNA and The Straits Times', news], ['the web', web]], notes: () => []
   };
   /* focus: web, notes, papers, talk or news. queries: what to search for. step(kind, value): tells the page what is going on */
   async function find(q, { focus = 'web', queries = [q], deep = false, files = null, signal, step = () => {}, small = false } = {}) {

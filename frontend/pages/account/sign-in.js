@@ -34,7 +34,7 @@ function handleGoogleSession(user){
   if(user&&last&&last!==user.uid){ytmDisconnect();wipeLocal();rawSet(SUID,JSON.stringify(user.uid));location.reload();return}
   clearTimeout(SY.timer);
   syncStop();
-  SY.user=null;ISADMIN=false;MEDIA_VIEWER=false;watchAnimeAccess(null);
+  SY.user=null;ISADMIN=false;MEDIA_VIEWER=false;watchAnimeAccess(null);if(!user)lapStart();
   if(!user)window.initUserPermGuard?.(null);
   if(user){
     rawSet(SUID,JSON.stringify(user.uid));
@@ -90,6 +90,7 @@ function activateAppRegistration(user,data){
   if(canRestoreTab()&&tabView.view==='admin')adminReady.then(()=>{if(VIEW==='admin'&&ISADMIN)adminLoad()});
   memberPing();
   setTimeout(()=>{if(SY.user===user)boardsPush()},8000);
+  lapStart(); // this laptop answers your phone, when that switch is on
   if(GATE||VIEW==='gate')enterApp();
   if(pendingSmartWatchRestore){
     pendingSmartWatchRestore=false;
@@ -241,7 +242,7 @@ async function syncDeleteAccount(){
   clearTimeout(SY.timer);syncStop();mgStopOtherSync();awStopHostedSync();awStopFavoriteSync();awStopWatchHistorySync();stopWatchSavedSync();awClearParkedEpisode();watchLiveClose();
   watchSceneJob?.controller?.abort();watchSceneJob=null;
   try{
-    const docs=(await Promise.all(['kv','watchRooms','privateManga','privateSettings'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
+    const docs=(await Promise.all(['kv','watchRooms','privateManga','privateSettings','aiCalls','aiReplies'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
     for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
     await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'animeLeaderboard',user.uid)).catch(()=>{});
@@ -251,6 +252,7 @@ async function syncDeleteAccount(){
     await au.deleteUser(user);
   }catch(e){syncStatus('Could not finish deleting your account. Check your connection and try again. ('+(e?.code||e?.message||'error')+')');syncStart();return}
   try{await storyEraseArt(user.uid)}catch{}
+  try{await window.reviMemory?.erase(user.uid)}catch{}
   try{localStorage.removeItem(storyKey(user.uid));wipeLocal()}catch{}
   try{ls.del(SON);ls.del('amlq-last-email');rawSet(SUID,'""')}catch{}
   tellUser('Account deleted','Your account and saved data were deleted.',()=>location.reload());setTimeout(()=>location.reload(),8000);

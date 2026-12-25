@@ -193,8 +193,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'ice-breaker': case 'read': case 'anime-list': case 'noema': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage',read:'dailyReadPage','anime-list':'animeListPage',noema:'noemaPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'ice-breaker': case 'read': case 'news': case 'anime-list': case 'noema': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage',read:'dailyReadPage',news:'newsPage','anime-list':'animeListPage',noema:'noemaPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}

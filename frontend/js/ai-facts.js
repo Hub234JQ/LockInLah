@@ -52,8 +52,8 @@
     if (m = t.match(/^(?:how many |how much )?(?:days?|weeks?|long) (?:since|has it been since)\s+(.+)$/)) { if (!(d = date(m[1], now, -1))) return null; const n = gap(d, now); return n >= 0 ? `${n} day${n === 1 ? '' : 's'} since ${nice(d, now)}.` : null; }
     if (m = t.match(/^(?:how many )?days (?:between|from) (.+?) (?:and|to|until|till) (.+)$/)) { const a = date(m[1], now, 0), b = date(m[2], now, 0); if (!a || !b) return null; const n = Math.abs(gap(a, b)); return `${n} day${n === 1 ? '' : 's'} between ${nice(a, now)} and ${nice(b, now)}.`; }
     if ((m = t.match(/^(?:what|which) day (?:is|was|will be|of the week is)\s+(.+?)(?: on)?$/)) && (d = date(m[1], now, 1))) return `${d.toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })} is a ${d.toLocaleDateString('en-SG', { weekday: 'long' })}.`;
-    if (/^(?:what(?:'s| is|s) the time|what time is it|time)(?: now)?$/.test(t)) return `It is ${now.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })}.`;
-    if (/^(?:what(?:'s| is|s) (?:the |today'?s )?date|what day is (?:it|today))(?: today| now)?$/.test(t)) return `Today is ${now.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`;
+    if (/^(?:what(?:'s| is|s) (?:the )?(?:current |exact )?time|what time is it|(?:the |current )?time)(?: (?:right )?now)?(?: in singapore| here)?(?: (?:right )?now)?$/.test(t)) return `It is ${now.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })}.`;
+    if (/^(?:what(?:'s| is|s) (?:the |today'?s? )?(?:current )?date|today'?s? date|(?:the )?date|what day is (?:it|today))(?: today| now)?$/.test(t)) return `Today is ${now.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`;
     return null;
   }
 

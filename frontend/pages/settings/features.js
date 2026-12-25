@@ -26,22 +26,25 @@ function featCardList(){
   const autoUpd=updAutoOn(),fSync=folderSyncOn(),canRem=remindersAvailable()&&SY.user&&!SY.user.isAnonymous;
   const remOn=canRem&&ls.get(REMINDERS,false)===true&&Notification.permission==='granted';
   const cards=[
-    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:FEAT_WAIT[k]??!!FEAT[k],act:'feat',v:k})),
+    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:FEAT_WAIT[k]??!!FEAT[k],act:'feat',v:k,cfg:k==='areas'&&FEAT.areas&&FEAT.games?'areas':''})),
     {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle',ico:'clock',kw:'auto update reload version',on:autoUpd,act:'upd-auto',v:''},
     {k:'fsync',name:'Folder auto-sync',what:`Tracker & Obsidian local sync (${folderSyncLbl()})`,ico:'folder',kw:'folder auto sync obsidian tracker interval',on:fSync,act:'fsync-on',v:fSync?'0':'1',cfg:'fsync'},
-    {k:'onboard',name:'Linked folders',what:'See and manage all your linked folders (Files, Tracker, Quiz, Timetable, AI Notes) in one place',ico:'folder',kw:'onboarding setup link folders wizard ai notes my_notes linked manage local',on:false,act:'open-onboard',v:'',btnLabel:'Manage'},
+    {k:'onboard',name:'Linked folders',what:'See and manage all your linked folders (Files, Tracker, Timetable, AI Notes) in one place',ico:'folder',kw:'onboarding setup link folders wizard ai notes my_notes linked manage local',on:false,act:'open-onboard',v:'',btnLabel:'Manage'},
     {k:'music',name:'Music & bar',what:`Bar (${musicBarBgPct()}% bg / ${musicBarPct()}%) & connections`,ico:'music',kw:'music player bar opacity transparent spotify laptop',on:false,act:'feat-cfg',v:'music',btnLabel:'Options'},
     ...(canRem?[
       {k:'rem',name:'Timetable reminders',what:'Notify at times set in Alert Settings',ico:'bell',kw:'timetable reminders notification alert',on:remOn,act:'timeline-reminders',v:''},
       {k:'cls-rem',name:'Class alerts',what:'Wake-up, recess & next class alerts',ico:'calendar',kw:'class alerts school recess wake up',on:clsNotifOn(),act:'cls-notif',v:''}
     ]:[])
   ];
+  if(FEAT.games&&window.tcgLuck)cards.push({k:'tcgluck',name:'Pocket TCG luck',what:'Better cards for more coins',ico:'star',kw:'pocket tcg pokemon pack luck hit rate chance coins',pick:'tcg-luck',opts:tcgLuck.list(),val:tcgLuck.get()});
+  if(bonusQuizOwner())cards.push({k:'swf',name:'Smart Watch Folder',what:'When to ask before it opens',ico:'film',kw:'smart watch folder confirmation ask prompt',pick:'swf-prompt-mode',opts:SWF_PROMPT_OPTIONS,val:swfPromptMode()});
   return cards;
 }
 function featCardsHTML(cards){
   const q=FEAT_Q.trim().toLowerCase();
   const shown=q?cards.filter(c=>(c.name+' '+c.what+' '+c.kw).toLowerCase().includes(q)):cards;
   return shown.length?shown.map(c=>{
+    if(c.pick)return `<div class="feat-card"><div class="feat-card-h">${ic(c.ico)}<h4><label for="${c.pick}">${esc(c.name)}</label></h4></div><p>${esc(c.what)}</p><div class="feat-card-acts"><select id="${c.pick}">${c.opts.map(([v,t])=>`<option value="${v}"${v===c.val?' selected':''}>${t}</option>`).join('')}</select></div></div>`;
     const isAction=!!c.btnLabel;                 // Open / Options etc. vs a real On/Off toggle
     const btnCls=isAction?'chip feat-sw feat-action':('feat-sw feat-toggle '+(c.on?'on':'off'));
     const btnInner=isAction?esc(c.btnLabel):`<span class="feat-dot" aria-hidden="true"></span><span>${c.on?'On':'Off'}</span>`;
@@ -49,19 +52,10 @@ function featCardsHTML(cards){
   }).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`;
 }
 function featuresSettings(){
-  const prompt=swfPromptMode();
-  const watchPrompt=bonusQuizOwner()?`<div class="gap"></div><section class="zone">
-    <div class="set-row">
-      <div><h3><label for="swf-prompt-mode">Smart Watch Folder confirmation</label></h3>
-        <p class="mut" id="swf-prompt-help">Choose when this browser asks before opening the folder.</p></div>
-      <select id="swf-prompt-mode" aria-describedby="swf-prompt-help">
-        ${SWF_PROMPT_OPTIONS.map(([value,label])=>`<option value="${value}"${value===prompt?' selected':''}>${label}</option>`).join('')}
-      </select>
-    </div>
-  </section>`:'';
   return `<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Turn parts of the app on or off on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
-    <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>${watchPrompt}`;
+    <div id="feat-bar">${featBarHTML()}</div><div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
 }
+document.addEventListener('change',e=>{if(e.target.id==='tcg-luck')tcgLuck.set(e.target.value);if(e.target.id==='swf-prompt-mode'){ls.set(SWF_PROMPT_KEY,e.target.value);ls.del(SWF_WARN_UNTIL_KEY)}});
 app.addEventListener('input',e=>{
   if(e.target.id!=='feat-search')return;
   FEAT_Q=e.target.value;

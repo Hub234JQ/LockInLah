@@ -3,7 +3,7 @@ const FIREBASE={apiKey:'AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc',authDomain:'rev
 const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
 const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on',SUID='amlq-sync-uid';
 /* each Google account keeps its own data: when someone else signs in on this device, or on sign-out, this device's copy is cleared (the account's copy stays in Firebase) */
-function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
+function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-|^rq-revi-private:/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
   PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{},projectDeletes:new Set()};window.SY=SY;
@@ -201,6 +201,7 @@ function syncRefresh(ch){
   if(has(quizKey()+':s')&&!S?.mode&&!['quiz','music','calc'].includes(VIEW)){const s=ls.get(quizKey()+':s',null);S=Array.isArray(s?.ids)&&s.ids.every(id=>BY[id])?s:null}
   if(has(bankKey()+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
     ls.get(bankKey()+':gen',[]).filter(usableGenerated).map(fairOptions).forEach(q=>{B.push(q);BY[q.id]=q})}
+  if(has(LAP_LINK)){lapAdopt();if(VIEW==='settings')settings()}
   if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
   if(has(THEME_KEY)||has(THEME_MODE))applyTheme();
   if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();
@@ -218,7 +219,7 @@ function syncDraw(more){
   const ch=[...all],has=k=>all.has(k),y=scrollY,at=VIEW;
   const projectChanged=has('proj')||has(TK_KEY)||ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets'));
   const dayChanged=projectChanged||has(NT_KEY)||has(OV_CLASSES_KEY)||has(OV_OFF_WKS_KEY)||has('amlq-notif-log');
-  if((has('amlq-nav-layout')||has('amlq-mobile-nav'))&&!NAV_ED.on)navRender();
+  if((has('amlq-nav-layout')||has(NAV_PARTS)||has('amlq-mobile-nav'))&&!NAV_ED.on){navRender();if(NEW_DESIGN&&areasOn()&&has(NAV_PARTS)&&(AREA_LISTS[VIEW]||VIEW==='start'))VIEW==='start'?startPage():areaPage(VIEW)}
   if(dayChanged){ntRefreshBell();if(NEW_DESIGN)ndNavCount()}
   if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();

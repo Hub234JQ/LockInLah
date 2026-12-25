@@ -383,6 +383,7 @@ function musicSourcesSettings(){
   </div>`;
 }
 function openFeatureConfigModal(kind){
+  if(kind==='areas')return homeEdit(); // look-settings.js
   closeModal();
   MODAL=document.createElement('div');MODAL.className='modal';MODAL.setAttribute('role','dialog');MODAL.setAttribute('aria-modal','true');
   if(kind==='fsync'){

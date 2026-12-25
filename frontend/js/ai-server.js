@@ -10,6 +10,7 @@
   const bases = ['http://localhost:1234/v1', 'http://127.0.0.1:1234/v1'];
   let base = bases[0];
   async function models(signal) {
+    if (window.laptopLink?.on) return window.laptopLink.models(signal); // a phone asks the laptop
     const first = base;
     let response;
     for (const url of [first, bases.find(b => b !== first)]) {

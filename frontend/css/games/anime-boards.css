@@ -137,7 +137,7 @@
 .aq-start .aq-group .field{margin:0}
 .aq-start .aq-hint{margin:6px 0 0!important;font-size:13px}
 .aq-head{display:flex;align-items:flex-start;gap:6px 14px;flex-wrap:wrap;margin-bottom:6px}.aq-head h3{margin:10px 0 0!important;flex:0 0 auto}.aq-series{flex:1 1 260px;max-width:420px}.aq-series input{width:100%}.aq-series .aq-hint{text-align:left;margin:4px 2px 0}@media(max-width:560px){.aq-series{max-width:none;flex-basis:100%}}
-.aq-levels.aq-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.aq-levels.aq-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.aq-levels.aq-type:has(:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
 .aq-type .chip{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2px;min-height:60px;padding:8px 6px;white-space:normal;text-align:center;line-height:1.2}
 .aq-type .chip small{font-size:12px;font-weight:500;opacity:.75}
 .guess-clock{display:flex;align-items:center;gap:12px;margin:12px 0;color:var(--co)}
@@ -149,7 +149,7 @@
 .aq-more{margin:12px 0 14px!important;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .aq-more summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center;gap:6px}
 .aq-more[open] summary{margin-bottom:4px}
-@media(max-width:650px){.aq-levels.aq-type{grid-template-columns:repeat(2,minmax(0,1fr))}.aq-row2{grid-template-columns:1fr;gap:10px}}
+@media(max-width:650px){.aq-levels.aq-type.aq-type{grid-template-columns:repeat(2,minmax(0,1fr))!important}.aq-type .chip:last-child:nth-child(odd){grid-column:1/-1}.aq-row2{grid-template-columns:1fr;gap:10px}}
 .auth-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:16px;max-width:820px;margin:clamp(14px,6vh,56px) auto 0}
 .auth-layout .zone{margin:0;padding:clamp(20px,4vw,26px);min-width:0;border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;gap:14px}
 .auth-body{display:flex;flex-direction:column}
@@ -618,7 +618,6 @@
 .uq-clue{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}.uq-clue span{padding:8px 14px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-weight:700;font-size:17px}
 .uq-result{text-align:center;padding:8px 0}.uq-result .big{font-size:44px;font-weight:800;line-height:1.1;margin:6px 0}.uq-result .row{justify-content:center;margin-top:14px}
 @media (prefers-reduced-motion:reduce){.uq-bar i{transition:none}}
-.uq-cover-picker summary{min-height:44px;display:list-item;cursor:pointer;padding:10px 0}
 .uq-cover-picker .field{margin-top:10px}
 .uq-cover-picker .row{margin-top:12px}
 .uq-cover-picker [role=status]:empty{display:none}

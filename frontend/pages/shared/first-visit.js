@@ -61,18 +61,15 @@ function openFolderOnboarding(userName=''){
   const bd=document.createElement('div');bd.id='ob-onboard-bd';bd.className='ov-mbd';
   const draw=async()=>{
     const pid=typeof tkPid==='function'?tkPid():'';
-    const qKey=typeof quizFolderHandleKey==='function'?quizFolderHandleKey():'';
-    const qNameKey=typeof quizFolderNameKey==='function'?quizFolderNameKey():'';
     const getH=async k=>k&&typeof lfGetHandle==='function'?await lfGetHandle(k).catch(()=>null):null;
     const swfOwner=typeof bonusVideoOwner==='function'?bonusVideoOwner():'';
-    const [fHandle,pHandle,curPHandle,qHandle,tHandle,swfLib]=await Promise.all([
-      getH('files-root'),getH('projects-root'),pid?getH('proj:'+pid):null,qKey?getH(qKey):null,getH('timetable-dir'),
+    const [fHandle,pHandle,curPHandle,tHandle,swfLib]=await Promise.all([
+      getH('files-root'),getH('projects-root'),pid?getH('proj:'+pid):null,getH('timetable-dir'),
       swfOwner&&typeof loadBonusFolders==='function'?loadBonusFolders(swfOwner).catch(()=>null):null
     ]);
     const hasFiles=!!(FX.src?.kind==='handle'||fHandle);
     const hasProj=!!(LF.projDir||pHandle);
     const hasCurP=!!curPHandle;
-    const hasQuiz=!!qHandle;
     const hasTT=!!(LF.ttDir||tHandle);
     const hasAiNotes=!!(typeof NT_AI_DIR!=='undefined'&&NT_AI_DIR)||(typeof NT_AI_DIR_NAME!=='undefined'&&!!NT_AI_DIR_NAME);
     const swfEntries=swfLib?.entries?.filter(e=>e.kind==='directory')||[];
@@ -80,7 +77,6 @@ function openFolderOnboarding(userName=''){
     const fName=FX.src?.name||fHandle?.name||'';
     const pName=LF.projName||pHandle?.name||'';
     const curPName=curPHandle?.name||'';
-    const qName=qHandle?.name||(qNameKey?ls.get(qNameKey,''):'');
     const tName=LF.ttName||tHandle?.name||'';
     const aiName=(typeof NT_AI_DIR_NAME!=='undefined'&&NT_AI_DIR_NAME)||'';
     const swfName=hasSwf?(swfEntries[0].name+(swfEntries.length>1?` (+${swfEntries.length-1})`:'')):'';
@@ -94,11 +90,10 @@ function openFolderOnboarding(userName=''){
     };
     bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:640px;max-height:90dvh;overflow-y:auto">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Link Local Folders${userName?' · '+esc(userName):''}</h3><button type="button" class="ov-mx" id="ob-x">✕</button></div>
-      ${can?`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your folders so LockInLah can open your notes, projects, quizzes, tracker, timetables, and local videos right away (everything stays on your device unless synced).</p>
+      ${can?`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your folders so LockInLah can open your notes, projects, tracker, timetables, and local videos right away (everything stays on your device unless synced).</p>
       <div class="lf-grid">
         ${row('ob-link-files','Files, Obsidian &amp; Projects','Notes (.md), PDFs, slides &amp; semester module folders',(fName||pName)?esc(fName||pName):'','📁')}
         ${pid?row('ob-link-trk','Tracker','Scans project files into Tracker tasks &amp; progress',curPName?esc(curPName):'','📋'):''}
-        ${qKey?row('ob-link-quiz','Quiz Folder','Notes &amp; slides used to generate quiz questions',qName?esc(qName):'','📖'):''}
         ${row('ob-link-tt','Timetable','Imports semester lesson-plan PDFs &amp; schedules',tName?esc(tName):'','📅')}
         ${row('ob-link-ainotes','AI Notes Sync','Auto-saves Notes locally for AI coding tools',aiName?esc(aiName)+'/MY_NOTES.md':'','🤖')}
         ${swfOwner?row('ob-link-swf','Smart Watch Folder','Local video folder for offline watching',swfName?esc(swfName):'','🎬'):''}
@@ -123,13 +118,6 @@ function openFolderOnboarding(userName=''){
       draw();
     });
     bd.querySelector('#ob-link-trk')?.addEventListener('click',async()=>{if(pid&&typeof lfLinkSingleProject==='function')await lfLinkSingleProject(pid);draw()});
-    bd.querySelector('#ob-link-quiz')?.addEventListener('click',async()=>{
-      try{
-        const dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-quiz-folder'});
-        if(dir&&qKey){await lfSaveHandle(qKey,dir);if(qNameKey)ls.set(qNameKey,dir.name)}
-      }catch{}
-      draw();
-    });
     bd.querySelector('#ob-link-tt')?.addEventListener('click',async()=>{if(typeof lfPickTimetableFolder==='function')await lfPickTimetableFolder();draw()});
     bd.querySelector('#ob-link-ainotes')?.addEventListener('click',async()=>{if(typeof ntPickAiDir==='function')await ntPickAiDir();draw()});
     bd.querySelector('#ob-link-swf')?.addEventListener('click',async()=>{

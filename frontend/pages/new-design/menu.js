@@ -18,9 +18,10 @@ function ndNav(){
   }
   /* Settings, Admin and Profile sit at the bottom */
   const top=p=>[...dest.children].find(x=>x.dataset.page===p),me=top('profile');
-  let set=top('settings');
-  if(!areasOn()&&!dest.querySelector('[data-page=settings]')){set=ndEl('button','',`<span class="nav-ic" aria-hidden="true"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON.settings}</svg></span>Settings`);set.type='button';set.dataset.page='settings';set.title='Settings'}
-  dest.append(ndEl('span','d2-gap'),...[top('admin'),set,me].filter(Boolean));
+  /* your name, with Settings, Help and Admin as small buttons beside it */
+  for(const p of ['admin','settings','help'])top(p)?.remove();
+  const tools=['settings','help','admin'].map(p=>{const b=ndEl('button','d2-tb',ic({settings:'gear',help:'help',admin:'shield'}[p])),t={settings:'Settings',help:'Help',admin:'Admin'}[p];b.type='button';b.dataset.page=p;b.title=t;b.setAttribute('aria-label',t);if(p==='admin')b.hidden=!navIsAdmin();return b}),foot=ndEl('div','d2-foot','');
+  foot.append(...[me].filter(Boolean),...tools);dest.append(ndEl('span','d2-gap'),foot);
   if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n);ndFace()}}
   ndNavCount();updateNavigation();
 }

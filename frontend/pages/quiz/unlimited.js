@@ -117,9 +117,9 @@ function unlimitedCoverFeedback(){
     ${saved?'<button class="chip" type="button" data-a="uq-cover-reset">Use original cover</button>':''}</div>`:''}`;
 }
 function unlimitedCoverPicker(){
-  return `<details class="aq-source uq-cover-picker" ${unlimitedCover.open?'open':''}>
-    <summary>Choose a cover</summary>
-    <p class="mut">Choose a MyAnimeList cover for a general-audience title. It will appear when that title comes up in Play from URL.</p>
+  return `<details class="aq-more aq-opts uq-cover-picker" ${unlimitedCover.open?'open':''}>
+    <summary><b>Choose a cover</b><span class="mut">For one title</span></summary>
+    <p class="mut">Choose a MyAnimeList cover for a general-audience title. It shows when that title comes up.</p>
     <form id="uq-cover-form">
       <label class="field">MyAnimeList title URL<input id="uq-cover-title" type="url" required maxlength="2048" autocomplete="off" value="${esc(unlimitedCover.titleUrl)}"></label>
       <label class="field">Cover image URL<input id="uq-cover-url" type="url" required maxlength="2048" autocomplete="off" value="${esc(unlimitedCover.coverUrl)}"></label>
@@ -128,7 +128,7 @@ function unlimitedCoverPicker(){
   </details>`;
 }
 async function previewUnlimitedCover(){
-  if(VIEW!=='restricted-anime'||!canOpenUnlimitedQuiz())return;
+  if(VIEW!=='guess'||!aqClueOn())return;
   clearUnlimitedCover();
   const user=SY.user,request=new AbortController();
   unlimitedCover.request=request;
@@ -162,7 +162,7 @@ async function previewUnlimitedCover(){
 }
 function saveUnlimitedCover(useDefault){
   const {preview}=unlimitedCover;
-  if(!preview||VIEW!=='restricted-anime'||!canOpenUnlimitedQuiz())return;
+  if(!preview||VIEW!=='guess'||!aqClueOn())return;
   const preferences={...ls.get(UNLIMITED_COVER_PREFS,{})};
   if(useDefault)delete preferences[preview.id];else preferences[preview.id]=preview.variant;
   ls.set(UNLIMITED_COVER_PREFS,preferences);

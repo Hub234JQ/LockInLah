@@ -1,12 +1,8 @@
+/* the two buttons above the quiz. Every kind of question is picked on the one page under them */
 function webTabs(cur){
-  /* the Character tab is now the Character question type inside Scene & Opening (with an optional anime name) */
-  const t=[['scene','guess-mode','scene','Scene & Opening','film']];
-  const out=signedOutVisitor();
-  if(canOpenUnlimitedQuiz()&&!out)t.push(['restricted','restricted-anime','','Generate quiz','dice']);
+  if(cur==='restricted')return '';
   const lb=cur==='scene'?guessBoard(guess):cur==='char'?'char':'coins';
-  const on=cur==='char'?'scene':cur;
-  return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${on===k?' on':''}" role="tab" aria-selected="${on===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${ic(icon)}${l}</button>`).join('')}</div>
-    ${cur==='restricted'?'':out?'<div class="aq-acts"><button class="chip" data-a="syncin" title="Sign in with Google for Live games, the Leaderboard and saved coins">🔑 Sign in for Live and Leaderboard</button></div>':`<div class="aq-acts"><button class="chip${cur==='live'?' on':''}" data-a="live-anime" title="Play live with friends (QR code)" ${cur==='live'?'aria-current="page"':''}>${ic('radio')}Live</button><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">${ic('trophy')}Leaderboard</button></div>`}</div>`;
+  return `<div class="aq-bar">${signedOutVisitor()?'<div class="aq-acts"><button class="chip" data-a="syncin" title="Sign in with Google for Live games, the Leaderboard and saved coins">🔑 Sign in for Live and Leaderboard</button></div>':`<div class="aq-acts"><button class="chip" data-a="live-anime" title="Play live with friends (QR code)">${ic('radio')}Live</button><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">${ic('trophy')}Leaderboard</button></div>`}</div>`;
 }
 function webQuizPage(){
   VIEW='webquiz';

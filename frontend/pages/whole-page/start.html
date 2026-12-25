@@ -44,6 +44,7 @@
   if(get('amlq-design')==='v1'||!CSS.supports('color','light-dark(red,red)')){d.dataset.design='v1';return}
   d.dataset.design='new';
   look=get('amlq-look')||get('amlq-theme-mode')||'system';d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
+  var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
   document.getElementById('font-v1').remove();
   /* the new letters take the place of the two old ones, so every page changes without touching its styles */

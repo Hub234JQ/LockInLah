@@ -59,6 +59,9 @@ const RV_CARDS={
   daily(){const d=rvTry(()=>dqMin()?dailyQuizStatus():null,null);return d?.total?{t:'Daily quiz',b:`<b class="rv-big">${d.total-d.remaining}/${d.total}</b><p class="mut">${d.remaining?'done today':'All done for today'}</p>`,go:d.remaining?rvBtn('Start','go','daily-quiz',1):''}:null},
   news(){return {t:'Singapore news',b:'<div data-rv-news><p class="mut">Getting the news…</p></div>',go:rvBtn('See all news','news')}},
   mail(){return {t:'Your Gmail',b:'<div data-rv-mail></div>'}},
+  /* these need the full Revi page. Nothing jumps there by itself: you press the button */
+  private(v){return {t:'Private chat',b:'<p class="mut">This one uses only LM Studio and stays on this device, never in your account.</p>',go:rvBtn('Open private chat','page',v,1)}},
+  draw(v){return {t:'Draw a picture',b:'<p class="mut">Revi draws on its full page.</p>',go:rvBtn('Draw it','page',v,1)}},
   setup(){return {t:'Connect an AI',b:'<p class="mut">Then I can explain topics, look at your code and answer anything else. There are free ones to pick from.</p>',go:rvBtn('Choose one','ai','',1)}}
 };
 
@@ -104,8 +107,9 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('.rv-pops [data-rv],.rv-after [data-rv]');if(!b)return;const a=b.dataset.rv,v=b.dataset.v;
   if(a==='x'){const n=+b.closest('.rv-pop').dataset.n;RVC.cards=RVC.cards.filter((_,i)=>i!==n);RVC.shown=RVC.cards;b.closest('.rv-pop').remove();document.querySelectorAll('.rv-pop').forEach((p,i)=>p.dataset.n=i);if(!RVC.cards.length)document.getElementById('rv-pops')?.remove()}
   else if(a==='go')rvAway(()=>openNavPage(v));
-  else if(a==='news')rvAway(()=>{ls.set('rq-read-tab','news');openNavPage('read')});
+  else if(a==='news')rvAway(()=>{ls.set('rq-news-tab','news');openNavPage('news')});
   else if(a==='play')rvAway(()=>{const t=ndEl('button');t.dataset.a=v;t.hidden=true;app.append(t);t.click();t.remove()});
+  else if(a==='page'){const t=document.getElementById('askin');if(t){t.value='';t.style.height=''}RVC.cards=[];rvPlace();openReviPage(false,v)}
   else if(a==='ai')rvAway(()=>{SETTAB='ai';settings();scrollTo(0,0)});
   else if(a==='practise')rvAway(()=>ndPractise(ndQuestions()));
   else if(a==='weak'){const k=new Set(rvScore().weak.slice(0,3).map(t=>t.k));rvAway(()=>{const l=ndQuestions().filter(q=>k.has(q.l));ndPractise([...l.filter(q=>P[q.id]?.r==='w'),...l.filter(q=>!P[q.id]?.r)],10)})}
@@ -124,7 +128,7 @@ function rvUse(q,about){RVC.last1=q.id;RVC.q={id:q.id,ord:shuffle(q.o.map((_,i)=
 /* ---------- answers it can give by itself ---------- */
 const RV_DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 /* the pages by name, so "open timetable" works */
-const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',dance:'dance',badminton:'courts',court:'courts',courts:'courts',activesg:'courts','ai story':'story',story:'story',stories:'story','ice breaker':'ice-breaker',icebreaker:'ice-breaker','dance tracker':'dance',bible:'read','bible reading':'read',devotion:'read','daily read':'read','anime list':'anime-list',myanimelist:'anime-list',kitsu:'anime-list',karaoke:'karaoke',games:'fun',vault:'files'};
+const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',dance:'dance',badminton:'courts',court:'courts',courts:'courts',activesg:'courts','ai story':'story',story:'story',stories:'story','ice breaker':'ice-breaker',icebreaker:'ice-breaker','dance tracker':'dance',bible:'read','bible reading':'read',devotion:'read','daily read':'read','singapore news':'news',headlines:'news','anime list':'anime-list',myanimelist:'anime-list',kitsu:'anime-list',karaoke:'karaoke',games:'fun',vault:'files'};
 function rvPage(want){
   const w=want.replace(/^(?:the|my) /,'').replace(/ (?:page|tab|screen)$/,''),all=navAddablePages();
   if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];
@@ -159,6 +163,7 @@ const rvNewsSay=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),
 function rvKnow(typed){
   const t=rvPlain(typed),onQ=!!ASKQ?.q,mine='From your timetable';let m;
   if(!t||typed.length>160)return null;
+  const kept=window.reviMemory?.told(typed);if(kept)return {say:kept.replace('Press the ring at the top to delete one.','You can delete one on Revi’s page: press the ring at the top.')};
   /* timer */
   if((m=t.match(/^(?:(?:start|set|begin|run|make|give me) )?(?:an? |the |my )?(?:(\d{1,3}) ?(?:min|mins|minute|minutes|m) )?(?:study |focus |countdown )?timer(?: (?:for |to |of )?(\d{1,3}) ?(min|mins|minute|minutes|m|hour|hours|hr|h)?)?$/))&&(m[1]||m[2]||/^(start|set|begin|timer|run)/.test(t))){
     const n=+(m[1]||m[2]||0)*(/^h/.test(m[3]||'')?60:1);if(n>360)return {say:'The timer goes up to 6 hours.',cards:['timer']};

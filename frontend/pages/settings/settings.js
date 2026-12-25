@@ -1,6 +1,6 @@
 function settingsProvider(){
   const current=provNow();
-  const shown=p=>p==='lmstudio'?LMS_OK:!!PROVS[p]?.key&&!PROVS[p].hidden;
+  const shown=p=>p==='lmstudio'?lmsHere():!!PROVS[p]?.key&&!PROVS[p].hidden;
   return shown(SETP)?SETP:shown(current)?current:'gemini';
 }
 const folderSyncOn=()=>ls.get('amlq-folder-sync-on',true)!==false;
@@ -61,12 +61,12 @@ function connectionsSettingsHTML(){
     </div>
   </section>`;
 }
-function settings(){VIEW='settings';RV=null;const g={look:designSettingsHTML()+appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
-    <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
+function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSettingsHTML():designSettingsHTML()+appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while. Keep means until you delete them.</p></div>
+    <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div><div class="row" style="margin-top:12px"><button type="button" class="btn alt" data-a="revi-mem">What Revi remembers</button></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],lms=pv==='lmstudio',key=lms?'':ls.get(P_.key,''),spare=cur==='lmstudio'?provChain()[0]:'';
-      const provList=[...(LMS_OK?[['lmstudio',PROVS.lmstudio]]:[]),...Object.entries(PROVS).filter(([k,v])=>!v.hidden)];
-      const providerCard=([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?'Free · this laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`};
+      const provList=[...(lmsHere()?[['lmstudio',PROVS.lmstudio]]:[]),...Object.entries(PROVS).filter(([k,v])=>!v.hidden)];
+      const providerCard=([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?LMS_OK?'Free · this laptop':'Free · your laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`};
       const paid=provList.filter(([,v])=>!v.local&&!v.free);
       const primary=provList.filter(([,v])=>v.local||v.free);
       h+=`<div class="gap"></div><section class="zone ai-set"><h3 id="ai-today-title" style="margin:0">AI</h3><p class="ai-sub">${aiTodayLine()}</p>
@@ -79,7 +79,7 @@ function settings(){VIEW='settings';RV=null;const g={look:designSettingsHTML()+a
       else h+=`<p class="ai-steps">Get a key at <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a>${P_.free?'':' (add some credits)'}, then paste it here.</p>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 240px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`</div>`;
-      h+=`<p class="mut ai-msg" id="gmsg" style="margin-top:8px">${esc(GMSG)}</p>`;
+      h+=lapHintHTML()+`<p class="mut ai-msg" id="gmsg" style="margin-top:8px">${esc(GMSG)}</p>`;
       const mAI=mgVoiceAI(),hasG=!!ls.get(GKEY,''),hasOR=!!ls.get(PROVS.openrouter.key,'');
       h+=`<div class="ai-voice"><div><b>Manga voice-over</b><small>${mAI==='lmstudio'?'LM Studio reads the page with Gemma 3 12B when available or your selected vision model. Your browser speaks the dialogue.':mAI==='openrouter'?(hasOR?'OpenRouter reads the page, your browser speaks it.':'Save an OpenRouter key first.'):(hasG?'Gemini reads and speaks the page.':'Save a Gemini key first.')}</small></div>
         <select id="mg-voice-provider" aria-label="Manga voice-over provider">${[...(LMS_OK?[['lmstudio','LM Studio']]:[]),['gemini','Gemini'],['openrouter','OpenRouter']].map(([v,l])=>`<option value="${v}"${mAI===v?' selected':''}>${l}</option>`).join('')}</select></div></section>`;
@@ -131,11 +131,6 @@ function settings(){VIEW='settings';RV=null;const g={look:designSettingsHTML()+a
   if(SETTAB==='notifications')SETTAB='features';
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}</div>`+g[SETTAB];
-  const watchPrompt=app.querySelector('#swf-prompt-mode');
-  if(watchPrompt)watchPrompt.onchange=()=>{
-    ls.set(SWF_PROMPT_KEY,watchPrompt.value);
-    ls.del(SWF_WARN_UNTIL_KEY);
-  };
   const hosted=app.querySelector('#aw-downloader-settings');
   if(hosted)awBindHostedSettings(hosted);
   const connection=app.querySelector('#ggg-connection-settings');

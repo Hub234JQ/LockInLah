@@ -105,12 +105,12 @@ function chatUI(){
     });
     pan.querySelector('#chstyb').addEventListener('click',()=>{const b=pan.querySelector('#chsty');b.hidden=!b.hidden;pan.querySelector('#chstyb').classList.toggle('on',!b.hidden);if(!b.hidden)ansUI()});
     pan.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>openSub(b.dataset.sub)));
-    pan.querySelector('#chatt').addEventListener('click',()=>pan.querySelector('#chfile').click());
+    pan.querySelector('#chatt').addEventListener('click',()=>{if(rvOn()&&FOLDER_OK)rvClip();else pan.querySelector('#chfile').click()});
     pan.querySelector('#chfile').addEventListener('change',e=>{chAttAdd([...e.target.files]);e.target.value=''});
     pan.querySelector('#askin').addEventListener('paste',e=>{const d=e.clipboardData,fs=[...(d?.files||[])];if(fs.length&&!d.types.includes('text/plain')){e.preventDefault();chAttAdd(fs)}});
     pan.addEventListener('dragover',e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();pan.classList.add('chdrop')}});
     pan.addEventListener('dragleave',e=>{if(!pan.contains(e.relatedTarget))pan.classList.remove('chdrop')});
-    pan.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.preventDefault();pan.classList.remove('chdrop');chAttAdd([...e.dataTransfer.files])}});
+    pan.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.preventDefault();pan.classList.remove('chdrop');chDrop(e.dataTransfer)}});
     pan.querySelector('#chatts').addEventListener('click',e=>{const x=e.target.closest('[data-att-x]');if(x){CH_ATT.splice(+x.dataset.attX,1);CH_ATT_MSG='';chAttDraw()}});
     pan.querySelector('#chsend').addEventListener('click',()=>{ask();const t=document.getElementById('askin');if(t&&!PHONE())t.focus({preventScroll:true})});
     {const bar=pan.querySelector('#chdel'),txt=pan.querySelector('#chdeltxt'),yes=pan.querySelector('#chdelyes');
@@ -445,6 +445,10 @@ function updateChatJump(){
   jump.style.setProperty('--chat-footer',below+'px');
   jump.hidden=!body.clientHeight||body.scrollHeight-body.clientHeight-body.scrollTop<=8;
 }
+/* your question goes to the top and the answer grows under it, until you scroll yourself */
+let CHAT_FOLLOW=false;
+const chatFollow=()=>{if(CHAT_FOLLOW&&rvOn())rvToLast()};
+for(const type of ['wheel','touchmove'])document.addEventListener(type,e=>{if(e.target.closest?.('#chatbody'))CHAT_FOLLOW=false},{passive:true});
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;const cb=document.getElementById('chatbody'),st=cb.scrollTop;box.innerHTML='';
   const messages=combinedChat();
   const suggestions=document.getElementById('ch-prompts');
@@ -478,11 +482,14 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
   cb.scrollTop=st;updateChatJump();if(rvOn())rvDrawn();
 }
 const ANSKEY='amlq-ansstyle';
+const ANS_LEN={steps:'The student chose “Step by step”: explain in short numbered steps, one small action in each, with the actual values.',full:'The student chose “Full”: give the answer first, then the reasons and one worked example. Keep the words plain.'};
+const ansLen=()=>{const l=ls.get(ANSKEY,{})?.len;return Object.hasOwn(ANS_LEN,l||'')?l:''};
+const ansSave=part=>ls.set(ANSKEY,{own:ansGet(),len:ansLen(),...part});
 const ansGet=()=>{const own=ls.get(ANSKEY,{})?.own;return typeof own==='string'?own.slice(0,600):''};
 function ansFmt(reveal){
   const own=ansGet().trim();
   return [
-    'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
+    ANS_LEN[ansLen()]||'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
     'For a specific yes/no question, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
     'When the student asks where a value came from or why an output is right, trace the relevant operation using the actual values shown (for example, 4 × 4 → 16). Keep a focused trace short.',
     'Expand only when asked for detail, steps, or a walkthrough. In a code walkthrough, go line by line. Use short action bullets, show what gets kept, skipped or changed, and write the resulting value. For an array slice, identify the selected row and column indices, then pull the selected values from each row and show the final array in a code block if the answer is revealed. Skip basic programming terms that do not help explain the result.',
@@ -493,8 +500,9 @@ function ansFmt(reveal){
 }
 function ansUI(){
   const box=document.getElementById('chsty');if(!box)return;
+  if(rvOn())return rvStyle(box);
   box.innerHTML='<p class="chsl">Short by default. Ask for a line-by-line walkthrough when you need one.</p><label class="chsl" for="ansown">Extra instructions (optional)</label><textarea id="ansown" rows="2" maxlength="600" placeholder="Example: Use small numbers when tracing code">'+esc(ansGet())+'</textarea>';
-  box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
+  box.querySelector('#ansown').addEventListener('input',e=>ansSave({own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
 const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Cam',fog:'Anime Cam (Fog Mirror)',booth:'Photo Booth',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
@@ -504,7 +512,7 @@ function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^d
 function appGuideCtx(){
   const strip=t=>stripHtml(t);
   const guide=(typeof HELP_GUIDE!=='undefined'?HELP_GUIDE:[]).map(([,title,steps])=>'- '+title+': '+steps.map(strip).join(' ')).join('\n');
-  const news=(typeof CHANGES!=='undefined'?CHANGES.slice(0,3):[]).map(c=>'v'+c.v+': '+c.items.map(x=>Array.isArray(x)?x[0]:x).join('; ')).join('\n');
+  const news=(typeof WHATS_NEW!=='undefined'?WHATS_NEW.slice(0,5):[]).map(u=>u.d+' (update '+u.n+'): '+u.items.map(x=>NEW_KIND[x[0]]+': '+x[2]+'. '+x[3]+(x[4]?' ('+x[4]+')':'')).join('; ')).join('\n');
   const labs=(typeof LABS!=='undefined'?LABS:[]).map(([k,n])=>k+' '+n).join(', ');
   let prog='';try{const all=count(B.filter(q=>!q.g).map(q=>q.id));prog='Quiz progress in this project (saved on this device): '+(all.c+all.w)+' of '+all.t+' questions tried, '+all.c+' right, '+all.w+' wrong.'+LABS.map(([k])=>{const x=count(B.filter(q=>q.l===k&&!q.g).map(q=>q.id));return x.c+x.w?' '+k+': '+x.c+' right, '+x.w+' wrong of '+x.t+'.':''}).join('')}catch(e){}
   let notesTxt='';try{if(typeof ntLoad==='function'){const list=ntLoad().slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.createdAt||0)-(a.createdAt||0)).slice(0,20);if(list.length)notesTxt='\nUser\'s saved Notes (My Note — you can read, summarize, and help with these):\n'+list.map(n=>`- [${n.done?'Done':'Pending'}] ${n.text}${n.day?' ('+n.day+(n.time?' '+n.time:'')+')':''}${n.desc?'\n  '+n.desc.replace(/\n+/g,'\n  '):''}`).join('\n').slice(0,4000)}}catch(e){}
@@ -514,7 +522,7 @@ function appGuideCtx(){
     +guide+(news?'\nRecent changes:\n'+news:'')+notesTxt+(TK_GUIDE_TXT&&!ASKQ?.tk?'\nTracker guide:\n'+TK_GUIDE_TXT.slice(0,2500):'');
 }
 /* Revi attachments: kept in memory only. The saved chat keeps just the file names. */
-let CH_ATT=[],CH_ATT_MSG='',CH_LINK=false;const ATT_MEM=new Map(),ATT_MAX_IMG=4,ATT_MAX_TXT=15000;
+let CH_ATT=[],CH_ATT_MSG='',CH_LINK=false,FOLDER_AT=0;const ATT_MEM=new Map(),ATT_MAX_IMG=4,ATT_MAX_TXT=15000;
 const ATT_TEXT=/\.(txt|md|csv|json|py|ipynb|js|ts|jsx|tsx|html|css|java|c|cpp|h|cs|sql|r|xml|ya?ml|log)$/i;
 async function chImg(f){
   const bmp=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
@@ -526,6 +534,53 @@ async function chFileText(f){
   if(/\.ipynb$/.test(n)){try{t=JSON.parse(t).cells.map(c=>[].concat(c.source).join('')).join('\n\n')}catch(e){}}
   t=String(t).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
   return {kind:'file',name:f.name,text:t.slice(0,ATT_MAX_TXT),cut:t.length>ATT_MAX_TXT};
+}
+/* A folder: its file list and the text of its readable files stay in memory. Each question gets only the parts that fit it. */
+const FOLDER_OK='webkitdirectory' in HTMLInputElement.prototype,FOLDER_BYTES=2*1024**3,FOLDER_FILES=60,FOLDER_TEXT=60000;
+const chSize=n=>n>=1024**3?(n/1024**3).toFixed(1)+' GB':n>=1048576?(n/1048576).toFixed(n<10485760?1:0)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function chFolder(files,name){
+  CH_ATT_MSG='';
+  const all=files.map(f=>({f,path:(f._path||f.webkitRelativePath||f.name).split('/').slice(1).join('/')||f.name})).filter(x=>!/(^|\/)(\.[^/]*|node_modules|__pycache__)(\/|$)/.test(x.path)),size=all.reduce((n,x)=>n+x.f.size,0);
+  const stop=t=>{CH_ATT_MSG=t;chAttDraw()};
+  if(!all.length)return stop(`“${name}” has no files to read.`);
+  if(size>FOLDER_BYTES)return stop(`“${name}” is ${chSize(size)}. Revi can open a folder up to 2 GB, so choose a smaller folder inside it.`);
+  const can=all.filter(x=>x.f.size&&x.f.size<26214400&&(/\.(pdf|docx|pptx)$/i.test(x.path)||ATT_TEXT.test(x.path))).sort((a,b)=>a.path.split('/').length-b.path.split('/').length||a.path.localeCompare(b.path,undefined,{numeric:true}));
+  if(!can.length)return stop(`“${name}” (${chSize(size)}) has no notes, PDF, Word, PowerPoint or code files to read.`);
+  CH_ATT=CH_ATT.filter(a=>a.kind!=='folder'&&!a.folder);
+  const a={kind:'busy',folder:true,name},list=can.slice(0,FOLDER_FILES),docs=[];CH_ATT.push(a);
+  for(const [i,x] of list.entries()){
+    if(!CH_ATT.includes(a))return;a.name=`${name}: ${i+1} of ${list.length}`;chAttDraw();
+    try{const n=x.path.toLowerCase();let t=/\.pdf$/.test(n)?await readPdf(x.f):/\.(docx|pptx)$/.test(n)?await readOffice(x.f):await x.f.text();if(/\.ipynb$/.test(n))t=JSON.parse(t).cells.map(c=>[].concat(c.source).join('')).join('\n\n');t=String(t).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();if(t)docs.push({path:x.path,text:t.slice(0,FOLDER_TEXT)})}catch{}
+    await new Promise(r=>setTimeout(r));
+  }
+  const at=CH_ATT.indexOf(a);if(at<0)return;
+  if(!docs.length){CH_ATT.splice(at,1);return stop(`No text was found in “${name}”. Its files may be scanned pictures.`)}
+  CH_ATT.splice(at,1,{kind:'folder',name,docs,paths:all.map(x=>x.path),note:`${all.length} file${all.length===1?'':'s'}, ${chSize(size)}. Read ${docs.length}${docs.length<all.length?' of them':''}.`});
+  chAttDraw();document.getElementById('askin')?.focus({preventScroll:true});
+}
+/* the file list, then the pieces that share the most words with the question. Nothing fits: the start of every file */
+function chFolderText(a,q,room){
+  const names=a.paths.slice(0,150).join('\n').slice(0,Math.min(2500,room*.2)),stop=/^(the|and|for|with|what|which|from|this|that|have|does|about|folder|file|files|please|explain|show|tell|give|how|why|are|is|in|of|to|me|my|can|you|all|summari[sz]e|summary)$/;
+  const words=[...new Set(String(q||'').toLowerCase().match(/[\p{L}\p{N}_]{2,}/gu)||[])].filter(w=>!stop.test(w)),parts=[];
+  for(const d of a.docs)for(let i=0;i<d.text.length;i+=900)parts.push({d,i,t:d.text.slice(i,i+1000)});
+  const low=parts.map(p=>p.t.toLowerCase()),worth=words.map(w=>Math.log(1+parts.length/(1+low.filter(t=>t.includes(w)).length)));
+  parts.forEach((p,k)=>{const n=p.d.path.toLowerCase();p.s=words.reduce((s,w,j)=>s+(low[k].includes(w)?worth[j]*(1+Math.min(3,low[k].split(w).length-2)*.2):0)+(n.includes(w)?worth[j]*1.5:0),0)});
+  let pick=parts.filter(p=>p.s>0).sort((x,y)=>y.s-x.s),left=room-names.length,out=[];
+  if(!pick.length){const each=Math.max(300,Math.floor(left/a.docs.length)-60);pick=a.docs.map(d=>({d,i:0,t:d.text.slice(0,each)}))}
+  for(const p of pick){const n=p.t.length+p.d.path.length+12;if(n>left){if(out.length)break;p.t=p.t.slice(0,left-60)}out.push(p);left-=n}
+  out.sort((x,y)=>a.docs.indexOf(x.d)-a.docs.indexOf(y.d)||x.i-y.i);
+  return `\n\n[Attached folder: ${a.name} (${a.note})]\nFiles:\n${names}\n\nParts that fit the question:\n${out.map(p=>`--- ${p.d.path}\n${p.t}`).join('\n')}\n[End of folder. Name the file you used.]`;
+}
+/* files or a whole folder dropped on the chat */
+async function chDrop(dt){
+  const files=[...dt.files],entries=[...(dt.items||[])].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),dirs=entries.filter(e=>e.isDirectory);
+  if(!dirs.length)return chAttAdd(files);
+  const got=[],walk=async(e,path)=>{
+    if(got.length>4000)return;
+    if(e.isFile){const f=await new Promise(r=>e.file(r,()=>r(null)));if(f){f._path=path+f.name;got.push(f)}return}
+    const rd=e.createReader();for(;;){const some=await new Promise(r=>rd.readEntries(r,()=>r([])));if(!some.length)break;for(const x of some)await walk(x,path+e.name+'/')}
+  };
+  await walk(dirs[0],'');const loose=files.filter(f=>!dirs.some(d=>d.name===f.name));if(loose.length)await chAttAdd(loose);return chFolder(got,dirs[0].name);
 }
 async function chAttAdd(files){
   CH_ATT_MSG='';
@@ -545,7 +600,7 @@ async function chAttAdd(files){
 function chAttDraw(){
   const box=document.getElementById('chatts');if(!box)return;
   CH_LINK=/https?:\/\/\S/.test(document.getElementById('askin')?.value||'');
-  box.innerHTML=CH_ATT.map((a,i)=>`<span class="chatt-item${a.kind==='busy'?' busy':''}">${a.kind==='image'?`<img src="${a.url}" alt="">`:`<span class="chatt-ic">${ic(a.kind==='busy'?'clip':'file')}</span>`}<span class="chatt-nm" title="${esc(a.name)}">${esc(a.kind==='busy'?'Reading '+a.name+'…':a.name)}${a.cut?'<small>first 15,000 characters</small>':''}</span>${a.kind==='busy'?'':`<button type="button" data-att-x="${i}" aria-label="Remove ${esc(a.name)}" title="Remove">✕</button>`}</span>`).join('')
+  box.innerHTML=CH_ATT.map((a,i)=>`<span class="chatt-item${a.kind==='busy'?' busy':''}${a.kind==='folder'?' chatt-dir':''}">${a.kind==='image'?`<img src="${a.url}" alt="">`:`<span class="chatt-ic">${ic(a.kind==='folder'||a.folder?'folder':a.kind==='busy'?'clip':'file')}</span>`}<span class="chatt-nm" title="${esc(a.name)}">${esc(a.kind==='busy'?'Reading '+a.name+'…':a.name)}${a.cut?'<small>first 15,000 characters</small>':a.note?`<small>${esc(a.note)}</small>`:''}</span>${a.kind==='busy'&&!a.folder?'':`<button type="button" data-att-x="${i}" aria-label="Remove ${esc(a.name)}" title="Remove">✕</button>`}</span>`).join('')
     +(CH_ATT_MSG?`<p class="chatt-msg">${esc(CH_ATT_MSG)}</p>`:'')+(CH_LINK?'<p class="chatt-msg">Revi will read this page (public pages only, not ones behind a login).</p>':'');
   box.hidden=!box.innerHTML;
 }
@@ -575,23 +630,27 @@ async function ask(spokenText){
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
   if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
     if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
+    if(rvOn()&&!voice)return rvShow(['draw',typed]);
     if(t)t.value='';
     openReviPage(false,typed);
     return;
   }
   /* New design: what the app already knows is answered at once, without AI */
-  if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!window.reviInSession?.()&&rvAnswer(typed))return;
+  if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
-  if(window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.()){
+  /* everything is answered here. Only these need the private chat on the full page */
+  if(window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)){
+    if(rvOn()&&!voice)return rvShow(['private',typed]);
     if(t)t.value='';
     openReviPage(false,typed);
     return;
   }
-  const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),noPics=model.prov==='claudeai'&&pics.length;
-  const text=(typed||(pics.length?'What does this show? Explain it simply.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
+  const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),folder=att.find(a=>a.kind==='folder'),noPics=model.prov==='claudeai'&&pics.length;
+  const text=(typed||(pics.length?'What does this show? Explain it simply.':folder?'What is in this folder? Summarise the key points I need to know.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
   const media=noPics?[]:pics.map(a=>({mime:a.mime,data:a.data}));
-  const attText=docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
-  if(!voice){CH_ATT=[];CH_ATT_MSG='';chAttDraw()}
+  if(folder&&FOLDER_AT)ATT_MEM.delete(FOLDER_AT); // only the newest question carries parts of the folder
+  const attText=(folder?chFolderText(folder,typed,model.prov==='lmstudio'?9000:36000):'')+docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
+  if(!voice){CH_ATT=folder?[folder]:[];CH_ATT_MSG='';chAttDraw()} // a folder stays for the next question until it is taken off
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
   const codeCtx=tk?tkCodeCtx(tk.pid,typed):'';
   const needGuide=!codeCtx&&/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed);
@@ -611,32 +670,32 @@ async function ask(spokenText){
   const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
   /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
   const ctx=askBase(intro,reveal,q,topicNote);
-  const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk?rvContext(typed):'');
+  const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk?rvContext(typed):'')+(window.reviMemory?.about(typed)||'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
-  if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
+  if(attText)ATT_MEM.set(userMessage.time,attText);if(folder)FOLDER_AT=userMessage.time;chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(SAMPLE?.prov==='lmstudio'?-3:-10); // the laptop's AI needs seconds to read a long history
   while(history[0]?.role==='assistant')history.shift();
   const arr=history.map((m,i)=>{
     const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
     const c=(m.extra?m.extra+'\n\nQuestion: ':'')+rawContent+(ATT_MEM.get(m.time)||'');
     return {role:m.role,content:(i===0?ctx+'\n\n':'')+(i===history.length-1&&now?now.trim()+'\n\n':'')+(i===0||i===history.length-1?'Student asks: ':'')+c}});
-  const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
+  const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;CHAT_FOLLOW=true;drawChat();chatFollow();
   const links=[...new Set(typed.match(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g)||[])].slice(0,3);
   if(links.length){const pages=await Promise.all(links.map(readLink));
     const add=links.map((u,i)=>pages[i]?'\n\n[Web page: '+u+']\n'+pages[i]:'\n\n[Web page: '+u+' could not be read (it may need a login or block readers).]').join('');
     ATT_MEM.set(userMessage.time,(ATT_MEM.get(userMessage.time)||'')+add);const last=arr[arr.length-1];if(last&&last.role==='user')last.content+=add}
-  const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),PROVS[model.prov]?.local?180:45,curModel);drawChat();
+  const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),PROVS[model.prov]?.local?180:45,curModel);drawChat();chatFollow();
   /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
   let fact=null;
   if(!q&&!tk&&!att.length&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];fact=sure?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user')last.content+=sure?'\n\n(Worked out by the app and correct: '+sure+' Give this result.)':aiFacts.tell(fact)}
   const reviForce=ASK_BIG,reviSize=reviForce?12:window.reviModels?.task(typed,history.at(-3)?.content,!!(att.length||links.length||codeCtx));ASK_BIG=false;
-  try{const res=await model(arr,{cache:false,modelTier:'quick',reviSize,reviForce,media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;if(res.reviBigger)a.bigger=1;fact=fact&&aiFacts.source(fact,a.content);}
-  catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
+  try{const res=await model(arr,{cache:false,modelTier:'quick',reviSize,reviForce,media,temperature:.3,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);chatFollow();updateChatJump()}}});a.content=res.text||a.content;if(res.reviBigger)a.bigger=1;fact=fact&&aiFacts.source(fact,a.content);}
+  catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&!PROVS[model.prov]?.local&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
   if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from Wikipedia: ':'from your notes: ')+fact.title:'');
   if(SY.user?.uid!==userId)return;
   chatSave(chat,projectKey);
   if(KEY===projectKey&&CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
-  drawChat();
+  drawChat();chatFollow();CHAT_FOLLOW=false;updateChatJump();
   if(!a.err)return a.content;
 }

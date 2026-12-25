@@ -14,33 +14,31 @@ window.reviArt = (() => {
     const match = q.match(/^(?:(?:generate|create|make|render|draw|paint)(?: me)? (?:an? |the )?(?:image|picture|illustration|painting|photo|drawing|artwork)(?: (?:of|showing|depicting|for))?|(?:draw|paint)(?: me)?)(?:[\s,:]+(.*)|[?.!]*)$/is);
     return match ? (match[1] || '').trim().replace(/\?$/,'') : null;
   }
-  const setup = () => `<details class="noe-more" id="noe-art"><summary>Image generation · ComfyUI</summary>
-    <p>Draw with an SDXL checkpoint on this computer. ComfyUI keeps prompts and output files locally, even in temporary chat.</p>
-    <p><a href="docs/local-setup.html#revi-art" target="_blank" rel="noopener">Windows setup guide</a></p>
-    <button type="button" class="noe-chip" id="art-find">Find checkpoints</button>
-    <label for="art-model">SDXL checkpoint</label>
-    <select id="art-model"></select><p role="status" id="art-status"></p>
-    <small>Try “Generate an image of Tokyo at night”.</small></details>`;
+  const setup = () => `<details class="noe-more" id="noe-art"><summary>Drawing with ComfyUI</summary>
+    <div class="noe-opt"><label for="art-model">Model</label><select id="art-model"></select></div>
+    <div class="noe-opt"><span>Models on this computer</span><button type="button" class="noe-chip" id="art-find">Find</button></div>
+    <p class="noe-note" role="status" id="art-status"></p>
+    <p class="noe-note">Type “Generate an image of Tokyo at night”. ComfyUI draws it here with an SDXL model and keeps the words and pictures on this computer, also in a temporary chat. <a href="docs/local-setup.html#revi-art" target="_blank" rel="noopener">How to set it up on Windows</a></p></details>`;
   function bind(root, bridge) {
     const find=root.querySelector('#art-find'), select=root.querySelector('#art-model'), status=root.querySelector('#art-status');
     const show = names => {
       const current=model();
-      select.replaceChildren(new Option('Choose a checkpoint',''), ...names.map(n=>new Option(n,n)));
+      select.replaceChildren(new Option('Choose a model',''), ...names.map(n=>new Option(n,n)));
       select.value=names.includes(current)?current:'';
     };
     show(model()?[model()]:[]);
     select.onchange=()=>{
       if (select.value) localStorage.setItem(key,select.value); else localStorage.removeItem(key);
-      status.textContent=select.value?'Selected for Revi on this device.':'Choose an SDXL checkpoint.';
+      status.textContent=select.value?'Selected for Revi on this device.':'Choose a model.';
     };
     find.onclick=async()=>{
-      find.disabled=true; status.textContent='Checking port 8188…';
+      find.disabled=true; status.textContent='Looking for ComfyUI…';
       try {
         const names=await bridge.artModels();
         if(names.length===1) localStorage.setItem(key,names[0]);
         show(names);
         if(!select.value) localStorage.removeItem(key);
-        status.textContent=names.length===1?'Connected. '+names[0]+' is ready for Revi.':names.length?'Connected. Select an SDXL model.':'Connected. Add a .safetensors checkpoint and check again.';
+        status.textContent=names.length===1?'Connected. '+names[0]+' is ready for Revi.':names.length?'Connected. Choose a model.':'Connected. Add an SDXL model (.safetensors), then press Find again.';
       } catch {
         status.textContent='Cannot reach ComfyUI. Check port 8188, browser local network permission and the allowed origin '+location.origin+'.';
       } finally {find.disabled=false;}

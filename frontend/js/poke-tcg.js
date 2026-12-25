@@ -1,7 +1,20 @@
 /* LockInLah — Pocket TCG: Authentic TCG Pack Opener, Evolution & Trainer Battle (Mobile & Desktop) */
 (function () {
   const STORE_KEY = 'amlq-tcg-v2';
-  const PACK_COST = 100; // coins to open one booster pack
+  /* How lucky a pack is. Normal has the odds of a real booster pack; the others cost more and give better cards more often.
+     "better" is how many times more often the bonus slot is a secret card. Admins open packs for free. */
+  const LUCK_KEY = 'amlq-tcg-luck';
+  const LUCK = [
+    { name: 'Normal', cost: 100, ex: 0.135, sir: 0.031, gold: 0.0185, better: 1, god: 0.0005 },
+    { name: 'Lucky', cost: 250, ex: 0.38, sir: 0.09, gold: 0.05, better: 2.5, god: 0.002 },
+    { name: 'Super lucky', cost: 500, ex: 0.6, sir: 0.25, gold: 0.15, better: 5, god: 0.01 }
+  ];
+  const luckNo = () => { let v = 0; try { v = +JSON.parse(localStorage.getItem(LUCK_KEY)); } catch {} return LUCK[v] ? v : 0; };
+  const luck = () => LUCK[luckNo()];
+  const pct = n => +(n * 100).toFixed(2) + '%', oneIn = n => n >= 0.995 ? 'every pack' : '1 in ' + Math.round(1 / n);
+  const hitChance = l => Math.min(1, l.ex + l.sir + l.gold);
+  /* what the last card of a pack is */
+  const hitKind = (l, roll = Math.random()) => roll < l.gold ? 'gold' : roll < l.gold + l.sir ? 'sir' : roll < l.gold + l.sir + l.ex || hitChance(l) >= 0.995 ? 'ex' : 'rest';
   const ART_URL = dex => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dex}.png`;
 
   const TYPES = {
@@ -270,7 +283,8 @@
         activeBinderId,
         starter: Number(raw.starter) || 0,
         wins: Number(raw.wins) || 0,
-        packs: Number(raw.packs) || 0
+        packs: Number(raw.packs) || 0,
+        gift: raw.gift && typeof raw.gift === 'object' ? raw.gift : {}
       };
     } catch {
       const def = DEFAULT_DECK.slice();
@@ -531,7 +545,10 @@
       .ptcg-pack>b{font-size:14.5px;line-height:1.2;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.5)}
       .ptcg-pack>small{font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6)}
       .ptcg-page .ptcg-more{justify-self:center}
-      .ptcg-rates summary{cursor:pointer;font-size:13px;color:var(--mut)}.ptcg-rates p{margin:6px 0 0;font-size:13px}
+      .ptcg-rates summary{cursor:pointer;font-size:15px;font-weight:600;padding:12px 0}.ptcg-rates p{margin:10px 0 0;font-size:14px}
+      .ptcg-odds{width:100%;max-width:640px;border-collapse:collapse;font-size:15px}.ptcg-odds th,.ptcg-odds td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;font-weight:500;vertical-align:top}.ptcg-odds tbody th,.ptcg-odds thead th:first-child{text-align:left;padding-left:0}.ptcg-odds thead th{font-weight:700}.ptcg-odds small{display:block;color:var(--mut);font-size:13px}.ptcg-odds .on{background:var(--zone)}
+      .ptcg-luck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:560px}.ptcg-luck .chip{display:grid;gap:1px;justify-items:center;align-content:start;min-height:78px;padding:10px 6px;border-radius:10px;white-space:normal;text-align:center;line-height:1.25}.ptcg-luck b{font-size:15px}.ptcg-luck small{font-size:13px;opacity:.85}.ptcg-luck span{margin-top:3px;font-size:14px;font-weight:600}
+      .ptcg-page .ptcg-luck .chip{border:1px solid #ffffff59!important;background:none!important;color:#fff!important}.ptcg-page .ptcg-luck .chip:hover{border-color:#fff!important}.ptcg-page .ptcg-luck .chip.on{background:#fff!important;color:#171717!important;border-color:#fff!important}.ptcg-stage-box>.mut{color:#d6d6d6}
       .ptcg-mat{grid-template-columns:minmax(0,1fr)}
       .ptcg-turn{display:flex;align-items:baseline;gap:8px;font-size:12.5px;color:#cbd5e1;white-space:nowrap}
       .ptcg-turn b{font-size:15px;color:#f1f5f9}.ptcg-turn b.on{color:#4ade80}
@@ -815,6 +832,21 @@
   };
 
   const isAdmin = () => { try { return ['admin', 'superadmin'].includes(accountRole()); } catch { return false; } };
+  /* Admins open packs for free. Those cards can't be sold, so free packs never turn into coins on the leaderboard. */
+  const packCost = () => isAdmin() ? 0 : luck().cost;
+  const costText = () => isAdmin() ? 'Free' : packCost() + ' coins';
+  function keepPull(id) {
+    const isNew = !SAVE.owned[id];
+    SAVE.owned[id] = (SAVE.owned[id] || 0) + 1;
+    if (STATE.freePack) { SAVE.gift = SAVE.gift && typeof SAVE.gift === 'object' ? SAVE.gift : {}; SAVE.gift[id] = (SAVE.gift[id] || 0) + 1; }
+    return isNew;
+  }
+  const oddsHTML = () => `<details class="ptcg-rates"><summary>Chances</summary><table class="ptcg-odds"><thead><tr><th></th>${LUCK.map((l, i) => `<th${i === luckNo() ? ' class="on"' : ''}>${l.name}</th>`).join('')}</tr></thead><tbody>
+    ${[['A good card (ex or better)', hitChance], ['ex', l => l.ex], ['Illustration', l => l.sir], ['Gold', l => l.gold], ['All cards secret', l => l.god]].map(([n, f]) => `<tr><th>${n}</th>${LUCK.map((l, i) => `<td${i === luckNo() ? ' class="on"' : ''}>${pct(f(l))}<small>${oneIn(f(l))}</small></td>`).join('')}</tr>`).join('')}
+    <tr><th>Coins</th>${LUCK.map((l, i) => `<td${i === luckNo() ? ' class="on"' : ''}>${isAdmin() ? 'Free' : l.cost}</td>`).join('')}</tr></tbody></table><p class="mut">Normal is the same as a real pack. Old sets without ex cards give a holo instead. You have opened ${SAVE.packs} packs.</p></details>`;
+  const luckHTML = () => `<div class="ptcg-luck" role="group" aria-label="Luck">${LUCK.map((l, i) => `<button type="button" class="chip${i === luckNo() ? ' on' : ''}" aria-pressed="${i === luckNo()}" data-tcg-luck="${i}"><b>${l.name}</b><small>Good card ${oneIn(hitChance(l))}</small><span>${isAdmin() ? 'Free' : l.cost + ' coins'}</span></button>`).join('')}</div>`;
+  /* Settings shows the same choice */
+  window.tcgLuck = { list: () => LUCK.map((l, i) => [String(i), `${l.name} · ${isAdmin() ? 'free' : l.cost + ' coins'}`]), get: () => String(luckNo()), set(v) { v = +v; if (LUCK[v]) { if (typeof ls === 'object' && ls.set) ls.set(LUCK_KEY, v); else localStorage.setItem(LUCK_KEY, JSON.stringify(v)); } } };
   /* Admins only, and only their own cards. Undo stays until another delete or until the page is closed. */
   function deleteCards(what) {
     if (!isAdmin()) return;
@@ -834,6 +866,7 @@
   }
   // Decks and binders can only hold cards that are still owned.
   function trimDecks() {
+    if (SAVE.gift) Object.keys(SAVE.gift).forEach(id => { const n = Math.min(SAVE.gift[id], SAVE.owned[id] || 0); if (n) SAVE.gift[id] = n; else delete SAVE.gift[id]; });
     SAVE.decks.forEach(d => { const used = {}; d.cards = d.cards.filter(id => { if (RULES.isEnergy(CARD_BY_ID[id])) return true; used[id] = (used[id] || 0) + 1; return used[id] <= (SAVE.owned[id] || 0); }); });
     SAVE.binders.forEach(b => { b.cards = b.cards.filter(id => SAVE.owned[id]); });
   }
@@ -842,7 +875,7 @@
      The free starter deck copies can't be sold. */
   const SELL_TOP = { Common: 5, Rare: 8, Holo: 20, EX: 40, SIR: 120, Crown: 200 }, SELL_NO_PRICE = { Common: 1, Rare: 2, Holo: 4, EX: 10, SIR: 30, Crown: 50 };
   const STARTER_COPIES = (() => { const x = { owned: {} }; giveStarters(x); return x.owned; })();
-  const spareOf = id => Math.max(0, (SAVE.owned[id] || 0) - (STARTER_COPIES[id] || 0));
+  const spareOf = id => Math.max(0, (SAVE.owned[id] || 0) - (STARTER_COPIES[id] || 0) - (SAVE.gift?.[id] || 0));
   function sellPrice(c) {
     const p = PRICES.get(priceId(c)), v = p ? p.n * (rate || { USD: 1.3, EUR: 1.5 })[p.cur] : 0;
     return v > 0 ? Math.max(1, Math.min(SELL_TOP[c.rar] || 5, Math.round(v * 10))) : SELL_NO_PRICE[c.rar] || 1;
@@ -1002,11 +1035,13 @@
 
       // Helper for the real Scarlet & Violet / Mega Evolution hit slot:
       // Gold 1.85% (1/54) · SIR 3.1% (1/32) · ex 13.5% (1/7) · Normal Holo Rare 81.5%
+      // Those are the Normal odds; the other two are in LUCK. A set without ex cards gives a secret card or a holo instead.
+      const L = luck();
       const rollHitSlot = (hPool, ePool, cFallback) => {
-        const roll = Math.random();
-        if (roll < 0.0185 && goldPool.length) return pickUnique(goldPool);
-        if (roll < 0.0185 + 0.031 && secretPool.length) return pickUnique(secretPool);
-        if (roll < 0.0185 + 0.031 + 0.135 && ePool.length) return pickUnique(ePool);
+        const kind = hitKind(L);
+        if (kind === 'gold' && goldPool.length) return pickUnique(goldPool);
+        if ((kind === 'gold' || kind === 'sir') && secretPool.length) return pickUnique(secretPool);
+        if (kind !== 'rest' && ePool.length) return pickUnique(ePool);
         return pickUnique(hPool.length ? hPool : cFallback);
       };
 
@@ -1015,7 +1050,7 @@
         ? new Set(regularPool.filter(c => /^pikachu$/i.test(c.name || '') || (numOf(c) >= 23 && numOf(c) <= 52)).map(c => c.id))
         : new Set();
       const pikaPool = is30thMain ? regularPool.filter(c => pikaSet.has(c.id)) : [];
-      const isGodPack = Math.random() < 0.0005 && secretPool.length >= 3;
+      const isGodPack = Math.random() < L.god && secretPool.length >= 3;
 
       if (is30thMain && pikaPool.length) {
         // Real 30th Celebration pack order:
@@ -1029,7 +1064,7 @@
         } else {
           pickedBrief.push(pickUnique(nonPikaCommon));
           pickedBrief.push(pickUnique(nonPikaCommon));
-          pickedBrief.push(Math.random() < 0.08 && secretPool.length ? pickUnique(secretPool) : pickUnique(nonPikaCommon));
+          pickedBrief.push(Math.random() < 0.08 * L.better && secretPool.length ? pickUnique(secretPool) : pickUnique(nonPikaCommon));
           pickedBrief.push(rollHitSlot(nonPikaHolo, nonPikaEx, nonPikaCommon));
           pickedBrief.push(pickUnique(pikaPool));
         }
@@ -1043,7 +1078,7 @@
         for (let i = 0; i < 4; i++) pickedBrief.push(pickUnique(lowerPool));
         for (let i = 0; i < 3; i++) pickedBrief.push(pickUnique(upperPool.length ? upperPool : commonPool));
         pickedBrief.push(pickUnique(commonPool));
-        pickedBrief.push(Math.random() < 0.04 && secretPool.length ? pickUnique(secretPool) : pickUnique(commonPool));
+        pickedBrief.push(Math.random() < 0.04 * L.better && secretPool.length ? pickUnique(secretPool) : pickUnique(commonPool));
         pickedBrief.push(rollHitSlot(holoPool, exPool, commonPool));
       } else {
         for (let i = 0; i < packSize - 1; i++) pickedBrief.push(pickUnique(commonPool));
@@ -1083,9 +1118,7 @@
       });
 
       const pull = rawPull.map(card => {
-        const isNew = !SAVE.owned[card.id];
-        SAVE.owned[card.id] = (SAVE.owned[card.id] || 0) + 1;
-        return { card, isNew };
+        return { card, isNew: keepPull(card.id) };
       });
       SAVE.packs++;
       persist();
@@ -1155,17 +1188,17 @@
     const rollHitSlot = () => {
       // Real Scarlet & Violet official booster hit rates:
       // Crown/Hyper Gold: 1.85% (~1/54) | SIR: 3.1% (~1/32) | EX: 13.5% (~1/7.4) | Holo: 22% | Standard Rare: 59.55%
-      const r = Math.random();
-      if (r < 0.0185) return pick(crownPool.length ? crownPool : (sirPool.length ? sirPool : fallbackSir));
-      if (r < 0.0495) return pick(sirPool.length ? sirPool : fallbackSir);
-      if (r < 0.1845) return pick(exPool.length ? exPool : fallbackEx);
-      if (r < 0.4045) return pick(holoPool);
+      const kind = hitKind(luck());
+      if (kind === 'gold') return pick(crownPool.length ? crownPool : (sirPool.length ? sirPool : fallbackSir));
+      if (kind === 'sir') return pick(sirPool.length ? sirPool : fallbackSir);
+      if (kind === 'ex') return pick(exPool.length ? exPool : fallbackEx);
+      if (Math.random() < 0.27) return pick(holoPool);
       return pick(sharedRares);
     };
 
     let rawPull = [];
-    // 0.05% God Pack (1 in 2,000 packs!)
-    if (Math.random() < 0.0005) {
+    // God Pack: 1 in 2,000 normal packs
+    if (Math.random() < luck().god) {
       const godPool = [...crownPool, ...sirPool, ...exPool, ...fallbackSir];
       for (let i = 0; i < packSize; i++) rawPull.push(pick(godPool));
     } else if (packSize === 4) {
@@ -1181,9 +1214,7 @@
     }
 
     const pull = rawPull.map(card => {
-      const isNew = !SAVE.owned[card.id];
-      SAVE.owned[card.id] = (SAVE.owned[card.id] || 0) + 1;
-      return { card, isNew };
+      return { card, isNew: keepPull(card.id) };
     });
     SAVE.packs++;
     persist();
@@ -1291,6 +1322,7 @@
               <span class="tag" style="font-size:11px;margin-bottom:4px">${pk.era === 'live' ? 'Official TCGdex Expansion' : pk.era === 'mega' ? 'Mega Evolution Era' : 'Scarlet & Violet Era'} · ${esc(pk.date)}</span>
               <h3 style="margin:2px 0 0;font-size:20px">${esc(pk.name)}</h3>
             </div>
+            ${luckHTML()}
             <div class="ptcg-big-pack" id="tcg-big-pack" style="background:${pk.grad}">
               <div class="ptcg-pack-cap" id="tcg-cap">✂ SLIDE ACROSS TO RIP</div>
               <div class="ptcg-slice-bar" id="tcg-slice"></div>
@@ -1304,9 +1336,9 @@
               </div>
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
-              <button type="button" class="btn" id="tcg-rip-btn"${STATE.liveRippingBusy || wallet() < PACK_COST ? ' disabled' : ''}>${STATE.liveRippingBusy ? 'Loading 10 Official Cards…' : wallet() < PACK_COST ? `🪙 Need ${PACK_COST} coins` : `✦ Rip Pack · 🪙 ${PACK_COST}`}</button>
+              <button type="button" class="btn" id="tcg-rip-btn"${STATE.liveRippingBusy || wallet() < packCost() ? ' disabled' : ''}>${STATE.liveRippingBusy ? 'Loading the cards…' : wallet() < packCost() ? `Need ${packCost()} coins` : `Open pack · ${costText()}`}</button>
             </div>
-            <p class="mut" style="font-size:12px;margin:0;text-align:center">${wallet() < PACK_COST ? `You have 🪙 ${wallet().toLocaleString()}. Win battles to earn more coins.` : `Opening a pack costs 🪙 ${PACK_COST}. You have 🪙 ${wallet().toLocaleString()}.`}</p>
+            <p class="mut" style="font-size:14px;margin:0;text-align:center">${isAdmin() ? 'Free for admins. Cards from free packs cannot be sold.' : `You have ${wallet().toLocaleString()} coins.${wallet() < packCost() ? ' Win battles to earn more.' : ''}`}</p>
             ${STATE.liveErr ? `<p style="color:#f87171;font-size:12.5px;margin:0;text-align:center">${esc(STATE.liveErr)}</p>` : ''}
           </section>`;
       } else if (STATE.opened && STATE.revealIdx < STATE.opened.length) {
@@ -1339,7 +1371,7 @@
                 <p class="mut" style="margin:2px 0 0;font-size:12.5px">All ${STATE.opened.length} cards are in your collection. <b data-tcg-worth="pack"></b></p>
               </div>
               <div class="row" style="gap:8px;flex-wrap:wrap">
-                <button type="button" class="btn" id="tcg-rip-again">Open Another</button>
+                <button type="button" class="btn" id="tcg-rip-again">Open another · ${costText()}</button>
               </div>
             </div>
             <div id="tcg-pull-strip" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch">
@@ -1366,7 +1398,7 @@
                 return `<div class="ptcg-packs">${off.map(p => `
                   <button type="button" class="ptcg-pack" data-tcg-pack="${p.id}" style="background:${p.grad}">
                     <span class="ptcg-pack-art"><img src="${ART_URL(p.dex)}" alt="" loading="lazy"></span>
-                    <b>${esc(p.name)}</b><small>${p.cards || 10} cards · ${PACK_COST} coins</small>
+                    <b>${esc(p.name)}</b><small>${p.cards || 10} cards · ${costText()}</small>
                   </button>`).join('')}</div>`;
               }
               const q = STATE.liveQ.trim().toLowerCase();
@@ -1387,12 +1419,12 @@
                       ${isNewPack(st.id) ? '<span class="ptcg-new">New</span>' : ''}
                       ${st.logo ? `<img class="ptcg-pack-logo" src="${esc(st.logo)}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}
                       <span class="ptcg-pack-art"><img src="${ART_URL(setMascotDex(st.id))}" alt="" loading="lazy"></span>
-                      <b>${esc(st.name)}</b><small>${livePackSize(st.id, st.cardCount?.total)} cards · ${PACK_COST} coins</small>
+                      <b>${esc(st.name)}</b><small>${livePackSize(st.id, st.cardCount?.total)} cards · ${costText()}</small>
                     </button>`).join('')}
                 </div>
                 ${matchLive.length > visLive.length ? `<button type="button" class="chip ptcg-more" id="tcg-live-more">Show more (${matchLive.length - visLive.length})</button>` : ''}`;
             })()}
-            <details class="ptcg-rates"><summary>Pull rates</summary><p class="mut">ex 13.5% (1 in 7) · SIR 3.1% (1 in 32) · Gold 1.85% (1 in 54) · God Pack 0.05%. You have opened ${SAVE.packs} packs.</p></details>
+            ${oddsHTML()}
           </section>`;
       }
     } else if (STATE.tab === 'binder') {
@@ -1596,8 +1628,10 @@
 
     const triggerRip = () => {
       if (STATE.ripping || !STATE.stagePack || STATE.liveRippingBusy) return;
-      if (wallet() < PACK_COST) { STATE.liveErr = `Not enough coins — a pack costs ${PACK_COST}. Win battles to earn more.`; tcgPage(); return; }
-      if (!window.spendCoins?.(PACK_COST)) return;   // charge for the pack
+      const cost = packCost();
+      if (wallet() < cost) { STATE.liveErr = `Not enough coins. This pack costs ${cost}. Win battles to earn more.`; tcgPage(); return; }
+      if (cost && !window.spendCoins?.(cost)) return;   // charge for the pack
+      STATE.freePack = !cost;
       STATE.undo = null; // an undo now would take the new cards away
       persist();
       STATE.ripping = true;
@@ -1626,6 +1660,7 @@
     };
 
     root.querySelector('#tcg-rip-btn')?.addEventListener('click', triggerRip);
+    root.querySelectorAll('[data-tcg-luck]').forEach(b => b.addEventListener('click', () => { if (STATE.ripping || STATE.liveRippingBusy) return; window.tcgLuck.set(b.dataset.tcgLuck); STATE.liveErr = ''; tcgPage(); root.querySelector(`[data-tcg-luck="${luckNo()}"]`)?.focus({ preventScroll: true }); }));
 
     // Interactive swipe-to-rip across the top seal (mobile & desktop)
     const capEl = root.querySelector('#tcg-cap');

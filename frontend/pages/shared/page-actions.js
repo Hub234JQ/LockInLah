@@ -1,5 +1,6 @@
 function openNavPage(page){
   if(!page)return; /* a sidebar button that is not a page, such as Hide sidebar */
+  if(NEW_DESIGN&&page!==VIEW&&listLeave(()=>openNavPage(page)))return;
   if(page===VIEW&&!(page==='entertainment'&&FUN_CUR_FOLDER!=='entertainment')&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   if(page!=='files'&&FX?.expanded){FX.expanded=false;document.body.classList.remove('fx-focus')}
   profileDraft=null;closeModal();
@@ -23,6 +24,7 @@ function openNavPage(page){
   else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
   else if(page==='read')dailyReadPage();
+  else if(page==='news')newsPage();
   else if(page==='dance')dancePage();
   else if(page==='courts')courtsPage();
   else if(page==='ice-breaker')iceBreakerPage();
@@ -123,7 +125,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   if(b.dataset.o!==undefined){if(!S||S.res[S.ids[S.i]])return;selOpt(+b.dataset.o);return}
   const a=b.dataset.a;
   if(!a)return;
-  if(a==='allLabs'){CFG.labs=quizTopics().map(([code])=>code);save();home()}
+  if(a.startsWith('lst-'))listAction(a,b);
+  else if(a==='allLabs'){CFG.labs=quizTopics().map(([code])=>code);save();home()}
   else if(a==='noLabs'){CFG.labs=[];save();home()}
   else if(['test2','code','sprint'].includes(a)&&!PROJ)openPractice(a);
   else if(a==='start-setup')startSetup();
@@ -151,12 +154,12 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='mob-pick-desk'){
     const d=mobGetDraft();
     const items=MOB_START_OPTS().map(([v,l,ico])=>({v,t:l,ic:ico,cat:v===d.deskSp?'Current':'Page',k:v}));
-    cmdPick({title:'Desktop start page',placeholder:'Search desktop start page…',items,onPick:it=>{mobGetDraft().deskSp=it.v||'overview';settings()}});
+    cmdPick({title:'First page on a laptop',placeholder:'Search pages',items,onPick:it=>{mobGetDraft().deskSp=it.v||'overview';mobPicked()}});
   }
   else if(a==='mob-pick-mob'){
     const d=mobGetDraft();
-    const items=[{v:'',t:'Same as desktop',ic:'link',cat:!d.mobSp?'Current':'Default',k:'default follow desktop'},...MOB_START_OPTS().map(([v,l,ico])=>({v,t:l,ic:ico,cat:v===d.mobSp?'Current':'Page',k:v}))];
-    cmdPick({title:'Mobile homepage',placeholder:'Search mobile homepage…',items,onPick:it=>{mobGetDraft().mobSp=it.v||'';settings()}});
+    const items=[{v:'',t:'Same as laptop',ic:'link',cat:!d.mobSp?'Current':'Default',k:'default follow desktop'},...MOB_START_OPTS().map(([v,l,ico])=>({v,t:l,ic:ico,cat:v===d.mobSp?'Current':'Page',k:v}))];
+    cmdPick({title:'First page on a phone',placeholder:'Search pages',items,onPick:it=>{mobGetDraft().mobSp=it.v||'';mobPicked()}});
   }
   else if(a==='mob-pick-add'){
     const d=mobGetDraft();
@@ -635,6 +638,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='feat-cfg'){openFeatureConfigModal(b.dataset.v)}
   else if(a==='fsync-on'){ls.set('amlq-folder-sync-on',b.dataset.v==='1');settings()}
   else if(a==='fsync-ms'){ls.set('amlq-folder-sync-ms',Number(b.dataset.v)||86400000);settings()}
+  else if(a==='revi-mem')void window.reviMemory?.panel();
   else if(a==='chat-ret'){ls.set(CHAT_RETENTION,+b.dataset.v||0);expireChatHistory();settings()}
   else if(a==='quiz-timer-save'){
     const input=document.getElementById('quiz-timer-input'),status=document.getElementById('quiz-timer-status');

@@ -1,8 +1,10 @@
 /* every button reacts to the mouse. :where() keeps this weakest, so a button with its own hover look keeps it */
 :where(summary:focus-visible){outline:2px solid var(--co);outline-offset:2px;border-radius:8px}
 @media(hover:hover) and (pointer:fine){
-  :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit)){cursor:pointer}
-  :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit)):where(:hover){box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--co) 14%,transparent)}
+  :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit,.fm-item,.ar-card)){cursor:pointer}
+  :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit,.fm-item,.ar-card)):where(:hover){box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--co) 14%,transparent)}
+  /* words that touch the edge of a button without a box: a line instead of a square (flat-hover.js) */
+  [data-flat]:hover{box-shadow:none}[data-flat=words]:not([role=tab]):hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
   .btn:not(:disabled):hover,.chip.on:not(:disabled):hover{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--coi) 16%,transparent)}
   .btn.alt:not(:disabled):hover,.chip:not(.on,:disabled):hover,.lab:hover,.quiz-filter>summary:hover{border-color:var(--co);box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--co) 14%,transparent)}
 }

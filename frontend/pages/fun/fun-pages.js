@@ -32,7 +32,8 @@ function funAllCatalog(){
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
-    {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'5 minutes of the Bible, Singapore news and one new thing',color:'#8fb7a3',cat:'Tool'},
+    {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
+    {id:'news',a:'nav:news',ic:'list',name:'News',desc:'Singapore news and one new thing to learn',color:'#c9707f',cat:'Tool'},
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
@@ -61,7 +62,7 @@ function funDefaultFolders(){
   return [
     {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','lang','analytics','guitar','mrt','courts']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','lang','analytics','guitar','mrt','courts']}
   ];
 }
 function funLoadFolders(){
@@ -126,6 +127,13 @@ function funLoadFolders(){
     ls.set('amlq-fun-seed-story',true);
     funSaveFolders(list);
   }
+  if(saved&&!ls.get('amlq-fun-seed-482',false)){
+    const g=list.find(f=>f.id==='tools')||list[0];
+    if(g&&!seen.has('news')){g.items.push('news');seen.add('news')}
+    ls.set('amlq-fun-seed-482',true);
+    funSaveFolders(list);
+  }
+  if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home
   return list;
 }
 function funSaveFolders(list){ls.set(FUN_FOLDERS_KEY,list)}
@@ -431,6 +439,7 @@ function gamesPage(){
     app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
     return;
   }
+  if(NEW_DESIGN&&areasOn())return areaPage('games');
   const catMap=new Map(funAllCatalog().map(x=>[x.id,x]));
   const folders=funLoadFolders();
   const fi=Math.max(0,folders.findIndex(f=>f.id==='games'));

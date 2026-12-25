@@ -26,16 +26,17 @@
       <p>Google sign-in provides basic account information. LockInLah does not request access to Gmail, Drive, contacts or calendars. LockInLah does not sell Google account information or use it for advertising.</p>
 
       <h2 id="privacy-study" tabindex="-1">Study data and social features</h2>
-      <p>While you’re signed in, Firebase can save your study projects, imported note text, tracker entries, timetable dates, quiz answers and progress, Revi chats, the questions you ask on Revi’s page with their answers and links, and settings. Firestore access rules restrict private study data to its owner through the app. The project operator can access data stored in Firebase for administration and support.</p>
+      <p>While you’re signed in, Firebase can save your study projects, imported note text, tracker entries, timetable dates, quiz answers and progress, Revi chats, the questions you ask on Revi’s page with their answers and links, what Revi remembers about you, and settings. Firestore access rules restrict private study data to its owner through the app. The project operator can access data stored in Firebase for administration and support.</p>
       <p>Other players can see information you share in live games, such as your display name and scores. A guest nickname and temporary Firebase account can identify you in an online game. Leaderboards display names and scores. You can hide your leaderboard entries in Profile. When you use Help to submit feedback, the site sends your message, account ID, display name, app page, browser details and app version to the site operator.</p>
 
       <h2 id="privacy-device" tabindex="-1">Files, storage and permissions</h2>
-      <p>Your browser stores preferences, progress, sign-in state and some files to make the app work between visits and offline. LockInLah reads selected files in the browser. Text you save to a signed-in project can sync to Firebase. Linked folders, local audio and video files, and Smart Watch Folder exports are handled on your device.</p>
+      <p>Your browser stores preferences, progress, sign-in state and some files to make the app work between visits and offline. LockInLah reads selected files in the browser. Text you save to a signed-in project can sync to Firebase. Linked folders, local audio and video files, and Smart Watch Folder exports are handled on your device. A folder you give to Revi is read in your browser; only the parts that fit your question go to the AI you chose. A private chat with Revi and your own picture behind the Glass look stay on this device.</p>
       <p>Karaoke requests microphone permission for local pitch scoring. You can revoke it in your browser. Timetable reminders use your browser’s notification permission. Manage reminders under <strong>Profile → Settings → Features</strong>.</p>
 
       <h2 id="privacy-services" tabindex="-1">Optional services and sharing</h2>
       <ul>
         <li><strong>AI features.</strong> When you use an AI feature, the provider that processes your request receives the material it needs. If your selected provider is unavailable or reaches a limit, LockInLah can try another provider you configured. This can include your prompt, relevant study or quiz content, selected note text, and chat context. The provider applies its own privacy policy. Saved AI keys can sync to Firebase if you enable key sync. If you make a backup with keys included, the backup file contains those keys.</li>
+        <li><strong>Your laptop’s AI on your phone.</strong> If you turn on <strong>Use on my phone</strong>, your phone asks LM Studio on your laptop over a direct encrypted link. Google and Cloudflare connection servers help the two devices find each other. If a network blocks the direct link, the question and answer pass through your own Firebase account and are deleted after.</li>
         <li><strong>GitHub and GitLab.</strong> If you link a repository to Tracker and request an update, the app contacts that service for repository activity. Tokens you save for this feature are kept in your browser and used to make those requests.</li>
         <li><strong>Media and catalogs.</strong> Features can send search terms or media identifiers to third-party catalog and media services. Embedded YouTube players connect to YouTube. If you connect Spotify, ListenBrainz or the Windows music helper, LockInLah reads available playback information for the Music panel. The Windows helper connects on your device. The Spotify connection stores its tokens in your browser. These services handle their own requests according to their policies.</li>
         <li><strong>Hosting.</strong> GitHub Pages hosts the website. Google provides account sign-in and Firebase storage. These providers can receive ordinary connection information, such as IP addresses and browser details, as part of delivering their services.</li>
@@ -57,13 +58,13 @@
         <li><strong>Pokémon cards:</strong> TCGdex, Pokémon TCG images and Frankfurter exchange rates. They receive card names only.</li>
         <li><strong>Maps and buses:</strong> OneMap, Photon, OpenStreetMap routing, BusRouter and LTA. They receive places, points and stops you look up.</li>
         <li><strong>Pictures and web search:</strong> Wikipedia, Wikimedia Commons, Openverse, Serper and Jina Reader. They receive your search words or the link you open.</li>
-        <li><strong>Revi’s search:</strong> Mwmbl, Wikipedia, Stack Exchange, Hacker News (Algolia), Crossref, Europe PMC and Jina Reader. They receive your question or its main words, and the addresses of the pages to read. If Gemini is your AI, Google Search inside Gemini receives the question instead. Questions about your own notes, classes or results are not searched. Choose <strong>No search</strong> or <strong>My notes</strong> beside the question box to keep a question off the web.</li>
+        <li><strong>Revi’s search:</strong> Mwmbl, Wikipedia, Stack Exchange, Hacker News (Algolia), Crossref, Europe PMC and Jina Reader. They receive your question or its main words, and the addresses of the pages to read. If Gemini is your AI, Google Search inside Gemini receives the question instead. Questions about your own notes, files, classes or results are not searched. To keep a question off the web, begin it with “in my notes”.</li>
         <li><strong>Reminders:</strong> the site’s own Cloudflare Worker and your browser’s push service. They receive reminder times and text.</li>
         <li><strong>Embedded players and links:</strong> an outside video or picture site you open from the app follows its own policy.</li>
       </ul>
 
       <h2 id="privacy-choices" tabindex="-1">Your choices, retention and deletion</h2>
-      <p>Saved study data remains available while you keep it in your account. You can delete individual study items in the app and set Revi chat retention under <strong>Profile → Settings → AI → Chat history</strong>. Use <strong>Profile → Settings → Account</strong> for backup options where available.</p>
+      <p>Saved study data remains available while you keep it in your account. Every chat with Revi’s page also stays in this browser until you delete it. You can read and delete what Revi remembers about you with the ring at the top of Revi’s page. You can delete individual study items in the app and set Revi chat retention under <strong>Profile → Settings → AI → Chat history</strong>. Use <strong>Profile → Settings → Account</strong> for backup options where available.</p>
       <p>If automated inactivity retention is enabled, LockInLah uses recent app and Firebase account activity to determine when to send a warning. After six months of inactivity, a transactional email service can send a reminder to your verified email address. An account becomes eligible for deletion after twelve months of inactivity and at least 30 days after the reminder is delivered. Signing in with the same Google account resets the inactivity period.</p>
       <p>To remove your LockInLah account, use <strong>Profile → Settings → Account → Delete my account</strong>. This removes your LockInLah sign-in record and attempts to delete synced study data, registration and leaderboard entries. Shared game records, feedback, browser-only files, exported copies and data already sent to other services may remain. Clear this site’s browser data to remove browser-only files and preferences. You can manage third-party copies and account access in the relevant provider’s settings.</p>
 
@@ -95,7 +96,7 @@
 <script src="./frontend/js/lang-learn.js?v=8" defer></script>
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
 <script src="./frontend/js/tcg-battle.js?v=8" defer></script>
-<script src="./frontend/js/poke-tcg.js?v=33" defer></script>
+<script src="./frontend/js/poke-tcg.js?v=34" defer></script>
 <script src="./frontend/js/chess-4d.js?v=5" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
 <script src="./frontend/js/ksing-analyzer.js?v=45" defer></script>
@@ -109,17 +110,18 @@
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=5" defer></script>
 <script src="./frontend/js/admin-permissions.js?v=11" defer></script>
-<script src="./frontend/js/ai-server.js?v=9" defer></script>
-<script src="./frontend/js/ai-facts.js?v=2" defer></script>
+<script src="./frontend/js/ai-server.js?v=10" defer></script>
+<script src="./frontend/js/ai-facts.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=1" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=9" defer></script>
 <script src="./frontend/js/revi-models.js?v=2" defer></script>
 <script src="./frontend/js/revi-anime.js?v=5" defer></script>
-<script src="./frontend/js/revi-art.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=36" defer></script>
-<script src="./frontend/js/revi-search.js?v=3" defer></script>
-<script src="./frontend/js/revi-answers.js?v=1" defer></script>
+<script src="./frontend/js/revi-art.js?v=3" defer></script>
+<script src="./frontend/js/revi-memory.js?v=1" defer></script>
+<script src="./frontend/js/noema.js?v=37" defer></script>
+<script src="./frontend/js/revi-search.js?v=4" defer></script>
+<script src="./frontend/js/revi-answers.js?v=2" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=6" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
 <script src="./frontend/js/site-debug.js?v=8" defer></script>

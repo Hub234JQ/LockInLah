@@ -14,6 +14,25 @@ const SCENE_LEVELS={
 };
 const ANIME_MEDIA_MODES={mix:'All',scene:'Scene',char:'Character',song:'Opening'};
 const ANIME_MEDIA_SUB={mix:'Every type mixed',scene:'Name the anime',char:'Name the character',song:'Name the anime'};
+/* "Clues" is the quiz where you type a title from its type, year and episodes (restrictedAnimePage plays it). It is one more question type on the same page */
+let AQ_CLUE=false;
+const aqClueOk=()=>canOpenUnlimitedQuiz()&&!signedOutVisitor(),aqClueOn=()=>AQ_CLUE&&aqClueOk();
+function aqTypes(cur,dis){
+  return `<div class="aq-group"><div class="lbl" id="aq-media-label">Question type</div>
+      <div class="aq-levels aq-type" role="group" aria-labelledby="aq-media-label">${[...Object.entries(ANIME_MEDIA_MODES).map(([k,l])=>[k,l,ANIME_MEDIA_SUB[k]]),...(aqClueOk()?[['clue','Clues','Type the title']]:[])].map(([key,label,sub])=>`<button class="chip${key===cur?' on':''}" aria-pressed="${key===cur}" data-a="guess-media" data-v="${key}" ${dis}><b>${label}</b><small>${sub}</small></button>`).join('')}</div></div>`;
+}
+function aqCluePage(dis){
+  const picker=app.querySelector('.uq-cover-picker');if(picker)unlimitedCover.open=picker.open;
+  const e=restrictedAnime.error;
+  return `<section class="zone aq-start aq-clue"><div class="aq-head"><h3>New game</h3></div>${aqTypes('clue',dis)}
+      <div class="aq-group"><div class="lbl" id="unlimited-quiz-title" tabindex="-1">Pick a genre to start</div><p class="mut">You see the type, the year and the number of episodes, and sometimes a cover or a trailer.</p>
+      <div class="uq-genres">${UQ_GENRES.map(([id,name])=>`<button class="chip" data-a="restricted-anime-genre" data-v="${id}">${name}</button>`).join('')}</div></div>
+      <p class="mut aq-err" role="status">${esc(e||'')}</p>
+      <details class="aq-more aq-opts" ${e&&restrictedAnime.sourceUrl&&!UQ_GENRES.some(([id])=>restrictedAnime.sourceUrl.endsWith('/'+id))?'open':''}><summary><b>Use a link</b><span class="mut">A MyAnimeList genre page</span></summary>
+      <form id="restricted-anime-source"><div class="uq-link-row"><label class="field">Link<input id="restricted-anime-url" type="url" inputmode="url" required maxlength="2048" autocomplete="off" placeholder="https://myanimelist.net/anime/genre/1/Action" value="${esc(restrictedAnime.sourceUrl)}"></label>
+      <button class="btn" type="submit">Play</button></div><p class="mut">A public catalog API or a page with title data works too.</p></form></details>
+      ${unlimitedCoverPicker()}</section>`;
+}
 const ANIME_MEDIA_TITLES={scene:'Popular anime',char:'Anime characters',song:'Openings',mix:'All types'};
 /* Scene / All with an anime typed in: find it (our own scenery frames first, else AniList + Kitsu episode pictures) */
 async function scenePickLoad(s){
@@ -246,6 +265,8 @@ function guessPage(){
   const active=guessRunning(g),total=guessRoundCount(g);
   if(g.loading||(active&&!r)){
     body=`<section class="zone"><p class="mut" role="status">Loading the next question…</p></section>`;
+  }else if(!active&&g.mode==='scene'&&aqClueOn()){
+    body=aqCluePage(g.busy?'disabled':'');
   }else if(!active&&g.mode==='scene'){
     const level=sceneLevel(g),hi=best[guessBestKey(g,Number(g.mediaCount))];
     const t=g.mediaType,aud=t==='song'||t==='mix',pic=t!=='song',ser=guessRuns.char.series.trim(),dis=g.busy?'disabled':'';
@@ -255,9 +276,8 @@ function guessPage(){
     /* "All" keeps the extra options folded away; one type shows them open. Opening or closing it is remembered until the type changes. */
     const moreOpen=g.moreOpen??(!NEW_DESIGN&&t!=='mix');
     const secs=guessTimerSetting(),optAll=[g.mediaCount+' questions',level.label,secs?secs+' s each':'No timer',optSum].filter(Boolean).join(' · ');
-    body=`<section class="zone aq-start"><div class="aq-head"><h3>Scene &amp; Opening</h3><div class="aq-series"><input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Anime (optional), e.g. Dagashi Kashi" aria-label="Anime or manga (optional)" aria-describedby="aq-series-hint" ${dis}><p class="mut aq-hint" id="aq-series-hint">${hint}</p></div></div>
-      <div class="aq-group"><div class="lbl" id="aq-media-label">Question type</div>
-      <div class="aq-levels aq-type" role="group" aria-labelledby="aq-media-label">${Object.entries(ANIME_MEDIA_MODES).map(([key,label])=>`<button class="chip${key===t?' on':''}" aria-pressed="${key===t}" data-a="guess-media" data-v="${key}" ${dis}><b>${label}</b><small>${ANIME_MEDIA_SUB[key]}</small></button>`).join('')}</div></div>
+    body=`<section class="zone aq-start"><div class="aq-head"><h3>New game</h3><div class="aq-series"><input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Anime (optional), e.g. Dagashi Kashi" aria-label="Anime or manga (optional)" aria-describedby="aq-series-hint" ${dis}><p class="mut aq-hint" id="aq-series-hint">${hint}</p></div></div>
+      ${aqTypes(t,dis)}
       ${NEW_DESIGN?`<details class="aq-more aq-opts" id="aq-more" ${moreOpen?'open':''}><summary><b>Options</b><span class="mut">${optAll}</span></summary>`:''}
       <div class="aq-group aq-row2"><label class="field">Questions<input id="guess-count" type="number" min="${t==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${dis}></label>
       <div><div class="lbl" id="aq-level-label">Difficulty</div>${row('aq-level-label','guess-level',Object.entries(SCENE_LEVELS).map(([k,i])=>[k,i.label]),g.difficulty)}</div></div>
@@ -312,6 +332,7 @@ function guessPage(){
     <p class="mut" style="font-size:12px;margin-top:10px">${opening?(r.track.video?'Opening videos from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':(r.track.src==='at'?'Opening audio from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'30-second previews from Apple Music (iTunes Search API).')):isChar?'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':scene?(/^scenes\//.test(r.ans.image||'')?'Scenery from opening videos on <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'Episode scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a>'):'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${NEW_DESIGN&&active&&!(g.n>=total&&g.done)?'':webTabs(g.mode)}${body}`;
+  if(app.querySelector('.uq-cover-picker'))unlimitedCoverFeedback();
   /* keep keyboard focus in the game: Next after answering, else the first choice */
   if(g.focus){g.focus=false;(app.querySelector('[data-a="guess-next"]')||app.querySelector('[data-a="guess-pick"]')||app.querySelector('[data-a="guess-again"]'))?.focus({preventScroll:true})}
   if(r&&r.picked==null&&active)app.querySelector('.guess-opts')?.setAttribute('aria-describedby','guess-keys');
@@ -475,7 +496,7 @@ function resumeGuessPage(){
 function openGuessMode(mode,setupType){
   stopSongPreview();
   guess=guessRuns[mode];
-  if(setupType&&!guessRunning(guess)&&!guess.busy)guess.mediaType=setupType;
+  if(setupType&&!guessRunning(guess)&&!guess.busy){guess.mediaType=setupType;AQ_CLUE=false}
   resumeGuessPage();window.scrollTo(0,0);
 }
 function guessAction(a,b){
@@ -483,7 +504,11 @@ function guessAction(a,b){
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
   else if(a==='guess-quit'){const quit=()=>{resetGuessRun();guessPage();window.scrollTo(0,0)};if(guess.score)showModal('Quit this game?','Your points so far will not count.','Quit',quit,true,null,'Keep playing');else quit()}
   else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'&&guessRunning(guessRuns.char)?'char':'scene',b.dataset.v==='char'?'char':undefined);
+  else if(a==='guess-media'&&b.dataset.v==='clue'&&!guess.busy&&!guessRunning(guess)&&aqClueOk()){
+    stopSongPreview();AQ_CLUE=true;restrictedAnime.error='';guessPage();app.querySelector('[data-a="guess-media"][aria-pressed="true"]')?.focus({preventScroll:true});
+  }
   else if(a==='guess-media'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(ANIME_MEDIA_MODES,b.dataset.v)){
+    AQ_CLUE=false;
     guess.mediaType=b.dataset.v;guess.msg='';if(!NEW_DESIGN)guess.moreOpen=null;
     if(guess.mediaType==='mix'&&Number(guess.mediaCount)<3)guess.mediaCount=3;
     guessPage();app.querySelector('[data-a="guess-media"][aria-pressed="true"]')?.focus({preventScroll:true});

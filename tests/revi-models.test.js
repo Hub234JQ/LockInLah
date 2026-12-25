@@ -32,7 +32,7 @@ function setup({offline=false,fail=false,partial=false,enabled=true,backup=true}
   const calls=[];
   const env={window,AbortSignal,PROVS:{lmstudio:{name:'LM Studio',mkey:'model'},openrouter:{name:'OpenRouter'}},
     ls:{get:k=>k==='model'?small:enabled},provChain:()=>backup?['openrouter']:[],
-    requestSignal:t=>t,lmsModels:async()=>({ok:!offline,json:async()=>({data:[{id:small},{id:large}]})}),
+    requestSignal:t=>t,lapOn:()=>false,lmsModels:async()=>({ok:!offline,json:async()=>({data:[{id:small},{id:large}]})}),
     makeLMStudio:id=>async(x,o)=>{
       calls.push(id);
       if(partial)o.onText({text:'first'});

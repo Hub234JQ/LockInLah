@@ -375,6 +375,8 @@
 .ai-keyrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .ai-key{font-size:14px;font-weight:600;font-family:ui-monospace,Consolas,monospace}
 .ai-acts{display:flex;flex-wrap:wrap;gap:6px}
+.lap-row{display:flex;align-items:flex-start;gap:12px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}.lap-row b{font-size:14.500px}.lap-row small{display:block;color:var(--mut);font-size:13px;margin-top:2px;line-height:1.45}
+.lap-state{display:flex;align-items:center;gap:9px;margin:10px 0;font-weight:600;font-size:14px;line-height:1.45}.lap-state .ais-dot{width:10px;height:10px;border-radius:50%;background:#8a8a99;flex:none}.lap-state .ais-dot.on{background:#35c98f}.lap-state .ais-dot.off{background:#e2665a}.lap-hint{margin:12px 0 0;font-size:13.500px;line-height:1.5}
 .ai-sw{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .ai-sw b{font-size:14px}.ai-sw .tag{font-size:10.5px;padding:1px 6px;vertical-align:1px}.ai-sw small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
 .ai-toggle{flex:none;width:42px;height:24px;min-height:0;padding:0;margin-top:2px;border:0;border-radius:99px;background:var(--line);position:relative;cursor:pointer}

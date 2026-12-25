@@ -1,7 +1,7 @@
 /* ---------- the same list changed on two devices: keep both changes ----------
    Before the first change here, the copy that the server also has is kept as the base (amlq-sync-b:<key>).
    When another device's copy arrives, base + mine + theirs are put together, so nothing is lost. */
-const SYNC_MIX=/^amlq-(?:ideas|revi-lib|daily-notes|weekly-classes|off-weeks-v1|tracker|courts|anime-list|list-gone|manga-(?:list|lib|prog|shelves|shelfmap|pins)|manga-private:.+|fun-folders-v1|kk-(?:favs|playlist)|bus-favs|dir-saved|fx-stars|book-colors|proj-pins|lang-v1|bible|story-cast|aw-pos|nt-days|nt-tt-seen|timeline:.+|.+:(?:p|quiz-sets|gen|bank))$/;
+const SYNC_MIX=/^amlq-(?:ideas|revi-(?:lib|mem|gone)|daily-notes|weekly-classes|off-weeks-v1|tracker|courts|anime-list|list-gone|manga-(?:list|lib|prog|shelves|shelfmap|pins)|manga-private:.+|fun-folders-v1|kk-(?:favs|playlist)|bus-favs|dir-saved|fx-stars|book-colors|proj-pins|lang-v1|bible|story-cast|aw-pos|nt-days|nt-tt-seen|timeline:.+|.+:(?:p|quiz-sets|gen|bank))$/;
 const SYNC_BASE='amlq-sync-b:',SYNC_BASE_MAX=400000;
 /* one list: the thing that tells its items apart, or null */
 function syncItemKey(lists){

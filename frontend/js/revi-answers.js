@@ -1,29 +1,34 @@
 /* Revi's page: ask anything and get an answer with numbered sources, follow-up questions, links, pictures and videos.
    revi-search.js finds the pages, the AI you chose in Settings writes the answer. The talking page (noema.js) is one press away: Voice.
-   Kept under `amlq-revi-lib` (questions, answers and links, newest 40), so phone and laptop show the same list. */
+   Kept under `amlq-revi-lib` (questions, answers and links, newest 40), so phone and laptop show the same list.
+   revi-memory.js keeps every chat in this browser and decides what the AI reads of a long chat. */
 (() => {
   'use strict';
   const KEY = 'amlq-revi-lib', OPEN = 'rq-revi-open', SET = 'rq-revi-set', MAX = 220000;
-  const B = () => window.aiBridge || {}, F = () => window.reviSearch, K = () => window.reviKit || {};
+  const B = () => window.aiBridge || {}, F = () => window.reviSearch, K = () => window.reviKit || {}, M = () => window.reviMemory;
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
   const web = u => /^https?:\/\//i.test(u || '') ? u : '', short = (t, n) => (t = String(t || '').replace(/\s+/g, ' ').trim()).length > n ? t.slice(0, n - 1).trim() + '…' : t;
-  const FOCUS = { web: ['Web', 'Everything on the internet'], notes: ['My notes', 'Only the notes in your project'], papers: ['Papers', 'Research papers'], talk: ['Forums', 'What people say'], news: ['News', 'CNA and The Straits Times'], none: ['No search', 'Only the AI'] };
+  const PLACE = { notes: 'your notes', papers: 'research papers', talk: 'forums and the web', news: 'the news' };
   const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const IC = { back: I('<path d="M15 5l-7 7 7 7"/>'), plus: I('<path d="M12 5v14M5 12h14"/>'), list: I('<path d="M4 6h16M4 12h16M4 18h10"/>'), voice: I('<path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/>'), mic: I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), send: I('<path d="M12 19V5M6 11l6-6 6 6"/>'), stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>', copy: I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'), again: I('<path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/>'), say: I('<path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6"/>'), share: I('<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>'), next: I('<path d="M12 5v14M5 12h14"/>'), bin: I('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), look: I('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>'), ok: I('<path d="M5 12l5 5 9-10"/>'), x: I('<path d="M6 6l12 12M18 6L6 18"/>') };
-  const set = () => { const o = get(SET, {}); return { focus: FOCUS[o?.focus] ? o.focus : 'web', deep: !!o?.deep, view: o?.view === 'voice' ? 'voice' : 'ask' }; }, keep = o => put(SET, { ...set(), ...o });
+  const set = () => { const o = get(SET, {}); return { deep: !!o?.deep, view: o?.view === 'voice' ? 'voice' : 'ask' }; }, keep = o => put(SET, { ...set(), ...o });
 
   /* ---------- the list of questions, kept with the account ---------- */
   function lib() {
     const l = get(KEY, []), days = +get('amlq-chat-retention-days', 0) || 0, from = days ? Date.now() - days * 864e5 : 0;
     return (Array.isArray(l) ? l : []).filter(t => t && typeof t.id === 'string' && Array.isArray(t.turns) && t.turns.length && (t.at || 0) >= from).map(t => ({ ...t, turns: t.turns.filter(x => x && typeof x.q === 'string').map(x => ({ ...x, a: String(x.a || ''), src: (Array.isArray(x.src) ? x.src : []).filter(s => s && typeof s.t === 'string'), next: (Array.isArray(x.next) ? x.next : []).filter(n => typeof n === 'string') })) })).sort((a, b) => (b.at || 0) - (a.at || 0));
   }
+  let KEPT = []; // every chat in this browser, newest first
+  const refresh = async () => { try { KEPT = await M()?.all() || []; } catch {} };
+  const talks = () => { const own = new Set(KEPT.map(t => t.id)); return [...KEPT, ...lib().filter(t => !own.has(t.id))].sort((a, b) => (b.at || 0) - (a.at || 0)); };
   function saveThread(t) {
+    void M()?.save(t).then(refresh); t = { ...t, turns: t.turns.slice(-12) };
     let l = [t, ...lib().filter(x => x.id !== t.id)].slice(0, 40); while (l.length > 1 && JSON.stringify(l).length > MAX) l.pop(); put(KEY, l);
   }
   /* the chat history setting deletes old ones here too */
-  const tidy = () => { const l = get(KEY, []), n = lib(); if (Array.isArray(l) && l.length > n.length) put(KEY, n); };
-  const drop = id => put(KEY, lib().filter(t => t.id !== id));
+  const tidy = () => { const l = get(KEY, []), n = lib(); if (Array.isArray(l) && l.length > n.length) put(KEY, n); void M()?.fresh().then(refresh); };
+  const drop = id => { KEPT = KEPT.filter(t => t.id !== id); put(KEY, lib().filter(t => t.id !== id)); void M()?.drop(id); };
 
   /* ---------- text to page: headings, lists, tables, code and the small source numbers ---------- */
   const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -55,15 +60,15 @@
   }
 
   const css = `.ra{--r:12px;display:grid;gap:22px;max-width:760px;margin:0 auto;padding-bottom:150px;font-size:16px;line-height:1.6}.ra *,.ra-foot *{box-sizing:border-box}:is(.ra,.ra-foot) svg{width:20px;height:20px;flex:none}.ra p,.ra h2,.ra h3,.ra ul,.ra ol{margin:0}
-  .ra-top{display:flex;align-items:center;gap:6px;min-height:48px}.ra-top h2{font-size:22px;margin-right:auto}.ra-ic{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}@media(hover:hover){.ra-ic:hover{background:var(--zone,#8882)}}.ra-ic[disabled]{opacity:.4}
+  .ra-top{position:sticky;z-index:20;top:0;display:flex;align-items:center;gap:6px;min-height:60px;margin-bottom:-8px}.ra-top::before,.ra-foot::before{content:'';position:absolute;z-index:-1;inset:0 calc(var(--ra-r,0px)*-1) 0 calc(var(--ra-l,0px)*-1);background:var(--bg);border:solid var(--line);border-width:0}.ra.on-way .ra-top::before{border-bottom-width:1px}.ra-foot::before{border-top-width:1px}.ra-top h2{font-size:22px;margin-right:auto}.ra-ic{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}@media(hover:hover){.ra-ic:hover{background:var(--zone,#8882)}}.ra-ic[disabled]{opacity:.4}
   .ra-home{display:grid;gap:20px;padding-top:min(12vh,90px)}.ra-home h1{margin:0;font-size:clamp(27px,4.600vw,38px);line-height:1.15;letter-spacing:-.02em;text-align:center;text-wrap:balance}
   .ra-box{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card,var(--bg))}.ra-box:focus-within{border-color:var(--ink)}.ra-box textarea{width:100%;min-height:46px;max-height:180px;margin:0;padding:9px 8px;border:0!important;outline:0!important;box-shadow:none!important;background:none!important;color:var(--ink);font:inherit;font-size:17px;line-height:1.45;resize:none}
-  .ra-row{display:flex;align-items:center;gap:6px;min-width:0}.ra-row .ra-gap{margin-left:auto}.ra-box select{width:auto;min-width:0;max-width:150px;min-height:44px;margin:0;padding:0 30px 0 12px;border:1px solid var(--line);border-radius:10px;background-color:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600}
+  .ra-row{display:flex;align-items:center;gap:6px;min-width:0}.ra-row .ra-gap{margin-left:auto}
   .ra-deep{min-height:44px;margin:0;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ra-deep[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   .ra-send{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:11px;background:var(--ink);color:var(--bg);cursor:pointer}.ra-send[disabled]{opacity:.35;cursor:default}.ra-mic.on{background:#b3261e;color:#fff}
   .ra-asks,.ra-lib{display:grid;margin:0;padding:0;list-style:none}.ra-asks button,.ra-lib .ra-open{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;padding:8px 4px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.ra-asks li,.ra-lib li{border-top:1px solid var(--line)}.ra-asks li:first-child,.ra-lib li:first-child{border-top:0}.ra-asks svg{color:var(--mut)}@media(hover:hover){.ra-asks button:hover,.ra-lib .ra-open:hover{text-decoration:underline;text-underline-offset:3px}}
-  .ra-lib li{display:flex;align-items:center}.ra-lib .ra-open{min-width:0;flex:1;display:grid;gap:0;justify-items:start}.ra-lib .ra-open b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ra-mut{color:var(--mut);font-size:14px}.ra-sec{display:grid;gap:6px}.ra-sec>h3{font-size:15px}
-  .ra-turn{display:grid;gap:16px;scroll-margin-top:12px}.ra-turn+.ra-turn{padding-top:28px;border-top:1px solid var(--line)}.ra-turn>h2{font-size:clamp(23px,3.400vw,30px);line-height:1.22;letter-spacing:-.015em;overflow-wrap:anywhere}.ra-turn>h2.long{font-size:18px;line-height:1.45;letter-spacing:0;white-space:pre-wrap}
+  .ra-lib li{display:flex;align-items:center}.ra-lib .ra-open{min-width:0;flex:1;display:grid;gap:0;justify-items:start}.ra-lib .ra-open b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ra-mut{color:var(--mut);font-size:14px}.ra-sumd{padding-top:20px;border-top:1px solid var(--line)}.ra-sumd+.ra-turn{padding-top:20px;border-top:1px solid var(--line)}.ra-link{display:inline;min-height:0;margin:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ra-sec{display:grid;gap:6px}.ra-sec>h3{font-size:15px}
+  .ra-turn{display:grid;gap:16px;scroll-margin-top:76px}.ra-turn+.ra-turn{padding-top:28px;border-top:1px solid var(--line)}.ra-turn>h2{font-size:clamp(23px,3.400vw,30px);line-height:1.22;letter-spacing:-.015em;overflow-wrap:anywhere}.ra-turn>h2.long{font-size:18px;line-height:1.45;letter-spacing:0;white-space:pre-wrap}
   .ra-tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.ra-tabs button{flex:none;min-height:44px;margin:0 0 -1px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mut);font:inherit;font-size:15px;font-weight:600;cursor:pointer}.ra-tabs button[aria-selected=true]{border-color:var(--ink);color:var(--ink)}
   .ra-src{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ra-src>*{display:grid;gap:6px;align-content:space-between;min-height:78px;margin:0;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;font-size:13px;line-height:1.35;text-align:left;text-decoration:none;cursor:pointer}@media(hover:hover){.ra-src>*:hover{border-color:var(--ink)}}.ra-src b{color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;overflow-wrap:anywhere}.ra-site em{margin-left:auto;font-style:normal;white-space:nowrap}.ra-site{display:flex;align-items:center;gap:6px;min-width:0;color:var(--mut);font-size:12.500px}.ra-site span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ra-fav{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--t);color:#fff;font-size:10.500px;font-weight:700;font-style:normal;text-transform:uppercase}
@@ -75,11 +80,11 @@
   .ra-pop{position:fixed;z-index:60;width:min(330px,calc(100vw - 24px));display:grid;gap:7px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--bg));color:var(--ink);box-shadow:0 8px 26px #0003;font-size:14px;line-height:1.45}.ra-pop p{margin:0}.ra-pop a{color:inherit;font-weight:600;text-underline-offset:3px;overflow-wrap:anywhere}
   .ra-g{width:100%;height:58px;border:0;color-scheme:auto}.ra-act{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:-10px}.ra-act .ra-mut{margin-left:auto}.ra-links{display:grid;margin:0;padding:0;list-style:none}.ra-links li{padding:15px 0;border-top:1px solid var(--line)}.ra-links li:first-child{border-top:0;padding-top:0}.ra-links a{display:block;margin:3px 0;color:var(--ink);font-size:17px;font-weight:600;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}@media(hover:hover){.ra-links a:hover{text-decoration:underline;text-underline-offset:3px}}
   .ra-pics{columns:3 180px;column-gap:10px}.ra .ra-pics a{display:block;margin:0 0 10px;break-inside:avoid;color:var(--mut);font-size:12.500px;line-height:1.35;text-decoration:none}.ra-pics img{display:block;width:100%;margin-bottom:4px;border-radius:9px;background:#fff}.ra-vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px 12px;font-size:14px;line-height:1.35}.ra-vids button,.ra-vids iframe{display:block;position:relative;width:100%;aspect-ratio:16/9;margin:0 0 6px;padding:0;border:0;border-radius:9px;overflow:hidden;background:#171717;cursor:pointer}.ra-vids img{width:100%;height:100%;object-fit:cover}.ra-vids button::after{content:'';position:absolute;inset:0;margin:auto;width:0;height:0;border:13px solid transparent;border-left:21px solid #fff;border-right:0;filter:drop-shadow(0 0 5px #000)}
-  .ra-foot{position:fixed;z-index:20;left:var(--ra-l,0);width:var(--ra-w,100%);bottom:var(--ra-b,0);padding:10px 12px 12px;background:var(--bg)}.ra-foot .ra-box{grid-template-columns:minmax(0,1fr) auto auto;align-items:end;max-width:760px;margin:0 auto;padding:6px}.ra-note{padding:14px 16px;border:1px solid var(--line);border-radius:12px;display:grid;gap:10px;justify-items:start}.ra-note .btn{margin:0}
+  .ra-foot{position:fixed;z-index:20;left:var(--ra-x,0);width:var(--ra-w,100%);bottom:var(--ra-b,0);padding:12px 0}.ra-foot::before{inset:0 calc(var(--ra-fr,0px)*-1) 0 calc(var(--ra-fl,0px)*-1)}.ra-foot .ra-box{grid-template-columns:minmax(0,1fr) auto auto;align-items:end;max-width:760px;margin:0 auto;padding:6px}.ra-note{padding:14px 16px;border:1px solid var(--line);border-radius:12px;display:grid;gap:10px;justify-items:start}.ra-note .btn{margin:0}
   .ra-text.typing>:last-child:not(ul,ol)::after,.ra-text.typing>:is(ul,ol):last-child>li:last-child::after{content:'';display:inline-block;width:8px;height:16px;margin-left:4px;background:currentColor;vertical-align:-2px;animation:ra-blink 1s steps(2) infinite}@keyframes ra-blink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.ra *{animation:none!important}}
-  [data-look=glass] .ra-foot{backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px)}[data-look=glass] .ra-foot .ra-box{background:none}
+  [data-look=glass] :is(.ra-top,.ra-foot)::before{background:color-mix(in srgb,var(--side,var(--bg)) 62%,transparent);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}[data-look=glass] .ra:not(.on-way) .ra-top::before{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}[data-look=glass] .ra-foot .ra-box{background:none}
   html body:has(.ra) #chatfab#chatfab,html body:has(.ra) #menufab#menufab,body:has(.ra-foot) #lil-global-top{display:none!important}
-  @media(max-width:600px){.ra{gap:18px;padding-bottom:140px}.ra-home{padding-top:20px}.ra-src{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:44%;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.ra-top .ra-ic span{display:none}.ra-pics{columns:2 130px}.ra-tabs{gap:18px}.ra-box select{max-width:128px;padding-left:10px}}`;
+  @media(max-width:600px){.ra{gap:18px;padding-bottom:140px}.ra-home{padding-top:20px}.ra-src{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:44%;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.ra-top .ra-ic span{display:none}.ra-pics{columns:2 130px}.ra-tabs{gap:18px}}`;
 
   /* ---------- the page ---------- */
   let root = null, T = null, run = 0, stopper = null, live = null, rec = null, page = 'home', wait = '';
@@ -95,21 +100,40 @@
     if (weak) out.push(`Explain ${weak} in simple words`); if (next) out.push(`How should I prepare for ${short(next, 50)}?`);
     return [...out, 'What is the difference between bagging and boosting?', 'Best ways to remember what I study', 'What is happening in Singapore today?', 'How does a heat pump work?'].slice(0, 4);
   }
-  const box = (id, hint, o) => `<form class="ra-box" data-ra-form="${id}"><textarea id="ra-${id}" rows="1" maxlength="6000" placeholder="${hint}" aria-label="${hint}" enterkeyhint="send">${esc(wait)}</textarea>${o ? `<div class="ra-row"><select id="ra-focus" aria-label="Where to look" title="${esc(FOCUS[o.focus][1])}">${Object.entries(FOCUS).map(([k, [n]]) => `<option value="${k}"${k === o.focus ? ' selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="ra-deep" data-ra="deep" aria-pressed="${o.deep}" title="Looks in more places and writes a longer answer">Deep</button><span class="ra-gap"></span>${mic()}${send()}</div>` : mic() + send()}</form>`;
+  const box = (id, hint, o) => `<form class="ra-box" data-ra-form="${id}"><textarea id="ra-${id}" rows="1" maxlength="6000" placeholder="${hint}" aria-label="${hint}" enterkeyhint="send">${esc(wait)}</textarea>${o ? `<div class="ra-row"><button type="button" class="ra-deep" data-ra="deep" aria-pressed="${o.deep}" title="Looks in more places and writes a longer answer">Deep</button><span class="ra-gap"></span>${mic()}${send()}</div>` : mic() + send()}</form>`;
   const canHear = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition), mic = () => canHear() ? `<button type="button" class="ra-ic ra-mic" data-ra="mic" title="Speak" aria-label="Speak" aria-pressed="false">${IC.mic}</button>` : '';
   const send = () => `<button type="submit" class="ra-send" aria-label="${live ? 'Stop' : 'Ask'}" title="${live ? 'Stop' : 'Ask'}">${live ? IC.stop : IC.send}</button>`;
   const rowOf = t => `<li><button type="button" class="ra-open" data-ra="open" data-id="${esc(t.id)}"><b>${esc(short(t.t || t.turns[0].q, 90))}</b><span class="ra-mut">${when(t.at)}${t.turns.length > 1 ? ` · ${t.turns.length} questions` : ''}</span></button>${ic('del', 'bin', 'Delete: ' + esc(short(t.t, 40)), '', `data-id="${esc(t.id)}"`)}</li>`;
+  /* the ring: how much the AI reads for one question of this chat */
+  let USE = {};
+  function useNow() {
+    const m = M(); if (!m) return {}; const done = T ? T.turns.filter(t => t.a) : [], e = m.earlier(T, done), sum = m.tokens(e.sum), last = T && USE.id === T.id ? USE : { rules: 340 };
+    return { rules: last.rules, src: last.src || 0, you: m.tokens(m.about(T?.turns.at(-1)?.q || '')), sum, chat: Math.max(0, m.tokens(e.text) - sum), old: last.old || 0, room: B().local?.() === false ? 4000 : 2000 };
+  }
+  const ringBtn = () => { const m = M(); if (!m) return ''; const u = useNow(), p = m.pct(m.share(u).part); return `<button type="button" class="ra-ic" data-ra="mem" title="Revi’s memory: ${p} used" aria-label="Revi’s memory: ${p} used">${m.ring(u)}<span>${p}</span></button>`; };
+  const ringNow = () => { const b = root?.querySelector('[data-ra=mem]'); if (b) b.outerHTML = ringBtn(); };
+  const summed = () => '<p class="ra-mut ra-sumd">Revi keeps a summary of the questions above.</p>';
+  const compacted = x => { saveThread(clean(x)); if (T?.id !== x.id) return; Object.assign(T, { sum: x.sum, sumTo: x.sumTo }); root?.querySelector('.ra-sumd')?.remove(); if (page === 'thread') elOf(x.sumTo)?.insertAdjacentHTML('afterend', summed()); ringNow(); };
+  const LIST = 60; let many = LIST;
+  const listHTML = l => l.slice(0, many).map(rowOf).join('') + (l.length > many ? `<li><button type="button" class="ra-open" data-ra="many"><b>Show ${Math.min(LIST, l.length - many)} more</b></button></li>` : '');
   function draw(focus) {
-    if (!root?.isConnected) return; const o = set(), list = page === 'thread' ? [] : lib();
-    root.innerHTML = `<style>${css}</style><section class="ra"><header class="ra-top"><button type="button" class="ra-ic" data-ra="back" title="Back" aria-label="Back">${IC.back}</button><h2>${page === 'lib' ? 'Library' : 'Revi'}</h2>${page === 'home' ? '' : ic('new', 'plus', 'New question', 'New')}${page === 'lib' ? '' : ic('lib', 'list', 'Library', 'Library')}${ic('voice', 'voice', 'Talk to Revi', 'Voice')}</header>
+    if (!root?.isConnected) return; const o = set(), list = page === 'thread' ? [] : talks();
+    root.innerHTML = `<style>${css}</style><section class="ra"><header class="ra-top"><button type="button" class="ra-ic" data-ra="back" title="Back" aria-label="Back">${IC.back}</button><h2>${page === 'lib' ? 'Library' : 'Revi'}</h2>${ringBtn()}${page === 'home' ? '' : ic('new', 'plus', 'New question', 'New')}${page === 'lib' ? '' : ic('lib', 'list', 'Library', 'Library')}${ic('voice', 'voice', 'Talk to Revi', 'Voice')}</header>
       ${page === 'home' ? `<div class="ra-home"><h1>What do you want to know?</h1>${box('ask', 'Ask anything', o)}${needAI()}<ul class="ra-asks">${starters().map(q => `<li><button type="button" data-ra="q" data-q="${esc(q)}">${IC.look}${esc(q)}</button></li>`).join('')}</ul>${list.length ? `<div class="ra-sec"><h3>Asked before</h3><ul class="ra-lib">${list.slice(0, 4).map(rowOf).join('')}</ul></div>` : ''}</div>`
-      : page === 'lib' ? list.length ? `${list.length > 6 ? '<input id="ra-find" type="search" placeholder="Search your questions" aria-label="Search your questions">' : ''}<ul class="ra-lib" id="ra-list">${list.map(rowOf).join('')}</ul>` : '<p class="ra-mut">Nothing yet. Ask a question and it is kept here.</p>'
-      : `<div id="ra-turns" style="display:contents">${T.turns.map(turnHTML).join('')}</div>`}
+      : page === 'lib' ? list.length ? `${list.length > 6 ? '<input id="ra-find" type="search" placeholder="Search your questions" aria-label="Search your questions">' : ''}<ul class="ra-lib" id="ra-list">${listHTML(list)}</ul>` : '<p class="ra-mut">Nothing yet. Ask a question and it is kept here.</p>'
+      : `<div id="ra-turns" style="display:contents">${T.turns.map(t => turnHTML(t) + (T.sum && t.id === T.sumTo ? summed() : '')).join('')}</div>`}
       <p id="ra-say" class="ra-mut" role="status" aria-live="polite" style="min-height:0"></p></section>${page === 'thread' ? `<div class="ra-foot">${box('more', 'Ask a follow-up')}</div>` : ''}`;
     place(); if (focus) root.querySelector(focus)?.focus({ preventScroll: true }); else if (page === 'home' && matchMedia('(hover:hover)').matches) root.querySelector('#ra-ask')?.focus({ preventScroll: true });
   }
   /* the follow-up box sits at the bottom of the page, beside the menu on a laptop and above it on a phone */
-  function place() { const s = root?.querySelector('.ra-foot'); if (!s) return; const r = root.getBoundingClientRect(), bar = [...document.querySelectorAll('nav,.mobnav,.mob-nav')].filter(n => { const b = n.getBoundingClientRect(); return getComputedStyle(n).position === 'fixed' && b.height && b.height < 140 && b.width > innerWidth * .7 && b.bottom > innerHeight - 30; })[0]; s.style.setProperty('--ra-l', r.left - 12 + 'px'); s.style.setProperty('--ra-w', r.width + 24 + 'px'); s.style.setProperty('--ra-b', (bar ? innerHeight - bar.getBoundingClientRect().top : 0) + 'px'); }
+  function place() {
+    const box = root?.querySelector('.ra'), foot = root?.querySelector('.ra-foot'); if (!box) return; const r = box.getBoundingClientRect(), side = document.getElementById('app-nav')?.getBoundingClientRect(), left = side && side.height > innerHeight * .6 && side.left < 5 ? side.right : 0, width = document.documentElement.clientWidth;
+    /* the bars reach from the menu to the edge of the window, so no block shows behind them */
+    for (const [k, v] of [['--ra-l', r.left - left], ['--ra-r', width - r.right]]) box.style.setProperty(k, Math.max(0, v) + 'px');
+    box.classList.toggle('on-way', scrollY > 8); if (!foot) return;
+    const bar = [...document.querySelectorAll('nav,.mobnav,.mob-nav')].filter(n => { const b = n.getBoundingClientRect(); return getComputedStyle(n).position === 'fixed' && b.height && b.height < 140 && b.width > innerWidth * .7 && b.bottom > innerHeight - 30; })[0];
+    for (const [k, v] of [['--ra-x', r.left], ['--ra-w', r.width], ['--ra-fl', r.left - left], ['--ra-fr', width - r.right], ['--ra-b', bar ? innerHeight - bar.getBoundingClientRect().top : 0]]) foot.style.setProperty(k, Math.max(0, v) + 'px');
+  }
   const needAI = () => B().ready?.() ? '' : `<div class="ra-note"><p><b>No AI is connected.</b> You still get the best links and what they say. Connect a free AI for a written answer.</p><button type="button" class="btn" data-ra="setup">Connect an AI</button></div>`;
   const ofTurn = id => T?.turns.find(t => t.id === id), elOf = id => root?.querySelector(`[data-turn="${CSS.escape(id)}"]`);
   function turnHTML(t) {
@@ -122,13 +146,13 @@
   function stepsHTML(t) {
     const p = t.steps || {}, now = live?.id === t.id, row = (on, text, tags) => `<li${on ? ' class="now"' : ''}>${on ? I('<path d="M12 3a9 9 0 1 0 9 9"/>') : IC.ok}<div>${text}${tags || ''}</div></li>`;
     const list = `<ul>${p.q?.length ? row(now && !p.found, 'Searching', `<div class="ra-tags">${p.q.map(q => `<span>${IC.look}${esc(q)}</span>`).join('')}</div>`) : ''}${p.read?.length ? row(now && !p.write, 'Reading', `<div class="ra-tags">${p.read.map(s => `<span>${fav(s)}${esc(s)}</span>`).join('')}</div>`) : ''}${now && p.write ? row(true, p.note || 'Writing the answer') : ''}${now && !p.q?.length && !p.write ? row(true, p.note || 'Thinking') : ''}</ul>`;
-    return now && !t.a ? `<div class="ra-steps">${list}</div>` : p.q?.length && !now && t.src?.length ? `<div class="ra-steps"><details><summary>Looked at ${(t.src || []).length} source${(t.src || []).length === 1 ? '' : 's'}</summary>${list}</details></div>` : '';
+    return now && !t.a ? `<div class="ra-steps">${list}</div>` : p.q?.length && !now && t.src?.length ? `<div class="ra-steps"><details><summary>Looked at ${(t.src || []).length} source${(t.src || []).length === 1 ? '' : 's'}${PLACE[t.focus] ? ' in ' + PLACE[t.focus] : ''}</summary>${list}</details></div>` : '';
   }
   function panel(t, tab) {
     const now = live?.id === t.id, src = t.src || [];
     if (tab === 'l') return `<ol class="ra-links">${src.map((s, i) => `<li>${siteRow(s.s + (s.at ? ' · ' + new Date(s.at).toLocaleDateString('en-SG', { month: 'short', year: 'numeric' }) : ''))}${s.u ? `<a href="${esc(web(s.u))}" target="_blank" rel="noopener noreferrer">${i + 1}. ${esc(s.t)}</a>` : `<a>${i + 1}. ${esc(s.t)}</a>`}<p class="ra-mut">${esc(short(s.x, 220))}</p></li>`).join('')}</ol>`;
     if (tab === 'p' || tab === 'v') return `<div data-more="${tab}"><p class="ra-mut">Looking for ${tab === 'p' ? 'pictures' : 'videos'}…</p></div>`;
-    return `${strip(src)}${t.chips ? '<iframe class="ra-g" data-g title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>' : ''}${stepsHTML(t)}${t.a ? `<div class="ra-text${now ? ' typing' : ''}">${render(t.a, src)}</div>` : ''}${t.err ? `<div class="ra-note"><p>${esc(t.err)}</p>${t.off ? window.aiServer?.slot?.() || '' : ''}<button type="button" class="btn" data-ra="again">Try again</button></div>` : ''}
+    return `${strip(src)}${t.chips ? '<iframe class="ra-g" data-g title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>' : ''}${stepsHTML(t)}${t.a ? `<div class="ra-text${now ? ' typing' : ''}">${render(t.a, src)}</div>` : ''}${t.from && !now && t.a ? `<p class="ra-mut">Also used your chat <button type="button" class="ra-link" data-ra="open" data-id="${esc(t.from.id)}">${esc(t.from.title)}</button></p>` : ''}${t.err ? `<div class="ra-note"><p>${esc(t.err)}</p>${t.off ? window.aiServer?.slot?.() || '' : ''}<button type="button" class="btn" data-ra="again">Try again</button></div>` : ''}
       ${now ? '' : `<div class="ra-act">${t.a ? ic('copy', 'copy', 'Copy the answer', 'Copy') + ('speechSynthesis' in window ? ic('read', 'say', 'Read it aloud', 'Listen') : '') + (navigator.share ? ic('share', 'share', 'Share', 'Share') : '') : ''}${t.err ? '' : ic('again', 'again', 'Ask again', 'Ask again')}${t.by ? `<span class="ra-mut">${esc(t.by)}</span>` : ''}</div>`}
       ${!now && t.next?.length ? `<div class="ra-sec"><h3>Ask next</h3><ul class="ra-asks">${t.next.map(q => `<li><button type="button" data-ra="q" data-q="${esc(q)}">${IC.next}${esc(q)}</button></li>`).join('')}</ul></div>` : ''}`;
   }
@@ -155,6 +179,15 @@
   const MAKE = /^(?:please |pls |can you |could you |help me )*(?:rewrite|rephrase|translate|proofread|shorten|summari[sz]e (?:this|the following)|fix (?:my|this)|write (?:me )?(?:a|an|some|the) (?:poem|story|essay|email|e-mail|message|letter|function|script|program|code)|debug|make (?:this|it) )/i;
   const MINE = /\b(?:my|our) (?:\w+ )?(?:class(?:es)?|timetable|schedule|notes?|reminders?|to-?do|results?|scores?|mistakes?|wrong answers?|progress|deadlines?|tests?|exams?|quiz(?:zes)?)\b|\b(?:what should i (?:revise|study)|am i free|what(?:'s| is) (?:due|next))\b/i;
   const AFTER = /^(?:why|how so|how come|and|but|so|what about|how about|explain (?:it|that|this|more)|more|give (?:me )?(?:an |another |some )?examples?|example|compare (?:them|it)|which (?:one|is better)|show me|tell me more|is (?:it|that|this)|are they|does (?:it|that)|do they|can (?:it|they)|when (?:was|did|is) (?:it|that|he|she|they))\b|\b(?:it|its|they|them|that|this|those|these|he|she|his|her)\b/i;
+  /* where to look, from the question itself: web, notes, papers, talk (forums), news or none (only the AI) */
+  const NOTES = /\b(?:(?:from|in|using|with|based on|check|search|look (?:in|at|through)) (?:all )?my (?:\w+ )?(?:notes?|files?|slides?|pdfs?|lectures?|vault)|my (?:notes?|slides?|files?) (?:say|says|about|on))\b/i, NONE = /\b(?:no search|without (?:search(?:ing)?|looking (?:it )?up|the internet)|(?:do not|don'?t) search|only the ai)\b/i;
+  const PAPERS = /\b(?:(?:research|academic|scientific|journal|peer[- ]reviewed) (?:papers?|articles?|studies|literature|evidence|sources?)|papers? (?:on|about|that)|(?:studies|research) (?:show|shows|say|says|on|about|into|find|finds|found)|literature review|meta-analysis|scholarly)\b/i;
+  const NEWS = /\b(?:news|headlines?|breaking|what(?:'s| is| has been)? (?:happening|happened|going on)|happen(?:ed|ing) (?:today|yesterday|this week|now)|latest (?:on|about|update))\b/i, TALK = /\b(?:reddit|forums?|opinions?|(?:what|how) (?:do|are|did) (?:people|students|others) (?:think|say|feel|saying)|anyone (?:else|here|tried)|people(?:'s)? (?:experiences?|recommend)|is it worth|worth (?:it|buying|getting))\b/i;
+  function whereTo(q) {
+    if (NONE.test(q) || CHAT.test(q)) return 'none'; if (NOTES.test(q)) return 'notes';
+    if (MAKE.test(q) || q.length > 700 || MINE.test(q)) return 'none'; // rewriting, long pasted text, and your own timetable or results need no search
+    return PAPERS.test(q) ? 'papers' : NEWS.test(q) ? 'news' : TALK.test(q) ? 'talk' : 'web';
+  }
   /* a follow-up such as "why?" is searched together with what it is about */
   function queryOf(q, before) {
     const last = before.at(-1); if (!last) return q.length > 220 ? F().keys(q) : q;
@@ -174,7 +207,7 @@
 Start with the direct answer in one or two sentences. Then add only what helps: short paragraphs, "- " lists, "## " headings when there are several parts, a table when comparing things, a code block only for code. Use plain, simple words and explain hard terms in a few words. Do not repeat the question and do not praise it. Write in the language of the question. Aim for ${t.deep ? small ? '250' : '450 to 650' : small ? '110' : '130 to 220'} words.
 After the answer, write one last line that starts with NEXT: and holds three short questions the reader may want to ask next about this topic, with | between them. Write real questions, for example: NEXT: How is it measured? | Why does it change? | Where is it used?
 
-Today is ${d}.${src.length ? '\n\nSOURCES\n' + src.map((s, i) => `[${i + 1}] ${s.t} (${s.s}${s.at && s.k !== 'note' ? ', ' + new Date(s.at).getFullYear() : ''})\n${s.x}`).join('\n\n') : ''}${before.length ? '\n\nEARLIER IN THIS TALK\n' + before.slice(-2).map(b => `Q: ${short(b.q, 200)}\nA: ${short(b.a.replace(/\s*\[\d+\]/g, ''), fit)}`).join('\n') : ''}${own}
+It is now ${new Date().toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })} on ${d}. Only mention the date or time when asked.${src.length ? '\n\nSOURCES\n' + src.map((s, i) => `[${i + 1}] ${s.t} (${s.s}${s.at && s.k !== 'note' ? ', ' + new Date(s.at).getFullYear() : ''})\n${s.x}`).join('\n\n') : ''}${t.mem?.you || ''}${t.mem?.old || ''}${t.mem?.past ?? (before.length ? '\n\nEARLIER IN THIS CHAT\n' + before.slice(-2).map(b => `Q: ${short(b.q, 200)}\nA: ${short(b.a.replace(/\s*\[\d+\]/g, ''), fit)}`).join('\n') : '')}${own}
 
 QUESTION\n${t.q}`;
   }
@@ -191,17 +224,21 @@ QUESTION\n${t.q}`;
   function talkTo(q) { hush(); wait = ''; talkPage?.(); setTimeout(() => tempo?.(q), 250); }
   async function ask(q, redo) {
     q = String(q || '').trim(); if (!q || !F()) return; if (!redo && elsewhere(q)) return; if (live) stop(); hush();
-    const o = set(), id = ++run, before = T && page === 'thread' ? T.turns.filter(t => t.a && t !== redo) : [], sum = window.aiFacts?.sum?.(q);
+    const o = set(), id = ++run, before = T && page === 'thread' ? T.turns.filter(t => t.a && t !== redo) : [], told = M()?.told(q), sum = told || window.aiFacts?.sum?.(q); M()?.wait(); void M()?.limit();
     if (!T || page !== 'thread') T = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: short(q, 120), at: Date.now(), turns: [] };
-    const t = redo || { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q }; Object.assign(t, { a: '', src: [], next: [], chips: '', err: '', off: false, by: '', focus: redo?.focus || o.focus, deep: redo ? !!redo.deep : o.deep, at: Date.now(), steps: {} });
+    const t = redo || { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q }; Object.assign(t, { a: '', src: [], next: [], chips: '', err: '', off: false, by: '', focus: whereTo(q), deep: redo ? !!redo.deep : o.deep, at: Date.now(), steps: {} });
     if (!redo) T.turns.push(t); S.tab[t.id] = 'a'; wait = ''; live = t; page = 'thread'; sessionStorage.setItem(OPEN, T.id); draw(); elOf(t.id)?.scrollIntoView({ block: 'start' });
     const ac = stopper = new AbortController(), signal = ac.signal, here = () => id === run && !signal.aborted, small = !!B().local?.(), show = () => { if (here()) redraw(t); };
-    const finish = () => { if (id !== run) return; live = null; stopper = null; T.at = Date.now(); if (t.a) saveThread(clean(T)); redraw(t, true); buttons(); };
+    const finish = () => { if (id !== run) return; live = null; stopper = null; T.at = Date.now(); if (t.a) { const x = T; saveThread(clean(x)); if (!sum && !t.err) M()?.later(x, compacted); } redraw(t, true); buttons(); ringNow(); };
     try {
-      if (sum) { t.a = sum; t.by = 'Worked out by LockInLah'; return finish(); }
+      if (sum) { t.a = sum; t.by = told ? 'Revi’s memory' : 'Worked out by LockInLah'; return finish(); }
       const ready = !!B().ready?.();
       if (ready && !B().backup?.() && window.aiServer?.usable && aiServer.inUse() && !(await aiServer.check())) { if (here()) { t.err = 'The AI on your laptop is off. Start it, then press Try again.'; t.off = true; finish(); } return; }
-      const search = t.focus !== 'none' && !CHAT.test(q) && !(t.focus === 'web' && (MAKE.test(q) || q.length > 700 || MINE.test(q)));
+      if (ready && M()) { // what the AI also reads: facts about you, this chat so far, and an older chat about the same thing
+        const old = await M().recall(q, T.id, !before.length); if (!here()) return; t.from = old ? { id: old.id, title: old.title } : null;
+        t.mem = { you: M().about(q), past: M().earlier(T, before).text, old: old?.text || '' };
+      }
+      const search = t.focus !== 'none';
       if (search) {
         const first = t.find = queryOf(q, before); let queries = [first]; if (t.deep && ready && t.focus !== 'notes') { t.steps.note = 'Planning the search'; show(); queries = await planDeep(q, first, signal); t.steps.note = ''; }
         /* Gemini can search Google itself; when Google refuses, the free sources below do it */
@@ -211,14 +248,22 @@ QUESTION\n${t.q}`;
           if (g?.src.length) { const out = split(g.text, true); t.src = g.src; t.a = out.text; t.next = out.next.length ? out.next : nextFor(t); t.by = 'Gemini with Google Search'; t.steps = { q: g.queries.length ? g.queries : [first], read: g.src.map(s => s.s) }; t.chips = g.chips; return finish(); }
         }
         t.steps.note = ''; t.steps.q = t.focus === 'notes' ? ['Your notes'] : queries; show();
-        const got = await F().find(first, { focus: t.focus, queries, deep: t.deep, files: B().notesText?.(), signal, small, step: (k, v) => { if (!here()) return; if (k === 'found') { t.steps.found = true; t.src = v.slice(0, 8); } if (k === 'read') t.steps.read = [...new Set(v.map(x => x.s))]; show(); } });
+        const found = (v, place) => F().find(first, { focus: place, queries, deep: t.deep, files: B().notesText?.(), signal, small, step: (k, v) => { if (!here()) return; if (k === 'found') { t.steps.found = true; t.src = v.slice(0, 8); } if (k === 'read') t.steps.read = [...new Set(v.map(x => x.s))]; show(); } });
+        let got = await found(first, t.focus); if (!here()) return;
+        if (got.sources.length < 2 && t.focus !== 'web' && t.focus !== 'notes') { const more = await found(first, 'web'), own = new Set(got.sources.map(s => s.u)); got = { ...more, sources: [...got.sources, ...more.sources.filter(s => !own.has(s.u))].slice(0, 8), failed: [...new Set([...got.failed, ...more.failed])] }; if (more.sources.length) t.focus = 'web'; } // too little there: the whole web
         if (!here()) return; t.src = got.sources;
         if (!t.src.length && got.failed.length && !ready) throw { detail: `Could not reach ${got.failed.join(' and ')}. Check your internet, then try again.` };
       }
       t.steps.found = t.steps.write = true;
       if (!ready) { t.a = noAI(t.src); if (!t.a) throw { detail: search ? 'No good page was found for this. Try other words, or connect an AI in Settings.' : 'Connect an AI in Settings to answer this.' }; t.by = 'From the pages themselves'; return finish(); }
       show(); let shown = 0;
-      const r = await B().ask([{ role: 'user', content: promptFor(t, before, t.src, small) }], { signal, temperature: .25, reviSize: window.reviModels?.task?.(q, before.at(-1)?.q, false), onText: x => { if (!here() || !x?.text) return; t.a = split(x.text).text; if (performance.now() - shown > 70) { shown = performance.now(); live = t; typed(t); } } });
+      let words = promptFor(t, before, t.src, small); const m = M();
+      if (m) { // never more than the AI can read: shorten the sources first
+        const l = await m.limit(); if (!here()) return; const keepFree = l.local ? Math.min(1400, l.size * .3) : 4000;
+        for (let n = 0; n < 5 && m.tokens(words) > l.size - keepFree && t.src.some(s => s.x.length > 200); n++) { t.src = t.src.map(s => ({ ...s, x: short(s.x, Math.max(200, Math.floor(s.x.length * .6))) })); words = promptFor(t, before, t.src, small); }
+        const src = m.tokens(t.src.map(s => s.t + s.s + s.x).join('')), old = m.tokens(t.mem?.old); USE = { id: T.id, src, old, rules: Math.max(0, m.tokens(words) - src - old - m.tokens(t.mem?.you) - m.tokens(t.mem?.past)) }; ringNow();
+      }
+      const r = await B().ask([{ role: 'user', content: words }], { signal, temperature: .25, reviSize: window.reviModels?.task?.(q, before.at(-1)?.q, false), onText: x => { if (!here() || !x?.text) return; t.a = split(x.text).text; if (performance.now() - shown > 70) { shown = performance.now(); live = t; typed(t); } } });
       if (!here()) return; const out = split(r?.text ?? r, true); if (!out.text) throw { detail: 'The AI sent an empty answer. Try again.' };
       t.a = out.text; t.next = out.next.length ? out.next : nextFor(t); t.by = r?.reviModel ? (window.reviModels?.size?.(r.reviModel) ? 'LM Studio' : String(r.reviModel)) : B().name?.() || '';
     } catch (e) {
@@ -227,13 +272,13 @@ QUESTION\n${t.q}`;
     }
     finish();
   }
-  const nextFor = t => { const k = short(F().keys(t.find || t.q), 50); return [`Give me an example of ${k}`, `Explain ${k} more simply`, `What are common mistakes with ${k}?`]; };
+  const nextFor = t => { if (CHAT.test(t.q) || t.focus === 'none') return []; const k = short(F().keys(t.find || t.q), 50); return [`Give me an example of ${k}`, `Explain ${k} more simply`, `What are common mistakes with ${k}?`]; };
   /* while words come in, only the text changes, so nothing jumps */
   function typed(t) { const e = elOf(t.id), x = e?.querySelector('.ra-text'); if ((S.tab[t.id] || 'a') !== 'a') return; if (!x) return redraw(t); x.innerHTML = render(t.a, t.src); }
   function stop() { stopper?.abort(); }
   const buttons = () => { root?.querySelectorAll('.ra-send').forEach(b => { b.outerHTML = send(); }); };
   /* what is kept: no page text beyond a short piece, so the list stays small */
-  const clean = x => ({ id: x.id, t: x.t, at: x.at, turns: x.turns.filter(t => t.a).slice(-12).map(t => ({ id: t.id, q: t.q.slice(0, 2000), a: t.a.slice(0, 9000), src: t.src.map(s => ({ t: s.t, u: s.u, s: s.s, k: s.k, ...(s.at ? { at: s.at } : {}), x: short(s.x, 220) })), next: t.next, by: t.by, find: t.find || '', focus: t.focus, deep: !!t.deep, at: t.at, steps: { q: t.steps?.q || [], read: t.steps?.read || [] } })) });
+  const clean = x => ({ id: x.id, t: x.t, at: x.at, ...(x.sum ? { sum: x.sum, sumTo: x.sumTo } : {}), ...(x.voice ? { voice: true } : {}), turns: x.turns.filter(t => t.a).map(t => ({ ...(t.from ? { from: t.from } : {}), id: t.id, q: t.q.slice(0, 2000), a: t.a.slice(0, 9000), src: t.src.map(s => ({ t: s.t, u: s.u, s: s.s, k: s.k, ...(s.at ? { at: s.at } : {}), x: short(s.x, 220) })), next: t.next, by: t.by, find: t.find || '', focus: t.focus, deep: !!t.deep, at: t.at, steps: { q: t.steps?.q || [], read: t.steps?.read || [] } })) });
 
   /* ---------- speaking and listening ---------- */
   let reading = '';
@@ -265,8 +310,9 @@ QUESTION\n${t.q}`;
   }
 
   /* ---------- pressing things ---------- */
-  function openThread(id) { const t = lib().find(x => x.id === id); if (!t) return false; T = t; page = 'thread'; sessionStorage.setItem(OPEN, id); return true; }
-  function go(p) { if (live) { const t = live; stop(); if (t.a) { run++; live = null; t.by = 'Stopped'; saveThread(clean(T)); } else { run++; live = null; } stopper = null; } hush(); closePop(); page = p; if (p !== 'thread') { T = null; sessionStorage.removeItem(OPEN); } draw(); scrollTo(0, 0); }
+  function openThread(id) { const t = talks().find(x => x.id === id); if (!t) return false; T = t; page = 'thread'; sessionStorage.setItem(OPEN, id); return true; }
+  function go(p) { many = LIST; if (live) { const t = live; stop(); if (t.a) { run++; live = null; t.by = 'Stopped'; saveThread(clean(T)); } else { run++; live = null; } stopper = null; } hush(); closePop(); page = p; if (p !== 'thread') { T = null; sessionStorage.removeItem(OPEN); } draw(); scrollTo(0, 0); }
+  const found = v => talks().filter(t => !v || t.turns.some(x => (x.q + ' ' + x.a).toLowerCase().includes(v)));
   function click(e) {
     const b = e.target.closest('[data-ra]'); if (!b) { if (pop && !pop.contains(e.target)) closePop(); return; } if (b.dataset.ra !== 'cite') closePop();
     const act = b.dataset.ra, t = ofTurn(b.closest('[data-turn]')?.dataset.turn);
@@ -276,6 +322,8 @@ QUESTION\n${t.q}`;
     else if (act === 'setup') B().setup?.();
     else if (act === 'deep') { const on = !set().deep; keep({ deep: on }); b.setAttribute('aria-pressed', on); say(on ? 'Deep: more places, a longer answer. It takes longer.' : ''); }
     else if (act === 'mic') hear(b);
+    else if (act === 'mem') void M()?.panel(page === 'thread' ? T : null, useNow, () => { ringNow(); root?.querySelector('[data-ra=mem]')?.focus({ preventScroll: true }); });
+    else if (act === 'many') { many += LIST; const v = (root.querySelector('#ra-find')?.value || '').toLowerCase(); root.querySelector('#ra-list').innerHTML = listHTML(found(v)); }
     else if (act === 'q') void ask(b.dataset.q);
     else if (act === 'open') { if (openThread(b.dataset.id)) { draw('.ra-turn h2'); scrollTo(0, 0); } }
     else if (act === 'del') window.showModal('Delete this question?', 'The question and its answer will be gone on all your devices.', 'Delete', () => { drop(b.dataset.id); draw(); say('Deleted.'); }, true);
@@ -296,18 +344,21 @@ QUESTION\n${t.q}`;
     window.setAppView?.('noema'); document.body.classList.remove('noe-on'); B().warm?.(); app.innerHTML = '<div id="ra-root"></div>'; root = app.firstChild; live = null; run++; tidy();
     root.addEventListener('click', click); root.addEventListener('submit', submit);
     root.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.ra-box textarea')) { e.preventDefault(); e.target.form.requestSubmit(); } else if (e.key === 'Escape') { if (pop) { closePop(); e.stopPropagation(); } else if (live) stop(); } });
-    root.addEventListener('input', e => { if (e.target.matches('.ra-box textarea')) { grow(e.target); if (!live) wait = e.target.value; } if (e.target.id === 'ra-find') { const v = e.target.value.toLowerCase(); root.querySelector('#ra-list').innerHTML = lib().filter(t => t.turns.some(x => (x.q + ' ' + x.a).toLowerCase().includes(v))).map(rowOf).join('') || '<li class="ra-mut">Nothing found.</li>'; } });
-    root.addEventListener('change', e => { if (e.target.id === 'ra-focus') { keep({ focus: e.target.value }); e.target.title = FOCUS[e.target.value][1]; } });
+    root.addEventListener('input', e => { if (e.target.matches('.ra-box textarea')) { grow(e.target); if (!live) wait = e.target.value; } if (e.target.id === 'ra-find') { const v = e.target.value.toLowerCase(); many = LIST; root.querySelector('#ra-list').innerHTML = listHTML(found(v)) || '<li class="ra-mut">Nothing found.</li>'; } });
     root.addEventListener('pointerover', e => { const c = e.target.closest?.('.ra-c'); if (c && e.pointerType === 'mouse' && !c.classList.contains('on')) openPop(c); });
-    new ResizeObserver(place).observe(root); const id = sessionStorage.getItem(OPEN); page = 'home'; T = null; if (id) openThread(id); draw();
+    new ResizeObserver(place).observe(root); const id = sessionStorage.getItem(OPEN); page = 'home'; T = null; if (id) openThread(id); draw(); void M()?.limit().then(ringNow);
+    /* the chats in the big storage come a moment later; ones from another device join them */
+    void M()?.gather(lib()).then(l => { KEPT = l; if (!root?.isConnected || live) return; const typing = document.activeElement?.matches?.('.ra textarea,.ra input') && document.activeElement.value; if (page === 'thread' && T) { const n = l.find(t => t.id === T.id); if (n && n.turns.length > T.turns.length && !typing) { T = n; const y = scrollY; draw(); scrollTo(0, y); } } else if (!typing && l.length > lib().length) draw(); else if (id && !T && !typing && openThread(id)) draw(); }).catch(() => {});
   }
   addEventListener('resize', place);
-  addEventListener('scroll', () => { if (pop) closePop(); }, { passive: true });
+  addEventListener('scroll', () => { if (pop) closePop(); if (root?.isConnected) root.querySelector('.ra')?.classList.toggle('on-way', scrollY > 8); }, { passive: true });
   /* the list changed on another device */
-  addEventListener('lil-sync', e => { if (!e.detail?.includes?.(KEY) || !root?.isConnected || live || document.activeElement?.matches?.('.ra textarea,.ra input') && document.activeElement.value) return; if (page === 'thread' && T) { const n = lib().find(t => t.id === T.id); if (!n || n.turns.length <= T.turns.length) return; T = n; } const y = scrollY; draw(); scrollTo(0, y); });
+  addEventListener('lil-sync', e => { if (!e.detail?.includes?.(KEY) || !root?.isConnected || live || document.activeElement?.matches?.('.ra textarea,.ra input') && document.activeElement.value) return; if (page === 'thread' && T) { const n = lib().find(t => t.id === T.id); if (!n || (n.at || 0) <= (T.at || 0)) return; void M()?.gather(lib()).then(l => { KEPT = l; const f = l.find(t => t.id === n.id); if (!f || live || T?.id !== f.id || page !== 'thread') return; T = f; const y = scrollY; draw(); scrollTo(0, y); }); return; } void M()?.gather(lib()).then(l => { KEPT = l; }); const y = scrollY; draw(); scrollTo(0, y); });
   addEventListener('ai-server', e => { const t = T?.turns.at(-1); if (e.detail.on && root?.isConnected && t?.off && !live) void ask(t.q, t); });
-  window.noemaPage = function noemaPage() { if (set().view === 'voice' && talkPage) return talkPage(); mount(); };
-  window.reviAnswers = { ask, render, split, queryOf, lib, tidy, open: () => { keep({ view: 'ask' }); window.noemaPage(); }, asks: q => { keep({ view: 'ask' }); if (!root?.isConnected) window.noemaPage(); T = null; page = 'home'; void ask(q); } };
+  window.noemaPage = function noemaPage() { if (talkPage && (set().view === 'voice' || sessionStorage.getItem('lil-revi-private'))) return talkPage(); mount(); };
+  /* this page is the normal chat: a private one stays on the talking page */
+  const normal = () => { keep({ view: 'ask' }); try { sessionStorage.removeItem('lil-revi-private'); } catch {} };
+  window.reviAnswers = { ask, render, split, queryOf, lib, talks, tidy, keep: t => saveThread(clean(t)), openTalk: id => { normal(); sessionStorage.setItem(OPEN, id); window.noemaPage(); }, open: () => { normal(); window.noemaPage(); }, asks: q => { normal(); if (!root?.isConnected) window.noemaPage(); T = null; page = 'home'; void ask(q); } };
   window.reviTemporary = q => root?.isConnected ? talkTo(q) : tempo?.(q);
   window.reviTalk = () => { if (root?.isConnected) { hush(); talkPage?.(); } setTimeout(() => talk?.(), 200); };
 })();

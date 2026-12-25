@@ -32,7 +32,7 @@ const mOpts=(P_,cur)=>P_===PROVS.lmstudio&&lmsAuto()&&window.reviModels.size(cur
 const mOptsOf=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
 /* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
 const provNow=()=>{
-  if(LMS_OK&&ls.get(LMS_USE,false)&&ls.get(PROVS.lmstudio.mkey,''))return 'lmstudio';
+  if((LMS_OK||lapOn())&&ls.get(LMS_USE,false)&&ls.get(PROVS.lmstudio.mkey,''))return 'lmstudio'; // lapOn: a phone that uses the laptop's (phone-ai.js)
   const p=ls.get(AIKEY,'');
   /* hidden providers (removed from Settings) are never used, even if a key was saved */
   if(PROVS[p]?.key&&!PROVS[p].hidden&&ls.get(PROVS[p].key,''))return p;
@@ -59,6 +59,7 @@ window.addEventListener('ai-checking',()=>{
   const msg=document.querySelector('#lms-zone .ai-msg');if(msg)msg.textContent='';
 });
 async function lmsWhy(){
+  if(lapOn())return LAP.why||LAP_ASLEEP;
   for(const name of ['loopback-network','local-network-access'])try{if((await navigator.permissions.query({name})).state==='denied')return 'Your browser is blocking this site from LM Studio. Click the icon beside the web address, allow local network access, then try again.'}catch{}
   for(const base of [LMS_URL,'http://127.0.0.1:1234/v1'])try{await fetch(base+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
   return 'No response on port 1234. In LM Studio → Developer, start the server on port 1234, then click Check connection.';
@@ -85,7 +86,7 @@ async function lmsWarm(){
   const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||provNow()!=='lmstudio'||!model||Date.now()-LMS_WARM<600000)return;
   LMS_WARM=Date.now();
   if(window.reviModels?.size(model)&&ls.get('rq-revi-auto',true)&&(await lmsReady(AbortSignal.timeout(3000))).some(id=>reviModels.size(id)))return;
-  fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
+  lmsFetch('/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
 }
 window.addEventListener('ai-server',e=>{if(!e.detail.on)LMS_WARM=0});
 /* while you are still typing: let the loaded model read the file or question on screen, so only your own words are left to read */
@@ -94,7 +95,7 @@ async function lmsPreRead(text){
   const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||ASKING||provNow()!=='lmstudio'||!model||text.length<1200||text===LMS_READ)return;
   LMS_READ=text;const stop=LMS_PRE=new AbortController(),ready=await lmsReady(AbortSignal.timeout(3000)),auto=ls.get('rq-revi-auto',true)&&window.reviModels?.size(model);
   const use=ready.includes(model)?model:auto?ready.find(id=>reviModels.size(id)):'';if(!use||stop.signal.aborted)return;
-  fetch(lmsBase()+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,body:JSON.stringify({model:use,max_tokens:1,messages:[{role:'user',content:text}]})}).catch(()=>{});
+  lmsFetch('/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,body:JSON.stringify({model:use,max_tokens:1,messages:[{role:'user',content:text}]})}).catch(()=>{});
 }
 function makeLMStudio(localModel){
   async function call(input,opts,json){
@@ -108,7 +109,7 @@ function makeLMStudio(localModel){
     if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
     const heat=opts.temperature,max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
     const part=json?opts.onPart&&(r=>opts.onPart(r.text)):opts.onText,live=!!part; // onPart: the unfinished JSON so far
-    const send=schema=>fetch(lmsBase()+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
+    const send=schema=>lmsFetch('/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model,messages,stream:live,...(max?{max_tokens:max}:{}),...(heat==null?{}:{temperature:heat}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
     let response,data;
     try{
@@ -152,7 +153,7 @@ function makeLocalFirst(localOnly=false){
     let online=true,ids=[];
     if(id||target){
       try{
-        const signal=requestSignal(AbortSignal.timeout(3000),o.signal),[r,up]=await Promise.all([lmsModels(signal),lmsReady(signal)]);ready=up;
+        const signal=requestSignal(AbortSignal.timeout(lapOn()?20000:3000),o.signal),[r,up]=await Promise.all([lmsModels(signal),lmsReady(signal)]);ready=up;
         online=r.ok;
         if(online&&target)ids=(await r.json()).data?.map(m=>m.id)||[];
       }catch{online=false}
@@ -174,7 +175,7 @@ function makeLocalFirst(localOnly=false){
           if(e.request)break; /* the other model would refuse it too, after half a minute of loading */
         }
       }
-    }else w.why='LM Studio is off';
+    }else w.why=lapOn()?'Your laptop did not answer':'LM Studio is off';
     if(otherId!==id){otherId=id;other=makeAuto(id)}
     const r=await call(other);w.prov=other.prov;w.gemini=other.gemini;w.switched=PROVS[other.prov].name;
     if(o.reviSize&&!how)r.reviModel=w.switched;
@@ -184,7 +185,7 @@ function makeLocalFirst(localOnly=false){
 }
 /* the models in memory now */
 async function lmsReady(signal){
-  try{const r=await fetch(lmsBase().replace(/\/v1$/,'/api/v0')+'/models',{signal,cache:'no-store'});return (await r.json()).data.filter(m=>m.state==='loaded').map(m=>m.id)}catch{return []}
+  try{const r=await lmsFetch('/api/v0/models',{signal,cache:'no-store'});return (await r.json()).data.filter(m=>m.state==='loaded').map(m=>m.id)}catch{return []}
 }
 function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
@@ -195,6 +196,7 @@ function setAI(){
   if(p&&PROVS[p].auto)discover(p,k);
 }
 function lmStudioSettings(){
+  if(lapOn())return lapSettings();
   const P_=PROVS.lmstudio,saved=ls.get(P_.mkey,''),using=provNow()==='lmstudio',models=[...new Set([...P_.models,...(saved?[saved]:[])])];
   const backup=provChain()[0],find=`<button type="button" class="chip" data-a="lms-find" ${LMS_BUSY?'disabled':''}>${LMS_BUSY?'Looking…':using?'Refresh list':'Find models'}</button>`;
   if(using)setTimeout(lmsList);
@@ -211,7 +213,7 @@ function lmStudioSettings(){
       </details>
     </div>
     <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${lmsPicks(P_.models)}</select></label>`:''}${using?'':find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
-    <p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
+    ${using?lapSwitchHTML():''}<p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
 }
 const lmsIds=j=>[...new Set((j?.data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id)))];
 /* models added in LM Studio show up by themselves: asked again when the chat or the AI settings open */
@@ -222,7 +224,7 @@ async function lmsList(){
   try{
     const r=await lmsModels(AbortSignal.timeout(6000)),list=r.ok?lmsIds(await r.json()):[];
     if(!list.length||list.join()===PROVS.lmstudio.models.join())return;
-    PROVS.lmstudio.models=list;updAIsel();
+    PROVS.lmstudio.models=list;updAIsel();lapTell();
     const pick=document.getElementById('lms-model');if(pick)pick.innerHTML=lmsPicks(list);
   }catch{LMS_SEEN=0}
 }
@@ -243,7 +245,7 @@ async function findLMStudioModels(){
 async function testLMStudio(){
   LMS_MSG='Testing… the first reply is slow while the model loads.';settings();
   try{
-    const response=await lmsModels(AbortSignal.timeout(5000)).catch(()=>null);
+    const response=await lmsModels(AbortSignal.timeout(lapOn()?20000:5000)).catch(()=>null);
     if(!response)throw {detail:await lmsWhy()};
     if(!response.ok)throw {detail:'LM Studio returned HTTP '+response.status+'. Check the server settings.'};
     window.aiServer?.connected();

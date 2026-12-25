@@ -329,7 +329,7 @@ function ntOpenModal(startFilter='all'){
       <span class="nt-row-ic" aria-hidden="true" style="background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.35);color:#4ade80">🔥</span>
       <div class="nt-row-b">
         <div class="nt-row-top"><b>Daily ${dqMin()}-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
-        <div class="nt-row-sub">${dqSt.streak?`${dqSt.streak}-day streak · `:''}Next: ${esc(dqSt.modulesLeft[0]?.name||'Module')} (~${dqMin()} min)</div>
+        <div class="nt-row-sub">${dqSt.streak?`${dqSt.streak}-day streak · `:''}Next: ${esc(dqSt.modulesLeft[0]?.name||'Module')} (${dqMin()} min)</div>
       </div>
       <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </li>`:'';
@@ -339,7 +339,7 @@ function ntOpenModal(startFilter='all'){
     </div>`;
     const cnt=n=>n?`<span class="nt-cnt">${n}</span>`:'';
     /* one line for a new version. The pictures are on the What's new page */
-    const updCardHTML=dqCardHTML+(unreadUpds.length&&tab==='all'?`<li class="nt-row nt-card-click" data-nt="open-features" role="button" tabindex="0"><span class="nt-row-ic" aria-hidden="true">${ic('star')}</span><div class="nt-row-b"><div class="nt-row-top"><b>What’s new in ${esc(unreadUpds[0].v)}</b></div><div class="nt-row-sub">See it in short clips</div></div><svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></li>`:'');
+    const updCardHTML=dqCardHTML+(unreadUpds.length&&tab==='all'?`<li class="nt-row nt-card-click" data-nt="open-features" role="button" tabindex="0"><span class="nt-row-ic" aria-hidden="true">${ic('star')}</span><div class="nt-row-b"><div class="nt-row-top"><b>What’s new in ${esc(unreadUpds[0].v)}</b></div><div class="nt-row-sub">See what changed</div></div><svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></li>`:'');
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="${showCfg?'Alert settings':'Alerts and notifications'}">
       <div class="ov-mhead">
         <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${ic(showCfg?'gear':'bell')}</span><span>${showCfg?'Alert Settings':'Alerts'}</span></h3>

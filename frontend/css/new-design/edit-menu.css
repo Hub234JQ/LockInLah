@@ -1,0 +1,32 @@
+/* ---------- NEW DESIGN: editing the menu. Same rows, same place as in menu.css, with a bin and a grip on the right ---------- */
+@media(min-width:601px) and (min-height:501px){:root[data-design=new] .nav-ed2{
+  .nav-item-row{touch-action:none;user-select:none}
+  .ne-row{position:relative;display:flex;align-items:center;min-height:38px;border-radius:7px}
+  .ne-row:not(.ne-fix){cursor:grab}.ne-row:not(.ne-fix):active{cursor:grabbing}
+  .ne-row:not(.ne-fix,.ne-h):hover{background:var(--zone)}
+  .ne-name{display:flex;flex:1;align-items:center;gap:11px;min-width:0;min-height:38px;margin:0;padding:0 4px 0 10px;border:0;border-radius:7px;background:none;box-shadow:none;color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;line-height:1.2;text-align:left;cursor:inherit}
+  .ne-name>span:not(.nav-ic,.d2-face){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  button.ne-name{cursor:text}button.ne-name:hover{background:none;box-shadow:none;color:var(--ink)}
+  .ne-x{display:grid;place-items:center;flex:none;width:24px;height:32px;min-height:0;margin:0;padding:0;border:0;border-radius:7px;background:none;color:var(--mut);cursor:pointer}
+  .ne-x:hover{background:none;box-shadow:none;color:var(--no)}.ne-x .svi{width:16px;height:16px;margin:0}
+  .ne-grip{flex:none;width:8px;height:14px;margin:0 7px 0 2px;background:radial-gradient(circle,var(--mut) 1px,transparent 1.3px) 0 0/4px 5px}
+  .ne-h{min-height:0;padding:16px 0 3px}.ne-h .ne-name{min-height:26px;font-size:13px;color:var(--mut)}.ne-h .nav-ic{display:none}.ne-h .ne-x{height:26px}
+  .nav-sec-wrap{position:relative;border-radius:7px}.nav-sub{min-height:14px}
+  .ne-empty{margin:0;padding:6px 10px;color:var(--mut);font-size:13px}
+  .nav-ren-in{flex:1;width:100%;min-width:0;min-height:30px;margin:0 0 0 -7px;padding:0 6px;border:1px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;outline:none}
+  .ne-h .nav-ren-in{min-height:24px;font-size:13px}
+  .ne-new{display:grid;gap:1px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .ne-new .ne-add{width:100%;color:var(--mut);cursor:pointer}.ne-new .ne-add:is(:hover,[aria-expanded=true]){background:var(--zone);color:var(--ink)}
+  .nav-add-box{margin:4px 0 0;padding:10px;gap:9px;border:1px solid var(--line);border-radius:8px;background:none}
+  .nav-add-box label{font-size:13px}.nav-add-box :is(input,select,.mob-pick-btn){min-height:38px;font-size:14px}.nav-add-box .nav-edit-btn{min-height:38px;font-size:14px;justify-content:center;border-radius:8px;background:none}.nav-add-box .nav-edit-btn[type=submit]{border-color:var(--co);background:var(--co);color:var(--coi)}
+  .nav-edit-bar{padding:12px 0 0;border-top:1px solid var(--line)}
+  .ne-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;outline:none}
+  .ne-foot p{grid-column:1/-1;margin:0;padding:0 10px;color:var(--mut);font-size:13px;line-height:1.4}.ne-foot p[hidden]{display:none}
+  .ne-foot .btn{min-height:40px;margin:0;padding:0 6px;font-size:14px;justify-content:center}
+  .ne-reset{grid-column:1/-1;display:flex;align-items:center;gap:11px;min-height:34px;margin:0;padding:0 10px;border:0;border-radius:7px;background:none;color:var(--mut);font-family:inherit;font-size:14px;font-weight:500;line-height:1.2;text-align:left;cursor:pointer}.ne-reset:hover{background:var(--zone);box-shadow:none;color:var(--ink)}.ne-reset .svi{width:19px;height:19px;margin:0}
+  .nav-dragging{opacity:.4}
+  .nav-drop-before::before,.nav-drop-after::before{content:'';position:absolute;z-index:1;left:6px;right:6px;height:2px;border-radius:1px;background:var(--ink)}
+  .nav-drop-before::before{top:-1.5px}.nav-drop-after::before{bottom:-1.5px}
+  .nav-drop-inside{background:var(--zone)}
+  :is(button,input,select):focus-visible{outline:2px solid var(--co);outline-offset:-2px}
+}}

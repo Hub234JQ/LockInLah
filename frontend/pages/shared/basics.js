@@ -58,6 +58,8 @@ document.addEventListener('click',e=>{
 },true);
 /* simple line icons (stroke follows the text colour) used instead of emoji */
 const ICONS={
+  list:'<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/>',
+  brain:'<path d="M12 5.500a3 3 0 0 0-5.800-1A3.200 3.200 0 0 0 4 9.500a3.500 3.500 0 0 0 .5 6A3.300 3.300 0 0 0 8 20a3 3 0 0 0 4-2.500zM12 5.500a3 3 0 0 1 5.800-1A3.200 3.200 0 0 1 20 9.500a3.500 3.500 0 0 1-.5 6A3.300 3.300 0 0 1 16 20a3 3 0 0 1-4-2.500M8 9.500c0 1.200.8 2 2 2M16 13.500c0-1.200-.8-2-2-2"/>',
   help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   chess:'<path d="M5 19h14M6 16l-1.5-8L9 11l3-6 3 6 4.5-3L18 16H6z"/>',
   hash:'<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>',
@@ -128,6 +130,8 @@ const ICONS={
   refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
   sort:'<path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
   palette:'<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.4-1-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.6-4-8.3-9-8.3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7" r="1" fill="currentColor"/>',
   check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
   inbox:'<path d="M12 3v11M7 9l5 5 5-5"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',

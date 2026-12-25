@@ -9,7 +9,7 @@
   }
   .fab-badge{background:var(--pop);border-color:var(--line);color:var(--ink)}
   /* shortcut circles: always solid, so the page behind never shows through (the Glass look has see-through colours) */
-  .fabmenu{--fmb:light-dark(#fff,#2b2b2a);--fmi:light-dark(#171717,#fff)}&[data-look=glass] .fabmenu{--fmb:#33292a}
+  .fabmenu{--fmb:light-dark(#fff,#2b2b2a);--fmi:light-dark(#171717,#fff)}&[data-look=glass] .fabmenu{--fmb:var(--wt)}
   .fm-ico,.fm-lbl{background:var(--fmb)!important;color:var(--fmi)!important;border:1px solid light-dark(#d9d7d1,#ffffff38)!important;backdrop-filter:none!important;box-shadow:0 4px 14px -4px #0008!important}
   .fm-lbl :is(small,span,i){color:inherit!important;opacity:.8}.fm-item.on .fm-ico,.fm-item:is(:hover,:focus-visible) .fm-ico{background:var(--fmi)!important;color:var(--fmb)!important}
   .fm-mic{background:var(--fmi);color:var(--fmb);border-color:var(--fmb)}
@@ -38,8 +38,9 @@
   .rv-menu #chsplit{font-size:0}.rv-menu #chsplit::after{content:attr(title);font-size:15px}
   .chatpanel .rv-menu .rv-model{display:flex!important;align-items:center;gap:8px;margin-top:4px;padding:8px 11px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);select{flex:1;max-width:none;min-width:0;min-height:36px!important;font-size:14px!important}}
   .chatpanel .rv-menu .rv-model:not(:has(select:not([hidden]))){display:none!important}
-  .rv-tools:not(:empty){margin-top:4px;padding:8px 11px 8px;border-top:1px solid var(--line);h4{margin:0 0 7px;font-size:13px;font-weight:600;color:var(--mut)}>div{display:flex;flex-wrap:wrap;gap:6px}.btn{min-height:40px;padding:5px 12px;font-size:14px}}
-  .chatpanel .chsty{border:0;padding:4px 16px 12px;background:none}
+  .chatpanel .chsty{flex:1;max-height:none;border:0;padding:12px 16px 16px;background:none;h3{margin:0 0 12px;font-size:20px;line-height:1.25;letter-spacing:-.015em}label{display:block;margin:18px 0 6px;font-size:15px;font-weight:600;color:var(--ink)}textarea{width:100%;min-height:84px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:15px;line-height:1.45}.btn{width:100%;min-height:44px;margin:14px 0 0}}
+  .chatpanel:has(.chsty:not([hidden])) :is(.rv-core,.chb,.ch-prompts,.chatts,.chv,.chf,.chbar,.chlatest){display:none!important}
+  .rv-len{border-top:1px solid var(--line);button{display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:1px 10px;align-items:center;width:100%;min-height:58px;margin:0;padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left}b{font-size:15.5px;font-weight:600}small{grid-column:1;font-size:14px;color:var(--mut)}button::after{content:"";grid-area:1/2/3/3;justify-self:end;box-sizing:border-box;width:20px;height:20px;border:2px solid var(--mut);border-radius:50%}button.on::after{border:6px solid var(--ink)}}
 
   /* what was said: your words in a soft bubble, Revi's straight on the page */
   .chatpanel .chb{background:none;padding:4px 16px 12px;gap:12px;scrollbar-width:none;overscroll-behavior:contain}
@@ -59,14 +60,21 @@
   .chatpanel .ch-prompts{gap:7px;padding:4px 16px 10px;background:none;mask-image:none;-webkit-mask-image:none;scroll-padding-inline:16px}
   .chatpanel .ch-prompts>*{min-height:40px;padding:0 13px;background:none;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500;transform:none!important}
   .chatpanel .ch-prompts>*:hover{border-color:var(--ink);background:none}
+  /* nothing asked yet: the questions stand under the greeting, one below the other */
+  .chatpanel:has(.chempty) .chb{flex:none}
+  .chatpanel:has(.chempty) .ch-prompts{flex:1 1 auto;flex-direction:column;gap:0;min-height:0;margin-top:2px;padding:0 16px 10px;overflow:hidden auto}
+  .chatpanel:has(.chempty) .ch-prompts>*{flex:none;width:100%;min-height:46px;margin:0;padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;font-size:15px;white-space:normal;text-align:left;justify-content:flex-start}
+  .chatpanel:has(.chempty) .ch-prompts>*:hover{text-decoration:underline;text-underline-offset:3px}
+  .rv-menu.rv-clip{max-height:none;overflow:visible;top:auto;right:auto;left:0;bottom:calc(100% + 6px);width:220px}.rv-clip small{font-size:13px;color:var(--mut)}.chatpanel .chf{position:relative}
+  .chatpanel .chatt-dir{flex:1 1 100%;max-width:none}.chatpanel .chatt-dir small{white-space:normal}
   .chatpanel .chbar{position:absolute;right:14px;bottom:var(--chat-footer,120px);padding:0;border:0;background:none;z-index:2}
   .chatpanel:has(.rv-pops.inside) .chbar{display:none}
   .chatpanel .chatts{border:0;background:none;padding:0 14px 8px}
   .chatpanel .chf{margin:0 12px 12px;padding:4px;gap:2px;border:1.5px solid var(--line);border-radius:12px;background:var(--pop);align-items:end}
   .chatpanel .chf:focus-within{border-color:var(--ink)}
   .chatpanel .chf #askin{min-height:42px;padding:10px 6px;border:0;border-radius:0;background:none;font-size:15.5px;box-shadow:none!important;outline:0!important}
-  .chatpanel .chf :is(#chatt,#chsend){flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:9px;font-size:0}
-  .chatpanel .chf #chatt{background:none;color:var(--mut)}.chatpanel .chf #chatt:hover{color:var(--ink);background:var(--zone)}
+  .chatpanel .chf :is(#chatt,#chsend,#chvoice){flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:9px;font-size:0}
+  .chatpanel .chf :is(#chatt,#chvoice:not(.on)){background:none;color:var(--mut)}.chatpanel .chf :is(#chatt,#chvoice:not(.on)):hover{color:var(--ink);background:var(--zone)}
   .chatpanel .chf #chsend{background:var(--co);color:var(--coi)}
   .chatpanel .chf .d2-i{width:21px;height:21px}
 
@@ -99,7 +107,7 @@
   .rv-pops.inside{position:static;z-index:auto;flex:none;width:auto;flex-direction:row;gap:10px;margin:0 -16px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:16px;align-items:start;pointer-events:auto}
   .rv-pops.inside .rv-pop{flex:0 0 min(262px,86%);box-shadow:none;scroll-snap-align:start;animation-name:rv-in}.rv-pops.inside .rv-pop:only-child{flex-basis:100%}
 
-  &[data-look=glass]{.chatpanel,.rv-pop,.rv-menu,.rv-hint{background:#2b2223e6;backdrop-filter:blur(18px)}.chatpanel .chf{background:none}}
+  &[data-look=glass]{.chatpanel,.rv-pop,.rv-menu,.rv-hint{background:color-mix(in srgb,var(--wt) 90%,transparent);backdrop-filter:blur(18px)}.chatpanel .chf{background:none}}
 
   @media (max-width:600px), (max-width:960px) and (max-height:500px){
     .fm-peek{display:none}

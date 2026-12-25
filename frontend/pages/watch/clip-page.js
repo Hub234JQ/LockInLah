@@ -2,9 +2,9 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   if(bonus)return smartWatchPage();
   if(!canOpenUnlimitedQuiz()){guessAction('guess-mode',{dataset:{v:'scene'}});return}
   stopBonusClip();
+  /* nothing is being played: the setup is part of the Anime quiz page */
+  if(!restrictedAnime.run&&!restrictedAnime.pending){AQ_CLUE=true;if(!guessRunning(guessRuns.scene)&&!guessRuns.scene.busy){guess=guessRuns.scene;return guessPage()}return openGuessMode('scene')}
   VIEW='restricted-anime';
-  const picker=app.querySelector('.uq-cover-picker');
-  if(picker)unlimitedCover.open=picker.open;
   const {run,pending,error}=restrictedAnime,r=run?.rounds[run.index],finished=run&&run.index===run.rounds.length;
   const gallery=app.querySelector('.uq-cover-gallery');
   if(run&&gallery)run.coverGalleryOpen=gallery.open;
@@ -26,14 +26,7 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
       <button class="btn" type="submit">Check answer</button></form>`:
       `<p role="status">${run.picked?'Correct!':'Answer: '+esc(r.title)}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
   else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
-  else body=`<h3 id="unlimited-quiz-title" tabindex="-1">Generate quiz</h3><p class="mut uq-intro">Type the anime title from its type, year and episode count. Matching anime titles appear as you type. Some rounds also show a cover or trailer.</p>
-    <p class="lbl">Pick a genre</p><div class="uq-genres">${UQ_GENRES.map(([id,name])=>`<button class="chip" data-a="restricted-anime-genre" data-v="${id}">${name}</button>`).join('')}</div>
-    <form id="restricted-anime-source" class="aq-source">
-      <div class="uq-link-row"><label class="field">Or paste a link<input id="restricted-anime-url" type="url" inputmode="url" required maxlength="2048" autocomplete="off" placeholder="https://myanimelist.net/anime/genre/1/Action" value="${esc(restrictedAnime.sourceUrl)}"></label>
-      <button class="btn" type="submit">Play</button></div>
-      <p class="mut" style="font-size:13px;margin:8px 0 0">A MyAnimeList genre page, a public catalog API, or a page with title data.</p>
-    </form>${unlimitedCoverPicker()}`;
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   if(run)mountAnimeTitleInput(run);
   unlimitedCoverFeedback();
 }
@@ -75,7 +68,7 @@ async function restrictedAnimeAction(action,choice){
     }
     return;
   }
-  if(VIEW!=='restricted-anime')return;
+  if(VIEW!=='restricted-anime'&&!(VIEW==='guess'&&aqClueOn()))return;
   const run=restrictedAnime.run,r=run?.rounds[run.index];
   if(action==='restricted-anime-trailer'&&r?.media?.trailer){
     const id=r.media.trailer;

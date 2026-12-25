@@ -9,7 +9,7 @@ function chvShow(mode='',text=''){
   let bar=document.getElementById('chv');
   if(!bar){bar=document.createElement('div');bar.id='chv';bar.className='chv';bar.setAttribute('role','status');bar.innerHTML='<i aria-hidden="true"><b></b><b></b><b></b></i><span></span><button type="button" class="chip">Stop</button>';bar.querySelector('button').onclick=()=>chatVoiceStop();pan.querySelector('.chf').before(bar)}
   clearTimeout(CHV.timer);bar.hidden=!mode;bar.dataset.mode=mode;bar.querySelector('span').textContent=text;bar.querySelector('button').textContent=mode==='note'?'OK':'Stop';
-  const on=mode==='listen';if(mic){mic.classList.toggle('on',on);mic.setAttribute('aria-pressed',on);mic.title=on?'Stop listening':'Talk to Revi';mic.setAttribute('aria-label',mic.title)}
+  const on=mode==='listen';if(mic){mic.classList.toggle('on',on);mic.setAttribute('aria-pressed',on);mic.title=on?'Stop listening':NEW_DESIGN?'Speak your question':'Talk to Revi';mic.setAttribute('aria-label',mic.title)}
   updateChatJump?.();
 }
 function chatVoiceStop(){

@@ -4,7 +4,7 @@
 /* false until everything in this folder is loaded, because the pages start drawing before that */
 function rvOn(){return window.rvReady===true&&NEW_DESIGN&&FEAT.ai}
 const RVC={open:.04,glow:.55,t:0,last:0,raf:0,until:0};
-const RV_I={more:ndIcon('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'),up:ndIcon('<path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/>'),mic:ndIcon('<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>'),clip:ndIcon('<path d="m19 11-7.500 7.500a4.500 4.500 0 0 1-6.400-6.400l8-8a3 3 0 0 1 4.300 4.300l-8 8a1.500 1.500 0 0 1-2.100-2.100L14 7.500"/>')};
+const RV_I={wave:ndIcon('<path d="M4 10v4M8 7v10M12 4v16M16 7.500v9M20 10v4"/>'),web:ndIcon('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.500 3.600 5.300 3.600 8.500s-1 6-3.600 8.500c-2.600-2.500-3.600-5.300-3.600-8.500s1-6 3.600-8.500z"/>'),more:ndIcon('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'),up:ndIcon('<path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/>'),mic:ndIcon('<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>'),clip:ndIcon('<path d="m19 11-7.500 7.500a4.500 4.500 0 0 1-6.400-6.400l8-8a3 3 0 0 1 4.300 4.300l-8 8a1.500 1.500 0 0 1-2.100-2.100L14 7.500"/>')};
 
 /* ---------- the crystal: 20 triangles that drift apart while Revi thinks ---------- */
 const RV_FACES=(()=>{
@@ -81,21 +81,28 @@ function rvHint(){
 /* ---------- the window ---------- */
 function rvPanel(pan){
   const $=s=>pan.querySelector(s),head=$('.chd'),icon=(b,i,label)=>{b.innerHTML=i;b.title=label;b.setAttribute('aria-label',label)};
-  icon($('#chvoice'),RV_I.mic,'Talk to Revi');icon($('#chclose'),ND_I.x,'Close');icon($('#chsend'),RV_I.up,'Send');icon($('#chatt'),RV_I.clip,'Add a picture or file');
+  icon($('#chvoice'),RV_I.mic,'Speak your question');$('#chsend').before($('#chvoice'));icon($('#chclose'),ND_I.x,'Close');icon($('#chsend'),RV_I.up,'Send');icon($('#chatt'),RV_I.clip,'Add a picture or file');
   const more=ndEl('button','',RV_I.more);more.id='rvmore';more.type='button';more.title='More';more.setAttribute('aria-label','More');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','rvmenu');
-  $('#chclose').before(more);
+  /* the two pages of Revi: talking, and answers with their sources. What is typed already goes along */
+  const go=(id,i,label,voice)=>{const b=ndEl('button');b.id=id;b.type='button';icon(b,i,label);b.onclick=()=>{const t=document.getElementById('askin'),q=(t?.value||'').trim();if(t)t.value='';openReviPage(voice,q,!voice)};return b};
+  $('#chclose').before(go('rvtalk',RV_I.wave,'Voice: talk with Revi',true),go('rvweb',RV_I.web,'Search with sources',false),more);
   /* everything that is not needed for asking lives under ⋯ */
   const menu=ndEl('div','rv-menu'),row=(b,label)=>{b.className='rv-mi';b.innerHTML=label;return b};menu.id='rvmenu';menu.hidden=true;
-  const page=row(ndEl('button'),'Search with sources');page.type='button';page.dataset.rv='page';
   $('#chsplit').className='rv-mi';
   const model=$('#chmod');model.classList.add('rv-model');
-  menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),page,row($('#chclr'),'Clear chats'),model,ndEl('div','rv-tools'));
+  menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),row($('#chclr'),'Clear chats'),model);
   const core=ndEl('div','rv-core','<canvas data-core="big"></canvas>');core.setAttribute('aria-hidden','true');
   head.after(menu,core);
   more.onclick=()=>rvMenu();
-  menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tool=b.dataset.tool;rvMenu(false);if(b.dataset.rv==='page'){const t=document.getElementById('askin'),q=(t?.value||'').trim();if(t)t.value='';openReviPage(false,q,true)}else if(tool)rvAway(()=>fabPick(tool))});
-  pan.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('.rv-menu,#rvmore'))rvMenu(false)});
-  pan.addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();if(!menu.hidden){rvMenu(false);more.focus()}else{chatClose();document.getElementById('menufab')?.focus({preventScroll:true})}});
+  menu.addEventListener('click',e=>{if(e.target.closest('button'))rvMenu(false)});
+  pan.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('.rv-menu,#rvmore'))rvMenu(false);if(!e.target.closest('.rv-clip,#chatt'))rvClip(false)});
+  pan.addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();if(!menu.hidden){rvMenu(false);more.focus()}else if($('.rv-clip')){rvClip(false);$('#chatt').focus()}else if(!$('#chsty').hidden){$('#chsty').hidden=true;more.focus()}else{chatClose();document.getElementById('menufab')?.focus({preventScroll:true})}});
+  /* suggested questions: the wheel and a drag with the mouse move the row, like a finger does on a phone */
+  const asks=$('#ch-prompts');let dx=null;
+  asks.addEventListener('wheel',e=>{if(asks.scrollWidth<=asks.clientWidth||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();asks.scrollLeft+=e.deltaY},{passive:false});
+  asks.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!e.button&&asks.scrollWidth>asks.clientWidth)dx={x:e.clientX,l:asks.scrollLeft,on:false}});
+  addEventListener('pointermove',e=>{if(!dx)return;const d=e.clientX-dx.x;if(!dx.on&&Math.abs(d)<5)return;dx.on=true;asks.scrollLeft=dx.l-d});
+  addEventListener('pointerup',()=>{if(dx?.on){const stop=e=>{e.stopPropagation();e.preventDefault()};asks.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>asks.removeEventListener('click',stop,{capture:true}),60)}dx=null});
   /* phones: keep the window above the keyboard, and pull it down to close */
   const vv=window.visualViewport,fit=()=>{pan.style.setProperty('--rv-kb',Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop))+'px');pan.style.setProperty('--rv-vh',Math.round(vv.height)+'px')};
   if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()}
@@ -103,11 +110,31 @@ function rvPanel(pan){
   head.addEventListener('touchmove',e=>{if(y0!=null)pan.style.translate='0 '+Math.max(0,e.touches[0].clientY-y0)+'px'},{passive:true});
   const drop=e=>{if(y0==null)return;const d=(e.changedTouches?.[0]?.clientY??y0)-y0;y0=null;pan.style.translate='';if(d>90)chatClose()};head.addEventListener('touchend',drop);head.addEventListener('touchcancel',drop);
 }
+/* how Revi answers: takes the place of the chat until Done */
+function rvStyle(box){
+  const on=ansLen(),opt=(k,t,s)=>`<button type="button" role="radio" aria-checked="${k===on}" class="${k===on?'on':''}" data-len="${k}"><b>${t}</b><small>${s}</small></button>`;
+  box.innerHTML=`<h3>How Revi answers</h3><div class="rv-len" role="radiogroup" aria-label="Length of answers">${opt('','Short','Only what you asked')}${opt('steps','Step by step','One small step at a time')}${opt('full','Full','Reasons and an example')}</div><label for="ansown">Anything else?</label><textarea id="ansown" rows="3" maxlength="600" placeholder="Use small numbers when you trace code">${esc(ansGet())}</textarea><button type="button" class="btn" data-len-done>Done</button>`;
+  box.onclick=e=>{
+    const b=e.target.closest('[data-len]');if(b){ansSave({len:b.dataset.len});rvStyle(box);box.querySelector('.rv-len .on').focus();return}
+    if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
+  };
+  box.querySelector('#ansown').oninput=e=>ansSave({own:e.target.value});
+}
+/* the paper clip: files, or a whole folder */
+function rvClip(show){
+  const pan=document.getElementById('chatpanel'),old=pan.querySelector('.rv-clip'),btn=pan.querySelector('#chatt');old?.remove();btn.setAttribute('aria-expanded','false');
+  if(show===false||old)return;
+  const m=ndEl('div','rv-menu rv-clip','<button type="button" class="rv-mi" data-clip="file">Files or pictures</button><button type="button" class="rv-mi" data-clip="folder">Folder<small>up to 2 GB</small></button>');
+  m.onclick=e=>{
+    const k=e.target.closest('[data-clip]')?.dataset.clip;if(!k)return;rvClip(false);
+    if(k==='file')return pan.querySelector('#chfile').click();
+    const i=ndEl('input');i.type='file';i.webkitdirectory=true;i.id='chdir';i.hidden=true;pan.querySelector('#chdir')?.remove();pan.append(i);
+    i.onchange=()=>{const f=[...i.files];i.remove();if(f.length)chFolder(f,(f[0].webkitRelativePath||'Folder').split('/')[0])};i.click();
+  };
+  pan.querySelector('.chf').append(m);btn.setAttribute('aria-expanded','true');m.querySelector('button').focus({preventScroll:true});
+}
 function rvMenu(show){
-  const m=document.getElementById('rvmenu'),b=document.getElementById('rvmore');if(!m)return;show??=m.hidden;m.hidden=!show;b.setAttribute('aria-expanded',show);if(!show)return;
-  const own=Array.isArray(ls.get(FAB_CUSTOM_KEY,null)),skip=own?['ai']:['ai','search','reminders','note','chat'],tools=fabItems().filter(([id,,,ok])=>ok&&!skip.includes(id));
-  m.querySelector('.rv-tools').innerHTML=tools.length?'<h4>Tools</h4><div>'+tools.map(([id,,label])=>`<button type="button" class="btn alt" data-tool="${esc(id)}">${esc(label)}</button>`).join('')+'</div>':'';
-  m.scrollTop=0;
+  const m=document.getElementById('rvmenu'),b=document.getElementById('rvmore');if(!m)return;show??=m.hidden;m.hidden=!show;b.setAttribute('aria-expanded',show);if(show)m.scrollTop=0;
 }
 /* leave the chat before the page changes: on a phone it covers the page, and its own step back must finish first */
 function rvAway(go){
@@ -120,7 +147,7 @@ function rvAway(go){
 function rvSync(pan){
   /* cards belong to what you just asked, so they go when the chat closes or another question opens */
   const at=ASKQ?.q?.id||'';if(pan.hidden||at!==RVC.at)RVC.cards=[];RVC.at=at;
-  if(!pan.hidden){rvSpin(600);pan.classList.toggle('on-question',!!ASKQ?.q)}else rvMenu(false);
+  if(!pan.hidden){rvSpin(600);pan.classList.toggle('on-question',!!ASKQ?.q)}else{rvMenu(false);rvClip(false);document.getElementById('chsty').hidden=true}
   const t=document.getElementById('askin'),where=document.getElementById('chwhere');
   if(t)t.placeholder=ASKQ?.q?'Ask about this question':'Ask Revi';
   if(where)where.textContent=ASKING?'Thinking…':ASKQ?.q?ASKQ.where.split(' · ')[0]:ASKQ?.tk?ASKQ.where:'';

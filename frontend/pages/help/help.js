@@ -1,5 +1,6 @@
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='5.0';
+/* The old long list. New changes go into WHATS_NEW below, one short line each (that is the list people see, and Revi reads) */
 const CHANGES=[
   {v:'5.0',d:'26 Dec 2026',items:[
     ['New: AI Story in Games makes a comic from your idea. Choose what happens on the next page, use your own characters, change the words and save a page as a picture','aistory'],
@@ -54,7 +55,7 @@ const CHANGES=[
     'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
     'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
     ['Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"','revi'],
-    ['The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Circle shortcuts','circle'],
+    ['The tools circle is back on the round button. Hold it to ask Revi, or swap the two in Settings → Look → Round button','circle'],
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
     ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
     'Ideas (owner only): one list with filters. New things from the internet sit beside the picked ones, each with pictures, a video and steps',
@@ -169,13 +170,13 @@ const HELP_GUIDE=[
   ['folder','Your files',['On a laptop, open <b>Files</b> and link your study folder to read notes, slides, PDFs and Excel sheets here.','Click inside a Markdown note to edit it. <b>Ctrl Z</b> undoes, <b>Ctrl F</b> finds.','Your files stay on your device unless you sync or pin them.']],
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
-  ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu and type a question. Revi searches the web, reads the best pages and writes a short answer with small numbers. Tap a number to see the page it comes from.','<b>Links</b> lists every source, <b>Pictures</b> and <b>Videos</b> show more. Type under the answer to ask a follow-up: Revi remembers what you are talking about.','Beside the box, choose where to look: Web, My notes, Papers, Forums, News or No search. <b>Deep</b> looks in more places and writes a longer answer, so it takes longer.','<b>Library</b> keeps your questions on all your devices. Delete one with its bin, or set how long they stay in Settings → AI → Chat history.','Without an AI you still get the best links and what they say. With one, Revi writes the answer. Always check important facts by opening the source.','Press <b>Voice</b> for the talking page: press the microphone and speak, and it answers on screen and out loud. It also reads out your day, and draws pictures. The magnifier there brings you back.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','In the small chat, <b>⋯ → Search with sources</b> sends what you typed to this page.','Using LM Studio on a Windows laptop? Press the power button at the top of the talking page to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI.']],
+  ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu and type a question. Revi searches the web, reads the best pages and writes a short answer with small numbers. Tap a number to see the page it comes from.','<b>Links</b> lists every source, <b>Pictures</b> and <b>Videos</b> show more. Type under the answer to ask a follow-up: Revi remembers what you are talking about.','Revi picks where to look by itself: the web, or your notes when you ask about your notes or a file. <b>Deep</b> looks in more places and writes a longer answer, so it takes longer.','The paper clip takes a picture, a file or a whole <b>Folder</b>. It says how big the folder is and what fits.','The ring at the top is <b>Revi’s memory</b>: how much of a long chat fits, the facts it knows about you, and every chat you kept. Say "remember that my exam is on Friday" to add a fact.','<b>Library</b> keeps your questions on all your devices. Delete one with its bin, or set how long they stay in Settings → AI → Chat history.','Without an AI you still get the best links and what they say. With one, Revi writes the answer. Always check important facts by opening the source.','Press <b>Voice</b> for the talking page: press the microphone and speak, and it answers on screen and out loud. It also reads out your day, and draws pictures. The magnifier there brings you back.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Chats stay where they are after a refresh. <b>Private chat</b> (Voice → Settings) stays on this device and is never sent to your account.','Using LM Studio on a laptop? Turn on <b>Use on my phone</b> in Settings → AI → LM Studio. The phone must be signed in to the same Google account, and the laptop must be on with this site open.','It uses the AI you chose in Settings → AI.']],
   ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* What people see on Help: a name, where to go, and a short silent clip with made-up data. No other text.
    [clip, name, where to go, the page's name in quick search, new in this version]. A page you cannot open is left out.
-   The clips load only when they are on screen. Files: assets/help/<clip>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
+   A clip loads and plays only when you press it. Files: assets/help/<clip>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
 /* one guide for every page: [clip, name, where to go, page, new, group]. The clips are in assets/help (light and dark) */
 const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['media','Entertainment'],['app','You and settings']];
 const HELP_CARDS=[
@@ -194,6 +195,7 @@ const HELP_CARDS=[
   ['lang','Languages','Study → Languages → press the round lesson','Language Learning',1,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
   ['daily','Daily Read','Study → Daily Read → Bible → tap a verse','Daily Read',1,'study'],
+  ['news','News','Study → News','News',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
   ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'fun'],
@@ -234,17 +236,20 @@ function helpClip(name,label){
 }
 const HELP_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',HELP_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z" fill="currentColor"/></svg>';
 function helpClipsStart(){
+  /* nothing plays by itself: press a clip (or open a row in the guide). One at a time, and it stops when you scroll past it */
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData;
   const play=(v,on)=>{
     if(on&&!v.src)v.src=v.dataset.src;
+    if(on)app.querySelectorAll('.help-clip video').forEach(o=>{if(o!==v)o.pause()});
     if(on)v.play().catch(()=>{});else v.pause();
   };
-  const look='IntersectionObserver' in window&&!calm?new IntersectionObserver(list=>list.forEach(e=>{if(!e.target.dataset.held)play(e.target,e.isIntersecting)}),{threshold:.6}):null;
+  const look='IntersectionObserver' in window?new IntersectionObserver(list=>list.forEach(e=>{if(!e.isIntersecting)e.target.pause()})):null;
   app.querySelectorAll('.help-clip').forEach(box=>{
     const v=box.querySelector('video'),b=box.querySelector('button');
     const show=()=>{b.innerHTML=v.paused?HELP_PLAY:HELP_PAUSE;b.setAttribute('aria-label',v.paused?'Play':'Pause');box.classList.toggle('on',!v.paused)};
     v.addEventListener('play',show);v.addEventListener('pause',show);
-    const flip=()=>{const on=v.paused;v.dataset.held=on?'':'1';play(v,on)};
+    const flip=()=>play(v,v.paused),row=box.closest('details');
+    row?.addEventListener('toggle',()=>play(v,row.open&&!calm));
     b.addEventListener('click',flip);v.addEventListener('click',flip);
     v.addEventListener('error',()=>{box.hidden=true});
     look?.observe(v);
@@ -254,9 +259,75 @@ const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]
 /* Classic, and Home turned off, have no Study and Cool stuff */
 const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Cool stuff|Entertainment) → /,'Games → '):entOn()?path:path.replace('Entertainment → ','Cool stuff → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
-/* What's new: every card open. Guide: one row for each page, press it to see the clip */
-function helpCards(){
-  return `<div class="help-cards">${helpOpenTo().filter(c=>c[4]).sort((a,b)=>b[4]-a[4]).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${helpWhere(where,page)}${helpClip(clip,name)}</article>`).join('')}</div>`;
+/* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
+   [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
+const WHATS_NEW=[
+  {n:482,d:'2026-12-26',items:[
+    ['new','brain','Revi remembers you','Say “remember that my exam is on Friday”. It is still there next week','Revi → the ring at the top','Revi','ask'],
+    ['new','phone','Your laptop’s AI on your phone','LM Studio on the laptop answers on the phone, while the laptop is on','Settings → AI → LM Studio → Use on my phone','Settings — AI','ai'],
+    ['new','star','Pocket TCG: pick your luck','Lucky and Super lucky packs cost more coins and give good cards more often','Pocket TCG → open a pack','Pocket TCG','tcg'],
+    ['new','image','Pick what is behind Glass','Six pictures, or your own. Slide to blur it','Settings → Look → Glass','Settings — Look','look'],
+    ['new','list','News is its own page','Singapore news and one new thing to learn, out of Daily Read','Study → News','News','news'],
+    ['new','home','Change the parts on Home','Move, rename or hide Study, Games, Cool stuff and Entertainment','Settings → Features → Home with parts','Settings — Features','features'],
+    ['new','pencil','Change any list of pages','Move, hide or add pages in the menu and on Study, Games, Cool stuff and Entertainment','The pencil at the top of the menu, or Edit on a list','All pages','all'],
+    ['new','folder','Give Revi a folder','It reads the files in it and says how big it is','Revi → the paper clip → Folder','Revi','revi'],
+    ['better','book','Daily Read','A picture for each plan, four short plans, and the text beside the books on a laptop','Study → Daily Read','Daily Read','daily'],
+    ['better','search','Revi picks where to look','No list to choose from any more. It searches the web or your notes by itself','Revi → type a question → Enter','Revi','ask'],
+    ['better','tv','Anime Quiz is one page','The title quiz is now a question type called Clues','Games → Anime Quiz','Anime Quiz','animequiz'],
+    ['better','user','Profile','Four big numbers. On a laptop, Settings and Help are beside your name in the menu','Profile in the menu','Profile','profile'],
+    ['better','palette','Settings → Look','Each look is a picture, and the round button shows your shortcuts as you move them','Settings → Look','Settings — Look','look'],
+    ['better','help','Help','Clips play only when you press them, and this list says what changed','Help → What’s new','','' ],
+    ['fixed','chat','Chats stay after a refresh','The small chat, the Revi page and the talking page all open where you left them','Revi','Revi','revi'],
+    ['fixed','mic','Hi Revi','It listens again, after you allow the microphone once','Revi → Voice','Revi',''],
+    ['fixed','coin','No grey box behind round buttons','Pointing at a shortcut only changes its own circle','Round button','','circle']
+  ]},
+  {n:481,d:'2026-12-26',items:[
+    ['new','book','AI Story: make a comic','Type an idea, choose what happens next, and use your own characters','Games → AI Story → Start','AI Story','aistory']
+  ]},
+  {n:480,d:'2026-12-25',items:[
+    ['new','flag','Languages','A path of short lessons with hearts and a daily goal','Study → Languages','Language Learning','lang'],
+    ['better','book','Daily Read works like a Bible app','Tap a verse to colour it, save it or make a picture','Study → Daily Read → Bible','Daily Read','daily'],
+    ['better','play','Dance: follow any video','Search a dance and follow it next to your camera','Cool stuff → Dance → Copy a video','Dance','dance']
+  ]},
+  {n:478,d:'2026-12-25',items:[
+    ['better','bell','Alerts','Plain rows with the module colour and how soon it is','The bell at the top','',''],
+    ['fixed','mic','K Sing','Today’s new songs show in about 3 seconds, and nothing covers the words','Cool stuff → K Sing','K Sing','ksing']
+  ]},
+  {n:477,d:'2026-12-25',items:[
+    ['better','users','Friends','The chat fits a phone, links can be tapped, and a message that fails to send is kept','Profile → Friends','Friends','friends'],
+    ['new','search','Revi answers with sources','Tap a number to see where it comes from, then ask more','Revi → type a question → Enter','Revi','ask']
+  ]},
+  {n:475,d:'2026-12-25',items:[
+    ['better','pawn','Chess','Clearer pieces, and a game you leave is still there later','Games → Chess','Chess','chess'],
+    ['fixed','puzzle','Mines and Anime Quiz fit a phone','No more scrolling to find a button','Games → Puzzles → Mines','Mines','mines'],
+    ['better','file','Files','Formulas are drawn, notebooks show their results, and notes save while you type','Files → pick a file','Files','files'],
+    ['fixed','refresh','Two devices at once','Changes made on your phone and laptop at the same time are both kept','','','']
+  ]},
+  {n:473,d:'2026-12-25',items:[
+    ['new','map','Court Finder','See every free ActiveSG court for a sport and a day','Cool stuff → Court Finder','Court Finder','courts'],
+    ['new','users','Ice Breaker','Seven quick games for a new class or group','Games → Ice Breaker','Ice Breaker','icebreaker'],
+    ['new','film','Entertainment','Manga, anime and My List have their own part','Home → Entertainment','Entertainment','ent'],
+    ['better','camera','Photo Booth','Ten layouts, more frames, and a Library that keeps your pictures','Cool stuff → Photo Booth → Library','Photo Booth','booth'],
+    ['fixed','check','Fair quiz answers','The longest answer is no longer the right one. 141 questions changed','Study → Quiz','Quiz','quiz']
+  ]},
+  {n:460,d:'2026-12-25',items:[
+    ['new','home','Home in parts','Pick a part and the menu shows only its pages','Home in the menu','Home','home'],
+    ['new','sparkles','Anime Character','A drawn anime head that moves with your face','Cool stuff → Anime Cam','Anime Cam','character'],
+    ['new','play','My List','Your anime and manga, in step with Kitsu and AniList','Entertainment → My List','My List (anime and manga)','mylist']
+  ]}
+];
+const NEW_KIND={new:'New',better:'Better',fixed:'Fixed'};
+const newSeen=()=>Number(ls.get('amlq-new-seen',WHATS_NEW[0].n-1))||0;
+let NEW_FROM=null,NEW_ALL=false;
+/* pages that are switched off are left out */
+const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_NEW.map(u=>({...u,items:u.items.filter(x=>!x[5]||on.has(x[5]))})).filter(u=>u.items.length)};
+function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
+function helpNews(){
+  const all=helpNewList(),fresh=all.filter(u=>u.n>NEW_FROM),n=fresh.reduce((t,u)=>t+u.items.length,0),show=NEW_ALL?all:all.slice(0,Math.max(4,fresh.length));
+  const row=([k,i,name,what,where,page,clip])=>`<details class="help-row hn-row" name="help-row"><summary><i class="hn-ic ${k}" aria-hidden="true">${ic(i)}</i><span class="hn-t"><em class="${k}">${NEW_KIND[k]}</em><b>${esc(name)}</b><span>${esc(what)}</span></span></summary><div class="hn-more">${where?helpWhere(where,page):''}${clip?helpClip(clip,name):''}</div></details>`;
+  return `<p class="hn-sum">${n?`<b>${n} ${n===1?'thing is':'things are'} new</b> since you last looked. Press one to see it.`:'You have seen all of these. The newest is at the top.'}</p>
+  ${show.map(u=>`<section class="hn-up${u.n>NEW_FROM?' fresh':''}"><h3>${newDay(u.d)}<span>Update ${u.n}</span>${u.n>NEW_FROM?'<em>New for you</em>':''}</h3><div class="help-rows">${u.items.map(row).join('')}</div></section>`).join('')}
+  ${show.length<all.length?'<button type="button" class="btn alt" data-help-older>Show older updates</button>':''}`;
 }
 let HELP_GROUP='all';
 function helpRows(){
@@ -266,7 +337,7 @@ function helpRows(){
     <p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>
     ${HELP_GROUPS.filter(([k])=>list.some(c=>c[5]===k)).map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary><img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async"><b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
 }
-const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
+const helpSeen=()=>newSeen()>=WHATS_NEW[0].n;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
 let HELP_TAB='guide';
 function helpPage(tab){
@@ -275,16 +346,19 @@ function helpPage(tab){
   if(HELP_TAB==='feedback')HELP_TAB='fb';
   if(!['guide','new','fb'].includes(HELP_TAB))HELP_TAB='guide';
   VIEW='help';RV=null;
-  if(HELP_TAB==='new')ls.set('amlq-seen-ver',APP_VER);
+  if(HELP_TAB==='new'){if(NEW_FROM===null||newSeen()>NEW_FROM&&newSeen()<WHATS_NEW[0].n)NEW_FROM=newSeen();ls.set('amlq-seen-ver',APP_VER);if(!helpSeen())ls.set('amlq-new-seen',WHATS_NEW[0].n)}
   const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
   const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
-    ?helpRows():helpCards();
-  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER}</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
+    ?helpRows():helpNews();
+  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · update ${WHATS_NEW[0].n}</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${body}`;
   helpDot();
   helpClipsStart();
   app.querySelectorAll('[data-help-go]').forEach(b=>b.addEventListener('click',()=>{cmdCatalog().find(x=>x.t===b.dataset.helpGo)?.go();window.scrollTo(0,0)}));
+  /* opening one row closes the last one: keep the new row in view */
+  app.querySelectorAll('.help-row').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;const r=d.getBoundingClientRect(),end=innerHeight-(innerWidth<760?90:20);if(r.top<70||r.bottom>end)window.scrollBy({top:r.height>end-80||r.top<70?r.top-80:r.bottom-end,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}));
+  app.querySelector('[data-help-older]')?.addEventListener('click',()=>{NEW_ALL=true;const y=scrollY,k=app.querySelectorAll('.hn-up').length;helpPage();scrollTo(0,y);app.querySelectorAll('.hn-up')[k]?.querySelector('summary')?.focus({preventScroll:true})});
   const hq=document.getElementById('help-q'),hg=document.getElementById('help-group');
   if(hq){
     const show=()=>{
@@ -296,8 +370,6 @@ function helpPage(tab){
       document.getElementById('help-none').hidden=n>0;
     };
     hq.addEventListener('input',show);hg.addEventListener('change',show);show();
-    /* opening one row closes the last one: keep the new row in view */
-    app.querySelectorAll('.help-row').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;const r=d.getBoundingClientRect(),end=innerHeight-(innerWidth<760?90:20);if(r.top<70||r.bottom>end)window.scrollBy({top:r.height>end-80||r.top<70?r.top-80:r.bottom-end,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}));
   }
 }
 /* Feedback and bug reports: saved to Firestore feedback/{id}; the sender sees their own, admins see all and set a status */

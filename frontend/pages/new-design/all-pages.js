@@ -2,7 +2,7 @@
    What you open is counted on this device only and never sent anywhere. Restricted pages are not counted. */
 const SEEN_KEY='rq-pages',SEEN_DAY=864e5,
   SEEN_AS={quiz:'home',result:'home',review:'home',edit:'home','tracker-locked':'tracker','ov-detail':'timetable',obsidian:'files',chess3d:'chess',chess4d:'chess',guess:'anime-play',webquiz:'anime-play',karaoke:'ksing',rhythm:'ksing'},
-  SEEN_YOU=[['profile','Profile','Your stats and coins','user'],['friends','Friends','Chat, codes and shared files','users'],['leaderboard','Leaderboard','Scores and coins','trophy'],['settings','Settings','Look, features, AI and backups','gear'],['help','Help','Short clips for every page','help']];
+  SEEN_YOU=[['analytics','Analytics','Scan videos and songs','search'],['profile','Profile','Your stats and coins','user'],['friends','Friends','Chat, codes and shared files','users'],['leaderboard','Leaderboard','Scores and coins','trophy'],['settings','Settings','Look, features, AI and backups','gear'],['help','Help','Short clips for every page','help']];
 let SEEN_LAST='',SEEN_ALL=false,SEEN_Q='';
 const seenRead=()=>{const v=ls.get(SEEN_KEY,{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}};
 /* a visit counts half after two weeks, so the top five follows what you do now */
@@ -18,7 +18,7 @@ function seenPage(key){
 function allPages(){
   const m=new Map();
   for(const a of areaList())for(const x of areaTiles(a))if(x.id!=='watch-folder')m.set(x.id,x);
-  for(const [id,name,desc,ic] of SEEN_YOU)if(fabPageAvailable(id))m.set(id,{id,a:'nav:'+id,name,desc,ic});
+  for(const [id,name,desc,ic] of SEEN_YOU)if(fabPageAvailable(id)&&window.canAccessView?.(id)!==false)m.set(id,{id,a:'nav:'+id,name,desc,ic});
   return m;
 }
 const seenAgo=t=>{
@@ -44,7 +44,7 @@ function allPage(){
         ${last.length>4?`<button type="button" class="ap-link" id="ap-more" aria-expanded="${SEEN_ALL}">${SEEN_ALL?'Show less':'Show more'}</button>`:''}</section>`:''}
     </div>
     ${areaList().map(a=>`<section class="ar-all" aria-labelledby="ar-all-${a}"><h3 id="ar-all-${a}">${AREA_NAME[a]}</h3>${areaRows(areaTiles(a))}</section>`).join('')}
-    <section class="ar-all" aria-labelledby="ar-all-you"><h3 id="ar-all-you">You</h3>${areaRows(SEEN_YOU.map(([id])=>pages.get(id)).filter(Boolean))}</section>
+    <section class="ar-all" aria-labelledby="ar-all-you"><h3 id="ar-all-you">You and the site</h3>${areaRows(SEEN_YOU.map(([id])=>pages.get(id)).filter(Boolean))}</section>
     <div id="ap-none" hidden><p></p><button type="button" class="btn alt" id="ap-wide">Search everything</button></div>`;
   const q=document.getElementById('ap-q'),none=document.getElementById('ap-none');
   const filter=()=>{
