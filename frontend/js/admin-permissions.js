@@ -103,7 +103,7 @@
     chess: 'chess', chess3d: 'chess', chess4d: 'chess',
     jutsu: 'jutsu',
     fog: 'fog',
-    booth: 'games', dance: 'games',
+    booth: 'games', dance: 'games', 'ice-breaker': 'games',
     puzzles: 'puzzles',
     lang: 'lang', guitar: 'guitar', mrt: 'map',
     analytics: 'analytics',

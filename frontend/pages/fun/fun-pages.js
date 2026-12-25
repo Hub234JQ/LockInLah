@@ -29,6 +29,8 @@ function funAllCatalog(){
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
     {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
     {id:'dance',a:'nav:dance',ic:'music',name:'Dance',desc:'Copy the moves and the camera scores you',color:'#b5a4e8',cat:'Game'},
+    {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
+    {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Write an anime story, one scene at a time',color:'#f472b6',cat:'Game'}]:[]),
     {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'5 minutes of the Bible, Singapore news and one new thing',color:'#8fb7a3',cat:'Tool'},
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
@@ -57,9 +59,9 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','story']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','lang','analytics','guitar','mrt']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','lang','analytics','guitar','mrt','courts']}
   ];
 }
 function funLoadFolders(){
@@ -108,6 +110,14 @@ function funLoadFolders(){
       if(g&&!seen.has(id)){g.items.push(id);seen.add(id)}
     }
     ls.set('amlq-fun-seed-453',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-473',false)){
+    for(const [folder,id] of [['games','ice-breaker'],['tools','courts']]){
+      const g=list.find(f=>f.id===folder)||list[0];
+      if(g&&!seen.has(id)){g.items.push(id);seen.add(id)}
+    }
+    ls.set('amlq-fun-seed-473',true);
     funSaveFolders(list);
   }
   if(saved&&FEAT.story&&!ls.get('amlq-fun-seed-story',false)){
@@ -425,7 +435,7 @@ function gamesPage(){
   const folders=funLoadFolders();
   const fi=Math.max(0,folders.findIndex(f=>f.id==='games'));
   const folder=folders[fi]||folders[0];
-  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(x=>x&&(FUN_EDIT||!areasOn()||areaOf(x.id)!=='cool')); // camera and music fun is under Cool stuff
+  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(x=>x&&(FUN_EDIT||!areasOn()||!['cool','ent'].includes(areaOf(x.id)))); // these are under Cool stuff and Entertainment
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">

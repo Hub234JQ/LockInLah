@@ -281,6 +281,8 @@
   const isDark = () => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return d[0] * 0.3 + d[1] * 0.6 + d[2] * 0.1 < 128; };
   const $ = s => root?.querySelector(s);
 
+  /* another page asks for directions to a place */
+  window.mapGoTo = p => { S.tab = 'dir'; S.to = { kind: 'place', name: String(p.name), sub: '', lat: +p.lat, lng: +p.lng }; S.trips = null; S.trip = null; S.road = null; S.err = ''; S.field = ''; S.q = ''; S.hits = []; window.openNavPage('mrt'); };
   window.mrtPage = function mrtPage() {
     if (typeof setAppView === 'function') setAppView('mrt'); else if (typeof VIEW !== 'undefined') VIEW = 'mrt';
     const app = document.getElementById('app'); if (!app) return;

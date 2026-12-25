@@ -158,6 +158,7 @@ async function adminCheck(){
   if(!ISADMIN){try{MEDIA_VIEWER=(await fs.getDoc(fs.doc(db,'mediaViewers',user.uid))).exists()}catch{}
     if(MEDIA_VIEWER){updateNavigation();if(VIEW==='games')gamesPage()}}
   document.body.classList.toggle('is-admin',!!ISADMIN);document.body.classList.toggle('can-media',canMediaAdmin());
+  if(canMediaAdmin())areaRights();
   if(ISADMIN){
     updateNavigation();
     if(VIEW==='games')gamesPage();
@@ -172,7 +173,7 @@ async function adminCheck(){
   if(ANIME_MANAGER){
     awWatchHostedSync();
     mgWatchOtherSync();
-    updateNavigation();
+    updateNavigation();areaRights();
     if(VIEW==='games')gamesPage();
     checkDailyFolderSync();
     const resume=mobileNav.matches&&watchResumeState(user.uid);

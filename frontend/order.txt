@@ -10,6 +10,8 @@ frontend/css/ai/chat.css
 frontend/css/games/anime-boards.css
 frontend/css/games/photo-booth.css
 frontend/css/games/dance.css
+frontend/css/games/court-finder.css
+frontend/css/games/ice-breaker.css
 frontend/css/fun/daily-read.css
 frontend/css/fun/anime-list.css
 frontend/css/friends/friends.css
@@ -41,6 +43,7 @@ frontend/pages/quiz/aml-questions.js
 frontend/pages/new-design/switch.js
 frontend/pages/shared/basics.js
 frontend/pages/new-design/areas.js
+frontend/pages/new-design/all-pages.js
 frontend/pages/quiz/question-bank.js
 frontend/pages/ai/online-providers.js
 frontend/pages/ai/laptop-ai.js

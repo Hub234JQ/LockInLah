@@ -2,6 +2,9 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    ['New: Court Finder in Cool stuff. Pick a sport and a day to see every free ActiveSG court, find halls near you, and keep your bookings with a reminder','courts'],
+    ['New: Ice Breaker in Games. Seven quick games for a new class or group, and it can pick a person or make groups','icebreaker'],
+    ['All pages has a search box, your five most used pages and the pages you opened last','all'],
     ['Photo Booth: ten layouts, more frames and photo styles, and a Library that keeps every picture you save','booth'],
     'Bus times: the minutes count down steadily, and the buses stay in number order',
     'Overview: slide the books and the middle one comes forward',
@@ -154,7 +157,7 @@ const HELP_GUIDE=[
    [clip, name, where to go, the page's name in quick search, new in this version]. A page you cannot open is left out.
    The clips load only when they are on screen. Files: assets/help/<clip>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
 /* one guide for every page: [clip, name, where to go, page, new, group]. The clips are in assets/help (light and dark) */
-const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['app','You and settings']];
+const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['media','Entertainment'],['app','You and settings']];
 const HELP_CARDS=[
   ['home','Home: pick Study, Games or Cool stuff','Home in the menu','Home',1,'study'],
   ['all','All pages in one list','All in the menu, on Home','All pages',1,'study'],
@@ -174,6 +177,7 @@ const HELP_CARDS=[
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
   ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'fun'],
   ['chess','Chess','Games → Chess → Start game','Chess',0,'fun'],
+  ['icebreaker','Ice Breaker','Games → Ice Breaker → pick a game','Ice Breaker',1,'fun'],
   ['sudoku','Sudoku','Games → Puzzles → Sudoku','Sudoku',0,'fun'],
   ['mines','Mines','Games → Puzzles → Mines','Mines',0,'fun'],
   ['blocks','Block Drop','Games → Puzzles → Block Drop','Block Drop',0,'fun'],
@@ -182,13 +186,15 @@ const HELP_CARDS=[
   ['character','Anime Character','Cool stuff → Anime Cam → Anime Character','Anime Cam',1,'anime'],
   ['booth','Photo Booth','Cool stuff → Photo Booth','Photo Booth',1,'anime'],
   ['dance','Dance','Cool stuff → Dance','Dance',1,'anime'],
+  ['courts','Court Finder','Cool stuff → Court Finder → pick a day','Court Finder',1,'anime'],
   ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
   ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
-  ['watch','Anime Watch','Cool stuff → Anime → search → press a picture','Anime Watch',0,'anime'],
-  ['manga','Manga','Cool stuff → Manga → Browse → pick one','Manga',0,'anime'],
-  ['mylist','My List','Cool stuff → My List','My List (anime and manga)',1,'anime'],
+  ['ent','Entertainment','Home → Entertainment','Entertainment',0,'media'],
+  ['watch','Anime Watch','Entertainment → Anime → search → press a picture','Anime Watch',0,'media'],
+  ['manga','Manga','Entertainment → Manga → Browse → pick one','Manga',0,'media'],
+  ['mylist','My List','Entertainment → My List','My List (anime and manga)',1,'media'],
   ['search','Find any page','Search icon at the top, or Ctrl K','',0,'app'],
   ['circle','Your shortcuts','Press the round button','',1,'app'],
   ['profile','Profile','Profile in the menu','Profile',0,'app'],
@@ -224,8 +230,8 @@ function helpClipsStart(){
 }
 const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0];return ink[0]*1+ink[1]*1+ink[2]*1>384};
 /* Classic, and Home turned off, have no Study and Cool stuff */
-const helpWhere=(path,page)=>{const where=areasOn()?path:path.replace(/^(?:Study|Cool stuff) → /,'Games → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
-const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3]))};
+const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Cool stuff|Entertainment) → /,'Games → '):entOn()?path:path.replace('Entertainment → ','Cool stuff → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
+const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: every card open. Guide: one row for each page, press it to see the clip */
 function helpCards(){
   return `<div class="help-cards">${helpOpenTo().filter(c=>c[4]).map(([clip,name,where,page])=>`<article class="help-sec"><h3>${esc(name)}</h3>${helpWhere(where,page)}${helpClip(clip,name)}</article>`).join('')}</div>`;
@@ -236,7 +242,7 @@ function helpRows(){
   return `<div class="help-find"><input id="help-q" class="help-q" type="search" placeholder="Search" aria-label="Search the guide" autocomplete="off">
     <select id="help-group" aria-label="Show"><option value="all">All pages</option>${HELP_GROUPS.map(([k,l])=>{const n=list.filter(c=>c[5]===k).length;return n?`<option value="${k}"${HELP_GROUP===k?' selected':''}>${l}</option>`:''}).join('')}</select></div>
     <p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>
-    ${HELP_GROUPS.map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary><img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async"><b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
+    ${HELP_GROUPS.filter(([k])=>list.some(c=>c[5]===k)).map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary><img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async"><b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
 }
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}

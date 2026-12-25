@@ -6,7 +6,7 @@ function openNavPage(page){
   if(page==='home')openScheduledQuiz();
   else if(page==='overview')overviewPage();
   else if(page==='start')startPage();
-  else if(page==='cool'||page==='study'||page==='all')areaPage(page);
+  else if(['cool','ent','study','all'].includes(page)||page==='entertainment'&&areasOn()&&entOn())areaPage(page==='entertainment'?'ent':page);
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'){funOverviewPage();window.scrollTo(0,0)}
   else if(page==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
@@ -24,6 +24,8 @@ function openNavPage(page){
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
   else if(page==='read')dailyReadPage();
   else if(page==='dance')dancePage();
+  else if(page==='courts')courtsPage();
+  else if(page==='ice-breaker')iceBreakerPage();
   else if(page==='anime-list')animeListPage();
   else if(page==='booth'&&typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}
   else if(page==='fog'&&typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}
