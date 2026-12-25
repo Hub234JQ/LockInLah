@@ -4761,6 +4761,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   #app .dashboard-head{gap:6px 4px}#app .dashboard-head :is(h2,h1){font-size:25px}#app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 0}
   #app .dashboard-head:not(.d2-cover) p.mut{display:none}
   .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
+  #app .dm-head h2{font-size:25px}.dm-head{gap:6px 4px}
   #app .d2-own.d2-one{order:1;flex:none!important;width:auto}
   #app .fx-head.d2-head{flex-wrap:wrap}#app .fx-head.d2-head .fx-head-l{flex:1 1 0}#app .fx-head.d2-head .fx-sub:not(:has(span)),.fx-sub i:has(+.fx-count){display:none}#app .mg-head.d2-head{flex-wrap:nowrap}
   .d2-find{border:0;width:44px;height:44px;padding:0;justify-content:center;color:var(--ink)}.d2-find :is(span,kbd){display:none}
@@ -4857,6 +4858,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .fun-folder-sec>.row:first-child{margin-bottom:14px!important;padding-bottom:6px;border-bottom:1px solid var(--line)}.fun-folder-sec h3{font-size:16px!important}.fun-folder-sec h3 span{font-weight:400;font-size:14px;color:var(--mut)}.fun-folder-sec [data-fun-open]{border:0;padding:0!important;color:var(--mut);font-size:14px!important}.fun-folder-sec [data-fun-open]:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
   .lf-bar{padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
   .role-tag,.help-tag,.help-new,.hp-badge{background:none!important;border:1px solid var(--line)!important;color:var(--mut)!important}
+  .aq-more.aq-opts{border:0;border-block:1px solid var(--line);border-radius:0;padding:0;margin:10px 0 16px!important}.aq-opts>summary{min-height:48px;gap:10px;list-style:none}.aq-opts>summary::-webkit-details-marker{display:none}.aq-opts>summary .mut{flex:1;min-width:0;font-weight:500;font-size:14px}.aq-opts>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 4px 0;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.aq-opts[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}.aq-opts .aq-group{border-top:0!important;padding:6px 0!important}
   .dq-grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:0!important;border-top:1px solid var(--line)}.dq-grid .dq-mcard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important;transform:none!important}.dq-grid .dq-mcard .btn{min-width:88px;margin:0}.dq-grid .dq-mcard:not(.done) .tag{display:none}
   .tk-heading [data-tk=md-help]{border:0;background:none;color:var(--mut)!important;min-width:44px!important;min-height:44px!important}
   .dq-hero,.lb-me{background:none!important;border:1px solid var(--line)!important;box-shadow:none!important}
@@ -10252,14 +10254,16 @@ function guessPage(){
     const hint=aqSeriesHint(t,ser);
     const optSum=[aud?(g.songMedia==='both'?'Audio + video':SONG_MEDIA[g.songMedia]):'',pic?(g.hide==='both'?'Tiles + zoom':HIDE_STYLES[g.hide]):''].filter(Boolean).join(' · ');
     /* "All" keeps the extra options folded away; one type shows them open. Opening or closing it is remembered until the type changes. */
-    const moreOpen=g.moreOpen??t!=='mix';
+    const moreOpen=g.moreOpen??(!NEW_DESIGN&&t!=='mix');
+    const secs=guessTimerSetting(),optAll=[g.mediaCount+' questions',level.label,secs?secs+' s each':'No timer',optSum].filter(Boolean).join(' · ');
     body=`<section class="zone aq-start"><div class="aq-head"><h3>Scene &amp; Opening</h3><div class="aq-series"><input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Anime (optional), e.g. Dagashi Kashi" aria-label="Anime or manga (optional)" aria-describedby="aq-series-hint" ${dis}><p class="mut aq-hint" id="aq-series-hint">${hint}</p></div></div>
       <div class="aq-group"><div class="lbl" id="aq-media-label">Question type</div>
       <div class="aq-levels aq-type" role="group" aria-labelledby="aq-media-label">${Object.entries(ANIME_MEDIA_MODES).map(([key,label])=>`<button class="chip${key===t?' on':''}" aria-pressed="${key===t}" data-a="guess-media" data-v="${key}" ${dis}><b>${label}</b><small>${ANIME_MEDIA_SUB[key]}</small></button>`).join('')}</div></div>
+      ${NEW_DESIGN?`<details class="aq-more aq-opts" id="aq-more" ${moreOpen?'open':''}><summary><b>Options</b><span class="mut">${optAll}</span></summary>`:''}
       <div class="aq-group aq-row2"><label class="field">Questions<input id="guess-count" type="number" min="${t==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${dis}></label>
       <div><div class="lbl" id="aq-level-label">Difficulty</div>${row('aq-level-label','guess-level',Object.entries(SCENE_LEVELS).map(([k,i])=>[k,i.label]),g.difficulty)}</div></div>
       <div class="aq-group"><div class="lbl" id="aq-timer-label">Time per question</div>${row('aq-timer-label','guess-timer',GUESS_TIMER_CHOICES.map(seconds=>[seconds,seconds?seconds+' s':'Off']),guessTimerSetting())}</div>
-      <details class="aq-more" id="aq-more" ${moreOpen?'open':''}><summary>⚙ More options <span class="mut" style="font-weight:500">· ${optSum}</span></summary>
+      ${NEW_DESIGN?'':`<details class="aq-more" id="aq-more" ${moreOpen?'open':''}><summary>⚙ More options <span class="mut" style="font-weight:500">· ${optSum}</span></summary>`}
       ${aud?`<div class="lbl" id="aq-songmedia-label">Opening as</div>${row('aq-songmedia-label','guess-songmedia',Object.entries(SONG_MEDIA),g.songMedia)}`:''}
       ${pic?guessHideChips(g):''}</details>
       <p class="mut" aria-live="polite">${[g.mediaType==='song'?'':g.hide==='both'?'square tiles and zoom vary by picture':g.hide==='zoom'?'pictures start zoomed in '+level.zoom[0]+'×':level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>
@@ -10330,7 +10334,11 @@ function guessSongClue(round){
   if(p.video)return `<div class="song-video"><video id="song-audio" src="${esc(p.video)}" preload="auto" playsinline></video><div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null&&p.song?`“${esc(p.song)}”`:'Tap ▶ to play again'}</p></div></div></div>`;
   return `<div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null?`“${esc(p.song)}”${p.artist?' by '+esc(p.artist):''}${p.link?` · <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>`:''}`:'Tap ▶ to play again'}</p></div></div><audio id="song-audio" src="${esc(p.audio)}" preload="auto"></audio>`;
 }
-app.addEventListener('toggle',e=>{if(e.target.id==='aq-more'&&VIEW==='guess')guess.moreOpen=e.target.open},true);
+app.addEventListener('toggle',e=>{if(e.target.id==='aq-more'&&VIEW==='guess'){guess.moreOpen=e.target.open;aqOptText()}},true);
+/* the closed Options line always says what is chosen now */
+function aqOptText(){const s=document.querySelector('.aq-opts>summary .mut'),t=guessTimerSetting();if(s)s.textContent=s.textContent.replace(/^\S+/,guess.mediaCount).replace(/\d+ s each|No timer/,t?t+' s each':'No timer')}
+/* a wrong number inside closed Options has to be seen */
+const aqCountOk=c=>{const d=c.closest('details');if(d&&!c.checkValidity())d.open=true;return c.reportValidity()};
 app.addEventListener('input',event=>{
   if(event.target.id==='guess-count')guessRuns.scene.mediaCount=event.target.value;
   else if(event.target.id==='guess-series'){guessRuns.char.series=event.target.value;const h=document.getElementById('aq-series-hint'),s=event.target.value.trim(),t=guess.mediaType;if(h)h.textContent=aqSeriesHint(t,s)}
@@ -10424,11 +10432,11 @@ async function guessStart(){
   const g=guess;
   if(g.busy||guessRunning(g))return;
   /* Scene & Opening → Character with an anime typed in: play that anime's cast (the old Character tab game) */
-  if(g.mode==='scene'&&g.mediaType==='char'){const v=document.getElementById('guess-series')?.value.trim()||'';if(v){const c=guessRuns.char;if(c.busy||guessRunning(c))return;c.series=v;c.hide=g.hide;c.difficulty=g.difficulty;const cnt=document.getElementById('guess-count');if(cnt&&!cnt.reportValidity())return;c.mediaCount=cnt?cnt.value:g.mediaCount;c.msg='';guess=c;return guessStart()}}
+  if(g.mode==='scene'&&g.mediaType==='char'){const v=document.getElementById('guess-series')?.value.trim()||'';if(v){const c=guessRuns.char;if(c.busy||guessRunning(c))return;c.series=v;c.hide=g.hide;c.difficulty=g.difficulty;const cnt=document.getElementById('guess-count');if(cnt&&!aqCountOk(cnt))return;c.mediaCount=cnt?cnt.value:g.mediaCount;c.msg='';guess=c;return guessStart()}}
   const input=document.getElementById('guess-series'),countInput=document.getElementById('guess-count');
   if(input)g.series=input.value.trim();
   if(g.mode==='char'&&!g.series){g.msg='Type an anime or manga first.';guessPage();return}
-  if(countInput&&!countInput.reportValidity())return;
+  if(countInput&&!aqCountOk(countInput))return;
   const count=Number(g.mediaCount),request=++g.request;
   g.seconds=guessTimerSetting();
   /* Scene or All with an anime typed in: some picture rounds come from it */
@@ -10476,7 +10484,7 @@ function guessAction(a,b){
   else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;resetGuessRun();guessPage();window.scrollTo(0,0)}
   else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'&&guessRunning(guessRuns.char)?'char':'scene',b.dataset.v==='char'?'char':undefined);
   else if(a==='guess-media'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(ANIME_MEDIA_MODES,b.dataset.v)){
-    guess.mediaType=b.dataset.v;guess.msg='';guess.moreOpen=null;
+    guess.mediaType=b.dataset.v;guess.msg='';if(!NEW_DESIGN)guess.moreOpen=null;
     if(guess.mediaType==='mix'&&Number(guess.mediaCount)<3)guess.mediaCount=3;
     guessPage();app.querySelector('[data-a="guess-media"][aria-pressed="true"]')?.focus({preventScroll:true});
   }
@@ -10499,6 +10507,7 @@ function guessAction(a,b){
     for(const chip of b.parentElement.querySelectorAll('button')){
       chip.classList.toggle('on',chip===b);chip.setAttribute('aria-pressed',chip===b);
     }
+    aqOptText();
   }
   else if(a==='guess-start')guessStart();
   else if(a==='guess-play-clip')songPlay();
@@ -29605,7 +29614,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=464; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=465; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38743,7 +38752,7 @@ function quizStart(){
   };
   const hasSaved=reset&&B.some(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]);
   if(!hasSaved){begin();return}
-  showModal('Start a new quiz?',`${questions.length} questions · ${esc(quizSetSummary())}. Previous answers in the selected topics will be cleared.`,'Start quiz',begin);
+  showModal('Start a new quiz?',`${questions.length} question${questions.length===1?'':'s'} · ${esc(quizSetSummary().replace(/^(?:\d+|All) questions? · /,''))}. Your old answers in these topics will be cleared.`,'Start quiz',begin);
 }
 function startSetup(){
   closeModal();
@@ -41004,6 +41013,9 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    'Starting a quiz no longer says the number of questions twice',
+    'Languages: words you got wrong come back first, and you can practise just those',
+    'Anime quiz: Start is near the top, and the other choices are inside Options',
     'The phone menu is the same everywhere, Manga too: Home is first and Profile is last',
     'Files and Anime Watch have a back button, and Files has search and alerts at the top',
     'Timetable, Daily Quiz and Tracker are less crowded on a phone. Timetable: tests or projects only is now inside Filter',
@@ -47272,7 +47284,7 @@ const ndCta=(say,win,attrs)=>`<button type="button" class="btn d2-cta" ${attrs}>
 
 /* ---------- top of a page: title, search, bell ---------- */
 function ndTop(){
-  const head=app.querySelector('.dashboard-head')||app.querySelector('.mg-head,.fx-head');if(!head||head.querySelector('.d2-find')||VIEW==='gate')return;
+  const head=app.querySelector('.dashboard-head')||app.querySelector('.mg-head,.fx-head,.dm-head');if(!head||head.querySelector('.d2-find')||VIEW==='gate')return;
   if(head.matches('.fx-head')&&typeof FX==='object'&&FX.src&&FX.mobHide&&mobileNav.matches)return; // an open file on a phone needs the room
   if(head.closest('.d2-cover')||head.classList.contains('d2-cover'))return;
   const own=[...head.children].filter(x=>!x.matches('.backbtn,h1,h2,p,.project-strip,.set-tabs')&&!x.querySelector('h1,h2')).pop(),bell=head.querySelector('[data-a=nt-open]'),row=ndEl('div','d2-top');
@@ -48180,7 +48192,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/sg-mrt.js?v=12" defer></script>
 <script src="./frontend/js/guitar-chords.js?v=5" defer></script>
 <script src="./frontend/js/chess-3d-view.js?v=7" defer></script>
-<script src="./frontend/js/lang-learn.js?v=3" defer></script>
+<script src="./frontend/js/lang-learn.js?v=4" defer></script>
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
 <script src="./frontend/js/tcg-battle.js?v=6" defer></script>
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>

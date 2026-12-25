@@ -253,14 +253,16 @@ function guessPage(){
     const hint=aqSeriesHint(t,ser);
     const optSum=[aud?(g.songMedia==='both'?'Audio + video':SONG_MEDIA[g.songMedia]):'',pic?(g.hide==='both'?'Tiles + zoom':HIDE_STYLES[g.hide]):''].filter(Boolean).join(' · ');
     /* "All" keeps the extra options folded away; one type shows them open. Opening or closing it is remembered until the type changes. */
-    const moreOpen=g.moreOpen??t!=='mix';
+    const moreOpen=g.moreOpen??(!NEW_DESIGN&&t!=='mix');
+    const secs=guessTimerSetting(),optAll=[g.mediaCount+' questions',level.label,secs?secs+' s each':'No timer',optSum].filter(Boolean).join(' · ');
     body=`<section class="zone aq-start"><div class="aq-head"><h3>Scene &amp; Opening</h3><div class="aq-series"><input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Anime (optional), e.g. Dagashi Kashi" aria-label="Anime or manga (optional)" aria-describedby="aq-series-hint" ${dis}><p class="mut aq-hint" id="aq-series-hint">${hint}</p></div></div>
       <div class="aq-group"><div class="lbl" id="aq-media-label">Question type</div>
       <div class="aq-levels aq-type" role="group" aria-labelledby="aq-media-label">${Object.entries(ANIME_MEDIA_MODES).map(([key,label])=>`<button class="chip${key===t?' on':''}" aria-pressed="${key===t}" data-a="guess-media" data-v="${key}" ${dis}><b>${label}</b><small>${ANIME_MEDIA_SUB[key]}</small></button>`).join('')}</div></div>
+      ${NEW_DESIGN?`<details class="aq-more aq-opts" id="aq-more" ${moreOpen?'open':''}><summary><b>Options</b><span class="mut">${optAll}</span></summary>`:''}
       <div class="aq-group aq-row2"><label class="field">Questions<input id="guess-count" type="number" min="${t==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${dis}></label>
       <div><div class="lbl" id="aq-level-label">Difficulty</div>${row('aq-level-label','guess-level',Object.entries(SCENE_LEVELS).map(([k,i])=>[k,i.label]),g.difficulty)}</div></div>
       <div class="aq-group"><div class="lbl" id="aq-timer-label">Time per question</div>${row('aq-timer-label','guess-timer',GUESS_TIMER_CHOICES.map(seconds=>[seconds,seconds?seconds+' s':'Off']),guessTimerSetting())}</div>
-      <details class="aq-more" id="aq-more" ${moreOpen?'open':''}><summary>⚙ More options <span class="mut" style="font-weight:500">· ${optSum}</span></summary>
+      ${NEW_DESIGN?'':`<details class="aq-more" id="aq-more" ${moreOpen?'open':''}><summary>⚙ More options <span class="mut" style="font-weight:500">· ${optSum}</span></summary>`}
       ${aud?`<div class="lbl" id="aq-songmedia-label">Opening as</div>${row('aq-songmedia-label','guess-songmedia',Object.entries(SONG_MEDIA),g.songMedia)}`:''}
       ${pic?guessHideChips(g):''}</details>
       <p class="mut" aria-live="polite">${[g.mediaType==='song'?'':g.hide==='both'?'square tiles and zoom vary by picture':g.hide==='zoom'?'pictures start zoomed in '+level.zoom[0]+'×':level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>
@@ -331,7 +333,11 @@ function guessSongClue(round){
   if(p.video)return `<div class="song-video"><video id="song-audio" src="${esc(p.video)}" preload="auto" playsinline></video><div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null&&p.song?`“${esc(p.song)}”`:'Tap ▶ to play again'}</p></div></div></div>`;
   return `<div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null?`“${esc(p.song)}”${p.artist?' by '+esc(p.artist):''}${p.link?` · <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>`:''}`:'Tap ▶ to play again'}</p></div></div><audio id="song-audio" src="${esc(p.audio)}" preload="auto"></audio>`;
 }
-app.addEventListener('toggle',e=>{if(e.target.id==='aq-more'&&VIEW==='guess')guess.moreOpen=e.target.open},true);
+app.addEventListener('toggle',e=>{if(e.target.id==='aq-more'&&VIEW==='guess'){guess.moreOpen=e.target.open;aqOptText()}},true);
+/* the closed Options line always says what is chosen now */
+function aqOptText(){const s=document.querySelector('.aq-opts>summary .mut'),t=guessTimerSetting();if(s)s.textContent=s.textContent.replace(/^\S+/,guess.mediaCount).replace(/\d+ s each|No timer/,t?t+' s each':'No timer')}
+/* a wrong number inside closed Options has to be seen */
+const aqCountOk=c=>{const d=c.closest('details');if(d&&!c.checkValidity())d.open=true;return c.reportValidity()};
 app.addEventListener('input',event=>{
   if(event.target.id==='guess-count')guessRuns.scene.mediaCount=event.target.value;
   else if(event.target.id==='guess-series'){guessRuns.char.series=event.target.value;const h=document.getElementById('aq-series-hint'),s=event.target.value.trim(),t=guess.mediaType;if(h)h.textContent=aqSeriesHint(t,s)}
@@ -425,11 +431,11 @@ async function guessStart(){
   const g=guess;
   if(g.busy||guessRunning(g))return;
   /* Scene & Opening → Character with an anime typed in: play that anime's cast (the old Character tab game) */
-  if(g.mode==='scene'&&g.mediaType==='char'){const v=document.getElementById('guess-series')?.value.trim()||'';if(v){const c=guessRuns.char;if(c.busy||guessRunning(c))return;c.series=v;c.hide=g.hide;c.difficulty=g.difficulty;const cnt=document.getElementById('guess-count');if(cnt&&!cnt.reportValidity())return;c.mediaCount=cnt?cnt.value:g.mediaCount;c.msg='';guess=c;return guessStart()}}
+  if(g.mode==='scene'&&g.mediaType==='char'){const v=document.getElementById('guess-series')?.value.trim()||'';if(v){const c=guessRuns.char;if(c.busy||guessRunning(c))return;c.series=v;c.hide=g.hide;c.difficulty=g.difficulty;const cnt=document.getElementById('guess-count');if(cnt&&!aqCountOk(cnt))return;c.mediaCount=cnt?cnt.value:g.mediaCount;c.msg='';guess=c;return guessStart()}}
   const input=document.getElementById('guess-series'),countInput=document.getElementById('guess-count');
   if(input)g.series=input.value.trim();
   if(g.mode==='char'&&!g.series){g.msg='Type an anime or manga first.';guessPage();return}
-  if(countInput&&!countInput.reportValidity())return;
+  if(countInput&&!aqCountOk(countInput))return;
   const count=Number(g.mediaCount),request=++g.request;
   g.seconds=guessTimerSetting();
   /* Scene or All with an anime typed in: some picture rounds come from it */
@@ -477,7 +483,7 @@ function guessAction(a,b){
   else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;resetGuessRun();guessPage();window.scrollTo(0,0)}
   else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'&&guessRunning(guessRuns.char)?'char':'scene',b.dataset.v==='char'?'char':undefined);
   else if(a==='guess-media'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(ANIME_MEDIA_MODES,b.dataset.v)){
-    guess.mediaType=b.dataset.v;guess.msg='';guess.moreOpen=null;
+    guess.mediaType=b.dataset.v;guess.msg='';if(!NEW_DESIGN)guess.moreOpen=null;
     if(guess.mediaType==='mix'&&Number(guess.mediaCount)<3)guess.mediaCount=3;
     guessPage();app.querySelector('[data-a="guess-media"][aria-pressed="true"]')?.focus({preventScroll:true});
   }
@@ -500,6 +506,7 @@ function guessAction(a,b){
     for(const chip of b.parentElement.querySelectorAll('button')){
       chip.classList.toggle('on',chip===b);chip.setAttribute('aria-pressed',chip===b);
     }
+    aqOptText();
   }
   else if(a==='guess-start')guessStart();
   else if(a==='guess-play-clip')songPlay();

@@ -106,10 +106,11 @@
         streak: Number(raw.streak) || 0,
         lastDay: raw.lastDay || '',
         mastered: raw.mastered && typeof raw.mastered === 'object' ? raw.mastered : {},
-        custom: raw.custom && typeof raw.custom === 'object' ? raw.custom : {}
+        custom: raw.custom && typeof raw.custom === 'object' ? raw.custom : {},
+        missed: raw.missed && typeof raw.missed === 'object' ? raw.missed : {}
       };
     } catch {
-      return { lang: 'ja', xp: 0, streak: 0, lastDay: '', mastered: {}, custom: {} };
+      return { lang: 'ja', xp: 0, streak: 0, lastDay: '', mastered: {}, custom: {}, missed: {} };
     }
   }
 
@@ -130,6 +131,13 @@
     persist();
   }
 
+  /* a streak only counts while the last lesson was today or yesterday */
+  function streakNow() {
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yKey = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+    return SAVE.lastDay === todayKey() || SAVE.lastDay === yKey ? SAVE.streak : 0;
+  }
+
   function getWords(langId) {
     const base = DECKS[langId]?.words || [];
     const extra = Array.isArray(SAVE.custom[langId]) ? SAVE.custom[langId] : [];
@@ -139,7 +147,19 @@
   function markMastered(langId, wordText) {
     const key = langId + ':' + wordText;
     SAVE.mastered[key] = (SAVE.mastered[key] || 0) + 1;
+    delete SAVE.missed[key];
     persist();
+  }
+
+  function markMissed(langId, wordText) {
+    SAVE.missed[langId + ':' + wordText] = 1;
+    persist();
+  }
+
+  /* lesson order: words you got wrong, then words you have not learned, then the rest */
+  function lessonOrder(list) {
+    const rank = w => SAVE.missed[SAVE.lang + ':' + w.w] ? 0 : isMastered(SAVE.lang, w.w) ? 2 : 1;
+    return shuffle(list).sort((a, b) => rank(a) - rank(b));
   }
 
   function isMastered(langId, wordText) {
@@ -232,17 +252,17 @@
     document.head.appendChild(st);
   }
 
-  function startLesson() {
+  function startLesson(only) {
     const words = getWords(SAVE.lang);
     const pool = STATE.cat === 'All' ? words : words.filter(w => w.cat === STATE.cat);
-    const picked = shuffle(pool.length >= 4 ? pool : words).slice(0, 6);
+    const picked = Array.isArray(only) && only.length ? shuffle(only) : shuffle(lessonOrder(pool.length >= 4 ? pool : words).slice(0, 6));
     const qs = picked.map((item, idx) => {
       const mode = idx % 3 === 1 ? 'listen' : (idx % 3 === 2 ? 'reverse' : 'mcq');
       const distractors = shuffle(words.filter(x => x.w !== item.w)).slice(0, 3);
       const opts = shuffle([item, ...distractors]);
       return { item, mode, opts };
     });
-    STATE.lesson = { qs, i: 0, hearts: 5, score: 0, picked: null, done: false };
+    STATE.lesson = { qs, i: 0, hearts: 5, score: 0, picked: null, done: false, wrong: [] };
     window.langPage();
     if (qs[0]?.mode === 'listen') speak(qs[0].item.w, DECKS[SAVE.lang].locale, false);
   }
@@ -332,22 +352,20 @@
       if (!STATE.lesson) {
         bodyHTML = `
           <section class="card" style="padding:20px;display:grid;gap:14px">
-            <div class="row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-              <div>
-                <h3 style="margin:0 0 4px">${esc(deck.name)} Quick Lesson</h3>
-                <p class="mut" style="margin:0;font-size:13px">6 bite-sized questions mixing translation, listening, and recall. Earn +15 XP per round.</p>
-              </div>
-              <button type="button" class="btn" id="ll-start-lesson" style="min-height:42px;padding:8px 18px">Start Lesson</button>
+            <div>
+              <h3 style="margin:0 0 4px">${esc(deck.name)} lesson</h3>
+              <p class="mut" style="margin:0;font-size:14px">6 questions. Words you got wrong come back first.</p>
             </div>
+            <div class="chips" role="group" aria-label="Topic">
+              ${cats.map(c => `<button type="button" class="chip${STATE.cat === c ? ' on' : ''}" data-ll-cat="${esc(c)}" aria-pressed="${STATE.cat === c}">${esc(c)}</button>`).join('')}
+            </div>
+            <button type="button" class="btn" id="ll-start-lesson" style="justify-self:start;min-height:44px;padding:8px 22px">Start</button>
             <div>
               <div class="row" style="justify-content:space-between;font-size:12.5px;margin-bottom:6px">
-                <span class="mut">Deck mastery (${masteredCount}/${words.length} words)</span>
+                <span class="mut">${masteredCount} of ${words.length} words learned</span>
                 <b>${pct}%</b>
               </div>
               <div class="ll-prog"><i style="width:${pct}%"></i></div>
-            </div>
-            <div class="chips">
-              ${cats.map(c => `<button type="button" class="chip${STATE.cat === c ? ' on' : ''}" data-ll-cat="${esc(c)}">${esc(c)}</button>`).join('')}
             </div>
           </section>`;
       } else if (STATE.lesson.done) {
@@ -356,11 +374,13 @@
         bodyHTML = `
           <section class="card" style="padding:24px;text-align:center;display:grid;gap:12px;justify-items:center">
             <div style="font-size:42px;line-height:1">${L.hearts > 0 ? (perfect ? '🏆' : '✨') : '💪'}</div>
-            <h3 style="margin:0">${L.hearts > 0 ? (perfect ? 'Perfect Lesson!' : 'Lesson Complete!') : 'Out of Hearts — Good Try!'}</h3>
-            <p class="mut" style="margin:0">Score: <b>${L.score}/${L.qs.length}</b> · Total XP: <b>${SAVE.xp}</b> · Streak: <b>${SAVE.streak}d</b></p>
+            <h3 style="margin:0">${L.hearts > 0 ? (perfect ? 'All correct!' : 'Lesson done') : 'Out of hearts, good try'}</h3>
+            <p class="mut" style="margin:0"><b>${L.score} of ${L.i + 1}</b> right · ${SAVE.xp} XP · ${streakNow()} day streak</p>
+            ${L.wrong.length ? `<div style="width:100%;text-align:left"><p class="mut" style="margin:0 0 4px;font-size:14px">Look at these again</p>${L.wrong.map((w, i) => `<button type="button" class="ll-opt" data-ll-again="${i}" style="margin-top:6px"><span><b>${esc(w.w)}</b> <span class="mut" style="font-weight:500">${esc(w.r)}</span><span style="display:block;font-size:14px;font-weight:500">${esc(w.m)}</span></span><span aria-hidden="true">🔊</span></button>`).join('')}</div>` : ''}
             <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px">
-              <button type="button" class="btn" id="ll-start-lesson">Play Another Round</button>
-              <button type="button" class="btn alt" id="ll-exit-lesson">Back to Overview</button>
+              ${L.wrong.length ? '<button type="button" class="btn" id="ll-redo">Practise these</button>' : ''}
+              <button type="button" class="btn${L.wrong.length ? ' alt' : ''}" id="ll-start-lesson">New lesson</button>
+              <button type="button" class="btn alt" id="ll-exit-lesson">Back</button>
             </div>
           </section>`;
       } else {
@@ -436,17 +456,17 @@
         <section class="card" style="padding:18px;display:grid;gap:14px">
           <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
             <div>
-              <h3 style="margin:0">Tap Matching Pairs</h3>
-              <p class="mut" style="margin:0;font-size:12.5px">Match each ${esc(deck.name)} word with its English meaning (+15 XP).</p>
+              <h3 style="margin:0">Match the pairs</h3>
+              <p class="mut" style="margin:0;font-size:12.5px">Tap a word, then its meaning.</p>
             </div>
-            <button type="button" class="btn alt" id="ll-new-match" style="min-height:36px;padding:6px 12px">New Set</button>
+            <button type="button" class="btn alt" id="ll-new-match" style="min-height:36px;padding:6px 12px">New set</button>
           </div>
           ${M.done ? `
             <div style="text-align:center;padding:18px 8px;display:grid;gap:10px;justify-items:center">
               <div style="font-size:36px">🎉</div>
-              <h3 style="margin:0">All Pairs Matched!</h3>
-              <p class="mut" style="margin:0">Mistakes: ${M.mistakes} · +15 XP earned</p>
-              <button type="button" class="btn" id="ll-new-match">Play Another Set</button>
+              <h3 style="margin:0">All matched</h3>
+              <p class="mut" style="margin:0">${M.mistakes} mistake${M.mistakes === 1 ? '' : 's'} · +15 XP</p>
+              <button type="button" class="btn" id="ll-new-match">New set</button>
             </div>
           ` : `
             <div class="ll-match-grid">
@@ -481,7 +501,7 @@
         <section class="card" style="padding:20px;display:grid;gap:14px;text-align:center">
           <div class="row" style="justify-content:space-between;align-items:center">
             <span class="mut" style="font-size:12.5px">Card ${idx + 1} of ${words.length} · ${esc(w.cat || 'Custom')}</span>
-            <span class="mut" style="font-size:12.5px">${isMastered(SAVE.lang, w.w) ? '✓ Mastered' : 'Practicing'}</span>
+            <span class="mut" style="font-size:12.5px">${isMastered(SAVE.lang, w.w) ? '✓ Learned' : 'Still learning'}</span>
           </div>
           <div style="padding:18px 12px;border-radius:16px;background:color-mix(in srgb,var(--co) 10%,var(--bg));border:1px solid var(--line)">
             <div style="font-size:32px;font-weight:800;line-height:1.25">${esc(w.w)}</div>
@@ -492,12 +512,12 @@
           <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn alt" id="ll-sp-listen">🔊 Listen</button>
             <button type="button" class="btn alt" id="ll-sp-slow">🐢 Slow</button>
-            <button type="button" class="btn" id="ll-sp-mic"${STATE.listening ? ' disabled' : ''}>${STATE.listening ? '🎙 Listening...' : '🎙 Speak to Check'}</button>
+            <button type="button" class="btn" id="ll-sp-mic"${STATE.listening ? ' disabled' : ''}>${STATE.listening ? '🎙 Listening...' : '🎙 Speak'}</button>
           </div>
           ${STATE.speakMsg ? `<p style="margin:0;font-size:13px;font-weight:600;color:var(--co)">${esc(STATE.speakMsg)}</p>` : ''}
           <div class="row" style="justify-content:space-between;margin-top:4px">
             <button type="button" class="btn alt" id="ll-sp-prev">Previous</button>
-            <button type="button" class="btn alt" id="ll-sp-next">Next Word</button>
+            <button type="button" class="btn alt" id="ll-sp-next">Next</button>
           </div>
         </section>`;
     } else {
@@ -505,17 +525,17 @@
         <section class="card" style="padding:16px;display:grid;gap:12px">
           <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
             <div>
-              <h3 style="margin:0">${esc(deck.name)} Wordbook (${words.length})</h3>
-              <p class="mut" style="margin:0;font-size:12.5px">Tap any word to hear native pronunciation.</p>
+              <h3 style="margin:0">${words.length} ${esc(deck.name)} words</h3>
+              <p class="mut" style="margin:0;font-size:12.5px">Tap a word to hear it.</p>
             </div>
-            <button type="button" class="btn" id="ll-toggle-add" style="min-height:36px;padding:6px 12px">${STATE.showAdd ? 'Close' : '+ Add Word'}</button>
+            <button type="button" class="btn" id="ll-toggle-add" style="min-height:36px;padding:6px 12px">${STATE.showAdd ? 'Close' : '+ Add word'}</button>
           </div>
           ${STATE.showAdd ? `
             <form id="ll-add-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)">
               <input name="w" required placeholder="Word / Phrase" style="min-height:38px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
               <input name="r" placeholder="Romanization / Hint" style="min-height:38px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
               <input name="m" required placeholder="English meaning" style="min-height:38px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)">
-              <button type="submit" class="btn" style="min-height:38px">Save Word</button>
+              <button type="submit" class="btn" style="min-height:38px">Save</button>
             </form>
           ` : ''}
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px">
@@ -554,7 +574,7 @@
           <button type="button" class="chip${STATE.tab === 'speak' ? ' on' : ''}" data-ll-tab="speak">Speak</button>
           <button type="button" class="chip${STATE.tab === 'deck' ? ' on' : ''}" data-ll-tab="deck">Words</button>
         </div>
-        <span class="mut" style="font-size:14px">${SAVE.streak} day streak · ${SAVE.xp} XP · Level ${level}</span>
+        <span class="mut" style="font-size:14px">${streakNow()} day streak · ${SAVE.xp} XP · Level ${level}</span>
       </div>
 
       ${bodyHTML}
@@ -578,7 +598,9 @@
       langPage();
     }));
 
-    root.querySelector('#ll-start-lesson')?.addEventListener('click', startLesson);
+    root.querySelector('#ll-start-lesson')?.addEventListener('click', () => startLesson());
+    root.querySelector('#ll-redo')?.addEventListener('click', () => startLesson(STATE.lesson.wrong));
+    root.querySelectorAll('[data-ll-again]').forEach(b => b.addEventListener('click', () => speak(STATE.lesson.wrong[Number(b.dataset.llAgain)].w, deck.locale, false)));
     root.querySelector('#ll-exit-lesson')?.addEventListener('click', () => { STATE.lesson = null; langPage(); });
 
     if (STATE.lesson && !STATE.lesson.done) {
@@ -595,6 +617,8 @@
           markMastered(SAVE.lang, q.item.w);
         } else {
           L.hearts = Math.max(0, L.hearts - 1);
+          if (!L.wrong.includes(q.item)) L.wrong.push(q.item);
+          markMissed(SAVE.lang, q.item.w);
           sfx('bad');
         }
         speak(q.item.w, deck.locale, false);

@@ -17,7 +17,7 @@ function quizStart(){
   };
   const hasSaved=reset&&B.some(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]);
   if(!hasSaved){begin();return}
-  showModal('Start a new quiz?',`${questions.length} questions · ${esc(quizSetSummary())}. Previous answers in the selected topics will be cleared.`,'Start quiz',begin);
+  showModal('Start a new quiz?',`${questions.length} question${questions.length===1?'':'s'} · ${esc(quizSetSummary().replace(/^(?:\d+|All) questions? · /,''))}. Your old answers in these topics will be cleared.`,'Start quiz',begin);
 }
 function startSetup(){
   closeModal();
