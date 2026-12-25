@@ -1,6 +1,6 @@
 /* LockInLah — Analytics > Ideas (owner only). Loaded the first time the tab opens.
-   Picked for you: our own ideas and new things from free public lists in one list, with filters. Opening one shows pictures, a video and steps.
-   My links: links you paste. Marks and links are kept under `amlq-ideas`, so they sync like other settings. */
+   Our own ideas and new things from free public lists in one list, with filters. Opening one shows pictures, a video and steps.
+   Copy for AI makes one message that tells an AI everything it needs. What you want is kept under `amlq-ideas`, so it syncs like other settings. */
 (function () {
   const KEY = 'amlq-ideas';
   const KINDS = ['Study', 'AI', 'Design', 'Coding'];
@@ -347,7 +347,7 @@
     sky: pic('#7fa3c7', `<g fill="#fff" opacity=".9"><circle cx="70" cy="140" r="38"/><circle cx="118" cy="150" r="46"/><circle cx="170" cy="146" r="34"/></g><g fill="#e8eef5"><circle cx="230" cy="154" r="40"/><circle cx="280" cy="144" r="46"/></g><circle cx="256" cy="44" r="18" fill="#ffe3a3"/>` + T(98, 84, '24:36', 42, '#fff', 700))
   });
 
-  const ST = { part: 'picked', kind: 'All', from: 'all', open: '', y: 0, days: 5 };
+  const ST = { kind: 'All', from: 'all', open: '', y: 0, days: 5 };
   let root = null, run = 0;
 
   const css = `.idx{display:grid;gap:16px;min-width:0}.idx p{margin:0}.idx-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -380,12 +380,11 @@
   function draw(focus) {
     if (!root) return;
     const d = read();
-    const one = ST.part === 'picked' && (IDEAS.find(x => x.id === ST.open) || SEEN.get(ST.open));
+    const one = IDEAS.find(x => x.id === ST.open) || SEEN.get(ST.open);
     root.innerHTML = `<style>${css}</style><div class="idx">
-      ${one ? '' : `<div class="project-strip analytics-nav" role="group" aria-label="Ideas">${[['picked', 'Picked for you'], ['links', 'My links' + (d.l.length ? ` ${d.l.length}` : '')]].map(([k, t]) => `<button type="button" class="chip${ST.part === k ? ' on' : ''}" aria-pressed="${ST.part === k}" data-idx="part" data-v="${k}">${t}</button>`).join('')}</div>`}
-      <div id="idx-body">${one ? one.u ? drawNew(one, d) : drawOne(one, d) : ST.part === 'picked' ? drawPicked(d) : drawLinks(d)}</div>
+      <div id="idx-body">${one ? one.u ? drawNew(one, d) : drawOne(one, d) : drawPicked(d)}</div>
       <p id="idx-say" class="idx-meta" role="status" aria-live="polite"></p></div>`;
-    shots(root); if (one) fill(one); else if (ST.part === 'picked' && wantsNew()) loadFresh();
+    shots(root); if (one) fill(one); else if (wantsNew()) loadFresh();
     if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
     document.querySelector('[data-ana-tab=ideas]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -397,16 +396,18 @@
   const pickIdeas = d => ['web', 'github', 'dev', 'hn'].includes(ST.from) ? [] : IDEAS.filter(x => (ST.kind === 'All' || x.kind === ST.kind) && (ST.from === 'ig' ? x.links.some(l => /instagram\.com/.test(l[1])) : ST.from === 'vid' ? x.video : ST.from === 'want' ? d.m[x.id] === 'want' : true));
   function drawPicked(d) {
     if (!FROM[ST.from]) ST.from = 'all';
-    return `<div class="idx"><p class="idx-sub">Free tools and tricks for LockInLah, newest first. Open one for pictures, a video and the steps.</p>
+    return `<div class="idx"><p class="idx-sub">Free tools and tricks for LockInLah, newest first. Open one, then press <b>Copy for AI</b> and paste it to Claude or ChatGPT.</p>
       <div class="idx-bar">${chips('kind', ['All', ...KINDS], ST.kind)}<label class="idx-from">Show <select id="idx-from">${Object.entries(FROM).map(([k, t]) => `<option value="${k}"${k === ST.from ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <div id="idx-all" class="idx">${drawDays(d)}</div></div>`;
   }
+  /* everything marked Want it: our own ideas, then the new things you kept */
+  const wanted = d => [...IDEAS.filter(x => d.m[x.id] === 'want'), ...d.l.map(l => SEEN.get(l.u) || { u: l.u, t: l.t || site(l.u), d: new Date(l.at || Date.now()).toISOString(), s: site(l.u) })];
   /* one new thing after every two ideas, so neither hides the other */
   const mix = (a, b) => { const o = [], x = [...a], y = [...b]; while (x.length || y.length) { o.push(...x.splice(0, 2)); if (y.length) o.push(y.shift()); } return o; };
   function drawDays(d) {
     const key = ST.kind, busy = wantsNew() && NEW.at !== key, fresh = wantsNew() && !busy ? NEW.items.filter(x => !SITE[ST.from] || x.s === SITE[ST.from]) : [], order = { want: 0, undefined: 1, later: 2, no: 3 };
-    const ours = pickIdeas(d).sort((a, b) => order[d.m[a.id]] - order[d.m[b.id]]), days = byDay(mix(ours, fresh), x => x.u ? x.d : x.day || CHECKED), have = new Set(d.l.map(x => x.u));
-    return (busy ? '<p class="idx-meta" role="status">Looking for new things…</p>' : '') + (!busy && wantsNew() && NEW.missing.length ? `<p class="idx-meta">Could not reach ${esc(NEW.missing.join(' and '))}. ${btn('again', 'Try again')}</p>` : '')
+    const ours = (ST.from === 'want' ? wanted(d).filter(x => ST.kind === 'All' || !x.kind || x.kind === ST.kind) : pickIdeas(d)).sort((a, b) => order[d.m[a.id]] - order[d.m[b.id]]), n = wanted(d).length, days = byDay(mix(ours, fresh), x => x.u ? x.d : x.day || CHECKED), have = new Set(d.l.map(x => x.u));
+    return (n && ['all', 'want'].includes(ST.from) ? `<div class="idx-row idx-all4ai"><span><b>${n} you want</b></span>${btn('copyall', 'Copy for AI', '', 'btn')}${canSend ? btn('sendall', 'Send to an app') : ''}</div>` : '') + (busy ? '<p class="idx-meta" role="status">Looking for new things…</p>' : '') + (!busy && wantsNew() && NEW.missing.length ? `<p class="idx-meta">Could not reach ${esc(NEW.missing.join(' and '))}. ${btn('again', 'Try again')}</p>` : '')
       + days.slice(0, ST.days).map(([t, l]) => `<section class="idx-day"><h4>${dayName(t)}</h4><div class="idx-grid">${l.map(x => x.u ? newCard(x, have.has(x.u)) : `<button type="button" class="idx-card" data-idx="open" data-v="${x.id}"><span class="idx-pic">${PIC[x.id]}</span><b>${esc(x.name)}</b><span class="idx-sub">${esc(x.line)}</span><span class="idx-meta">${x.kind} · ${x.size} job${x.video ? ' · video' : ''}${d.m[x.id] ? ` · <i>${MARKS.find(m => m[0] === d.m[x.id])?.[1] || ''}</i>` : ''}</span></button>`).join('')}</div></section>`).join('')
       + (days.length > ST.days ? `<div>${btn('older', 'Show earlier days')}</div>` : '') + (!days.length && !busy ? `<p class="idx-sub">${ST.from === 'want' ? 'Nothing yet. Open an idea and press Want it.' : 'Nothing here. Try another filter.'}</p>` : '');
   }
@@ -424,17 +425,18 @@
       i.addEventListener('load', look); i.addEventListener('error', () => { const f = i.closest('figure[data-extra]'); f ? f.remove() : i.remove(); }); if (i.complete) look();
     });
   }
-  const newCard = (x, saved) => { SEEN.set(x.u, x); return `<button type="button" class="idx-card" data-idx="open" data-v="${esc(x.u)}">${shot(x.i || pageShot(x.u), x.t)}<b>${esc(short(x.t, 90))}</b>${x.x ? `<span class="idx-sub">${esc(short(x.x, 130))}</span>` : ''}<span class="idx-meta">${esc([x.k, x.s, x.n].filter(Boolean).join(' · '))}${saved ? ' · <i>Saved</i>' : ''}</span></button>`; };
+  const newCard = (x, saved) => { SEEN.set(x.u, x); return `<button type="button" class="idx-card" data-idx="open" data-v="${esc(x.u)}">${shot(x.i || pageShot(x.u), x.t)}<b>${esc(short(x.t, 90))}</b>${x.x ? `<span class="idx-sub">${esc(short(x.x, 130))}</span>` : ''}<span class="idx-meta">${esc([x.k, x.s, x.n].filter(Boolean).join(' · '))}${saved ? ' · <i>Want it</i>' : ''}</span></button>`; };
 
   const fig = (inner, cap, extra) => `<figure${extra ? ' data-extra' : ''}>${inner}${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
   const steps = l => `<ol class="idx-go">${l.map(x => `<li><span>${x}</span></li>`).join('')}</ol>`;
-  const BUILD = steps(['Press <b>Copy as a request</b> below. It copies what to build, the steps and the links.', 'Paste it to Claude or ChatGPT in the LockInLah project, and send it.', 'When it is done, open that page on your laptop and on your phone, and press every new button once.', 'If something looks wrong, send a screenshot and say what you expected.']);
+  const BUILD = steps(['Press <b>Copy for AI</b>. It copies what LockInLah is, what to build, the steps, the links and the rules, so you do not have to explain.', 'Paste it to Claude or ChatGPT and send it.', 'When it is done, open that page on your laptop and on your phone, and press every new button once.', 'If something looks wrong, send a screenshot and say what you expected.']);
   const videoPart = `<section><h4>Video</h4><div id="idx-video"><p class="idx-meta">Looking for a video…</p></div></section>`;
   function drawOne(x, d) {
     const real = x.links.find(l => !/instagram\.com|youtube\.com|youtu\.be/.test(l[1])), post = x.links.find(l => igPath(l[1]));
     return `<article class="idx-one">
       <div>${btn('back', '‹ All ideas')}</div>
       <div><h3 tabindex="-1">${esc(x.name)}</h3><p class="idx-sub" style="margin-top:6px">${esc(x.line)}</p><p class="idx-meta" style="margin-top:6px">${x.kind} · ${x.size} job · free · ${x.day ? 'came out ' + dayName(dayOf(x.day)).replace(/^(?:To|Ye)/, c => c.toLowerCase()) : 'checked on 25 Dec 2026'}</p></div>
+      <div class="idx-row">${btn('copy', 'Copy for AI', '', 'btn')}${canSend ? btn('send', 'Send to an app') : ''}${btn('ask', 'Ask Revi')}</div>
       <div class="idx-gal">${fig(`<div class="idx-pic">${PIC[x.id]}</div>`, 'How it could look in LockInLah')}${real ? fig(shot(pageShot(real[1]), real[0]), 'The real one: ' + real[0]) : ''}</div>
       <section><h4>What it is</h4><p>${esc(x.what)}</p></section>
       <section><h4>What you would see</h4><p>${esc(x.see)}</p></section>
@@ -444,8 +446,7 @@
       <section><h4>Good to know</h4><p>${esc(x.care)}</p></section>
       <section><h4>How to get it</h4>${BUILD}</section>
       <section><h4>Read more</h4><p class="idx-row" style="gap:8px 18px">${x.links.map(([t, u]) => out(u, t)).join('')}</p></section>
-      <div class="idx-row" role="group" aria-label="What do you think?">${MARKS.map(([k, t]) => `<button type="button" class="chip${d.m[x.id] === k ? ' on' : ''}" aria-pressed="${d.m[x.id] === k}" data-idx="mark" data-v="${k}">${t}</button>`).join('')}</div>
-      <div class="idx-row">${btn('copy', 'Copy as a request', '', 'btn')}${btn('ask', 'Ask Revi about it')}</div></article>`;
+      <div class="idx-row" role="group" aria-label="What do you think?">${MARKS.map(([k, t]) => `<button type="button" class="chip${d.m[x.id] === k ? ' on' : ''}" aria-pressed="${d.m[x.id] === k}" data-idx="mark" data-v="${k}">${t}</button>`).join('')}</div></article>`;
   }
 
   /* something new from the internet: its own pictures, words and steps are read from the page when you open it */
@@ -455,6 +456,7 @@
     return `<article class="idx-one">
       <div>${btn('back', '‹ All ideas')}</div>
       <div><h3 tabindex="-1">${esc(x.t)}</h3>${x.x ? `<p class="idx-sub" style="margin-top:6px">${esc(short(x.x, 300))}</p>` : ''}<p class="idx-meta" style="margin-top:6px">${esc([x.k, x.s, x.n, ago(x.d)].filter(Boolean).join(' · '))}</p></div>
+      <div class="idx-row">${btn('copy', 'Copy for AI', '', 'btn')}${canSend ? btn('send', 'Send to an app') : ''}${btn('ask', 'Ask Revi')}</div>
       <div class="idx-gal" id="idx-gal">${fig(shot(x.i || pageShot(x.u), x.t, x.i ? ' idx-fit' : ''), site(x.u))}</div>
       <section><h4>Simple steps from Revi</h4><div id="idx-ai" class="idx-text">${note ? say2(note) : `<p class="idx-sub">Revi reads the page and writes what it is, what it could do for LockInLah, and the steps to build it.</p><div>${btn('explain', 'Write the steps', '', 'btn')}</div>`}</div></section>
       <section><h4>What it is</h4><div id="idx-what" class="idx-text"><p class="idx-meta">Reading the page…</p></div></section>
@@ -462,7 +464,7 @@
       ${videoPart}
       <section><h4>How to get it into LockInLah</h4>${BUILD}</section>
       <div class="idx-row">${out(x.u, 'Open the page')}${x.c ? out(x.c, 'Read what people say') : ''}</div>
-      <div class="idx-row">${btn('copy', 'Copy as a request', '', 'btn')}${btn('keep', saved ? 'Saved' : 'Save', saved ? 'disabled' : '')}${btn('ask', 'Ask Revi about it')}</div></article>`;
+      <div class="idx-row"><button type="button" class="chip${saved ? ' on' : ''}" aria-pressed="${saved}" data-idx="keep">Want it</button></div></article>`;
   }
   /* Revi's answer: headings, dots and big step numbers */
   const say2 = t => { let h = '', open = ''; const end = () => { if (open) h += open === 'ul' ? '</ul>' : '</ol>'; open = ''; }, inl = k => esc(k.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/[*`]/g, '');
@@ -537,13 +539,16 @@
     if (!r.ok) throw new Error(String(r.status));
     return r.json();
   }
+  /* DEV refuses several requests at once, so they wait for each other and try a second time */
+  let line = Promise.resolve();
+  const oneByOne = url => (line = line.catch(() => {}).then(() => getJSON(url).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => getJSON(url)))));
   async function fresh(topic) {
     const k = 'idx-days2-' + topic;
     try { const c = JSON.parse(sessionStorage.getItem(k)); if (c && Date.now() - c.at < 36e5) return c.v; } catch {}
     const [hn, dev, gh, min] = TOPICS[topic], from = Math.floor(Date.now() / 1000) - 14 * 86400, day = new Date(from * 1000).toISOString().slice(0, 10);
     const got = await Promise.allSettled([
       getJSON(`https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=80&restrictSearchableAttributes=title&typoTolerance=false&query=${encodeURIComponent(hn)}&numericFilters=${encodeURIComponent(`created_at_i>${from},points>${min}`)}`).then(j => j.hits.map(h => ({ t: h.title, u: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`, c: `https://news.ycombinator.com/item?id=${h.objectID}`, k: topic, s: 'Hacker News', n: `${h.points} points`, r: h.points, d: h.created_at }))),
-      getJSON(`https://dev.to/api/articles?tag=${dev}&top=14&per_page=60`).then(j => j.map(a => ({ t: a.title, x: a.description, u: a.url, id: a.id, i: a.cover_image || a.social_image || '', k: topic, s: 'DEV', n: `${a.positive_reactions_count} likes`, r: a.positive_reactions_count, d: a.published_at }))),
+      oneByOne(`https://dev.to/api/articles?tag=${dev}&top=14&per_page=60`).then(j => j.map(a => ({ t: a.title, x: a.description, u: a.url, id: a.id, i: a.cover_image || a.social_image || '', k: topic, s: 'DEV', n: `${a.positive_reactions_count} likes`, r: a.positive_reactions_count, d: a.published_at }))),
       getJSON(`https://api.github.com/search/repositories?q=${encodeURIComponent(`${gh} created:>${day}`)}&sort=stars&per_page=40`).then(j => j.items.map(g => ({ t: g.name, x: g.description, u: g.html_url, k: topic, s: 'GitHub', n: `${g.stargazers_count} stars`, r: g.stargazers_count, d: g.created_at })))
     ]);
     const lists = got.map(g => g.status === 'fulfilled' ? g.value.filter(i => i.t && /^https:\/\//.test(i.u || '')) : []);
@@ -563,32 +568,16 @@
   async function loadFresh() {
     const id = ++run, kind = ST.kind; if (NEW.at === kind && !NEW.missing.length && Date.now() - NEW.time < 36e5) return;
     const got = await Promise.all((kind === 'All' ? KINDS : [kind]).map(k => fresh(k).catch(() => ({ items: [], missing: ['the internet'] }))));
-    if (id !== run || ST.part !== 'picked' || ST.kind !== kind) return; const u = new Set(), items = [];
+    if (id !== run || ST.kind !== kind) return; const u = new Set(), items = [];
     /* with everything on, the best three of each subject a day are plenty */
     for (const g of got) { const n = new Map(); for (const x of g.items) { const t = dayOf(x.d), c = n.get(t) || 0; if (u.has(x.u) || kind === 'All' && c >= 3) continue; n.set(t, c + 1); u.add(x.u); items.push(x); } }
-    NEW = { items, missing: [...new Set(got.flatMap(g => g.missing))], at: kind, time: Date.now() }; again();
+    NEW = { items, missing: [...new Set(got.flatMap(g => g.missing))].filter(m => !items.some(x => x.s === m)), at: kind, time: Date.now() }; again();
   }
   const again = () => { const box = root?.querySelector('#idx-all'); if (box) { box.innerHTML = drawDays(read()); shots(root); } };
 
-  /* My links */
   const ytId = u => { try { const x = new URL(u), h = x.hostname.replace(/^(www|m|music)\./, ''); const id = h === 'youtu.be' ? x.pathname.slice(1) : h === 'youtube.com' ? (x.searchParams.get('v') || (x.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/) || [])[1]) : ''; return /^[\w-]{11}$/.test(id || '') ? id : ''; } catch { return ''; } };
   const igPath = u => { try { const x = new URL(u); return /(^|\.)instagram\.com$/.test(x.hostname) ? (x.pathname.match(/\/(p|reel|reels|tv)\/([\w-]+)/) || []).slice(1, 3).join('/').replace(/^reels/, 'reel') : ''; } catch { return ''; } };
   const site = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-  const drawLinks = d => `<div class="idx"><p class="idx-sub">Saw something good on Instagram, YouTube or a website? Paste the link here to keep it. Links sync to your other devices.</p>
-      <form class="idx-form" data-idx-form><input type="url" id="idx-url" inputmode="url" placeholder="Paste a link" aria-label="Link" autocomplete="off" required>${`<button type="submit" class="btn">Save link</button>`}</form>
-      <div class="idx-list">${d.l.length ? d.l.map((x, i) => `<div class="idx-item"><div>${out(x.u, x.t || site(x.u))}<p class="idx-meta">${esc([site(x.u), ago(x.at)].filter(Boolean).join(' · '))}</p></div><div class="idx-row">${igPath(x.u) ? btn('post', 'Show post', `data-v="${i}"`) : ''}${btn('asklink', 'Ask Revi', `data-v="${i}"`)}${btn('drop', 'Remove', `data-v="${i}"`)}</div>${ytId(x.u) ? vidBox(ytId(x.u), x.t || 'video') : ''}</div>`).join('') : '<p class="idx-meta">No links yet.</p>'}</div></div>`;
-  async function addLink(raw, title) {
-    let u; try { u = new URL(/^https?:\/\//i.test(raw.trim()) ? raw.trim() : 'https://' + raw.trim()); } catch {}
-    if (!u || !/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return say('That is not a link. Copy it from the address bar and try again.');
-    u.protocol = 'https:'; u.username = u.password = '';
-    ['igsh', 'igshid', 'si', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(k => u.searchParams.delete(k));
-    const d = read(), url = u.href;
-    if (d.l.some(x => x.u === url)) return say('You already saved that one.');
-    d.l.unshift({ u: url, t: short(title || '', 120), at: Date.now() }); d.l = d.l.slice(0, 100); write(d);
-    if (ST.part === 'links') draw('#idx-url'); say('Saved.');
-    if (title || !ytId(url)) return;
-    try { const j = await getJSON('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + ytId(url))); const n = read(), row = n.l.find(x => x.u === url); if (row && !row.t && j.title) { row.t = short(j.title, 120); write(n); if (ST.part === 'links' && !root?.querySelector('iframe') && !root?.querySelector('#idx-url')?.value) draw(); } } catch {}
-  }
 
   /* puts the question in Revi's box; you press Send yourself */
   function askRevi(text) {
@@ -599,7 +588,35 @@
     box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus({ preventScroll: true });
     say('Your question is in Revi’s box. Press Send when you are ready.');
   }
-  const request = x => x.u ? `Please look at this and add what fits to LockInLah: ${x.t}\n${x.u}\n\n${x.x ? short(x.x, 400) + '\n\n' : ''}${notes()[x.u] ? 'Notes and steps:\n' + notes()[x.u] + '\n\n' : ''}First tell me in simple words what it would do and on which page. Then build it.\n\nUse free tools only, and check the licence. Test it on a laptop and a phone before you push.` : `Please add this to LockInLah: ${x.name}.\n\nWhat I want to see: ${x.see}\n\nSteps:\n${x.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nBe careful: ${x.care}\n\nSources: ${x.links.map(l => l[1]).join(' , ')}\n\nUse free tools only. Test it on a laptop and a phone before you push.`;
+  /* One message that tells an AI everything: what LockInLah is, what to build, the steps, the links and how to work. */
+  const about = x => x.u ? [`BUILD: what fits LockInLah from "${x.t}"`, `Look at: ${x.u}`, x.x && short(x.x, 400), notes()[x.u] ? 'Notes and steps:\n' + notes()[x.u] : 'Read that page, pick the one part that helps students most, and build only that.'].filter(Boolean).join('\n')
+    : `BUILD: ${x.name}\n${x.line}\n\nWhat I want to see: ${x.see}\n\nSteps:\n${x.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nBe careful: ${x.care}\nLook at: ${x.links.map(l => l[1]).join(' , ')}`;
+  const request = list => `Please build this for me on my site LockInLah. Everything you need is here, so start without asking me questions. If something is unclear, pick the simplest way and tell me what you picked.
+
+THE SITE
+LockInLah is a free study site for polytechnic students: quizzes from their notes, a timetable, notes, an AI helper called Revi, games and music.
+Live: https://hub234jq.github.io/LockInLah/
+Code: https://github.com/Hub234JQ/LockInLah
+Plain HTML, CSS and JavaScript on GitHub Pages. No framework and no server. Page code is in frontend/pages/<feature>, styles in frontend/css/<feature>, bigger parts in frontend/js. After an edit run: node tools/site.mjs sync
+
+${list.length > 1 ? list.map((x, i) => `--- ${i + 1} of ${list.length} ---\n${about(x)}`).join('\n\n') + '\n\nDo them one at a time, in this order.' : about(list[0])}
+
+HOW TO WORK
+- Read the code of that page first. Use the buttons, colours and helpers it already has, and leave other features alone.
+- Simple words and few of them. Flat design. It must look right in light and dark, on a phone (375 px) and a laptop (1400 px).
+- Free tools only. Check the licence. Do not copy characters, logos or code you may not use.
+- No keys, passwords or email addresses in the code.
+- Press every new button yourself before you say it is done.
+- If you cannot open or change the code, give me the full changed files and say where each one goes.
+
+WHEN DONE
+Tell me in three short lines: what changed, where to find it, and what you did not test.`;
+  const canSend = !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  function give(list, send, b) {
+    const text = request(list), was = b.textContent;
+    if (send) return void navigator.share({ text }).catch(e => { if (e?.name !== 'AbortError') say('That did not open. Use Copy for AI.'); });
+    navigator.clipboard?.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => { if (b.isConnected) b.textContent = was; }, 1800); say('Copied. Paste it to Claude or ChatGPT.'); }, () => say('Your browser blocked copying.'));
+  }
 
   function frame(el, src, title, tall) {
     const box = document.createElement('div'); box.className = 'idx-pic' + (tall ? ' idx-tall' : '');
@@ -609,8 +626,7 @@
   function click(e) {
     const b = e.target.closest('[data-idx]'); if (!b || !root.contains(b)) return;
     const v = b.dataset.v, act = b.dataset.idx;
-    if (act === 'part') { ST.part = v; ST.open = ''; run++; draw(`[data-idx=part][data-v=${v}]`); }
-    else if (act === 'kind') { ST.kind = v; ST.days = 5; draw(`[data-idx=kind][data-v=${v}]`); }
+    if (act === 'kind') { ST.kind = v; ST.days = 5; draw(`[data-idx=kind][data-v=${v}]`); }
     else if (act === 'older') { ST.days += 5; const y = scrollY; again(); scrollTo(0, y); }
     else if (act === 'explain') void explain(b);
     else if (act === 'showpost') { b.closest('section').append(frame(b, `https://www.instagram.com/${igPath(v)}/embed`, 'Instagram post', true)); b.closest('.idx-row').remove(); }
@@ -619,18 +635,15 @@
     else if (act === 'mark') { const d = read(); if (d.m[ST.open] === v) delete d.m[ST.open]; else d.m[ST.open] = v; write(d); const y = scrollY; draw(`[data-idx=mark][data-v=${v}]`); scrollTo(0, y); }
     else if (act === 'play') b.replaceWith(frame(b, `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}?autoplay=1&rel=0`, 'Video'));
     else if (act === 'ask') { const x = IDEAS.find(i => i.id === ST.open) || SEEN.get(ST.open); askRevi(x.u ? `What could this do for my study site LockInLah, and is it worth it? "${x.t}"${x.x ? ': ' + short(x.x, 300) : ''} (${x.u})` : `Explain this idea simply and tell me if it is worth adding to my study site: ${x.name}. ${x.what}`); }
-    else if (act === 'copy') navigator.clipboard?.writeText(request(IDEAS.find(i => i.id === ST.open) || SEEN.get(ST.open))).then(() => { b.textContent = 'Copied'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy as a request'; }, 1800); say('Copied. Paste it to Claude or ChatGPT.'); }, () => say('Your browser blocked copying.'));
-    else if (act === 'again') { b.disabled = true; NEW.at = ''; loadFresh(); }
-    else if (act === 'keep') { const x = SEEN.get(ST.open); addLink(x.u, x.t); b.textContent = 'Saved'; b.disabled = true; }
-    else if (act === 'asklink') { const x = read().l[v]; askRevi(`What could this do for my study site LockInLah? ${x.t ? `"${x.t}" ` : ''}${x.u}`); }
-    else if (act === 'post') b.closest('.idx-item').append(frame(b, `https://www.instagram.com/${igPath(read().l[v].u)}/embed`, 'Instagram post', true)), b.disabled = true;
-    else if (act === 'drop') { const d = read(), [gone] = d.l.splice(v, 1); write(d); draw('#idx-url'); const s = root.querySelector('#idx-say'); s.innerHTML = `Removed. ${btn('undo', 'Undo')}`; ST.gone = [gone, +v]; }
-    else if (act === 'undo' && ST.gone) { const d = read(); d.l.splice(ST.gone[1], 0, ST.gone[0]); ST.gone = null; write(d); draw('#idx-url'); say('Back again.'); }
+    else if (act === 'copy' || act === 'send') give([IDEAS.find(i => i.id === ST.open) || SEEN.get(ST.open)], act === 'send', b);
+    else if (act === 'copyall' || act === 'sendall') give(wanted(read()), act === 'sendall', b);
+    else if (act === 'again') { b.disabled = true; b.textContent = 'Trying…'; NEW.at = ''; loadFresh(); }
+    else if (act === 'keep') { const x = SEEN.get(ST.open), d = read(), i = d.l.findIndex(l => l.u === x.u); if (i >= 0) d.l.splice(i, 1); else d.l.unshift({ u: x.u, t: short(x.t, 120), at: Date.now() }); d.l = d.l.slice(0, 100); write(d); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); say(i < 0 ? 'Kept. Find it under Show: Ones I want.' : 'Taken off your list.'); }
   }
 
   window.ideasMount = function (el) {
     root = el;
-    if (!el.dataset.idx0) { el.dataset.idx0 = '1'; el.addEventListener('error', e => { if (e.target.matches?.('.idx-vid img')) e.target.remove(); }, true); el.addEventListener('click', click); el.addEventListener('change', e => { if (e.target.id === 'idx-from') { ST.from = e.target.value; ST.days = 5; draw('#idx-from'); } }); el.addEventListener('submit', e => { if (!e.target.matches('[data-idx-form]')) return; e.preventDefault(); addLink(el.querySelector('#idx-url').value); }); }
+    if (!el.dataset.idx0) { el.dataset.idx0 = '1'; el.addEventListener('error', e => { if (e.target.matches?.('.idx-vid img')) e.target.remove(); }, true); el.addEventListener('click', click); el.addEventListener('change', e => { if (e.target.id === 'idx-from') { ST.from = e.target.value; ST.days = 5; draw('#idx-from'); } }); }
     draw();
   };
 })();

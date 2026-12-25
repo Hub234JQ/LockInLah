@@ -10,13 +10,14 @@
   const save = v => { try { v == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, v); } catch { /* private window */ } };
   const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
+  const neu = () => document.documentElement.dataset.design === 'new';
   const TASKS = [
     { id: 'folder', title: 'Link your school folder', text: 'Choose the folder that holds your notes and projects, then press Done. No folder yet? Just press Done.', when: laptop, open: () => openFolderOnboarding(), at: () => $('#ob-onboard-bd .ov-mcard'), done: () => !$('#ob-onboard-bd'), free: true },
-    { id: 'project', title: 'Open Project', text: 'This is your home page. It shows your quiz, tasks and next deadline.', at: nav('overview') },
+    { id: 'project', title: neu() ? 'Open Study' : 'Open Project', text: 'It shows your quiz, tasks and next deadline.', at: nav('overview') },
     { id: 'note', title: 'Start a note', text: 'Press Add to open a new note.', at: () => pick('#ov-note-quick button[type="submit"]', '#ov-note-quick button'), done: () => !!$('#nt-ed-bd') },
     { id: 'close', title: 'Close the note', text: 'Write something and press Save, or press ✕ to close it.', at: () => $('#nt-ed-bd .ov-mx'), done: () => !$('#nt-ed-bd'), free: true },
     { id: 'quiz', title: 'Find your quiz', text: 'Upload notes or slides here and they become practice questions.', at: () => pick(withText('Open Quiz'), nav('home')) },
-    { id: 'fun', title: 'Take a break', text: 'Games, music and handy tools are in Fun.', at: nav('fun') },
+    { id: 'fun', title: 'Take a break', text: neu() ? 'Home takes you back to Study, Games and Cool stuff.' : 'Games, music and handy tools are in Fun.', at: () => pick(nav('fun'), nav('start')) },
     { id: 'menu', title: 'Open the ✦ menu', text: 'Search, timer and calculator are here on every page.', at: () => pick('#menufab'), after: () => setTimeout(() => { if (seen($('#fabmenu'))) $('#menufab')?.click(); }, 900) },
     { id: 'profile', title: 'Open Profile', text: 'Your settings, friends and coins are here.', at: nav('profile') }
   ];

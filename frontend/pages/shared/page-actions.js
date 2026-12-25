@@ -5,6 +5,8 @@ function openNavPage(page){
   profileDraft=null;closeModal();
   if(page==='home')openScheduledQuiz();
   else if(page==='overview')overviewPage();
+  else if(page==='start')startPage();
+  else if(page==='cool'||page==='study')areaPage(page);
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'){funOverviewPage();window.scrollTo(0,0)}
   else if(page==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
@@ -51,6 +53,7 @@ new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView(
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
+  else if(areasOn()&&areaOf(currentTrailKey())==='cool'&&['games','fun-overview'].includes(b.dataset.a)){e.preventDefault();e.stopImmediatePropagation();openNavPage('cool')}
 },true);
 function pageTrailBack(){
   let prev;while(PAGE_TRAIL.length&&(prev=PAGE_TRAIL.pop())===PAGE_CUR)prev=null;
@@ -136,7 +139,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='fab-move')fabMoveShortcut(b.dataset.v,Number(b.dataset.d));
   else if(a==='fab-reset')saveFabShortcuts(null);
   else if(a==='labs-all'){const topics=quizTopics();CFG.labs=CFG.labs.length===topics.length?[]:topics.map(([k])=>k);save();home()}
-  else if(a==='start-page'){ls.set('amlq-start-page',b.dataset.v||'overview');settings()}
+  else if(a==='start-page'){ls.set('amlq-start-v2',b.dataset.v||'overview');settings()}
   else if(a==='mob-start-page'){ls.set('amlq-mobile-start-page',b.dataset.v||'');settings()}
   else if(a==='mob-pick-desk'){
     const d=mobGetDraft();
@@ -162,13 +165,13 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   }
   else if(a==='mob-save'){
     const d=mobGetDraft();
-    ls.set('amlq-start-page',d.deskSp||'overview');
+    ls.set('amlq-start-v2',d.deskSp||'overview');
     ls.set('amlq-mobile-start-page',d.mobSp||'');
     ls.set('amlq-mobile-nav',d.nav.join(',')===MOB_DEF_NAV.join(',')?null:d.nav.slice());
     MOB_DRAFT=null;MOB_SAVED_MSG='Saved ✓';navRender();settings();
   }
   else if(a==='mob-default'){
-    MOB_DRAFT={deskSp:'overview',mobSp:'',nav:MOB_DEF_NAV.slice()};
+    MOB_DRAFT={deskSp:NEW_DESIGN?'start':'overview',mobSp:'',nav:MOB_DEF_NAV.slice()};
     settings();
   }
   else if(a==='mob-nav-reset'){MOB_DRAFT=null;settings()}

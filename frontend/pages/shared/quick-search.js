@@ -2,6 +2,7 @@
 const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
   const list=[
+    ...(areasOn()?[{t:'Home',k:'start study games cool stuff choose menu',cat:'Page',ic:'home',v:'start'},{t:'Cool stuff',k:'fun camera sing dance manga anime',cat:'Page',ic:'star',v:'cool'}]:[]),
     {t:'Overview',k:'project home dashboard timeline today next',cat:'Page',ic:'home',v:'overview',go:()=>overviewPage()},
     {t:'Quiz',k:'study practice questions labs revise',cat:'Page',ic:'book',v:'home',go:()=>openScheduledQuiz()},
     {t:'Projects',k:'switch new import notes module subject',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
@@ -226,6 +227,7 @@ function updateNavigation(){
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
     if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','booth','dance','read','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
+  if(areasOn()&&!hasNav(active)){const a=areaOf(currentTrailKey());if(a)active=a==='study'&&mobileNav.matches?'study':AREA_HOME[a]}
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });

@@ -3,6 +3,7 @@ let reminderMessage='';
 const remindersAvailable=()=>appCanInstall()&&'Notification' in window;
 function checkTimelineReminders(){ntCheckReminders()}
 const FEAT_INFO=[
+  ...(NEW_DESIGN?[['areas','Home with 3 choices','Study, Games and Cool stuff each show only their own pages','home','home areas study games cool stuff focus menu simple']]:[]),
   ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],

@@ -126,7 +126,7 @@ function navRender(){
   const mobSaved=isMob?ls.get('amlq-mobile-nav',null):null;
   const mobList=isMob?(Array.isArray(mobSaved)&&mobSaved.length?mobSaved:MOB_DEF_NAV):null;
   const shown=it=>it.type==='section'||(it.page==='admin'?navIsAdmin():fabPageAvailable(it.page));
-  const items=NAV_ED.on?NAV_ED.draft.filter(shown):(mobList?mobList.map(p=>{
+  const items=NAV_ED.on?NAV_ED.draft.filter(shown):areasOn()?areaNav(isMob):(mobList?mobList.map(p=>{
     // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
     const sec=navDefaultLayout().find(x=>x.type==='section'&&x.page===p)||navGetLayout().find(x=>x.type==='section'&&x.page===p);
     if(sec&&!NEW_DESIGN)return sec;

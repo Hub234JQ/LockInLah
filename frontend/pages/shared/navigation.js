@@ -4,6 +4,7 @@ function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
 function ensureContextualBackBtn(){
+  if(VIEW==='start'||areaBack())return;
   if(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
   const hd=app.querySelector('.dashboard-head,.top');
@@ -250,7 +251,7 @@ function updateAppView(){
     else document.body.classList.remove('from-sidebar');
     PREV_VIEW_FOR_BACK=VIEW;
   }
-  ensureContextualBackBtn();
+  ensureContextualBackBtn();areaFollow();
   try{agreeCard()}catch{}
   try{usagePage()}catch{} // USAGE is not ready during start-up
   if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
@@ -374,7 +375,7 @@ function navOpenEntry(entry){
     case 'leaderboard':leaderboard();break;
     case 'admin':if(ISADMIN)adminLoad();else profile();break;
     case 'help':helpPage();break;
-    default:overviewPage();break;
+    default:{const was=VIEW;openNavPage(entry.view);if(VIEW===was)overviewPage()}
   }
   window.scrollTo(0,0);
   return true;

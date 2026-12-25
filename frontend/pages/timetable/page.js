@@ -59,9 +59,11 @@ function timetablePage(){
   TT.msg='';ovUpdateImport();if(TT.view==='sem'&&TT.mode==='weeks')ovCenterNowWeek();if(TT.view==='classes'&&TT.clsMode==='week')ovCenterTodayClass();
 }
 function landing(){
-  if(signedOutVisitor()||EMPTY)return home();
+  if(signedOutVisitor()||EMPTY&&!areasOn())return home();
   const mobSp=mobileNav.matches?(ls.get('amlq-mobile-start-page','')||''):'';
-  const sp=mobSp||ls.get('amlq-start-page','overview')||'overview';
+  const sp=mobSp||startPref();
+  if(sp==='start'&&areasOn())return startPage();
+  if(EMPTY)return home();
   if(sp==='home')return openScheduledQuiz();
   if(sp==='tracker'&&trackerUser())return trackerPage();
   if(sp==='timetable')return timetablePage();

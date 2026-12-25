@@ -40,7 +40,7 @@ const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)))
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* Settings → Features: turn AI, Games and Obsidian notes on or off (saved on this device, applied after a reload) */
 const FEATS='lil-features';
-const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true,story:false},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
+const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true,story:false,areas:true},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
 document.documentElement.classList.toggle('no-ai',!FEAT.ai);
 document.documentElement.classList.toggle('no-games',!FEAT.games);
 document.documentElement.classList.toggle('no-manga',!FEAT.manga);
@@ -181,18 +181,18 @@ let MOB_DRAFT=null,MOB_SAVED_MSG='';
 function mobSavedState(){
   const cur=ls.get('amlq-mobile-nav',null);
   return {
-    deskSp:ls.get('amlq-start-page','overview')||'overview',
+    deskSp:startPref(),
     mobSp:ls.get('amlq-mobile-start-page','')||'',
     nav:Array.isArray(cur)&&cur.length?cur.slice():MOB_DEF_NAV.slice()
   };
 }
 function mobGetDraft(){if(!MOB_DRAFT)MOB_DRAFT=mobSavedState();return MOB_DRAFT}
 function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.join(',')!==s.nav.join(',')}
-function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
+function mobIsDefault(d){return d.deskSp===(NEW_DESIGN?'start':'overview')&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
 let MEDIA_VIEWER=false;
 const canMediaAdmin=()=>(typeof ISADMIN!=='undefined'&&!!ISADMIN)||MEDIA_VIEWER;
 const MOB_FIRST=NEW_DESIGN?['overview','Overview','home']:['overview','Project','folder'];
-const MOB_START_OPTS=()=>[MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+const MOB_START_OPTS=()=>[...(areasOn()?[['start','Home (3 choices)','home']]:[]),MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
 const MOB_NAV_POOL=[MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;

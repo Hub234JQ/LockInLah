@@ -4954,6 +4954,24 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .d2-q>.q{font-size:20px}.d2-ask .zone>.row{font-size:15px}
   .sem-wk{flex-basis:80vw}
 }}
+
+/* Home: three choices, then only the pages of that part */
+:root[data-design=new]{
+  body.from-sidebar .backbtn.ar-back{display:inline-grid!important}
+  .ar-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:22px}
+  .ar-card{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+  .ar-pic{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.ar-pic svg{display:block;width:100%;height:100%}.ar-card:hover .ar-pic{transform:translateY(-5px)}
+  .ar-t{display:grid;gap:4px;min-width:0}.ar-t b{font-size:26px;line-height:1.15;letter-spacing:-.02em}.ar-t>span{font-size:16px;line-height:1.35;color:var(--mut)}.ar-t small{font-size:15px;font-weight:600;line-height:1.35;color:var(--ink)}
+  .ar-card:hover .ar-t b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}.ar-card:focus-visible{outline:2px solid var(--co);outline-offset:6px}
+  .ar-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:0 40px}
+  .ar-row{display:flex;align-items:center;gap:15px;min-width:0;min-height:66px;padding:9px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.ar-row>span:last-child{display:grid;gap:2px;min-width:0}.ar-row b{font-size:16px;font-weight:600}.ar-row small{font-size:14px;color:var(--mut)}.ar-row:hover b{text-decoration:underline;text-underline-offset:3px}
+  .ar-ic{display:grid;place-items:center;flex:none;width:26px}.ar-ic .svi{width:23px;height:23px;margin:0}
+}
+@media(prefers-reduced-motion:reduce){:root[data-design=new] .ar-pic{transition:none}}
+@media(max-width:700px){:root[data-design=new]{
+  .ar-pick{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:12px}
+  .ar-card{flex-direction:row;align-items:center;gap:16px}.ar-pic{flex:none;width:44%;aspect-ratio:1/1;max-height:168px}.ar-t{flex:1}.ar-t b{font-size:23px}.ar-t>span,.ar-t small{font-size:15px}
+}}
 /*@file frontend/css/new-design/revi.css*/
 /* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
 :root[data-design=new]{
@@ -6871,7 +6889,7 @@ const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)))
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* Settings → Features: turn AI, Games and Obsidian notes on or off (saved on this device, applied after a reload) */
 const FEATS='lil-features';
-const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true,story:false},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
+const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true,story:false,areas:true},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
 document.documentElement.classList.toggle('no-ai',!FEAT.ai);
 document.documentElement.classList.toggle('no-games',!FEAT.games);
 document.documentElement.classList.toggle('no-manga',!FEAT.manga);
@@ -7012,18 +7030,18 @@ let MOB_DRAFT=null,MOB_SAVED_MSG='';
 function mobSavedState(){
   const cur=ls.get('amlq-mobile-nav',null);
   return {
-    deskSp:ls.get('amlq-start-page','overview')||'overview',
+    deskSp:startPref(),
     mobSp:ls.get('amlq-mobile-start-page','')||'',
     nav:Array.isArray(cur)&&cur.length?cur.slice():MOB_DEF_NAV.slice()
   };
 }
 function mobGetDraft(){if(!MOB_DRAFT)MOB_DRAFT=mobSavedState();return MOB_DRAFT}
 function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.join(',')!==s.nav.join(',')}
-function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
+function mobIsDefault(d){return d.deskSp===(NEW_DESIGN?'start':'overview')&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
 let MEDIA_VIEWER=false;
 const canMediaAdmin=()=>(typeof ISADMIN!=='undefined'&&!!ISADMIN)||MEDIA_VIEWER;
 const MOB_FIRST=NEW_DESIGN?['overview','Overview','home']:['overview','Project','folder'];
-const MOB_START_OPTS=()=>[MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+const MOB_START_OPTS=()=>[...(areasOn()?[['start','Home (3 choices)','home']]:[]),MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
 const MOB_NAV_POOL=[MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
@@ -7072,6 +7090,119 @@ function appearance(){
   </section>`;
 }
 applyTheme();
+/*@file frontend/pages/new-design/areas.js*/
+/* ---------- NEW DESIGN: Home with three choices (Study, Games, Cool stuff) ----------
+   A student picks one and the menu then only shows the pages of that part. Search still finds every page: opening one from
+   another part moves the menu there. Pages for you (Profile, Settings, Friends, Revi) leave the menu as it is.
+   Settings → Features turns this off, then the menu shows everything again. Classic (v1) never uses it. */
+const AREA_KEY='rq-area',AREA_HOME={study:'overview',games:'games',cool:'cool'},AREA_NAME={study:'Study',games:'Games',cool:'Cool stuff'};
+let AREA=(a=>Object.hasOwn(AREA_HOME,a)?a:'')(ls.get(AREA_KEY,''));
+const AREA_VIEWS={
+  study:['study','overview','home','quiz','result','review','edit','proj','tracker','tracker-locked','timetable','ov-detail','note','files','obsidian','daily-quiz','lang','read','mrt'],
+  games:['games','chess','chess3d','chess4d','puzzles','tcg','anime-play','guess','webquiz','story'],
+  cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','manga','anime-watch','anime-list','guitar','analytics','watch-folder','bonus-quiz','restricted-anime','fun','entertainment']
+};
+const areasOn=()=>NEW_DESIGN&&FEAT.areas&&FEAT.games&&!signedOutVisitor();
+/* the part a page belongs to, or '' for pages that belong to every part */
+const areaOf=page=>String(page||'').startsWith('fun-folder:')?'cool':Object.keys(AREA_VIEWS).find(a=>AREA_VIEWS[a].includes(page))||'';
+/* the page the app opens with. "Overview" was the old default, so only another choice counts as the student's own */
+const startPref=()=>{const v=ls.get('amlq-start-v2','');if(v)return v;const old=ls.get('amlq-start-page','overview');return old&&old!=='overview'?old:NEW_DESIGN?'start':'overview'};
+function areaFollow(){
+  if(!areasOn())return;
+  const a=VIEW==='start'?'':areaOf(currentTrailKey());
+  if(!a&&VIEW!=='start'||a===AREA)return;
+  AREA=a;ls.set(AREA_KEY,a);if(!NAV_ED.on)navRender();
+}
+
+/* ---------- the menu ---------- */
+const AREA_OWN={start:['Home','home'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],read:['Daily Read','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
+function areaItem(page,label){
+  const m=AREA_OWN[page]||navAddablePages().find(x=>x[0]===page)?.slice(1);
+  return m&&fabPageAvailable(page)&&window.canAccessView?.(page)!==false?{id:'ar-'+page,type:'page',page,label:label||m[0],icon:m[1]}:null;
+}
+function areaNav(phone){
+  const top=[areaItem('start')],pick=[areaItem('overview','Study'),areaItem('games','Games'),areaItem('cool','Cool stuff')];
+  if(phone){
+    if(!AREA)return [...top,...pick,areaItem('profile')].filter(Boolean);
+    let list=AREA==='games'?['games','chess','tcg','puzzles','anime-play']:['cool','jutsu','karaoke','manga','booth','dance'];
+    if(AREA==='study'){
+      const own=ls.get('amlq-mobile-nav',null);
+      list=[...(Array.isArray(own)?own.filter(p=>areaOf(p)==='study'&&p!=='study'):[]),'overview','home','note'];
+      return [...top,...[...new Set(list)].map(p=>areaItem(p)).filter(Boolean).slice(0,3),areaItem('study','More')].filter(Boolean);
+    }
+    return [...top,...list.map(p=>areaItem(p,p==='games'?'Games':p==='cool'?'All':p==='tcg'?'Cards':'')).filter(Boolean).slice(0,4)].filter(Boolean);
+  }
+  /* laptop: the student's own menu, without what belongs to the other two parts */
+  const lay=navGetLayout(),mine=['profile','settings','admin'],flat=lay.flatMap(x=>[...(x.type==='section'?[]:[x]),...(x.items||[])]);
+  const end=mine.map(p=>flat.find(x=>x.page===p)||(p==='profile'||p==='admin'&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)?{id:'p-'+p,type:'page',page:p,label:p==='admin'?'Admin':'Profile',icon:p==='admin'?'shield':'user'}:null)).filter(Boolean);
+  if(!AREA)return [...top,...pick,...end].filter(Boolean);
+  if(AREA!=='study'){
+    const base=AREA==='games'?['games','chess','puzzles','tcg','anime-play','leaderboard']:['cool','jutsu','booth','dance','karaoke','rhythm','guitar','manga','anime-watch','anime-list'],extra=flat.map(x=>x.page).filter(p=>p&&p!=='url'&&areaOf(p)===AREA&&!['fun','entertainment'].includes(p));
+    return [...top,...[...new Set([...base,...extra])].map(p=>areaItem(p)),...end].filter(Boolean);
+  }
+  const fits=x=>x.url||!['games','cool'].includes(areaOf(x.page))&&!mine.includes(x.page)&&x.page!=='start';
+  const own=lay.map(x=>{
+    if(x.type!=='section')return fits(x)?x:null;
+    const items=(x.items||[]).filter(fits);
+    return areaOf(x.page)==='study'||items.length?{...x,items}:null;
+  }).filter(Boolean),has=new Set(own.flatMap(x=>[x.page,...(x.items||[]).map(i=>i.page)]));
+  const tools=['lang','read','mrt'].filter(p=>!has.has(p)).map(p=>areaItem(p)).filter(Boolean);
+  return [...top,...own,tools.length?{id:'sec-area-tools',type:'section',label:'Tools',page:'study',icon:'list',open:ls.get('amlq-nav-tools',true),items:tools}:null,...end].filter(Boolean);
+}
+/* Back on the first page of each part goes Home */
+function areaBack(){
+  if(!areasOn()||!['overview','games','cool','study'].includes(VIEW))return false;
+  const head=app.querySelector('.dashboard-head');if(!head)return true;
+  let b=head.querySelector('.backbtn');
+  if(!b){b=document.createElement('button');b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';head.prepend(b)}
+  if(!b.classList.contains('ar-back')){b.className='backbtn ar-back';b.dataset.a='nav:start';b.title='Back to Home';b.setAttribute('aria-label','Back to Home')}
+  return true;
+}
+
+/* ---------- Home ---------- */
+const AREA_BOOKS=`<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="#e9e2d3"/><rect y="168" width="320" height="32" fill="#8a6a48"/>${[[34,40,120,'#2f6b4f'],[78,34,138,'#c9512f'],[116,46,108,'#2d5fa8'],[166,30,128,'#e2ad27']].map(([x,w,h,c])=>`<rect x="${x}" y="${168-h}" width="${w}" height="${h}" rx="3" fill="${c}"/><rect x="${x+8}" y="${168-h+16}" width="${w-16}" height="22" rx="2" fill="#fff"/><rect x="${x}" y="152" width="${w}" height="5" fill="#00000026"/>`).join('')}<g transform="rotate(13 240 168)"><rect x="206" y="50" width="36" height="118" rx="3" fill="#75384f"/><rect x="214" y="66" width="20" height="22" rx="2" fill="#fff"/></g><path d="M262 168v-30h26v30z" fill="#1d7378"/><path d="M268 138V96M276 138v-50M283 138v-36" stroke="#171717" stroke-width="5" stroke-linecap="round"/></svg>`;
+function areaNext(){
+  try{
+    const all=ovAllProjects().filter(p=>p.id!=='aml'||AMLON||ovLoadProj('aml').length),e=ovVisibleAssessments(ovLoadAll(all)).filter(x=>x.kind!=='hbl'&&!ovIsDone(x)&&ovIn(x.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    if(!e)return '';
+    const n=ovIn(e.date);return `Next: ${ndShort(e._pname)} ${ndTitle(e)} ${n===0?'today':n===1?'tomorrow':`in ${n} days`}`;
+  }catch{return ''}
+}
+function startPage(){
+  if(!areasOn())return overviewPage();
+  VIEW='start';RV=null;profileDraft=null;
+  const name=String((ndTry(()=>profileDetails().name)||ndTry(()=>firstName(SY.user?.displayName))||'')).trim().split(/\s+/)[0].slice(0,18);
+  const card=(area,pic,line,note)=>`<button type="button" class="ar-card" data-a="nav:${AREA_HOME[area]}"><span class="ar-pic">${pic}</span><span class="ar-t"><b>${AREA_NAME[area]}</b><span>${line}</span>${note?`<small>${esc(note)}</small>`:''}</span></button>`;
+  app.innerHTML=`<div class="dashboard-head"><h2>${name?`Hi ${esc(name)}, what now?`:'What now?'}</h2></div>
+    <section class="ar-pick" aria-label="Pick one">
+      ${card('study',AREA_BOOKS,'Quiz, notes, timetable and files',areaNext())}
+      ${card('games',ndPicture('chess'),'Chess, puzzles, cards and anime quiz',coins()?`${coins().toLocaleString()} coins`:'')}
+      ${card('cool',ndPicture('jutsu'),canMediaAdmin()&&FEAT.manga?'Camera fun, singing, manga and anime':'Camera fun, singing, dance and guitar','')}
+    </section>`;
+}
+const ndTry=fn=>{try{return fn()}catch{return ''}};
+
+/* ---------- every page of one part ---------- */
+function areaTiles(area){
+  const all=new Map(funAllCatalog().map(x=>[x.id,x]));
+  const ids=area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','lang','read','mrt']:['jutsu','fog','booth','dance','ksing','manga','anime-watch','anime-list','guitar','analytics','watch-folder'];
+  return ids.map(id=>all.get(id)).filter(x=>x&&(x.id!=='noema'||FEAT.ai)&&(x.id!=='tracker'||trackerUser())&&(!['manga','anime-watch'].includes(x.id)||fabPageAvailable(x.id)));
+}
+function areaPage(area){
+  if(!areasOn())return area==='study'?overviewPage():funOverviewPage();
+  VIEW=area;
+  const list=areaTiles(area);
+  if(area==='study'){
+    const icon={home:'home',note:'note',overview:'overview',timetable:'timetable',tracker:'tracker',noema:'noema'};
+    app.innerHTML=`<div class="dashboard-head"><h2>All study pages</h2></div><div class="ar-rows">${list.map(x=>`<button type="button" class="ar-row" data-a="${x.a}"><span class="ar-ic" aria-hidden="true">${icon[x.id]?`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON[icon[x.id]]}</svg>`:ic(x.ic)}</span><span><b>${esc(x.id==='note'?'Notes':x.name)}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
+    return;
+  }
+  const own=funLoadFolders().filter(f=>f?.id&&!['games','entertainment','tools'].includes(f.id)&&f.items?.length);
+  app.innerHTML=`<div class="gm-page"><div class="dashboard-head"><h2>Cool stuff</h2></div><section class="gm-grid d2-games" aria-label="Pick one">${list.map(x=>`<button type="button" class="gm-tile" data-a="${x.a}" data-gk="${x.a}"><span class="d2-pic">${ndPicture(x.a)}</span><b>${esc(x.name)}</b><span class="gm-desc">${esc(AREA_SAY[x.id]||x.desc)}</span></button>`).join('')}</section>
+    ${own.length?`<div class="ar-rows">${own.map(f=>`<button type="button" class="ar-row" data-a="nav:fun-folder:${esc(f.id)}"><span class="ar-ic" aria-hidden="true">${ic('folder')}</span><span><b>${esc(f.name||'Folder')}</b><small>${f.items.length} item${f.items.length===1?'':'s'}</small></span></button>`).join('')}</div>`:''}</div>`;
+}
+const AREA_SAY={overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'Add or change your modules',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of reading a day',mrt:'Bus, MRT and walking directions',
+  jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs'};
 /*@file frontend/pages/quiz/question-bank.js*/
 let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
 let RV=null,RVLIST=null;
@@ -15724,7 +15855,7 @@ function gamesPage(){
   const folders=funLoadFolders();
   const fi=Math.max(0,folders.findIndex(f=>f.id==='games'));
   const folder=folders[fi]||folders[0];
-  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(Boolean);
+  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(x=>x&&(FUN_EDIT||!areasOn()||areaOf(x.id)!=='cool')); // camera and music fun is under Cool stuff
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
@@ -29457,7 +29588,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=458; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=459; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -32322,9 +32453,11 @@ function timetablePage(){
   TT.msg='';ovUpdateImport();if(TT.view==='sem'&&TT.mode==='weeks')ovCenterNowWeek();if(TT.view==='classes'&&TT.clsMode==='week')ovCenterTodayClass();
 }
 function landing(){
-  if(signedOutVisitor()||EMPTY)return home();
+  if(signedOutVisitor()||EMPTY&&!areasOn())return home();
   const mobSp=mobileNav.matches?(ls.get('amlq-mobile-start-page','')||''):'';
-  const sp=mobSp||ls.get('amlq-start-page','overview')||'overview';
+  const sp=mobSp||startPref();
+  if(sp==='start'&&areasOn())return startPage();
+  if(EMPTY)return home();
   if(sp==='home')return openScheduledQuiz();
   if(sp==='tracker'&&trackerUser())return trackerPage();
   if(sp==='timetable')return timetablePage();
@@ -40865,6 +40998,7 @@ const CHANGES=[
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
     'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns, blinks, looks around, smiles and talks with you. A friend beside you gets one too',
     'Files: code is easy to read again in light mode',
+    'New Home: pick Study, Games or Cool stuff. The menu then only shows those pages. Press back or Home to pick again. Search still finds everything. Turn it off in Settings, Features',
     'Help: a guide with a clip for every page. Press a row to open it, or pick a group',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
@@ -40977,8 +41111,9 @@ const HELP_GUIDE=[
    [clip, name, where to go, the page's name in quick search, new in this version]. A page you cannot open is left out.
    The clips load only when they are on screen. Files: assets/help/<clip>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
 /* one guide for every page: [clip, name, where to go, page, new, group]. The clips are in assets/help (light and dark) */
-const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Anime and music'],['app','You and settings']];
+const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['app','You and settings']];
 const HELP_CARDS=[
+  ['home','Home: pick Study, Games or Cool stuff','Home in the menu','Home',1,'study'],
   ['overview','Overview','Press a book to see its test','Overview',0,'study'],
   ['quiz','Quiz','Quiz → pick topics → Start','Quiz',0,'study'],
   ['projects','Projects','Overview → Projects → ＋','Projects',0,'study'],
@@ -40988,28 +41123,28 @@ const HELP_CARDS=[
   ['files','Files','Files → Link folder → pick a file','Files',0,'study'],
   ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
   ['revi','Revi','Hold the round button, or Revi in the menu','Revi',1,'study'],
-  ['lang','Languages','Games → Language Learning → Start Lesson','Language Learning',0,'study'],
-  ['map','Direction Map','Games → Direction Map → type a place','Direction Map',0,'study'],
-  ['daily','Daily Read','Games → Daily Read','Daily Read',1,'study'],
+  ['lang','Languages','Study → Languages → Start Lesson','Language Learning',0,'study'],
+  ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
+  ['daily','Daily Read','Study → Daily Read','Daily Read',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
+  ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'fun'],
   ['chess','Chess','Games → Chess → Start game','Chess',0,'fun'],
   ['sudoku','Sudoku','Games → Puzzles → Sudoku','Sudoku',0,'fun'],
   ['mines','Mines','Games → Puzzles → Mines','Mines',0,'fun'],
   ['blocks','Block Drop','Games → Puzzles → Block Drop','Block Drop',0,'fun'],
-  ['jutsu','Anime Jutsu','Games → Anime Cam → make the hand sign','Anime Cam',0,'fun'],
-  ['fog','Fog Mirror','Games → Anime Cam → Fog Mirror','Anime Cam',0,'fun'],
-  ['character','Anime Character','Games → Anime Cam → Anime Character','Anime Cam',1,'fun'],
-  ['booth','Photo Booth','Games → Photo Booth','Photo Booth',1,'fun'],
-  ['dance','Dance','Games → Dance','Dance',1,'fun'],
-  ['ksing','K Sing','Games → K Sing → search a song','K Sing',0,'anime'],
-  ['rhythm','Rhythm','Games → K Sing → Rhythm','Anime Rhythm',0,'anime'],
+  ['jutsu','Anime Jutsu','Cool stuff → Anime Cam → make the hand sign','Anime Cam',0,'anime'],
+  ['fog','Fog Mirror','Cool stuff → Anime Cam → Fog Mirror','Anime Cam',0,'anime'],
+  ['character','Anime Character','Cool stuff → Anime Cam → Anime Character','Anime Cam',1,'anime'],
+  ['booth','Photo Booth','Cool stuff → Photo Booth','Photo Booth',1,'anime'],
+  ['dance','Dance','Cool stuff → Dance','Dance',1,'anime'],
+  ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
+  ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
-  ['guitar','Guitar','Games → Guitar & Chords','Guitar & Chords',0,'anime'],
-  ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'anime'],
-  ['watch','Anime Watch','Anime Watch → search → press a picture','Anime Watch',0,'anime'],
-  ['manga','Manga','Manga → Browse → pick one','Manga',0,'anime'],
-  ['mylist','My List','Games → My List','My List (anime and manga)',1,'anime'],
+  ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
+  ['watch','Anime Watch','Cool stuff → Anime → search → press a picture','Anime Watch',0,'anime'],
+  ['manga','Manga','Cool stuff → Manga → Browse → pick one','Manga',0,'anime'],
+  ['mylist','My List','Cool stuff → My List','My List (anime and manga)',1,'anime'],
   ['search','Find any page','Search icon at the top, or Ctrl K','',0,'app'],
   ['circle','Your shortcuts','Press the round button','',1,'app'],
   ['profile','Profile','Profile in the menu','Profile',0,'app'],
@@ -41044,7 +41179,8 @@ function helpClipsStart(){
   });
 }
 const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0];return ink[0]*1+ink[1]*1+ink[2]*1>384};
-const helpWhere=(where,page)=>page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`;
+/* Classic, and Home turned off, have no Study and Cool stuff */
+const helpWhere=(path,page)=>{const where=areasOn()?path:path.replace(/^(?:Study|Cool stuff) → /,'Games → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3]))};
 /* What's new: every card open. Guide: one row for each page, press it to see the clip */
 function helpCards(){
@@ -41179,6 +41315,7 @@ function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
 function ensureContextualBackBtn(){
+  if(VIEW==='start'||areaBack())return;
   if(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
   const hd=app.querySelector('.dashboard-head,.top');
@@ -41425,7 +41562,7 @@ function updateAppView(){
     else document.body.classList.remove('from-sidebar');
     PREV_VIEW_FOR_BACK=VIEW;
   }
-  ensureContextualBackBtn();
+  ensureContextualBackBtn();areaFollow();
   try{agreeCard()}catch{}
   try{usagePage()}catch{} // USAGE is not ready during start-up
   if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
@@ -41549,7 +41686,7 @@ function navOpenEntry(entry){
     case 'leaderboard':leaderboard();break;
     case 'admin':if(ISADMIN)adminLoad();else profile();break;
     case 'help':helpPage();break;
-    default:overviewPage();break;
+    default:{const was=VIEW;openNavPage(entry.view);if(VIEW===was)overviewPage()}
   }
   window.scrollTo(0,0);
   return true;
@@ -41623,6 +41760,7 @@ window.addEventListener('popstate',()=>{
 const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
   const list=[
+    ...(areasOn()?[{t:'Home',k:'start study games cool stuff choose menu',cat:'Page',ic:'home',v:'start'},{t:'Cool stuff',k:'fun camera sing dance manga anime',cat:'Page',ic:'star',v:'cool'}]:[]),
     {t:'Overview',k:'project home dashboard timeline today next',cat:'Page',ic:'home',v:'overview',go:()=>overviewPage()},
     {t:'Quiz',k:'study practice questions labs revise',cat:'Page',ic:'book',v:'home',go:()=>openScheduledQuiz()},
     {t:'Projects',k:'switch new import notes module subject',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
@@ -41847,6 +41985,7 @@ function updateNavigation(){
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
     if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','booth','dance','read','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
+  if(areasOn()&&!hasNav(active)){const a=areaOf(currentTrailKey());if(a)active=a==='study'&&mobileNav.matches?'study':AREA_HOME[a]}
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
@@ -41988,7 +42127,7 @@ function navRender(){
   const mobSaved=isMob?ls.get('amlq-mobile-nav',null):null;
   const mobList=isMob?(Array.isArray(mobSaved)&&mobSaved.length?mobSaved:MOB_DEF_NAV):null;
   const shown=it=>it.type==='section'||(it.page==='admin'?navIsAdmin():fabPageAvailable(it.page));
-  const items=NAV_ED.on?NAV_ED.draft.filter(shown):(mobList?mobList.map(p=>{
+  const items=NAV_ED.on?NAV_ED.draft.filter(shown):areasOn()?areaNav(isMob):(mobList?mobList.map(p=>{
     // The phone bar has its own list (Settings), so moving or renaming things in the laptop sidebar never changes it.
     const sec=navDefaultLayout().find(x=>x.type==='section'&&x.page===p)||navGetLayout().find(x=>x.type==='section'&&x.page===p);
     if(sec&&!NEW_DESIGN)return sec;
@@ -42317,6 +42456,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   }
   if(NAV_ED.on)return;
   if(button.dataset.secToggle){
+    if(button.dataset.secToggle==='sec-area-tools'){ls.set('amlq-nav-tools',!ls.get('amlq-nav-tools',true));navRender();return}
     const id=button.dataset.secToggle,lay=navGetLayout(),sec=navFindSec(lay,id);
     if(sec){sec.open=sec.open===false;ls.set(NAV_LAYOUT_KEY,lay);navRender()}
     return;
@@ -42363,6 +42503,8 @@ function openNavPage(page){
   profileDraft=null;closeModal();
   if(page==='home')openScheduledQuiz();
   else if(page==='overview')overviewPage();
+  else if(page==='start')startPage();
+  else if(page==='cool'||page==='study')areaPage(page);
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'){funOverviewPage();window.scrollTo(0,0)}
   else if(page==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
@@ -42409,6 +42551,7 @@ new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView(
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
+  else if(areasOn()&&areaOf(currentTrailKey())==='cool'&&['games','fun-overview'].includes(b.dataset.a)){e.preventDefault();e.stopImmediatePropagation();openNavPage('cool')}
 },true);
 function pageTrailBack(){
   let prev;while(PAGE_TRAIL.length&&(prev=PAGE_TRAIL.pop())===PAGE_CUR)prev=null;
@@ -42494,7 +42637,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='fab-move')fabMoveShortcut(b.dataset.v,Number(b.dataset.d));
   else if(a==='fab-reset')saveFabShortcuts(null);
   else if(a==='labs-all'){const topics=quizTopics();CFG.labs=CFG.labs.length===topics.length?[]:topics.map(([k])=>k);save();home()}
-  else if(a==='start-page'){ls.set('amlq-start-page',b.dataset.v||'overview');settings()}
+  else if(a==='start-page'){ls.set('amlq-start-v2',b.dataset.v||'overview');settings()}
   else if(a==='mob-start-page'){ls.set('amlq-mobile-start-page',b.dataset.v||'');settings()}
   else if(a==='mob-pick-desk'){
     const d=mobGetDraft();
@@ -42520,13 +42663,13 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   }
   else if(a==='mob-save'){
     const d=mobGetDraft();
-    ls.set('amlq-start-page',d.deskSp||'overview');
+    ls.set('amlq-start-v2',d.deskSp||'overview');
     ls.set('amlq-mobile-start-page',d.mobSp||'');
     ls.set('amlq-mobile-nav',d.nav.join(',')===MOB_DEF_NAV.join(',')?null:d.nav.slice());
     MOB_DRAFT=null;MOB_SAVED_MSG='Saved ✓';navRender();settings();
   }
   else if(a==='mob-default'){
-    MOB_DRAFT={deskSp:'overview',mobSp:'',nav:MOB_DEF_NAV.slice()};
+    MOB_DRAFT={deskSp:NEW_DESIGN?'start':'overview',mobSp:'',nav:MOB_DEF_NAV.slice()};
     settings();
   }
   else if(a==='mob-nav-reset'){MOB_DRAFT=null;settings()}
@@ -44737,6 +44880,7 @@ let reminderMessage='';
 const remindersAvailable=()=>appCanInstall()&&'Notification' in window;
 function checkTimelineReminders(){ntCheckReminders()}
 const FEAT_INFO=[
+  ...(NEW_DESIGN?[['areas','Home with 3 choices','Study, Games and Cool stuff each show only their own pages','home','home areas study games cool stuff focus menu simple']]:[]),
   ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
@@ -47018,7 +47162,7 @@ const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-pla
 /*@file frontend/pages/new-design/menu.js*/
 /* ---------- NEW DESIGN: sidebar in groups (Study, Fun), Settings and you at the bottom, names under the phone buttons ----------
    navRender() in frontend/pages/shared/sidebar.js still draws the list, so the student's own order, names and folders keep working. */
-const ND_NAV_ICON={overview:'<path d="M4 11.500 12 5l8 6.500M6 10v9h12v-9"/>',home:'<path d="M5 4h11l3 3v13H5z"/><path d="m8.500 12.500 2.200 2.200 4.600-4.800"/>',note:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.500 9h7M8.500 12.500h4"/>',timetable:'<path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7"/>',
+const ND_NAV_ICON={start:'<path d="M4 11.500 12 5l8 6.500M6 10v9h12v-9"/>',overview:'<path d="M4 5h4v14H4zM8 7h4v12H8zM13.200 7.200l3.700-1 3.300 12.400-3.700 1z"/>',study:'<path d="M5 6h.01M5 12h.01M5 18h.01M9.500 6H20M9.500 12H20M9.500 18H20"/>',cool:'<path d="m12 4 2.300 5 5.400.600-4 3.700 1.100 5.400-4.800-2.700-4.800 2.700 1.100-5.400-4-3.700 5.400-.600z"/>',home:'<path d="M5 4h11l3 3v13H5z"/><path d="m8.500 12.500 2.200 2.200 4.600-4.800"/>',note:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.500 9h7M8.500 12.500h4"/>',timetable:'<path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7"/>',
   games:'<path d="M7 8h10a4 4 0 0 1 4 4v1.500a3 3 0 0 1-5.400 1.800L15 14.500H9l-.6.8A3 3 0 0 1 3 13.500V12a4 4 0 0 1 4-4zM8 10v3M6.500 11.500h3M16 11.500h.01"/>',noema:'<path d="M12 4a7 7 0 0 1 7 7v9H5v-9a7 7 0 0 1 7-7z"/><path d="M9.500 11v1.500M14.500 11v1.500"/>',tracker:'<path d="M5 5h14v15H5zM9 3.500h6V7H9zM8.500 12h7M8.500 15.500h5"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900 18 18M18 6l-2.100 2.100M8.100 15.900 6 18"/>',profile:'<circle cx="12" cy="8.500" r="3.800"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>',friends:'<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c.6-3.200 2.700-4.500 5.500-4.500s4.900 1.300 5.500 4.500M15.500 6.200a3 3 0 0 1 0 5.600M17 14.800c2 .5 3.200 1.900 3.500 4.200"/>',leaderboard:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v5M8.500 20h7M7 6H4c0 3 1 4.500 3.500 5M17 6h3c0 3-1 4.500-3.500 5"/>'};
 const ndRename=(b,from,to)=>{const t=[...b.childNodes].find(n=>n.nodeType===3&&n.data.trim()===from);if(t){t.data=to;b.title=to}};
@@ -48015,7 +48159,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
 <script src="./frontend/js/chess-4d.js?v=4" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=41" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=42" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=18" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
 <script src="./frontend/js/cam-kit.js?v=4" defer></script>
@@ -48036,7 +48180,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
 <script src="./frontend/js/noema.js?v=33" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=2" defer></script>
-<script src="./frontend/js/guide.js?v=2" defer></script>
+<script src="./frontend/js/guide.js?v=3" defer></script>
 <script src="./frontend/js/site-debug.js?v=8" defer></script>
 </body>
 </html>

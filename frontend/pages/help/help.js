@@ -14,6 +14,7 @@ const CHANGES=[
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
     'Anime Cam: Anime Character puts a real drawn anime head on you, over your own camera picture. It turns, blinks, looks around, smiles and talks with you. A friend beside you gets one too',
     'Files: code is easy to read again in light mode',
+    'New Home: pick Study, Games or Cool stuff. The menu then only shows those pages. Press back or Home to pick again. Search still finds everything. Turn it off in Settings, Features',
     'Help: a guide with a clip for every page. Press a row to open it, or pick a group',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
@@ -126,8 +127,9 @@ const HELP_GUIDE=[
    [clip, name, where to go, the page's name in quick search, new in this version]. A page you cannot open is left out.
    The clips load only when they are on screen. Files: assets/help/<clip>-light and -dark, .mp4 with a .webp still. Recorded from the app itself. */
 /* one guide for every page: [clip, name, where to go, page, new, group]. The clips are in assets/help (light and dark) */
-const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Anime and music'],['app','You and settings']];
+const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['app','You and settings']];
 const HELP_CARDS=[
+  ['home','Home: pick Study, Games or Cool stuff','Home in the menu','Home',1,'study'],
   ['overview','Overview','Press a book to see its test','Overview',0,'study'],
   ['quiz','Quiz','Quiz → pick topics → Start','Quiz',0,'study'],
   ['projects','Projects','Overview → Projects → ＋','Projects',0,'study'],
@@ -137,28 +139,28 @@ const HELP_CARDS=[
   ['files','Files','Files → Link folder → pick a file','Files',0,'study'],
   ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
   ['revi','Revi','Hold the round button, or Revi in the menu','Revi',1,'study'],
-  ['lang','Languages','Games → Language Learning → Start Lesson','Language Learning',0,'study'],
-  ['map','Direction Map','Games → Direction Map → type a place','Direction Map',0,'study'],
-  ['daily','Daily Read','Games → Daily Read','Daily Read',1,'study'],
+  ['lang','Languages','Study → Languages → Start Lesson','Language Learning',0,'study'],
+  ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
+  ['daily','Daily Read','Study → Daily Read','Daily Read',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
+  ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'fun'],
   ['chess','Chess','Games → Chess → Start game','Chess',0,'fun'],
   ['sudoku','Sudoku','Games → Puzzles → Sudoku','Sudoku',0,'fun'],
   ['mines','Mines','Games → Puzzles → Mines','Mines',0,'fun'],
   ['blocks','Block Drop','Games → Puzzles → Block Drop','Block Drop',0,'fun'],
-  ['jutsu','Anime Jutsu','Games → Anime Cam → make the hand sign','Anime Cam',0,'fun'],
-  ['fog','Fog Mirror','Games → Anime Cam → Fog Mirror','Anime Cam',0,'fun'],
-  ['character','Anime Character','Games → Anime Cam → Anime Character','Anime Cam',1,'fun'],
-  ['booth','Photo Booth','Games → Photo Booth','Photo Booth',1,'fun'],
-  ['dance','Dance','Games → Dance','Dance',1,'fun'],
-  ['ksing','K Sing','Games → K Sing → search a song','K Sing',0,'anime'],
-  ['rhythm','Rhythm','Games → K Sing → Rhythm','Anime Rhythm',0,'anime'],
+  ['jutsu','Anime Jutsu','Cool stuff → Anime Cam → make the hand sign','Anime Cam',0,'anime'],
+  ['fog','Fog Mirror','Cool stuff → Anime Cam → Fog Mirror','Anime Cam',0,'anime'],
+  ['character','Anime Character','Cool stuff → Anime Cam → Anime Character','Anime Cam',1,'anime'],
+  ['booth','Photo Booth','Cool stuff → Photo Booth','Photo Booth',1,'anime'],
+  ['dance','Dance','Cool stuff → Dance','Dance',1,'anime'],
+  ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
+  ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
-  ['guitar','Guitar','Games → Guitar & Chords','Guitar & Chords',0,'anime'],
-  ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'anime'],
-  ['watch','Anime Watch','Anime Watch → search → press a picture','Anime Watch',0,'anime'],
-  ['manga','Manga','Manga → Browse → pick one','Manga',0,'anime'],
-  ['mylist','My List','Games → My List','My List (anime and manga)',1,'anime'],
+  ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
+  ['watch','Anime Watch','Cool stuff → Anime → search → press a picture','Anime Watch',0,'anime'],
+  ['manga','Manga','Cool stuff → Manga → Browse → pick one','Manga',0,'anime'],
+  ['mylist','My List','Cool stuff → My List','My List (anime and manga)',1,'anime'],
   ['search','Find any page','Search icon at the top, or Ctrl K','',0,'app'],
   ['circle','Your shortcuts','Press the round button','',1,'app'],
   ['profile','Profile','Profile in the menu','Profile',0,'app'],
@@ -193,7 +195,8 @@ function helpClipsStart(){
   });
 }
 const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0];return ink[0]*1+ink[1]*1+ink[2]*1>384};
-const helpWhere=(where,page)=>page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`;
+/* Classic, and Home turned off, have no Study and Cool stuff */
+const helpWhere=(path,page)=>{const where=areasOn()?path:path.replace(/^(?:Study|Cool stuff) → /,'Games → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3]))};
 /* What's new: every card open. Guide: one row for each page, press it to see the clip */
 function helpCards(){

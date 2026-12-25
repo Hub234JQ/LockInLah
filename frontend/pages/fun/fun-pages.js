@@ -430,7 +430,7 @@ function gamesPage(){
   const folders=funLoadFolders();
   const fi=Math.max(0,folders.findIndex(f=>f.id==='games'));
   const folder=folders[fi]||folders[0];
-  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(Boolean);
+  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(x=>x&&(FUN_EDIT||!areasOn()||areaOf(x.id)!=='cool')); // camera and music fun is under Cool stuff
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">

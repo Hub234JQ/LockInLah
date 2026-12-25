@@ -40,6 +40,7 @@ frontend/pages/whole-page/body.html
 frontend/pages/quiz/aml-questions.js
 frontend/pages/new-design/switch.js
 frontend/pages/shared/basics.js
+frontend/pages/new-design/areas.js
 frontend/pages/quiz/question-bank.js
 frontend/pages/ai/online-providers.js
 frontend/pages/ai/laptop-ai.js
