@@ -224,11 +224,11 @@
     if (phase === 'shooting') return '<p class="bo-tip">Look at the camera and hold still when it reaches 1.</p><div class="bo-go"><button type="button" class="btn alt" data-bo="stop">Stop</button></div>';
     if (phase === 'ready') return `<div class="bo-go"><button type="button" class="btn" data-bo="start">Start</button><button type="button" class="btn alt" data-bo="files">Use my own photos</button></div>`
       + field('Layout', seg('layout', Object.entries(LAYOUTS).map(([k, v]) => [k, v[0]]), S.layout)) + looks() + field('Countdown', seg('wait', [[3, '3 s'], [5, '5 s'], [10, '10 s']], S.wait)) + `<div class="bo-two">${box('poses', 'Pose ideas')}${box('sound', 'Sounds')}</div>`;
-    return `<div class="bo-go"><button type="button" class="btn" data-bo="save">Save picture</button><button type="button" class="btn alt" data-bo="new">New photos</button></div>`
+    return `<div class="bo-go bo-keep"><button type="button" class="btn" data-bo="save">Save picture</button><button type="button" class="btn alt" data-bo="new">New photos</button></div>`
       + `<div class="project-strip bo-seg" role="tablist" aria-label="Decorate and share">${Object.entries(TABS).map(([k, t]) => `<button type="button" class="chip${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-bo="tab" data-v="${k}">${t[0]}</button>`).join('')}</div>` + TABS[tab][1]();
   }
   function side() {
-    const e = $('booth-side'); if (!e) return; if (typeof photoCopyStop === 'function') photoCopyStop();
+    const e = $('booth-side'); if (!e) return; $('booth').dataset.tab = phase === 'done' ? tab : ''; if (typeof photoCopyStop === 'function') photoCopyStop();
     e.innerHTML = panel() + `<p class="bo-say" id="booth-say" role="status"></p>${err ? `<p class="cam-err" role="alert">${esc(err)}</p>` : ''}`; err = ''; small(); tools();
     if (phase === 'done' && tab === 'friend') friendCode();
   }

@@ -72,6 +72,6 @@
 .phg img{display:block;max-width:100%;max-height:62dvh;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .phg .bo-go{width:100%}
 @media(max-width:860px){.bo-mini{height:auto;margin:0 0 8px}.bo-mini i{width:30px}.bo-mini i:only-child{width:90px}}
-/* one column: the picture stays in view while you change it */
-@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{max-height:46dvh}[data-phase=done] .bo-main{position:sticky;top:0;z-index:4}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:44dvh}}
+/* one column: picture on top, tools right under it. Nothing floats over the buttons */
+@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{max-height:46dvh}.bo-page{padding-bottom:72px}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:42dvh}[data-tab=friend] .bo-result canvas{max-height:24dvh}.bo-keep{display:grid;grid-template-columns:1fr 1fr}.bo-keep .btn{width:100%;min-width:0;padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.bo-count.go,.bo-flash.go,.print canvas{animation:none}}

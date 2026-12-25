@@ -2,7 +2,7 @@
 const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
   const list=[
-    ...(areasOn()?[{t:'Home',k:'start study games cool stuff choose menu',cat:'Page',ic:'home',v:'start'},{t:'Cool stuff',k:'fun camera sing dance manga anime',cat:'Page',ic:'star',v:'cool'}]:[]),
+    ...(areasOn()?[{t:'Home',k:'start study games cool stuff choose menu',cat:'Page',ic:'home',v:'start'},{t:'All pages',k:'list everything menu more',cat:'Page',ic:'list',v:'all'},{t:'Cool stuff',k:'fun camera sing dance manga anime',cat:'Page',ic:'star',v:'cool'}]:[]),
     {t:'Overview',k:'project home dashboard timeline today next',cat:'Page',ic:'home',v:'overview',go:()=>overviewPage()},
     {t:'Quiz',k:'study practice questions labs revise',cat:'Page',ic:'book',v:'home',go:()=>openScheduledQuiz()},
     {t:'Projects',k:'switch new import notes module subject',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
@@ -197,7 +197,7 @@ function updateNavigation(){
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
   const adminButton=nav.querySelector('.nav-destinations [data-page="admin"]');
   if(adminButton)adminButton.hidden=!navIsAdmin();
-  else if(navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
+  else if(!areasOn()&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
   const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg','jutsu','booth','dance','read','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
@@ -208,10 +208,10 @@ function updateNavigation(){
     :hasNav(VIEW)?VIEW
     :VIEW==='bonus-quiz'?(hasNav('watch-folder')?'watch-folder':(hasNav('entertainment')?'entertainment':'fun'))
     :entViews.includes(VIEW)?(hasNav(VIEW)?VIEW:(hasNav('entertainment')?'entertainment':'fun'))
-    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':hasNav('study')?'study':'overview')
+    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':hasNav('study')||areasOn()?'study':'overview')
     :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':hasNav('study')?'study':'overview')
-    :VIEW==='note'?(hasNav('note')?'note':hasNav('study')?'study':'overview')
-    :VIEW==='files'?(hasNav('files')?'files':hasNav('study')?'study':'overview')
+    :VIEW==='note'?(hasNav('note')?'note':hasNav('study')||areasOn()?'study':'overview')
+    :VIEW==='files'?(hasNav('files')?'files':hasNav('study')||areasOn()?'study':'overview')
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW

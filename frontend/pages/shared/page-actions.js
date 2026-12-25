@@ -6,7 +6,7 @@ function openNavPage(page){
   if(page==='home')openScheduledQuiz();
   else if(page==='overview')overviewPage();
   else if(page==='start')startPage();
-  else if(page==='cool'||page==='study')areaPage(page);
+  else if(page==='cool'||page==='study'||page==='all')areaPage(page);
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'){funOverviewPage();window.scrollTo(0,0)}
   else if(page==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
@@ -635,7 +635,6 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(!input.value||!Number.isInteger(seconds)||(seconds!==0&&(seconds<5||seconds>600))){status.textContent='Enter 0 or a whole number from 5 to 600.';return}
     ls.set(TIMER_KEY,seconds);status.textContent=seconds?`Saved: ${seconds} seconds per question.`:'Timer off for new quizzes.';
   }
-  else if(a==='open-start')openNavPage('start');
   else if(a==='profile'){profile();window.scrollTo(0,0)}
   else if(a==='profile-edit'){profileDraft={name:profileDetails().name};PF.menu=false;PF.msg='';profile();const n=document.getElementById('profile-name');n?.focus();n?.select()}
   else if(a==='profile-cancel'){profileDraft=null;profile()}

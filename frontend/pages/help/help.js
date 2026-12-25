@@ -5,9 +5,13 @@ const CHANGES=[
     'Pocket TCG fits a phone better: decks, deck checks and Battle are easier to read',
     'Projects has search and alerts at the top',
     'Starting a quiz no longer says the number of questions twice',
+    'Languages: pick a topic for Match and Speak too, not only lessons',
+    'Chess: Start game is near the top on a phone, and the look of the board is one line',
     'Languages: words you got wrong come back first, and you can practise just those',
     'Anime quiz: Start is near the top, and the other choices are inside Options',
-    'The phone menu is the same everywhere, Manga too: Home is first and Profile is last',
+    'The phone menu follows what you press. Study, Games and Cool stuff show only their own main pages. The home page shows Home, All and Profile',
+    'All lists every page in one place',
+    'Photo Booth: the photo strip no longer covers the buttons and QR code',
     'Files and Anime Watch have a back button, and Files has search and alerts at the top',
     'Timetable, Daily Quiz and Tracker are less crowded on a phone. Timetable: tests or projects only is now inside Filter',
     'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
@@ -139,6 +143,7 @@ const HELP_GUIDE=[
 const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['app','You and settings']];
 const HELP_CARDS=[
   ['home','Home: pick Study, Games or Cool stuff','Home in the menu','Home',1,'study'],
+  ['all','All pages in one list','All in the menu, on Home','All pages',1,'study'],
   ['overview','Overview','Press a book to see its test','Overview',0,'study'],
   ['quiz','Quiz','Quiz → pick topics → Start','Quiz',0,'study'],
   ['projects','Projects','Overview → Projects → ＋','Projects',0,'study'],

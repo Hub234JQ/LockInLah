@@ -2116,8 +2116,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .phg img{display:block;max-width:100%;max-height:62dvh;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .phg .bo-go{width:100%}
 @media(max-width:860px){.bo-mini{height:auto;margin:0 0 8px}.bo-mini i{width:30px}.bo-mini i:only-child{width:90px}}
-/* one column: the picture stays in view while you change it */
-@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{max-height:46dvh}[data-phase=done] .bo-main{position:sticky;top:0;z-index:4}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:44dvh}}
+/* one column: picture on top, tools right under it. Nothing floats over the buttons */
+@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{max-height:46dvh}.bo-page{padding-bottom:72px}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:42dvh}[data-tab=friend] .bo-result canvas{max-height:24dvh}.bo-keep{display:grid;grid-template-columns:1fr 1fr}.bo-keep .btn{width:100%;min-width:0;padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){.bo-count.go,.bo-flash.go,.print canvas{animation:none}}
 /*@file frontend/css/games/dance.css*/
 /* Dance Tracker (frontend/js/dance.js) */
@@ -4860,6 +4860,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .fun-folder-sec>.row:first-child{margin-bottom:14px!important;padding-bottom:6px;border-bottom:1px solid var(--line)}.fun-folder-sec h3{font-size:16px!important}.fun-folder-sec h3 span{font-weight:400;font-size:14px;color:var(--mut)}.fun-folder-sec [data-fun-open]{border:0;padding:0!important;color:var(--mut);font-size:14px!important}.fun-folder-sec [data-fun-open]:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
   .lf-bar{padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
   .role-tag,.help-tag,.help-new,.hp-badge{background:none!important;border:1px solid var(--line)!important;color:var(--mut)!important}
+  #ch-look{margin:0!important;border-bottom:0}#ch-look .ch-appearance{border-top:0;padding-top:4px}#ch-look .ch-appearance-title{display:none}
   .aq-more.aq-opts{border:0;border-block:1px solid var(--line);border-radius:0;padding:0;margin:10px 0 16px!important}.aq-opts>summary{min-height:48px;gap:10px;list-style:none}.aq-opts>summary::-webkit-details-marker{display:none}.aq-opts>summary .mut{flex:1;min-width:0;font-weight:500;font-size:14px}.aq-opts>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 4px 0;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}.aq-opts[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}.aq-opts .aq-group{border-top:0!important;padding:6px 0!important}
   .dq-grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:0!important;border-top:1px solid var(--line)}.dq-grid .dq-mcard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none!important;transform:none!important}.dq-grid .dq-mcard .btn{min-width:88px;margin:0}.dq-grid .dq-mcard:not(.done) .tag{display:none}
   .tk-heading [data-tk=md-help]{border:0;background:none;color:var(--mut)!important;min-width:44px!important;min-height:44px!important}
@@ -4985,6 +4986,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .ar-pic{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.ar-pic svg{display:block;width:100%;height:100%}.ar-card:hover .ar-pic{transform:translateY(-5px)}
   .ar-t{display:grid;gap:4px;min-width:0}.ar-t b{font-size:26px;line-height:1.15;letter-spacing:-.02em}.ar-t>span{font-size:16px;line-height:1.35;color:var(--mut)}.ar-t small{font-size:15px;font-weight:600;line-height:1.35;color:var(--ink)}
   .ar-card:hover .ar-t b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}.ar-card:focus-visible{outline:2px solid var(--co);outline-offset:6px}
+  .ar-all{margin-top:20px}.ar-all h3{margin:0 0 2px;font-size:18px}
   .ar-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:0 40px}
   .ar-row{display:flex;align-items:center;gap:15px;min-width:0;min-height:66px;padding:9px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.ar-row>span:last-child{display:grid;gap:2px;min-width:0}.ar-row b{font-size:16px;font-weight:600}.ar-row small{font-size:14px;color:var(--mut)}.ar-row:hover b{text-decoration:underline;text-underline-offset:3px}
   .ar-ic{display:grid;place-items:center;flex:none;width:26px}.ar-ic .svi{width:23px;height:23px;margin:0}
@@ -7097,7 +7099,7 @@ function appearance(){
   const statusHtml=dirty?`<span class="mob-status dirty">Unsaved changes</span>`:MOB_SAVED_MSG?`<span class="mob-status ok">${esc(MOB_SAVED_MSG)}</span>`:'';
   MOB_SAVED_MSG='';
   const ct=getCustomTheme();
-  return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label>Desktop start page</label><button type="button" id="set-desk-sp" class="mob-pick-btn" data-a="mob-pick-desk"><span class="mp-l">${ic(deskMeta[2])}<span>${esc(deskMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile homepage</label><button type="button" id="set-mob-sp" class="mob-pick-btn" data-a="mob-pick-mob"><span class="mp-l">${ic(mobMeta[2])}<span>${esc(mobMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<button type="button" id="set-mob-add" class="mob-add-btn" data-a="mob-pick-add">＋ Add tab…</button>`:''}</div></div></div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Cancel</button>':''}${statusHtml}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div></div></section><div class="gap"></div><section class="zone">
+  return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label>Desktop start page</label><button type="button" id="set-desk-sp" class="mob-pick-btn" data-a="mob-pick-desk"><span class="mp-l">${ic(deskMeta[2])}<span>${esc(deskMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile homepage</label><button type="button" id="set-mob-sp" class="mob-pick-btn" data-a="mob-pick-mob"><span class="mp-l">${ic(mobMeta[2])}<span>${esc(mobMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div>${areasOn()?'<p class="mut" style="margin:0;font-size:14px">The phone menu follows the part you are in. To pick your own buttons, turn off Home with 3 choices in Features.</p>':`<div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<button type="button" id="set-mob-add" class="mob-add-btn" data-a="mob-pick-add">＋ Add tab…</button>`:''}</div></div>`}</div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Cancel</button>':''}${statusHtml}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div></div></section><div class="gap"></div><section class="zone">
     <div class="theme-hd"><h3>Theme</h3><div class="theme-seg" role="group" aria-label="Display mode">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div></div>
     <p class="lbl" style="margin:0">Color palette</p>
     <div class="theme-options">${THEME_PICKS.map(([id,label])=>{const [,bg,accent,darkBg,darkAccent]=THEMES[id];return `<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span><span>${label}</span></button>`}).join('')}<button type="button" class="theme-option" data-theme-choice="custom" aria-pressed="${theme==='custom'}" style="--sample-bg:${ct.bg};--sample:${ct.accent}"><span class="theme-swatch" id="theme-custom-sw" aria-hidden="true"></span><span>Custom</span></button></div>
@@ -7124,6 +7126,8 @@ const AREA_VIEWS={
   games:['games','chess','chess3d','chess4d','puzzles','tcg','anime-play','guess','webquiz','story'],
   cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','manga','anime-watch','anime-list','guitar','analytics','watch-folder','bonus-quiz','restricted-anime','fun','entertainment']
 };
+/* pages for you that also sit in the menu of one part: pressed there, that menu stays */
+const AREA_GUEST={noema:'study',leaderboard:'games'};
 const areasOn=()=>NEW_DESIGN&&FEAT.areas&&FEAT.games&&!signedOutVisitor();
 /* the part a page belongs to, or '' for pages that belong to every part */
 const areaOf=page=>String(page||'').startsWith('fun-folder:')?'cool':Object.keys(AREA_VIEWS).find(a=>AREA_VIEWS[a].includes(page))||'';
@@ -7131,38 +7135,32 @@ const areaOf=page=>String(page||'').startsWith('fun-folder:')?'cool':Object.keys
 const startPref=()=>{const v=ls.get('amlq-start-v2','');if(v)return v;const old=ls.get('amlq-start-page','overview');return old&&old!=='overview'?old:NEW_DESIGN?'start':'overview'};
 function areaFollow(){
   if(!areasOn())return;
-  const a=VIEW==='start'?'':areaOf(currentTrailKey());
-  if(!a&&VIEW!=='start'||a===AREA)return;
+  if(['boot','gate','signin','mic-remote'].includes(VIEW))return;
+  const page=currentTrailKey(),a=areaOf(page);
+  if(!page||a===AREA||!a&&AREA&&AREA_GUEST[page]===AREA)return;
   AREA=a;ls.set(AREA_KEY,a);if(!NAV_ED.on)navRender();
 }
 
 /* ---------- the menu ---------- */
-const AREA_OWN={start:['Home','home'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],read:['Daily Read','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
+const AREA_OWN={start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],read:['Daily Read','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
 function areaItem(page,label){
   const m=AREA_OWN[page]||navAddablePages().find(x=>x[0]===page)?.slice(1);
   return m&&fabPageAvailable(page)&&window.canAccessView?.(page)!==false?{id:'ar-'+page,type:'page',page,label:label||m[0],icon:m[1]}:null;
 }
 function areaNav(phone){
-  const top=[areaItem('start')],pick=[areaItem('overview','Study'),areaItem('games','Games'),areaItem('cool','Cool stuff')];
+  /* The menu follows what was pressed. Home, Profile, Settings and the like: Home, All and Profile.
+     Inside Study, Games or Cool stuff: only the pages of that part (the back arrow on its first page goes Home) */
+  if(!AREA)return [areaItem('start'),areaItem('all',phone?'All':''),areaItem('profile')||{id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}].filter(Boolean);
   if(phone){
-    /* always the same places: Home first, Profile last */
-    const me=areaItem('profile');
-    if(!AREA)return [...top,...pick,me].filter(Boolean);
-    let list=AREA==='games'?['games','chess','tcg','puzzles','anime-play']:['cool','jutsu','karaoke','manga','booth','dance'];
-    if(AREA==='study'){
-      const own=ls.get('amlq-mobile-nav',null);
-      list=[...(Array.isArray(own)?own.filter(p=>areaOf(p)==='study'&&p!=='study'):[]),'overview','home','note'];
-      return [...top,...[...new Set(list)].map(p=>areaItem(p)).filter(Boolean).slice(0,2),areaItem('study','All'),me].filter(Boolean);
-    }
-    return [...top,...list.map(p=>areaItem(p,p==='games'||p==='cool'?'All':p==='tcg'?'Cards':'')).filter(Boolean).slice(0,3),me].filter(Boolean);
+    /* the owner's choice (25 Dec 2026): three for Study, the first four tiles for Games and Cool stuff */
+    const list={study:['overview','home','timetable'],games:['anime-play','chess','tcg','puzzles'],cool:['jutsu','booth','dance','karaoke']}[AREA];
+    return list.map(p=>areaItem(p,({tcg:'Cards',jutsu:'Anime Cam',booth:'Booth','anime-play':'Anime quiz'})[p])).filter(Boolean);
   }
   /* laptop: the student's own menu, without what belongs to the other two parts */
   const lay=navGetLayout(),mine=['profile','settings','admin'],flat=lay.flatMap(x=>[...(x.type==='section'?[]:[x]),...(x.items||[])]);
-  const end=mine.map(p=>flat.find(x=>x.page===p)||(p==='profile'||p==='admin'&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)?{id:'p-'+p,type:'page',page:p,label:p==='admin'?'Admin':'Profile',icon:p==='admin'?'shield':'user'}:null)).filter(Boolean);
-  if(!AREA)return [...top,...pick,...end].filter(Boolean);
   if(AREA!=='study'){
     const base=AREA==='games'?['games','chess','puzzles','tcg','anime-play','leaderboard']:['cool','jutsu','booth','dance','karaoke','rhythm','guitar','manga','anime-watch','anime-list'],extra=flat.map(x=>x.page).filter(p=>p&&p!=='url'&&areaOf(p)===AREA&&!['fun','entertainment'].includes(p));
-    return [...top,...[...new Set([...base,...extra])].map(p=>areaItem(p)),...end].filter(Boolean);
+    return [...new Set([...base,...extra])].map(p=>areaItem(p)).filter(Boolean);
   }
   const fits=x=>x.url||!['games','cool'].includes(areaOf(x.page))&&!mine.includes(x.page)&&x.page!=='start';
   const own=lay.map(x=>{
@@ -7171,11 +7169,11 @@ function areaNav(phone){
     return areaOf(x.page)==='study'||items.length?{...x,items}:null;
   }).filter(Boolean),has=new Set(own.flatMap(x=>[x.page,...(x.items||[]).map(i=>i.page)]));
   const tools=['lang','read','mrt'].filter(p=>!has.has(p)).map(p=>areaItem(p)).filter(Boolean);
-  return [...top,...own,tools.length?{id:'sec-area-tools',type:'section',label:'Tools',page:'study',icon:'list',open:ls.get('amlq-nav-tools',true),items:tools}:null,...end].filter(Boolean);
+  return [...own,tools.length?{id:'sec-area-tools',type:'section',label:'Tools',page:'study',icon:'list',open:ls.get('amlq-nav-tools',true),items:tools}:null].filter(Boolean);
 }
 /* Back on the first page of each part goes Home */
 function areaBack(){
-  if(!areasOn()||!['overview','games','cool','study'].includes(VIEW))return false;
+  if(!areasOn()||!['overview','games','cool','study','all'].includes(VIEW))return false;
   const head=app.querySelector('.dashboard-head');if(!head)return true;
   let b=head.querySelector('.backbtn');
   if(!b){b=document.createElement('button');b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';head.prepend(b)}
@@ -7209,23 +7207,25 @@ const ndTry=fn=>{try{return fn()}catch{return ''}};
 /* ---------- every page of one part ---------- */
 function areaTiles(area){
   const all=new Map(funAllCatalog().map(x=>[x.id,x]));
-  const ids=area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','lang','read','mrt']:['jutsu','fog','booth','dance','ksing','manga','anime-watch','anime-list','guitar','analytics','watch-folder'];
+  const ids=area==='games'?['anime-play','chess','tcg','puzzles']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','lang','read','mrt']:['jutsu','fog','booth','dance','ksing','manga','anime-watch','anime-list','guitar','analytics','watch-folder'];
   return ids.map(id=>all.get(id)).filter(x=>x&&(x.id!=='noema'||FEAT.ai)&&(x.id!=='tracker'||trackerUser())&&(!['manga','anime-watch'].includes(x.id)||fabPageAvailable(x.id)));
 }
 function areaPage(area){
-  if(!areasOn())return area==='study'?overviewPage():funOverviewPage();
+  if(!areasOn())return area==='study'||area==='all'?overviewPage():funOverviewPage();
   VIEW=area;
   const list=areaTiles(area);
-  if(area==='study'){
-    const icon={home:'home',note:'note',overview:'overview',timetable:'timetable',tracker:'tracker',noema:'noema'};
-    app.innerHTML=`<div class="dashboard-head"><h2>All study pages</h2></div><div class="ar-rows">${list.map(x=>`<button type="button" class="ar-row" data-a="${x.a}"><span class="ar-ic" aria-hidden="true">${icon[x.id]?`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON[icon[x.id]]}</svg>`:ic(x.ic)}</span><span><b>${esc(x.id==='note'?'Notes':x.name)}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
+  if(area==='study'||area==='all'){
+    const icon={home:'home',note:'note',overview:'overview',timetable:'timetable',tracker:'tracker',noema:'noema','anime-list':'anime-list'};
+    const rows=l=>`<div class="ar-rows">${l.map(x=>`<button type="button" class="ar-row" data-a="${x.a}"><span class="ar-ic" aria-hidden="true">${icon[x.id]?`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON[icon[x.id]]}</svg>`:ic(x.ic)}</span><span><b>${esc(x.id==='note'?'Notes':x.name)}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
+    /* All: every page, in the same three parts as Home */
+    app.innerHTML=area==='all'?`<div class="dashboard-head"><h2>All pages</h2></div>${['study','games','cool'].map(a=>`<section class="ar-all" aria-labelledby="ar-all-${a}"><h3 id="ar-all-${a}">${AREA_NAME[a]}</h3>${rows(areaTiles(a))}</section>`).join('')}`:`<div class="dashboard-head"><h2>All study pages</h2></div>${rows(list)}`;
     return;
   }
   const own=funLoadFolders().filter(f=>f?.id&&!['games','entertainment','tools'].includes(f.id)&&f.items?.length);
   app.innerHTML=`<div class="gm-page"><div class="dashboard-head"><h2>Cool stuff</h2></div><section class="gm-grid d2-games" aria-label="Pick one">${list.map(x=>`<button type="button" class="gm-tile" data-a="${x.a}" data-gk="${x.a}"><span class="d2-pic">${ndPicture(x.a)}</span><b>${esc(x.name)}</b><span class="gm-desc">${esc(AREA_SAY[x.id]||x.desc)}</span></button>`).join('')}</section>
     ${own.length?`<div class="ar-rows">${own.map(f=>`<button type="button" class="ar-row" data-a="nav:fun-folder:${esc(f.id)}"><span class="ar-ic" aria-hidden="true">${ic('folder')}</span><span><b>${esc(f.name||'Folder')}</b><small>${f.items.length} item${f.items.length===1?'':'s'}</small></span></button>`).join('')}</div>`:''}</div>`;
 }
-const AREA_SAY={overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'Add or change your modules',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of reading a day',mrt:'Bus, MRT and walking directions',
+const AREA_SAY={'anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'Add or change your modules',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of reading a day',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs'};
 /*@file frontend/pages/quiz/question-bank.js*/
 let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
@@ -19501,11 +19501,9 @@ function mangaPage(){
   document.body.classList.add('mg-shell');
   const bnav=cur=>`<nav class="mg-bnav" aria-label="Manga navigation">
     <b class="mg-nav-label">Manga</b>
-    ${NEW_DESIGN&&areasOn()?`<button type="button" data-a="open-start"><span class="mg-bni">${ic('home')}</span>Home</button>`:''}
     ${[['library','Library','book'],['activity','Activity','clock'],['browse','Browse','search'],['more','More','gear']].map(([id,label,icon])=>
       `<button type="button"${cur===id?' class="on" aria-current="page"':''} data-a="mg-tab" data-v="${id}"><span class="mg-bni">${ic(icon)}</span>${label}</button>`
     ).join('')}
-    ${NEW_DESIGN?`<button type="button" data-a="profile"><span class="mg-bni">${ic('user')}</span>Profile</button>`:''}
   </nav>`;
   if(MG.linked?.key===mgLinkKey()&&(!MG.linked.owner||MG.linked.owner===mgOtherOwner())){mgRenderLinkedManga(MG.linked,bnav('browse'));return}
   MG.linked=null;
@@ -25568,6 +25566,8 @@ function mangaAction(a,b){
   else if(a==='mg-match-dex'){mgMatchOnDex()}
 }
 /*@file frontend/pages/games/chess-page.js*/
+let CH_LOOK_OPEN=false;
+app.addEventListener('toggle',e=>{if(e.target.id==='ch-look')CH_LOOK_OPEN=e.target.open},true);
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
   const active=app.contains(document.activeElement)?document.activeElement:null;
@@ -25606,6 +25606,8 @@ function chessPage(){
       group('Play as',seg('ch-side',side,[['w','White'],['b','Black'],['r','Random']])):''}
     ${st.mode==='online'?'':group('Timer',seg('ch-clock',+lsr(CH_CLOCK_KEY,0)||0,[[0,'Off'],[3,'3 min'],[5,'5 min'],[10,'10 min']]))}
   </div></section>`;
+  /* phone, New design: Start sits right under the game choices and the look of the board folds away */
+  const foldLook=NEW_DESIGN&&mobileNav.matches,lookBox=foldLook?`<details class="aq-more aq-opts" id="ch-look"${CH_LOOK_OPEN?' open':''}><summary><b>Look and sound</b><span class="mut">${[style==='anime'?'Anime pieces':'Classic pieces',themeLabel,soundOn?'sound on':'sound off'].join(' · ')}</span></summary>${appearance}</details>`:'';
   const o=st.online,msg=st.mode==='online'&&!st.over?(o?.pending!=null?'Sending move…':o?.status==='waiting'?'Waiting for your friend to join…':o?.status==='gone'?'This game was closed.':st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:`${esc((st.you==='w'?o?.bName:o?.wName)||'Friend')} to move`):st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`
     :st.thinking?'Computer is thinking…'
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
@@ -25625,8 +25627,8 @@ function chessPage(){
     ${is4d?`${viewBar}<div id="ch-4d-host" style="max-width:1040px;margin:0 auto"></div>`:`<section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
-        <div class="ch-card ch-game-options">${settings}${appearance}
-          <div class="ch-start-row${st.mode==='online'?' ch-online-start':''}">${st.mode==='online'?chOnlineSetup():`<button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}`}</div></div>`
+        <div class="ch-card ch-game-options">${settings}${foldLook?'':appearance}
+          <div class="ch-start-row${st.mode==='online'?' ch-online-start':''}">${st.mode==='online'?chOnlineSetup():`<button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}`}</div>${lookBox}</div>`
       :`
         <div class="ch-card ch-status-card" aria-live="polite"><div class="ch-status-top">${st.over?'<span class="ch-turn-dot over" aria-hidden="true">🏁</span>':`<span class="ch-turn-dot ${st.turn}" title="${st.turn==='w'?'White':'Black'} to move" aria-hidden="true"></span>`}<p class="ch-msg ch-status">${msg}</p></div>
           <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} coins.`:'')}</p>
@@ -29621,7 +29623,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=466; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=467; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41023,9 +41025,13 @@ const CHANGES=[
     'Pocket TCG fits a phone better: decks, deck checks and Battle are easier to read',
     'Projects has search and alerts at the top',
     'Starting a quiz no longer says the number of questions twice',
+    'Languages: pick a topic for Match and Speak too, not only lessons',
+    'Chess: Start game is near the top on a phone, and the look of the board is one line',
     'Languages: words you got wrong come back first, and you can practise just those',
     'Anime quiz: Start is near the top, and the other choices are inside Options',
-    'The phone menu is the same everywhere, Manga too: Home is first and Profile is last',
+    'The phone menu follows what you press. Study, Games and Cool stuff show only their own main pages. The home page shows Home, All and Profile',
+    'All lists every page in one place',
+    'Photo Booth: the photo strip no longer covers the buttons and QR code',
     'Files and Anime Watch have a back button, and Files has search and alerts at the top',
     'Timetable, Daily Quiz and Tracker are less crowded on a phone. Timetable: tests or projects only is now inside Filter',
     'Analytics is tidier: pick what to check at the top, and one line tells you what it finds',
@@ -41157,6 +41163,7 @@ const HELP_GUIDE=[
 const HELP_GROUPS=[['study','Study'],['fun','Games'],['anime','Cool stuff'],['app','You and settings']];
 const HELP_CARDS=[
   ['home','Home: pick Study, Games or Cool stuff','Home in the menu','Home',1,'study'],
+  ['all','All pages in one list','All in the menu, on Home','All pages',1,'study'],
   ['overview','Overview','Press a book to see its test','Overview',0,'study'],
   ['quiz','Quiz','Quiz → pick topics → Start','Quiz',0,'study'],
   ['projects','Projects','Overview → Projects → ＋','Projects',0,'study'],
@@ -41803,7 +41810,7 @@ window.addEventListener('popstate',()=>{
 const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
   const list=[
-    ...(areasOn()?[{t:'Home',k:'start study games cool stuff choose menu',cat:'Page',ic:'home',v:'start'},{t:'Cool stuff',k:'fun camera sing dance manga anime',cat:'Page',ic:'star',v:'cool'}]:[]),
+    ...(areasOn()?[{t:'Home',k:'start study games cool stuff choose menu',cat:'Page',ic:'home',v:'start'},{t:'All pages',k:'list everything menu more',cat:'Page',ic:'list',v:'all'},{t:'Cool stuff',k:'fun camera sing dance manga anime',cat:'Page',ic:'star',v:'cool'}]:[]),
     {t:'Overview',k:'project home dashboard timeline today next',cat:'Page',ic:'home',v:'overview',go:()=>overviewPage()},
     {t:'Quiz',k:'study practice questions labs revise',cat:'Page',ic:'book',v:'home',go:()=>openScheduledQuiz()},
     {t:'Projects',k:'switch new import notes module subject',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
@@ -41998,7 +42005,7 @@ function updateNavigation(){
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
   const adminButton=nav.querySelector('.nav-destinations [data-page="admin"]');
   if(adminButton)adminButton.hidden=!navIsAdmin();
-  else if(navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
+  else if(!areasOn()&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
   const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg','jutsu','booth','dance','read','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
@@ -42009,10 +42016,10 @@ function updateNavigation(){
     :hasNav(VIEW)?VIEW
     :VIEW==='bonus-quiz'?(hasNav('watch-folder')?'watch-folder':(hasNav('entertainment')?'entertainment':'fun'))
     :entViews.includes(VIEW)?(hasNav(VIEW)?VIEW:(hasNav('entertainment')?'entertainment':'fun'))
-    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':hasNav('study')?'study':'overview')
+    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':hasNav('study')||areasOn()?'study':'overview')
     :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':hasNav('study')?'study':'overview')
-    :VIEW==='note'?(hasNav('note')?'note':hasNav('study')?'study':'overview')
-    :VIEW==='files'?(hasNav('files')?'files':hasNav('study')?'study':'overview')
+    :VIEW==='note'?(hasNav('note')?'note':hasNav('study')||areasOn()?'study':'overview')
+    :VIEW==='files'?(hasNav('files')?'files':hasNav('study')||areasOn()?'study':'overview')
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW
@@ -42178,7 +42185,7 @@ function navRender(){
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
   }).filter(Boolean):navGetLayout());
   /* Profile is always the last one */
-  if(!NAV_ED.on){const me=items.find(x=>x.page==='profile')||(isMob?{id:'m-profile',type:'page',page:'profile',label:'Profile',icon:'user'}:null);if(me)items=[...items.filter(x=>x!==me),me]}
+  if(!NAV_ED.on&&!areasOn()){const me=items.find(x=>x.page==='profile')||(isMob?{id:'m-profile',type:'page',page:'profile',label:'Profile',icon:'user'}:null);if(me)items=[...items.filter(x=>x!==me),me]}
   const caretSvg='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if(!NAV_ED.on){
     dest.innerHTML=items.map(it=>{
@@ -42549,7 +42556,7 @@ function openNavPage(page){
   if(page==='home')openScheduledQuiz();
   else if(page==='overview')overviewPage();
   else if(page==='start')startPage();
-  else if(page==='cool'||page==='study')areaPage(page);
+  else if(page==='cool'||page==='study'||page==='all')areaPage(page);
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'){funOverviewPage();window.scrollTo(0,0)}
   else if(page==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
@@ -43178,7 +43185,6 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(!input.value||!Number.isInteger(seconds)||(seconds!==0&&(seconds<5||seconds>600))){status.textContent='Enter 0 or a whole number from 5 to 600.';return}
     ls.set(TIMER_KEY,seconds);status.textContent=seconds?`Saved: ${seconds} seconds per question.`:'Timer off for new quizzes.';
   }
-  else if(a==='open-start')openNavPage('start');
   else if(a==='profile'){profile();window.scrollTo(0,0)}
   else if(a==='profile-edit'){profileDraft={name:profileDetails().name};PF.menu=false;PF.msg='';profile();const n=document.getElementById('profile-name');n?.focus();n?.select()}
   else if(a==='profile-cancel'){profileDraft=null;profile()}
@@ -47211,6 +47217,7 @@ const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-pla
 const ND_NAV_ICON={start:'<path d="M4 11.500 12 5l8 6.500M6 10v9h12v-9"/>',overview:'<path d="M4 5h4v14H4zM8 7h4v12H8zM13.200 7.200l3.700-1 3.300 12.400-3.700 1z"/>',study:'<path d="M5 6h.01M5 12h.01M5 18h.01M9.500 6H20M9.500 12H20M9.500 18H20"/>',cool:'<path d="m12 4 2.300 5 5.400.600-4 3.700 1.100 5.400-4.800-2.700-4.800 2.700 1.100-5.400-4-3.700 5.400-.600z"/>',home:'<path d="M5 4h11l3 3v13H5z"/><path d="m8.500 12.500 2.200 2.200 4.600-4.800"/>',note:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.500 9h7M8.500 12.500h4"/>',timetable:'<path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7"/>',
   games:'<path d="M7 8h10a4 4 0 0 1 4 4v1.500a3 3 0 0 1-5.400 1.800L15 14.500H9l-.6.8A3 3 0 0 1 3 13.500V12a4 4 0 0 1 4-4zM8 10v3M6.500 11.500h3M16 11.500h.01"/>',noema:'<path d="M12 4a7 7 0 0 1 7 7v9H5v-9a7 7 0 0 1 7-7z"/><path d="M9.500 11v1.500M14.500 11v1.500"/>',tracker:'<path d="M5 5h14v15H5zM9 3.500h6V7H9zM8.500 12h7M8.500 15.500h5"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900 18 18M18 6l-2.100 2.100M8.100 15.900 6 18"/>',profile:'<circle cx="12" cy="8.500" r="3.800"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/>',friends:'<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c.6-3.200 2.700-4.500 5.500-4.500s4.900 1.300 5.500 4.500M15.500 6.200a3 3 0 0 1 0 5.600M17 14.800c2 .5 3.200 1.900 3.500 4.200"/>',leaderboard:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v5M8.500 20h7M7 6H4c0 3 1 4.500 3.500 5M17 6h3c0 3-1 4.500-3.500 5"/>'};
+ND_NAV_ICON.all=ND_NAV_ICON['anime-list']=ND_NAV_ICON.study;
 const ndRename=(b,from,to)=>{const t=[...b.childNodes].find(n=>n.nodeType===3&&n.data.trim()===from);if(t){t.data=to;b.title=to}};
 function ndNav(){
   const dest=document.querySelector('#app-nav .nav-destinations');if(!dest||NAV_ED.on)return;
@@ -47226,7 +47233,7 @@ function ndNav(){
   /* Settings, Admin and Profile sit at the bottom */
   const top=p=>[...dest.children].find(x=>x.dataset.page===p),me=top('profile');
   let set=top('settings');
-  if(!dest.querySelector('[data-page=settings]')){set=ndEl('button','',`<span class="nav-ic" aria-hidden="true"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON.settings}</svg></span>Settings`);set.type='button';set.dataset.page='settings';set.title='Settings'}
+  if(!areasOn()&&!dest.querySelector('[data-page=settings]')){set=ndEl('button','',`<span class="nav-ic" aria-hidden="true"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ND_NAV_ICON.settings}</svg></span>Settings`);set.type='button';set.dataset.page='settings';set.title='Settings'}
   dest.append(ndEl('span','d2-gap'),...[top('admin'),set,me].filter(Boolean));
   if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n);ndFace()}}
   ndNavCount();updateNavigation();
@@ -48201,7 +48208,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/sg-mrt.js?v=12" defer></script>
 <script src="./frontend/js/guitar-chords.js?v=5" defer></script>
 <script src="./frontend/js/chess-3d-view.js?v=7" defer></script>
-<script src="./frontend/js/lang-learn.js?v=4" defer></script>
+<script src="./frontend/js/lang-learn.js?v=5" defer></script>
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
 <script src="./frontend/js/tcg-battle.js?v=6" defer></script>
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
@@ -48213,7 +48220,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/cam-kit.js?v=5" defer></script>
 <script src="./frontend/js/anime-jutsu.js?v=5" defer></script>
 <script src="./frontend/js/anime-face.js?v=5" defer></script>
-<script src="./frontend/js/photo-booth.js?v=1" defer></script>
+<script src="./frontend/js/photo-booth.js?v=2" defer></script>
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=5" defer></script>

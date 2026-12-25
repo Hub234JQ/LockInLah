@@ -234,6 +234,7 @@
       #ll-next-q{scroll-margin-bottom:90px}
       .ll-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--line)}
       @media(max-width:560px){.ll-foot{flex-direction:column;align-items:flex-start}} /* the round button sits on the right */
+      @media(max-width:600px){.ll-topics{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}.ll-topics::-webkit-scrollbar{display:none}.ll-topics .chip{flex:none}}
       .ll-prog{height:10px;border-radius:999px;background:color-mix(in srgb,var(--line) 65%,transparent);overflow:hidden}
       .ll-prog>i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .3s ease}
       .ll-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:13px 15px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;transition:transform .12s ease,border-color .16s ease,background .16s ease}
@@ -346,6 +347,12 @@
     const level = Math.floor(SAVE.xp / 100) + 1;
     const cats = ['All', ...Array.from(new Set(words.map(w => w.cat || 'Custom')))];
 
+    /* the same topic choice for Lesson, Match and Speak */
+    const topicHTML = `<div class="chips ll-topics" role="group" aria-label="Topic">
+              ${cats.map(c => `<button type="button" class="chip${STATE.cat === c ? ' on' : ''}" data-ll-cat="${esc(c)}" aria-pressed="${STATE.cat === c}">${esc(c)}</button>`).join('')}
+            </div>`;
+    const talk = STATE.cat === 'All' ? words : words.filter(w => (w.cat || 'Custom') === STATE.cat);
+
     let bodyHTML = '';
 
     if (STATE.tab === 'lesson') {
@@ -356,9 +363,7 @@
               <h3 style="margin:0 0 4px">${esc(deck.name)} lesson</h3>
               <p class="mut" style="margin:0;font-size:14px">6 questions. Words you got wrong come back first.</p>
             </div>
-            <div class="chips" role="group" aria-label="Topic">
-              ${cats.map(c => `<button type="button" class="chip${STATE.cat === c ? ' on' : ''}" data-ll-cat="${esc(c)}" aria-pressed="${STATE.cat === c}">${esc(c)}</button>`).join('')}
-            </div>
+            ${topicHTML}
             <button type="button" class="btn" id="ll-start-lesson" style="justify-self:start;min-height:44px;padding:8px 22px">Start</button>
             <div>
               <div class="row" style="justify-content:space-between;font-size:12.5px;margin-bottom:6px">
@@ -461,6 +466,7 @@
             </div>
             <button type="button" class="btn alt" id="ll-new-match" style="min-height:36px;padding:6px 12px">New set</button>
           </div>
+          ${topicHTML}
           ${M.done ? `
             <div style="text-align:center;padding:18px 8px;display:grid;gap:10px;justify-items:center">
               <div style="font-size:36px">🎉</div>
@@ -495,12 +501,13 @@
           `}
         </section>`;
     } else if (STATE.tab === 'speak') {
-      const idx = ((STATE.speakIdx % words.length) + words.length) % words.length;
-      const w = words[idx];
+      const idx = ((STATE.speakIdx % talk.length) + talk.length) % talk.length;
+      const w = talk[idx];
       bodyHTML = `
         <section class="card" style="padding:20px;display:grid;gap:14px;text-align:center">
+          ${topicHTML}
           <div class="row" style="justify-content:space-between;align-items:center">
-            <span class="mut" style="font-size:12.5px">Card ${idx + 1} of ${words.length} · ${esc(w.cat || 'Custom')}</span>
+            <span class="mut" style="font-size:12.5px">Word ${idx + 1} of ${talk.length}</span>
             <span class="mut" style="font-size:12.5px">${isMastered(SAVE.lang, w.w) ? '✓ Learned' : 'Still learning'}</span>
           </div>
           <div style="padding:18px 12px;border-radius:16px;background:color-mix(in srgb,var(--co) 10%,var(--bg));border:1px solid var(--line)">
@@ -580,6 +587,9 @@
       ${bodyHTML}
     </div>`;
 
+    const tOn = root.querySelector('.ll-topics .on'); /* keep the chosen topic in view */
+    if (tOn) { const row = tOn.parentElement, a = tOn.getBoundingClientRect(), r = row.getBoundingClientRect(); if (a.right > r.right || a.left < r.left) row.scrollLeft += a.right - r.right; }
+
     root.querySelectorAll('[data-ll-lang]').forEach(b => b.addEventListener('click', () => {
       SAVE.lang = b.dataset.llLang;
       persist();
@@ -595,6 +605,8 @@
 
     root.querySelectorAll('[data-ll-cat]').forEach(b => b.addEventListener('click', () => {
       STATE.cat = b.dataset.llCat;
+      STATE.speakIdx = 0; STATE.speakMsg = ''; STATE.match = null;
+      if (STATE.tab === 'match') { startMatch(); return; }
       langPage();
     }));
 
@@ -680,13 +692,13 @@
     }
 
     if (STATE.tab === 'speak') {
-      const idx = ((STATE.speakIdx % words.length) + words.length) % words.length;
-      const w = words[idx];
+      const idx = ((STATE.speakIdx % talk.length) + talk.length) % talk.length;
+      const w = talk[idx];
       root.querySelector('#ll-sp-listen')?.addEventListener('click', () => speak(w.w, deck.locale, false));
       root.querySelector('#ll-sp-slow')?.addEventListener('click', () => speak(w.w, deck.locale, true));
       root.querySelector('#ll-sp-mic')?.addEventListener('click', () => startVoiceCheck(w));
-      root.querySelector('#ll-sp-prev')?.addEventListener('click', () => { STATE.speakIdx = (idx - 1 + words.length) % words.length; STATE.speakMsg = ''; langPage(); });
-      root.querySelector('#ll-sp-next')?.addEventListener('click', () => { STATE.speakIdx = (idx + 1) % words.length; STATE.speakMsg = ''; langPage(); });
+      root.querySelector('#ll-sp-prev')?.addEventListener('click', () => { STATE.speakIdx = (idx - 1 + talk.length) % talk.length; STATE.speakMsg = ''; langPage(); });
+      root.querySelector('#ll-sp-next')?.addEventListener('click', () => { STATE.speakIdx = (idx + 1) % talk.length; STATE.speakMsg = ''; langPage(); });
     }
 
     root.querySelector('#ll-toggle-add')?.addEventListener('click', () => { STATE.showAdd = !STATE.showAdd; langPage(); });

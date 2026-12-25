@@ -1,3 +1,5 @@
+let CH_LOOK_OPEN=false;
+app.addEventListener('toggle',e=>{if(e.target.id==='ch-look')CH_LOOK_OPEN=e.target.open},true);
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
   const active=app.contains(document.activeElement)?document.activeElement:null;
@@ -36,6 +38,8 @@ function chessPage(){
       group('Play as',seg('ch-side',side,[['w','White'],['b','Black'],['r','Random']])):''}
     ${st.mode==='online'?'':group('Timer',seg('ch-clock',+lsr(CH_CLOCK_KEY,0)||0,[[0,'Off'],[3,'3 min'],[5,'5 min'],[10,'10 min']]))}
   </div></section>`;
+  /* phone, New design: Start sits right under the game choices and the look of the board folds away */
+  const foldLook=NEW_DESIGN&&mobileNav.matches,lookBox=foldLook?`<details class="aq-more aq-opts" id="ch-look"${CH_LOOK_OPEN?' open':''}><summary><b>Look and sound</b><span class="mut">${[style==='anime'?'Anime pieces':'Classic pieces',themeLabel,soundOn?'sound on':'sound off'].join(' · ')}</span></summary>${appearance}</details>`:'';
   const o=st.online,msg=st.mode==='online'&&!st.over?(o?.pending!=null?'Sending move…':o?.status==='waiting'?'Waiting for your friend to join…':o?.status==='gone'?'This game was closed.':st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:`${esc((st.you==='w'?o?.bName:o?.wName)||'Friend')} to move`):st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`
     :st.thinking?'Computer is thinking…'
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
@@ -55,8 +59,8 @@ function chessPage(){
     ${is4d?`${viewBar}<div id="ch-4d-host" style="max-width:1040px;margin:0 auto"></div>`:`<section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
-        <div class="ch-card ch-game-options">${settings}${appearance}
-          <div class="ch-start-row${st.mode==='online'?' ch-online-start':''}">${st.mode==='online'?chOnlineSetup():`<button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}`}</div></div>`
+        <div class="ch-card ch-game-options">${settings}${foldLook?'':appearance}
+          <div class="ch-start-row${st.mode==='online'?' ch-online-start':''}">${st.mode==='online'?chOnlineSetup():`<button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}`}</div>${lookBox}</div>`
       :`
         <div class="ch-card ch-status-card" aria-live="polite"><div class="ch-status-top">${st.over?'<span class="ch-turn-dot over" aria-hidden="true">🏁</span>':`<span class="ch-turn-dot ${st.turn}" title="${st.turn==='w'?'White':'Black'} to move" aria-hidden="true"></span>`}<p class="ch-msg ch-status">${msg}</p></div>
           <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} coins.`:'')}</p>
