@@ -378,7 +378,7 @@
         const perfect = L.score === L.qs.length;
         bodyHTML = `
           <section class="card" style="padding:24px;text-align:center;display:grid;gap:12px;justify-items:center">
-            <div style="font-size:42px;line-height:1">${L.hearts > 0 ? (perfect ? '🏆' : '✨') : '💪'}</div>
+            <div style="font-size:42px;line-height:1">${L.hearts > 0 ? (perfect ? '🏆' : '✨') : '🎯'}</div>
             <h3 style="margin:0">${L.hearts > 0 ? (perfect ? 'All correct!' : 'Lesson done') : 'Out of hearts, good try'}</h3>
             <p class="mut" style="margin:0"><b>${L.score} of ${L.i + 1}</b> right · ${SAVE.xp} XP · ${streakNow()} day streak</p>
             ${L.wrong.length ? `<div style="width:100%;text-align:left"><p class="mut" style="margin:0 0 4px;font-size:14px">Look at these again</p>${L.wrong.map((w, i) => `<button type="button" class="ll-opt" data-ll-again="${i}" style="margin-top:6px"><span><b>${esc(w.w)}</b> <span class="mut" style="font-weight:500">${esc(w.r)}</span><span style="display:block;font-size:14px;font-weight:500">${esc(w.m)}</span></span><span aria-hidden="true">🔊</span></button>`).join('')}</div>` : ''}
@@ -408,7 +408,7 @@
             ${q.mode === 'listen' ? `
               <div class="row" style="gap:10px;align-items:center;justify-content:center;padding:12px 0">
                 <button type="button" class="btn" id="ll-play-q" style="min-height:48px;padding:10px 20px;font-size:15px">🔊 Listen</button>
-                <button type="button" class="btn alt" id="ll-play-slow" style="min-height:48px;padding:10px 14px">🐢 Slow</button>
+                <button type="button" class="btn alt" id="ll-play-slow" style="min-height:48px;padding:10px 14px">⏳ Slow</button>
               </div>
             ` : q.mode === 'mcq' ? `
               <div style="padding:14px;border-radius:14px;background:color-mix(in srgb,var(--co) 10%,var(--bg));border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -518,7 +518,7 @@
           </div>
           <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
             <button type="button" class="btn alt" id="ll-sp-listen">🔊 Listen</button>
-            <button type="button" class="btn alt" id="ll-sp-slow">🐢 Slow</button>
+            <button type="button" class="btn alt" id="ll-sp-slow">⏳ Slow</button>
             <button type="button" class="btn" id="ll-sp-mic"${STATE.listening ? ' disabled' : ''}>${STATE.listening ? '🎙 Listening...' : '🎙 Speak'}</button>
           </div>
           ${STATE.speakMsg ? `<p style="margin:0;font-size:13px;font-weight:600;color:var(--co)">${esc(STATE.speakMsg)}</p>` : ''}

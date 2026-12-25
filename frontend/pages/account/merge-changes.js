@@ -1,13 +1,13 @@
 /* ---------- the same list changed on two devices: keep both changes ----------
    Before the first change here, the copy that the server also has is kept as the base (amlq-sync-b:<key>).
    When another device's copy arrives, base + mine + theirs are put together, so nothing is lost. */
-const SYNC_MIX=/^amlq-(?:daily-notes|weekly-classes|off-weeks-v1|tracker|courts|anime-list|list-gone|manga-(?:list|lib|prog|shelves|shelfmap|pins)|manga-private:.+|fun-folders-v1|kk-(?:favs|playlist)|bus-favs|dir-saved|fx-stars|book-colors|proj-pins|lang-v1|aw-pos|nt-days|nt-tt-seen|timeline:.+|.+:(?:p|quiz-sets|gen|bank))$/;
+const SYNC_MIX=/^amlq-(?:ideas|daily-notes|weekly-classes|off-weeks-v1|tracker|courts|anime-list|list-gone|manga-(?:list|lib|prog|shelves|shelfmap|pins)|manga-private:.+|fun-folders-v1|kk-(?:favs|playlist)|bus-favs|dir-saved|fx-stars|book-colors|proj-pins|lang-v1|aw-pos|nt-days|nt-tt-seen|timeline:.+|.+:(?:p|quiz-sets|gen|bank))$/;
 const SYNC_BASE='amlq-sync-b:',SYNC_BASE_MAX=400000;
 /* one list: the thing that tells its items apart, or null */
 function syncItemKey(lists){
   const all=lists.flat();if(!all.length)return null;
   const tries=[x=>typeof x==='string'||typeof x==='number'?typeof x+x:null,x=>Array.isArray(x)&&typeof x[0]==='string'?x[0]:null,
-    ...['id','key','k','url','name'].map(f=>x=>x&&typeof x==='object'&&!Array.isArray(x)&&(typeof x[f]==='string'||typeof x[f]==='number')&&x[f]!==''?String(x[f]):null)];
+    ...['id','key','k','url','name','u'].map(f=>x=>x&&typeof x==='object'&&!Array.isArray(x)&&(typeof x[f]==='string'||typeof x[f]==='number')&&x[f]!==''?String(x[f]):null)];
   return tries.find(f=>all.every(x=>f(x)!==null)&&lists.every(l=>new Set(l.map(f)).size===l.length))||null;
 }
 /* b: the copy both devices had (undefined: not known, then nothing counts as deleted), m: here, t: the other device, mine: here is newer */

@@ -167,6 +167,7 @@
   #feat-grid .feat-toggle{position:relative;flex:none;width:46px;min-width:46px;height:27px;min-height:27px;padding:0;border:1px solid var(--mut);border-radius:99px;background:none;font-size:0}#feat-grid .feat-toggle::before{content:'';position:absolute;inset:-10px -6px}#feat-grid .feat-toggle>span:last-child{display:none}#feat-grid .feat-dot{position:absolute;left:3px;top:50%;width:19px;height:19px;margin:0;border-radius:50%;background:var(--mut);translate:0 -50%;transition:translate .15s;box-shadow:none}#feat-grid .feat-toggle.on{border-color:var(--ink);background:var(--ink)}#feat-grid .feat-toggle.on .feat-dot{background:var(--bg);translate:19px -50%}
   .set-tabs.settings-tabs{display:flex}.settings-tabs .chip{flex-direction:row}
   /* Analytics: plain numbers in one row, tab rows close together */
+  body[data-view=guitar] .gm-page,body[data-view=lang] .gm-page{max-width:none!important}
   .analytics-nav{margin:0}.gm-page:has(.analytics-nav){gap:6px!important}.ka-toolbar{margin-bottom:6px}
   .ka-nums{grid-template-columns:repeat(5,auto)!important;justify-content:start;gap:8px 34px!important}.ka-nums>.card{display:flex;flex-direction:column-reverse;padding:0!important;border:0;background:none}.ka-nums b{font-size:26px!important;line-height:1.1}.ka-nums .mut{font-size:13px!important}
   /* Settings: the small phone looks like the real bottom bar */

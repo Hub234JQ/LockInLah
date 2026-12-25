@@ -4,7 +4,10 @@ app.addEventListener('click',e=>{
   if(VIEW!=='arcade')return;const b=e.target.closest('[data-arc]');if(!b||!app.contains(b))return;e.preventDefault();
   const a=b.dataset.arc,v=b.dataset.v;
   if(a==='open')return arcOpen(v);
-  if(a==='su-new'){suNew(SU_LV[v]?v:'easy');return arcPage()}
+  if(a==='su-new'){
+    const go=()=>{suNew(SU_LV[v]?v:'easy');arcPage()},put=SU&&!SU.won?SU.cells.filter((x,i)=>x&&!SU.given[i]).length:0;
+    return put>2?showModal('Start a new puzzle?','This one is not finished yet.','New puzzle',go,false,null,'Keep playing'):go();
+  }
   if(a==='su-cell'){SU.sel=+v;arcPage();app.querySelector(`[data-arc="su-cell"][data-v="${+v}"]`)?.focus();return}
   if(a==='su-num'){suPut(+v);return arcPage()}
   if(a==='su-erase'){suPut(0);return arcPage()}
@@ -264,11 +267,12 @@ app.addEventListener('click',e=>{
   if(a==='rh-replay'&&RH.track)return rhStart(RH.track,RH.result?.diff||RH.diff);
   if(a==='rh-stop'){rhStop();RH.result=null;return arcPage()}
 });
-app.addEventListener('contextmenu',e=>{if(VIEW!=='arcade')return;const b=e.target.closest('[data-arc="mi-cell"]');if(!b)return;e.preventDefault();miFlag(+b.dataset.v);arcPage()});
+app.addEventListener('contextmenu',e=>{if(VIEW!=='arcade')return;const b=e.target.closest('[data-arc="mi-cell"]');if(!b)return;e.preventDefault();if(arcLong)return;/* a long press on a phone already placed it */miFlag(+b.dataset.v);arcPage()});
 app.addEventListener('pointerdown',e=>{
   if(VIEW!=='arcade')return;
+  arcLong=false;
   const m=e.target.closest('[data-arc="mi-cell"]');
-  if(m&&e.pointerType!=='mouse'){clearTimeout(arcHold);arcHold=setTimeout(()=>{arcLong=true;miFlag(+m.dataset.v);arcPage()},450);return}
+  if(m&&e.pointerType!=='mouse'){clearTimeout(arcHold);arcHold=setTimeout(()=>{arcLong=true;miFlag(+m.dataset.v);arcPage();navigator.vibrate?.(15)},400);return}
   if(ARC.game==='rhythm'&&RH.run?.mode==='circles'&&e.button===0&&e.target.closest('#rh-cv')){e.preventDefault();rhTapCircle(e.timeStamp);return}
   const rh=e.target.closest('[data-rh-lane]');
   if(rh&&ARC.game==='rhythm'&&RH.run&&e.button===0){e.preventDefault();RH_PTR.set(e.pointerId,Number(rh.dataset.rhLane));rhTap(Number(rh.dataset.rhLane),e.timeStamp);return}

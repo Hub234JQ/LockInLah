@@ -1,4 +1,4 @@
-/* LockInLah - Analytics → Hacker checks (owner only). Tries 14 common tricks against the live site and looks up new
+/* LockInLah - the safety posts in Analytics → Ideas & safety (owner only, drawn by ideas.js). Tries 14 common tricks against the live site and looks up new
    weaknesses in the outside tools it uses. Every try is harmless: it asks as a stranger with no sign-in, and nothing is changed or saved. */
 (function () {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,19 +64,25 @@
   /* outside tools, with the version the site uses. Keep in step with the code */
   const TOOLS = [['pdfjs-dist', '4.4.168', 'reads PDFs'], ['firebase', '11.0.2', 'sign-in and sync'], ['jszip', '3.10.1', 'opens zip files'], ['qrcode', '1.5.4', 'draws QR codes'], ['stockfish', '17.1.0', 'chess'], ['tesseract.js', '6.0.1', 'reads text in pictures'], ['mux.js', '7.1.0', 'video'], ['hls.js', '1.5.15', 'video'], ['leaflet', '1.9.4', 'maps'], ['@mediapipe/tasks-vision', '0.10.14', 'camera games'], ['@huggingface/transformers', '3.8.1', 'speech'], ['@ffmpeg/core', '0.12.10', 'video']];
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, keep = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} };
-  let box = null, busy = false, R = null, at = 0;
+  /* the last results are kept on this device, so the posts still show them after a reload */
+  const old = read().r, got = Array.isArray(old) && old.length === TRICKS.length && old.every(x => Array.isArray(x) && x.length >= 2);
+  let busy = false, R = got ? old : null, at = got ? read().at || 0 : 0;
 
-  async function run() {
-    if (busy || !owner()) return; busy = true; R = TRICKS.map(() => null); draw();
-    await Promise.all(TRICKS.map(async ([, , f], i) => { try { R[i] = await f(); } catch (e) { R[i] = ['skip', 'Could not try this one now. ' + (navigator.onLine ? '' : 'You are offline.')]; } draw(); }));
-    busy = false; at = Date.now(); draw();
+  const tryOne = async i => { try { R[i] = await TRICKS[i][2](); } catch { R[i] = ['skip', 'Could not try this one now. ' + (navigator.onLine ? '' : 'You are offline.')]; } };
+  /* tries all of them, or only one, and tells the page after each */
+  async function run(tick, one) {
+    if (busy || !owner()) return; busy = true; const was = R; R = TRICKS.map((_, i) => one == null ? null : was?.[i] || null); if (one != null) R[one] = null; tick(one);
+    await Promise.all((one == null ? TRICKS.map((_, i) => i) : [one]).map(async i => { await tryOne(i); tick(i); }));
+    busy = false; if (one == null) at = Date.now(); if (R.every(Boolean)) keep({ ...read(), r: R, at }); tick(one);
   }
   async function look(force) {
-    const o = read(); if (!force && o.day === new Date().toDateString() && o.tools) return o; const n = { day: new Date().toDateString(), tools: {}, news: [] };
+    const o = read(); const today = o.day === new Date().toDateString() && o.tools; if (!force && today && (Object.keys(o.tools).length || Date.now() - (o.tried || 0) < 3600000)) return o; const n = { ...o, day: new Date().toDateString(), tried: Date.now(), tools: {}, news: [] };
     await Promise.all(TOOLS.map(async ([name, v]) => { try { const r = await ask(`https://api.github.com/advisories?ecosystem=npm&per_page=5&affects=${encodeURIComponent(name + '@' + v)}`); if (r.ok) n.tools[name] = (await r.json()).filter(a => !a.withdrawn_at).map(a => ({ t: a.summary, s: a.severity, u: a.html_url, fix: a.vulnerabilities?.find(x => x.package?.name === name)?.first_patched_version || '' })); } catch {} }));
     const since = Math.floor(Date.now() / 1000) - 60 * 86400;
-    for (const q of ['xss', 'prompt injection', 'supply chain attack npm', 'firebase security', 'vibe coding security', 'data breach']) try { const j = await (await ask(`https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=12&query=${encodeURIComponent(q)}&numericFilters=${encodeURIComponent('created_at_i>' + since + ',points>4')}`)).json(); for (const h of j.hits || []) if (/^https:/.test(h.url || '') && !n.news.some(x => x.u === h.url)) n.news.push({ t: h.title, u: h.url, at: h.created_at_i * 1000, q }); } catch {}
-    n.news = n.news.sort((a, b) => b.at - a.at).slice(0, 40); if (Object.keys(n.tools).length || n.news.length) keep(n); return n;
+    for (const q of ['xss', 'prompt injection', 'supply chain attack npm', 'firebase security', 'vibe coding security', 'data breach']) try { const j = await (await ask(`https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=12&query=${encodeURIComponent(q)}&numericFilters=${encodeURIComponent('created_at_i>' + since + ',points>4')}`)).json(); for (const h of j.hits || []) if (/^https:/.test(h.url || '') && !n.news.some(x => x.u === h.url)) n.news.push({ t: h.title, u: h.url, at: h.created_at_i * 1000, q, p: h.points, c: `https://news.ycombinator.com/item?id=${h.objectID}` }); } catch {}
+    n.news = n.news.sort((a, b) => b.at - a.at).slice(0, 40); /* GitHub answers only so many times an hour: what it said last time stays */
+    if (!Object.keys(n.tools).length) n.tools = o.tools || {}; if (!n.news.length) n.news = o.news || [];
+    if (Object.keys(n.tools).length || n.news.length) keep({ ...n, r: read().r, at: read().at }); return n;
   }
   /* for every trick: what the hacker types, what the site does about it, and what to look for on YouTube */
   const SEE = [
@@ -89,44 +95,37 @@
   /* one flat picture: a browser window with what was typed in it. With step 3, the answer is stamped below. */
   const pic = (i, step = 1) => { const [typed, says] = SEE[i], bad = R?.[i]?.[0] === 'fail', c = TINT[i % TINT.length], t = (s, x, y, z, f, w = 600, a = 'middle') => `<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${f}" text-anchor="${a}" font-family="system-ui,sans-serif">${esc(s)}</text>`, win = `<rect x="34" y="26" width="252" height="128" rx="8" fill="#fff"/><path d="M34 34a8 8 0 0 1 8-8h236a8 8 0 0 1 8 8v14H34z" fill="#d9dee3"/><circle cx="47" cy="37" r="4" fill="#8b96a1"/><circle cx="60" cy="37" r="4" fill="#8b96a1"/>`;
     return `<svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="${c}"/>${step === 2 ? `<path d="M160 28l58 20v42c0 34-26 54-58 66-32-12-58-32-58-66V48z" fill="#fff"/><path d="M134 92l19 19 36-40" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` : win + (step === 1 ? `<rect x="50" y="78" width="220" height="38" rx="6" fill="#eef1f4"/>${t(typed, 62, 103, 18, '#171717', 700, 'start')}<path d="M246 108l0 26 7-6 6 12 6-3-6-12h9z" fill="#171717" stroke="#fff" stroke-width="2"/>` : `<circle cx="160" cy="84" r="22" fill="${bad ? '#b3261e' : '#1f7a4d'}"/><path d="${bad ? 'M150 74l20 20M170 74l-20 20' : 'M149 84l8 8 15-17'}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${t(bad ? 'It got through' : says, 160, 134, 18, '#171717', 700)}`)}</svg>`; };
-  const opened = new Set();
   const inside = i => `<div class="hk-steps">${[['The hacker tries this', 1], ['The site checks it', 2], [R?.[i]?.[0] === 'fail' ? 'It got through. Fix it' : 'It should be stopped', 3]].map(([t, n]) => `<figure>${pic(i, n)}<figcaption>${n}. ${t}</figcaption></figure>`).join('')}</div><div class="hk-vid" data-hk-vid="${i}"><p class="mut">Looking for a video…</p></div>`;
   const VID = {};
-  async function video(i) {
-    const at = () => box?.querySelector(`[data-hk-vid="${i}"]`), base = window.mgProxy?.(); let l = VID[i];
+  async function video(i, box) {
+    const at = () => box.querySelector(`[data-hk-vid="${i}"]`), base = window.mgProxy?.(); let l = VID[i];
     if (!l) try { l = base ? (await (await fetch(`${base}/?yt=${encodeURIComponent(SEE[i][2])}`, { credentials: 'omit', signal: AbortSignal.timeout(9000) })).json()).filter(v => /^[\w-]{11}$/.test(v?.id || '') && v.title).slice(0, 2) : []; VID[i] = l; } catch { l = []; }
     const el = at(); if (!el) return;
-    el.innerHTML = l.length ? l.map(v => `<div><button type="button" class="hk-play" data-hk="play" data-v="${esc(v.id)}" aria-label="Play video: ${esc(v.title)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></button><p>${esc(v.title)}</p><span class="mut">${esc([v.ch, v.len].filter(Boolean).join(' · '))}</span></div>`).join('') : '<p class="mut">No video could be loaded.</p>';
+    el.innerHTML = l.length ? l.map(v => `<div><button type="button" class="hk-play" data-idx="hkplay" data-v="${esc(v.id)}" aria-label="Play video: ${esc(v.title)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></button><p>${esc(v.title)}</p><span class="mut">${esc([v.ch, v.len].filter(Boolean).join(' · '))}</span></div>`).join('') : '';
   }
   function play(b) { const f = document.createElement('iframe'); f.className = 'hk-play'; f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.v)}?autoplay=1&rel=0`; f.title = 'Video'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; b.replaceWith(f); }
+  /* mark, then what it means */
   const MARK = { ok: 'Blocked', warn: 'Know this', fail: 'Fix now', skip: 'Not tested' };
-  function draw() {
-    if (!box?.isConnected || !box.querySelector('#hk-list')) return; const d = R?.filter(Boolean) || [], n = k => d.filter(x => x[0] === k).length;
-    box.querySelector('#hk-top').innerHTML = !R ? '<b>14 tricks hackers try on apps like this one</b><span class="mut">Each one is really tried on the live site, as a stranger. Nothing is changed.</span>' : busy ? `<b>Trying ${d.length} of ${TRICKS.length}…</b>` : `<b>${n('fail') ? `${n('fail')} to fix now` : `${n('ok')} of ${TRICKS.length} blocked`}</b><span class="mut">${n('warn') ? `${n('warn')} good to know. ` : ''}${n('skip') ? `${n('skip')} not tested. ` : ''}Checked at ${new Date(at).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })}.</span>`;
-    const b = box.querySelector('[data-hk=run]'); b.disabled = busy; b.textContent = R ? 'Try again' : 'Try all 14'; box.querySelector('[data-hk=copy]').hidden = !R || busy;
-    box.querySelector('#hk-list').innerHTML = TRICKS.map(([t, how], i) => { const r = R?.[i]; return `<li data-s="${r ? r[0] : ''}"><span class="hk-pic">${pic(i)}</span><div><b>${esc(t)}</b><span class="mut">${esc(how)}</span>${r ? `<p>${esc(r[1])}</p>${r[2] ? `<p><b>${r[0] === 'fail' ? 'Fix' : 'Remember'}:</b> ${esc(r[2])}</p>` : ''}` : ''}<button type="button" class="hk-see" data-hk="see" data-i="${i}" aria-expanded="${opened.has(i)}">${opened.has(i) ? 'Hide' : 'See how it works'}</button></div><span class="hk-mark">${r ? MARK[r[0]] : R ? '…' : ''}</span>${opened.has(i) ? inside(i) : ''}</li>`; }).join(''); opened.forEach(video);
+  const count = k => (R || []).filter(x => x?.[0] === k).length;
+  function top() {
+    if (busy && R.filter(Boolean).length < TRICKS.length) return [`Trying ${R.filter(Boolean).length} of ${TRICKS.length}…`, 'Each one is really tried on the live site, as a stranger. Nothing is changed.'];
+    if (!R || !R.every(Boolean)) return ['Safety checks', `${TRICKS.length} tricks hackers try. Each one is really tried on the live site, as a stranger. Nothing is changed.`];
+    return [count('fail') ? `Safety checks: ${count('fail')} to fix now` : `Safety checks: ${count('ok')} of ${TRICKS.length} blocked`, `${count('warn') ? `${count('warn')} good to know. ` : ''}${count('skip') ? `${count('skip')} not tested. ` : ''}Checked ${new Date(at).toLocaleString('en-SG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.`];
   }
-  let shown = 6;
-  async function tools(force) {
-    const el = box?.querySelector('#hk-new'); if (!el) return; el.innerHTML = '<p class="mut" role="status">Looking for new weaknesses…</p>'; const o = await look(force); if (!el.isConnected) return;
-    const bad = TOOLS.filter(t => o.tools[t[0]]?.length), miss = TOOLS.filter(t => !o.tools[t[0]]);
-    el.innerHTML = `<p class="hk-sum"><b>${bad.length ? `${bad.length} of ${TOOLS.length} outside tools need an update` : miss.length === TOOLS.length ? 'GitHub did not answer. Try again in an hour.' : `No known weakness in ${TOOLS.length - miss.length} outside tools`}</b></p>
-      ${bad.map(([name, v, use]) => `<div class="hk-tool"><b>${esc(name)} ${v}</b> <span class="mut">${use}</span>${o.tools[name].map(a => `<p>${/^https:\/\/github\.com\//.test(a.u) ? `<a href="${esc(a.u)}" target="_blank" rel="noopener noreferrer">${esc(a.t)}</a>` : esc(a.t)} <span class="mut">${esc(a.s)}${a.fix ? ', fixed in ' + esc(a.fix) : ''}</span></p>`).join('')}</div>`).join('')}
-      <details class="old"><summary>The ${TOOLS.length} tools that were checked</summary><p class="mut">${TOOLS.map(([n, v, u]) => `${esc(n)} ${v} (${u})${o.tools[n] ? '' : ', no answer'}`).join(' · ')}</p></details>
-      <h4>New tricks people are talking about</h4>${o.news.length ? `<div class="hk-news">${o.news.slice(0, shown).map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${window.ideasKit ? window.ideasKit.shot(window.ideasKit.pageShot(x.u), x.t) : ''}<b>${esc(x.t)}</b><small class="mut">${new Date(x.at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' })} · ${esc(x.q)}</small></a>`).join('')}</div>${o.news.length > shown ? '<div><button type="button" class="btn alt" data-hk="more">Show more</button></div>' : ''}` : '<p class="mut">Nothing new this month.</p>'}`; window.ideasKit?.shots(el);
+  const link = (u, t, ok) => ok.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>` : esc(t);
+  const badTools = o => TOOLS.filter(t => o.tools?.[t[0]]?.length);
+  function toolsHTML(o) {
+    const bad = badTools(o), miss = TOOLS.filter(t => !o.tools?.[t[0]]);
+    return `<p><b>${bad.length ? `${bad.length} of ${TOOLS.length} outside tools need an update` : miss.length === TOOLS.length ? 'GitHub did not answer. Try again in an hour.' : `No known weakness in ${TOOLS.length - miss.length} outside tools`}</b></p>
+      ${bad.map(([name, v, use]) => `<div class="hk-tool"><b>${esc(name)} ${v}</b> <span class="mut">${use}</span>${o.tools[name].map(a => `<p>${link(a.u, a.t, /^https:\/\/github\.com\//)} <span class="mut">${esc(a.s)}${a.fix ? ', fixed in ' + esc(a.fix) : ''}</span></p>`).join('')}</div>`).join('')}
+      <h4>The ${TOOLS.length} outside tools</h4><ul>${TOOLS.map(([n, v, u]) => `<li>${esc(n)} ${v}, ${u}${o.tools?.[n] || miss.length === TOOLS.length ? '' : ' (no answer)'}</li>`).join('')}</ul>`;
   }
-  async function copy(b) {
-    const o = read(), text = 'LockInLah hacker checks, ' + new Date(at).toLocaleString('en-SG') + '\nPlease fix every "Fix now" item and keep everything else working.\n\n' + TRICKS.map(([t], i) => `${i + 1}. ${t}: ${MARK[R[i][0]]}. ${R[i][1]}${R[i][2] ? ' ' + R[i][2] : ''}`).join('\n') + '\n\nOutside tools with a known weakness: ' + (TOOLS.filter(t => o.tools?.[t[0]]?.length).map(t => `${t[0]} ${t[1]} (${o.tools[t[0]].map(a => a.t + (a.fix ? ', fixed in ' + a.fix : '')).join('; ')})`).join('; ') || 'none');
-    let ok = true; try { await navigator.clipboard.writeText(text); } catch { ok = false; } b.textContent = ok ? 'Copied' : 'Copy was blocked'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy for AI'; }, 1600);
+  const oneLine = i => `${TRICKS[i][0]}: ${R?.[i] ? `${MARK[R[i][0]]}. ${R[i][1]}${R[i][2] ? ' ' + R[i][2] : ''}` : 'Not tested yet.'}`;
+  /* what goes to the AI: all checks, or one */
+  function report(i) {
+    const o = read(), bad = badTools(o);
+    return (i == null ? 'LockInLah safety checks, ' + new Date(at || Date.now()).toLocaleString('en-SG') + '\nPlease fix every "Fix now" item and keep everything else working.\n\n' + TRICKS.map((_, k) => `${k + 1}. ${oneLine(k)}`).join('\n') : `A safety check of my site LockInLah (https://hub234jq.github.io/LockInLah/, code: https://github.com/Hub234JQ/LockInLah).\nThe trick: ${TRICKS[i][1]}\n${oneLine(i)}\nPlease check the code for this trick, fix it if needed, and keep everything else working.`)
+      + (i == null ? '\n\nOutside tools with a known weakness: ' + (bad.map(t => `${t[0]} ${t[1]} (${o.tools[t[0]].map(a => a.t + (a.fix ? ', fixed in ' + a.fix : '')).join('; ')})`).join('; ') || 'none') : '');
   }
-  window.hackerChecksMount = el => {
-    if (!owner()) return; box = el;
-    el.innerHTML = `<div class="hk-page"><div class="hk-head"><div id="hk-top" role="status"></div><div class="row"><button type="button" class="btn alt" data-hk="copy" hidden>Copy for AI</button><button type="button" class="btn" data-hk="run">Try all 14</button></div></div>
-      <ol id="hk-list" class="hk-list"></ol>
-      <div class="hk-head"><h3>New ways in</h3><button type="button" class="btn alt" data-hk="look">Look again</button></div><div id="hk-new"></div>
-      <p class="mut">The list of tricks comes from “Vibe code safely” by Ryan Naghibzadeh on Instagram. Known weaknesses come from GitHub, news from Hacker News, videos from YouTube.</p></div>`; if (window.ideasKit) { const s = document.createElement('style'); s.textContent = window.ideasKit.css; el.prepend(s); }
-    el.querySelector('.hk-page').addEventListener('click', e => { const b = e.target.closest('[data-hk]'); if (!b) return; if (b.dataset.hk === 'run') void run(); else if (b.dataset.hk === 'copy') void copy(b); else if (b.dataset.hk === 'play') play(b); else if (b.dataset.hk === 'more') { shown += 6; void tools(); }
-      else if (b.dataset.hk === 'see') { const i = +b.dataset.i; opened.has(i) ? opened.delete(i) : opened.add(i); draw(); el.querySelector(`[data-hk=see][data-i="${i}"]`)?.focus({ preventScroll: true }); } else void tools(true); });
-    draw(); void tools();
-  };
+  window.hackerKit = { owner, names: TRICKS.map(x => x.slice(0, 2)), result: i => R?.[i] || null, mark: i => R?.[i] ? MARK[R[i][0]] : busy && R ? '…' : 'Not tested yet', done: () => !!R && !busy, busy: () => busy, top, run, look, saved: read, badTools, toolsHTML, report, pic, inside, video, play };
 })();

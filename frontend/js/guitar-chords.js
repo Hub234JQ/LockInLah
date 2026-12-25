@@ -261,7 +261,7 @@
         <section class="card" style="padding:18px;display:grid;gap:14px;text-align:center;max-width:520px;margin:0 auto">
           <div>
             <div id="gt-tn-note" style="font-size:52px;font-weight:800;line-height:1.1">${STATE.tunerNote}</div>
-            <div id="gt-tn-freq" class="mut" style="font-size:14px">${STATE.tunerFreq ? STATE.tunerFreq.toFixed(1) + ' Hz' : 'Tap Start Tuner and pluck a string'}</div>
+            <div id="gt-tn-freq" class="mut" style="font-size:14px">${STATE.tunerFreq ? STATE.tunerFreq.toFixed(1) + ' Hz' : 'Press Start tuner, then pluck a string'}</div>
             <div id="gt-tn-st" style="font-size:13.5px;font-weight:600;margin-top:4px;min-height:20px">${STATE.tunerOn ? 'Listening…' : ''}</div>
           </div>
           <div style="position:relative;height:14px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden">
@@ -269,13 +269,13 @@
             <div id="gt-tn-needle" style="position:absolute;left:${50 + STATE.tunerCents}%;top:1px;bottom:1px;width:10px;border-radius:99px;background:var(--co);transform:translateX(-50%);transition:left .08s linear"></div>
           </div>
           <div class="row" style="justify-content:center;gap:8px">
-            <button type="button" class="btn" id="gt-tn-btn">${STATE.tunerOn ? '⏹ Stop Tuner' : '🎙 Start Mic Tuner'}</button>
+            <button type="button" class="btn" id="gt-tn-btn">${STATE.tunerOn ? '⏹ Stop tuner' : '🎙 Start tuner'}</button>
           </div>
           ${STATE.tunerErr ? `<p style="color:var(--no,#ef4444);margin:0;font-size:13px">${STATE.tunerErr}</p>` : ''}
           <div>
-            <p class="lbl" style="margin:6px 0 8px">Reference tones (Standard E A D G B e)</p>
-            <div class="chips" style="justify-content:center">
-              ${OPEN_MIDI.map((m, i) => `<button type="button" class="chip" data-gt-ref="${m}" style="min-width:48px">${STRING_NAMES[i]}</button>`).join('')}
+            <p class="lbl" style="margin:6px 0 8px">Tap to hear each string</p>
+            <div class="chips" style="justify-content:center;gap:6px;flex-wrap:nowrap">
+              ${OPEN_MIDI.map((m, i) => `<button type="button" class="chip" data-gt-ref="${m}" style="min-width:44px;padding-inline:0">${STRING_NAMES[i]}</button>`).join('')}
             </div>
           </div>
         </section>

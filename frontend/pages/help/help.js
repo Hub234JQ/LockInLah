@@ -2,6 +2,9 @@
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
+    ['Chess: clearer pieces, a game that is not finished stays when you leave or reload, and more kinds of draw','chess'],
+    ['Mines: Medium and Hard fit a phone. Hold a square to put one flag','mines'],
+    ['Anime quiz: the picture, the four answers and Next fit on one phone screen','animequiz'],
     ['Files: notes save by themselves while you type, and a note you changed in Obsidian is never written over without asking','files'],
     ['Files: formulas such as $x^2$ are drawn, notebooks show their results, and code has a copy button','files'],
     'Changes made on your phone and laptop at the same time are now both kept',

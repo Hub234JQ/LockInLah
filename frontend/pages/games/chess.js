@@ -1,5 +1,15 @@
 /* ---------- Chess: play the computer or a friend on the same device ---------- */
-const CH_GLYPH=Object.fromEntries(['w','b'].flatMap(c=>Object.entries({K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}).map(([k,g])=>[c+k,g+'︎'])));
+/* our own flat pieces, drawn as shapes: letters for chess pieces look different, or turn into emoji, on every phone */
+const CH_BASE='<path d="M11 39.8h23v-3a3 3 0 0 0-3-3H14a3 3 0 0 0-3 3z"/>';
+const CH_FLAT={
+  P:'<path d="M15.2 33.8c.8-5.4 4.3-7.2 4.7-12.6h5.2c.4 5.4 3.9 7.2 4.7 12.6z"/><path d="M16.4 19h12.2v3H16.4z"/><circle cx="22.5" cy="13.4" r="5.8"/>',
+  R:'<path d="M14.2 33.8l2.3-3.6V20.4h12v9.8l2.3 3.6z"/><path d="M12.2 8.4h4.9v3.4h3V8.4h4.8v3.4h3V8.4h4.9v8.4l-4 3.6H16.2l-4-3.6z"/>',
+  N:'<path d="M14.4 33.8c-.3-6 3.2-8.9 6.5-12.4-2.9.6-5 .9-6.4 3-1.1 1.7-3.2 2-4.4.5-1.3-1.5-.8-3.2.3-4.9 2-3 3.3-6.4 5.7-8.7l-.4-5.1 5.2 3.1c8.3.4 12.6 6.7 12.8 14.3.1 4-.6 6.8-1 10.2z"/><path class="d" d="M18.4 14.6h.1M27.4 14.4c2.6 2.6 3.5 6.2 3.3 10.4"/>',
+  B:'<path d="M17 33.8l1.7-4.3h7.6l1.7 4.3z"/><path d="M22.5 9.8c5.2 3.9 8.2 8 8.2 12.4 0 3.4-1.9 5.8-4.4 7.3h-7.6c-2.5-1.5-4.4-3.9-4.4-7.3 0-4.4 3-8.5 8.2-12.4z"/><circle cx="22.5" cy="7.8" r="2.5"/><path class="d" d="M22.5 16.6v7.6M18.7 20h7.6"/>',
+  Q:'<path d="M9.4 14.6l4.5 19.2h17.2l4.5-19.2-6.6 7.6-1.4-11.4-5.1 10.4-5.1-10.4L16 22.2z"/><circle cx="8.9" cy="12.6" r="2.4"/><circle cx="17" cy="8.8" r="2.4"/><circle cx="28" cy="8.8" r="2.4"/><circle cx="36.1" cy="12.6" r="2.4"/><path class="d" d="M15.6 29.4h13.8"/>',
+  K:'<path d="M21 4.6h3v3.1h3.1v3H24v4h-3v-4h-3.1v-3H21z"/><path d="M22.5 14c2.5 0 4.3 1.6 4.7 3.8 4.9-2.7 10.4.1 9.8 5.4-.4 3.8-3.7 6.2-5.1 10.6H13.1c-1.4-4.4-4.7-6.8-5.1-10.6-.6-5.3 4.9-8.1 9.8-5.4.4-2.2 2.2-3.8 4.7-3.8z"/><path class="d" d="M22.5 19.6v9.8M14.6 29.4h15.8"/>'
+};
+function chFlat(piece){const f=CH_FLAT[piece?.[1]?.toUpperCase()];return f?`<svg class="chp ${piece[0]}" viewBox="0 0 45 45" aria-hidden="true">${CH_BASE}${f}</svg>`:''}
 const CH_PIECE_STYLE='amlq-ch-piece-style';
 const CH_PIECE_NAMES={K:'King',Q:'Queen',R:'Rook',B:'Bishop',N:'Knight',P:'Pawn'};
 const CH_CROWNS={
@@ -11,7 +21,7 @@ const CH_CROWNS={
   P:'<path d="M15 24q1-11 8-11 8 0 9 11z"/><circle cx="23" cy="11" r="3"/>'
 };
 function chPiece(piece){
-  if(ls.get(CH_PIECE_STYLE,'classic')!=='anime')return CH_GLYPH[piece];
+  if(ls.get(CH_PIECE_STYLE,'classic')!=='anime')return chFlat(piece);
   const ink=piece[0]==='w'?'#542d63':'#f7d8fe',body=piece[0]==='w'?'#fff2f8':'#42305f',accent=piece[0]==='w'?'#f7a1c5':'#7856a7';
   return `<svg aria-hidden="true" viewBox="0 0 46 50" fill="none"><g stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <path fill="${body}" d="M8 32c0-9 6-14 15-14s15 5 15 14-6 13-15 13S8 41 8 32z"/>
@@ -150,17 +160,28 @@ function chBest(st,depth,brain){
   for(const m of moves){const n=chApply(st,m);let v=-chSearch(n,depth-1,-Infinity,-(bestV-2*room));if(brain)v+=(brain.p[chKey(n)]||0)*bonus;if(v>bestV){bestV=v;best=m}}
   return best;
 }
+/* king against king, with at most one bishop or knight, or bishops that all stand on one colour: nobody can win */
+function chTooFew(b){
+  const rest=b.map((x,i)=>x&&x[1]!=='K'?[x[1],((i>>3)+(i&7))%2]:0).filter(Boolean);
+  return !rest.length||rest.length===1&&'BN'.includes(rest[0][0])||rest.every(([p,c])=>p==='B'&&c===rest[0][1]);
+}
+/* a game with the computer or on one device also ends when nothing new can happen */
+function chStale(st){
+  if(st.trail.length&&st.trail.filter(x=>x.k===st.trail.at(-1).k).length>=3)return 'Draw (same position three times)';
+  let calm=0;for(let i=st.hist.length-1;i>=0&&/^[KQRBNO]/.test(st.hist[i].notation)&&!st.hist[i].notation.includes('×');i--)calm++;
+  return calm>=100?'Draw (50 moves each without a capture or pawn move)':'';
+}
 function chPositionStatus(st){
   const moves=chLegal(st),inCheck=chAttacked(st,st.b.indexOf(st.turn+'K'),st.turn==='w'?'b':'w');
-  const result=!moves.length?(inCheck?(st.turn==='w'?'Black':'White')+' wins by checkmate':'Draw (stalemate)'):st.b.filter(Boolean).length===2?'Draw (only kings left)':'';
+  const result=!moves.length?(inCheck?(st.turn==='w'?'Black':'White')+' wins by checkmate':'Draw (stalemate)'):chTooFew(st.b)?'Draw (not enough pieces left to win)':'';
   return {inCheck,moves,result};
 }
 function chStatus(){
   const st=CH,{inCheck,moves,result}=chPositionStatus(st);
-  if(result&&!st.over)st.over=result;
+  if(!st.over)st.over=result||(st.mode==='online'?'':chStale(st));
   if(st.over&&!st.paid&&st.mode==='ai'){st.paid=true;const winner=st.over.startsWith('White')?'w':st.over.startsWith('Black')?'b':'';
     st.earned=winner===st.you?addCoins(chWinCoins(st)):!winner?addCoins(CH_DRAW_COINS):0;chLearn(st,winner)}
-  if(st.over&&!st.sounded){st.sounded=true;const w=st.over.startsWith('White')?'w':st.over.startsWith('Black')?'b':'';st.glow=st.mode==='2p'?!!w:w===st.you;setTimeout(()=>chSound(!w?'draw':st.mode==='2p'||w===st.you?'win':'lose'),260)}
+  if(st.over&&!st.sounded){st.sounded=true;chSave();const w=st.over.startsWith('White')?'w':st.over.startsWith('Black')?'b':'';st.glow=st.mode==='2p'?!!w:w===st.you;setTimeout(()=>chSound(!w?'draw':st.mode==='2p'||w===st.you?'win':'lose'),260)}
   return {inCheck,moves};
 }
 const chSquare=i=>'abcdefgh'[i%8]+(8-(i>>3));
@@ -175,7 +196,29 @@ function chMove(m){
   const paths=[[m.from,m.to]];if(m.castle==='K')paths.push([m.from+3,m.from+1]);if(m.castle==='Q')paths.push([m.from-4,m.from-1]);
   Object.assign(CH,chApply(CH,m),{sel:-1,moves:[],last:m,marks:[],queueFrom:null});CH.anim={paths,cap:took?(m.epCap??m.to):null};CH.trail.push({k:chKey(CH),by});
   chSound(chAttacked(CH,CH.b.indexOf(CH.turn+'K'),by)?'check':took?'capture':m.castle?'castle':'move');
+  chSave();
 }
+/* An unfinished game is kept on this device as its list of moves, so a reload or another page does not lose it */
+const CH_SAVED='rq-chess';
+function chSave(){
+  const st=CH;if(!st||st.mode==='online')return;
+  try{
+    if(!st.started||st.over||!st.hist.length)return localStorage.removeItem(CH_SAVED);
+    localStorage.setItem(CH_SAVED,JSON.stringify({mode:st.mode,level:st.level,you:st.you,clock:st.clock,moves:[...st.hist.slice(1).map(h=>h.last),st.last].map(m=>[m.from,m.to,m.promo||''])}));
+  }catch{}
+}
+function chLoad(){
+  let s;try{s=JSON.parse(localStorage.getItem(CH_SAVED))}catch{}
+  if(!s||!['ai','2p'].includes(s.mode)||!Array.isArray(s.moves)||!s.moves.length||s.moves.length>600)return false;
+  chNew(s.mode,[1,2,3,4].includes(s.level)?s.level:2);
+  const st=CH,ms=x=>Math.min(6e5,Math.max(1000,+x||0));st.you=s.you==='b'?'b':'w';st.clock=s.clock?{w:ms(s.clock.w),b:ms(s.clock.b)}:null;
+  for(const [from,to,promo] of s.moves){
+    const m=chLegal(st).find(x=>x.from===from&&x.to===to&&(x.promo||'')===promo);if(!m){CH=null;return false}
+    const by=st.turn;st.hist.push(chHistoryEntry(st,m));Object.assign(st,chApply(st,m),{last:m});st.trail.push({k:chKey(st),by});
+  }
+  st.started=true;return true;
+}
+addEventListener('pagehide',chSave);
 /* unpkg: jsDelivr refuses this package (over its 150 MB limit) */
 const STOCKFISH='https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232';
 let chessEngine=null;

@@ -93,7 +93,7 @@
       .c4-sq.warp{box-shadow:inset 0 0 0 3px #38bdf8,0 0 12px rgba(56,189,248,.6);animation:c4Pulse 1.4s ease-in-out infinite}
       .c4-sq.past{opacity:.82}
       @keyframes c4Pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22)}}
-      @media(max-width:520px){.c4-board{grid-template-columns:repeat(5,38px);grid-template-rows:repeat(5,38px)}.c4-sq{font-size:21px}}
+      @media(max-width:520px){.c4-board{--c:clamp(38px,calc((100vw - 96px)/5),54px);grid-template-columns:repeat(5,var(--c));grid-template-rows:repeat(5,var(--c))}.c4-sq{font-size:24px}}
     `;
     document.head.appendChild(st);
   }
@@ -305,7 +305,7 @@
                         const isMv = isPresent && G.sel && G.sel.tl === tlIdx && G.sel.bi === bi && selMoves.some(([mr, mc]) => mr === r && mc === c);
                         const isWarp = !isPresent && warps.some(w => w.tl === tlIdx && w.bi === bi && w.r === r && w.c === c);
                         const cls = ['c4-sq', (r + c) % 2 === 0 ? 'lt' : 'dk', cell ? (cell[0] === 'w' ? 'wpc' : 'bpc') : '', isSel ? 'sel' : '', isMv ? 'mv' : '', isWarp ? 'warp' : '', !isPresent && !isWarp ? 'past' : ''].filter(Boolean).join(' ');
-                        return `<button type="button" class="${cls}" data-c4="${tlIdx},${bi},${r},${c}" ${isWarp ? 'title="Time-Jump here to branch timeline!" ' : ''}aria-label="${'abcdefgh'[c]}${bObj.b.length - r}${cell ? ', ' + (cell[0] === 'w' ? 'white ' : 'black ') + ({ K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' }[cell[1].toUpperCase()] || 'piece') : ', empty'}${isSel ? ', picked' : isMv ? ', can move here' : isWarp ? ', time jump' : ''}">${cell ? GLYPH[cell] : ''}</button>`;
+                        return `<button type="button" class="${cls}" data-c4="${tlIdx},${bi},${r},${c}" ${isWarp ? 'title="Time-Jump here to branch timeline!" ' : ''}aria-label="${'abcdefgh'[c]}${bObj.b.length - r}${cell ? ', ' + (cell[0] === 'w' ? 'white ' : 'black ') + ({ K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' }[cell[1].toUpperCase()] || 'piece') : ', empty'}${isSel ? ', picked' : isMv ? ', can move here' : isWarp ? ', time jump' : ''}">${cell ? window.chFlat?.(cell) || GLYPH[cell] : ''}</button>`;
                       }).join('')).join('')}
                     </div>
                   </div>`;

@@ -46,7 +46,14 @@ test('order: the newer device decides, the other items stay beside their neighbo
   const b=['a','b','c'];
   assert.deepEqual(mix(b,['c','b','a'],['a','n','b','c'],true),['c','b','a','n']);
 });
+test('the ideas forum: posts, replies and kept links from two devices',()=>{
+  const p=(id,t)=>({id,t,b:'',k:'Study',at:1}),r=(id,t)=>({id,by:'me',t,at:1}),b={m:{a:'want'},l:[{u:'https://x.dev',t:'x',at:1}],p:[p('p1','one')],r:{a:[r('1','hi')]}},m=structuredClone(b),t=structuredClone(b);
+  m.p.unshift(p('p2','phone'));t.p.unshift(p('p3','laptop'));m.r.a.push(r('2','from phone'));t.r.a.push(r('3','from laptop'));t.r['https://x.dev']=[r('4','new')];m.l=[];t.l.unshift({u:'https://y.dev',t:'y',at:2});delete t.m.a;m.m.b='later';
+  const o=mix(b,m,t,true);
+  assert.deepEqual(o.p.map(x=>x.id).sort(),['p1','p2','p3']);assert.deepEqual(o.r.a.map(x=>x.id).sort(),['1','2','3']);assert.equal(o.r['https://x.dev'].length,1);
+  assert.deepEqual(o.l.map(x=>x.u),['https://y.dev']);assert.deepEqual(o.m,{b:'later'});
+});
 test('only lists and records are mixed, never a game or a setting',()=>{
-  for(const k of ['amlq-daily-notes','amlq-p-egx:p','amlq-timeline:aml','amlq-tracker','amlq-courts','amlq-p-egx:quiz-sets'])assert.ok(ctx.rx.test(k),k);
+  for(const k of ['amlq-ideas','amlq-daily-notes','amlq-p-egx:p','amlq-timeline:aml','amlq-tracker','amlq-courts','amlq-p-egx:quiz-sets'])assert.ok(ctx.rx.test(k),k);
   for(const k of ['amlq-look','amlq-p-egx:s','amlq-p-egx:cfg','amlq-tcg-v2','amlq-coins','amlq-projects','amlq-ai'])assert.ok(!ctx.rx.test(k),k);
 });

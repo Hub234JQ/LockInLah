@@ -1226,10 +1226,10 @@
   let ANA_TAB = 'ksing';
   const ANA = [
     ['Music & videos', [['ksing', 'K Sing', 'Finds songs that do not play or have no lyrics.'], ['rhythm', 'Rhythm', 'Finds rhythm songs that do not play.'], ['video', 'Videos', 'Finds anime and videos that do not play.'], ['sites', 'Anime sites', 'Finds anime sites that work and keeps the good ones.'], ['ggg', 'GGG', 'Finds and saves sites, then checks if they work.']]],
-    ['Ideas & safety', [['ideas', 'New ideas', 'Free things to add. Open one, press Copy for AI, then paste it to Claude or ChatGPT.'], ['hacker', 'Safety checks', 'Tries what hackers try, and shows how each trick works.']]],
+    ['Ideas & safety', [['ideas', 'Ideas & safety', 'Ideas, safety checks and your own posts.']]],
     ['Storage & health', [['storage', 'Storage', 'Shows what takes up space and helps you clear it.'], ['health', 'Site health', 'Shows errors on the site and how to fix them.']]]
   ];
-  const ANA_OWNER = ['health', 'ideas', 'hacker'], anaLast = {};
+  const ANA_OWNER = ['health', 'ideas'], anaLast = {};
   window.analyticsPage = function analyticsPage() {
     if (typeof setAppView === 'function') setAppView('analytics'); else if (typeof VIEW !== 'undefined') VIEW = 'analytics';
     const root = document.getElementById('app');
@@ -1282,11 +1282,11 @@
       else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Storage Checker…</p></section>`;
     } else if (ANA_TAB === 'ggg') {
       media.mount(body);
-    } else if (ANA_TAB === 'ideas' || ANA_TAB === 'hacker') {
-      const own = ANA_TAB, [file, mountName, name] = own === 'ideas' ? ['ideas.js?v=6', 'ideasMount', 'New ideas'] : ['hacker-checks.js?v=2', 'hackerChecksMount', 'Safety checks'];
+    } else if (ANA_TAB === 'ideas') {
+      const own = ANA_TAB, mountName = 'ideasMount', name = 'Ideas & safety';
       // Loaded only when this tab opens, so nobody else downloads it.
       const show = () => { if (ANA_TAB === own && body.isConnected) window[mountName](body); };
-      const need = own === 'hacker' && !window.ideasKit ? ['ideas.js?v=6', file] : [file];
+      const need = ['hacker-checks.js?v=3', 'ideas.js?v=7'];
       if (typeof window[mountName] === 'function') show();
       else {
         body.innerHTML = '<p class="mut">Loading…</p>';
