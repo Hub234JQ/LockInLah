@@ -210,14 +210,14 @@
       <header class="dashboard-head gm-head">
         <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
           <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div><h2 style="margin:0">Music Chords &amp; Guitar</h2><p class="mut" style="margin:0;font-size:12.5px">Offline chord diagrams · Web Audio guitar synth · Progression trainer · Mic tuner</p></div>
+          <div><h2 style="margin:0">Guitar</h2><p class="mut" style="margin:0;font-size:12.5px">Chords, progressions and a tuner. Works offline.</p></div>
         </div>
       </header>
 
-      <div class="chips" style="margin-bottom:14px">
-        <button type="button" class="chip${STATE.tab === 'chords' ? ' on' : ''}" data-gt-tab="chords">Chord Library</button>
-        <button type="button" class="chip${STATE.tab === 'prog' ? ' on' : ''}" data-gt-tab="prog">Progression Trainer</button>
-        <button type="button" class="chip${STATE.tab === 'tuner' ? ' on' : ''}" data-gt-tab="tuner">Guitar Tuner</button>
+      <div class="set-tabs">
+        <button type="button" class="chip${STATE.tab === 'chords' ? ' on' : ''}" data-gt-tab="chords">Chords</button>
+        <button type="button" class="chip${STATE.tab === 'prog' ? ' on' : ''}" data-gt-tab="prog">Progressions</button>
+        <button type="button" class="chip${STATE.tab === 'tuner' ? ' on' : ''}" data-gt-tab="tuner">Tuner</button>
       </div>
 
       ${STATE.tab === 'chords' ? `

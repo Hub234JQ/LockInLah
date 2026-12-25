@@ -15,7 +15,7 @@ const CHANGES=[
     'Anime Cam: Anime Character replaces Anime Face. A whole character copies your face, arms, fingers and legs. Four worlds, each with a female and a male character',
     'K Sing: Music only takes the singer out, or finds a karaoke version, so you sing it yourself',
     'Ask Revi “any bad news today” for what went wrong in Singapore. It is also in the morning greeting',
-    'Help and What’s new show a short clip and where to go, with no long text','Alerts: the tab names and numbers no longer overlap on a phone','Projects is now a list with the colour of each book, and Edit project fits on one screen','Sudoku and Mines: every button fits beside the round button on a phone',
+    'Help and What’s new show a short clip and where to go, with no long text','Alerts: the tab names and numbers no longer overlap on a phone','Projects is now a list with the colour of each book, and Edit project fits on one screen','Sudoku and Mines: every button fits beside the round button on a phone','Chess, Languages and Guitar have the same tabs as the other pages, with shorter names',
     'Revi can draw pictures on your own laptop with ComfyUI. Say “draw a city at night”. It shows the time, and Stop cancels it',
     'The menu shows your profile picture',
     'The shortcut circles are solid, so they stay readable over any page',

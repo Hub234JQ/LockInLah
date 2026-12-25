@@ -43,12 +43,10 @@ function chessPage(){
   const chViewMode=ls.get('amlq-ch-vmode',ls.get('amlq-ch-3d',true)!==false?'3d':'2d');
   const is4d=chViewMode==='4d'&&typeof chess4dMount==='function';
   const is3d=!is4d&&chViewMode==='3d'&&typeof renderReal3DChess==='function';
-  const viewBar=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap">
-    <div class="chips" style="gap:6px">
-      <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d" style="min-height:36px;padding:4px 12px;font-size:13px">3D Board</button>
-      <button type="button" class="chip${!is3d&&!is4d?' on':''}" data-ch-vmode="2d" style="min-height:36px;padding:4px 12px;font-size:13px">2D Board</button>
-      <button type="button" class="chip${is4d?' on':''}" data-ch-vmode="4d" style="min-height:36px;padding:4px 12px;font-size:13px">4D Time-Travel</button>
-    </div>
+  const viewBar=`<div class="set-tabs">
+      <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d">3D board</button>
+      <button type="button" class="chip${!is3d&&!is4d?' on':''}" data-ch-vmode="2d">2D board</button>
+      <button type="button" class="chip${is4d?' on':''}" data-ch-vmode="4d">4D time travel</button>
   </div>`;
   const board=is3d
     ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas><span class="mut" style="position:absolute;bottom:8px;left:10px;font-size:11px;pointer-events:none;background:color-mix(in srgb,var(--bg) 70%,transparent);padding:2px 8px;border-radius:999px">Tap to move · drag to orbit</span><div style="position:absolute;bottom:6px;right:8px;display:flex;gap:4px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--zone) 85%,var(--bg));border:1px solid var(--line)"><button type="button" class="chip" data-ch-cam="def" style="min-height:34px;padding:1px 8px;font-size:11px">Default</button><button type="button" class="chip" data-ch-cam="top" style="min-height:34px;padding:1px 8px;font-size:11px">Top</button><button type="button" class="chip" data-ch-cam="side" style="min-height:34px;padding:1px 8px;font-size:11px">Side</button></div></div>`
@@ -61,7 +59,7 @@ function chessPage(){
           <div class="ch-start-row${st.mode==='online'?' ch-online-start':''}">${st.mode==='online'?chOnlineSetup():`<button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}`}</div></div>`
       :`
         <div class="ch-card ch-status-card" aria-live="polite"><div class="ch-status-top">${st.over?'<span class="ch-turn-dot over" aria-hidden="true">🏁</span>':`<span class="ch-turn-dot ${st.turn}" title="${st.turn==='w'?'White':'Black'} to move" aria-hidden="true"></span>`}<p class="ch-msg ch-status">${msg}</p></div>
-          <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
+          <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} coins.`:'')}</p>
           ${st.friendResult?`<p class="fr-result"><b>${esc(st.friendResult.score)}</b>${st.friendResult.coins?` · ${st.friendResult.coins>0?'+':'−'}${Math.abs(st.friendResult.coins)} coins`:''}</p>`:''}${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
       </div></div></section>`}`;
   if(is4d){

@@ -211,10 +211,11 @@
     const st = document.createElement('style');
     st.id = 'lang-learn-css';
     st.textContent = `
-      .ll-stat-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-      .ll-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:700}
+      #ll-next-q{scroll-margin-bottom:90px}
+      .ll-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--line)}
+      @media(max-width:560px){.ll-foot{flex-direction:column;align-items:flex-start}} /* the round button sits on the right */
       .ll-prog{height:10px;border-radius:999px;background:color-mix(in srgb,var(--line) 65%,transparent);overflow:hidden}
-      .ll-prog>i{display:block;height:100%;background:linear-gradient(90deg,var(--co),var(--ok));border-radius:999px;transition:width .3s ease}
+      .ll-prog>i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .3s ease}
       .ll-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:13px 15px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;transition:transform .12s ease,border-color .16s ease,background .16s ease}
       .ll-opt:hover:not(:disabled){border-color:var(--co);transform:translateY(-1px)}
       .ll-opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--bg));animation:llPop .24s ease}
@@ -415,12 +416,12 @@
               }).join('')}
             </div>
             ${L.picked !== null ? `
-              <div class="row" style="justify-content:space-between;align-items:center;gap:10px;padding-top:6px;border-top:1px solid var(--line);flex-wrap:wrap">
-                <div style="font-size:13px">
+              <div class="ll-foot">
+                <div style="font-size:15px">
                   <b>${esc(q.item.w)}</b> (${esc(q.item.r)}) — ${esc(q.item.m)}
-                  ${q.item.ex ? `<div class="mut" style="font-size:12px;margin-top:2px">${esc(q.item.ex)}</div>` : ''}
+                  ${q.item.ex ? `<div class="mut" style="font-size:14px;margin-top:2px">${esc(q.item.ex)}</div>` : ''}
                 </div>
-                <button type="button" class="btn" id="ll-next-q" style="min-height:40px;padding:8px 18px">${L.i + 1 >= L.qs.length || L.hearts <= 0 ? 'Finish' : 'Continue'}</button>
+                <button type="button" class="btn" id="ll-next-q">${L.i + 1 >= L.qs.length || L.hearts <= 0 ? 'Finish' : 'Continue'}</button>
               </div>
             ` : ''}
           </section>`;
@@ -537,27 +538,23 @@
         <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
           <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div>
-            <h2 style="margin:0">Language Learning</h2>
-            <p class="mut" style="margin:0;font-size:12.5px">Bite-sized Japanese, Korean &amp; Spanish lessons · Listen, match &amp; speak offline</p>
+            <h2 style="margin:0">Languages</h2>
+            <p class="mut" style="margin:0;font-size:12.5px">Japanese, Korean and Spanish. Works offline.</p>
           </div>
-        </div>
-        <div class="ll-stat-bar">
-          <span class="ll-pill">🔥 ${SAVE.streak}d</span>
-          <span class="ll-pill">⚡ ${SAVE.xp} XP</span>
-          <span class="ll-pill">Lv.${level}</span>
         </div>
       </header>
 
-      <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <div class="chips">
-          ${Object.values(DECKS).map(d => `<button type="button" class="chip${SAVE.lang === d.id ? ' on' : ''}" data-ll-lang="${d.id}"><b>${d.badge}</b> ${esc(d.name)}</button>`).join('')}
-        </div>
+      <div class="set-tabs" style="margin-bottom:0">
+          ${Object.values(DECKS).map(d => `<button type="button" class="chip${SAVE.lang === d.id ? ' on' : ''}" data-ll-lang="${d.id}">${esc(d.name)}</button>`).join('')}
+      </div>
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap">
         <div class="chips">
           <button type="button" class="chip${STATE.tab === 'lesson' ? ' on' : ''}" data-ll-tab="lesson">Lesson</button>
-          <button type="button" class="chip${STATE.tab === 'match' ? ' on' : ''}" data-ll-tab="match">Match Pairs</button>
-          <button type="button" class="chip${STATE.tab === 'speak' ? ' on' : ''}" data-ll-tab="speak">Listen &amp; Speak</button>
-          <button type="button" class="chip${STATE.tab === 'deck' ? ' on' : ''}" data-ll-tab="deck">Wordbook</button>
+          <button type="button" class="chip${STATE.tab === 'match' ? ' on' : ''}" data-ll-tab="match">Match</button>
+          <button type="button" class="chip${STATE.tab === 'speak' ? ' on' : ''}" data-ll-tab="speak">Speak</button>
+          <button type="button" class="chip${STATE.tab === 'deck' ? ' on' : ''}" data-ll-tab="deck">Words</button>
         </div>
+        <span class="mut" style="font-size:14px">${SAVE.streak} day streak · ${SAVE.xp} XP · Level ${level}</span>
       </div>
 
       ${bodyHTML}
@@ -603,7 +600,8 @@
         speak(q.item.w, deck.locale, false);
         langPage();
       }));
-      root.querySelector('#ll-next-q')?.addEventListener('click', () => {
+      root.querySelector('#ll-next-q')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    root.querySelector('#ll-next-q')?.addEventListener('click', () => {
         if (L.i + 1 >= L.qs.length || L.hearts <= 0) {
           L.done = true;
           if (L.hearts > 0) { awardXP(15 + L.score * 2); sfx('win'); }
