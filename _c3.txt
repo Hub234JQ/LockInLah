@@ -1,0 +1,2 @@
+C:\Users\qiqik\AppData\Local\Programs\Python\Python313\python.exe: can't open file 'C:\\Users\\qiqik\\AppData\\Local\\Temp\\claude\\8f31f67a0a04bf62\\bd9aa37c-8c5f-4ef4-91e3-b3cd1ada02d2\\scratchpad\\wt-n\\links.py': [Errno 2] No such file or directory
+C:\Users\qiqik\AppData\Local\Programs\Python\Python313\python.exe: can't open file 'C:\\Users\\qiqik\\AppData\\Local\\Temp\\claude\\8f31f67a0a04bf62\\bd9aa37c-8c5f-4ef4-91e3-b3cd1ada02d2\\scratchpad\\wt-n\\lost.py': [Errno 2] No such file or directory

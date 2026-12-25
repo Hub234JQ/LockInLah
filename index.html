@@ -5121,6 +5121,37 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .ar-card{flex-direction:row;align-items:center;gap:16px}.ar-pic{flex:none;width:44%;aspect-ratio:1/1;max-height:168px}.ar-t{flex:1}.ar-pick.four{grid-template-columns:minmax(0,1fr);gap:14px}.ar-pick.four .ar-pic{width:36%;max-height:132px}
   .ap-you{grid-template-columns:minmax(0,1fr);gap:20px;margin-top:18px}.ap-top{gap:5px}.ap-top button{padding-inline:0}.ap-top b{font-size:13px;letter-spacing:-.01em}.ar-t b{font-size:23px}.ar-t>span,.ar-t small{font-size:15px}
 }}
+/* Rows that light up when you point at them: 12px of room at both ends. The text and the thin line stay where they were. */
+:root[data-design=new]{
+  :is(.d2-fold>summary,.d2-link,.aq-opts>summary,.help-row>summary,.ar-rows .ar-row,.ap-last button,button.d2-row,.rv-next button,.ra-next button){box-sizing:border-box!important;width:calc(100% + 24px)!important;max-width:none!important;margin-inline:-12px!important;padding-inline:12px!important;border-radius:8px}
+  :is(.d2-link,.ar-rows .ar-row,.ap-last button,button.d2-row){border-image:linear-gradient(90deg,transparent 12px,var(--line) 12px,var(--line) calc(100% - 12px),transparent calc(100% - 12px)) 1}
+  :is(.d2-row button.g,.nt-row-b.nt-click,.d2-pick,.sem-ev-open){margin-inline:-6px!important;padding-inline:6px!important;border-radius:8px}
+  .sem-wkh b{white-space:nowrap}.d2-topic>.d2-sq{margin-top:0}/* the squares sit in line with the name */
+  .d2-sect>h3 [data-a=labs-all]{margin-right:-10px!important}
+  /* Alerts: the same plain rows as Notes and Overview */
+  .ov-mcard .nt-head-ic{display:none}.ov-mcard .ov-mhead h3{font-size:22px;letter-spacing:-.02em}
+  .ov-mcard .ov-mhead .ov-mx{width:40px;height:40px;border:0;border-radius:8px;color:var(--ink)}.ov-mcard .ov-mhead .ov-mx:last-child{margin-right:-10px}
+  #nt-modal{display:flex!important;flex-direction:column;gap:14px;overflow:hidden}#nt-modal>*{flex:none}#nt-modal>:is(.nt-list,.nt-cfg-card){flex:0 1 auto;min-height:0;overflow-y:auto}
+  #nt-modal .nt-bar{border:0;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14px}
+  #nt-modal .nt-tabs{gap:22px!important;border-bottom:1px solid var(--line)!important}#nt-modal .nt-tabs>button{flex:none!important;gap:6px;margin-bottom:-1px}
+  #nt-modal .nt-tabs .nt-cnt{min-width:0;height:auto;padding:0;background:none!important;color:var(--mut);font-size:13px;font-weight:500}
+  #nt-modal .nt-list{gap:0;margin:-6px -12px 0;padding:0}
+  #nt-modal .nt-row{gap:14px;min-height:62px;margin:0;padding:9px 12px;border:0!important;border-bottom:1px solid var(--line)!important;border-image:linear-gradient(90deg,transparent 12px,var(--line) 12px,var(--line) calc(100% - 12px),transparent calc(100% - 12px)) 1!important;border-radius:0;background:none!important;box-shadow:none;transform:none}
+  #nt-modal .nt-row:last-child{border-bottom-color:transparent!important;border-image:none!important}
+  #nt-modal .nt-row.nt-card-click:is(:hover,:focus-visible){background:color-mix(in srgb,var(--ink) 8%,transparent)!important;border-radius:8px}#nt-modal .nt-row:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+  #nt-modal .nt-row-ic{width:22px;height:22px;border:0!important;border-radius:0;background:none!important;color:var(--mut)!important;font-size:0}#nt-modal .nt-row-ic svg{width:20px;height:20px}
+  #nt-modal .nt-row-b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:baseline}#nt-modal .nt-row-top{grid-column:1/-1;gap:14px}#nt-modal .nt-row-top b{flex:1;min-width:0}
+  #nt-modal .nt-row-top b{font-size:16px;font-weight:500;color:var(--ink)}#nt-modal .nt-row-sub{font-size:14px}
+  #nt-modal .nt-tag{justify-self:end;gap:8px;padding:0;background:none!important;color:var(--ink)!important;font-size:14px;font-weight:500}#nt-modal .nt-tag.urg{color:var(--no)!important;font-weight:600}
+  #nt-modal .nt-row-meta{grid-column:2;justify-self:end;flex-wrap:nowrap;gap:4px;margin:0;font-size:13.5px;white-space:nowrap}#nt-modal .nt-row-meta span{color:var(--mut)!important}
+  #nt-modal .nt-row-chev{display:none}
+  #nt-modal .nt-empty{justify-items:start;padding:18px 12px 10px;border:0;text-align:left;font-size:16px;color:var(--ink)}#nt-modal .nt-empty small{font-size:14px;color:var(--mut)}
+  #nt-modal .nt-rem{padding:0 0 10px;border:0;border-bottom:1px solid var(--line);border-radius:0}
+  #nt-modal .nt-cfg-card{gap:0;padding:0;border:0;border-radius:0;background:none}#nt-modal .nt-cfg-grp{gap:9px;padding:0 0 16px}#nt-modal .nt-cfg-lbl{font-size:15px;font-weight:600;color:var(--ink)}#nt-modal .nt-cfg-grp>.nt-add-meta+.nt-cfg-lbl{margin-top:10px}
+  #nt-modal .nt-cfg-row{min-height:48px;padding:6px 0;font-size:15px}
+  #nt-modal .ov-mfoot{padding-top:0;border:0}
+}
+@media(max-width:700px){:root[data-design=new]{.d2-topic>.d2-sq{margin-top:2px}#nt-modal .nt-tabs{gap:18px!important}#nt-modal .nt-row-b{gap:2px 12px}.pf-stats .pf-stat span{white-space:nowrap}}}
 /*@file frontend/css/new-design/revi.css*/
 /* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
 :root[data-design=new]{
@@ -29951,7 +29982,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=478; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=479; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41502,6 +41533,8 @@ const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     ['Revi now searches the web first and answers with numbered sources. Tap a number to see where it comes from, then ask a follow-up','ask'],
     'Revi: pick where it looks (web, my notes, papers, forums, news), press Deep for a longer answer, and find old questions in Library. The talking page is under Voice',
+    ['Alerts looks like Notes now: plain rows, the module colour, and how soon on the right','notes'],
+    ['Rows on every page have space at both ends when you point at them','overview'],
     ['K Sing: new songs today show in about 3 seconds, and the Revi button no longer covers the words on a phone','ksing'],
     ['Friends: the chat fits a phone with the message box always in view, links can be tapped, and a message that fails to send is kept. Search now works','friends'],
     ['Profile is one simple list: Friends, Leaderboard, Settings, Help and Sign out','profile'],
@@ -46200,7 +46233,7 @@ function ntOpenModal(startFilter='all'){
     if(d>1)return `In ${d} days`;
     return iso;
   };
-  const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
+  const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','')}catch{return iso}};
   const render=()=>{
     const days=ntPopDays(),pauseBrk=ntPauseBreak(),inBrk=ntIsSemBreakToday();
     const ttItems=ntUpcomingTimetable().map(e=>({
@@ -46208,21 +46241,21 @@ function ntOpenModal(startFilter='all'){
       title:e.title,
       sub:`${e._pname?e._pname+' · ':''}${OV_KINDS[e.kind]||'Event'}`,
       when:fmtWhen(e.date),dateStr:fmtShort(e.date),
-      pid:e._pid||'',eid:e.id||''
+      pid:e._pid||'',eid:e.id||'',color:NEW_DESIGN&&e._pid?ndBook(e._pid,e._pname):''
     }));
     const noteItems=ntUpcomingNotes().map(it=>({
       src:'Note',date:it.day,time:it.time||'',
       title:it.text,
-      sub:it.desc?it.desc.slice(0,70)+(it.desc.length>70?'…':''):'My Note',
+      sub:it.desc?(t=>t.slice(0,70)+(t.length>70?'…':''))(it.desc.replace(/^[\s\-*•#]+/,'')):'My note',
       when:fmtWhen(it.day),dateStr:fmtShort(it.day),
-      nid:it.id
+      nid:it.id,color:NEW_DESIGN?ndModule(it.text+' '+(it.desc||'')):''
     }));
     const allItems=[...ttItems,...noteItems].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
     const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:tab==='rem'?[]:allItems;
     const leads=ntLeadMins();
     const unreadUpds=typeof getUnreadUpdates==='function'?getUnreadUpdates():[];
     const dqSt=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
-    const dqCardHTML=dqSt&&dqSt.remaining>0&&(tab==='all'||tab==='rem')?`<li class="nt-row nt-card-click" data-nt="open-daily" style="cursor:pointer;border-left:3px solid #22c55e;background:color-mix(in srgb,#22c55e 8%,var(--bg))">
+    const dqCardHTML=dqSt&&dqSt.remaining>0&&(tab==='all'||tab==='rem')?`<li class="nt-row nt-card-click" data-nt="open-daily" role="button" tabindex="0" style="cursor:pointer;border-left:3px solid #22c55e;background:color-mix(in srgb,#22c55e 8%,var(--bg))">
       <span class="nt-row-ic" aria-hidden="true" style="background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.35);color:#4ade80">🔥</span>
       <div class="nt-row-b">
         <div class="nt-row-top"><b>Daily ${dqMin()}-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
@@ -46259,7 +46292,7 @@ function ntOpenModal(startFilter='all'){
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
         <div class="nt-cfg-grp">
-          <span class="nt-cfg-lbl">🔔 Daily quiz reminder</span>
+          <span class="nt-cfg-lbl">Daily quiz reminder</span>
           <div class="nt-add-meta">${DQ_MINS.map(([m,l])=>`<button type="button" class="chip nt-pre${dqMin()===m?' on':''}" data-nt="set-dq" data-v="${m}" aria-pressed="${dqMin()===m}">${l}</button>`).join('')}</div>
         </div>
         <label class="nt-cfg-row"><span>Pause during semester break (Wk 10–11)</span><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}></label>
@@ -46274,17 +46307,17 @@ function ntOpenModal(startFilter='all'){
         <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>Notes</span>${cnt(noteItems.length)}</button>
         <button type="button" role="tab" aria-selected="${tab==='rem'}" class="${tab==='rem'?'on':''}" data-nt="atab" data-v="rem"><span>Daily quiz</span>${cnt(dqDue)}</button>
       </div>
-      ${remHTML}<ul class="nt-list">${updCardHTML}${tab==='rem'?(updCardHTML?'':`<li class="nt-empty"><span>${!dqMin()?'Daily quiz reminder is off':dqSt?.total?'Daily quiz done for today 🎉':'No daily quiz yet'}</span><small>${!dqMin()?'Turn it on above to see it here and in the bell.':dqSt?.total?'It comes back tomorrow.':'Add questions to a project first.'}</small></li>`):shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
+      ${remHTML}<ul class="nt-list">${updCardHTML}${tab==='rem'?(updCardHTML?'':`<li class="nt-empty"><span>${!dqMin()?'Daily quiz reminder is off':dqSt?.total?'Daily quiz done for today 🎉':'No daily quiz yet'}</span><small>${!dqMin()?'Turn it on above to see it here and in the bell.':dqSt?.total?'It comes back tomorrow.':'Add questions to a project first.'}</small></li>`):shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" role="button" tabindex="0" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
         <span class="nt-row-ic" aria-hidden="true">${svgIc}</span>
         <div class="nt-row-b">
-          <div class="nt-row-top"><b>${esc(x.title)}</b><span class="nt-tag${pc}" style="flex:none">${esc(x.when)}</span></div>
+          <div class="nt-row-top"><b>${esc(x.title)}</b><span class="nt-tag${pc}" style="flex:none">${NEW_DESIGN?ndTag(x.color):''}${esc(x.when)}</span></div>
           <div class="nt-row-sub">${esc(x.sub)}</div>
           <div class="nt-row-meta"><span style="${pc===' urg'?'color:#f87171':pc===' soon'?'color:#fbbf24':''}">${esc(x.dateStr)}</span>${x.time?`<span>· ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</div>
         </div>
         <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'Semester break — paused':'No upcoming '+(tab==='tt'?'tests or projects':tab==='notes'?'notes':'alerts')}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable alerts are paused for semester break. Toggle in Alert Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes with dates appear here automatically.':'Upcoming Timetable deadlines and dated Notes appear here.'}</small></li>`:''}</ul>
       <div class="ov-mfoot">
-        ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt" style="display:inline-flex;align-items:center;gap:6px">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Open Note</button>`}
+        ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt" style="display:inline-flex;align-items:center;gap:6px">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Open Notes</button>`}
       </div>`}
     </div>`;
   };
@@ -46376,7 +46409,8 @@ function ntOpenModal(startFilter='all'){
       render();
     }
   });
-  const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
+  const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}
+    else if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches?.('#nt-modal .nt-row[role=button]')){ev.preventDefault();ev.target.click()}};
   document.addEventListener('keydown',onKey);
 }
 /*@file frontend/pages/notes/editor.js*/
