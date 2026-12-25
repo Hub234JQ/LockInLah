@@ -47,7 +47,7 @@ function areaNav(phone){
   /* laptop: the student's own menu, without what belongs to the other parts */
   const lay=navGetLayout(),mine=['profile','settings','admin'],flat=lay.flatMap(x=>[...(x.type==='section'?[]:[x]),...(x.items||[])]);
   if(AREA!=='study'){
-    const base=AREA==='games'?['games','chess','puzzles','tcg','anime-play','ice-breaker','leaderboard']:AREA==='ent'?['ent','manga','anime-watch','anime-list','watch-folder']:['cool','jutsu','booth','dance','karaoke','rhythm','guitar','courts',...(entOn()?[]:['anime-list'])],extra=flat.map(x=>x.page).filter(p=>p&&p!=='url'&&areaOf(p)===AREA&&!['fun','entertainment'].includes(p));
+    const base=AREA==='games'?['games','chess','puzzles','tcg','anime-play','ice-breaker','story','leaderboard']:AREA==='ent'?['ent','manga','anime-watch','anime-list','watch-folder']:['cool','jutsu','booth','dance','karaoke','rhythm','guitar','courts',...(entOn()?[]:['anime-list'])],extra=flat.map(x=>x.page).filter(p=>p&&p!=='url'&&areaOf(p)===AREA&&!['fun','entertainment'].includes(p));
     return [...new Set([...base,...extra])].map(p=>areaItem(p)).filter(Boolean);
   }
   const fits=x=>x.url||!['games','cool','ent'].includes(areaOf(x.page))&&!mine.includes(x.page)&&x.page!=='start';
@@ -110,7 +110,7 @@ function areaRights(){
 /* ---------- every page of one part ---------- */
 function areaTiles(area){
   const all=new Map(funAllCatalog().map(x=>[x.id,x]));
-  const ids=area==='games'?['anime-play','chess','tcg','puzzles','ice-breaker']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','lang','read','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','guitar','courts','analytics',...(entOn()?[]:['anime-list'])];
+  const ids=area==='games'?['anime-play','chess','tcg','puzzles','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','lang','read','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','guitar','courts','analytics',...(entOn()?[]:['anime-list'])];
   return ids.map(id=>all.get(id)).filter(x=>x&&(x.id!=='noema'||FEAT.ai)&&(x.id!=='tracker'||trackerUser())&&(!['manga','anime-watch'].includes(x.id)||fabPageAvailable(x.id)));
 }
 function areaPage(area){

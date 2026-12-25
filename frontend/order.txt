@@ -12,6 +12,7 @@ frontend/css/games/photo-booth.css
 frontend/css/games/dance.css
 frontend/css/games/court-finder.css
 frontend/css/games/ice-breaker.css
+frontend/css/games/story-comic.css
 frontend/css/fun/daily-read.css
 frontend/css/fun/languages.css
 frontend/css/fun/anime-list.css
@@ -82,6 +83,7 @@ frontend/pages/games/anime-rhythm.js
 frontend/pages/games/anime-rhythm-play.js
 frontend/pages/fun/fun-pages.js
 frontend/pages/anime/stories.js
+frontend/pages/anime/comics.js
 frontend/pages/manga/library.js
 frontend/pages/manga/offline.js
 frontend/pages/manga/voice-over.js

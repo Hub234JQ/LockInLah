@@ -107,14 +107,14 @@ function makeLMStudio(localModel){
     LMS_PRE?.abort();LMS_PRE=null;
     if(opts.media?.length){const last=messages.at(-1);last.content=[{type:'text',text:last.content},...opts.media.map(m=>({type:'image_url',image_url:{url:'data:'+m.mime+';base64,'+m.data}}))]}
     const heat=opts.temperature,max=opts.max_tokens??(json?null:2000),timeout=AbortSignal.timeout(json?240000:180000);
-    const live=!json&&!!opts.onText;
+    const part=json?opts.onPart&&(r=>opts.onPart(r.text)):opts.onText,live=!!part; // onPart: the unfinished JSON so far
     const send=schema=>fetch(lmsBase()+'/chat/completions',{method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
       body:JSON.stringify({model,messages,stream:live,...(max?{max_tokens:max}:{}),...(heat==null?{}:{temperature:heat}),...(schema?{response_format:{type:'json_schema',json_schema:{name:'reply',strict:true,schema}}}:{})})});
     let response,data;
     try{
       response=await send(opts.schema);
       if(response.status===400&&opts.schema)response=await send(null); /* some models can't follow a fixed format */
-      data=live&&response.ok&&/event-stream/.test(response.headers.get('content-type')||'')?await lmsStream(response,opts.onText):await response.json().catch(()=>null);
+      data=live&&response.ok&&/event-stream/.test(response.headers.get('content-type')||'')?await lmsStream(response,part):await response.json().catch(()=>null);
     }catch{
       opts.signal?.throwIfAborted();
       throw {detail:timeout.aborted?'LM Studio took too long. Try a shorter question or a smaller model.':await lmsWhy()};

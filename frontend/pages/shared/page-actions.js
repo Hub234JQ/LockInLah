@@ -26,6 +26,7 @@ function openNavPage(page){
   else if(page==='dance')dancePage();
   else if(page==='courts')courtsPage();
   else if(page==='ice-breaker')iceBreakerPage();
+  else if(page==='story')storySelect();
   else if(page==='anime-list')animeListPage();
   else if(page==='booth'&&typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}
   else if(page==='fog'&&typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}
@@ -540,10 +541,10 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='lms-find')findLMStudioModels();
   else if(a==='lms-use'&&LMS_OK){
     const model=document.getElementById('lms-model')?.value;
-    if(model){ls.set(PROVS.lmstudio.mkey,model);ls.set(LMS_USE,true);LMS_MSG='Now using '+model+'.';setAI();refreshAI()}
+    if(model){ls.set(PROVS.lmstudio.mkey,model);ls.set(LMS_USE,true);ls.del(STORY_AI);LMS_MSG='Now using '+model+'.';setAI();refreshAI()}
   }
   else if(a==='lms-test')testLMStudio();
-  else if(a==='lms-stop'){ls.del(LMS_USE);LMS_MSG='LM Studio is off.';setAI();refreshAI()}
+  else if(a==='lms-stop'){ls.del(LMS_USE);ls.set(STORY_AI,'online');LMS_MSG='LM Studio is off.';setAI();refreshAI()}
   else if(a==='gsave'){const pv=settingsProvider(),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];const had=provNow();ls.set(PROVS[pv].key,k);if(!had||had===pv){ls.set(AIKEY,pv);GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…'}else GMSG='Saved. Choose Select '+PROVS[pv].name+' to use it.';SETP=pv;setAI();settings();if(provNow()===pv)gtest()}
   else if(a==='ai-unf'){ls.set(AI_UNF,!aiUnfiltered());settings()}
   else if(a==='guse'){const pv=settingsProvider();ls.del(LMS_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}

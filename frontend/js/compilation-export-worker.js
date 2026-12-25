@@ -52,6 +52,8 @@ self.onmessage = async (event) => {
     let output = SIZES[quality] || SIZES.standard;
     let matchAudio = false;
     let sourceAudio, copySize;
+    const limits = [];
+    let sourceBytes = 0;
     if (quality === 'compress') {
       let largest = [0, 0];
       for (let index = 0; index < clips.length; index++) {
@@ -62,8 +64,15 @@ self.onmessage = async (event) => {
         const rotated = Math.abs(rotation) % 180 === 90;
         const [width, height] = rotated ? [video.height, video.width] : [video.width, video.height];
         if (width * height > largest[0] * largest[1]) largest = [width, height];
+        /* the new video may never use more data than the original did, or "smaller" would make a small video bigger */
+        run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', '-o', '/probe.txt', input]);
+        const seconds = Number(FS.readFile('/probe.txt', { encoding: 'utf8' }).trim());
+        FS.unlink('/probe.txt');
+        const rate = seconds > 0 ? clips[index].file.size * 8 / seconds : 0;
+        limits.push(rate ? Math.max(200000, Math.round(rate * 0.8 - 128000)) : 0);
+        sourceBytes += rate / 8 * clips[index].clipLength;
       }
-      output = [Math.ceil(largest[0] / 2) * 2, Math.ceil(largest[1] / 2) * 2, 20];
+      output = [Math.ceil(largest[0] / 2) * 2, Math.ceil(largest[1] / 2) * 2, 24];
     }
     if (quality === 'copy') {
       const videoFormats = new Set(), audioFormats = new Set();
@@ -118,8 +127,10 @@ self.onmessage = async (event) => {
         const fullHD = quality === 'fullhd';
         const sourceResolution = quality === 'compress';
         const videoOptions = matchAudio ? ['-c:v', 'copy', '-avoid_negative_ts', 'make_zero'] : [
-          '-vf', `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fullHD ? 30 : 24}`,
-          '-c:v', 'libx264', '-preset', sourceResolution ? 'medium' : (fullHD ? 'superfast' : 'ultrafast'), '-tune', 'fastdecode', '-crf', String(crf), '-pix_fmt', 'yuv420p'
+          '-vf', `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fullHD || sourceResolution ? 30 : 24}`,
+          '-c:v', 'libx264', '-preset', sourceResolution ? 'veryfast' : (fullHD ? 'superfast' : 'ultrafast'),
+          ...(sourceResolution ? [] : ['-tune', 'fastdecode']), '-crf', String(crf), '-pix_fmt', 'yuv420p',
+          ...(sourceResolution && limits[index] ? ['-maxrate', String(limits[index]), '-bufsize', String(limits[index] * 2)] : [])
         ];
         run('exec', [
           '-v', 'error', '-y', ...sources, '-t', String(clip.clipLength),
@@ -154,7 +165,7 @@ self.onmessage = async (event) => {
     ]);
     const bytes = FS.readFile('/compilation.mp4');
     const [width, height] = quality === 'copy' ? copySize : output;
-    self.postMessage({ type: 'complete', bytes, width, height }, [bytes.buffer]);
+    self.postMessage({ type: 'complete', bytes, width, height, sourceBytes: Math.round(sourceBytes) }, [bytes.buffer]);
   } catch (error) {
     self.postMessage({ type: 'error', message: error?.message || 'Could not encode the compilation.' });
   }

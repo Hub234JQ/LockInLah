@@ -31,7 +31,7 @@ function funAllCatalog(){
     {id:'dance',a:'nav:dance',ic:'music',name:'Dance',desc:'Copy the moves and the camera scores you',color:'#b5a4e8',cat:'Game'},
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
-    ...(FEAT.story?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Write an anime story, one scene at a time',color:'#f472b6',cat:'Game'}]:[]),
+    ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
     {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'5 minutes of the Bible, Singapore news and one new thing',color:'#8fb7a3',cat:'Tool'},
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},

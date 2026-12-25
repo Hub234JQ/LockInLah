@@ -1,7 +1,8 @@
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='5.0';
 const CHANGES=[
-  {v:'5.0',d:'25 Dec 2026',items:[
+  {v:'5.0',d:'26 Dec 2026',items:[
+    ['New: AI Story in Games makes a comic from your idea. Choose what happens on the next page, use your own characters, change the words and save a page as a picture','aistory'],
     ['Languages is new: a path of short lessons with hearts, sentences to build, your words and a daily goal. Your old progress and own words are kept','lang'],
     ['Daily Read works like a Bible app now: Today, Bible, Plans and Saved. Tap a verse to colour it, save it or make a picture, and swipe to turn the page','daily'],
     ['Dance: search any dance video and follow it next to your camera. On a laptop you get a score. Left and right are now compared the right way round','dance'],
@@ -197,6 +198,7 @@ const HELP_CARDS=[
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
   ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'fun'],
   ['chess','Chess','Games → Chess → Start game','Chess',0,'fun'],
+  ['aistory','AI Story: make a comic','Games → AI Story → type an idea → Start','AI Story',1,'fun'],
   ['icebreaker','Ice Breaker','Games → Ice Breaker → pick a game','Ice Breaker',1,'fun'],
   ['sudoku','Sudoku','Games → Puzzles → Sudoku','Sudoku',0,'fun'],
   ['mines','Mines','Games → Puzzles → Mines','Mines',0,'fun'],

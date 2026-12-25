@@ -25,6 +25,7 @@ function fabAllCatalog(){
 }
 function fabPageAvailable(page){
   if(page==='noema')return FEAT.ai;
+  if(page==='story')return FEAT.ai&&FEAT.games&&FEAT.story;
   if(page==='anime-watch'&&canMediaAdmin())return true;
   if(['games','manga','anime-watch','anime-play','chess','puzzles','karaoke','rhythm','leaderboard'].includes(page)&&!FEAT.games)return false;
   if(page==='manga')return canMediaAdmin()&&FEAT.manga;

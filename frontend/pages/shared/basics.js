@@ -40,7 +40,9 @@ const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)))
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* Settings → Features: turn AI, Games and Obsidian notes on or off (saved on this device, applied after a reload) */
 const FEATS='lil-features';
-const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true,story:false,areas:true},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
+const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true,story:true,areas:true},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
+/* AI Story was off for everybody before v481 and an old save still says so: switch it on once, then the student's own choice stays */
+if(!ls.get('lil-story-shown',false)){ls.set('lil-story-shown',true);if(!FEAT.story){FEAT.story=true;ls.set(FEATS,FEAT)}}
 document.documentElement.classList.toggle('no-ai',!FEAT.ai);
 document.documentElement.classList.toggle('no-games',!FEAT.games);
 document.documentElement.classList.toggle('no-manga',!FEAT.manga);

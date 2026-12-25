@@ -114,8 +114,8 @@ async function downloadCompilation(run){
   const show=f=>message(step+` (${Math.round(f*100)}%)`+left(f));
   const timeout=setTimeout(()=>controller.abort(new Error('The video encoder took too long to load.')),90000);
   try{
-    worker=new Worker('./frontend/js/compilation-export-worker.js?v=source-quality');
-    const {bytes,width,height}=await new Promise((resolve,reject)=>{
+    worker=new Worker('./frontend/js/compilation-export-worker.js?v=6');
+    const {bytes,width,height,sourceBytes}=await new Promise((resolve,reject)=>{
       signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
       worker.onerror=()=>reject(new Error('The video encoder could not start.'));
       worker.onmessage=({data})=>{
@@ -132,8 +132,10 @@ async function downloadCompilation(run){
     });
     signal.throwIfAborted();
     if(!bytes?.length)throw new Error('The video encoder returned an empty file.');
+    const length=bytes.length;
     saveFile('lockinlah-compilation.mp4',bytes,'video/mp4',null);
-    const size=width&&height?` · ${width} × ${height}`:'';
+    const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(n<1e7?1:0)+' MB';
+    const size=(width&&height?` · ${width} × ${height}`:'')+' · '+mb(length)+(sourceBytes?', was about '+mb(sourceBytes):'');
     message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-started)/1000))} s${size}. Check your downloads.`);
   }catch(error){
     const cancelled=error.name==='AbortError';

@@ -8,7 +8,7 @@ const FEAT_INFO=[
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
   ['obsidian','Obsidian','Sync notes from your Obsidian vault','obsidian','obsidian markdown vault notes'],
-  ['story','AI Story','Write an anime story with your own AI. Opens from Games','book','ai story interactive anime novel']
+  ['story','AI Story','Make a comic or a story with LM Studio or your own AI. In Games','book','ai story comic interactive anime novel']
 ];
 let FEAT_Q='',FEAT_WAIT={};
 /* turning a feature on or off needs a reload, so nothing happens until Save */
