@@ -45,7 +45,7 @@ window.makeJutsuSound = function (c, to) {
 
   /* a sound that keeps going while you hold the sign */
   function hold(id, t) {
-    const LOUD = { rasengan: .42, chidori: .9, fireball: .3, purple: .62, void: .5, shrine: .3 }, out = gain(0, bed), send = gain(.18, room), pan = c.createStereoPanner(), live = [], set = []; out.connect(send); pan.connect(out); out.gain.setTargetAtTime(LOUD[id] || .5, t, .12);
+    const LOUD = { rasengan: .42, chidori: .9, fireball: .3, purple: .62, musou: .58, void: .5, shrine: .3 }, out = gain(0, bed), send = gain(.18, room), pan = c.createStereoPanner(), live = [], set = []; out.connect(send); pan.connect(out); out.gain.setTargetAtTime(LOUD[id] || .5, t, .12);
     const noise = (buf, type, hz, q, v, dest = pan) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = gain(v, dest); s.buffer = buf; s.loop = true; f.type = type; f.frequency.value = hz; f.Q.value = q; s.connect(f); f.connect(g); s.start(t, R(0, 2)); live.push(s); return { s, f, g }; };
     const tone = (type, hz, v, dest = pan) => { const o = c.createOscillator(), g = gain(v, dest); o.type = type; o.frequency.value = hz; o.connect(g); o.start(t); live.push(o); return { o, g }; };
     const wobble = (hz, deep, param) => { const o = c.createOscillator(), g = gain(deep); o.frequency.value = hz; o.connect(g); g.connect(param); o.start(t); live.push(o); return { o, g }; };
@@ -66,6 +66,12 @@ window.makeJutsuSound = function (c, to) {
       const L = c.createStereoPanner(), Q = c.createStereoPanner(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.Q.value = 1.4; L.pan.value = -.9; Q.pan.value = .9; L.connect(lp); Q.connect(lp); lp.connect(out);
       const blue = tone('sawtooth', 49, .16, L), red = tone('sawtooth', 73.5, .13, Q), blue2 = tone('sine', 98, .16, L), red2 = tone('sine', 147, .1, Q), pull = noise(WHITE, 'bandpass', 700, 1.1, .02, out); wobble(5.1, .03, blue.g.gain); wobble(7.3, .03, red.g.gain);
       set.push((k, at) => { go(L.pan, -.9 * (1 - k), at); go(Q.pan, .9 * (1 - k), at); go(red.o.frequency, 73.5 - k * 23, at, .3); go(red2.o.frequency, 147 - k * 46.5, at, .3); go(lp.frequency, 260 + k * 900, at); go(pull.f.frequency, 500 + k * 2600, at); go(pull.g.gain, .015 + k * .08, at); });
+    } else if (id === 'musou') { /* drawn electro katana: taut steel resonance + quiet violet arc hum */
+      const hum = noise(BROWN, 'bandpass', 155, 6, .42), edge = tone('triangle', 196, .045), edge2 = tone('sine', 294, .035);
+      wobble(28, .18, hum.g.gain); wobble(6.5, .012, edge.g.gain);
+      set.push((k, at) => { go(hum.g.gain, .26 + k * .32, at); go(edge.g.gain, .03 + k * .04, at); go(edge2.g.gain, .02 + k * .035, at); });
+      every = k => R(.12, .34) / (.8 + k * .7);
+      grain = (at, k, side) => { if (!busy()) crack(at, .06 + k * .07, side, 2); };
     } else if (id === 'void') { /* bowed glass, very far away, slightly out of tune with itself */
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(out); out.connect(gain(.6, room));
       [[110, .1], [164.2, .07], [233.4, .06], [311.8, .045], [466.9, .028], [622.4, .016]].forEach(([hz, v], i) => { const a = tone('sine', hz, 0, lp), b = tone('sine', hz * 1.0045, 0, lp); for (const x of [a, b]) { x.g.gain.setTargetAtTime(v, t + i * .13, .5); wobble(.11 + i * .037, v * .45, x.g.gain); } });
@@ -92,6 +98,7 @@ window.makeJutsuSound = function (c, to) {
       else if (id === 'chidori') { crack(t, .5, pan, 9); weight(t, { from: 210, to: 70, down: .16, v: .35, pan }); crack(t + .11, .3, pan, 6); }
       else if (id === 'fireball') { air(t, { from: 900, to: 380, q: .8, up: .13, down: .06, slide: .16, v: .16, pan }); weight(t + .16, { from: 120, to: 45, drop: .08, down: .45, v: .6, pan }); air(t + .16, { buf: BROWN, type: 'lowpass', from: 1700, to: 260, q: .5, up: .015, down: .6, v: 1.1, pan, wet: .3 }); }
       else if (id === 'purple') { for (const s of [-1, 1]) { air(t, { from: s < 0 ? 380 : 760, to: s < 0 ? 210 : 1300, q: 1.6, up: .1, down: .35, v: .22, pan: s * .9 }); weight(t + (s > 0 ? .07 : 0), { from: s < 0 ? 96 : 140, to: s < 0 ? 44 : 66, down: .4, v: .4, pan: s * .7 }); } }
+      else if (id === 'musou') { air(t, { from: 900, to: 3200, q: 1.8, up: .015, down: .22, slide: .24, v: .24, pan, wet: .35 }); ring(t + .01, 440, BLADE, { v: .08, down: .7, pan, wet: .45 }); crack(t + .02, .22, pan, 4); }
       else if (id === 'void') { air(t, { from: 4800, to: 180, q: .8, up: .008, down: .06, slide: .06, v: .22, wet: .7 }); weight(t + .055, { from: 78, to: 28, drop: .22, down: 1.55, v: .88, wet: .55 }); air(t + .055, { from: 5400, to: 220, q: .7, up: .01, down: .55, v: .22, wet: .85 }); ring(t + .32, 233.4, [[1, 1, 1], [2.67, .5, .8], [5.2, .2, .5]], { v: .055, down: 2.7, wet: 1, up: .35 }); }
       else if (id === 'shrine') { air(t, { from: 1600, to: 260, q: 1.1, up: .004, down: .045, slide: .045, v: .26, wet: .3 }); ring(t + .04, 98, BELL, { v: .32, down: 3.7, wet: .75 }); weight(t + .045, { from: 132, to: 42, drop: .05, down: .85, v: .65, wet: .55 }); weight(t + .54, { from: 118, to: 40, drop: .05, down: .72, v: .48, wet: .5 }); }
       loop = hold(id, t + .05);
@@ -102,6 +109,22 @@ window.makeJutsuSound = function (c, to) {
       air(t, { from: 420, to: 2800, q: 1.8, up: .012, down: .14, slide: .15, v: .28, pan, wet: .35 });
       weight(t + .03, { from: 138, to: 44, drop: .08, down: .65, v: .72, pan, wet: .35, hard: 1.3 });
       ring(t + .035, 82, [[1, 1, 1], [1.51, .45, .65], [2.04, .22, .45]], { v: .14, down: 1.1, pan, wet: .45 });
+    },
+    /* drawing Musou Isshin out of the chest seal: steel ring + electro tear */
+    draw(pan = 0, t = c.currentTime) {
+      duck(t, .22, .45);
+      air(t, { from: 1600, to: 5200, q: 2.2, up: .006, down: .22, slide: .2, v: .34, pan, wet: .45 });
+      ring(t + .005, 880, BLADE, { v: .11, down: 1.15, pan, wet: .6 });
+      weight(t + .02, { from: 155, to: 52, drop: .06, down: .45, v: .55, pan, wet: .3 });
+      crack(t + .025, .34, pan, 6);
+    },
+    /* swinging the Electro Sword left or right: fast blade whoosh + steel edge + electro crack */
+    swing(pan = 0, dir = 1, t = c.currentTime) {
+      if (t - lastCut < .14 || busy()) return; lastCut = t;
+      const far = clamp(pan + dir * .55, -1, 1);
+      air(t, { from: R(2400, 3800), to: R(540, 880), q: 1.5, up: .005, down: .14, slide: .15, v: .38, pan: (pan + far) / 2, wet: .32 });
+      ring(t + .006, R(1650, 2300), BLADE, { v: .048, down: .38, pan: far, wet: .5 });
+      crack(t + .01, .18, far, 3);
     },
     /* subtle tactile lock-in when a technique reaches 100% charge, using its own material */
     ready(id, pan = 0, t = c.currentTime) {
@@ -125,7 +148,7 @@ window.makeJutsuSound = function (c, to) {
       air(t, { type: 'highpass', from: 1500, q: .5, up: .0008, down: .03, v: .5 * v, pan, wet: .3 }); weight(t, { from: big ? 125 : 165, to: big ? 30 : 44, drop: big ? .11 : .05, down: big ? 1.5 : .75, v: .95 * v, pan: pan * .5, wet: .3, hard: 1.5 });
       air(t + .004, { buf: BROWN, type: 'lowpass', from: big ? 2600 : 1900, to: 110, q: .4, up: .003, down: big ? 1.5 : .8, v: 1.5 * v, pan: pan * .6, wet: .45 });
       let at = t + .07; for (let i = 0; i < (big ? 11 : 7); i++) { at += R(.02, .1); air(at, { from: R(300, 1500), q: R(1.5, 5), up: .002, down: R(.03, .11), v: R(.06, .2), pan: pan + R(-.6, .6), wet: .4 }); } // bits falling
-      if (id === 'chidori') { crack(t, .5, pan, 12); crack(t + .17, .28, pan, 7); crack(t + .36, .16, pan, 5); } else if (id === 'rasengan') air(t, { from: 2400, to: 320, q: 2.6, up: .01, down: .7, v: .4, pan, wet: .5 }); else if (id === 'fireball') air(t, { buf: BROWN, type: 'lowpass', from: 900, to: 200, up: .06, down: 1.4, v: 1, pan, wet: .4 }); else if (big) ring(t, 41, [[1, 1, 1], [1.51, .5, .8], [2.07, .3, .6]], { v: .3, down: 2.4, wet: .5 });
+      if (id === 'chidori') { crack(t, .5, pan, 12); crack(t + .17, .28, pan, 7); crack(t + .36, .16, pan, 5); } else if (id === 'musou') { ring(t, 640, BLADE, { v: .14, down: 1.6, pan, wet: .65 }); crack(t, .48, pan, 10); crack(t + .12, .26, pan, 6); air(t, { from: 4600, to: 520, q: 1.6, up: .003, down: .55, slide: .45, v: .48, pan, wet: .5 }); } else if (id === 'rasengan') air(t, { from: 2400, to: 320, q: 2.6, up: .01, down: .7, v: .4, pan, wet: .5 }); else if (id === 'fireball') air(t, { buf: BROWN, type: 'lowpass', from: 900, to: 200, up: .06, down: 1.4, v: 1, pan, wet: .4 }); else if (big) ring(t, 41, [[1, 1, 1], [1.51, .5, .8], [2.07, .3, .6]], { v: .3, down: 2.4, wet: .5 });
     },
     /* one slash inside the shrine: the edge, the steel, then what it went through. At most one every 90 ms */
     cut(pan = 0, t = c.currentTime) {

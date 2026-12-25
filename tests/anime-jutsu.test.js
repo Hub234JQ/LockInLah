@@ -11,6 +11,7 @@ function loadJutsu() {
   const code = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'anime-jutsu.js'), 'utf8');
   const CAM = { wide: 960, high: 720, hands: [], on: true, def: null };
   const toPx = p => ({ x: p.x * CAM.wide, y: p.y * CAM.high });
+  const noopCtx = new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 100 }) : () => ({ addColorStop: () => {} }) });
   const ctx = {
     window: {},
     localStorage: { getItem: () => null, setItem: () => {} },
@@ -18,20 +19,21 @@ function loadJutsu() {
     addEventListener: () => {},
     clearInterval: () => {},
     setInterval: () => 0,
-    document: { createElement: () => ({ getContext: () => null }), getElementById: () => null, head: { append: () => {} } },
+    document: { createElement: () => ({ getContext: () => noopCtx }), getElementById: () => null, head: { append: () => {} } },
     camKit: {
       CAM, toPx, esc: s => String(s),
       ICON: { quiet: 'Q', sound: 'S' },
       AI: { loading: 0 },
       fx: { ready: () => false },
-      hint: () => {}, update: () => {}, render: () => {}, last: () => '', open: () => {},
+      hint: () => {}, update: () => {}, render: d => { CAM.def = d; }, last: () => '', open: () => {},
       drawVideo: () => {}, person: () => null, dark: () => false, start: () => Promise.resolve()
     }
   };
   ctx.window = ctx;
   ctx.globalThis = ctx;
   vm.runInNewContext(code, ctx, { filename: 'anime-jutsu.js' });
-  return { api: ctx._jutsuInternals, CAM };
+  ctx.jutsuPage('jutsu');
+  return { api: ctx._jutsuInternals, CAM, noopCtx };
 }
 
 /* Build a realistic 21-landmark MediaPipe hand at normalized (cx, cy), scale s, rotation rad, with per-finger extension */
@@ -70,7 +72,7 @@ function makeHand({ cx = 0.5, cy = 0.55, s = 0.14, rot = 0, fingers = [1, 1, 1, 
   return pts;
 }
 
-test('Hand-sign classifier accurately recognizes all 6 anime signs across distances and rotations', () => {
+test('Hand-sign classifier accurately recognizes all 7 anime signs across distances and rotations', () => {
   const { api } = loadJutsu();
 
   // 1. Rasengan — open palm (normal, small far away, rotated 40 deg)
@@ -80,18 +82,22 @@ test('Hand-sign classifier accurately recognizes all 6 anime signs across distan
     assert.equal(res.id, 'rasengan', `expected rasengan for ${JSON.stringify(cfg)}`);
   }
 
-  // 2. Chidori — clenched fist (also works rotated)
-  for (const rot of [0, 0.55, -0.7]) {
+  // 2. Chidori — clenched fist outside chest (side or raised, also rotated)
+  for (const cfg of [{ cx: 0.22, cy: 0.55, rot: 0 }, { cx: 0.80, cy: 0.55, rot: 0.55 }, { cx: 0.50, cy: 0.28, rot: -0.5 }]) {
     api.reset();
-    const res = api.readSign(1000, [makeHand({ fingers: [0, 0, 0, 0], thumb: 0, rot })]);
-    assert.equal(res.id, 'chidori');
+    const res = api.readSign(1000, [makeHand({ ...cfg, fingers: [0, 0, 0, 0], thumb: 0 })]);
+    assert.equal(res.id, 'chidori', `expected chidori for ${JSON.stringify(cfg)}`);
   }
 
-  // 3. Fireball Jutsu — rock sign (index + pinky up, middle + ring curled)
+  // 3. Raiden Electro Sword — clenched fist over center chest
+  api.reset();
+  assert.equal(api.readSign(1000, [makeHand({ cx: 0.50, cy: 0.62, fingers: [0, 0, 0, 0], thumb: 0 })]).id, 'musou');
+
+  // 4. Fireball Jutsu — rock sign (index + pinky up, middle + ring curled)
   api.reset();
   assert.equal(api.readSign(1000, [makeHand({ fingers: [1, 0, 0, 1] })]).id, 'fireball');
 
-  // 4. Unlimited Void — both V peace sign AND Gojo's iconic crossed fingers
+  // 5. Unlimited Void — both V peace sign AND Gojo's iconic crossed fingers
   api.reset();
   assert.equal(api.readSign(1000, [makeHand({ fingers: [1, 1, 0, 0], crossed: false })]).id, 'void');
   api.reset();
@@ -99,7 +105,7 @@ test('Hand-sign classifier accurately recognizes all 6 anime signs across distan
   assert.equal(api.readHand(crossedHand).crossed, true);
   assert.equal(api.readSign(1000, [crossedHand]).id, 'void');
 
-  // 5. Hollow Purple — two open palms (apart = Blue + Red, closer = merge, always left-to-right ordered)
+  // 6. Hollow Purple — two open palms (apart = Blue + Red, closer = merge, always left-to-right ordered)
   api.reset();
   const left = makeHand({ cx: 0.25, cy: 0.5, id: 1 });
   const right = makeHand({ cx: 0.75, cy: 0.5, id: 2 });
@@ -108,11 +114,69 @@ test('Hand-sign classifier accurately recognizes all 6 anime signs across distan
   assert.ok(purpleApart.at[0].x < purpleApart.at[1].x, 'Blue (left) should always be ordered before Red (right)');
   assert.ok(purpleApart.gap > 1.85, 'hands apart should stay in Blue + Red stage');
 
-  // 6. Malevolent Shrine — two hands clasped in front of user
+  // 7. Malevolent Shrine — two hands clasped in front of user
   api.reset();
   const c1 = makeHand({ cx: 0.48, cy: 0.52, s: 0.14, id: 1 });
   const c2 = makeHand({ cx: 0.52, cy: 0.52, s: 0.14, id: 2 });
   assert.equal(api.readSign(1000, [c1, c2]).id, 'shrine');
+});
+
+test('Raiden Electro Sword: fist on chest -> pull out -> swing left/right -> open hand discharges with cooldown', () => {
+  const { api, CAM, noopCtx } = loadJutsu();
+  api.reset();
+  const step = (now, handCfg) => {
+    CAM.hands = handCfg ? [makeHand(handCfg)] : [];
+    CAM.def.frame(noopCtx, { cw: 960, ch: 720, dpr: 1, now, t: now / 1000, live: true, fresh: true, vid: {} });
+  };
+
+  // Step 1: Hold fist on center chest -> ignites chest seal
+  step(1000, { cx: 0.50, cy: 0.62, fingers: [0, 0, 0, 0], thumb: 0 });
+  step(1050, { cx: 0.50, cy: 0.62, fingers: [0, 0, 0, 0], thumb: 0 });
+  step(1120, { cx: 0.50, cy: 0.62, fingers: [0, 0, 0, 0], thumb: 0 });
+  assert.equal(api.STATE.active, 'musou');
+  assert.equal(api.sword.stage, 'seal');
+
+  // Step 2: Pull fist outward away from chest -> draws the Electro Sword!
+  step(1160, { cx: 0.72, cy: 0.55, fingers: [0, 0, 0, 0], thumb: 0 });
+  assert.equal(api.sword.stage, 'drawn');
+  assert.equal(api.STATE.active, 'musou');
+
+  // Step 3: Swing left and right while gripping fist -> stays locked to 'musou' (never switches to Chidori!)
+  step(1200, { cx: 0.25, cy: 0.52, fingers: [0, 0, 0, 0], thumb: 0 });
+  assert.equal(api.sword.stage, 'drawn');
+  assert.equal(api.STATE.active, 'musou');
+  step(1240, { cx: 0.78, cy: 0.50, fingers: [0, 0, 0, 0], thumb: 0 });
+  assert.equal(api.sword.stage, 'drawn');
+  assert.equal(api.STATE.active, 'musou');
+
+  // Step 4: Brief 1-frame open flicker must NOT drop the sword
+  step(1280, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
+  assert.equal(api.sword.stage, 'drawn');
+
+  // Step 5: Deliberately open hand (>= 115ms) -> discharges Musou no Hitotachi and sets one-at-a-time cooldown!
+  step(1420, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
+  assert.equal(api.sword.stage, '');
+  assert.equal(api.STATE.active, '');
+  assert.ok(api.STATE.cooldownUntil > 1420, 'cooldown should prevent open hand from immediately starting Rasengan');
+
+  // Open palm right after discharge stays clean during cooldown (one at a time)
+  step(1550, { cx: 0.78, cy: 0.50, fingers: [1, 1, 1, 1] });
+  assert.equal(api.STATE.active, '');
+});
+
+test('Deliberate let-go discharge works clearly for Chidori, Fireball, and Rasengan', () => {
+  const { api } = loadJutsu();
+  api.reset();
+  const openSign = api.readSign(1000, [makeHand({ fingers: [1, 1, 1, 1] })]);
+  const fistSign = api.readSign(1000, [makeHand({ cx: 0.2, cy: 0.5, fingers: [0, 0, 0, 0], thumb: 0 })]);
+
+  // Opening hand discharges Chidori, Fireball, and Electro Sword
+  assert.equal(api.isLetGoRelease('chidori', openSign), true);
+  assert.equal(api.isLetGoRelease('fireball', openSign), true);
+  assert.equal(api.isLetGoRelease('musou', openSign), true);
+  // Closing palm into fist discharges Rasengan
+  assert.equal(api.isLetGoRelease('rasengan', fistSign), true);
+  assert.equal(api.isLetGoRelease('rasengan', openSign), false);
 });
 
 test('Ambiguous/relaxed hands and bottom-edge exits do not false-trigger signs', () => {
