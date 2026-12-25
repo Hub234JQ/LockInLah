@@ -76,6 +76,7 @@
 }
 /* glass: windows and bars let the picture through a little, blurred so words stay readable */
 :root[data-design=new][data-look=glass]{
+  .aw-tabs-bar{background:#4b3d47d9;backdrop-filter:blur(18px);border-radius:8px;margin-inline:-8px;padding-inline:8px}
   .app-nav{background:var(--side)}
 }
 @media(max-width:600px),(max-width:960px) and (max-height:500px){:root[data-design=new][data-look=glass] .app-nav{background:#241b1cf2}}

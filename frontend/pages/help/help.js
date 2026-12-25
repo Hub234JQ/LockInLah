@@ -1,6 +1,16 @@
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
-const APP_VER='4.6';
+const APP_VER='5.0';
 const CHANGES=[
+  {v:'5.0',d:'25 Dec 2026',items:[
+    'New design: flat, calmer pages with bigger text and a colour for each module. Prefer the old one? Settings → Look → Design → Classic (v1)',
+    'Revi now opens beside your page and answers with cards: next test, notes, classes, quiz results. Ask "what is due this week" or "brief me"',
+    'Revi has a new Anime look with three characters to pick. Open Revi, then its Settings → Look',
+    'Notes understand dates: type "revise CNN tomorrow 8pm" and the day and time are filled in',
+    'Anime Cam: Anime Jutsu, Fog Mirror and Anime Face are now one page with three tabs, with smoother video',
+    'K Sing: full screen shows the video with big lyrics',
+    'The site opens faster, mostly on phones',
+    'Help is shorter, and this list has its own tab'
+  ]},
   {v:'4.6',d:'21 Dec 2026',items:[
     'Smoother, SAO-style floating menu: shortcuts now bloom outward one-by-one with a springy pop, a soft glow ring on the active tool, and a gentle pulse on the open button (respects reduced-motion)',
     'Cleaner Profile page on phones: tidy top-to-bottom header (no cramped overlap), stats shown 2-per-row instead of 3 squeezed columns, and account buttons wrap neatly',
@@ -67,96 +77,61 @@ const CHANGES=[
   {v:'1.0',d:'6 Dec 2026',items:['First version: lab questions with simple explanations','New project: turn your own notes into a quiz','Download and import projects','Question tracker to jump to any question']}
 ];
 const HELP_GUIDE=[
-  ['✨','Revi page (AI guide)',['Open <b>Revi</b> in the menu, or press the microphone at the top of the Revi chat to open it and start talking. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
-  ['🚀','Getting started',['Sign in with Google so your progress, themes, and notes sync across devices.','Link your local study folders during the welcome setup (or anytime from <b>Settings → Features → Link local folders</b>) to open notes, PDFs, and timetables right away.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides, or lab files.','The <b>Project</b> page shows your progress, next to-do, and upcoming timeline.']],
-  ['📚','Doing a quiz & Unlimited mode',['Open <b>Quiz</b>, pick the topics you want, and choose Single answer, Multiple answers, or SAQ.','<b>▶ Start</b> begins a fresh set. <b>∞ Unlimited</b> launches an endless streak mode with score multipliers and coin rewards. <b>⏯ Resume</b> continues where you left off.','Use the tabs under the title to change quiz, or press <b>New quiz</b>. Tap <b>＋</b> to upload files into a quiz. <b>Settings</b> has the question limit, order and timer.','To practise mistakes, open <b>Type</b> and choose <b>Only my wrong ones</b>.','The short <b>Daily Quiz</b> is in <b>Alerts</b> (the bell). Choose 3, 5, 10 or 15 minutes, or Off, in <b>Settings</b> on the Quiz page.','After answering, read the explanation or tap a question number in the tracker to jump back anytime.']],
-  ['💎','Files & Obsidian workspace',['Open <b>Files</b> in the sidebar to browse your local project folders, PDFs, Word docs, Excel sheets, HTML previews, and Obsidian Markdown notes in one place.','Click directly inside any Markdown note to edit inline (headings, checklists, tables, and text) with <b>Ctrl+Z</b> Undo, <b>Ctrl+F</b> Find, and Revert.','Drag and drop files onto folders to move them, or use the toolbar to create new notes, folders, or upload images from mobile.','On laptop, sync Markdown notes and embedded images to the cloud so they automatically appear on your phone (you can also pin small PDFs/docs for mobile).']],
-  ['🗓','Timeline (tests and deadlines)',['On the Project or Timetable page, add any test or deadline with natural dates like <i>23/11</i>, <i>23 Nov 2026</i>, <i>next Fri</i>, or <i>week 6 Sun</i>.','<b>Import timetable</b> reads semester lesson plan PDFs, screenshots, photos, and CSV spreadsheets, then lets you tick and edit rows before saving.','If a plan only lists "Week 8", set <b>Week 1 starts on</b> and all dates fill in automatically. Turn on notifications in <b>Settings → Features</b> for reminders.']],
-  ['📋','Tracker & Friends',['Use <b>Tracker</b> to keep a to-do list and project steps, or scan a linked project folder to auto-build tasks.','Open <b>Friends</b> to add friends by code/link, chat, compare leaderboards, and send a playful <b>🔔 Nudge</b> when a friend has been inactive.']],
-  ['🎮','Games & Offline Tools',['<b>Anime</b>: Anime Quiz (scenes, openings, characters), <b>K Sing</b> karaoke with live lyrics & Phone Mic, and 4-lane Anime Rhythm.','<b>Chess & 3D Chess</b>: Classic Chess (solo, local, or online) plus <b>3D Chess</b> with 3-level vertical Raumschach (5×5×3) and 3D-camera 8×8 modes.','<b>Guitar & Chords</b>: Interactive fretboard chord library with Web Audio strum/arpeggio playback, progression trainer, and live mic guitar tuner (100% offline).','<b>Direction Map</b>: Bus, MRT and walking directions with live bus times, plus a Singapore MRT map (NSL, EWL, NEL, CCL, DTL, TEL) with station search and shortest-route transfer finder.','<b>Manga</b> & <b>Puzzles</b>: Mihon-style Manga reader (Library, Browse, Local CBZ/ZIP) plus Sudoku, Mines, and Block Drop.']],
-  ['🎵','Music, Themes & AI (Revi)',['Open the floating <b>Music</b> player to search YouTube Music, browse playlists side-by-side on desktop, or connect Spotify/ListenBrainz. Auto-updates pause automatically while music or video is playing.','Customize your look in <b>Profile → Settings → Look</b>, including your own <b>Custom Palette</b> with automatic readable text contrast.','Configure <b>Revi AI</b> in <b>Settings → AI</b> to ask questions about any page, PDF, or file you are viewing, or generate new quiz questions from your notes.']],
-  ['💬','Feedback & Data',['Found a bug or have an idea? Open <b>Help → Feedback</b> and track its status below the form.','Your local files stay on your device unless you sync or pin them. Use <b>Export / Import</b> on Quiz or <b>Settings → Account</b> to back up or switch accounts safely.']]
+  ['search','Find your way',['Press <b>Ctrl K</b> on a laptop, or the search icon at the top on a phone, and type where you want to go: "timetable", "music", "sudoku".','<b>Overview</b> shows all your modules, with the next test first. Press one to open it. (In the Classic design it is called Project.)','On a phone, the buttons at the bottom can be changed in <b>Settings → Look → Start page & Mobile</b>.','Sign in with Google to keep your progress on every device. <b>Settings</b> is under your name.']],
+  ['book','Do a quiz',['Open <b>Quiz</b>, tick the topics and press <b>Start</b>. <b>Unlimited</b> keeps going until you stop.','The small squares show how you did: green is right, red is wrong. Open <b>Wrong questions</b> to practise only those.','<b>Options</b> has the number of questions, the order and the timer.','Press <b>＋</b> to add questions from your notes or slides, or <b>New quiz</b> to start another one for the same module.','A short daily quiz is in the bell. Choose 3, 5, 10 or 15 minutes, or Off, from the gear on the Quiz page.']],
+  ['calendar','Tests, projects and classes',['Open <b>Timetable</b> and press <b>＋</b>. Dates can be typed your way: 23/11, next Fri, or week 6 Sun.','You can also bring in a lesson plan as a PDF, picture or CSV. Check the rows before you save.','If a plan only says "Week 8", set the day Week 1 starts and the dates fill in.','<b>Classes</b> shows your weekly lessons. For reminders on your device, turn on notifications in <b>Settings → Features</b>.']],
+  ['file','Notes and reminders',['Open <b>Notes</b>, type one line and press Enter. "Finish MLO lab friday 6pm" gets its day and time by itself.','Tick the circle when it is done. Finished notes stay under <b>Done</b> until you clear them.','The number on the bell counts what is due.']],
+  ['folder','Your files',['On a laptop, open <b>Files</b> and link your study folder to read notes, slides, PDFs and Excel sheets here.','Click inside a Markdown note to edit it. <b>Ctrl Z</b> undoes, <b>Ctrl F</b> finds.','Your files stay on your device unless you sync or pin them.']],
+  ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
+  ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
+  ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu, or press the microphone at the top of the Revi chat to open it and start talking. Then tap the crystal to wake it. The first time each day it reads out your classes, notes, deadlines and quiz scores.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Ask for a picture any time: "show me a picture of an orchid" or "what does a volcano look like". Only the topic is sent, to Wikipedia.','Revi works out sums and dates itself, and checks your project notes or Wikipedia before answering questions about facts. The source is shown under the answer.','Type a question on any topic, or press the microphone and speak. After you wake it, it says hello and then listens. It answers on screen and out loud.','Press Back (top left) to return to your page with the small chat open.','Open its Settings (top right) to see this chat again, or change the look, voice, speed, sounds, or turn on hands-free.','Using LM Studio on a Windows laptop? Press the power button at the top to start or stop its server. The first time, it shows one command to run.','It uses the AI you chose in Settings → AI. Chats stay on this device.']],
+  ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
-function buildLiveAppFeatures(isAdm){
-  const liveGames=GAMES.map(g=>`${g.name}: ${g.desc}`);
-  const feats=[
-    {ic:'📚',title:'Study, Quizzes & Unlimited Mode',items:['Project overview dashboard with progress rings, deadlines, and next to-do','Custom quizzes (Single choice, Multi-select, SAQ & code check) generated from your notes, PDFs, slides, or AI','∞ Unlimited Quiz mode with streak multipliers, coin rewards, and personal best','Compact folder/file question importer and CSV/AI progress export']},
-    {ic:'💎',title:'Unified Files & Obsidian Workspace',items:['Full local folder explorer for Markdown, PDFs, Word, PowerPoint, multi-sheet Excel, images, and interactive HTML','Borderless live inline Markdown editing with Undo/Redo, Revert, Find (Ctrl+F), and [[Wiki-links]]','Drag-and-drop file moving, quick folder/note creation, and mobile quick-capture image uploads','Cloud sync for Obsidian Markdown notes + embedded images + optional mobile file pinning']},
-    {ic:'🗓',title:'Timetable, Tracker & Reminders',items:['Semester Calendar & List views with natural-language dates and week-number auto-mapping','Lesson plan PDF, image, and CSV timetable importer with duplicate detection','Project Tracker with step checklists, to-do lists, and GitHub/GitLab repo links','Browser notifications & 🔔 Alerts with unread update tracking']}
-  ];
-  if(FEAT.games){
-    feats.push({ic:'✨',title:`Fun Hub, Entertainment & Games (${GAMES.length+2} available)`,items:[
-      'Fun Overview with live activity counts, merged Entertainment folder (Manga & Anime), and "🎲 Surprise Me!" spinner',
-      ...liveGames,
-      'Puzzles: Sudoku, Mines, and Block Drop'
-    ]});
-  }
-  feats.push({ic:'🎵',title:'Music Player, Friends & Customization',items:['Side-by-side YouTube Music search/playlists on desktop, transparency controls, and Spotify/ListenBrainz sync','Friends chat, invite links, coin leaderboards, and Duolingo-style inactivity nudges','Custom color palette theme builder with auto-contrast, collapsible sidebar, and half-screen icon rail','PWA offline support, media-safe auto-updates, and 1-tap Android home-screen shortcut']});
-  if(FEAT.ai){
-    feats.push({ic:'🤖',title:'Revi AI Assistant',items:['Context-aware study chat that reads the active page, open file, or PDF','Attach screenshots, PDFs, Office docs, or links (public pages via Jina Reader)',`Supports free & paid providers (Gemini, OpenRouter, Mistral, Claude, ChatGPT)${FEAT.story?' · AI Story mode enabled':''}`]});
-  }
-  if(isAdm){
-    feats.push({ic:'🛡️',title:'Admin & Owner Tools',adminOnly:true,items:['Admin Dashboard: user directory, account roles (Super admin, Admin, User, Guest), and feature flag controls','Feedback Moderation: filter, reply, update status (New / In progress / Fixed), and copy open reports','Smart Watch Folder: local anime library indexing, scene/character quiz generator, and clip compilation exporter','Restricted owner tools and advanced live-watch host controls']});
-  }
-  return feats;
+/* the games in the guide follow what is switched on */
+function helpGuide(admin){
+  const list=[...HELP_GUIDE];
+  if(FEAT.games)list.splice(5,0,['gamepad','Games and tools',[...GAMES.map(g=>`<b>${esc(g.name)}</b>: ${esc(g.desc)}`),'<b>Fun</b> also has the direction map, language lessons, guitar chords and more. <b>Surprise me</b> picks one for you.']]);
+  if(!FEAT.ai)list.splice(list.findIndex(x=>x[0]==='star'),1);
+  if(admin)list.push(['shield','For admins',['<b>Admin</b> has accounts and roles, visits, feedback and what each kind of account can open.','<b>Analytics</b> checks songs, videos and storage, and has ideas for the site.','<b>Smart Watch Folder</b> plays your own videos, joins clips and makes videos smaller.'],true]);
+  return list;
 }
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
-let HELP_TAB='guide',HELP_VER_PAGE=0,HELP_SEC_OPEN={feat:true,ver:true};
+let HELP_TAB='guide',HELP_VER_PAGE=0;
 function helpPage(tab){
   if(VIEW!=='help')FB.from=VIEW;
-  if(tab)HELP_TAB=tab==='new'?'guide':tab;
-  if(HELP_TAB==='new')HELP_TAB='guide';
+  if(tab)HELP_TAB=tab;
+  if(HELP_TAB==='feedback')HELP_TAB='fb';
+  if(!['guide','new','fb'].includes(HELP_TAB))HELP_TAB='guide';
   VIEW='help';RV=null;
-  if(HELP_TAB==='guide'){ls.set('amlq-seen-ver',APP_VER)}
+  if(HELP_TAB==='new')ls.set('amlq-seen-ver',APP_VER);
   const isAdm=!!(ISADMIN||(typeof bonusQuizOwner==='function'&&bonusQuizOwner()));
-  const visFeats=buildLiveAppFeatures(isAdm);
   const perPage=5,totalPages=Math.max(1,Math.ceil(CHANGES.length/perPage));
   HELP_VER_PAGE=Math.max(0,Math.min(HELP_VER_PAGE,totalPages-1));
   const pageStart=HELP_VER_PAGE*perPage,pageEnd=pageStart+perPage;
-  const tabs=[['guide',`📖 Guide & Features${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
-  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===0?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
-  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · guide, available features and what changed</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
-  <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
-  ${HELP_TAB==='fb'?fbHTML():`<input id="help-q" class="help-q" type="search" placeholder="Search guide, features, or any version…" aria-label="Search guide and features" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p>
-  <section class="help-grp${HELP_SEC_OPEN.feat?'':' collapsed'}" data-hgrp="feat">
-    <div class="help-grp-hd" data-htog="feat">
-      <b><span class="help-grp-chev">▾</span> Guide &amp; Available Features <span class="tag">${visFeats.length}</span>${isAdm?' <span class="help-new">Admin view</span>':''}</b>
-      <div class="help-acts" style="margin:0" onclick="event.stopPropagation()"><button class="chip" data-a="help-all" data-v="1" style="min-height:28px;padding:2px 10px;font-size:12px">Open all</button><button class="chip" data-a="help-all" data-v="0" style="min-height:28px;padding:2px 10px;font-size:12px">Close all</button></div>
-    </div>
-    <div class="help-grp-body">
-      <div class="help-list">${visFeats.map((f,i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${f.ic}</span>${esc(f.title)}${f.adminOnly?' <span class="help-new" style="margin-left:6px">Admin</span>':''}</summary><ul>${f.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>
-    </div>
-  </section>
-  <section class="help-grp${HELP_SEC_OPEN.ver?'':' collapsed'}" data-hgrp="ver">
-    <div class="help-grp-hd" data-htog="ver">
-      <b><span class="help-grp-chev">▾</span> Recent updates &amp; version history <span class="tag">${CHANGES.length}</span></b>
-      <span class="mut" style="font-size:12px">Showing ${pageStart+1}–${Math.min(pageEnd,CHANGES.length)} of ${CHANGES.length}</span>
-    </div>
-    <div class="help-grp-body">
-      <div class="help-list" id="help-ver-list">${CHANGES.map((c,i)=>verCard(c,i,i<pageStart||i>=pageEnd)).join('')}</div>
+  const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
+  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===pageStart?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
+  const find=(what,label)=>`<input id="help-q" class="help-q" type="search" placeholder="${what}" aria-label="${label}" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p>`;
+  const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
+    ?`${find('Search the guide','Search the guide')}<div class="help-list">${helpGuide(isAdm).map(([icon,title,steps,admin],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${ic(icon)}</span>${esc(title)}${admin?' <span class="help-new">Admin</span>':''}</summary><ul>${steps.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}</div>`
+    :`${find('Search every version','Search what is new')}<div class="help-list" id="help-ver-list">${CHANGES.map((c,i)=>verCard(c,i,i<pageStart||i>=pageEnd)).join('')}</div>
       <div class="help-pager" id="help-ver-pager">
-        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE-1}" ${HELP_VER_PAGE<=0?'disabled':''} style="min-height:30px;padding:3px 11px;font-size:12px">‹ Prev 5</button>
-        <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:center">${Array.from({length:totalPages},(_,p)=>`<button type="button" class="chip${p===HELP_VER_PAGE?' on':''}" data-hvp="${p}" style="min-height:30px;min-width:30px;padding:2px 8px;font-size:12px">${p+1}</button>`).join('')}</div>
-        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE+1}" ${HELP_VER_PAGE>=totalPages-1?'disabled':''} style="min-height:30px;padding:3px 11px;font-size:12px">Next 5 ›</button>
-      </div>
-    </div>
-  </section>`}`;
+        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE-1}" ${HELP_VER_PAGE<=0?'disabled':''}>Newer</button>
+        <span class="mut">${pageStart+1} to ${Math.min(pageEnd,CHANGES.length)} of ${CHANGES.length}</span>
+        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE+1}" ${HELP_VER_PAGE>=totalPages-1?'disabled':''}>Older</button>
+      </div>`;
+  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER}</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
+  <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
+  ${body}`;
   helpDot();
-  app.querySelectorAll('[data-htog]').forEach(hd=>hd.addEventListener('click',()=>{
-    const k=hd.dataset.htog;HELP_SEC_OPEN[k]=!HELP_SEC_OPEN[k];
-    hd.closest('.help-grp')?.classList.toggle('collapsed',!HELP_SEC_OPEN[k]);
-  }));
   app.querySelectorAll('[data-hvp]').forEach(btn=>btn.addEventListener('click',()=>{
-    HELP_VER_PAGE=Number(btn.dataset.hvp)||0;helpPage();
+    HELP_VER_PAGE=Number(btn.dataset.hvp)||0;helpPage();window.scrollTo(0,0);
   }));
   const hq=document.getElementById('help-q');
   if(hq)hq.addEventListener('input',()=>{
     const q=hq.value.trim().toLowerCase();let n=0;
     const pager=document.getElementById('help-ver-pager');
     if(pager)pager.hidden=!!q;
-    if(q)app.querySelectorAll('.help-grp').forEach(g=>g.classList.remove('collapsed'));
-    else app.querySelectorAll('.help-grp').forEach(g=>g.classList.toggle('collapsed',!HELP_SEC_OPEN[g.dataset.hgrp]));
     app.querySelectorAll('.help-sec').forEach((d,i)=>{
       const isVer=d.classList.contains('help-ver');
       const vIdx=Number(d.dataset.vidx);
@@ -164,7 +139,7 @@ function helpPage(tab){
       const hit=q?d.textContent.toLowerCase().includes(q):inPage;
       d.hidden=!hit;
       if(hit)n++;
-      d.open=q?hit:(i===0);
+      d.open=q?hit:(i===(isVer?pageStart:0));
     });
     document.getElementById('help-none').hidden=n>0;
   });

@@ -135,6 +135,14 @@
   .sem-wkh b{font-size:15px}.sem-wkh small{font-size:13px}.sem-now{background:var(--co);color:var(--coi);border-radius:4px;letter-spacing:0;font-size:12px}.sem-brkpill{border:0;padding:0;font-size:13px}.sem-stat{border:0;padding:0;font-size:13px;font-weight:400;opacity:1}.sem-stat:is(.has-t,.has-p){background:none;color:var(--ink);font-weight:600}
   .sem-wkh .sem-add{width:auto;min-width:28px;height:28px;padding:0 5px;border:0;color:var(--mut);font-size:13px}.sem-wkh .sem-add:hover{background:var(--zone);color:var(--ink)}.sem-wk.brk .sem-add:hover{background:var(--bg)}
   .sem-ev{padding:9px 11px 10px;border:0;border-radius:4px;background:var(--zone)}.sem-ev strong{font-size:15px}.sem-ev .sem-evd{font-size:13px}
+  /* Help: one plain list */
+  .help-list{gap:0;border-top:1px solid var(--line)}.help-list>.help-sec{margin:0;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+  .help-sec>summary{min-height:52px;padding:0 2px;font-size:16px}.help-ic{width:auto!important;height:auto!important;padding:0;border:0;background:none!important;box-shadow:none}.help-ic svg{width:19px;height:19px;display:block;margin:0}
+  .help-sec>ul{margin:0!important;padding:0 8px 18px 50px!important;display:grid;gap:9px;line-height:1.5;max-width:78ch}.help-ver>ul{padding-left:22px!important}.help-pager{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:14px}
+  .help-ver .help-vh::after{margin-left:0!important}.help-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto}.help-tabs .chip{flex:none!important;width:auto!important}
+  /* Settings: the small phone looks like the real bottom bar */
+  .mob-prev-tab.ctr .ic{width:28px;height:28px;margin-top:0;background:none;color:inherit;box-shadow:none}.mob-prev-tab.ctr :is(svg,.svi){width:14px;height:14px}.mob-prev-tab .ic{border-radius:0}.mob-prev-tab.on .ic{background:none;color:var(--ink)}
+  .mob-prev-tab::after{content:attr(title);font-size:8px;line-height:1;margin-top:-4px}.mob-prev-phone{box-shadow:none;border-color:var(--line)}.mob-prev-card{border-radius:6px;background:none}
 }
 @keyframes d2-write{0%,100%{transform:none}25%{transform:translate(3px,-1px) rotate(-7deg)}50%{transform:translate(-2px,1px) rotate(5deg)}75%{transform:translate(4px,0) rotate(-4deg)}}
 

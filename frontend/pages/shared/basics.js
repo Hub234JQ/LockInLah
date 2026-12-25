@@ -83,7 +83,7 @@ const ICONS={
   refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   update:'<path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/>',
   puzzle:'<path d="M19.44 7.85c-.05.32.06.65.29.88l1.57 1.57a2.4 2.4 0 0 1 0 3.4l-1.61 1.62a.98.98 0 0 1-.84.27c-.47-.07-.8-.48-.97-.92a2.5 2.5 0 1 0-3.21 3.21c.44.17.85.5.92.97a.98.98 0 0 1-.27.84l-1.61 1.61a2.4 2.4 0 0 1-3.41 0l-1.57-1.57a1.03 1.03 0 0 0-.87-.29c-.5.08-.84.5-1.02.97a2.5 2.5 0 1 1-3.24-3.24c.47-.18.9-.52.97-1.02a1.03 1.03 0 0 0-.29-.87l-1.57-1.57a2.4 2.4 0 0 1 0-3.41l1.53-1.53c.24-.24.58-.35.92-.3.51.08.88.53 1.07 1.01a2.5 2.5 0 1 0 3.26-3.26c-.48-.2-.93-.56-1.01-1.07-.05-.34.06-.68.3-.92l1.53-1.53a2.4 2.4 0 0 1 3.4 0l1.57 1.57c.23.23.56.34.88.29.49-.07.84-.5 1.02-.97a2.5 2.5 0 1 1 3.24 3.24c-.47.18-.9.53-.97 1.02z"/>',gamepad:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="13.5" r="1" fill="currentColor"/>',
-  clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>',
+  home:'<path d="M4 11.5 12 5l8 6.5M6 10v9h12v-9"/>',clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>',
   trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
   bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
   coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',
@@ -191,8 +191,9 @@ function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.jo
 function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
 let MEDIA_VIEWER=false;
 const canMediaAdmin=()=>(typeof ISADMIN!=='undefined'&&!!ISADMIN)||MEDIA_VIEWER;
-const MOB_START_OPTS=()=>[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
-const MOB_NAV_POOL=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
+const MOB_FIRST=NEW_DESIGN?['overview','Overview','home']:['overview','Project','folder'];
+const MOB_START_OPTS=()=>[MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+const MOB_NAV_POOL=[MOB_FIRST,['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note',NEW_DESIGN?'Notes':'Note','file'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
   const startOpts=MOB_START_OPTS();
@@ -200,9 +201,9 @@ function appearance(){
   const deskSp=draft.deskSp,mobSp=draft.mobSp,mobNavList=draft.nav;
   const dirty=mobIsDirty(draft,saved),isDef=mobIsDefault(draft);
   const effMobSp=mobSp||deskSp;
-  const effMeta=startOpts.find(x=>x[0]===effMobSp)||['overview','Project','folder'];
-  const deskMeta=startOpts.find(x=>x[0]===deskSp)||['overview','Project','folder'];
-  const mobMeta=mobSp?(startOpts.find(x=>x[0]===mobSp)||['overview','Project','folder']):['','Same as desktop','link'];
+  const effMeta=startOpts.find(x=>x[0]===effMobSp)||MOB_FIRST;
+  const deskMeta=startOpts.find(x=>x[0]===deskSp)||MOB_FIRST;
+  const mobMeta=mobSp?(startOpts.find(x=>x[0]===mobSp)||MOB_FIRST):['','Same as desktop','link'];
   const mobNavPool=MOB_NAV_POOL;
   const midIdx=mobNavList.length>=3&&mobNavList.length%2===1?(mobNavList.length-1)>>1:-1;
   const prevBar=mobNavList.map((k,i)=>{
