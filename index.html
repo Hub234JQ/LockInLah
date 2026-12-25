@@ -3537,6 +3537,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .obs-md tr:last-child td{border-bottom:0}
 .obs-md th{background:color-mix(in srgb,var(--co) 10%,var(--zone));font-weight:700;font-size:12.5px;white-space:nowrap}
 .obs-md tr:hover td{background:color-mix(in srgb,var(--co) 4%,transparent)}
+.obs-props{margin:0 0 12px;font-size:13.5px;color:var(--mut)}.obs-props summary{cursor:pointer}.obs-props dl{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr);gap:4px 14px;margin:8px 0 0;padding:0 0 0 14px}.obs-props dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
 .obs-md .obs-bq{margin:0;padding:10px 13px;border-left:3px solid var(--co);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--co) 7%,var(--bg));color:var(--ink);display:grid;gap:4px}
 .obs-md .obs-bq.warn{border-left-color:#f2a654;background:rgba(242,166,84,.08)}
 .obs-md .obs-bq.tip{border-left-color:#4fbf9f;background:rgba(79,191,159,.08)}
@@ -4649,6 +4650,12 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 @keyframes d2-write{0%,100%{transform:none}25%{transform:translate(3px,-1px) rotate(-7deg)}50%{transform:translate(-2px,1px) rotate(5deg)}75%{transform:translate(4px,0) rotate(-4deg)}}
 
 @media(max-width:1000px){:root[data-design=new] .gm-grid.d2-games{grid-template-columns:repeat(3,minmax(0,1fr))}}
+:root[data-design=new]{ /* easy to read in light and dark */
+  .coin-tag,.ptcg-coins{color:light-dark(#8a6100,#f0c850)}
+  .ov-tag{font-size:12px}
+  .tab-badge{background:#c23c25}
+  .ka-tone-ok{color:var(--ok)!important}.ka-tone-warn{color:light-dark(#8a6100,#f0c850)!important}.ka-tone-bad{color:var(--no)!important}
+}
 :root[data-design=new] .tb .btn:not(.alt,.bad){background:#f2f3f5;border-color:#f2f3f5;color:#141414} /* the card battle board is always dark */
 :root[data-design=new] .tb .btn:not(.alt,.bad):disabled{background:rgba(148,163,184,.22);border-color:transparent;color:#b6c2d6;opacity:1}
 @media(max-width:600px){:root[data-design=new]{
@@ -25003,13 +25010,13 @@ function chessPage(){
   const is3d=!is4d&&chViewMode==='3d'&&typeof renderReal3DChess==='function';
   const viewBar=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap">
     <div class="chips" style="gap:6px">
-      <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d" style="min-height:30px;padding:3px 12px;font-size:12px">3D Board</button>
-      <button type="button" class="chip${!is3d&&!is4d?' on':''}" data-ch-vmode="2d" style="min-height:30px;padding:3px 12px;font-size:12px">2D Board</button>
-      <button type="button" class="chip${is4d?' on':''}" data-ch-vmode="4d" style="min-height:30px;padding:3px 12px;font-size:12px">4D Time-Travel</button>
+      <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d" style="min-height:36px;padding:4px 12px;font-size:13px">3D Board</button>
+      <button type="button" class="chip${!is3d&&!is4d?' on':''}" data-ch-vmode="2d" style="min-height:36px;padding:4px 12px;font-size:13px">2D Board</button>
+      <button type="button" class="chip${is4d?' on':''}" data-ch-vmode="4d" style="min-height:36px;padding:4px 12px;font-size:13px">4D Time-Travel</button>
     </div>
   </div>`;
   const board=is3d
-    ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas><span class="mut" style="position:absolute;bottom:8px;left:10px;font-size:11px;pointer-events:none;background:color-mix(in srgb,var(--bg) 70%,transparent);padding:2px 8px;border-radius:999px">Tap to move · drag to orbit</span><div style="position:absolute;bottom:6px;right:8px;display:flex;gap:4px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--zone) 85%,var(--bg));border:1px solid var(--line)"><button type="button" class="chip" data-ch-cam="def" style="min-height:24px;padding:1px 8px;font-size:11px">Default</button><button type="button" class="chip" data-ch-cam="top" style="min-height:24px;padding:1px 8px;font-size:11px">Top</button><button type="button" class="chip" data-ch-cam="side" style="min-height:24px;padding:1px 8px;font-size:11px">Side</button></div></div>`
+    ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas><span class="mut" style="position:absolute;bottom:8px;left:10px;font-size:11px;pointer-events:none;background:color-mix(in srgb,var(--bg) 70%,transparent);padding:2px 8px;border-radius:999px">Tap to move · drag to orbit</span><div style="position:absolute;bottom:6px;right:8px;display:flex;gap:4px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--zone) 85%,var(--bg));border:1px solid var(--line)"><button type="button" class="chip" data-ch-cam="def" style="min-height:34px;padding:1px 8px;font-size:11px">Default</button><button type="button" class="chip" data-ch-cam="top" style="min-height:34px;padding:1px 8px;font-size:11px">Top</button><button type="button" class="chip" data-ch-cam="side" style="min-height:34px;padding:1px 8px;font-size:11px">Side</button></div></div>`
     :`${viewBar}<div class="ch-board${st.glow&&!st.glowed?' won':''}${th[4]?' fx-'+th[4]:''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]};${th[3]||''}">${sq.join('')}${chMarks(st.marks||[],flip)}</div>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>♟️ Chess</h2></div></div>
     ${is4d?`${viewBar}<div id="ch-4d-host" style="max-width:1040px;margin:0 auto"></div>`:`<section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
@@ -29011,7 +29018,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=447; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=448; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -32683,6 +32690,19 @@ function obsMd(raw){
   const isTableSep=l=>/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(l);
   const splitRow=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
   const blocks=[];
+  /* The lines between --- at the very top are the note's details (tags, dates). They fold into one line; change them in the editor. */
+  if(/^---\s*$/.test(lines[0]||'')){
+    const end=lines.findIndex((l,k)=>k>0&&/^(?:---|\.\.\.)\s*$/.test(l)),head=end>0?lines.slice(1,end):[],rows=[];
+    if(end>0&&end<200&&head.every(l=>!l.trim()||/^\s*#/.test(l)||/^[^\s:][^:]*:(?:\s|$)/.test(l)||/^\s+\S|^- /.test(l))){
+      for(const l of head){
+        const m=/^([^\s:#][^:]*):\s*(.*)$/.exec(l);
+        if(m)rows.push([m[1],m[2].replace(/^\[(.*)\]$/,'$1').replace(/^(["'])(.*)\1$/,'$2')]);
+        else if(l.trim()&&!/^\s*#/.test(l)&&rows.length){const r=rows[rows.length-1];r[1]+=(r[1]?', ':'')+l.trim().replace(/^-\s+/,'')}
+      }
+      if(rows.length)blocks.push({type:'html',html:`<details class="obs-props"><summary>Note details</summary><dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v?obsMdInline(v):'-'}</dd>`).join('')}</dl></details>`});
+      i=end+1;
+    }
+  }
   while(i<lines.length){
     const l=lines[i];
     if(!l.trim()){i++;continue}
@@ -35012,8 +35032,8 @@ function projects(){
   }
   if(!(NPFORM||tgt||MAN)){
     const lfSubHTML=LF.projPanel?`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${LF.projSubs.length?`Choose folders from ${esc(LF.projName||'linked folder')} (${LF.projSubs.length})`:`${esc(LF.projName||'This folder')} has no folders inside`}</b><div class="row" style="gap:6px">${LF.projSubs.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-create-projs">Create selected</button>':''}<button type="button" class="chip" data-a="lf-proj-close">Close</button></div></div>${LF.projSubs.length?`<div class="lf-checklist">${LF.projSubs.map(s=>{const has=PROJS.some(p=>p.name.toLowerCase()===s.name.toLowerCase())||(s.name.toUpperCase()==='AML'&&AMLON);return `<label class="lf-chk"><input type="checkbox" data-lf-sub="${esc(s.name)}"${has?'':' checked'}><span title="${esc(s.name)}">${esc(s.name)}</span><small>${has?'exists':'new'}</small></label>`}).join('')}</div>`:`<p class="mut" style="margin:0;font-size:12.5px">Each folder inside becomes one project. Pick the folder one level up, or use this folder as a single project.</p>${LF.projDir?`<div><button type="button" class="btn alt" style="min-height:34px;padding:4px 12px;font-size:12.5px" data-a="lf-one-proj">Make one project from “${esc(LF.projName)}”</button></div>`:''}`}</div>`:'';
-    h=`<div class="top"><h2 style="margin:0">📁 ${esc(uiLbl('project'))}</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn ov-hico" data-a="npnew" title="New project" aria-label="New project">＋</button></div></div><input type="file" id="lf-proj-fallback" webkitdirectory multiple hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG||LF.msg)}</p><div class="gap"></div>
-    ${onTablet()?'':`<div class="lf-bar"><div class="lf-bar-info"><b>${LF.projName?`Linked Project folder: ${esc(LF.projName)}`:'Project folder'}</b>${lfDefault(LF_DEF_PROJ_PATH,'lf-copy-proj').tx||(LF.projName?'':'<span class="lf-path">Pick a folder with one subfolder for each module.</span>')}</div><div class="lf-bar-acts">${lfDefault(LF_DEF_PROJ_PATH,'lf-copy-proj').bt}${LF.projName?`<button type="button" class="chip ov-ic" data-a="lf-reopen-projs" title="Sync project subfolders" aria-label="Sync project subfolders">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-pick-projs" title="${LF.projName?'Change Project folder':'Link Project folder'}" aria-label="${LF.projName?'Change Project folder':'Link Project folder'}">${ic('folder')}</button></div></div>`}
+    h=`<div class="top"><button class="backbtn" data-a="overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 style="margin:0">${rvOn()?'Projects':'📁 '+esc(uiLbl('project'))}</h2><div class="row" style="margin-left:auto"><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn ov-hico" data-a="npnew" title="New project" aria-label="New project">＋</button></div></div><input type="file" id="lf-proj-fallback" webkitdirectory multiple hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG||LF.msg)}</p><div class="gap"></div>
+    ${onTablet()?'':`<div class="lf-bar"><div class="lf-bar-info"><b>${LF.projName?`Linked Project folder: ${esc(LF.projName)}`:'Project folder'}</b>${lfDefault(LF_DEF_PROJ_PATH,'lf-copy-proj').tx||(LF.projName?'':'<span class="mut" style="font-size:13px">Pick a folder with one subfolder for each module.</span>')}</div><div class="lf-bar-acts">${lfDefault(LF_DEF_PROJ_PATH,'lf-copy-proj').bt}${LF.projName?`<button type="button" class="chip ov-ic" data-a="lf-reopen-projs" title="Sync project subfolders" aria-label="Sync project subfolders">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-pick-projs" title="${LF.projName?'Change Project folder':'Link Project folder'}" aria-label="${LF.projName?'Change Project folder':'Link Project folder'}">${ic('folder')}</button></div></div>`}
     ${lfSubHTML}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px"><h2 style="font-size:22px;margin:0">My projects</h2><button type="button" class="chip ov-ic" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button></div><div class="pj-grid">`;LF.msg='';
     const orderedCards=ovSortProjects([...(AMLON?[{id:'aml',name:AML_NAME(),custom:false}]:[]),...PROJS.map(p=>({id:p.id,name:p.name,custom:true}))]);
     orderedCards.forEach(c=>{h+=card(c.id,c.name,c.custom)});
@@ -40376,6 +40396,7 @@ const CHANGES=[
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
     'Search finds every page by its menu name, and can pass your question to Revi',
+    'Files: the details at the top of a note (tags, dates) fold into one line',
     'Sudoku keeps your puzzle when you close the page, and the clock waits for you',
     'Pocket TCG packs show up on your first visit',
     'The guitar tuner turns the microphone off when you leave the page',
@@ -45483,7 +45504,7 @@ function notePage(){
   </div>
   ${NT_PAGE.showHistory?'':`<form class="nt-add" id="np-form" style="margin-bottom:14px;background:var(--zone)">
     <div class="nt-add-row">
-      <input id="np-text" type="text" maxlength="160" value="${esc(NT_PAGE.draftText||'')}" placeholder="${NT_PAGE.noDate?'Add a note…':'Add a note for '+(sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel))+'…'}" required>
+      <input id="np-text" type="text" aria-label="New note" maxlength="160" value="${esc(NT_PAGE.draftText||'')}" placeholder="${NT_PAGE.noDate?'Add a note…':'Add a note for '+(sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel))+'…'}" required>
       <button type="submit" class="btn" style="min-height:38px;padding:0 16px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
     </div>
     ${NT_PAGE.showDesc?`<div class="nt-detail-field"><textarea id="np-desc" class="nt-det-ta" aria-label="Details" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(NT_PAGE.draftDesc||'')}</textarea></div>`:''}
@@ -47252,7 +47273,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/poke-tcg.js?v=31" defer></script>
 <script src="./frontend/js/chess-4d.js?v=3" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=36" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=37" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=17" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
 <script src="./frontend/js/cam-kit.js?v=1" defer></script>

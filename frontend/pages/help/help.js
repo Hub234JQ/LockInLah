@@ -10,6 +10,7 @@ const CHANGES=[
     'K Sing: full screen shows the video with big lyrics',
     'The site opens faster, mostly on phones',
     'Search finds every page by its menu name, and can pass your question to Revi',
+    'Files: the details at the top of a note (tags, dates) fold into one line',
     'Sudoku keeps your puzzle when you close the page, and the clock waits for you',
     'Pocket TCG packs show up on your first visit',
     'The guitar tuner turns the microphone off when you leave the page',

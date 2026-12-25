@@ -147,6 +147,12 @@
 @keyframes d2-write{0%,100%{transform:none}25%{transform:translate(3px,-1px) rotate(-7deg)}50%{transform:translate(-2px,1px) rotate(5deg)}75%{transform:translate(4px,0) rotate(-4deg)}}
 
 @media(max-width:1000px){:root[data-design=new] .gm-grid.d2-games{grid-template-columns:repeat(3,minmax(0,1fr))}}
+:root[data-design=new]{ /* easy to read in light and dark */
+  .coin-tag,.ptcg-coins{color:light-dark(#8a6100,#f0c850)}
+  .ov-tag{font-size:12px}
+  .tab-badge{background:#c23c25}
+  .ka-tone-ok{color:var(--ok)!important}.ka-tone-warn{color:light-dark(#8a6100,#f0c850)!important}.ka-tone-bad{color:var(--no)!important}
+}
 :root[data-design=new] .tb .btn:not(.alt,.bad){background:#f2f3f5;border-color:#f2f3f5;color:#141414} /* the card battle board is always dark */
 :root[data-design=new] .tb .btn:not(.alt,.bad):disabled{background:rgba(148,163,184,.22);border-color:transparent;color:#b6c2d6;opacity:1}
 @media(max-width:600px){:root[data-design=new]{

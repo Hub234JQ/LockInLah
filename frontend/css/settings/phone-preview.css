@@ -108,6 +108,7 @@
 .obs-md tr:last-child td{border-bottom:0}
 .obs-md th{background:color-mix(in srgb,var(--co) 10%,var(--zone));font-weight:700;font-size:12.5px;white-space:nowrap}
 .obs-md tr:hover td{background:color-mix(in srgb,var(--co) 4%,transparent)}
+.obs-props{margin:0 0 12px;font-size:13.5px;color:var(--mut)}.obs-props summary{cursor:pointer}.obs-props dl{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr);gap:4px 14px;margin:8px 0 0;padding:0 0 0 14px}.obs-props dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
 .obs-md .obs-bq{margin:0;padding:10px 13px;border-left:3px solid var(--co);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--co) 7%,var(--bg));color:var(--ink);display:grid;gap:4px}
 .obs-md .obs-bq.warn{border-left-color:#f2a654;background:rgba(242,166,84,.08)}
 .obs-md .obs-bq.tip{border-left-color:#4fbf9f;background:rgba(79,191,159,.08)}

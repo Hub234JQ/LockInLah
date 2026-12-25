@@ -213,6 +213,19 @@ function obsMd(raw){
   const isTableSep=l=>/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(l);
   const splitRow=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
   const blocks=[];
+  /* The lines between --- at the very top are the note's details (tags, dates). They fold into one line; change them in the editor. */
+  if(/^---\s*$/.test(lines[0]||'')){
+    const end=lines.findIndex((l,k)=>k>0&&/^(?:---|\.\.\.)\s*$/.test(l)),head=end>0?lines.slice(1,end):[],rows=[];
+    if(end>0&&end<200&&head.every(l=>!l.trim()||/^\s*#/.test(l)||/^[^\s:][^:]*:(?:\s|$)/.test(l)||/^\s+\S|^- /.test(l))){
+      for(const l of head){
+        const m=/^([^\s:#][^:]*):\s*(.*)$/.exec(l);
+        if(m)rows.push([m[1],m[2].replace(/^\[(.*)\]$/,'$1').replace(/^(["'])(.*)\1$/,'$2')]);
+        else if(l.trim()&&!/^\s*#/.test(l)&&rows.length){const r=rows[rows.length-1];r[1]+=(r[1]?', ':'')+l.trim().replace(/^-\s+/,'')}
+      }
+      if(rows.length)blocks.push({type:'html',html:`<details class="obs-props"><summary>Note details</summary><dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v?obsMdInline(v):'-'}</dd>`).join('')}</dl></details>`});
+      i=end+1;
+    }
+  }
   while(i<lines.length){
     const l=lines[i];
     if(!l.trim()){i++;continue}

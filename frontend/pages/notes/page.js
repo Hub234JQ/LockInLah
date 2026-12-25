@@ -38,7 +38,7 @@ function notePage(){
   </div>
   ${NT_PAGE.showHistory?'':`<form class="nt-add" id="np-form" style="margin-bottom:14px;background:var(--zone)">
     <div class="nt-add-row">
-      <input id="np-text" type="text" maxlength="160" value="${esc(NT_PAGE.draftText||'')}" placeholder="${NT_PAGE.noDate?'Add a note…':'Add a note for '+(sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel))+'…'}" required>
+      <input id="np-text" type="text" aria-label="New note" maxlength="160" value="${esc(NT_PAGE.draftText||'')}" placeholder="${NT_PAGE.noDate?'Add a note…':'Add a note for '+(sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel))+'…'}" required>
       <button type="submit" class="btn" style="min-height:38px;padding:0 16px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
     </div>
     ${NT_PAGE.showDesc?`<div class="nt-detail-field"><textarea id="np-desc" class="nt-det-ta" aria-label="Details" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(NT_PAGE.draftDesc||'')}</textarea></div>`:''}

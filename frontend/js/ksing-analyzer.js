@@ -943,7 +943,7 @@
                 <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                   <div>
                     <b style="font-size:14px">${esc(sc.label)}</b>
-                    <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span></div>
+                    <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span class="ka-tone-warn" style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span class="ka-tone-bad" style="color:#f87171">✕ ${sc.fail} Issues</span></div>
                   </div>
                   <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
                     ${(sc.fail + sc.warn) > 0
@@ -986,9 +986,9 @@
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px">
           <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Checked</div><b style="font-size:17px">${checked}/${list.length}</b></div>
-          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#22c55e 40%,var(--line))"><div class="mut" style="font-size:11px">✓ Ready</div><b style="font-size:17px;color:#4ade80">${counts.ready}</b></div>
-          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#fbbf24 40%,var(--line))"><div class="mut" style="font-size:11px">⚠ Partial</div><b style="font-size:17px;color:#fbbf24">${counts.warn}</b></div>
-          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#ef4444 40%,var(--line))"><div class="mut" style="font-size:11px">✕ Issues</div><b style="font-size:17px;color:#f87171">${counts.fail}</b></div>
+          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#22c55e 40%,var(--line))"><div class="mut" style="font-size:11px">✓ Ready</div><b class="ka-tone-ok" style="font-size:17px;color:#4ade80">${counts.ready}</b></div>
+          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#fbbf24 40%,var(--line))"><div class="mut" style="font-size:11px">⚠ Partial</div><b class="ka-tone-warn" style="font-size:17px;color:#fbbf24">${counts.warn}</b></div>
+          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#ef4444 40%,var(--line))"><div class="mut" style="font-size:11px">✕ Issues</div><b class="ka-tone-bad" style="font-size:17px;color:#f87171">${counts.fail}</b></div>
           <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Playable</div><b style="font-size:17px">${checked ? passRate + '%' : '—'}</b></div>
         </div>
 
