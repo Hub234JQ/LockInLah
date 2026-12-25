@@ -86,9 +86,21 @@ async function playYouTube(track){
   if(!MUSICOPEN)await openMusic();
   if(!MUSICOPEN||music.id!==track.id)return;
   const existing=youtube.session;
-  if(existing){existing.shouldPlay=true;if(existing.ready)existing.player.playVideo();return}
+  if(existing){existing.shouldPlay=true;if(existing.ready){existing.player.playVideo();existing.advert()}return}
   const resumeAt=savedMusicPos(track);
   const session={id:track.id,player:null,ready:false,shouldPlay:true,state:-1,timer:null,clock:null,resumeAt};
+  /* YouTube says "not started" while an advert plays. The time still moves, so Pause must work and Skip must be pressable */
+  session.advert=()=>{
+    clearInterval(session.clock);let at=session.player.getCurrentTime?.()||0;
+    session.clock=setInterval(()=>{
+      const t=session.player.getCurrentTime?.()||0;
+      if(youtube.session!==session){clearInterval(session.clock);return}
+      if(session.player.getPlayerState?.()!==-1||t<=at+.2)return;
+      clearInterval(session.clock);session.state=1;
+      if(!MUSICOPEN){pauseMusic();return}
+      musicVideoBox().classList.add('advert');music.message='An advert is playing. Press Skip on the video when it shows.';updateMusicControls();
+    },350);
+  };
   youtube.session=session;music.message='Loading YouTube…';updateMusicControls();
   const fail=message=>{
     if(youtube.session!==session)return;
@@ -116,7 +128,8 @@ async function playYouTube(track){
       onStateChange:e=>{
         if(youtube.session!==session)return;
         session.state=e.data;
-        clearInterval(session.clock);
+        clearInterval(session.clock);musicVideoBox().classList.remove('advert');
+        if(session.state===-1&&session.shouldPlay)session.advert();
         if(session.state===1){
           if(!MUSICOPEN){pauseMusic();return}
           const title=e.target.getVideoData?.()?.title;

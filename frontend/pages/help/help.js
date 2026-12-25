@@ -262,7 +262,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:482,d:'2026-12-26',items:[
+  {n:489,d:'2026-12-26',items:[
     ['new','brain','Revi remembers you','Say “remember that my exam is on Friday”. It is still there next week','Revi → the ring at the top','Revi','ask'],
     ['new','phone','Your laptop’s AI on your phone','LM Studio on the laptop answers on the phone, while the laptop is on','Settings → AI → LM Studio → Use on my phone','Settings — AI','ai'],
     ['new','star','Pocket TCG: pick your luck','Lucky and Super lucky packs cost more coins and give good cards more often','Pocket TCG → open a pack','Pocket TCG','tcg'],
@@ -277,6 +277,10 @@ const WHATS_NEW=[
     ['better','user','Profile','Four big numbers. On a laptop, Settings and Help are beside your name in the menu','Profile in the menu','Profile','profile'],
     ['better','palette','Settings → Look','Each look is a picture, and the round button shows your shortcuts as you move them','Settings → Look','Settings — Look','look'],
     ['better','help','Help','Clips play only when you press them, and this list says what changed','Help → What’s new','','' ],
+    ['better','book','AI Story','Read and change the draft before it is drawn, and pick how each panel looks','Games → AI Story','AI Story','aistory'],
+    ['better','phone','Study on a phone','The bar at the bottom shows only Overview, Quiz and Timetable','Study','',''],
+    ['fixed','music','Music','Every song plays when you press it. The video no longer covers the search, and K Sing is a tab','Round button → Music','',''],
+    ['fixed','image','Close the menu and the page fills the space','Every page moves to the middle and gets wider','The button at the top of the menu','',''],
     ['fixed','chat','Chats stay after a refresh','The small chat, the Revi page and the talking page all open where you left them','Revi','Revi','revi'],
     ['fixed','mic','Hi Revi','It listens again, after you allow the microphone once','Revi → Voice','Revi',''],
     ['fixed','coin','No grey box behind round buttons','Pointing at a shortcut only changes its own circle','Round button','','circle']

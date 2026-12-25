@@ -111,6 +111,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
 .musicpanel #music-body{padding:10px}
 /* Video plays INSIDE the cover box (image-1 layout). The iframe fills it; YouTube's UI is hidden. */
+#music-video.advert iframe{pointer-events:auto!important}
 /* !important: the page's own space for the menu must not push the video out of its window */
 #music-panel #music-video.in-cover:not([hidden]){display:block;margin:0 0 10px!important;padding:0!important;width:100%;max-width:none}
 #music-panel #music-video.in-cover iframe{display:block;width:100%;min-width:0;min-height:0;max-height:none;height:auto;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;pointer-events:none}

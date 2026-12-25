@@ -1223,6 +1223,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
 .musicpanel #music-body{padding:10px}
 /* Video plays INSIDE the cover box (image-1 layout). The iframe fills it; YouTube's UI is hidden. */
+#music-video.advert iframe{pointer-events:auto!important}
 /* !important: the page's own space for the menu must not push the video out of its window */
 #music-panel #music-video.in-cover:not([hidden]){display:block;margin:0 0 10px!important;padding:0!important;width:100%;max-width:none}
 #music-panel #music-video.in-cover iframe{display:block;width:100%;min-width:0;min-height:0;max-height:none;height:auto;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;pointer-events:none}
@@ -38944,9 +38945,21 @@ async function playYouTube(track){
   if(!MUSICOPEN)await openMusic();
   if(!MUSICOPEN||music.id!==track.id)return;
   const existing=youtube.session;
-  if(existing){existing.shouldPlay=true;if(existing.ready)existing.player.playVideo();return}
+  if(existing){existing.shouldPlay=true;if(existing.ready){existing.player.playVideo();existing.advert()}return}
   const resumeAt=savedMusicPos(track);
   const session={id:track.id,player:null,ready:false,shouldPlay:true,state:-1,timer:null,clock:null,resumeAt};
+  /* YouTube says "not started" while an advert plays. The time still moves, so Pause must work and Skip must be pressable */
+  session.advert=()=>{
+    clearInterval(session.clock);let at=session.player.getCurrentTime?.()||0;
+    session.clock=setInterval(()=>{
+      const t=session.player.getCurrentTime?.()||0;
+      if(youtube.session!==session){clearInterval(session.clock);return}
+      if(session.player.getPlayerState?.()!==-1||t<=at+.2)return;
+      clearInterval(session.clock);session.state=1;
+      if(!MUSICOPEN){pauseMusic();return}
+      musicVideoBox().classList.add('advert');music.message='An advert is playing. Press Skip on the video when it shows.';updateMusicControls();
+    },350);
+  };
   youtube.session=session;music.message='Loading YouTube…';updateMusicControls();
   const fail=message=>{
     if(youtube.session!==session)return;
@@ -38974,7 +38987,8 @@ async function playYouTube(track){
       onStateChange:e=>{
         if(youtube.session!==session)return;
         session.state=e.data;
-        clearInterval(session.clock);
+        clearInterval(session.clock);musicVideoBox().classList.remove('advert');
+        if(session.state===-1&&session.shouldPlay)session.advert();
         if(session.state===1){
           if(!MUSICOPEN){pauseMusic();return}
           const title=e.target.getVideoData?.()?.title;
@@ -43717,7 +43731,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:482,d:'2026-12-26',items:[
+  {n:489,d:'2026-12-26',items:[
     ['new','brain','Revi remembers you','Say “remember that my exam is on Friday”. It is still there next week','Revi → the ring at the top','Revi','ask'],
     ['new','phone','Your laptop’s AI on your phone','LM Studio on the laptop answers on the phone, while the laptop is on','Settings → AI → LM Studio → Use on my phone','Settings — AI','ai'],
     ['new','star','Pocket TCG: pick your luck','Lucky and Super lucky packs cost more coins and give good cards more often','Pocket TCG → open a pack','Pocket TCG','tcg'],
@@ -43732,6 +43746,10 @@ const WHATS_NEW=[
     ['better','user','Profile','Four big numbers. On a laptop, Settings and Help are beside your name in the menu','Profile in the menu','Profile','profile'],
     ['better','palette','Settings → Look','Each look is a picture, and the round button shows your shortcuts as you move them','Settings → Look','Settings — Look','look'],
     ['better','help','Help','Clips play only when you press them, and this list says what changed','Help → What’s new','','' ],
+    ['better','book','AI Story','Read and change the draft before it is drawn, and pick how each panel looks','Games → AI Story','AI Story','aistory'],
+    ['better','phone','Study on a phone','The bar at the bottom shows only Overview, Quiz and Timetable','Study','',''],
+    ['fixed','music','Music','Every song plays when you press it. The video no longer covers the search, and K Sing is a tab','Round button → Music','',''],
+    ['fixed','image','Close the menu and the page fills the space','Every page moves to the middle and gets wider','The button at the top of the menu','',''],
     ['fixed','chat','Chats stay after a refresh','The small chat, the Revi page and the talking page all open where you left them','Revi','Revi','revi'],
     ['fixed','mic','Hi Revi','It listens again, after you allow the microphone once','Revi → Voice','Revi',''],
     ['fixed','coin','No grey box behind round buttons','Pointing at a shortcut only changes its own circle','Round button','','circle']
