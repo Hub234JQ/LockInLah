@@ -73,7 +73,7 @@
   }
   async function news(q) {
     const list = await window.sgNews?.get?.() || [], w = core(q).filter(x => !['singapore', 'happen', 'happening', 'news', 'latest', 'today', 'new'].includes(x) && !WEAK.has(x));
-    return list.map(x => ({ n: w.filter(k => words(x.t + ' ' + (x.s || '')).includes(k)).length, x })).filter(x => !w.length || x.n).sort((a, b) => b.n - a.n).slice(0, 6).map(({ x }) => ({ t: x.t, u: x.u, s: x.from || site(x.u), x: x.s || '', k: 'news', at: x.at || 0 }));
+    return list.map(x => ({ n: w.filter(k => words(x.t + ' ' + (x.s || '')).includes(k)).length, x })).filter(x => !w.length || x.n >= (w.length > 2 ? 2 : 1)).sort((a, b) => b.n - a.n).slice(0, 6).map(({ x }) => ({ t: x.t, u: x.u, s: x.from || site(x.u), x: x.s || '', k: 'news', at: x.at || 0 }));
   }
   /* the student's own notes: every file is cut into pieces and the best pieces win */
   function notes(q, files) {

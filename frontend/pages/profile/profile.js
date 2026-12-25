@@ -70,7 +70,7 @@ function profile(){
     <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     <div class="pf-stats">
       <div class="pf-stat"><b>${modules.length}</b><span>Projects</span></div>
-      <div class="pf-stat"><b>${acc}</b><span>Quiz accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
+      <div class="pf-stat"><b>${acc}</b><span>Accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
       <div class="pf-stat pf-stat-anime"><b>${anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–'}</b><span>Anime accuracy${anime?.tried?` · ${anime.correct} of ${anime.tried}`:''}</span></div>
     </div>
     <div class="pf-links">

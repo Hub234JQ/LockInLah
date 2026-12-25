@@ -4,6 +4,7 @@ const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     ['Revi now searches the web first and answers with numbered sources. Tap a number to see where it comes from, then ask a follow-up','ask'],
     'Revi: pick where it looks (web, my notes, papers, forums, news), press Deep for a longer answer, and find old questions in Library. The talking page is under Voice',
+    ['K Sing: new songs today show in about 3 seconds, and the Revi button no longer covers the words on a phone','ksing'],
     ['Friends: the chat fits a phone with the message box always in view, links can be tapped, and a message that fails to send is kept. Search now works','friends'],
     ['Profile is one simple list: Friends, Leaderboard, Settings, Help and Sign out','profile'],
     ['Chess: clearer pieces, a game that is not finished stays when you leave or reload, and more kinds of draw','chess'],

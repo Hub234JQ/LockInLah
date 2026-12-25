@@ -168,7 +168,7 @@ async function chOnlineCreate(invite,inviteName){
   chNew('online',CH?.level||2);const st=CH;
   const id=chGameId(),fs=SY.fs;
   try{await fs.setDoc(chRef(id),{w:SY.user.uid,b:'',wName:myNick(),bName:'',invite:invite||'',board:st.b.map(x=>x||''),turn:'w',castle:st.castle,ep:-1,last:null,moves:0,status:'waiting',result:'',expiresAt:fs.Timestamp.fromMillis(Date.now()+24*3600000)})}
-  catch(e){tellUser('No game yet',e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':'Could not create the game ('+(e?.code||'error')+'). Try again.');return}
+  catch(e){tellUser('No game yet',e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':frOops('Could not create the game',e));return}
   if(CH!==st)return;
   if(invite){frRememberOpen({id,game:'chess',uid:invite,name:inviteName});void frSendInvite(invite,'chess',chLink(id))}
   chOnlineListen(id,'w',inviteName||'');VIEW='chess';chessPage();window.scrollTo(0,0);
@@ -186,7 +186,7 @@ async function chOnlineJoin(id,name){
     chNew('online');chOnlineListen(id,'b');VIEW='chess';chessPage();window.scrollTo(0,0);
   }catch(e){
     if(e?.msg)chForgetRoom();
-    const m=e?.msg||'Could not join ('+(e?.code||'error')+').';
+    const m=e?.msg||frOops('Could not join',e);
     if(GUEST||VIEW==='gate'){CHG.status=m;CHG.busy=false;return gate()}
     tellUser('Could not join',m);if(VIEW==='home'&&!app.querySelector('.dashboard-head'))home();
   }
@@ -341,7 +341,7 @@ async function chGuestJoin(){
   if(CHG.name.length<2){CHG.status='Enter a nickname of at least two letters.';return chGuestPage()}
   CHG.busy=true;CHG.status='Connecting…';chGuestPage();
   try{await syncLoad();if(!SY.user){const c=await SY.au.signInAnonymously(SY.auth);SY.user=c.user}}
-  catch(e){CHG.busy=false;CHG.status='Could not connect ('+(e?.code||'error')+').';return chGuestPage()}
+  catch(e){CHG.busy=false;CHG.status=frOops('Could not connect',e);return chGuestPage()}
   if(PENDING_TCG){
     const id=PENDING_TCG;GUEST=true;PENDING_TCG=null;
     try{await window.tcgOnlineJoin(id,CHG.name);CHG.status=''}

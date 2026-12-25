@@ -40,7 +40,8 @@ async function kkFullSongs(songs,search){
   for(let i=0;i<songs.length&&found.length<10;i+=5){
     const checked=await Promise.all(songs.slice(i,i+5).map(async song=>{
       if(search.failed>3)return song;
-      try{const video=await kkFindRecording(song);return video&&{...song,youtube:video.id,dur:video.duration}}
+      try{const known=search.known||=new Map();if(!known.has(song.key))known.set(song.key,kkFindRecording(song)); // each song is looked up once
+        const video=await known.get(song.key);return video&&{...song,youtube:video.id,dur:video.duration}}
       catch{search.failed++;return song}
     }));
     found.push(...checked.filter(Boolean));
@@ -56,17 +57,19 @@ async function kkLoadShelves(){
   const names=Object.keys(KK_CHARTS),results=await Promise.allSettled(names.map(name=>kkChart(KK_CHARTS[name][1],KK_CHARTS[name][2])));
   const charts=Object.fromEntries(names.map((name,i)=>[name,results[i].value||[]]).filter(([,list])=>list.length));
   if(!Object.keys(charts).length){KK_SHELF.state='failed';return kkPaintShelves()}
-  const data={},pool=[],search={failed:0};
+  const data={},search={failed:0};
   Object.assign(KK_SHELF,{day,data});
+  /* today's ten first: five new songs from each chart are enough for them. Sorted, so the mix is the same on every visit. */
+  const daily=Promise.all(Object.keys(charts).map(async name=>[name,await kkFullSongs(kkDailyPick(charts[name],day,new Set(charts[name].slice(0,15).map(song=>song.key))).slice(0,5),search)])).then(list=>{
+    data.daily=kkDailyPick(list.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),day,new Set()).slice(0,10).map(kkSlimTrack);kkPaintShelves();
+  });
   await Promise.all(Object.keys(charts).map(async name=>{
     const top=await kkFullSongs(charts[name],search);
     data[name]=top.map(kkSlimTrack);kkPaintShelves();
     const fresh=await kkFullSongs(kkDailyPick(charts[name],day,new Set(top.map(song=>song.key))),search);
-    data['new-'+name]=fresh.map(kkSlimTrack);pool.push([name,fresh]);kkPaintShelves();
+    data['new-'+name]=fresh.map(kkSlimTrack);kkPaintShelves();
   }));
-  // Charts finish in any order; sort them so the day's mix is the same on every visit.
-  const mixed=pool.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),shown=new Set(Object.keys(charts).flatMap(name=>data[name].map(song=>song.key)));
-  data.daily=kkDailyPick(mixed,day,shown).slice(0,10).map(kkSlimTrack);
+  await daily;
   KK_SHELF.state='';
   if(!search.failed&&results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:5,day,data});
   kkPaintShelves();

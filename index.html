@@ -3505,7 +3505,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-tile-play:hover img,.kk-list-play:hover img{filter:brightness(.72)}.kk-tile-play:hover .kk-playmark,.kk-tile.on .kk-playmark{background:var(--co);color:var(--coi)}
 .kk-tile-add{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.68);color:#fff;font-size:16px;cursor:pointer;display:grid;place-items:center}.kk-tile-add svg{margin:0;display:block}.kk-tile-add[aria-pressed=true]{background:var(--co);color:var(--coi)}.kk-tile-add:focus-visible{outline:2px solid var(--co);outline-offset:2px}
 .kk-tile-text{padding-top:9px}.kk-tile-text b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}.kk-tile-text small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px;font-size:12.5px;line-height:1.35;color:var(--mut)}.kk-tile-text small.kk-ready{color:var(--ok)}.kk-tile-text:hover b{text-decoration:underline}.kk-tile .kk-tag{display:inline-block;font-size:10px;min-width:0;padding:1px 5px}
-.kk-wait .kk-art{animation:km-pulse 1.4s ease-in-out infinite}
+.kk-wait .kk-art{background:color-mix(in srgb,var(--ink) 9%,transparent);animation:km-pulse 1.4s ease-in-out infinite}
 .kk-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}.kk-list li{display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px}.kk-list li:hover{background:var(--zone)}.kk-list-play{display:flex;align-items:center;gap:14px;flex:1;min-width:0}.kk-list .kk-art{flex:none;width:56px}.kk-list .kk-playmark{margin:0;width:auto;height:auto;border-radius:0;opacity:0}.kk-list-play:hover .kk-playmark,.kk-list-play:focus-visible .kk-playmark{opacity:1;background:rgba(0,0,0,.5);color:#fff}
 .kk-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center}.kk-x:hover{color:var(--no);background:var(--bg)}
 @media(max-width:600px){.kk-tile{flex-basis:138px}.kk-tiles{gap:12px}.kk-tiles.kk-wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.kk-shelf-head h3{font-size:18px}}
@@ -3517,6 +3517,9 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-warmup-notes{display:flex;gap:5px;flex-wrap:wrap}
 .kk-warmup-notes span{padding:4px 9px;border-radius:8px;font:700 13px/1 'Space Grotesk',Inter,sans-serif;background:var(--bg);border:1px solid var(--line);color:var(--mut);transition:transform .15s,background .15s,color .15s}
 .kk-warmup-notes span.now{background:var(--co);color:var(--coi);border-color:var(--co);transform:scale(1.12)}
+@media(max-width:1199px){body:has(.kk-live,.rh-stage) :is(#chatfab,#menufab){display:none!important}}/* it would cover the words and the notes */
+@media(max-width:767px){
+  .kk-live .chip:is([data-arc=kk-voice],[data-arc=kk-music-only],.km-btn){white-space:nowrap;padding-inline:4px!important;font-size:13.5px;min-width:0;justify-content:center;text-align:center}.kk-live .km-btn{gap:4px;flex-grow:1.35!important}.kk-live .km-btn svg{width:15px;height:15px;margin:0}.row:has(>[aria-label="Game mode"]){flex-wrap:nowrap}.row>[aria-label="Game mode"]{flex:1;grid-template-columns:repeat(2,minmax(0,1fr))}[aria-label="Game mode"] .chip{white-space:nowrap}}
 /*@file frontend/css/games/anime-rhythm.css*/
 /* ---------- Anime Rhythm Game ---------- */
 .kk-source-recovery{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:8px}.kk-source-recovery p{margin:0}
@@ -9164,7 +9167,7 @@ function profile(){
     <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     <div class="pf-stats">
       <div class="pf-stat"><b>${modules.length}</b><span>Projects</span></div>
-      <div class="pf-stat"><b>${acc}</b><span>Quiz accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
+      <div class="pf-stat"><b>${acc}</b><span>Accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
       <div class="pf-stat pf-stat-anime"><b>${anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–'}</b><span>Anime accuracy${anime?.tried?` · ${anime.correct} of ${anime.tried}`:''}</span></div>
     </div>
     <div class="pf-links">
@@ -11434,7 +11437,7 @@ async function chOnlineCreate(invite,inviteName){
   chNew('online',CH?.level||2);const st=CH;
   const id=chGameId(),fs=SY.fs;
   try{await fs.setDoc(chRef(id),{w:SY.user.uid,b:'',wName:myNick(),bName:'',invite:invite||'',board:st.b.map(x=>x||''),turn:'w',castle:st.castle,ep:-1,last:null,moves:0,status:'waiting',result:'',expiresAt:fs.Timestamp.fromMillis(Date.now()+24*3600000)})}
-  catch(e){tellUser('No game yet',e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':'Could not create the game ('+(e?.code||'error')+'). Try again.');return}
+  catch(e){tellUser('No game yet',e?.code==='resource-exhausted'?'Today’s free limit for online games is used up. It opens again at about 4 pm.':frOops('Could not create the game',e));return}
   if(CH!==st)return;
   if(invite){frRememberOpen({id,game:'chess',uid:invite,name:inviteName});void frSendInvite(invite,'chess',chLink(id))}
   chOnlineListen(id,'w',inviteName||'');VIEW='chess';chessPage();window.scrollTo(0,0);
@@ -11452,7 +11455,7 @@ async function chOnlineJoin(id,name){
     chNew('online');chOnlineListen(id,'b');VIEW='chess';chessPage();window.scrollTo(0,0);
   }catch(e){
     if(e?.msg)chForgetRoom();
-    const m=e?.msg||'Could not join ('+(e?.code||'error')+').';
+    const m=e?.msg||frOops('Could not join',e);
     if(GUEST||VIEW==='gate'){CHG.status=m;CHG.busy=false;return gate()}
     tellUser('Could not join',m);if(VIEW==='home'&&!app.querySelector('.dashboard-head'))home();
   }
@@ -11607,7 +11610,7 @@ async function chGuestJoin(){
   if(CHG.name.length<2){CHG.status='Enter a nickname of at least two letters.';return chGuestPage()}
   CHG.busy=true;CHG.status='Connecting…';chGuestPage();
   try{await syncLoad();if(!SY.user){const c=await SY.au.signInAnonymously(SY.auth);SY.user=c.user}}
-  catch(e){CHG.busy=false;CHG.status='Could not connect ('+(e?.code||'error')+').';return chGuestPage()}
+  catch(e){CHG.busy=false;CHG.status=frOops('Could not connect',e);return chGuestPage()}
   if(PENDING_TCG){
     const id=PENDING_TCG;GUEST=true;PENDING_TCG=null;
     try{await window.tcgOnlineJoin(id,CHG.name);CHG.status=''}
@@ -12039,7 +12042,8 @@ async function kkFullSongs(songs,search){
   for(let i=0;i<songs.length&&found.length<10;i+=5){
     const checked=await Promise.all(songs.slice(i,i+5).map(async song=>{
       if(search.failed>3)return song;
-      try{const video=await kkFindRecording(song);return video&&{...song,youtube:video.id,dur:video.duration}}
+      try{const known=search.known||=new Map();if(!known.has(song.key))known.set(song.key,kkFindRecording(song)); // each song is looked up once
+        const video=await known.get(song.key);return video&&{...song,youtube:video.id,dur:video.duration}}
       catch{search.failed++;return song}
     }));
     found.push(...checked.filter(Boolean));
@@ -12055,17 +12059,19 @@ async function kkLoadShelves(){
   const names=Object.keys(KK_CHARTS),results=await Promise.allSettled(names.map(name=>kkChart(KK_CHARTS[name][1],KK_CHARTS[name][2])));
   const charts=Object.fromEntries(names.map((name,i)=>[name,results[i].value||[]]).filter(([,list])=>list.length));
   if(!Object.keys(charts).length){KK_SHELF.state='failed';return kkPaintShelves()}
-  const data={},pool=[],search={failed:0};
+  const data={},search={failed:0};
   Object.assign(KK_SHELF,{day,data});
+  /* today's ten first: five new songs from each chart are enough for them. Sorted, so the mix is the same on every visit. */
+  const daily=Promise.all(Object.keys(charts).map(async name=>[name,await kkFullSongs(kkDailyPick(charts[name],day,new Set(charts[name].slice(0,15).map(song=>song.key))).slice(0,5),search)])).then(list=>{
+    data.daily=kkDailyPick(list.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),day,new Set()).slice(0,10).map(kkSlimTrack);kkPaintShelves();
+  });
   await Promise.all(Object.keys(charts).map(async name=>{
     const top=await kkFullSongs(charts[name],search);
     data[name]=top.map(kkSlimTrack);kkPaintShelves();
     const fresh=await kkFullSongs(kkDailyPick(charts[name],day,new Set(top.map(song=>song.key))),search);
-    data['new-'+name]=fresh.map(kkSlimTrack);pool.push([name,fresh]);kkPaintShelves();
+    data['new-'+name]=fresh.map(kkSlimTrack);kkPaintShelves();
   }));
-  // Charts finish in any order; sort them so the day's mix is the same on every visit.
-  const mixed=pool.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),shown=new Set(Object.keys(charts).flatMap(name=>data[name].map(song=>song.key)));
-  data.daily=kkDailyPick(mixed,day,shown).slice(0,10).map(kkSlimTrack);
+  await daily;
   KK_SHELF.state='';
   if(!search.failed&&results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:5,day,data});
   kkPaintShelves();
@@ -29945,7 +29951,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=477; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=478; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41496,6 +41502,7 @@ const CHANGES=[
   {v:'5.0',d:'25 Dec 2026',items:[
     ['Revi now searches the web first and answers with numbered sources. Tap a number to see where it comes from, then ask a follow-up','ask'],
     'Revi: pick where it looks (web, my notes, papers, forums, news), press Deep for a longer answer, and find old questions in Library. The talking page is under Voice',
+    ['K Sing: new songs today show in about 3 seconds, and the Revi button no longer covers the words on a phone','ksing'],
     ['Friends: the chat fits a phone with the message box always in view, links can be tapped, and a message that fails to send is kept. Search now works','friends'],
     ['Profile is one simple list: Friends, Leaderboard, Settings, Help and Sign out','profile'],
     ['Chess: clearer pieces, a game that is not finished stays when you leave or reload, and more kinds of draw','chess'],
@@ -48929,7 +48936,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-anime.js?v=5" defer></script>
 <script src="./frontend/js/revi-art.js?v=2" defer></script>
 <script src="./frontend/js/noema.js?v=36" defer></script>
-<script src="./frontend/js/revi-search.js?v=2" defer></script>
+<script src="./frontend/js/revi-search.js?v=3" defer></script>
 <script src="./frontend/js/revi-answers.js?v=1" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=6" defer></script>
 <script src="./frontend/js/guide.js?v=3" defer></script>
