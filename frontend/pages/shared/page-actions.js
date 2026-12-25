@@ -53,7 +53,10 @@ new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView(
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
-  else if(areasOn()&&areaOf(currentTrailKey())==='cool'&&['games','fun-overview'].includes(b.dataset.a)){e.preventDefault();e.stopImmediatePropagation();openNavPage('cool')}
+  else{
+    const part=areasOn()&&areaOf(currentTrailKey());if(!part||!(document.body.classList.contains('from-sidebar')||part==='cool'&&['games','fun-overview'].includes(b.dataset.a)))return;
+    e.preventDefault();e.stopImmediatePropagation();openNavPage(AREA_HOME[part]);window.scrollTo(0,0);
+  }
 },true);
 function pageTrailBack(){
   let prev;while(PAGE_TRAIL.length&&(prev=PAGE_TRAIL.pop())===PAGE_CUR)prev=null;

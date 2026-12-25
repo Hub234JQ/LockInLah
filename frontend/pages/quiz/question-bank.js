@@ -1,6 +1,17 @@
 let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
 let RV=null,RVLIST=null;
 const usableGenerated=q=>q&&LN[q.l]&&(q.t==='s'?typeof q.a==='string'&&Array.isArray(q.k):Array.isArray(q.o)&&q.o.length===4);
+/* An AI often gives the right answer away by its length ("Underfitting: too strong a penalty removed almost every feature" beside "Leakage").
+   When it stands out, only its short first part is shown and the rest moves into the explanation, so nothing is lost. */
+function fairOptions(q){
+  if(q?.t!=='m'||!Array.isArray(q.o)||q.o.length<3||typeof q.a!=='number'||typeof q.o[q.a]!=='string')return q;
+  const full=q.o[q.a].trim(),others=q.o.filter((_,i)=>i!==q.a).map(o=>String(o).trim()),long=Math.max(...others.map(o=>o.length)),small=Math.min(...others.map(o=>o.length));
+  if(full.length<=long*1.25+4)return q;
+  const cut=/^(.{3,}?)(?:\s*[:;]\s+\S|\s+[–—-]\s+\S|,?\s+(?:because|since|so that)\s|,\s+(?:so|as|which|meaning)\s|\s+\([^()]*\)[.]?$)/i.exec(full),short=cut?.[1].replace(/[\s,.]+$/,'')||'';
+  if(short.length<Math.max(3,small*.5)||/[={}[\]`]|\w\(/.test(short)||others.some(o=>o.toLowerCase()===short.toLowerCase()))return q;
+  const e=String(q.e||'');
+  return {...q,o:q.o.map((o,i)=>i===q.a?short:o),e:e.includes(full)?e:full+(/[.!?]$/.test(full)?'':'.')+(e?' '+e:'')};
+}
 function quizSets(key=KEY){
   const sets=ls.get(key+':quiz-sets',[]);
   return Array.isArray(sets)?sets.filter(set=>typeof set?.id==='string'&&typeof set.name==='string'&&(set.separate===true||Array.isArray(set.topics))):[];
@@ -43,7 +54,7 @@ function loadQuizBank(){
   studyFiles=bank.files||{};
   UNIT=PROJ||separateQuiz?'Topics':'Labs';
   P=ls.get(bankKey()+':p',{})||{};
-  B.splice(0,B.length,...bank.qs,...ls.get(bankKey()+':gen',[]).filter(usableGenerated));
+  B.splice(0,B.length,...bank.qs.map(fairOptions),...ls.get(bankKey()+':gen',[]).filter(usableGenerated).map(fairOptions));
   BY=Object.fromEntries(B.map(q=>[q.id,q]));
   loadQuizSession();
 }

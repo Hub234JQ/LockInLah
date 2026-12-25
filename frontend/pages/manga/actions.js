@@ -164,7 +164,7 @@ function mangaAction(a,b){
   else if(a==='mg-dl-del'){mgDlDel(v).then(()=>mangaPage())}
   else if(a==='mg-dl-clear'){mgDlClearAll()}
   else if(a==='mg-open-local'){MG.tab='browse';MG.browseTab='local';MG.activeSrc=null;mangaPage()}
-  else if(a==='mg-exit'){mgOtherReset();document.body.classList.remove('mg-shell');MG.cur=null;MG.activeSrc=null;if(!pageTrailBack()){gamesPage();window.scrollTo(0,0)}}
+  else if(a==='mg-exit'){mgOtherReset();document.body.classList.remove('mg-shell');MG.cur=null;MG.activeSrc=null;if(!pageTrailBack()){if(areasOn())openNavPage('cool');else gamesPage();window.scrollTo(0,0)}}
   else if(a==='mg-retry'){mgDoSearch(MG.q)}
   else if(a==='mg-src'){
     MG.source=v;MG.statusF='';

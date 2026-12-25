@@ -163,7 +163,7 @@ function syncRefresh(ch){
   if(has(quizKey()+':cfg')){const c=ls.get(quizKey()+':cfg',null);if(c&&Array.isArray(c.labs)){c.labs=c.labs.filter(k=>LN[k]);CFG=c}}
   if(has(quizKey()+':s')&&!S?.mode&&!['quiz','music','calc'].includes(VIEW)){const s=ls.get(quizKey()+':s',null);S=Array.isArray(s?.ids)&&s.ids.every(id=>BY[id])?s:null}
   if(has(bankKey()+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
-    ls.get(bankKey()+':gen',[]).filter(usableGenerated).forEach(q=>{B.push(q);BY[q.id]=q})}
+    ls.get(bankKey()+':gen',[]).filter(usableGenerated).map(fairOptions).forEach(q=>{B.push(q);BY[q.id]=q})}
   if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
   if(has(THEME_KEY)||has(THEME_MODE))applyTheme();
   if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();

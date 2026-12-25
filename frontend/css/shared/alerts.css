@@ -155,8 +155,8 @@
 .nt-pop-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .nt-pop-acts .chip,.nt-pop-acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
 @media(max-width:480px){.nt-modal{padding:14px!important}.nt-add-row{gap:6px}.nt-add-meta{gap:5px}}
-/* no Back button on a page opened straight from the menu */
-body.from-sidebar .backbtn:not([data-rev]){display:none!important}
+/* no Back button on a page opened straight from the menu. Back buttons inside a page (leave a song, a chat, a pack) always show */
+body.from-sidebar .backbtn:is([data-a=home],[data-a=games],[data-a=anime-hub],[data-a=profile],[data-a=settings],[data-a=overview],[data-a=fun-overview],[data-a=trail-back]){display:none!important}
 #chvoice .svi{margin:0}
 /* talking in the small Revi chat: one line above the typing box */
 .chv{flex:none;display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--zone);color:var(--ink);font-size:14px;line-height:1.35}.chv[hidden]{display:none}

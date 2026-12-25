@@ -109,6 +109,15 @@
     return [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
   }
 
+  /* the choices come in a new order every time, so the place of the right one says nothing; the saved question stays as it is */
+  function mixOptions(q) {
+    q = window.fairOptions ? window.fairOptions(q) : q;
+    const order = q.o.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const at = i => order.indexOf(i);
+    return { ...q, o: order.map(i => q.o[i]), a: Array.isArray(q.a) ? q.a.map(at) : at(q.a), ...(Array.isArray(q.w) ? { w: order.map(i => q.w[i]) } : {}) };
+  }
+
   function buildDailySteps(mod) {
     const topic = pickDailyTopic(mod);
     const allQs = Array.isArray(mod.qs) ? mod.qs : [];
@@ -163,7 +172,7 @@
       recap: recapBits.join(' ') || `Focus on the core principles, how ${topic.name} works in practice, and when to apply it.`
     });
 
-    return { mod, topic, steps };
+    return { mod, topic, steps: steps.map(s => s.kind === 'mcq' ? { ...s, q: mixOptions(s.q) } : s) };
   }
 
   let SESSION = null; // { mod, topic, steps, idx, answered, ok, feedback, selected, textAns, xp, secsLeft, timer, done }
@@ -333,7 +342,7 @@
             </div>
           ` : ''}
 
-          <div class="row" style="justify-content:flex-end;gap:8px;padding-top:4px">
+          <div class="row" style="gap:8px;padding-top:4px">
             ${!S.answered
               ? `<button type="button" class="btn" id="dq-check">Check Answer</button>`
               : `<button type="button" class="btn" id="dq-cont">${S.idx + 1 < S.steps.length ? 'Continue' : 'Finish & Claim XP'}</button>`}

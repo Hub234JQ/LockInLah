@@ -666,8 +666,9 @@
     const st = document.createElement('style'); st.id = 'noe-css';
     st.textContent = `
 body.noe-on #chatfab,body.noe-on #menufab,body.noe-on #fabmenu,body.noe-on #calcfab,body.noe-on #musicfab{display:none!important}
-body.noe-on #app{max-width:1600px!important}
-#noe{position:relative;height:calc(100dvh - 48px);min-height:460px;border-radius:22px;overflow:hidden;isolation:isolate;color:#f4efff;background:radial-gradient(120% 90% at 50% 30%,#2b1b54,#0b0918 70%);display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto;font-size:15px}
+body.noe-on #app{max-width:1600px!important;padding-bottom:12px!important}
+body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
+#noe{position:relative;height:calc(100dvh - 44px);min-height:460px;border-radius:22px;overflow:hidden;isolation:isolate;color:#f4efff;background:radial-gradient(120% 90% at 50% 30%,#2b1b54,#0b0918 70%);display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto;font-size:15px}
 #noe{container-type:inline-size}
 .noe-hud{display:none;position:absolute;top:64px;width:208px;gap:10px;z-index:1}.noe-hud.l{left:18px}.noe-hud.r{right:18px}
 @container (min-width:940px){#noe.awake .noe-hud{display:grid}#noe.awake :is(.noe-words,.noe-bar,.noe-ideas){width:min(640px,calc(100% - 490px))}.noe-pan.mini{display:none!important}}
@@ -712,7 +713,7 @@ body.noe-on #app{max-width:1600px!important}
 .noe-foot:has(.noe-file:not([hidden])) .noe-ideas{display:none}
 .noe-bar:focus-within{border-color:#ba78ff}
 .noe-bar textarea{flex:1;min-width:0;resize:none;border:0;background:none;padding:7px 6px;max-height:120px;line-height:1.4;font-size:16px!important;outline:0!important;min-height:0;box-shadow:none}.noe-bar textarea::placeholder{color:#a99fc8}
-.noe-send{background:linear-gradient(135deg,#ff8a7c,#c58bff)!important;color:#160b2c!important;border:0}.noe-send:hover{filter:brightness(1.12)}
+.noe-send{background:#d9a3ff!important;color:#160b2c!important;border:0}.noe-send:hover{filter:brightness(1.12)}
 .noe-mic.on{border-color:#ff8a7c;color:#ff8a7c;animation:noe-m 1.2s infinite}@keyframes noe-m{50%{box-shadow:0 0 0 6px #ff8a7c33}}
 .noe-draw{position:absolute;inset:0 0 0 auto;width:min(100%,360px);z-index:3;background:#0f0b22f5;border-left:1px solid #ffffff2b;padding:16px;overflow:auto;display:grid;gap:12px;align-content:start;animation:noe-d .28s ease}
 .noe-draw[hidden],.noe-opt[hidden]{display:none}#noe .noe-draw,#noe .noe-more{grid-auto-rows:max-content}#noe .noe-opt{padding:2px 0 12px;line-height:1.35}#noe .noe-opt small{margin-top:2px}#noe .noe-opt:has(+.noe-more){border:0}.noe-chats{flex-wrap:wrap}.noe-chats>span+span{display:flex;gap:8px;flex-wrap:wrap}.noe-more{border-top:1px solid #ffffff1a;padding-top:4px}.noe-more[open]{display:grid;gap:12px}.noe-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}.noe-more summary::after{content:'';width:8px;height:8px;margin:-3px 0 0 auto;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.noe-more[open] summary::after{transform:rotate(-135deg);margin-top:4px}@keyframes noe-d{from{transform:translateX(40px);opacity:0}}
@@ -721,7 +722,7 @@ body.noe-on #app{max-width:1600px!important}
 .noe-opt select{max-width:180px;min-width:0;background:#1a1436;border:1px solid #ffffff33;border-radius:10px;padding:8px}
 .noe-sw{flex:none;width:46px;height:26px;border-radius:13px;border:1px solid #ffffff40;background:#ffffff14;position:relative;cursor:pointer;padding:0}.noe-sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:#cfc6e8;transition:.2s}.noe-sw[aria-checked=true]{background:#5cebc4;border-color:#5cebc4}.noe-sw[aria-checked=true] i{left:23px;background:#0f0b22}
 .noe-log{display:grid;gap:10px}.noe-log div{padding:9px 12px;border-radius:12px;background:#ffffff12;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.noe-log .me{background:#ba78ff2e;margin-left:28px}.noe-log pre{overflow:auto;font-size:12.5px}.noe-log p{margin:0 0 6px}
-@media(max-width:900px){#noe{height:calc(100dvh - 104px)}}
+@media (max-width:600px), (max-width:960px) and (max-height:500px){body.noe-on #app{padding-top:12px!important}#noe{height:calc(100dvh - var(--navh,64px) - 24px)}}
 @media(min-width:901px) and (pointer:fine){.noe-bar textarea{font-size:14.5px!important}}
 @media(max-width:640px){#noe [data-noe=full]{display:none}#noe{border-radius:16px;min-height:420px}.noe-top{padding:10px 10px 4px 14px}.noe-foot{padding:0 10px 10px}.noe-words{width:calc(100% - 20px);max-height:44dvh}.noe-ideas .noe-chip:nth-child(n+3){display:none}.noe-cards{grid-template-columns:1fr}}
 @media(max-height:560px){#noe{min-height:340px}.noe-ideas{display:none}}
@@ -838,7 +839,7 @@ body.noe-on #app{max-width:1600px!important}
 .cinematic .noe-pan{border-radius:2px 14px;box-shadow:inset 0 0 24px #32bbff0c}
 .cinematic :is(.noe-pan,.noe-card)::before{background:#62e6ff}
 .cinematic :is(.noe-ic:hover,.noe-chip:hover,.noe-pan:hover,.noe-pan.lit,.noe-bar:focus-within){border-color:#72ebff;background:#10344a}
-.cinematic .noe-send{background:linear-gradient(135deg,#95fffa,#55caff)!important}
+.cinematic .noe-send{background:#7be0ff!important}
 .cinematic .noe-hud{bottom:12px;overflow:auto;align-content:start;padding:3px;scrollbar-width:thin}
 #noe.cinematic{grid-template-rows:auto minmax(64px,1fr) minmax(0,auto) auto}
 .cinematic .noe-words{max-height:38dvh;min-height:0}
@@ -1194,7 +1195,7 @@ body.noe-on #app{max-width:1600px!important}
     const b = B();
     return 'You are Revi, an original, composed and perceptive assistant. Speak with calm, direct precision. If the request is ambiguous, ask one short question about the missing detail before answering. Answer any topic on its own terms. Use study material only when relevant. If a short request is ambiguous, ask one focused question. Distinguish actions you actually performed from advice. '
       + (japanese() ? 'Write the answer in English. ' : '')
-      + 'Start with one short sentence that answers exactly what was asked, then add only what helps: a small concrete example, or 2 to 4 short lines that start with "- ". Never start with "Okay", "Let us" or praise, and never repeat the question. Use plain words and explain any technical term in a few words. For one simple question aim for ' + (b.local?.() ? 60 : 90) + ' words or fewer unless asked for more, because your reply is read aloud. Only when they ask for code, give it in a code block. A short message such as "why" or "example" is about your last answer. Understand typos and Singlish. If you are not sure, say so instead of guessing.';
+      + 'Start with one short sentence that answers exactly what was asked, then add only what helps: a small concrete example, or 2 to 4 short lines that start with "- ". Never start with "Okay", "Let us" or praise, and never repeat the question. Use plain words and explain any technical term in a few words. For one simple question aim for ' + (b.local?.() ? 60 : 90) + ' words or fewer unless asked for more, because your reply is read aloud. You do have a voice: this page speaks every reply, and the user can mute it, or change the voice and speed, with the speaker and settings buttons at the top. Only when they ask for code, give it in a code block. A short message such as "why" or "example" is about your last answer. Understand typos and Singlish. If you are not sure, say so instead of guessing.';
   }
   /* what changes with each question goes last, so the laptop's AI can reuse the part it has already read */
   function context(q) {

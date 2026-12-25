@@ -117,6 +117,7 @@ const PF_PROMPT=[
 'Rules:',
 '- Every question\'s "l" must be one of the codes in "labs". "o" has exactly 4 non-empty options. "a" indexes start at 0.',
 '- Write questions like the real test: concepts, why each step exists, reading and choosing code, spotting mistakes. Use the tutorial and practice questions as style examples and include them with model answers.',
+'- '+FAIR_OPTIONS,
 '- Base everything on my materials. Do not invent facts. Use simple English.',
 '- About 15-30 questions per topic, mostly MCQs plus a few short answers.',
 '- Before giving me the file, check that it is valid JSON and every rule above holds. Then give me the file to download (or the full JSON in one code block).'

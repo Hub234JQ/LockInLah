@@ -4,8 +4,9 @@ function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
 function ensureContextualBackBtn(){
+  const part=areasOn()&&areaOf(currentTrailKey());document.body.classList.toggle('ar-in',!!part);
   if(VIEW==='start'||areaBack())return;
-  if(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length||VIEW==='overview')return;
+  if(!(part&&mobileNav.matches)&&(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length)||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
   const hd=app.querySelector('.dashboard-head,.top');
   if(!hd)return;

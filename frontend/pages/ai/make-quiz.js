@@ -72,7 +72,7 @@ async function gen(mix){
   const stamp=Date.now().toString(36);
   const good=mixQuestions(parseQs(out).map((x,i)=>{const l=labs.includes(x.l)?x.l:(labs.length===1?labs[0]:null);return l?Object.assign(x,{id:'G'+stamp+i,l,g:true}):null}).filter(Boolean),mix,B);
   if(!good.length){if(!GENMSG)GENMSG='No usable questions came back. Try again.';if(VIEW==='home')home();return}
-  good.forEach(q=>{B.push(q);BY[q.id]=q});ls.set(bankKey()+':gen',B.filter(q=>q.g));
+  good.map(fairOptions).forEach(q=>{B.push(q);BY[q.id]=q});ls.set(bankKey()+':gen',B.filter(q=>q.g));
   GENMSG='Added '+good.length+' of '+n+' requested questions.';if(VIEW==='home'){if(quizKey()===job.quiz)start(good.map(q=>q.id));else home()}
 }
 

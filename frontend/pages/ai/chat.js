@@ -439,7 +439,8 @@ function updateChatJump(){
   const body=document.getElementById('chatbody'),jump=document.getElementById('chlatest');
   if(!body||!jump)return;
   const pan=body.parentElement;
-  const below=Math.max(0,(pan?.clientHeight||0)-(body.offsetTop+body.clientHeight));
+  if(pan&&jump.parentElement!==pan)pan.append(jump); /* placed against the whole panel, not the small bar */
+  const below=pan?Math.max(0,pan.getBoundingClientRect().bottom-body.getBoundingClientRect().bottom):0;
   jump.style.setProperty('--chat-footer',below+'px');
   jump.hidden=!body.clientHeight||body.scrollHeight-body.clientHeight-body.scrollTop<=8;
 }
