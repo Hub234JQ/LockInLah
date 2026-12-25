@@ -155,7 +155,7 @@ async function comicFind(again){
 const comicQuality=()=>LMS_OK?`<label class="cm-quality">Painting <select data-cm-pref="cm-speed"><option value="fast">Quick</option><option value="detail"${ls.get('cm-speed','fast')==='detail'?' selected':''}>Fine detail</option></select></label>`:'';
 /* Only these fixed scene directions reach the local illustrator. */
 const comicDirections=[
-  ['portrait','Portrait','expressive portrait, face close-up'],
+  ['portrait','Portrait','waist-up portrait, entire head and shoulders visible'],
   ['kiss','Kiss','consensual kiss, two faces in profile',2],
   ['chest','Bare breasts','topless adult woman, exposed breasts, waist-up portrait including face'],
   ['nude','Nude figure','nude adult figure, three-quarter view, head to thighs'],
@@ -167,8 +167,14 @@ const comicDirections=[
 function comicDirection(value){
   return comicDirections.find(([id])=>id===value);
 }
-function comicDirectionSelect(value,opening=false){
-  return `<label class="cm-quality">${opening?'Opening panel':'Scene'}<select ${opening?'id="cm-opening"':'data-cm-f="direction"'}><option value="">Follow the story</option>${comicDirections.map(([id,label])=>`<option value="${id}"${id===value?' selected':''}>${label}</option>`).join('')}</select></label>`;
+function comicDirectionSelect(value){
+  return `<label class="cm-quality">Scene<select data-cm-f="direction"><option value="">Follow the story</option>${comicDirections.map(([id,label])=>`<option value="${id}"${id===value?' selected':''}>${label}</option>`).join('')}</select></label>`;
+}
+function comicOpening(value){
+  const words=String(value||'').normalize('NFKC').toLowerCase().split(/\b(?:then|afterwards|later|eventually|before)\b/)[0];
+  if(!words||comicRestricted(words)||/\b(?:no|never|avoid|without|not|don’t|don't|after)\b/.test(words))return null;
+  const direction=comicSceneDirection({picture:words});
+  return direction[0]==='portrait'?null:direction;
 }
 function comicSceneDirection(panel){
   const chosen=comicDirection(panel.direction);
@@ -176,7 +182,7 @@ function comicSceneDirection(panel){
   const words=panel.picture.toLowerCase();
   if(/\b(?:no|without|avoid|never|not)\b/.test(words))return comicDirection('portrait');
   const cues=[
-    ['fellatio',/\b(?:blow\s?jobs?|fellatio)\b/],
+    ['fellatio',/\b(?:blow[ -]?jobs?|fellatio|suck(?:s|ing|ed)?\s+(?:[\w’\x27]+\s+){0,3}(?:dick|cock|penis))\b/],
     ['oral',/\b(?:oral sex|cunnilingus)\b/],
     ['sex',/\b(?:sex|intercourse|making love|make love)\b/],
     ['chest',/\b(?:boobs?|breasts?|topless|bare chest)\b/],
@@ -184,14 +190,15 @@ function comicSceneDirection(panel){
     ['nude',/\b(?:naked|nude|undress\w*)\b/],
     ['embrace',/\b(?:hug\w*|embrac\w*)\b/]
   ];
-  return comicDirection(cues.find(([,pattern])=>pattern.test(words))?.[0]||'portrait');
+  const hits=cues.map(([id,re])=>[id,words.search(re)]).filter(([,at])=>at>=0);
+  hits.sort((a,b)=>a[1]-b[1]);
+  return comicDirection(hits[0]?.[0]||'portrait');
 }
 function comicOptions(){
   if(!LMS_OK)return '';
   return `<div class="cm-settings"><label class="cm-quality">Artwork <select data-cm-pref="cm-ink"><option value="color">Anime colour</option><option value="ink"${ls.get('cm-ink','color')==='ink'?' selected':''}>Manga ink</option></select></label>${comicQuality()}</div>
-    <label class="story-check"><input type="checkbox" id="cm-adult"${STORY.adult?' checked':''}> I’m 18+ · Enable erotic manga for this story</label>
-    <div id="cm-opening-box"${STORY.adult?'':' hidden'}>${comicDirectionSelect(STORY.opening,true)}</div>
-    <small class="mut">Original consenting characters aged 25+ only. Requires LM Studio. Stories are saved and ComfyUI keeps image history.</small>`;
+${storyAllowed()?`    <label class="story-check"><input type="checkbox" id="cm-adult"${STORY.adult?' checked':''}> I’m 18+ · Enable erotic manga for this story</label>
+    <small class="mut">The opening follows your idea. Original consenting adults aged 25+ only. LM Studio writes locally. Saved text may sync to your account. ComfyUI keeps files and history.</small>`:''}`;
 }
 function comicRestricted(data){
   const words=JSON.stringify(data).normalize('NFKC').replace(/[_-]/g,' ');
@@ -204,9 +211,10 @@ function comicPrompt(panel,cast,job={}){
   if(!who.length&&cast.length)who.push(cast[0]);
   const style=job.ink?'black and white Japanese manga drawing, crisp ink contours, screentone shadows':'hand drawn anime keyframe, vivid cel shading, clean ink contours';
   const pair=who.length>1||names.length>1;
-  const shot=pair?'two faces, tight two shot, front view':'solo face close-up, shoulders in frame, facing viewer';
+  const shot=pair?'two people, waist-up two shot, front view':'solo waist-up portrait, entire head in frame, facing viewer';
   const focus='large expressive detailed eyes, visible nose and lips, unobstructed face, eye highlights';
   if(job.adult){
+    if(!storyAllowed())throw new Error('Access unavailable.');
     if(comicRestricted([cast,panel]))throw new Error('Use consenting adults aged 25+ in an illustrated scene.');
     const words=panel.picture.toLowerCase(),[,label,pose,count]=comicSceneDirection(panel);
     const participants=[...new Set([...who,...cast])].slice(0,count||1);
@@ -218,19 +226,20 @@ function comicPrompt(panel,cast,job={}){
     const emotion=/smil|laugh/.test(words)?'smiling':/blush|shy/.test(words)?'blushing':'expressive gaze';
     const finish=job.ink?'crosshatched shadows, brush pen lines':'glossy highlights, dramatic rim light';
     const place=/rain/.test(words)?'rain on glass':/city|street/.test(words)?'neon skyline':/beach|sea/.test(words)?'sunset beach':'warm interior';
-    return [style,'fictional adult hentai manga illustration',pose,...people,emotion,'detailed mature faces',place,finish].join(', ');
+    return [style,'fictional adult hentai manga illustration',pose,...people,emotion,'complete adult faces, visible eyes, headroom',place,finish].join(', ');
   }
   return [style,shot,focus,...who.map(c=>c.look),panel.picture.replace(/\b(?:back view|from behind|facing away|wide shot|long shot)\b/gi,'front view'),'one scene, cinematic light'].join(', ');
 }
 async function comicDraw(story,scene,only){
+  if(story.adult&&!storyAllowed())return;
   if(!comicArtOn()){tellUser('Painting is off','Enable ComfyUI painting in the new story options.');return}
   if(!await comicFind(true)){tellUser('ComfyUI unavailable','Start ComfyUI and check the checkpoint.');comicNote();return}
   const mine=[];
   for(let i=0;i<scene.comic.length;i++){
     if(only!==undefined&&only!==i||COMIC.jobs.some(j=>j.scene.id===scene.id&&j.i===i))continue;
     if(only===undefined&&await storyArtRecord(comicKey(scene,i)).catch(()=>null))continue;
-    /* one seed for the whole story keeps the people and the style alike. A panel drawn again gets a new one */
-    mine.push({adult:!!story.adult,ink:!!story.ink,fast:ls.get('cm-speed','fast')!=='detail',cast:story.cast||[],scene,i,account:storyKey(),seed:only===undefined?comicHash(story.id):undefined});
+    /* Keep panel seeds distinct even when two descriptions match. */
+    mine.push({adult:!!story.adult,ink:!!story.ink,fast:ls.get('cm-speed','fast')!=='detail',cast:story.cast||[],scene,i,account:storyKey(),seed:only===undefined?comicHash(story.id+scene.id+i):undefined});
   }
   /* the page on the screen goes before the ones that still wait */
   COMIC.jobs.splice(COMIC.now?1:0,0,...mine.filter(m=>!COMIC.jobs.some(j=>j.scene.id===m.scene.id&&j.i===m.i)));COMIC.error='';void comicRun();
@@ -239,7 +248,7 @@ async function comicRun(){
   if(COMIC.now||COMIC.hold)return;
   while(COMIC.jobs.length&&!COMIC.hold){
     const job=COMIC.now=COMIC.jobs[0],ctrl=COMIC.stop=new AbortController(),began=Date.now();
-    if(job.account!==storyKey()){COMIC.jobs.length=0;break}
+    if(job.account!==storyKey()||job.adult&&!storyAllowed()){COMIC.jobs.length=0;break}
     comicNote();void comicPaint(job.scene,job.i);
     const tick=()=>{for(const frame of app.querySelectorAll('.cm-panel.drawing .cm-frame'))frame.dataset.progress='Painting · '+Math.floor((Date.now()-began)/1000)+'s'};
     const timer=setInterval(tick,1000);
@@ -248,7 +257,7 @@ async function comicRun(){
       const panel=job.scene.comic[job.i],image=await storyComfyImage(COMIC.model,comicPrompt(panel,job.cast,job),comicWide(job.i,job.scene.comic.length)?'wide':'square',AbortSignal.any([ctrl.signal,AbortSignal.timeout(600000)]),job.seed,job);
       const small=await comicSmall(image);
       ctrl.signal.throwIfAborted();
-      if(job.account!==storyKey()){COMIC.jobs.length=0;break}
+      if(job.account!==storyKey()||job.adult&&!storyAllowed()){COMIC.jobs.length=0;break}
       await storyArtRecord(comicKey(job.scene,job.i),small);
       const old=ls.get(COMIC_TOOK,0),took=(Date.now()-began)/1000;ls.set(COMIC_TOOK,Math.round(old?old*.6+took*.4:took));
       COMIC.jobs.shift();
@@ -309,7 +318,7 @@ async function comicCanvas(story,scene){
     const svg=comicSketch(p,story.cast||[],i,n).replace('<svg ',`<svg width="${comicWide(i,n)?768:640}" height="${comicWide(i,n)?512:640}" `);
     img.src=image?'data:'+image.mimeType+';base64,'+image.data:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
     x.save();x.beginPath();x.rect(px,py,pw,ph);x.clip();
-    const k=Math.max(pw/img.naturalWidth,ph/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore();
+    const k=Math.min(pw/img.naturalWidth,ph/img.naturalHeight),iw=img.naturalWidth*k,ih=img.naturalHeight*k;x.drawImage(img,px+(pw-iw)/2,py+(ph-ih)/2,iw,ih);x.restore();
     x.strokeStyle='#171717';x.lineWidth=5;x.strokeRect(px,py,pw,ph);
     let top=py+18;
     if(p.caption){font(24,600);const lines=comicWrap(x,p.caption,pw-80),h=lines.length*31+20,w=Math.max(...lines.map(t=>x.measureText(t).width))+32;
@@ -340,6 +349,7 @@ async function comicFile(story,scene){
 /* a window with the finished picture: save, share, or scan with a phone */
 async function comicSaveOpen(story,scene){
   const file=await comicFile(story,scene),url=URL.createObjectURL(file),d=document.createElement('dialog');let share=false;
+  if(story.adult&&!storyAllowed()){URL.revokeObjectURL(url);return}
   try{share=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare?.({files:[file]})}catch{}
   d.className='cm-save';d.setAttribute('aria-labelledby','cm-save-h');
   d.innerHTML=`<div class="cm-save-h"><h3 id="cm-save-h">Save this page</h3><button type="button" class="cm-x" data-x aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
@@ -364,6 +374,7 @@ async function comicSaveOpen(story,scene){
 
 /* ---------- buttons on a comic page ---------- */
 async function comicAct(button,story,scene){
+  if(story.adult&&!storyAllowed())return;
   const act=button.dataset.cm,i=Number(button.closest('[data-cm-i]')?.dataset.cmI);
   if(act==='edit'){COMIC_EDIT=COMIC_EDIT===scene.id?'':scene.id;storyPage();app.querySelector('[data-cm=edit]')?.focus()}
   else if(act==='save'){button.disabled=true;try{await comicSaveOpen(story,scene)}catch{tellUser('Not saved','This browser could not make the picture. Try again.')}finally{button.disabled=false}}

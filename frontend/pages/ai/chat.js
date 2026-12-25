@@ -552,6 +552,7 @@ function chAttDraw(){
 }
 /* what the student can see right now, so Revi knows what "this" means */
 function screenCtx(){try{
+  if(VIEW==='story')return 'AI Story (page contents withheld)';
   const app=document.getElementById('app');if(!app)return '';
   const vh=innerHeight,vw=innerWidth,out=[];let n=0,last=null;
   const title=(app.querySelector('h1,h2')?.textContent||'').replace(/\s+/g,' ').trim();

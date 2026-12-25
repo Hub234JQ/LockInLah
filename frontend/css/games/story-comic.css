@@ -1,7 +1,7 @@
 /* Comic pages in AI Story (frontend/pages/anime/comics.js). The page is paper in every look: black ink on white */
 .cm-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;background:#fff;border-radius:6px;color:#171717}
 .cm-panel{margin:0;min-width:0;border:2.5px solid #171717;background:#fff;overflow:hidden}.cm-panel.wide{grid-column:1/-1}.cm-frame{position:relative;aspect-ratio:1;overflow:hidden}.wide>.cm-frame{aspect-ratio:3/2}
-.cm-art{position:absolute;inset:0}.cm-art svg,.cm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:0}.cm-art img{animation:cm-in .5s ease-out}@keyframes cm-in{from{opacity:0}}
+.cm-art{position:absolute;inset:0}.cm-art svg,.cm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;border-radius:0}.cm-art img{animation:cm-in .5s ease-out}@keyframes cm-in{from{opacity:0}}
 .cm-cap{padding:5px 10px;border:2px solid #171717;background:#ffe9a8;color:#171717;font-size:14px;font-weight:600;line-height:1.35}
 .cm-says{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:10px;pointer-events:none}.cm-say.right{align-self:flex-end}.cm-say.low{margin-top:auto!important}.cm-say.low::before,.cm-say.low::after{display:none}.cm-cap[hidden],.cm-say[hidden]{display:none}
 .cm-page .cm-say{position:relative;max-width:min(72%,300px);margin:0;line-height:1.35;padding:8px 14px 9px;border:2px solid #171717;border-radius:18px;background:#fff;color:#171717;font-size:15px;line-height:1.35;overflow-wrap:anywhere}

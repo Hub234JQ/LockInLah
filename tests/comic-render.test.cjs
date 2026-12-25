@@ -6,8 +6,8 @@ const source=read('comics')+'\n'+stories.slice(stories.indexOf('async function s
 const panel={who:['A'],picture:'Facing away in the rain',lines:[],caption:''};
 const cast=[{name:'A',look:'red hair'}];
 function setup(){
-  const c={STORY_COMFY_URL:'http://127.0.0.1:8188',AbortController,AbortSignal,URLSearchParams,setInterval,clearInterval,setTimeout,crypto,LMS_OK:true,
-    ls:{get:(k,v)=>v,set(){}},esc:s=>s,storyKey:()=>1,app:{querySelectorAll:()=>[]}};
+  const c={STORY_COMFY_URL:'http://127.0.0.1:8188',AbortController,AbortSignal,URLSearchParams,setInterval,clearInterval,setTimeout,clearTimeout,crypto,LMS_OK:true,
+    ls:{get:(k,v)=>v,set(){}},esc:s=>s,storyAllowed:()=>true,storyKey:()=>1,app:{querySelectorAll:()=>[]}};
   vm.runInNewContext(source+';this.queue=COMIC',c);
   return c;
 }
@@ -26,7 +26,7 @@ test('render profile and completed job cleanup',async()=>{
 test('illustration framing and style constraints',()=>{
  const c=setup();
  assert.match(c.comicPageHTML([panel],cast,{id:'s'}),/Redraw/);
- assert.match(c.comicPrompt(panel,cast),/face close-up/);
+ assert.match(c.comicPrompt(panel,cast),/waist-up portrait/);
  assert.doesNotMatch(c.comicPrompt(panel,cast),/facing away/i);
  assert.match(c.comicPrompt(panel,cast,{ink:true}),/screentone/);
  assert.throws(()=>c.comicPrompt({...panel,picture:'child'},cast,{adult:true}));
@@ -56,4 +56,34 @@ test('panel directions are scoped to the enabled editor and override automatic f
  assert.equal(c.comicSceneDirection({...panel,picture:'no kiss'} )[0],'portrait');
  assert.equal(c.comicSceneDirection({...panel,direction:'invalid'})[0],'portrait');
  assert.throws(()=>c.comicPrompt(selected,[...cast,{name:'B',look:'teenager'}],{adult:true}));
+});
+test('automatic opening respects order and negation',()=>{
+ const c=setup();
+ assert.equal(c.comicOpening('They kiss then embrace')[0],'kiss');
+ assert.equal(c.comicOpening('They hug and kiss')[0],'embrace');
+ assert.equal(c.comicOpening('They meet, then kiss'),null);
+ assert.equal(c.comicOpening('Do not kiss'),null);
+ assert.equal(c.comicOpening('A quiet street'),null);
+});
+test('verified role required for restricted options and saved entries',()=>{
+ const c=setup(),listeners={};
+ Object.assign(c,{STORY:{},VIEW:'home',document:{querySelectorAll:()=>[]},
+  SY:{user:{uid:'a'},db:{},fs:{doc:(_,name)=>name,onSnapshot:(name,opts,fn)=>{listeners[name]=fn;return ()=>{}}}},
+  localStorage:{'amlq-story:a':1},lsr:(key,fallback)=>key==='amlq-story:a'?{id:'a',title:'test',adult:true,scenes:[{text:'',choices:[]}]}:fallback});
+ vm.runInNewContext(stories.slice(stories.indexOf('const storyKey='),stories.indexOf('const STORY_AI=')),c);
+ const check=on=>{
+  assert.equal(c.storyAllowed(),on);
+  assert.equal(c.comicOptions().includes('cm-adult'),on);
+  assert.equal(c.storyLibrary().length,on?1:0);
+  assert.doesNotMatch(c.comicOptions(),/cm-opening/);
+ };
+ const doc=(data,fromCache=false)=>({exists:()=>!!data,data:()=>data,metadata:{fromCache}});
+ c.storyWatchAccess();check(false);
+ listeners.admins(doc({catalogAccess:true},true));check(false);
+ listeners.admins(doc({}));check(false);
+ listeners.admins(doc({catalogAccess:true}));check(true);
+ listeners.admins(doc({}));check(false);
+ listeners.restrictedAnimeControl(doc({uid:'a'}));check(true);
+ listeners.admins(doc(null));check(false);
+ c.SY.user=null;check(false);
 });
