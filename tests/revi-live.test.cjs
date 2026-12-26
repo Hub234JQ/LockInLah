@@ -16,6 +16,16 @@ function setup(replies = {}) {
 }
 const { live, sum } = setup();
 
+test('knows a question about getting somewhere', () => {
+  const trip = (q, b) => { const t = live.tripOf(q, b); return t && t.from + ' > ' + t.to; };
+  assert.equal(trip('cheapest way to go changi airport from ang mo kio'), 'ang mo kio > changi airport');
+  assert.equal(trip('how do i get from amk to orchard by mrt?'), 'amk > orchard');
+  assert.equal(trip('which bus goes from bishan to toa payoh'), 'bishan > toa payoh');
+  assert.equal(trip('how to get to orchard'), ' > orchard');
+  assert.equal(trip('from amk', [{ q: 'how to get to orchard', a: '' }]), 'amk > orchard');
+  for (const q of ['how to get over it', 'flights from singapore to japan', 'a train travels from a to b at 60km/h', 'translate from english to malay', 'what is the way to happiness']) assert.equal(trip(q), null, q);
+});
+
 test('exact answers', () => {
   for (const [q, has] of [
     ['which is bigger 9.11 or 9.9', /\*\*9\.9\*\* is bigger/], ['is 9.11 bigger than 9.9?', /^No/], ['how many r in strawberry', /\*\*3\*\*/], ['how many rs in strawberry', /\*\*3\*\*/],
@@ -31,8 +41,8 @@ test('what kind of message it is', () => {
   is('chat', 'sian', "i'm so stressed about exams", 'i love you', 'are you a real person', 'which is better cats or dogs', 'my friend is ignoring me what should i do', 'i passed my exam!!', 'tell me a joke about cats');
   is('make', 'write a poem about rain', 'eh why my code cannot work ah', 'translate good morning to japanese', 'write a short message to my lecturer asking for an extension');
   is('pick', 'recommend me a good anime', 'suggest some books', 'what movie should i watch', 'best k-drama to watch');
-  is('think', 'a train travels 60km in 1.5 hours what is its speed', 'integrate x^2 e^x', 'if i have 3 apples and eat 2 how many left');
-  is('know', 'why is the sky blue', 'who won the world cup 2026', 'difference between precision and recall', 'latest iphone', 'best laptop for students', 'best anime 2026', 'what is love', 'what is a stress test');
+  is('think', 'if all roses are flowers and some flowers fade quickly do all roses fade quickly', 'a train travels 60km in 1.5 hours what is its speed', 'integrate x^2 e^x', 'if i have 3 apples and eat 2 how many left');
+  is('know', 'why is the sky blue', 'who won the world cup 2026', 'difference between precision and recall', 'latest iphone', 'my laptop is overheating what should i do', 'i lost my nric what should i do', 'best laptop for students', 'best anime 2026', 'what is love', 'what are all the planets', 'are all snakes venomous', 'what is a stress test');
   is('care', 'i want to die', 'i feel like killing myself');
   const before = [{ q: 'explain dropout', a: 'It switches some neurons off.' }];
   for (const q of ['why', 'explain more simply', 'give me an example', 'are you sure?', 'in chinese', 'yes', 'i dont get it', 'how do i fix it']) assert.equal(live.kind(q, before), 'follow', q);

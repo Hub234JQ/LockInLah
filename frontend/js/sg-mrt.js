@@ -283,6 +283,20 @@
 
   /* another page asks for directions to a place */
   window.mapGoTo = p => { S.tab = 'dir'; S.to = { kind: 'place', name: String(p.name), sub: '', lat: +p.lat, lng: +p.lng }; S.trips = null; S.trip = null; S.road = null; S.err = ''; S.field = ''; S.q = ''; S.hits = []; window.openNavPage('mrt'); };
+  /* Revi asks this for "how do I get from A to B". Places must be in Singapore and really carry the words asked for. */
+  const NICK = { amk: 'ang mo kio', tpy: 'toa payoh', cck: 'choa chu kang', nyp: 'nanyang polytechnic', tp: 'temasek polytechnic', sp: 'singapore polytechnic', np: 'ngee ann polytechnic', rp: 'republic polytechnic', nus: 'national university of singapore', ntu: 'nanyang technological university', smu: 'singapore management university', mbs: 'marina bay sands', airport: 'changi airport' };
+  async function placeNamed(q) {
+    q = String(q).toLowerCase().replace(/\s+(?:mrt|lrt)?(?:\s+station)?$/, '').trim(); q = NICK[q] || q; if (q.length < 3) return null;
+    const st = ST.find(s => s.name.toLowerCase() === q); if (st) return { name: st.name, lat: st.lat, lng: st.lng };
+    const words = q.split(/\s+/).filter(w => w.length > 2 && !/^(?:the|and|poly)$/.test(w)), has = p => words.length && words.every(w => (p.name + ' ' + p.sub).toLowerCase().includes(w));
+    return (await placeHits(q).catch(() => [])).find(has) || localHits(q).find(has) || null;
+  }
+  window.sgRoute = async function sgRoute(from, to, how = '') {
+    const [A, B, net] = await Promise.all([placeNamed(from), placeNamed(to), loadNet()]); if (!A || !B || metres(A.lat, A.lng, B.lat, B.lng) < 100) return null;
+    const all = plan(net, A, B), has = (t, k) => t.legs.some(l => l.type === k), t = how ? findTrips(net, A, B, how).filter(x => has(x, how)).sort((a, b) => a.min + a.changes * 4 - b.min - b.changes * 4)[0] || all[0] : all[0]; if (!t) return null;
+    const steps = t.legs.map(l => l.type === 'walk' ? `Walk ${dist(l.m)} to ${l.b.name === B.name ? '**' + B.name + '**' : l.b.name}` : l.type === 'bus' ? `Bus **${[l.line, ...(l.also || [])].slice(0, 3).join('** or **')}** from ${l.a.name} to ${l.b.name} (${l.stops.length - 1} stop${l.stops.length > 2 ? 's' : ''})` : `**${LINES[l.line].name}** from ${l.a.name} to ${l.b.name} (${l.stops.length - 1} stop${l.stops.length > 2 ? 's' : ''}${l.line === 'CC' || l.p.seq[0] === l.p.seq.at(-1) ? '' : ', towards ' + net.nodes[l.p.seq.at(-1)].name})`);
+    const h = sgHour(); return { from: A.name, to: B.name, min: mins(t.min).trim(), arrive: clock(t.min), changes: t.changes, steps, bus: !has(t, 'rail'), late: h > 0.4 && h < 5.4 };
+  };
   window.mrtPage = function mrtPage() {
     if (typeof setAppView === 'function') setAppView('mrt'); else if (typeof VIEW !== 'undefined') VIEW = 'mrt';
     const app = document.getElementById('app'); if (!app) return;
