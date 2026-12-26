@@ -140,7 +140,7 @@ async function downloadCompilation(run){
   }catch(error){
     const cancelled=error.name==='AbortError';
     job.fallback=!cancelled;
-    message(cancelled?'Export cancelled.':'Fast export failed. Retry or choose Export in real time.');
+    message(cancelled?'Export cancelled.':`Could not make the video: ${error.message||'unknown problem'} Try again, or choose Export in real time.`);
   }finally{
     clearTimeout(timeout);worker?.terminate();
     finishBonusExport(job);

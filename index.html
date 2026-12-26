@@ -1232,6 +1232,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity 1.8s cubic-bezier(.22,1,.36,1),translate 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),box-shadow .5s ease,border-color .5s ease,visibility 0s}
 #music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
 #music-panel.music-pinned:is([style*="left:"],[style*="inset:"]){transform:scale(1)}
+#music-panel.music-pinned.music-pinned{border-radius:999px!important} /* a round pill in every design */
 #music-panel.music-pinned.dragging{transition:none;translate:none;cursor:grabbing}
 #music-panel.music-pinned.music-auto-hidden{opacity:0;translate:0 -18px;transform:translateX(-50%) scale(.94);visibility:hidden;pointer-events:none;transition-delay:0s,0s,0s,0s,0s,.28s}
 #music-panel.music-pinned:is([style*="left:"],[style*="inset:"]).music-auto-hidden{transform:scale(.94)}
@@ -1240,9 +1241,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned #music-title{flex:1;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-compact-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-art,#music-panel.music-pinned .music-art-placeholder{width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
-#music-panel.music-pinned.music-locked .calculator-head{cursor:default}
-#music-panel [data-music-top]:disabled{opacity:.45}
-#music-panel.music-pinned [data-music-lock],#music-panel.music-pinned [data-music-top],#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-compact"]{display:none!important}
+#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-compact"]{display:none!important}
 #music-panel.music-pinned .tool-header-actions{flex:none;display:flex;align-items:center;gap:4px}
 #music-panel.music-pinned .tool-header-actions>.chip{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .16s ease,background .16s ease}
 #music-panel.music-pinned .tool-header-actions>.chip:hover{transform:scale(1.12);border-color:var(--co);background:color-mix(in srgb,var(--co) 16%,transparent)}
@@ -2400,7 +2399,10 @@ body:has(:is(.dr-nav,.ll-path)) #lil-global-top#lil-global-top{display:none!impo
 .dr-kind{margin-right:8px;font-weight:600;color:light-dark(#b3261e,#ff9d92)}
 .dr-oops{padding:16px}.dr-oops p{margin:0 0 10px}
 @media(max-width:820px){.dr-cols{grid-template-columns:minmax(0,1fr)}.dr-side{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-top:18px;border-top:1px solid var(--line)}}
-@media(max-width:600px){.dr-kinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}.dr-kinds .chip{flex:none}.dr-page h3{font-size:21px}.dr-go .btn{flex:1}}
+/* rows with a button: used by Languages */
+/* Plans and Saved */
+.dr-pls{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}.dr-pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;min-height:76px;padding:12px 0;border-bottom:1px solid var(--line)}.dr-pl>div{max-width:560px}.dr-pl b{display:block;font-size:17px}.dr-pl small{color:var(--mut);font-size:14px}.dr-pl .btn{margin:0;min-width:104px;min-height:44px}
+@media(max-width:600px){.dr-pl{gap:12px}.dr-pl .btn{min-width:92px}.dr-kinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}.dr-kinds .chip{flex:none}.dr-page h3{font-size:21px}.dr-go .btn{flex:1}}
 @media(max-width:820px){.dr-top,[data-look=glass] .dr-top{width:calc(100% + 28px);max-width:none;margin-inline:-14px;padding-inline:14px;border-radius:0}.dr-nav{position:fixed;inset:auto 16px calc(74px + env(safe-area-inset-bottom));margin:0}.dr-page:has(.dr-nav){padding-bottom:160px}.dr-act{left:0;right:0;bottom:0;transform:none;flex-wrap:wrap;max-width:none;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:14px 14px 0 0}.dr-act>b{flex:1 1 100%}.dr-inks{flex:1 1 100%;gap:12px}.dr-act .btn{flex:1}.dr-text .dr-ch{font-size:52px}}
 @media(max-width:600px){.dr-sheet{width:100%;max-width:none;max-height:86dvh;margin:auto 0 0;border-width:1px 0 0;border-radius:14px 14px 0 0}.dr-hello{margin-bottom:14px}.dr-hello h3{font-size:22px}.dr-votd{padding:22px 18px}.dr-votd .btn{flex:1 1 auto;padding-inline:12px;white-space:nowrap}.dr-week i{width:26px;height:26px}.dr-top{gap:4px}.dr-pick{padding:0 6px 0 10px;font-size:14px}}
 /* Analytics → Hacker checks (frontend/js/hacker-checks.js) */
@@ -2687,7 +2689,7 @@ html body:has(#app .fr-chat) :is(#app,#study-layout){padding-bottom:0!important}
 @media(max-width:600px),(max-width:960px) and (max-height:500px){
   #music-panel:not(.music-pinned){position:fixed!important;inset:10px 10px calc(70px + env(safe-area-inset-bottom,0px)) 10px!important;width:auto!important;max-width:none!important;max-height:none!important;border-radius:18px;z-index:10030}
   #music-panel:not(.music-pinned) #music-video iframe{min-height:150px;max-height:200px}
-  #music-panel:not(.music-pinned) :is([data-music-minimize],[data-music-lock],[data-music-top]){display:none}
+  #music-panel:not(.music-pinned) [data-music-minimize]{display:none}
   .ytm-list,#music-search-results .music-queue{max-height:none}
 }
 .aw-page-title{margin:0 0 12px;font-size:clamp(24px,4vw,34px);line-height:1.2}
@@ -31381,7 +31383,7 @@ async function downloadCompilation(run){
   }catch(error){
     const cancelled=error.name==='AbortError';
     job.fallback=!cancelled;
-    message(cancelled?'Export cancelled.':'Fast export failed. Retry or choose Export in real time.');
+    message(cancelled?'Export cancelled.':`Could not make the video: ${error.message||'unknown problem'} Try again, or choose Export in real time.`);
   }finally{
     clearTimeout(timeout);worker?.terminate();
     finishBonusExport(job);
@@ -39773,7 +39775,8 @@ function fabPick(id){
   if(id==='music'&&!UTILITY_MOBILE.matches)toggleMusicPanel();
 }
 /*@file frontend/pages/music/window.js*/
-const MUSIC_PINNED='rq-music-pinned',MUSIC_BAR_POS='amlq-pos-music-bar',MUSIC_BAR_LOCK='amlq-music-bar-lock';
+const MUSIC_PINNED='rq-music-pinned',MUSIC_BAR_POS='rq-pos-music-bar';
+ls.del(MUSIC_BAR_POS); // the small bar starts at the top centre each time the site opens
 const MUSIC_COMPACT_POS='rq-music-compact-pos';const MUSIC_HIDE_SECS='rq-music-hide-secs',MUSIC_HIDE_OPTS=[3,5,10,30,60,0];
 /* how long minimized Music stays before hiding (0 = never hide) */
 const musicHideSecs=()=>{const v=Number(ls.get(MUSIC_HIDE_SECS,3));return MUSIC_HIDE_OPTS.includes(v)?v:3};
@@ -40011,13 +40014,6 @@ document.addEventListener('keydown',event=>{
     }
   }
 },true);
-function musicBarButtons(panel){
-  const lock=panel.querySelector('[data-music-lock]'),top=panel.querySelector('[data-music-top]');if(!lock)return;
-  const on=!!ls.get(MUSIC_BAR_LOCK,false),moved=!!ls.get(MUSIC_BAR_POS,null);
-  lock.classList.toggle('on',on);lock.setAttribute('aria-pressed',String(on));
-  lock.title=on?'Bubble is locked. Press to let it move.':'Lock the bubble so it can’t be moved';lock.setAttribute('aria-label','Lock bubble position');
-  top.disabled=!moved;top.title=moved?'Move the bubble back to the top centre':'The bubble is at the top centre';
-}
 function setMusicPinned(panel,pinned){
   clearTimeout(musicHideTimer);
   panel.classList.toggle('music-pinned',pinned);
@@ -40025,10 +40021,7 @@ function setMusicPinned(panel,pinned){
   panel.setAttribute('role',pinned?'complementary':'dialog');
   const header=panel.querySelector('.calculator-head');
   header.toggleAttribute('data-floating',!pinned);
-  const locked=pinned&&ls.get(MUSIC_BAR_LOCK,false);
-  panel.classList.toggle('music-locked',locked);
-  header.title=locked?'':'Drag to move. Double-click to reset position.';
-  musicBarButtons(panel);
+  header.title='Drag to move. Double-click to reset position.';
   const button=panel.querySelector('[data-music-minimize]');
   const label=pinned?'Expand Music':'Minimize Music';
   button.innerHTML=pinned?MUSIC_IC.expand:MUSIC_MINIMIZE_ICON;
@@ -40055,8 +40048,6 @@ function musicPanel(){
       <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
         <button class="chip${ls.get('amlq-music-disc-only',false)?' on':''}" type="button" data-music="music-compact" aria-pressed="${!!ls.get('amlq-music-disc-only',false)}" aria-label="Compact minimized bar (cover and equalizer only)" title="Compact mode (cover &amp; equalizer only)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-        <button class="chip" type="button" data-music-lock aria-label="Lock bubble position">${ic('lock')}</button>
-        <button class="chip" type="button" data-music-top aria-label="Move bubble to top centre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="chip" type="button" data-music-minimize aria-label="Minimize Music" title="Minimize Music">${MUSIC_MINIMIZE_ICON}</button>
         <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
@@ -40075,8 +40066,6 @@ function musicPanel(){
       const b=e.target.closest('button');if(!b)return;
       if(b.id==='music-close'){closeMusic(true);return}
       if(b.matches('[data-music-sing]')){musicSing();return}
-      if(b.matches('[data-music-lock]')){ls.set(MUSIC_BAR_LOCK,!ls.get(MUSIC_BAR_LOCK,false));musicBarButtons(panel);return}
-      if(b.matches('[data-music-top]')){ls.del(MUSIC_BAR_POS);musicBarButtons(panel);return}
       if(b.matches('[data-music-minimize]')){
         if(UTILITY_MOBILE.matches)return;
         const pinned=!musicIsPinned();
@@ -40089,7 +40078,7 @@ function musicPanel(){
         if(musicIsPinned())revealMinimizedMusic();
       }
     });
-    document.body.append(panel);dragMove(panel,()=>musicIsPinned()?MUSIC_BAR_POS:'amlq-pos-music','.calculator-head',false,{movable:()=>!musicIsPinned()||!ls.get(MUSIC_BAR_LOCK,false),onDrop:()=>{if(musicIsPinned())revealMinimizedMusic()}});
+    document.body.append(panel);dragMove(panel,()=>musicIsPinned()?MUSIC_BAR_POS:'amlq-pos-music','.calculator-head',false,{onDrop:()=>{if(musicIsPinned())revealMinimizedMusic()}});
     panel.addEventListener('dblclick',e=>{if(e.target.closest('.calculator-head')&&!e.target.closest('button')){panel._reset()}});
   }
   return panel;
@@ -40142,7 +40131,7 @@ async function openMusic(){
   music.busy=true;
   try{
     drawMusic();
-    music.tracks=await readMusic();
+    music.tracks=await Promise.race([readMusic(),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),6000))]);
     const savedPos=ls.get(MUSIC_POS_KEY,null);
     const lastTrack=music.tracks.find(track=>track.id===ls.get(MUSIC_LAST,null))
       ||(savedPos?.videoId&&music.tracks.find(track=>track.videoId===savedPos.videoId))
@@ -40281,7 +40270,7 @@ function drawMusic(){
 function placeVideoInCover(box){
   if(!box)return;
   const mv=musicVideoBox();
-  const cover=box.querySelector('.music-cover');
+  const cover=box.closest('.musicpanel').querySelector('.music-cover'); // in the small bar the cover sits in the header, not in the body
   if(!mv||!cover)return;
   const hasVideo=mv.querySelector('iframe')&&!mv.hidden&&!(document.getElementById('music-panel')?.classList.contains('music-pinned'));
   if(hasVideo){
@@ -40320,8 +40309,8 @@ function finishMusicEdit(){
 
 const newTrackId=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-');
 async function appendMusic(tracks){
-  music.busy=true;music.tracks.push(...tracks);
-  try{drawMusic();await writeMusic(tracks)}finally{finishMusicEdit()} // whatever happens, the list must not stay locked
+  music.tracks.push(...tracks);drawMusic(); // saving happens behind: a slow save must not lock the list
+  await writeMusic(tracks);
 }
 
 const YTM_TOK_KEY='amlq-ytm-tok';
@@ -43820,7 +43809,7 @@ const WHATS_NEW=[
     ['better','help','Help','Clips play only when you press them, and this list says what changed','Help → What’s new','','' ],
     ['better','book','AI Story','Read and change the draft before it is drawn, and pick how each panel looks','Games → AI Story','AI Story','aistory'],
     ['better','phone','Study on a phone','The bar at the bottom shows only Overview, Quiz and Timetable','Study','',''],
-    ['fixed','music','Music','Every song plays when you press it. The video no longer covers the search, and K Sing is a tab','Round button → Music','',''],
+    ['fixed','music','Music','Every song plays when you press it, and the video no longer covers the search. K Sing is a tab, and the small bar has its round cover again','Round button → Music','',''],
     ['fixed','image','Close the menu and the page fills the space','Every page moves to the middle and gets wider','The button at the top of the menu','',''],
     ['fixed','chat','Chats stay after a refresh','The small chat, the Revi page and the talking page all open where you left them','Revi','Revi','revi'],
     ['fixed','mic','Hi Revi','It listens again, after you allow the microphone once','Revi → Voice','Revi',''],
@@ -50013,9 +50002,10 @@ const ND_PICS=(()=>{
   const man=(x,a,c)=>`<g transform="translate(${x} 0)" fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="52" r="13" fill="${c}" stroke="none"/><path d="${a}"/></g>`;
   const dance=sv('#4a3f86',`<path fill="#5d50a3" d="M0 164h320v36H0z"/>${man(82,'M0 78v44M0 84l-28-22M0 84l28-22M0 122l-18 48M0 122l22 46','#e2ad27')}${man(160,'M0 78v44M0 84l-34 4M0 84l26 24M0 122l-24 44M0 122l14 48','#fff')}${man(238,'M0 78v44M0 84l-26 24M0 84l32-26M0 122l-14 48M0 122l26 44','#dd9aa6')}`);
   const read=sv('#2f5f57','<path fill="#fff" d="M160 58c-24-16-62-18-104-10v104c42-8 80-6 104 10 24-16 62-18 104-10V48c-42-8-80-6-104 10z"/><g stroke="#b9c9c2" stroke-width="5" stroke-linecap="round"><path d="M78 74c22-3 42-2 60 4M78 96c22-3 42-2 60 4M78 118c22-3 34-2 46 1M242 74c-22-3-42-2-60 4M242 96c-22-3-42-2-60 4" fill="none"/></g><path fill="none" stroke="#2f5f57" stroke-width="4" d="M160 58v104"/><path fill="#c9302c" d="M206 40h20v66l-10-10-10 10z"/>');
+  const paper=sv('#4a3f86','<rect x="74" y="30" width="172" height="140" rx="6" fill="#fff"/><path stroke="#171717" stroke-width="12" stroke-linecap="round" d="M94 54h132"/><rect x="92" y="76" width="60" height="46" rx="4" fill="#e2ad27"/><path stroke="#b9b5cf" stroke-width="7" stroke-linecap="round" d="M168 82h58M168 100h58M168 118h40M94 140h132M94 156h84"/>');
   const animeList=sv('#8a3f52','<g>'+[[34,'#e2ad27'],[86,'#cfe8dc'],[138,'#dd9aa6']].map(([y,c],i)=>`<rect x="58" y="${y-8}" width="36" height="44" rx="4" fill="${c}"/><path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M112 ${y+4}h${[110,86,122][i]}"/><path stroke="#ffffff66" stroke-width="7" stroke-linecap="round" d="M112 ${y+24}h130"/><path stroke="#fff" stroke-width="7" stroke-linecap="round" d="M112 ${y+24}h${[96,130,40][i]}"/>`).join('')+'</g>');
   const toolbox=sv('#256b3a','<g><rect x="78" y="28" width="76" height="66" rx="6" fill="#e2ad27"/><rect x="166" y="28" width="76" height="66" rx="6" fill="#fff"/><rect x="78" y="106" width="76" height="66" rx="6" fill="#fff"/><rect x="166" y="106" width="76" height="66" rx="6" fill="#dd9aa6"/></g><g fill="none" stroke="#171717" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M116 48c-8-5-16-6-24-5v32c8-1 16 0 24 5 8-5 16-6 24-5V43c-8-1-16 0-24 5zM116 48v32"/><path d="m184 48 13-5 14 5 13-5v32l-13 5-14-5-13 5zM197 43v32M211 48v32"/><path d="M96 158v-14M110 158v-32M124 158v-22M138 158v-28"/><path d="m186 158 12-34 12 34M190 147h16M218 132h10M223 128v4c0 12-4 20-10 24"/></g>');
-  return {'nav:fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,'nav:dance':dance,'nav:courts':court,'nav:ice-breaker':talk,'nav:read':read,'nav:anime-list':animeList,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,analytics:scan};
+  return {'nav:fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,'nav:dance':dance,'nav:courts':court,'nav:ice-breaker':talk,'nav:read':read,'nav:news':paper,'nav:anime-list':animeList,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,analytics:scan};
 })();
 const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[key]]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
 /*@file frontend/pages/new-design/menu.js*/

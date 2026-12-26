@@ -279,7 +279,7 @@ const WHATS_NEW=[
     ['better','help','Help','Clips play only when you press them, and this list says what changed','Help → What’s new','','' ],
     ['better','book','AI Story','Read and change the draft before it is drawn, and pick how each panel looks','Games → AI Story','AI Story','aistory'],
     ['better','phone','Study on a phone','The bar at the bottom shows only Overview, Quiz and Timetable','Study','',''],
-    ['fixed','music','Music','Every song plays when you press it. The video no longer covers the search, and K Sing is a tab','Round button → Music','',''],
+    ['fixed','music','Music','Every song plays when you press it, and the video no longer covers the search. K Sing is a tab, and the small bar has its round cover again','Round button → Music','',''],
     ['fixed','image','Close the menu and the page fills the space','Every page moves to the middle and gets wider','The button at the top of the menu','',''],
     ['fixed','chat','Chats stay after a refresh','The small chat, the Revi page and the talking page all open where you left them','Revi','Revi','revi'],
     ['fixed','mic','Hi Revi','It listens again, after you allow the microphone once','Revi → Voice','Revi',''],

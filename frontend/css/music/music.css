@@ -120,6 +120,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity 1.8s cubic-bezier(.22,1,.36,1),translate 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),box-shadow .5s ease,border-color .5s ease,visibility 0s}
 #music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
 #music-panel.music-pinned:is([style*="left:"],[style*="inset:"]){transform:scale(1)}
+#music-panel.music-pinned.music-pinned{border-radius:999px!important} /* a round pill in every design */
 #music-panel.music-pinned.dragging{transition:none;translate:none;cursor:grabbing}
 #music-panel.music-pinned.music-auto-hidden{opacity:0;translate:0 -18px;transform:translateX(-50%) scale(.94);visibility:hidden;pointer-events:none;transition-delay:0s,0s,0s,0s,0s,.28s}
 #music-panel.music-pinned:is([style*="left:"],[style*="inset:"]).music-auto-hidden{transform:scale(.94)}
@@ -128,9 +129,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned #music-title{flex:1;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-compact-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-art,#music-panel.music-pinned .music-art-placeholder{width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
-#music-panel.music-pinned.music-locked .calculator-head{cursor:default}
-#music-panel [data-music-top]:disabled{opacity:.45}
-#music-panel.music-pinned [data-music-lock],#music-panel.music-pinned [data-music-top],#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-compact"]{display:none!important}
+#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-compact"]{display:none!important}
 #music-panel.music-pinned .tool-header-actions{flex:none;display:flex;align-items:center;gap:4px}
 #music-panel.music-pinned .tool-header-actions>.chip{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .16s ease,background .16s ease}
 #music-panel.music-pinned .tool-header-actions>.chip:hover{transform:scale(1.12);border-color:var(--co);background:color-mix(in srgb,var(--co) 16%,transparent)}

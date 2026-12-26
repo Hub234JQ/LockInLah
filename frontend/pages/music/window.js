@@ -1,4 +1,5 @@
-const MUSIC_PINNED='rq-music-pinned',MUSIC_BAR_POS='amlq-pos-music-bar',MUSIC_BAR_LOCK='amlq-music-bar-lock';
+const MUSIC_PINNED='rq-music-pinned',MUSIC_BAR_POS='rq-pos-music-bar';
+ls.del(MUSIC_BAR_POS); // the small bar starts at the top centre each time the site opens
 const MUSIC_COMPACT_POS='rq-music-compact-pos';const MUSIC_HIDE_SECS='rq-music-hide-secs',MUSIC_HIDE_OPTS=[3,5,10,30,60,0];
 /* how long minimized Music stays before hiding (0 = never hide) */
 const musicHideSecs=()=>{const v=Number(ls.get(MUSIC_HIDE_SECS,3));return MUSIC_HIDE_OPTS.includes(v)?v:3};
@@ -236,13 +237,6 @@ document.addEventListener('keydown',event=>{
     }
   }
 },true);
-function musicBarButtons(panel){
-  const lock=panel.querySelector('[data-music-lock]'),top=panel.querySelector('[data-music-top]');if(!lock)return;
-  const on=!!ls.get(MUSIC_BAR_LOCK,false),moved=!!ls.get(MUSIC_BAR_POS,null);
-  lock.classList.toggle('on',on);lock.setAttribute('aria-pressed',String(on));
-  lock.title=on?'Bubble is locked. Press to let it move.':'Lock the bubble so it can’t be moved';lock.setAttribute('aria-label','Lock bubble position');
-  top.disabled=!moved;top.title=moved?'Move the bubble back to the top centre':'The bubble is at the top centre';
-}
 function setMusicPinned(panel,pinned){
   clearTimeout(musicHideTimer);
   panel.classList.toggle('music-pinned',pinned);
@@ -250,10 +244,7 @@ function setMusicPinned(panel,pinned){
   panel.setAttribute('role',pinned?'complementary':'dialog');
   const header=panel.querySelector('.calculator-head');
   header.toggleAttribute('data-floating',!pinned);
-  const locked=pinned&&ls.get(MUSIC_BAR_LOCK,false);
-  panel.classList.toggle('music-locked',locked);
-  header.title=locked?'':'Drag to move. Double-click to reset position.';
-  musicBarButtons(panel);
+  header.title='Drag to move. Double-click to reset position.';
   const button=panel.querySelector('[data-music-minimize]');
   const label=pinned?'Expand Music':'Minimize Music';
   button.innerHTML=pinned?MUSIC_IC.expand:MUSIC_MINIMIZE_ICON;
@@ -280,8 +271,6 @@ function musicPanel(){
       <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
         <button class="chip${ls.get('amlq-music-disc-only',false)?' on':''}" type="button" data-music="music-compact" aria-pressed="${!!ls.get('amlq-music-disc-only',false)}" aria-label="Compact minimized bar (cover and equalizer only)" title="Compact mode (cover &amp; equalizer only)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-        <button class="chip" type="button" data-music-lock aria-label="Lock bubble position">${ic('lock')}</button>
-        <button class="chip" type="button" data-music-top aria-label="Move bubble to top centre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="chip" type="button" data-music-minimize aria-label="Minimize Music" title="Minimize Music">${MUSIC_MINIMIZE_ICON}</button>
         <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
@@ -300,8 +289,6 @@ function musicPanel(){
       const b=e.target.closest('button');if(!b)return;
       if(b.id==='music-close'){closeMusic(true);return}
       if(b.matches('[data-music-sing]')){musicSing();return}
-      if(b.matches('[data-music-lock]')){ls.set(MUSIC_BAR_LOCK,!ls.get(MUSIC_BAR_LOCK,false));musicBarButtons(panel);return}
-      if(b.matches('[data-music-top]')){ls.del(MUSIC_BAR_POS);musicBarButtons(panel);return}
       if(b.matches('[data-music-minimize]')){
         if(UTILITY_MOBILE.matches)return;
         const pinned=!musicIsPinned();
@@ -314,7 +301,7 @@ function musicPanel(){
         if(musicIsPinned())revealMinimizedMusic();
       }
     });
-    document.body.append(panel);dragMove(panel,()=>musicIsPinned()?MUSIC_BAR_POS:'amlq-pos-music','.calculator-head',false,{movable:()=>!musicIsPinned()||!ls.get(MUSIC_BAR_LOCK,false),onDrop:()=>{if(musicIsPinned())revealMinimizedMusic()}});
+    document.body.append(panel);dragMove(panel,()=>musicIsPinned()?MUSIC_BAR_POS:'amlq-pos-music','.calculator-head',false,{onDrop:()=>{if(musicIsPinned())revealMinimizedMusic()}});
     panel.addEventListener('dblclick',e=>{if(e.target.closest('.calculator-head')&&!e.target.closest('button')){panel._reset()}});
   }
   return panel;
@@ -367,7 +354,7 @@ async function openMusic(){
   music.busy=true;
   try{
     drawMusic();
-    music.tracks=await readMusic();
+    music.tracks=await Promise.race([readMusic(),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),6000))]);
     const savedPos=ls.get(MUSIC_POS_KEY,null);
     const lastTrack=music.tracks.find(track=>track.id===ls.get(MUSIC_LAST,null))
       ||(savedPos?.videoId&&music.tracks.find(track=>track.videoId===savedPos.videoId))
@@ -506,7 +493,7 @@ function drawMusic(){
 function placeVideoInCover(box){
   if(!box)return;
   const mv=musicVideoBox();
-  const cover=box.querySelector('.music-cover');
+  const cover=box.closest('.musicpanel').querySelector('.music-cover'); // in the small bar the cover sits in the header, not in the body
   if(!mv||!cover)return;
   const hasVideo=mv.querySelector('iframe')&&!mv.hidden&&!(document.getElementById('music-panel')?.classList.contains('music-pinned'));
   if(hasVideo){
@@ -545,8 +532,8 @@ function finishMusicEdit(){
 
 const newTrackId=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-');
 async function appendMusic(tracks){
-  music.busy=true;music.tracks.push(...tracks);
-  try{drawMusic();await writeMusic(tracks)}finally{finishMusicEdit()} // whatever happens, the list must not stay locked
+  music.tracks.push(...tracks);drawMusic(); // saving happens behind: a slow save must not lock the list
+  await writeMusic(tracks);
 }
 
 const YTM_TOK_KEY='amlq-ytm-tok';

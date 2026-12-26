@@ -134,7 +134,7 @@
 @media(max-width:600px),(max-width:960px) and (max-height:500px){
   #music-panel:not(.music-pinned){position:fixed!important;inset:10px 10px calc(70px + env(safe-area-inset-bottom,0px)) 10px!important;width:auto!important;max-width:none!important;max-height:none!important;border-radius:18px;z-index:10030}
   #music-panel:not(.music-pinned) #music-video iframe{min-height:150px;max-height:200px}
-  #music-panel:not(.music-pinned) :is([data-music-minimize],[data-music-lock],[data-music-top]){display:none}
+  #music-panel:not(.music-pinned) [data-music-minimize]{display:none}
   .ytm-list,#music-search-results .music-queue{max-height:none}
 }
 .aw-page-title{margin:0 0 12px;font-size:clamp(24px,4vw,34px);line-height:1.2}
