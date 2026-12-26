@@ -263,6 +263,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:524,d:'2026-12-26',items:[
+    ['better','cloud','Safer cloud sync and quiz dates on Timetable','Cloud sync retries automatically on drops, merges lists and best scores across devices, and puts quiz test dates straight on your Timetable','Timetable','Timetable','all'],
+    ['better','spark','Revi knows all your projects and replies faster','Ask Revi about any saved project, note, deadline or how the site works, with faster Voice replies and cleaner screen fit','Revi','Revi','ask'],
+    ['better','video','Updated Help clips','Help guide previews for AI settings, Look, Round button, All pages and Revi now match the latest screens','Help','Help','ai']
+  ]},
   {n:523,d:'2026-12-26',items:[
     ['new','file','Live draft pad in Revi','Ask Revi to draft an email, message or note, revise it by voice or text, then copy or save it straight to Notes','Revi','Revi','ask'],
     ['new','palette','Optional 3D VRM avatar in Revi','Switch Revi Voice visuals to 3D VRM to load your own local .vrm character on this device with blinking, breathing and lip-sync','Revi','Revi','revi'],

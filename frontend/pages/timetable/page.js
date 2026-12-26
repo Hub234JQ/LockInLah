@@ -4,6 +4,25 @@ function ttProjectFilters(projects,events){
   return [{id:'all',name:'All projects',count:events.length},
     ...projects.map(p=>({...p,count:counts.get(p.id)||0}))];
 }
+/* Surface any legacy quiz test dates (saved without a timetable eventId) directly in Timetable without duplicating existing events. */
+function ttQuizDateEvents(projects,existing){
+  const out=[],seen=new Set(existing.map(e=>`${e._projectId}|${e.date}|${String(e.title||'').toLowerCase()}`));
+  for(const p of projects){
+    if(!p?.id)continue;
+    const key=p.id==='aml'?'amlq-lab-v1':'amlq-p-'+p.id;
+    const baseSched=ls.get(key+':test-date',null);
+    const items=[{id:'main',name:mainQuizName(key,p.id==='aml'),schedule:baseSched},...quizSets(key)];
+    for(const q of items){
+      if(!q?.schedule||q.schedule.eventId||!ovValidDate(q.schedule.date))continue;
+      const title=String(q.name||'Test').trim()||'Test';
+      const sig=`${p.id}|${q.schedule.date}|${title.toLowerCase()}`;
+      if(seen.has(sig))continue;
+      seen.add(sig);
+      out.push({id:'quizdate-'+p.id+'-'+q.id,title,date:q.schedule.date,kind:'test',_pid:p.id,_projectId:p.id,_pname:p.name||p.id,fromQuizDate:true});
+    }
+  }
+  return out;
+}
 function showSelectedProject(strip){
   const active=strip?.querySelector('[aria-pressed="true"]');
   if(!active)return;
@@ -16,7 +35,8 @@ function timetablePage(){
   ovAutoDedupeOnce();
   VIEW='timetable';RV=null;profileDraft=null;
   const projs=ovAllProjects();
-  const allEvRaw=ovVisibleAssessments(ovLoadAll());
+  const baseEv=ovVisibleAssessments(ovLoadAll());
+  const allEvRaw=[...baseEv,...ttQuizDateEvents(projs,baseEv)].sort((a,b)=>a.date.localeCompare(b.date));
   const allEv=OV.pending?allEvRaw.filter(e=>!ovIsDone(e)):allEvRaw;
   if(TT.proj!=='all'&&!projs.some(p=>p.id===TT.proj))TT.proj='all';
   const projEv=TT.proj==='all'?allEv:allEv.filter(e=>e._projectId===TT.proj);

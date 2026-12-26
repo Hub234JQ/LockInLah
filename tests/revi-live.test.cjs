@@ -90,3 +90,107 @@ test('greetings include local Japanese narration even on a follow-up', () => {
   }
   assert.match(live.self('hello', [{a:'Hi'}]).ja, /[ぁ-ん]/);
 });
+
+test('site guide Q&A uses HELP_GUIDE, CHANGES, WHATS_NEW and cmdCatalog and hides admin/private items for non-admins', () => {
+  assert.equal(live.isSiteQuestion('How do I add a test in LockInLah Timetable?'), true);
+  assert.equal(live.isSiteQuestion("What's new in the latest update?"), true);
+  assert.equal(live.isSiteQuestion('How do auroras form?'), false);
+
+  const sampleSite = {
+    isAdmin: false,
+    view: 'Overview',
+    project: 'AML Test 2',
+    guide: [
+      ['calendar', 'Tests, projects and classes', ['Open <b>Timetable</b> and press <b>＋</b> to add a test.']],
+      ['lock', 'Backup and privacy', ['Use <b>Settings → Account</b> to save a backup.']]
+    ],
+    whatsNew: [
+      { n: 523, d: '2026-12-26', items: [
+        ['new', 'file', 'Live draft pad in Revi', 'Draft emails and save them to Notes', 'Revi', 'Revi'],
+        ['new', 'shield', 'Admin dashboard tool', 'Owner-only moderation panel', 'Admin', 'Admin — Users']
+      ]}
+    ],
+    changes: [
+      { v: '5.0', d: '26 Dec 2026', items: [
+        'Ideas (owner only): one list with filters.',
+        'Files: notes save by themselves while you type.',
+        'See AGENTS.md for internal rules.'
+      ]}
+    ],
+    catalog: [
+      { t: 'Timetable', k: 'calendar exams deadlines', cat: 'Page' },
+      { t: 'Revi', k: 'ai chat voice', cat: 'Page' },
+      { t: 'Admin — Users', k: 'directory members', cat: 'Admin' },
+      { t: 'Smart Watch Folder', k: 'bonus clips', cat: 'Admin' }
+    ]
+  };
+
+  const ctx = live.siteContext('How do I add a test in Timetable and what is new?', sampleSite);
+  assert.match(ctx, /Open Timetable and press ＋ to add a test/);
+  assert.match(ctx, /Live draft pad in Revi/);
+  assert.match(ctx, /Timetable \(Page\)/);
+  assert.doesNotMatch(ctx, /Admin — Users/i);
+  assert.doesNotMatch(ctx, /Smart Watch Folder/i);
+  assert.doesNotMatch(ctx, /owner only/i);
+  assert.doesNotMatch(ctx, /AGENTS\.md/i);
+
+  const adminCtx = live.siteContext('Show admin pages', { ...sampleSite, isAdmin: true });
+  assert.match(adminCtx, /Admin — Users/);
+  assert.doesNotMatch(adminCtx, /AGENTS\.md/i);
+});
+
+test('multi-project saved work retrieval reads all projects and reports honestly when absent', () => {
+  const names = ['AML Test 2', 'ADL Deep Learning', 'AIM Project'];
+  assert.equal(live.isUserWorkQuestion('What did I get wrong in ADL?', names), true);
+  assert.equal(live.isUserWorkQuestion('Show all my saved work and deadlines', names), true);
+  assert.equal(live.isUserWorkQuestion('How do auroras form?', names), false);
+
+  const snap = {
+    projects: [
+      {
+        id: 'aml', name: 'AML Test 2', active: true,
+        quizTotal: 20, quizTried: 10, quizRight: 9, quizWrong: 1, fileCount: 1, upcomingCount: 1, openTasks: 0,
+        topics: [{ name: 'Regression', n: 10, tried: 10, right: 9 }],
+        wrong: [{ topic: 'Regression', q: 'What is L2 regularization?', mine: 'L1', right: 'Ridge penalty' }]
+      },
+      {
+        id: 'adl', name: 'ADL Deep Learning', active: false,
+        quizTotal: 15, quizTried: 5, quizRight: 2, quizWrong: 3, fileCount: 1, upcomingCount: 1, openTasks: 2,
+        topics: [{ name: 'CNNs', n: 5, tried: 5, right: 2 }],
+        wrong: [{ topic: 'CNNs', q: 'How does stride affect feature map size?', mine: 'Increases size', right: 'Reduces spatial dimensions' }]
+      }
+    ],
+    studyFiles: [
+      { projId: 'aml', projName: 'AML Test 2', title: 'Week 1', text: 'Linear regression fits a line using least squares.' },
+      { projId: 'adl', projName: 'ADL Deep Learning', title: 'Week 4 CNN', text: 'Batch normalization stabilizes gradient flow in convolutional networks.' }
+    ],
+    notes: [
+      { text: 'Submit ADL lab report', desc: 'Include confusion matrix', day: '2026-12-28', time: '18:00', done: false }
+    ],
+    timetable: [
+      { projId: 'adl', projName: 'ADL Deep Learning', title: 'ADL Practical Test', date: '2026-12-30', days: 4, done: false }
+    ],
+    classes: [{ name: 'ADL Lecture', time: '10:00–12:00', room: 'L402' }],
+    trackers: [
+      {
+        id: 't1', projId: 'adl', projName: 'ADL Deep Learning', name: 'CNN Pipeline', role: 'Lead',
+        todos: [{ section: 'Model', text: 'Tune dropout rate', note: '', done: false }],
+        steps: [{ title: 'Baseline trained', date: '2026-12-24', result: '84% val acc', status: 'done' }]
+      }
+    ]
+  };
+
+  // Querying a NON-active project ("ADL") while "AML" is active finds study files, quiz wrong answers, timetable, and tracker
+  const adlCtx = live.userWorkContext('What did I get wrong in ADL and what do my ADL notes say about batch normalization?', snap);
+  assert.match(adlCtx, /ADL Deep Learning/);
+  assert.match(adlCtx, /Batch normalization stabilizes gradient flow/);
+  assert.match(adlCtx, /How does stride affect feature map size/);
+  assert.match(adlCtx, /ADL Practical Test/);
+  assert.match(adlCtx, /Tune dropout rate/);
+  assert.match(adlCtx, /saved work/i);
+
+  // When nothing matches, Revi is instructed to tell the student honestly
+  const emptyCtx = live.userWorkContext('Check my chemistry notes', { projects: [], notes: [], timetable: [], classes: [], trackers: [], studyFiles: [] });
+  assert.match(emptyCtx, /No matching saved item was found/i);
+  assert.match(emptyCtx, /honestly/i);
+});

@@ -62,6 +62,28 @@ function selectQuizSet(id,addQuestions=false){
   if(addQuestions)quizFolderShow();else home();
   app.querySelector('.quiz-tabs .on')?.focus({preventScroll:true});
 }
+/* Link a typed quiz test date to a Timetable test event so Timetable, Overview, Alerts and Revi all see it. */
+function syncQuizDateToTimetable(pid,quizName,date,prevEventId){
+  if(!pid)return date?{date}:null;
+  const list=ovLoadProj(pid);
+  if(!date){
+    if(prevEventId&&list.some(e=>e.id===prevEventId&&e.fromQuiz)){
+      ovSaveProj(pid,list.filter(e=>e.id!==prevEventId));
+    }
+    return null;
+  }
+  const title=String(quizName||'Test').trim().slice(0,120)||'Test';
+  const own=prevEventId?list.find(e=>e.id===prevEventId&&e.fromQuiz):null;
+  if(own){
+    ovSaveProj(pid,list.map(e=>e.id===own.id?{...e,title,date}:e));
+    return {eventId:own.id};
+  }
+  const match=list.find(e=>(e.kind==='test'||e.kind==='lab')&&e.date===date&&e.title.toLowerCase()===title.toLowerCase());
+  if(match)return {eventId:match.id};
+  const evId='qz-'+Math.random().toString(36).slice(2,10);
+  ovSaveProj(pid,[...list,{id:evId,title,date,kind:'test',fromQuiz:true}]);
+  return {eventId:evId};
+}
 function editQuizSet(set,base=false){
   closeModal();
   const dialog=document.createElement('dialog');
@@ -116,7 +138,8 @@ function editQuizSet(set,base=false){
     const data=new FormData(form),eventId=data.get('testEvent'),date=data.get('testDate');
     if(eventId&&!quizTimetableTests(tkPid()).some(event=>event.id===eventId)){showError('Choose a test that is still on the timetable.');return}
     if(date&&!ovValidDate(date)){showError('Enter a valid test date.');return}
-    const nextSchedule=eventId?{eventId}:date?{date}:null;
+    const quizTitle=String(data.get('name')||'').trim()||(base?baseQuizName():set?.name||'Test');
+    const nextSchedule=eventId?{eventId}:syncQuizDateToTimetable(tkPid(),quizTitle,date,schedule?.eventId);
     if(base){
       const name=String(data.get('name')).trim();
       if(!name){showError('Enter a quiz name.');return}

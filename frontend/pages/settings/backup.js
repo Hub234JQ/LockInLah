@@ -182,6 +182,7 @@ function restore(o){
       });
       localStorage.setItem(PKEY,JSON.stringify(merged));
       rawSet(DEADKEY,JSON.stringify(lsr(DEADKEY,[]).filter(id=>!ids.has(id))));
+      ids.forEach(id=>SY.projectDeletes.delete(id));
       rawSet(RESTORE_PROJECTS,JSON.stringify([...new Set([...lsr(RESTORE_PROJECTS,[]),...ids])]));
       sessionStorage.setItem('amlq-flash','Backup restored: '+bp.length+' project'+(bp.length===1?'':'s')+(hasKey?' and your AI keys':'')+'.');
       location.reload();

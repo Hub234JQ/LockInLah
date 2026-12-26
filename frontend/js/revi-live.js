@@ -309,6 +309,220 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     if (!done && (had || /^(?:o|ok|oka|okay|sure|let['’]?s?|here['’]?s?)\b/i.test(s.trim())) && t === head && t.length < 120 && !/[.!?\n]/.test(t)) return ''; // wait for the end of that first sentence before showing anything
     if (done) t = t.replace(BYE, ''); t = t.trim() ? t : s; return t === s ? s : t.replace(/^(\W*)(\p{Ll})/u, (_, a, b) => a + b.toUpperCase());
   }
+  /* ---------- 4. site guide & all-projects saved work grounding ---------- */
+  const SITE_STOP = new Set('a an the is are was were be been do does did what whats who whos where when which why how can could should would will i my me we our you your to of in on at for from by with and or not it its this that these those there here about tell give show explain help please pls ah lah leh lor'.split(' '));
+  const siteStem = w => w.length > 4 ? w.replace(/(?:ies|ing|ed|es|s)$/, '') : w;
+  const siteWords = t => [...new Set((String(t || '').toLowerCase().match(/[a-z0-9][a-z0-9+#-]*/g) || []).filter(w => w.length > 1 && !SITE_STOP.has(w)).map(siteStem))];
+  const stripTags = s => { let out = String(s || ''), prev; do { prev = out; out = out.replace(/<[^>]*>/g, ''); } while (out !== prev); return out.replace(/[<>]/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
+  const ADMIN_ONLY = /\b(?:owner[- ]only|super\s*admin|admin\s*(?:page|tab|panel|only|dashboard|users|admins|features|feedback|bonus|online)|admin\s*—|admin\s*:|smart\s*watch\s*folder|bonus\s*videos?|agents\.md|handoff\.md|tracker-notes\.md)\b/i;
+  const PRIVATE_DOC = /\b(?:agents\.md|handoff\.md|tracker-notes\.md)\b/i;
+  const SITE_ASK = /\b(?:lockinlah|this (?:site|website|app)|on the (?:site|website|app)|in the (?:site|website|app)|help guide|what(?:'s| is) new|changelog|recent (?:changes|updates?)|latest update|how do i (?:use|open|add|edit|link|sync|backup|export|import|turn on|turn off|switch|change|delete|rename|find|create|make|start)|where (?:is|can i find|do i find)|does (?:lockinlah|this (?:site|app|website)) have|shortcut|ctrl\s*k|sidebar|classic design|new design|glass (?:look|theme)|lm studio|obsidian|vault|smart watch|daily read|court finder|ice breaker|photo booth|anime cam|fog mirror|anime jutsu|pocket tcg|block drop|k sing|anime rhythm|direction map|learn something new|ai story|my list|anilist|kitsu|mihon|listenbrainz|phone mic|leaderboard|nudge|feedback|backup|restore|sync)\b/i;
+  const SITE_APP_WORD = /\b(?:settings?|profile|friends?|timetable|tracker|quiz(?:zes)?|notes?|files?|games?|chess|sudoku|mines|piano|guitar|dance|languages?|analytics|news|help|projects?|overview|revi)\b/i;
+  const SITE_INTENT = /\b(?:how (?:do|can|to)|where (?:is|do|can)|what(?:'s| is) new|update|change|feature|page|tab|button|menu|setting|switch|turn (?:on|off)|enable|disable|open|find|add|create|import|export|backup|sync|link|edit|delete|work(?:s|ing)?)\b/i;
+  function isSiteQuestion(q) {
+    const s = String(q || '').trim();
+    if (!s || s.length > 320) return false;
+    return SITE_ASK.test(s) || (SITE_APP_WORD.test(s) && SITE_INTENT.test(s) && !/\b(?:my|our)\s+(?:notes?|files?|slides?|pdf|timetable|classes?|schedule|deadlines?|tests?|exams?|tracker|tasks?|to-?do|results?|scores?|mistakes?|wrong|progress|projects?)\b/i.test(s));
+  }
+  function scoreText(text, w) {
+    if (!w.length) return 0;
+    const bag = new Set(siteWords(text));
+    let n = 0;
+    for (const k of w) if (bag.has(k)) n++;
+    return n;
+  }
+  function siteContext(q, data = {}, opts = {}) {
+    const isAdmin = !!data.isAdmin, maxChars = opts.maxChars || 4200, w = siteWords(q);
+    const allowed = line => !PRIVATE_DOC.test(line) && (isAdmin || !ADMIN_ONLY.test(line));
+    const catalog = (Array.isArray(data.catalog) ? data.catalog : [])
+      .filter(x => x && x.t && (isAdmin || (x.cat !== 'Admin' && allowed(x.t + ' ' + (x.k || '')))));
+    const allowedNames = new Set(catalog.map(x => x.t));
+    const guideRows = (Array.isArray(data.guide) ? data.guide : []).map(row => {
+      const title = stripTags(row?.[1] || ''), steps = (Array.isArray(row?.[2]) ? row[2] : []).map(stripTags).filter(allowed);
+      return { title, text: steps.join(' '), s: scoreText(title + ' ' + steps.join(' '), w) + (w.some(k => title.toLowerCase().includes(k)) ? 1.5 : 0) };
+    }).filter(r => r.title && r.text && allowed(r.title + ' ' + r.text));
+    const newKind = data.newKind || { new: 'New', better: 'Improved', fixed: 'Fixed' };
+    const whatsNewRows = [];
+    for (const u of (Array.isArray(data.whatsNew) ? data.whatsNew : [])) {
+      for (const x of (Array.isArray(u?.items) ? u.items : [])) {
+        if (!Array.isArray(x)) continue;
+        if (!isAdmin && x[5] && allowedNames.size && !allowedNames.has(x[5])) continue;
+        const line = `${newKind[x[0]] || 'Update'}: ${stripTags(x[2])} — ${stripTags(x[3])}${x[4] ? ` (${stripTags(x[4])})` : ''} [update ${u.n}, ${u.d}]`;
+        if (!allowed(line)) continue;
+        whatsNewRows.push({ line, n: u.n || 0, s: scoreText(line, w) });
+      }
+    }
+    const changeRows = [];
+    for (const rel of (Array.isArray(data.changes) ? data.changes : [])) {
+      for (const it of (Array.isArray(rel?.items) ? rel.items : [])) {
+        const raw = Array.isArray(it) ? it[0] : it;
+        const line = `${stripTags(raw)} [v${rel.v || ''}]`;
+        if (!line || !allowed(line)) continue;
+        changeRows.push({ line, s: scoreText(line, w) });
+      }
+    }
+    const askNew = /\b(?:new|update|updates|changed|changes|changelog|recent|latest|version|added)\b/i.test(q);
+    const topGuide = [...guideRows].sort((a, b) => b.s - a.s).filter((r, i) => r.s > 0 || i < 4).slice(0, 6);
+    const topPages = [...catalog].map(x => ({ ...x, s: scoreText(x.t + ' ' + (x.k || '') + ' ' + (x.cat || ''), w) })).sort((a, b) => b.s - a.s);
+    const matchedPages = topPages.filter(x => x.s > 0).slice(0, 12);
+    const pageSummary = (matchedPages.length ? matchedPages : catalog.slice(0, 24)).map(x => `${x.t}${x.cat ? ` (${x.cat})` : ''}`).join(', ');
+    const topNew = [...whatsNewRows].sort((a, b) => (askNew ? b.s * 2 + (b.n / 1000) : b.s) - (askNew ? a.s * 2 + (a.n / 1000) : a.s))
+      .filter((x, i) => x.s > 0 || (askNew && i < 6) || i < 3).slice(0, askNew ? 8 : 4);
+    const topChanges = [...changeRows].sort((a, b) => b.s - a.s).filter(x => x.s > 0).slice(0, 5);
+    const parts = [
+      'LOCKINLAH SITE GUIDE (answer questions about the LockInLah website ONLY from these facts. Never mention internal docs or admin-only areas. If a feature or setting is not listed here, say honestly you could not find it in LockInLah’s guide and suggest Help → Feedback):',
+      data.view ? `Current page: ${data.view}${data.project ? ` · Active project: ${data.project}` : ''}.` : '',
+      pageSummary ? `Available pages (${matchedPages.length ? 'closest matches' : 'overview'}): ${pageSummary}.` : '',
+      topGuide.length ? 'Help guide:\n' + topGuide.map(r => `- ${r.title}: ${r.text}`).join('\n') : '',
+      topNew.length ? 'Recent updates (What’s new):\n' + topNew.map(x => '- ' + x.line).join('\n') : '',
+      topChanges.length ? 'Earlier release notes:\n' + topChanges.map(x => '- ' + x.line).join('\n') : '',
+      data.trackerGuide && /\btracker\b/i.test(q) ? 'Tracker guide:\n' + stripTags(data.trackerGuide).slice(0, 900) : ''
+    ].filter(Boolean);
+    return '\n\n' + parts.join('\n').slice(0, maxChars);
+  }
+
+  const WORK_ASK = /\b(?:my|our)\s+(?:\w+\s+){0,2}?(?:projects?|modules?|subjects?|courses?|notes?|reminders?|to-?dos?|tasks?|files?|slides?|pdfs?|lectures?|vault|timetable|schedule|classes?|lessons?|deadlines?|tests?|exams?|assessments?|tracker|steps?|quiz(?:zes)?|results?|scores?|mistakes?|wrong(?:\s+answers?)?|weak(?:est|ness\w*)?|progress|saved\s+work)\b|\b(?:all\s+(?:my|saved)\s+(?:projects?|notes?|files?|tasks?|deadlines?|quizzes?)|what(?:'s| is)\s+(?:due|coming up|next|on\s+today|left\s+to\s+do)|what\s+should\s+i\s+(?:revise|study|do\s+next)|am\s+i\s+free|across\s+(?:all\s+)?(?:my\s+)?projects?|saved\s+work)\b/i;
+  function isUserWorkQuestion(q, projectNames = []) {
+    const s = String(q || '').trim();
+    if (!s) return false;
+    if (WORK_ASK.test(s)) return true;
+    if (!Array.isArray(projectNames) || !projectNames.length) return false;
+    const low = ' ' + s.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+    for (const raw of projectNames) {
+      const name = String(raw || '').trim();
+      if (!name) continue;
+      const full = name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (full.length >= 3 && low.includes(' ' + full + ' ')) return true;
+      const code = name.split(/[\s·:(\-]+/)[0];
+      if (code && /^[A-Za-z][A-Za-z0-9]{1,5}$/.test(code) && !SITE_STOP.has(code.toLowerCase()) && low.includes(' ' + code.toLowerCase() + ' ')) return true;
+    }
+    return false;
+  }
+  function bestPassage(text, w, limit = 600) {
+    const clean = String(text || '').replace(/\r/g, '').trim();
+    if (!clean) return '';
+    if (clean.length <= limit) return clean;
+    const chunks = clean.split(/\n\s*\n|\n(?=#)/).map(x => x.trim()).filter(Boolean);
+    let best = chunks[0] || clean.slice(0, limit), top = -1;
+    for (const c of chunks) {
+      const sc = scoreText(c, w);
+      if (sc > top) { top = sc; best = c; }
+    }
+    return best.slice(0, limit);
+  }
+  function userWorkContext(q, snap = {}, opts = {}) {
+    const maxChars = opts.maxChars || 5500, w = siteWords(q), lowQ = String(q || '').toLowerCase();
+    const projects = Array.isArray(snap.projects) ? snap.projects : [];
+    const notes = Array.isArray(snap.notes) ? snap.notes : [];
+    const timetable = Array.isArray(snap.timetable) ? snap.timetable : [];
+    const classes = Array.isArray(snap.classes) ? snap.classes : [];
+    const trackers = Array.isArray(snap.trackers) ? snap.trackers : [];
+    const studyFiles = Array.isArray(snap.studyFiles) ? snap.studyFiles : [];
+    const matchedProjs = new Set();
+    for (const p of projects) {
+      const pn = String(p.name || '').toLowerCase(), code = pn.split(/[\s·:(\-]+/)[0];
+      if ((pn && lowQ.includes(pn)) || (code && code.length >= 2 && new RegExp('\\b' + code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(lowQ))) matchedProjs.add(p.id);
+    }
+    const wantAll = /\b(?:all|every|across|overview|summary|summari[sz]e|brief|saved work|what do i have|list)\b/i.test(q);
+    const wantNotes = wantAll || /\b(?:notes?|remind\w*|to-?do|tasks?|due|today|tomorrow|late)\b/i.test(q);
+    const wantTT = wantAll || matchedProjs.size > 0 || /\b(?:timetable|schedule|class(?:es)?|lessons?|deadlines?|tests?|exams?|assessments?|due|coming up|next|week|today|tomorrow|busy|free)\b/i.test(q);
+    const wantTrk = wantAll || matchedProjs.size > 0 || /\b(?:tracker|tasks?|to-?do|steps?|progress|milestones?|project)\b/i.test(q);
+    const wantQuiz = wantAll || matchedProjs.size > 0 || /\b(?:quiz(?:zes)?|results?|scores?|mistakes?|wrong|weak\w*|progress|revise|study|topics?|labs?)\b/i.test(q);
+    const wantFiles = wantAll || /\b(?:notes?|files?|slides?|pdfs?|lectures?|topics?|study|material|explain|summari[sz]e|what does|say about)\b/i.test(q) || matchedProjs.size > 0;
+    const lines = [];
+    let hits = 0;
+
+    if (projects.length) {
+      const pList = projects.map(p => {
+        const qStat = p.quizTotal ? `quiz ${p.quizTried || 0}/${p.quizTotal} tried (${p.quizRight || 0} right, ${p.quizWrong || 0} wrong)` : 'no quiz yet';
+        const extras = [
+          p.active ? 'currently open' : '',
+          qStat,
+          p.fileCount ? `${p.fileCount} study file${p.fileCount === 1 ? '' : 's'}` : '',
+          p.upcomingCount ? `${p.upcomingCount} upcoming deadline${p.upcomingCount === 1 ? '' : 's'}` : '',
+          p.openTasks ? `${p.openTasks} open tracker task${p.openTasks === 1 ? '' : 's'}` : ''
+        ].filter(Boolean).join(', ');
+        return `- ${p.name}: ${extras}`;
+      });
+      lines.push('Saved projects (all projects, not only the currently open one):\n' + pList.join('\n'));
+      if (wantAll || matchedProjs.size) hits++;
+    }
+
+    if (wantFiles && studyFiles.length) {
+      const ranked = studyFiles.map(f => {
+        const inProj = matchedProjs.has(f.projId);
+        const titleSc = scoreText((f.projName || '') + ' ' + (f.title || ''), w) * 2;
+        const bodySc = scoreText(f.text || '', w);
+        return { f, s: titleSc + bodySc + (inProj ? 3 : 0), hit: titleSc > 0 || bodySc > 0 || inProj };
+      }).filter(x => x.hit || (wantAll && studyFiles.length <= 6)).sort((a, b) => b.s - a.s).slice(0, 4);
+      if (ranked.length) {
+        hits += ranked.length;
+        lines.push('From your saved study files:\n' + ranked.map(({ f }) => `- [${f.projName} · ${f.title}]: ${bestPassage(f.text, w, 650)}`).join('\n'));
+      }
+    }
+
+    if (wantNotes && notes.length) {
+      const scored = notes.map(n => ({ n, s: scoreText((n.text || '') + ' ' + (n.desc || ''), w) + (n.done ? 0 : 0.4) }))
+        .sort((a, b) => b.s - a.s);
+      const picked = (scored.some(x => x.s >= 1) ? scored.filter(x => x.s >= 1) : scored.filter(x => !x.n.done)).slice(0, 12);
+      if (picked.length) {
+        hits += picked.length;
+        lines.push('From your saved Notes (My Notes):\n' + picked.map(({ n }) => `- [${n.done ? 'Done' : 'Pending'}] ${short(n.text, 140)}${n.day ? ` (${n.day}${n.time ? ' ' + n.time : ''})` : ''}${n.desc ? ' — ' + short(n.desc, 160) : ''}`).join('\n'));
+      }
+    }
+
+    if (wantTT && (timetable.length || classes.length)) {
+      const ttFiltered = timetable.filter(e => !matchedProjs.size || matchedProjs.has(e.projId) || scoreText((e.title || '') + ' ' + (e.projName || ''), w) > 0);
+      const ttList = (ttFiltered.length ? ttFiltered : timetable).slice(0, 12);
+      if (classes.length || ttList.length) {
+        hits += ttList.length + classes.length;
+        const cTxt = classes.length ? 'Today’s classes: ' + classes.map(c => `${c.name} (${c.time}${c.room ? ', ' + c.room : ''})`).join('; ') : '';
+        const eTxt = ttList.map(e => `- [${e.projName || 'General'}] ${e.title}: ${e.date}${e.days != null ? ` (${e.days === 0 ? 'today' : e.days === 1 ? 'tomorrow' : e.days > 1 ? `in ${e.days} days` : `${-e.days} days ago`})` : ''}${e.done ? ' [Done]' : ''}`).join('\n');
+        lines.push('From your Timetable & Deadlines:\n' + [cTxt, eTxt].filter(Boolean).join('\n'));
+      }
+    }
+
+    if (wantTrk && trackers.length) {
+      const scored = trackers.map(t => {
+        const txt = [t.projName, t.name, t.role, ...(t.todos || []).map(x => x.text + ' ' + (x.note || '')), ...(t.steps || []).map(x => x.title + ' ' + (x.result || ''))].join(' ');
+        return { t, s: scoreText(txt, w) + (matchedProjs.has(t.projId) ? 3 : 0) };
+      }).sort((a, b) => b.s - a.s);
+      const picked = (scored.some(x => x.s > 0) ? scored.filter(x => x.s > 0) : scored).slice(0, 5);
+      if (picked.length) {
+        hits += picked.length;
+        lines.push('From your Tracker tasks & steps:\n' + picked.map(({ t }) => {
+          const open = (t.todos || []).filter(x => !x.done).slice(0, 6).map(x => `  • [Todo] ${short(x.text, 120)}${x.section ? ` (${x.section})` : ''}`);
+          const doneN = (t.todos || []).filter(x => x.done).length;
+          const steps = (t.steps || []).slice(-4).map(x => `  • [Step${x.date ? ' ' + x.date : ''}] ${short(x.title, 100)}${x.result ? ': ' + short(x.result, 100) : ''}`);
+          return `- [${t.projName || 'Unassigned'} · ${t.name}] (${open.length} open shown, ${doneN} done)\n` + [...open, ...steps].join('\n');
+        }).join('\n'));
+      }
+    }
+
+    if (wantQuiz && projects.some(p => p.quizTried || (p.wrong || []).length)) {
+      const qProjs = projects.filter(p => p.quizTried || (p.wrong || []).length)
+        .filter(p => !matchedProjs.size || matchedProjs.has(p.id));
+      const useProjs = qProjs.length ? qProjs : projects.filter(p => p.quizTried || (p.wrong || []).length);
+      if (useProjs.length) {
+        hits += useProjs.length;
+        const blocks = useProjs.slice(0, 6).map(p => {
+          const weak = (p.topics || []).filter(t => t.tried > 0).sort((a, b) => (a.right / a.tried) - (b.right / b.tried)).slice(0, 4)
+            .map(t => `${t.name}: ${t.right}/${t.tried} right`).join('; ');
+          const wrongs = (p.wrong || []).slice(0, matchedProjs.size ? 8 : 3).map(x => `  • [${x.topic || 'Quiz'}] ${short(x.q, 140)}${x.mine ? ` (your answer: ${short(x.mine, 60)}; right: ${short(x.right, 60)})` : ''}`);
+          return `- [${p.name}] ${p.quizRight || 0}/${p.quizTried || 0} right (${p.quizWrong || 0} wrong of ${p.quizTotal || 0})${weak ? '. Topics: ' + weak : ''}${wrongs.length ? '\n' + wrongs.join('\n') : ''}`;
+        });
+        lines.push('From your Quiz results (across projects):\n' + blocks.join('\n'));
+      }
+    }
+
+    const head = 'SAVED USER WORK (from this student’s LockInLah account/device across all saved projects). Clearly distinguish what comes from their saved work (naming the project/section) vs general knowledge. If something they asked about is NOT listed below, say honestly that you could not find it in their saved work instead of guessing.';
+    if (!hits) {
+      const pNames = projects.map(p => p.name).join(', ') || 'none saved yet';
+      return `\n\n${head}\nChecked all saved projects (${pNames}), notes, study files, timetable, tracker, and quiz results. No matching saved item was found for this question — tell the student honestly.`;
+    }
+    return '\n\n' + (head + '\n' + lines.join('\n\n')).slice(0, maxChars);
+  }
+
   const HEAT = { chat: .7, care: .4, make: .6, think: .1, pick: .7, follow: .5, know: .25 };
-  window.reviLive = { find, tripOf, self, neat, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole };
+  window.reviLive = { find, tripOf, self, neat, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext };
 })();

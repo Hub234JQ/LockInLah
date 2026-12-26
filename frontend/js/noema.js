@@ -881,12 +881,13 @@
     const st = document.createElement('style'); st.id = 'noe-css';
     st.textContent = `
 body.noe-on #chatfab,body.noe-on #menufab,body.noe-on #fabmenu,body.noe-on #calcfab,body.noe-on #musicfab{display:none!important}
-body.noe-on #app{max-width:1600px!important;padding-bottom:12px!important}
+body.noe-on #study-layout{min-width:0;max-width:100%;box-sizing:border-box}
+body.noe-on #app{width:100%;max-width:min(1600px,100%)!important;min-width:0;box-sizing:border-box;padding:16px 18px 12px!important}
 body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
-#noe{position:relative;height:calc(100dvh - 44px);min-height:460px;border-radius:22px;overflow:hidden;isolation:isolate;color:#f4efff;background:radial-gradient(120% 90% at 50% 30%,#2b1b54,#0b0918 70%);display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto;font-size:15px}
+#noe{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;height:calc(100dvh - 44px);min-height:460px;border-radius:22px;overflow:hidden;isolation:isolate;color:#f4efff;background:radial-gradient(120% 90% at 50% 30%,#2b1b54,#0b0918 70%);display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto;font-size:15px}
 #noe{container-type:inline-size;grid-template-columns:minmax(0,1fr)}
-.noe-hud{display:none;position:absolute;top:64px;width:208px;gap:10px;z-index:1}.noe-hud.l{left:18px}.noe-hud.r{right:18px}
-@container (min-width:940px){#noe.awake .noe-hud{display:grid}#noe.awake :is(.noe-words,.noe-bar,.noe-ideas){width:min(640px,calc(100% - 490px))}.noe-pan.mini{display:none!important}}
+.noe-hud{display:none;position:absolute;top:64px;width:clamp(172px,18.5cqi,208px);max-width:calc(50% - 244px);box-sizing:border-box;gap:10px;z-index:1}.noe-hud.l{left:14px}.noe-hud.r{right:14px}
+@container (min-width:960px){#noe.awake .noe-hud{display:grid}#noe.awake :is(.noe-words,.noe-bar,.noe-ideas){width:min(640px,calc(100% - 456px))}.noe-pan.mini{display:none!important}}
 .noe-pan{position:relative;display:grid;gap:3px;text-align:left;padding:11px 13px;border:1px solid #ffffff24;border-radius:14px;background:#120d29b8;cursor:pointer;min-width:0;animation:noe-p .7s cubic-bezier(.2,1.1,.4,1) backwards;transition:border-color .3s,background .3s,box-shadow .3s}
 .noe-hud .noe-pan:nth-child(2){animation-delay:.16s}.noe-hud.r .noe-pan{animation-delay:.09s}.noe-hud.r .noe-pan:nth-child(2){animation-delay:.25s}
 @keyframes noe-p{from{opacity:0;transform:translateY(16px) scale(.94);clip-path:inset(0 100% 0 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
@@ -903,10 +904,11 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 #noe canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 #noe button,#noe textarea,#noe select{font:inherit;color:inherit}
 #noe button:focus-visible,#noe textarea:focus-visible,#noe select:focus-visible{outline:2px solid #5cebc4;outline-offset:2px}
-.noe-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}
-.noe-name{display:flex;align-items:center;gap:9px;min-width:0}#noe .noe-back{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;flex:none;padding:0 12px 0 9px;font-size:13px}.noe-name b{flex:none;font-size:16px;letter-spacing:.02em}
+.noe-top{width:100%;max-width:100%;box-sizing:border-box;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}
+.noe-name{flex:1 1 auto;display:flex;align-items:center;gap:9px;min-width:0}#noe .noe-back{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;flex:none;padding:0 12px 0 9px;font-size:13px}.noe-name b{flex:none;font-size:16px;letter-spacing:.02em}
 .noe-state{color:#c9bfe6;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.noe-btns{display:flex;gap:6px;align-items:center}
+.noe-btns{flex:0 1 auto;min-width:0;display:flex;gap:6px;align-items:center}
+@container(max-width:680px){#noe .noe-btns{gap:4px}#noe .noe-btns .rf-mode-btn{padding:0 8px;font-size:13px}}
 @container(max-width:530px){
   #noe .noe-back span,#noe .noe-state,#noe [data-noe=full]{display:none}
   #noe .noe-back{width:36px;padding:0}
@@ -959,7 +961,7 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 .noe-opt select{max-width:180px;min-width:0;background:#1a1436;border:1px solid #ffffff33;border-radius:10px;padding:8px}
 .noe-sw{flex:none;width:46px;height:26px;border-radius:13px;border:1px solid #ffffff40;background:#ffffff14;position:relative;cursor:pointer;padding:0}.noe-sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:#cfc6e8;transition:.2s}.noe-sw[aria-checked=true]{background:#5cebc4;border-color:#5cebc4}.noe-sw[aria-checked=true] i{left:23px;background:#0f0b22}
 .noe-log{display:grid;gap:10px}.noe-log div{padding:9px 12px;border-radius:12px;background:#ffffff12;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.noe-log .me{background:#ba78ff2e;margin-left:28px}.noe-log pre{overflow:auto;font-size:12.5px}.noe-log p{margin:0 0 6px}
-@media (max-width:600px), (max-width:960px) and (max-height:500px){body.noe-on #app{padding-top:12px!important}#noe{height:calc(100dvh - var(--navh,64px) - 24px)}}
+@media (max-width:600px), (max-width:960px) and (max-height:500px){body.noe-on #app{padding:12px 10px 12px!important}#noe{height:calc(100dvh - var(--navh,64px) - 24px)}}
 @media(min-width:901px) and (pointer:fine){.noe-bar textarea{font-size:14.5px!important}}
 @media(max-width:640px){#noe [data-noe=full]{display:none}#noe{border-radius:16px;min-height:420px}.noe-top{padding:10px 10px 4px 14px}.noe-foot{padding:0 10px 10px}.noe-words{width:calc(100% - 20px);max-height:44dvh}.noe-ideas .noe-chip:nth-child(n+3){display:none}.noe-cards{grid-template-columns:1fr}}
 @media(max-height:560px){#noe{min-height:340px}.noe-ideas{display:none}}
@@ -1125,7 +1127,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe[data-text-only] :is([data-noe=mic],[data-noe=mute],[data-noe=core]){display:none!important}
 #noe[data-awaiting-voice] .noe-words>:not(.noe-you),#noe[data-awaiting-voice] .noe-ideas{display:none!important}
 #noe .noe-progress{display:none;color:#b3eaff;align-items:center;gap:9px;font-size:14px;line-height:24px;min-width:0;overflow-wrap:anywhere}
-#noe[data-phase=think] .noe-progress,#noe[data-audio] .noe-progress{display:flex}
+#noe[data-phase=think] .noe-progress,#noe[data-audio] .noe-progress,#noe[data-awaiting-voice] .noe-progress{display:flex}
 #noe .noe-progress::before{content:'';width:12px;height:12px;border:2px solid #85dfff44;border-top-color:currentColor;border-radius:50%;animation:noe-progress .9s linear infinite}
 @keyframes noe-progress{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#noe .noe-progress::before{animation:none}}
@@ -1166,8 +1168,14 @@ body.noe-on #lil-global-top{display:none!important}
   function holdReply() {
     if (!V.root || !CFG.voice || !canSpeak() || S.shownTurn===S.turn) return;
     V.root.setAttribute('data-awaiting-voice','');
+    if (typeof clearTimeout === 'function') clearTimeout(S.holdTimer);
+    if (typeof setTimeout === 'function' && typeof japanese === 'function' && !japanese() && !S.session) {
+      const turn = S.turn;
+      S.holdTimer = setTimeout(() => { if (turn === S.turn) releaseReply(); }, 1200);
+    }
   }
   function releaseReply() {
+    if (typeof clearTimeout === 'function') clearTimeout(S.holdTimer);
     if (!V.root?.hasAttribute('data-awaiting-voice')) return;
     S.shownTurn=S.turn;
     V.root.removeAttribute('data-awaiting-voice');
@@ -1183,14 +1191,14 @@ body.noe-on #lil-global-top{display:none!important}
       const progress = $('.noe-progress');
       const audio = m==='speak' && txt==='Preparing Japanese audio…';
       V.root.toggleAttribute('data-audio',audio);
-      if (progress) progress.textContent = m==='think' || audio ? txt || 'Thinking…' : '';
+      if (progress) progress.textContent = m==='think' || audio || V.root.hasAttribute('data-awaiting-voice') ? txt || 'Thinking…' : '';
       V.root.dataset.phase = m; const visMode = m === 'idle' && !S.woke ? 'sleep' : m; window.reviAnime?.mode(visMode); window.reviVrm?.mode(visMode);
       if (S.mode !== m) V.phaseStart = V.t;
     }
     const changed = S.mode !== m; S.mode = m; if (m === 'idle' || m === 'error') earSoon(); else earOff(); if (changed) mixEffects(); setState(txt);
     const mic = $('.noe-mic'); if (mic) { mic.classList.toggle('on', m === 'listen'); mic.setAttribute('aria-pressed', m === 'listen'); }
     sendIcon(); clearInterval(S.tick);
-    if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (++n === 3 || n % 12 === 0) SFX.think(); const e = $('.noe-progress'); if (e && n % 4 === 0) e.textContent = `${txt || 'Thinking…'} ${Math.round((Date.now() - t0) / 1000)}s`; }, 250); }
+    if (m === 'think') { const t0 = Date.now(); let n = 0; S.tick = setInterval(() => { if (++n === 3 || n % 12 === 0) SFX.think(); const e = $('.noe-progress'); if (e && n % 4 === 0) { const sec = Math.round((Date.now() - t0) / 1000), loading = window.reviKnowledge?.loading?.(); e.textContent = loading ? (sec >= 12 ? `Loading ${loading} in LM Studio… ${sec}s (first reply only)` : `Loading ${loading}… ${sec}s`) : sec >= 20 ? `Still thinking… ${sec}s (press Stop to cancel)` : `${txt || 'Thinking…'} ${sec}s`; } }, 250); }
   }
   /* words appear one after another, in the order they are read */
   function reveal(box) {
@@ -1580,16 +1588,18 @@ body.noe-on #lil-global-top{display:none!important}
   }
   /* what changes with each question goes last, so the laptop's AI can reuse the part it has already read */
   function context(q) {
-    const b = B(), d = new Date(), has = r => r.test(q);
-    const notes = has(/\b(notes?|remind\w*|due|today|tomorrow|plan|next|deadline|test|exam|todo|to-do)\b/i) ? b.notes?.() : '', res = has(/\b(wrong|mistakes?|results?|scores?|weak\w*|progress|study next|revis\w*|quiz me|plan)\b/i) ? b.results?.() : '';
-    const dd = has(/\b(class|classes|lessons?|timetable|today|tomorrow|week|plan|next|deadline|test|exam|due|busy|free|study)\b/i) ? facts() : null, day = dd ? '\nClasses today: ' + (dd.classes.map(c => c.name + ' ' + c.time).join('; ') || 'none') + '\nComing up: ' + (dd.next.slice(0, 6).map(e => e.title + ' ' + inDays(e.days)).join('; ') || 'nothing') : '';
+    const b = B(), d = new Date(), has = r => r.test(q), rk = window.reviKnowledge, local = !!b.local?.();
+    const siteCtx = rk?.isSite?.(q) ? rk.site(q, { maxChars: local ? 2200 : 4200 }) : '';
+    const workCtx = rk?.isWork?.(q) ? rk.work(q, { maxChars: local ? 2400 : 5200 }) : '';
+    const notes = !workCtx && has(/\b(notes?|remind\w*|due|today|tomorrow|plan|next|deadline|test|exam|todo|to-do)\b/i) ? b.notes?.() : '', res = !workCtx && has(/\b(wrong|mistakes?|results?|scores?|weak\w*|progress|study next|revis\w*|quiz me|plan)\b/i) ? b.results?.() : '';
+    const dd = !workCtx && has(/\b(class|classes|lessons?|timetable|today|tomorrow|week|plan|next|deadline|test|exam|due|busy|free|study)\b/i) ? facts() : null, day = dd ? '\nClasses today: ' + (dd.classes.map(c => c.name + ' ' + c.time).join('; ') || 'none') + '\nComing up: ' + (dd.next.slice(0, 6).map(e => e.title + ' ' + inDays(e.days)).join('; ') || 'nothing') : '';
     const project = has(/\b(?:project|class|quiz|study|homework|lecture|exam|assignment|course)\b/i) ? b.project?.() : '';
     const rules = [
       multiple(q) && 'Answer all distinct questions in order with one numbered section per question. Give each enough space.',
       forecast(q) && 'Give a conditional forecast. Separate known facts from assumptions. Include one plausible alternative and the strongest signal that would change your conclusion. Never invent odds or claim certainty. If key inputs are missing, ask for them.',
     ].filter(Boolean).join(' ');
     return `\n\n${rules}\n(Now: ${d.toLocaleString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}${project ? '. Current project: ' + project : ''}.)`
-      + day + (notes ? '\nTheir pending notes:\n' + notes : '') + (res ? '\nTheir quiz results:\n' + res : '');
+      + siteCtx + workCtx + day + (notes ? '\nTheir pending notes:\n' + notes : '') + (res ? '\nTheir quiz results:\n' + res : '');
   }
   /* "show me a picture of a bed": no AI needed, so it answers at once */
   async function showRequestedPicture(q, topic) {
@@ -1883,8 +1893,10 @@ body.noe-on #lil-global-top{display:none!important}
     S.busy = turn; S.part = '';
     const followUp = /^(?:explain (?:it|the last part)|give me an example|what could change that|compare two scenarios|show the trade-offs|make it a checklist|summarise each answer|what comes first|why|how so)\b/i.test(q);
     const kind = image || fileText || folderText ? 'know' : window.reviLive?.kind(q, past.slice(0, -1)) || 'know';
+    const isSite = !!window.reviKnowledge?.isSite?.(q);
+    const factSig = AbortSignal.any ? AbortSignal.any([S.abort.signal, AbortSignal.timeout(2500)]) : S.abort.signal;
     const [fact,before] = await Promise.all([
-      followUp || image || fileText || folderText || kind !== 'know' ? null : window.aiFacts?.look(q, B().notesText?.(), S.abort.signal),
+      followUp || image || fileText || folderText || isSite || kind !== 'know' ? null : window.aiFacts?.look(q, window.reviKnowledge?.allStudyFiles?.() || B().notesText?.(), factSig).catch(() => null),
       image || fileText || folderText ? null : window.reviMemory?.recall(q, window.reviMemory.voiceId(), false).catch(() => null)
     ]);
     if (turn !== S.turn) return;
@@ -1899,7 +1911,8 @@ body.noe-on #lil-global-top{display:none!important}
       S.part = text; showLive(q, text); read(text, false, reply.pairs);
     };
     try {
-      const reviSize = window.reviModels?.task(q, !!image);
+      const simpleKnow = !image && !fileText && !folderText && !multiple(q) && !forecast(q) && q.length <= 140 && !/\b(?:code|python|javascript|sql|debug|traceback|error|prove|derive|essay|compare|versus|vs\.?|table|step[- ]by[- ]step|detailed|walkthrough|in detail|analy[sz]e)\b/i.test(q);
+      const reviSize = simpleKnow ? 4 : window.reviModels?.task(q, !!image);
       const media = image ? [{mime:image.mime, data:image.data}] : undefined;
       const result = await B().ask(msgs, { signal: S.abort.signal, onText, temperature: window.reviLive?.heat(kind) ?? .3, reviSize, media });
       answeredBy = result.reviModel;

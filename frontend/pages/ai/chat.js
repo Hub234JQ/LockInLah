@@ -570,17 +570,153 @@ const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',sett
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
-function appGuideCtx(){
+function reviCollectSiteData(){
+  let catalog=[];
+  try{if(typeof cmdCatalog==='function')catalog=cmdCatalog().map(x=>({t:x.t,k:x.k||'',cat:x.cat||''}))}catch{}
+  return {
+    isAdmin:typeof ISADMIN!=='undefined'?!!ISADMIN:false,
+    view:VIEW_NAME[VIEW]||VIEW||'',
+    project:typeof PNAME!=='undefined'?PNAME:'',
+    guide:typeof HELP_GUIDE!=='undefined'?HELP_GUIDE:[],
+    whatsNew:typeof WHATS_NEW!=='undefined'?WHATS_NEW:[],
+    changes:typeof CHANGES!=='undefined'?CHANGES:[],
+    newKind:typeof NEW_KIND!=='undefined'?NEW_KIND:{new:'New',better:'Improved',fixed:'Fixed'},
+    catalog,
+    trackerGuide:typeof TK_GUIDE_TXT!=='undefined'&&!ASKQ?.tk?TK_GUIDE_TXT:''
+  };
+}
+function reviCollectUserWork(){
+  const projects=[],studyFilesOut=[],projNames=new Map();
+  const activeId=typeof PROJ!=='undefined'&&PROJ?PROJ.id:(typeof AMLON!=='undefined'&&AMLON?'aml':'');
+  let allP=[];
+  try{allP=typeof ovAllProjects==='function'?ovAllProjects():[]}catch{}
+  if(!allP.length){
+    if(typeof AMLON!=='undefined'&&AMLON)allP.push({id:'aml',name:typeof AML_NAME==='function'?AML_NAME():'AML Test 2'});
+    if(Array.isArray(PROJS))for(const p of PROJS)if(p?.id)allP.push({id:p.id,name:p.name||p.id});
+  }
+  for(const p of allP)projNames.set(p.id,p.name||p.id);
+  let allEvents=[];
+  try{
+    const rawEv=typeof ovLoadAll==='function'?ovLoadAll():[];
+    const vis=typeof ovVisibleAssessments==='function'?ovVisibleAssessments(rawEv):rawEv;
+    allEvents=vis.filter(e=>e&&e.kind!=='hbl'&&e.date).map(e=>({
+      projId:e._projectId||e._pid||'aml',
+      projName:projNames.get(e._projectId||e._pid||'aml')||e._projectId||e._pid||'General',
+      title:String(e.title||''),
+      date:String(e.date||''),
+      days:typeof ovIn==='function'?ovIn(e.date):null,
+      done:typeof ovIsDone==='function'?!!ovIsDone(e):false
+    })).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  }catch{}
+  let classes=[];
+  try{
+    if(typeof ovDayScheduleData==='function'&&typeof ntTodayIso==='function'){
+      classes=ovDayScheduleData(ntTodayIso()).timeline.filter(c=>c&&c.type!=='brk').map(c=>({
+        name:String(c.mod||c.title||'Class'),
+        time:typeof ovFmtTimeRange==='function'?ovFmtTimeRange(c.time,TT?.use24):String(c.time||''),
+        room:c.isHbl||c.elearn?'':(typeof ovClassRoom==='function'?ovClassRoom(c):'')
+      }));
+    }
+  }catch{}
+  let trackers=[];
+  try{
+    if(typeof trackerUser==='function'&&trackerUser()&&typeof tkLoad==='function'){
+      const td=tkLoad();
+      trackers=(td.people||[]).map(x=>({
+        id:x.id,projId:x.proj||'',projName:projNames.get(x.proj||'')||'',name:x.name||'Tracker',role:x.role||'',
+        todos:(x.todo||[]).map(t=>({section:t.section||'',text:String(t.text||''),note:String(t.note||''),done:!!t.done})),
+        steps:(x.steps||[]).map(s=>({title:String(s.title||''),date:String(s.date||''),result:String(s.result||''),status:String(s.status||'')}))
+      }));
+    }
+  }catch{}
+  let notes=[];
+  try{
+    if(typeof ntLoad==='function'){
+      notes=ntLoad().slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.createdAt||0)-(a.createdAt||0)).slice(0,40)
+        .map(n=>({text:String(n.text||''),desc:String(n.desc||''),day:n.day||'',time:n.time||'',done:!!n.done}));
+    }
+  }catch{}
+  for(const p of allP){
+    if(p.id==='aml'&&(typeof AMLON!=='undefined'&&!AMLON)&&!allEvents.some(e=>e.projId==='aml'))continue;
+    const custom=Array.isArray(PROJS)?PROJS.find(x=>x&&x.id===p.id):null;
+    const baseKey=p.id==='aml'?'amlq-lab-v1':'amlq-p-'+p.id;
+    const banks=[];
+    const baseLabs=p.id==='aml'?(typeof AML_LABS!=='undefined'?AML_LABS:[]):(custom?.labs||[]);
+    const baseQs=p.id==='aml'?(typeof AML_B!=='undefined'?AML_B:[]):(custom?.qs||[]);
+    const baseFiles=p.id==='aml'?(activeId==='aml'?studyFiles||{} : {}):(custom?.files||{});
+    banks.push({key:baseKey,labs:baseLabs,qs:baseQs,files:baseFiles});
+    try{
+      if(typeof quizSets==='function'){
+        for(const s of quizSets(baseKey)){
+          if(s?.separate&&typeof quizSetKey==='function'&&typeof quizMaterials==='function'){
+            const sk=quizSetKey(baseKey,s.id),mat=quizMaterials(sk);
+            banks.push({key:sk,labs:mat.labs||[],qs:mat.qs||[],files:mat.files||{}});
+          }
+        }
+      }
+    }catch{}
+    let quizTotal=0,quizTried=0,quizRight=0,quizWrong=0,fileCount=0;
+    const topics=[],wrong=[];
+    for(const bk of banks){
+      const ln=Object.fromEntries((bk.labs||[]).map(l=>[l[0],l[1]||l[0]]));
+      const gen=ls.get(bk.key+':gen',[]);
+      const allQs=[...(bk.qs||[]),...(Array.isArray(gen)?gen:[])].filter(q=>q&&!q.g);
+      const prog=ls.get(bk.key+':p',{})||{};
+      const byTopic=new Map();
+      for(const q of allQs){
+        quizTotal++;
+        const pr=prog[q.id];
+        const tName=ln[q.l]||q.l||'General';
+        if(!byTopic.has(tName))byTopic.set(tName,{name:tName,n:0,tried:0,right:0});
+        const tp=byTopic.get(tName);tp.n++;
+        if(pr?.r){
+          quizTried++;tp.tried++;
+          if(pr.r==='c'){quizRight++;tp.right++}
+          else if(pr.r==='w'){
+            quizWrong++;
+            if(wrong.length<24){
+              let mine='',right='';
+              if(q.t==='m'&&Array.isArray(q.o)){
+                const ansArr=Array.isArray(pr.ans)?pr.ans:(Number.isInteger(pr.ans)?[pr.ans]:[]);
+                mine=ansArr.map(i=>q.o[i]).filter(Boolean).join('; ');
+                const rArr=Array.isArray(q.a)?q.a:[q.a];
+                right=rArr.map(i=>q.o[i]).filter(Boolean).join('; ');
+              }else{mine=String(pr.ans||'');right=String(q.a||'')}
+              wrong.push({topic:tName,q:String(q.q||''),mine,right});
+            }
+          }
+        }
+      }
+      for(const tp of byTopic.values())topics.push(tp);
+      for(const [fk,fv] of Object.entries(bk.files||{})){
+        const txt=String(fv||'').trim();if(!txt)continue;
+        fileCount++;
+        studyFilesOut.push({projId:p.id,projName:p.name,title:ln[fk]||fk,text:txt});
+      }
+    }
+    const upcomingCount=allEvents.filter(e=>e.projId===p.id&&!e.done&&(e.days==null||e.days>=0)).length;
+    const openTasks=trackers.filter(t=>t.projId===p.id).reduce((n,t)=>n+t.todos.filter(x=>!x.done).length,0);
+    projects.push({id:p.id,name:p.name,active:p.id===activeId,quizTotal,quizTried,quizRight,quizWrong,fileCount,upcomingCount,openTasks,topics,wrong});
+  }
+  return {projects,notes,timetable:allEvents,classes,trackers,studyFiles:studyFilesOut};
+}
+window.reviKnowledge={
+  loading:()=>{const id=SAMPLE?.loading;return id?(MNAME[id]||mShort(id)):''},
+  projectNames:()=>{try{return reviCollectUserWork().projects.map(p=>p.name)}catch{return []}},
+  allStudyFiles:()=>{try{const out={};for(const f of reviCollectUserWork().studyFiles){const k=`${f.projName} · ${f.title}`;out[k]=f.text}return out}catch{return Object.fromEntries(Object.entries(studyFiles||{}).map(([k,v])=>[LN?.[k]||k,v]))}},
+  isSite:q=>!!window.reviLive?.isSiteQuestion?.(q),
+  isWork:q=>!!window.reviLive?.isUserWorkQuestion?.(q,window.reviKnowledge.projectNames()),
+  site:(q,opts)=>window.reviLive?.siteContext?window.reviLive.siteContext(q,reviCollectSiteData(),opts):'',
+  work:(q,opts)=>window.reviLive?.userWorkContext?window.reviLive.userWorkContext(q,reviCollectUserWork(),opts):''
+};
+function appGuideCtx(q=''){
+  if(window.reviLive?.siteContext){
+    return window.reviKnowledge.site(q,{maxChars:4200});
+  }
   const strip=t=>stripHtml(t);
   const guide=(typeof HELP_GUIDE!=='undefined'?HELP_GUIDE:[]).map(([,title,steps])=>'- '+title+': '+steps.map(strip).join(' ')).join('\n');
   const news=(typeof WHATS_NEW!=='undefined'?WHATS_NEW.slice(0,5):[]).map(u=>u.d+' (update '+u.n+'): '+u.items.map(x=>NEW_KIND[x[0]]+': '+x[2]+'. '+x[3]+(x[4]?' ('+x[4]+')':'')).join('; ')).join('\n');
-  const labs=(typeof LABS!=='undefined'?LABS:[]).map(([k,n])=>k+' '+n).join(', ');
-  let prog='';try{const all=count(B.filter(q=>!q.g).map(q=>q.id));prog='Quiz progress in this project (saved on this device): '+(all.c+all.w)+' of '+all.t+' questions tried, '+all.c+' right, '+all.w+' wrong.'+LABS.map(([k])=>{const x=count(B.filter(q=>q.l===k&&!q.g).map(q=>q.id));return x.c+x.w?' '+k+': '+x.c+' right, '+x.w+' wrong of '+x.t+'.':''}).join('')}catch(e){}
-  let notesTxt='';try{if(typeof ntLoad==='function'){const list=ntLoad().slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.createdAt||0)-(a.createdAt||0)).slice(0,20);if(list.length)notesTxt='\nUser\'s saved Notes (My Note — you can read, summarize, and help with these):\n'+list.map(n=>`- [${n.done?'Done':'Pending'}] ${n.text}${n.day?' ('+n.day+(n.time?' '+n.time:'')+')':''}${n.desc?'\n  '+n.desc.replace(/\n+/g,'\n  '):''}`).join('\n').slice(0,4000)}}catch(e){}
-  return '\n\nApp guide (the LockInLah website the student is using). Use it to answer questions about the website, its pages, features, saved notes and the student’s progress. If the guide does not cover it, say so and suggest Help → Feedback.\n'
-    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz (with Unlimited; the short Daily Quiz is in Alerts, the bell), Tracker, Note, Fun Hub (Games: Anime quiz, Chess, Pocket TCG, Puzzles, K Sing; Entertainment: Manga, Anime; Offline Tools: Language Learning, Analytics, Guitar & Chords, Direction Map), Profile (coins, friends, leaderboard, settings), Help (guide, app features, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
-    +'The student is on: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+'. Project: '+(typeof PNAME!=='undefined'?PNAME:'')+(labs?'. Topics in this project: '+labs:'')+'.\n'+(prog?prog+'\n':'')
-    +guide+(news?'\nRecent changes:\n'+news:'')+notesTxt+(TK_GUIDE_TXT&&!ASKQ?.tk?'\nTracker guide:\n'+TK_GUIDE_TXT.slice(0,2500):'');
+  return '\n\nApp guide (the LockInLah website the student is using). If the guide does not cover it, say so and suggest Help → Feedback.\n'+guide+(news?'\nRecent changes:\n'+news:'');
 }
 /* Revi attachments: kept in memory only. The saved chat keeps just the file names. */
 let CH_ATT=[],CH_ATT_MSG='',CH_LINK=false,FOLDER_AT=0;const ATT_MEM=new Map(),ATT_MAX_IMG=4,ATT_MAX_TXT=15000;
@@ -946,7 +1082,8 @@ async function chatAnswer(spokenText){
   if(!voice){CH_ATT=folder?[folder]:[];CH_ATT_MSG='';chAttDraw()} // a folder stays for the next question until it is taken off
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
   const codeCtx=tk?tkCodeCtx(tk.pid,typed):'';
-  const needGuide=!codeCtx&&/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed);
+  const needGuide=!codeCtx&&(window.reviKnowledge?.isSite?.(typed)||/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed));
+  const needWork=!codeCtx&&!q&&!!window.reviKnowledge?.isWork?.(typed);
   /* general chat: share the quiz results (right/wrong answers) when the student asks about them, or came from "Ask AI about my mistakes" */
   const needResults=!tk&&!q&&(MISTAKES_NEXT||/\b(wrong|mistakes?|revis\w*|results?|scores?|weak\w*|progress|answers?|correct|guide)\b/i.test(typed));MISTAKES_NEXT=false;
   const needScreen=!codeCtx&&(!!q||typed.length<60||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed));
@@ -963,9 +1100,10 @@ async function chatAnswer(spokenText){
   const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
   /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
   /* a joke, a feeling, a poem or a sum in the general chat: talk like a person, not like a tutor */
-  const kind=q||tk||codeCtx||att.length||mineFile||linkedFolder||needGuide||needResults||fxCtx?'know':window.reviLive?.kind(typed,chat.m.filter(m=>!m.err))||'know';
+  const kind=q||tk||codeCtx||att.length||mineFile||linkedFolder||needGuide||needWork||needResults||fxCtx?'know':window.reviLive?.kind(typed,chat.m.filter(m=>!m.err))||'know';
   const ctx=kind==='know'?askBase(intro,reveal,q,topicNote):reviLive.style(kind);
-  const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx&&(kind==='know'||/\b(this|here|screen|page|see)\b/i.test(typed))?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk&&kind!=='chat'?rvContext(typed):'')+(window.reviMemory?.about(typed)||'');
+  const workCtx=needWork&&window.reviKnowledge?.work?window.reviKnowledge.work(typed,{maxChars:model.prov==='lmstudio'?3000:6500}):'';
+  const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx(typed):'')+workCtx+(needResults&&!workCtx?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx&&(kind==='know'||/\b(this|here|screen|page|see)\b/i.test(typed))?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk&&kind!=='chat'&&!workCtx?rvContext(typed):'')+(window.reviMemory?.about(typed)||'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
   if(attText)ATT_MEM.set(userMessage.time,attText);if(folder||linkedFolder)FOLDER_AT=userMessage.time;chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(SAMPLE?.prov==='lmstudio'?-3:-10); // the laptop's AI needs seconds to read a long history
@@ -984,7 +1122,7 @@ async function chatAnswer(spokenText){
   let fact=null,done=null;
   if(!q&&!tk&&!att.length&&!mineFile&&!linkedFolder&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];
     done=sure?{a:sure,by:'worked out by the app'}:await window.reviLive?.find(typed,history.flatMap((m,i)=>m.role==='user'&&history[i+1]?.role==='assistant'?[{q:m.content,a:history[i+1].content}]:[]),AbortSignal.timeout(9000)).catch(()=>null);
-    fact=done||kind!=='know'?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user'&&fact)last.content+=aiFacts.tell(fact)}
+    fact=done||kind!=='know'||needGuide?null:await aiFacts.look(typed,window.reviKnowledge?.allStudyFiles?.()||aiBridge.notesText());if(last?.role==='user'&&fact)last.content+=aiFacts.tell(fact)}
   const reviForce=ASK_BIG,reviSize=reviForce?12:window.reviModels?.task(typed,!!(att.length||links.length||codeCtx));ASK_BIG=false;
   try{const res=done?{text:done.a}:await model(arr,{cache:false,modelTier:'quick',reviSize,reviForce,media,temperature:window.reviLive?.heat(kind)??.3,onText:({text})=>{text=window.reviLive?.neat(text)??text;if(!text)return;a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);chatFollow();updateChatJump()}}});a.content=(done?res.text:window.reviLive?.neat(res.text,true)??res.text)||a.content;if(res.reviBigger)a.bigger=1;fact=fact&&aiFacts.source(fact,a.content);}
   catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&!PROVS[model.prov]?.local&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}

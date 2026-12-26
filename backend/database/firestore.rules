@@ -46,6 +46,14 @@ service cloud.firestore {
         && validOptBool(d, 'lang')
         && validOptBool(d, 'guitar')
         && validOptBool(d, 'map')
+        && validOptBool(d, 'booth')
+        && validOptBool(d, 'dance')
+        && validOptBool(d, 'icebreaker')
+        && validOptBool(d, 'piano')
+        && validOptBool(d, 'courts')
+        && validOptBool(d, 'read')
+        && validOptBool(d, 'news')
+        && validOptBool(d, 'learn')
         && validOptBool(d, 'analytics')
         && validOptBool(d, 'friends')
         && validOptBool(d, 'multiplayer')
@@ -92,6 +100,7 @@ service cloud.firestore {
             'manga', 'anime', 'ksing', 'games', 'tcg', 'chess', 'jutsu',
             'fog', 'puzzles', 'tools', 'analytics', 'friends', 'multiplayer',
             'leaderboard', 'feedback', 'animequiz', 'rhythm', 'lang', 'guitar', 'map',
+            'booth', 'dance', 'icebreaker', 'piano', 'courts', 'read', 'news', 'learn',
             'updatedAt', 'by'
           ])
           && validOptBool(d, 'suspended')
@@ -113,6 +122,7 @@ service cloud.firestore {
             'manga', 'anime', 'ksing', 'games', 'tcg', 'chess', 'jutsu',
             'fog', 'puzzles', 'tools', 'analytics', 'friends', 'multiplayer',
             'leaderboard', 'feedback', 'animequiz', 'rhythm', 'lang', 'guitar', 'map',
+            'booth', 'dance', 'icebreaker', 'piano', 'courts', 'read', 'news', 'learn',
             'updatedAt', 'by'
           ])
           && validFeaturePerms(d);
@@ -803,24 +813,31 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Usage counts for the admin dashboard: one record per account per day (page names and button codes only).
+    // Usage counts for the admin dashboard: one record per account (or guest) per day (page names and button codes only).
     // Each person writes their own; admins read them all.
     match /siteUsage/{id} {
       function isAdmin() {
         return request.auth != null
           && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
       }
+      function isAnonymous() {
+        return request.auth.token.firebase.sign_in_provider == 'anonymous';
+      }
+      function validSiteUsage(d) {
+        return d.keys().hasOnly(['uid', 'day', 'visits', 'pages', 'clicks', 'guest', 'at'])
+          && d.uid == request.auth.uid
+          && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && id == request.auth.uid + '_' + d.day
+          && d.visits is int && d.visits >= 0
+          && d.pages is map && d.pages.size() <= 60
+          && d.clicks is map && d.clicks.size() <= 400
+          && (isAnonymous()
+            ? ('guest' in d && d.guest == true)
+            : (!('guest' in d) || d.guest == false))
+          && d.at == request.time;
+      }
       allow read, delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create, update: if request.auth != null
-        && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && request.resource.data.keys().hasOnly(['uid', 'day', 'visits', 'pages', 'clicks', 'at'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.day is string && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && id == request.auth.uid + '_' + request.resource.data.day
-        && request.resource.data.visits is int && request.resource.data.visits >= 0
-        && request.resource.data.pages is map && request.resource.data.pages.size() <= 60
-        && request.resource.data.clicks is map && request.resource.data.clicks.size() <= 400
-        && request.resource.data.at == request.time;
+      allow create, update: if request.auth != null && validSiteUsage(request.resource.data);
     }
 
     // Owner-only private links config. Only the super admin (owner in restrictedAnimeControl/manager) can read or write.

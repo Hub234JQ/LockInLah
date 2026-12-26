@@ -75,13 +75,22 @@
     const list = await window.sgNews?.get?.() || [], w = core(q).filter(x => !['singapore', 'happen', 'happening', 'news', 'latest', 'today', 'new'].includes(x) && !WEAK.has(x));
     return list.map(x => ({ n: w.filter(k => words(x.t + ' ' + (x.s || '')).includes(k)).length, x })).filter(x => !w.length || x.n >= (w.length > 2 ? 2 : 1)).sort((a, b) => b.n - a.n).slice(0, 6).map(({ x }) => ({ t: x.t, u: x.u, s: x.from || site(x.u), x: x.s || '', k: 'news', at: x.at || 0 }));
   }
-  /* the student's own notes: every file is cut into pieces and the best pieces win */
+  /* the student's own notes: every file is cut into pieces and the best pieces win (also checks project/file title) */
   function notes(q, files) {
     const w = words(q), out = []; if (!w.length) return out;
     for (const [name, text] of Object.entries(files || {})) {
-      const best = pieces(String(text), w, 1500, q); if (best.text && best.has / w.length >= .5) out.push({ t: name, u: '', s: 'Your notes', x: best.text, k: 'note', full: true, score: best.has / w.length });
+      const str = String(text || '').trim(); if (!str) continue;
+      const titleW = new Set(words(name)), titleHits = w.filter(k => titleW.has(k));
+      const best = pieces(str, w, 1500, q);
+      const bodyHits = best.has || 0;
+      const combined = Math.min(w.length, bodyHits + titleHits.length);
+      if (best.text && combined / w.length >= .5) {
+        out.push({ t: name, u: '', s: 'Your notes', x: best.text, k: 'note', full: true, score: combined / w.length + (titleHits.length ? .2 : 0) });
+      } else if (titleHits.length && titleHits.length / w.length >= .4) {
+        out.push({ t: name, u: '', s: 'Your notes', x: str.slice(0, 1500), k: 'note', full: true, score: titleHits.length / w.length });
+      }
     }
-    return out.sort((a, b) => b.score - a.score).slice(0, 4);
+    return out.sort((a, b) => b.score - a.score).slice(0, 5);
   }
 
   /* ---------- the useful parts of a long text ---------- */

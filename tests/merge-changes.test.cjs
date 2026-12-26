@@ -54,6 +54,6 @@ test('the ideas forum: posts, replies and kept links from two devices',()=>{
   assert.deepEqual(o.l.map(x=>x.u),['https://y.dev']);assert.deepEqual(o.m,{b:'later'});
 });
 test('only lists and records are mixed, never a game or a setting',()=>{
-  for(const k of ['amlq-ideas','amlq-daily-notes','amlq-p-egx:p','amlq-timeline:aml','amlq-tracker','amlq-courts','amlq-p-egx:quiz-sets'])assert.ok(ctx.rx.test(k),k);
-  for(const k of ['amlq-look','amlq-p-egx:s','amlq-p-egx:cfg','amlq-tcg-v2','amlq-coins','amlq-projects','amlq-ai'])assert.ok(!ctx.rx.test(k),k);
+  for(const k of ['amlq-ideas','amlq-daily-notes','amlq-p-egx:p','amlq-timeline:aml','amlq-tracker','amlq-courts','amlq-p-egx:quiz-sets','amlq-fr-blocked','amlq-tcg-v2','amlq-aw-history','amlq-learn','amlq-piano','amlq-dance','amlq-daily-quiz-v1','amlq-p-egx:saved','amlq-guess-best','amlq-sprint-best','amlq-arcade-best','amlq-unlim-best'])assert.ok(ctx.rx.test(k),k);
+  for(const k of ['amlq-look','amlq-p-egx:s','amlq-p-egx:cfg','amlq-coins','amlq-projects','amlq-ai'])assert.ok(!ctx.rx.test(k),k);
 });
