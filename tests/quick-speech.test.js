@@ -73,3 +73,25 @@ test('fallback translation starts speaking during generation and skips repeated 
   await ctx.narrate('First. Next.',2);
   assert.deepEqual(events,['最初です。','pending','つぎです。']);
 });
+
+test('text only keeps the current look, releases waiting text and disables automatic speech',()=>{
+  const src=read('js/noema.js'),files=read('js/revi-files.js');
+  const CFG={voice:true,textOnly:false,display:'anime'},label={},calls=[];
+  const ctx={CFG,V:{root:{toggleAttribute(){}}},S:{woke:true,busy:true,mode:'speak',release:()=>calls.push('cancel')},
+    $:()=>label,saveCfg(){},earOff(){},humOff(){},releaseReply:()=>calls.push('show'),setState(){},voiceNotice(){},
+    muteIcon(){},humOn(){},earSoon(){},openMenu:(_,items)=>items,canTalk:true};
+  label.focus=()=>{};
+  runInNewContext(files.slice(files.indexOf('function openModeMenu'),files.indexOf('function openVisualMenu'))+
+    src.slice(src.indexOf('function paintInputMode'),src.indexOf('function act(b)'))+
+    src.slice(src.indexOf('const canSpeak ='),src.indexOf('const voxKey ='))+
+    src.slice(src.indexOf('let quickRead='),src.indexOf('const spoken ='))+
+    'this.available=()=>canSpeak()&&speechEnabled()',ctx);
+  const menu=ctx.openModeMenu(null,'voice',{allowText:true,onSelect:id=>ctx.switchInputMode(id==='text')});
+  menu.find(m=>m.id==='text').run();
+  assert.equal(label.textContent,'Text only');
+  assert.equal(ctx.available(),false);
+  assert.equal(CFG.display,'anime');
+  assert.deepEqual(calls,['show','cancel']);
+  menu.find(m=>m.id==='voice').run();
+  assert.equal(ctx.available(),true);
+});

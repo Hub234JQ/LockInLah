@@ -540,6 +540,7 @@
     const items = [
       ['ask', 'Web Search', 'Answers with sources and follow-ups'],
       ['voice', 'Voice', 'Talk with Revi in full screen'],
+      ...(o.allowText ? [['text','Text only','Type and read without sound or microphone']] : []),
       ['chat', 'Quick chat', 'Floating chat beside your work']
     ].map(([id,label,desc]) => ({id,label,desc,checked:current===id,run:()=>o.onSelect?.(id)}));
     return openMenu(anchor, items, { place: 'below', align: o.align || 'right', label: 'Switch Revi mode' });
