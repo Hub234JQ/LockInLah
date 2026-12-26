@@ -1,6 +1,16 @@
 // In-memory replies are isolated from Revi's saved chat, narration and study context.
 (function () {
   const explicit = /(?:^|\W)18\s*(?:\+(?!\s*\d)|plus\b(?!\s*\d))|\b(?:hentai|ggg-h|nsfw|erotica?|sex(?:ual|ually)?|masturb\w*|blowjobs?|adult stuff|nudes?|naked|topless|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:images?|pictures?|art|illustrations?|media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
+  // Resolve exclusions before deciding whether prior search context applies.
+  function animeRequest(input) {
+    const raw=String(input).trim();
+    if (!/\banime\b/i.test(raw)) return null;
+    const clean=raw.replace(/\b(?:not|no|without|instead of|rather than|don['’]?t want)\s+(?:any\s+)?(?:hentai|nsfw|porn(?:ography)?|adult(?: content)?|18\+)(?=\W|$)/gi,' ')
+      .replace(/\s+/g,' ').replace(/^[, .!-]+|[, .!?-]+$/g,'').trim();
+    if (explicit.test(clean) || /\b(?:not|no|without) anime\b/i.test(clean)) return null;
+    const simple=/^(?:(?:please|can you|could you|revi|i want|i mean|i meant|i want to see|show|show me|give me|find|find me|display|an?|some|another|normal|regular|just|only|safe|pictures?|images?|photos?|pics?|of|for)\s+)*anime(?:\s+(?:pictures?|images?|pics?|art|illustrations?|wallpapers?|photos?|please|instead|only))*$/i.test(clean);
+    return {clean,simple};
+  }
   const advice = /\b(?:recommend\w*|suggest\w*|picks?|prefer\w*|which|why|similar|worth|should i|tell me about|explain|describe|compare)\b/i;
   const siteOrigin='https://www.pornhub.com';
   const siteName=siteOrigin.slice('https://www.'.length);
@@ -75,6 +85,7 @@
     return {site:siteName,items,label:items.length?'Results from '+siteName:'No matching videos on '+siteName+'.',note:items.length?'Source order · Playback only':''};
   }
   function searchRequest(q,previous) {
+    if (animeRequest(q)) return null;
     const site=requestedSite(q,previous);
     if(site)return site;
     if(/^(?:hentai|porn|adult anime|adult) (?:videos?|clips?|movies?)[?.!]*$/i.test(q.trim()))q='show '+q;
@@ -97,6 +108,7 @@
     return {item:only?chart.items[0]:selected?.item};
   }
   function plan(q, previous, lastQuestion, catalogue) {
+    if (animeRequest(q)) catalogue=false;
     const {kind, previews, position} = catalogue ? lookup(q, previous) : {kind:'', previews:false, position:null};
     const toggle = /^(?:hide (?:images|previews|pictures)|text[- ]only|no images)[.!?]?$/i.test(q);
     const rank = kind || ((previews || toggle) && previous ? 'previous' : '');
@@ -383,5 +395,5 @@
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { siteLink, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { animeRequest, siteLink, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();

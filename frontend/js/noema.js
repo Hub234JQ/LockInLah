@@ -16,6 +16,44 @@
 
   const S = { mode: 'idle', turn: 0, retry: '', utter: null, release: null, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, drawer: '', lit: '', ask: null, byVoice: false, clock: 0 };
 
+  const VOICE_PREFS='amlq-revi-voice-preferences';
+  function portableVoice(input) {
+    const out={};
+    for (const key of ['narration','sessionLanguage']) if (['ja','en'].includes(input[key])) out[key]=input[key];
+    if (['vox','browser'].includes(input.jaEngine)) out.jaEngine=input.jaEngine;
+    if (['kokoro','browser'].includes(input.enEngine)) out.enEngine=input.enEngine;
+    if ([.8,.9,.96,1,1.08,1.15,1.3].includes(input.rate)) out.rate=input.rate;
+    const presets=['anime','host','warm','bright','neutral'];
+    if (presets.includes(input.sessionStyle)) out.sessionStyle=input.sessionStyle;
+    for (const key of ['voxDefault',...presets.map(k=>'vox_'+k)]) {
+      const v=input[key];
+      if (Number.isSafeInteger(v?.id) && v.id>=0 && typeof v.name==='string' && typeof v.credit==='string')
+        out[key]={id:v.id,name:v.name.slice(0,120),credit:v.credit.slice(0,80),localService:true};
+    }
+    for (const preset of presets) {
+      const key='englishSpeaker_'+preset;
+      if (window.reviVox?.englishVoices.some(v=>v.name===input[key])) out[key]=input[key];
+    }
+    return out;
+  }
+  const syncedVoice=()=>{
+    const prefs=load(VOICE_PREFS,null);
+    return voiceAccount() && prefs?.owner===voiceAccount() ? prefs : null;
+  };
+  function applyVoicePreferences() {
+    const prefs=syncedVoice();
+    if (prefs) Object.assign(CFG,portableVoice(prefs));
+  }
+  function saveVoicePreferences() {
+    const owner=voiceAccount();
+    if (owner) store(VOICE_PREFS,{owner,...portableVoice(CFG)});
+  }
+  window.addEventListener('lil-sync-draw',e=>{
+    if (!V.root || !e.detail.keys.includes(VOICE_PREFS)) return;
+    if (S.mode==='idle' && !S.utter) applyVoicePreferences();
+    if (S.drawer==='set') refreshVoices();
+  });
+
   /* ---------- Sound ----------
      Revi sounds like paper and a small wooden harp in a quiet room: folds, taps and plucked strings, all made here, no audio files.
      No beeps, sweeps or glassy arpeggios. Rules are in docs/AUDIO.md. */
@@ -110,13 +148,14 @@
 
   /* ---------- Voice ---------- */
   const synth = window.speechSynthesis, canTalk = !!(synth && window.SpeechSynthesisUtterance);
+  const voiceAccount=()=>window.SY?.user && !window.SY.user.isAnonymous && !window.SY.gone ? window.SY.user.uid : '';
   const japanese = () => S.session?.catalogue ? CFG.sessionLanguage !== 'en' : CFG.narration === 'ja';
   const styles = {
-    anime: {label:'Anime', pitch:1.12, rate:1, tone:'expressive and clear', sample:'こんにちは、レヴィです。今日は何を探しましょうか？', results:'検索結果はこちらです。'},
-    host: {label:'VTuber', pitch:1.18, rate:1.08, tone:'upbeat, like a lively stream host', sample:'みなさん、こんばんは！レヴィです。さっそく始めましょう！', results:'お待たせしました！こちらが検索結果です。'},
-    warm: {label:'Ara ara · Warm', pitch:.94, rate:.88, tone:'mature, warm and unhurried', sample:'あらあら、おかえりなさい。', results:'こちらを見つけました。ゆっくりご覧くださいね。'},
-    bright: {label:'Kawaii · Bright', pitch:1.22, rate:1.04, tone:'bright, playful and friendly', sample:'やっほー、レヴィです！今日も楽しくいきましょうね。', results:'見つけましたよ！こちらをどうぞ。'},
-    neutral: {label:'Natural', pitch:1, rate:1, tone:'calm and conversational', sample:'こんにちは。音声の確認です。', results:'検索結果を表示しました。'}
+    anime: {label:'Anime', pitch:1.12, rate:1, tone:'expressive and clear', sample:'こんにちは、レヴィです。今日は何を探しましょうか？'},
+    host: {label:'VTuber', pitch:1.18, rate:1.08, tone:'upbeat, like a lively stream host', sample:'みなさん、こんばんは！レヴィです。さっそく始めましょう！'},
+    warm: {label:'Ara ara · Warm', pitch:.94, rate:.88, tone:'mature, warm and unhurried', sample:'あらあら、おかえりなさい。'},
+    bright: {label:'Kawaii · Bright', pitch:1.22, rate:1.04, tone:'bright, playful and friendly', sample:'やっほー、レヴィです！今日も楽しくいきましょうね。'},
+    neutral: {label:'Natural', pitch:1, rate:1, tone:'calm and conversational', sample:'こんにちは。音声の確認です。'}
   };
   const style = () => styles[CFG.sessionStyle] || styles.anime;
   const usingVox = () => japanese() && CFG.jaEngine === 'vox';
@@ -231,6 +270,7 @@
       S.utter = u; S.release = finish; mixEffects();
       u.onstart = () => {
         if (settled || S.utter !== u) return;
+        S.audioStarted?.();
         V.voicing = true; V.kick = .65; window.reviAnime?.say(part, u.rate);
         if (S.mode === 'speak' && $('.noe-state')?.textContent === 'Preparing voice…') $('.noe-state').textContent = 'Speaking';
       };
@@ -266,7 +306,7 @@
     if(S.session&&ja&&!translation){voiceNotice('No Japanese translation for this reply.');return}
     if (ja && !voice) { voiceNotice(missingVoice); return; }
     if (ja && !translation) return;
-    const parts = usingEnglish() ? (spoken(text).match(/[^.!?]+[.!?]*/g)||[]).flatMap(sentence=>{
+    const parts = usingEnglish() ? (spoken(text).split(/(?<=[.!?])\s+/g)||[]).flatMap(sentence=>{
       const chunks=[];
       for (const word of sentence.trim().split(/\s+/)) {
         if (chunks.length && chunks.at(-1).length+word.length<140) chunks[chunks.length-1]+=' '+word;
@@ -285,7 +325,10 @@
         if (turn!==S.turn || controller.signal.aborted) return;
         const message=percent>=100?'Preparing English audio…':'Loading English voices… '+percent+'%';
         if (!preview) setState(message);
-        else if ($('#noe-test-status')) $('#noe-test-status').textContent=message;
+        else {
+          const button=$('[data-noe="preview"]');
+          if (button?.disabled) button.textContent=percent<100 ? 'Loading '+percent+'%' : 'Testing…';
+        }
       };
       if (!preview && S.mode==='speak') setState('Preparing voice…');
       S.utter = controller;
@@ -294,7 +337,7 @@
         await window.reviVox.playParts(parts,voice,rate,preset.pitch,
           controller.signal,part=>{
             if (controller.signal.aborted) return;
-            if (!preview && S.mode==='speak') setMode('speak');
+            if (!preview && S.mode==='speak') { S.audioStarted?.(); setMode('speak'); }
             V.voicing=true; mixEffects(); window.reviAnime?.say(part,rate);
           },preview,progress);
       } catch(e) {
@@ -992,6 +1035,8 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-you{background:#173d54;border-color:#79ddff40;border-radius:16px 16px 4px 16px;--user-ink:#b7eaff}
 #noe.cinematic .noe-reply{border-radius:16px 16px 16px 4px;background:#061b2efa}
 #noe .noe-ideas:empty{display:none}
+#noe[data-awaiting-voice] .noe-words>:not(.noe-you),#noe[data-awaiting-voice] .noe-ideas,#noe:not([data-awaiting-voice]) [data-noe="show-text"]{display:none!important}
+#noe [data-noe="show-text"]{justify-self:center}
 #noe .noe-progress{display:none;color:#b3eaff;align-items:center;gap:9px;font-size:14px;line-height:24px;min-width:0;overflow-wrap:anywhere}
 #noe[data-phase=think] .noe-progress,#noe[data-audio] .noe-progress{display:flex}
 #noe .noe-progress::before{content:'';width:12px;height:12px;border:2px solid #85dfff44;border-top-color:currentColor;border-radius:50%;animation:noe-progress .9s linear infinite}
@@ -1030,7 +1075,22 @@ body.noe-on #lil-global-top{display:none!important}
     const s = $('.noe-state'), m = S.mode; if (!s) return;
     s.textContent = txt || (m !== 'idle' ? STATE_TXT[m] : !B().ready?.() ? 'No AI connected' : window.aiServer?.usable && aiServer.inUse() && aiServer.state === 'off' ? (B().backup?.() ? 'Ready · ' + B().backup() : 'AI is off · LM Studio') : E.on ? `Say “Hi ${CFG.earName}”` : 'Ready · ' + B().name());
   }
+  // Hide only this turn's reply until playback really starts, including streamed text.
+  function holdReply() {
+    if (!V.root || !CFG.voice || !canSpeak() || S.shownTurn===S.turn) return;
+    V.root.setAttribute('data-awaiting-voice','');
+  }
+  function releaseReply() {
+    if (!V.root?.hasAttribute('data-awaiting-voice')) return;
+    S.shownTurn=S.turn;
+    V.root.removeAttribute('data-awaiting-voice');
+    const words=$('.noe-words');
+    if (words) words.scrollTop=0;
+  }
   function setMode(m, txt) {
+    if (m==='speak') holdReply();
+    else if (m!=='think') releaseReply();
+    if (m==='speak' && V.root?.hasAttribute('data-awaiting-voice')) txt='Preparing voice…';
     if (V.root) {
       const progress = $('.noe-progress');
       const audio = m==='speak' && txt==='Preparing Japanese audio…';
@@ -1174,7 +1234,7 @@ body.noe-on #lil-global-top{display:none!important}
     const body = cards ? lines.slice(0, from).join('\n').trim() : text, end = cards ? lines.slice(to).join('\n').trim() : '';
     const answer = `<div class="noe-say">${md(body)}</div>${cards ? `<div class="noe-cards">${mid.map(p => `<div class="noe-card">${md(p.replace(dot, ''))}</div>`).join('')}</div>` : ''}${end ? `<div class="noe-say noe-end">${md(end)}</div>` : ''}`;
     box.innerHTML = q ? requestHTML(q) + replyHTML(answer, !!S.lastCopy) : answer;
-    const wait = seen ? 0 : Math.max(...[...box.querySelectorAll('.noe-say')].map(reveal));
+    const wait = seen || (CFG.voice && canSpeak()) ? 0 : Math.max(...[...box.querySelectorAll('.noe-say')].map(reveal));
     box.querySelectorAll('.noe-card').forEach((c, i) => { const d = Math.min(wait, 900) + i * 170; c.style.animationDelay = d + 'ms'; if (!calm()) setTimeout(() => { if (c.isConnected) SFX.card(); }, d); });
     box.scrollTop = 0;
   }
@@ -1263,7 +1323,7 @@ body.noe-on #lil-global-top{display:none!important}
     const { out, todo } = briefing(); SFX.answer(); burst(1); $('.noe-ideas')?.replaceChildren();
     for (const [id, text, ja] of out) {
       if (turn !== S.turn || !$('.noe-words')) return;
-      light(id); if (id) SFX.tick(); setMode('speak', 'Daily briefing'); showAnswer('', text, true);
+      S.shownTurn=null; light(id); if (id) SFX.tick(); setMode('speak', 'Daily briefing'); showAnswer('', text, true);
       const pan = id && $(`.noe-hud [data-p=${id}]`); if (pan) { const c = document.createElement('div'); c.className = 'noe-pan mini'; c.innerHTML = pan.innerHTML; $('.noe-words').append(c); }
       await Promise.all([speak(text, turn, ja), new Promise(r => setTimeout(r, CFG.voice && canSpeak() ? 1300 : 1100 + text.length * 42))]);
       if (S.retry || (japanese() && CFG.voice && !pickVoice())) break;
@@ -1425,9 +1485,10 @@ body.noe-on #lil-global-top{display:none!important}
     halt(); S.ask = null; const turn = S.turn, resume = S.byVoice && CFG.talk; $('.noe-ideas')?.replaceChildren();
     if (topic) { setMode('think', 'Finding a picture…'); $('.noe-words').innerHTML = requestHTML(q); }
     const found = topic && await showPicture(topic); if (turn !== S.turn || !$('.noe-words')) return;
-    const reply = !topic ? 'What should I show? Try “show me a picture of an orchid”.' : found ? `Here you go: ${topic}.` : CFG.online === false ? 'Looking things up is turned off in my settings, so I cannot get pictures.' : `I could not find a picture of ${topic}. Try another word for it.`;
+    const reply = topic==='anime' && found ? 'Here’s an anime portrait.' : !topic ? 'What should I show? Try “show me a picture of an orchid”.' : found ? `Here you go: ${topic}.` : CFG.online === false ? 'Looking things up is turned off in my settings, so I cannot get pictures.' : `I could not find a picture of ${topic}. Try another word for it.`;
     showAnswer(q, reply, true); setMode('speak');
-    await speak(reply, turn, !topic ? '何をお見せしましょうか。' : found ? 'こちらが参考画像です。' : '画像を取得できませんでした。別の言葉でお試しください。'); if (turn !== S.turn) return;
+    if (topic==='anime' && found) ideas(['Show another anime picture']);
+    await speak(reply, turn, !topic ? '何をお見せしましょうか。' : found ? (topic==='anime'?'こちらがアニメの画像です。':topic+'の画像です。') : '画像を取得できませんでした。別の言葉でお試しください。'); if (turn !== S.turn) return;
     setMode('idle'); if (resume && CFG.talk && !S.retry) listen();
   }
   function clearImage() {
@@ -1536,6 +1597,16 @@ body.noe-on #lil-global-top{display:none!important}
     S.waitQ = ''; closePicture(); wake(true);
     if (/^end (?:the |this )?(?:private |temporary )?chat$/.test(plain(q)) && S.session) q = 'New topic';
     if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { if (S.session) endPrivate(); window.reviFiles?.leave(S.key); clearImage(); }
+    const anime=window.reviSession?.animeRequest?.(q);
+    if (anime && !S.image && !S.files?.length) {
+      // Keep the private log, but never use a previous catalogue or its titles as anime context.
+      if (S.session) {
+        Object.assign(S.session,{catalogue:false,results:null,pending:null,playing:null,pickSave:false,pickDownload:false,messages:[],contextStart:S.session.log.length});
+        keepPrivate(S.session);
+      }
+      q=anime.clean;
+      if (anime.simple) return showRequestedPicture(q,'anime');
+    }
     const passed = S.filePass; S.filePass = false; let fileText = null, folderText = null;
     const hasFolder = !S.session && !!window.reviFiles?.getFolder?.(S.key);
     if (window.reviFiles && !S.session && !window.reviSession?.explicit.test(q) && !/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) {
@@ -1547,6 +1618,10 @@ body.noe-on #lil-global-top{display:none!important}
       S.files = []; showFile();
     }
     const art = window.reviArt?.request(q);
+    if (anime && !S.image && art==null && !fileText && !folderText && !S.session) {
+      const picture=pictureOf(q);
+      if (picture?.only) return showRequestedPicture(q,picture.topic);
+    }
     if (typeof art === 'string') {
       if(!window.reviSession?.explicit.test(q)&&!S.session?.catalogue&&!/\b(?:adult|nude|naked|topless|sex|erotic|masturb\w*|blowjob|nsfw)\b/i.test(q))return drawPicture(q,art);
       halt();ideas([]);setMode('idle');
@@ -1648,7 +1723,8 @@ body.noe-on #lil-global-top{display:none!important}
     const box = $('.noe-words'); if (!f || !box) return;
     box.insertAdjacentHTML('beforeend', `<p class="noe-src">${f.url ? `Source: <a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.title)}, Wikipedia</a>` : `From your notes: ${esc(f.title)}`}</p>`);
   }
-  function halt(failed) { // stop whatever is going on, quietly
+  function halt(failed) {
+    releaseReply(); // stop whatever is going on, quietly
     if (S.busy && !failed && S.chat.at(-1)?.role === 'user') { if (S.part) { S.chat.push({ role: 'assistant', content: S.part }); store(S.key, S.chat); } else S.chat.pop(); }
     S.busy = 0; S.part = ''; S.turn++; S.abort?.abort(); S.abort = null; const r = S.rec; S.rec = null; try { r?.abort(); } catch {}
     voiceNotice('');
@@ -1770,10 +1846,17 @@ body.noe-on #lil-global-top{display:none!important}
   function closePicture() { const p = $('.noe-picture'); if (!p || p.hidden) return; p.hidden = true; p.replaceChildren(); $('.noe-spot').hidden = false; }
   /* only the topic is sent, to Wikipedia */
   async function showPicture(topic) {
-    if (CFG.online === false) return false;
+    const local=topic==='anime' && window.reviAnime?.cast?.length;
+    if (!local && CFG.online === false) return false;
     const turn = S.turn; let found = null, photo;
     try {
-      found = await B().picture?.(topic); if (!found) throw 0;
+      if (local) {
+        const [id,name,artist]=window.reviAnime.cast[S.portraitIndex || 0];
+        S.portraitIndex=((S.portraitIndex || 0)+1)%local;
+        found={image:'./frontend/companion/characters/'+id+'/avatar.png',credit:'https://github.com/Hub234JQ/LockInLah/blob/main/frontend/companion/README.md'};
+        topic=name+' · '+artist;
+      } else found = await B().picture?.(topic);
+      if (!found) throw 0;
       photo = new Image(); photo.referrerPolicy = 'no-referrer'; photo.alt = topic; photo.src = found.image; await photo.decode();
     } catch { found = null; }
     const p = $('.noe-picture'); if (turn !== S.turn || !p) return;
@@ -1791,16 +1874,17 @@ body.noe-on #lil-global-top{display:none!important}
       return x;
     } catch { return null; }
   }
-  function openPrivate() { const x = savedPrivate(); try { sessionStorage.setItem(OPEN, '1'); } catch {} return x ? { log: x.log, messages: x.log.slice(-6), catalogue: x.catalogue, results: x.results } : { messages: [], log: [] }; }
+  function openPrivate() { const x = savedPrivate(); try { sessionStorage.setItem(OPEN, '1'); } catch {} return x ? { log: x.log, messages: x.log.slice(x.contextStart || 0).slice(-6), contextStart:x.contextStart, catalogue: x.catalogue, results: x.results } : { messages: [], log: [] }; }
   function keepPrivate(session) {
-    const x = { at: Date.now(), log: session.log = session.log.slice(-60), catalogue: session.catalogue };
+    session.contextStart=Math.max(0,(session.contextStart || 0)-Math.max(0,session.log.length-60));
+    const x = { at: Date.now(), log: session.log = session.log.slice(-60), contextStart:session.contextStart, catalogue: session.catalogue };
     try { const list = JSON.stringify(session.results || null); if (list.length < 150000) x.results = session.results; } catch {}
     try { localStorage.setItem(PRIVATE(), JSON.stringify(x)); } catch {}
   }
   function endPrivate() { S.session = null; try { localStorage.removeItem(PRIVATE()); sessionStorage.removeItem(OPEN); } catch {} }
   /* after a refresh: the same private chat, where it was */
   function resumePrivate() {
-    const x = S.session = openPrivate(), last = x.log.at(-1), asked = x.log.at(-2); if (!last) return false;
+    const x = S.session = openPrivate(), last = x.messages.at(-1), asked = x.messages.at(-2); if (!last) return false;
     showAnswer(asked?.content || '', last.content, true); ideas([]); setMode('idle'); return true;
   }
   function beginTemporary() {
@@ -1832,6 +1916,39 @@ body.noe-on #lil-global-top{display:none!important}
     close.onclick = () => player.close();
     player.onclose = () => player.remove();
     V.root.append(player); player.showModal();
+  }
+  function resultReply(result,kind,rank,terms,position,cards) {
+    if (!result.note || result.site) {
+      const text=result.label;
+      if (result.site) return [text,result.items.length
+        ? (kind==='site-video'?'動画の提供元は':'検索結果の提供元は')+result.site+'です。'
+        : result.site+'には一致する動画がありません。'];
+      return [text, sessionJapanese(text)];
+    }
+    if (position!==null) return ['Here’s number '+(position+1)+' from p1.', 'ピー・ワンの'+(position+1)+'番目です。'];
+    if (!kind) return cards ? ['Here are the previews for those results.','検索結果のプレビューです。'] : ['Here’s the text list.','テキストの一覧です。'];
+    if (terms) return ['Matches for “'+terms+'” on p1.', 'ピー・ワンで「'+terms+'」に一致した結果です。'];
+    if (rank==='people') return ['Here are the highest-ranked performers on p1.','ピー・ワンでランキング上位の出演者です。'];
+    if (kind.endsWith('weekly')) return ['Here are this week’s picks from p1.','ピー・ワンの今週のおすすめです。'];
+    return ['These are the most popular results on p1.','ピー・ワンで最も人気のある検索結果です。'];
+  }
+  // Unmatched messages use only the local translator, never a generic acknowledgement.
+  function sessionJapanese(text) {
+    return new Map([
+      ['Here are the next results.','次の検索結果です。'],
+      ['Here are the earlier results.','前の検索結果です。'],
+      ['Back to the original chart.','元のランキングに戻しました。'],
+      ['That’s the end of this group.','このグループはここまでです。'],
+      ['Choose a number from the current list.','現在の一覧から番号を選んでください。'],
+      ['Here are the shortest results in this group.','このグループで最も短い動画です。'],
+      ['Here are the longest results in this group.','このグループで最も長い動画です。'],
+      ['Here are the most viewed results in this group.','このグループで最も再生回数の多い動画です。'],
+      ['Which number should I play?','何番を再生しますか？'],
+      ['What kind of results would you like?','どんな検索結果をご希望ですか？'],
+      ['Which result should I use as a starting point?','どの結果をもとに探しますか？'],
+      ['No matching videos found. Try a shorter title or another keyword.','一致する動画はありません。短いタイトルや別のキーワードで試してください。'],
+      ['No clear animation matches were found. Try another chart.','該当するアニメが見つかりませんでした。別のランキングを試してください。']
+    ]).get(text);
   }
   async function sessionReply(q, selected) {
     halt(); S.ask = null;
@@ -1893,7 +2010,10 @@ body.noe-on #lil-global-top{display:none!important}
     box.innerHTML = requestHTML(request); box.scrollTop=0; ideas([]);
     let result, text, ja, read, pairs, partial = '';
     try {
-      if (save) {
+      if (!save && /^(hi|hello|hey)[!.?]*$/i.test(q.trim())) {
+        text='Hello there! Is there anything you’d like to talk about or ask?';
+        ja='こんにちは。話したいことや質問はありますか？';
+      } else if (save) {
         if(save.item?.playOnly){text='This source supports playback only. Nothing was saved.'}
         else if (!save.item?.embed) {
           result = session.results;
@@ -1901,7 +2021,7 @@ body.noe-on #lil-global-top{display:none!important}
           text = session.pickSave
             ? 'Nothing was saved. Which video do you mean? Tap Save to Library on its card or say “save the second one”.'
             : 'Nothing was saved. I need a matching video card first. Find the video, then tap Save to Library.';
-          ja = '保存していません。動画を選んでください。';
+          ja = session.pickSave ? '保存していません。どの動画ですか？カードのライブラリに保存を押すか、二番目を保存と言ってください。' : '保存していません。先に動画を検索し、カードのライブラリに保存を押してください。';
         } else {
           setMode('think','Saving…');
           let status;
@@ -1911,14 +2031,14 @@ body.noe-on #lil-global-top{display:none!important}
           text = ok ? 'Confirmed in Library · '+save.item.title :
             status === 'account' ? 'Nothing was saved. Sign in with an account that has Library access.' :
             'I couldn’t verify this save. Check your Library and connection before retrying.';
-          ja = ok ? 'ライブラリで確認しました。' : '保存を確認できませんでした。';
+          ja = ok ? 'ライブラリで確認しました。'+save.item.title : status==='account' ? '保存していません。ライブラリにアクセスできるアカウントでログインしてください。' : '保存を確認できませんでした。再試行する前にライブラリと接続を確認してください。';
         }
       } else if (clarify) {
         text = clarify;
         if (clarification.keep) result = session.results;
-        ja = '次は何を見たいですか？';
+        ja = sessionJapanese(text);
       } else if (action) {
-        text = action.text; ja = '結果を画面に表示しました。';
+        text = action.text; ja = sessionJapanese(text);
         if (action.result) session.results = action.result;
         result = action.open ? {items:[action.open]} : session.results;
         if (action.open && /^https:\/\//i.test(action.open.href)) {
@@ -1939,15 +2059,11 @@ body.noe-on #lil-global-top{display:none!important}
           if (!result.items[position]) { result = null; throw Error(); }
           result = {...result,position,items:[result.items[position]]};
         }
-        const intro = result.site ? result.label : search?.terms ? 'Matches for “'+search.terms+'” on p1.' : rank === 'people' ? 'Here are the highest-ranked performers on p1.' :
-          kind.endsWith('weekly') ? 'Here are this week’s picks from p1.' : 'These are the most popular results on p1.';
-        text = !result.note ? result.label : position !== null ? 'Here’s number ' + (position+1) + ' from p1.' :
-          !kind ? (session.cards ? 'Here are the previews for those results.' : 'Here’s the text list.') : intro;
-        ja = kind === 'site-info' ? 'カテゴリーやキーワードで動画を探せるサイトです。'
-          : result.items.length ? style().results : result.external ? '検索結果を取得できませんでした。' : '該当する結果はありません。';
+        [text,ja]=resultReply(result,kind,rank,search?.terms,position,session.cards);
       }
-      if (provider && (!result || result.items.length)) {
+      if (provider && (!text || result?.items.length)) {
         if (result) {
+          holdReply();
           showAnswer(request, text, true); box.scrollTop=0;
           api.renderList(box, result, session.cards, playResult, saveCard, downloadCard);
         }
@@ -1982,9 +2098,9 @@ body.noe-on #lil-global-top{display:none!important}
           else if (!result) throw error;
           else text += ' I couldn’t get an explanation from the selected AI.';
         }
-      } else if (!result && !save && !clarify) {
+      } else if (!text && !result && !save && !clarify) {
         text = 'Turn on AI and start LM Studio for private questions.';
-        ja = '設定でAIに接続してください。';
+        ja = 'プライベートな質問には、ＡＩを有効にしてエルエムスタジオを起動してください。';
       }
       if (turn !== S.turn) return;
       const summary = result ? [text, ...result.items.map((row,i) => (i+1)+'. '+row.label), result.note].join('\n') : text;
@@ -1995,7 +2111,7 @@ body.noe-on #lil-global-top{display:none!important}
     } catch {
       if (turn !== S.turn) return;
       text = rank ? 'I couldn’t verify the ranking on p1. Please try again.' : 'LM Studio couldn’t reply. Check the local server and model. No online AI was used.';
-      ja = '回答を取得できませんでした。';
+      ja = rank ? 'ピー・ワンのランキングを確認できませんでした。もう一度お試しください。' : 'エルエムスタジオが応答しません。ローカルサーバーとモデルを確認してください。オンラインＡＩは使用していません。';
     }
     SFX.answer(); burst(1); drawLog();
     showAnswer(request, text, true, !!partial); box.scrollTop=0;
@@ -2008,10 +2124,6 @@ body.noe-on #lil-global-top{display:none!important}
       prompt.className = 'noe-next';
       prompt.textContent = next.question;
       box.append(prompt);
-      if (!read) {
-        text += ' ' + next.question;
-        ja += '次はどうしますか？';
-      }
     }
     ideas((save ? [] : clarify ? clarification.choices : next?.choices || []).slice(0,2));
     setMode('speak');
@@ -2019,7 +2131,8 @@ body.noe-on #lil-global-top{display:none!important}
     if (read && canSpeak()) {
       await read(text, true, pairs);
 
-    } else await speak(text, turn, ja);
+    } else if (CFG.voice && japanese() && !ja) await localJapanese(text,turn);
+    else await speak(text, turn, ja);
     if (S.abort === controller) S.abort = null;
     if (turn !== S.turn) return;
     setMode('idle');
@@ -2085,7 +2198,8 @@ body.noe-on #lil-global-top{display:none!important}
         <p>Run <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">VOICEVOX</a> or the <a href="https://github.com/VOICEVOX/voicevox_engine/releases" target="_blank" rel="noopener noreferrer">standalone engine</a> on this device. On Windows, run the engine’s run.exe to use voices without opening the editor. Keep the engine running.</p>
         <p>In <a href="http://127.0.0.1:50021/setting" target="_blank" rel="noopener noreferrer">engine settings</a>, add <code>${esc(location.origin)}</code> to Allow Origin, save and restart the engine. Allow local network access when prompted.</p>
         ${current ? `<p>${esc(current.speaker)} · VOICEVOX:${esc(current.credit)}. Check the speaker’s terms before sharing audio.</p>` : ''}
-        </details>` : japanese() ? (vs.length ? (vs.length===1?'<p class="noe-note">One Japanese speaker available. Install another Japanese voice on your device to change speakers.</p>':'') : `<p class="noe-note">${missingVoice}</p>`) : usingEnglish() ? '<p class="noe-note">28 speakers · Each preset remembers its speaker. Speech runs on this device. First use downloads about 120 MB from Hugging Face and jsDelivr. Choose Test voice to start.</p>' : '<p class="noe-note">Choose Kokoro for 28 English speakers. First use downloads about 120 MB.</p>');
+        </details>` : japanese() ? (vs.length ? (vs.length===1?'<p class="noe-note">One Japanese speaker available. Install another Japanese voice on your device to change speakers.</p>':'') : `<p class="noe-note">${missingVoice}</p>`) : '');
+    if (voiceAccount()) box.insertAdjacentHTML('beforeend',`<div class="noe-opt noe-wide"><span>Sync voice settings<small>Use these choices on your signed-in devices. VOICEVOX needs a local engine on each device.</small></span><button type="button" class="noe-sw" role="switch" aria-label="Sync voice settings" aria-checked="${!!syncedVoice()}" data-noe="sync-voice"><i></i></button></div>`);
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
@@ -2124,8 +2238,11 @@ body.noe-on #lil-global-top{display:none!important}
     if (S.mode !== 'idle' || S.ask) return report('Finish the current turn first.');
     const turn = ++S.turn;
     if (S.utter) { S.release?.('canceled'); synth?.cancel(); }
-    report(usingEnglish()?'Preparing English audio…':'Testing voice…');
+    const button=$('[data-noe="preview"]');
+    if (button) {button.disabled=true; button.textContent='Testing…';}
+    report('');
     const error=await speak(usingEnglish()?'Hello, I’m Revi.':'Voice confirmed. Ready for your question.', turn, style().sample, true);
+    if (button) {button.disabled=false; button.textContent='Test voice';}
     if (turn===S.turn && error) return report(error);
     if (turn === S.turn) report(S.retry ? (usingVox()?voxStatus:'Playback failed. Try an on-device voice.') : 'Test complete.');
   }
@@ -2150,6 +2267,14 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function act(b) {
     const a = b.dataset.noe;
+    if (a==='sync-voice') {
+      if (!voiceAccount()) return;
+      if (syncedVoice()) { try { localStorage.removeItem(VOICE_PREFS); } catch {} }
+      else saveVoicePreferences();
+      b.setAttribute('aria-checked',String(!!syncedVoice()));
+      return;
+    }
+    if (a === 'show-text') return releaseReply();
     if (a === 'search') return window.reviAnswers?.open();
     if (a === 'mode') {
       return window.reviFiles?.openModeMenu(b, 'voice', {onSelect: m => {
@@ -2279,7 +2404,7 @@ body.noe-on #lil-global-top{display:none!important}
   window.noemaPage = function noemaPage() {
     const app = document.getElementById('app'); if (!app) return;
     if (B().off?.()) { app.innerHTML = B().offHTML(); return; }
-    if (V.root) leave(); css(); if (CFG.voice) voices(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
+    if (V.root) leave(); applyVoicePreferences(); css(); if (CFG.voice) voices(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
       <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
@@ -2287,11 +2412,12 @@ body.noe-on #lil-global-top{display:none!important}
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
       <div class="noe-words" aria-live="polite"></div>
-      <div class="noe-foot"><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
+      <div class="noe-foot"><button type="button" class="noe-chip" data-noe="show-text">Show text now</button><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
         <div class="noe-file" hidden><img alt="Selected image"><span></span><button type="button" class="noe-file-btn" data-noe="browse-folder" hidden>Browse</button>${btn('remove-file', 'x', 'Remove')}</div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('textarea');
+    S.audioStarted=releaseReply;
     displayMode();
     root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); } });
     root.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
@@ -2316,14 +2442,14 @@ body.noe-on #lil-global-top{display:none!important}
         } else if (usingEnglish()) CFG[englishKey()]=value;
         else CFG[voiceKey()] = value;
         if (!usingEnglish()) window.reviVox?.closeEnglish();
-        saveCfg(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
+        saveCfg(); if (syncedVoice()) saveVoicePreferences(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
         if (usingVox() && !voxList.length && (id==='noe-engine' || id==='noe-language')) return connectVox();
         if (usingEnglish() && id!=='noe-voice') return;
         if (pickVoice() && (id !== 'noe-style' || japanese())) previewVoice();
       }
       if (id === 'noe-sound') { CFG.sfx = value !== 'off'; CFG.hum = value === 'full'; CFG.effectsLevel = value === 'soft' ? .25 : .5; saveCfg(); mixEffects(); CFG.hum ? humOn() : humOff(); SFX.listen(); muteIcon(); }
       if (id === 'noe-when') { CFG.talk = value === 'reply'; CFG.ear = value === 'name'; saveCfg(); $('#noe-name').hidden = !CFG.ear; E.tries = E.quiet = 0; E.stop = E.checked = false; E.asked = true; if (CFG.ear) earOn(); else { earOff(); voiceNotice(''); setState(); } }
-      if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); }
+      if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); if (syncedVoice()) saveVoicePreferences(); }
       if (id === 'noe-ear') { CFG.earName = value.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'Revi'; e.target.value = CFG.earName; saveCfg(); earOff(); earSoon(); }
     });
     root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; window.reviAnime?.look(V.px, V.py); });
@@ -2334,6 +2460,7 @@ body.noe-on #lil-global-top{display:none!important}
     V.voicing = false; V.phaseStart = -1; V.burst = 0; V.cx = null; V.wave = []; V.t = Math.random() * 20; V.slow = 16; V.last = 0;
     V.mo = new MutationObserver(() => { if (!root.isConnected) leave(); }); V.mo.observe(app, { childList: true });
     V.ro = new ResizeObserver(resize); V.ro.observe(root); resize(); muteIcon(); setMode('idle'); hello(); showFile();
+    if (CFG.voice && usingEnglish() && !document.hidden) window.reviVox.warmEnglish(pickVoice(),CFG.rate);
     if (CFG.voice && usingVox() && !document.hidden) {
       const preset=style();
       window.reviVox?.warmGreeting(pickVoice(),CFG.rate*Math.max(1,preset.rate),preset.pitch,S.chat.length>0);

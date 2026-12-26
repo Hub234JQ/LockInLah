@@ -284,7 +284,7 @@ test('voice style is always visible and remembers the selection across chat mode
   const src=read('frontend/js/noema.js'),box={};
   const ctx={window:{},S:{},CFG:{},canTalk:true,synth:{getVoices:()=>[]},missingVoice:'Install Japanese',
     $:id=>id==='#noe-voices'?box:null};
-  runInNewContext(src.slice(src.indexOf('const japanese ='),src.indexOf('const spoken ='))+
+  runInNewContext(src.slice(src.indexOf('const voiceAccount='),src.indexOf('const spoken ='))+
     src.slice(src.indexOf('function refreshVoices()'),src.indexOf("synth?.addEventListener?.('voiceschanged', refreshVoices)")),ctx);
   ctx.refreshVoices();
   assert.match(box.innerHTML,/id="noe-style"/);
@@ -385,4 +385,57 @@ test('the spoken introduction names Revi without needing a network request',asyn
     assert.ok(answer.ja.length>30);
     assert.match(answer.a,/Revi/);
   }
+});
+
+test('ordinary illustration requests and corrections bypass prior lookup context',()=>{
+  const previous={kind:'videos',items:[{label:'Old result'}]};
+  for (const input of ['show me anime','show me an anime image','Anime, not adult content','anime instead of NSFW','show another anime picture']) {
+    assert.equal(window.reviSession.animeRequest(input)?.simple,true);
+    assert.equal(window.reviSession.searchRequest(input,previous),null);
+    assert.ok(!plan(input,previous,'',true).rank);
+  }
+  assert.equal(window.reviSession.animeRequest('What is anime?').simple,false);
+  assert.equal(window.reviSession.animeRequest('find a recipe'),null);
+});
+test('result descriptions retain the source, order and position in both languages',()=>{
+  const src=read('frontend/js/noema.js'),ctx={};
+  runInNewContext(src.slice(src.indexOf('function resultReply('),src.indexOf('async function sessionReply(')),ctx);
+  const chart={note:'Order',items:[]};
+  const [text,ja]=ctx.resultReply(chart,'videos','videos','',null,true);
+  assert.match(text,/most popular/);
+  assert.match(ja,/最も人気/);
+  assert.match(ja,/ピー・ワン/);
+  assert.match(ctx.resultReply(chart,'weekly','weekly','',null,true)[1],/今週/);
+  assert.match(ctx.resultReply(chart,'','previous','',2,true)[1],/3番/);
+  assert.match(ctx.sessionJapanese('Here are the next results.'),/次/);
+});
+test('voice preferences transfer only for the same signed-in account',()=>{
+  const src=read('frontend/js/noema.js'),record=new Map();
+  const ctx={window:{SY:{user:{uid:'one'}},reviVox:{englishVoices:[{name:'Emma'}]}},
+    CFG:{ear:true,voice:false,earName:'Private',narration:'ja',jaEngine:'vox',sessionStyle:'warm',rate:1,
+      englishSpeaker_warm:'Emma',vox_warm:{name:'Test',credit:'Example',id:15,unrelated:'omit'}},
+    store:(k,v)=>record.set(k,v),load:k=>record.get(k)};
+  runInNewContext(src.slice(src.indexOf('const VOICE_PREFS'),src.indexOf("window.addEventListener('lil-sync-draw'"))+
+    src.slice(src.indexOf('const voiceAccount='),src.indexOf('const japanese =')),ctx);
+  ctx.saveVoicePreferences();
+  ctx.CFG={};
+  ctx.window.SY.user.uid='two';
+  ctx.applyVoicePreferences();
+  assert.equal(ctx.CFG.narration,undefined);
+  ctx.window.SY.user.uid='one';
+  ctx.applyVoicePreferences();
+  assert.equal(ctx.CFG.vox_warm.id,15);
+  assert.equal(ctx.CFG.englishSpeaker_warm,'Emma');
+  assert.equal(ctx.CFG.vox_warm.unrelated,undefined);
+  assert.equal(ctx.CFG.earName,undefined);
+  assert.equal(ctx.CFG.voice,undefined);
+});
+test('reply waits for audio once per turn and can be released on failure',()=>{
+  const src=read('frontend/js/noema.js'),attrs=new Set();
+  const ctx={S:{turn:1},CFG:{voice:true},V:{root:{setAttribute:k=>attrs.add(k),removeAttribute:k=>attrs.delete(k),hasAttribute:k=>attrs.has(k)}},canSpeak:()=>true,$:()=>null};
+  runInNewContext(src.slice(src.indexOf('function holdReply('),src.indexOf('function setMode(')),ctx);
+  ctx.holdReply();assert.equal(attrs.size,1);
+  ctx.releaseReply();ctx.holdReply();assert.equal(attrs.size,0);
+  ctx.S.turn++;ctx.holdReply();assert.equal(attrs.size,1);
+  ctx.releaseReply();ctx.CFG.voice=false;ctx.S.turn++;ctx.holdReply();assert.equal(attrs.size,0);
 });

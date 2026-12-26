@@ -200,12 +200,48 @@ window.reviVox = (() => {
   })));
   let worker, serial=0;
   const jobs=new Map();
+  // Only fixed phrases can be reused. No user text or reply history is stored.
+  const englishClips=new Map();
+  const stock=new Set(['Hello there!','Is there anything you’d like to talk about or ask?','Hey again.','What’s next?','Still here.','What do you need?']);
+  async function fixedClip(text,voice,rate,progress) {
+    // Only these built-in English lines can enter Cache Storage, never arbitrary replies.
+    const index=[...stock].indexOf(text);
+    if (index<0) throw Error('Unknown greeting');
+    let cache,url;
+    try {
+      cache=await caches.open('revi-english-greetings-v1');
+      url=new URL('./greeting/'+voice.id+'/'+rate+'/'+index,location.href).href;
+      const saved=await cache.match(url);
+      if (saved) return await saved.blob();
+    } catch {}
+    const wav=await englishAudio(text,voice,rate,AbortSignal.timeout(180000),progress);
+    if (cache && url) {
+      cache.put(url,new Response(wav)).then(async()=>{
+        const keys=await cache.keys();
+        for (const key of keys.slice(0,Math.max(0,keys.length-12))) await cache.delete(key);
+      }).catch(()=>{});
+    }
+    return wav;
+  }
+  function stockAudio(text,voice,rate,progress) {
+    const key=JSON.stringify([voice.id,rate,text]);
+    if (!englishClips.has(key)) {
+      const pending=fixedClip(text,voice,rate,progress);
+      pending.catch(()=>{if(englishClips.get(key)===pending) englishClips.delete(key)});
+      if (englishClips.size>=8) englishClips.delete(englishClips.keys().next().value);
+      englishClips.set(key,pending);
+    }
+    return englishClips.get(key);
+  }
+  function warmEnglish(voice,rate) {
+    if (voice) stockAudio('Hello there!',voice,rate);
+  }
   function closeEnglish() {
     worker?.terminate();
     worker=null;
     for (const job of jobs.values()) job.finish(null);
   }
-  function englishAudio(text,voice,speed,signal,progress) {
+  async function englishAudio(text,voice,speed,signal,progress) {
     signal.throwIfAborted();
     if (!worker) {
       worker=new Worker('./frontend/js/revi-english-worker.js?v=1',{type:'module'});
@@ -239,6 +275,14 @@ window.reviVox = (() => {
       active.throwIfAborted();
       if (voice.group) {
         if (key && sample?.key===key) return sample.wav;
+        if (stock.has(parts[i])) {
+          const audio=stockAudio(parts[i],voice,rate,progress);
+          return new Promise((resolve,reject)=>{
+            const stop=()=>reject(active.reason);
+            active.addEventListener('abort',stop,{once:true});
+            audio.then(resolve,reject).finally(()=>active.removeEventListener('abort',stop));
+          });
+        }
         return englishAudio(parts[i],voice,rate,AbortSignal.any([active,AbortSignal.timeout(180000)]),progress);
       }
       const deadline = AbortSignal.any([active,AbortSignal.timeout(60000)]);
@@ -292,5 +336,5 @@ window.reviVox = (() => {
       audio.onplaying=null; audio.pause(); audio.removeAttribute('src'); URL.revokeObjectURL(url);
     }
   }
-  return {englishVoices,closeEnglish,describe,speakers,render,playParts,warmGreeting,clearSample:()=>{sample=null;clips.clear()},version,failure};
+  return {englishVoices,warmEnglish,closeEnglish,describe,speakers,render,playParts,warmGreeting,clearSample:()=>{sample=null;clips.clear()},version,failure};
 })();
