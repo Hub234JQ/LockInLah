@@ -197,7 +197,27 @@
     if (/^what (?:can|do) (?:you|u) do$|^what (?:can|could) (?:you|u) help (?:me )?(?:with|do)?$|^how can (?:you|u) help(?: me)?$/.test(t)) return own('Quite a lot:\n- **Study:** explain a topic, use your own notes, quiz you, or go through your wrong answers\n- **Work it out:** maths, units, dates, code and error messages\n- **Look it up:** the web with sources, news, weather, exchange rates and word meanings\n- **Write:** emails, reports, translations, ideas and plans\n- **Remember:** say “remember that …” and I’ll keep it\n- **Just talk:** bad day, good day, or a joke', ['Quiz me on my notes', 'Will it rain today?', 'Tell me a joke'], '勉強や計算、調べもの、文章づくりをお手伝いできます。雑談も大歓迎です。');
     if (/^who (?:made|created|built|developed|programmed|trained) (?:you|u|revi)$|^(?:which|what) (?:ai |language )?(?:model|ai|llm) (?:are (?:you|u)|is this|do you use|you using)(?: using| on| running)?$|^are (?:you|u) (?:chatgpt|gpt|claude|gemini|gemma|siri|copilot|deepseek)$/.test(t)) { const n = window.aiBridge?.name?.() || ''; return own(`I’m Revi. I was built for LockInLah${n ? `, and the AI doing the thinking right now is ${n}` : ''}. You can pick a different AI in Settings.`); }
     if (last && /^what did i (?:just |last )?(?:ask|say|type|tell you)(?: (?:you|just now|earlier|before(?: that| this)?|you just now))*$|^what was my (?:last|previous) (?:question|message)$/.test(t)) return own(`You asked: “${short(last.q, 200)}”`);
-    if (/^(?:hi+|hello+|hey+|yo+|hi there|hello there|sup|wassup|what(?:'s| is|s) up|good (?:morning|afternoon|evening)|gm)(?: revi| there| bro)?$/.test(t)) { const h = now.getHours(), n = window.aiBridge?.person?.(), hi = `Hey${n ? ' ' + n : ''}! `; return own(last ? some('Hey again. What’s next?', 'Still here. What do you need?') : hi + (h < 5 ? some('Up late? What are we working on?', 'It’s past midnight, so let’s make this quick. What do you need?') : h < 12 ? some('Morning. What are we tackling today?', 'What’s first today?') : h < 18 ? some('What’s on your mind?', 'How’s today going?') : some('How was your day?', 'What are we doing tonight?'))); }
+    if (/^(?:hi+|hello+|hey+|yo+|hi there|hello there|sup|wassup|what(?:'s| is|s) up|good (?:morning|afternoon|evening)|gm)(?: revi| there| bro)?$/.test(t)) {
+      const h = now.getHours(), n = window.aiBridge?.person?.();
+      // Pair canned greetings locally so speech never waits for a model translation.
+      const [en, ja] = last ? some(
+        ['Hey again. What’s next?', 'おかえりなさい。次は何をしましょうか？'],
+        ['Still here. What do you need?', 'ここにいますよ。何かお手伝いしましょうか？']
+      ) : h < 5 ? some(
+        ['Up late? What are we working on?', '夜更かしですね。何をしましょうか？'],
+        ['It’s past midnight, so let’s make this quick. What do you need?', 'もう夜中ですね。手早く済ませましょう。何をしますか？']
+      ) : h < 12 ? some(
+        ['Morning. What are we tackling today?', 'おはようございます。今日は何に取り組みますか？'],
+        ['What’s first today?', 'おはようございます。今日は何から始めますか？']
+      ) : h < 18 ? some(
+        ['What’s on your mind?', 'こんにちは。何か気になることはありますか？'],
+        ['How’s today going?', 'こんにちは。今日はどうですか？']
+      ) : some(
+        ['How was your day?', 'こんばんは。今日はどうでしたか？'],
+        ['What are we doing tonight?', 'こんばんは。今夜は何をしましょうか？']
+      );
+      return own(last ? en : `Hey${n ? ' ' + n : ''}! ` + en, [], ja);
+    }
     if (last && /^(?:thanks?|thank (?:you|u)|thx|ty|tysm|thanks? (?:a lot|so much|very much|bro|man|revi)|thank (?:you|u) (?:so much|very much|revi))$/.test(t)) return own(some('Anytime.', 'No problem!', 'Glad that helped.', 'You’re welcome. Go get it done.'));
     if (/^(?:bye|bye ?bye|goodbye|see (?:you|ya|u)(?: later)?|gn|good ?night|nights?|ttyl)(?: revi)?$/.test(t)) return own(/n(?:igh|$)/.test(t) ? some('Good night. Sleep beats one more chapter.', 'Night! Your notes will still be there tomorrow.') : some('See you! Good luck with whatever’s next.', 'Bye! Come back when you’re stuck, or bored.'));
     const task = t.match(/^(translate|rewrite|rephrase|paraphrase|proofread|summari[sz]e|shorten|check|fix|improve|debug)(?: (?:this|it|that|my|the|these|following|below|code|error|text|essay|sentence|paragraph|email|article|grammar|notes?|to \w+|into \w+|for me|in \w+))*$/);

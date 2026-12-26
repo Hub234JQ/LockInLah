@@ -114,7 +114,7 @@
   const styles = {
     anime: {label:'Anime', pitch:1.12, rate:1, tone:'expressive and clear', sample:'こんにちは、レヴィです。今日は何を探しましょうか？', results:'検索結果はこちらです。'},
     host: {label:'VTuber', pitch:1.18, rate:1.08, tone:'upbeat, like a lively stream host', sample:'みなさん、こんばんは！レヴィです。さっそく始めましょう！', results:'お待たせしました！こちらが検索結果です。'},
-    warm: {label:'Ara ara · Warm', pitch:.94, rate:.88, tone:'mature, warm and unhurried', sample:'あらあら、おかえりなさい。ゆっくりお話ししましょうね。', results:'こちらを見つけました。ゆっくりご覧くださいね。'},
+    warm: {label:'Ara ara · Warm', pitch:.94, rate:.88, tone:'mature, warm and unhurried', sample:'あらあら、おかえりなさい。', results:'こちらを見つけました。ゆっくりご覧くださいね。'},
     bright: {label:'Kawaii · Bright', pitch:1.22, rate:1.04, tone:'bright, playful and friendly', sample:'やっほー、レヴィです！今日も楽しくいきましょうね。', results:'見つけましたよ！こちらをどうぞ。'},
     neutral: {label:'Natural', pitch:1, rate:1, tone:'calm and conversational', sample:'こんにちは。音声の確認です。', results:'検索結果を表示しました。'}
   };
@@ -241,7 +241,7 @@
       } catch { finish('synthesis-failed'); }
     });
   }
-  async function speak(text, turn, translation) {
+  async function speak(text, turn, translation, preview=false) {
     if (!CFG.voice || turn !== S.turn) return;
     if (!canSpeak()) { voiceNotice('This browser does not support speech playback.'); return; }
     let ja = japanese();
@@ -260,38 +260,38 @@
     if(S.session&&ja&&!translation){voiceNotice('No Japanese translation for this reply.');return}
     if (ja && !voice) { voiceNotice(missingVoice); return; }
     if (ja && !translation) return;
-    const parts = ja ? (usingVox() && translation.length<=140 ? [translation] : phrases(translation)) : (spoken(text).match(/[^.!?]+[.!?]*\s*/g) || []).reduce((a, s) => {
+    const parts = ja ? (usingVox() && translation.length<=32 ? [translation] : phrases(translation)) : (spoken(text).match(/[^.!?]+[.!?]*\s*/g) || []).reduce((a, s) => {
       if (a.length && (a[a.length - 1] + s).length < 190) a[a.length - 1] += s; else a.push(s); return a;
     }, []);
     const startedWithVox = usingVox();
+    if (startedWithVox) {
+      const controller = new AbortController();
+      const preset = style();
+      S.utter = controller;
+      S.release = () => controller.abort();
+      try {
+        await window.reviVox.playParts(parts,voice,CFG.rate*preset.rate,preset.pitch,
+          controller.signal,part=>{
+            if (controller.signal.aborted) return;
+            V.voicing=true; mixEffects(); window.reviAnime?.say(part,CFG.rate*preset.rate);
+          },preview);
+      } catch(e) {
+        if (turn===S.turn && !controller.signal.aborted) {
+          const msg=window.reviVox.failure(e);
+          voxStatus=msg;
+          voiceNotice(msg,parts.slice(e.partIndex || 0).join(''));
+        }
+        return;
+      } finally {
+        if (S.utter===controller) { S.utter=null; S.release=null; V.voicing=false; mixEffects(); window.reviAnime?.hush(); }
+      }
+      return;
+    }
     let neutral = false;
     for (let i = 0; i < parts.length; i++) {
       if (turn !== S.turn || !CFG.voice) return;
       if (ja !== japanese() || startedWithVox !== usingVox()) return;
       const part = parts[i];
-      if (startedWithVox) {
-        const controller = new AbortController();
-        const preset = style();
-        S.utter = controller;
-        S.release = () => controller.abort();
-        try {
-          await window.reviVox.play(part,voice,CFG.rate*preset.rate,preset.pitch,
-            AbortSignal.any([controller.signal,AbortSignal.timeout(60000)]),()=>{
-              if (controller.signal.aborted) return;
-              V.voicing=true; mixEffects(); window.reviAnime?.say(part,CFG.rate*preset.rate);
-            });
-        } catch(e) {
-          if (turn===S.turn && !controller.signal.aborted) {
-            const msg=window.reviVox.failure(e);
-            voxStatus=msg;
-            voiceNotice(msg,parts.slice(i).join(''));
-          }
-          return;
-        } finally {
-          if (S.utter===controller) { S.utter=null; S.release=null; V.voicing=false; mixEffects(); window.reviAnime?.hush(); }
-        }
-        continue;
-      }
       let error = await playPhrase(part, voice, ja, neutral);
       if (!error) continue;
       if (!ja) {
@@ -2007,6 +2007,7 @@ body.noe-on #lil-global-top{display:none!important}
   const listenWay = () => CFG.ear && SR() ? 'name' : CFG.talk ? 'reply' : 'tap', soundWay = () => CFG.hum ? 'full' : CFG.sfx ? 'soft' : 'off';
   const sw = (k, name, sub) => `<div class="noe-opt"><span>${name}<small>${sub}</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${k === 'panels' ? panelsOn() : !!CFG[k]}" aria-label="${name}" data-noe="sw" data-k="${k}"><i></i></button></div>`;
   async function connectVox() {
+    window.reviVox.clearSample();
     voxRequest?.abort();
     const job = voxRequest = new AbortController();
     voxStatus='Connecting to VOICEVOX…';
@@ -2093,7 +2094,7 @@ body.noe-on #lil-global-top{display:none!important}
     const turn = ++S.turn;
     if (S.utter) { S.release?.('canceled'); synth?.cancel(); }
     report('Testing voice…');
-    await speak('Voice confirmed. Ready for your question.', turn, style().sample);
+    await speak('Voice confirmed. Ready for your question.', turn, style().sample, true);
     if (turn === S.turn) report(S.retry ? (usingVox()?voxStatus:'Playback failed. Try an on-device voice.') : 'Test complete.');
   }
   function openNoeFolder() {

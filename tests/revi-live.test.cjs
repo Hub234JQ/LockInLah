@@ -81,3 +81,12 @@ test('a short question after an answer is about the same thing', () => {
   assert.equal(live.whole('what about yen', '100 usd to sgd'), '100 usd to yen');
   assert.equal(live.whole('what about batch norm', 'explain dropout'), 'what about batch norm');
 });
+
+test('greetings include local Japanese narration even on a follow-up', () => {
+  for (const hour of [1,9,14,20]) {
+    const reply = live.self('hey', [], new Date(2026,0,1,hour));
+    assert.match(reply.a, /^Hey Sam!/);
+    assert.match(reply.ja, /[ぁ-ん]/);
+  }
+  assert.match(live.self('hello', [{a:'Hi'}]).ja, /[ぁ-ん]/);
+});

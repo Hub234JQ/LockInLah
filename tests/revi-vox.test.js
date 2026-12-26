@@ -73,3 +73,46 @@ test('diagnostic separates speech query, synthesis and playback errors',async()=
     assert.match(vox.failure(Error()),/Audio playback/);
   }
 });
+
+function playback() {
+  const window={}, requests=[], clips=[];
+  class Audio {
+    async play(){ clips.push(this); this.onplaying(); }
+    pause(){ this.paused=true; }
+    removeAttribute(){}
+  }
+  async function fetch(url){
+    const path=new URL(url).pathname;
+    requests.push(path);
+    if(path==='/version') return Response.json('0.26.2');
+    if(path==='/audio_query') return Response.json({});
+    return new Response(new Uint8Array(80),{headers:{'Content-Type':'audio/wav'}});
+  }
+  runInNewContext(src,{window,fetch,Audio,URL,AbortSignal,AbortController});
+  const controller=new AbortController();
+  const play=(parts,test=false,rate=1)=>window.reviVox.playParts(parts,{id:15},rate,1,controller.signal,()=>{},test);
+  return {play,controller,clips,requests};
+}
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+test('prepares only one clip ahead and cancels the queue on stop',async()=>{
+  const {play,controller,clips,requests}=playback();
+  const done=play(['one','two','three']);
+  await tick();
+  assert.equal(requests.filter(x=>x==='/synthesis').length,2);
+  assert.equal(clips.length,1);
+  controller.abort();
+  await assert.rejects(done,{name:'AbortError'});
+  assert.equal(clips[0].paused,true);
+  assert.equal(clips.length,1);
+});
+test('only an unchanged preview reuses audio and still checks the engine',async()=>{
+  const {play,clips,requests}=playback();
+  for(const [preview,rate] of [[true,1],[true,1],[true,1.2],[false,1.2],[false,1.2]]){
+    const done=play(['sample'],preview,rate);
+    await tick();
+    clips.at(-1).onended();
+    await done;
+  }
+  assert.equal(requests.filter(x=>x==='/synthesis').length,4);
+  assert.equal(requests.filter(x=>x==='/version').length,1);
+});

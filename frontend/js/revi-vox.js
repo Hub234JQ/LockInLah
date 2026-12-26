@@ -1,4 +1,4 @@
-// VOICEVOX Engine's local HTTP interface. Never follow redirects or cache speech.
+// VOICEVOX Engine's local HTTP interface. Never follow redirects or persist speech.
 window.reviVox = (() => {
   const base = 'http://127.0.0.1:50021';
   async function request(path, options, signal) {
@@ -166,8 +166,46 @@ window.reviVox = (() => {
       throw Object.assign(new Error(error.message),{name:error.name,status:error.status,stage});
     }
   }
-  async function play(text, voice, rate, pitch, signal, onStart) {
-    const wav = await render(text,voice.id,rate,pitch,signal);
+  // Only the last successful Test voice sample is reusable. Never retain chat audio.
+  let sample;
+  async function playParts(parts, voice, rate, pitch, signal, onStart, preview=false) {
+    if (!parts.length) return;
+    const key = preview && parts.length===1 && JSON.stringify([voice.id,rate,pitch,parts[0]]);
+    const job = new AbortController();
+    const active = AbortSignal.any([signal,job.signal]);
+    const prepare = async i => {
+      active.throwIfAborted();
+      const deadline = AbortSignal.any([active,AbortSignal.timeout(60000)]);
+      const saved = sample;
+      if (key && saved?.key===key) {
+        await version(deadline);
+        return saved.wav;
+      }
+      return render(parts[i],voice.id,rate,pitch,deadline);
+    };
+    let i=0;
+    try {
+      let pending=prepare(0);
+      for (; i<parts.length; i++) {
+        const wav=await pending;
+        let next;
+        await playWav(wav,AbortSignal.any([active,AbortSignal.timeout(60000)]),()=>{
+          if (active.aborted || next) return;
+          onStart(parts[i]);
+          if (i+1<parts.length) {
+            next=prepare(i+1);
+            next.catch(()=>{}); // Observe early rejection until the current clip ends.
+          }
+        });
+        if (key) sample={key,wav};
+        if (i+1<parts.length) pending=next || prepare(i+1);
+      }
+    } catch(error) {
+      if (!signal.aborted) error.partIndex=i;
+      throw error;
+    } finally { job.abort(); }
+  }
+  async function playWav(wav,signal,onStart) {
     signal.throwIfAborted();
     const url = URL.createObjectURL(wav), audio = new Audio(url);
     let abort;
@@ -182,8 +220,8 @@ window.reviVox = (() => {
       });
     } finally {
       signal.removeEventListener('abort',abort);
-      audio.pause(); audio.removeAttribute('src'); URL.revokeObjectURL(url);
+      audio.onplaying=null; audio.pause(); audio.removeAttribute('src'); URL.revokeObjectURL(url);
     }
   }
-  return {describe,speakers,render,play,version,failure};
+  return {describe,speakers,render,playParts,clearSample:()=>{sample=null},version,failure};
 })();
