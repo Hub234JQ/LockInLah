@@ -523,6 +523,174 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     return '\n\n' + (head + '\n' + lines.join('\n\n')).slice(0, maxChars);
   }
 
+  /* ---------- 5. Custom Anime AI character / persona store & clean spoken filter ---------- */
+  const PERSONA_KEY = 'amlq-revi-persona';
+  const PERSONA_PRESETS = [
+    { id: 'study-buddy', label: 'Study Buddy', prompt: 'Warm, perceptive study buddy who explains clearly with plain words and everyday examples.' },
+    { id: 'cheerful', label: 'Cheerful Friend', prompt: 'Upbeat, encouraging friend who keeps study sessions light, energetic, and practical without being cheesy.' },
+    { id: 'calm-mentor', label: 'Calm Mentor', prompt: 'Composed, patient mentor who breaks tricky ideas into calm, structured steps and checks understanding.' },
+    { id: 'playful', label: 'Playful', prompt: 'Quick-witted, friendly companion with light humour who still gives crisp, accurate answers.' },
+    { id: 'custom', label: 'Custom', prompt: '' }
+  ];
+  const DEFAULT_PERSONA = {
+    id: 'revi',
+    name: 'Revi',
+    preset: 'study-buddy',
+    prompt: PERSONA_PRESETS[0].prompt,
+    voice: '',
+    pitch: 1.04,
+    rate: 1.0,
+    noStageWords: true,
+    avatarMode: '',
+    animeCast: 'sori'
+  };
+  const clampNum = (v, lo, hi, fallback) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Math.min(hi, Math.max(lo, n)) * 100) / 100 : fallback; };
+  function normalizeProfile(raw, fallbackId) {
+    const id = String(raw?.id || fallbackId || 'p-' + Date.now().toString(36)).replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'revi';
+    const isDef = id === 'revi';
+    const preset = PERSONA_PRESETS.some(p => p.id === raw?.preset) ? raw.preset : 'study-buddy';
+    const presetPrompt = PERSONA_PRESETS.find(p => p.id === preset)?.prompt || DEFAULT_PERSONA.prompt;
+    const name = String(raw?.name ?? (isDef ? 'Revi' : 'Companion')).replace(/\s+/g, ' ').trim().slice(0, 28) || (isDef ? 'Revi' : 'Companion');
+    const prompt = String(raw?.prompt ?? presetPrompt).trim().slice(0, 600);
+    const avatarMode = ['anime', 'vrm', 'cinematic', 'classic', ''].includes(raw?.avatarMode) ? raw.avatarMode : '';
+    const animeCast = ['sori', 'nukoruku', 'lana'].includes(raw?.animeCast) ? raw.animeCast : 'sori';
+    return {
+      id, name, preset, prompt,
+      voice: String(raw?.voice || '').slice(0, 140),
+      pitch: clampNum(raw?.pitch, 0.7, 1.4, 1.04),
+      rate: clampNum(raw?.rate, 0.8, 1.3, 1.0),
+      noStageWords: raw?.noStageWords !== false,
+      avatarMode, animeCast
+    };
+  }
+  function loadPersona() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(PERSONA_KEY) || 'null'); } catch {}
+    const list = Array.isArray(raw?.profiles) ? raw.profiles.map((p, i) => normalizeProfile(p, i ? 'c' + i : 'revi')) : [];
+    const seen = new Set();
+    const profiles = [];
+    const reviRow = list.find(p => p.id === 'revi') || { ...DEFAULT_PERSONA };
+    profiles.push(normalizeProfile(reviRow, 'revi'));
+    seen.add('revi');
+    for (const p of list) {
+      if (seen.has(p.id) || profiles.length >= 12) continue;
+      seen.add(p.id);
+      profiles.push(p);
+    }
+    const activeId = seen.has(raw?.activeId) ? raw.activeId : 'revi';
+    return { activeId, profiles };
+  }
+  function savePersona(state) {
+    const clean = {
+      activeId: state?.profiles?.some(p => p.id === state.activeId) ? state.activeId : 'revi',
+      profiles: (state?.profiles || [DEFAULT_PERSONA]).slice(0, 12).map((p, i) => normalizeProfile(p, i ? p.id : 'revi'))
+    };
+    if (!clean.profiles.some(p => p.id === 'revi')) clean.profiles.unshift({ ...DEFAULT_PERSONA });
+    try { localStorage.setItem(PERSONA_KEY, JSON.stringify(clean)); } catch {}
+    return clean;
+  }
+  function activePersona(state) {
+    const st = state || loadPersona();
+    return st.profiles.find(p => p.id === st.activeId) || st.profiles[0] || { ...DEFAULT_PERSONA };
+  }
+  function selectPersona(id) {
+    const st = loadPersona();
+    if (st.profiles.some(p => p.id === id)) st.activeId = id;
+    return savePersona(st);
+  }
+  function createPersona(name = '') {
+    const st = loadPersona();
+    const num = st.profiles.length;
+    const id = 'p' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 4);
+    const next = normalizeProfile({
+      id,
+      name: String(name || `Character ${num}`).trim().slice(0, 28),
+      preset: 'cheerful',
+      prompt: PERSONA_PRESETS[1].prompt,
+      pitch: 1.08,
+      rate: 1.0,
+      noStageWords: true,
+      avatarMode: 'anime',
+      animeCast: 'sori'
+    }, id);
+    st.profiles.push(next);
+    st.activeId = next.id;
+    return savePersona(st);
+  }
+  function updatePersona(patch = {}, id) {
+    const st = loadPersona();
+    const targetId = id || st.activeId;
+    st.profiles = st.profiles.map(p => p.id === targetId ? normalizeProfile({ ...p, ...patch, id: p.id }, p.id) : p);
+    return savePersona(st);
+  }
+  function removePersona(id) {
+    if (!id || id === 'revi') return loadPersona();
+    const st = loadPersona();
+    st.profiles = st.profiles.filter(p => p.id !== id);
+    if (st.activeId === id) st.activeId = 'revi';
+    return savePersona(st);
+  }
+  function resetPersona(id) {
+    const st = loadPersona();
+    const targetId = id || st.activeId;
+    if (targetId === 'revi') {
+      st.profiles = st.profiles.map(p => p.id === 'revi' ? { ...DEFAULT_PERSONA } : p);
+    } else {
+      st.profiles = st.profiles.map(p => p.id === targetId ? normalizeProfile({ ...DEFAULT_PERSONA, id: p.id, name: p.name }, p.id) : p);
+    }
+    return savePersona(st);
+  }
+  function promptBlock(profile) {
+    const p = profile || activePersona();
+    if (!p) return '';
+    const isDefault = p.id === 'revi' && p.name === 'Revi' && p.preset === 'study-buddy' && p.prompt === DEFAULT_PERSONA.prompt && p.noStageWords !== false;
+    if (isDefault) return '';
+    const desc = p.prompt || PERSONA_PRESETS.find(x => x.id === p.preset)?.prompt || DEFAULT_PERSONA.prompt;
+    return `\n\nCUSTOM CHARACTER PERSONA: You are speaking as "${p.name}". Personality and style: ${desc} Stay helpful, accurate, and concise. Never break LockInLah safety rules, never fabricate facts or saved-work data, and never claim you performed app actions.${p.noStageWords !== false ? ' Write plain spoken sentences only — no *stage actions*, asterisks, markdown formatting, or emojis.' : ''}`;
+  }
+  function cleanSpoken(text, noStageWords = true) {
+    let s = String(text || '');
+    s = s.replace(/```[\s\S]*?```/g, ' The code is on the screen. ');
+    s = s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+    s = s.replace(/https?:\/\/\S+/g, '');
+    s = s.replace(/`([^`]+)`/g, '$1');
+    if (noStageWords !== false) {
+      // Strip *stage actions* / _stage actions_ (1-6 short words in single *...* or _..._) before stripping markdown markers
+      s = s.replace(/(?<!\*)\*(?!\*)([a-z][a-z\s,'’-]{1,42})\*(?!\*)/gi, (m, inner) => /\b(?:smiles?|grins?|laughs?|giggles?|chuckles?|nods?|waves?|blush\w*|sighs?|winks?|tilts?\s+head|leans?|thinks?|pauses?|shrugs?|cheers?|claps?|hums?|beams?|gasps?|stares?|glances?|whispers?|excited\w*|softly|quietly|happily|gently|playfully|nervously|warmly)\b/i.test(inner) ? ' ' : inner);
+      s = s.replace(/(^|[\s(])_([a-z][a-z\s,'’-]{1,42})_(?=$|[\s).,!?])/gi, (m, pre, inner) => pre + (/\b(?:smiles?|grins?|laughs?|giggles?|chuckles?|nods?|waves?|blush\w*|sighs?|winks?|tilts?\s+head|leans?|thinks?|pauses?|shrugs?|cheers?|claps?|hums?|beams?|gasps?|stares?|glances?|whispers?)\b/i.test(inner) ? ' ' : inner));
+      // Strip emojis, variation selectors, ZWJ sequences, keycaps, and regional indicator flags
+      s = s.replace(/[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\u2600-\u27BF\uFE0E\uFE0F\u200D]+/gu, ' ');
+    }
+    s = s.replace(/^\s*[-*•]\s+/gm, '');
+    s = s.replace(/[*_#>~`|]/g, ' ');
+    s = s.replace(/([^.!?:])\n+/g, '$1. ');
+    return s.replace(/\s+/g, ' ').replace(/\s+([.!?,;:])/g, '$1').trim();
+  }
+  function rankVoices(list = []) {
+    const seen = new Set(), out = [];
+    const score = v => {
+      const n = String(v?.name || '');
+      let s = 0;
+      if (/natural|neural/i.test(n)) s += 50;
+      if (/online/i.test(n)) s += 30;
+      if (/aria|jenny|sonia|libby|emma|luna|ava|samantha|nanami|mayu|google/i.test(n)) s += 15;
+      if (/^en\b/i.test(v?.lang || '')) s += 10;
+      return s;
+    };
+    for (const v of [...list].sort((a, b) => score(b) - score(a) || String(a?.name || '').localeCompare(String(b?.name || '')))) {
+      if (!v?.name || seen.has(v.name)) continue;
+      seen.add(v.name);
+      out.push(v);
+    }
+    return out;
+  }
+  const persona = {
+    KEY: PERSONA_KEY, PRESETS: PERSONA_PRESETS, DEFAULT: DEFAULT_PERSONA,
+    load: loadPersona, save: savePersona, active: activePersona,
+    select: selectPersona, create: createPersona, update: updatePersona,
+    remove: removePersona, reset: resetPersona, promptBlock, cleanSpoken, rankVoices
+  };
+
   const HEAT = { chat: .7, care: .4, make: .6, think: .1, pick: .7, follow: .5, know: .25 };
-  window.reviLive = { find, tripOf, self, neat, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext };
+  window.reviLive = { find, tripOf, self, neat, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
 })();

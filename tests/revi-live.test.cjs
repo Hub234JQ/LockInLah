@@ -194,3 +194,56 @@ test('multi-project saved work retrieval reads all projects and reports honestly
   assert.match(emptyCtx, /No matching saved item was found/i);
   assert.match(emptyCtx, /honestly/i);
 });
+
+test('custom persona builder persists profiles, injects safe prompt, and cleans spoken replies', () => {
+  const { live: fresh } = setup();
+  const P = fresh.persona;
+
+  // Default Revi profile always exists, is non-deletable, and adds no extra prompt bloat
+  const init = P.load();
+  assert.equal(init.activeId, 'revi');
+  assert.equal(init.profiles[0].name, 'Revi');
+  assert.equal(P.promptBlock(), '');
+  P.remove('revi');
+  assert.equal(P.load().profiles.some(p => p.id === 'revi'), true);
+
+  // Create & customize a new character profile with clamped pitch & speed
+  const st = P.create('Kira');
+  const created = P.active(st);
+  assert.equal(created.name, 'Kira');
+  P.update({ preset: 'calm-mentor', prompt: 'Patient mentor who uses short analogies.', pitch: 2.5, rate: 0.4, noStageWords: true });
+  const updated = P.active();
+  assert.equal(updated.pitch, 1.4);
+  assert.equal(updated.rate, 0.8);
+
+  // Prompt injection includes name, personality, safety rules, and no-stage-words hint
+  const block = P.promptBlock(updated);
+  assert.match(block, /CUSTOM CHARACTER PERSONA/);
+  assert.match(block, /Kira/);
+  assert.match(block, /Patient mentor who uses short analogies/);
+  assert.match(block, /Never break LockInLah safety rules/);
+  assert.match(block, /no \*stage actions\*/i);
+
+  // Clean spoken filter strips *stage actions*, markdown, code blocks, and emojis
+  const dirty = 'Hello! *smiles warmly* Here is **important** `code` and a [link](https://example.com) ✨❤️😊\n```js\nconst x = 1;\n```\n_giggles_ Good luck!';
+  const cleaned = P.cleanSpoken(dirty, true);
+  assert.doesNotMatch(cleaned, /\*|`|✨|❤️|😊|smiles|giggles|https:\/\//i);
+  assert.match(cleaned, /Hello!/);
+  assert.match(cleaned, /important/);
+  assert.match(cleaned, /The code is on the screen/);
+  assert.match(cleaned, /Good luck!/);
+
+  // Voice ranking puts Natural/Neural/Online voices first
+  const ranked = P.rankVoices([
+    { name: 'Microsoft David', lang: 'en-US' },
+    { name: 'Microsoft Aria Online (Natural)', lang: 'en-US' },
+    { name: 'Google US English', lang: 'en-US' }
+  ]);
+  assert.equal(ranked[0].name, 'Microsoft Aria Online (Natural)');
+
+  // Reset and remove custom profile cleanly
+  P.reset();
+  assert.equal(P.active().preset, 'study-buddy');
+  P.remove(updated.id);
+  assert.equal(P.load().activeId, 'revi');
+});

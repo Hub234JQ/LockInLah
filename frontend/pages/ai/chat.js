@@ -202,7 +202,7 @@ function chatUI(){
     const pend=e=>{if(!pz||e.touches.length>=2)return;pz=null;pan.classList.remove('drag');saveChatSize(pan)};
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
-  {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent='Revi';
+  {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;const pName=window.reviLive?.persona?.active?.()?.name||'Revi';pan.querySelector('.cht b').textContent=pName;
    const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?(ASKQ.tk.code?'Ask about '+ASKQ.tk.code+'…':'Ask about this tracker…'):'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!(SAMPLE||rvOn())||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
   if(show&&toolShouldPin(pan.id))CHATOPEN=true;
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;
@@ -868,7 +868,7 @@ function screenCtx(){try{
   return 'Page: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+(title?' (heading "'+title.slice(0,80)+'")':'')+(on.length?'. Selected: '+on.join(', '):'')+'. '+(scrollY>40?'Scrolled down.':'At the top of the page.')
     +'\nVisible text, top to bottom:'+out.join('').replace(/\n+/g,'\n').slice(0,2500)+(typed.length?'\nTyped in boxes: '+typed.join('; '):'')+(pop.length?'\nOpen popup: '+pop.join('\n'):'');
 }catch(e){return ''}}
-const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise. You cannot open pages, play music or press buttons here, so never say you did: say what to press.\n'+ansFmt(reveal)+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(notes?'\n\nCourse notes:\n'+notes:'');
+const askBase=(intro,reveal,q,notes)=>'You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise. You cannot open pages, play music or press buttons here, so never say you did: say what to press.\n'+ansFmt(reveal)+(window.reviLive?.persona?.promptBlock?.()||'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(notes?'\n\nCourse notes:\n'+notes:'');
 let ASK_BIG=false; /* the next question goes to the bigger model even if it has to be loaded first */
 /* you clicked into the box: the laptop's AI can read the open code file while you type */
 document.addEventListener('focusin',e=>{if((e.target.id==='askin'||e.target.id==='tk-codeask')&&VIEW==='tracker'){const c=tkCodeCtx(tkPid(),'',true);if(c)lmsPreRead(askBase(c.text,false,null,'')+'\n\nStudent asks: ')}});
@@ -1101,7 +1101,7 @@ async function chatAnswer(spokenText){
   /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
   /* a joke, a feeling, a poem or a sum in the general chat: talk like a person, not like a tutor */
   const kind=q||tk||codeCtx||att.length||mineFile||linkedFolder||needGuide||needWork||needResults||fxCtx?'know':window.reviLive?.kind(typed,chat.m.filter(m=>!m.err))||'know';
-  const ctx=kind==='know'?askBase(intro,reveal,q,topicNote):reviLive.style(kind);
+  const ctx=kind==='know'?askBase(intro,reveal,q,topicNote):reviLive.style(kind)+(window.reviLive?.persona?.promptBlock?.()||'');
   const workCtx=needWork&&window.reviKnowledge?.work?window.reviKnowledge.work(typed,{maxChars:model.prov==='lmstudio'?3000:6500}):'';
   const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx(typed):'')+workCtx+(needResults&&!workCtx?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx&&(kind==='know'||/\b(this|here|screen|page|see)\b/i.test(typed))?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk&&kind!=='chat'&&!workCtx?rvContext(typed):'')+(window.reviMemory?.about(typed)||'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};

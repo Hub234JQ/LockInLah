@@ -263,6 +263,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:527,d:'2026-12-26',items:[
+    ['new','palette','Custom character builder in Revi','Create and switch custom AI study companions in Revi Voice Settings with custom names, personality presets, voice pitch and speed sliders, 2D or 3D VRM avatars, and clean spoken replies','Revi','Revi','revi']
+  ]},
   {n:524,d:'2026-12-26',items:[
     ['better','cloud','Safer cloud sync and quiz dates on Timetable','Cloud sync retries automatically on drops, merges lists and best scores across devices, and puts quiz test dates straight on your Timetable','Timetable','Timetable','all'],
     ['better','spark','Revi knows all your projects and replies faster','Ask Revi about any saved project, note, deadline or how the site works, with faster Voice replies and cleaner screen fit','Revi','Revi','ask'],
