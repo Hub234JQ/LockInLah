@@ -1,7 +1,25 @@
 // In-memory replies are isolated from Revi's saved chat, narration and study context.
 (function () {
-  const explicit = /(?:^|\W)18\s*(?:\+(?!\s*\d)|plus\b(?!\s*\d))|\b(?:hentai|ggg-h|nsfw|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
+  const explicit = /(?:^|\W)18\s*(?:\+(?!\s*\d)|plus\b(?!\s*\d))|\b(?:hentai|ggg-h|nsfw|erotica?|sex(?:ual|ually)?|masturb\w*|blowjobs?|adult stuff|nudes?|naked|topless|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:images?|pictures?|art|illustrations?|media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
   const advice = /\b(?:recommend\w*|suggest\w*|picks?|prefer\w*|which|why|similar|worth|should i|tell me about|explain|describe|compare)\b/i;
+  function searchRequest(q,previous) {
+    const match=q.trim().match(/^(?:(?:please|revi|can you|could you) )*(?:search(?: for)?|look up|find|show)(?: me)?\s+(.+)/i);
+    if(!match||(!explicit.test(q)&&!previous?.kind))return null;
+    if(!explicit.test(q)&&!/^(?:search|look up|find)\b/i.test(q))return null;
+    if(/\b(?:top|weekly|popular|trending|performers?|stars?|more|similar|next|previous)\b/i.test(q))return null;
+    const terms=match[1].replace(/\b(?:hentai|ggg-h|nsfw|porn(?:ography|ographic)?|adult|anime|animated|animation|videos?|clips?|movies?|films?)\b|18\+/gi,' ')
+      .replace(/\s+/g,' ').trim().replace(/^(?:for|about|called|titled|of|on)\s+/i,'').replace(/^["']|["'?.!]+$/g,'').trim();
+    if(/\b(?:images?|pictures?|photos?|previews?)\b/i.test(terms)||terms.length>120)return null;
+    const animated=explicit.test(q)?/hentai|ggg-h|anime|animat/i.test(q):previous.kind==='videos'||previous.kind==='weekly';
+    return {terms,kind:animated?'videos':'general'};
+  }
+  function downloadRequest(q,chart){
+    const match=q.trim().match(/^(?:(?:please|revi|can you|could you) )*download(?:\s+(.+))?$/i);
+    if(!match)return null;
+    const selected=libraryRequest('save '+(match[1]||''),chart||{items:[]});
+    const only=chart?.items?.length===1&&/^(?:it|this|this video|video)?[.!?]*$/i.test(match[1]||'');
+    return {item:only?chart.items[0]:selected?.item};
+  }
   function plan(q, previous, lastQuestion, catalogue) {
     const {kind, previews, position} = catalogue ? lookup(q, previous) : {kind:'', previews:false, position:null};
     const toggle = /^(?:hide (?:images|previews|pictures)|text[- ]only|no images)[.!?]?$/i.test(q);
@@ -148,7 +166,7 @@
     return {item:matches.length===1 ? matches[0] : undefined};
   }
 
-  function renderList(box, result, previews = true, play, save) {
+  function renderList(box, result, previews = true, play, save, download) {
     const list = document.createElement('ol');
     list.className = previews ? 'noe-results noe-gallery' : 'noe-results';
     for (const [index,item] of result.items.entries()) {
@@ -185,13 +203,20 @@
         const caption = document.createElement('div');
         add(caption,'noe-title',item.title || item.label);
         if (Number.isFinite(item.views)) add(caption,'noe-views',item.views.toLocaleString('en-US')+' views');
-        if (item.embed && save) {
+        if (item.embed && (save||download)) {
           const button = document.createElement('button');
           button.type = 'button'; button.className = 'noe-chip noe-save';
           button.textContent = 'Save to Library';
           button.setAttribute('aria-label','Save '+item.title+' to Library');
           button.onclick = () => save(item);
-          caption.append(button);
+          if(save)caption.append(button);
+          if(download){
+            const get=button.cloneNode(false);
+            get.textContent='Download';
+            get.setAttribute('aria-label','Download '+item.title);
+            get.onclick=()=>download(item);
+            caption.append(get);
+          }
         }
         li.append(a,caption);
       }
@@ -216,7 +241,7 @@
        (/\b(?:episode|ep)\s*\d+/i.test(title) && /\banime\b/i.test(tags)));
   }
 
-  async function reviRanking(kind,signal,source){
+  async function reviRanking(kind,signal,source,terms=''){
     const {base,readPage,browserPage,parsePage}=source;
     if(kind==='people'){
       const url=base+'pornstar-list/female/';
@@ -243,7 +268,7 @@
     const items=[],seen=new Set(), timeout=AbortSignal.any([signal,AbortSignal.timeout(15000)]);
     for(let page=1;page<=(animated?3:1)&&items.length<20;page++){
       const url=new URL('api/v2/video/search/',base);
-      url.search=new URLSearchParams({query:animated?(page===1?'hentai anime':'hentai'):'all',page:animated?Math.max(1,page-1):page,per_page:animated?100:20,order:weekly?'top-weekly':'most-popular',format:'json'});
+      url.search=new URLSearchParams({query:terms?(animated?'hentai ':'')+terms:animated?(page===1?'hentai anime':'hentai'):'all',page:animated&&!terms?Math.max(1,page-1):page,per_page:animated?100:20,order:weekly?'top-weekly':'most-popular',format:'json'});
       let data;
       try {
         const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:timeout});
@@ -256,6 +281,10 @@
       }
       for(const v of data.videos){
         if(typeof v.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(v.id)||seen.has(v.id)||typeof v.title!=='string'||!v.title.trim())continue;
+        if(terms){
+          const metadata=(v.title+' '+(v.keywords||'')).normalize('NFKC').toLowerCase();
+          if(!terms.normalize('NFKC').toLowerCase().split(/\s+/).every(word=>metadata.includes(word)))continue;
+        }
         if(animated && !animationMatch(v,source.mixed))continue;
         seen.add(v.id);
         const views=Number(v.views),label=v.title.trim().slice(0,120);
@@ -264,12 +293,14 @@
         items.push({title:label,seconds,views,image:source.image(v.default_thumb?.src),label:label+duration+(Number.isFinite(views)?' · '+views.toLocaleString('en-US')+' total views':''),embed:base+'embed/'+v.id+'/'});
         if(items.length===20)break;
       }
+      if(terms&&page>=Number(data.total_pages))break;
       if(page>1 && (!data.videos.length || page-1>=Number(data.total_pages)))break;
     }
+    if(terms&&!items.length)return {label:'No matching videos found. Try a shorter title or another keyword.',items:[]};
     if(animated && !items.length)return {label:'No clear animation matches were found. Try another chart.',items:[]};
     if(!items.length)throw Error();
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();

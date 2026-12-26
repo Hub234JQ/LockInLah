@@ -175,3 +175,46 @@ test('account transaction must complete and the Library search must see the save
   SY.user.uid='';
   assert.equal(await api.reviSaveVideo(item),'account');
 });
+
+test('targeted searches keep keywords and discard unrelated rows',async()=>{
+  const env={window:{},URL,URLSearchParams,AbortSignal,fetch:async url=>{
+    assert.equal(url.searchParams.get('query'),'Night Sky');
+    return {ok:true,json:async()=>({videos:[{id:'abc123',title:'Night Sky'},{id:'def456',title:'Daylight'}]})};
+  }};
+  runInNewContext(read('frontend/js/revi-session.js'),env);
+  const api=env.window.reviSession;
+  const query=api.searchRequest('Search adult videos for Night Sky');
+  assert.equal(query.terms,'Night Sky');
+  assert.equal(query.kind,'general');
+  assert.equal(api.searchRequest('Find adult anime videos for Night Sky').kind,'videos');
+  assert.equal(api.searchRequest('Find Night Sky'),null);
+  assert.equal(api.searchRequest('Show more', {kind:'videos'}),null);
+  const chart=await api.ranking(query.kind,new AbortController().signal,{base:'https://example.org/',image:()=>''},query.terms);
+  assert.equal(chart.items.length,1);
+  assert.equal(chart.items[0].title,'Night Sky');
+});
+test('downloads select only a clear result and never substitute library saves',()=>{
+  const api=window.reviSession,items=[{title:'First light'},{title:'Night sky'}];
+  const chart={items,pool:items};
+  assert.equal(api.downloadRequest('Download video 2',chart).item,items[1]);
+  assert.equal(api.downloadRequest('Download the second video',chart).item,items[1]);
+  assert.equal(api.downloadRequest('Download',chart).item,undefined);
+  assert.equal(api.downloadRequest('Download it',{items:[items[0]]}).item,items[0]);
+  assert.equal(api.downloadRequest('Save the first one',chart),null);
+});
+
+test('private speech respects the selected voice and language',async()=>{
+  const source=read('frontend/js/noema.js'),calls=[],notes=[];
+  const list=[{name:'Other',lang:'en-US',localService:true},{name:'Preferred',lang:'ja-JP',localService:true}];
+  const ctx={S:{session:{},turn:1},CFG:{voice:true,narration:'ja',jaVoice:'Preferred'},canTalk:true,synth:{getVoices:()=>list},
+    phrases:text=>[text],voiceNotice:s=>notes.push(s),playPhrase:async(t,v)=>{calls.push(v.name)}};
+  runInNewContext(source.slice(source.indexOf('const japanese ='),source.indexOf('const spoken ='))+
+    source.slice(source.indexOf('async function speak(text'),source.indexOf('/* ---------- Picture')),ctx);
+  await ctx.speak('test',1,'テスト');
+  await ctx.speak('test',1,'');
+  assert.match(notes.at(-1),/translation/);
+  ctx.CFG.jaVoice='Unavailable';
+  await ctx.speak('test',1,'テスト');
+  assert.match(notes.at(-1),/unavailable/);
+  assert.deepEqual(calls,['Preferred']);
+});

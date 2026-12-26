@@ -635,47 +635,133 @@ function endMiniSession(){
   miniSession=null;
 }
 async function miniReply(question,attachment){
-  const body=document.getElementById('chatbody');
+  const body=document.getElementById('chatbody'),api=window.reviSession,bridge=window.aiBridge;
   if(!body)return;
   if(!miniSession||!miniSession.box.isConnected||miniSession.user!==SY.user?.uid){
     endMiniSession();
     const box=document.createElement('section');
-    box.innerHTML='<p><b>Temporary chat</b> · Local only</p><div></div><button type="button" class="chip">Open full Revi</button> <button type="button" class="chip">End chat</button>';
+    box.className='rv-mini';
+    box.innerHTML='<header><button type="button" class="chip">End chat</button></header><div></div>';
     body.append(box);
     miniSession={user:SY.user?.uid,box,messages:[]};
-    box.lastElementChild.onclick=endMiniSession;
+    box.querySelector('button').onclick=endMiniSession;
   }
-  const session=miniSession,log=session.box.querySelector('div');
-  const line=(title,text)=>{
-    const p=document.createElement('p'),name=document.createElement('b'),content=document.createElement('span');
-    name.textContent=title;content.textContent=text;
-    p.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:12px;background:#8882';
-    if(title==='You')p.style.marginLeft='12%';
-    p.append(name,document.createElement('br'),content);log.append(p);
-    body.scrollTop=body.scrollHeight;
-    return content;
-  };
+  const session=miniSession,log=session.box.lastElementChild;
   session.request?.abort();
-  const request=session.request=new AbortController();
-  const open=session.box.querySelector('button');
-  open.onclick=()=>{endMiniSession();openReviPage(false,question)};
-  open.disabled=attachment;
-  line('You',question);
-  const answer=line('Revi','Thinking…');
-  if(attachment){answer.textContent='Remove the attachment to ask in temporary chat.';return}
-  if(window.reviSession?.libraryRequest(question)||window.reviArt?.request(question)!=null||/\b(?:show|find|play|watch|search|list)\b.*\b(?:videos?|clips?|images?|pictures?|hentai|porn)\b/i.test(question)){
-    answer.textContent='Open full Revi to use the media tools, or ask a question here.';return;
-  }
+  const request=session.request=new AbortController(),signal=request.signal;
+  const active=()=>!signal.aborted&&session.box.isConnected&&session.user===SY.user?.uid;
+  if(/^end (?:private |temporary )?chat[.!]?$/i.test(question))return endMiniSession();
+  session.tools?.remove();
+  const turn=document.createElement('article');
+  turn.innerHTML='<div class="rv-mini-me"><b>You</b><span></span></div><div class="rv-mini-reply"><b>Revi</b><span role="status"></span></div><div class="rv-mini-tools"></div>';
+  turn.querySelector('span').textContent=question;
+  const answer=turn.querySelector('[role=status]'),tools=session.tools=turn.lastElementChild;
+  log.append(turn);
+  const scroll=()=>{body.scrollTop+=turn.getBoundingClientRect().top-body.getBoundingClientRect().top-42};
+  const say=text=>{answer.textContent=text;scroll()};
+  const button=(label,fn)=>{
+    const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label;b.onclick=fn;tools.append(b);
+  };
+  if(attachment)return say('Remove the attachment to ask in temporary chat.');
+  const previous=session.results;
+  const art=window.reviArt?.request(question);
+  const search=api?.searchRequest(question,previous);
+  const get=api?.downloadRequest(question,previous),save=api?.libraryRequest(question,previous);
+  const browse=api?.browse(question,previous);
+  const kind=search?.kind||api?.plan(question,previous,'',true).kind;
+  session.catalogue ||= api?.explicit.test(question);
+  const download=item=>{
+    if(!active())return;
+    tools.replaceChildren();
+    say('Download · '+item.title+'\nCheck available qualities for a permitted copy. Your configured downloader may receive the link.');
+    if(!bridge.downloadVideo(tools,item,signal))say('This download is unavailable.');
+  };
+  const store=async item=>{
+    if(!active())return;
+    say('Saving…');
+    const result=await bridge.saveVideo(item).catch(()=>'unknown');
+    if(active())say(result==='verified'?'Saved to Library · '+item.title:'Could not verify a save. Check your Library.');
+  };
+  const play=item=>{
+    if(!active()||!item.embed)return;
+    const frame=document.createElement('iframe');
+    frame.title=item.title;frame.src=item.embed;frame.allowFullscreen=true;
+    frame.referrerPolicy='no-referrer';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+    frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
+    tools.replaceChildren(frame);
+    button('Back to results',()=>cards(session.results));
+    button('Download',()=>download(item));
+    say(item.title);
+  };
+  const cards=result=>{
+    tools.replaceChildren();
+    if(!result?.items.length)return say(result?.label||'Which title should I search for?');
+    session.results=result;
+    api.renderList(tools,result,true,play,store,download);
+    if(result.pool?.length>result.offset+5)button('Show more',()=>miniReply('Show more'));
+    say(result.items.length+' results · '+(result.kind==='videos'?'Animation':result.label));
+  };
+  say('Thinking…');
   try{
-    const turn={role:'user',content:question};
-    const provider=reviSessionProvider();
-    if(!provider||!lmsHere())throw Error();
-    const reply=await provider.ask([{role:'system',content:'Answer the question directly. Ask for clarification if unclear. You cannot perform actions or search here.'},...session.messages.slice(-6),turn],request.signal,4);
-    if(request.signal.aborted)return;
+    if(session.catalogue||kind||get||save||art!=null){
+      const allowed=await bridge.mediaAccess(signal);
+      if(!active())return;
+      if(!allowed)return say('This feature requires an authorised account.');
+    }
+    if(art!=null){
+      const prompt=art&&bridge.illustration(art);
+      if(!prompt)return say('Describe an original illustrated adult character aged 25+. Only consenting fictional adults are supported.');
+      say('Original manga · All characters must be consenting adults aged 25+. ComfyUI keeps local files and history.');
+      button('I’m 18+ · Draw locally',async()=>{
+        tools.replaceChildren();say('Drawing with ComfyUI…');
+        button('Cancel',()=>{request.abort();tools.replaceChildren();say('Drawing cancelled.')});
+        try{
+          const model=await window.reviArt.find(bridge);
+          if(!active())return;
+          if(!model){tools.replaceChildren();return say('Choose an SDXL checkpoint in Revi settings first.')}
+          const file=await bridge.drawImage(model,prompt,signal,true);
+          if(!active())return;
+          if(!await bridge.mediaAccess(signal)){if(active()){tools.replaceChildren();say('Access unavailable.')}return}
+          const image=new Image(),link=document.createElement('a');
+          image.src='data:'+file.mimeType+';base64,'+file.data;
+          await image.decode();
+          if(!active())return;
+          image.alt='Generated manga illustration';
+          link.href=image.src;link.download='Revi-'+Date.now()+'.'+file.mimeType.split('/')[1];link.textContent='Download image';link.className='chip';
+          tools.replaceChildren(image,link);say('Created with local ComfyUI.');
+        }catch{if(active()){tools.replaceChildren();say('Drawing failed. Check ComfyUI and the selected model.')}}
+      });
+      return;
+    }
+    if(get||save){
+      const item=(get||save).item;
+      if(item?.embed)return get?download(item):store(item);
+      if(previous)cards(previous);
+      return say(previous?'Which video? Choose a card below.':'Search for videos first, then choose a result.');
+    }
+    if(browse?.open?.embed)return play(browse.open);
+    if(browse?.result)return cards(browse.result);
+    if(browse)return say(browse.text);
+    if(kind){
+      session.results=null;
+      say('Searching the online catalogue…');
+      const result=await api.ranking(kind,signal,bridge.rankingSource(),search?.terms);
+      if(!active())return;
+      return cards(api.firstPage(result,kind));
+    }
+    if(session.catalogue&&api.clarifyRequest(question,previous)){
+      const next=api.clarifyRequest(question,previous);
+      say(next.question);
+      for(const choice of next.choices.slice(0,2))button(choice,()=>miniReply(choice));
+      return;
+    }
+    const msg={role:'user',content:question},provider=reviSessionProvider();
+    if(!provider)throw Error();
+    const reply=await provider.ask([{role:'system',content:'Answer directly. Ask one short question if unclear. Never claim to perform app actions.'},...session.messages.slice(-6),msg],signal,window.reviModels?.task(question));
+    if(!active())return;
     if(!reply?.text)throw Error();
-    answer.textContent=reply.text;
-    session.messages.push(turn,{role:'assistant',content:reply.text});
-  }catch{if(!request.signal.aborted)answer.textContent='Could not get a local answer. Check LM Studio and try again.'}
+    say(reply.text);session.messages.push(msg,{role:'assistant',content:reply.text});
+  }catch{if(active())say(kind?'The catalogue did not respond. Try again.':'Could not get a local answer. Check LM Studio and try again.')}
 }
 async function ask(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;

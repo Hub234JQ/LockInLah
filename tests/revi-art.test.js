@@ -29,3 +29,7 @@ test('local workflow uses the selected checkpoint and reports a failed job',asyn
   assert.equal(prompt[4].inputs.width,768);
   assert.equal(calls[1][0],'http://127.0.0.1:8188/history/abc');
 });
+test('illustration requests accept style before the noun',()=>{
+  assert.equal(window.reviArt.request('Make an adult manga illustration of a pilot'),'adult manga illustration of a pilot');
+  assert.equal(window.reviArt.request('Find adult videos'),null);
+});
