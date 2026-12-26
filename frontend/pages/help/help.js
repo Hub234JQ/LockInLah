@@ -263,7 +263,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:499,d:'2026-12-26',items:[
+  {n:501,d:'2026-12-26',items:[
     ['better','home','Pages say where you are','Every page has one name and one title size, and the phone bar only lights up the page you are on','All pages','All pages'],
     ['better','users','Safer sign-out and guest pages','Signing out saves your last changes and clears this device; pages that need an account now say so with a Back button','Home','Home'],
     ['fixed','book','Cleaner Timetable, Tracker and Direction Map','Past tests are easier to read in dark mode, Break and Load Y2S2 buttons are labelled, Direction Map has Try again, and the Revi button leaves room at the bottom','Study → Timetable','Timetable'],

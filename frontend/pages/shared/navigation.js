@@ -205,15 +205,45 @@ async function reviSaveVideo(video){
     return awFavorites(owner).some(row=>row.url===item.url)?'verified':'unknown';
   }catch{return 'unknown'}
 }
+async function reviMediaAccess(signal){
+  const uid=SY.user?.uid;
+  if(!uid||SY.user.isAnonymous)return false;
+  storyWatchAccess();
+  for(let i=0;i<25&&!storyAllowed()&&!signal?.aborted&&uid===SY.user?.uid;i++)await new Promise(resolve=>setTimeout(resolve,100));
+  return !signal?.aborted&&uid===SY.user?.uid&&storyAllowed();
+}
+function reviDownload(box,item,signal){
+  if(!storyAllowed()||!item.embed?.startsWith(AW_EPORNER+'embed/')||!/^embed\/[a-z0-9]{5,32}\/$/i.test(item.embed.slice(AW_EPORNER.length)))return false;
+  const uid=SY.user.uid;
+  box.insertAdjacentHTML('beforeend',awDownloadFormHTML(item.embed));
+  const form=box.querySelector('#aw-download-form');
+  const allowed=()=>!signal.aborted&&storyAllowed()&&uid===SY.user?.uid;
+  form.addEventListener('click',e=>{if(!allowed()){e.preventDefault();e.stopImmediatePropagation();form.remove()}},true);
+  awBindDownloadForm(form,{signal,allowed,currentStream:false});
+  return true;
+}
+function reviIllustration(text){
+  if(!storyAllowed()||comicRestricted(text))return '';
+  const panel={picture:text,who:[],lines:[]};
+  const count=comicSceneDirection(panel)[3]||1;
+  const male=/\b(?:male|man)\b/i.test(text);
+  const cast=[{look:(male?'man':'woman')+' '+(text.match(/\b(?:black|silver|red|blue|pink|brown|white|blonde|purple|golden) hair\b/i)?.[0]||'dark hair')}];
+  if(count===2)cast.push({look:/\b(?:two women|both women)\b/i.test(text)?'woman':'man'});
+  return comicPrompt(panel,cast,{adult:true,ink:/black and white|monochrome/i.test(text)});
+}
 window.aiBridge={
+  mediaAccess:reviMediaAccess,downloadVideo:reviDownload,illustration:reviIllustration,
   artModels:async()=>{
     const names=await (await storyComfyFetch('/models/checkpoints',{signal:AbortSignal.timeout(6500)})).json();
     return names.filter(name=>typeof name==='string'&&/\.safetensors$/i.test(name));
   },
-  drawImage:async(model,text,signal)=>{
+  drawImage:async(model,text,signal,illustrated=false)=>{
     await storyComfyRoom();
     signal.throwIfAborted();
-    try{return await storyComfyImage(model,text,'revi',AbortSignal.any([signal,AbortSignal.timeout(1200000)]))}
+    try{
+      if(illustrated&&!storyAllowed())throw Error('Access unavailable.');
+      return await storyComfyImage(model,text,illustrated?'square':'revi',AbortSignal.any([signal,AbortSignal.timeout(1200000)]),undefined,{adult:illustrated});
+    }
     finally{storyComfyDone()}
   },
   saveVideo:reviSaveVideo,localStatus:()=>({

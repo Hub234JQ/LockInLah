@@ -11,6 +11,8 @@ window.reviArt = (() => {
   }
   function request(input) {
     const q = input.trim().replace(/^(?:(?:hey )?revi[, ]+|please |(?:can|could|would) you )+/i,'');
+    const illustrated=q.match(/^(?:generate|create|make|render|draw|paint)(?: me)? (?:an? )?((?:18\+|adult|nsfw|hentai|porn(?:ographic)?) (?:manga |anime )?(?:image|picture|artwork|art|illustration|drawing)\b.*)$/i);
+    if(illustrated)return illustrated[1];
     const match = q.match(/^(?:(?:generate|create|make|render|draw|paint)(?: me)? (?:an? |the )?(?:image|picture|illustration|painting|photo|drawing|artwork)(?: (?:of|showing|depicting|for))?|(?:draw|paint)(?: me)?)(?:[\s,:]+(.*)|[?.!]*)$/is);
     return match ? (match[1] || '').trim().replace(/\?$/,'') : null;
   }
