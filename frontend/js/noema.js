@@ -174,13 +174,13 @@
     const nm = activePersona().name || 'Revi';
     const b = $('.noe-name b');
     if (b) b.textContent = nm;
-    const ta = $('textarea');
+    const ta = $('.noe-bar textarea');
     if (ta) ta.placeholder = `Ask ${nm}…`;
   }
   function applyPersonaAvatar(p) {
     if (!p) return;
     let changed = false;
-    if (p.avatarMode && ['anime', 'vrm', 'cinematic', 'classic'].includes(p.avatarMode) && CFG.display !== p.avatarMode) {
+    if (p.avatarMode && ['anime', 'vrm', 'vrm2d', 'cinematic', 'classic'].includes(p.avatarMode) && CFG.display !== p.avatarMode) {
       CFG.display = p.avatarMode; changed = true;
     }
     if (p.animeCast && ['sori', 'nukoruku', 'lana'].includes(p.animeCast) && CFG.animeGirl !== p.animeCast) {
@@ -282,7 +282,8 @@
       const line=String(chunk?.text||'').replace(/<think>[\s\S]*?(?:<\/think>|$)/gi,'')
         .replace(/^\s*(?:Japanese|日本語|翻訳)\s*[:：]/i,'').replace(/[*#`]/g,'').trim();
       if(!line.startsWith(sent))return;
-      const end=final?line.length:Math.max(line.lastIndexOf('。'),line.lastIndexOf('！'),line.lastIndexOf('？'))+1;
+      const opening=!sent && usingVox() && line.match(/^[^、。！？]{8,32}、/u)?.[0];
+      const end=final?line.length:opening?.length || Math.max(line.lastIndexOf('。'),line.lastIndexOf('！'),line.lastIndexOf('？'))+1;
       const part=line.slice(sent.length,end).trim();
       if(!part||!/[ぁ-んァ-ヶ]/.test(line.slice(0,end)))return;
       sent=line.slice(0,end);
@@ -390,6 +391,12 @@
       return chunks.filter(Boolean);
     }) : usingVox() && preview ? [translation] : phrases(translation);
     const startedWithVox = usingVox();
+    // A complete response can arrive in one chunk. Let playParts synthesize
+    // the rest in parallel with playback of the short opening clause.
+    if (startedWithVox && !preview && parts[0]?.length > 24) {
+      const first = parts[0].match(/^[^、。！？]{8,20}、/u)?.[0];
+      if (first) parts.splice(0, 1, first, parts[0].slice(first.length).trim());
+    }
     if (startedWithVox || usingEnglish()) {
       const controller = new AbortController();
       const preset = style();
@@ -531,13 +538,14 @@
     for (const m of V.motes) { m.v = (1.2 + Math.random() * 2.6) * power; }
   }
   // Reuse the current turn, crystal and animation clock in either view.
+  const isVrm = () => ['vrm', 'vrm2d'].includes(CFG.display);
   let vrmLoader = null;
   function loadVrm() {
     if (window.reviVrm) return Promise.resolve(window.reviVrm);
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=4';
+      s.src = './frontend/js/revi-vrm.js?v=5';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -545,14 +553,14 @@
     return vrmLoader;
   }
   function modeName() {
-    return CFG.display === 'cinematic' ? 'Cinematic' : CFG.display === 'anime' && window.reviAnime ? 'Anime' : CFG.display === 'vrm' ? '3D VRM' : 'Crystal';
+    return CFG.display === 'cinematic' ? 'Cinematic' : CFG.display === 'anime' && window.reviAnime ? 'Anime' : CFG.display === 'vrm2d' ? '2D VRM' : CFG.display === 'vrm' ? '3D VRM' : 'Crystal';
   }
   function syncModeBtn() {
     const b = $('#noe-visual');
     if (b) b.querySelector('span').textContent = modeName();
   }
   function displayMode() {
-    const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime, vrm = CFG.display === 'vrm';
+    const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime, vrm = isVrm();
     V.root.classList.toggle('cinematic', cinema);
     V.root.classList.toggle('anime', girl);
     V.root.classList.toggle('vrm', vrm);
@@ -579,11 +587,11 @@
       }
       const host = V.root;
       loadVrm().then(api => {
-        if (host !== V.root || !host.isConnected || CFG.display !== 'vrm') return;
-        api?.on(host, { onNotice: msg => voiceNotice(msg) });
+        if (host !== V.root || !host.isConnected || !isVrm()) return;
+        api?.on(host, { portrait: CFG.display === 'vrm2d', onNotice: msg => voiceNotice(msg) });
         api?.mode(S.mode === 'idle' && !S.woke ? 'sleep' : S.mode);
       }).catch(() => {
-        if (host === V.root && CFG.display === 'vrm') voiceNotice('Could not load 3D VRM support. Check your internet and try again.');
+        if (host === V.root && isVrm()) voiceNotice('Could not load VRM support. Check your internet and try again.');
       });
     } else window.reviVrm?.off();
   }
@@ -1211,7 +1219,7 @@ body.noe-on #lil-global-top{display:none!important}
   const STATE_TXT = { idle: 'Ready', listen: 'Listening…', think: 'Thinking…', speak: 'Speaking', error: 'Something went wrong' };
   /* the round button stops a reply, unless a new question is already typed */
   function sendIcon() {
-    const go = $('.noe-send'), busy = S.mode === 'think' || (S.mode === 'speak' && !$('textarea').value.trim()), label = busy ? 'Stop' : 'Send';
+    const go = $('.noe-send'), busy = S.mode === 'think' || (S.mode === 'speak' && !$('.noe-bar textarea').value.trim()), label = busy ? 'Stop' : 'Send';
     if (!go || go.title === label) return;
     go.innerHTML = icon(busy ? 'stop' : 'send'); go.dataset.noe = busy ? 'stop' : 'send'; go.title = label; go.setAttribute('aria-label', label);
   }
@@ -1221,12 +1229,12 @@ body.noe-on #lil-global-top{display:none!important}
   }
   // Hide only this turn's reply until playback really starts, including streamed text.
   function holdReply() {
-    if (!V.root || !CFG.voice || !canSpeak() || S.shownTurn===S.turn) return;
+    if (!V.root || !CFG.voice || !canSpeak() || S.shownTurn===S.turn || V.root.hasAttribute('data-awaiting-voice')) return;
     V.root.setAttribute('data-awaiting-voice','');
     if (typeof clearTimeout === 'function') clearTimeout(S.holdTimer);
-    if (typeof setTimeout === 'function' && typeof japanese === 'function' && !japanese() && !S.session) {
+    if (typeof setTimeout === 'function' && !S.session) {
       const turn = S.turn;
-      S.holdTimer = setTimeout(() => { if (turn === S.turn) releaseReply(); }, 1200);
+      S.holdTimer = setTimeout(() => { if (turn === S.turn) releaseReply(); }, 650);
     }
   }
   function releaseReply() {
@@ -1275,6 +1283,12 @@ body.noe-on #lil-global-top{display:none!important}
   // visible answer, saved history and next prompt, even halfway through a tag.
   function splitReply(raw, final) {
     const display = [], pairs = [];
+    // A stable opening clause can start playing while the model finishes the line.
+    function opening(words, through) {
+      const clause = words.match(/^[^、。！？]{8,32}、/u)?.[0];
+      if (!pairs.length && clause && /[ぁ-んァ-ヶ]/.test(clause))
+        pairs.push({words:clause,through,partial:true});
+    }
     let code = false;
     // Some local models append a speech tag to the English sentence.
     const lines = raw.split(/\r?\n/).flatMap(line => {
@@ -1292,12 +1306,14 @@ body.noe-on #lil-global-top{display:none!important}
       if (!match) {
         if(code){display.push(line);continue}
         // A bracketed translation can occur in the middle of a paragraph.
-        const source=line.replace(/^\s*EN:\s*/i,'');
+        const source=line.replace(/^\s*EN:\s*/i,'')
+          .replace(/([.!?])\s*[\[［][ぁ-んァ-ヶ一-龯ー、。！？]+[\]］](?!\()/gu,'$1');
         let clean='',offset=0;
         for(const tag of source.matchAll(/[ \t]*[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]\s*([^\]］]*)([\]］]|$)/gi)){
           clean+=source.slice(offset,tag.index);
           offset=tag.index+tag[0].length;
           const words=tag[1].trim(),through=[...display,clean].join('\n').trim().length;
+          if(!tag[2] && last) opening(words,through);
           if(tag[2]&&through>(pairs.at(-1)?.through||0)&&/[ぁ-んァ-ヶ]/.test(words)){
             pairs.push({words,through});
           }
@@ -1309,6 +1325,7 @@ body.noe-on #lil-global-top{display:none!important}
         continue;
       }
       const words = match[1].trim();
+      if (last && !/[。！？]$/.test(words)) opening(words, display.join('\n').trim().length);
       if ((!last || /[。！？]$/.test(words)) && /[ぁ-んァ-ヶ]/.test(words)) {
         pairs.push({ words, through: display.join('\n').trim().length });
       }
@@ -1348,7 +1365,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (active() && !sent) return speak(text, turn, '');
   }
   function reader(turn, paired, localOnly = false) {
-    let said = 0, queued = 0, line = Promise.resolve();
+    let said = 0, queued = 0, prefix = '', line = Promise.resolve();
     function enqueue(text, ja) {
       line = line.then(() => {
         if (turn !== S.turn || !speechEnabled() || S.retry || !!ja !== japanese()) return;
@@ -1365,7 +1382,13 @@ body.noe-on #lil-global-top{display:none!important}
           // Keep the whole unmatched passage for translation in that case.
           if (pair.through>said && /[.!?]\s+\S/.test(text.slice(said,pair.through).trim()) &&
               !/[。！？].*\S/.test(pair.words)) break;
-          enqueue(localOnly ? text.slice(said,pair.through) : '', pair.words);
+          if (pair.partial) {
+            if (!prefix && usingVox()) { prefix = pair.words; enqueue('', prefix); }
+            break;
+          }
+          const words = prefix && pair.words.startsWith(prefix) ? pair.words.slice(prefix.length).trim() : pair.words;
+          prefix = '';
+          if (words) enqueue(localOnly ? text.slice(said,pair.through) : '', words);
           said = pair.through;
         }
         // Smaller models sometimes omit the speech lines. Translate only the
@@ -1461,7 +1484,7 @@ body.noe-on #lil-global-top{display:none!important}
   function light(id) { S.lit = id; document.querySelectorAll('#noe .noe-pan').forEach(p => p.classList.toggle('lit', p.dataset.p === id)); }
   const greetingJa = () => {
     const h = new Date().getHours();
-    return h < 12 ? 'おはようございます。' : h < 18 ? 'こんにちは。' : 'こんばんは。';
+    return h < 5 ? '夜更かしですね。' : h < 12 ? 'おはようございます。' : h < 18 ? 'こんにちは。' : 'こんばんは。';
   };
   function briefing() {
     const d = facts(), s = sums(d), out = [], h = new Date().getHours(), next = s.left.find(c => c.s > nowMin()), on = s.left.find(c => c.s != null && c.s <= nowMin()), todo = [];
@@ -1697,7 +1720,7 @@ body.noe-on #lil-global-top{display:none!important}
       if (turn !== S.turn) return;
       S.image = image; $('.noe-file img').src = image.url;
     } catch { if (turn === S.turn) { S.files = []; showAnswer('', 'Could not open this image. Try a JPEG, PNG or WebP.', true); } }
-    showFile(); $('textarea')?.focus();
+    showFile(); $('.noe-bar textarea')?.focus();
   }
   /* a job on a file: change it and give it back (revi-files.js) */
   const fileCtx = () => ({ scope: S.key, send: t => { if (S.mode !== 'think' && t) askNoema(t); }, done: () => { const w = $('.noe-words'); if (w && !w.querySelector('.rf-ask')) w.scrollTop = w.scrollHeight; } });
@@ -1749,7 +1772,7 @@ body.noe-on #lil-global-top{display:none!important}
       if (turn !== S.turn) return;
       setup(error.name==='TimeoutError'?'Still waiting after 20 minutes. Check the ComfyUI queue.':
         error.message?.startsWith('ComfyUI')?error.message:'ComfyUI did not answer. Start it, and allow this site to reach your local network if the browser asks.');
-      const input=$('textarea');
+      const input=$('.noe-bar textarea');
       if (!input.value) { input.value=q; grow(input); }
     } finally {
       if (turn===S.turn) { S.abort=null; setMode('idle'); }
@@ -1854,7 +1877,7 @@ body.noe-on #lil-global-top{display:none!important}
     }
     if (turn !== S.turn || !document.getElementById('noe')) return;
     setMode('idle');
-    if (!S.retry && CFG.talk && (speechEnabled() || S.byVoice) && !document.hidden && !S.drawer && !$('textarea').value) listen();
+    if (!S.retry && CFG.talk && (speechEnabled() || S.byVoice) && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
   }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q && !S.files?.length) return;
@@ -1936,7 +1959,7 @@ body.noe-on #lil-global-top{display:none!important}
     const small = !!B().local?.(), past = S.chat.slice(Math.max(0, S.chat.findLastIndex(m => m.newTopic))).filter(m => !m.err).slice(small ? -5 : -13); // the laptop's AI needs seconds to read a long history
     while (past[0]?.role === 'assistant') past.shift();
     const paired = CFG.voice && canSpeak() && japanese() && !!pickVoice();
-    const format = paired ? '\nFor speech, immediately after EACH English sentence or bullet add a new line starting [JA] followed by its concise polite Japanese translation ending with 。 Alternate English and [JA] lines. Keep the first sentence short. Use exactly [JA] on a new line. Never add inline pronunciation notes. Keep the English unlabelled. Do not translate code.' : '';
+    const format = paired ? '\nFor speech, immediately after EACH English sentence or bullet add a new line starting [JA] followed by its concise polite Japanese translation ending with 。 Alternate English and [JA] lines. Start with a direct answer of at most eight English words and its [JA] line immediately. Use exactly [JA] on a new line. Never add inline pronunciation notes or bracketed reactions. Keep the English unlabelled. Do not translate code.' : '';
     SFX.send(); burst(.45); $('.noe-ideas')?.replaceChildren();
     const box = $('.noe-words'); if (box) box.innerHTML = requestHTML(q);
     setMode('think');
@@ -1980,7 +2003,7 @@ body.noe-on #lil-global-top{display:none!important}
     catch (e) {
       if (turn !== S.turn) return;
       halt(true); S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true);
-      const inp = $('textarea'); if (inp && !inp.value) { inp.value = q; grow(inp); }
+      const inp = $('.noe-bar textarea'); if (inp && !inp.value) { inp.value = q; grow(inp); }
       return;
     } finally { if (S.busy === turn) S.busy = 0; }
     if (turn !== S.turn) return;
@@ -1997,7 +2020,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (CFG.voice && canSpeak()) await read(text, true, pairs);
     if (turn !== S.turn || !document.getElementById('noe')) return;
     ideas(nextQuestions(q));
-    setMode('idle'); if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('textarea').value) listen();
+    setMode('idle'); if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
   }
   /* where the facts came from */
   function sourceLine(f) {
@@ -2040,7 +2063,7 @@ body.noe-on #lil-global-top{display:none!important}
       rec.processLocally = true;
     }
     rec.lang = navigator.language || 'en-US'; rec.interimResults = true; let heard = '', bad = null; S.byVoice = true;
-    const on = () => S.rec === rec && turn === S.turn, inp = $('textarea');
+    const on = () => S.rec === rec && turn === S.turn, inp = $('.noe-bar textarea');
     rec.onspeechstart = () => { if (on()) V.kick = 1; };
     rec.onresult = e => { if (!on()) return; heard = Array.from(e.results).map(r => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); V.kick = 1; if (inp) { inp.value = heard; grow(inp); } };
     rec.onerror = e => { bad = S.session && e.error !== 'no-speech' ? 'Check microphone access and install an on-device speech pack, or type here.' : (e.error === 'network' && window.reviMic?.net()) || (HEAR[e.error] ?? 'Listening stopped. Try again, or type your question.'); };
@@ -2088,7 +2111,7 @@ body.noe-on #lil-global-top{display:none!important}
     humOff(); const rec = E.rec = new (SR())(); let stop = false, sound = false, wait = 0, rest = null, turn = 0;
     rec.lang = /^en\b/i.test(navigator.language || '') ? navigator.language : 'en-US'; rec.continuous = rec.interimResults = true; rec.maxAlternatives = 5;
     /* the question, in the same recording */
-    const mine = () => S.rec === rec && turn === S.turn, inp = () => $('textarea');
+    const mine = () => S.rec === rec && turn === S.turn, inp = () => $('.noe-bar textarea');
     const ask = () => { clearTimeout(wait); if (!mine()) return; S.rec = null; try { rec.abort(); } catch {} const i = inp(); if (i) { i.value = ''; grow(i); } if (rest) askNoema(rest); else { SFX.stop(); setMode('idle'); } };
     const hear = () => { // the last guess that has the name in it, and everything after it
       const all = Array.from(rec.said || []); let found = null;
@@ -2117,7 +2140,7 @@ body.noe-on #lil-global-top{display:none!important}
   async function listenNext(turn) {
     if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return;
     const p = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null);
-    if (p?.state === 'granted' && turn === S.turn && S.mode === 'idle' && V.root && !document.hidden && !$('textarea').value) listen();
+    if (p?.state === 'granted' && turn === S.turn && S.mode === 'idle' && V.root && !document.hidden && !$('.noe-bar textarea').value) listen();
   }
   function wake(quiet) {
     humOn(); if (S.woke) return; S.woke = true; hud(); document.getElementById('noe').classList.add('awake'); if (!calm()) [350, 450, 550, 650].forEach(t => setTimeout(() => { if (V.root) SFX.card(); }, t)); burst(quiet ? .6 : 1); if (!quiet) SFX.wake(); setMode('idle');
@@ -2181,10 +2204,10 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function beginTemporary() {
     halt(); wake(true); closePicture(); clearImage(); S.ask = null; S.waitQ = '';
-    if (savedPrivate() && resumePrivate()) { $('textarea').focus(); return; }
+    if (savedPrivate() && resumePrivate()) { $('.noe-bar textarea').focus(); return; }
     S.session = openPrivate();
     showAnswer('', 'Private chat · LM Studio only. It stays on this device until you end it, and never goes to your account. Voice input requires on-device recognition.', true);
-    ideas([]); setMode('idle'); $('textarea').focus();
+    ideas([]); setMode('idle'); $('.noe-bar textarea').focus();
   }
   // Use the regular input, reply area and microphone. Keep the short context in RAM only.
   function playResult(item) {
@@ -2428,7 +2451,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (S.abort === controller) S.abort = null;
     if (turn !== S.turn) return;
     setMode('idle');
-    if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('textarea').value) listen();
+    if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
   }
   function drawLog() { if (!S.session && S.chat.length) try { sessionStorage.setItem(TALK, '1'); } catch {} const l = $('.noe-log'); if (l && S.session) {
     l.innerHTML = '<p>Private chat · Only on this device, until you end it.</p>' + S.session.log.map((m, idx) => '<div class="' + (m.role === 'user' ? 'me' : '') + '">' + (m.role === 'assistant' ? `<div class="noe-reply-head">${speaker(false)}${copyBtn('p' + idx)}</div>` : speaker(true)) + esc(m.content) + '</div>').join('');
@@ -2521,12 +2544,13 @@ body.noe-on #lil-global-top{display:none!important}
       <div class="noe-p-row"><button type="button" class="noe-chip" data-noe="persona-test">Test voice</button><small id="noe-p-status" class="noe-note" role="status"></small></div>
       <div class="noe-p-field"><label for="noe-p-avatar">Avatar</label><select id="noe-p-avatar">
         <option value="anime"${curAvatar === 'anime' ? ' selected' : ''}>Anime 2D</option>
+        <option value="vrm2d"${curAvatar === 'vrm2d' ? ' selected' : ''}>2D VRM (portrait)</option>
         <option value="vrm"${curAvatar === 'vrm' ? ' selected' : ''}>3D VRM (.vrm file)</option>
         <option value="cinematic"${curAvatar === 'cinematic' ? ' selected' : ''}>Cinematic</option>
         <option value="classic"${curAvatar === 'classic' ? ' selected' : ''}>Crystal</option>
       </select></div>
       ${curAvatar === 'anime' ? `<div class="noe-p-field"><label for="noe-p-cast">Anime 2D character</label><select id="noe-p-cast">${cast.map(([id, name]) => `<option value="${id}"${cur.animeCast === id ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></div>` : ''}
-      ${curAvatar === 'vrm' ? `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm file</button><small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Choose a .vrm file')}</small></div><p class="noe-note">Make a free custom 3D .vrm avatar with VRoid Studio (vroid.com) and load it locally on this device.</p>` : ''}
+      ${['vrm','vrm2d'].includes(curAvatar) ? `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm file</button><small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Choose a .vrm file')}</small></div><p class="noe-note">Make a free custom 3D .vrm avatar with VRoid Studio (vroid.com) and load it locally on this device.</p>` : ''}
       <div class="noe-opt" style="border-bottom:0;padding-bottom:0"><span>Clean spoken replies<small>Skips emojis, markdown and *stage actions* when speaking</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${cur.noStageWords !== false}" aria-label="Clean spoken replies" data-noe="persona-clean"><i></i></button></div>
     </div>`;
   }
@@ -2550,14 +2574,14 @@ body.noe-on #lil-global-top{display:none!important}
         + `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it. Rankings and previews still go online.</p>`
         + '<h4>On the page</h4>'
         + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
-        + (CFG.display === 'vrm' ? `<div class="noe-opt"><span>3D VRM avatar<small data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Choose a .vrm file')}</small></span><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm</button></div>` : '')
+        + (isVrm() ? `<div class="noe-opt"><span>${CFG.display === 'vrm2d' ? '2D portrait' : '3D VRM avatar'}<small data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Choose a .vrm file')}</small></span><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm</button></div>` : '')
         + sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it'));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
   }
   const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; sendIcon(); };
-  const sendBox = () => { S.byVoice = false; const t = $('textarea'), q = t.value.trim() || (S.image && !window.reviFiles ? 'Describe this image.' : ''); if (!q && !S.files?.length) { t.focus(); return; } t.value = ''; grow(t); askNoema(q); };
+  const sendBox = () => { S.byVoice = false; const t = $('.noe-bar textarea'), q = t.value.trim() || (S.image && !window.reviFiles ? 'Describe this image.' : ''); if (!q && !S.files?.length) { t.focus(); return; } t.value = ''; grow(t); askNoema(q); };
   async function previewVoice() {
     const report = message => { const el = $('#noe-test-status'); if (el) el.textContent = message; };
     if (!CFG.voice) return report('Turn on Voice to hear a sample.');
@@ -2577,7 +2601,7 @@ body.noe-on #lil-global-top{display:none!important}
     window.reviFiles?.openFolderDialog?.(S.key, {
       host: V.root,
       onCheck: entry => { S.byVoice = false; askNoema(`Check ${entry.path} from my linked folder and explain any issues or key points.`); },
-      onEdit: entry => { showFile(); voiceNotice(`Ready to edit ${entry.name}. Tell Revi what to change.`); $('textarea')?.focus(); },
+      onEdit: entry => { showFile(); voiceNotice(`Ready to edit ${entry.name}. Tell Revi what to change.`); $('.noe-bar textarea')?.focus(); },
       onCheckAll: folder => { S.byVoice = false; askNoema(`Check the linked folder ${folder.name} and summarise its structure and key files.`); },
       onUnlink: () => { showFile(); voiceNotice('Folder unlinked.'); },
       onStatus: msg => { if (msg) voiceNotice(msg); }
@@ -2590,7 +2614,7 @@ body.noe-on #lil-global-top{display:none!important}
     const res = window.reviFiles.linkFolder(S.key, picked);
     if (res?.error) { voiceNotice(res.error); return; }
     voiceNotice(''); showFile();
-    $('textarea')?.focus();
+    $('.noe-bar textarea')?.focus();
   }
   function paintInputMode(){
     const text=!!CFG.textOnly;
@@ -2613,7 +2637,7 @@ body.noe-on #lil-global-top{display:none!important}
         if(S.mode==='speak')setState('Answering');
       } else if(S.rec||S.utter||S.mode==='speak'||S.mode==='listen')stop();
       voiceNotice('');
-      $('textarea')?.focus();
+      $('.noe-bar textarea')?.focus();
     }else{
       if(S.woke)humOn();
       earSoon();
@@ -2640,7 +2664,7 @@ body.noe-on #lil-global-top{display:none!important}
       }});
     }
     if (a === 'visual') {
-      const current = CFG.display === 'cinematic' || CFG.display === 'vrm' || (CFG.display === 'anime' && window.reviAnime) ? CFG.display : 'classic';
+      const current = CFG.display === 'cinematic' || isVrm() || (CFG.display === 'anime' && window.reviAnime) ? CFG.display : 'classic';
       return window.reviFiles?.openVisualMenu(b, current, m => {
         if (m === current) return;
         CFG.display = m;
@@ -2727,12 +2751,12 @@ body.noe-on #lil-global-top{display:none!important}
     }
     else if (a === 'temporary') {
       openDrawer(S.drawer);
-      if (S.session) { S.byVoice = false; $('textarea').value = ''; askNoema('New topic'); }
+      if (S.session) { S.byVoice = false; $('.noe-bar textarea').value = ''; askNoema('New topic'); }
       else beginTemporary();
     }
     else if (a === 'attach') {
       if (window.reviFiles?.openAttachMenu && !S.session) {
-        const inp = $('textarea');
+        const inp = $('.noe-bar textarea');
         window.reviFiles.openAttachMenu(b, {
           scope: S.key,
           align: 'left',
@@ -2751,7 +2775,7 @@ body.noe-on #lil-global-top{display:none!important}
       else if (hadTask) { window.reviFiles?.leave(S.key); showFile(); if ($('.noe-words .rf-ask')) hello(); }
       else if (window.reviFiles?.getFolder?.(S.key)) { window.reviFiles.unlinkFolder(S.key); showFile(); }
     }
-    else if (a === 'close-picture') { closePicture(); $('textarea').focus(); }
+    else if (a === 'close-picture') { closePicture(); $('.noe-bar textarea').focus(); }
     else if (a === 'connect-vox') void connectVox();
     else if (a === 'preview') previewVoice();
     else if (a === 'retry-ja' && S.retry && japanese() && CFG.voice) {
@@ -2786,7 +2810,7 @@ body.noe-on #lil-global-top{display:none!important}
   }
   window.addEventListener('pagehide', () => {
     if (!V.root || !S.session) return;
-    $('.noe-player')?.remove(); halt(); S.session = null; $('textarea').value = ''; $('.noe-draw').replaceChildren();
+    $('.noe-player')?.remove(); halt(); S.session = null; $('.noe-bar textarea').value = ''; $('.noe-draw').replaceChildren();
     S.drawer = ''; $('.noe-draw').hidden = true; hello(); setMode('idle');
   });
   function leave() {
@@ -2803,9 +2827,9 @@ body.noe-on #lil-global-top{display:none!important}
   window.reviInSession = () => !!S.session;
   window.reviTemporary = q => { if (V.root && q) askNoema(q); };
   window.reviTalk = () => { if (V.root) listen(); };
-  window.reviSetDisplay = d => { if (['classic', 'cinematic', 'anime', 'vrm'].includes(d)) { CFG.display = d; saveCfg(); } };
+  window.reviSetDisplay = d => { if (['classic', 'cinematic', 'anime', 'vrm', 'vrm2d'].includes(d)) { CFG.display = d; saveCfg(); } };
   window.reviVoiceMode = (d, q) => {
-    if (['classic', 'cinematic', 'anime', 'vrm'].includes(d)) { CFG.display = d; saveCfg(); }
+    if (['classic', 'cinematic', 'anime', 'vrm', 'vrm2d'].includes(d)) { CFG.display = d; saveCfg(); }
     try { const o = JSON.parse(localStorage.getItem('rq-revi-set') || '{}') || {}; localStorage.setItem('rq-revi-set', JSON.stringify({ ...o, view: 'voice' })); } catch {}
     if (V.root?.isConnected) {
       displayMode();
@@ -2834,7 +2858,7 @@ body.noe-on #lil-global-top{display:none!important}
         <div class="noe-file" hidden><img alt="Selected image"><span></span><button type="button" class="noe-file-btn" data-noe="browse-folder" hidden>Browse</button>${btn('remove-file', 'x', 'Remove')}</div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
-    const root = V.root = document.getElementById('noe'), t = $('textarea');
+    const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea');
     S.audioStarted=releaseReply;
     paintInputMode();
     displayMode();
@@ -2845,8 +2869,8 @@ body.noe-on #lil-global-top{display:none!important}
       const vrmFile = f.find(x => /\.vrm$/i.test(x.name || ''));
       if (vrmFile) {
         e.preventDefault(); e.stopPropagation();
-        if (CFG.display !== 'vrm') { CFG.display = 'vrm'; saveCfg(); displayMode(); }
-        loadVrm().then(api => root === V.root && CFG.display === 'vrm' && api?.on(root, { onNotice: msg => voiceNotice(msg) }).then(() => api.loadFile(vrmFile))).catch(() => {});
+        if (!isVrm()) { CFG.display = 'vrm'; saveCfg(); displayMode(); }
+        loadVrm().then(api => root === V.root && isVrm() && api?.on(root, { portrait: CFG.display === 'vrm2d', onNotice: msg => voiceNotice(msg) }).then(() => api.loadFile(vrmFile))).catch(() => {});
         return;
       }
       if (f.length) { e.preventDefault(); e.stopPropagation(); selectImage(f); }
@@ -2903,7 +2927,7 @@ body.noe-on #lil-global-top{display:none!important}
     });
     root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; window.reviAnime?.look(V.px, V.py); window.reviVrm?.look(V.px, V.py); });
     root.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('textarea').focus(); }
+      if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('.noe-bar textarea').focus(); }
       else if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); }
       else if (e.code === 'Space' && !CFG.textOnly && !S.drawer && !e.target.closest('input,textarea,select,button,a,[contenteditable]')) {
         e.preventDefault();

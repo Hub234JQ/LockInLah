@@ -93,16 +93,23 @@
     ST.previewURL = null;
     ST.stage?.querySelector('.noe-vrm-preview')?.remove();
   }
-  function fallback(message) {
+  function fallback(message, portrait = false) {
     clearPreview();
     if (!ST.stage) return;
     if (ST.thumbnail) {
       const img = document.createElement('img');
       img.className = 'noe-vrm-preview';
-      img.alt = 'Still preview of your avatar';
-      img.onerror = () => { if (img.isConnected) { ST.thumbnail = null; fallback(message); } };
+      img.alt = portrait ? '2D avatar portrait' : 'Still preview of your avatar';
+      img.onerror = () => { if (img.isConnected) { ST.thumbnail = null; fallback(message, portrait); } };
       img.src = ST.previewURL = URL.createObjectURL(ST.thumbnail);
       ST.stage.prepend(img);
+    }
+    if (portrait) {
+      if (ST.thumbnail) hideOverlay();
+      else showOverlay('No portrait in this file', 'Choose a VRM with a thumbnail or switch to 3D VRM.', false);
+      ST.toolbar.hidden = false;
+      ST.toolbar.innerHTML = '<button type="button" data-vrm="pick">Change .vrm</button><button type="button" data-vrm="remove">Remove</button>';
+      return;
     }
     showOverlay(ST.thumbnail ? 'Still preview' : '3D unavailable', message, false);
     const card = ST.overlay.firstChild;
@@ -177,6 +184,8 @@
 #noe.vrm .noe-foot{position:relative;z-index:2}
 #noe.vrm:has(.noe-picture:not([hidden])) .noe-vrm-stage{visibility:hidden}
 #noe .noe-vrm-stage{position:relative;grid-row:2;grid-column:1;width:100%;height:100%;min-height:210px;overflow:hidden;touch-action:none;user-select:none;background:#181c2e;border-bottom:1px solid #ffffff1c}
+#noe [aria-label="2D VRM portrait"] .noe-vrm-preview{align-self:center;justify-self:center;width:auto;height:auto;max-height:94%;max-width:94%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px #d9a3ff50}
+#noe[data-phase="speak"] [aria-label="2D VRM portrait"] .noe-vrm-preview{box-shadow:0 0 0 4px #5cebc4,0 0 36px #5cebc45c}
 #noe .noe-vrm-stage.drop{outline:2px dashed #5cebc4;outline-offset:-6px}
 #noe .noe-vrm-stage canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:0!important;pointer-events:auto!important;display:block}
 #noe .noe-vrm-over{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:16px;text-align:center;pointer-events:none}
@@ -207,6 +216,7 @@
   function avatarLabel() {
     const name = ST.record?.name || ST.avatarName;
     if (!name) return 'Choose a .vrm file';
+    if (ST.portrait) return name + (ST.previewURL ? ' · 2D portrait' : ' · No portrait');
     if (ST.previewURL) return name + ' · Still preview';
     return ST.vrm && ST.avatarName === name ? name + ' · 3D' : name;
   }
@@ -405,6 +415,7 @@
     ST.record = { buffer, name };
     ST.thumbnail = thumbnail;
     clearPreview();
+    if (ST.portrait) { fallback('', true); return true; }
     if (ST.canvas && !ST.renderer) releaseScene();
     try {
       if (!await ensureScene(ticket) || ticket !== requestId) return;
@@ -598,15 +609,16 @@
   async function on(host, opts = {}) {
     if (!host) return;
     ensureCSS();
-    if (ST.active && ST.host === host && ST.stage?.isConnected) return;
+    if (ST.active && ST.host === host && ST.stage?.isConnected && ST.portrait === !!opts.portrait) return;
     off();
     ST.active = true;
     ST.host = host;
+    ST.portrait = !!opts.portrait;
     ST.onNotice = opts.onNotice || null;
 
     const stage = ST.stage = document.createElement('div');
     stage.className = 'noe-vrm-stage';
-    stage.setAttribute('aria-label', '3D VRM avatar stage');
+    stage.setAttribute('aria-label', ST.portrait ? '2D VRM portrait' : '3D VRM avatar stage');
     const overlay = ST.overlay = document.createElement('div');
     overlay.className = 'noe-vrm-over';
     const toolbar = ST.toolbar = document.createElement('div');
@@ -632,9 +644,10 @@
         ST.record = ST.thumbnail = null;
         clearPreview();
         releaseScene();
+        toolbar.hidden = true;
         void clearSavedAvatar();
         disposeVRM();
-        showOverlay('3D VRM Avatar', 'Drop or pick a .vrm avatar file to load your 3D character locally.', true);
+        showOverlay(ST.portrait ? '2D VRM portrait' : '3D VRM Avatar', ST.portrait ? 'Choose a .vrm file to display its built-in portrait.' : 'Drop or pick a .vrm avatar file to load your 3D character locally.', true);
       }
     });
     input.addEventListener('change', () => {
@@ -660,7 +673,7 @@
     if (saved?.buffer) {
       await loadBuffer(saved.buffer, saved.name);
     } else {
-      showOverlay('3D VRM Avatar', 'Drop or pick a .vrm avatar file to load your 3D character locally.', true);
+      showOverlay(ST.portrait ? '2D VRM portrait' : '3D VRM Avatar', ST.portrait ? 'Choose a .vrm file to display its built-in portrait.' : 'Drop or pick a .vrm avatar file to load your 3D character locally.', true);
     }
   }
 

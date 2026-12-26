@@ -95,3 +95,32 @@ test('text only keeps the current look, releases waiting text and disables autom
   menu.find(m=>m.id==='voice').run();
   assert.equal(ctx.available(),true);
 });
+
+test('the first Japanese clause plays before completion and is never repeated',async()=>{
+  const src=read('js/noema.js'),spoken=[];
+  const ctx={S:{turn:1},speechEnabled:()=>true,canSpeak:()=>true,japanese:()=>true,
+    usingVox:()=>true,setMode(){},speak:async(_,turn,words)=>spoken.push(words)};
+  runInNewContext(src.slice(src.indexOf('function splitReply('),src.indexOf('function showAnswer(')),ctx);
+  const readTurn=ctx.reader(1,true);
+  const opening='勉強を始める前に、',rest='準備をしましょう。';
+  const stream=async(raw,final=false)=>{
+    const reply=ctx.splitReply('Get ready.\n[JA] '+raw,final);
+    await readTurn(reply.text,final,reply.pairs);
+  };
+  await stream(opening);
+  await stream(opening+'準');
+  assert.deepEqual(spoken,[opening]);
+  await stream(opening+rest);
+  await stream(opening+rest,true);
+  assert.deepEqual(spoken,[opening,rest]);
+  assert.equal(ctx.splitReply('Great! [素晴らしい] See [1].',true).text,'Great! See [1].');
+});
+
+test('Send reads the chat composer and leaves a separate draft untouched',()=>{
+  const src=read('js/noema.js'),draft={value:'Work in progress'},box={value:'My question'},sent=[];
+  const ctx={S:{},$:selector=>selector==='.noe-bar textarea'?box:draft,grow(){},askNoema:q=>sent.push(q)};
+  runInNewContext(src.match(/const sendBox = .*?; \};/)[0]+' sendBox();',ctx);
+  assert.deepEqual(sent,['My question']);
+  assert.equal(draft.value,'Work in progress');
+  assert.equal(box.value,'');
+});

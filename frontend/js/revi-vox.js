@@ -169,7 +169,7 @@ window.reviVox = (() => {
     }
   }
   // Keep only fixed greetings and the last test sample in page memory.
-  const greetings = new Set(['おかえりなさい。','次は？','ご用は？','こんにちは。','こんばんは。','おはようございます。']);
+  const greetings = new Set(['夜更かしですね。','おかえりなさい。','次は？','ご用は？','こんにちは。','こんばんは。','おはようございます。']);
   const clips = new Map();
   function greeting(text,id,rate,pitch) {
     const key=JSON.stringify([text,id,rate,pitch]);
@@ -185,7 +185,7 @@ window.reviVox = (() => {
   function warmGreeting(voice,rate,pitch,returning) {
     if (!voice) return;
     const hour=new Date().getHours();
-    const text=returning?'おかえりなさい。':hour<5?null:hour<12?'おはようございます。':hour<18?'こんにちは。':'こんばんは。';
+    const text=returning?'おかえりなさい。':hour<5?'夜更かしですね。':hour<12?'おはようございます。':hour<18?'こんにちは。':'こんばんは。';
     if (text) greeting(text,voice.id,rate,pitch);
   }
   let sample;

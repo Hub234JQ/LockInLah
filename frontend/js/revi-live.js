@@ -205,7 +205,7 @@
         ['Still here. What do you need?', 'おかえりなさい。ご用は？']
       ) : h < 5 ? some(
         ['Up late? What are we working on?', '夜更かしですね。何をしましょうか？'],
-        ['It’s past midnight, so let’s make this quick. What do you need?', 'もう夜中ですね。手早く済ませましょう。何をしますか？']
+        ['It’s past midnight, so let’s make this quick. What do you need?', '夜更かしですね。手早く済ませましょう。何をしますか？']
       ) : h < 12 ? some(
         ['Morning. What are we tackling today?', 'おはようございます。今日は何に取り組みますか？'],
         ['What’s first today?', 'おはようございます。今日は何から始めますか？']
@@ -552,7 +552,7 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     const presetPrompt = PERSONA_PRESETS.find(p => p.id === preset)?.prompt || DEFAULT_PERSONA.prompt;
     const name = String(raw?.name ?? (isDef ? 'Revi' : 'Companion')).replace(/\s+/g, ' ').trim().slice(0, 28) || (isDef ? 'Revi' : 'Companion');
     const prompt = String(raw?.prompt ?? presetPrompt).trim().slice(0, 600);
-    const avatarMode = ['anime', 'vrm', 'cinematic', 'classic', ''].includes(raw?.avatarMode) ? raw.avatarMode : '';
+    const avatarMode = ['anime', 'vrm', 'vrm2d', 'cinematic', 'classic', ''].includes(raw?.avatarMode) ? raw.avatarMode : '';
     const animeCast = ['sori', 'nukoruku', 'lana'].includes(raw?.animeCast) ? raw.animeCast : 'sori';
     return {
       id, name, preset, prompt,
