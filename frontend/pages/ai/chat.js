@@ -652,30 +652,33 @@ function endMiniSession(){
   miniSession?.box.remove();
   miniSession=null;
 }
-async function miniReply(question,attachment){
-  const body=document.getElementById('chatbody'),api=window.reviSession,bridge=window.aiBridge;
+async function miniReply(question,attachment,host){
+  const body=host||document.getElementById('chatbody'),api=window.reviSession,bridge=window.aiBridge;
   if(!body)return;
-  if(!miniSession||!miniSession.box.isConnected||miniSession.user!==SY.user?.uid){
-    endMiniSession();
+  let session=host?host.session:miniSession;
+  if(!session||!session.box.isConnected||session.user!==SY.user?.uid){
+    session?.request?.abort();
+    session?.box.remove();
     const box=document.createElement('section');
     box.className='rv-mini';
-    box.innerHTML='<header><button type="button" class="chip">End chat</button></header><div></div>';
     body.append(box);
-    miniSession={user:SY.user?.uid,box,messages:[]};
-    box.querySelector('button').onclick=endMiniSession;
+    session={user:SY.user?.uid,box,messages:[]};
+    if(host)host.session=session;
+    else miniSession=session;
   }
-  const session=miniSession,log=session.box.lastElementChild;
+  const log=session.box;
+  const follow=q=>miniReply(q,false,host);
   session.request?.abort();
   const request=session.request=new AbortController(),signal=request.signal;
   const active=()=>!signal.aborted&&session.box.isConnected&&session.user===SY.user?.uid;
-  if(/^end (?:private |temporary )?chat[.!]?$/i.test(question))return endMiniSession();
+  if(/^end (?:private |temporary )?chat[.!]?$/i.test(question))return host?host.finish():endMiniSession();
   session.tools?.remove();
   const turn=document.createElement('article');
   turn.innerHTML='<div class="rv-mini-me"><b>You</b><span></span></div><div class="rv-mini-reply"><b>Revi</b><span role="status"></span></div><div class="rv-mini-tools"></div>';
   turn.querySelector('span').textContent=question;
   const answer=turn.querySelector('[role=status]'),tools=session.tools=turn.lastElementChild;
   log.append(turn);
-  const scroll=()=>{body.scrollTop+=turn.getBoundingClientRect().top-body.getBoundingClientRect().top-42};
+  const scroll=()=>{if(host){if(active())turn.scrollIntoView({block:"start"});return}body.scrollTop+=turn.getBoundingClientRect().top-body.getBoundingClientRect().top-8};
   const say=text=>{answer.textContent=text;scroll()};
   const button=(label,fn)=>{
     const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label;b.onclick=fn;tools.append(b);
@@ -689,7 +692,8 @@ async function miniReply(question,attachment){
   if(clarified)question=clarified;
   session.pending=null;
   const art=window.reviArt?.request(question);
-  const search=api?.searchRequest(question,previous);
+  const sameSite=session.site&&/^(?:show(?: me)?(?: some)? (?:videos?|clips?)|yes|browse|search(?: for)? .+|find .+)[?.!]*$/i.test(question);
+  const search=api?.searchRequest(sameSite&&/^yes[.!?]*$/i.test(question)?'Show videos':question,sameSite?{kind:'site'}:previous);
   const get=api?.downloadRequest(question,previous,session.playing),save=api?.libraryRequest(question,previous);
   const browse=api?.browse(question,previous);
   const kind=search?.kind||api?.plan(question,previous,'',true).kind;
@@ -715,16 +719,20 @@ async function miniReply(question,attachment){
     frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
     tools.replaceChildren(frame);
     button('Back to results',()=>cards(session.results));
-    button('Download',()=>download(item));
+    if(!item.playOnly)button('Download',()=>download(item));
     say(item.title);
   };
   const cards=result=>{
     tools.replaceChildren();
+    if(result?.external){
+      api.siteLink(tools,result.external);
+      return say(result.label);
+    }
     if(!result?.items.length)return say(result?.label||'Which title should I search for?');
     session.results=result;session.playing=null;
     api.renderList(tools,result,true,play,store,download);
-    if(result.pool?.length>result.offset+5)button('Show more',()=>miniReply('Show more'));
-    const type=result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation';
+    if(result.pool?.length>result.offset+5)button('Show more',()=>follow('Show more'));
+    const type=result.site|| (result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation');
     say(type+' · '+result.items.length+(result.items.length===1?' result':' results'));
   };
   say('Thinking…');
@@ -733,6 +741,14 @@ async function miniReply(question,attachment){
       const allowed=await bridge.mediaAccess(signal);
       if(!active())return;
       if(!allowed)return say('This feature requires an authorised account.');
+    }
+    if(search?.kind==='site-info'){
+      session.results=null;
+      session.playing=null;
+      session.site=search.site;
+      say(search.description);
+      button('Show videos',()=>follow('Show videos on '+search.site));
+      return;
     }
     if(art!=null){
       const prompt=art&&bridge.illustration(art);
@@ -761,6 +777,7 @@ async function miniReply(question,attachment){
     }
     if(get||save){
       const item=(get||save).item;
+      if(item?.playOnly)return say('This source supports playback only.');
       if(item?.embed)return get?download(item):store(item);
       if(previous){cards(previous);session.pick=get?'download':'save'}
       return say(previous?'Which video? Choose a card below.':'Search for videos first, then choose a result.');
@@ -769,7 +786,7 @@ async function miniReply(question,attachment){
     if(browse?.result)return cards(browse.result);
     if(browse){if(previous)cards(previous);return say(browse.text)}
     if(kind){
-      session.results=null;
+      session.results=null;session.playing=null;session.site=null;
       say('Searching the online catalogue…');
       const result=await api.ranking(kind,signal,bridge.rankingSource(),search?.terms);
       if(!active())return;
@@ -780,7 +797,7 @@ async function miniReply(question,attachment){
       const next=api.clarifyRequest(question,previous);
       session.pending=next.choices;
       say(next.question);
-      for(const choice of next.choices.slice(0,2))button(choice,()=>miniReply(choice));
+      for(const choice of next.choices.slice(0,2))button(choice,()=>follow(choice));
       return;
     }
     const msg={role:'user',content:question},provider=reviSessionProvider();

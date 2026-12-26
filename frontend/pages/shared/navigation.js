@@ -215,11 +215,17 @@ async function reviMediaAccess(signal){
 function reviDownload(box,item,signal){
   if(!storyAllowed()||!item.embed?.startsWith(AW_EPORNER+'embed/')||!/^embed\/[a-z0-9]{5,32}\/$/i.test(item.embed.slice(AW_EPORNER.length)))return false;
   const uid=SY.user.uid;
-  box.insertAdjacentHTML('beforeend',awDownloadFormHTML(item.embed));
+  const watch=awOfficialEmbed(new URL(item.embed))?.watch;
+  if(!watch)return false;
+  box.insertAdjacentHTML('beforeend',awDownloadFormHTML(watch));
   const form=box.querySelector('#aw-download-form');
   const allowed=()=>!signal.aborted&&storyAllowed()&&uid===SY.user?.uid;
   form.addEventListener('click',e=>{if(!allowed()){e.preventDefault();e.stopImmediatePropagation();form.remove()}},true);
   awBindDownloadForm(form,{signal,allowed,currentStream:false});
+  const source=document.createElement('a');
+  source.href=watch;source.target='_blank';source.rel='noopener noreferrer';
+  source.className='chip';source.textContent='Open original page';
+  form.append(source);
   return true;
 }
 function reviIllustration(text){
@@ -232,7 +238,7 @@ function reviIllustration(text){
   return comicPrompt(panel,cast,{adult:true,ink:/black and white|monochrome/i.test(text)});
 }
 window.aiBridge={
-  mediaAccess:reviMediaAccess,downloadVideo:reviDownload,illustration:reviIllustration,
+  inlineReply:miniReply,mediaAccess:reviMediaAccess,downloadVideo:reviDownload,illustration:reviIllustration,
   artModels:async()=>{
     const names=await (await storyComfyFetch('/models/checkpoints',{signal:AbortSignal.timeout(6500)})).json();
     return names.filter(name=>typeof name==='string'&&/\.safetensors$/i.test(name));

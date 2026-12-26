@@ -1650,6 +1650,7 @@ body.noe-on #lil-global-top{display:none!important}
       if(!allowed){setMode('idle');ideas([]);return showAnswer(q,'This catalogue requires an authorised account.',true)}
     }
     if(download&&(session.catalogue||api.explicit.test(q))){
+      if(download.item?.playOnly){setMode('idle');return showAnswer(q,'This source supports playback only.',true)}
       if(download.item?.embed)return downloadCard(download.item);
       setMode('idle');ideas([]);
       showAnswer(q,'Which video? Search first, then choose Download on a card or say “Download the second video”.',true);
@@ -1689,7 +1690,8 @@ body.noe-on #lil-global-top{display:none!important}
     let result, text, ja, read, pairs, partial = '';
     try {
       if (save) {
-        if (!save.item?.embed) {
+        if(save.item?.playOnly){text='This source supports playback only. Nothing was saved.'}
+        else if (!save.item?.embed) {
           result = session.results;
           session.pickSave = result?.items.some(row=>row.embed);
           text = session.pickSave
@@ -1733,7 +1735,7 @@ body.noe-on #lil-global-top{display:none!important}
           if (!result.items[position]) { result = null; throw Error(); }
           result = {...result,position,items:[result.items[position]]};
         }
-        const intro = search?.terms ? 'Matches for “'+search.terms+'” on p1.' : rank === 'people' ? 'Here are the highest-ranked performers on p1.' :
+        const intro = result.site ? result.label : search?.terms ? 'Matches for “'+search.terms+'” on p1.' : rank === 'people' ? 'Here are the highest-ranked performers on p1.' :
           kind.endsWith('weekly') ? 'Here are this week’s picks from p1.' : 'These are the most popular results on p1.';
         text = !result.note ? result.label : position !== null ? 'Here’s number ' + (position+1) + ' from p1.' :
           !kind ? (session.cards ? 'Here are the previews for those results.' : 'Here’s the text list.') : intro;
@@ -1792,7 +1794,8 @@ body.noe-on #lil-global-top{display:none!important}
     }
     S.abort = null; SFX.answer(); burst(1); drawLog();
     showAnswer(request, text, true, !!partial); box.scrollTop=0;
-    if (result) api.renderList(box, result, session.cards, playResult, saveCard, downloadCard);
+    if(result?.external)api.siteLink(box,result.external);
+    else if (result) api.renderList(box, result, session.cards, playResult, saveCard, downloadCard);
     else if (previews) box.insertAdjacentHTML('beforeend', '<p class="noe-src">Preview unavailable</p>');
     const next = api.nextStep(session.results);
     if (result && !save && !text.endsWith('?')) {

@@ -491,7 +491,7 @@ async function awHostedRequest(config,path,body,signal){
     });
   }catch(error){
     if(signal.aborted)throw signal.reason;
-    throw new Error('Could not reach the hosted downloader. Check its address and site access.');
+    throw Object.assign(new Error('Could not reach the hosted downloader. Check Settings → Connections.'),{offline:true});
   }
   const result=await response.json().catch(()=>null);
   if(!response.ok){
@@ -502,7 +502,22 @@ async function awHostedRequest(config,path,body,signal){
   return result;
 }
 async function awFindHostedVideos(url,config,signal){
-  const result=await awHostedRequest(config,'/probe',{url},signal);
+  let result;
+  try{result=await awHostedRequest(config,'/probe',{url},signal)}
+  catch(error){
+    if(!error.offline||signal.aborted)throw error;
+    // A sleeping host may need to wake before it can accept a probe.
+    const health=await fetch(config.endpoint+'/health',{signal:AbortSignal.any([signal,AbortSignal.timeout(8000)]),
+      credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'}).catch(()=>null);
+    signal.throwIfAborted();
+    if(!health?.ok||!(await health.json().catch(()=>null))?.ready)
+      throw new Error('Downloader unreachable from this browser. Check the server address and allowed site in Settings → Connections.');
+    try{result=await awHostedRequest(config,'/probe',{url},signal)}
+    catch(retry){
+      if(!retry.offline)throw retry;
+      throw new Error('Downloader is online but the video check failed. Verify that this site is allowed to send requests.');
+    }
+  }
   const files=(Array.isArray(result?.files)?result.files:[]).slice(0,12).flatMap(file=>{
     if(typeof file?.filename!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(file.ticket||''))return [];
     return [{...file,duration:result.duration,hosted:config.endpoint+'/download/'+file.ticket}];
@@ -609,7 +624,7 @@ function awBindDownloadForm(form,{signal:lifetime,allowed,hosted=true,currentStr
       if(allowed&&!await allowed()){show('Could not verify media access.');return}
       if(request.signal.aborted||!form.isConnected)return;
       const config=hosted?await awHostedConfigReady():null;
-      const quickFallback=config&&new URL(url).origin!==location.origin;
+      const quickFallback=config&&currentStream&&new URL(url).origin!==location.origin;
       const providerStream=resolveStream?await resolveStream().catch(()=>null):currentStream?AW.streamUrl:null;
       if(request.signal.aborted||!form.isConnected)return;
       const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(quickFallback?3000:15000)]);

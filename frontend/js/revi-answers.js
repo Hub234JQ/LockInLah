@@ -151,9 +151,10 @@
     if (!root?.isConnected) return; const o = set(), list = page === 'thread' ? [] : talks();
     root.innerHTML = `<style>${css}</style><section class="ra"><input type="file" id="ra-upload" hidden multiple accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><header class="ra-top"><button type="button" class="ra-ic" data-ra="back" title="Back" aria-label="Back">${IC.back}</button><h2>${page === 'lib' ? 'Library' : 'Revi'}</h2>${ringBtn()}${page === 'home' ? '' : ic('new', 'plus', 'New question', 'New')}${page === 'lib' ? '' : ic('lib', 'list', 'Library', 'Library')}${ic('voice', 'voice', 'Talk to Revi', 'Voice')}</header>
       ${page === 'home' ? `<div class="ra-home"><h1>What do you want to know?</h1>${box('ask', 'Ask anything or drop a file', o)}${needAI()}<ul class="ra-asks">${starters().map(q => `<li><button type="button" data-ra="q" data-q="${esc(q)}">${IC.look}${esc(q)}</button></li>`).join('')}</ul>${list.length ? `<div class="ra-sec"><h3>Asked before</h3><ul class="ra-lib">${list.slice(0, 4).map(rowOf).join('')}</ul></div>` : ''}</div>`
+      : page === 'inline' ? '<div id="ra-inline"></div>'
       : page === 'lib' ? list.length ? `${list.length > 6 ? '<input id="ra-find" type="search" placeholder="Search your questions" aria-label="Search your questions">' : ''}<ul class="ra-lib" id="ra-list">${listHTML(list)}</ul>` : '<p class="ra-mut">Nothing yet. Ask a question and it is kept here.</p>'
       : `<div id="ra-turns" style="display:contents">${T.turns.map(t => turnHTML(t) + (T.sum && t.id === T.sumTo ? summed() : '')).join('')}</div>`}
-      <p id="ra-say" class="ra-mut" role="status" aria-live="polite" style="min-height:0"></p></section>${page === 'thread' ? `<div class="ra-foot">${box('more', 'Ask a follow-up')}</div>` : ''}`;
+      <p id="ra-say" class="ra-mut" role="status" aria-live="polite" style="min-height:0"></p></section>${page === 'thread' || page === 'inline' ? `<div class="ra-foot">${box('more', 'Ask a follow-up')}</div>` : ''}`;
     mountFiles(); place(); if (focus) root.querySelector(focus)?.focus({ preventScroll: true }); else if (page === 'home' && matchMedia('(hover:hover)').matches) root.querySelector('#ra-ask')?.focus({ preventScroll: true });
   }
   /* the follow-up box sits at the bottom of the page, beside the menu on a laptop and above it on a phone */
@@ -266,8 +267,20 @@ QUESTION\n${t.q}`;
   /* the answer when no AI is connected: what the best pages say, in their own words */
   const noAI = src => src.length ? src.slice(0, 3).map((s, i) => `**${s.t}**\n${short(s.x, 420)} [${i + 1}]`).join('\n\n') : '';
   /* private things, drawings and mail stay on the talking page, which keeps nothing in the account */
+  function inlineAnswer(q) {
+    hush();
+    wait = '';
+    if (page !== 'inline') go('inline');
+    const host = root.querySelector('#ra-inline');
+    host.finish = () => go('home');
+    const input = root.querySelector('.ra-foot textarea');
+    input.value = '';
+    grow(input);
+    if (!B().inlineReply) return say('Chat tools are unavailable. Reload and try again.');
+    void B().inlineReply(q, false, host);
+  }
   function elsewhere(q) {
-    const r = window.reviSession; if (r?.explicit?.test(q) || r?.libraryRequest?.(q) || typeof window.reviArt?.request?.(q) === 'string' || window.gmailBox?.asks?.(q)) { talkTo(q); return true; }
+    if (typeof window.reviArt?.request?.(q) === 'string' || window.gmailBox?.asks?.(q)) { talkTo(q); return true; }
     let m = K().plain?.(q).match(/^(?:please |can you |could you )?(?:open|go to|take me to|bring up) (.+?)(?: please)?$/); if (m) { const p = K().findPage?.(m[1]); if (p) { B().go(p[0]); return true; } }
     m = q.match(/^(?:please |can you |could you )?(?:remind me (?:to |about |that )?|(?:add|make|create|set) (?:a |an )?(?:new )?(?:note|reminder|task|to-?do)(?: (?:to|that|for|about))?[:,]? )(\S.*)$/i);
     if (m) { const n = K().when?.(m[1]); if (n?.text) { window.showModal('Add this reminder?', `“${n.text}”${K().sayWhen(n)}`, 'Add', () => { const ok = B().addNote(n); wait = ''; if (page === 'home') draw(); say(ok ? 'Added to your to-do list.' : 'It could not be saved.'); }); return true; } }
@@ -275,7 +288,12 @@ QUESTION\n${t.q}`;
   }
   function talkTo(q) { hush(); wait = ''; talkPage?.(); setTimeout(() => tempo?.(q), 250); }
   async function ask(q, redo) {
-    q = String(q || '').trim(); const picked = !redo ? FILES.slice() : []; if ((!q && !picked.length) || !F()) return; if (!redo && !picked.length && elsewhere(q)) return; if (live) stop(); hush();
+    q = String(q || '').trim(); const picked = !redo ? FILES.slice() : []; if ((!q && !picked.length) || !F()) return; const r = window.reviSession;
+    if (!redo && (page === 'inline' || r?.explicit?.test(q) || r?.libraryRequest?.(q))) {
+      if (picked.length) return say('Remove the attachment to ask in temporary chat.');
+      return inlineAnswer(q);
+    }
+    if (!redo && !picked.length && elsewhere(q)) return; if (live) stop(); hush();
     const o = set(), id = ++run, before = T && page === 'thread' ? T.turns.filter(t => t.a && t !== redo) : [];
     const shownQ = (q || 'Here is a file.') + (picked.length ? ' · 📎 ' + picked.map(f => f.name).join(', ') : '');
     if (!T || page !== 'thread') T = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: short(shownQ, 120), at: Date.now(), turns: [] };
@@ -385,7 +403,7 @@ QUESTION\n${t.q}`;
 
   /* ---------- pressing things ---------- */
   function openThread(id) { const t = talks().find(x => x.id === id); if (!t) return false; T = t; page = 'thread'; sessionStorage.setItem(OPEN, id); return true; }
-  function go(p) { many = LIST; if (live) { const t = live; stop(); if (t.a) { run++; live = null; t.by = 'Stopped'; saveThread(clean(T)); } else { run++; live = null; } stopper = null; } hush(); closePop(); page = p; if (p !== 'thread') { T = null; sessionStorage.removeItem(OPEN); } draw(); scrollTo(0, 0); }
+  function go(p) { if (page === 'inline') { root.querySelector('#ra-inline')?.session?.request?.abort(); wait = ''; } many = LIST; if (live) { const t = live; stop(); if (t.a) { run++; live = null; t.by = 'Stopped'; saveThread(clean(T)); } else { run++; live = null; } stopper = null; } hush(); closePop(); page = p; if (p !== 'thread') { T = null; sessionStorage.removeItem(OPEN); } draw(); scrollTo(0, 0); }
   const found = v => talks().filter(t => !v || t.turns.some(x => (x.q + ' ' + x.a).toLowerCase().includes(v)));
   function click(e) {
     const b = e.target.closest('[data-ra]'); if (!b) { if (pop && !pop.contains(e.target)) closePop(); return; } if (b.dataset.ra !== 'cite') closePop();
@@ -431,17 +449,17 @@ QUESTION\n${t.q}`;
     root.addEventListener('pointerover', e => { const c = e.target.closest?.('.ra-c'); if (c && e.pointerType === 'mouse' && !c.classList.contains('on')) openPop(c); });
     new ResizeObserver(place).observe(root); const id = sessionStorage.getItem(OPEN); page = 'home'; T = null; if (id) openThread(id); draw(); void M()?.limit().then(ringNow);
     /* the chats in the big storage come a moment later; ones from another device join them */
-    void M()?.gather(lib()).then(l => { KEPT = l; if (!root?.isConnected || live) return; const typing = document.activeElement?.matches?.('.ra textarea,.ra input') && document.activeElement.value; if (page === 'thread' && T) { const n = l.find(t => t.id === T.id); if (n && n.turns.length > T.turns.length && !typing) { T = n; const y = scrollY; draw(); scrollTo(0, y); } } else if (!typing && l.length > lib().length) draw(); else if (id && !T && !typing && openThread(id)) draw(); }).catch(() => {});
+    void M()?.gather(lib()).then(l => { KEPT = l; if (page === 'inline' || !root?.isConnected || live) return; const typing = document.activeElement?.matches?.('.ra textarea,.ra input') && document.activeElement.value; if (page === 'thread' && T) { const n = l.find(t => t.id === T.id); if (n && n.turns.length > T.turns.length && !typing) { T = n; const y = scrollY; draw(); scrollTo(0, y); } } else if (!typing && l.length > lib().length) draw(); else if (id && !T && !typing && openThread(id)) draw(); }).catch(() => {});
   }
   addEventListener('resize', place);
   addEventListener('scroll', () => { if (pop) closePop(); if (root?.isConnected) root.querySelector('.ra')?.classList.toggle('on-way', scrollY > 8); }, { passive: true });
   /* the list changed on another device */
-  addEventListener('lil-sync', e => { if (!e.detail?.includes?.(KEY) || !root?.isConnected || live || document.activeElement?.matches?.('.ra textarea,.ra input') && document.activeElement.value) return; if (page === 'thread' && T) { const n = lib().find(t => t.id === T.id); if (!n || (n.at || 0) <= (T.at || 0)) return; void M()?.gather(lib()).then(l => { KEPT = l; const f = l.find(t => t.id === n.id); if (!f || live || T?.id !== f.id || page !== 'thread') return; T = f; const y = scrollY; draw(); scrollTo(0, y); }); return; } void M()?.gather(lib()).then(l => { KEPT = l; }); const y = scrollY; draw(); scrollTo(0, y); });
+  addEventListener('lil-sync', e => { if (page === 'inline' || !e.detail?.includes?.(KEY) || !root?.isConnected || live || document.activeElement?.matches?.('.ra textarea,.ra input') && document.activeElement.value) return; if (page === 'thread' && T) { const n = lib().find(t => t.id === T.id); if (!n || (n.at || 0) <= (T.at || 0)) return; void M()?.gather(lib()).then(l => { KEPT = l; const f = l.find(t => t.id === n.id); if (!f || live || T?.id !== f.id || page !== 'thread') return; T = f; const y = scrollY; draw(); scrollTo(0, y); }); return; } void M()?.gather(lib()).then(l => { KEPT = l; }); const y = scrollY; draw(); scrollTo(0, y); });
   addEventListener('ai-server', e => { const t = T?.turns.at(-1); if (e.detail.on && root?.isConnected && t?.off && !live) void ask(t.q, t); });
   window.noemaPage = function noemaPage() { if (talkPage && (set().view === 'voice' || sessionStorage.getItem('lil-revi-private'))) return talkPage(); mount(); };
-  /* this page is the normal chat: a private one stays on the talking page */
+
   const normal = () => { keep({ view: 'ask' }); try { sessionStorage.removeItem('lil-revi-private'); } catch {} };
   window.reviAnswers = { ask, render, split, queryOf, lib, talks, tidy, keep: t => saveThread(clean(t)), openTalk: id => { normal(); sessionStorage.setItem(OPEN, id); window.noemaPage(); }, open: () => { normal(); window.noemaPage(); }, asks: q => { normal(); if (!root?.isConnected) window.noemaPage(); T = null; page = 'home'; void ask(q); } };
-  window.reviTemporary = q => root?.isConnected ? talkTo(q) : tempo?.(q);
+  window.reviTemporary = q => root?.isConnected ? inlineAnswer(q) : tempo?.(q);
   window.reviTalk = () => { if (root?.isConnected) { hush(); talkPage?.(); } setTimeout(() => talk?.(), 200); };
 })();

@@ -153,8 +153,6 @@
 #chatpanel:has(.rv-mini) :is(.ch-prompts,.chthreads,.chbar,#askmsgs,.rv-core,.chlatest){display:none!important}
 #chatpanel:has(.rv-mini) #chatbody{flex:1 1 0;min-height:0;overflow:auto;display:block;scrollbar-width:thin}
 .rv-mini{min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.42;container-type:inline-size}
-.rv-mini header{position:sticky;top:0;display:flex;justify-content:flex-end;z-index:1;pointer-events:none}
-.rv-mini header button{pointer-events:auto;background:var(--paper,#36313a);font-size:13px}
 .rv-mini article{margin:10px 0 20px}
 .rv-mini article b{display:block;margin-bottom:4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .rv-mini-me,.rv-mini-reply{padding:10px 13px;border-radius:14px;white-space:pre-wrap}
@@ -179,3 +177,4 @@
 .rv-mini-tools :is(button,select){max-width:100%;margin:2px}
 .rv-mini-tools .aw-download-choice{display:grid;gap:6px}
 @container(max-width: 450px){.rv-mini-tools .noe-gallery{grid-template-columns:minmax(0,1fr)}}
+#ra-inline article{scroll-margin-top:90px} #ra-inline{padding-bottom:100px;min-width:0}

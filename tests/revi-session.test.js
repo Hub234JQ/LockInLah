@@ -235,3 +235,18 @@ test('playback follow-ups resolve the selected card only on the current page',()
   assert.equal(api.downloadRequest('download it',chart,{title:'Earlier',embed:'x'}).item,undefined);
   assert.equal(api.downloadRequest('download the first one',chart,current).item,items[0]);
 });
+
+test('site questions stay separate from searches and unrelated hosts',async()=>{
+  const window={};
+  runInNewContext(read('frontend/js/revi-session.js'),{window,URL});
+  const {searchRequest,ranking}=window.reviSession;
+  const site=searchRequest('find videos',{kind:'site'});
+  assert.equal(site.kind,'site');
+  const info=await ranking('site-info',new AbortController().signal,{});
+  const host=info.label.split(' ')[0];
+  assert.equal(searchRequest('what in '+host+'?').kind,'site-info');
+  assert.equal(searchRequest('show me videos in '+host).terms,'');
+  assert.equal(searchRequest('search for sunrise on '+host).terms,'sunrise');
+  assert.equal(searchRequest('show videos on '+host+'.example.org').kind,'unknown');
+  assert.equal(searchRequest('show videos',{kind:'site'}).kind,'site');
+});

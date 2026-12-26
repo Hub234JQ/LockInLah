@@ -1440,8 +1440,6 @@ body.chat-open #menufab:not(.open){z-index:40}
 #chatpanel:has(.rv-mini) :is(.ch-prompts,.chthreads,.chbar,#askmsgs,.rv-core,.chlatest){display:none!important}
 #chatpanel:has(.rv-mini) #chatbody{flex:1 1 0;min-height:0;overflow:auto;display:block;scrollbar-width:thin}
 .rv-mini{min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.42;container-type:inline-size}
-.rv-mini header{position:sticky;top:0;display:flex;justify-content:flex-end;z-index:1;pointer-events:none}
-.rv-mini header button{pointer-events:auto;background:var(--paper,#36313a);font-size:13px}
 .rv-mini article{margin:10px 0 20px}
 .rv-mini article b{display:block;margin-bottom:4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .rv-mini-me,.rv-mini-reply{padding:10px 13px;border-radius:14px;white-space:pre-wrap}
@@ -1466,6 +1464,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .rv-mini-tools :is(button,select){max-width:100%;margin:2px}
 .rv-mini-tools .aw-download-choice{display:grid;gap:6px}
 @container(max-width: 450px){.rv-mini-tools .noe-gallery{grid-template-columns:minmax(0,1fr)}}
+#ra-inline article{scroll-margin-top:90px} #ra-inline{padding-bottom:100px;min-width:0}
 /*@file frontend/css/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
@@ -9856,30 +9855,33 @@ function endMiniSession(){
   miniSession?.box.remove();
   miniSession=null;
 }
-async function miniReply(question,attachment){
-  const body=document.getElementById('chatbody'),api=window.reviSession,bridge=window.aiBridge;
+async function miniReply(question,attachment,host){
+  const body=host||document.getElementById('chatbody'),api=window.reviSession,bridge=window.aiBridge;
   if(!body)return;
-  if(!miniSession||!miniSession.box.isConnected||miniSession.user!==SY.user?.uid){
-    endMiniSession();
+  let session=host?host.session:miniSession;
+  if(!session||!session.box.isConnected||session.user!==SY.user?.uid){
+    session?.request?.abort();
+    session?.box.remove();
     const box=document.createElement('section');
     box.className='rv-mini';
-    box.innerHTML='<header><button type="button" class="chip">End chat</button></header><div></div>';
     body.append(box);
-    miniSession={user:SY.user?.uid,box,messages:[]};
-    box.querySelector('button').onclick=endMiniSession;
+    session={user:SY.user?.uid,box,messages:[]};
+    if(host)host.session=session;
+    else miniSession=session;
   }
-  const session=miniSession,log=session.box.lastElementChild;
+  const log=session.box;
+  const follow=q=>miniReply(q,false,host);
   session.request?.abort();
   const request=session.request=new AbortController(),signal=request.signal;
   const active=()=>!signal.aborted&&session.box.isConnected&&session.user===SY.user?.uid;
-  if(/^end (?:private |temporary )?chat[.!]?$/i.test(question))return endMiniSession();
+  if(/^end (?:private |temporary )?chat[.!]?$/i.test(question))return host?host.finish():endMiniSession();
   session.tools?.remove();
   const turn=document.createElement('article');
   turn.innerHTML='<div class="rv-mini-me"><b>You</b><span></span></div><div class="rv-mini-reply"><b>Revi</b><span role="status"></span></div><div class="rv-mini-tools"></div>';
   turn.querySelector('span').textContent=question;
   const answer=turn.querySelector('[role=status]'),tools=session.tools=turn.lastElementChild;
   log.append(turn);
-  const scroll=()=>{body.scrollTop+=turn.getBoundingClientRect().top-body.getBoundingClientRect().top-42};
+  const scroll=()=>{if(host){if(active())turn.scrollIntoView({block:"start"});return}body.scrollTop+=turn.getBoundingClientRect().top-body.getBoundingClientRect().top-8};
   const say=text=>{answer.textContent=text;scroll()};
   const button=(label,fn)=>{
     const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label;b.onclick=fn;tools.append(b);
@@ -9893,7 +9895,8 @@ async function miniReply(question,attachment){
   if(clarified)question=clarified;
   session.pending=null;
   const art=window.reviArt?.request(question);
-  const search=api?.searchRequest(question,previous);
+  const sameSite=session.site&&/^(?:show(?: me)?(?: some)? (?:videos?|clips?)|yes|browse|search(?: for)? .+|find .+)[?.!]*$/i.test(question);
+  const search=api?.searchRequest(sameSite&&/^yes[.!?]*$/i.test(question)?'Show videos':question,sameSite?{kind:'site'}:previous);
   const get=api?.downloadRequest(question,previous,session.playing),save=api?.libraryRequest(question,previous);
   const browse=api?.browse(question,previous);
   const kind=search?.kind||api?.plan(question,previous,'',true).kind;
@@ -9919,16 +9922,20 @@ async function miniReply(question,attachment){
     frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
     tools.replaceChildren(frame);
     button('Back to results',()=>cards(session.results));
-    button('Download',()=>download(item));
+    if(!item.playOnly)button('Download',()=>download(item));
     say(item.title);
   };
   const cards=result=>{
     tools.replaceChildren();
+    if(result?.external){
+      api.siteLink(tools,result.external);
+      return say(result.label);
+    }
     if(!result?.items.length)return say(result?.label||'Which title should I search for?');
     session.results=result;session.playing=null;
     api.renderList(tools,result,true,play,store,download);
-    if(result.pool?.length>result.offset+5)button('Show more',()=>miniReply('Show more'));
-    const type=result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation';
+    if(result.pool?.length>result.offset+5)button('Show more',()=>follow('Show more'));
+    const type=result.site|| (result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation');
     say(type+' · '+result.items.length+(result.items.length===1?' result':' results'));
   };
   say('Thinking…');
@@ -9937,6 +9944,14 @@ async function miniReply(question,attachment){
       const allowed=await bridge.mediaAccess(signal);
       if(!active())return;
       if(!allowed)return say('This feature requires an authorised account.');
+    }
+    if(search?.kind==='site-info'){
+      session.results=null;
+      session.playing=null;
+      session.site=search.site;
+      say(search.description);
+      button('Show videos',()=>follow('Show videos on '+search.site));
+      return;
     }
     if(art!=null){
       const prompt=art&&bridge.illustration(art);
@@ -9965,6 +9980,7 @@ async function miniReply(question,attachment){
     }
     if(get||save){
       const item=(get||save).item;
+      if(item?.playOnly)return say('This source supports playback only.');
       if(item?.embed)return get?download(item):store(item);
       if(previous){cards(previous);session.pick=get?'download':'save'}
       return say(previous?'Which video? Choose a card below.':'Search for videos first, then choose a result.');
@@ -9973,7 +9989,7 @@ async function miniReply(question,attachment){
     if(browse?.result)return cards(browse.result);
     if(browse){if(previous)cards(previous);return say(browse.text)}
     if(kind){
-      session.results=null;
+      session.results=null;session.playing=null;session.site=null;
       say('Searching the online catalogue…');
       const result=await api.ranking(kind,signal,bridge.rankingSource(),search?.terms);
       if(!active())return;
@@ -9984,7 +10000,7 @@ async function miniReply(question,attachment){
       const next=api.clarifyRequest(question,previous);
       session.pending=next.choices;
       say(next.question);
-      for(const choice of next.choices.slice(0,2))button(choice,()=>miniReply(choice));
+      for(const choice of next.choices.slice(0,2))button(choice,()=>follow(choice));
       return;
     }
     const msg={role:'user',content:question},provider=reviSessionProvider();
@@ -25546,7 +25562,7 @@ async function awHostedRequest(config,path,body,signal){
     });
   }catch(error){
     if(signal.aborted)throw signal.reason;
-    throw new Error('Could not reach the hosted downloader. Check its address and site access.');
+    throw Object.assign(new Error('Could not reach the hosted downloader. Check Settings → Connections.'),{offline:true});
   }
   const result=await response.json().catch(()=>null);
   if(!response.ok){
@@ -25557,7 +25573,22 @@ async function awHostedRequest(config,path,body,signal){
   return result;
 }
 async function awFindHostedVideos(url,config,signal){
-  const result=await awHostedRequest(config,'/probe',{url},signal);
+  let result;
+  try{result=await awHostedRequest(config,'/probe',{url},signal)}
+  catch(error){
+    if(!error.offline||signal.aborted)throw error;
+    // A sleeping host may need to wake before it can accept a probe.
+    const health=await fetch(config.endpoint+'/health',{signal:AbortSignal.any([signal,AbortSignal.timeout(8000)]),
+      credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'}).catch(()=>null);
+    signal.throwIfAborted();
+    if(!health?.ok||!(await health.json().catch(()=>null))?.ready)
+      throw new Error('Downloader unreachable from this browser. Check the server address and allowed site in Settings → Connections.');
+    try{result=await awHostedRequest(config,'/probe',{url},signal)}
+    catch(retry){
+      if(!retry.offline)throw retry;
+      throw new Error('Downloader is online but the video check failed. Verify that this site is allowed to send requests.');
+    }
+  }
   const files=(Array.isArray(result?.files)?result.files:[]).slice(0,12).flatMap(file=>{
     if(typeof file?.filename!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(file.ticket||''))return [];
     return [{...file,duration:result.duration,hosted:config.endpoint+'/download/'+file.ticket}];
@@ -25664,7 +25695,7 @@ function awBindDownloadForm(form,{signal:lifetime,allowed,hosted=true,currentStr
       if(allowed&&!await allowed()){show('Could not verify media access.');return}
       if(request.signal.aborted||!form.isConnected)return;
       const config=hosted?await awHostedConfigReady():null;
-      const quickFallback=config&&new URL(url).origin!==location.origin;
+      const quickFallback=config&&currentStream&&new URL(url).origin!==location.origin;
       const providerStream=resolveStream?await resolveStream().catch(()=>null):currentStream?AW.streamUrl:null;
       if(request.signal.aborted||!form.isConnected)return;
       const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(quickFallback?3000:15000)]);
@@ -32371,7 +32402,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=503; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=504; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -44649,11 +44680,17 @@ async function reviMediaAccess(signal){
 function reviDownload(box,item,signal){
   if(!storyAllowed()||!item.embed?.startsWith(AW_EPORNER+'embed/')||!/^embed\/[a-z0-9]{5,32}\/$/i.test(item.embed.slice(AW_EPORNER.length)))return false;
   const uid=SY.user.uid;
-  box.insertAdjacentHTML('beforeend',awDownloadFormHTML(item.embed));
+  const watch=awOfficialEmbed(new URL(item.embed))?.watch;
+  if(!watch)return false;
+  box.insertAdjacentHTML('beforeend',awDownloadFormHTML(watch));
   const form=box.querySelector('#aw-download-form');
   const allowed=()=>!signal.aborted&&storyAllowed()&&uid===SY.user?.uid;
   form.addEventListener('click',e=>{if(!allowed()){e.preventDefault();e.stopImmediatePropagation();form.remove()}},true);
   awBindDownloadForm(form,{signal,allowed,currentStream:false});
+  const source=document.createElement('a');
+  source.href=watch;source.target='_blank';source.rel='noopener noreferrer';
+  source.className='chip';source.textContent='Open original page';
+  form.append(source);
   return true;
 }
 function reviIllustration(text){
@@ -44666,7 +44703,7 @@ function reviIllustration(text){
   return comicPrompt(panel,cast,{adult:true,ink:/black and white|monochrome/i.test(text)});
 }
 window.aiBridge={
-  mediaAccess:reviMediaAccess,downloadVideo:reviDownload,illustration:reviIllustration,
+  inlineReply:miniReply,mediaAccess:reviMediaAccess,downloadVideo:reviDownload,illustration:reviIllustration,
   artModels:async()=>{
     const names=await (await storyComfyFetch('/models/checkpoints',{signal:AbortSignal.timeout(6500)})).json();
     return names.filter(name=>typeof name==='string'&&/\.safetensors$/i.test(name));
@@ -51629,16 +51666,16 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-live.js?v=2" defer></script>
 <script src="./frontend/js/sg-news.js?v=1" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
-<script src="./frontend/js/revi-session.js?v=12" defer></script>
+<script src="./frontend/js/revi-session.js?v=13" defer></script>
 <script src="./frontend/js/revi-models.js?v=3" defer></script>
 <script src="./frontend/js/revi-anime.js?v=5" defer></script>
 <script src="./frontend/js/revi-art.js?v=4" defer></script>
 <script src="./frontend/js/revi-memory.js?v=1" defer></script>
 <script src="./frontend/js/revi-plan.js?v=1" defer></script>
 <script src="./frontend/js/revi-files.js?v=1" defer></script>
-<script src="./frontend/js/noema.js?v=41" defer></script>
+<script src="./frontend/js/noema.js?v=42" defer></script>
 <script src="./frontend/js/revi-search.js?v=4" defer></script>
-<script src="./frontend/js/revi-answers.js?v=5" defer></script>
+<script src="./frontend/js/revi-answers.js?v=6" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=7" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
 <script src="./frontend/js/site-debug.js?v=10" defer></script>
