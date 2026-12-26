@@ -33,7 +33,9 @@ function funAllCatalog(){
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
     {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
-    {id:'news',a:'nav:news',ic:'list',name:'News',desc:'Singapore news and one new thing to learn',color:'#c9707f',cat:'Tool'},
+    {id:'news',a:'nav:news',ic:'list',name:'News',desc:'The day’s Singapore news, bad news first',color:'#c9707f',cat:'Tool'},
+    {id:'learn',a:'nav:learn',ic:'sparkles',name:'Learn Something New',desc:'One new thing a day, not for school',color:'#e2ad27',cat:'Tool'},
+    {id:'piano',a:'nav:piano',ic:'music',name:'Piano',desc:'Play with your keyboard and learn songs',color:'#8db4e8',cat:'Tool'},
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Find songs and videos that do not play',color:'#38bdf8',cat:'Tool'},
@@ -61,7 +63,7 @@ function funDefaultFolders(){
   return [
     {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','lang','analytics','guitar','mrt','courts']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','guitar','piano','mrt','courts']}
   ];
 }
 function funLoadFolders(){
@@ -130,6 +132,12 @@ function funLoadFolders(){
     const g=list.find(f=>f.id==='tools')||list[0];
     if(g&&!seen.has('news')){g.items.push('news');seen.add('news')}
     ls.set('amlq-fun-seed-482',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-498',false)){
+    const g=list.find(f=>f.id==='tools')||list[0];
+    if(g)for(const id of ['learn','piano'])if(!seen.has(id)){g.items.push(id);seen.add(id)}
+    ls.set('amlq-fun-seed-498',true);
     funSaveFolders(list);
   }
   if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home

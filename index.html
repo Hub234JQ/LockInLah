@@ -1001,10 +1001,13 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .help-tabs{display:inline-flex;align-items:center;gap:4px;margin:4px 0 14px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border:1px solid transparent;border-radius:10px;min-height:36px;padding:5px 13px;font-size:13px;gap:6px;white-space:nowrap;flex:0 0 auto}.help-tabs .chip:not(.on){background:transparent}.help-tabs .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}@media(max-width:560px){.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.help-tabs .chip{padding-inline:6px}}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}
 .help-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:30px 24px;margin-top:16px}.help-cards .help-sec{min-width:0}.help-cards h3{margin:0;font-size:18px;line-height:1.3}.help-go{display:block;width:fit-content;max-width:100%;margin:0;padding:9px 0;border:0;background:none;color:var(--mut);font:inherit;font-size:15px;line-height:1.4;text-align:left}button.help-go{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mut);cursor:pointer}button.help-go:hover{text-decoration-color:currentColor}.help-clip{position:relative;margin:6px 0 0;max-width:560px}.help-clip video{display:block;width:100%;height:auto;aspect-ratio:860/560;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
 .help-clip-b{position:absolute;left:50%;top:50%;width:64px;height:64px;padding:17px;margin:-32px 0 0 -32px;border:0;border-radius:50%;background:#171717;color:#fff;cursor:pointer}.help-clip-b svg{display:block;width:30px;height:30px}.help-clip.on .help-clip-b{left:auto;right:10px;top:10px;width:40px;height:40px;padding:9px;margin:0;opacity:.55}.help-clip.on .help-clip-b svg{width:22px;height:22px}.help-clip video{cursor:pointer}.help-clip.on .help-clip-b:is(:hover,:focus-visible){opacity:1}
-.hn-sum{margin:14px 0 0;font-size:16px;color:var(--mut)}.hn-sum b{color:var(--ink)}
-.hn-up{margin-top:28px}.hn-up>h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:22px}.hn-up>h3 span{color:var(--mut);font-size:15px;font-weight:500}.hn-up>h3 em{align-self:center;padding:3px 10px;border-radius:99px;background:#e2ad27;color:#2b1f00;font-size:13px;font-style:normal;font-weight:700}
-.hn-row>summary{align-items:flex-start!important;gap:14px;padding:14px 0!important}.hn-row>summary::after{margin-top:14px!important}.hn-ic{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:10px;background:#256b3a;color:#fff}.hn-ic.better{background:#223a5e}.hn-ic.fixed{background:#75384f}.hn-ic .svi{width:24px;height:24px;margin:0}
-.hn-t{flex:1;min-width:0;display:grid;gap:1px;line-height:1.35}.hn-t em{font-size:13px;font-style:normal;font-weight:700;color:var(--ok)}.hn-t em.better{color:var(--link,var(--co))}.hn-t em.fixed{color:var(--no)}.hn-t b{font-size:17px}.hn-t>span{font-size:15px;color:var(--mut);font-weight:400}.hn-more{padding:0 0 16px}
+.hn-sum{margin:14px 0 0;font-size:16px;line-height:1.45;color:var(--mut)}.hn-sum b{color:var(--ink)}
+.hn-up{max-width:900px;margin-top:30px}.hn-up>h3{display:flex;align-items:center;gap:10px;margin:0;padding-bottom:10px;border-bottom:2px solid var(--ink);font-size:21px}.hn-up>h3 .svi{width:22px;height:22px;margin:0}.hn-up>h3 span{margin-left:auto;color:var(--mut);font-size:14px;font-weight:500}
+.hn-row>summary{align-items:flex-start!important;gap:16px;min-height:0!important;padding:13px 0!important}.hn-row>summary::after{margin-top:9px!important}.hn-row[open]{padding-bottom:0!important}
+.hn-v{flex:none;display:grid;justify-items:center;gap:3px;width:70px}.hn-v b{box-sizing:border-box;width:100%;padding:3px 0;border:1px solid var(--line);border-radius:7px;font-size:15px;line-height:1.35;text-align:center;font-variant-numeric:tabular-nums}.hn-v small{color:var(--mut);font-size:12.5px;white-space:nowrap}.hn-row.fresh .hn-v b{border-color:#e2ad27;background:#e2ad27;color:#2b1f00}
+.hn-t{flex:1;min-width:0;display:grid;gap:2px;line-height:1.35}.hn-t b{font-size:16.5px}.hn-t>span{font-size:15px;color:var(--mut);font-weight:400}.hn-row em{flex:none;width:46px;margin-top:3px;font-size:13px;font-style:normal;font-weight:600;color:var(--ok)}.hn-row em.better{color:var(--mut)}.hn-row em.fixed{color:var(--no)}.hn-more{padding:0 0 18px 86px}
+.hn-all{min-height:44px;margin:4px 0 0;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:600px){.hn-row>summary{gap:12px}.hn-v{width:62px}.hn-row em{display:none}.hn-more{padding-left:0}}
 .help-find{display:flex;gap:10px;margin:0 0 4px}.help-find .help-q{flex:1 1 auto;min-width:0;margin:0}.help-find select{flex:none;width:184px;min-height:46px;margin:0}
 .help-group{margin-top:26px}.help-group>h3{margin:0 0 4px;font-size:18px}.help-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:0 40px;align-items:start}
 .help-row{min-width:0;border-bottom:1px solid var(--line)}.help-row[hidden],.help-group[hidden]{display:none}.help-row summary{display:flex;align-items:center;gap:14px;min-height:74px;padding:8px 0;cursor:pointer;list-style:none;font-size:16px}.help-row summary::-webkit-details-marker{display:none}.help-row summary img{flex:none;width:86px;height:56px;object-fit:cover;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.help-row summary b{flex:1;min-width:0;line-height:1.3}
@@ -2428,6 +2431,34 @@ body:has(:is(.dr-nav,.ll-path)) #lil-global-top#lil-global-top{display:none!impo
 @media(max-width:820px){.dr-two{grid-template-columns:minmax(0,1fr)}.dr-mine{display:grid;grid-template-columns:112px minmax(0,1fr)}.dr-mine>.dr-art{height:100%;min-height:0}}
 @media(max-width:600px){.dr-big{grid-template-columns:minmax(0,1fr);gap:14px}.dr-big .btn{width:100%}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.dr-none{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:350px){.dr-top{gap:4px}.dr-top .dr-pick svg{display:none}.dr-votd .btn,.dr-card .btn{white-space:nowrap;padding-inline:8px}}
+/*@file frontend/css/fun/piano.css*/
+/* Piano (frontend/js/piano.js) */
+.pn-page{max-width:1180px;width:100%;margin:0 auto}.pn-page .gm-head{justify-content:flex-start;gap:12px}.pn-page .btn{margin:0;min-height:46px}
+.pn-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 14px}.pn-bar select{min-height:46px;margin:0;width:auto}.pn-song{margin:0;flex:0 1 330px;min-width:0}.pn-song select{width:100%}.pn-song .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pn-go{display:flex;gap:10px}
+.pn-box{--pn-line:color-mix(in srgb,var(--ink) 14%,transparent);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#pn-fall{display:block;width:100%;height:clamp(130px,26vh,240px);background:var(--zone)}
+.pn-keys{position:relative;height:clamp(170px,32vh,260px);background:#171717;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pn-keys button{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;margin:0;border:0;font:inherit;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}.pn-keys b,.pn-keys small{pointer-events:none}
+.pn-w{height:100%;padding:0 0 10px;border-radius:0 0 7px 7px;background:#fdfcf9;background-clip:padding-box;box-shadow:inset -1px 0 0 #b9b5ab,inset 0 -5px 0 #dedacf;color:#4a4740}.pn-w b{font-size:17px;color:#171717}.pn-w small{min-height:15px;font-size:12px;line-height:15px}
+.pn-b{z-index:1;height:61%;padding:0 0 9px;border-radius:0 0 5px 5px;background:#1d1c1a;box-shadow:inset 0 -6px 0 #3a3833;color:#fff}.pn-b b{font-size:13px}
+.pn-w.on{background-color:#a9c6ee;box-shadow:inset -1px 0 0 #7fa3d3,inset 0 -2px 0 #7fa3d3}.pn-b.on{background:#3f74bf;box-shadow:inset 0 -3px 0 #2d5fa8}
+.pn-w.next,.pn-b.next{background-color:#f1c24b;box-shadow:inset -1px 0 0 #b98a12,inset 0 -5px 0 #b98a12;color:#2b1f00}.pn-b.next b{color:#2b1f00}.pn-w.bad{background-color:#e99b94}.pn-b.bad{background:#b3261e}
+.pn-foot{display:flex;align-items:center;gap:16px;margin-top:14px}.pn-move{display:flex;gap:8px;flex:none}.pn-move .btn{display:grid;place-items:center;width:46px;padding:0}.pn-move svg{width:20px;height:20px}.pn-hint{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;font-size:15px;line-height:1.5;color:var(--mut)}.pn-hint b{padding:1px 7px;border:1px solid var(--line);border-radius:5px;color:var(--ink);font-size:14px}
+@media(max-width:700px){.pn-song{flex:1 1 100%}.pn-bar{gap:8px}.pn-go{flex:1}.pn-go .btn{flex:1}#pn-fall{height:clamp(110px,22vh,190px)}.pn-w small{font-size:13px}}
+@media(max-height:520px){#pn-fall{height:90px}.pn-keys{height:150px}}
+/*@file frontend/css/fun/learn-new.css*/
+/* Learn Something New (frontend/js/learn-new.js) */
+.ln-page{max-width:1080px;width:100%;margin:0 auto}.ln-page .gm-head{justify-content:flex-start;gap:12px}.ln-page .btn{margin:0;min-height:46px}
+.ln-one{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:34px;align-items:start}.ln-one:has(.ln-pic[hidden]){grid-template-columns:minmax(0,720px)}
+.ln-pic{border-radius:10px;overflow:hidden;background:var(--zone);aspect-ratio:4/3}.ln-pic.tall{aspect-ratio:4/5}.ln-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.ln-text{display:grid;gap:14px;min-width:0}.ln-text>*{margin:0}.ln-kind{margin:0;color:var(--mut);font-size:15px}.ln-text h3{font-size:clamp(25px,3vw,34px);line-height:1.18;letter-spacing:-.015em;text-wrap:balance}.ln-a{font-size:18px;line-height:1.6}
+.ln-text details{border-block:1px solid var(--line)}.ln-text summary{padding:12px 0;font-weight:600;cursor:pointer}.ln-text details p{margin:0 0 12px;font-size:16px;line-height:1.6}.ln-text .ln-from{font-size:14px;color:var(--mut)}
+.ln-check h4{margin:4px 0 10px;font-size:17px}.ln-opts{display:flex;flex-wrap:wrap;gap:9px}.ln-opt{display:inline-flex;align-items:center;gap:8px;min-height:46px;margin:0;padding:8px 16px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}.ln-opt svg{width:18px;height:18px;flex:none}.ln-opt:disabled{cursor:default;opacity:1}.ln-opt.off{color:var(--mut)}.ln-opt.good{border-color:#256b3a;background:#256b3a;color:#fff}.ln-opt.bad{border-color:#a3322a;background:#a3322a;color:#fff}@media(hover:hover){.ln-opt:not(:disabled):hover{border-color:var(--ink)}}
+.ln-say{min-height:24px;margin:10px 0 0;font-size:16px}.ln-acts{display:flex;gap:10px}
+.ln-back{margin-top:40px;padding-top:22px;border-top:1px solid var(--line)}.ln-q{margin:4px 0 10px;font-size:20px;font-weight:700}.ln-past{margin-top:36px}.ln-past h3{display:flex;align-items:baseline;gap:10px;margin:0 0 4px;font-size:21px}.ln-past h3 span{color:var(--mut);font-size:16px;font-weight:500}
+.ln-past ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:0 40px;margin:0;padding:0;list-style:none}.ln-past li{border-bottom:1px solid var(--line)}.ln-past li button{display:grid;gap:3px;width:100%;min-height:64px;margin:0;padding:12px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.ln-past li b{font-size:16px;line-height:1.35}.ln-past li button:hover b{text-decoration:underline;text-underline-offset:3px}.ln-past small{color:var(--mut);font-size:14px}
+.ln-all{min-height:46px;margin:6px 0 0;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:760px){.ln-one{grid-template-columns:minmax(0,1fr);gap:18px}.ln-pic,.ln-pic.tall{aspect-ratio:16/10}.ln-a{font-size:17px}}
 /*@file frontend/css/fun/languages.css*/
 /* Languages page (frontend/js/lang-learn.js). The tabs, sheet and rows are shared with Daily Read. */
 .ll-page{max-width:1040px;width:100%;margin:0 auto}
@@ -2931,7 +2962,7 @@ html body:has(#app .fr-chat) :is(#app,#study-layout){padding-bottom:0!important}
 .ai-key{font-size:14px;font-weight:600;font-family:ui-monospace,Consolas,monospace}
 .ai-acts{display:flex;flex-wrap:wrap;gap:6px}
 .lap-row{display:flex;align-items:flex-start;gap:12px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}.lap-row b{font-size:14.500px}.lap-row small{display:block;color:var(--mut);font-size:13px;margin-top:2px;line-height:1.45}
-.lap-state{display:flex;align-items:center;gap:9px;margin:10px 0;font-weight:600;font-size:14px;line-height:1.45}.lap-state .ais-dot{width:10px;height:10px;border-radius:50%;background:#8a8a99;flex:none}.lap-state .ais-dot.on{background:#35c98f}.lap-state .ais-dot.off{background:#e2665a}.lap-hint{margin:12px 0 0;font-size:13.500px;line-height:1.5}
+.lap-state{display:flex;align-items:center;gap:9px;margin:10px 0;font-weight:600;font-size:14px;line-height:1.45}.lap-state .ais-dot{width:10px;height:10px;border-radius:50%;background:#8a8a99;flex:none}.lap-state .ais-dot.on{background:#35c98f}.lap-state .ais-dot.off{background:#e2665a}.lap-share{min-width:0;flex:1}.lap-pals{display:grid;gap:2px;margin:10px 0 4px}.lap-pals label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:14.5px}.lap-pals input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}.lap-pals span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lap-pals small{margin:0 0 0 auto;white-space:nowrap}.lap-row .lap-bad{color:var(--no)}.lap-offers{display:grid;gap:10px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line)}.lap-offers>div{display:flex;align-items:center;gap:12px}.lap-offers span{flex:1;min-width:0}.lap-offers small{display:block;color:var(--mut);font-size:13px;line-height:1.45}.lap-hint{margin:12px 0 0;font-size:13.500px;line-height:1.5}
 .ai-sw{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .ai-sw b{font-size:14px}.ai-sw .tag{font-size:10.5px;padding:1px 6px;vertical-align:1px}.ai-sw small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
 .ai-toggle{flex:none;width:42px;height:24px;min-height:0;padding:0;margin-top:2px;border:0;border-radius:99px;background:var(--line);position:relative;cursor:pointer}
@@ -5376,7 +5407,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 /* Home: three choices, then only the pages of that part */
 :root[data-design=new]{
   .ar-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:22px}
-  .ar-pick.one{grid-template-columns:minmax(0,420px)}.ar-pick.two{grid-template-columns:repeat(2,minmax(0,420px))}.ar-pick.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}.ar-pick.four .ar-t b{font-size:23px}.ar-pick.four .ar-t>span{font-size:15px}
+  .ar-pick.one{grid-template-columns:minmax(0,420px)}.ar-pick.two{grid-template-columns:repeat(2,minmax(0,420px))}.ar-pick.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}.ar-pick.four .ar-t b{font-size:23px}.ar-pick.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}.ar-pick.five .ar-t b{font-size:21px}.ar-pick.four .ar-t>span{font-size:15px}
   .ar-card{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer}
   .ar-pic{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.ar-pic svg{display:block;width:100%;height:100%}.ar-card:hover .ar-pic{transform:translateY(-5px)}
   .ar-t{display:grid;gap:4px;min-width:0}.ar-t b{font-size:26px;line-height:1.15;letter-spacing:-.02em}.ar-t>span{font-size:16px;line-height:1.35;color:var(--mut)}.ar-t small{font-size:15px;font-weight:600;line-height:1.35;color:var(--ink)}
@@ -7886,9 +7917,9 @@ document.addEventListener('keydown',e=>{
 const AREA_KEY='rq-area',AREA_HOME={study:'overview',games:'games',cool:'cool',ent:'ent'},AREA_NAME={study:'Study',games:'Games',cool:'Cool stuff',ent:'Entertainment'};
 let AREA=(a=>Object.hasOwn(AREA_HOME,a)?a:'')(ls.get(AREA_KEY,''));
 const AREA_VIEWS={
-  study:['study','overview','home','quiz','result','review','edit','proj','tracker','tracker-locked','timetable','ov-detail','note','files','obsidian','daily-quiz','lang','read','news','mrt'],
+  study:['study','overview','home','quiz','result','review','edit','proj','tracker','tracker-locked','timetable','ov-detail','note','files','obsidian','daily-quiz','lang','read','news','learn','mrt'],
   games:['games','chess','chess3d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker'],
-  cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','courts','fun'],
+  cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','piano','courts','fun'],
   ent:['ent','manga','anime-watch','anime-list','watch-folder','bonus-quiz','entertainment','fun-folder:entertainment']
 };
 const areasOn=()=>NEW_DESIGN&&FEAT.areas&&FEAT.games&&!signedOutVisitor();
@@ -7909,7 +7940,7 @@ function areaFollow(){
 }
 
 /* ---------- the menu ---------- */
-const AREA_OWN={proj:['Projects','folder'],fog:['Fog Mirror','sparkles'],'daily-quiz':['Daily Quiz','zap'],'fun-folder:tools':['Offline Tools','map'],start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],ent:['All entertainment','film'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],read:['Daily Read','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
+const AREA_OWN={proj:['Projects','folder'],fog:['Fog Mirror','sparkles'],'daily-quiz':['Daily Quiz','zap'],'fun-folder:tools':['Offline Tools','map'],start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],ent:['All entertainment','film'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],learn:['Something New','sparkles'],piano:['Piano','music'],read:['Daily Read','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
 function areaItem(page,label){
   const m=AREA_OWN[page]||navAddablePages().find(x=>x[0]===page)?.slice(1);
   return m&&fabPageAvailable(page)&&window.canAccessView?.(page)!==false?{id:'ar-'+page,type:'page',page,label:label||m[0],icon:m[1]}:null;
@@ -7919,7 +7950,7 @@ function areaPages(area){
   if(area==='games')return ['anime-play','chess','tcg','puzzles','ice-breaker','story'];
   if(area==='ent')return ['manga','anime-watch','anime-list','watch-folder'];
   const folders=funLoadFolders().filter(f=>f?.id&&!['games','entertainment'].includes(f.id)&&f.items?.length).sort((a,b)=>(b.id==='tools')-(a.id==='tools')).map(f=>'fun-folder:'+f.id);
-  return ['jutsu',...(window.canAccessView?.('jutsu')===false?['fog']:[]),'booth','dance','karaoke','guitar','courts',...(entOn()?[]:['anime-list']),...folders];
+  return ['jutsu',...(window.canAccessView?.('jutsu')===false?['fog']:[]),'booth','dance','karaoke','piano','guitar','courts',...(entOn()?[]:['anime-list']),...folders];
 }
 function areaNav(phone,fresh,area=AREA){
   const kept=fresh?null:navParts()[area||'home'],own=Array.isArray(kept)&&kept.length?navPartFit(kept):null; // changed with the pencil (edit-menu.js) or on the page itself (edit-list.js)
@@ -7945,7 +7976,7 @@ function areaNav(phone,fresh,area=AREA){
     return areaOf(x.page)==='study'||items.length?{...x,items}:null;
   }).filter(Boolean),has=new Set(study.flatMap(x=>[x.page,...(x.items||[]).map(i=>i.page)]));
   if(!has.has('proj'))(study.find(x=>x.type==='section'&&x.page==='overview')?.items||study).push(areaItem('proj'));
-  const tools=['lang','read','news','mrt'].filter(p=>!has.has(p)).map(p=>areaItem(p)).filter(Boolean);
+  const tools=['learn','lang','read','news','mrt'].filter(p=>!has.has(p)).map(p=>areaItem(p)).filter(Boolean);
   return [...study,tools.length?{id:'sec-area-tools',type:'section',label:'Tools',page:'study',icon:'list',open:ls.get('amlq-nav-tools',true),items:tools}:null].filter(Boolean);
 }
 /* Back on the first page of each part goes Home */
@@ -7964,6 +7995,8 @@ const AREA_BOOKS=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice
 const AREA_COOL=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#26395f"/><g transform="translate(-5 0) rotate(9 226 120)"><rect x="188" y="26" width="76" height="196" rx="3" fill="#fff"/>${[['#e2ad27','#7b3f98'],['#8fc6e8','#c9512f'],['#e58a8a','#1d7378']].map(([b,c],i)=>`<g transform="translate(196 ${34+i*58})"><rect width="60" height="50" fill="${b}"/><path d="M12 50c0-12 8-17 18-17s18 5 18 17z" fill="${c}"/><circle cx="30" cy="22" r="12" fill="#f0c8a4"/><path d="M18 21c0-9 5-14 12-14s12 5 12 14c-6-1-9-3-11-6-3 4-7 6-13 6z" fill="#2b2320"/><path d="M26 26.500q4 3.500 8 0" fill="none" stroke="#2b2320" stroke-width="1.800" stroke-linecap="round"/></g>`).join('')}</g><g transform="rotate(-32 116 124)"><path d="M96 104h40l-6 112a8 8 0 0 1-8 8h-12a8 8 0 0 1-8-8z" fill="#17181c"/><rect x="109" y="134" width="14" height="24" rx="7" fill="#7fd4ff"/><rect x="88" y="90" width="56" height="16" rx="6" fill="#c9512f"/><path d="M84 92V62a32 32 0 0 1 64 0v30z" fill="#d9dce3"/><path d="M84 62h64M84 77h64M100 34v58M116 30v62M132 34v58M88 47h56" stroke="#8d93a3" stroke-width="3.500"/></g><g fill="none" stroke="#7fd4ff" stroke-width="6" stroke-linecap="round"><path d="M66 128c-9-6-15-14-18-24"/><path d="M132 40c-6-7-13-11-21-14"/></g></svg>`;
 /* a television with a little scene, two books and a box of popcorn */
 const AREA_ENT=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#e2ad27"/><rect y="204" width="320" height="36" fill="#75384f"/><path d="M134 44 110 14M150 44l22-32" stroke="#2b2320" stroke-width="5" stroke-linecap="round"/><circle cx="109" cy="13" r="5" fill="#2b2320"/><circle cx="173" cy="11" r="5" fill="#2b2320"/><rect x="50" y="42" width="184" height="126" rx="12" fill="#2b2320"/><rect x="62" y="54" width="160" height="102" rx="5" fill="#8fc6e8"/><circle cx="190" cy="82" r="14" fill="#fff4d6"/><path d="M62 156v-30l34-30 26 24 22-18 78 48v6z" fill="#2f6b4f"/><path d="M62 156v-12c40-12 90-12 160 0v12z" fill="#e58a8a"/><circle cx="142" cy="105" r="24" fill="#fff"/><path d="M135 92.500v25l21-12.500z" fill="#c9512f"/><path d="M86 168h16v14H86zM182 168h16v14h-16z" fill="#2b2320"/><g><rect x="46" y="182" width="112" height="22" rx="3" fill="#2d5fa8"/><path d="M60 182v22M66 182v22" stroke="#ffffff66" stroke-width="3"/><rect x="82" y="188" width="60" height="10" rx="2" fill="#fff"/></g><g><path d="M206 128h66l-9 80h-48z" fill="#fff"/><path d="M217 128h12l2 80h-9zM241 128h12l-3 80h-8zM264 128h8l-9 80h-5z" fill="#c9512f"/><g fill="#fff4d6" stroke="#d9b45a" stroke-width="2"><circle cx="212" cy="122" r="11"/><circle cx="230" cy="112" r="13"/><circle cx="250" cy="113" r="12"/><circle cx="266" cy="123" r="10"/><circle cx="239" cy="124" r="11"/></g></g></svg>`;
+/* a page of bars under a magnifier with a play sign in it */
+const AREA_SCAN=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#1d7378"/><rect y="204" width="320" height="36" fill="#14565a"/><rect x="54" y="30" width="172" height="174" rx="8" fill="#fff"/><path d="M74 54h70M74 70h44" stroke="#cfd4d6" stroke-width="8" stroke-linecap="round"/>${[[76,46,'#2d5fa8'],[106,74,'#c9512f'],[136,56,'#e2ad27'],[166,98,'#2f6b4f'],[196,66,'#75384f']].map(([x,h,c])=>`<rect x="${x}" y="${186-h}" width="20" height="${h}" rx="3" fill="${c}"/>`).join('')}<path d="M70 187h146" stroke="#2b2320" stroke-width="4" stroke-linecap="round"/><path d="M243 161l34 36" stroke="#2b2320" stroke-width="20" stroke-linecap="round"/><path d="M253 172l22 23" stroke="#e2ad27" stroke-width="10" stroke-linecap="round"/><circle cx="212" cy="124" r="45" fill="#d6ecf5"/><circle cx="212" cy="124" r="45" fill="none" stroke="#2b2320" stroke-width="10"/><path d="M198 101v46l38-23z" fill="#c9512f" stroke="#c9512f" stroke-width="4" stroke-linejoin="round"/></svg>`;
 const homeArt=a=>({study:AREA_BOOKS,games:ndPicture('chess'),cool:AREA_COOL,ent:AREA_ENT})[a];
 function areaNext(){
   try{
@@ -7977,14 +8010,15 @@ function startPage(){
   VIEW='start';RV=null;profileDraft=null;
   const name=String((ndTry(()=>profileDetails().name)||ndTry(()=>firstName(SY.user?.displayName))||'')).trim().split(/\s+/)[0].slice(0,18);
   const card=(area,pic,line,note)=>`<button type="button" class="ar-card" data-a="nav:${AREA_HOME[area]}"><span class="ar-pic">${pic}</span><span class="ar-t"><b>${esc(AREA_NAME[area])}</b><span>${line}</span>${note?`<small>${esc(note)}</small>`:''}</span></button>`;
-  const parts=homeParts(),show=parts.order.filter(a=>!parts.off.includes(a)),line={study:['Quiz, notes, timetable and files',areaNext()],games:['Chess, puzzles, cards and group games',coins()?`${coins().toLocaleString()} coins`:''],cool:['Camera fun, singing, dance and guitar',''],ent:['Manga, anime and My List','']};
+  const parts=homeParts(),show=parts.order.filter(a=>!parts.off.includes(a)),line={study:['Quiz, notes, timetable and files',areaNext()],games:['Chess, puzzles, cards and group games',coins()?`${coins().toLocaleString()} coins`:''],cool:['Camera fun, singing, dance and piano',''],ent:['Manga, anime and My List','']};
+  /* Analytics gets a picture card too, when it is in the Home menu */
+  const rows=homeMore(),scan=rows.some(x=>(x.page||x.id)==='analytics')?`<button type="button" class="ar-card" data-a="nav:analytics"><span class="ar-pic">${AREA_SCAN}</span><span class="ar-t"><b>Analytics</b><span>${esc(AREA_SAY.analytics)}</span></span></button>`:'',rest=rows.filter(x=>(x.page||x.id)!=='analytics');
   app.innerHTML=`<div class="dashboard-head"><h2>${name?`Hi ${esc(name)}, what now?`:'What now?'}</h2></div>
-    <section class="ar-pick${['',' one',' two','',' four'][show.length]}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}</section>${homeRows()}`;
+    <section class="ar-pick${['',' one',' two','',' four',' four five'][show.length+(scan?1:0)]}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}${scan}</section>${rest.length?`<div class="ar-home">${areaRows(rest)}</div>`:''}`;
 }
-/* under the four cards: every other page in the Home menu, such as Analytics */
-function homeRows(){
-  const cards=listCards(),l=areaNav(false,false,'').flatMap(x=>x.type==='section'?x.items||[]:[x]).filter(x=>!['start','all','profile','settings','admin'].includes(x.page)).map(cards).filter(Boolean);
-  return l.length?`<div class="ar-home">${areaRows(l)}</div>`:'';
+/* every other page in the Home menu, such as Analytics */
+function homeMore(){
+  const cards=listCards();return areaNav(false,false,'').flatMap(x=>x.type==='section'?x.items||[]:[x]).filter(x=>!['start','all','profile','settings','admin'].includes(x.page)).map(cards).filter(Boolean);
 }
 const ndTry=fn=>{try{return fn()}catch{return ''}};
 
@@ -8001,7 +8035,7 @@ function areaRights(){
 /* ---------- every page of one part, for All pages ---------- */
 function areaTiles(area){
   const all=new Map(funAllCatalog().map(x=>[x.id,x]));
-  const ids=area==='games'?['anime-play','chess','tcg','puzzles','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','guitar','courts',...(entOn()?[]:['anime-list'])];
+  const ids=area==='games'?['anime-play','chess','tcg','puzzles','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts',...(entOn()?[]:['anime-list'])];
   return ids.map(id=>all.get(id)).filter(x=>x&&(x.id!=='noema'||FEAT.ai)&&(x.id!=='tracker'||trackerUser())&&(!['manga','anime-watch'].includes(x.id)||fabPageAvailable(x.id)));
 }
 function areaPage(area){
@@ -8011,7 +8045,7 @@ function areaPage(area){
   if(area==='all')return allPage();
   if(NAV_ED.on&&NAV_ED.part===area)listDraw();else app.innerHTML=listHTML(area); // edit-list.js
 }
-const AREA_SAY={'fun-folder:tools':'Map, languages, Daily Read and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and guitar',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'Add or change your modules',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'Singapore news and one new thing',mrt:'Bus, MRT and walking directions',
+const AREA_SAY={'fun-folder:tools':'Map, languages, Daily Read and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'Add or change your modules',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings','ice-breaker':'Quick games for a new class or group'};
 /*@file frontend/pages/new-design/look-settings.js*/
 /* ---------- NEW DESIGN: Settings, Look ----------
@@ -8174,7 +8208,7 @@ const areaIcon=x=>AREA_IC[x.id]?`<svg class="svi" viewBox="0 0 24 24" fill="none
 const areaLabel=x=>x.id==='note'?'Notes':x.name;
 const areaRows=l=>`<div class="ar-rows">${l.map(x=>`<button type="button" class="ar-row" data-a="${x.a}" data-find="${esc([areaLabel(x),x.desc,AREA_SAY[x.id]||'',ALL_WORDS[x.id]||''].join(' ').toLowerCase())}"><span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><span><b>${esc(areaLabel(x))}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
 /* other words a student may type */
-const ALL_WORDS={overview:'dashboard next deadline',home:'questions practice revise test exam daily',proj:'module subject new import',tracker:'tasks steps',timetable:'calendar schedule class exam date',note:'reminder to do',files:'obsidian pdf markdown slides',noema:'ai chat voice',lang:'japanese korean spanish words',read:'bible news',mrt:'bus train map route','anime-play':'guess',chess:'board',tcg:'pokemon cards battle',puzzles:'sudoku mines blocks tetris',jutsu:'camera filter face fog',booth:'camera picture photo',ksing:'karaoke song sing rhythm music',guitar:'chords tuner','anime-list':'anime manga tracker',courts:'badminton activesg sport hall book court',settings:'theme colour dark ai backup',friends:'chat',help:'guide feedback new','ice-breaker':'group questions party friends class',story:'make comic manga write novel character lm studio book'};
+const ALL_WORDS={overview:'dashboard next deadline',home:'questions practice revise test exam daily',proj:'module subject new import',tracker:'tasks steps',timetable:'calendar schedule class exam date',note:'reminder to do',files:'obsidian pdf markdown slides',noema:'ai chat voice',lang:'japanese korean spanish words',read:'bible news',mrt:'bus train map route','anime-play':'guess',chess:'board',tcg:'pokemon cards battle',puzzles:'sudoku mines blocks tetris',jutsu:'camera filter face fog',booth:'camera picture photo',ksing:'karaoke song sing rhythm music',guitar:'chords tuner',piano:'keyboard song record',learn:'daily fact random general knowledge','anime-list':'anime manga tracker',courts:'badminton activesg sport hall book court',settings:'theme colour dark ai backup',friends:'chat',help:'guide feedback new','ice-breaker':'group questions party friends class',story:'make comic manga write novel character lm studio book'};
 function allPage(){
   const pages=allPages(),seen=Object.entries(seenRead()).filter(([p,v])=>pages.has(p)&&Array.isArray(v)),now=Date.now(),
     top=[...seen].sort((a,b)=>seenScore(b[1],now)-seenScore(a[1],now)).slice(0,5).map(([p])=>pages.get(p)),
@@ -8204,7 +8238,7 @@ function allPage(){
   if(more)more.onclick=()=>{SEEN_ALL=!SEEN_ALL;allPage();document.getElementById('ap-more')?.focus()};
   if(clear)clear.onclick=()=>showModal('Clear your page history?','<p>Most used and Recent start again. Your pages and work stay.</p>','Clear',()=>{ls.set(SEEN_KEY,{});SEEN_ALL=false;if(VIEW==='all')allPage()});
 }
-const ALL_SHORT={'anime-play':'Anime Quiz',lang:'Languages',mrt:'Map',guitar:'Guitar',tcg:'Cards',leaderboard:'Ranks'};
+const ALL_SHORT={'anime-play':'Anime Quiz',lang:'Languages',mrt:'Map',guitar:'Guitar',learn:'Learn New',tcg:'Cards',leaderboard:'Ranks'};
 /*@file frontend/pages/quiz/question-bank.js*/
 let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
 let RV=null,RVLIST=null;
@@ -8318,7 +8352,7 @@ function aiHeaderBtnHTML(){
   }else{
     const used=pUse(provider).n;
     fill=PROVS[provider]?.local?100:0;
-    status=PROVS[provider]?.local?LMS_OK?'Runs on this device':'Runs on your laptop':`${used} ${used===1?'request':'requests'} used today`;
+    status=PROVS[provider]?.local?lapPal()?'Runs on '+esc(lapWho()):LMS_OK?'Runs on this device':'Runs on your laptop':`${used} ${used===1?'request':'requests'} used today`;
   }
   const tip=`AI settings · ${PROVS[provider]?.name||provider}: ${status}`;
   return `<button class="btn alt ov-hico" data-a="ai-settings" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="ai-today-ring ai-hdr-ring" style="--ai-fill:${fill}%" aria-hidden="true">${ic('sparkle')}</span></button>`;
@@ -8340,7 +8374,7 @@ function aiTodayHTML(inSettings=false){
     status=left?`${left} of ${GMODELS.length} free models available`:'Daily limit reached';
   }else{
     const used=pUse(provider).n;
-    status=PROVS[provider]?.local?LMS_OK?'Runs on this device':'Runs on your laptop':`${used} ${used===1?'request':'requests'} used today`;
+    status=PROVS[provider]?.local?lapPal()?'Runs on '+esc(lapWho()):LMS_OK?'Runs on this device':'Runs on your laptop':`${used} ${used===1?'request':'requests'} used today`;
   }
   return `<section class="zone ai-today ${inSettings?'in-set':'ov-card ai-today-home'}" aria-labelledby="ai-today-title">
     <div class="ai-today-summary">
@@ -8547,7 +8581,7 @@ window.addEventListener('ai-checking',()=>{
   const msg=document.querySelector('#lms-zone .ai-msg');if(msg)msg.textContent='';
 });
 async function lmsWhy(){
-  if(lapOn())return LAP.why||LAP_ASLEEP;
+  if(lapOn())return LAP.why||lapAsleep();
   for(const name of ['loopback-network','local-network-access'])try{if((await navigator.permissions.query({name})).state==='denied')return 'Your browser is blocking this site from LM Studio. Click the icon beside the web address, allow local network access, then try again.'}catch{}
   for(const base of [LMS_URL,'http://127.0.0.1:1234/v1'])try{await fetch(base+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
   return 'No response on port 1234. In LM Studio → Developer, start the server on port 1234, then click Check connection.';
@@ -8667,7 +8701,7 @@ function makeLocalFirst(localOnly=false){
           if(e.request)break; /* the other model would refuse it too, after half a minute of loading */
         }
       }
-    }else w.why=lapOn()?'Your laptop did not answer':'LM Studio is off';
+    }else w.why=lapOn()?lapWhoCap()+' did not answer':'LM Studio is off';
     if(otherId!==id){otherId=id;other=makeAuto(id)}
     const r=await call(other);w.prov=other.prov;w.gemini=other.gemini;w.switched=PROVS[other.prov].name;
     if(o.reviSize&&!how)r.reviModel=w.switched;
@@ -8705,7 +8739,7 @@ function lmStudioSettings(){
       </details>
     </div>
     <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${lmsPicks(P_.models)}</select></label>`:''}${using?'':find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
-    ${using?lapSwitchHTML():''}<p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
+    ${using?lapSwitchHTML()+lapShareHTML():''}<p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
 }
 const lmsIds=j=>[...new Set((j?.data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id)))];
 /* models added in LM Studio show up by themselves: asked again when the chat or the AI settings open */
@@ -8759,25 +8793,32 @@ let WAIT=null;
    They meet in users/{your id}/aiCalls and aiReplies (only you can read those), then talk to each other directly over an
    encrypted link. If the network blocks a direct link, the question and answer pass through your own account and are deleted after. */
 const LAP_HOST='rq-ai-host',LAP_ID='rq-ai-device',LAP_LINK='amlq-ai-link',LAP_SEEN='rq-ai-link-seen',LAP_PATHS=/^\/(?:models|api\/v0\/models|chat\/completions)$/;
-var LAP={state:'',why:'',down:0,relayUntil:0,pc:null,ch:null,opening:null,calls:new Map(),stop:null,used:0,peers:new Set()};
+var LAP={guests:new Set(),pals:null,palsAt:0,shareBad:'',want:'',toldModel:'',state:'',why:'',down:0,relayUntil:0,pc:null,ch:null,opening:null,calls:new Map(),stop:null,used:0,peers:new Set()};
 const lapICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const lapMe=()=>{let id=ls.get(LAP_ID,'');if(!id)ls.set(LAP_ID,id=crypto.randomUUID().slice(0,8));return id};
 const lapUser=()=>SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db?SY.user.uid:'';
-const lapDoc=(name,id)=>SY.fs.doc(SY.db,'users',lapUser(),name,id);
-const lapDrop=(name,id)=>{if(lapUser())SY.fs.deleteDoc(lapDoc(name,id)).catch(()=>{})};
-/* true on a phone or tablet when a laptop on this account shares its AI. Used by provNow, so it must never throw */
-function lapOn(){try{return !LMS_OK&&!!ls.get('amlq-ai-link',null)?.on}catch{return false}}
+/* notes between your own devices sit in your account; notes with a friend sit under the laptop owner's share */
+const lapDoc=(name,id,host='')=>host?SY.fs.doc(SY.db,'aiShares',host,name==='aiCalls'?'calls':'replies',id):SY.fs.doc(SY.db,'users',lapUser(),name,id);
+const lapDrop=(name,id,host='')=>{if(lapUser())SY.fs.deleteDoc(lapDoc(name,id,host)).catch(()=>{})};
+/* the friend's laptop picked on this device (their id, name, laptop and model), or null */
+const LAP_PAL='rq-ai-pal',LAP_SHARE='rq-ai-share',LAP_GUESTS='rq-ai-guests',LAP_DAY=100;
+const lapPal=()=>{const p=ls.get(LAP_PAL,null),me=lapUser();return p?.uid&&(!me||p.me===me)?p:null};
+/* true when another laptop answers: your own (on a phone or tablet), or a friend's. Used by provNow, so it must never throw */
+function lapOn(){try{return !!lapPal()||!LMS_OK&&!!ls.get('amlq-ai-link',null)?.on}catch{return false}}
+const lapHost=()=>lapPal()?.uid||'',lapTo=()=>lapPal()?.id||ls.get(LAP_LINK,null)?.id;
+const lapWho=()=>{const p=lapPal();return p?p.name+'’s laptop':'your laptop'},lapWhoCap=()=>lapWho().replace(/^y/,'Y');
+const lapAsleep=()=>lapPal()?lapWho()+' did not answer. It must be on, with LockInLah open in a tab and LM Studio running.':LAP_ASLEEP;
 const lmsHere=()=>LMS_OK||lapOn();
 const LAP_ASLEEP='Your laptop did not answer. Keep it on, with LockInLah open in a tab and LM Studio running.';
 /* a phone starts using the laptop when the switch is turned on there. After that, your own choice in Settings stays */
 function lapAdopt(){
-  if(LMS_OK)return;const link=ls.get(LAP_LINK,null);
+  if(LMS_OK||lapPal())return;const link=ls.get(LAP_LINK,null);
   if(link?.on&&link.at!==ls.get(LAP_SEEN,0)){ls.set(LAP_SEEN,link.at);ls.set(PROVS.lmstudio.mkey,link.model);ls.set(LMS_USE,true)}
   if(link?.on)PROVS.lmstudio.models=link.models||[link.model];
   if(!link?.on)lapClose();
   setAI();
 }
-function lapClose(){const {pc,ch}=LAP;LAP.pc=LAP.ch=null;try{ch?.close();pc?.close()}catch{}for(const c of LAP.calls.values())c.fail(new TypeError(LAP_ASLEEP));LAP.calls.clear()}
+function lapClose(){const {pc,ch}=LAP;LAP.pc=LAP.ch=null;try{ch?.close();pc?.close()}catch{}for(const c of LAP.calls.values())c.fail(new TypeError(lapAsleep()));LAP.calls.clear()}
 function lapState(state,why=''){if(LAP.state===state&&LAP.why===why)return;LAP.state=state;LAP.why=why;const e=document.getElementById('lap-state');if(e)e.innerHTML=lapStateHTML()}
 
 /* ---------- both sides ---------- */
@@ -8787,30 +8828,65 @@ const lapDesc=pc=>({type:pc.localDescription.type,sdp:pc.localDescription.sdp});
 async function lapPieces(ch,i,text){
   for(let n=0;n<text.length;n+=15000){
     while(ch.bufferedAmount>800000&&ch.readyState==='open')await new Promise(r=>setTimeout(r,40));
-    if(ch.readyState!=='open')throw new TypeError(LAP_ASLEEP);
+    if(ch.readyState!=='open')throw new TypeError(lapAsleep());
     ch.send(JSON.stringify({i,k:'d',d:text.slice(n,n+15000)}));
   }
 }
 
-/* ---------- the laptop: answers calls from your own account ---------- */
-async function lapAskLocal(path,body,signal){
-  if(!LAP_PATHS.test(path))return new Response('{"error":{"message":"Not allowed"}}',{status:403});
-  LAP.used=Date.now();const e=document.getElementById('lap-used');if(e)e.textContent=lapUsedText();
-  try{return await fetch((path.startsWith('/api')?lmsBase().replace(/\/v1$/,''):lmsBase())+path,{signal,cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body}:{})})}
-  catch(e){if(signal.aborted)throw e;return new Response('{"error":{"message":"LM Studio is off on your laptop. Start its server."}}',{status:503,headers:{'content-type':'application/json'}})}
+/* ---------- the laptop: answers calls from your own devices, and from friends you ticked ---------- */
+const lapShared=()=>{const v=ls.get(LAP_SHARE,null);return {on:!!v?.on,allow:Array.isArray(v?.allow)?v.allow:[]}};
+const lapNo=(status,message)=>new Response(JSON.stringify({error:{message}}),{status,headers:{'content-type':'application/json'}});
+const lapToday=()=>{const day=new Date().toLocaleDateString('en-CA'),v=ls.get(LAP_GUESTS,null);return v?.day===day?v:{day,n:{}}};
+/* a friend can only chat with the model you share. No files, no other address, no other model, one answer at a time */
+async function lapAskGuest(uid,path,body,signal){
+  const sh=lapShared();if(!sh.on||!sh.allow.includes(uid))return lapNo(403,'This laptop is not shared with you any more.');
+  if(!LAP_PATHS.test(path))return lapNo(403,'Not allowed');
+  const model=ls.get(PROVS.lmstudio.mkey,'');
+  const here=async p=>{const x=await lapFetchHere(p,'',signal);return x.ok?{list:(await x.json()).data||[]}:{bad:x}};
+  if(path!=='/chat/completions'){
+    const a=await here(path);if(a.bad)return a.bad;
+    const on=a.list.find(m=>m.state==='loaded'&&m.type!=='embeddings'&&!/embed/i.test(m.id));
+    return new Response(JSON.stringify({data:path==='/models'?[{id:model}]:on?[{id:model,type:'llm',state:'loaded',loaded_context_length:on.loaded_context_length}]:[]}),{headers:{'content-type':'application/json'}});
+  }
+  let q;try{q=JSON.parse(body)}catch{return lapNo(400,'The question could not be read.')}
+  if(!Array.isArray(q?.messages)||!q.messages.length)return lapNo(400,'The question could not be read.');
+  const day=lapToday();if((day.n[uid]||0)>=LAP_DAY)return lapNo(429,'You asked '+LAP_DAY+' questions on this laptop today. Try again tomorrow.');
+  if(LAP.guests.size>=3||LAP.guests.has(uid))return lapNo(503,'The laptop is answering someone else. Try again in a moment.');
+  LAP.guests.add(uid);
+  try{
+    const up=await here('/api/v0/models').catch(()=>({})),on=up.list?.find(m=>m.state==='loaded'&&m.type!=='embeddings'&&!/embed/i.test(m.id));
+    const safe={model:on?.id||model,messages:q.messages,stream:!!q.stream,max_tokens:Math.min(4000,Number(q.max_tokens)||2000)};
+    for(const k of ['temperature','top_p','stop','response_format','stream_options'])if(q[k]!=null)safe[k]=q[k];
+    day.n[uid]=(day.n[uid]||0)+1;ls.set(LAP_GUESTS,day);const e=document.getElementById('lap-n-'+uid);if(e)e.textContent=lapCount(uid);
+    const x=await lapFetchHere(path,JSON.stringify(safe),signal);if(!x.body){LAP.guests.delete(uid);return x}
+    /* free for the next question once the whole answer is out */
+    const read=x.body.getReader(),free=()=>LAP.guests.delete(uid);
+    signal.addEventListener('abort',free,{once:true});
+    return new Response(new ReadableStream({async pull(c){try{const {done,value}=await read.read();if(done){free();c.close()}else c.enqueue(value)}catch(err){free();c.error(err)}},cancel(){free();read.cancel().catch(()=>{})}}),{status:x.status,headers:{'content-type':x.headers.get('content-type')||''}});
+  }catch(e){LAP.guests.delete(uid);throw e}
 }
-function lapServe(ch){
+async function lapAskLocal(path,body,signal,guest=''){
+  if(guest)return lapAskGuest(guest,path,body,signal);
+  if(!LAP_PATHS.test(path))return lapNo(403,'Not allowed');
+  LAP.used=Date.now();const e=document.getElementById('lap-used');if(e)e.textContent=lapUsedText();
+  return lapFetchHere(path,body,signal);
+}
+async function lapFetchHere(path,body,signal){
+  try{return await fetch((path.startsWith('/api')?lmsBase().replace(/\/v1$/,''):lmsBase())+path,{signal,cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body}:{})})}
+  catch(e){if(signal.aborted)throw e;return lapNo(503,'LM Studio is off on that laptop. Its server must be started.')}
+}
+function lapServe(ch,guest=''){
   const jobs=new Map();
   ch.onclose=()=>{for(const j of jobs.values())j.stop.abort();jobs.clear()};
   ch.onmessage=async e=>{
     let m;try{m=JSON.parse(e.data)}catch{return}
     if(m.k==='q'){jobs.set(m.i,{path:String(m.path),body:'',stop:new AbortController()});return}
     const j=jobs.get(m.i);if(!j)return;
-    if(m.k==='d'){j.body+=m.d;if(j.body.length>4e7){j.stop.abort();jobs.delete(m.i)}return}
+    if(m.k==='d'){j.body+=m.d;if(j.body.length>(guest?12e6:4e7)){j.stop.abort();jobs.delete(m.i)}return}
     if(m.k==='x'){j.stop.abort();jobs.delete(m.i);return}
     if(m.k!=='go')return;
     try{
-      const r=await lapAskLocal(j.path,j.body,j.stop.signal);
+      const r=await lapAskLocal(j.path,j.body,j.stop.signal,guest);
       ch.send(JSON.stringify({i:m.i,k:'r',s:r.status,t:r.headers.get('content-type')||''}));
       const read=r.body.getReader(),dec=new TextDecoder();
       for(;;){const {done,value}=await read.read();const text=done?dec.decode():dec.decode(value,{stream:true});if(text)await lapPieces(ch,m.i,text);if(done)break}
@@ -8819,51 +8895,65 @@ function lapServe(ch){
     jobs.delete(m.i);
   };
 }
-async function lapAnswer(id,call){
-  const pc=new RTCPeerConnection(lapICE);LAP.peers.add(pc);
+async function lapAnswer(id,call,guest=''){
+  const pc=new RTCPeerConnection(lapICE),mine=guest?lapUser():'';pc.guest=guest;LAP.peers.add(pc);
   const end=()=>{LAP.peers.delete(pc);pc.close()},late=setTimeout(end,25000);
-  pc.ondatachannel=e=>{clearTimeout(late);lapServe(e.channel)};
+  pc.ondatachannel=e=>{clearTimeout(late);lapServe(e.channel,guest)};
   pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))end()};
   try{
     await pc.setRemoteDescription(call.offer);await pc.setLocalDescription(await pc.createAnswer());await lapGathered(pc);
-    await SY.fs.setDoc(lapDoc('aiReplies',id),{answer:lapDesc(pc),at:Date.now()});
+    await SY.fs.setDoc(lapDoc('aiReplies',id,mine),{answer:lapDesc(pc),at:Date.now(),...(guest?{to:guest}:{})});
   }catch{clearTimeout(late);end()}
 }
 /* the network blocks a direct link: write the answer to your own account as it grows, about once a second */
-async function lapRelay(id,call){
-  const ref=lapDoc('aiReplies',id),stop=new AbortController(),put=x=>SY.fs.setDoc(ref,{...x,at:Date.now()});
-  const gone=SY.fs.onSnapshot(lapDoc('aiCalls',id),s=>{if(!s.exists())stop.abort()},()=>{});
+async function lapRelay(id,call,guest=''){
+  const mine=guest?lapUser():'',ref=lapDoc('aiReplies',id,mine),stop=new AbortController(),put=x=>SY.fs.setDoc(ref,{...x,at:Date.now(),...(guest?{to:guest}:{})});
+  const gone=SY.fs.onSnapshot(lapDoc('aiCalls',id,mine),s=>{if(!s.exists())stop.abort()},()=>{});
   try{
     await put({seen:true});
-    const r=await lapAskLocal(call.path,call.body,stop.signal),type=r.headers.get('content-type')||'';
+    const r=await lapAskLocal(call.path,call.body,stop.signal,guest),type=r.headers.get('content-type')||'';
     if(!/event-stream/.test(type)||!r.ok){await put({s:r.status,t:type,body:(await r.text()).slice(0,900000),done:true});return}
     let shown='',busy=null,last=0;
     const j=await lmsStream(r,({text})=>{shown=text;if(!busy&&Date.now()-last>900){last=Date.now();busy=put({s:200,t:type,x:shown}).catch(()=>{}).finally(()=>{busy=null})}});
     await busy;
     await put(j.error?{s:500,t:'application/json',body:JSON.stringify({error:j.error}),done:true}:{s:200,t:type,x:j.choices[0].message.content.slice(0,900000),f:j.choices[0].finish_reason||'stop',done:true});
   }catch{if(!stop.signal.aborted)await put({s:503,t:'application/json',body:'{"error":{"message":"Your laptop could not finish the answer."}}',done:true}).catch(()=>{})}
-  finally{gone();if(stop.signal.aborted)lapDrop('aiReplies',id)}
+  finally{gone();if(stop.signal.aborted)lapDrop('aiReplies',id,mine)}
 }
-/* only one tab answers, and only while the switch is on */
+/* only one tab answers, and only while a switch is on */
 function lapStart(){
-  const uid=lapUser(),want=LMS_OK&&uid&&ls.get(LAP_HOST,false);
-  if(!want||LAP.stop&&LAP.uid!==uid){LAP.stop?.abort();LAP.stop=null}
-  if(!want){LAP.peers.forEach(p=>p.close());LAP.peers.clear();return}
-  if(LAP.stop)return;
-  LAP.uid=uid;const stop=LAP.stop=new AbortController(),me=lapMe();
+  const uid=lapUser(),own=!!ls.get(LAP_HOST,false),pals=lapShared(),share=pals.on&&pals.allow.length>0;
+  const want=LMS_OK&&uid&&!lapPal()&&(own||share)?uid+(own?'+me':'')+(share?'+friends':''):'';
+  if(LAP.stop&&LAP.want!==want){LAP.stop.abort();LAP.stop=null}
+  LAP.peers.forEach(p=>{if(!want||(p.guest?!share||!pals.allow.includes(p.guest):!own)){p.close();LAP.peers.delete(p)}});
+  if(!want||LAP.stop)return;
+  LAP.want=want;const stop=LAP.stop=new AbortController(),me=lapMe();
+  const watch=(from,friends,done)=>SY.fs.onSnapshot(from,s=>{
+    for(const c of s.docChanges()){
+      if(c.type!=='added')continue;const id=c.doc.id,call=c.doc.data(),host=friends?uid:'';
+      if(!(Math.abs(Date.now()-call.at)<=180000)){lapDrop('aiCalls',id,host);lapDrop('aiReplies',id,host);continue}
+      if(call.to!==me)continue;const guest=friends?String(call.from||''):'';
+      if(friends&&!lapShared().allow.includes(guest)){lapDrop('aiCalls',id,host);continue}
+      if(call.offer)void lapAnswer(id,call,guest);else if(call.path)void lapRelay(id,call,guest);
+    }
+  },done);
   const listen=()=>new Promise(done=>{
     if(stop.signal.aborted)return done();
-    const off=SY.fs.onSnapshot(SY.fs.collection(SY.db,'users',uid,'aiCalls'),s=>{
-      for(const c of s.docChanges()){
-        if(c.type!=='added')continue;const id=c.doc.id,call=c.doc.data();
-        if(Math.abs(Date.now()-call.at)>180000){lapDrop('aiCalls',id);lapDrop('aiReplies',id);continue}
-        if(call.to!==me)continue;
-        if(call.offer)void lapAnswer(id,call);else if(call.path)void lapRelay(id,call);
-      }
-    },()=>{off();LAP.stop===stop&&(LAP.stop=null);done()});
-    stop.signal.addEventListener('abort',()=>{off();done()},{once:true});
+    const offs=[],end=()=>{offs.forEach(f=>f());LAP.stop===stop&&(LAP.stop=null);done()};
+    if(own)offs.push(watch(SY.fs.collection(SY.db,'users',uid,'aiCalls'),false,end));
+    if(share)offs.push(watch(SY.fs.collection(SY.db,'aiShares',uid,'calls'),true,end));
+    stop.signal.addEventListener('abort',()=>{offs.forEach(f=>f());done()},{once:true});
   });
   if(navigator.locks)navigator.locks.request('lil-ai-host',{signal:stop.signal},listen).catch(()=>{});else listen();
+}
+/* Share with friends: who may ask this laptop. The rules and this laptop both check the list */
+async function lapSharePals(on,allow){
+  const uid=lapUser();if(!uid)return;const model=ls.get(PROVS.lmstudio.mkey,'');LAP.shareBad='';
+  const next={on:!!on,allow:[...new Set(allow)].slice(0,20),model},before=ls.get(LAP_SHARE,null);
+  ls.set(LAP_SHARE,next);lapStart();
+  try{await SY.fs.setDoc(SY.fs.doc(SY.db,'aiShares',uid),{on:next.on,allow:next.on?next.allow:[],id:lapMe(),model:String(model).slice(0,120),name:String(myNick()).slice(0,24),at:Date.now()})}
+  catch(e){ls.set(LAP_SHARE,before||{on:false,allow:[]});lapStart();LAP.shareBad=e?.code==='permission-denied'?'Sharing is not allowed for this account.':'Not saved. Check your internet and try again.'}
+  if(VIEW==='settings')settings();
 }
 /* the switch in Settings, on the laptop */
 function lapShare(on){
@@ -8872,27 +8962,35 @@ function lapShare(on){
   lapStart();
 }
 /* another model was picked on the laptop: tell the phone */
-function lapTell(){const link=ls.get(LAP_LINK,null),model=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&ls.get(LAP_HOST,false)&&link?.on&&link.id===lapMe()&&(link.model!==model||String(link.models)!==String(PROVS.lmstudio.models))&&model)lapShare(true)}
+function lapTell(){const sh=lapShared(),now=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&!lapPal()&&sh.on&&now&&ls.get(LAP_SHARE,null)?.model!==now&&LAP.toldModel!==now&&lapUser()){LAP.toldModel=now;void lapSharePals(true,sh.allow)}const link=ls.get(LAP_LINK,null),model=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&ls.get(LAP_HOST,false)&&link?.on&&link.id===lapMe()&&(link.model!==model||String(link.models)!==String(PROVS.lmstudio.models))&&model)lapShare(true)}
 
 /* ---------- the phone: asks ---------- */
 function lapReply(id,ms){ // the laptop's note for one call, or null when none came in time
   return new Promise(done=>{
     const end=v=>{clearTimeout(t);off?.();done(v)},t=setTimeout(()=>end(null),ms);
-    const off=SY.fs.onSnapshot(lapDoc('aiReplies',id),s=>{if(s.exists())end(s.data())},()=>end(null));
+    const off=SY.fs.onSnapshot(lapDoc('aiReplies',id,lapHost()),s=>{if(s.exists())end(s.data())},()=>end(null));
   });
 }
+/* a friend can change model, laptop or mind: look at their share again every five minutes */
+async function lapPalFresh(){
+  const p=lapPal();if(!p||Date.now()-(LAP.palAt||0)<300000)return;
+  let d=null;try{d=(await SY.fs.getDoc(SY.fs.doc(SY.db,'aiShares',p.uid))).data()}catch(e){if(e?.code!=='permission-denied')throw new TypeError(lapAsleep())}
+  if(!d?.on||!d.allow?.includes(lapUser())){LAP.down=Date.now()+20000;lapState('off',p.name+' is not sharing their AI with you right now.');throw new TypeError(p.name+' is not sharing their AI with you right now.')}
+  LAP.palAt=Date.now();ls.set(LAP_PAL,{...p,id:d.id,model:d.model});ls.set(PROVS.lmstudio.mkey,d.model);PROVS.lmstudio.models=[d.model];
+}
 async function lapOpen(){
-  const link=ls.get(LAP_LINK,null),id=crypto.randomUUID(),pc=new RTCPeerConnection(lapICE),ch=pc.createDataChannel('ai');
+  await lapPalFresh();
+  const host=lapHost(),id=crypto.randomUUID(),pc=new RTCPeerConnection(lapICE),ch=pc.createDataChannel('ai');
   const opened=new Promise(done=>{ch.onopen=()=>done(true);pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='failed')done(false)})});
   try{
     await pc.setLocalDescription(await pc.createOffer());await lapGathered(pc);
-    await SY.fs.setDoc(lapDoc('aiCalls',id),{to:link.id,offer:lapDesc(pc),at:Date.now()});
+    await SY.fs.setDoc(lapDoc('aiCalls',id,host),{to:lapTo(),offer:lapDesc(pc),at:Date.now(),...(host?{from:lapUser()}:{})});
     const reply=await lapReply(id,9000);
-    if(!reply){LAP.down=Date.now()+20000;lapState('off',LAP_ASLEEP);throw new TypeError(LAP_ASLEEP)}
+    if(!reply){LAP.down=Date.now()+20000;lapState('off',lapAsleep());throw new TypeError(lapAsleep())}
     await pc.setRemoteDescription(reply.answer);
     if(!await Promise.race([opened,new Promise(r=>setTimeout(()=>r(false),7000))])){pc.close();LAP.relayUntil=Date.now()+600000;lapState('relay');return null}
-  }catch(e){pc.close();throw e}
-  finally{lapDrop('aiCalls',id);lapDrop('aiReplies',id)}
+  }catch(e){pc.close();if(e?.code==='permission-denied'){LAP.down=Date.now()+20000;LAP.palAt=0;const t=lapHost()?lapPal().name+' is not sharing their AI with you right now.':lapAsleep();lapState('off',t);throw new TypeError(t)}throw e}
+  finally{lapDrop('aiCalls',id,host);lapDrop('aiReplies',id,host)}
   LAP.pc=pc;LAP.ch=ch;lapState('on');
   ch.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}LAP.calls.get(m.i)?.take(m)};
   const lost=()=>{if(LAP.ch===ch){lapState('');lapClose()}};
@@ -8902,9 +9000,9 @@ async function lapOpen(){
 const lapChannel=()=>LAP.ch?.readyState==='open'?Promise.resolve(LAP.ch):LAP.opening||=lapOpen().finally(()=>{LAP.opening=null});
 /* works like fetch(), but the laptop does the asking */
 async function lapFetch(path,{body='',signal}={}){
-  if(!lapUser())throw new TypeError('Sign in to use your laptop’s AI here.');
-  if(!navigator.onLine)throw new TypeError('This phone is offline.');
-  if(LAP.down>Date.now())throw new TypeError(LAP_ASLEEP);
+  if(!lapUser())throw new TypeError('Sign in to use '+lapWho()+' here.');
+  if(!navigator.onLine)throw new TypeError('This device is offline.');
+  if(LAP.down>Date.now())throw new TypeError(LAP.why||lapAsleep());
   signal?.throwIfAborted();
   const cut=signal&&new Promise((_,no)=>signal.addEventListener('abort',()=>no(signal.reason),{once:true}));cut?.catch(()=>{});
   const wait=p=>cut?Promise.race([p,cut]):p;
@@ -8919,33 +9017,33 @@ async function lapOverLink(ch,path,body,signal,wait){
   const fail=e=>{no(e);try{feed.error(e)}catch{}};
   LAP.calls.set(i,{fail,take(m){
     if(m.k==='r')head(m);else if(m.k==='d')feed.enqueue(enc.encode(m.d));
-    else if(m.k==='e'){end();feed.close()}else if(m.k==='f'){end();fail(new TypeError('Your laptop could not finish the answer.'))}
+    else if(m.k==='e'){end();feed.close()}else if(m.k==='f'){end();fail(new TypeError(lapWhoCap()+' could not finish the answer.'))}
   }});
   signal?.addEventListener('abort',()=>{if(LAP.calls.has(i)){end('x');fail(signal.reason)}},{once:true});
   try{ch.send(JSON.stringify({i,k:'q',path}));if(body)await lapPieces(ch,i,body);ch.send(JSON.stringify({i,k:'go'}))}
-  catch(e){end();throw new TypeError(LAP_ASLEEP)}
+  catch(e){end();throw new TypeError(lapAsleep())}
   const m=await wait(first);
   return new Response(stream,{status:m.s,headers:{'content-type':m.t}});
 }
 async function lapOverAccount(path,body,signal,wait){
-  if(body.length>900000)throw new TypeError('This picture is too big for this network. Use the same Wi-Fi as your laptop.');
-  const id=crypto.randomUUID(),link=ls.get(LAP_LINK,null),enc=new TextEncoder();let feed,head,no,sent='',off=null;
+  if(body.length>900000)throw new TypeError('This picture is too big for this network. Use the same Wi-Fi as '+lapWho()+'.');
+  await lapPalFresh();const id=crypto.randomUUID(),host=lapHost(),enc=new TextEncoder();let feed,head,no,sent='',off=null;
   const stream=new ReadableStream({start(c){feed=c},cancel(){end()}}),first=new Promise((a,b)=>{head=a;no=b});first.catch(()=>{});
-  const end=()=>{if(!off)return;off();off=null;clearTimeout(quiet);lapDrop('aiCalls',id);lapDrop('aiReplies',id)};
+  const end=()=>{if(!off)return;off();off=null;clearTimeout(quiet);lapDrop('aiCalls',id,host);lapDrop('aiReplies',id,host)};
   const fail=e=>{end();no(e);try{feed.error(e)}catch{}};
-  let quiet=setTimeout(()=>{LAP.down=Date.now()+20000;lapState('off',LAP_ASLEEP);fail(new TypeError(LAP_ASLEEP))},9000);
-  off=SY.fs.onSnapshot(lapDoc('aiReplies',id),s=>{
+  let quiet=setTimeout(()=>{LAP.down=Date.now()+20000;lapState('off',lapAsleep());fail(new TypeError(lapAsleep()))},9000);
+  off=SY.fs.onSnapshot(lapDoc('aiReplies',id,host),s=>{
     if(!s.exists())return;const m=s.data();clearTimeout(quiet);lapState('relay');
     if(m.s)head(m);
     if(m.x!=null&&m.x.startsWith(sent)&&m.x.length>sent.length){feed.enqueue(enc.encode('data: '+JSON.stringify({choices:[{delta:{content:m.x.slice(sent.length)}}]})+'\n\n'));sent=m.x}
     if(m.done){if(m.body)feed.enqueue(enc.encode(m.body));else feed.enqueue(enc.encode('data: '+JSON.stringify({choices:[{delta:{},finish_reason:m.f}]})+'\n\n'));end();feed.close()}
-  },()=>fail(new TypeError(LAP_ASLEEP)));
+  },()=>fail(new TypeError(lapAsleep())));
   signal?.addEventListener('abort',()=>{if(off)fail(signal.reason)},{once:true});
-  try{await SY.fs.setDoc(lapDoc('aiCalls',id),{to:link.id,path,body,at:Date.now()})}catch{const e=new TypeError(LAP_ASLEEP);fail(e);throw e}
+  try{await SY.fs.setDoc(lapDoc('aiCalls',id,host),{to:lapTo(),path,body,at:Date.now(),...(host?{from:lapUser()}:{})})}catch{const e=new TypeError(lapAsleep());fail(e);throw e}
   const m=await wait(first);
   return new Response(stream,{status:m.s,headers:{'content-type':m.t||'application/json'}});
 }
-if(!LMS_OK){const l=ls.get(LAP_LINK,null);if(l?.on)PROVS.lmstudio.models=l.models||[l.model]}
+{const p=ls.get(LAP_PAL,null),l=ls.get(LAP_LINK,null);if(p?.uid)PROVS.lmstudio.models=[p.model];else if(!LMS_OK&&l?.on)PROVS.lmstudio.models=l.models||[l.model]}
 /* every call to LM Studio goes through here */
 const lmsFetch=(path,o)=>lapOn()?lapFetch(path,o):fetch((path.startsWith('/api')?lmsBase().replace(/\/v1$/,''):lmsBase())+path,o);
 window.laptopLink={get on(){return lapOn()},models:signal=>lapFetch('/models',{signal})};
@@ -8954,8 +9052,48 @@ window.laptopLink={get on(){return lapOn()},models:signal=>lapFetch('/models',{s
 const lapUsedText=()=>LAP.used?'Last used by your phone at '+new Date(LAP.used).toLocaleTimeString('en-SG',{hour:'numeric',minute:'2-digit'}):'';
 const lapSwitchHTML=()=>!lapUser()?'<p class="mut lap-row">Sign in with Google to use this AI on your phone too.</p>':
   `<div class="lap-row"><button type="button" class="ai-toggle ${ls.get(LAP_HOST,false)?'on':''}" role="switch" aria-checked="${!!ls.get(LAP_HOST,false)}" data-lap="share" aria-label="Use on my phone"></button><div><b>Use on my phone</b><small>Sign in on your phone with the same Google account. Keep this laptop on with LockInLah open.</small><small id="lap-used">${lapUsedText()}</small></div></div>`;
-const lapStateHTML=()=>`<span class="ais-dot ${LAP.state==='relay'?'on':LAP.state}"></span>${LAP.state==='on'?'Connected to your laptop':LAP.state==='relay'?'Connected through your account':LAP.state==='off'?esc(LAP.why):'Connects when you ask'}`;
+const lapStateHTML=()=>`<span class="ais-dot ${LAP.state==='relay'?'on':LAP.state}"></span>${LAP.state==='on'?'Connected to '+esc(lapWho()):LAP.state==='relay'?'Connected'+(lapPal()?' to '+esc(lapWho()):' through your account'):LAP.state==='off'?esc(LAP.why):'Connects when you ask'}`;
+/* ---------- Share with friends, on the laptop ---------- */
+const lapCount=uid=>{const n=lapToday().n[uid]||0;return n?n+(n===1?' question today':' questions today'):''};
+function lapShareHTML(){
+  if(!lapUser())return '';const sh=lapShared(),rows=FR.rows;
+  if(sh.on&&!rows&&!FR.busy)setTimeout(()=>friendsLoad().then(()=>{if(VIEW==='settings')settings()}));
+  return `<div class="lap-row"><button type="button" class="ai-toggle ${sh.on?'on':''}" role="switch" aria-checked="${sh.on}" data-lap="pals" aria-label="Share with friends"></button><div class="lap-share"><b>Share with friends</b><small>Friends you tick can ask this laptop’s AI while it is on and LockInLah is open. They cannot see your files, chats or notes.</small>
+    ${sh.on?`${!rows?'<small>Loading your friends…</small>':rows.length?`<div class="lap-pals">${rows.map(f=>`<label><input type="checkbox" data-lap-pal="${esc(f.uid)}"${sh.allow.includes(f.uid)?' checked':''}><span>${esc(f.name)}</span><small id="lap-n-${esc(f.uid)}">${lapCount(f.uid)}</small></label>`).join('')}</div>`:'<button type="button" class="chip" data-lap="friends">Add a friend first</button>'}<small>Up to ${LAP_DAY} questions each a day. You connect directly, so you and your friend can see each other’s internet address.</small>`:''}
+    ${LAP.shareBad?`<small class="lap-bad" role="alert">${esc(LAP.shareBad)}</small>`:''}</div></div>`;
+}
+/* ---------- a friend's laptop, on any device ---------- */
+async function lapFindPals(){
+  const me=lapUser();if(!me||Date.now()-LAP.palsAt<60000)return;LAP.palsAt=Date.now();const fs=SY.fs;
+  try{const s=await fs.getDocs(fs.query(fs.collection(SY.db,'aiShares'),fs.where('allow','array-contains',me),fs.limit(10)));
+    const out=new Set(frBlocked().map(x=>x.uid)),was=JSON.stringify(LAP.pals);
+    LAP.pals=s.docs.map(d=>({uid:d.id,...d.data()})).filter(d=>d.on&&d.model&&d.uid!==me&&!out.has(d.uid));
+    if(JSON.stringify(LAP.pals)!==was&&VIEW==='settings')settings();
+  }catch{LAP.pals=LAP.pals||[]}
+}
+function lapPalsHTML(){
+  setTimeout(lapFindPals);const now=lapPal(),list=(LAP.pals||[]).filter(p=>p.uid!==now?.uid);
+  return !list.length?'':`<div class="lap-offers"><b>Shared by friends</b>${list.map(p=>`<div><span><b>${esc(p.name)}’s laptop</b><small>${esc(mName(p.model))}</small></span><button type="button" class="btn" data-lap="pick" data-v="${esc(p.uid)}">Use</button></div>`).join('')}<small>What you ask, and the notes Revi reads for it, go to your friend’s laptop. You connect directly, so you can see each other’s internet address.</small></div>`;
+}
+function lapPick(uid){
+  const p=(LAP.pals||[]).find(x=>x.uid===uid);if(!p)return;const old=lapPal(),K=PROVS.lmstudio;
+  lapClose();LAP.down=LAP.relayUntil=0;LAP.palAt=Date.now();lapState('');
+  ls.set(LAP_PAL,{me:lapUser(),uid,name:String(p.name||'Friend').slice(0,24),id:p.id,model:p.model,prev:old?.prev||{model:ls.get(K.mkey,''),use:!!ls.get(LMS_USE,false),models:K.models}});
+  ls.set(K.mkey,p.model);ls.set(LMS_USE,true);K.models=[p.model];LMS_MSG='';lapStart();setAI();refreshAI();
+}
+function lapLeave(){
+  const prev=ls.get(LAP_PAL,null)?.prev||{},K=PROVS.lmstudio;lapClose();LAP.down=LAP.relayUntil=0;ls.set(LAP_PAL,null);lapState('');
+  ls.set(K.mkey,prev.model||'');ls.set(LMS_USE,!!prev.use);K.models=prev.models||[];LMS_MSG='';lapStart();setAI();refreshAI();
+}
+function lapPalSettings(p){
+  const backup=provChain()[0];
+  return `<div id="lms-zone" class="ai-lms"><p class="mut ai-cost">${esc(p.name)}’s laptop answers, with ${esc(mName(p.model))}.${backup?` When it is off, Revi uses <b>${esc(PROVS[backup].name)}</b>.`:' Save a free Gemini or OpenRouter key too, so Revi still works when it is off.'}</p>
+    <p class="lap-state" id="lap-state" role="status">${lapStateHTML()}</p>
+    <div class="chips"><button type="button" class="chip" data-lap="test">Test</button><button type="button" class="chip" data-lap="leave">Stop using</button></div>
+    <p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
+}
 function lapSettings(){
+  const pal=lapPal();if(pal)return lapPalSettings(pal);
   const using=provNow()==='lmstudio',saved=ls.get(PROVS.lmstudio.mkey,''),list=[...new Set([...PROVS.lmstudio.models,...(saved?[saved]:[])])],backup=provChain()[0];
   return `<div id="lms-zone" class="ai-lms"><p class="mut ai-cost">LM Studio on your laptop. No key and no daily limit.${using?backup?` When the laptop is off, Revi uses <b>${esc(PROVS[backup].name)}</b>.`:' Save a free Gemini or OpenRouter key too, so Revi still works when the laptop is off.':''}</p>
     <p class="lap-state" id="lap-state" role="status">${lapStateHTML()}</p>
@@ -8963,12 +9101,20 @@ function lapSettings(){
     ${using&&list.length>1?`<div class="ai-pick"><label class="field">Model<select id="lms-model" data-lms-now>${lmsPicks(PROVS.lmstudio.models)}</select></label></div>`:''}
     <p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
 }
-const lapHintHTML=()=>LMS_OK||lapOn()?'':'<p class="mut lap-hint">Want LM Studio from your laptop here? On the laptop, open Settings, AI, LM Studio and turn on <b>Use on my phone</b>.</p>';
+const lapHintHTML=()=>lapPalsHTML()+(LMS_OK||lapOn()?'':'<p class="mut lap-hint">Want LM Studio from your laptop here? On the laptop, open Settings, AI, LM Studio and turn on <b>Use on my phone</b>.</p>');
 document.addEventListener('click',async e=>{
   const b=e.target.closest?.('[data-lap]');if(!b)return;const a=b.dataset.lap;
   if(a==='share'){lapShare(!ls.get(LAP_HOST,false));settings()}
   else if(a==='use'){const link=ls.get(LAP_LINK,null);if(!link?.on)return;ls.set(PROVS.lmstudio.mkey,link.model);ls.set(LMS_USE,true);LMS_MSG='';setAI();refreshAI()}
-  else if(a==='test'){LAP.down=0;LAP.relayUntil=0;testLMStudio()}
+  else if(a==='pals'){const sh=lapShared();void lapSharePals(!sh.on,sh.allow);settings()}
+  else if(a==='pick')lapPick(b.dataset.v);
+  else if(a==='leave')lapLeave();
+  else if(a==='friends')openNavPage('friends');
+  else if(a==='test'){LAP.palAt=0;LAP.down=0;LAP.relayUntil=0;testLMStudio()}
+});
+document.addEventListener('change',e=>{
+  const c=e.target.closest?.('[data-lap-pal]');if(!c)return;const uid=c.dataset.lapPal,sh=lapShared();
+  void lapSharePals(true,c.checked?[...sh.allow,uid]:sh.allow.filter(x=>x!==uid));
 });
 /*@file frontend/pages/ai/chat.js*/
 const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
@@ -9479,7 +9625,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ansSave({own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',tcg:'Pocket TCG',jutsu:'Anime Cam',fog:'Anime Cam (Fog Mirror)',booth:'Photo Booth',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',tcg:'Pocket TCG',jutsu:'Anime Cam',fog:'Anime Cam (Fog Mirror)',booth:'Photo Booth',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',piano:'Piano',learn:'Learn Something New',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -16935,7 +17081,9 @@ function funAllCatalog(){
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
     {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
-    {id:'news',a:'nav:news',ic:'list',name:'News',desc:'Singapore news and one new thing to learn',color:'#c9707f',cat:'Tool'},
+    {id:'news',a:'nav:news',ic:'list',name:'News',desc:'The day’s Singapore news, bad news first',color:'#c9707f',cat:'Tool'},
+    {id:'learn',a:'nav:learn',ic:'sparkles',name:'Learn Something New',desc:'One new thing a day, not for school',color:'#e2ad27',cat:'Tool'},
+    {id:'piano',a:'nav:piano',ic:'music',name:'Piano',desc:'Play with your keyboard and learn songs',color:'#8db4e8',cat:'Tool'},
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Find songs and videos that do not play',color:'#38bdf8',cat:'Tool'},
@@ -16963,7 +17111,7 @@ function funDefaultFolders(){
   return [
     {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','lang','analytics','guitar','mrt','courts']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','guitar','piano','mrt','courts']}
   ];
 }
 function funLoadFolders(){
@@ -17032,6 +17180,12 @@ function funLoadFolders(){
     const g=list.find(f=>f.id==='tools')||list[0];
     if(g&&!seen.has('news')){g.items.push('news');seen.add('news')}
     ls.set('amlq-fun-seed-482',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-498',false)){
+    const g=list.find(f=>f.id==='tools')||list[0];
+    if(g)for(const id of ['learn','piano'])if(!seen.has(id)){g.items.push(id);seen.add(id)}
+    ls.set('amlq-fun-seed-498',true);
     funSaveFolders(list);
   }
   if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home
@@ -31996,7 +32150,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=497; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=498; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40812,7 +40966,7 @@ function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSetting
     if(!(window.claude&&window.claude.use)){
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],lms=pv==='lmstudio',key=lms?'':ls.get(P_.key,''),spare=cur==='lmstudio'?provChain()[0]:'';
       const provList=[...(lmsHere()?[['lmstudio',PROVS.lmstudio]]:[]),...Object.entries(PROVS).filter(([k,v])=>!v.hidden)];
-      const providerCard=([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?LMS_OK?'Free · this laptop':'Free · your laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`};
+      const providerCard=([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?LMS_OK?'Free · this laptop':lapPal()?'Free · '+esc(lapWho()):'Free · your laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`};
       const paid=provList.filter(([,v])=>!v.local&&!v.free);
       const primary=provList.filter(([,v])=>v.local||v.free);
       h+=`<div class="gap"></div><section class="zone ai-set"><h3 id="ai-today-title" style="margin:0">AI</h3><p class="ai-sub">${aiTodayLine()}</p>
@@ -43625,7 +43779,7 @@ const CHANGES=[
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
     ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
     'Ideas (owner only): one list with filters. New things from the internet sit beside the picked ones, each with pictures, a video and steps',
-    'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and one new thing to learn. Your place and streak are kept',
+    'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and Learn Something New: one topic a day that is not for school. Your place and streak are kept',
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
     'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
@@ -43736,7 +43890,7 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu and type a question. Revi searches the web, reads the best pages and writes a short answer with small numbers. Tap a number to see the page it comes from.','<b>Links</b> lists every source, <b>Pictures</b> and <b>Videos</b> show more. Type under the answer to ask a follow-up: Revi remembers what you are talking about.','You can just talk to it: a bad day, an opinion, a joke or a riddle. Ask “will it rain tomorrow”, “100 usd to sgd”, “how do I get to Orchard from Bishan”, “who is the CEO of Apple” or “solve 2x + 5 = 17” and it answers at once, without an AI.','Revi picks where to look by itself: the web, or your notes when you ask about your notes or a file. <b>Deep</b> looks in more places and writes a longer answer, so it takes longer.','The paper clip takes a picture, a file or a whole <b>Folder</b>. It says how big the folder is and what fits.','The ring at the top is <b>Revi’s memory</b>: how much of a long chat fits, the facts it knows about you, and every chat you kept. Say "remember that my exam is on Friday" to add a fact.','<b>Library</b> keeps your questions on all your devices. Delete one with its bin, or set how long they stay in Settings → AI → Chat history.','Without an AI you still get the best links and what they say. With one, Revi writes the answer. Always check important facts by opening the source.','Press <b>Voice</b> for the talking page: press the microphone and speak, and it answers on screen and out loud. It also reads out your day, and draws pictures. The magnifier there brings you back.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Chats stay where they are after a refresh. <b>Private chat</b> (Voice → Settings) stays on this device and is never sent to your account.','Using LM Studio on a laptop? Turn on <b>Use on my phone</b> in Settings → AI → LM Studio. The phone must be signed in to the same Google account, and the laptop must be on with this site open.','It uses the AI you chose in Settings → AI.']],
-  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* What people see on Help: a name, where to go, and a short silent clip with made-up data. No other text.
@@ -43760,6 +43914,7 @@ const HELP_CARDS=[
   ['lang','Languages','Study → Languages → press the round lesson','Language Learning',1,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
   ['daily','Daily Read','Study → Daily Read → Bible → tap a verse','Daily Read',1,'study'],
+  ['learn','Learn Something New','Study → Something New. One new topic each day','Learn Something New',1,'study'],
   ['news','News','Study → News','News',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
@@ -43779,6 +43934,7 @@ const HELP_CARDS=[
   ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
+  ['piano','Piano','Cool stuff → Piano → pick a song → Learn it','Piano',1,'anime'],
   ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
   ['ent','Entertainment','Home → Entertainment','Entertainment',2,'media'],
   ['watch','Anime Watch','Entertainment → Anime → search → press a picture','Anime Watch',0,'media'],
@@ -43827,6 +43983,13 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:498,d:'2026-12-26',items:[
+    ['new','users','Share your laptop’s AI with friends','Tick the friends who may use it. Their questions go to your laptop, and you can stop any time','Settings → AI → LM Studio → Share with friends','Settings — AI','ai'],
+    ['new','music','Piano','Play with your keyboard, learn 12 songs note by note, or record your own','Cool stuff → Piano','Piano','piano'],
+    ['new','sparkles','Learn Something New','A new topic every day that is not for school, with one quick question','Study → Learn Something New','Learn Something New','learn'],
+    ['better','list','What’s new is one list','Changes are grouped by topic, and the number shows the update they came with','Help → What’s new','',''],
+    ['better','home','Analytics on Home','It has its own card beside the other parts','Home','Home','home']
+  ]},
   {n:497,d:'2026-12-26',items:[
     ['new','map','Ask Revi the way','“How do I get from Ang Mo Kio to Changi Airport” gives the MRT and bus steps','Revi','Revi','ask']
   ]},
@@ -43898,16 +44061,21 @@ const WHATS_NEW=[
 ];
 const NEW_KIND={new:'New',better:'Better',fixed:'Fixed'};
 const newSeen=()=>Number(ls.get('amlq-new-seen',WHATS_NEW[0].n-1))||0;
-let NEW_FROM=null,NEW_ALL=false;
+let NEW_FROM=null;
 /* pages that are switched off are left out */
 const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_NEW.map(u=>({...u,items:u.items.filter(x=>!x[5]||on.has(x[5]))})).filter(u=>u.items.length)};
 function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
+/* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
+const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Daily Read','News','Language Learning','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
+let NEW_OPEN=new Set();
 function helpNews(){
-  const all=helpNewList(),fresh=all.filter(u=>u.n>NEW_FROM),n=fresh.reduce((t,u)=>t+u.items.length,0),show=NEW_ALL?all:all.slice(0,Math.max(4,fresh.length));
-  const row=([k,i,name,what,where,page,clip])=>`<details class="help-row hn-row" name="help-row"><summary><i class="hn-ic ${k}" aria-hidden="true">${ic(i)}</i><span class="hn-t"><em class="${k}">${NEW_KIND[k]}</em><b>${esc(name)}</b><span>${esc(what)}</span></span></summary><div class="hn-more">${where?helpWhere(where,page):''}${clip?helpClip(clip,name):''}</div></details>`;
-  return `<p class="hn-sum">${n?`<b>${n} ${n===1?'thing is':'things are'} new</b> since you last looked. Press one to see it.`:'You have seen all of these. The newest is at the top.'}</p>
-  ${show.map(u=>`<section class="hn-up${u.n>NEW_FROM?' fresh':''}"><h3>${newDay(u.d)}<span>Update ${u.n}</span>${u.n>NEW_FROM?'<em>New for you</em>':''}</h3><div class="help-rows">${u.items.map(row).join('')}</div></section>`).join('')}
-  ${show.length<all.length?'<button type="button" class="btn alt" data-help-older>Show older updates</button>':''}`;
+  const all=helpNewList().flatMap(u=>u.items.map(x=>({x,n:u.n,d:u.d,fresh:u.n>NEW_FROM}))),n=all.filter(r=>r.fresh).length;
+  const row=({x:[k,,name,what,where,page,clip],n,d,fresh})=>`<details class="help-row hn-row${fresh?' fresh':''}" name="help-row"><summary><span class="hn-v" title="Update ${n}, ${newDay(d)}"><b aria-label="Update ${n}">${n}</b><small>${newDay(d)}</small></span><span class="hn-t"><b>${esc(name)}</b><span>${esc(what)}</span></span><em class="${k}">${NEW_KIND[k]}</em></summary><div class="hn-more">${where?helpWhere(where,page):''}${clip?helpClip(clip,name):''}</div></details>`;
+  return `<p class="hn-sum">${n?`<b>${n} ${n===1?'thing is':'things are'} new</b> since you last looked, with a yellow number.`:'You have seen all of these.'} The number is the update it came with. You have update ${WHATS_NEW[0].n}.</p>
+  ${NEW_TOPIC.map(([k,name,i])=>{const l=all.filter(r=>newTopic(r.x)===k);if(!l.length)return '';const max=NEW_OPEN.has(k)?l.length:Math.max(4,l.filter(r=>r.fresh).length),more=l.length-max;
+    return `<section class="hn-up" data-topic="${k}"><h3>${ic(i)}${name}<span>${l.length} ${l.length===1?'change':'changes'}</span></h3><div class="hn-list">${l.slice(0,max).map(row).join('')}</div>${more>0?`<button type="button" class="hn-all" data-help-older="${k}">Show ${more} more</button>`:''}</section>`}).join('')}`;
 }
 let HELP_GROUP='all';
 function helpRows(){
@@ -43938,7 +44106,7 @@ function helpPage(tab){
   app.querySelectorAll('[data-help-go]').forEach(b=>b.addEventListener('click',()=>{cmdCatalog().find(x=>x.t===b.dataset.helpGo)?.go();window.scrollTo(0,0)}));
   /* opening one row closes the last one: keep the new row in view */
   app.querySelectorAll('.help-row').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;const r=d.getBoundingClientRect(),end=innerHeight-(innerWidth<760?90:20);if(r.top<70||r.bottom>end)window.scrollBy({top:r.height>end-80||r.top<70?r.top-80:r.bottom-end,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}));
-  app.querySelector('[data-help-older]')?.addEventListener('click',()=>{NEW_ALL=true;const y=scrollY,k=app.querySelectorAll('.hn-up').length;helpPage();scrollTo(0,y);app.querySelectorAll('.hn-up')[k]?.querySelector('summary')?.focus({preventScroll:true})});
+  app.querySelectorAll('[data-help-older]').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.helpOlder,y=scrollY,k=b.parentElement.querySelectorAll('.hn-row').length;NEW_OPEN.add(t);helpPage();scrollTo(0,y);app.querySelectorAll(`[data-topic=${t}] .hn-row`)[k]?.querySelector('summary')?.focus({preventScroll:true})}));
   const hq=document.getElementById('help-q'),hg=document.getElementById('help-group');
   if(hq){
     const show=()=>{
@@ -44197,8 +44365,10 @@ function lazyPage(file,ver,mount){
   s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',4,'dailyReadMount')};
-window.newsPage=()=>{VIEW='news';lazyPage('daily-read',4,'dailyNewsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',5,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',5,'dailyNewsMount')};
+window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
+window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
@@ -44215,7 +44385,7 @@ const trackMedia=(kind,item,num)=>loadListCode().then(()=>window.mediaTrack(kind
 function openMyList(kind,link){window.MEDIA_KIND=kind;window.MEDIA_LINK=!!link;openNavPage('anime-list')}
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
-for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER}))
+for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER,APP_SHELL_VERSION:()=>APP_SHELL_VERSION}))
   Object.defineProperty(window,name,{configurable:true,get(){try{return read()}catch{return undefined}}}); // undefined until that part of the page has loaded
 /* what frontend/js/admin-permissions.js needs to know about the open page */
 /* what frontend/js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
@@ -44265,7 +44435,7 @@ window.aiBridge={
   },offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   prepareImage:chImg,format:md,clean:esc,coinTest:()=>[-50,'abc',Infinity,NaN].every(n=>coinAmount(n)===0),
   /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
-  askLocal:(messages,o)=>makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o}),
+  askLocal:(messages,o)=>{if(lapPal())throw {detail:'Private things such as email are only read by the AI on your own laptop, not on a friend’s.'};return makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o})},
   ask:(messages,o)=>{
     // Full-screen image attachments stay on this device, even on connection failure.
     if(o?.media?.length&&provNow()!=='lmstudio')throw {detail:'Select LM Studio to read this image.'};
@@ -44516,10 +44686,12 @@ function cmdCatalog(){
     ...(fabPageAvailable('story')?[{t:'AI Story',k:'write make anime comic manga story novel character lm studio comfyui ai book',cat:'Game',ic:'book',v:'story'}]:[]),
     {t:'Court Finder',k:'badminton court activesg book booking hall sport tennis basketball pickleball squash volleyball table tennis',cat:'Tool',ic:'map',v:'courts'},
     {t:'Daily Read',k:'bible verse devotion 5 minutes reading plan',cat:'Tool',ic:'book',v:'read'},
-    {t:'News',k:'singapore news bad news headlines today learn something wikipedia fact',cat:'Tool',ic:'list',v:'news'},
+    {t:'News',k:'singapore news bad news headlines today',cat:'Tool',ic:'list',v:'news'},
     {t:'My List (anime and manga)',k:'my anime list manga tracker kitsu myanimelist mal anilist watching reading chapters episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
     {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
+    {t:'Piano',k:'keyboard keys play song learn record music notes',cat:'Tool',ic:'music',v:'piano'},
+    {t:'Learn Something New',k:'daily fact topic general knowledge random did you know',cat:'Tool',ic:'sparkles',v:'learn'},
     {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
     {t:'Analytics',k:'scan ideas videos music storage songs safety hacker health errors demos',cat:'Tool',ic:'search',v:'analytics'},
     ...(canMediaAdmin()?[
@@ -44699,7 +44871,7 @@ function updateNavigation(){
   if(adminButton)adminButton.hidden=!navIsAdmin();
   else if(!areasOn()&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','ice-breaker','read','news','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','ice-breaker','read','news','learn','piano','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz'];
@@ -44725,7 +44897,7 @@ function updateNavigation(){
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','ice-breaker','read','news','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','ice-breaker','read','news','learn','piano','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   if(areasOn()&&!hasNav(active)){const a=areaOf(currentTrailKey());if(a)active=a==='study'&&mobileNav.matches?'study':AREA_HOME[a]}
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
@@ -44746,7 +44918,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['news','News','list'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['news','News','list'],['learn','Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -45267,6 +45439,8 @@ function openNavPage(page){
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
   else if(page==='read')dailyReadPage();
   else if(page==='news')newsPage();
+  else if(page==='piano')pianoPage();
+  else if(page==='learn')learnPage();
   else if(page==='dance')dancePage();
   else if(page==='courts')courtsPage();
   else if(page==='ice-breaker')iceBreakerPage();
@@ -47218,7 +47392,7 @@ function adminRetentionPanel(){
 }
 /* Every page of the site, read from the router and the page picker, so a new page shows up here by itself. */
 const PAGE_GROUPS={Study:['overview','proj','home','daily-quiz','tracker','timetable','note','files','analytics','lang'],Fun:['fun','games','entertainment','manga','anime-watch','watch-folder'],
-  Games:['anime-play','chess','chess4d','tcg','puzzles','karaoke','rhythm'],Tools:['guitar','mrt'],Account:['profile','settings','friends','leaderboard','help']};
+  Games:['anime-play','chess','chess4d','tcg','puzzles','karaoke','rhythm'],Tools:['guitar','piano','learn','mrt'],Account:['profile','settings','friends','leaderboard','help']};
 const PAGE_EXTRA_NAMES={proj:'All Projects','daily-quiz':'Daily Quiz'};
 const PAGE_NOT_PAGES=['signin','music','chess3d','admin']; // sign-in window, music panel, and the 3D view inside Chess
 function sitePages(){
@@ -47690,8 +47864,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'ice-breaker': case 'read': case 'news': case 'anime-list': case 'noema': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage',read:'dailyReadPage',news:'newsPage','anime-list':'animeListPage',noema:'noemaPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'ice-breaker': case 'read': case 'news': case 'learn': case 'piano': case 'anime-list': case 'noema': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage',read:'dailyReadPage',news:'newsPage',learn:'learnPage',piano:'pianoPage','anime-list':'animeListPage',noema:'noemaPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
@@ -50048,7 +50222,8 @@ const ND_PICS=(()=>{
   const paper=sv('#4a3f86','<rect x="74" y="30" width="172" height="140" rx="6" fill="#fff"/><path stroke="#171717" stroke-width="12" stroke-linecap="round" d="M94 54h132"/><rect x="92" y="76" width="60" height="46" rx="4" fill="#e2ad27"/><path stroke="#b9b5cf" stroke-width="7" stroke-linecap="round" d="M168 82h58M168 100h58M168 118h40M94 140h132M94 156h84"/>');
   const animeList=sv('#8a3f52','<g>'+[[34,'#e2ad27'],[86,'#cfe8dc'],[138,'#dd9aa6']].map(([y,c],i)=>`<rect x="58" y="${y-8}" width="36" height="44" rx="4" fill="${c}"/><path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M112 ${y+4}h${[110,86,122][i]}"/><path stroke="#ffffff66" stroke-width="7" stroke-linecap="round" d="M112 ${y+24}h130"/><path stroke="#fff" stroke-width="7" stroke-linecap="round" d="M112 ${y+24}h${[96,130,40][i]}"/>`).join('')+'</g>');
   const toolbox=sv('#256b3a','<g><rect x="78" y="28" width="76" height="66" rx="6" fill="#e2ad27"/><rect x="166" y="28" width="76" height="66" rx="6" fill="#fff"/><rect x="78" y="106" width="76" height="66" rx="6" fill="#fff"/><rect x="166" y="106" width="76" height="66" rx="6" fill="#dd9aa6"/></g><g fill="none" stroke="#171717" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M116 48c-8-5-16-6-24-5v32c8-1 16 0 24 5 8-5 16-6 24-5V43c-8-1-16 0-24 5zM116 48v32"/><path d="m184 48 13-5 14 5 13-5v32l-13 5-14-5-13 5zM197 43v32M211 48v32"/><path d="M96 158v-14M110 158v-32M124 158v-22M138 158v-28"/><path d="m186 158 12-34 12 34M190 147h16M218 132h10M223 128v4c0 12-4 20-10 24"/></g>');
-  return {'nav:fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,'nav:dance':dance,'nav:courts':court,'nav:ice-breaker':talk,'nav:read':read,'nav:news':paper,'nav:anime-list':animeList,'arc-karaoke':sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,analytics:scan};
+  const keys=sv('#2d5fa8','<path fill="#1f4680" d="M0 158h320v42H0z"/><rect x="46" y="48" width="228" height="114" rx="7" fill="#fff"/><path stroke="#c9c4b8" stroke-width="3" d="M84 48v114M122 48v114M160 48v114M198 48v114M236 48v114"/><rect x="123.500" y="96" width="35" height="66" fill="#e2ad27"/><path fill="#171717" d="M73 48h22v68H73zM111 48h22v68h-22zM187 48h22v68h-22zM225 48h22v68h-22z"/>'),fresh=sv('#e2ad27','<path fill="#c99516" d="M0 160h320v40H0z"/><circle cx="160" cy="84" r="48" fill="#fff"/><path fill="#171717" d="M138 134h44v10h-44zM143 149h34v9h-34z"/><path fill="none" stroke="#c9512f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M146 72a14 14 0 1 1 20 13c-5 3-6 6-6 12M160 112v.1"/><path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M84 84H66M254 84h-18M104 32 92 20M216 32l12-12"/>');
+  return {'nav:piano':keys,'nav:learn':fresh,piano:keys,learn:fresh,'nav:fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,'nav:dance':dance,'nav:courts':court,'nav:ice-breaker':talk,'nav:read':read,'nav:news':paper,'nav:anime-list':animeList,'arc-karaoke':sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,analytics:scan};
 })();
 const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[key]]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
 /*@file frontend/pages/new-design/menu.js*/
@@ -50709,7 +50884,7 @@ function rvUse(q,about){RVC.last1=q.id;RVC.q={id:q.id,ord:shuffle(q.o.map((_,i)=
 /* ---------- answers it can give by itself ---------- */
 const RV_DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 /* the pages by name, so "open timetable" works */
-const RV_ALSO={quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',dance:'dance',badminton:'courts',court:'courts',courts:'courts',activesg:'courts','ai story':'story',story:'story',stories:'story','ice breaker':'ice-breaker',icebreaker:'ice-breaker','dance tracker':'dance',bible:'read','bible reading':'read',devotion:'read','daily read':'read','singapore news':'news',headlines:'news','anime list':'anime-list',myanimelist:'anime-list',kitsu:'anime-list',karaoke:'karaoke',games:'fun',vault:'files'};
+const RV_ALSO={'daily fact':'learn','learn something':'learn','something new':'learn',keyboard:'piano',quizzes:'home',calendar:'timetable',schedule:'timetable',classes:'timetable',reminders:'note',notes:'note','to do list':'note',dashboard:'overview',home:'overview',projects:'overview',map:'mrt',bus:'mrt',pokemon:'tcg','daily quiz':'daily-quiz',camera:'jutsu',photobooth:'booth',dance:'dance',badminton:'courts',court:'courts',courts:'courts',activesg:'courts','ai story':'story',story:'story',stories:'story','ice breaker':'ice-breaker',icebreaker:'ice-breaker','dance tracker':'dance',bible:'read','bible reading':'read',devotion:'read','daily read':'read','singapore news':'news',headlines:'news','anime list':'anime-list',myanimelist:'anime-list',kitsu:'anime-list',karaoke:'karaoke',games:'fun',vault:'files'};
 function rvPage(want){
   const w=want.replace(/^(?:the|my) /,'').replace(/ (?:page|tab|screen)$/,''),all=navAddablePages();
   if(RV_ALSO[w])return [RV_ALSO[w],all.find(p=>p[0]===RV_ALSO[w])?.[1]||w];
@@ -51063,6 +51238,7 @@ if(!GATE)enterApp();
       <ul>
         <li><strong>AI features.</strong> When you use an AI feature, the provider that processes your request receives the material it needs. If your selected provider is unavailable or reaches a limit, LockInLah can try another provider you configured. This can include your prompt, relevant study or quiz content, selected note text, and chat context. The provider applies its own privacy policy. Saved AI keys can sync to Firebase if you enable key sync. If you make a backup with keys included, the backup file contains those keys.</li>
         <li><strong>Your laptop’s AI on your phone.</strong> If you turn on <strong>Use on my phone</strong>, your phone asks LM Studio on your laptop over a direct encrypted link. Google and Cloudflare connection servers help the two devices find each other. If a network blocks the direct link, the question and answer pass through your own Firebase account and are deleted after.</li>
+        <li><strong>Sharing your laptop’s AI with friends, only if you turn it on.</strong> The friends you tick can ask LM Studio on your laptop. They cannot see your files, chats or notes. Your name and the model name are shown to them. If you use a friend’s laptop, your questions and the notes Revi reads for them go to that laptop, and LM Studio there may keep a log. The two devices connect directly, so each can see the other’s internet address. If a network blocks that, the question and answer pass through Firebase, where only the two of you can read them, and are deleted after.</li>
         <li><strong>GitHub and GitLab.</strong> If you link a repository to Tracker and request an update, the app contacts that service for repository activity. Tokens you save for this feature are kept in your browser and used to make those requests.</li>
         <li><strong>Media and catalogs.</strong> Features can send search terms or media identifiers to third-party catalog and media services. Embedded YouTube players connect to YouTube. If you connect Spotify, ListenBrainz or the Windows music helper, LockInLah reads available playback information for the Music panel. The Windows helper connects on your device. The Spotify connection stores its tokens in your browser. These services handle their own requests according to their policies.</li>
         <li><strong>Hosting.</strong> GitHub Pages hosts the website. Google provides account sign-in and Firebase storage. These providers can receive ordinary connection information, such as IP addresses and browser details, as part of delivering their services.</li>
@@ -51125,7 +51301,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/tcg-battle.js?v=8" defer></script>
 <script src="./frontend/js/poke-tcg.js?v=34" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=45" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=46" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=20" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
 <script src="./frontend/js/cam-kit.js?v=6" defer></script>
@@ -51151,6 +51327,6 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-answers.js?v=4" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=6" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
-<script src="./frontend/js/site-debug.js?v=9" defer></script>
+<script src="./frontend/js/site-debug.js?v=10" defer></script>
 </body>
 </html>

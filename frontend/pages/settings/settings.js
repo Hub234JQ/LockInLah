@@ -66,7 +66,7 @@ function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSetting
     if(!(window.claude&&window.claude.use)){
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],lms=pv==='lmstudio',key=lms?'':ls.get(P_.key,''),spare=cur==='lmstudio'?provChain()[0]:'';
       const provList=[...(lmsHere()?[['lmstudio',PROVS.lmstudio]]:[]),...Object.entries(PROVS).filter(([k,v])=>!v.hidden)];
-      const providerCard=([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?LMS_OK?'Free · this laptop':'Free · your laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`};
+      const providerCard=([k,v])=>{const has=!!v.key&&!!ls.get(v.key,''),st=cur===k?['use',k==='lmstudio'?'Selected':'In use']:k===spare?['key','Backup']:has?['key','Key saved']:['',v.local?'Not in use':'No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.local?LMS_OK?'Free · this laptop':lapPal()?'Free · '+esc(lapWho()):'Free · your laptop':v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`};
       const paid=provList.filter(([,v])=>!v.local&&!v.free);
       const primary=provList.filter(([,v])=>v.local||v.free);
       h+=`<div class="gap"></div><section class="zone ai-set"><h3 id="ai-today-title" style="margin:0">AI</h3><p class="ai-sub">${aiTodayLine()}</p>

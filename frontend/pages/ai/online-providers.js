@@ -37,7 +37,7 @@ function aiHeaderBtnHTML(){
   }else{
     const used=pUse(provider).n;
     fill=PROVS[provider]?.local?100:0;
-    status=PROVS[provider]?.local?LMS_OK?'Runs on this device':'Runs on your laptop':`${used} ${used===1?'request':'requests'} used today`;
+    status=PROVS[provider]?.local?lapPal()?'Runs on '+esc(lapWho()):LMS_OK?'Runs on this device':'Runs on your laptop':`${used} ${used===1?'request':'requests'} used today`;
   }
   const tip=`AI settings · ${PROVS[provider]?.name||provider}: ${status}`;
   return `<button class="btn alt ov-hico" data-a="ai-settings" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="ai-today-ring ai-hdr-ring" style="--ai-fill:${fill}%" aria-hidden="true">${ic('sparkle')}</span></button>`;
@@ -59,7 +59,7 @@ function aiTodayHTML(inSettings=false){
     status=left?`${left} of ${GMODELS.length} free models available`:'Daily limit reached';
   }else{
     const used=pUse(provider).n;
-    status=PROVS[provider]?.local?LMS_OK?'Runs on this device':'Runs on your laptop':`${used} ${used===1?'request':'requests'} used today`;
+    status=PROVS[provider]?.local?lapPal()?'Runs on '+esc(lapWho()):LMS_OK?'Runs on this device':'Runs on your laptop':`${used} ${used===1?'request':'requests'} used today`;
   }
   return `<section class="zone ai-today ${inSettings?'in-set':'ov-card ai-today-home'}" aria-labelledby="ai-today-title">
     <div class="ai-today-summary">

@@ -20,10 +20,12 @@ function cmdCatalog(){
     ...(fabPageAvailable('story')?[{t:'AI Story',k:'write make anime comic manga story novel character lm studio comfyui ai book',cat:'Game',ic:'book',v:'story'}]:[]),
     {t:'Court Finder',k:'badminton court activesg book booking hall sport tennis basketball pickleball squash volleyball table tennis',cat:'Tool',ic:'map',v:'courts'},
     {t:'Daily Read',k:'bible verse devotion 5 minutes reading plan',cat:'Tool',ic:'book',v:'read'},
-    {t:'News',k:'singapore news bad news headlines today learn something wikipedia fact',cat:'Tool',ic:'list',v:'news'},
+    {t:'News',k:'singapore news bad news headlines today',cat:'Tool',ic:'list',v:'news'},
     {t:'My List (anime and manga)',k:'my anime list manga tracker kitsu myanimelist mal anilist watching reading chapters episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
     {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
+    {t:'Piano',k:'keyboard keys play song learn record music notes',cat:'Tool',ic:'music',v:'piano'},
+    {t:'Learn Something New',k:'daily fact topic general knowledge random did you know',cat:'Tool',ic:'sparkles',v:'learn'},
     {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
     {t:'Analytics',k:'scan ideas videos music storage songs safety hacker health errors demos',cat:'Tool',ic:'search',v:'analytics'},
     ...(canMediaAdmin()?[
@@ -203,7 +205,7 @@ function updateNavigation(){
   if(adminButton)adminButton.hidden=!navIsAdmin();
   else if(!areasOn()&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','ice-breaker','read','news','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','ice-breaker','read','news','learn','piano','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz'];
@@ -229,7 +231,7 @@ function updateNavigation(){
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','ice-breaker','read','news','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','ice-breaker','read','news','learn','piano','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   if(areasOn()&&!hasNav(active)){const a=areaOf(currentTrailKey());if(a)active=a==='study'&&mobileNav.matches?'study':AREA_HOME[a]}
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{

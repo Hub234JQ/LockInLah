@@ -59,7 +59,7 @@ window.addEventListener('ai-checking',()=>{
   const msg=document.querySelector('#lms-zone .ai-msg');if(msg)msg.textContent='';
 });
 async function lmsWhy(){
-  if(lapOn())return LAP.why||LAP_ASLEEP;
+  if(lapOn())return LAP.why||lapAsleep();
   for(const name of ['loopback-network','local-network-access'])try{if((await navigator.permissions.query({name})).state==='denied')return 'Your browser is blocking this site from LM Studio. Click the icon beside the web address, allow local network access, then try again.'}catch{}
   for(const base of [LMS_URL,'http://127.0.0.1:1234/v1'])try{await fetch(base+'/models',{mode:'no-cors',signal:AbortSignal.timeout(4000)});return 'LM Studio is on, but it is blocking this site. In LM Studio open Developer → Server Settings and turn on Enable CORS.'}catch{}
   return 'No response on port 1234. In LM Studio → Developer, start the server on port 1234, then click Check connection.';
@@ -179,7 +179,7 @@ function makeLocalFirst(localOnly=false){
           if(e.request)break; /* the other model would refuse it too, after half a minute of loading */
         }
       }
-    }else w.why=lapOn()?'Your laptop did not answer':'LM Studio is off';
+    }else w.why=lapOn()?lapWhoCap()+' did not answer':'LM Studio is off';
     if(otherId!==id){otherId=id;other=makeAuto(id)}
     const r=await call(other);w.prov=other.prov;w.gemini=other.gemini;w.switched=PROVS[other.prov].name;
     if(o.reviSize&&!how)r.reviModel=w.switched;
@@ -217,7 +217,7 @@ function lmStudioSettings(){
       </details>
     </div>
     <div class="ai-pick">${models.length?`<label class="field">Model<select id="lms-model"${using?' data-lms-now':''}>${lmsPicks(P_.models)}</select></label>`:''}${using?'':find}${models.length&&!using?'<button type="button" class="btn" data-a="lms-use">Use LM Studio</button>':''}</div>
-    ${using?lapSwitchHTML():''}<p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
+    ${using?lapSwitchHTML()+lapShareHTML():''}<p class="mut ai-msg" role="status">${esc(LMS_MSG)}</p></div>`;
 }
 const lmsIds=j=>[...new Set((j?.data||[]).map(m=>m?.id).filter(id=>typeof id==='string'&&id&&!/embed/i.test(id)))];
 /* models added in LM Studio show up by themselves: asked again when the chat or the AI settings open */

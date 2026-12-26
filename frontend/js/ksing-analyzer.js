@@ -1226,7 +1226,7 @@
   let ANA_TAB = 'ksing';
   const ANA = [
     ['Music & videos', [['ksing', 'K Sing', 'Finds songs that do not play or have no lyrics.'], ['rhythm', 'Rhythm', 'Finds rhythm songs that do not play.'], ['video', 'Videos', 'Finds anime and videos that do not play.'], ['sites', 'Anime sites', 'Finds anime sites that work and keeps the good ones.'], ['ggg', 'GGG', 'Finds and saves sites, then checks if they work.']]],
-    ['Ideas & safety', [['ideas', 'Ideas & safety', 'Ideas, safety checks and your own posts.']]],
+    ['Ideas & safety', [['ideas', 'Ideas & safety', '']]],
     ['Storage & health', [['storage', 'Storage', 'Shows what takes up space and helps you clear it.'], ['health', 'Site health', 'Shows errors on the site and how to fix them.']]]
   ];
   const ANA_OWNER = ['health', 'ideas'], anaLast = {};
@@ -1254,7 +1254,7 @@
         </div>
       </header>
       <div class="set-tabs ana-tabs" role="tablist" aria-label="Analytics">${groups.map(([name, list]) => { const on = name === group[0]; return `<button type="button" class="chip${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-ana-group="${esc(name)}">${esc(list.length > 1 ? name : list[0][1])}${list.some(i => i[0] === 'health') ? ` <span class="tab-badge" id="ana-health-badge"${errCnt ? '' : ' style="display:none"'}>${errCnt}</span>` : ''}</button>`; }).join('')}</div>
-      <div class="ana-pick">${group[1].length > 1 ? `<div class="ana-sub" role="group" aria-label="${esc(group[0])}">${group[1].map(([id, name]) => `<button type="button" class="chip${ANA_TAB === id ? ' on' : ''}" aria-pressed="${ANA_TAB === id}" data-ana-tab="${id}">${name}</button>`).join('')}</div>` : ''}<p class="mut">${now[2]}</p></div>
+      <div class="ana-pick">${group[1].length > 1 ? `<div class="ana-sub" role="group" aria-label="${esc(group[0])}">${group[1].map(([id, name]) => `<button type="button" class="chip${ANA_TAB === id ? ' on' : ''}" aria-pressed="${ANA_TAB === id}" data-ana-tab="${id}">${name}</button>`).join('')}</div>` : ''}${now[2] ? `<p class="mut">${now[2]}</p>` : ''}</div>
       <div id="ana-body"></div>
     </div>`;
 
@@ -1286,7 +1286,7 @@
       const own = ANA_TAB, mountName = 'ideasMount', name = 'Ideas & safety';
       // Loaded only when this tab opens, so nobody else downloads it.
       const show = () => { if (ANA_TAB === own && body.isConnected) window[mountName](body); };
-      const need = ['hacker-checks.js?v=3', 'ideas.js?v=7'];
+      const need = ['hacker-checks.js?v=3', 'ideas.js?v=8'];
       if (typeof window[mountName] === 'function') show();
       else {
         body.innerHTML = '<p class="mut">Loading…</p>';

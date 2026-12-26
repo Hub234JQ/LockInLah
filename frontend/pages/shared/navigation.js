@@ -162,8 +162,10 @@ function lazyPage(file,ver,mount){
   s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',4,'dailyReadMount')};
-window.newsPage=()=>{VIEW='news';lazyPage('daily-read',4,'dailyNewsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',5,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',5,'dailyNewsMount')};
+window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
+window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
@@ -180,7 +182,7 @@ const trackMedia=(kind,item,num)=>loadListCode().then(()=>window.mediaTrack(kind
 function openMyList(kind,link){window.MEDIA_KIND=kind;window.MEDIA_LINK=!!link;openNavPage('anime-list')}
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
-for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER}))
+for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER,APP_SHELL_VERSION:()=>APP_SHELL_VERSION}))
   Object.defineProperty(window,name,{configurable:true,get(){try{return read()}catch{return undefined}}}); // undefined until that part of the page has loaded
 /* what frontend/js/admin-permissions.js needs to know about the open page */
 /* what frontend/js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */
@@ -230,7 +232,7 @@ window.aiBridge={
   },offHTML:()=>featOffHTML('AI'),uid:()=>SY.user?.uid||'',project:()=>PNAME,md,err:errMsg,
   prepareImage:chImg,format:md,clean:esc,coinTest:()=>[-50,'abc',Infinity,NaN].every(n=>coinAmount(n)===0),
   /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
-  askLocal:(messages,o)=>makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o}),
+  askLocal:(messages,o)=>{if(lapPal())throw {detail:'Private things such as email are only read by the AI on your own laptop, not on a friend’s.'};return makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o})},
   ask:(messages,o)=>{
     // Full-screen image attachments stay on this device, even on connection failure.
     if(o?.media?.length&&provNow()!=='lmstudio')throw {detail:'Select LM Studio to read this image.'};

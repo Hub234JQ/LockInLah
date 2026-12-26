@@ -59,7 +59,7 @@ const CHANGES=[
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
     ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
     'Ideas (owner only): one list with filters. New things from the internet sit beside the picked ones, each with pictures, a video and steps',
-    'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and one new thing to learn. Your place and streak are kept',
+    'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and Learn Something New: one topic a day that is not for school. Your place and streak are kept',
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
     'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
@@ -170,7 +170,7 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu and type a question. Revi searches the web, reads the best pages and writes a short answer with small numbers. Tap a number to see the page it comes from.','<b>Links</b> lists every source, <b>Pictures</b> and <b>Videos</b> show more. Type under the answer to ask a follow-up: Revi remembers what you are talking about.','You can just talk to it: a bad day, an opinion, a joke or a riddle. Ask “will it rain tomorrow”, “100 usd to sgd”, “how do I get to Orchard from Bishan”, “who is the CEO of Apple” or “solve 2x + 5 = 17” and it answers at once, without an AI.','Revi picks where to look by itself: the web, or your notes when you ask about your notes or a file. <b>Deep</b> looks in more places and writes a longer answer, so it takes longer.','The paper clip takes a picture, a file or a whole <b>Folder</b>. It says how big the folder is and what fits.','The ring at the top is <b>Revi’s memory</b>: how much of a long chat fits, the facts it knows about you, and every chat you kept. Say "remember that my exam is on Friday" to add a fact.','<b>Library</b> keeps your questions on all your devices. Delete one with its bin, or set how long they stay in Settings → AI → Chat history.','Without an AI you still get the best links and what they say. With one, Revi writes the answer. Always check important facts by opening the source.','Press <b>Voice</b> for the talking page: press the microphone and speak, and it answers on screen and out loud. It also reads out your day, and draws pictures. The magnifier there brings you back.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Chats stay where they are after a refresh. <b>Private chat</b> (Voice → Settings) stays on this device and is never sent to your account.','Using LM Studio on a laptop? Turn on <b>Use on my phone</b> in Settings → AI → LM Studio. The phone must be signed in to the same Google account, and the laptop must be on with this site open.','It uses the AI you chose in Settings → AI.']],
-  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, the Singapore news and one thing to learn.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* What people see on Help: a name, where to go, and a short silent clip with made-up data. No other text.
@@ -194,6 +194,7 @@ const HELP_CARDS=[
   ['lang','Languages','Study → Languages → press the round lesson','Language Learning',1,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
   ['daily','Daily Read','Study → Daily Read → Bible → tap a verse','Daily Read',1,'study'],
+  ['learn','Learn Something New','Study → Something New. One new topic each day','Learn Something New',1,'study'],
   ['news','News','Study → News','News',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
@@ -213,6 +214,7 @@ const HELP_CARDS=[
   ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
+  ['piano','Piano','Cool stuff → Piano → pick a song → Learn it','Piano',1,'anime'],
   ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
   ['ent','Entertainment','Home → Entertainment','Entertainment',2,'media'],
   ['watch','Anime Watch','Entertainment → Anime → search → press a picture','Anime Watch',0,'media'],
@@ -261,6 +263,13 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:498,d:'2026-12-26',items:[
+    ['new','users','Share your laptop’s AI with friends','Tick the friends who may use it. Their questions go to your laptop, and you can stop any time','Settings → AI → LM Studio → Share with friends','Settings — AI','ai'],
+    ['new','music','Piano','Play with your keyboard, learn 12 songs note by note, or record your own','Cool stuff → Piano','Piano','piano'],
+    ['new','sparkles','Learn Something New','A new topic every day that is not for school, with one quick question','Study → Learn Something New','Learn Something New','learn'],
+    ['better','list','What’s new is one list','Changes are grouped by topic, and the number shows the update they came with','Help → What’s new','',''],
+    ['better','home','Analytics on Home','It has its own card beside the other parts','Home','Home','home']
+  ]},
   {n:497,d:'2026-12-26',items:[
     ['new','map','Ask Revi the way','“How do I get from Ang Mo Kio to Changi Airport” gives the MRT and bus steps','Revi','Revi','ask']
   ]},
@@ -332,16 +341,21 @@ const WHATS_NEW=[
 ];
 const NEW_KIND={new:'New',better:'Better',fixed:'Fixed'};
 const newSeen=()=>Number(ls.get('amlq-new-seen',WHATS_NEW[0].n-1))||0;
-let NEW_FROM=null,NEW_ALL=false;
+let NEW_FROM=null;
 /* pages that are switched off are left out */
 const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_NEW.map(u=>({...u,items:u.items.filter(x=>!x[5]||on.has(x[5]))})).filter(u=>u.items.length)};
 function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
+/* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
+const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Daily Read','News','Language Learning','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
+let NEW_OPEN=new Set();
 function helpNews(){
-  const all=helpNewList(),fresh=all.filter(u=>u.n>NEW_FROM),n=fresh.reduce((t,u)=>t+u.items.length,0),show=NEW_ALL?all:all.slice(0,Math.max(4,fresh.length));
-  const row=([k,i,name,what,where,page,clip])=>`<details class="help-row hn-row" name="help-row"><summary><i class="hn-ic ${k}" aria-hidden="true">${ic(i)}</i><span class="hn-t"><em class="${k}">${NEW_KIND[k]}</em><b>${esc(name)}</b><span>${esc(what)}</span></span></summary><div class="hn-more">${where?helpWhere(where,page):''}${clip?helpClip(clip,name):''}</div></details>`;
-  return `<p class="hn-sum">${n?`<b>${n} ${n===1?'thing is':'things are'} new</b> since you last looked. Press one to see it.`:'You have seen all of these. The newest is at the top.'}</p>
-  ${show.map(u=>`<section class="hn-up${u.n>NEW_FROM?' fresh':''}"><h3>${newDay(u.d)}<span>Update ${u.n}</span>${u.n>NEW_FROM?'<em>New for you</em>':''}</h3><div class="help-rows">${u.items.map(row).join('')}</div></section>`).join('')}
-  ${show.length<all.length?'<button type="button" class="btn alt" data-help-older>Show older updates</button>':''}`;
+  const all=helpNewList().flatMap(u=>u.items.map(x=>({x,n:u.n,d:u.d,fresh:u.n>NEW_FROM}))),n=all.filter(r=>r.fresh).length;
+  const row=({x:[k,,name,what,where,page,clip],n,d,fresh})=>`<details class="help-row hn-row${fresh?' fresh':''}" name="help-row"><summary><span class="hn-v" title="Update ${n}, ${newDay(d)}"><b aria-label="Update ${n}">${n}</b><small>${newDay(d)}</small></span><span class="hn-t"><b>${esc(name)}</b><span>${esc(what)}</span></span><em class="${k}">${NEW_KIND[k]}</em></summary><div class="hn-more">${where?helpWhere(where,page):''}${clip?helpClip(clip,name):''}</div></details>`;
+  return `<p class="hn-sum">${n?`<b>${n} ${n===1?'thing is':'things are'} new</b> since you last looked, with a yellow number.`:'You have seen all of these.'} The number is the update it came with. You have update ${WHATS_NEW[0].n}.</p>
+  ${NEW_TOPIC.map(([k,name,i])=>{const l=all.filter(r=>newTopic(r.x)===k);if(!l.length)return '';const max=NEW_OPEN.has(k)?l.length:Math.max(4,l.filter(r=>r.fresh).length),more=l.length-max;
+    return `<section class="hn-up" data-topic="${k}"><h3>${ic(i)}${name}<span>${l.length} ${l.length===1?'change':'changes'}</span></h3><div class="hn-list">${l.slice(0,max).map(row).join('')}</div>${more>0?`<button type="button" class="hn-all" data-help-older="${k}">Show ${more} more</button>`:''}</section>`}).join('')}`;
 }
 let HELP_GROUP='all';
 function helpRows(){
@@ -372,7 +386,7 @@ function helpPage(tab){
   app.querySelectorAll('[data-help-go]').forEach(b=>b.addEventListener('click',()=>{cmdCatalog().find(x=>x.t===b.dataset.helpGo)?.go();window.scrollTo(0,0)}));
   /* opening one row closes the last one: keep the new row in view */
   app.querySelectorAll('.help-row').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)return;const r=d.getBoundingClientRect(),end=innerHeight-(innerWidth<760?90:20);if(r.top<70||r.bottom>end)window.scrollBy({top:r.height>end-80||r.top<70?r.top-80:r.bottom-end,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}));
-  app.querySelector('[data-help-older]')?.addEventListener('click',()=>{NEW_ALL=true;const y=scrollY,k=app.querySelectorAll('.hn-up').length;helpPage();scrollTo(0,y);app.querySelectorAll('.hn-up')[k]?.querySelector('summary')?.focus({preventScroll:true})});
+  app.querySelectorAll('[data-help-older]').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.helpOlder,y=scrollY,k=b.parentElement.querySelectorAll('.hn-row').length;NEW_OPEN.add(t);helpPage();scrollTo(0,y);app.querySelectorAll(`[data-topic=${t}] .hn-row`)[k]?.querySelector('summary')?.focus({preventScroll:true})}));
   const hq=document.getElementById('help-q'),hg=document.getElementById('help-group');
   if(hq){
     const show=()=>{

@@ -13,7 +13,7 @@
 
   // The app version these logs belong to. Errors from an older deployed version are
   // stale (the code that threw them has since been replaced), so we drop them on load.
-  const appVer = () => (typeof APP_VER !== 'undefined' ? APP_VER : (window.APP_VER || ''));
+  const appVer = () => (typeof APP_SHELL_VERSION !== 'undefined' ? String(APP_SHELL_VERSION) : typeof APP_VER !== 'undefined' ? APP_VER : (window.APP_VER || ''));
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

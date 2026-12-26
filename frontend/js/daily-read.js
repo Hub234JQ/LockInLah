@@ -1,8 +1,8 @@
-/* LockInLah - Daily Read page (five minutes of the Bible) and the News page (Singapore news, and one thing to learn from Wikipedia).
+/* LockInLah - Daily Read page (five minutes of the Bible) and the News page (Singapore news).
    Loaded only when the page opens. Bible text comes from bible-api.com (free, public domain) and is kept for offline reading. */
 (function () {
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const TAB = 'rq-read-tab', KEY = 'amlq-bible', CACHE = 'rq-bible-text2', TABS = { today: 'Today', bible: 'Bible', plans: 'Plans', saved: 'Saved' }, ALL = ['today', 'bible', 'plans', 'saved', 'plan'], NTAB = 'rq-news-tab', NEWS = { news: 'Singapore news', learn: 'Learn something' };
+  const TAB = 'rq-read-tab', KEY = 'amlq-bible', CACHE = 'rq-bible-text2', TABS = { today: 'Today', bible: 'Bible', plans: 'Plans', saved: 'Saved' }, ALL = ['today', 'bible', 'plans', 'saved', 'plan'], NTAB = 'rq-news-tab', NEWS = { news: 'Singapore news' };
   const WORDS = 1000; // about five minutes at a calm pace
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const today = () => new Date().toLocaleDateString('en-CA'), dayBack = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); };
@@ -62,14 +62,14 @@
   const tabs = cls => `<div class="${cls}" role="tablist" aria-label="${pg === 'news' ? 'News' : 'Daily Read'}">${Object.entries(pg === 'news' ? NEWS : TABS).map(([k, t]) => `<button type="button" role="tab" class="${cls === 'own-bar' ? '' : 'chip '}${k === main() ? 'on' : ''}" aria-selected="${k === main()}" data-dr="tab" data-v="${k}">${cls === 'own-bar' ? I[k] : ''}<span>${t}</span></button>`).join('')}</div>`;
   const shell = body => `<div class="gm-page dr-page${pg === 'news' ? '' : ' own-page'}" id="daily-read">
     <header class="dashboard-head gm-head dr-head"><button type="button" class="backbtn" data-a="games" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>${pg === 'news' ? 'News' : 'Daily Read'}</h2></header>
-    ${tabs('project-strip own-tabs')}<div id="dr-body">${body}</div>${pg === 'news' ? '' : tabs('own-bar')}<div id="dr-act" class="dr-act" hidden></div></div>`;
+    ${pg === 'news' ? '' : tabs('project-strip own-tabs')}<div id="dr-body">${body}</div>${pg === 'news' ? '' : tabs('own-bar')}<div id="dr-act" class="dr-act" hidden></div></div>`;
   const wait = t => `<p class="mut dr-wait" role="status">${t}</p>`, oops = t => `<div class="dr-oops" role="alert"><p>${esc(t)}</p><button type="button" class="btn alt" data-dr="again">Try again</button></div>`;
   const body = html => { const b = $('dr-body'); if (b) b.innerHTML = html; };
   function draw() {
     quiet(); const root = $('app'); if (!root) return; picked.clear(); root.innerHTML = shell(wait('Opening…')); $('daily-read').addEventListener('click', tap); $('daily-read').addEventListener('input', find); fill();
   }
   function go(to) { quiet(); picked.clear(); tab = to; keep(pg === 'news' ? NTAB : TAB, to); draw(); scrollTo(0, 0); }
-  function fill() { run++; acts(); ({ today: home, bible: reader, plans, saved, plan: reading, news, learn })[tab](); }
+  function fill() { run++; acts(); ({ today: home, bible: reader, plans, saved, plan: reading, news })[tab](); }
   const sub = () => pg === 'news' ? '' : `<button type="button" class="dr-up" data-dr="tab" data-v="today">${I.back}<span>Today</span></button><h3 class="dr-h">${SUB[tab]}</h3>`;
 
   /* ---------- Today ---------- */
@@ -235,23 +235,6 @@
       show(String(r?.text ?? r ?? '').trim() || 'Revi had no answer. Try again.');
     } catch (e) { if (mine === run) { sum = ''; box.textContent = 'Revi could not answer: ' + (e?.detail || e?.message || 'check your AI in Settings') + '.'; } }
     if (b.isConnected) b.disabled = false;
-  }
-
-  /* ---------- Learn something tab: Wikipedia's article of the day, and this day in history ---------- */
-  async function learn() {
-    const mine = run, d = today(), k = 'rq-read-wiki'; let w = read(k, null); body(sub() + wait('Finding today’s article…'));
-    if (w?.d !== d) {
-      const get = async day => { const r = await fetch(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${day.replace(/-/g, '/')}`, { credentials: 'omit', signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error(r.status); return r.json(); };
-      try {
-        let j = await get(d).catch(() => null); if (!j?.tfa) j = await get(dayBack(1)); const a = j.tfa;
-        const full = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=extracts&explaintext=1&exsectionformat=plain&exintro=1&titles=' + encodeURIComponent(a.titles?.normalized || a.title), { signal: AbortSignal.timeout(12000) }).then(r => r.json()).then(x => x.query.pages[0].extract).catch(() => '');
-        w = { d, t: a.titles?.normalized || a.title, x: String(full || a.extract || '').slice(0, 9000), u: a.content_urls?.desktop?.page || '', p: a.thumbnail?.source || '', on: (j.onthisday || []).slice(0, 5).map(o => ({ y: o.year, t: o.text, u: o.pages?.[0]?.content_urls?.desktop?.page || '' })) }; keep(k, w);
-      } catch { if (mine === run) body(sub() + oops('Today’s article could not load. Check your internet and try again.')); return; }
-    }
-    if (mine !== run || !$('dr-body')) return; const wiki = u => /^https:\/\/en\.wikipedia\.org\//.test(u) ? esc(u) : '', pic = /^https:\/\/[a-z.]+\.wikimedia\.org\//.test(w.p) ? esc(w.p) : '';
-    body(`${sub()}<div class="dr-cols"><article class="dr-text" style="font-size:${B.size}px"><h3>${esc(w.t)}</h3><p class="mut dr-sub">Today’s pick from Wikipedia · about ${(n => n + (n === 1 ? ' minute' : ' minutes'))(Math.max(1, Math.round(w.x.split(' ').length / 200)))}</p>${pic ? `<img class="dr-pic" src="${pic}" alt="" referrerpolicy="no-referrer">` : ''}${w.x.split(/\n+/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')}
-      <p class="mut dr-from">${wiki(w.u) ? `<a href="${wiki(w.u)}" target="_blank" rel="noopener noreferrer">Read the whole article</a> · ` : ''}Text from Wikipedia, CC BY-SA 4.0</p></article>
-      <aside class="dr-side"><section><b>On this day</b><ul class="dr-kept">${w.on.map(o => `<li><span><b>${esc(o.y)}</b> ${wiki(o.u) ? `<a href="${wiki(o.u)}" target="_blank" rel="noopener noreferrer">${esc(o.t)}</a>` : esc(o.t)}</span></li>`).join('')}</ul></section></aside></div>`);
   }
 
   function tap(e) {

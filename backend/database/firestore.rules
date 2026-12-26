@@ -510,6 +510,63 @@ service cloud.firestore {
       allow delete: if google() && (request.auth.uid == owner || request.auth.uid == fid);
     }
 
+    // Share my laptop's AI with friends: aiShares/{laptop owner}.
+    // The owner writes who may ask (allow) and which laptop answers. Only the owner and the people on that list can read it.
+    // calls/{id}: a friend on the list, who is still a friend on both sides, leaves a connection request or a question.
+    // replies/{id}: the owner's laptop answers, and only that one friend can read it. Both notes are deleted after use.
+    match /aiShares/{host} {
+      function google() {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      }
+      function isHost() {
+        return google() && request.auth.uid == host;
+      }
+      function share() {
+        return get(/databases/$(database)/documents/aiShares/$(host)).data;
+      }
+      function guest() {
+        return google() && request.auth.uid != host
+          && share().on == true && request.auth.uid in share().allow
+          && exists(/databases/$(database)/documents/friends/$(host)/list/$(request.auth.uid))
+          && exists(/databases/$(database)/documents/friends/$(request.auth.uid)/list/$(host));
+      }
+      allow get: if isHost() || (google() && resource != null && request.auth.uid in resource.data.allow);
+      allow list: if google() && request.auth.uid in resource.data.allow && request.query.limit <= 10;
+      allow create, update: if isHost() && userPermAllowed('friends')
+        && request.resource.data.keys().hasOnly(['on', 'allow', 'id', 'model', 'name', 'at'])
+        && request.resource.data.on is bool
+        && request.resource.data.allow is list && request.resource.data.allow.size() <= 20
+        && request.resource.data.id is string && request.resource.data.id.size() <= 40
+        && request.resource.data.model is string && request.resource.data.model.size() <= 120
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.at is int;
+      allow delete: if isHost();
+
+      match /calls/{id} {
+        allow read: if isHost();
+        allow create: if guest()
+          && request.resource.data.keys().hasOnly(['from', 'to', 'offer', 'path', 'body', 'at'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.to == share().id
+          && request.resource.data.at is int
+          && request.resource.data.at > request.time.toMillis() - 180000
+          && request.resource.data.at < request.time.toMillis() + 180000
+          && (request.resource.data.get('offer', null) is map
+            || (request.resource.data.get('path', '') in ['/models', '/api/v0/models', '/chat/completions']
+              && request.resource.data.get('body', '') is string
+              && request.resource.data.get('body', '').size() <= 900000));
+        allow delete: if isHost() || (google() && resource != null && resource.data.from == request.auth.uid);
+      }
+      match /replies/{id} {
+        // A reply that is not there yet says nothing, so a friend may wait for it.
+        allow get: if isHost() || (google() && (resource == null || resource.data.to == request.auth.uid));
+        allow create, update: if isHost()
+          && request.resource.data.keys().hasOnly(['to', 'at', 'answer', 'seen', 's', 't', 'x', 'f', 'body', 'done'])
+          && request.resource.data.to is string && request.resource.data.to in share().allow;
+        allow delete: if isHost() || (google() && resource != null && resource.data.to == request.auth.uid);
+      }
+    }
+
     // Friend chat: chats/{uidA_uidB}/messages/{id}. The id is the two Google UIDs sorted and joined by "_".
     // Only those two people can read; only people on each other's lists can send; you can delete your own messages.
     match /chats/{cid}/messages/{mid} {

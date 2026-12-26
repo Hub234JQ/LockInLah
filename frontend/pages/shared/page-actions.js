@@ -24,6 +24,8 @@ function openNavPage(page){
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
   else if(page==='read')dailyReadPage();
   else if(page==='news')newsPage();
+  else if(page==='piano')pianoPage();
+  else if(page==='learn')learnPage();
   else if(page==='dance')dancePage();
   else if(page==='courts')courtsPage();
   else if(page==='ice-breaker')iceBreakerPage();

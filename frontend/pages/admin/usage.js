@@ -264,7 +264,7 @@ function adminRetentionPanel(){
 }
 /* Every page of the site, read from the router and the page picker, so a new page shows up here by itself. */
 const PAGE_GROUPS={Study:['overview','proj','home','daily-quiz','tracker','timetable','note','files','analytics','lang'],Fun:['fun','games','entertainment','manga','anime-watch','watch-folder'],
-  Games:['anime-play','chess','chess4d','tcg','puzzles','karaoke','rhythm'],Tools:['guitar','mrt'],Account:['profile','settings','friends','leaderboard','help']};
+  Games:['anime-play','chess','chess4d','tcg','puzzles','karaoke','rhythm'],Tools:['guitar','piano','learn','mrt'],Account:['profile','settings','friends','leaderboard','help']};
 const PAGE_EXTRA_NAMES={proj:'All Projects','daily-quiz':'Daily Quiz'};
 const PAGE_NOT_PAGES=['signin','music','chess3d','admin']; // sign-in window, music panel, and the 3D view inside Chess
 function sitePages(){
