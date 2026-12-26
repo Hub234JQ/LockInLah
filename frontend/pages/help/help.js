@@ -262,7 +262,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:489,d:'2026-12-26',items:[
+  {n:492,d:'2026-12-26',items:[
     ['new','brain','Revi remembers you','Say “remember that my exam is on Friday”. It is still there next week','Revi → the ring at the top','Revi','ask'],
     ['new','phone','Your laptop’s AI on your phone','LM Studio on the laptop answers on the phone, while the laptop is on','Settings → AI → LM Studio → Use on my phone','Settings — AI','ai'],
     ['new','star','Pocket TCG: pick your luck','Lucky and Super lucky packs cost more coins and give good cards more often','Pocket TCG → open a pack','Pocket TCG','tcg'],
