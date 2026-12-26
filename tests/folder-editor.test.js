@@ -103,3 +103,45 @@ test('Open a saved folder on its own page and add directly to it',()=>{
   assert.match(c.app.innerHTML,/Guitar/);
   assert.equal(c.funLoadFolders().find(f=>f.id==='music').layout.find(x=>x.id==='sec1').items[0].page,'guitar');
 });
+
+test('Search uses current locations, handles multiple placements and ignores removed legacy memberships',()=>{
+  const c=fixture('music');
+  const rows={games:[],cool:[{page:'story'},{page:'fun-folder:music'}],'':[{page:'analytics'}]};
+  Object.assign(c,{AREA_NAME:{games:'Games',cool:'Cool stuff'},areaList:()=>['games','cool'],areaNav:(p,f,a)=>rows[a],
+    homeExcludedPages:()=>new Set(['start']),ALL_CMD_ID:{Chess:'chess','K Sing':'ksing'},fabPageAvailable:()=>true,
+    entOn:()=>false,canMediaAdmin:()=>false,ISADMIN:false});
+  runInNewContext(chunk(source('shared/quick-search'),'function cmdCatalog','function cmdClose'),c);
+  const badge=t=>c.cmdCatalog().map(c.cmdLocations()).find(x=>x.t===t).cat;
+  assert.equal(badge('AI Story'),'Cool stuff');
+  assert.equal(badge('Guitar'),'Music');
+  assert.equal(badge('Chess'),'Not in a folder');
+  assert.equal(badge('Settings — AI'),'Settings');
+  rows.games.push({type:'section',label:'Favourites',items:[{page:'story'},{page:'karaoke'}]});
+  assert.equal(badge('AI Story'),'Favourites · Cool stuff');
+  assert.equal(badge('K Sing'),'Favourites');
+  rows.cool.shift();
+  rows.games[0].label='Creative';
+  assert.equal(badge('AI Story'),'Creative');
+  rows.games=[];
+  assert.equal(badge('AI Story'),'Not in a folder');
+});
+
+test('New cover subjects can use a local model symbol or clarification without changing the name',async()=>{
+  const c=fixture('music'),sec={id:'s',label:'Ocean life'};
+  c.app.querySelectorAll=()=>[];
+  c.window.aiBridge={askLocal:async()=>({text:'{"subject":"symbol","symbol":"🐋","palette":"forest"}'})};
+  await c.paintFolder(sec);
+  assert.match(c.folderPic(sec),/🐋/);
+  let answer;
+  c.askText=(title,label,value,ok,reply)=>{answer=reply};
+  c.window.aiBridge.askLocal=async()=>({text:'{"unclear":true}'});
+  await c.paintFolder(sec);
+  assert.equal(typeof answer,'function');
+  answer('cat');
+  assert.equal(sec.label,'Ocean life');
+  assert.match(c.folderPic(sec),/🐈/);
+  c.window.aiBridge.askLocal=async()=>({text:'{"symbol":"<script>","subject":"symbol"}'});
+  await c.paintFolder(sec);
+  assert.doesNotMatch(c.folderPic(sec),/<script>/);
+  assert.match(c.folderPic(sec),/🐈/);
+});

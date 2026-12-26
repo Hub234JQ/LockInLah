@@ -67,9 +67,37 @@ function cmdCatalog(){
   }
   return list.filter(x=>!x.v||typeof window.canAccessView!=='function'||window.canAccessView(x.v)).map(x=>x.go?x:{...x,go:()=>openNavPage(x.v)});
 }
+// Build once per search from the same saved rows as the cards. Old Fun
+// categories can still contain pages that the user moved or removed.
+function cmdLocations(){
+  const places=new Map(),folders=new Map(funLoadFolders().map(f=>['fun-folder:'+f.id,f]));
+  const canonical=id=>({ksing:'karaoke',rhythm:'karaoke',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles'}[id]||id);
+  function visit(rows,label,skip,inside=false){
+    for(const row of rows){
+      const id=canonical(row.page);
+      if(row.type==='section'){
+        visit(row.items||[],row.page==='overview'?label:row.label||label,skip,inside);
+        if(row.page!=='overview')continue;
+      }
+      if(!id||row.url||skip.has(id))continue;
+      if(!places.has(id))places.set(id,new Set());
+      places.get(id).add(label);
+      const folder=folders.get(id);
+      if(folder&&!inside)visit(folderRows(folder),folder.name,new Set(),true);
+    }
+  }
+  for(const area of areaList())visit(areaNav(false,false,area),AREA_NAME[area],new Set([area]));
+  visit(areaNav(false,false,''),'Add-ons',homeExcludedPages());
+  return item=>{
+    const id=canonical(item.v||ALL_CMD_ID[item.t]);
+    if(!id||['start','all','cool','games','ent','study','music','settings','admin'].includes(id))return item;
+    const cat=places.has(id)?[...places.get(id)].join(' · '):'Not in a folder';
+    return {...item,cat,k:[item.k,item.cat].filter(Boolean).join(' ')};
+  };
+}
 function cmdClose(){
   const opener=CMD.pick?.returnFocus;
-  CMD.open=false;CMD.pick=null;
+  CMD.open=false;CMD.pick=null;CMD.locate=null;
   document.getElementById('cmd-bd')?.remove();
   document.getElementById('cmd-pop')?.remove();
   opener?.focus({preventScroll:true});
@@ -77,7 +105,8 @@ function cmdClose(){
 function cmdRenderList(){
   const box=document.getElementById('cmd-list');if(!box)return;
   const q=CMD.q.trim().toLowerCase();
-  const all=CMD.pick?CMD.pick.items:cmdCatalog();
+  const source=CMD.pick?CMD.pick.items:cmdCatalog();
+  const all=CMD.locate?source.map(CMD.locate):source;
   /* names that start with the words come first, then names that hold them, then the hidden key words */
   const rank=x=>{const t=x.t.toLowerCase();return t.startsWith(q)?0:t.includes(q)?1:(t+' '+(x.k||'')+' '+(x.cat||'')).toLowerCase().includes(q)?2:9};
   CMD.items=q?all.filter(x=>rank(x)<9).sort((a,b)=>rank(a)-rank(b)):all.slice();
@@ -99,6 +128,7 @@ function cmdOpen(pickOpts){
   if(VIEW==='gate')return;
   if(CMD.open){cmdClose();if(!pickOpts)return}
   CMD.open=true;CMD.q='';CMD.idx=0;CMD.pick=pickOpts||null;
+  CMD.locate=areasOn()&&(!pickOpts||pickOpts.pageLocations)?cmdLocations():null;
   const ph=pickOpts?.placeholder||(SAMPLE?'Find a page or ask Revi':'Find a page');
   const foot=pickOpts?.title||'';
   const bd=document.createElement('div');bd.id='cmd-bd';bd.className='cmd-bd';bd.onclick=cmdClose;
