@@ -37,3 +37,39 @@ test('all help sentences reach playback in both languages',async()=>{
   assert.equal(heard.join(''),ja);
   assert.match(ja,/リマインダー.*リピート.*トピック/);
 });
+
+test('inline narration stays hidden while streaming and can play before the answer ends',()=>{
+  const src=read('js/noema.js'),ctx={};
+  runInNewContext(src.slice(src.indexOf('function splitReply('),src.indexOf('async function localJapanese')),ctx);
+  const first='Good morning!',tag=' [日本語: おはようございます。]';
+  for(let i=1;i<=tag.length;i++){
+    const part=ctx.splitReply(first+tag.slice(0,i),false);
+    assert.equal(part.text,first);
+    assert.equal(part.pairs.length,Number(i===tag.length));
+  }
+  const full=ctx.splitReply(first+tag+' How are you? ［日本語：元気ですか？］ See [1].',true);
+  assert.equal(full.text,'Good morning! How are you? See [1].');
+  assert.equal(full.pairs[0].through,first.length);
+  assert.equal(full.pairs[1].words,'元気ですか？');
+  assert.equal(ctx.splitReply('Hello [JA: こんにちは] again',true).text,'Hello again');
+  assert.equal(ctx.splitReply('Hello\n[JA] こんにちは。',true).text,'Hello');
+  const code='~~~\n[日本語: サンプル]\n~~~'.replaceAll('~~~',String.fromCharCode(96).repeat(3));
+  assert.equal(ctx.splitReply(code,true).text,code);
+});
+
+test('fallback translation starts speaking during generation and skips repeated chunks',async()=>{
+  const src=read('js/noema.js'),events=[];
+  const ctx={S:{turn:2},quickRead:null,AbortController,setTimeout,clearTimeout,
+    japanese:()=>true,usingVox:()=>true,pickVoice:()=>true,speechEnabled:()=>true,
+    setMode(){},spoken:t=>t,speak:async(_,turn,part)=>events.push(part),
+    B:()=>({ask:async(_,opts)=>{
+      opts.onText({text:'最初です。つ'});
+      opts.onText({text:'最初です。つ'});
+      await Promise.resolve();
+      events.push('pending');
+      return {text:'最初です。つぎです。'};
+    }})};
+  runInNewContext(src.slice(src.indexOf('async function narrate('),src.indexOf('function phrases(')),ctx);
+  await ctx.narrate('First. Next.',2);
+  assert.deepEqual(events,['最初です。','pending','つぎです。']);
+});
