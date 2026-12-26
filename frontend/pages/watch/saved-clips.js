@@ -173,21 +173,21 @@ const WATCH_IC={
   replay:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>'
 };
 const BONUS_EXPORT_QUALITIES={
-  copy:{label:'Fastest · source resolution'},
-  compress:{label:'Smaller file · source resolution',bitrate:8000000},
-  fast:{label:'Fast · 360p',width:640,height:360,bitrate:1600000},
-  standard:{label:'Standard · 540p',width:960,height:540,bitrate:2600000},
-  high:{label:'High · 720p',width:1280,height:720,bitrate:4400000},
-  fullhd:{label:'Full HD · 1080p',width:1920,height:1080,bitrate:8000000}
+  copy:{label:'Original quality'},
+  compress:{label:'Smaller file, same resolution',bitrate:8000000},
+  fullhd:{label:'1080p',width:1920,height:1080,bitrate:8000000},
+  high:{label:'720p',width:1280,height:720,bitrate:4400000},
+  standard:{label:'540p',width:960,height:540,bitrate:2600000},
+  fast:{label:'360p, smallest',width:640,height:360,bitrate:1600000}
 };
 function watchPlayerHTML(run){
   const library=run.libraryCompilation;
   return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?`Compilation <span class="mut">· ${musicTime(run.duration)}</span>`:'Video playlist'}</h3>
-      <div class="row">${run.compilation?`<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button><button class="chip" type="button" data-a="restricted-anime-compilation-download">Download video</button>${library?'':'<button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>'}`:''}
+      <div class="row">${run.compilation?`<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button>${library?'':'<button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>'}`:''}
       <button class="chip" data-a="restricted-anime-setup">${library?'Back to Library':'Back to setup'}</button></div></div>
     ${library?.skipped?`<details class="mut aw-library-compilation-skips"><summary>${library.skipped} ${library.skipped===1?'source skipped':'sources skipped'}</summary>
       <ul>${library.details.map(reason=>`<li>${esc(reason)}</li>`).join('')}</ul></details>`:''}
-    <p class="mut" id="bonus-save-status" role="status"></p><p class="mut" id="bonus-compile-export-status" role="status"></p>
+    <p class="mut" id="bonus-save-status" role="status"></p>
     <div class="compilation-player">
       <video id="bonus-player" aria-label="Video player" playsinline preload="auto"></video>
       <div class="compilation-controls" role="group" aria-label="Video playback">
@@ -211,12 +211,13 @@ function watchPlayerHTML(run){
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
     <div id="bonus-compile-export">
-      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select><small class="mut">Smaller file keeps the source resolution and re-encodes at high quality. Size savings depend on the source; already-compressed videos may not get smaller. Fastest copies compatible clips when possible.</small></label>`:''}${run.compilation?'<div class="row"><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
-      <p class="mut aq-hint">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
+      ${run.compilation?`<div class="export-row"><label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select></label><button class="btn" type="button" data-a="restricted-anime-compilation-download">Download video</button></div><small class="mut" id="bonus-export-guess" role="status"></small><p class="mut" id="bonus-compile-export-status" role="status"></p><progress id="bonus-export-bar" max="1" value="0" aria-label="Export progress" hidden></progress>`:''}${run.compilation?'<div class="row"><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
+      <p class="mut aq-hint has-keys">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
     </div>
     </section>`;
 }
 function playWatchPlaylist(run){
+  setTimeout(showExportGuess,600);
   const player=bonusPlayer,view=app.querySelector('#bonus-compilation');
   const frameBox=view.querySelector('.compilation-player'),seek=view.querySelector('#bonus-compile-seek');
   const paintMarks=watchTimelineMarks(frameBox),clipOffsets=run.compilation?run.rounds.map(clip=>clip.offset):[];

@@ -153,7 +153,7 @@ function smartWatchPage(){
     const mount=()=>{const el=document.getElementById('video-shrink');if(el&&bonusQuizOwner())window.shrinkMount(el)};
     if(window.shrinkMount)mount();
     else{
-      const script=document.createElement('script');script.src='./frontend/js/video-shrink.js?v=1'; // only downloaded when this tab opens
+      const script=document.createElement('script');script.src='./frontend/js/video-shrink.js?v=2'; // only downloaded when this tab opens
       script.onload=mount;
       script.onerror=()=>{script.remove();const el=document.getElementById('video-shrink');if(el)el.innerHTML='<p class="mut">This could not load. Check your internet and open the tab again.</p>'};
       document.head.append(script);

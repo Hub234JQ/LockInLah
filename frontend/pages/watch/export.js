@@ -65,7 +65,9 @@ function renderBonusExport(){
     inline.querySelector('[data-a="restricted-anime-compilation-cancel"]').hidden=!sameRun||!running;
     const status=app.querySelector('#bonus-compile-export-status');
     const message=sameRun?job.message:'';
-    if(status.textContent!==message)status.textContent=message;
+    if(status&&status.textContent!==message)status.textContent=message;
+    const bar=app.querySelector('#bonus-export-bar');
+    if(bar){bar.hidden=!sameRun||!running;bar.value=job?.part||0}
   }
   if(!job)return;
   if(sameRun){
@@ -99,62 +101,81 @@ function finishBonusExport(job){
   if(!bonusExport?.controller)window.removeEventListener('beforeunload',guardWatchDownload);
   if(bonusExport===job)renderBonusExport();
 }
+const exportSize=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':n<1e9?(n/1e6).toFixed(n<1e7?1:0)+' MB':(n/1e9).toFixed(1)+' GB';
+const exportRule=quality=>{const preset=BONUS_EXPORT_QUALITIES[quality];return preset?.width?{kind:'size',width:preset.width,height:preset.height,bitrate:preset.bitrate}:{kind:'detail',rich:quality==='copy'}};
+/* the size to expect, under the quality choice */
+let exportGuess=null;
+function showExportGuess(){
+  exportGuess?.terminate();exportGuess=null;
+  const run=bonusQuiz.run,select=app.querySelector('#bonus-export-quality'),line=app.querySelector('#bonus-export-guess');
+  if(!line)return;
+  line.textContent='';
+  if(!run?.compilation||!('VideoEncoder' in window))return;
+  const worker=exportGuess=new Worker('./frontend/js/video-fit-worker.js?v=1',{type:'module'}),quality=select.value;
+  const end=()=>{clearTimeout(timer);worker.terminate();if(exportGuess===worker)exportGuess=null},timer=setTimeout(end,15000);
+  worker.onerror=end;
+  worker.onmessage=({data})=>{
+    if(data.type!=='guess')return;
+    end();
+    if(!data.before||!line.isConnected)return;
+    line.textContent=quality==='copy'?`About ${exportSize(data.before)}`:`About ${exportSize(data.after)}, from about ${exportSize(data.before)}`;
+  };
+  worker.postMessage({cmd:'guess',clips:run.rounds.map(({file,clipStart,clipLength})=>({file,clipStart,clipLength})),rule:exportRule(quality)});
+}
+document.addEventListener('change',event=>{if(event.target.id==='bonus-export-quality')showExportGuess()});
 async function downloadCompilation(run){
   const job=beginBonusExport(run,'Loading the video encoder…');
   if(!job)return;
   const {controller}=job,signal=controller.signal;
   const message=text=>setBonusExportMessage(job,text);
   const quality=app.querySelector('#bonus-export-quality')?.value||'copy';ls.set('rq-export-quality',quality);
-  let worker,started=0,step='',operation=quality==='copy'?'Cutting':'Encoding';
-  const left=f=>{
-    if(!started||f<0.02)return '';
-    const sec=(Date.now()-started)/1000*(1-f)/f;
-    return sec<60?' · under a minute left':` · about ${Math.round(sec/60)} min left`;
-  };
-  const show=f=>message(step+` (${Math.round(f*100)}%)`+left(f));
   const clips=run.rounds.map(({file,clipStart,clipLength})=>({file,clipStart,clipLength}));
-  let began=0,timer=0;
-  /* one encoder at a time; it must start within 90 seconds, and the fast one must keep sending news */
+  const canFit='VideoEncoder' in window&&!!navigator.storage?.getDirectory;
+  let worker,began=0,started=0,timer=0,step='',operation=quality==='copy'?'Cutting':'Encoding',awake=null;
+  const leftText=sec=>sec==null?'':sec<60?' · under a minute left':` · about ${Math.round(sec/60)} min left`;
+  const show=(f,sec)=>{job.part=f;message(`${step} (${Math.round(f*100)}%)`+leftText(sec!==undefined?sec:started&&f>.02?(Date.now()-started)/1000*(1-f)/f:null))};
+  /* one worker at a time. It must start within 90 seconds, and the fast one must keep sending news */
   const work=(file,data,options)=>new Promise((resolve,reject)=>{
     const late=(ms,text)=>{clearTimeout(timer);timer=ms?setTimeout(()=>reject(new Error(text)),ms):0};
     signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
-    worker?.terminate();worker=new Worker(file,options);late(90000,'The video encoder took too long to load.');
+    worker?.terminate();worker=new Worker(file,options);started=0;late(90000,'The video encoder took too long to load.');
     worker.onerror=()=>reject(new Error('The video encoder could not start.'));
     worker.onmessage=({data})=>{
       late(options?30000:0,'The fast encoder stopped.');
       if(data.type==='ready'){started=Date.now();began||=started;message('Preparing clips…')}
-      else if(data.type==='fallback'){operation='Encoding';message(data.reason==='trim'?'Encoding to preserve the selected clip lengths…':`Mixed video formats. Encoding at ${data.width} × ${data.height}…`)}
+      else if(data.type==='step'){step=data.text;show(data.part,data.left)}
+      else if(data.type==='fallback'){if(canFit&&quality==='copy')return reject(new Error('mixed'));operation='Encoding';message(data.reason==='trim'?'Encoding to preserve the selected clip lengths…':`Mixed video formats. Encoding at ${data.width} × ${data.height}…`)}
       else if(data.type==='audio'){operation='Matching audio for';message('Keeping the original video and matching audio…')}
       else if(data.type==='progress'){step=`${operation} clip ${data.index} of ${data.count}`;show(data.value)}
-      else if(data.type==='sound')step=`Adding the sound of clip ${data.index} of ${data.count}`,message(step+'…');
       else if(data.type==='fraction')show(data.value);
       else if(data.type==='combine')message('Joining clips into one MP4…');
+      else if(data.type==='result')resolve({...data.result,file:data.result.made,sourceBytes:data.result.before});
       else if(data.type==='complete')resolve(data);
-      else if(data.type==='error')reject(new Error(data.message));
+      else if(data.type==='error'||data.type==='failed')reject(new Error(data.message));
     };
     worker.postMessage(data);
   });
+  const fit=()=>work('./frontend/js/video-fit-worker.js?v=1',{cmd:'fit',name:'export-compilation',clips,rule:exportRule(quality)},{type:'module'});
+  const slow=()=>work('./frontend/js/compilation-export-worker.js?v=8',{quality,clips});
   try{
-    /* Smaller file: the device's own video encoder makes the pictures. If it cannot, the slower one below does everything */
-    let picture=null;
-    if(quality==='compress'&&typeof VideoEncoder==='function'){
-      try{picture=await work('./frontend/js/compilation-picture-worker.js?v=1',{clips},{type:'module'})}
-      catch(error){signal.throwIfAborted();console.warn('Fast video encoder:',error.message);message('Trying the slower way…')}
-    }
-    const {bytes,width,height,sourceBytes}=await work('./frontend/js/compilation-export-worker.js?v=7',{quality,clips,picture:picture&&{bytes:picture.bytes,width:picture.width,height:picture.height}});
+    navigator.wakeLock?.request('screen').then(lock=>{awake=lock;if(!job.controller)lock.release()},()=>{});
+    let made=null;
+    /* the device's own encoder is many times faster; the older way stays as the backup */
+    if(canFit&&quality!=='copy')try{made=await fit()}catch(error){signal.throwIfAborted();console.warn('Fast video encoder:',error.message);message('Trying the slower way…')}
+    if(!made)try{made=await slow()}catch(error){signal.throwIfAborted();if(error.message!=='mixed')throw error;message('These clips do not fit together as they are. Making a new video…');made=await fit()}
+    const {bytes,file,width,height,sourceBytes}=made,length=file?.size||bytes?.length;
     signal.throwIfAborted();
-    if(!bytes?.length)throw new Error('The video encoder returned an empty file.');
-    const length=bytes.length;
-    saveFile('lockinlah-compilation.mp4',bytes,'video/mp4',null);
-    const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(n<1e7?1:0)+' MB';
-    const size=(width&&height?` · ${width} × ${height}`:'')+' · '+mb(length)+(sourceBytes?', was about '+mb(sourceBytes):'');
-    message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-began)/1000))} s${size}. Check your downloads.`);
+    if(!length)throw new Error('The video encoder returned an empty file.');
+    saveFile('lockinlah-compilation.mp4',file||bytes,'video/mp4',null);
+    if(file)setTimeout(()=>{if(!bonusExport?.controller)navigator.storage.getDirectory().then(d=>d.removeEntry('export-compilation')).catch(()=>{})},600000); // after the download has finished
+    const size=(width&&height?` · ${width} × ${height}`:'')+' · '+exportSize(length)+(sourceBytes?`, was about ${exportSize(sourceBytes)}`:'')+(sourceBytes&&quality!=='copy'&&length<sourceBytes*.97?` (${Math.round((1-length/sourceBytes)*100)}% smaller)`:'');
+    message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-(began||Date.now()))/1000))} s${size}. Check your downloads.`);
   }catch(error){
     const cancelled=error.name==='AbortError';
     job.fallback=!cancelled;
     message(cancelled?'Export cancelled.':`Could not make the video: ${error.message||'unknown problem'} Try again, or choose Export in real time.`);
   }finally{
-    clearTimeout(timer);worker?.terminate();
+    clearTimeout(timer);worker?.terminate();job.part=null;awake?.release?.();
     finishBonusExport(job);
   }
 }
