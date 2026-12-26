@@ -250,3 +250,32 @@ test('site questions stay separate from searches and unrelated hosts',async()=>{
   assert.equal(searchRequest('show videos on '+host+'.example.org').kind,'unknown');
   assert.equal(searchRequest('show videos',{kind:'site'}).kind,'site');
 });
+
+test('Japanese presets use installed voices and leave ordinary narration unchanged',async()=>{
+  const src=read('frontend/js/noema.js'),spoken=[],notes=[];
+  const voices=[{lang:'en-US',name:'Default',localService:true},{lang:'ja-JP',name:'Network',localService:false},{lang:'ja-JP',name:'Local',localService:true}];
+  const ctx={S:{turn:1,session:{catalogue:true}},CFG:{voice:true,rate:1,narration:'en',jaVoice:'Network'},
+    canTalk:true,window:{},V:{},mixEffects(){},setTimeout,clearTimeout,
+    SpeechSynthesisUtterance:class{constructor(text){this.text=text}},
+    synth:{getVoices:()=>voices,speak:u=>{spoken.push(u);u.onend()}},
+    phrases:t=>[t],voiceNotice:s=>notes.push(s),missingVoice:'Install Japanese'};
+  runInNewContext(src.slice(src.indexOf('const japanese ='),src.indexOf('const spoken ='))+
+    src.slice(src.indexOf('function playPhrase('),src.indexOf('/* ---------- Picture'))+
+    'this.isJa=japanese;this.sample=()=>speak("Hello",1,style().sample);',ctx);
+  for(const key of ['anime','host','warm','bright','neutral']){
+    ctx.CFG.sessionStyle=key;
+    await ctx.sample();
+  }
+  assert.equal(new Set(spoken.map(u=>u.pitch)).size,5);
+  assert.ok(spoken.every(u=>u.lang==='ja-JP'&&u.voice.name==='Local'));
+  assert.ok(spoken[2].rate<spoken[1].rate);
+  voices.pop();
+  await ctx.sample();
+  assert.equal(notes.at(-1),'Install Japanese');
+  assert.equal(spoken.length,5);
+  ctx.CFG.sessionLanguage='en';
+  assert.equal(ctx.isJa(),false);
+  ctx.CFG.sessionLanguage='ja';
+  ctx.S.session=null;
+  assert.equal(ctx.isJa(),false);
+});
