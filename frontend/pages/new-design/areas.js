@@ -84,7 +84,20 @@ const AREA_BOOKS=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice
 const AREA_COOL=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#26395f"/><g transform="translate(-5 0) rotate(9 226 120)"><rect x="188" y="26" width="76" height="196" rx="3" fill="#fff"/>${[['#e2ad27','#7b3f98'],['#8fc6e8','#c9512f'],['#e58a8a','#1d7378']].map(([b,c],i)=>`<g transform="translate(196 ${34+i*58})"><rect width="60" height="50" fill="${b}"/><path d="M12 50c0-12 8-17 18-17s18 5 18 17z" fill="${c}"/><circle cx="30" cy="22" r="12" fill="#f0c8a4"/><path d="M18 21c0-9 5-14 12-14s12 5 12 14c-6-1-9-3-11-6-3 4-7 6-13 6z" fill="#2b2320"/><path d="M26 26.500q4 3.500 8 0" fill="none" stroke="#2b2320" stroke-width="1.800" stroke-linecap="round"/></g>`).join('')}</g><g transform="rotate(-32 116 124)"><path d="M96 104h40l-6 112a8 8 0 0 1-8 8h-12a8 8 0 0 1-8-8z" fill="#17181c"/><rect x="109" y="134" width="14" height="24" rx="7" fill="#7fd4ff"/><rect x="88" y="90" width="56" height="16" rx="6" fill="#c9512f"/><path d="M84 92V62a32 32 0 0 1 64 0v30z" fill="#d9dce3"/><path d="M84 62h64M84 77h64M100 34v58M116 30v62M132 34v58M88 47h56" stroke="#8d93a3" stroke-width="3.500"/></g><g fill="none" stroke="#7fd4ff" stroke-width="6" stroke-linecap="round"><path d="M66 128c-9-6-15-14-18-24"/><path d="M132 40c-6-7-13-11-21-14"/></g></svg>`;
 /* a television with a little scene, two books and a box of popcorn */
 const AREA_ENT=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#e2ad27"/><rect y="204" width="320" height="36" fill="#75384f"/><path d="M134 44 110 14M150 44l22-32" stroke="#2b2320" stroke-width="5" stroke-linecap="round"/><circle cx="109" cy="13" r="5" fill="#2b2320"/><circle cx="173" cy="11" r="5" fill="#2b2320"/><rect x="50" y="42" width="184" height="126" rx="12" fill="#2b2320"/><rect x="62" y="54" width="160" height="102" rx="5" fill="#8fc6e8"/><circle cx="190" cy="82" r="14" fill="#fff4d6"/><path d="M62 156v-30l34-30 26 24 22-18 78 48v6z" fill="#2f6b4f"/><path d="M62 156v-12c40-12 90-12 160 0v12z" fill="#e58a8a"/><circle cx="142" cy="105" r="24" fill="#fff"/><path d="M135 92.500v25l21-12.500z" fill="#c9512f"/><path d="M86 168h16v14H86zM182 168h16v14h-16z" fill="#2b2320"/><g><rect x="46" y="182" width="112" height="22" rx="3" fill="#2d5fa8"/><path d="M60 182v22M66 182v22" stroke="#ffffff66" stroke-width="3"/><rect x="82" y="188" width="60" height="10" rx="2" fill="#fff"/></g><g><path d="M206 128h66l-9 80h-48z" fill="#fff"/><path d="M217 128h12l2 80h-9zM241 128h12l-3 80h-8zM264 128h8l-9 80h-5z" fill="#c9512f"/><g fill="#fff4d6" stroke="#d9b45a" stroke-width="2"><circle cx="212" cy="122" r="11"/><circle cx="230" cy="112" r="13"/><circle cx="250" cy="113" r="12"/><circle cx="266" cy="123" r="10"/><circle cx="239" cy="124" r="11"/></g></g></svg>`;
+/* a page of bars under a magnifier with a play sign in it */
+const AREA_SCAN=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#1d7378"/><rect y="204" width="320" height="36" fill="#14565a"/><rect x="54" y="30" width="172" height="174" rx="8" fill="#fff"/><path d="M74 54h70M74 70h44" stroke="#cfd4d6" stroke-width="8" stroke-linecap="round"/>${[[76,46,'#2d5fa8'],[106,74,'#c9512f'],[136,56,'#e2ad27'],[166,98,'#2f6b4f'],[196,66,'#75384f']].map(([x,h,c])=>`<rect x="${x}" y="${186-h}" width="20" height="${h}" rx="3" fill="${c}"/>`).join('')}<path d="M70 187h146" stroke="#2b2320" stroke-width="4" stroke-linecap="round"/><path d="M243 161l34 36" stroke="#2b2320" stroke-width="20" stroke-linecap="round"/><path d="M253 172l22 23" stroke="#e2ad27" stroke-width="10" stroke-linecap="round"/><circle cx="212" cy="124" r="45" fill="#d6ecf5"/><circle cx="212" cy="124" r="45" fill="none" stroke="#2b2320" stroke-width="10"/><path d="M198 101v46l38-23z" fill="#c9512f" stroke="#c9512f" stroke-width="4" stroke-linejoin="round"/></svg>`;
 const homeArt=a=>({study:AREA_BOOKS,games:ndPicture('chess'),cool:AREA_COOL,ent:AREA_ENT})[a];
+const HOME_FB_PAL=['#2d5fa8','#2f6b4f','#75384f','#1d7378','#4a3f86','#8a5a2b','#c9512f'];
+function homeFallbackPic(x){
+  const key=String(x.id||x.name||''),h=[...key].reduce((s,c)=>(s*31+c.charCodeAt(0))>>>0,0);
+  const bg=(typeof LIST_TINT==='object'&&LIST_TINT[x.id])||HOME_FB_PAL[h%HOME_FB_PAL.length];
+  return `<span class="ar-fb" style="--fb:${bg}"><span>${areaIcon({...x,ic:x.ic||(x.url?'link':'file')})}</span></span>`;
+}
+function homeCardPic(x){
+  const id=x.page||x.id;
+  if(id==='analytics')return AREA_SCAN;
+  return homeArt(id)||ndPicture(x.a)||ndPicture(id)||homeFallbackPic(x);
+}
 function areaNext(){
   try{
     const all=ovAllProjects().filter(p=>p.id!=='aml'||AMLON||ovLoadProj('aml').length),e=ovVisibleAssessments(ovLoadAll(all)).filter(x=>x.kind!=='hbl'&&!ovIsDone(x)&&ovIn(x.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -99,6 +112,10 @@ function startPage(){
   const card=(area,pic,line,note)=>`<button type="button" class="ar-card" data-a="nav:${AREA_HOME[area]}"><span class="ar-pic">${pic}</span><span class="ar-t"><b>${esc(AREA_NAME[area])}</b><span>${line}</span>${note?`<small>${esc(note)}</small>`:''}</span></button>`;
   const parts=homeParts(),show=parts.order.filter(a=>!parts.off.includes(a)),line={study:['Quiz, notes, timetable and files',areaNext()],games:['Chess, puzzles, cards and group games',coins()?`${coins().toLocaleString()} coins`:''],cool:['Camera fun, singing, dance and piano',''],ent:['Manga, anime and My List','']};
   const extra=homeMore().filter(x=>!show.includes(x.id));
+  const extraCard=x=>{
+    const inner=`<span class="ar-pic">${homeCardPic(x)}</span><span class="ar-t"><b>${esc(x.name)}</b>${x.desc?`<span>${esc(x.desc)}</span>`:''}</span>`;
+    return x.url?`<a class="ar-card" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<button type="button" class="ar-card" data-a="${esc(x.a)}">${inner}</button>`;
+  };
   const pickCls=show.length===1?' one':show.length===2?' two':show.length===4?' four':'';
   app.innerHTML=`<div class="dashboard-head"><h2>${name?`Hi ${esc(name)}, what now?`:'What now?'}</h2></div>
     <section class="ar-pick${pickCls}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}</section>
@@ -107,9 +124,9 @@ function startPage(){
         ${extra.length?'<button type="button" class="ar-manage" aria-pressed="false">Edit</button>':''}
         <button type="button" class="chip ar-add">+ Add page</button>
       </div>
-      <div class="ar-links">${extra.map(x=>`<div class="ar-link">
-        ${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`:`<button type="button" data-a="${esc(x.a)}">${esc(x.name)}</button>`}
-        <button type="button" class="ar-remove" aria-label="Remove ${esc(x.name)} from Home" hidden>Remove</button>
+      <div class="ar-pick four ar-links">${extra.map(x=>`<div class="ar-link">
+        ${extraCard(x)}
+        <button type="button" class="chip ar-remove" aria-label="Remove ${esc(x.name)} from Home" hidden>Remove</button>
       </div>`).join('')}</div>
       <div class="ar-feedback" role="status"></div>
     </section>`;
