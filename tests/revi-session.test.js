@@ -343,3 +343,35 @@ test('unfinished speech tags are hidden, ordinary brackets are preserved',()=>{
   for(const suffix of [' [',' [J',' [JA',' [JA]'])assert.equal(ctx.splitReply('Done.'+suffix,true).text,'Done.');
   assert.equal(ctx.splitReply('See [1].',true).text,'See [1].');
 });
+
+test('local narration starts before the final translation and skips repeated text',async()=>{
+  const src=read('frontend/js/noema.js'),calls=[];
+  const ctx={CFG:{voice:true},S:{session:{},turn:1},japanese:()=>true,style:()=>({tone:'calm'}),
+    pickVoice:()=>true,setMode(){},speak:async(_,turn,line)=>calls.push(line),
+    B:()=>({sessionProvider:()=>({ask:async(messages,signal,size,emit)=>{
+      emit({text:'こんにちは。つ'});
+      await Promise.resolve();
+      calls.push('pending');
+      emit({text:'こんにちは。つぎ'});
+      return {text:'こんにちは。つぎです。'};
+    }})})};
+  runInNewContext(src.slice(src.indexOf('async function localJapanese'),src.indexOf('function reader(')),ctx);
+  await ctx.localJapanese('Hello. Next.',1);
+  assert.deepEqual(calls,['こんにちは。','pending','つぎです。']);
+  ctx.S.turn=2;
+  await ctx.localJapanese('Hello. Next.',1);
+  assert.deepEqual(calls,['こんにちは。','pending','つぎです。','pending']);
+});
+
+test('warmup keeps an already loaded compatible model and respects manual selection',async()=>{
+  const src=read('frontend/pages/ai/laptop-ai.js');
+  for(const [auto,ready,expected] of [[true,[4],[]],[true,[],[12]],[false,[4],[12]],[false,[12],[]]]){
+    const calls=[],reviModels={size:id=>id};
+    const ctx={FEAT:{ai:true},provNow:()=>'lmstudio',PROVS:{lmstudio:{mkey:'active'}},
+      ls:{get:k=>k==='active'?12:auto},window:{reviModels},reviModels,AbortSignal,lmsReady:async()=>ready,
+      lmsFetch:async(_,opts)=>{calls.push(JSON.parse(opts.body).model);return {ok:true}}};
+    runInNewContext(src.slice(src.indexOf('let LMS_WARM'),src.indexOf("window.addEventListener('ai-server'",src.indexOf('let LMS_WARM'))),ctx);
+    await ctx.lmsWarm();
+    assert.deepEqual(calls,expected);
+  }
+});
