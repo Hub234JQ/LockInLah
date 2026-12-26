@@ -230,7 +230,6 @@ function rvKnow(typed){
   }
   if(has(/^(?:start |do |open )?(?:the |my |todays )?daily quiz$/))return {say:'Your daily quiz.',cards:['daily']};
   if(short&&has(/\b(?:bored|take a break|need a break|play (?:a )?game|play something|which game|what game)\b/))return {say:'Take five minutes, then come back.',cards:['play']};
-  if(m=t.match(/^(?:show me |find |get )?(?:an? |the )?(?:picture|photo|image|pic)s? of (?:an? |the )?(.{2,60})$/)||t.match(/^what (?:does|do) (?:an? |the )?(.{2,50}?) look like$/))return {say:`Here is ${m[1]}.`,cards:[['pic',m[1]]]};
   return null;
 }
 /* the cards that go with a question for the AI */

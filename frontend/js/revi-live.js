@@ -338,11 +338,26 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     know: WHO,
   };
   /* small AIs open with "Okay, let's break down…" and close with "Let me know if…". People do not */
+  const TOKENS = /<\/?(?:start_of_image|end_of_image|image_soft_token|start_of_turn|end_of_turn|eos|bos|pad|unk)\s*>/gi;
   const OPEN = /^(?:okay|ok|alright|sure(?: thing)?|certainly|absolutely|of course|(?:that['’]s a )?(?:great|good) question|no problem|ugh|haha+)\b[\s,!.:–—-]*/i, LEAD = /^(?:so,? )?(?:(?:let['’]s|let us) (?:break|look|dive|talk|explore|unpack|figure|tackle|troubleshoot|get (?:this|that|it|your)|go (?:over|through)|work|start|see|take|walk|try|clear|think|dig|explain|solve|simplify|calculate|find|discuss|cover|translate|write|create|make|fix|debug|do (?:this|it))\b|here(?:['’]s| is| are)|i['’]ll|we['’]ll|i can help|i understand you)\b[^.!?\n:–—]{0,110}(?:[.!:–—]+|\n)\s*/i, BYE = /\s*(?:\n|(?<=[.!?…)])\s)\s*(?:let me know (?:if|what|how)|i hope (?:this|that) helps|hope (?:this|that) helps|feel free to|if you have any (?:other |more )?questions|do you want me to|would you like me to)\b[^.!?\n]*[.!?]*(?:\s*\p{Extended_Pictographic}\uFE0F?)*\s*$/iu;
   function neat(raw, done) {
-    const s = String(raw || ''); let t = s.replace(/^\s+/, ''); const had = OPEN.test(t); if (had) t = t.replace(OPEN, ''); const head = t; if (had || /^(?:let['’]s|here['’]s)/i.test(t)) t = t.replace(LEAD, '');
+    const s = String(raw || '').replace(TOKENS, ''); let t = s.replace(/^\s+/, ''); const had = OPEN.test(t); if (had) t = t.replace(OPEN, ''); const head = t; if (had || /^(?:let['’]s|here['’]s)/i.test(t)) t = t.replace(LEAD, '');
     if (!done && (had || /^(?:o|ok|oka|okay|sure|let['’]?s?|here['’]?s?)\b/i.test(s.trim())) && t === head && t.length < 120 && !/[.!?\n]/.test(t)) return ''; // wait for the end of that first sentence before showing anything
-    if (done) t = t.replace(BYE, ''); t = t.trim() ? t : s; return t === s ? s : t.replace(/^(\W*)(\p{Ll})/u, (_, a, b) => a + b.toUpperCase());
+    if (done) t = t.replace(BYE, ''); t = t.trim() ? t : s.trim(); return t === s ? s : t.replace(/^(\W*)(\p{Ll})/u, (_, a, b) => a + b.toUpperCase());
+  }
+  const IMG_ASK = /^(?:(?:hey|hi|ok|please|pls|can (?:you|u)|could you|revi)\s+)*(?:(?:show me|find|get|search(?: for)?|give me|look up)\s+)?(?:an?\s+|the\s+|some\s+)?(?:picture|photo|image|pic)s?\s+of\s+(?:an?\s+|the\s+)?(.{2,80})$/i;
+  const IMG_LOOK = /^what\s+(?:does|do)\s+(?:an?\s+|the\s+)?(.{2,60}?)\s+look like$/i;
+  const IMG_FOLLOW = /^(?:(?:no,?\s*)?i mean|meant|actually(?:,?\s*i mean)?|not that,?\s*(?:i mean)?|try|show me)\s+(.{2,80})$/i;
+  function imageQuery(q, before = []) {
+    const s = String(q || '').trim().replace(/[?!.]+$/, '').trim();
+    if (!s || s.length > 140) return null;
+    if (/^(?:generate|create|make|render|draw|paint)\b/i.test(s)) return null;
+    let m = IMG_ASK.exec(s) || IMG_LOOK.exec(s);
+    if (m) return m[1].trim();
+    const prev = Array.isArray(before) ? before.slice(-4) : [];
+    const hadImg = prev.some(x => x && (x.imgQuery || x.imgs?.length || (x.role === 'user' && (IMG_ASK.test(String(x.content || x.q || '').trim().replace(/[?!.]+$/, '')) || IMG_LOOK.test(String(x.content || x.q || '').trim().replace(/[?!.]+$/, ''))))));
+    if (hadImg && (m = IMG_FOLLOW.exec(s))) return m[1].trim();
+    return null;
   }
   /* ---------- 4. site guide & all-projects saved work grounding ---------- */
   const SITE_STOP = new Set('a an the is are was were be been do does did what whats who whos where when which why how can could should would will i my me we our you your to of in on at for from by with and or not it its this that these those there here about tell give show explain help please pls ah lah leh lor'.split(' '));
@@ -728,5 +743,5 @@ You: You're not. Stupid people don't worry about whether they understood somethi
   };
 
   const HEAT = { chat: .7, care: .4, make: .6, think: .1, pick: .7, follow: .5, know: .25 };
-  window.reviLive = { find, tripOf, self, neat, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
+  window.reviLive = { find, tripOf, self, neat, imageQuery, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
 })();

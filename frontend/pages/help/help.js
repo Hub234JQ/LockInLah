@@ -263,6 +263,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:543,d:'2026-12-27',items:[
+    ['fixed','spark','Real image results in Quick Chat and cleaner replies','Asking Revi to show an image (or following up with “I mean …”) now fetches real pictures right in Quick Chat, and stray AI control tags are always stripped','Revi','Revi','revi']
+  ]},
   {n:542,d:'2026-12-27',items:[
     ['better','spark','Waifu multi-VRM, half-body 2D mode, smoother speech and simpler New project','Switch between multiple saved .vrm avatars with compact 2D/3D and Swap buttons beside Waifu, enjoy a clean half-body 2D portrait with smoother sentence speech, and create a new project with just a name','Revi','Revi','revi']
   ]},

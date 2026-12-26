@@ -527,6 +527,16 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});d.appendChild(c)}
     if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
     if(m.act&&!m.pending&&window.reviActions?.cardHTML){const wrap=document.createElement('div');wrap.innerHTML=window.reviActions.cardHTML(m.act);if(wrap.firstElementChild)d.appendChild(wrap.firstElementChild)}
+    if(Array.isArray(m.imgs)&&m.imgs.length&&!m.pending){
+      const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px';
+      m.imgs.slice(0,4).forEach(p=>{
+        const a=document.createElement('a');a.href=p.u||p.img;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;border:1px solid var(--line,#8884);border-radius:8px;overflow:hidden;background:var(--zone,#8882);text-decoration:none;color:inherit';
+        const img=document.createElement('img');img.src=p.img;img.alt=p.t||'Image';img.loading='lazy';img.referrerPolicy='no-referrer';img.style.cssText='display:block;width:100%;height:120px;object-fit:cover';
+        img.onerror=()=>a.remove();
+        a.appendChild(img);grid.appendChild(a);
+      });
+      d.appendChild(grid);
+    }
     return d};
   if(rvOn()&&!messages.length){const e=document.createElement('div');e.className='chempty';e.innerHTML=rvHello();box.appendChild(e);updateChatJump();rvDrawn();return}
   if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
@@ -1072,6 +1082,35 @@ async function chatAnswer(spokenText){
     const fs=att.map(a=>a.file).filter(Boolean);if(window.reviFiles.wants(rfScope(),typed,fs))return rfTurn(typed,att);
     if(fs.length)window.reviFiles.take(rfScope(),fs).then(chAttDraw).catch(()=>{}); // a later "now change..." works on these
   }
+  /* Quick Chat real image lookup (including follow-ups like "i mean kuroko no basket ball") */
+  const imgQuery=!att.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!ASKQ.q&&!rfPass?window.reviLive?.imageQuery?.(typed,CHAT.m):null;
+  if(imgQuery){
+    const chat=CHAT,uMsg={role:'user',content:typed,imgQuery,time:Date.now(),where:ASKQ.where},aMsg={role:'assistant',content:'Looking for images of '+imgQuery+'…',imgQuery,pending:true,time:Date.now(),where:ASKQ.where,sortTime:uMsg.time};
+    chat.m.push(uMsg,aMsg);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
+    ASKING=true;drawChat();chatFollow();
+    let pics=[];
+    try{
+      const sig=AbortSignal.timeout?AbortSignal.timeout(7000):undefined;
+      const aniFetch=async()=>{
+        const q=`query($s:String){Page(perPage:4){characters(search:$s){name{full}image{large}siteUrl}media(search:$s,type:ANIME){title{romaji english}coverImage{large}siteUrl}}}`;
+        const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:q,variables:{s:imgQuery}}),signal:sig});
+        if(!r.ok)return [];
+        const d=(await r.json())?.data?.Page||{};
+        const out=[];
+        for(const c of (d.characters||[]))if(c?.image?.large&&!/default\.jpg$/.test(c.image.large))out.push({t:c.name?.full||imgQuery,img:c.image.large,u:c.siteUrl||c.image.large});
+        for(const m of (d.media||[]))if(m?.coverImage?.large)out.push({t:m.title?.english||m.title?.romaji||imgQuery,img:m.coverImage.large,u:m.siteUrl||m.coverImage.large});
+        return out;
+      };
+      const [wikiRes,aniRes]=await Promise.allSettled([window.reviSearch?.pictures?.(imgQuery,sig)||Promise.resolve([]),aniFetch()]);
+      const merged=[...(aniRes.status==='fulfilled'?aniRes.value:[]),...(wikiRes.status==='fulfilled'?wikiRes.value:[])];
+      const seen=new Set();
+      pics=merged.filter(p=>p&&/^https:\/\//i.test(p.img||'')&&!seen.has(p.img)&&(seen.add(p.img),true)).slice(0,4);
+    }catch{}
+    aMsg.pending=false;aMsg.time=Date.now();ASKING=false;
+    if(pics.length){aMsg.imgs=pics;aMsg.content='Here are images of '+imgQuery+'.';aMsg.foot='Images';}
+    else{aMsg.content='I couldn’t find an image for '+imgQuery+'. Try a more specific name.';aMsg.foot='';}
+    chatSave(chat,projectKey);drawChat();chatFollow();return aMsg.content;
+  }
   /* New design: what the app already knows is answered at once, without AI */
   if(typed&&!att.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!rfPass&&window.reviActions){
     const actRes=window.reviActions.handle(typed);
@@ -1097,7 +1136,7 @@ async function chatAnswer(spokenText){
   const needWork=!codeCtx&&!q&&!!window.reviKnowledge?.isWork?.(typed);
   /* general chat: share the quiz results (right/wrong answers) when the student asks about them, or came from "Ask AI about my mistakes" */
   const needResults=!tk&&!q&&(MISTAKES_NEXT||/\b(wrong|mistakes?|revis\w*|results?|scores?|weak\w*|progress|answers?|correct|guide)\b/i.test(typed));MISTAKES_NEXT=false;
-  const needScreen=!codeCtx&&(!!q||typed.length<60||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed));
+  const needScreen=!codeCtx&&(!!q||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed));
   const topicNote=(()=>{
     const raw=q&&studyFiles[q.l]?String(studyFiles[q.l]):'';
     if(!raw)return '';

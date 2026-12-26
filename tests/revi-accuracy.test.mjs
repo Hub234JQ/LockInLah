@@ -214,3 +214,19 @@ test('R9: self() triggers code-paste prompt when language/adjective precedes cod
   assert.ok(res, 'expected local code-paste prompt');
   assert.match(res.a, /Paste the code here/i);
 });
+
+test('v543: neat() strips Gemma 3 / model control tokens everywhere', () => {
+  assert.equal(live.neat('<start_of_image>Anime is under Entertainment.<end_of_image>', true), 'Anime is under Entertainment.');
+  assert.equal(live.neat('<start_of_turn>Hello there<end_of_turn><eos>', true), 'Hello there');
+  assert.equal(live.neat('<bos><image_soft_token>Clean text', false), 'Clean text');
+});
+
+test('v543: imageQuery detects image requests and follow-up corrections without site-help or art-gen hijacks', () => {
+  assert.equal(live.imageQuery('show me image of kuroko', []), 'kuroko');
+  assert.equal(live.imageQuery('i mean kuroko no basket ball', [{ role: 'user', content: 'show me image of kuroko' }]), 'kuroko no basket ball');
+  assert.equal(live.imageQuery('i mean kuroko no basket ball', []), null);
+  assert.equal(live.imageQuery('generate an image of kuroko', []), null);
+  assert.equal(live.isSiteQuestion('show me image of kuroko'), false);
+  assert.equal(live.isSiteQuestion('i mean kuroko no basket ball'), false);
+  assert.equal(art.request('show me image of kuroko'), null);
+});
