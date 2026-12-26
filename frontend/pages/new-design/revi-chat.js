@@ -90,7 +90,15 @@ function rvPanel(pan){
   const menu=ndEl('div','rv-menu'),row=(b,label)=>{b.className='rv-mi';b.innerHTML=label;return b};menu.id='rvmenu';menu.hidden=true;
   $('#chsplit').className='rv-mi';
   const model=$('#chmod');model.classList.add('rv-model');
-  menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),row($('#chclr'),'Clear chats'),model);
+  const read=ndEl('button','rv-mi');read.type='button';
+  const readLabel=()=>{read.textContent='Read replies aloud · '+(chvAuto()?'On':'Off');read.setAttribute('aria-pressed',String(chvAuto()))};
+  readLabel();
+  read.onclick=()=>{
+    ls.set('revi-quick-read',!chvAuto());readLabel();
+    if(!chvAuto())chatVoiceStop();
+    else if(!window.reviSpeech?.enabled())chvShow('note','Enable Read replies aloud in Revi settings for automatic speech.');
+  };
+  menu.append(read,row($('#chstyb'),'How Revi answers'),$('#chsplit'),row($('#chclr'),'Clear chats'),model);
   const core=ndEl('div','rv-core','<canvas data-core="big"></canvas>');core.setAttribute('aria-hidden','true');
   head.after(menu,core);
   more.onclick=()=>rvMenu();

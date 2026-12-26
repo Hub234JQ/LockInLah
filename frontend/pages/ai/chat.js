@@ -316,6 +316,7 @@ function tkChatInfo(){if(VIEW!=='tracker')return null;try{const d=tkLoad(),p=tkC
 const chatThreads=()=>ls.get(KEY+':chat-threads',[]);
 const chatDrafts=new Map();
 function openChatThread(id){
+  chatVoiceStop();
   endMiniSession();
   const input=document.getElementById('askin');
   if(input.value)chatDrafts.set(CHAT_VIEW,input.value);
@@ -416,7 +417,7 @@ function fillAsk(q=null,reveal=true){
   const order=q?.t==='m'?(inCurrentQuiz&&S.ord?.[q.id]||q.o.map((_,i)=>i)):null;
   const where=q?chatWhere(q):thread?.name||(lab?lab+' · '+LN[lab]:tk?tk.where:'Ask about your studies or this app');
   ASKQ={q,reveal,order,where,lab,tk};const slot=document.getElementById('askslot');
-  if(CHAT.id!==id||CHAT.removed)CHAT={id,m:chatLoad(id)};
+  if(CHAT.id!==id||CHAT.removed){chatVoiceStop();CHAT={id,m:chatLoad(id)}}
   chatUI();
   if(slot)slot.innerHTML='';if(!CHATOPEN)return;
   renderChatThreads();
@@ -477,6 +478,7 @@ function chatGroups(){
 }
 /* delete every conversation shown in the chat right now (all chats, one lab, or one thread) */
 function deleteShownChats(){
+  chatVoiceStop();
   for(const {key,id} of chatGroups()){
     writeChat(key,id,[]);window.reviFiles?.forget(key+'|'+id);window.reviFiles?.unlinkFolder?.(key+'|'+id);
     if(key===KEY&&id===CHAT.id)CHAT.m=[];
@@ -514,7 +516,11 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     const meta=document.createElement('div');meta.className='mmeta';
     if(m.role==='assistant'&&m.foot){const f=document.createElement('span');f.className='mfoot';f.textContent=m.foot;f.title=m.foot;meta.appendChild(f)}
     if(Number.isFinite(m.time)&&Math.abs(m.time)<8640000000000000){const date=new Date(m.time),time=document.createElement('time');time.dateTime=date.toISOString();time.title=chatDate.format(date);time.textContent=chatWhen(date);meta.appendChild(time)}
-    if(m.role==='assistant'&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});meta.appendChild(c)}
+    if(m.role==='assistant'&&!m.pending&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){
+      const listen=document.createElement('button');listen.type='button';listen.className='mcopy';listen.textContent='Listen';
+      listen.onclick=e=>{e.stopPropagation();chatVoiceStop();void chvSpeak(m.content,CHV.turn,true)};
+      meta.appendChild(listen);
+      const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});meta.appendChild(c)}
     if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});meta.appendChild(c)}
     if(meta.childNodes.length)d.appendChild(meta);
     if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
@@ -895,6 +901,18 @@ async function miniReply(question,attachment,host){
   }catch{if(active())say(kind?'The catalogue did not respond. Try again.':'Could not get a local answer. Check LM Studio and try again.')}
 }
 async function ask(spokenText){
+  if(typeof spokenText==='string'||ASKING||!CHATOPEN)return chatAnswer(spokenText);
+  chatVoiceStop();
+  const turn=CHV.turn,id=CHAT.id,user=SY.user?.uid,project=KEY,previous=CHAT.m.at(-1);
+  const answer=await chatAnswer(spokenText);
+  const last=CHAT.m.at(-1);
+  if(turn===CHV.turn&&CHATOPEN&&chvAuto()&&CHAT.id===id&&!CHAT.removed&&SY.user?.uid===user&&project===KEY&&
+     last?.role==='assistant'&&last!==previous&&!last.pending&&!last.err&&!last.wait&&last.content){
+    void chvSpeak(last.content,turn);
+  }
+  return answer;
+}
+async function chatAnswer(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
   if(miniSession&&(!miniSession.box.isConnected||miniSession.user!==userId))endMiniSession();

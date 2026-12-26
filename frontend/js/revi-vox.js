@@ -302,9 +302,9 @@ window.reviVox = (() => {
       for (; i<parts.length; i++) {
         const wav=await pending;
         let next;
-        await playWav(wav,AbortSignal.any([active,AbortSignal.timeout(60000)]),()=>{
+        await playWav(wav,AbortSignal.any([active,AbortSignal.timeout(60000)]),duration=>{
           if (active.aborted || next) return;
-          onStart(parts[i]);
+          onStart(parts[i], duration);
           if (i+1<parts.length) {
             next=prepare(i+1);
             next.catch(()=>{}); // Observe early rejection until the current clip ends.
@@ -326,7 +326,7 @@ window.reviVox = (() => {
       await new Promise((resolve,reject)=>{
         abort=()=>reject(signal.reason);
         signal.addEventListener('abort',abort,{once:true});
-        audio.onplaying=onStart;
+        audio.onplaying=()=>onStart(audio.duration);
         audio.onended=resolve;
         audio.onerror=()=>reject(Error('Audio playback failed'));
         audio.play().catch(reject);
