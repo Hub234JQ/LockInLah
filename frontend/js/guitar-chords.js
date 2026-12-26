@@ -126,7 +126,7 @@
       src.connect(analyser);
       const buf = new Float32Array(analyser.fftSize);
       const tick = () => {
-        if (!STATE.tunerOn || (typeof VIEW !== 'undefined' && VIEW !== 'guitar')) { stopTuner(); return; }
+        if (!STATE.tunerOn || (typeof window.VIEW !== 'undefined' && window.VIEW !== 'guitar')) { stopTuner(); return; }
         analyser.getFloatTimeDomainData(buf);
         const freq = autoCorrelate(buf, ctx.sampleRate);
         if (freq > 65 && freq < 1000) {
@@ -199,7 +199,7 @@
   }
 
   window.guitarPage = function guitarPage() {
-    if (typeof setAppView === 'function') setAppView('guitar'); else if (typeof VIEW !== 'undefined') VIEW = 'guitar';
+    if (typeof setAppView === 'function') setAppView('guitar'); else if (typeof window.VIEW !== 'undefined') window.VIEW = 'guitar';
     const root = document.getElementById('app');
     if (!root) return;
 
@@ -309,7 +309,7 @@
       const chords = PROGRESSIONS[STATE.progIdx].chords;
       STATE.progPlaying = true; STATE.progStep = 0;
       const playStep = () => {
-        if (!STATE.progPlaying || (typeof VIEW !== 'undefined' && VIEW !== 'guitar')) { stopProg(); return; }
+        if (!STATE.progPlaying || (typeof window.VIEW !== 'undefined' && window.VIEW !== 'guitar')) { stopProg(); return; }
         strumChord(chords[STATE.progStep]);
         root.querySelectorAll('[data-prog-box]').forEach((box, idx) => {
           box.style.borderColor = idx === STATE.progStep ? 'var(--co)' : 'var(--line)';

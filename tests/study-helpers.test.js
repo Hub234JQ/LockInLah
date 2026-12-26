@@ -39,6 +39,30 @@ test('wrong, empty and half answers do not pass', () => {
   assert.ok(!S.gradeShort({ points: ['WHERE selling_price > 15'] }, 'WHERE selling_price < 15').correct);
   assert.ok(!S.gradeShort({ points: ['The variable cannot be changed'] }, 'The variable can be changed').correct);
 });
+test('negated wrong answers fail polarity check and out-of-bounds MCQs are dropped', () => {
+  const drop = S.gradeShort({ points: ['Dropout prevents overfitting', 'reduces variance'] }, 'Dropout does not prevent overfitting and increases variance.');
+  assert.equal(drop.correct, false);
+  assert.equal(drop.points[0].s, 0);
+
+  const unsup = S.gradeShort({ points: ['It is unsupervised learning'] }, 'It is never unsupervised learning.');
+  assert.equal(unsup.correct, false);
+  assert.equal(unsup.points[0].s, 0);
+
+  const relu = S.gradeShort({ points: ['ReLU outputs zero for negative inputs', 'linear for positive values'] }, 'ReLU does not output zero for negative inputs and is not linear for positive values.');
+  assert.equal(relu.correct, false);
+  assert.equal(relu.points[0].s, 0);
+  assert.equal(relu.points[1].s, 0);
+
+  const reply = S.readReply(JSON.stringify([
+    { t: 'm', q: 'Valid?', o: ['A', 'B', 'C', 'D'], a: 2 },
+    { t: 'm', q: 'Too high?', o: ['A', 'B', 'C', 'D'], a: 4 },
+    { t: 'm', q: 'Negative?', o: ['A', 'B'], a: -1 },
+    { t: 'm', q: 'Non-int?', o: ['A', 'B'], a: 0.5 },
+    { t: 'm', q: 'Multi OOB?', o: ['A', 'B'], a: [0, 3] }
+  ]));
+  assert.equal(reply.items.length, 1);
+  assert.equal(reply.items[0].q, 'Valid?');
+});
 test('class timetable with days across the top', () => {
   const it = (x, y, s) => ({ p: 1, x, y: -y, s });
   const r = S.readClasses([it(100, 20, 'Monday'), it(200, 20, 'Tuesday'), it(300, 20, 'Wednesday'), it(10, 50, '0900'), it(10, 80, '1000'), it(10, 110, '1100'),

@@ -15,3 +15,20 @@ test('frontend and index.html hold the same code', async t => {
   // only a warning: someone may have edited index.html directly, and "sync" copies it back
   if (behind.length) t.diagnostic('Run "node tools/site.mjs sync". Different: ' + behind.join(', '));
 });
+test('every frontend/js/*.js?v=N loader reference is cached with matching ?v= in sw.js', () => {
+  const sw = read('sw.js');
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(d => {
+    const p = path.join(dir, d.name);
+    return d.isDirectory() ? walk(p) : /\.(js|html)$/.test(d.name) ? [p] : [];
+  });
+  const missing = [];
+  for (const file of [...walk(path.join(root, 'frontend/js')), ...walk(path.join(root, 'frontend/pages'))]) {
+    const text = fs.readFileSync(file, 'utf8');
+    for (const m of text.matchAll(/frontend\/js\/[a-zA-Z0-9._-]+\.js\?v=\d+/g)) {
+      if (!sw.includes(`'${m[0]}'`) && !sw.includes(`"${m[0]}"`)) {
+        missing.push(`${path.relative(root, file).replace(/\\/g, '/')}: ${m[0]}`);
+      }
+    }
+  }
+  assert.deepStrictEqual([...new Set(missing)], []);
+});

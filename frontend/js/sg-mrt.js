@@ -298,7 +298,7 @@
     const h = sgHour(); return { from: A.name, to: B.name, min: mins(t.min).trim(), arrive: clock(t.min), changes: t.changes, steps, bus: !has(t, 'rail'), late: h > 0.4 && h < 5.4 };
   };
   window.mrtPage = function mrtPage() {
-    if (typeof setAppView === 'function') setAppView('mrt'); else if (typeof VIEW !== 'undefined') VIEW = 'mrt';
+    if (typeof setAppView === 'function') setAppView('mrt'); else if (typeof window.VIEW !== 'undefined') window.VIEW = 'mrt';
     const app = document.getElementById('app'); if (!app) return;
     if (!document.getElementById('dm-css')) { const s = document.createElement('style'); s.id = 'dm-css'; s.textContent = CSS; document.head.append(s); }
     if (map) { map.remove(); map = null; } stopLive();

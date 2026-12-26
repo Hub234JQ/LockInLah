@@ -12,7 +12,9 @@ const TEX_FONT={mathbf:'bold',boldsymbol:'bold',bm:'bold',textbf:'bold',mathrm:'
 const TEX_BB={R:'ℝ',N:'ℕ',Z:'ℤ',Q:'ℚ',C:'ℂ',E:'𝔼',P:'ℙ',1:'𝟙'};
 const TEX_ENV={pmatrix:['(',')'],bmatrix:['[',']'],vmatrix:['|','|'],Bmatrix:['{','}'],cases:['{',''],matrix:['',''],aligned:['',''],align:['',''],'align*':['',''],array:['',''],split:['',''],gathered:['','']};
 function texHTML(src,block=false){
-  const tk=String(src).match(/\\[a-zA-Z]+\*?|\\.|[{}^_&]|\d+(?:\.\d+)?|\s+|[^\s]/gu)||[];let at=0,deep=0;
+  const s=String(src??'').trim();
+  if(!s)return '';
+  const tk=s.match(/\\[a-zA-Z]+\*?|\\.|[{}^_&]|\d+(?:\.\d+)?|\s+|[^\s]/gu)||[];let at=0,deep=0;
   const mo=(c,x='')=>`<mo${x}>${esc(c)}</mo>`,row=a=>a.length===1?a[0]:`<mrow>${a.join('')}</mrow>`,skip=()=>{while(/^\s+$/.test(tk[at]||''))at++};
   const plain=()=>{skip();if(tk[at]!=='{')return tk[at++]||'';let n=0,out='';do{const t=tk[at++];if(t==='{'){if(n++)out+=t}else if(t==='}'){if(--n)out+=t}else out+=t??''}while(n&&at<tk.length);return out};
   const one=()=>{skip();if(tk[at]==='{'){at++;const r=line(['}']);at++;return row(r)}return atom()||'<mrow></mrow>'};
@@ -59,5 +61,5 @@ function texHTML(src,block=false){
   }
   const texRow=s=>texHTML(s,'row');
   const body=line([]).join('');
-  return block==='row'?body:`<math class="obs-math"${block?' display="block"':''} title="${esc(src.trim())}"><mrow>${body}</mrow></math>`;
+  return block==='row'?body:`<math class="obs-math"${block?' display="block"':''} title="${esc(s)}"><mrow>${body}</mrow></math>`;
 }

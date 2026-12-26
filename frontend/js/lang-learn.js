@@ -429,7 +429,7 @@
 
   /* ---------- the page ---------- */
   window.langPage = function langPage() {
-    if (typeof setAppView === 'function') { if (typeof VIEW === 'undefined' || VIEW !== 'lang' || !$('ll-page')) seen_ = false; setAppView('lang'); } const root = $('app'); if (!root) return; if ($('ll-play')) return;
+    if (typeof setAppView === 'function') { if (typeof window.VIEW === 'undefined' || window.VIEW !== 'lang' || !$('ll-page')) seen_ = false; setAppView('lang'); } const root = $('app'); if (!root) return; if ($('ll-play')) return;
     root.innerHTML = shell({ learn, drill, words, me }[tab]()); const p = $('ll-page'); p.addEventListener('click', tap); p.addEventListener('input', e => { if (e.target.id === 'll-find') { find = e.target.value; $('ll-list').innerHTML = wordGroups(); } });
     p.addEventListener('submit', e => { e.preventDefault(); add(e.target); });
     if (tab === 'learn' && !seen_) { seen_ = true; const at = document.querySelector('.ll-node.now'); if (at && at.getBoundingClientRect().bottom > innerHeight - 90) setTimeout(() => at.isConnected && at.scrollIntoView({ block: 'center' }), 60); }

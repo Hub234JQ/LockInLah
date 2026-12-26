@@ -250,7 +250,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
   /* no token on this device (e.g. the phone; tokens never leave the device they were typed on): use the Owner lines
      the other device already read and put in the shared copy, if this tracker is shared */
   if(!g.gh&&!tkGitTok(g)&&p.share?.id&&tkCanShare()){try{const sd=await SY.fs.getDoc(SY.fs.doc(SY.db,'sharedTrackers',p.share.id)),own=sd.exists()?sd.data().own:null;
-    if(own&&typeof own==='object'&&Object.values(own).some(v=>v&&!v.gone)){ls.set('amlq-tk-own7-'+tid,{day:new Date().toISOString().slice(0,10),files:own,from:'share'});if(VIEW==='tracker')trackerPage();return}}catch(e){}}
+    if(own&&typeof own==='object'&&Object.values(own).some(v=>v&&!v.gone)){ls.set('amlq-tk-own7-'+tid,{day:ovIso(new Date()),files:own,from:'share'});if(VIEW==='tracker')trackerPage();return}}catch(e){}}
   const prev=ls.get('amlq-tk-own7-'+tid,null)?.files||{};
   let fl=[...tkMapData(d,p).files.keys()].slice(0,250);const out={};let done=0,fail=0,okN=0;
   TK.ownBusy=true;TK.ownMsg='Reading owner lines…';trackerPage();
@@ -284,7 +284,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
   if(!treeOk&&!okN){const cur=ls.get('amlq-tk-own7-'+tid,null);if(cur&&!Object.values(cur.files||{}).some(v=>v&&!v.gone))ls.del('amlq-tk-own7-'+tid);   /* drop a broken all-"gone" result saved earlier */
     TK.ownMsg=tkGitTok(g)?'Could not read the repository. Check the link and token under Link GitHub / GitLab.':'This device has no GitLab token, so it shows the owners your other device shared. Open the tracker on the device with the token to refresh them.';if(VIEW==='tracker')trackerPage();return}
   if(!Object.keys(out).length&&fl.length)TK.ownMsg='Could not read the repository. Check the link and token under Link GitHub / GitLab.';
-  else{ls.set('amlq-tk-own7-'+tid,{day:new Date().toISOString().slice(0,10),files:out});tkShareSoon(tkLoad(),tid);TK.ownMsg=fail?`${fail} files could not be read (rate limit); they'll be checked again automatically.`:''}
+  else{ls.set('amlq-tk-own7-'+tid,{day:ovIso(new Date()),files:out});tkShareSoon(tkLoad(),tid);TK.ownMsg=fail?`${fail} files could not be read (rate limit); they'll be checked again automatically.`:''}
   if(VIEW==='tracker')trackerPage()}
 async function tkGitGet(g,url){
   const tok=tkGitTok(g),h={Accept:g.gh?'application/vnd.github+json':'application/json'};if(tok)h[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;

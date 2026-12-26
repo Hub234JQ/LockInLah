@@ -168,7 +168,12 @@ function ntLeadMins(){
   return Array.isArray(previous)&&previous.length===1&&NT_LEAD_OPTS.some(([v])=>v===previous[0])?previous:[60];
 }
 function ntReminderTimes(date,time,leads){
-  const due=new Date(date+'T'+(time||'09:00')+':00').getTime();
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return [];
+  const [yy,mm,dd]=date.split('-').map(Number),chk=new Date(yy,mm-1,dd);
+  if(chk.getFullYear()!==yy||chk.getMonth()!==mm-1||chk.getDate()!==dd)return [];
+  const t=time?String(time).trim():'';
+  if(t){const tm=/^(\d{2}):(\d{2})$/.exec(t);if(!tm||Number(tm[1])>23||Number(tm[2])>59)return []}
+  const due=new Date(date+'T'+(t||'09:00')+':00').getTime();
   if(!Number.isFinite(due))return [];
   const byTime=new Map();
   for(const lead of leads){

@@ -81,16 +81,35 @@ const OV_Y2S2_PRESET=[
   {title:'MLO Assignment (45%)',date:'2027-02-21',kind:'deadline',desc:'Assignment submission (45%) · Due Sun 23:59 (refer to PDF)'}
 ];
 function ovFmtTimeRange(str,use24){
-  if(use24)return str;
-  return String(str).replace(/\b(\d{1,2}):(\d{2})\b/g,(_,h,m)=>{
-    const n=Number(h),ap=n>=12?'PM':'AM',h12=n%12||12;
-    return `${h12}:${m} ${ap}`;
+  const text=String(str??'');
+  if(use24)return text;
+  return text.replace(/\b(\d{1,2}):(\d{2})(?:\s*(am|pm))?\b/gi,(_,h,m,ap)=>{
+    const n=Number(h);
+    if(ap){
+      const norm=ap.toUpperCase();
+      const h12=n>=1&&n<=12?n:(n%12||12);
+      return `${h12}:${m} ${norm}`;
+    }
+    const suf=n>=12?'PM':'AM',h12=n%12||12;
+    return `${h12}:${m} ${suf}`;
   });
 }
 function ovParseMins(str){
-  const m=String(str||'').match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+  const m=String(str||'').match(/(\d{1,2}):(\d{2})(?:\s*(am|pm))?\s*[–-]\s*(\d{1,2}):(\d{2})(?:\s*(am|pm))?/i);
   if(!m)return null;
-  return {s:Number(m[1])*60+Number(m[2]),e:Number(m[3])*60+Number(m[4])};
+  const toMin=(hs,ms,ap)=>{
+    const h=Number(hs),min=Number(ms);
+    if(min<0||min>59)return null;
+    if(ap){
+      if(h<1||h>12)return null;
+      return ((h%12)+(ap.toLowerCase()==='pm'?12:0))*60+min;
+    }
+    if(h<0||h>23)return null;
+    return h*60+min;
+  };
+  const s=toMin(m[1],m[2],m[3]),e=toMin(m[4],m[5],m[6]);
+  if(s===null||e===null)return null;
+  return {s,e};
 }
 function ovFmtMin(min,use24){
   const h=Math.floor(min/60),m=String(min%60).padStart(2,'0');

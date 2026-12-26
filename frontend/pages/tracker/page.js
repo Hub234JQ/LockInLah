@@ -153,7 +153,7 @@ function tkMapHTML(d,p,ai){
   const sel=hs?new Set(tkStepFiles(hs)):null;
   /* "Owner:" lines read from the repository win over who first named a file in a step */
   /* re-checked each time the site is opened (only files changed since the last read are fetched), daily, and when a step adds a file */
-  const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=VIEW==='tkview'?(TKV.data?.own?{day:'',files:TKV.data.own}:null):repoOk?ls.get('amlq-tk-own7-'+tid,null):null,today=new Date().toISOString().slice(0,10);
+  const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=VIEW==='tkview'?(TKV.data?.own?{day:'',files:TKV.data.own}:null):repoOk?ls.get('amlq-tk-own7-'+tid,null):null,today=ovIso(new Date());
   const fresh=TK.ownFresh||(TK.ownFresh=new Set()),stale=VIEW!=='tkview'&&repoOk&&(!OC||!fresh.has(tid)||OC.day!==today||[...files.keys()].some(f=>!OC.files[f])),tryK=tid+':'+today+':'+files.size+':'+fresh.has(tid);
   if(stale&&!TK.ownBusy&&!TK.ownTried.has(tryK)){TK.ownTried.add(tryK);fresh.add(tid);setTimeout(()=>tkOwnerCheck(tid),0)}
   /* first read (nothing saved yet): wait for the Owner lines instead of showing guesses from the steps */
@@ -401,7 +401,7 @@ function tkCodeAskHTML(ai){
 function tkCodeHTML(d,p,ai){
   const box=x=>`<section class="zone tk-codez">${x}</section>`,g=tkCodeGit(d,p);
   if(!g)return box('<h3>💻 Code</h3><p class="mut" style="margin:6px 0 12px">Link the GitHub or GitLab repository to read its code here and ask AI about it.</p><button type="button" class="btn" data-tk="edit">🔗 Link GitHub / GitLab</button>');
-  const C=tkCodeFiles(d,p),today=new Date().toISOString().slice(0,10),seen=TK.ownFresh||(TK.ownFresh=new Set()),tryK='code:'+C.tid+':'+today;
+  const C=tkCodeFiles(d,p),today=ovIso(new Date()),seen=TK.ownFresh||(TK.ownFresh=new Set()),tryK='code:'+C.tid+':'+today;
   if((!C.OC||!seen.has(C.tid)||C.OC.day!==today)&&!TK.ownBusy&&!TK.ownTried.has(tryK)){TK.ownTried.add(tryK);seen.add(C.tid);setTimeout(()=>tkOwnerCheck(C.tid),0)}
   if(!C.OC&&(TK.ownBusy||!TK.ownMsg))return box(`<h3>💻 Code</h3><p class="mut" role="status" style="margin:6px 0 0"><span class="tk-ownmsg">${esc(TK.ownMsg||'Reading the list of files…')}</span></p>`);
   if(!C.all.length)return box(`<h3>💻 Code</h3><p class="mut" style="margin:6px 0 0">${esc(TK.ownMsg||'No code files found in this repository.')}</p>`);

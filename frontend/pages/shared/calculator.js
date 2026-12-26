@@ -1,6 +1,6 @@
 /* Arithmetic only: the calculator never evaluates JavaScript. */
 function calculate(text){
-  const src=text.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  const src=String(text??'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/(?<=\d),(?=\d)/g,'');
   let i=0;
   function take(token){
     while(/\s/.test(src[i]||''))i++;
@@ -34,7 +34,11 @@ function calculate(text){
     for(;;){
       if(take('*'))value*=factor();
       else if(take('/')){const divisor=factor();if(!divisor)throw new Error('Cannot divide by zero.');value/=divisor;}
-      else return value;
+      else{
+        while(/\s/.test(src[i]||''))i++;
+        if(src[i]==='('||/^(?:sqrt|√|ln|log|exp)/i.test(src.slice(i)))value*=factor();
+        else return value;
+      }
     }
   }
   function sum(){

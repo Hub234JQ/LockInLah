@@ -34,6 +34,9 @@ test('exact answers', () => {
     ['20% off $80', /^\$64\./], ['what percent of 80 is 20', /25%/], ['average of 4, 8, 15 and 16', /10\.75/], ['is 91 prime', /7 × 13/], ['lcm of 4 and 6', /12/], ['45 to binary', /101101/], ['1011 to decimal', /11/],
   ]) assert.match(sum(q) || '-', has, q);
   for (const q of ['what is a square root', 'why is the sky blue', 'a=b', 'how many people live in japan', 'is ai bigger than ml', 'explain 5 whys', 'x']) assert.ok(!sum(q), q);
+  assert.equal(live.exact(null), null);
+  assert.equal(live.exact(undefined), null);
+  assert.equal(live.exact(''), null);
   for (let i = 0; i < 30; i++) { const n = +sum('random number between 3 and 5'); assert.ok(n >= 3 && n <= 5); }
 });
 test('what kind of message it is', () => {

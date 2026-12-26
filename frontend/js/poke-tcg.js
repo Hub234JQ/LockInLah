@@ -988,7 +988,7 @@
       STATE.liveLoading = false;
       // Redraw only if the list changed, and never while a pack is being opened or a search is being typed.
       const changed = !before || before.map(x => x.id).join() !== (STATE.liveSets || []).map(x => x.id).join();
-      if (changed && typeof VIEW !== 'undefined' && VIEW === 'tcg' && STATE.tab === 'packs' && !STATE.ripping && !STATE.stagePack && !STATE.opened && document.activeElement?.id !== 'tcg-live-q') window.tcgPage();
+      if (changed && typeof window.VIEW !== 'undefined' && window.VIEW === 'tcg' && STATE.tab === 'packs' && !STATE.ripping && !STATE.stagePack && !STATE.opened && document.activeElement?.id !== 'tcg-live-q') window.tcgPage();
     }
   }
   async function prefetchLiveSet(setId) {
@@ -1159,7 +1159,7 @@
           card.m2 = atk1 ? { n: atk1.name, c: Math.max(1, (atk1.cost || []).length), d: parseDmg(atk1.damage), tx: atk1.effect || '' } : null;
           CARD_BY_ID[card.id] = card;
         } catch {}
-      })).then(() => { persist(); if (typeof VIEW !== 'undefined' && VIEW === 'tcg' && STATE.opened?.some(x => !x.card.imgHi)) window.tcgPage(); }).catch(() => {});
+      })).then(() => { persist(); if (typeof window.VIEW !== 'undefined' && window.VIEW === 'tcg' && STATE.opened?.some(x => !x.card.imgHi)) window.tcgPage(); }).catch(() => {});
       return;
     } catch (e) {
       STATE.liveErr = 'Failed to open set pack: ' + (e.message || 'network error');
@@ -1285,7 +1285,7 @@
 
   /* ---------- Matches: frontend/js/tcg-battle.js ---------- */
   const BT = window.TCG_BATTLE({
-    esc, picHTML, sfx, redraw: () => { if (typeof VIEW === 'undefined' || VIEW === 'tcg') window.tcgPage(); }, get: playCard,
+    esc, picHTML, sfx, redraw: () => { if (typeof window.VIEW === 'undefined' || window.VIEW === 'tcg') window.tcgPage(); }, get: playCard,
     decks: () => SAVE.decks, activeDeck: getActiveDeck,
     setDeck: id => { SAVE.activeDeckId = id; persist(); },
     openDeck: () => { STATE.tab = 'binder'; STATE.deckSubTab = 'decks'; window.tcgPage(); },
@@ -1298,7 +1298,7 @@
 
   window.tcgPage = function tcgPage() {
     ensureStyle();
-    if (typeof setAppView === 'function') setAppView('tcg'); else if (typeof VIEW !== 'undefined') VIEW = 'tcg';
+    if (typeof setAppView === 'function') setAppView('tcg'); else if (typeof window.VIEW !== 'undefined') window.VIEW = 'tcg';
     const root = document.getElementById('app');
     if (!root) return;
     if (!root.querySelector('.ptcg-page')) PRICES.clear();

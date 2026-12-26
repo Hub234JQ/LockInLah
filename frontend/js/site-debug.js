@@ -84,7 +84,7 @@
         msg: text,
         src: String(src || '').slice(0, 140),
         stack: String(stack || '').slice(0, 500),
-        view: typeof VIEW !== 'undefined' ? VIEW : '',
+        view: typeof window.VIEW !== 'undefined' ? window.VIEW : '',
         count: 1
       });
       if (LOGS.length > MAX_LOGS) LOGS.length = MAX_LOGS;

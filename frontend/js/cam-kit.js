@@ -29,7 +29,7 @@
 
   /* def: {tab, view, start:{title,text}, needs(), uses(), hold, still, dock(), under(), bind(root), started(), frame(ctx,info), stop()} */
   function render(def) {
-    if (typeof setAppView === 'function') setAppView(def.view); else if (typeof VIEW !== 'undefined') VIEW = def.view;
+    if (typeof setAppView === 'function') setAppView(def.view); else if (typeof window.VIEW !== 'undefined') window.VIEW = def.view;
     const root = $('app'); if (!root) return;
     const before = CAM.def; if (before && before !== def) before.stop?.();
     CAM.def = def; shape = ''; try { localStorage.setItem('amlq-cam-tab', def.tab); } catch {}

@@ -56,8 +56,9 @@
   const pick = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
   const hcf = (a, b) => b ? hcf(b, a % b) : a;
   function exact(q, now = new Date()) {
-    const t = tidy(q), T = "([\\d,]*\\.?\\d+)"; let m;
-    if (/\b\d+!\s*\??$/.test(q.trim()) && (m = q.match(/(\d{1,3})!\s*\??$/)) && new RegExp(`^${what}\\d+$`).test(t) || (m = t.match(new RegExp(`^${what}(?:factorial of )?(\\d{1,3})(?: factorial)$`)) || t.match(new RegExp(`^${what}factorial of (\\d{1,3})$`)))) {
+    const s = String(q ?? '').trim(); if (!s) return null;
+    const t = tidy(s), T = "([\\d,]*\\.?\\d+)"; let m;
+    if (/\b\d+!\s*\??$/.test(s) && (m = s.match(/(\d{1,3})!\s*\??$/)) && new RegExp(`^${what}\\d+$`).test(t) || (m = t.match(new RegExp(`^${what}(?:factorial of )?(\\d{1,3})(?: factorial)$`)) || t.match(new RegExp(`^${what}factorial of (\\d{1,3})$`)))) {
       const n = +m[1]; if (n > 170) return null; let r = 1n; for (let i = 2n; i <= n; i++) r *= i; const s = String(r).replace(/\B(?=(\d{3})+$)/g, ','); return `${n}! = ${s}${n > 1 && n < 9 ? `\n\nWorking: ${Array.from({ length: n }, (_, i) => n - i).join(' × ')}` : ''}`;
     }
     if (m = t.match(new RegExp(`^${what}(?:(square|cube) root (?:of )?|(sqrt|√) ?(?:of )?\\(?)${T}\\)?$`))) { const n = val(m[3]), r = m[1] === 'cube' ? Math.cbrt(n) : Math.sqrt(n), whole = Number.isInteger(+r.toPrecision(12)); return `The ${m[1] === 'cube' ? 'cube' : 'square'} root of ${num(n)} is ${whole ? num(r) : 'about ' + num(r, 4)}.`; }

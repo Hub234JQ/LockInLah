@@ -238,7 +238,7 @@
 
   window.dailyQuizPage = function dailyQuizPage(autoPid) {
     ensureStyle();
-    if (typeof setAppView === 'function') setAppView('daily-quiz'); else if (typeof VIEW !== 'undefined') VIEW = 'daily-quiz';
+    if (typeof setAppView === 'function') setAppView('daily-quiz'); else if (typeof window.VIEW !== 'undefined') window.VIEW = 'daily-quiz';
     const root = document.getElementById('app');
     if (!root) return;
 

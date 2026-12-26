@@ -246,10 +246,17 @@ async function syncDeleteAccount(){
   watchSceneJob?.controller?.abort();watchSceneJob=null;
   try{
     const docs=(await Promise.all(['kv','watchRooms','privateManga','privateSettings','aiCalls','aiReplies'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
+    const friendCode=String(ls.get('amlq-friend-code','')||'').trim()||(()=>{try{const d=docs.find(x=>x.id==='amlq-friend-code');return d?String(JSON.parse(d.data()?.v||'""')||'').trim():''}catch{return ''}})();
     for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
     await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'animeLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'coinsLeaderboard',user.uid)).catch(()=>{});
+    await fs.deleteDoc(fs.doc(db,'songLeaderboard',user.uid)).catch(()=>{});
+    await fs.deleteDoc(fs.doc(db,'charLeaderboard',user.uid)).catch(()=>{});
+    if(friendCode)await fs.deleteDoc(fs.doc(db,'friendCodes',friendCode)).catch(()=>{});
+    await Promise.all(['calls','replies'].map(sub=>fs.getDocs(fs.collection(db,'aiShares',user.uid,sub)).then(s=>Promise.all(s.docs.map(d=>fs.deleteDoc(d.ref).catch(()=>{})))).catch(()=>{})));
+    await fs.deleteDoc(fs.doc(db,'aiShares',user.uid)).catch(()=>{});
+    await fs.getDocs(fs.query(fs.collection(db,'sharedTrackers'),fs.where('owner','==',user.uid))).then(s=>Promise.all(s.docs.map(d=>fs.deleteDoc(d.ref).catch(()=>{})))).catch(()=>{});
     await usageDelete(user.uid).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'members',user.uid)).catch(()=>{});
     await au.deleteUser(user);

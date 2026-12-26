@@ -1268,7 +1268,7 @@
   ];
   const ANA_OWNER = ['health', 'ideas'], anaLast = {};
   window.analyticsPage = function analyticsPage() {
-    if (typeof setAppView === 'function') setAppView('analytics'); else if (typeof VIEW !== 'undefined') VIEW = 'analytics';
+    if (typeof setAppView === 'function') setAppView('analytics'); else if (typeof window.VIEW !== 'undefined') window.VIEW = 'analytics';
     const root = document.getElementById('app');
     if (!root) return;
     const media = window.initMediaAnalytics?.();

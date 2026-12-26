@@ -23,6 +23,15 @@
     return out;
   }
   const noTrailing = t => t.replace(/,(\s*[}\]])/g, '$1');
+  const validItem = x => {
+    if (!x || typeof x !== 'object') return false;
+    if (Array.isArray(x.o) && x.a !== undefined) {
+      const okIdx = i => Number.isInteger(i) && i >= 0 && i < x.o.length;
+      if (Array.isArray(x.a)) return x.a.length > 0 && x.a.every(okIdx);
+      return okIdx(x.a);
+    }
+    return true;
+  };
   /* Returns {items, cut}. items is null when nothing could be read. */
   function readReply(text) {
     const src = String(text || '').replace(/^\uFEFF/, '').replace(/\u00a0/g, ' ').replace(/```[a-zA-Z]*/g, '');
@@ -34,7 +43,7 @@
       const at = t.search(/\[\s*\{/), obj = t.indexOf('{');
       for (const [a, b] of [[at, t.lastIndexOf(']') + 1], [obj, t.lastIndexOf('}') + 1]]) {
         if (a < 0 || b <= a) continue;
-        try { const v = list(JSON.parse(t.slice(a, b))); if (v) return { items: v, cut: false }; } catch {}
+        try { const v = list(JSON.parse(t.slice(a, b))); if (v) return { items: v.filter(validItem), cut: false }; } catch {}
       }
     }
     // Read each question on its own, so one bad or unfinished question does not lose the others.
@@ -44,7 +53,7 @@
       if (inside) { if (c === '\\') i++; else if (c === '"') inside = false; continue; }
       if (c === '"') inside = true;
       else if (c === '{') { if (!depth++) from = i; }
-      else if (c === '}' && depth && !--depth) { try { items.push(JSON.parse(t.slice(from, i + 1))); } catch { bad++; } }
+      else if (c === '}' && depth && !--depth) { try { const obj = JSON.parse(t.slice(from, i + 1)); if (validItem(obj)) items.push(obj); } catch { bad++; } }
     }
     return items.length ? { items, cut: bad > 0 || depth > 0 || !/\]\s*$/.test(t) } : { items: null, cut: false };
   }
@@ -52,7 +61,8 @@
   /* ---------- Short answers: keywords and structure ---------- */
   const STOP = new Set('the a an of to in and is or for with it its as be are was were by on from this that these those which when where who what how if then than so such into at can will would could should may might do does did has have had been being they them their there here you your we our i use uses used using check checks show shows give gives return returns select selects mean means called call refer refers specific certain also only each any all some one same other more most very just make makes get gets value values example e g eg ie etc'.split(' '));
   const SAME = ['absence absent missing empty blank without no none nothing lack', 'presence present exist exists existing contain contains', 'increase increases rise grow higher raise', 'decrease decreases reduce reduces fall lower drop', 'fast faster quick quickly speed', 'big large larger huge', 'small smaller little tiny', 'begin start first initial', 'end finish last final', 'wrong incorrect error invalid', 'right correct accurate valid', 'delete remove erase', 'add insert append', 'change modify update edit alter', 'join combine merge', 'group category class type kind', 'predict forecast estimate', 'data information record records row rows', 'column columns field attribute', 'important key essential main', 'stop prevent avoid', 'help helps improve improves better', 'need require requires must', 'different differ difference unlike', 'bad badly poor poorly worse', 'good well strong', 'new unseen unfamiliar', 'learn learns memorise memorises memorize memorizes', 'split divide separate partition', 'send transmit', 'keep store save retain', 'pick choose choice', 'link connect relate relationship', 'cost expensive price', 'safe secure protect', 'unique distinct', 'average mean', 'repeat duplicate duplicates repeated', 'simple easy', 'hard difficult complex'];
-  const NEG = /^(not|never|cannot|cant|isnt|arent|doesnt|dont|didnt|wont|wasnt|neither|nor)$/;
+  const NEG = /^(not|never|cannot|cant|isnt|arent|doesnt|dont|didnt|wont|wasnt|werent|hasnt|havent|neither|nor)$/;
+  const NEG_CUE = /^(not|never|cannot|cant|isnt|arent|doesnt|dont|didnt|wont|wasnt|werent|hasnt|havent|neither|nor|without|no)$/;
   const stem = w => /\d/.test(w) || w.length < 4 ? w : w.replace(/ies$/, 'y').replace(/(ss|sh|ch|x|z)es$/, '$1').replace(/([^s])s$/, '$1').replace(/(ation|ition|ment|ness|ingly|edly|ing|ion|ed|ly|er|al|ence|ance|ent|ant|e)$/, m => w.length - m.length >= 4 ? '' : m).replace(/(.)\1$/, '$1');
   const words = t => (String(t || '').normalize('NFKC').replace(/−/g, '-').replace(/[’']/g, '').toLowerCase().match(/[+-]?\d+(?:\.\d+)?%?|[\p{L}_][\p{L}\p{N}_]*/gu) || []);
   const GROUP = {}; SAME.forEach((line, i) => line.split(' ').forEach(w => { GROUP[stem(w)] = i; }));
@@ -63,25 +73,50 @@
     return miss + (a.length - i) + (b.length - j) <= 1;
   }
   const isCode = w => /\d/.test(w) || w.includes('_');
+  function matchesWord(word, a) {
+    if (word === a) return true;
+    if (isCode(word)) return false;
+    if (GROUP[word] !== undefined && GROUP[a] === GROUP[word]) return true;
+    return near(word, a) || (word.length > 5 && a.length > 5 && word.slice(0, 6) === a.slice(0, 6));
+  }
   function matches(word, answer) {
     if (answer.set.has(word)) return true;
     if (isCode(word)) return false;
     if (GROUP[word] !== undefined && answer.groups.has(GROUP[word])) return true;
     return answer.list.some(a => near(word, a) || (word.length > 5 && a.length > 5 && word.slice(0, 6) === a.slice(0, 6)));
   }
+  const isSqlIsNotNull = (arr, i) => arr[i] === 'not' && arr[i - 1] === 'is' && arr[i + 1] === 'null';
+  function isNegatedInAnswer(word, answer) {
+    if (GROUP[word] === 0) return false; // absence synonyms ("no", "without", "missing") are inherently negative concepts
+    let found = false, hasPositive = false;
+    for (const cl of answer.clauses) {
+      for (let i = 0; i < cl.stems.length; i++) {
+        if (!matchesWord(word, cl.stems[i])) continue;
+        found = true;
+        let neg = false;
+        for (let j = Math.max(0, i - 4); j < i; j++) {
+          if (NEG_CUE.test(cl.raw[j]) && !isSqlIsNotNull(cl.raw, j)) { neg = true; break; }
+        }
+        if (!neg) hasPositive = true;
+      }
+    }
+    return found && !hasPositive;
+  }
   function scorePoint(point, answer, text) {
     if (/[<>=]/.test(point)) { const squash = t => t.toLowerCase().replace(/\s+/g, '').replace(/"/g, "'"); if (squash(text).includes(squash(point))) return 1; if (/[<>=]\s*['"\d\w]/.test(point) && !/ [a-z]+ [a-z]+ [a-z]+ /i.test(point)) return 0; }
-    const raw = [...new Set(words(point))], not = raw.some(w => NEG.test(w));
+    const raw = [...new Set(words(point))], not = raw.some((w, i) => NEG.test(w) && !isSqlIsNotNull(raw, i));
     let need = [...new Set(raw.filter(w => !STOP.has(w) && !NEG.test(w)).map(stem))];
     if (!need.length) need = raw.map(stem);
     if (!need.length) return 1;
-    const codes = need.filter(isCode), hits = need.filter(w => matches(w, answer)).length;
-    let r = hits / need.length;
+    const codes = need.filter(isCode), matched = need.filter(w => matches(w, answer));
+    if (!not && matched.some(w => isNegatedInAnswer(w, answer))) return 0;
+    let r = matched.length / need.length;
     if (codes.length && codes.some(w => !matches(w, answer))) r = Math.min(r, .5);
     if (not && !answer.not) r = Math.min(r, .5);
     return r;
   }
   const clauses = t => String(t).split(/(?:[.;\n•]|(?<=\w),\s(?:and|but|while)\s)+/).map(x => x.trim()).filter(x => words(x).length > 2).slice(0, 6);
+  const splitAnswerClauses = t => String(t).split(/(?:[.;,:\n•]+|\b(?:and|but|while|whereas|however)\b)/i).map(x => { const r = words(x); return { raw: r, stems: r.map(stem) }; }).filter(c => c.raw.length);
   /* One tip about how the answer is written. It never changes the mark. */
   function structureTip(question, answer) {
     const q = String(question).toLowerCase(), a = String(answer).toLowerCase(), n = words(answer).length;
@@ -93,7 +128,7 @@
   }
   /* {correct, points:[{p,s}], tip, feedback}: s is 2 found, 1 partly, 0 not found. */
   function gradeShort({ question = '', model = '', points = [] }, text) {
-    const list = words(text).map(stem), answer = { list, set: new Set(list), groups: new Set(list.map(w => GROUP[w]).filter(g => g !== undefined)), not: words(text).some(w => NEG.test(w)) };
+    const rawList = words(text), list = rawList.map(stem), answer = { list, set: new Set(list), groups: new Set(list.map(w => GROUP[w]).filter(g => g !== undefined)), not: rawList.some((w, i) => NEG.test(w) && !isSqlIsNotNull(rawList, i)), clauses: splitAnswerClauses(text) };
     let want = points.filter(p => words(p).length);
     if (!want.length) want = clauses(model);
     if (!want.length) want = [String(model)];
