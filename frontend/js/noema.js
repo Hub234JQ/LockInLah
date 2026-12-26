@@ -167,6 +167,27 @@
   let voxList=[], voxRequest, voxStatus='';
   const voices = () => usingEnglish() ? window.reviVox.englishVoices : usingVox() ? voxList : canTalk ? synth.getVoices().filter(v => (japanese() ? /^ja(?:[-_]|$)/i : /^en/i).test(v.lang)) : [];
   const voiceKey = () => japanese() ? 'speaker_' + (CFG.sessionStyle || 'anime') : 'voiceName';
+  function activePersona() {
+    return window.reviLive?.persona?.active?.() || { id: 'revi', name: 'Revi', preset: 'study-buddy', prompt: '', voice: '', pitch: 1.04, rate: 1.0, noStageWords: true, avatarMode: '', animeCast: 'sori' };
+  }
+  function paintPersonaName() {
+    const nm = activePersona().name || 'Revi';
+    const b = $('.noe-name b');
+    if (b) b.textContent = nm;
+    const ta = $('textarea');
+    if (ta) ta.placeholder = `Ask ${nm}…`;
+  }
+  function applyPersonaAvatar(p) {
+    if (!p) return;
+    let changed = false;
+    if (p.avatarMode && ['anime', 'vrm', 'cinematic', 'classic'].includes(p.avatarMode) && CFG.display !== p.avatarMode) {
+      CFG.display = p.avatarMode; changed = true;
+    }
+    if (p.animeCast && ['sori', 'nukoruku', 'lana'].includes(p.animeCast) && CFG.animeGirl !== p.animeCast) {
+      CFG.animeGirl = p.animeCast; changed = true;
+    }
+    if (changed) { saveCfg(); if (V.root) displayMode(); }
+  }
   function pickVoice() {
     const all = voices().filter(v => !S.session || v.localService);
     if (usingVox()) {
@@ -176,6 +197,11 @@
     if (usingEnglish()) {
       const defaults={warm:'Heart',bright:'Bella',host:'Puck',neutral:'Emma',anime:'Heart'};
       return all.find(v=>v.name===CFG[englishKey()]) || all.find(v=>v.name===(defaults[CFG.sessionStyle] || 'Heart'));
+    }
+    const pVoice = !S.session && !japanese() && activePersona().voice;
+    if (pVoice) {
+      const picked = all.find(v => v.name === pVoice);
+      if (picked) return picked;
     }
     const choice = CFG[voiceKey()];
     if (japanese() && choice) {
@@ -201,7 +227,9 @@
   // A one-off Listen doesn't change the saved mute setting.
   let quickRead=null;
   const speechEnabled=()=>!!quickRead||(!CFG.textOnly&&CFG.voice);
-  const spoken = t => String(t).replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g, ' The code is on the screen. ').replace(/https?:\/\/\S+/g, '')
+  const spoken = t => window.reviLive?.persona?.cleanSpoken
+    ? window.reviLive.persona.cleanSpoken(t, activePersona().noStageWords !== false)
+    : String(t).replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g, ' The code is on the screen. ').replace(/https?:\/\/\S+/g, '')
     .replace(/^\s*[-*•]\s+/gm, '').replace(/[*_#>~\x60|]/g, ' ').replace(/([^.!?:])\n+/g, '$1. ').replace(/\s+/g, ' ').trim();
   window.reviSpeech={
     enabled:()=>CFG.voice,
@@ -301,7 +329,9 @@
     return new Promise(resolve => {
       const u = new SpeechSynthesisUtterance(part);
       const preset = ja ? (style()) : null;
-      const rate = neutral ? 1 : CFG.rate * (preset?.rate || 1);
+      const persona = !S.session ? activePersona() : null;
+      const pRate = persona && persona.rate && (persona.id !== 'revi' || persona.rate !== 1) ? persona.rate : CFG.rate;
+      const rate = neutral ? 1 : pRate * (preset?.rate || 1);
       let settled = false;
       const finish = error => {
         if (settled) return;
@@ -326,7 +356,7 @@
         if (voice) u.voice = voice;
         u.lang = ja ? 'ja-JP' : voice?.lang || 'en-US';
         u.rate = rate;
-        u.pitch = neutral ? 1 : ja ? preset?.pitch || CFG.jaPitch || 1.12 : CFG.enPitch || 1.04;
+        u.pitch = neutral ? 1 : ja ? preset?.pitch || CFG.jaPitch || 1.12 : (persona?.pitch || CFG.enPitch || 1.04);
         if (synth.paused) synth.resume();
         synth.speak(u);
       } catch { finish('synthesis-failed'); }
@@ -363,7 +393,9 @@
     if (startedWithVox || usingEnglish()) {
       const controller = new AbortController();
       const preset = style();
-      const rate = startedWithVox ? CFG.rate * Math.max(1,preset.rate) : CFG.rate;
+      const persona = !S.session ? activePersona() : null;
+      const baseRate = persona && persona.rate && (persona.id !== 'revi' || persona.rate !== 1) ? persona.rate : CFG.rate;
+      const rate = startedWithVox ? baseRate * Math.max(1,preset.rate) : baseRate;
       const progress = percent=>{
         if (turn!==S.turn || controller.signal.aborted) return;
         const message=percent>=100?'Preparing English audio…':'Loading English voices… '+percent+'%';
@@ -1067,6 +1099,23 @@ body.noe-on #lil-global-top{display:none!important}
 #noe .noe-more .noe-opt{min-height:52px;border:0}
 #noe .noe-note{margin:8px 0 0;font-size:13px;line-height:1.5;color:#c4bade;overflow-wrap:anywhere}#noe .noe-note a{color:#86e9ff}
 #noe .noe-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}#noe .noe-acts .noe-chip{min-height:42px;padding:4px 6px}
+#noe .noe-persona{display:grid;gap:10px;padding:10px 0 14px;border-bottom:1px solid #ffffff1a}
+#noe .noe-p-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#noe .noe-p-chip{min-height:34px;padding:4px 11px;border:1px solid #ffffff2e;border-radius:9px;background:#ffffff0d;color:#f6f6ff;font-size:13.5px;font-weight:500;cursor:pointer}
+#noe .noe-p-chip:hover{border-color:#ffffff73;background:#ffffff1a}
+#noe .noe-p-chip.on{border-color:#5cebc4;background:#5cebc424;color:#d6fff3;font-weight:600}
+#noe .noe-p-chip.sub{border-style:dashed;color:#cfc4ec}
+#noe .noe-p-field{display:grid;gap:5px;font-size:13.5px;color:#d8d0ef}
+#noe .noe-p-field label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:500}
+#noe .noe-p-field label i{font-style:normal;font-variant-numeric:tabular-nums;color:#a1f8de;font-size:12.5px}
+#noe .noe-p-field input[type=text],#noe .noe-p-field select,#noe .noe-p-field textarea{box-sizing:border-box;width:100%;max-width:none;margin:0;padding:8px 11px;border:1px solid #ffffff38;border-radius:9px;background:#ffffff10;color:#f6f6ff;font:inherit;font-size:14px!important}
+#noe .noe-p-field textarea{min-height:74px;line-height:1.45;resize:vertical}
+#noe .noe-p-field input[type=range]{width:100%;margin:2px 0;accent-color:#5cebc4;cursor:pointer}
+#noe .noe-p-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#noe .noe-p-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#noe .noe-p-row .noe-chip{min-height:36px;padding:5px 12px;font-size:13.5px!important}
+#noe #noe-p-status:empty{display:none}
+@container (max-width:305px){#noe .noe-p-grid{grid-template-columns:minmax(0,1fr)}}
 #noe .noe-voice-note .noe-chip{margin:6px 0 0 6px;min-height:36px}
 .noe-photo{display:grid;min-height:0;place-items:center;font-size:13px;color:#cfc4ec}
 .noe-photo a{display:grid;place-items:center;min-height:0;height:100%;width:100%}
@@ -1207,7 +1256,7 @@ body.noe-on #lil-global-top{display:none!important}
     return Math.min(n * 38, 3200);
   }
   /* the reply so far, while the AI is still writing */
-  const speaker = user => `<span class="noe-who">${user ? 'You' : 'Revi'}</span>`;
+  const speaker = user => `<span class="noe-who">${user ? 'You' : esc(activePersona().name || 'Revi')}</span>`;
   const copyBtn = (idx = '') => `<button type="button" class="noe-copy" data-noe="copy"${idx !== '' ? ` data-ci="${idx}"` : ''} aria-label="Copy answer" title="Copy answer">${icon('copy')}<span>Copy</span></button>`;
   const requestHTML = q => q ? `<div class="noe-you">${speaker(true)}${esc(q)}</div>` : '';
   const replyHTML = (html, canCopy = false) => `<div class="noe-reply">${canCopy ? `<div class="noe-reply-head">${speaker(false)}${copyBtn()}</div>` : speaker(false)}${html}</div>`;
@@ -1579,10 +1628,11 @@ body.noe-on #lil-global-top{display:none!important}
   }
   const pairsOf = l => l.slice(-6).flatMap((m, i, a) => m.role === 'user' && a[i + 1]?.role === 'assistant' ? [{ q: m.content, a: a[i + 1].content }] : []);
   function prompt(kind = 'know') {
-    const b = B(), L = window.reviLive;
+    const b = B(), L = window.reviLive, pBlock = L?.persona?.promptBlock?.() || '';
     const tone = 'Match the speaker’s tone. When they share good news or a difficulty, respond to the specific detail in one natural phrase before offering advice. Avoid canned reactions. ';
-    if (L && kind !== 'know') return L.style(kind) + ' ' + tone + 'Your reply is read aloud, so write words that sound natural when spoken, without symbols or lists unless they ask for code. You have no hands here: never say you opened, played or changed something. ' + (japanese() ? 'Write the answer in English. ' : '');
+    if (L && kind !== 'know') return L.style(kind) + pBlock + ' ' + tone + 'Your reply is read aloud, so write words that sound natural when spoken, without symbols or lists unless they ask for code. You have no hands here: never say you opened, played or changed something. ' + (japanese() ? 'Write the answer in English. ' : '');
     return 'You are Revi, a warm and perceptive study buddy who explains things the way a good friend would: natural spoken words, contractions, no stiff phrases. If the request is ambiguous, ask one short question about the missing detail before answering. Answer any topic on its own terms. Use study material only when relevant. If the question rests on something that is not true, say that first. Distinguish actions you actually performed from advice. '
+      + pBlock
       + (japanese() ? 'Write the answer in English. ' : '')
       + tone + 'Start with one short sentence that answers exactly what was asked, then add only what helps: a small concrete example, or 2 to 4 short lines that start with "- ". Never start with "Okay", "Let us" or praise, and never repeat the question. Use plain words and explain any technical term in a few words. For one simple question aim for ' + (b.local?.() ? 60 : 90) + ' words or fewer unless asked for more, to keep the reply easy to follow. ' + (CFG.textOnly ? 'The user is reading your reply in text only mode.' : 'This page can read your reply aloud.') + ' Only when they ask for code, give it in a code block. A short message such as "why" or "example" is about your last answer. Understand typos and Singlish. If you are not sure, say so instead of guessing.';
   }
@@ -2440,6 +2490,40 @@ body.noe-on #lil-global-top{display:none!important}
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
   const girlBy = () => `Art by ${reviAnime.cast.find(c => c[0] === reviAnime.pick(CFG.animeGirl))[2]}. <a href="https://github.com/Hub234JQ/LockInLah/blob/main/frontend/companion/README.md" target="_blank" rel="noopener noreferrer">Credits and licence</a>`;
+  function personaHTML() {
+    const api = window.reviLive?.persona; if (!api) return '';
+    const st = api.load(), cur = api.active(st);
+    const rawVoices = synth?.getVoices?.() || [];
+    const ranked = api.rankVoices(rawVoices);
+    const curAvatar = cur.avatarMode || CFG.display || 'anime';
+    const cast = window.reviAnime?.cast || [['sori', 'Sori'], ['nukoruku', 'Nukoruku'], ['lana', 'LanA']];
+    return `<h4>Custom character</h4><div class="noe-persona" id="noe-persona">
+      <div class="noe-p-chips" role="group" aria-label="Character profiles">
+        ${st.profiles.map(p => `<button type="button" class="noe-p-chip${p.id === cur.id ? ' on' : ''}" data-noe="persona-pick" data-pid="${esc(p.id)}" aria-pressed="${p.id === cur.id}">${esc(p.name)}</button>`).join('')}
+        ${st.profiles.length < 12 ? '<button type="button" class="noe-p-chip sub" data-noe="persona-new">+ New</button>' : ''}
+        <button type="button" class="noe-p-chip sub" data-noe="persona-reset">Reset</button>
+        ${cur.id !== 'revi' ? `<button type="button" class="noe-p-chip sub" data-noe="persona-del" data-pid="${esc(cur.id)}">Delete</button>` : ''}
+      </div>
+      <div class="noe-p-field"><label for="noe-p-name">Name</label><input type="text" id="noe-p-name" maxlength="28" autocomplete="off" value="${esc(cur.name)}" placeholder="Character name"></div>
+      <div class="noe-p-field"><label for="noe-p-preset">Personality preset</label><select id="noe-p-preset">${api.PRESETS.map(pr => `<option value="${pr.id}"${cur.preset === pr.id ? ' selected' : ''}>${esc(pr.label)}</option>`).join('')}</select></div>
+      <div class="noe-p-field"><label for="noe-p-prompt">Personality prompt</label><textarea id="noe-p-prompt" rows="3" maxlength="600" placeholder="Describe how this character speaks and helps…">${esc(cur.prompt)}</textarea></div>
+      <div class="noe-p-field"><label for="noe-p-voice">Voice (browser)</label><select id="noe-p-voice"><option value="">Default (auto)</option>${ranked.map(v => `<option value="${esc(v.name)}"${cur.voice === v.name ? ' selected' : ''}>${esc(v.name)}${v.lang ? ` (${esc(v.lang)})` : ''}</option>`).join('')}</select></div>
+      <div class="noe-p-grid">
+        <div class="noe-p-field"><label for="noe-p-pitch">Pitch <i id="noe-p-pitch-v">${cur.pitch.toFixed(2)}</i></label><input type="range" id="noe-p-pitch" min="0.7" max="1.4" step="0.05" value="${cur.pitch}"></div>
+        <div class="noe-p-field"><label for="noe-p-rate">Speed <i id="noe-p-rate-v">${cur.rate.toFixed(2)}×</i></label><input type="range" id="noe-p-rate" min="0.8" max="1.3" step="0.05" value="${cur.rate}"></div>
+      </div>
+      <div class="noe-p-row"><button type="button" class="noe-chip" data-noe="persona-test">Test voice</button><small id="noe-p-status" class="noe-note" role="status"></small></div>
+      <div class="noe-p-field"><label for="noe-p-avatar">Avatar</label><select id="noe-p-avatar">
+        <option value="anime"${curAvatar === 'anime' ? ' selected' : ''}>Anime 2D</option>
+        <option value="vrm"${curAvatar === 'vrm' ? ' selected' : ''}>3D VRM (.vrm file)</option>
+        <option value="cinematic"${curAvatar === 'cinematic' ? ' selected' : ''}>Cinematic</option>
+        <option value="classic"${curAvatar === 'classic' ? ' selected' : ''}>Crystal</option>
+      </select></div>
+      ${curAvatar === 'anime' ? `<div class="noe-p-field"><label for="noe-p-cast">Anime 2D character</label><select id="noe-p-cast">${cast.map(([id, name]) => `<option value="${id}"${cur.animeCast === id ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></div>` : ''}
+      ${curAvatar === 'vrm' ? `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm file</button><small class="noe-note">${esc(window.reviVrm?.avatarName() || 'No .vrm loaded yet')}</small></div><p class="noe-note">Make a free custom 3D .vrm avatar with VRoid Studio (vroid.com) and load it locally on this device.</p>` : ''}
+      <div class="noe-opt" style="border-bottom:0;padding-bottom:0"><span>Clean spoken replies<small>Skips emojis, markdown and *stage actions* when speaking</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${cur.noStageWords !== false}" aria-label="Clean spoken replies" data-noe="persona-clean"><i></i></button></div>
+    </div>`;
+  }
   function openDrawer(which) {
     const d = $('.noe-draw'); S.drawer = S.drawer === which ? '' : which; d.hidden = !S.drawer; if (d.hidden) { d.replaceChildren(); return; }
 
@@ -2452,7 +2536,7 @@ body.noe-on #lil-global-top{display:none!important}
         + `<div class="noe-opt" id="noe-name"${CFG.ear && SR() ? '' : ' hidden'}><label for="noe-ear">Wake word<small>Say “Hi ${esc(CFG.earName)}”</small></label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>`
         + '<p class="noe-note">Chrome may send your voice to Google.</p>'
         + `<div class="noe-opt"><label for="noe-sound">Sound effects</label><select id="noe-sound">${[['off', 'Off'], ['soft', 'Soft'], ['full', 'Normal']].map(([v, t]) => `<option value="${v}"${soundWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div></details>`
-        ) + '<h4>AI</h4>'
+        ) + personaHTML() + '<h4>AI</h4>'
         + `<div class="noe-opt"><span>${esc(B().ready?.() ? B().name() : 'None connected')}<small>The AI that answers</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`
         + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia')
         + (window.reviArt?.setup() || '')
@@ -2560,6 +2644,54 @@ body.noe-on #lil-global-top{display:none!important}
       });
     }
     if (a === 'vrm-pick') { window.reviVrm?.pick(); return; }
+    if (a === 'persona-pick') {
+      const api = window.reviLive?.persona; if (!api) return;
+      const st = api.select(b.dataset.pid), cur = api.active(st);
+      applyPersonaAvatar(cur); paintPersonaName();
+      if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+      return;
+    }
+    if (a === 'persona-new') {
+      const api = window.reviLive?.persona; if (!api) return;
+      const st = api.create(), cur = api.active(st);
+      applyPersonaAvatar(cur); paintPersonaName();
+      if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); $('#noe-p-name')?.focus(); }
+      return;
+    }
+    if (a === 'persona-del') {
+      const api = window.reviLive?.persona; if (!api) return;
+      const st = api.remove(b.dataset.pid), cur = api.active(st);
+      applyPersonaAvatar(cur); paintPersonaName();
+      if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+      return;
+    }
+    if (a === 'persona-reset') {
+      const api = window.reviLive?.persona; if (!api) return;
+      const st = api.reset(), cur = api.active(st);
+      applyPersonaAvatar(cur); paintPersonaName();
+      if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+      return;
+    }
+    if (a === 'persona-clean') {
+      const api = window.reviLive?.persona; if (!api) return;
+      const cur = api.active(), next = !(cur.noStageWords !== false);
+      api.update({ noStageWords: next });
+      b.setAttribute('aria-checked', String(next));
+      return;
+    }
+    if (a === 'persona-test') {
+      const stEl = $('#noe-p-status'), cur = activePersona();
+      if (!canSpeak()) { if (stEl) stEl.textContent = 'Speech playback is not available in this browser.'; return; }
+      if (S.utter) { S.release?.('canceled'); synth?.cancel(); }
+      if (stEl) stEl.textContent = 'Playing sample…';
+      const all = synth?.getVoices?.() || [];
+      const voice = (cur.voice && all.find(v => v.name === cur.voice)) || pickVoice();
+      const sample = spoken(`Hi! *smiles* I'm ${cur.name || 'Revi'}. ✨ Ready to help whenever you are.`);
+      playPhrase(sample, voice, false, false).then(err => {
+        if (stEl) stEl.textContent = err ? 'Could not play voice sample.' : 'Done.';
+      });
+      return;
+    }
     if (a === 'draft-copy') {
       const txt = ($('.noe-draft-ta')?.value || S.draft?.text || '').trim();
       if (!txt) return;
@@ -2642,7 +2774,7 @@ body.noe-on #lil-global-top{display:none!important}
   function ideas(list = IDEAS) { const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
   function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : CFG.textOnly ? 'Type a message below to start.' : 'Tap the microphone, or type below, to start.'}</p></div>`; reveal(box); } }
   function greet() {
-    const h = new Date().getHours(), t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m Revi. What are we working on?`, turn = ++S.turn;
+    const h = new Date().getHours(), nm = activePersona().name || 'Revi', t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m ${nm}. What are we working on?`, turn = ++S.turn;
     showAnswer('', t, true); setMode('speak'); (CFG.voice && canSpeak() ? speak(t, turn, greetingJa() + 'レヴィです。今日は何から始めましょうか。') : new Promise(r => setTimeout(r, 1200)))
       .then(() => { if (turn === S.turn) { setMode('idle'); listenNext(turn); } });
   }
@@ -2686,7 +2818,7 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
@@ -2716,6 +2848,26 @@ body.noe-on #lil-global-top{display:none!important}
     root.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length && !e.clipboardData.types.includes('text/plain')) { e.preventDefault(); selectImage(f); } });
     root.addEventListener('change', e => {
       const { id, value } = e.target;
+      if (id === 'noe-p-preset') {
+        const api = window.reviLive?.persona; if (!api) return;
+        const pr = api.PRESETS.find(x => x.id === value);
+        const patch = { preset: value, ...(pr && pr.prompt ? { prompt: pr.prompt } : {}) };
+        api.update(patch);
+        const ta = $('#noe-p-prompt'); if (ta && pr && pr.prompt) ta.value = pr.prompt;
+        return;
+      }
+      if (id === 'noe-p-voice') { window.reviLive?.persona?.update({ voice: value }); return; }
+      if (id === 'noe-p-avatar') {
+        window.reviLive?.persona?.update({ avatarMode: value });
+        CFG.display = value; saveCfg(); displayMode();
+        if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+        return;
+      }
+      if (id === 'noe-p-cast') {
+        window.reviLive?.persona?.update({ animeCast: value });
+        CFG.animeGirl = value; saveCfg(); displayMode();
+        return;
+      }
       if (id === 'noe-upload') { selectImage(e.target.files); e.target.value = ''; }
       if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); } }
       if (id === 'noe-girl') { CFG.animeGirl = value; saveCfg(); displayMode(); $('#noe-girl-by').innerHTML = girlBy(); }
@@ -2750,6 +2902,23 @@ body.noe-on #lil-global-top{display:none!important}
       else if (e.code === 'Space' && !CFG.textOnly && !S.drawer && !e.target.closest('input,textarea,select,button,a,[contenteditable]')) {
         e.preventDefault();
         if (S.mode === 'listen') stop(); else bargeIn(true);
+      }
+    });
+    root.addEventListener('input', e => {
+      const { id, value } = e.target;
+      if (id === 'noe-p-name') {
+        window.reviLive?.persona?.update({ name: value });
+        paintPersonaName();
+        const chip = $('.noe-p-chip.on'); if (chip) chip.textContent = activePersona().name || 'Revi';
+      } else if (id === 'noe-p-prompt') {
+        window.reviLive?.persona?.update({ prompt: value, preset: 'custom' });
+        const sel = $('#noe-p-preset'); if (sel && sel.value !== 'custom') sel.value = 'custom';
+      } else if (id === 'noe-p-pitch') {
+        const n = Number(value); window.reviLive?.persona?.update({ pitch: n });
+        const el = $('#noe-p-pitch-v'); if (el) el.textContent = n.toFixed(2);
+      } else if (id === 'noe-p-rate') {
+        const n = Number(value); window.reviLive?.persona?.update({ rate: n });
+        const el = $('#noe-p-rate-v'); if (el) el.textContent = n.toFixed(2) + '×';
       }
     });
     $('.noe-draft-ta')?.addEventListener('input', e => { if (S.draft) S.draft.text = e.target.value; });
