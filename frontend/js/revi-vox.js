@@ -5,8 +5,21 @@ window.reviVox = (() => {
     const response = await fetch(base + path, {
       ...options, signal, credentials:'omit', redirect:'error', cache:'no-store', referrerPolicy:'no-referrer'
     });
-    if (!response.ok) throw Error('VOICEVOX returned HTTP ' + response.status);
+    if (!response.ok) throw Object.assign(Error('VOICEVOX returned HTTP ' + response.status),{status:response.status});
     return response;
+  }
+  async function version(signal) {
+    const value=await (await request('/version',{},signal)).json();
+    if (typeof value!=='string' || !/^\d+\.\d+\.\d+[\w.+-]*$/.test(value)) throw Error('Unexpected engine version');
+    return value;
+  }
+  function failure(error) {
+    if(error.name==='NotAllowedError') return 'Allow audio playback, then try again.';
+    const step=error.stage || 'Playback';
+    if(error.name==='TimeoutError') return step+' timed out. Wait for the engine to finish loading and retry.';
+    if(error.status) return step+' failed (HTTP '+error.status+'). Check the engine window.';
+    if(error.stage) return step+' failed. Open Analytics > AI to check the engine.';
+    return 'Audio playback failed. Check browser audio permissions or try Analytics > AI.';
   }
   // Keep original credits for attribution. Unknown voice packs retain their own labels.
   const names = {
@@ -137,15 +150,21 @@ window.reviVox = (() => {
   }
   async function render(text, id, rate, pitch, signal) {
     if (!Number.isSafeInteger(id) || id < 0) throw Error('Select a speaker.');
-    const query = await (await request('/audio_query?speaker='+id+'&text='+encodeURIComponent(text), {method:'POST'},signal)).json();
-    query.speedScale = Math.max(.5, Math.min(2, rate));
-    query.pitchScale = Math.max(-.15, Math.min(.15, Math.log2(pitch)*.45));
-    const response = await request('/synthesis?speaker='+id, {
-      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(query)
-    },signal);
-    const wav = await response.blob();
-    if (wav.size < 44 || !wav.type.startsWith('audio/')) throw Error('Invalid audio');
-    return wav;
+    let stage='Speech query';
+    try {
+      const query = await (await request('/audio_query?speaker='+id+'&text='+encodeURIComponent(text), {method:'POST'},signal)).json();
+      query.speedScale = Math.max(.5, Math.min(2, rate));
+      query.pitchScale = Math.max(-.15, Math.min(.15, Math.log2(pitch)*.45));
+      stage='Speech synthesis';
+      const response = await request('/synthesis?speaker='+id, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(query)
+      },signal);
+      const wav = await response.blob();
+      if (wav.size < 44 || !wav.type.startsWith('audio/')) throw Error('Invalid audio');
+      return wav;
+    } catch(error) {
+      throw Object.assign(new Error(error.message),{name:error.name,status:error.status,stage});
+    }
   }
   async function play(text, voice, rate, pitch, signal, onStart) {
     const wav = await render(text,voice.id,rate,pitch,signal);
@@ -166,5 +185,5 @@ window.reviVox = (() => {
       audio.pause(); audio.removeAttribute('src'); URL.revokeObjectURL(url);
     }
   }
-  return {describe,speakers,render,play};
+  return {describe,speakers,render,play,version,failure};
 })();

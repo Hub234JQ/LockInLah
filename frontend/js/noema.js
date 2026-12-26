@@ -282,7 +282,7 @@
             });
         } catch(e) {
           if (turn===S.turn && !controller.signal.aborted) {
-            const msg=e.name==='NotAllowedError'?'Tap Play Japanese to allow audio.':'VOICEVOX playback failed. Check the local engine and reconnect in Settings.';
+            const msg=window.reviVox.failure(e);
             voxStatus=msg;
             voiceNotice(msg,parts.slice(i).join(''));
           }
@@ -2019,7 +2019,7 @@ body.noe-on #lil-global-top{display:none!important}
     } catch {
       if (job.signal.aborted) return;
       voxList=[];
-      voxStatus='Connection failed. Start VOICEVOX on this device and check site access.';
+      voxStatus='Connection failed. Start VOICEVOX or run checks in Analytics > AI.';
     }
     if (usingVox()) refreshVoices();
   }

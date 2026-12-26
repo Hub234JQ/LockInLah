@@ -55,3 +55,21 @@ test('speaker list sorts by English name, prefers normal and reads older saved c
   assert.deepEqual(Array.from(list,v=>v.speaker+' '+v.expression),['Kyushu Sora Normal','Kyushu Sora Sweet','Kyushu Sora Whisper','Zundamon Normal']);
   assert.equal(vox.describe({name:'九州そら · あまあま',id:15}).expression,'Sweet');
 });
+test('diagnostic identifies the local engine and rejects unexpected versions',async()=>{
+  const vox=engine(async(url,options)=>{
+    assert.equal(url,'http://127.0.0.1:50021/version');
+    assert.equal(options.cache,'no-store');
+    assert.equal(options.credentials,'omit');
+    return Response.json('0.26.2');
+  });
+  assert.equal(await vox.version(),'0.26.2');
+  await assert.rejects(engine(async()=>Response.json('unknown')).version(),/Unexpected/);
+});
+test('diagnostic separates speech query, synthesis and playback errors',async()=>{
+  for(const step of ['Speech query','Speech synthesis']){
+    const vox=engine(async url=>step==='Speech synthesis' && url.includes('audio_query')?
+      Response.json({}):new Response('',{status:503}));
+    await assert.rejects(vox.render('test',0,1,1),e=>e.stage===step&&vox.failure(e).includes(step+' failed (HTTP 503)'));
+    assert.match(vox.failure(Error()),/Audio playback/);
+  }
+});

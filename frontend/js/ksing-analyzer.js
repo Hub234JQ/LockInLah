@@ -1258,10 +1258,11 @@
 
   window.ksingAnalyzerMount = createMusicScanner(false);
   const mountRhythm = createMusicScanner(true);
-  /* Analytics: three tabs, each with its own small list. The line under the title says what the open part is for. */
+  /* Analytics: grouped tabs, each with its own small list. The line under the title says what the open part is for. */
   let ANA_TAB = 'ksing';
   const ANA = [
     ['Music & videos', [['ksing', 'K Sing', 'Finds songs that do not play or have no lyrics.'], ['rhythm', 'Rhythm', 'Finds rhythm songs that do not play.'], ['video', 'Videos', 'Finds anime and videos that do not play.'], ['sites', 'Anime sites', 'Finds anime sites that work and keeps the good ones.'], ['ggg', 'GGG', 'Finds and saves sites, then checks if they work.']]],
+    ['AI', [['ai', 'AI', '']]],
     ['Ideas & safety', [['ideas', 'Ideas & safety', '']]],
     ['Storage & health', [['storage', 'Storage', 'Shows what takes up space and helps you clear it.'], ['health', 'Site health', 'Shows errors on the site and how to fix them.']]]
   ];
@@ -1308,6 +1309,9 @@
     if (ANA_TAB === 'ksing' || ANA_TAB === 'rhythm') {
       body.innerHTML = '<div id="music-scanner"></div>';
       (ANA_TAB === 'rhythm' ? mountRhythm : window.ksingAnalyzerMount)(body.firstChild);
+    } else if (ANA_TAB === 'ai') {
+      if (window.aiDiagnosticsMount) window.aiDiagnosticsMount(body);
+      else body.textContent = 'AI diagnostics could not load. Refresh the page to try again.';
     } else if (ANA_TAB === 'video') {
       if (typeof window.videoAnalyzerMount === 'function') window.videoAnalyzerMount(body);
       else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
