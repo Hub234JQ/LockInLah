@@ -526,6 +526,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     }
     if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});d.appendChild(c)}
     if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
+    if(m.act&&!m.pending&&window.reviActions?.cardHTML){const wrap=document.createElement('div');wrap.innerHTML=window.reviActions.cardHTML(m.act);if(wrap.firstElementChild)d.appendChild(wrap.firstElementChild)}
     return d};
   if(rvOn()&&!messages.length){const e=document.createElement('div');e.className='chempty';e.innerHTML=rvHello();box.appendChild(e);updateChatJump();rvDrawn();return}
   if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
@@ -1072,6 +1073,14 @@ async function chatAnswer(spokenText){
     if(fs.length)window.reviFiles.take(rfScope(),fs).then(chAttDraw).catch(()=>{}); // a later "now change..." works on these
   }
   /* New design: what the app already knows is answered at once, without AI */
+  if(typed&&!att.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!rfPass&&window.reviActions){
+    const actRes=window.reviActions.handle(typed);
+    if(actRes){
+      const chat=CHAT,uMsg={role:'user',content:typed,time:Date.now(),where:ASKQ.where},aMsg={role:'assistant',content:actRes.message||actRes.question||'',act:actRes,foot:'LockInLah action',time:Date.now(),where:ASKQ.where,sortTime:uMsg.time};
+      chat.m.push(uMsg,aMsg);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
+      drawChat();chatFollow();return aMsg.content;
+    }
+  }
   if(rvOn()&&typed&&!CH_ATT.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!rfPass&&rvAnswer(typed))return;
   if((!typed&&!att.length&&!hasLinkedFolder)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
   const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),folder=att.find(a=>a.kind==='folder'),noPics=model.prov==='claudeai'&&pics.length;

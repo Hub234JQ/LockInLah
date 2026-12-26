@@ -10405,6 +10405,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     }
     if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});d.appendChild(c)}
     if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
+    if(m.act&&!m.pending&&window.reviActions?.cardHTML){const wrap=document.createElement('div');wrap.innerHTML=window.reviActions.cardHTML(m.act);if(wrap.firstElementChild)d.appendChild(wrap.firstElementChild)}
     return d};
   if(rvOn()&&!messages.length){const e=document.createElement('div');e.className='chempty';e.innerHTML=rvHello();box.appendChild(e);updateChatJump();rvDrawn();return}
   if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
@@ -10951,6 +10952,14 @@ async function chatAnswer(spokenText){
     if(fs.length)window.reviFiles.take(rfScope(),fs).then(chAttDraw).catch(()=>{}); // a later "now change..." works on these
   }
   /* New design: what the app already knows is answered at once, without AI */
+  if(typed&&!att.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!rfPass&&window.reviActions){
+    const actRes=window.reviActions.handle(typed);
+    if(actRes){
+      const chat=CHAT,uMsg={role:'user',content:typed,time:Date.now(),where:ASKQ.where},aMsg={role:'assistant',content:actRes.message||actRes.question||'',act:actRes,foot:'LockInLah action',time:Date.now(),where:ASKQ.where,sortTime:uMsg.time};
+      chat.m.push(uMsg,aMsg);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
+      drawChat();chatFollow();return aMsg.content;
+    }
+  }
   if(rvOn()&&typed&&!CH_ATT.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!rfPass&&rvAnswer(typed))return;
   if((!typed&&!att.length&&!hasLinkedFolder)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
   const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),folder=att.find(a=>a.kind==='folder'),noPics=model.prov==='claudeai'&&pics.length;
@@ -33420,7 +33429,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=540; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=541; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -45296,6 +45305,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:541,d:'2026-12-27',items:[
+    ['new','spark','Revi can create, edit and delete your study items','Ask Revi to add or update notes, timetable events, tracker tasks, project topics or manga chapters with one-click Undo, and safe confirmation before any delete','Revi','Revi','ask']
+  ]},
   {n:540,d:'2026-12-27',items:[
     ['better','spark','Smarter Revi answers: better Singlish, maths, notes search and zero false hijacks','Revi now handles casual student queries, implicit multiplication and linear equations, plural/shorthand note search, and general questions without wrongly opening Help, image generation or MRT routes','Revi','Revi','ask']
   ]},
@@ -45858,7 +45870,273 @@ window.aiBridge={
     notes:get(()=>ntLoad().filter(n=>!n.done).map(n=>({text:String(n.text),day:n.day||'',time:n.time||''})).sort((a,b)=>(a.day||'9').localeCompare(b.day||'9')||(a.time||'99').localeCompare(b.time||'99')),[]),
     next:get(()=>ovVisibleAssessments(ovLoadAll()).filter(e=>e&&e.kind!=='hbl'&&ovValidDate(e.date)&&!ovIsDone(e)&&ovIn(e.date)>=0).map(e=>({title:String(e.title),days:ovIn(e.date)})).sort((a,b)=>a.days-b.days),[]),
     topics:get(()=>LABS.map(([k,name])=>{const qs=B.filter(q=>q.l===k);return {name:name||k,n:qs.length,tried:qs.filter(q=>P[q.id]?.r).length,right:qs.filter(q=>P[q.id]?.r==='c').length}}).filter(t=>t.n),[]),
-    daily:get(()=>dqMin()?dailyQuizStatus():null,null)}}};
+    daily:get(()=>dqMin()?dailyQuizStatus():null,null)}},
+  crud:(()=>{
+    const canWrite=domain=>{
+      if(signedOutVisitor())return {ok:false,error:'Sign in required'};
+      if(domain==='manga'&&(!FEAT.manga||window.permState?.()?.media===false))return {ok:false,error:'Sign in required'};
+      return null;
+    };
+    const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&ovValidDate(d);
+    const validTime=t=>{if(typeof t!=='string')return false;const m=/^(\d{2}):(\d{2})$/.exec(t);return !!m&&Number(m[1])<=23&&Number(m[2])<=59};
+    const redraw=domain=>{
+      try{
+        if(domain==='notes'||domain==='timetable'){ntRefreshBell();if(NEW_DESIGN)ndNavCount()}
+        if(domain==='notes'&&VIEW==='note')notePage();
+        else if(domain==='timetable'&&VIEW==='timetable')timetablePage();
+        else if(domain==='tracker'&&VIEW==='tracker')trackerPage();
+        else if(domain==='projects'&&VIEW==='proj')projects();
+        else if(domain==='projects'&&VIEW==='home')home();
+        else if(domain==='manga'&&VIEW==='manga')mangaPage();
+        else if((domain==='notes'||domain==='timetable'||domain==='tracker'||domain==='projects')&&VIEW==='overview')overviewPage();
+        else if((domain==='notes'||domain==='timetable')&&VIEW==='start')startPage();
+      }catch{}
+    };
+    return {
+      notes:{
+        list:()=>ntLoad().map(n=>({...n,title:n.text||''})),
+        add:({title,date='',time='',desc=''}={})=>{
+          const deny=canWrite('notes');if(deny)return deny;
+          const text=String(title||'').trim().slice(0,300);
+          if(!text)return {ok:false,error:'Note title is required.'};
+          const day=String(date||'').trim(),tm=String(time||'').trim();
+          if(day&&!validDate(day))return {ok:false,error:'Invalid date (use YYYY-MM-DD).'};
+          if(tm&&!validTime(tm))return {ok:false,error:'Invalid time (use HH:MM).'};
+          const prev=ntLoad(),snapshot=structuredClone(prev);
+          const item={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,desc:String(desc||'').slice(0,2000),day,time:tm,kind:'todo',done:false,notified:false,createdAt:Date.now()};
+          if(ntSave([item,...prev])===false)return {ok:false,error:'Could not save note.'};
+          ntQueuePushSync();syncTouch(NT_KEY);redraw('notes');
+          return {ok:true,id:item.id,item:{...item,title:item.text},label:item.text,domain:'notes',snapshot};
+        },
+        update:(id,patch={})=>{
+          const deny=canWrite('notes');if(deny)return deny;
+          const prev=ntLoad(),idx=prev.findIndex(n=>n.id===id);
+          if(idx<0)return {ok:false,error:'Note not found.'};
+          const day=patch.date!==undefined?String(patch.date||'').trim():patch.day!==undefined?String(patch.day||'').trim():undefined;
+          const tm=patch.time!==undefined?String(patch.time||'').trim():undefined;
+          if(day&&!validDate(day))return {ok:false,error:'Invalid date (use YYYY-MM-DD).'};
+          if(tm&&!validTime(tm))return {ok:false,error:'Invalid time (use HH:MM).'};
+          const cur=prev[idx],snapshot=structuredClone(prev);
+          const nextText=patch.title!==undefined?String(patch.title||'').trim().slice(0,300):patch.text!==undefined?String(patch.text||'').trim().slice(0,300):cur.text;
+          if(!nextText)return {ok:false,error:'Note title cannot be empty.'};
+          const updated={...cur,text:nextText,...(day!==undefined?{day}:{}),...(tm!==undefined?{time:tm}:{}),...(patch.desc!==undefined?{desc:String(patch.desc||'').slice(0,2000)}:{}),...(typeof patch.done==='boolean'?{done:patch.done}:{})};
+          const next=prev.map((n,i)=>i===idx?updated:n);
+          if(ntSave(next)===false)return {ok:false,error:'Could not save note.'};
+          ntQueuePushSync();syncTouch(NT_KEY);redraw('notes');
+          return {ok:true,id,item:{...updated,title:updated.text},label:updated.text,domain:'notes',snapshot};
+        },
+        toggle:(id,done)=>{
+          const deny=canWrite('notes');if(deny)return deny;
+          const prev=ntLoad(),idx=prev.findIndex(n=>n.id===id);
+          if(idx<0)return {ok:false,error:'Note not found.'};
+          const snapshot=structuredClone(prev),cur=prev[idx];
+          const updated={...cur,done:typeof done==='boolean'?done:!cur.done};
+          const next=prev.map((n,i)=>i===idx?updated:n);
+          if(ntSave(next)===false)return {ok:false,error:'Could not save note.'};
+          ntQueuePushSync();syncTouch(NT_KEY);redraw('notes');
+          return {ok:true,id,item:{...updated,title:updated.text},label:updated.text,domain:'notes',snapshot};
+        },
+        remove:id=>{
+          const deny=canWrite('notes');if(deny)return deny;
+          const prev=ntLoad(),idx=prev.findIndex(n=>n.id===id);
+          if(idx<0)return {ok:false,error:'Note not found.'};
+          const snapshot=structuredClone(prev),removed=prev[idx];
+          if(ntSave(prev.filter(n=>n.id!==id))===false)return {ok:false,error:'Could not delete note.'};
+          ntQueuePushSync();syncTouch(NT_KEY);redraw('notes');
+          return {ok:true,id,item:{...removed,title:removed.text},label:removed.text,domain:'notes',snapshot};
+        },
+        restore:snapshot=>{
+          const deny=canWrite('notes');if(deny)return deny;
+          if(!Array.isArray(snapshot))return {ok:false,error:'Invalid notes snapshot.'};
+          if(ntSave(structuredClone(snapshot))===false)return {ok:false,error:'Could not restore notes.'};
+          ntQueuePushSync();syncTouch(NT_KEY);redraw('notes');
+          return {ok:true,id:'',item:snapshot,label:'Notes restored',domain:'notes',snapshot};
+        }
+      },
+      timetable:{
+        list:()=>ovLoadAll().map(e=>({...e,projectId:e._pid||e._projectId||'aml'})),
+        addEvent:({title,date,time='',kind='test',projectId=''}={})=>{
+          const deny=canWrite('timetable');if(deny)return deny;
+          const t=String(title||'').trim().slice(0,120);
+          if(!t)return {ok:false,error:'Event title is required.'};
+          const d=String(date||'').trim(),tm=String(time||'').trim();
+          if(!validDate(d))return {ok:false,error:'Invalid date (use YYYY-MM-DD).'};
+          if(tm&&!validTime(tm))return {ok:false,error:'Invalid time (use HH:MM).'};
+          const pid=String(projectId||tkPid()||'aml'),prev=ovLoadProj(pid),snapshot={projectId:pid,events:structuredClone(prev)};
+          const item={id:'ev-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:t,date:d,...(tm?{time:tm}:{}),kind:OV_KINDS[kind]?kind:'test'};
+          ovSaveProj(pid,[...prev,item]);syncTouch('amlq-timeline:'+pid);redraw('timetable');
+          return {ok:true,id:item.id,item:{...item,projectId:pid},label:item.title,domain:'timetable',snapshot};
+        },
+        updateEvent:(id,patch={})=>{
+          const deny=canWrite('timetable');if(deny)return deny;
+          let pid='',prev=null,idx=-1;
+          for(const p of ovAllProjects()){const list=ovLoadProj(p.id),i=list.findIndex(e=>e.id===id);if(i>=0){pid=p.id;prev=list;idx=i;break}}
+          if(idx<0)return {ok:false,error:'Timetable event not found.'};
+          const d=patch.date!==undefined?String(patch.date||'').trim():undefined;
+          const tm=patch.time!==undefined?String(patch.time||'').trim():undefined;
+          if(d!==undefined&&!validDate(d))return {ok:false,error:'Invalid date (use YYYY-MM-DD).'};
+          if(tm&&!validTime(tm))return {ok:false,error:'Invalid time (use HH:MM).'};
+          const snapshot={projectId:pid,events:structuredClone(prev)},cur=prev[idx];
+          const nextTitle=patch.title!==undefined?String(patch.title||'').trim().slice(0,120):cur.title;
+          if(!nextTitle)return {ok:false,error:'Event title cannot be empty.'};
+          const updated={...cur,title:nextTitle,...(d!==undefined?{date:d}:{}),...(tm!==undefined?(tm?{time:tm}:{time:''}):{}),...(patch.kind&&OV_KINDS[patch.kind]?{kind:patch.kind}:{}),...(patch.desc!==undefined?{desc:String(patch.desc||'').slice(0,1000)}:{}),...(typeof patch.done==='boolean'?{done:patch.done}:{})};
+          ovSaveProj(pid,prev.map((e,i)=>i===idx?updated:e));syncTouch('amlq-timeline:'+pid);redraw('timetable');
+          return {ok:true,id,item:{...updated,projectId:pid},label:updated.title,domain:'timetable',snapshot};
+        },
+        removeEvent:id=>{
+          const deny=canWrite('timetable');if(deny)return deny;
+          let pid='',prev=null,idx=-1;
+          for(const p of ovAllProjects()){const list=ovLoadProj(p.id),i=list.findIndex(e=>e.id===id);if(i>=0){pid=p.id;prev=list;idx=i;break}}
+          if(idx<0)return {ok:false,error:'Timetable event not found.'};
+          const snapshot={projectId:pid,events:structuredClone(prev)},removed=prev[idx];
+          ovSaveProj(pid,prev.filter(e=>e.id!==id));syncTouch('amlq-timeline:'+pid);redraw('timetable');
+          return {ok:true,id,item:{...removed,projectId:pid},label:removed.title,domain:'timetable',snapshot};
+        },
+        restore:snapshot=>{
+          const deny=canWrite('timetable');if(deny)return deny;
+          if(!snapshot||typeof snapshot.projectId!=='string'||!Array.isArray(snapshot.events))return {ok:false,error:'Invalid timetable snapshot.'};
+          ovSaveProj(snapshot.projectId,structuredClone(snapshot.events));syncTouch('amlq-timeline:'+snapshot.projectId);redraw('timetable');
+          return {ok:true,id:snapshot.projectId,item:snapshot.events,label:'Timetable restored',domain:'timetable',snapshot};
+        }
+      },
+      tracker:{
+        list:()=>tkLoad().people.flatMap(p=>(p.todo||[]).map(t=>({...t,title:t.text||'',trackerId:p.id,trackerName:p.name,projectId:p.proj||''}))),
+        addTask:({title,projectId='',due=''}={})=>{
+          const deny=canWrite('tracker');if(deny)return deny;
+          const text=String(title||'').trim().slice(0,300);
+          if(!text)return {ok:false,error:'Task title is required.'};
+          const dueStr=String(due||'').trim().slice(0,40);
+          if(/^\d{4}-\d{2}-\d{2}$/.test(dueStr)&&!validDate(dueStr))return {ok:false,error:'Invalid due date.'};
+          const d=tkLoad(),snapshot=structuredClone(d);
+          let owner=(projectId&&d.people.find(p=>p.proj===projectId||p.id===projectId))||d.people.find(p=>p.id===d.cur)||d.people[0];
+          if(!owner){owner={id:tkId(),name:PNAME||'Tracker',role:'',proj:projectId||tkPid()||'',steps:[],todo:[],todo0:[]};d.people.push(owner);d.cur=owner.id}
+          const item={id:tkId(),section:'',text,note:dueStr?'Due: '+dueStr:'',...(dueStr?{due:dueStr}:{}),done:false};
+          owner.todo.push(item);
+          if(!tkSave(d,owner.id))return {ok:false,error:'Could not save tracker task.'};
+          syncTouch(TK_KEY);redraw('tracker');
+          return {ok:true,id:item.id,item:{...item,title:item.text,trackerId:owner.id,projectId:owner.proj||''},label:item.text,domain:'tracker',snapshot};
+        },
+        updateTask:(id,patch={})=>{
+          const deny=canWrite('tracker');if(deny)return deny;
+          const d=tkLoad(),snapshot=structuredClone(d);
+          let owner=null,idx=-1;
+          for(const p of d.people){const i=(p.todo||[]).findIndex(t=>t.id===id);if(i>=0){owner=p;idx=i;break}}
+          if(!owner)return {ok:false,error:'Tracker task not found.'};
+          const cur=owner.todo[idx];
+          const nextText=patch.title!==undefined?String(patch.title||'').trim().slice(0,300):patch.text!==undefined?String(patch.text||'').trim().slice(0,300):cur.text;
+          if(!nextText)return {ok:false,error:'Task title cannot be empty.'};
+          const dueStr=patch.due!==undefined?String(patch.due||'').trim().slice(0,40):undefined;
+          if(dueStr&&/^\d{4}-\d{2}-\d{2}$/.test(dueStr)&&!validDate(dueStr))return {ok:false,error:'Invalid due date.'};
+          const updated={...cur,text:nextText,...(dueStr!==undefined?{due:dueStr,note:dueStr?'Due: '+dueStr:cur.note}:{}),...(patch.note!==undefined?{note:String(patch.note||'').slice(0,500)}:{}),...(patch.section!==undefined?{section:String(patch.section||'').slice(0,60)}:{}),...(typeof patch.done==='boolean'?{done:patch.done}:{})};
+          owner.todo[idx]=updated;
+          if(!tkSave(d,owner.id))return {ok:false,error:'Could not save tracker task.'};
+          syncTouch(TK_KEY);redraw('tracker');
+          return {ok:true,id,item:{...updated,title:updated.text,trackerId:owner.id,projectId:owner.proj||''},label:updated.text,domain:'tracker',snapshot};
+        },
+        toggleTask:(id,done)=>{
+          const deny=canWrite('tracker');if(deny)return deny;
+          const d=tkLoad(),snapshot=structuredClone(d);
+          let owner=null,idx=-1;
+          for(const p of d.people){const i=(p.todo||[]).findIndex(t=>t.id===id);if(i>=0){owner=p;idx=i;break}}
+          if(!owner)return {ok:false,error:'Tracker task not found.'};
+          const cur=owner.todo[idx],updated={...cur,done:typeof done==='boolean'?done:!cur.done};
+          owner.todo[idx]=updated;
+          if(!tkSave(d,owner.id))return {ok:false,error:'Could not save tracker task.'};
+          syncTouch(TK_KEY);redraw('tracker');
+          return {ok:true,id,item:{...updated,title:updated.text,trackerId:owner.id,projectId:owner.proj||''},label:updated.text,domain:'tracker',snapshot};
+        },
+        removeTask:id=>{
+          const deny=canWrite('tracker');if(deny)return deny;
+          const d=tkLoad(),snapshot=structuredClone(d);
+          let owner=null,idx=-1;
+          for(const p of d.people){const i=(p.todo||[]).findIndex(t=>t.id===id);if(i>=0){owner=p;idx=i;break}}
+          if(!owner)return {ok:false,error:'Tracker task not found.'};
+          const [removed]=owner.todo.splice(idx,1);
+          if(!tkSave(d,owner.id))return {ok:false,error:'Could not remove tracker task.'};
+          syncTouch(TK_KEY);redraw('tracker');
+          return {ok:true,id,item:{...removed,title:removed.text,trackerId:owner.id,projectId:owner.proj||''},label:removed.text,domain:'tracker',snapshot};
+        },
+        restore:snapshot=>{
+          const deny=canWrite('tracker');if(deny)return deny;
+          if(!snapshot||!Array.isArray(snapshot.people))return {ok:false,error:'Invalid tracker snapshot.'};
+          if(!tkSave(structuredClone(snapshot)))return {ok:false,error:'Could not restore tracker.'};
+          syncTouch(TK_KEY);redraw('tracker');
+          return {ok:true,id:'',item:snapshot,label:'Tracker restored',domain:'tracker',snapshot};
+        }
+      },
+      projects:{
+        list:()=>[...(AMLON?[{id:'aml',name:AML_NAME(),topics:(AML_LABS||[]).map(([id,title])=>({id,title}))}]:[]),...PROJS.map(p=>({id:p.id,name:p.name,topics:(p.labs||[]).map(([id,title])=>({id,title}))}))],
+        rename:(id,name)=>{
+          const deny=canWrite('projects');if(deny)return deny;
+          const nm=String(name||'').trim().slice(0,60);
+          if(!nm)return {ok:false,error:'Project name is required.'};
+          if(id!=='aml'&&!PROJS.some(x=>x.id===id))return {ok:false,error:'Project not found.'};
+          const snapshot={projs:structuredClone(PROJS),amlName:ls.get(AMLNK,null)};
+          if(!renameProj(id,nm))return {ok:false,error:'Could not rename project.'};
+          syncTouch(id==='aml'?AMLNK:PKEY);redraw('projects');
+          return {ok:true,id,item:{id,name:nm},label:nm,domain:'projects',snapshot};
+        },
+        addTopic:(projectId,title)=>{
+          const deny=canWrite('projects');if(deny)return deny;
+          const t=String(title||'').trim().slice(0,80);
+          if(!t)return {ok:false,error:'Topic title is required.'};
+          const p=PROJS.find(x=>x.id===projectId);
+          if(!p)return {ok:false,error:'Project not found.'};
+          const snapshot={projs:structuredClone(PROJS),amlName:ls.get(AMLNK,null)};
+          p.labs=Array.isArray(p.labs)?p.labs:[];
+          let n=p.labs.length+1,k='T'+n;
+          while(p.labs.some(x=>x[0]===k))k='T'+(++n);
+          p.labs.push([k,t]);
+          if(!saveProjs()){PROJS.splice(0,PROJS.length,...snapshot.projs);return {ok:false,error:'Could not save topic.'}}
+          syncTouch(PKEY);redraw('projects');
+          return {ok:true,id:k,item:{id:k,title:t,projectId},label:t,domain:'projects',snapshot};
+        },
+        removeTopic:(projectId,topicId)=>{
+          const deny=canWrite('projects');if(deny)return deny;
+          const p=PROJS.find(x=>x.id===projectId);
+          if(!p)return {ok:false,error:'Project not found.'};
+          const labs=Array.isArray(p.labs)?p.labs:[],low=String(topicId||'').toLowerCase();
+          const idx=labs.findIndex(x=>x[0]===topicId||String(x[1]||'').toLowerCase()===low);
+          if(idx<0)return {ok:false,error:'Topic not found.'};
+          const snapshot={projs:structuredClone(PROJS),amlName:ls.get(AMLNK,null)};
+          const [removed]=labs.splice(idx,1);
+          if(!saveProjs()){PROJS.splice(0,PROJS.length,...snapshot.projs);return {ok:false,error:'Could not remove topic.'}}
+          syncTouch(PKEY);redraw('projects');
+          return {ok:true,id:removed[0],item:{id:removed[0],title:removed[1],projectId},label:removed[1],domain:'projects',snapshot};
+        },
+        restore:snapshot=>{
+          const deny=canWrite('projects');if(deny)return deny;
+          if(!snapshot||!Array.isArray(snapshot.projs))return {ok:false,error:'Invalid projects snapshot.'};
+          PROJS.splice(0,PROJS.length,...structuredClone(snapshot.projs));
+          if(!saveProjs())return {ok:false,error:'Could not restore projects.'};
+          if(snapshot.amlName==null)ls.del(AMLNK);else ls.set(AMLNK,snapshot.amlName);
+          syncTouch(PKEY);redraw('projects');
+          return {ok:true,id:'',item:PROJS,label:'Projects restored',domain:'projects',snapshot};
+        }
+      },
+      manga:{
+        list:()=>mgLib().map(m=>({id:m.id,title:m.title||m.name||m.id,progress:mgProg()[m.id]||null})),
+        markRead:(titleOrId,chapter)=>{
+          const deny=canWrite('manga');if(deny)return deny;
+          const q=String(titleOrId||'').trim(),ch=String(chapter??'').trim();
+          if(!q||!ch)return {ok:false,error:'Manga title and chapter are required.'};
+          const lib=mgLib(),low=q.toLowerCase();
+          const m=lib.find(x=>x.id===q)||lib.find(x=>String(x.title||x.name||'').toLowerCase()===low)||lib.find(x=>String(x.title||x.name||'').toLowerCase().includes(low));
+          if(!m)return {ok:false,error:'Manga not found in your library.'};
+          const snapshot=structuredClone(mgProg()),label=`${m.title||m.name||m.id} Ch. ${ch}`;
+          mgMarkRead(m.id,'ch-'+ch,1,1,m,'Ch. '+ch,1);
+          syncTouch(MG_PROG_KEY);redraw('manga');
+          return {ok:true,id:m.id,item:{id:m.id,title:m.title||m.name||m.id,chapter:ch},label,domain:'manga',snapshot};
+        },
+        restore:snapshot=>{
+          const deny=canWrite('manga');if(deny)return deny;
+          if(!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot))return {ok:false,error:'Invalid manga snapshot.'};
+          mgSaveProg(structuredClone(snapshot));syncTouch(MG_PROG_KEY);redraw('manga');
+          return {ok:true,id:'',item:snapshot,label:'Manga progress restored',domain:'manga',snapshot};
+        }
+      }
+    };
+  })()};
 const pageName=()=>{const p=currentTrailKey();return esc((typeof AREA_OWN==='object'&&AREA_OWN[p]?.[0])||NAV_ADDABLE_PAGES.find(x=>x[0]===p)?.[1]||'this page')};
 window.permState=()=>({view:VIEW,name:pageName(),arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
 function updateAppView(){
@@ -53133,7 +53411,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=15" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=4" defer></script>
-<script src="./frontend/js/revi-live.js?v=10" defer></script>
+<script src="./frontend/js/revi-live.js?v=11" defer></script>
+<script src="./frontend/js/revi-actions.js?v=1" defer></script>
 <script src="./frontend/js/sg-news.js?v=2" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=14" defer></script>
@@ -53144,9 +53423,9 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-plan.js?v=2" defer></script>
 <script src="./frontend/js/revi-files.js?v=6" defer></script>
 <script src="./frontend/js/revi-vox.js?v=8" defer></script>
-<script src="./frontend/js/noema.js?v=65" defer></script>
+<script src="./frontend/js/noema.js?v=66" defer></script>
 <script src="./frontend/js/revi-search.js?v=6" defer></script>
-<script src="./frontend/js/revi-answers.js?v=11" defer></script>
+<script src="./frontend/js/revi-answers.js?v=12" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
 <script src="./frontend/js/site-debug.js?v=12" defer></script>

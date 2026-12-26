@@ -263,6 +263,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:541,d:'2026-12-27',items:[
+    ['new','spark','Revi can create, edit and delete your study items','Ask Revi to add or update notes, timetable events, tracker tasks, project topics or manga chapters with one-click Undo, and safe confirmation before any delete','Revi','Revi','ask']
+  ]},
   {n:540,d:'2026-12-27',items:[
     ['better','spark','Smarter Revi answers: better Singlish, maths, notes search and zero false hijacks','Revi now handles casual student queries, implicit multiplication and linear equations, plural/shorthand note search, and general questions without wrongly opening Help, image generation or MRT routes','Revi','Revi','ask']
   ]},

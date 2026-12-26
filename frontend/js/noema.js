@@ -1945,6 +1945,17 @@ body.noe-on #lil-global-top{display:none!important}
       if (S.draft?.open && DRAFT_EDIT.test(q)) return runDraft(q, true, S.draft.kind);
     }
     if (!image && !fileText && !folderText && command(q)) return;
+    if (!image && !fileText && !folderText && window.reviActions) {
+      const actRes = window.reviActions.handle(q);
+      if (actRes) {
+        const msg = actRes.message || actRes.question || '';
+        S.chat.push({ role: 'user', content: q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: msg });
+        S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
+        showAnswer(q, msg, true);
+        const w = $('.noe-words'); if (w && window.reviActions.cardHTML) w.insertAdjacentHTML('beforeend', window.reviActions.cardHTML(actRes));
+        return;
+      }
+    }
     if (!image && !fileText && !folderText && window.gmailBox?.asks(q)) return showMail(q);
     if (!image && !fileText && !folderText && window.sgNews?.asks(q)) return showNews(q);
     const pic = want?.topic || '';
