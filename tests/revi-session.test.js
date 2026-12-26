@@ -279,3 +279,22 @@ test('Japanese presets use installed voices and leave ordinary narration unchang
   ctx.S.session=null;
   assert.equal(ctx.isJa(),false);
 });
+
+test('voice style is always visible and remembers the selection across chat modes',()=>{
+  const src=read('frontend/js/noema.js'),box={};
+  const ctx={S:{},CFG:{},canTalk:true,synth:{getVoices:()=>[]},missingVoice:'Install Japanese',
+    $:id=>id==='#noe-voices'?box:null};
+  runInNewContext(src.slice(src.indexOf('const japanese ='),src.indexOf('const spoken ='))+
+    src.slice(src.indexOf('function refreshVoices()'),src.indexOf("synth?.addEventListener?.('voiceschanged', refreshVoices)")),ctx);
+  ctx.refreshVoices();
+  assert.match(box.innerHTML,/id="noe-style"/);
+  ctx.CFG.sessionStyle='warm';
+  for(const session of [null,{}, {catalogue:true}]){
+    ctx.S.session=session;
+    for(const lang of ['ja','en']){
+      ctx.CFG.narration=ctx.CFG.sessionLanguage=lang;
+      ctx.refreshVoices();
+      assert.match(box.innerHTML,/id="noe-style".*value="warm" selected/);
+    }
+  }
+});
