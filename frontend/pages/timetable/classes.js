@@ -476,7 +476,7 @@ function ovItemTags(e,compact,opts={}){
   }
   if(k==='test'){
     if(e.tProctor&&OV_TEST_PROCTOR[e.tProctor]){
-      const pLbl=e.tProctor==='non-proctored'?'Online':(compact?'F2F':'Proctored');
+      const pLbl=e.tProctor==='non-proctored'?'Online':'In person';
       if(e.tProctor==='non-proctored'||!opts.hideDefaultProctor)tags.push(`<span class="ov-tag sub">${esc(pLbl)}</span>`);
     }
     if(e.tBook&&OV_TEST_BOOK[e.tBook]&&e.tProctor!=='non-proctored')tags.push(`<span class="ov-tag sub">${esc(OV_TEST_BOOK[e.tBook])}</span>`);

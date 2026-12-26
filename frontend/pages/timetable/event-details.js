@@ -158,7 +158,7 @@ function ovOpenModal(e,allMode){
   const projs=allMode?ovAllProjects():[];
   const defPid=(e&&!e.projectPinned?ovNamedProject(e.title,projs)?.id:'')||
     e?._pid||(allMode&&TT.editPid)||(VIEW==='timetable'&&TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
-  const shortProctor={'proctored':'F2F','non-proctored':'Online'};
+  const shortProctor={'proctored':'In person','non-proctored':'Online'};
   const shortBook={'open':'Open','closed':'Closed'};
   const shortFmt={'mcq-saq':'MCQ + SAQ','practical':'Practical','both':'Both'};
   const pillRow=(label,id,map,cur)=>`<div class="ov-mprow"><span>${label}</span><input type="hidden" id="${id}" value="${esc(cur||'')}"><div class="ov-mpgrp" data-mp="${id}">${Object.entries(map).filter(([k])=>k).map(([k,l])=>`<button type="button" class="chip${cur===k?' on':''}" data-mpv="${esc(k)}">${esc(l)}</button>`).join('')}</div></div>`;
@@ -176,7 +176,7 @@ function ovOpenModal(e,allMode){
       <p id="ov-dhint" class="ov-dhint" style="margin:-2px 0 0;font-size:12px" aria-live="polite"></p>
       <div id="ov-tmeta" class="ov-mpills"${isTest?'':' hidden'}>
         <div class="ov-mp2">
-          ${pillRow('Proctoring','ov-tproctor',shortProctor,v.tProctor)}
+          ${pillRow('Where','ov-tproctor',shortProctor,v.tProctor)}
           <div id="ov-tbook-wrap"${v.tProctor==='non-proctored'?' hidden':''}>${pillRow('Book','ov-tbook',shortBook,v.tBook)}</div>
         </div>
         <div id="ov-tfmt-wrap"${v.tProctor==='non-proctored'?' hidden':''}>${pillRow('Format','ov-tfmt',shortFmt,v.tFmt)}</div>

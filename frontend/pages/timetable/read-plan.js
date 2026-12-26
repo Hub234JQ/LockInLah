@@ -228,5 +228,5 @@ function ovHint(){
   const v=i.value.trim(),d=ovParseDate(v);
   i.setAttribute('aria-invalid',String(!!v&&!d));
   h.className='ov-dhint'+(v&&!d?' bad':'');
-  h.textContent=!v?'Type it any way: 23/11, 23 Nov, next Fri, in 3 days'+(ovW1()?', week 6 Sun':''):d?'✓ '+ovDay(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+ovWhen(ovIn(d)):/\b(week|wk)\b/i.test(v)&&!ovW1()?'Set "Week 1 starts on" first (import a timetable), or type the date.':'Can’t read this date. Try 23/11/2026 or 23 Nov.';
+  h.textContent=!v?'Date can be 23/11, 23 Nov, next Fri or in 3 days'+(ovW1()?', week 6 Sun':''):d?'✓ '+ovDay(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+ovWhen(ovIn(d)):/\b(week|wk)\b/i.test(v)&&!ovW1()?'Set "Week 1 starts on" first (import a timetable), or type the date.':'Can’t read this date. Try 23/11/2026 or 23 Nov.';
 }

@@ -100,18 +100,18 @@ function ndOverview(){
   const shelf=ndEl('div','d2-shelf',(allP.length>1?`<button type="button" class="d2-book all" data-a="ov-all-toggle" aria-pressed="${combined}" title="See every module together"><span class="p">All</span></button>`:'')
     +allP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
       return `<button type="button" class="d2-book" style="${ndBook(p.id,name)}" data-a="ov-switch" data-v="${esc(p.id)}" aria-pressed="${!combined&&p.id===cur}" title="${esc(p.name)}"><span class="lb"><b class="${name.length>5?'long':''}">${esc(name)}</b>${e?`${kind[e.kind]||'On'} ${ndDay(e.date)}`:'No date yet'}</span><span class="p">${s.t?`${s.c+s.w} of ${s.t}`:'No quiz yet'}</span></button>`}).join('')
-    +`<button type="button" class="d2-book add" data-a="projects" title="Add or change modules" aria-label="Add or change modules">${ND_I.plus}</button>`);
+    +`<button type="button" class="d2-book add" data-a="projects" title="Add or change projects" aria-label="Add or change projects">${ND_I.plus}</button>`);
   requestAnimationFrame(()=>ndShelfMove(shelf));
-  shelf.setAttribute('role','group');shelf.setAttribute('aria-label','Your modules');
+  shelf.setAttribute('role','group');shelf.setAttribute('aria-label','Your projects');
 
   const e=combined?evs[0]:evs.find(x=>x._projectId===cur),pid=combined&&e?e._projectId:cur,p=allP.find(x=>x.id===pid)||{id:cur,name:PNAME},s=sums.get(pid)||{c:0,w:0,t:0},tried=s.c+s.w,acc=tried?Math.round(s.c/tried*100):0;
   const n=e?ovIn(e.date):0,pct=e&&/(\d{1,3})\s*%/.exec(e.title+' '+(e.desc||''))?.[1],due=e?.kind==='deadline'?'due ':'';
   /* a new student: no module of their own, no questions and no dates yet */
   const fresh=!PROJS.length&&!allP.length&&!s.t&&!e;
-  const title=fresh?'Add your first module':e?`${esc(ndShort(p.name))} ${esc(ndTitle(e))} is ${due}${n===0?'today':n===1?'tomorrow':`in ${n} days`}`:`${esc(ndShort(p.name))} has no test date yet`;
+  const title=fresh?'Make your first project':e?`${esc(ndShort(p.name))} ${esc(ndTitle(e))} is ${due}${n===0?'today':n===1?'tomorrow':`in ${n} days`}`:`${esc(ndShort(p.name))} has no test date yet`;
   const sub=fresh?'Pick your notes or slides and get a quiz from them. Your test dates show up here too.':[pct&&`It counts for ${pct}%.`,tried?`You got ${s.c} of ${tried} right so far.`:'',s.t?(s.t>tried?`${s.t-tried} question${s.t-tried===1?'':'s'} left to try.`:'Every question tried.'):'Add your notes to make questions.',!e&&'Add a date and it shows up here.'].filter(Boolean).join(' ');
   const cont=pid===tkPid()&&resumeAny(),left=cont?.cur?S.ids.filter(id=>!S.res[id]).length:0;
-  const next=ndEl('section','d2-next',`<div><h3>${title}</h3><p class="mut">${sub}</p></div><div class="btns">${e?'':'<button type="button" class="btn alt" data-a="ov-new">Add a date</button>'}${fresh?'<button type="button" class="btn" data-a="npnew">Add a module</button>':!s.t?`<button type="button" class="btn" data-a="ov-open-quiz">Make a quiz</button>`:left?ndCta('Continue your quiz',`${left} more to go`,'data-a="resume-any"'):ndCta(`Practise ${Math.min(10,s.t)} questions`,acc?acc===100?'Keep your 100%':`Beat your ${acc}%`:'Get your first one right',`data-nd="practise" data-v="${esc(pid)}"`)}</div>`);
+  const next=ndEl('section','d2-next',`<div><h3>${title}</h3><p class="mut">${sub}</p></div><div class="btns">${e?'':'<button type="button" class="btn alt" data-a="ov-new">Add a date</button>'}${fresh?'<button type="button" class="btn" data-a="npnew">New project</button>':!s.t?`<button type="button" class="btn" data-a="ov-open-quiz">Make a quiz</button>`:left?ndCta('Continue your quiz',`${left} more to go`,'data-a="resume-any"'):ndCta(`Practise ${Math.min(10,s.t)} questions`,acc?acc===100?'Keep your 100%':`Beat your ${acc}%`:'Get your first one right',`data-nd="practise" data-v="${esc(pid)}"`)}</div>`);
 
   /* to do: notes, tests in the next 30 days and tracker items in one list, nearest first */
   const rows=[...ntLoad().filter(x=>!x.done).map(x=>({t:x.text,day:x.day||'',time:x.time||'',tag:ndModule(x.text),tick:`data-nd="tick" data-v="${esc(x.id)}"`,open:`data-nd="note" data-v="${esc(x.id)}"`})),

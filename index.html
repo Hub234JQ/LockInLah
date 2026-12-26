@@ -2172,7 +2172,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bo-pic small{overflow:hidden;font-size:14px;text-overflow:ellipsis;white-space:nowrap}
 .bo-none{display:grid;justify-items:center;gap:8px;padding:56px 20px;text-align:center}.bo-none p{margin:0 0 8px}
 /* one column: picture on top, tools right under it. Nothing floats over the buttons */
-@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{width:min(100%,calc(58dvh*var(--r,1.333)))}.bo-stage:has(.bo-hello){min-height:270px}.bo-frames{grid-template-columns:repeat(9,minmax(0,1fr))}.bo-page{padding-bottom:72px}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:42dvh}[data-tab=friend] .bo-result canvas{max-height:24dvh}[data-tab=stickers] .bo-result canvas,[data-tab=draw] .bo-result canvas{max-height:34dvh}.bo-page>.set-tabs{margin-bottom:0}.bo-page[data-phase=done]{gap:12px}.bo-keep{display:grid;grid-template-columns:1fr 1fr}.bo-keep .btn{width:100%;min-width:0;padding-inline:8px}.bo-keep .btn:first-child{grid-column:1/-1}}
+@media(max-width:720px){.bo-cols{grid-template-columns:minmax(0,1fr)}.bo-main{position:static}.bo-stage{width:min(100%,calc(58dvh*var(--r,1.333)))}.bo-stage:has(.bo-hello){min-height:290px}.bo-mini{height:110px}.bo-frames{grid-template-columns:repeat(9,minmax(0,1fr))}.bo-page{padding-bottom:72px}.bo-result{padding:10px 10px 0;border:1px solid var(--line)}.bo-result canvas{max-height:42dvh}[data-tab=friend] .bo-result canvas{max-height:24dvh}[data-tab=stickers] .bo-result canvas,[data-tab=draw] .bo-result canvas{max-height:34dvh}.bo-page>.set-tabs{margin-bottom:0}.bo-page[data-phase=done]{gap:12px}.bo-keep{display:grid;grid-template-columns:1fr 1fr}.bo-keep .btn{width:100%;min-width:0;padding-inline:8px}.bo-keep .btn:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.bo-count.go,.bo-flash.go,.print canvas{animation:none}}
 /*@file frontend/css/games/dance.css*/
 /* Dance Tracker (frontend/js/dance.js) */
@@ -4988,7 +4988,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 :root[data-design=new]{
   #app .dashboard-head{display:flex;align-items:center;gap:10px 12px;margin:0 0 14px;flex-wrap:wrap}
   #app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 200px;min-width:0}
-  #app .dashboard-head :is(h2,h1){margin:0;font-size:27px;line-height:1.1;letter-spacing:-.022em}#app .dashboard-head :is(h2,h1)>.svi{display:none}
+  #app .dashboard-head :is(h2,h1),#app .top.d2-head h2,#app .dm-head h2,#app .fx-head-l h2{margin:0;font-size:27px;line-height:1.1;letter-spacing:-.022em}#app .dashboard-head :is(h2,h1)>.svi{display:none}
   #app .dashboard-head p.mut{font-size:14px;margin-top:3px!important}
   .d2-own{flex:none!important;gap:6px!important;align-items:center}.d2-own[hidden]{display:none}
   #app .top.d2-head h2{flex:1}
@@ -5012,7 +5012,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .nav-destinations{display:flex;flex-direction:column;gap:1px;padding:0}
   .nav-destinations>*{flex:none}
   .nav-destinations .nav-sub{gap:1px;margin:0}
-  .nav-destinations button[data-page]:not([hidden]){display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 10px;border-radius:7px;background:none;color:var(--ink);font-size:15px;font-weight:500;line-height:1.2}
+  .nav-destinations button[data-page]:not([hidden]){display:flex;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 10px;border-radius:7px;background:none;color:var(--ink);font-size:15px;font-weight:500;line-height:1.2}.nav-destinations button[data-page="learn"]:not([hidden]){gap:8px;letter-spacing:-.025em}
   .nav-destinations button[data-page]:hover{background:var(--zone);color:var(--ink)}
   .nav-destinations button[data-page][aria-current=page]{background:var(--co);color:var(--coi)}
   .nav-ic{width:19px;margin:0;display:grid;place-items:center}.nav-ic .svi{width:19px;height:19px;margin:0}
@@ -5058,7 +5058,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   #app .dashboard-head:not(.d2-cover) p.mut{display:none}
   .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
   #app .top.d2-head{flex-wrap:nowrap;gap:6px 4px}#app .top.d2-head h2{font-size:25px;flex:1 1 0;min-width:0}#app .top.d2-head .d2-own{gap:4px!important;flex-wrap:nowrap}
-  #app .dm-head h2{font-size:25px}.dm-head{gap:6px 4px}
+  #app .dm-head h2,#app .fx-head-l h2{font-size:25px}#app .ptcg-top h2{font-size:25px!important}.dm-head{gap:6px 4px}
   #app .d2-own.d2-one{order:1;flex:none!important;width:auto}
   #app .fx-head.d2-head{flex-wrap:wrap}#app .fx-head.d2-head .fx-head-l{flex:1 1 0}#app .fx-head.d2-head .fx-sub:not(:has(span)),.fx-sub i:has(+.fx-count){display:none}#app .mg-head.d2-head{flex-wrap:nowrap}
   .d2-find{border:0;width:44px;height:44px;padding:0;justify-content:center;color:var(--ink)}.d2-find :is(span,kbd){display:none}
@@ -5237,7 +5237,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   /* Quiz: opens with the cover colour of the module */
   .d2-cover{align-items:end!important;gap:16px 20px!important;margin:-22px 0 0!important;padding:18px 0 22px;background:var(--c);color:var(--t);border-image:linear-gradient(var(--c),var(--c)) fill 0/0/0 100vmax}
   #app .d2-cover>.quiz-go,#app .d2-cover>.row{flex:none}
-  #app .d2-cover h2{font-size:32px;letter-spacing:-.025em;line-height:1.05}.d2-cover>:first-child{flex:1 1 280px;min-width:0}
+  #app .d2-cover h2{font-size:27px;letter-spacing:-.022em;line-height:1.1}.d2-cover>:first-child{flex:1 1 280px;min-width:0}
   .d2-cover :is(p,.mut,small){color:inherit!important;opacity:.94}
   .d2-cover .backbtn{color:inherit}.d2-cover .backbtn:hover{background:#ffffff26;color:inherit}
   .d2-cover .quiz-go{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;width:auto;border:0;background:none}
@@ -5386,9 +5386,10 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .arc-bar.su-tools{margin-right:0}
   .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf.wave{margin-top:-10px;padding-top:42px}.d2-shelf::-webkit-scrollbar{display:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
-  .d2-next{margin-top:22px}.d2-next .btns{width:100%}.d2-next .btn{flex:1;white-space:nowrap}
+  .d2-next{margin-top:22px}.d2-next .btns{width:100%;flex-wrap:wrap}.d2-next .btn{flex:1 0 auto;white-space:nowrap}
+  #app :is(.kk-help,details:not([class]))>summary{padding-block:10px}
   .d2-sect,.d2-folds{margin-top:26px}.d2-fold>div{padding-left:0}
-  .d2-cover{flex-wrap:wrap!important;margin:-12px 0 0!important;padding:10px 0 18px;gap:12px 6px!important}#app .d2-cover h2{font-size:26px}#app .d2-cover>:first-child{flex:1 1 200px}#app .d2-cover>.row{flex:none}#app .d2-cover>.quiz-go{flex:1 1 100%}.d2-cover .quiz-go .btn{flex:1}
+  .d2-cover{flex-wrap:wrap!important;margin:-12px 0 0!important;padding:10px 0 18px;gap:12px 6px!important}#app .d2-cover h2{font-size:25px}#app .d2-cover>:first-child{flex:1 1 200px}#app .d2-cover>.row{flex:none}#app .d2-cover>.quiz-go{flex:1 1 100%}.d2-cover .quiz-go .btn{flex:1}
   .d2-topic{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0}.d2-topic>.d2-sq{grid-row:2;grid-column:1/-1;padding-left:35px}.d2-topic>.w{grid-row:1;grid-column:2}
   .d2-sq>:is(i,button){width:13px;height:13px}
   .gm-grid.d2-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.gm-grid.d2-games .gm-tile{grid-column:auto!important}.gm-grid.d2-games .gm-tile.big:first-child{grid-column:1/-1!important}.d2-games .gm-tile.big:not(:first-child)>.d2-pic{aspect-ratio:16/10}.d2-games .gm-tile b{font-size:16px}
@@ -7763,7 +7764,7 @@ function listCards(){
 /* the list in groups: pages on their own first, then each folder with its name */
 function listGroups(area){
   const list=NAV_ED.on&&NAV_ED.part===area?NAV_ED.draft:areaNav(false,false,area),card=listCards(),out=[];let open=null;
-  const put=it=>{const c=it.page!==area&&card(it);if(c)(open||(out.push(open={items:[]}),open)).items.push(c)};
+  const put=it=>{const c=it&&it.page!==area&&card(it);if(c)(open||(out.push(open={items:[]}),open)).items.push(c)};
   for(const it of list){
     if(it.type!=='section'){put(it);continue}
     if(it.page==='overview'){put(it);(it.items||[]).forEach(put);continue}
@@ -7940,7 +7941,7 @@ function areaFollow(){
 }
 
 /* ---------- the menu ---------- */
-const AREA_OWN={proj:['Projects','folder'],fog:['Fog Mirror','sparkles'],'daily-quiz':['Daily Quiz','zap'],'fun-folder:tools':['Offline Tools','map'],start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],ent:['All entertainment','film'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],learn:['Something New','sparkles'],piano:['Piano','music'],read:['Daily Read','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
+const AREA_OWN={proj:['Projects','folder'],fog:['Fog Mirror','sparkles'],'daily-quiz':['Daily Quiz','zap'],'fun-folder:tools':['Offline Tools','map'],start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],ent:['All entertainment','film'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],learn:['Learn Something New','sparkles'],piano:['Piano','music'],read:['Daily Read','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
 function areaItem(page,label){
   const m=AREA_OWN[page]||navAddablePages().find(x=>x[0]===page)?.slice(1);
   return m&&fabPageAvailable(page)&&window.canAccessView?.(page)!==false?{id:'ar-'+page,type:'page',page,label:label||m[0],icon:m[1]}:null;
@@ -7961,7 +7962,8 @@ function areaNav(phone,fresh,area=AREA){
   if(phone){
     /* the owner's choice (26 Dec 2026): three for Study, the first four cards for the others */
     const mine=own?listFlat(own,area).filter(x=>!x.url).map(x=>x.page):[],list=mine.length?area==='study'?mine.filter(p=>p!=='study').slice(0,3):mine.slice(0,4):{study:['overview','home','timetable'],games:['anime-play','chess','tcg','puzzles'],cool:['jutsu','booth','dance','karaoke'],ent:['manga','anime-watch','anime-list','watch-folder']}[area];
-    return list.map(p=>areaItem(p,({tcg:'Cards',jutsu:'Anime Cam',booth:'Booth','anime-play':'Anime quiz'})[p])).filter(Boolean);
+    const bar=list.map(p=>areaItem(p,({booth:'Booth'})[p])).filter(Boolean);
+    return bar.length?bar:areaNav(phone,fresh,''); // a guest has none of these: Home, All and Profile instead
   }
   /* laptop: the student's own menu, without what belongs to the other parts */
   const lay=fresh||kept==='default'?navDefaultLayout():navGetLayout(),mine=['profile','settings','admin','analytics'],flat=lay.flatMap(x=>[...(x.type==='section'?[]:[x]),...(x.items||[])]);
@@ -7975,7 +7977,7 @@ function areaNav(phone,fresh,area=AREA){
     const items=(x.items||[]).filter(fits);
     return areaOf(x.page)==='study'||items.length?{...x,items}:null;
   }).filter(Boolean),has=new Set(study.flatMap(x=>[x.page,...(x.items||[]).map(i=>i.page)]));
-  if(!has.has('proj'))(study.find(x=>x.type==='section'&&x.page==='overview')?.items||study).push(areaItem('proj'));
+  const pj=!has.has('proj')&&areaItem('proj');if(pj)(study.find(x=>x.type==='section'&&x.page==='overview')?.items||study).push(pj);
   const tools=['learn','lang','read','news','mrt'].filter(p=>!has.has(p)).map(p=>areaItem(p)).filter(Boolean);
   return [...study,tools.length?{id:'sec-area-tools',type:'section',label:'Tools',page:'study',icon:'list',open:ls.get('amlq-nav-tools',true),items:tools}:null].filter(Boolean);
 }
@@ -8045,7 +8047,7 @@ function areaPage(area){
   if(area==='all')return allPage();
   if(NAV_ED.on&&NAV_ED.part===area)listDraw();else app.innerHTML=listHTML(area); // edit-list.js
 }
-const AREA_SAY={'fun-folder:tools':'Map, languages, Daily Read and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'Add or change your modules',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
+const AREA_SAY={'fun-folder:tools':'Map, languages, Daily Read and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings','ice-breaker':'Quick games for a new class or group'};
 /*@file frontend/pages/new-design/look-settings.js*/
 /* ---------- NEW DESIGN: Settings, Look ----------
@@ -8238,7 +8240,7 @@ function allPage(){
   if(more)more.onclick=()=>{SEEN_ALL=!SEEN_ALL;allPage();document.getElementById('ap-more')?.focus()};
   if(clear)clear.onclick=()=>showModal('Clear your page history?','<p>Most used and Recent start again. Your pages and work stay.</p>','Clear',()=>{ls.set(SEEN_KEY,{});SEEN_ALL=false;if(VIEW==='all')allPage()});
 }
-const ALL_SHORT={'anime-play':'Anime Quiz',lang:'Languages',mrt:'Map',guitar:'Guitar',learn:'Learn New',tcg:'Cards',leaderboard:'Ranks'};
+const ALL_SHORT={'anime-play':'Anime Quiz',lang:'Languages',mrt:'Map',guitar:'Guitar',learn:'Learn New',tcg:'TCG',leaderboard:'Ranks'};
 /*@file frontend/pages/quiz/question-bank.js*/
 let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
 let RV=null,RVLIST=null;
@@ -10110,7 +10112,7 @@ function status(){
 function review(){
   VIEW='review';
   const q=BY[RV],r=P[q.id],lids=RVLIST&&RVLIST.length&&RVLIST.includes(q.id)&&RVLIST.every(id=>BY[id])?RVLIST:q.g?aiIds():idsOf(q.l),li=lids.indexOf(q.id),lx=count(lids);
-  let h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><span style="display:flex;gap:8px;margin-left:auto;flex:none"><button class="backbtn" data-rev="${lids[li-1]||''}" title="Previous question" aria-label="Previous question" ${li?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-rev="${lids[li+1]||''}" title="Next question" aria-label="Next question" ${li<lids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre class="lil-code">${codeHTML(q.c)}</pre>`:''}${questionImage(q)}`;
+  let h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="home" title="Back to Quiz" aria-label="Back to Quiz"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><span style="display:flex;gap:8px;margin-left:auto;flex:none"><button class="backbtn" data-rev="${lids[li-1]||''}" title="Previous question" aria-label="Previous question" ${li?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-rev="${lids[li+1]||''}" title="Next question" aria-label="Next question" ${li<lids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre class="lil-code">${codeHTML(q.c)}</pre>`:''}${questionImage(q)}`;
   if(q.t==='m'){
     const mu=MULTI(q),ok=i=>mu?q.a.includes(i):i===q.a,mine=i=>!!r&&(Array.isArray(r.ans)?r.ans.includes(i):r.ans===i);
     if(mu)h+=`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`;
@@ -11326,9 +11328,9 @@ function quiz(){
   let h=S.unlimited?`<section class="zone row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <div class="row" style="align-items:center;gap:8px"><b>∞ Unlimited</b><span class="tag">🔥 ${S.uStreak||0} · ×${unlimMult}</span><span class="tag">+${S.uCoins||0} 🪙</span></div>
     <button type="button" class="chip" data-a="quiz-unlim-end">End${S.uTotal?` · ${S.uRight||0} of ${S.uTotal} right`:''}</button></section>`:sprint?`<section class="zone row" style="justify-content:space-between">
-    <button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="backbtn" data-a="home" title="Back to Quiz" aria-label="Back to Quiz"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <span><b>${sprint.points}</b> points · <b>${sprint.streak}</b> streak</span></section>`:`<div>
-  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>`;
+  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to Quiz" aria-label="Back to Quiz"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>`;
   h+=`<div class="gap"></div><section class="card">${S.mode||quizSetId?`<span class="tag">${esc(MODE_NAMES[S.mode]||currentQuizSet()?.name||baseQuizName())}</span> `:''}<span class="tag">Question ${S.i+1}${S.unlimited?'':` of ${S.ids.length}`}</span>${isCodeQ(q)?' <span class="tag">💻 Write the code</span>':` <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>`}
   ${!r&&S.deadlines?.[q.id]?` <span class="tag" id="quiz-clock" role="timer">${Math.max(0,Math.ceil((S.deadlines[q.id]-Date.now())/1000))} s</span>`:''}${S.timedOut?.[q.id]?'<p class="mut">Time’s up.</p>':''}
   <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre class="lil-code">${codeHTML(q.c)}</pre>`:''}${questionImage(q)}`;
@@ -11829,7 +11831,7 @@ function guessPage(){
     <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${opening?'longer clip':tiles?'reveal more':'zoom out'} · N next</p>
     <p class="mut" style="font-size:12px;margin-top:10px">${opening?(r.track.video?'Opening videos from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':(r.track.src==='at'?'Opening audio from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'30-second previews from Apple Music (iTunes Search API).')):isChar?'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':scene?(/^scenes\//.test(r.ans.image||'')?'Scenery from opening videos on <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'Episode scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a>'):'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${NEW_DESIGN&&active&&!(g.n>=total&&g.done)?'':webTabs(g.mode)}${body}`;
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime Quiz</h2></div></div>${NEW_DESIGN&&active&&!(g.n>=total&&g.done)?'':webTabs(g.mode)}${body}`;
   if(app.querySelector('.uq-cover-picker'))unlimitedCoverFeedback();
   /* keep keyboard focus in the game: Next after answering, else the first choice */
   if(g.focus){g.focus=false;(app.querySelector('[data-a="guess-next"]')||app.querySelector('[data-a="guess-pick"]')||app.querySelector('[data-a="guess-again"]'))?.focus({preventScroll:true})}
@@ -17046,7 +17048,7 @@ function rhHTML(){
   </section>`;
 }
 /*@file frontend/pages/fun/fun-pages.js*/
-const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'Direction Map',desc:'MRT map, route finder & live bus arrivals.'}];
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'Direction Map',desc:'MRT map, route finder & live bus arrivals.'}];
 const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
 const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',guitar:'#f59e0b',mrt:'#10b981',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
 function gameTileHTML(a,icon,name,desc,key=a,last=''){
@@ -17062,7 +17064,7 @@ const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','boo
 function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
-    {id:'anime-play',a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6',cat:'Game'},
+    {id:'anime-play',a:'anime-play',ic:'tv',name:'Anime Quiz',desc:'Scenes, characters & openings',color:'#f472b6',cat:'Game'},
     {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D or 2D board · Solo, local or online',color:'#a78bfa',cat:'Game'},
     {id:'puzzles',a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399',cat:'Game'}
   ];
@@ -17085,9 +17087,9 @@ function funAllCatalog(){
     {id:'learn',a:'nav:learn',ic:'sparkles',name:'Learn Something New',desc:'One new thing a day, not for school',color:'#e2ad27',cat:'Tool'},
     {id:'piano',a:'nav:piano',ic:'music',name:'Piano',desc:'Play with your keyboard and learn songs',color:'#8db4e8',cat:'Tool'},
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
-    {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
+    {id:'lang',a:'lang',ic:'book',name:'Languages',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Find songs and videos that do not play',color:'#38bdf8',cat:'Tool'},
-    {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
+    {id:'guitar',a:'guitar',ic:'music',name:'Guitar',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
     {id:'mrt',a:'mrt',ic:'map',name:'Direction Map',desc:'Bus, MRT and walking directions',color:'#10b981',cat:'Tool'},
     {id:'noema',a:'nav:noema',ic:'sparkles',name:'Revi',desc:'Talk to your AI guide, with voice and sound',color:'#ba78ff',cat:'Page'},
     {id:'overview',a:'nav:overview',ic:'folder',name:'Overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
@@ -32027,7 +32029,7 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
       <button class="btn" type="submit">Check answer</button></form>`:
       `<p role="status">${run.picked?'Correct!':'Answer: '+esc(r.title)}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
   else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime Quiz</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   if(run)mountAnimeTitleInput(run);
   unlimitedCoverFeedback();
 }
@@ -32150,7 +32152,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=498; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=499; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33752,7 +33754,7 @@ function ovItemTags(e,compact,opts={}){
   }
   if(k==='test'){
     if(e.tProctor&&OV_TEST_PROCTOR[e.tProctor]){
-      const pLbl=e.tProctor==='non-proctored'?'Online':(compact?'F2F':'Proctored');
+      const pLbl=e.tProctor==='non-proctored'?'Online':'In person';
       if(e.tProctor==='non-proctored'||!opts.hideDefaultProctor)tags.push(`<span class="ov-tag sub">${esc(pLbl)}</span>`);
     }
     if(e.tBook&&OV_TEST_BOOK[e.tBook]&&e.tProctor!=='non-proctored')tags.push(`<span class="ov-tag sub">${esc(OV_TEST_BOOK[e.tBook])}</span>`);
@@ -34088,7 +34090,7 @@ function ovHint(){
   const v=i.value.trim(),d=ovParseDate(v);
   i.setAttribute('aria-invalid',String(!!v&&!d));
   h.className='ov-dhint'+(v&&!d?' bad':'');
-  h.textContent=!v?'Type it any way: 23/11, 23 Nov, next Fri, in 3 days'+(ovW1()?', week 6 Sun':''):d?'✓ '+ovDay(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+ovWhen(ovIn(d)):/\b(week|wk)\b/i.test(v)&&!ovW1()?'Set "Week 1 starts on" first (import a timetable), or type the date.':'Can’t read this date. Try 23/11/2026 or 23 Nov.';
+  h.textContent=!v?'Date can be 23/11, 23 Nov, next Fri or in 3 days'+(ovW1()?', week 6 Sun':''):d?'✓ '+ovDay(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+ovWhen(ovIn(d)):/\b(week|wk)\b/i.test(v)&&!ovW1()?'Set "Week 1 starts on" first (import a timetable), or type the date.':'Can’t read this date. Try 23/11/2026 or 23 Nov.';
 }
 /*@file frontend/pages/timetable/import.js*/
 /* ----- import a timetable / lesson plan PDF: read it, show what was found, you tick and fix, then add ----- */
@@ -34814,7 +34816,7 @@ function ovOpenModal(e,allMode){
   const projs=allMode?ovAllProjects():[];
   const defPid=(e&&!e.projectPinned?ovNamedProject(e.title,projs)?.id:'')||
     e?._pid||(allMode&&TT.editPid)||(VIEW==='timetable'&&TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
-  const shortProctor={'proctored':'F2F','non-proctored':'Online'};
+  const shortProctor={'proctored':'In person','non-proctored':'Online'};
   const shortBook={'open':'Open','closed':'Closed'};
   const shortFmt={'mcq-saq':'MCQ + SAQ','practical':'Practical','both':'Both'};
   const pillRow=(label,id,map,cur)=>`<div class="ov-mprow"><span>${label}</span><input type="hidden" id="${id}" value="${esc(cur||'')}"><div class="ov-mpgrp" data-mp="${id}">${Object.entries(map).filter(([k])=>k).map(([k,l])=>`<button type="button" class="chip${cur===k?' on':''}" data-mpv="${esc(k)}">${esc(l)}</button>`).join('')}</div></div>`;
@@ -34832,7 +34834,7 @@ function ovOpenModal(e,allMode){
       <p id="ov-dhint" class="ov-dhint" style="margin:-2px 0 0;font-size:12px" aria-live="polite"></p>
       <div id="ov-tmeta" class="ov-mpills"${isTest?'':' hidden'}>
         <div class="ov-mp2">
-          ${pillRow('Proctoring','ov-tproctor',shortProctor,v.tProctor)}
+          ${pillRow('Where','ov-tproctor',shortProctor,v.tProctor)}
           <div id="ov-tbook-wrap"${v.tProctor==='non-proctored'?' hidden':''}>${pillRow('Book','ov-tbook',shortBook,v.tBook)}</div>
         </div>
         <div id="ov-tfmt-wrap"${v.tProctor==='non-proctored'?' hidden':''}>${pillRow('Format','ov-tfmt',shortFmt,v.tFmt)}</div>
@@ -36960,7 +36962,7 @@ function fxDraw(){
       ${isLocal?`<details class="xio"><summary class="fx-hbtn pri" title="New note, folder or upload" aria-label="New">${ic('plus')}<span>New</span></summary><div class="pf-menu" role="menu">${item('fx-new-note','file','Note')}${item('fx-new-dir','folder','Folder')}${item('fx-upload','inbox','Upload files')}</div></details>`
       :`<button type="button" class="fx-hbtn pri" data-a="fx-new-note" title="New note">${ic('plus')}<span>New</span></button>`}
       <details class="xio"><summary class="fx-hbtn ico" title="More" aria-label="More file options">⋯</summary><div class="pf-menu" role="menu">${isLocal?item('fx-refresh','refresh','Reload list'):''}${item('fx-col-all','folder','Close all folders')}${can?item('fx-pick','folder',isLocal?'Change folder':'Link folder','fx-desk-only'):''}</div></details>`
-      :can?'<button type="button" class="fx-hbtn fx-desk-only" data-a="fx-pick">Link folder</button>':''}
+      :can&&(!NEW_DESIGN||FX.need)?'<button type="button" class="fx-hbtn fx-desk-only" data-a="fx-pick">Link folder</button>':''}
     </div>
   </div>`;
   if(!FX.src){
@@ -38273,7 +38275,7 @@ function projects(){
     const tTxt=trk==null?'':trk.length?(left?`${left} to do`:'All done'):'No tracker';
     const eTxt=ev?`${ev.title} · ${ovWhen(ovIn(ev.date)).toLowerCase()}`:'No upcoming';
     return `<div class="pj-meta">${row(!!quiz.active,'book',qTxt)}${trk?row(trk.length,'clipboard',tTxt):''}${row(!!ev,'calendar',eTxt)}</div>`};
-  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"${NEW_DESIGN?` style="${ndBook(id,name)}"`:''}><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
+  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"${NEW_DESIGN?` style="${ndBook(id,name)}"`:''}><div class="pj-head"><b title="${esc(name)}">${esc(name)}${NEW_DESIGN&&cur?' <span class="tag">Open now</span>':''}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?`<button class="btn ${NEW_DESIGN?'alt ':''}pj-open" data-a="overview">${NEW_DESIGN?'Open':'View'}</button>`:`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=edProj(EDP),built=EDP==='aml';
@@ -38306,7 +38308,7 @@ function projects(){
     ${lfSubHTML}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px"><h2 style="font-size:22px;margin:0">My projects</h2><button type="button" class="chip ov-ic" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button></div><div class="pj-grid">`;LF.msg='';
     const orderedCards=ovSortProjects([...(AMLON?[{id:'aml',name:AML_NAME(),custom:false}]:[]),...PROJS.map(p=>({id:p.id,name:p.name,custom:true}))]);
     orderedCards.forEach(c=>{h+=card(c.id,c.name,c.custom)});
-    if(!PROJS.length)h+=NEW_DESIGN?`<div class="d2-none"><h3>No modules yet</h3><p class="mut">Make one from your notes or slides, or load one a friend sent you.</p><div class="row"><button type="button" class="btn" data-a="npnew">New project</button><button type="button" class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`:`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
+    if(!PROJS.length)h+=NEW_DESIGN?`<div class="d2-none"><h3>No projects of your own yet</h3><p class="mut">Make one from your notes or slides, or load one a friend sent you.</p><div class="row"><button type="button" class="btn" data-a="npnew">New project</button><button type="button" class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`:`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
     h+=`</div>`;
     if(SHARED&&SHARED.length){
       h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Shared projects</h2><p class="mut" style="margin:0 0 12px">Ready-made projects anyone can add.</p><div class="plist">`;
@@ -43913,10 +43915,10 @@ const HELP_CARDS=[
   ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
   ['ask','Revi: ask with sources','Revi → type a question → Enter','Revi',2,'study'],
   ['revi','Revi: small chat','Hold the round button','Revi',1,'study'],
-  ['lang','Languages','Study → Languages → press the round lesson','Language Learning',1,'study'],
+  ['lang','Languages','Study → Languages → press the round lesson','Languages',1,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
   ['daily','Daily Read','Study → Daily Read → Bible → tap a verse','Daily Read',1,'study'],
-  ['learn','Learn Something New','Study → Something New. One new topic each day','Learn Something New',1,'study'],
+  ['learn','Learn Something New','Study → Learn Something New. One new topic each day','Learn Something New',1,'study'],
   ['news','News','Study → News','News',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
@@ -43937,7 +43939,7 @@ const HELP_CARDS=[
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
   ['piano','Piano','Cool stuff → Piano → pick a song → Learn it','Piano',1,'anime'],
-  ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
+  ['guitar','Guitar','Cool stuff → Guitar','Guitar',0,'anime'],
   ['ent','Entertainment','Home → Entertainment','Entertainment',2,'media'],
   ['watch','Anime Watch','Entertainment → Anime → search → press a picture','Anime Watch',0,'media'],
   ['manga','Manga','Entertainment → Manga → Browse → pick one','Manga',0,'media'],
@@ -43985,6 +43987,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:499,d:'2026-12-26',items:[
+    ['better','home','Pages say where you are','Every page has one name and one title size, and the phone bar only lights up the page you are on','All pages','All pages'],
+    ['better','users','Using it without an account','A page that needs an account now says so, with a way back','Home','Home'],
+    ['fixed','book','Overview on a phone','The Practise button is no longer cut off','Study → Overview','Overview'],
+  ]},
   {n:498,d:'2026-12-26',items:[
     ['new','users','Share your laptop’s AI with friends','Tick the friends who may use it. Their questions go to your laptop, and you can stop any time','Settings → AI → LM Studio → Share with friends','Settings — AI','ai'],
     ['new','music','Piano','Play with your keyboard, learn 12 songs note by note, or record your own','Cool stuff → Piano','Piano','piano'],
@@ -44030,7 +44037,7 @@ const WHATS_NEW=[
     ['new','book','AI Story: make a comic','Type an idea, choose what happens next, and use your own characters','Games → AI Story → Start','AI Story','aistory']
   ]},
   {n:480,d:'2026-12-25',items:[
-    ['new','flag','Languages','A path of short lessons with hearts and a daily goal','Study → Languages','Language Learning','lang'],
+    ['new','flag','Languages','A path of short lessons with hearts and a daily goal','Study → Languages','Languages','lang'],
     ['better','book','Daily Read works like a Bible app','Tap a verse to colour it, save it or make a picture','Study → Daily Read → Bible','Daily Read','daily'],
     ['better','play','Dance: follow any video','Search a dance and follow it next to your camera','Cool stuff → Dance → Copy a video','Dance','dance']
   ]},
@@ -44069,7 +44076,7 @@ const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_N
 function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
 /* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
 const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
-const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Daily Read','News','Language Learning','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Daily Read','News','Languages','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
 const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
 let NEW_OPEN=new Set();
 function helpNews(){
@@ -44455,7 +44462,8 @@ window.aiBridge={
     next:get(()=>ovVisibleAssessments(ovLoadAll()).filter(e=>e&&e.kind!=='hbl'&&ovValidDate(e.date)&&!ovIsDone(e)&&ovIn(e.date)>=0).map(e=>({title:String(e.title),days:ovIn(e.date)})).sort((a,b)=>a.days-b.days),[]),
     topics:get(()=>LABS.map(([k,name])=>{const qs=B.filter(q=>q.l===k);return {name:name||k,n:qs.length,tried:qs.filter(q=>P[q.id]?.r).length,right:qs.filter(q=>P[q.id]?.r==='c').length}}).filter(t=>t.n),[]),
     daily:get(()=>dqMin()?dailyQuizStatus():null,null)}}};
-window.permState=()=>({view:VIEW,arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
+const pageName=()=>{const p=currentTrailKey();return esc((typeof AREA_OWN==='object'&&AREA_OWN[p]?.[0])||NAV_ADDABLE_PAGES.find(x=>x[0]===p)?.[1]||'this page')};
+window.permState=()=>({view:VIEW,name:pageName(),arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
 function updateAppView(){
   if(VIEW!=='analytics')window.mediaAnalytics?.closePanel();
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
@@ -44691,10 +44699,10 @@ function cmdCatalog(){
     {t:'News',k:'singapore news bad news headlines today',cat:'Tool',ic:'list',v:'news'},
     {t:'My List (anime and manga)',k:'my anime list manga tracker kitsu myanimelist mal anilist watching reading chapters episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
-    {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
+    {t:'Languages',k:'language learning japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
     {t:'Piano',k:'keyboard keys play song learn record music notes',cat:'Tool',ic:'music',v:'piano'},
     {t:'Learn Something New',k:'daily fact topic general knowledge random did you know',cat:'Tool',ic:'sparkles',v:'learn'},
-    {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
+    {t:'Guitar',k:'chords tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
     {t:'Analytics',k:'scan ideas videos music storage songs safety hacker health errors demos',cat:'Tool',ic:'search',v:'analytics'},
     ...(canMediaAdmin()?[
       {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
@@ -44897,7 +44905,7 @@ function updateNavigation(){
     :'';
   let active=page;
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
-    if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
+    if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active=areasOn()&&page!=='home'?'':'overview'; // Notes is not the Overview page
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
     if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','ice-breaker','read','news','learn','piano','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
@@ -44920,7 +44928,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['news','News','list'],['learn','Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['news','News','list'],['learn','Learn Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Languages','book'],['analytics','Analytics','search'],['guitar','Guitar','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -46694,7 +46702,7 @@ async function loadSync(){
     SY.ready=true;
     au.onAuthStateChanged(SY.auth,handleGoogleSession);
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
-  }catch(e){syncStatus('Could not load sync. Check your internet.')}
+  }catch(e){syncStatus('Could not reach your account. Check your internet.')}
   SY.loading=false;if(VIEW==='settings')settings();
 }
 /*@file frontend/pages/account/sign-in.js*/
@@ -48422,7 +48430,7 @@ function ntBuildPushSchedule(){
   try{const dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
     if(dq?.total)for(let i=0;i<7;i++){const at=new Date();at.setDate(at.getDate()+i);at.setHours(9,0,0,0);if(at.getTime()<nowMs||(!i&&!dq.remaining))continue;
       const day=`${at.getFullYear()}-${String(at.getMonth()+1).padStart(2,'0')}-${String(at.getDate()).padStart(2,'0')}`;
-      out.push({key:dqNotifKey(day),fireAt:at.getTime(),title:`🔥 Daily ${dqMin()}-Min Quiz`,body:'Your daily quiz is ready. Tap to start.',open:'daily-quiz'})}}catch{}
+      out.push({key:dqNotifKey(day),fireAt:at.getTime(),title:`🔥 Daily Quiz`,body:'Your daily quiz is ready. Tap to start.',open:'daily-quiz'})}}catch{}
   return out.sort((a,b)=>a.fireAt-b.fireAt).slice(0,120);
 }
 let NT_PUSH_SYNC_T=null;
@@ -48489,7 +48497,7 @@ function ntCheckReminders(){
   try{const tod=ntTodayIso(),h=new Date().getHours(),open=ntLoad().filter(x=>!x.done&&((x.day&&x.day<tod)||(!x.day&&(x.createdAt||0)<Date.now()-864e5)));
     if(h>=9&&open.length&&ls.get('amlq-nt-nudge','')!==tod){ls.set('amlq-nt-nudge',tod);void ntFireBrowserNotif(open.length===1?'1 note still open':open.length+' notes still open','Finished any? Tick them done: '+open.slice(0,3).map(x=>x.text).join(', ')+(open.length>3?'…':''),{tag:'lil-nt-nudge',open:'note'})}}catch{}
   try{const tod=ntTodayIso(),h=new Date().getHours(),dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
-    if(h>=9&&dq&&dq.remaining>0&&ls.get('amlq-dq-nudge','')!==tod){ls.set('amlq-dq-nudge',tod);void ntFireBrowserNotif(`🔥 Daily ${dqMin()}-Min Quiz (${dq.remaining} module${dq.remaining===1?'':'s'} left)`,`Keep your ${dq.streak?dq.streak+'-day ':'learning '}streak alive! Tap to start ${dq.modulesLeft[0]?.name||'today\'s quiz'}.`,{tag:'rem-'+dqNotifKey(tod),open:'daily-quiz'})}}catch{}
+    if(h>=9&&dq&&dq.remaining>0&&ls.get('amlq-dq-nudge','')!==tod){ls.set('amlq-dq-nudge',tod);void ntFireBrowserNotif(`🔥 Daily Quiz (${dq.remaining} module${dq.remaining===1?'':'s'} left)`,`Keep your ${dq.streak?dq.streak+'-day ':'learning '}streak alive! Tap to start ${dq.modulesLeft[0]?.name||'today\'s quiz'}.`,{tag:'rem-'+dqNotifKey(tod),open:'daily-quiz'})}}catch{}
   const nowMs=Date.now();
   const leads=ntLeadMins();
   const sentObj=ls.get(NT_SENT_KEY,{});
@@ -48627,7 +48635,7 @@ function ntOpenModal(startFilter='all'){
     const dqCardHTML=dqSt&&dqSt.remaining>0&&(tab==='all'||tab==='rem')?`<li class="nt-row nt-card-click" data-nt="open-daily" role="button" tabindex="0" style="cursor:pointer;border-left:3px solid #22c55e;background:color-mix(in srgb,#22c55e 8%,var(--bg))">
       <span class="nt-row-ic" aria-hidden="true" style="background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.35);color:#4ade80">🔥</span>
       <div class="nt-row-b">
-        <div class="nt-row-top"><b>Daily ${dqMin()}-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
+        <div class="nt-row-top"><b>Daily Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
         <div class="nt-row-sub">${dqSt.streak?`${dqSt.streak}-day streak · `:''}Next: ${esc(dqSt.modulesLeft[0]?.name||'Module')} (${dqMin()} min)</div>
       </div>
       <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -50424,18 +50432,18 @@ function ndOverview(){
   const shelf=ndEl('div','d2-shelf',(allP.length>1?`<button type="button" class="d2-book all" data-a="ov-all-toggle" aria-pressed="${combined}" title="See every module together"><span class="p">All</span></button>`:'')
     +allP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
       return `<button type="button" class="d2-book" style="${ndBook(p.id,name)}" data-a="ov-switch" data-v="${esc(p.id)}" aria-pressed="${!combined&&p.id===cur}" title="${esc(p.name)}"><span class="lb"><b class="${name.length>5?'long':''}">${esc(name)}</b>${e?`${kind[e.kind]||'On'} ${ndDay(e.date)}`:'No date yet'}</span><span class="p">${s.t?`${s.c+s.w} of ${s.t}`:'No quiz yet'}</span></button>`}).join('')
-    +`<button type="button" class="d2-book add" data-a="projects" title="Add or change modules" aria-label="Add or change modules">${ND_I.plus}</button>`);
+    +`<button type="button" class="d2-book add" data-a="projects" title="Add or change projects" aria-label="Add or change projects">${ND_I.plus}</button>`);
   requestAnimationFrame(()=>ndShelfMove(shelf));
-  shelf.setAttribute('role','group');shelf.setAttribute('aria-label','Your modules');
+  shelf.setAttribute('role','group');shelf.setAttribute('aria-label','Your projects');
 
   const e=combined?evs[0]:evs.find(x=>x._projectId===cur),pid=combined&&e?e._projectId:cur,p=allP.find(x=>x.id===pid)||{id:cur,name:PNAME},s=sums.get(pid)||{c:0,w:0,t:0},tried=s.c+s.w,acc=tried?Math.round(s.c/tried*100):0;
   const n=e?ovIn(e.date):0,pct=e&&/(\d{1,3})\s*%/.exec(e.title+' '+(e.desc||''))?.[1],due=e?.kind==='deadline'?'due ':'';
   /* a new student: no module of their own, no questions and no dates yet */
   const fresh=!PROJS.length&&!allP.length&&!s.t&&!e;
-  const title=fresh?'Add your first module':e?`${esc(ndShort(p.name))} ${esc(ndTitle(e))} is ${due}${n===0?'today':n===1?'tomorrow':`in ${n} days`}`:`${esc(ndShort(p.name))} has no test date yet`;
+  const title=fresh?'Make your first project':e?`${esc(ndShort(p.name))} ${esc(ndTitle(e))} is ${due}${n===0?'today':n===1?'tomorrow':`in ${n} days`}`:`${esc(ndShort(p.name))} has no test date yet`;
   const sub=fresh?'Pick your notes or slides and get a quiz from them. Your test dates show up here too.':[pct&&`It counts for ${pct}%.`,tried?`You got ${s.c} of ${tried} right so far.`:'',s.t?(s.t>tried?`${s.t-tried} question${s.t-tried===1?'':'s'} left to try.`:'Every question tried.'):'Add your notes to make questions.',!e&&'Add a date and it shows up here.'].filter(Boolean).join(' ');
   const cont=pid===tkPid()&&resumeAny(),left=cont?.cur?S.ids.filter(id=>!S.res[id]).length:0;
-  const next=ndEl('section','d2-next',`<div><h3>${title}</h3><p class="mut">${sub}</p></div><div class="btns">${e?'':'<button type="button" class="btn alt" data-a="ov-new">Add a date</button>'}${fresh?'<button type="button" class="btn" data-a="npnew">Add a module</button>':!s.t?`<button type="button" class="btn" data-a="ov-open-quiz">Make a quiz</button>`:left?ndCta('Continue your quiz',`${left} more to go`,'data-a="resume-any"'):ndCta(`Practise ${Math.min(10,s.t)} questions`,acc?acc===100?'Keep your 100%':`Beat your ${acc}%`:'Get your first one right',`data-nd="practise" data-v="${esc(pid)}"`)}</div>`);
+  const next=ndEl('section','d2-next',`<div><h3>${title}</h3><p class="mut">${sub}</p></div><div class="btns">${e?'':'<button type="button" class="btn alt" data-a="ov-new">Add a date</button>'}${fresh?'<button type="button" class="btn" data-a="npnew">New project</button>':!s.t?`<button type="button" class="btn" data-a="ov-open-quiz">Make a quiz</button>`:left?ndCta('Continue your quiz',`${left} more to go`,'data-a="resume-any"'):ndCta(`Practise ${Math.min(10,s.t)} questions`,acc?acc===100?'Keep your 100%':`Beat your ${acc}%`:'Get your first one right',`data-nd="practise" data-v="${esc(pid)}"`)}</div>`);
 
   /* to do: notes, tests in the next 30 days and tracker items in one list, nearest first */
   const rows=[...ntLoad().filter(x=>!x.done).map(x=>({t:x.text,day:x.day||'',time:x.time||'',tag:ndModule(x.text),tick:`data-nd="tick" data-v="${esc(x.id)}"`,open:`data-nd="note" data-v="${esc(x.id)}"`})),
@@ -51361,7 +51369,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=6" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=12" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=13" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=3" defer></script>
 <script src="./frontend/js/revi-live.js?v=2" defer></script>
@@ -51375,7 +51383,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/noema.js?v=38" defer></script>
 <script src="./frontend/js/revi-search.js?v=4" defer></script>
 <script src="./frontend/js/revi-answers.js?v=4" defer></script>
-<script src="./frontend/js/daily-quiz.js?v=6" defer></script>
+<script src="./frontend/js/daily-quiz.js?v=7" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
 <script src="./frontend/js/site-debug.js?v=10" defer></script>
 </body>

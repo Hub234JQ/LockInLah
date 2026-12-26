@@ -191,10 +191,10 @@ const HELP_CARDS=[
   ['tracker','Tracker','Tracker → Add tracker','Tracker',0,'study'],
   ['ask','Revi: ask with sources','Revi → type a question → Enter','Revi',2,'study'],
   ['revi','Revi: small chat','Hold the round button','Revi',1,'study'],
-  ['lang','Languages','Study → Languages → press the round lesson','Language Learning',1,'study'],
+  ['lang','Languages','Study → Languages → press the round lesson','Languages',1,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
   ['daily','Daily Read','Study → Daily Read → Bible → tap a verse','Daily Read',1,'study'],
-  ['learn','Learn Something New','Study → Something New. One new topic each day','Learn Something New',1,'study'],
+  ['learn','Learn Something New','Study → Learn Something New. One new topic each day','Learn Something New',1,'study'],
   ['news','News','Study → News','News',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
   ['tcg','Pocket TCG','Games → Pocket TCG → open a pack','Pocket TCG',0,'fun'],
@@ -215,7 +215,7 @@ const HELP_CARDS=[
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
   ['piano','Piano','Cool stuff → Piano → pick a song → Learn it','Piano',1,'anime'],
-  ['guitar','Guitar','Cool stuff → Guitar & Chords','Guitar & Chords',0,'anime'],
+  ['guitar','Guitar','Cool stuff → Guitar','Guitar',0,'anime'],
   ['ent','Entertainment','Home → Entertainment','Entertainment',2,'media'],
   ['watch','Anime Watch','Entertainment → Anime → search → press a picture','Anime Watch',0,'media'],
   ['manga','Manga','Entertainment → Manga → Browse → pick one','Manga',0,'media'],
@@ -263,6 +263,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:499,d:'2026-12-26',items:[
+    ['better','home','Pages say where you are','Every page has one name and one title size, and the phone bar only lights up the page you are on','All pages','All pages'],
+    ['better','users','Using it without an account','A page that needs an account now says so, with a way back','Home','Home'],
+    ['fixed','book','Overview on a phone','The Practise button is no longer cut off','Study → Overview','Overview'],
+  ]},
   {n:498,d:'2026-12-26',items:[
     ['new','users','Share your laptop’s AI with friends','Tick the friends who may use it. Their questions go to your laptop, and you can stop any time','Settings → AI → LM Studio → Share with friends','Settings — AI','ai'],
     ['new','music','Piano','Play with your keyboard, learn 12 songs note by note, or record your own','Cool stuff → Piano','Piano','piano'],
@@ -308,7 +313,7 @@ const WHATS_NEW=[
     ['new','book','AI Story: make a comic','Type an idea, choose what happens next, and use your own characters','Games → AI Story → Start','AI Story','aistory']
   ]},
   {n:480,d:'2026-12-25',items:[
-    ['new','flag','Languages','A path of short lessons with hearts and a daily goal','Study → Languages','Language Learning','lang'],
+    ['new','flag','Languages','A path of short lessons with hearts and a daily goal','Study → Languages','Languages','lang'],
     ['better','book','Daily Read works like a Bible app','Tap a verse to colour it, save it or make a picture','Study → Daily Read → Bible','Daily Read','daily'],
     ['better','play','Dance: follow any video','Search a dance and follow it next to your camera','Cool stuff → Dance → Copy a video','Dance','dance']
   ]},
@@ -347,7 +352,7 @@ const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_N
 function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
 /* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
 const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
-const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Daily Read','News','Language Learning','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Daily Read','News','Languages','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
 const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
 let NEW_OPEN=new Set();
 function helpNews(){

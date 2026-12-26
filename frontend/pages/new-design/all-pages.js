@@ -60,4 +60,4 @@ function allPage(){
   if(more)more.onclick=()=>{SEEN_ALL=!SEEN_ALL;allPage();document.getElementById('ap-more')?.focus()};
   if(clear)clear.onclick=()=>showModal('Clear your page history?','<p>Most used and Recent start again. Your pages and work stay.</p>','Clear',()=>{ls.set(SEEN_KEY,{});SEEN_ALL=false;if(VIEW==='all')allPage()});
 }
-const ALL_SHORT={'anime-play':'Anime Quiz',lang:'Languages',mrt:'Map',guitar:'Guitar',learn:'Learn New',tcg:'Cards',leaderboard:'Ranks'};
+const ALL_SHORT={'anime-play':'Anime Quiz',lang:'Languages',mrt:'Map',guitar:'Guitar',learn:'Learn New',tcg:'TCG',leaderboard:'Ranks'};

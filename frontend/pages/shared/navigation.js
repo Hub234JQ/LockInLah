@@ -250,7 +250,8 @@ window.aiBridge={
     next:get(()=>ovVisibleAssessments(ovLoadAll()).filter(e=>e&&e.kind!=='hbl'&&ovValidDate(e.date)&&!ovIsDone(e)&&ovIn(e.date)>=0).map(e=>({title:String(e.title),days:ovIn(e.date)})).sort((a,b)=>a.days-b.days),[]),
     topics:get(()=>LABS.map(([k,name])=>{const qs=B.filter(q=>q.l===k);return {name:name||k,n:qs.length,tried:qs.filter(q=>P[q.id]?.r).length,right:qs.filter(q=>P[q.id]?.r==='c').length}}).filter(t=>t.n),[]),
     daily:get(()=>dqMin()?dailyQuizStatus():null,null)}}};
-window.permState=()=>({view:VIEW,arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
+const pageName=()=>{const p=currentTrailKey();return esc((typeof AREA_OWN==='object'&&AREA_OWN[p]?.[0])||NAV_ADDABLE_PAGES.find(x=>x[0]===p)?.[1]||'this page')};
+window.permState=()=>({view:VIEW,name:pageName(),arcade:ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles',editing:FUN_EDIT,media:canMediaAdmin()});
 function updateAppView(){
   if(VIEW!=='analytics')window.mediaAnalytics?.closePanel();
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();

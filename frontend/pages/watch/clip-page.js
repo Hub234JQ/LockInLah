@@ -26,7 +26,7 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
       <button class="btn" type="submit">Check answer</button></form>`:
       `<p role="status">${run.picked?'Correct!':'Answer: '+esc(r.title)}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
   else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime Quiz</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   if(run)mountAnimeTitleInput(run);
   unlimitedCoverFeedback();
 }

@@ -23,10 +23,10 @@ function cmdCatalog(){
     {t:'News',k:'singapore news bad news headlines today',cat:'Tool',ic:'list',v:'news'},
     {t:'My List (anime and manga)',k:'my anime list manga tracker kitsu myanimelist mal anilist watching reading chapters episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
-    {t:'Language Learning',k:'japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
+    {t:'Languages',k:'language learning japanese korean spanish words lesson',cat:'Tool',ic:'book',v:'lang'},
     {t:'Piano',k:'keyboard keys play song learn record music notes',cat:'Tool',ic:'music',v:'piano'},
     {t:'Learn Something New',k:'daily fact topic general knowledge random did you know',cat:'Tool',ic:'sparkles',v:'learn'},
-    {t:'Guitar & Chords',k:'tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
+    {t:'Guitar',k:'chords tuner fretboard progression',cat:'Tool',ic:'music',v:'guitar'},
     {t:'Analytics',k:'scan ideas videos music storage songs safety hacker health errors demos',cat:'Tool',ic:'search',v:'analytics'},
     ...(canMediaAdmin()?[
       {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
@@ -229,7 +229,7 @@ function updateNavigation(){
     :'';
   let active=page;
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
-    if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
+    if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active=areasOn()&&page!=='home'?'':'overview'; // Notes is not the Overview page
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
     if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','ice-breaker','read','news','learn','piano','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }

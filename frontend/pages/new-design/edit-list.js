@@ -19,7 +19,7 @@ function listCards(){
 /* the list in groups: pages on their own first, then each folder with its name */
 function listGroups(area){
   const list=NAV_ED.on&&NAV_ED.part===area?NAV_ED.draft:areaNav(false,false,area),card=listCards(),out=[];let open=null;
-  const put=it=>{const c=it.page!==area&&card(it);if(c)(open||(out.push(open={items:[]}),open)).items.push(c)};
+  const put=it=>{const c=it&&it.page!==area&&card(it);if(c)(open||(out.push(open={items:[]}),open)).items.push(c)};
   for(const it of list){
     if(it.type!=='section'){put(it);continue}
     if(it.page==='overview'){put(it);(it.items||[]).forEach(put);continue}

@@ -54,7 +54,7 @@
   /* Quiz: opens with the cover colour of the module */
   .d2-cover{align-items:end!important;gap:16px 20px!important;margin:-22px 0 0!important;padding:18px 0 22px;background:var(--c);color:var(--t);border-image:linear-gradient(var(--c),var(--c)) fill 0/0/0 100vmax}
   #app .d2-cover>.quiz-go,#app .d2-cover>.row{flex:none}
-  #app .d2-cover h2{font-size:32px;letter-spacing:-.025em;line-height:1.05}.d2-cover>:first-child{flex:1 1 280px;min-width:0}
+  #app .d2-cover h2{font-size:27px;letter-spacing:-.022em;line-height:1.1}.d2-cover>:first-child{flex:1 1 280px;min-width:0}
   .d2-cover :is(p,.mut,small){color:inherit!important;opacity:.94}
   .d2-cover .backbtn{color:inherit}.d2-cover .backbtn:hover{background:#ffffff26;color:inherit}
   .d2-cover .quiz-go{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;width:auto;border:0;background:none}
@@ -203,9 +203,10 @@
   .arc-bar.su-tools{margin-right:0}
   .d2-shelf{gap:12px;margin:8px -16px 0;padding:18px 16px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.d2-shelf.wave{margin-top:-10px;padding-top:42px}.d2-shelf::-webkit-scrollbar{display:none}
   .d2-book{flex:0 0 106px;height:142px}.d2-book.add{height:112px}
-  .d2-next{margin-top:22px}.d2-next .btns{width:100%}.d2-next .btn{flex:1;white-space:nowrap}
+  .d2-next{margin-top:22px}.d2-next .btns{width:100%;flex-wrap:wrap}.d2-next .btn{flex:1 0 auto;white-space:nowrap}
+  #app :is(.kk-help,details:not([class]))>summary{padding-block:10px}
   .d2-sect,.d2-folds{margin-top:26px}.d2-fold>div{padding-left:0}
-  .d2-cover{flex-wrap:wrap!important;margin:-12px 0 0!important;padding:10px 0 18px;gap:12px 6px!important}#app .d2-cover h2{font-size:26px}#app .d2-cover>:first-child{flex:1 1 200px}#app .d2-cover>.row{flex:none}#app .d2-cover>.quiz-go{flex:1 1 100%}.d2-cover .quiz-go .btn{flex:1}
+  .d2-cover{flex-wrap:wrap!important;margin:-12px 0 0!important;padding:10px 0 18px;gap:12px 6px!important}#app .d2-cover h2{font-size:25px}#app .d2-cover>:first-child{flex:1 1 200px}#app .d2-cover>.row{flex:none}#app .d2-cover>.quiz-go{flex:1 1 100%}.d2-cover .quiz-go .btn{flex:1}
   .d2-topic{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0}.d2-topic>.d2-sq{grid-row:2;grid-column:1/-1;padding-left:35px}.d2-topic>.w{grid-row:1;grid-column:2}
   .d2-sq>:is(i,button){width:13px;height:13px}
   .gm-grid.d2-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.gm-grid.d2-games .gm-tile{grid-column:auto!important}.gm-grid.d2-games .gm-tile.big:first-child{grid-column:1/-1!important}.d2-games .gm-tile.big:not(:first-child)>.d2-pic{aspect-ratio:16/10}.d2-games .gm-tile b{font-size:16px}

@@ -226,7 +226,7 @@ function fxDraw(){
       ${isLocal?`<details class="xio"><summary class="fx-hbtn pri" title="New note, folder or upload" aria-label="New">${ic('plus')}<span>New</span></summary><div class="pf-menu" role="menu">${item('fx-new-note','file','Note')}${item('fx-new-dir','folder','Folder')}${item('fx-upload','inbox','Upload files')}</div></details>`
       :`<button type="button" class="fx-hbtn pri" data-a="fx-new-note" title="New note">${ic('plus')}<span>New</span></button>`}
       <details class="xio"><summary class="fx-hbtn ico" title="More" aria-label="More file options">⋯</summary><div class="pf-menu" role="menu">${isLocal?item('fx-refresh','refresh','Reload list'):''}${item('fx-col-all','folder','Close all folders')}${can?item('fx-pick','folder',isLocal?'Change folder':'Link folder','fx-desk-only'):''}</div></details>`
-      :can?'<button type="button" class="fx-hbtn fx-desk-only" data-a="fx-pick">Link folder</button>':''}
+      :can&&(!NEW_DESIGN||FX.need)?'<button type="button" class="fx-hbtn fx-desk-only" data-a="fx-pick">Link folder</button>':''}
     </div>
   </div>`;
   if(!FX.src){

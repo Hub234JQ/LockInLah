@@ -432,7 +432,7 @@
         <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
           <button type="button" class="backbtn" data-a="home" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div>
-            <h2 style="margin:0">Daily ${minutes()}-Min Quiz</h2>
+            <h2 style="margin:0">Daily Quiz</h2>
             <p class="mut" style="margin:0;font-size:12.5px">One short quiz for each module, every day</p>
           </div>
         </div>

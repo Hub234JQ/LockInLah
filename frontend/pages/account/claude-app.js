@@ -62,6 +62,6 @@ async function loadSync(){
     SY.ready=true;
     au.onAuthStateChanged(SY.auth,handleGoogleSession);
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
-  }catch(e){syncStatus('Could not load sync. Check your internet.')}
+  }catch(e){syncStatus('Could not reach your account. Check your internet.')}
   SY.loading=false;if(VIEW==='settings')settings();
 }

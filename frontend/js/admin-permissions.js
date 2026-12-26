@@ -170,8 +170,17 @@
   window.renderPermBlocked = function renderPermBlocked() {
     const root = document.getElementById('app');
     if (!root) return;
-    if (root.querySelector(':scope > [data-perm-blocked]')) return; // already showing
+    if (root.querySelector('[data-perm-blocked]')) return; // already showing
     const susp = window.isUserSuspended(), guest = isGuestNow();
+    if (!susp && document.documentElement.dataset.design === 'new') { // the page keeps its name and a way back
+      const name = window.permState?.().name || 'This page';
+      root.innerHTML = `<div class="dashboard-head"><button type="button" class="backbtn" data-a="nav:start" title="Back to Home" aria-label="Back to Home"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>${name}</h2></div>
+      <section class="zone" data-perm-blocked style="max-width:560px"><h3>${guest ? `Sign in to use ${name}` : `${name} is off for your account`}</h3>
+        <p class="mut" style="margin:8px 0 14px">${guest ? 'It is free with a Google account. Games work without one.' : 'Ask the person who runs LockInLah to turn it on.'}</p>
+        ${guest ? '<button type="button" class="btn" data-a="see-login">Sign in</button>' : ''}</section>`;
+      window.updateNavigation?.();
+      return;
+    }
     root.innerHTML = `<section class="card" data-perm-blocked style="max-width:460px;margin:48px auto;padding:24px;text-align:center;display:grid;gap:12px;justify-items:center">
       <div style="font-size:38px">${susp ? '⛔' : '🔒'}</div>
       <h2 style="margin:0">${susp ? 'Account Restricted' : 'Access Restricted'}</h2>
@@ -334,7 +343,7 @@
       if (e?.code !== 'permission-denied') throw e;
       const older = Object.fromEntries(Object.entries(payload).filter(([k]) => !(k in OLDER)));
       await window.SY.fs.setDoc(ref, older);
-      UI.err = 'Saved, except Anime Quiz, Rhythm, Language Learning, Guitar and Direction Map. Those need the updated firestore.rules published in Firebase.';
+      UI.err = 'Saved, except Anime Quiz, Rhythm, Languages, Guitar and Direction Map. Those need the updated firestore.rules published in Firebase.';
       return older;
     }
   }

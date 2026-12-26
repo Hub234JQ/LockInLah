@@ -123,7 +123,7 @@ function ntBuildPushSchedule(){
   try{const dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
     if(dq?.total)for(let i=0;i<7;i++){const at=new Date();at.setDate(at.getDate()+i);at.setHours(9,0,0,0);if(at.getTime()<nowMs||(!i&&!dq.remaining))continue;
       const day=`${at.getFullYear()}-${String(at.getMonth()+1).padStart(2,'0')}-${String(at.getDate()).padStart(2,'0')}`;
-      out.push({key:dqNotifKey(day),fireAt:at.getTime(),title:`🔥 Daily ${dqMin()}-Min Quiz`,body:'Your daily quiz is ready. Tap to start.',open:'daily-quiz'})}}catch{}
+      out.push({key:dqNotifKey(day),fireAt:at.getTime(),title:`🔥 Daily Quiz`,body:'Your daily quiz is ready. Tap to start.',open:'daily-quiz'})}}catch{}
   return out.sort((a,b)=>a.fireAt-b.fireAt).slice(0,120);
 }
 let NT_PUSH_SYNC_T=null;
@@ -190,7 +190,7 @@ function ntCheckReminders(){
   try{const tod=ntTodayIso(),h=new Date().getHours(),open=ntLoad().filter(x=>!x.done&&((x.day&&x.day<tod)||(!x.day&&(x.createdAt||0)<Date.now()-864e5)));
     if(h>=9&&open.length&&ls.get('amlq-nt-nudge','')!==tod){ls.set('amlq-nt-nudge',tod);void ntFireBrowserNotif(open.length===1?'1 note still open':open.length+' notes still open','Finished any? Tick them done: '+open.slice(0,3).map(x=>x.text).join(', ')+(open.length>3?'…':''),{tag:'lil-nt-nudge',open:'note'})}}catch{}
   try{const tod=ntTodayIso(),h=new Date().getHours(),dq=dqMin()&&typeof dailyQuizStatus==='function'?dailyQuizStatus():null;
-    if(h>=9&&dq&&dq.remaining>0&&ls.get('amlq-dq-nudge','')!==tod){ls.set('amlq-dq-nudge',tod);void ntFireBrowserNotif(`🔥 Daily ${dqMin()}-Min Quiz (${dq.remaining} module${dq.remaining===1?'':'s'} left)`,`Keep your ${dq.streak?dq.streak+'-day ':'learning '}streak alive! Tap to start ${dq.modulesLeft[0]?.name||'today\'s quiz'}.`,{tag:'rem-'+dqNotifKey(tod),open:'daily-quiz'})}}catch{}
+    if(h>=9&&dq&&dq.remaining>0&&ls.get('amlq-dq-nudge','')!==tod){ls.set('amlq-dq-nudge',tod);void ntFireBrowserNotif(`🔥 Daily Quiz (${dq.remaining} module${dq.remaining===1?'':'s'} left)`,`Keep your ${dq.streak?dq.streak+'-day ':'learning '}streak alive! Tap to start ${dq.modulesLeft[0]?.name||'today\'s quiz'}.`,{tag:'rem-'+dqNotifKey(tod),open:'daily-quiz'})}}catch{}
   const nowMs=Date.now();
   const leads=ntLeadMins();
   const sentObj=ls.get(NT_SENT_KEY,{});
@@ -328,7 +328,7 @@ function ntOpenModal(startFilter='all'){
     const dqCardHTML=dqSt&&dqSt.remaining>0&&(tab==='all'||tab==='rem')?`<li class="nt-row nt-card-click" data-nt="open-daily" role="button" tabindex="0" style="cursor:pointer;border-left:3px solid #22c55e;background:color-mix(in srgb,#22c55e 8%,var(--bg))">
       <span class="nt-row-ic" aria-hidden="true" style="background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.35);color:#4ade80">🔥</span>
       <div class="nt-row-b">
-        <div class="nt-row-top"><b>Daily ${dqMin()}-Min Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
+        <div class="nt-row-top"><b>Daily Quiz</b><span class="nt-tag" style="background:rgba(34,197,94,.18);color:#4ade80;flex:none">${dqSt.remaining} left</span></div>
         <div class="nt-row-sub">${dqSt.streak?`${dqSt.streak}-day streak · `:''}Next: ${esc(dqSt.modulesLeft[0]?.name||'Module')} (${dqMin()} min)</div>
       </div>
       <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
