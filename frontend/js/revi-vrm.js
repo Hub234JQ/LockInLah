@@ -5,6 +5,7 @@
   'use strict';
   const DB_NAME = 'lockinlah-revi-vrm', DB_STORE = 'avatars', DB_KEY = 'current';
   const CDN = {
+    gpu: 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js/+esm',
     three: 'https://cdn.jsdelivr.net/npm/three@0.188.0/+esm',
     gltf: 'https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/loaders/GLTFLoader.js/+esm',
     orbit: 'https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/controls/OrbitControls.js/+esm',
@@ -107,7 +108,27 @@
     const card = ST.overlay.firstChild;
     card.insertAdjacentHTML('beforeend', '<div class="noe-vrm-actions"><button type="button" data-vrm="retry">Retry 3D</button><button type="button" data-vrm="pick">Change file</button><button type="button" data-vrm="remove">Remove</button></div>');
   }
-  const gpuHelp = '3D needs WebGL 2. In Chrome or Edge, enable graphics acceleration under Settings → System, then restart the browser.';
+  const gpuHelp = 'Neither WebGL 2 nor WebGPU could start. Close other 3D tabs and restart the browser. If this continues, try another browser.';
+  // The VRM loader supplies GLSL toon shaders. On WebGPU keep the original
+  // textures and skinning, using an unlit material instead of custom GLSL.
+  function usePortableMaterials(scene, THREE) {
+    const converted = new Map();
+    function convert(m) {
+      if (!m?.isShaderMaterial && !m?.isMToonMaterial) return m;
+      if (!converted.has(m)) {
+        const next = new THREE.MeshBasicMaterial({
+          map: m.map || null, color: m.color || 0xffffff, side: m.side, transparent: m.transparent,
+          opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, vertexColors: m.vertexColors
+        });
+        next.visible = !m.isOutline && m.visible;
+        converted.set(m, next);
+      }
+      return converted.get(m);
+    }
+    scene.traverse(obj => {
+      if (obj.isMesh) obj.material = Array.isArray(obj.material) ? obj.material.map(convert) : convert(obj.material);
+    });
+  }
   let requestId = 0;
   function makeContext(canvas) {
     for (const antialias of [true, false]) {
@@ -287,7 +308,7 @@
     if (ST.renderer) return true;
     const canvas = ST.canvas = document.createElement('canvas');
     const context = ST.context = makeContext(canvas);
-    if (!context) { fallback(gpuHelp); return false; }
+    if (!context && !navigator.gpu) { fallback(gpuHelp); return false; }
     ST.stage.prepend(canvas);
     canvas.addEventListener('webglcontextlost', e => {
       if (ST.canvas !== canvas || !ST.active) return;
@@ -309,8 +330,42 @@
       }
     }
     if (ticket !== requestId || !ST.active || ST.canvas !== canvas) return false;
-    const { THREE, OrbitControls } = ST.libs;
-    const renderer = ST.renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true });
+    let { THREE, OrbitControls } = ST.libs;
+    let renderer;
+    if (context) {
+      try { renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true }); }
+      catch {
+        // A canvas that acquired WebGL cannot be reused for WebGPU.
+        ST.canvas = document.createElement('canvas');
+        canvas.replaceWith(ST.canvas);
+        ST.context = null;
+        context.getExtension('WEBGL_lose_context')?.loseContext();
+      }
+    }
+    if (!renderer) {
+      if (!navigator.gpu) { releaseScene(); fallback(gpuHelp); return false; }
+      showOverlay('Starting 3D…', 'Trying WebGPU on this device…', false);
+      const gpuCanvas = ST.canvas;
+      THREE = await import(CDN.gpu);
+      if (ticket !== requestId || ST.canvas !== gpuCanvas) return false;
+      renderer = new THREE.WebGPURenderer({ canvas: gpuCanvas, antialias: false, alpha: true });
+      try {
+        await renderer.init();
+        if (!renderer.backend?.isWebGPUBackend) throw Error('No WebGPU adapter');
+      } catch (error) {
+        try { renderer.dispose(); } catch {}
+        throw error;
+      }
+      if (ticket !== requestId || ST.canvas !== gpuCanvas) { renderer.dispose(); return false; }
+      renderer.onDeviceLost = () => {
+        if (ST.renderer !== renderer) return;
+        requestId++;
+        releaseScene();
+        fallback('The graphics connection stopped. Retry 3D to reload your avatar.');
+      };
+    }
+    ST.renderLib = THREE;
+    ST.renderer = renderer;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = ST.scene = new THREE.Scene();
     const camera = ST.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
@@ -320,7 +375,7 @@
     const rim = new THREE.DirectionalLight(0x9bd7ff, 0.55);
     rim.position.set(-1.6, 1.8, -1.8);
     scene.add(hemi, key, rim);
-    const controls = ST.controls = new OrbitControls(camera, canvas);
+    const controls = ST.controls = new OrbitControls(camera, ST.canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.enablePan = false;
@@ -373,6 +428,7 @@
       try { VRMUtils.combineSkeletons?.(gltf.scene); } catch {}
       try { VRMUtils.rotateVRM0?.(vrm); } catch {}
       vrm.scene.traverse(obj => { if (obj.isMesh) obj.frustumCulled = false; });
+      if (ST.renderer.backend?.isWebGPUBackend) usePortableMaterials(vrm.scene, ST.renderLib);
       ST.scene.add(vrm.scene);
       ST.vrm = vrm;
       ST.avatarName = name || 'avatar.vrm';
@@ -526,7 +582,14 @@
       ST.t += dt;
       stepAnimation(dt);
       ST.controls?.update();
-      if (ST.renderer && ST.scene && ST.camera) ST.renderer.render(ST.scene, ST.camera);
+      if (ST.vrm && ST.renderer && ST.scene && ST.camera) {
+        try { ST.renderer.render(ST.scene, ST.camera); }
+        catch {
+          requestId++;
+          releaseScene();
+          fallback('The 3D renderer stopped. Retry 3D to reopen your avatar.');
+        }
+      }
     };
     ST.raf = requestAnimationFrame(tick);
   }
@@ -606,7 +669,9 @@
     ST.ro?.disconnect(); ST.ro = null;
     disposeVRM();
     try { ST.controls?.dispose(); } catch {}
-    try { ST.renderer?.dispose(); } catch {}
+    const renderer = ST.renderer;
+    ST.renderer = null;
+    try { renderer?.dispose(); } catch {}
     const context = ST.context;
     ST.canvas?.remove();
     ST.controls = ST.renderer = ST.scene = ST.camera = ST.canvas = ST.context = null;

@@ -35,3 +35,20 @@ test('The viewer retries WebGL 2 on the same canvas without antialiasing',()=>{
   assert.deepEqual(calls,[['webgl2',true],['webgl2',false]]);
   assert.equal(ctx.makeContext({getContext(){throw Error('disabled')}}),null);
 });
+
+test('WebGPU keeps shared avatar textures and hides shader-only outlines',()=>{
+  const toon={isShaderMaterial:true,map:{},visible:true,opacity:0.8,transparent:true};
+  const outline={...toon,isOutline:true};
+  const plain={isMeshStandardMaterial:true};
+  const mesh={isMesh:true,material:[toon,outline,plain]};
+  const other={isMesh:true,material:toon};
+  class MeshBasicMaterial {constructor(opts){Object.assign(this,opts)}}
+  ctx.usePortableMaterials({traverse:fn=>[mesh,other].forEach(fn)},{MeshBasicMaterial});
+  assert.ok(other.material instanceof MeshBasicMaterial);
+  assert.equal(other.material,mesh.material[0]);
+  assert.equal(other.material.map,toon.map);
+  assert.equal(other.material.opacity,0.8);
+  assert.equal(other.material.visible,true);
+  assert.equal(mesh.material[1].visible,false);
+  assert.equal(mesh.material[2],plain);
+});
