@@ -1,0 +1,37 @@
+/* Files Revi changes: the question, the file card and the preview. Used by the small chat and the Revi page, in both designs */
+.rf-ask,.rf-card{font-size:15px;line-height:1.45;text-align:left}
+.rf-ask p{margin:0 0 8px}
+.rf-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rf-opt,.rf-main,.rf-more,.rf-x{font:inherit;font-size:14px;font-weight:600;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;text-align:left}
+.rf-opt:hover{border-color:var(--co)}
+.rf-main{background:var(--co);border-color:var(--co);color:var(--coi)}
+.rf-more{min-height:30px;padding:2px 0;border:0;color:var(--co)}
+.rf-hint{margin:8px 0 0!important;font-size:13px;color:var(--mut)}
+.rf-card{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:460px}
+.rf-top{display:flex;align-items:center;gap:10px;min-width:0}
+.rf-type{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:9px;background:color-mix(in srgb,var(--co) 15%,transparent);color:var(--co);font-size:12px;font-weight:700}
+.rf-img{flex:none;width:64px;height:64px;border-radius:9px;object-fit:cover;background:var(--zone)}
+.rf-name{min-width:0}.rf-name b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rf-name small{color:var(--mut);font-size:13px}
+.rf-list{margin:10px 0 0!important;padding-left:18px!important;font-size:14px;overflow-wrap:anywhere}.rf-list li{margin:2px 0}
+.rf-pick{position:relative;display:inline-block;max-width:100%;margin-bottom:8px;touch-action:none;cursor:crosshair;line-height:0}
+.rf-pick img{max-width:100%;max-height:300px;border-radius:8px;user-select:none;-webkit-user-select:none}
+.rf-pick i{position:absolute;border:2px solid var(--co);background:color-mix(in srgb,var(--co) 22%,transparent);pointer-events:none}
+.rf-main[hidden],.rf-pick i[hidden]{display:none}
+.chatt-item.rf-now{padding-left:10px}
+.rf-dlg{width:min(960px,calc(100vw - 24px));max-width:none;height:min(860px,calc(100dvh - 24px));max-height:none;margin:auto;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);overflow:hidden}
+.rf-dlg[open]{display:flex;flex-direction:column}
+.rf-dlg::backdrop{background:#0009}
+.rf-head{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.rf-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.rf-x{width:38px;padding:0;text-align:center;border:0}
+.rf-body{flex:1;min-height:0;overflow:auto;padding:14px;background:var(--zone);font-size:15px}
+.rf-body>img,.rf-body>canvas{display:block;max-width:100%;height:auto;margin:0 auto 12px;border-radius:4px}
+.rf-body pre{margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;background:var(--bg);color:var(--ink);border-radius:8px}
+.rf-body h4{margin:12px 0 6px}
+.rf-scroll{overflow:auto}
+.rf-table{border-collapse:collapse;background:var(--bg);font-size:14px}.rf-table :is(td,th){padding:5px 9px;border:1px solid var(--line);text-align:left;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+/* the full Revi page is always dark */
+#noe :is(.rf-ask,.rf-card){--bg:#140f2a;--ink:#f4f0ff;--mut:#b9b0d6;--line:#ffffff33;--zone:#ffffff14;--co:#d9a3ff;--coi:#160b2c}
+#noe .rf-host{width:fit-content;max-width:100%}
+#noe .noe-file span{max-width:min(70vw,460px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:480px){.rf-dlg{width:100vw;height:100dvh;border:0;border-radius:0}.rf-row>*{flex:1 1 auto;text-align:center}.rf-body{padding:8px}}

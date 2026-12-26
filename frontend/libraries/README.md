@@ -3,6 +3,7 @@
 | Folder | What it does | Version | Licence |
 | --- | --- | --- | --- |
 | `mediabunny/` | Reads and writes MP4 and WebM files in the browser. Unchanged copy from [npm](https://www.npmjs.com/package/mediabunny/v/1.66.8), source at [github.com/Vanilagy/mediabunny](https://github.com/Vanilagy/mediabunny) | 1.66.8 | MPL-2.0 |
+| `pdf-lib/` | Creates and edits PDF files in the browser. Unchanged copy from jsDelivr, source at [github.com/Hopding/pdf-lib](https://github.com/Hopding/pdf-lib) | 1.17.1 | MIT |
 | `vmaf/` | Netflix's [VMAF](https://github.com/Netflix/vmaf) video quality score, built for the browser. | 3.0.0 | BSD-2-Clause-Patent |
 
 ## How `vmaf/vmaf.wasm` was built

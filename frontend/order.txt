@@ -33,6 +33,7 @@ frontend/css/manga/manga.css
 frontend/css/shared/phone-sizes.css
 frontend/css/music/music-wide.css
 frontend/css/shared/text-boxes.css
+frontend/css/shared/revi-files.css
 frontend/css/fun/edit-mode.css
 frontend/css/karaoke/singers.css
 frontend/css/karaoke/lyrics.css

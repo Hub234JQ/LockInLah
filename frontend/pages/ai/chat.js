@@ -76,7 +76,7 @@ function chatUI(){
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Talk to Revi" title="Talk to Revi">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
-      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.txt,.md,.csv,.tsv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     if(rvOn())rvPanel(pan);
     pan.querySelector('#chvoice').addEventListener('click',()=>chatVoice());
@@ -111,7 +111,7 @@ function chatUI(){
     pan.addEventListener('dragover',e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();pan.classList.add('chdrop')}});
     pan.addEventListener('dragleave',e=>{if(!pan.contains(e.relatedTarget))pan.classList.remove('chdrop')});
     pan.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.preventDefault();pan.classList.remove('chdrop');chDrop(e.dataTransfer)}});
-    pan.querySelector('#chatts').addEventListener('click',e=>{const x=e.target.closest('[data-att-x]');if(x){CH_ATT.splice(+x.dataset.attX,1);CH_ATT_MSG='';chAttDraw()}});
+    pan.querySelector('#chatts').addEventListener('click',e=>{const x=e.target.closest('[data-att-x]');if(x){CH_ATT.splice(+x.dataset.attX,1);CH_ATT_MSG='';chAttDraw()}if(e.target.closest('[data-rf-x]')){window.reviFiles.leave(rfScope());chAttDraw();drawChat()}});
     pan.querySelector('#chsend').addEventListener('click',()=>{ask();const t=document.getElementById('askin');if(t&&!PHONE())t.focus({preventScroll:true})});
     {const bar=pan.querySelector('#chdel'),txt=pan.querySelector('#chdeltxt'),yes=pan.querySelector('#chdelyes');
       const hide=()=>{bar.hidden=true};
@@ -328,7 +328,7 @@ function writeChat(key,id,messages){
 function chatSave(chat=CHAT,key=KEY){
   if(!chat.id||chat.removed)return;
   const cutoff=chatCutoff();
-  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where})=>({role,content,foot,hint,choiceOrder,questionId,time,where}));
+  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where,rf})=>({role,content,foot,hint,choiceOrder,questionId,time,where,...(rf?{rf}:{})}));
   chat.storageError=!writeChat(key,chat.id,rows);
 }
 function clearQuestionChats(key,ids){
@@ -425,7 +425,7 @@ function chatGroups(){
 /* delete every conversation shown in the chat right now (all chats, one lab, or one thread) */
 function deleteShownChats(){
   for(const {key,id} of chatGroups()){
-    writeChat(key,id,[]);
+    writeChat(key,id,[]);window.reviFiles?.forget(key+'|'+id);
     if(key===KEY&&id===CHAT.id)CHAT.m=[];
   }
 }
@@ -464,6 +464,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     if(m.role==='assistant'&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});meta.appendChild(c)}
     if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});meta.appendChild(c)}
     if(meta.childNodes.length)d.appendChild(meta);
+    if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
     return d};
   if(rvOn()&&!messages.length){const e=document.createElement('div');e.className='chempty';e.innerHTML=rvHello();box.appendChild(e);updateChatJump();rvDrawn();return}
   if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
@@ -536,6 +537,21 @@ async function chFileText(f){
   t=String(t).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
   return {kind:'file',name:f.name,text:t.slice(0,ATT_MAX_TXT),cut:t.length>ATT_MAX_TXT};
 }
+/* files Revi changes and gives back (frontend/js/revi-files.js). Each chat has its own file */
+const rfScope=()=>KEY+'|'+CHAT.id,rfSend=text=>{const t=document.getElementById('askin');if(ASKING||!t)return;t.value=text;ask()};
+let RF_PASS='',RF_STOP=null;
+async function rfTurn(typed,att){
+  const chat=CHAT,projectKey=KEY,userId=SY.user?.uid,scope=rfScope(),t=document.getElementById('askin'),where=ASKQ.where,time=Date.now(),files=att.map(a=>a.file).filter(Boolean);
+  const u={role:'user',content:(typed||'Here is a file.')+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):''),hint:true,time,where},a={role:'assistant',content:'Working on it…',hint:true,pending:true,where,sortTime:time};
+  chat.m.push(u,a);CH_ATT=[];CH_ATT_MSG='';ASKING=true;RF_STOP=new AbortController();CHAT_FOLLOW=true;if(t){t.value='';t.style.height=''}chAttDraw();drawChat();chatFollow();
+  const say=text=>{a.content=text;const e=document.querySelector('#askmsgs .msg.pending .msg-answer');if(e&&CHAT===chat){e.textContent=text;chatFollow()}};
+  const r=await window.reviFiles.turn(scope,typed,{files,say,signal:RF_STOP.signal});ASKING=false;RF_STOP=null;
+  if(SY.user?.uid!==userId)return;
+  if(r?.pass){chat.m=chat.m.filter(m=>m!==u&&m!==a);CH_ATT=att;if(t&&CHAT===chat)t.value=typed||r.pass;RF_PASS=r.pass;return ask()}
+  Object.assign(a,{content:r.text,pending:false,time:Date.now(),...(r.rf?{rf:r.rf}:{})});chatSave(chat,projectKey);
+  if(KEY===projectKey&&CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:chatLoad(chat.id)};
+  chAttDraw();drawChat();chatFollow();CHAT_FOLLOW=false;updateChatJump();return r.show;
+}
 /* A folder: its file list and the text of its readable files stay in memory. Each question gets only the parts that fit it. */
 const FOLDER_OK='webkitdirectory' in HTMLInputElement.prototype,FOLDER_BYTES=2*1024**3,FOLDER_FILES=60,FOLDER_TEXT=60000;
 const chSize=n=>n>=1024**3?(n/1024**3).toFixed(1)+' GB':n>=1048576?(n/1048576).toFixed(n<10485760?1:0)+' MB':Math.max(1,Math.round(n/1024))+' KB';
@@ -586,12 +602,13 @@ async function chDrop(dt){
 async function chAttAdd(files){
   CH_ATT_MSG='';
   for(const f of files){
-    const img=/^image\//.test(f.type),doc=/\.(pdf|docx|pptx)$/i.test(f.name)||ATT_TEXT.test(f.name)||/^text\//.test(f.type);
-    if(!img&&!doc){CH_ATT_MSG=f.name+' cannot be read. Use a picture, PDF, Word, PowerPoint, or a text or code file.';continue}
+    const img=/^image\//.test(f.type),doc=/\.(pdf|docx|pptx|xlsx|zip|tsv)$/i.test(f.name)||ATT_TEXT.test(f.name)||/^text\//.test(f.type);
+    if(!img&&!doc){CH_ATT_MSG=f.name+' cannot be read. Use a picture, PDF, Word, PowerPoint, Excel, zip, or a text or code file.';continue}
     if(img&&CH_ATT.filter(a=>a.kind!=='file').length>=ATT_MAX_IMG){CH_ATT_MSG='Up to '+ATT_MAX_IMG+' pictures per message.';continue}
     const ph={kind:'busy',name:f.name};CH_ATT.push(ph);chAttDraw();
-    try{const a=img?await chImg(f):await chFileText(f);
-      if(a.kind==='file'&&!a.text){CH_ATT.splice(CH_ATT.indexOf(ph),1);CH_ATT_MSG=f.name+' has no text Revi can read (it may be scanned). Attach a screenshot of the page instead.'}
+    try{const a=img?await chImg(f):/\.(xlsx|zip)$/i.test(f.name)&&window.reviFiles?{kind:'file',name:f.name,text:await window.reviFiles.textOf(f)}:await chFileText(f);a.file=f;
+      if(a.kind==='file'&&!a.text&&window.reviFiles&&f.size){a.note='No words to read in it.';CH_ATT.splice(CH_ATT.indexOf(ph),1,a)}
+      else if(a.kind==='file'&&!a.text){CH_ATT.splice(CH_ATT.indexOf(ph),1);CH_ATT_MSG=f.name+' has no text Revi can read (it may be scanned). Attach a screenshot of the page instead.'}
       else CH_ATT.splice(CH_ATT.indexOf(ph),1,a);
     }catch(e){CH_ATT.splice(CH_ATT.indexOf(ph),1);CH_ATT_MSG='Could not read '+f.name+'.'}
     chAttDraw();
@@ -601,7 +618,8 @@ async function chAttAdd(files){
 function chAttDraw(){
   const box=document.getElementById('chatts');if(!box)return;
   CH_LINK=/https?:\/\/\S/.test(document.getElementById('askin')?.value||'');
-  box.innerHTML=CH_ATT.map((a,i)=>`<span class="chatt-item${a.kind==='busy'?' busy':''}${a.kind==='folder'?' chatt-dir':''}">${a.kind==='image'?`<img src="${a.url}" alt="">`:`<span class="chatt-ic">${ic(a.kind==='folder'||a.folder?'folder':a.kind==='busy'?'clip':'file')}</span>`}<span class="chatt-nm" title="${esc(a.name)}">${esc(a.kind==='busy'?'Reading '+a.name+'…':a.name)}${a.cut?'<small>first 15,000 characters</small>':a.note?`<small>${esc(a.note)}</small>`:''}</span>${a.kind==='busy'&&!a.folder?'':`<button type="button" data-att-x="${i}" aria-label="Remove ${esc(a.name)}" title="Remove">✕</button>`}</span>`).join('')
+  const mine=!CH_ATT.length&&window.reviFiles?.now(rfScope());
+  box.innerHTML=(mine?`<span class="chatt-item rf-now"><span class="chatt-nm" title="${esc(mine.name)}">${esc(mine.name)}<small>Revi is working on this file</small></span><button type="button" data-rf-x aria-label="Stop working on ${esc(mine.name)}" title="Stop working on this file">✕</button></span>`:'')+CH_ATT.map((a,i)=>`<span class="chatt-item${a.kind==='busy'?' busy':''}${a.kind==='folder'?' chatt-dir':''}">${a.kind==='image'?`<img src="${a.url}" alt="">`:`<span class="chatt-ic">${ic(a.kind==='folder'||a.folder?'folder':a.kind==='busy'?'clip':'file')}</span>`}<span class="chatt-nm" title="${esc(a.name)}">${esc(a.kind==='busy'?'Reading '+a.name+'…':a.name)}${a.cut?'<small>first 15,000 characters</small>':a.note?`<small>${esc(a.note)}</small>`:''}</span>${a.kind==='busy'&&!a.folder?'':`<button type="button" data-att-x="${i}" aria-label="Remove ${esc(a.name)}" title="Remove">✕</button>`}</span>`).join('')
     +(CH_ATT_MSG?`<p class="chatt-msg">${esc(CH_ATT_MSG)}</p>`:'')+(CH_LINK?'<p class="chatt-msg">Revi will read this page (public pages only, not ones behind a login).</p>':'');
   box.hidden=!box.innerHTML;
 }
@@ -788,14 +806,20 @@ async function ask(spokenText){
     openReviPage(false,typed);
     return;
   }
+  const rfPass=RF_PASS;RF_PASS='';
+  if(!rfPass&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviFiles&&(typed||att.length)&&!att.some(a=>a.kind==='folder')&&(voice||!CH_ATT.some(a=>a.kind==='busy'))){
+    const fs=att.map(a=>a.file).filter(Boolean);if(window.reviFiles.wants(rfScope(),typed,fs))return rfTurn(typed,att);
+    if(fs.length)window.reviFiles.take(rfScope(),fs).then(chAttDraw).catch(()=>{}); // a later "now change..." works on these
+  }
   /* New design: what the app already knows is answered at once, without AI */
-  if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&rvAnswer(typed))return;
+  if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!rfPass&&rvAnswer(typed))return;
   if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
   const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),folder=att.find(a=>a.kind==='folder'),noPics=model.prov==='claudeai'&&pics.length;
   const text=(typed||(pics.length?'What does this show? Explain it simply.':folder?'What is in this folder? Summarise the key points I need to know.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
-  const media=noPics?[]:pics.map(a=>({mime:a.mime,data:a.data}));
+  const mineFile=!att.length&&!tk&&!q&&window.reviFiles?await window.reviFiles.about(rfScope(),typed,!!rfPass).catch(()=>null):null;
+  const media=noPics?[]:[...pics.map(a=>({mime:a.mime,data:a.data})),...(mineFile?.media||[])];
   if(folder&&FOLDER_AT)ATT_MEM.delete(FOLDER_AT); // only the newest question carries parts of the folder
-  const attText=(folder?chFolderText(folder,typed,model.prov==='lmstudio'?9000:36000):'')+docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
+  const attText=(mineFile?.text||'')+(folder?chFolderText(folder,typed,model.prov==='lmstudio'?9000:36000):'')+docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
   if(!voice){CH_ATT=folder?[folder]:[];CH_ATT_MSG='';chAttDraw()} // a folder stays for the next question until it is taken off
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
   const codeCtx=tk?tkCodeCtx(tk.pid,typed):'';
@@ -816,7 +840,7 @@ async function ask(spokenText){
   const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
   /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
   /* a joke, a feeling, a poem or a sum in the general chat: talk like a person, not like a tutor */
-  const kind=q||tk||codeCtx||att.length||needGuide||needResults||fxCtx?'know':window.reviLive?.kind(typed,chat.m.filter(m=>!m.err))||'know';
+  const kind=q||tk||codeCtx||att.length||mineFile||needGuide||needResults||fxCtx?'know':window.reviLive?.kind(typed,chat.m.filter(m=>!m.err))||'know';
   const ctx=kind==='know'?askBase(intro,reveal,q,topicNote):reviLive.style(kind);
   const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx&&(kind==='know'||/\b(this|here|screen|page|see)\b/i.test(typed))?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk&&kind!=='chat'?rvContext(typed):'')+(window.reviMemory?.about(typed)||'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
@@ -835,7 +859,7 @@ async function ask(spokenText){
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),PROVS[model.prov]?.local?180:45,curModel);drawChat();chatFollow();
   /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
   let fact=null,done=null;
-  if(!q&&!tk&&!att.length&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];
+  if(!q&&!tk&&!att.length&&!mineFile&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];
     done=sure?{a:sure,by:'worked out by the app'}:await window.reviLive?.find(typed,history.flatMap((m,i)=>m.role==='user'&&history[i+1]?.role==='assistant'?[{q:m.content,a:history[i+1].content}]:[]),AbortSignal.timeout(9000)).catch(()=>null);
     fact=done||kind!=='know'?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user'&&fact)last.content+=aiFacts.tell(fact)}
   const reviForce=ASK_BIG,reviSize=reviForce?12:window.reviModels?.task(typed,!!(att.length||links.length||codeCtx));ASK_BIG=false;
