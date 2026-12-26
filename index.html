@@ -7764,7 +7764,7 @@ function listHTML(area){
   };
   const head=g=>!g.sec?'':`<div class="el-h"><h3>${on?`<button type="button" class="el-name" data-a="lst-folder-name" data-v="${esc(g.sec.id)}" title="Rename">${esc(g.sec.label)}</button>`:esc(g.sec.label)}</h3>${on?`<button type="button" class="el-x" data-a="lst-del" data-v="${esc(g.sec.id)}" title="Remove this folder" aria-label="Remove the folder ${esc(g.sec.label)}">${EDIT_BIN}</button>`:''}</div>`;
   const groups=listGroups(area).filter(g=>on||g.items.length);if(on&&!groups.some(g=>!g.sec))groups.unshift({items:[]});
-  return `<div class="dashboard-head"><h2>${area==='study'?'All study pages':AREA_NAME[area]}</h2>${area==='games'&&!on?`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`:''}${on?'':`<button type="button" class="el-edit" data-a="lst-edit" title="Move, add or remove pages">${LIST_PEN}<span>Edit</span></button>`}</div>
+  return `<div class="dashboard-head"><h2>${area==='study'?'Study pages':AREA_NAME[area]}</h2>${area==='games'&&!on?`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`:''}${on?'':`<button type="button" class="el-edit" data-a="lst-edit" title="Move, add or remove pages">${LIST_PEN}<span>Edit</span></button>`}</div>
     ${on?editBarHTML(AREA_NAME[area],'Drag to move. Press a name to rename it. The menu changes too.','data-a="lst-cancel"','data-a="lst-save"'):''}
     <div class="gm-page el-page">${groups.map(g=>`<section class="el-g" aria-label="${esc(g.sec?.label||AREA_NAME[area])}">${head(g)}<div class="${rows?'ar-rows':'gm-grid d2-games'}"${on?` data-el-list="${esc(g.sec?.id||'')}"`:''}>${g.items.map(card).join('')||(on?'<p class="el-empty">Drop pages here</p>':'')}</div></section>`).join('')}
     ${!on&&!groups.length?'<p class="mut">No pages here. Press Edit to add some.</p>':''}
@@ -7887,7 +7887,7 @@ const AREA_KEY='rq-area',AREA_HOME={study:'overview',games:'games',cool:'cool',e
 let AREA=(a=>Object.hasOwn(AREA_HOME,a)?a:'')(ls.get(AREA_KEY,''));
 const AREA_VIEWS={
   study:['study','overview','home','quiz','result','review','edit','proj','tracker','tracker-locked','timetable','ov-detail','note','files','obsidian','daily-quiz','lang','read','news','mrt'],
-  games:['games','chess','chess3d','chess4d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker'],
+  games:['games','chess','chess3d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker'],
   cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','courts','fun'],
   ent:['ent','manga','anime-watch','anime-list','watch-folder','bonus-quiz','entertainment','fun-folder:entertainment']
 };
@@ -9475,7 +9475,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ansSave({own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',jutsu:'Anime Cam',fog:'Anime Cam (Fog Mirror)',booth:'Photo Booth',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
+const VIEW_NAME={noema:'Revi (AI guide)',story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',tcg:'Pocket TCG',jutsu:'Anime Cam',fog:'Anime Cam (Fog Mirror)',booth:'Photo Booth',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'Direction Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -16908,7 +16908,7 @@ function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
     {id:'anime-play',a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6',cat:'Game'},
-    {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D, 2D & 4D Time-Travel · Solo, local or online',color:'#a78bfa',cat:'Game'},
+    {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D or 2D board · Solo, local or online',color:'#a78bfa',cat:'Game'},
     {id:'puzzles',a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399',cat:'Game'}
   ];
   list.splice(1,0,{id:'ksing',a:'arc-karaoke',ic:'music',name:'K Sing',desc:'Lyrics, Phone Mic & 4-lane Rhythm',color:'#fbbf24',cat:'Game'});
@@ -16928,7 +16928,6 @@ function funAllCatalog(){
     {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
     {id:'news',a:'nav:news',ic:'list',name:'News',desc:'Singapore news and one new thing to learn',color:'#c9707f',cat:'Tool'},
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
-    {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Find songs and videos that do not play',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
@@ -27953,18 +27952,16 @@ function chessPage(){
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
   const chViewMode=ls.get('amlq-ch-vmode',ls.get('amlq-ch-3d',true)!==false?'3d':'2d');
-  const is4d=chViewMode==='4d'&&typeof chess4dMount==='function';
-  const is3d=!is4d&&chViewMode==='3d'&&typeof renderReal3DChess==='function';
+    const is3d=chViewMode!=='2d'&&typeof renderReal3DChess==='function';
   const viewBar=`<div class="set-tabs">
       <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d">3D board</button>
-      <button type="button" class="chip${!is3d&&!is4d?' on':''}" data-ch-vmode="2d">2D board</button>
-      <button type="button" class="chip${is4d?' on':''}" data-ch-vmode="4d">4D time travel</button>
+      <button type="button" class="chip${is3d?'':' on'}" data-ch-vmode="2d">2D board</button>
   </div>`;
   const board=is3d
     ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas></div><div class="ch-cams"><span class="mut">Tap to move, drag to turn the board</span>${[['def','Default'],['top','Top'],['side','Side']].map(([v,l])=>`<button type="button" class="chip" data-ch-cam="${v}">${l}</button>`).join('')}</div>`
     :`${viewBar}<div class="ch-board${st.glow&&!st.glowed?' won':''}${th[4]?' fx-'+th[4]:''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]};${th[3]||''}">${sq.join('')}${chMarks(st.marks||[],flip)}</div>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>♟️ Chess</h2></div></div>
-    ${is4d?`${viewBar}<div id="ch-4d-host" style="max-width:1040px;margin:0 auto"></div>`:`<section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
+    <section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
         <div class="ch-card ch-game-options">${settings}${foldLook?'':appearance}
@@ -27973,11 +27970,7 @@ function chessPage(){
         <div class="ch-card ch-status-card" aria-live="polite"><div class="ch-status-top">${st.over?'<span class="ch-turn-dot over" aria-hidden="true">🏁</span>':`<span class="ch-turn-dot ${st.turn}" title="${st.turn==='w'?'White':'Black'} to move" aria-hidden="true"></span>`}<p class="ch-msg ch-status">${msg}</p></div>
           <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} coins.`:'')}</p>
           ${st.friendResult?`<p class="fr-result"><b>${esc(st.friendResult.score)}</b>${st.friendResult.coins?` · ${st.friendResult.coins>0?'+':'−'}${Math.abs(st.friendResult.coins)} coins`:''}</p>`:''}${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
-      </div></div></section>`}`;
-  if(is4d){
-    const host=document.getElementById('ch-4d-host');
-    if(host&&typeof chess4dMount==='function')chess4dMount(host);
-  }
+      </div></div></section>`;
   if(st.glow)st.glowed=true;
   document.body.classList.toggle('kp-on',!!(GUEST&&st.online));
   if(keepFocus){
@@ -27985,8 +27978,8 @@ function chessPage(){
     Array.from(app.querySelectorAll('[data-a]')).find(button=>button.dataset.a===action&&button.dataset.v===value)?.focus({preventScroll:true});
   }
   {const list=app.querySelector('.ch-moves'),on=list?.querySelector('.ch-mv.on')||list?.lastElementChild;if(list&&on)list.scrollTop=on.offsetTop-list.clientHeight/2}
-  if(!viewing&&!is3d&&!is4d)chAnimate(st);
-  if(!is3d&&!is4d)bindChessBoard(st);
+  if(!viewing&&!is3d)chAnimate(st);
+  if(!is3d)bindChessBoard(st);
   let camRot=Math.max(-30,Math.min(30,Number(ls.get('amlq-ch-rot',0))||0)),camTilt=Number(ls.get('amlq-ch-tilt',42))||42,hoverSq=-1,rafId=0;
   const draw3d=()=>{
     rafId=0;
@@ -31960,7 +31953,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=492; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=493; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -43640,7 +43633,6 @@ const CHANGES=[
     'Upgraded Puzzles (Block Drop, Sudoku & Mines): added Hold piece, 3D beveled blocks, line-clear particle explosions, combo callouts, Web Audio SFX, and mobile touch swipe/tap controls',
     'New Language Learning (Duolingo-style): offline Japanese, Korean & Spanish starter decks with quick lessons, pair matching, TTS listening, speech checking, XP, streaks, and custom wordbook',
     'New Pocket TCG: 3 themed booster packs with real character artwork, holo/ex cards, Basic→Stage 1→Stage 2 evolutions, Trainer cards (Professor\'s Research, Potion, Poké Ball, Giovanni, Sabrina), Abilities, status effects, and Active + 3-Bench battles',
-    'New 4D Multiverse Chess: move normally or jump pieces back to past turns to spawn branching timelines (vs AI or 2P Local, mobile & desktop)'
   ]},
   {v:'4.4',d:'18 Dec 2026',items:[
     'Real 3D Chess: sculpted 3D Staunton chess meshes with lighting, cast shadows, thick 3D board slab, 360° drag-to-orbit camera, and exact 3D click-to-move picking (100% offline)',
@@ -43792,6 +43784,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:493,d:'2026-12-26',items:[
+    ['better','pawn','Chess is simpler','Two boards to pick from: 3D or 2D','Games → Chess','Chess','chess']
+  ]},
   {n:492,d:'2026-12-26',items:[
     ['new','brain','Revi remembers you','Say “remember that my exam is on Friday”. It is still there next week','Revi → the ring at the top','Revi','ask'],
     ['new','phone','Your laptop’s AI on your phone','LM Studio on the laptop answers on the phone, while the laptop is on','Settings → AI → LM Studio → Use on my phone','Settings — AI','ai'],
@@ -43988,7 +43983,7 @@ function fbCopy(){
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 /*@file frontend/pages/shared/navigation.js*/
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
@@ -44653,7 +44648,7 @@ function updateNavigation(){
   if(adminButton)adminButton.hidden=!navIsAdmin();
   else if(!areasOn()&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg','jutsu','booth','dance','courts','ice-breaker','read','news','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','ice-breaker','read','news','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz'];
@@ -44679,7 +44674,7 @@ function updateNavigation(){
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','jutsu','fog','booth','dance','courts','ice-breaker','read','news','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','ice-breaker','read','news','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   if(areasOn()&&!hasNav(active)){const a=areaOf(currentTrailKey());if(a)active=a==='study'&&mobileNav.matches?'study':AREA_HOME[a]}
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
@@ -44700,7 +44695,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['news','News','list'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['news','News','list'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -45214,9 +45209,8 @@ function openNavPage(page){
   else if(page==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(page==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
   else if(page==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}});window.scrollTo(0,0)}
-  else if(page==='chess'){chessPage();window.scrollTo(0,0);chAiTurn()}
+  else if(page==='chess'||page==='chess4d'){chessPage();window.scrollTo(0,0);chAiTurn()}
   else if(page==='chess3d'&&typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}
-  else if(page==='chess4d'&&typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
   else if(page==='jutsu'&&typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}
   else if(page==='noema'&&typeof noemaPage==='function'){window.setAppView('noema');noemaPage();window.scrollTo(0,0)}
@@ -45440,7 +45434,6 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='jutsu'){if(typeof jutsuPage==='function'){VIEW='jutsu';jutsuPage();window.scrollTo(0,0)}}
   else if(a==='booth'){if(typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}}
   else if(a==='fog'){if(typeof fogMirrorPage==='function'){VIEW='fog';fogMirrorPage();window.scrollTo(0,0)}}
-  else if(a==='chess4d'){if(typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}}
   else if(a==='chess3d'){if(typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
@@ -47609,7 +47602,7 @@ function restoreTabView(){
       }
       openUnlimitedQuiz(true);break;
     }
-    case 'chess':
+    case 'chess4d': case 'chess':
       if(state.chess&&['ai','2p','online'].includes(state.chess.mode)&&state.chess.b?.length===64){
         CH=state.chess;
       }
@@ -47646,8 +47639,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'chess4d': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'ice-breaker': case 'read': case 'news': case 'anime-list': case 'noema': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',chess4d:'chess4dPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage',read:'dailyReadPage',news:'newsPage','anime-list':'animeListPage',noema:'noemaPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'ice-breaker': case 'read': case 'news': case 'anime-list': case 'noema': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage',read:'dailyReadPage',news:'newsPage','anime-list':'animeListPage',noema:'noemaPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
@@ -49997,7 +49990,6 @@ const ND_PICS=(()=>{
   /* a page, and the two ways the story can go */
   const tale=sv('#c9707f','<g fill="none" stroke="#171717" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M150 100h24c14 0 14-42 28-42h10"/><path d="M174 100c14 0 14 42 28 42h10"/></g><path fill="#fff" d="M40 26h110v148H40z"/><path fill="#223a5e" d="M52 38h86v52H52z"/><circle cx="118" cy="54" r="9" fill="#e2ad27"/><path fill="#171717" d="M52 90V76h18V64h16v12h14v8h38v6z"/><g stroke="#171717" stroke-width="5" stroke-linecap="round"><path d="M55 107h80M55 122h80M55 137h64M55 152h42"/></g><path fill="#e2ad27" d="M212 32h74v52h-74z"/><path fill="#fff" d="M212 116h74v52h-74z"/><g stroke="#171717" stroke-width="5" stroke-linecap="round"><path d="M225 50h48M225 66h30M225 134h48M225 150h36"/></g>');
   const mist=sv('#7f97a8','<g fill="#a9bccb"><circle cx="70" cy="70" r="60"/><circle cx="240" cy="120" r="90"/><circle cx="150" cy="30" r="46"/></g><path fill="none" stroke="#33475a" stroke-width="11" stroke-linecap="round" d="M92 118c10-40 40-46 52-16 14-32 50-24 48 10-2 30-50 54-50 54s-40-18-50-48z"/>');
-  const board4=sv('#2f6b4f','<g fill="#fff"><path d="M30 60h72v72H30z"/><path d="M124 60h72v72h-72z"/><path d="M218 60h72v72h-72z"/></g><g fill="#171717">'+[30,124,218].map(x=>[0,1,2].map(r=>[0,1,2].map(c=>(r+c)%2?`<path d="M${x+c*24} ${60+r*24}h24v24h-24z"/>`:'').join('')).join('')).join('')+'</g><path fill="none" stroke="#e2ad27" stroke-width="6" stroke-linecap="round" d="M66 48c30-34 60-34 90-4M160 148c30 34 60 34 90 4"/>');
   const booth=sv('#c9566b','<g transform="rotate(7 160 100)"><rect x="116" y="-14" width="88" height="228" fill="#fff"/>'+[[0,'#bcd6ee'],[1,'#fbeecb'],[2,'#c4dcc0']].map(([i,c])=>`<rect x="126" y="${-2+i*64}" width="68" height="54" fill="${c}"/><circle cx="160" cy="${20+i*64}" r="12" fill="#e9b48f"/><path fill="#171717" d="M138 ${52+i*64}c0-26 44-26 44 0z"/>`).join('')+'</g><g fill="#fff"><circle cx="54" cy="60" r="8"/><circle cx="268" cy="150" r="8"/><circle cx="262" cy="42" r="5"/><circle cx="64" cy="150" r="5"/></g>');
   const man=(x,a,c)=>`<g transform="translate(${x} 0)" fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="52" r="13" fill="${c}" stroke="none"/><path d="${a}"/></g>`;
   const dance=sv('#4a3f86',`<path fill="#5d50a3" d="M0 164h320v36H0z"/>${man(82,'M0 78v44M0 84l-28-22M0 84l28-22M0 122l-18 48M0 122l22 46','#e2ad27')}${man(160,'M0 78v44M0 84l-34 4M0 84l26 24M0 122l-24 44M0 122l14 48','#fff')}${man(238,'M0 78v44M0 84l-26 24M0 84l32-26M0 122l-14 48M0 122l26 44','#dd9aa6')}`);
@@ -50005,7 +49997,7 @@ const ND_PICS=(()=>{
   const paper=sv('#4a3f86','<rect x="74" y="30" width="172" height="140" rx="6" fill="#fff"/><path stroke="#171717" stroke-width="12" stroke-linecap="round" d="M94 54h132"/><rect x="92" y="76" width="60" height="46" rx="4" fill="#e2ad27"/><path stroke="#b9b5cf" stroke-width="7" stroke-linecap="round" d="M168 82h58M168 100h58M168 118h40M94 140h132M94 156h84"/>');
   const animeList=sv('#8a3f52','<g>'+[[34,'#e2ad27'],[86,'#cfe8dc'],[138,'#dd9aa6']].map(([y,c],i)=>`<rect x="58" y="${y-8}" width="36" height="44" rx="4" fill="${c}"/><path stroke="#fff" stroke-width="8" stroke-linecap="round" d="M112 ${y+4}h${[110,86,122][i]}"/><path stroke="#ffffff66" stroke-width="7" stroke-linecap="round" d="M112 ${y+24}h130"/><path stroke="#fff" stroke-width="7" stroke-linecap="round" d="M112 ${y+24}h${[96,130,40][i]}"/>`).join('')+'</g>');
   const toolbox=sv('#256b3a','<g><rect x="78" y="28" width="76" height="66" rx="6" fill="#e2ad27"/><rect x="166" y="28" width="76" height="66" rx="6" fill="#fff"/><rect x="78" y="106" width="76" height="66" rx="6" fill="#fff"/><rect x="166" y="106" width="76" height="66" rx="6" fill="#dd9aa6"/></g><g fill="none" stroke="#171717" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M116 48c-8-5-16-6-24-5v32c8-1 16 0 24 5 8-5 16-6 24-5V43c-8-1-16 0-24 5zM116 48v32"/><path d="m184 48 13-5 14 5 13-5v32l-13 5-14-5-13 5zM197 43v32M211 48v32"/><path d="M96 158v-14M110 158v-32M124 158v-22M138 158v-28"/><path d="m186 158 12-34 12 34M190 147h16M218 132h10M223 128v4c0 12-4 20-10 24"/></g>');
-  return {'nav:fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,'nav:dance':dance,'nav:courts':court,'nav:ice-breaker':talk,'nav:read':read,'nav:news':paper,'nav:anime-list':animeList,'arc-karaoke':sing,chess,chess4d:board4,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,analytics:scan};
+  return {'nav:fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,'nav:dance':dance,'nav:courts':court,'nav:ice-breaker':talk,'nav:read':read,'nav:news':paper,'nav:anime-list':animeList,'arc-karaoke':sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,analytics:scan};
 })();
 const ndPicture=key=>ND_PICS[key]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[key]]||(/^arc-(sudoku|mines|blocks)/.test(key)?ND_PICS.puzzles:key==='arc-rhythm'?ND_PICS['arc-karaoke']:'');
 /*@file frontend/pages/new-design/menu.js*/
@@ -51080,7 +51072,6 @@ if(!GATE)enterApp();
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
 <script src="./frontend/js/tcg-battle.js?v=8" defer></script>
 <script src="./frontend/js/poke-tcg.js?v=34" defer></script>
-<script src="./frontend/js/chess-4d.js?v=5" defer></script>
 <script src="./frontend/js/analytics-media.js?v=27" defer></script>
 <script src="./frontend/js/ksing-analyzer.js?v=45" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=20" defer></script>
@@ -51092,7 +51083,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=6" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=11" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=12" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=1" defer></script>
@@ -51107,6 +51098,6 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-answers.js?v=2" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=6" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
-<script src="./frontend/js/site-debug.js?v=8" defer></script>
+<script src="./frontend/js/site-debug.js?v=9" defer></script>
 </body>
 </html>

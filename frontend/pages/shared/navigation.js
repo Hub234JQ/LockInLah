@@ -1,5 +1,5 @@
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','analytics','chess3d','chess4d'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;

@@ -45,18 +45,16 @@ function chessPage(){
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
   const chViewMode=ls.get('amlq-ch-vmode',ls.get('amlq-ch-3d',true)!==false?'3d':'2d');
-  const is4d=chViewMode==='4d'&&typeof chess4dMount==='function';
-  const is3d=!is4d&&chViewMode==='3d'&&typeof renderReal3DChess==='function';
+    const is3d=chViewMode!=='2d'&&typeof renderReal3DChess==='function';
   const viewBar=`<div class="set-tabs">
       <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d">3D board</button>
-      <button type="button" class="chip${!is3d&&!is4d?' on':''}" data-ch-vmode="2d">2D board</button>
-      <button type="button" class="chip${is4d?' on':''}" data-ch-vmode="4d">4D time travel</button>
+      <button type="button" class="chip${is3d?'':' on'}" data-ch-vmode="2d">2D board</button>
   </div>`;
   const board=is3d
     ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas></div><div class="ch-cams"><span class="mut">Tap to move, drag to turn the board</span>${[['def','Default'],['top','Top'],['side','Side']].map(([v,l])=>`<button type="button" class="chip" data-ch-cam="${v}">${l}</button>`).join('')}</div>`
     :`${viewBar}<div class="ch-board${st.glow&&!st.glowed?' won':''}${th[4]?' fx-'+th[4]:''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]};${th[3]||''}">${sq.join('')}${chMarks(st.marks||[],flip)}</div>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>♟️ Chess</h2></div></div>
-    ${is4d?`${viewBar}<div id="ch-4d-host" style="max-width:1040px;margin:0 auto"></div>`:`<section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
+    <section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
         <div class="ch-card ch-game-options">${settings}${foldLook?'':appearance}
@@ -65,11 +63,7 @@ function chessPage(){
         <div class="ch-card ch-status-card" aria-live="polite"><div class="ch-status-top">${st.over?'<span class="ch-turn-dot over" aria-hidden="true">🏁</span>':`<span class="ch-turn-dot ${st.turn}" title="${st.turn==='w'?'White':'Black'} to move" aria-hidden="true"></span>`}<p class="ch-msg ch-status">${msg}</p></div>
           <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} coins.`:'')}</p>
           ${st.friendResult?`<p class="fr-result"><b>${esc(st.friendResult.score)}</b>${st.friendResult.coins?` · ${st.friendResult.coins>0?'+':'−'}${Math.abs(st.friendResult.coins)} coins`:''}</p>`:''}${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
-      </div></div></section>`}`;
-  if(is4d){
-    const host=document.getElementById('ch-4d-host');
-    if(host&&typeof chess4dMount==='function')chess4dMount(host);
-  }
+      </div></div></section>`;
   if(st.glow)st.glowed=true;
   document.body.classList.toggle('kp-on',!!(GUEST&&st.online));
   if(keepFocus){
@@ -77,8 +71,8 @@ function chessPage(){
     Array.from(app.querySelectorAll('[data-a]')).find(button=>button.dataset.a===action&&button.dataset.v===value)?.focus({preventScroll:true});
   }
   {const list=app.querySelector('.ch-moves'),on=list?.querySelector('.ch-mv.on')||list?.lastElementChild;if(list&&on)list.scrollTop=on.offsetTop-list.clientHeight/2}
-  if(!viewing&&!is3d&&!is4d)chAnimate(st);
-  if(!is3d&&!is4d)bindChessBoard(st);
+  if(!viewing&&!is3d)chAnimate(st);
+  if(!is3d)bindChessBoard(st);
   let camRot=Math.max(-30,Math.min(30,Number(ls.get('amlq-ch-rot',0))||0)),camTilt=Number(ls.get('amlq-ch-tilt',42))||42,hoverSq=-1,rafId=0;
   const draw3d=()=>{
     rafId=0;

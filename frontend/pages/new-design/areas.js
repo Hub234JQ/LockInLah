@@ -6,7 +6,7 @@ const AREA_KEY='rq-area',AREA_HOME={study:'overview',games:'games',cool:'cool',e
 let AREA=(a=>Object.hasOwn(AREA_HOME,a)?a:'')(ls.get(AREA_KEY,''));
 const AREA_VIEWS={
   study:['study','overview','home','quiz','result','review','edit','proj','tracker','tracker-locked','timetable','ov-detail','note','files','obsidian','daily-quiz','lang','read','news','mrt'],
-  games:['games','chess','chess3d','chess4d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker'],
+  games:['games','chess','chess3d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker'],
   cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','courts','fun'],
   ent:['ent','manga','anime-watch','anime-list','watch-folder','bonus-quiz','entertainment','fun-folder:entertainment']
 };

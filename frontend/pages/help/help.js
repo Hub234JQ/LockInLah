@@ -110,7 +110,6 @@ const CHANGES=[
     'Upgraded Puzzles (Block Drop, Sudoku & Mines): added Hold piece, 3D beveled blocks, line-clear particle explosions, combo callouts, Web Audio SFX, and mobile touch swipe/tap controls',
     'New Language Learning (Duolingo-style): offline Japanese, Korean & Spanish starter decks with quick lessons, pair matching, TTS listening, speech checking, XP, streaks, and custom wordbook',
     'New Pocket TCG: 3 themed booster packs with real character artwork, holo/ex cards, Basic→Stage 1→Stage 2 evolutions, Trainer cards (Professor\'s Research, Potion, Poké Ball, Giovanni, Sabrina), Abilities, status effects, and Active + 3-Bench battles',
-    'New 4D Multiverse Chess: move normally or jump pieces back to past turns to spawn branching timelines (vs AI or 2P Local, mobile & desktop)'
   ]},
   {v:'4.4',d:'18 Dec 2026',items:[
     'Real 3D Chess: sculpted 3D Staunton chess meshes with lighting, cast shadows, thick 3D board slab, 360° drag-to-orbit camera, and exact 3D click-to-move picking (100% offline)',
@@ -262,6 +261,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:493,d:'2026-12-26',items:[
+    ['better','pawn','Chess is simpler','Two boards to pick from: 3D or 2D','Games → Chess','Chess','chess']
+  ]},
   {n:492,d:'2026-12-26',items:[
     ['new','brain','Revi remembers you','Say “remember that my exam is on Friday”. It is still there next week','Revi → the ring at the top','Revi','ask'],
     ['new','phone','Your laptop’s AI on your phone','LM Studio on the laptop answers on the phone, while the laptop is on','Settings → AI → LM Studio → Use on my phone','Settings — AI','ai'],

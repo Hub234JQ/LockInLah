@@ -15,7 +15,7 @@ function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
     {id:'anime-play',a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6',cat:'Game'},
-    {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D, 2D & 4D Time-Travel · Solo, local or online',color:'#a78bfa',cat:'Game'},
+    {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D or 2D board · Solo, local or online',color:'#a78bfa',cat:'Game'},
     {id:'puzzles',a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399',cat:'Game'}
   ];
   list.splice(1,0,{id:'ksing',a:'arc-karaoke',ic:'music',name:'K Sing',desc:'Lyrics, Phone Mic & 4-lane Rhythm',color:'#fbbf24',cat:'Game'});
@@ -35,7 +35,6 @@ function funAllCatalog(){
     {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
     {id:'news',a:'nav:news',ic:'list',name:'News',desc:'Singapore news and one new thing to learn',color:'#c9707f',cat:'Tool'},
     {id:'anime-list',a:'nav:anime-list',ic:'list',name:'My List',desc:'Track anime and manga with Kitsu, AniList or MyAnimeList',color:'#f0a8a0',cat:'Tool'},
-    {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Find songs and videos that do not play',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},

@@ -295,7 +295,6 @@
       ['ksingAnalyzerMount', 'frontend/js/ksing-analyzer.js'],
       ['videoAnalyzerMount', 'frontend/js/video-analyzer.js'],
       ['tcgPage', 'frontend/js/poke-tcg.js'],
-      ['chess4dPage', 'frontend/js/chess-4d.js'],
       ['dailyQuizPage', 'frontend/js/daily-quiz.js'],
       ['langPage', 'frontend/js/lang-learn.js'],
       ['guitarPage', 'frontend/js/guitar-chords.js'],

@@ -38,7 +38,7 @@
       items: [
         { key: 'games',     label: 'Games Hub (Master)', desc: 'Master switch for all games below', guest: true },
         { key: 'animequiz', label: 'Anime Quiz',         desc: 'Scenes, openings & characters', guest: true },
-        { key: 'chess',     label: 'Chess (2D/3D/4D)',   desc: 'Classic, 3D & 4D chess', guest: true },
+        { key: 'chess',     label: 'Chess (2D/3D)',      desc: 'Classic and 3D chess', guest: true },
         { key: 'tcg',       label: 'Pocket TCG',         desc: 'Booster packs, decks & battle', guest: true },
         { key: 'puzzles',   label: 'Puzzles',            desc: 'Sudoku, Mines & Block Drop', guest: true },
         { key: 'jutsu',     label: 'Anime Jutsu & Face', desc: 'Two tabs of the Anime Cam page', guest: true },
@@ -100,7 +100,7 @@
     games: 'games',
     'anime-play': 'animequiz', guess: 'animequiz', webquiz: 'animequiz',
     tcg: 'tcg',
-    chess: 'chess', chess3d: 'chess', chess4d: 'chess',
+    chess: 'chess', chess3d: 'chess',
     jutsu: 'jutsu',
     fog: 'fog',
     booth: 'games', dance: 'games', 'ice-breaker': 'games',
