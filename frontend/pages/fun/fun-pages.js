@@ -77,7 +77,9 @@ function funLoadFolders(){
   for(const f of list){
     f.items=(f.items||[]).filter(id=>{if(seen.has(id))return false;seen.add(id);return true});
   }
-  if(saved&&!ls.get('amlq-fun-seed-v45',false)){
+  // Card layouts already include these defaults. Do not re-add pages the user removed.
+  const legacy=saved&&!list.some(f=>Array.isArray(f.layout));
+  if(legacy&&!ls.get('amlq-fun-seed-v45',false)){
     const g=list.find(f=>f.id==='games')||list[0];
     const t=list.find(f=>f.id==='tools')||list[list.length-1];
     if(g&&!seen.has('tcg')){g.items.push('tcg');seen.add('tcg')}
@@ -85,31 +87,31 @@ function funLoadFolders(){
     ls.set('amlq-fun-seed-v45',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-seed-analytics',false)){
+  if(legacy&&!ls.get('amlq-fun-seed-analytics',false)){
     const t=list.find(f=>f.id==='tools')||list[list.length-1];
     if(t&&!seen.has('analytics')){t.items.push('analytics');seen.add('analytics')}
     ls.set('amlq-fun-seed-analytics',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-seed-jutsu',false)){
+  if(legacy&&!ls.get('amlq-fun-seed-jutsu',false)){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('jutsu')){g.items.push('jutsu');seen.add('jutsu')}
     ls.set('amlq-fun-seed-jutsu',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-seed-fog',false)){
+  if(legacy&&!ls.get('amlq-fun-seed-fog',false)){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('fog')){g.items.push('fog');seen.add('fog')}
     ls.set('amlq-fun-seed-fog',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-seed-booth',false)){
+  if(legacy&&!ls.get('amlq-fun-seed-booth',false)){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('booth')){g.items.push('booth');seen.add('booth')}
     ls.set('amlq-fun-seed-booth',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-seed-453',false)){
+  if(legacy&&!ls.get('amlq-fun-seed-453',false)){
     for(const [folder,id] of [['games','dance'],['tools','read'],['entertainment','anime-list']]){
       const g=list.find(f=>f.id===folder)||list[0];
       if(g&&!seen.has(id)){g.items.push(id);seen.add(id)}
@@ -117,7 +119,7 @@ function funLoadFolders(){
     ls.set('amlq-fun-seed-453',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-seed-473',false)){
+  if(legacy&&!ls.get('amlq-fun-seed-473',false)){
     for(const [folder,id] of [['games','ice-breaker'],['tools','courts']]){
       const g=list.find(f=>f.id===folder)||list[0];
       if(g&&!seen.has(id)){g.items.push(id);seen.add(id)}
@@ -125,19 +127,19 @@ function funLoadFolders(){
     ls.set('amlq-fun-seed-473',true);
     funSaveFolders(list);
   }
-  if(saved&&FEAT.story&&!ls.get('amlq-fun-seed-story',false)){
+  if(legacy&&FEAT.story&&!ls.get('amlq-fun-seed-story',false)){
     const g=list.find(f=>f.id==='games')||list[0];
     if(g&&!seen.has('story')){g.items.push('story');seen.add('story')}
     ls.set('amlq-fun-seed-story',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-seed-482',false)){
+  if(legacy&&!ls.get('amlq-fun-seed-482',false)){
     const g=list.find(f=>f.id==='tools')||list[0];
     if(g&&!seen.has('news')){g.items.push('news');seen.add('news')}
     ls.set('amlq-fun-seed-482',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-seed-498',false)){
+  if(legacy&&!ls.get('amlq-fun-seed-498',false)){
     const g=list.find(f=>f.id==='tools')||list[0];
     if(g)for(const id of ['learn','piano'])if(!seen.has(id)){g.items.push(id);seen.add(id)}
     ls.set('amlq-fun-seed-498',true);
@@ -302,6 +304,11 @@ function funFolderPage(folderId){
   const folders=funLoadFolders();
   const fi=Math.max(0,folders.findIndex(f=>f.id===FUN_CUR_FOLDER));
   const folder=folders[fi]||folders[0];
+  if(areasOn()&&folder&&!guest){
+    FUN_CUR_FOLDER=folder.id;
+    app.innerHTML=listHTML(VIEW,editingFolder()&&NAV_ED.folder.id===folder.id?NAV_ED.folder:folder);
+    return;
+  }
   const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(Boolean);
   const last=ls.get(GAME_LAST,'');
   app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">

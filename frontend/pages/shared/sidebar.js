@@ -118,7 +118,7 @@ function navRender(){
   const nav=document.getElementById('app-nav'),dest=nav?.querySelector('.nav-destinations');
   if(!nav||!dest)return;
   NAV_ED.rendered=true;
-  const edit=NAV_ED.on&&!(NEW_DESIGN&&mobileNav.matches); // on a phone only the page itself is edited, the bar at the bottom stays
+  const edit=NAV_ED.on&&!NAV_ED.folder&&!(NEW_DESIGN&&mobileNav.matches); // on a phone only the page itself is edited, the bar at the bottom stays
   nav.classList.toggle('nav-editing',edit&&!NEW_DESIGN);nav.classList.toggle('nav-ed2',edit&&NEW_DESIGN);
   nav.querySelector('#nav-edit-ico')?.setAttribute('aria-pressed',String(edit));
   const isGuestNav=signedOutVisitor();
@@ -239,7 +239,9 @@ function navAddDraftItem(){
     const input=document.getElementById('nav-new-sec');
     const label=input.value.trim();
     if(!label){input.setCustomValidity('Enter a folder name.');input.reportValidity();return}
-    NAV_ED.draft.push({id:'sec-'+id,type:'section',label,page:'sec',icon:'folder',open:true,items:[]});
+    const sec={id:'sec-'+id,type:'section',label,page:'sec',icon:'folder',open:true,items:[]};
+    if(areasOn())sec.cover=true;
+    NAV_ED.draft.push(sec);
   }else{
     const page=document.getElementById('nav-new-pg').value;
     const parent=navFindSec(NAV_ED.draft,document.getElementById('nav-new-parent').value);
@@ -260,6 +262,7 @@ function navAddDraftItem(){
     (parent?(parent.items??=[]):NAV_ED.draft).push(item);
   }
   NAV_ED.addMode='';navRender();
+  if(section&&NAV_ED.draft.at(-1)?.cover)paintFolder(NAV_ED.draft.at(-1));
   document.querySelector(`[data-nav-ed="${section?'add-sec':'add-pg'}"]`)?.focus();
 }
 function navBindDrag(dest){

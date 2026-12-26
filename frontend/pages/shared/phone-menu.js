@@ -72,6 +72,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(button.dataset.navEd){
     const act=button.dataset.navEd;
     if(act==='start'){
+      if(NAV_ED.folder){app.querySelector('.edit-bar')?.focus();return}
       if(!NAV_ED.on){NAV_ED.on=true;NAV_ED.draft=navEditStart();NAV_ED.addMode='';navRender()}
       document.querySelector('#nav-edit-top .edit-bar,.ne-foot')?.focus({preventScroll:true});return;
     }
@@ -112,7 +113,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     }
     return;
   }
-  if(NAV_ED.on&&!(NEW_DESIGN&&mobileNav.matches))return;
+  if(NAV_ED.on&&!NAV_ED.folder&&!(NEW_DESIGN&&mobileNav.matches))return;
   if(button.matches('.nav-brand-id')){goToAppHome();return}
   if(button.closest('.nav-grp')?.parentElement.dataset.navId==='sec-home-addons'){
     ls.set('amlq-home-addons-open',!ls.get('amlq-home-addons-open',true));
