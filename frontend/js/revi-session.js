@@ -2,7 +2,81 @@
 (function () {
   const explicit = /(?:^|\W)18\s*(?:\+(?!\s*\d)|plus\b(?!\s*\d))|\b(?:hentai|ggg-h|nsfw|erotica?|sex(?:ual|ually)?|masturb\w*|blowjobs?|adult stuff|nudes?|naked|topless|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:images?|pictures?|art|illustrations?|media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
   const advice = /\b(?:recommend\w*|suggest\w*|picks?|prefer\w*|which|why|similar|worth|should i|tell me about|explain|describe|compare)\b/i;
+  const siteOrigin='https://www.pornhub.com';
+  const siteName=siteOrigin.slice('https://www.'.length);
+  function requestedSite(q,previous){
+    const address=q.match(/(?:^|\s)(?:site:)?((?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[^\s]*)?)/i);
+    const named=/\bpornhub\b/i.test(q);
+    if(!address&&!named&&!(previous?.kind==='site'&&/^(?:show(?: me)?(?: some)? (?:videos?|clips?)|browse|find|search|look up)\b/i.test(q)))return;
+    if(!/\b(?:find|show|watch|play|videos?|clips?|search|look up|browse|open)\b/i.test(q)&&!address)return;
+    let rest=q;
+    if(address){
+      let url;
+      try{url=new URL((/^https?:/i.test(address[1])?'':'https://')+address[1].replace(/[.,!]+$/,''))}catch{return {kind:'unknown'}}
+      const host=url.hostname.replace(/^www\./,'');
+      if(host!==siteName||url.username||url.password||url.port)return {kind:'unknown'};
+      const key=url.pathname==='/view_video.php'?url.searchParams.get('viewkey'):url.pathname.match(/^\/embed\/([a-z0-9]+)\/?$/i)?.[1];
+      if(key&&/^[a-z0-9]{5,64}$/i.test(key))return {kind:'site-video',terms:key};
+      if(!['/','/video','/video/','/video/search','/video/search/'].includes(url.pathname))return {kind:'unknown'};
+      if(url.searchParams.has('search'))return {kind:'site',terms:url.searchParams.get('search').trim().slice(0,120)};
+      rest=q.replace(address[0],' ');
+    }
+    if(address&&/^(?:what(?:'s| is)?(?: in| on)?|tell me about)\s*[?.!]*$/i.test(rest.trim()))
+      return {kind:'site-info',site:siteName,description:siteName+' is an adult video site. You can browse videos by category or search by keyword.'};
+    const terms=rest.replace(/\b(?:pornhub|can you|could you|please|show|me|find|look up|search|browse|porn|adult|videos?|clips?)\b/gi,' ')
+      .replace(/\s+/g,' ').trim().replace(/^(?:(?:on|from|in|for|some|a|an)\b\s*)+/i,'').replace(/\s+(?:in|from|on)$/i,'').replace(/[?.!]+$/,'').trim();
+    return {kind:'site',terms:terms.slice(0,120)};
+  }
+  function siteLink(box,href){
+    const a=document.createElement('a');
+    a.className='noe-chip chip';a.href=href;a.target='_blank';a.rel='noopener noreferrer';
+    a.textContent='Open search on '+siteName;box.append(a);
+  }
+  function siteItem(key,title,image){
+    return {label:title,title,embed:siteOrigin+'/embed/'+key,image,playOnly:true};
+  }
+  async function siteResults(terms,signal,source){
+    const url=new URL('/webmasters/search',siteOrigin);
+    url.searchParams.set('thumbsize','small');
+    if(terms)url.searchParams.set('search',terms);
+    else url.searchParams.set('ordering','mostviewed');
+    const external=new URL(terms?'/video/search':'/video',siteOrigin);
+    if(terms)external.searchParams.set('search',terms);
+    const items=[],seen=new Set();
+    const add=(key,title,thumb)=>{
+      if(typeof key!=='string'||!/^[a-z0-9]{5,64}$/i.test(key)||typeof title!=='string'||!title.trim()||seen.has(key)||items.length>=20)return;
+      let image='';
+      try{const t=new URL(thumb);if(t.protocol==='https:'&&t.hostname.endsWith('.phncdn.com')&&!t.username&&!t.password&&!t.port)image=t.href}catch{}
+      seen.add(key);items.push(siteItem(key,title.trim().slice(0,120),image));
+    };
+    try{
+      const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(7000)])});
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      if(!Array.isArray(data.videos))throw Error();
+      for(const v of data.videos)add(v.video_id,v.title,v.thumb||v.default_thumb);
+    }catch{
+      signal.throwIfAborted();
+      try{
+        const doc=await source.readPage(external.href,9000,r=>source.browserPage(r),html=>source.parsePage(html),{background:true});
+        signal.throwIfAborted();
+        for(const a of doc.querySelectorAll('a[href*="view_video.php?viewkey="]')){
+          const u=new URL(a.getAttribute('href'),siteOrigin);
+          if(u.origin!==siteOrigin||u.pathname!=='/view_video.php')continue;
+          const img=a.querySelector('img');
+          add(u.searchParams.get('viewkey'),a.title||img?.alt||a.textContent,img?.getAttribute('data-src')||img?.getAttribute('src'));
+        }
+        if(!items.length)throw Error();
+      }catch{
+        signal.throwIfAborted();
+        return {items:[],external:external.href,label:'Could not read results from '+siteName+' here. No other catalogue was used.'};
+      }
+    }
+    return {site:siteName,items,label:items.length?'Results from '+siteName:'No matching videos on '+siteName+'.',note:items.length?'Source order · Playback only':''};
+  }
   function searchRequest(q,previous) {
+    const site=requestedSite(q,previous);
+    if(site)return site;
     if(/^(?:hentai|porn|adult anime|adult) (?:videos?|clips?|movies?)[?.!]*$/i.test(q.trim()))q='show '+q;
     const match=q.trim().match(/^(?:(?:please|revi|can you|could you) )*(?:search(?: for)?|look up|find|show)(?: me)?\s+(.+)/i);
     if(!match||(!explicit.test(q)&&!previous?.kind))return null;
@@ -206,7 +280,7 @@
         const caption = document.createElement('div');
         add(caption,'noe-title',item.title || item.label);
         if (Number.isFinite(item.views)) add(caption,'noe-views',item.views.toLocaleString('en-US')+' views');
-        if (item.embed && (save||download)) {
+        if (item.embed && !item.playOnly && (save||download)) {
           const button = document.createElement('button');
           button.type = 'button'; button.className = 'noe-chip noe-save';
           button.textContent = 'Save to Library';
@@ -246,6 +320,10 @@
 
   async function reviRanking(kind,signal,source,terms=''){
     const {base,readPage,browserPage,parsePage}=source;
+    if(kind==='unknown')return {items:[],label:'I cannot search that site or link. No other catalogue was used.'};
+    if(kind==='site-info')return {items:[],label:siteName+' is an adult video site with categories and keyword search.'};
+    if(kind==='site-video')return {site:siteName,label:'Video from '+siteName,items:[siteItem(terms,'Play video on '+siteName,'')],note:'Playback only'};
+    if(kind==='site')return siteResults(terms,signal,source);
     if(kind==='people'){
       const url=base+'pornstar-list/female/';
       const parse=doc=>{
@@ -305,5 +383,5 @@
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { siteLink, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();

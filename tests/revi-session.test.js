@@ -235,3 +235,47 @@ test('playback follow-ups resolve the selected card only on the current page',()
   assert.equal(api.downloadRequest('download it',chart,{title:'Earlier',embed:'x'}).item,undefined);
   assert.equal(api.downloadRequest('download the first one',chart,current).item,items[0]);
 });
+
+test('site questions stay separate from searches and unrelated hosts',async()=>{
+  const window={};
+  runInNewContext(read('frontend/js/revi-session.js'),{window,URL});
+  const {searchRequest,ranking}=window.reviSession;
+  const site=searchRequest('find videos',{kind:'site'});
+  assert.equal(site.kind,'site');
+  const info=await ranking('site-info',new AbortController().signal,{});
+  const host=info.label.split(' ')[0];
+  assert.equal(searchRequest('what in '+host+'?').kind,'site-info');
+  assert.equal(searchRequest('show me videos in '+host).terms,'');
+  assert.equal(searchRequest('search for sunrise on '+host).terms,'sunrise');
+  assert.equal(searchRequest('show videos on '+host+'.example.org').kind,'unknown');
+  assert.equal(searchRequest('show videos',{kind:'site'}).kind,'site');
+});
+
+test('Japanese presets use installed voices and leave ordinary narration unchanged',async()=>{
+  const src=read('frontend/js/noema.js'),spoken=[],notes=[];
+  const voices=[{lang:'en-US',name:'Default',localService:true},{lang:'ja-JP',name:'Network',localService:false},{lang:'ja-JP',name:'Local',localService:true}];
+  const ctx={S:{turn:1,session:{catalogue:true}},CFG:{voice:true,rate:1,narration:'en',jaVoice:'Network'},
+    canTalk:true,window:{},V:{},mixEffects(){},setTimeout,clearTimeout,
+    SpeechSynthesisUtterance:class{constructor(text){this.text=text}},
+    synth:{getVoices:()=>voices,speak:u=>{spoken.push(u);u.onend()}},
+    phrases:t=>[t],voiceNotice:s=>notes.push(s),missingVoice:'Install Japanese'};
+  runInNewContext(src.slice(src.indexOf('const japanese ='),src.indexOf('const spoken ='))+
+    src.slice(src.indexOf('function playPhrase('),src.indexOf('/* ---------- Picture'))+
+    'this.isJa=japanese;this.sample=()=>speak("Hello",1,style().sample);',ctx);
+  for(const key of ['anime','host','warm','bright','neutral']){
+    ctx.CFG.sessionStyle=key;
+    await ctx.sample();
+  }
+  assert.equal(new Set(spoken.map(u=>u.pitch)).size,5);
+  assert.ok(spoken.every(u=>u.lang==='ja-JP'&&u.voice.name==='Local'));
+  assert.ok(spoken[2].rate<spoken[1].rate);
+  voices.pop();
+  await ctx.sample();
+  assert.equal(notes.at(-1),'Install Japanese');
+  assert.equal(spoken.length,5);
+  ctx.CFG.sessionLanguage='en';
+  assert.equal(ctx.isJa(),false);
+  ctx.CFG.sessionLanguage='ja';
+  ctx.S.session=null;
+  assert.equal(ctx.isJa(),false);
+});
