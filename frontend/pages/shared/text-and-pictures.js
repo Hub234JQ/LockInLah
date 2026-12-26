@@ -104,7 +104,11 @@ function fillWikiImages(){
     }
   });
 }
-new MutationObserver(()=>{if(document.querySelector('figure[data-wiki-img]'))fillWikiImages()}).observe(document.documentElement,{childList:true,subtree:true});
+new MutationObserver(records=>{
+  for(const record of records)for(const node of record.addedNodes){
+    if(node.nodeType===1&&node.isConnected&&(node.matches('figure[data-wiki-img]')||node.querySelector('figure[data-wiki-img]')))return fillWikiImages();
+  }
+}).observe(document.documentElement,{childList:true,subtree:true});
 function questionSource(q){
   const web=cleanWebReference(q.web);
   return web?`<p class="mut">Source: <a href="${esc(web.source)}" target="_blank" rel="noopener noreferrer">${esc(web.title)}</a></p>`:'';

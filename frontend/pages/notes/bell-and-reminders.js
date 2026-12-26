@@ -238,7 +238,14 @@ let DLG_DOWN=null;document.addEventListener('pointerdown',e=>{DLG_DOWN=e.target}
 document.addEventListener('click',e=>{const d=DLG_DOWN;DLG_DOWN=null;if(!d||d===e.target||!(d instanceof Element))return;const box=d.closest('[role=dialog],.ov-mcard,.modal,.mcard');if(box&&!box.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}},true);
 const ntGrow=t=>{if(!t||CSS.supports?.('field-sizing','content'))return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,innerHeight*0.6)+'px'};
 document.addEventListener('input',e=>{if(e.target.matches?.('.nt-det-ta'))ntGrow(e.target)});
-new MutationObserver(()=>document.querySelectorAll('.nt-det-ta:not([data-g])').forEach(t=>{t.dataset.g=1;ntGrow(t)})).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(records=>{
+  const fit=t=>{if(!t.dataset.g){t.dataset.g=1;ntGrow(t)}};
+  for(const record of records)for(const node of record.addedNodes){
+    if(node.nodeType!==1||!node.isConnected)continue;
+    if(node.matches('.nt-det-ta'))fit(node);
+    else node.querySelectorAll('.nt-det-ta').forEach(fit);
+  }
+}).observe(document.body,{childList:true,subtree:true});
 /* Daily class alerts: first class in 1 hr, recess in 5 min, next class in 10 min. */
 const CLS_NOTIF='amlq-cls-notif',CLS_SENT='amlq-cls-sent';
 function clsNotifOn(){return ls.get(CLS_NOTIF,false)===true&&'Notification' in window&&Notification.permission==='granted'}

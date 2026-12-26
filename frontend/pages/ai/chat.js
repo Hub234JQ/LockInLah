@@ -508,21 +508,23 @@ for(const type of ['wheel','touchmove'])document.addEventListener(type,e=>{if(e.
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;const cb=document.getElementById('chatbody'),st=cb.scrollTop;box.innerHTML='';
   const messages=combinedChat();
   const suggestions=document.getElementById('ch-prompts');
-  suggestions.hidden=!(messages.length&&SAMPLE)&&!(rvOn()&&(SAMPLE||!ASKQ?.q));
+  suggestions.hidden=rvOn()?!!messages.length||!(SAMPLE||!ASKQ?.q):!(messages.length&&SAMPLE);
   suggestions.innerHTML=suggestions.hidden?'':promptButtons();
   const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role+(m.pending?' pending':'');
     if(m.role==='assistant')d.innerHTML='<div class="msg-answer">'+(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+'</div>';else d.textContent=m.content;
-    /* one small line under each bubble: model · time · Copy */
-    const meta=document.createElement('div');meta.className='mmeta';
-    if(m.role==='assistant'&&m.foot){const f=document.createElement('span');f.className='mfoot';f.textContent=m.foot;f.title=m.foot;meta.appendChild(f)}
-    if(Number.isFinite(m.time)&&Math.abs(m.time)<8640000000000000){const date=new Date(m.time),time=document.createElement('time');time.dateTime=date.toISOString();time.title=chatDate.format(date);time.textContent=chatWhen(date);meta.appendChild(time)}
-    if(m.role==='assistant'&&!m.pending&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){
-      const listen=document.createElement('button');listen.type='button';listen.className='mcopy';listen.textContent='Listen';
-      listen.onclick=e=>{e.stopPropagation();chatVoiceStop();void chvSpeak(m.content,CHV.turn,true)};
-      meta.appendChild(listen);
-      const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});meta.appendChild(c)}
-    if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});meta.appendChild(c)}
-    if(meta.childNodes.length)d.appendChild(meta);
+    if(!rvOn()){
+      /* one small line under each bubble: model · time · Copy */
+      const meta=document.createElement('div');meta.className='mmeta';
+      if(m.role==='assistant'&&m.foot){const f=document.createElement('span');f.className='mfoot';f.textContent=m.foot;f.title=m.foot;meta.appendChild(f)}
+      if(Number.isFinite(m.time)&&Math.abs(m.time)<8640000000000000){const date=new Date(m.time),time=document.createElement('time');time.dateTime=date.toISOString();time.title=chatDate.format(date);time.textContent=chatWhen(date);meta.appendChild(time)}
+      if(m.role==='assistant'&&!m.pending&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){
+        const listen=document.createElement('button');listen.type='button';listen.className='mcopy';listen.textContent='Listen';
+        listen.onclick=e=>{e.stopPropagation();chatVoiceStop();void chvSpeak(m.content,CHV.turn,true)};
+        meta.appendChild(listen);
+        const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});meta.appendChild(c)}
+      if(meta.childNodes.length)d.appendChild(meta);
+    }
+    if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});d.appendChild(c)}
     if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
     return d};
   if(rvOn()&&!messages.length){const e=document.createElement('div');e.className='chempty';e.innerHTML=rvHello();box.appendChild(e);updateChatJump();rvDrawn();return}

@@ -22,10 +22,10 @@
 .el-on #nav-edit-bar{display:none!important}
 @media(max-width:600px){:root[data-design=new]{#app .gm-head .gm-coins{min-height:40px;margin:0;padding:0 2px;border:0;background:none}#app .gm-head:has(.gm-coins){gap:10px 6px}#app :is(.dashboard-head,.ar-addon-head) .el-edit{order:1;flex:none!important;width:40px;padding:0;justify-content:center;border:0}.el-edit span{display:none}.el-edit svg{width:20px;height:20px}.el-more .btn{flex:1 1 40%}.gm-tile .el-tools{top:6px;right:6px;gap:4px}}}
 :root[data-design=new]{
-  .el-page .el-g[hidden],.ar-addons [id^="group-"][hidden]{display:none}
   .gm-tile.el-cover{cursor:default}
+  .el-cover .cover-open{display:block;width:100%;background:none;border:0;padding:0;margin:0;cursor:pointer}
+  .folder-add{margin:0 0 18px}
   .el-cover .el-paint{background:#141414;color:white;border:none;border-radius:9px;margin:0;padding:0 10px;min-height:44px;font-size:13px}
   .el-cover .el-paint:disabled{opacity:.85}
   .el-cover .el-tools{max-width:calc(100% - 12px)}
-  [data-a="lst-open"][aria-expanded=true] :is(.ar-pic,.d2-pic){outline:3px solid var(--co);outline-offset:3px}
 }

@@ -12,6 +12,7 @@ function fixture(id){
     ls:{get:(k,d)=>structuredClone(storage.get(k)??d),set:(k,v)=>storage.set(k,structuredClone(v))},
     NAV_ED:{},esc:String,AbortSignal,structuredClone,arcPuzLast:()=>'puz',bonusQuizOwner:()=>false,
     window:{},app:{querySelector:()=>null},navRender:()=>{},ndPicture:key=>'<svg>'+key+'</svg>'};
+  runInNewContext(chunk(source('shared/sidebar'),'function navFindAndRemove','function navInsertAfter'),ctx);
   runInNewContext(chunk(fun,'function funAllCatalog','function openFunPagePicker')+
     chunk(fun,'const editBarHTML','function funEditRow')+chunk(fun,'function funFolderPage','function entertainmentPage')+
     editor.slice(0,editor.indexOf('/* ---------- dragging')),ctx);
@@ -45,21 +46,48 @@ test('Folder moves and names are drafts until saved and survive reopening',()=>{
   assert.match(c.app.innerHTML,/Strings/);
 });
 
-test('LM Studio cover data renders as geometry, never HTML or external resources',async()=>{
-  const c=fixture('music'),sec={id:'sec-a',label:'Travel',type:'section',cover:true,items:[]};
+test('Old abstract drawings are replaced by recognizable covers for item and anime',()=>{
+  const c=fixture('music');
+  for(const [label,subject] of [['Item','items'],['anime','anime']]){
+    const drawing={name:label,shapes:[['circle','#abcdef',120,30,50]]};
+    const pic=c.folderPic({id:'s',label,drawing});
+    assert.ok(pic.includes('data-subject="'+subject+'"'));
+    assert.doesNotMatch(pic,/#abcdef/);
+  }
+});
+
+test('LM Studio can pick illustrations but cannot supply markup or outside resources',async()=>{
+  const c=fixture('music'),sec={id:'sec-a',label:'Holiday',cover:true,items:[]};
   c.app.querySelectorAll=()=>[];
-  const shapes=[['rect','#776655',0,0,320,200],['circle','#112233',140,100,40],['poly','#eeffaa',10,20,150,180,290,20]];
+  c.CSS={escape:String};
   c.window.aiBridge={askLocal:async messages=>{
-    assert.match(messages.at(-1).content,/Travel/);
-    return {text:JSON.stringify(shapes)};
+    assert.match(messages.at(-1).content,/Holiday/);
+    return {text:JSON.stringify({subject:'travel',palette:'forest'})};
   }};
   await c.paintFolder(sec);
-  assert.match(c.folderPic(sec),/#112233/);
-  assert.equal(c.folderDrawing([...shapes,['rect','url(https://example.com)',0,0,20,20]]),'');
-  assert.equal(c.folderDrawing([...shapes,['script','#ffeeaa',1,2,3]]),'');
-  c.CSS={escape:String};
+  assert.match(c.folderPic(sec),/mrt/);
+  c.window.aiBridge.askLocal=async()=>({text:'{"subject":"<script>","palette":"forest"}'});
+  await c.paintFolder(sec);
+  assert.equal(sec.drawing.subject,'travel');
   c.window.aiBridge.askLocal=async()=>{throw Error('offline')};
   await c.paintFolder(sec);
-  assert.match(c.folderPic(sec),/#112233/);
-  assert.match(c.folderPic({id:'sec-b',label:'New'}),/<svg/);
+  assert.match(c.folderPic(sec),/mrt/);
+});
+
+test('Open a saved folder on its own page and add directly to it',()=>{
+  const c=fixture('music');
+  c.action('edit');
+  c.NAV_ED.draft.push({type:'section',id:'sec1',label:'Item',cover:true,items:[]});
+  c.action('save');
+  c.funFolderPage('music');
+  assert.doesNotMatch(c.app.innerHTML,/This folder is empty|group-sec1/);
+  Object.assign(c,{scrollY:0,scrollTo(){},document:{body:{classList:{toggle(){}}}},areaOf:()=>'',AREA_NAME:{},showModal:(a,b,t,ok)=>ok(),cmdPick:({onPick})=>onPick({v:'guitar',t:'Guitar'})});
+  c.listAction('lst-open',{dataset:{v:'sec1'}});
+  assert.equal(c.VIEW,'folder-detail');
+  assert.match(c.app.innerHTML,/lst-inside-add/);
+  assert.doesNotMatch(c.app.innerHTML,/Piano/);
+  c.action('inside-add');
+  c.listDraw();
+  assert.match(c.app.innerHTML,/Guitar/);
+  assert.equal(c.funLoadFolders().find(f=>f.id==='music').layout.find(x=>x.id==='sec1').items[0].page,'guitar');
 });

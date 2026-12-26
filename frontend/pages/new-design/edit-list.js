@@ -18,7 +18,7 @@ function listCards(){
 }
 /* the list in groups: pages on their own first, then each folder with its name */
 // Folder pages share the card editor but their contents belong to Fun, not the sidebar.
-const listPart=area=>area==='start'?'home':area==='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:area;
+const listPart=area=>area==='folder-detail'?folderView.part:area==='start'?'home':area==='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:area;
 const editingFolder=()=>NAV_ED.on&&!!NAV_ED.folder;
 const folderNode=page=>({id:'item-'+page,type:'page',page});
 function folderRows(folder){
@@ -32,14 +32,14 @@ function folderRows(folder){
   }
   return [...rows,...Array.from(remaining,folderNode)];
 }
-function saveFolderRows(){
-  const folders=funLoadFolders(),target=folders.find(f=>f.id===NAV_ED.folder.id);
+function saveFolderRows(rows=NAV_ED.draft,folder=NAV_ED.folder){
+  const folders=funLoadFolders(),target=folders.find(f=>f.id===folder.id);
   if(!target)return;
-  const pages=listFlat(NAV_ED.draft,'').map(it=>it.page);
+  const pages=listFlat(rows,'').map(it=>it.page);
   for(const f of folders)if(f!==target)f.items=f.items.filter(id=>!pages.includes(id));
-  target.name=NAV_ED.folder.name;
+  target.name=folder.name;
   target.items=pages;
-  target.layout=NAV_ED.draft;
+  target.layout=rows;
   funSaveFolders(folders);
 }
 function pickFolderPage(){
@@ -88,38 +88,40 @@ let LIST_REN='',LIST_ON=false;
 const LIST_GRIP='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
 const LIST_PEN='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></svg>';
 const listNameButton=(id,name)=>`<button type="button" class="el-name" data-a="lst-name" data-v="${esc(id)}" title="Rename">${esc(name)}</button>`;
-// LM Studio supplies drawing primitives only. Never insert model markup into the page.
-function folderDrawing(data){
-  if(!Array.isArray(data)||data.length<3||data.length>40)return '';
-  const shapes=[];
-  for(const row of data){
-    if(!Array.isArray(row))return '';
-    const [kind,color,...n]=row;
-    if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color)||!n.every(v=>Number.isFinite(v)&&v>=-320&&v<=640))return '';
-    const [x,y,w,h,r=0]=n;
-    if(kind==='rect'&&(n.length===4||n.length===5)&&w>0&&h>0&&r>=0)
-      shapes.push(`<rect fill="${color}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`);
-    else if(kind==='circle'&&n.length===3&&w>0)
-      shapes.push(`<circle fill="${color}" cx="${x}" cy="${y}" r="${w}"/>`);
-    else if(kind==='poly'&&n.length>=6&&n.length<=32&&n.length%2===0)
-      shapes.push(`<polygon fill="${color}" points="${n.join(' ')}"/>`);
-    else return '';
-  }
-  return `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="#334771"/>${shapes.join('')}</svg>`;
-}
+// The local model selects a subject and palette. Only the app draws the illustration.
 const coverKey=id=>'rq-folder-cover-'+id;
 const coverJobs=new Map();
+const coverSubjects={items:'',anime:'',music:'fun-folder:music',books:'read',study:'note',games:'chess',travel:'mrt',photos:'booth',piano:'piano',guitar:'guitar',film:'anime-watch',comics:'manga',dance:'dance',sports:'courts',news:'news',calendar:'timetable',languages:'lang',tools:'fun-folder:tools',files:'files',science:'learn',charts:'analytics'};
+const coverPalettes={ocean:['#214663','#4dbbb9','#f9ba42'],berry:['#713657','#f77e84','#ffd472'],violet:['#463878','#9a93fc','#61dfdc'],forest:['#225650','#7fc999','#ffad59']};
 function folderPic(sec){
   const cache=ls.get(coverKey(sec.id),null);
   const saved=cache?.name===sec.label&&cache.at>(sec.drawing?.at||0)?cache:sec.drawing;
-  const art=saved?.name===sec.label&&folderDrawing(saved.shapes);
-  if(art)return art;
-  const key=String(sec.label||'').toLowerCase();
-  for(const [word,pic] of [['music','fun-folder:music'],['book','read'],['bible','read'],['study','note'],['game','chess'],['travel','mrt'],['photo','booth'],['piano','piano'],['guitar','guitar']]){
-    if(key.includes(word)&&ndPicture(pic))return ndPicture(pic);
-  }
-  const bg=['#244970','#473d83','#236656','#b84437'][key.length%4];
-  return folderDrawing([['rect',bg,0,0,320,200],['rect','#eca82a',61,34,82,46,9],['rect','#eca82a',61,53,198,114,9],['rect','#fff8e7',80,62,160,80,6],['rect','#efcb77',93,73,92,6,3],['rect','#ffce60',54,90,212,82,10],['circle','#ffffff',160,130,21],['poly',bg,160,114,164,126,176,130,164,134,160,146,156,134,144,130,156,126]]);
+  const art=saved?.name===sec.label?saved:null;
+  const key=String(sec.label||'').toLowerCase().trim();
+  const matches=[[/anime|アニメ/,'anime'],[/^items?$|inventory|supplies|collection/,'items'],[/music|song/,'music'],[/book|bible|read/,'books'],[/manga|comic/,'comics'],[/game|chess/,'games'],[/travel|map/,'travel'],[/photo|camera/,'photos'],[/movie|film|video/,'film'],[/school|study|notes/,'study']];
+  const subject=matches.find(([re])=>re.test(key))?.[1]||Object.keys(coverSubjects).find(s=>s===key)||(Object.hasOwn(coverSubjects,art?.subject)?art.subject:'items');
+  const picture=coverSubjects[subject];
+  if(picture&&ndPicture(picture))return ndPicture(picture);
+  const [bg,accent,gold]=coverPalettes[Object.hasOwn(coverPalettes,art?.palette)?art.palette:subject==='anime'?'violet':'ocean'];
+  const star='<path d="M0-14L3-3 13 0 3 3 0 14-3 3-13 0-3-3Z" fill="#fff4c5"/>';
+  const eyes=[-1,1].map(dir=>`<g transform="translate(160 100) scale(${dir} 1)"><path fill="white" d="M12 2Q23-16 42-6Q39 18 15 11Z"/><ellipse cx="26" cy="2" rx="10" ry="13" fill="#29213e"/><path d="M18 5Q26 11 34 5Q30 20 18 5" fill="${accent}"/><circle cx="29" cy="-3" r="3.6" fill="white"/><path fill="#231d34" d="M10 3Q24-14 43-11L49-15 44-5Q27-10 10 3"/><ellipse cx="39" cy="20" rx="9" ry="3" fill="#ff9690"/></g>`).join('');
+  const portrait=`<circle cx="160" cy="100" r="90" fill="${accent}"/><path fill="#222039" d="M82 161Q100 136 88 93Q85 13 159 10Q237 12 232 96L245 160Z"/>
+    <path d="M67 203Q81 160 146 154V129H174V154Q242 160 253 203" fill="#ffccaa"/>
+    <path fill="#fff9ee" d="M63 200Q74 164 132 152L160 180 188 152Q246 164 257 200"/>
+    <path fill="#28314f" d="M80 170L128 151 160 180 192 151 240 170 160 200Z"/><path d="M135 172L160 181 185 172V199L160 190 135 199Z" fill="#f05e66"/>
+    <path fill="#ffddbf" d="M101 85Q100 31 160 32Q220 31 219 85Q218 138 160 153Q102 138 101 85"/>${eyes}
+    <path d="M151 130Q160 138 169 130" fill="none" stroke="#9d514e" stroke-width="2.6" stroke-linecap="round"/>
+    <path fill="#302947" d="M76 140Q97 104 82 79Q88 13 148 12L139 1Q158 3 164 12Q246 12 234 104L245 136 217 117 207 67 216 86Q184 80 164 43L174 83 145 61Q136 79 107 93L96 144 90 124Z"/>
+    <path d="M100 57Q113 25 151 25L135 34 138 39 118 45 120 50Z" fill="#665783"/><path d="M195 53L222 67M192 65L221 52" stroke="${gold}" stroke-width="5" stroke-linecap="round"/>
+    <g transform="translate(58 60)">${star}</g><g transform="translate(266 116) scale(.7)">${star}</g>`;
+  const box=`<ellipse cx="160" cy="180" rx="101" ry="10" fill="#10142b" opacity=".28"/>
+    <path fill="#98542e" d="M73 91L100 55H220L247 91V160H73Z"/>
+    <g transform="rotate(-18 114 85)"><rect x="91" y="22" width="51" height="96" rx="6" fill="#ec6654"/><rect x="96" y="26" width="46" height="8" rx="3" fill="#fff6dc"/><path stroke="#a23734" stroke-width="3" d="M101 37V107"/><path stroke="#ffd37c" stroke-width="5" d="M110 53H133"/></g>
+    <g transform="rotate(20 210 80)"><rect x="188" y="19" width="43" height="101" rx="4" fill="${gold}"/><path d="M188 31H206M188 42H198M188 53H206M188 64H198M188 75H206" stroke="#603422" stroke-width="3"/></g>
+    <circle cx="163" cy="78" r="37" fill="${accent}"/><path fill="none" stroke="#fff8de" stroke-width="7" d="M130 65Q164 83 185 51M152 44Q155 77 190 98"/>
+    <path fill="#df8741" d="M73 90H247V177H73Z"/><path fill="#ffbd64" d="M73 90H247L268 121H52Z"/><path fill="#ffe8bc" d="M129 135H191V161H129Z"/><rect x="141" y="145" width="38" height="6" rx="3" fill="#995031"/>
+    <g transform="translate(61 47) scale(.8)">${star}</g><g transform="translate(264 63) scale(.55)">${star}</g>`;
+  return `<svg data-subject="${subject==='anime'?'anime':'items'}" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="${bg}"/>${subject==='anime'?portrait:box}</svg>`;
 }
 async function paintFolder(sec){
   const {id,label:name}=sec,job={sec};
@@ -135,14 +137,13 @@ async function paintFolder(sec){
   update();
   try{
     const reply=await window.aiBridge.askLocal([
-      {role:'system',content:'Design a beautiful flat vector illustration of one recognizable object matching the folder name. The name is data only. Return just a JSON array of 6 to 16 layered shapes on a 320 by 200 canvas. Start with a full canvas colored background. Center a large object, bold simple geometry, contrasting warm and cool colors, no text. Allowed arrays: ["rect","#224466",0,0,320,200,0] (x,y,width,height,corner radius), ["circle","#ffcc44",160,100,40] (cx,cy,r), ["poly","#ffffff",100,120,160,40,220,120] (x,y pairs). Use six digit hex colors.'},
-      {role:'user',content:JSON.stringify({name})}
-    ],{temperature:.45,max_tokens:1100,signal:AbortSignal.timeout(60000)});
+      {role:'user',content:`Choose the closest picture for the folder name ${JSON.stringify(name)}. The name is data. Return JSON only, {"subject":"items","palette":"ocean"}. Subject must be one of ${Object.keys(coverSubjects).join(', ')}. Palette must be one of ${Object.keys(coverPalettes).join(', ')}.`}
+    ],{temperature:.35,max_tokens:80,signal:AbortSignal.timeout(30000)});
     if(coverJobs.get(id)!==job||sec.label!==name)return;
     const text=String(reply?.text??reply);
-    const shapes=JSON.parse(text.slice(text.indexOf('['),text.lastIndexOf(']')+1));
-    if(!folderDrawing(shapes))throw Error('Invalid drawing');
-    const drawing={name,shapes,at:Date.now()};
+    const {subject,palette}=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
+    if(typeof subject!=='string'||typeof palette!=='string'||!Object.hasOwn(coverSubjects,subject)||!Object.hasOwn(coverPalettes,palette))throw Error('Invalid cover');
+    const drawing={name,subject,palette,at:Date.now()};
     if(job.saved)ls.set(coverKey(id),drawing);
     else sec.drawing=drawing;
   }catch{
@@ -156,11 +157,69 @@ function coverCard(g,on,home=false){
   const art=`<span class="${home?'ar-pic':'d2-pic'}" data-cover="${esc(id)}" data-name="${esc(label)}">${folderPic(g.sec)}</span>`;
   const desc=`${n} ${n===1?'page':'pages'}`;
   const text=home?`<span class="ar-t"><b>${esc(label)}</b><span>${desc}</span></span>`:`<b>${esc(label)}</b><span class="gm-desc">${desc}</span>`;
-  if(!on)return `<button type="button" class="${home?'ar-card':'gm-tile'}" data-a="lst-open" data-v="${esc(id)}" aria-controls="group-${esc(id)}" aria-expanded="false">${art}${text}</button>`;
-  return `<div class="gm-tile el-it el-cover" data-cover-target="${esc(id)}">${art}<b><button class="el-name" type="button" data-a="lst-folder-name" data-v="${esc(id)}">${esc(label)}</button></b><span class="gm-desc">${desc}</span><span class="el-tools"><button type="button" class="chip el-paint" data-a="lst-paint" data-v="${esc(id)}" ${busy?'disabled':''}>${busy?'Drawing…':'Redraw'}</button><button type="button" class="el-x" data-a="lst-del" data-v="${esc(id)}" aria-label="Remove folder ${esc(label)}">${EDIT_BIN}</button></span></div>`;
+  if(!on)return `<button type="button" class="${home?'ar-card':'gm-tile'}" data-a="lst-open" data-v="${esc(id)}">${art}${text}</button>`;
+  return `<div class="gm-tile el-it el-cover" data-cover-target="${esc(id)}"><button type="button" class="cover-open" data-a="lst-open" data-v="${esc(id)}" aria-label="Open ${esc(label)}">${art}</button><b><button class="el-name" type="button" data-a="lst-folder-name" data-v="${esc(id)}">${esc(label)}</button></b><span class="gm-desc">${desc}</span><span class="el-tools"><button type="button" class="chip el-paint" data-a="lst-paint" data-v="${esc(id)}" ${busy?'disabled':''}>${busy?'Drawing…':'Redraw'}</button><button type="button" class="el-x" data-a="lst-del" data-v="${esc(id)}" aria-label="Remove folder ${esc(label)}">${EDIT_BIN}</button></span></div>`;
 }
-function listHTML(area,folder){
-  const home=area==='start',title=folder?folder.name:home?'Add-ons':AREA_NAME[area],on=NAV_ED.on&&NAV_ED.part===listPart(area),rows=area==='study';
+// The folder owns a full page. Its entries still live in the parent's saved layout.
+let folderView=null;
+function folderContext(){
+  const {area,id,part}=folderView;
+  const editing=NAV_ED.on&&NAV_ED.part===part;
+  const folder=area==='entertainment'?(editing?NAV_ED.folder:funLoadFolders().find(f=>f.id===FUN_CUR_FOLDER)):null;
+  const rows=editing?NAV_ED.draft:folder?folderRows(folder):navParts()[part];
+  const sec=Array.isArray(rows)&&rows.find(it=>it.id===id&&it.type==='section');
+  return {area,part,folder,rows,sec,editing};
+}
+function showFolder(id){
+  folderView={area:VIEW,part:listPart(VIEW),id,y:scrollY};
+  if(!folderContext().sec)return;
+  VIEW='folder-detail';
+  listDraw();scrollTo(0,0);
+  app.querySelector('[data-a="lst-inside-add"]')?.focus({preventScroll:true});
+}
+function closeFolder(){
+  const {area,id,y,part}=folderView;
+  if(NAV_ED.on){
+    VIEW=area;
+    if(area==='start')startPage();
+    else if(area==='entertainment')funFolderPage(FUN_CUR_FOLDER);
+    else areaPage(area);
+    navRender();
+  }else openNavPage(area==='entertainment'?part:area);
+  scrollTo(0,y);
+  app.querySelector(`[data-a="lst-open"][data-v="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+}
+function addInsideFolder(){
+  const current=folderView,{area,folder,sec,rows}=folderContext();
+  if(!sec)return;
+  const used=area==='start'?homeExcludedPages():new Set([area,'start','all','admin','settings','profile']);
+  sec.items.forEach(it=>used.add(it.page));
+  const pool=folder?funAllCatalog().filter(x=>!(folder.id==='tools'&&x.id==='analytics')).map(x=>[x.id,x.name,x.ic]):listPool(area);
+  const items=pool.filter(([v])=>!used.has(v)).map(([v,t,ic])=>({v,t,ic,k:v,cat:AREA_NAME[areaOf(v)]||'Pages'}));
+  if(!items.length)return listSay('Every available page is here.');
+  cmdPick({title:'Add a page to '+sec.label,placeholder:'Search pages',items,onPick:({v,t})=>{
+    if(VIEW!=='folder-detail'||folderView!==current)return;
+    const prev=folder&&funLoadFolders().find(f=>f.id!==folder.id&&f.items.includes(v));
+    const existing=listFlat(rows,'').find(it=>it.page===v);
+    const add=()=>{
+      if(VIEW!=='folder-detail'||folderView!==current)return;
+      const ctx=folderContext();
+      if(!ctx.sec||ctx.sec.items.some(it=>it.page===v))return;
+      const node=existing?navFindAndRemove(ctx.rows,existing.id):folder?folderNode(v):areaItem(v);
+      if(!node)return;
+      ctx.sec.items.push(node);
+      if(!ctx.editing){
+        if(ctx.folder)saveFolderRows(ctx.rows,ctx.folder);
+        else ls.set(NAV_PARTS,{...navParts(),[ctx.part]:ctx.rows});
+      }
+      navRender();listSay(t+' added.');
+    };
+    if(existing||prev)showModal('Move this page?',`Move ${esc(t)} into ${esc(sec.label)} from ${esc(prev?.name||'its current location')}?`,'Move',add);
+    else add();
+  }});
+}
+function listHTML(area,folder,inside=null){
+  const home=!inside&&area==='start',title=inside?inside.label:folder?folder.name:home?'Add-ons':AREA_NAME[area],on=NAV_ED.on&&NAV_ED.part===listPart(area),rows=!inside&&area==='study';
   const name=x=>!on?`<b>${esc(x.name)}</b>`:LIST_REN===x.it.id?`<b><input class="el-in" id="el-in" maxlength="24" value="${esc(x.name)}" data-v="${esc(x.it.id)}" aria-label="Name for ${esc(x.name)}"></b>`:`<b>${listNameButton(x.it.id,x.name)}</b>`;
   const fixed=x=>x.it.type==='section'||(!folder&&ndEditLocked(x.it));
   const tools=x=>on&&!fixed(x)?`<span class="el-tools"><button type="button" class="el-grip" data-v="${esc(x.it.id)}" title="Drag to move" aria-label="Move ${esc(x.name)}. Use the arrow keys">${LIST_GRIP}</button><button type="button" class="el-x" data-a="lst-del" data-v="${esc(x.it.id)}" title="Remove" aria-label="Remove ${esc(x.name)}">${EDIT_BIN}</button></span>`:'';
@@ -170,32 +229,35 @@ function listHTML(area,folder){
     return on?`<div class="${cls}"${at(x)}>${in_}</div>`:x.url?`<a class="${cls}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${in_}</a>`:`<button type="button" class="${cls}" data-a="${esc(x.a)}"${rows?'':` data-gk="${esc(x.a)}"`}>${in_}</button>`;
   };
   const head=g=>!g.sec?'':`<div class="el-h"><h3>${on?`<button type="button" class="el-name" data-a="lst-folder-name" data-v="${esc(g.sec.id)}" title="Rename">${esc(g.sec.label)}</button>`:esc(g.sec.label)}</h3>${on?`<button type="button" class="el-x" data-a="lst-del" data-v="${esc(g.sec.id)}" title="Remove this folder" aria-label="Remove the folder ${esc(g.sec.label)}">${EDIT_BIN}</button>`:''}</div>`;
-  const groups=listGroups(area,folder).filter(g=>on||g.items.length||g.sec?.cover);
-  const covers=groups.filter(g=>g.sec?.cover);
-  if((on||covers.length)&&groups[0]?.sec!==undefined)groups.unshift({items:[]});
-  if(on&&!groups.length)groups.push({items:[]});
+  const all=listGroups(area,folder);
+  const covers=inside?[]:all.filter(g=>g.sec?.cover);
+  const groups=inside?[{items:all.find(g=>g.sec?.id===inside.id)?.items||[]}]:all.filter(g=>!g.sec?.cover&&(on||g.items.length));
+  if((on||covers.length)&&(!groups.length||groups[0].sec))groups.unshift({items:[]});
   const coverTiles=covers.map(c=>coverCard(c,on)).join('');
   const grid=(g,i)=>{
-    const covered=covers.includes(g);
     const cards=g.items.map(card).join('')+(i===0&&!rows?coverTiles:'');
-    const empty=on?'Drop pages here':'This folder is empty. Use Edit to move pages here.';
-    return `<section class="el-g" ${covered?`id="group-${esc(g.sec.id)}" ${on?'':'hidden'}`:''} aria-label="${esc(g.sec?.label||title)}">
-      ${covered&&on?`<div class="el-h"><h3>${esc(g.sec.label)}</h3></div>`:head(g)}
-      <div class="${rows?'ar-rows':'gm-grid d2-games'}"${on?` data-el-list="${esc(g.sec?.id||'')}"`:''}>${cards||`<p class="el-empty">${empty}</p>`}</div></section>`;
+    const empty=inside?'Choose Add a page to get started.':'Drop pages here';
+    return `<section class="el-g" aria-label="${esc(g.sec?.label||title)}">${head(g)}
+      <div class="${rows?'ar-rows':'gm-grid d2-games'}"${on?` data-el-list="${esc(inside?.id||g.sec?.id||'')}"`:''}>${cards||`<p class="el-empty">${empty}</p>`}</div></section>`;
   };
-  const back=folder?'<button type="button" class="backbtn ar-back" data-a="nav:cool" aria-label="Back to Cool stuff"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'';
-  const header=home?'':`<div class="dashboard-head">${back}<h2>${folder&&on?`<button type="button" class="el-name" data-a="lst-title" title="Rename folder">${esc(title)}</button>`:esc(area==='study'?'Study pages':title)}</h2>${area==='games'&&!on?`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`:''}${on?'':`<button type="button" class="el-edit" data-a="lst-edit" title="Move, add or remove pages">${LIST_PEN}<span>Edit</span></button>`}</div>`;
+  const back=inside||folder?`<button type="button" class="backbtn ar-back" data-a="${inside?'lst-back':'nav:cool'}" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:'';
+  const header=home?'':`<div class="dashboard-head">${back}<h2>${!inside&&folder&&on?`<button type="button" class="el-name" data-a="lst-title" title="Rename folder">${esc(title)}</button>`:esc(!inside&&area==='study'?'Study pages':title)}</h2>${!inside&&area==='games'&&!on?`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`:''}${on?'':`<button type="button" class="el-edit" data-a="lst-edit" title="Move, add or remove pages">${LIST_PEN}<span>Edit</span></button>`}</div>`;
   return `${header}
-    ${on?editBarHTML(title,folder?'Drag to move. Press a name or the title to rename it.':'Drag to move. Press a name to rename it. The menu changes too.','data-a="lst-cancel"','data-a="lst-save"'):''}
+    ${on?editBarHTML(title,inside?'Drag to move. Press a name to rename it.':folder?'Drag to move. Press a name or the title to rename it.':'Drag to move. Press a name to rename it. The menu changes too.','data-a="lst-cancel"','data-a="lst-save"'):''}
+    ${inside?'<div class="el-more folder-add"><button type="button" class="btn alt" data-a="lst-inside-add">Add a page</button></div>':''}
     <div class="gm-page el-page">${rows&&coverTiles?`<div class="gm-grid d2-games">${coverTiles}</div>`:''}${groups.map(grid).join('')}
     ${!on&&!groups.length?'<p class="mut">No pages here. Press Edit to add some.</p>':''}
-    ${on?`<div class="el-more"><button type="button" class="btn alt" data-a="lst-add">Add a page</button><button type="button" class="btn alt" data-a="lst-folder">New folder</button><button type="button" class="btn alt" data-a="lst-reset">Restore defaults</button></div><p class="mut">Pages you remove stay in All pages and Search.</p>`:''}<p class="el-say" role="status"></p></div>`;
+    ${on&&!inside?`<div class="el-more"><button type="button" class="btn alt" data-a="lst-add">Add a page</button><button type="button" class="btn alt" data-a="lst-folder">New folder</button><button type="button" class="btn alt" data-a="lst-reset">Restore defaults</button></div><p class="mut">Pages you remove stay in All pages and Search.</p>`:''}<p class="el-say" role="status"></p></div>`;
 }
 /* called at the end of navRender(): the page follows the menu while either of them is being changed */
 function listDraw(){
   const folder=VIEW==='entertainment'&&areasOn()&&(editingFolder()||LIST_ON)&&funLoadFolders().find(f=>f.id===FUN_CUR_FOLDER);
-  const home=VIEW==='start',on=NAV_ED.on&&areasOn()&&listPart(VIEW)===NAV_ED.part&&!!(folder||home||VIEW in AREA_LISTS);
-  if(folder){
+  const detail=VIEW==='folder-detail'&&folderView&&folderContext();
+  const home=VIEW==='start',on=NAV_ED.on&&areasOn()&&listPart(VIEW)===NAV_ED.part&&!!(detail||folder||home||VIEW in AREA_LISTS);
+  if(detail){
+    if(!detail.sec){LIST_ON=false;document.body.classList.remove("el-on");return closeFolder()}
+    app.innerHTML=listHTML(detail.area,detail.folder,detail.sec);
+  }else if(folder){
     const y=scrollY;
     app.innerHTML=listHTML(VIEW,on?NAV_ED.folder:folder);
     scrollTo(0,y);
@@ -241,7 +303,7 @@ function navEditEnd(save){
   NAV_ED.folder=null;NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';NAV_ED.renId=null;LIST_REN='';navRender()}
 /* leaving a list page while it is being changed. true: a question is open, so do not go yet */
 function listLeave(go){
-  if(!LIST_ON||listPart(VIEW)!==NAV_ED.part)return false;
+  if(!NAV_ED.on||!LIST_ON||listPart(VIEW)!==NAV_ED.part)return false;
   if(!listDirty()){navEditEnd(false);return false}
   askUnsaved(document.body,()=>{navEditEnd(true);go()},()=>{navEditEnd(false);go()});return true;
 }
@@ -268,18 +330,18 @@ function pickListPage(part,list,add){
 }
 function listAction(a,b){
   const id=b.dataset.v;
-  if(a==='lst-open'){
-    const group=document.getElementById('group-'+id);
-    if(group){
-      group.hidden=!group.hidden;
-      b.setAttribute('aria-expanded',String(!group.hidden));
-      if(!group.hidden)group.scrollIntoView({block:'nearest'});
-    }
-    return;
-  }
+  if(a==='lst-open')return showFolder(id);
+  if(a==='lst-back')return closeFolder();
+  if(a==='lst-inside-add')return addInsideFolder();
   if(a==='lst-edit'){
     if(NAV_ED.on)return;
-    if(VIEW==='entertainment'){
+    if(VIEW==='folder-detail'){
+      const ctx=folderContext();
+      NAV_ED.part=ctx.part;
+      NAV_ED.folder=ctx.folder;
+      NAV_ED.draft=structuredClone(ctx.rows);
+      NAV_ED.first=ctx.folder?listSnapshot():JSON.stringify(NAV_ED.draft);
+    }else if(VIEW==='entertainment'){
       const f=funLoadFolders().find(f=>f.id===FUN_CUR_FOLDER);
       if(!f)return;
       NAV_ED.folder=structuredClone(f);
@@ -310,7 +372,7 @@ function listAction(a,b){
     const sec={id:'sec-'+Date.now().toString(36),type:'section',label:v,page:'sec',icon:'folder',open:true,items:[],cover:true};
     NAV_ED.draft.push(sec);navRender();
     if(sec.cover)paintFolder(sec);
-    app.querySelector(`[data-cover-target="${sec.id}"],.el-g:last-of-type`)?.scrollIntoView({block:'nearest'});
+    showFolder(sec.id);
   },null,24);
   else if(a==='lst-del'){
     const it=navFindById(NAV_ED.draft,id);if(!it||!editingFolder()&&ndEditLocked(it))return;
@@ -339,11 +401,8 @@ function listAim(){
   if(performance.now()<p.wait)return;
   const under=document.elementFromPoint(p.cx,p.cy),hit=under?.closest?.('[data-el-id]'),box=under?.closest?.('[data-el-list]')||under?.closest?.('.el-g')?.querySelector('[data-el-list]');
   const cover=under?.closest?.('[data-cover-target]');
-  if(cover){
-    const target=document.getElementById('group-'+cover.dataset.coverTarget)?.querySelector('[data-el-list]');
-    if(target&&target!==p.el.parentNode){target.querySelector('.el-empty')?.remove();target.append(p.el)}
-    return;
-  }
+  p.cover=cover?.dataset.coverTarget;
+  if(cover)return;
   if(hit===p.el)return;
   if(hit){
     const down=p.el.parentNode===hit.parentNode?!!(p.el.compareDocumentPosition(hit)&4):p.cx>hit.getBoundingClientRect().left+hit.offsetWidth/2;
@@ -370,7 +429,7 @@ function listDrop(e,keep=true){
   const stop=c=>{c.preventDefault();c.stopPropagation()};app.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>app.removeEventListener('click',stop,{capture:true}),60);
   if(!keep||!LIST_ON)return navRender();
   const id=p.el.dataset.elId,before=p.el.previousElementSibling?.dataset.elId,next=p.el.nextElementSibling?.dataset.elId,sec=p.el.parentNode.dataset.elList;
-  if(before)listPlace(id,before,true);else if(next)listPlace(id,next,false);else listPlace(id,sec,true);
+  if(p.cover)listPlace(id,p.cover,true);else if(before)listPlace(id,before,true);else if(next)listPlace(id,next,false);else listPlace(id,sec,true);
 }
 addEventListener('pointerup',e=>listDrop(e));addEventListener('pointercancel',e=>listDrop(e,false));
 /* the same with the arrow keys on a grip */

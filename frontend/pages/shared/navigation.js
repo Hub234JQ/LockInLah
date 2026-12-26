@@ -29,6 +29,7 @@ function ensureContextualBackBtn(){
   }
 }
 function currentTrailKey(){
+  if(VIEW==='folder-detail'&&folderView)return folderView.area==='entertainment'?folderView.part:folderView.area;
   if(!VIEW||VIEW==='boot'||VIEW==='gate'||VIEW==='mic-remote')return '';
   if(VIEW==='entertainment')return 'fun-folder:'+(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER?FUN_CUR_FOLDER:'entertainment');
   if(VIEW==='arcade'&&typeof ARC!=='undefined'&&ARC?.game){
@@ -156,16 +157,31 @@ window.initMediaAnalytics=(anime=false)=>{
   });
 };
 /* Pages in frontend/js/ that are downloaded only when somebody opens them */
-function lazyPage(file,ver,mount){
+const pageLoads=new Map();
+function lazyPage(file,ver,mount,stub){
   window.scrollTo(0,0);const view=VIEW,run=()=>{if(VIEW===view)window[mount]()};
-  if(typeof window[mount]==='function')return run();
+  if(typeof window[mount]==='function'&&window[mount]!==stub)return run();
   app.innerHTML='<div class="gm-page"><p class="mut" role="status">Opening…</p></div>';
-  const s=document.createElement('script');s.src=`./frontend/js/${file}.js?v=${ver}`;s.onload=run;
-  s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
+  const finish=ok=>{
+    if(VIEW!==view)return;
+    if(ok&&typeof window[mount]==='function'&&window[mount]!==stub)return run();
+    app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';
+    app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount,stub);
+  };
+  const pending=pageLoads.has(file);
+  pageLoads.set(file,finish);
+  if(pending)return;
+  const s=document.createElement('script');s.src=`./frontend/js/${file}.js?v=${ver}`;
+  const settle=ok=>{const latest=pageLoads.get(file);pageLoads.delete(file);latest(ok)};
+  s.onload=()=>settle(true);
+  s.onerror=()=>{s.remove();settle(false)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',6,'dailyReadMount')};
-window.newsPage=()=>{VIEW='news';lazyPage('daily-read',6,'dailyNewsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',7,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',7,'dailyNewsMount')};
+window.langPage=()=>{VIEW='lang';lazyPage('lang-learn',8,'langPage',window.langPage)};
+window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',6,'guitarPage',window.guitarPage)};
+window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',3,'photoBoothPage',window.photoBoothPage)};
 window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};

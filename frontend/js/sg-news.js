@@ -21,32 +21,42 @@
   const kind = t => KINDS.find(k => k[1].test(t))?.[0] || '';
   const plain = html => { const d = new DOMParser().parseFromString(String(html || ''), 'text/html'), once = d.body.textContent || ''; return (/&\w+;|<\w/.test(once) ? new DOMParser().parseFromString(once, 'text/html').body.textContent : once).replace(/\s+/g, ' ').trim(); };
   const safe = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(?:^|\.)(?:channelnewsasia|straitstimes)\.com$/.test(x.hostname) ? x.href : ''; } catch { return ''; } };
-  const item = (title, url, about, when, from) => { const t = plain(title).slice(0, 220), at = +new Date(when); return t && safe(url) && at ? { t, u: safe(url), s: plain(about).slice(0, 260), at: Math.min(at, Date.now()), from, k: kind(t) } : null; };
+  const photo = u => {
+    if (!u) return '';
+    try {
+      const x = new URL(u);
+      if (x.protocol !== 'https:' || x.username || x.password || x.port) return '';
+      return x.hostname === 'dam.mediacorp.sg' || safe(u) ? x.href : '';
+    } catch { return ''; }
+  };
+  const item = (title, url, about, when, from, image) => { const t = plain(title).slice(0, 220), at = +new Date(when); return t && safe(url) && at ? { t, u: safe(url), s: plain(about).slice(0, 260), at: Math.min(at, Date.now()), from, image: photo(image), k: kind(t) } : null; };
 
   async function cna() {
     const r = await fetch(CNA, { credentials: 'omit', signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error('CNA ' + r.status);
     const x = new DOMParser().parseFromString(await r.text(), 'text/xml'), get = (n, k) => n.getElementsByTagName(k)[0]?.textContent || '';
-    return [...x.getElementsByTagName('item')].map(n => item(get(n, 'title'), get(n, 'link').trim(), get(n, 'description'), get(n, 'pubDate'), 'CNA'));
+    return [...x.getElementsByTagName('item')].map(n => item(get(n, 'title'), get(n, 'link').trim(), get(n, 'description'), get(n, 'pubDate'), 'CNA',
+      ['media:thumbnail', 'media:content', 'enclosure'].map(tag => n.getElementsByTagName(tag)[0]?.getAttribute('url')).find(photo)));
   }
   async function st() {
     const r = await fetch(ST, { credentials: 'omit', signal: AbortSignal.timeout(12000) }), j = await r.json(); if (j.status !== 'ok') throw Error('ST');
-    return (j.items || []).map(n => item(n.title, n.link, n.description, String(n.pubDate).replace(' ', 'T') + 'Z', 'The Straits Times'));
+    return (j.items || []).map(n => item(n.title, n.link, n.description, String(n.pubDate).replace(' ', 'T') + 'Z', 'The Straits Times', n.thumbnail || n.enclosure?.link));
   }
   function store() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.l)) return o; } catch {} return { at: 0, l: [] }; }
-  const saved = () => store().l.filter(x => x && x.t && safe(x.u)).map(x => ({ ...x, k: kind(x.t) }));
+  const saved = () => store().l.filter(x => x && x.t && safe(x.u)).map(x => ({ ...x, image: photo(x.image), k: kind(x.t) }));
   let busy = null;
   function get(force) {
-    const o = store(); if (!force && o.l.length && Date.now() - o.at < FRESH) return Promise.resolve(saved());
+    const o = store(); if (!force && o.version === 2 && o.l.length && Date.now() - o.at < FRESH) return Promise.resolve(saved());
     return busy ||= (async () => {
       const got = (await Promise.allSettled([cna(), st()])).flatMap(r => r.status === 'fulfilled' ? r.value.filter(Boolean) : []);
       if (!got.length) { if (o.l.length) return saved(); throw Error('No news'); }
       /* keep the last week, so yesterday's news is still there */
-      const seen = new Set(), l = [...got, ...o.l].filter(x => { const k = x.t.toLowerCase().slice(0, 60); if (seen.has(k) || seen.has(x.u) || Date.now() - x.at > KEEP) return false; seen.add(k); seen.add(x.u); return true; }).sort((a, b) => b.at - a.at).slice(0, 160);
-      try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), l })); } catch {}
+      const seen = new Set(), l = [...got, ...saved()].filter(x => { const k = x.t.toLowerCase().slice(0, 60); if (seen.has(k) || seen.has(x.u) || Date.now() - x.at > KEEP) return false; seen.add(k); seen.add(x.u); return true; }).sort((a, b) => b.at - a.at).slice(0, 160);
+      try { localStorage.setItem(KEY, JSON.stringify({ version: 2, at: Date.now(), l })); } catch {}
       return l;
     })().finally(() => { busy = null; });
   }
-  const day = at => new Date(at).toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
+  const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore' });
+  const day = at => calendar.format(at);
   const bad = l => l.filter(x => x.k), today = l => l.filter(x => day(x.at) === day(Date.now()));
   /* "any bad news today", "what happened in Singapore" */
   const asks = q => { const t = ' ' + String(q).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim() + ' '; return t.length < 90 && !/ (?:fake news|news article|write|essay|classif\w*|dataset|headline model) /.test(t) && (/ (?:singapore|sg|local|todays|latest|bad) news /.test(t) || / news (?:today|now|in singapore|in sg) /.test(t) || /^ (?:any |the |show |show me |tell me |read |read me |whats |what is |give me |open )*(?:the )?news(?: please)? $/.test(t) || / (?:what|anything) (?:bad )?(?:happened|happen|is happening|happening)(?: bad)?(?: today)? in (?:singapore|sg)(?: today)? /.test(t)); };

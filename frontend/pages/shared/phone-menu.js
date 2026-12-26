@@ -72,6 +72,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(button.dataset.navEd){
     const act=button.dataset.navEd;
     if(act==='start'){
+      if(VIEW==='folder-detail'&&!NAV_ED.on){listAction('lst-edit',button);return}
       if(NAV_ED.folder){app.querySelector('.edit-bar')?.focus();return}
       if(!NAV_ED.on){NAV_ED.on=true;NAV_ED.draft=navEditStart();NAV_ED.addMode='';navRender()}
       document.querySelector('#nav-edit-top .edit-bar,.ne-foot')?.focus({preventScroll:true});return;

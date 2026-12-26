@@ -132,9 +132,9 @@ function drawHomeAddons(){
   const section=app.querySelector('.ar-addons');
   if(!section)return;
   if(NAV_ED.on&&NAV_ED.part==='home'){section.innerHTML=listHTML('start');return}
-  const groups=listGroups('start').filter(g=>g.items.length||g.sec?.cover);
-  const covers=groups.filter(g=>g.sec?.cover);
-  if(covers.length&&groups[0]?.sec)groups.unshift({items:[]});
+  const all=listGroups('start'),groups=all.filter(g=>g.items.length&&!g.sec?.cover);
+  const covers=all.filter(g=>g.sec?.cover);
+  if(covers.length&&(!groups.length||groups[0].sec))groups.unshift({items:[]});
   const extraCard=x=>{
     const inner=`<span class="ar-pic">${homeCardPic(x)}</span><span class="ar-t"><b>${esc(x.name)}</b>${x.desc?`<span>${esc(x.desc)}</span>`:''}</span>`;
     return x.url?`<a class="ar-card" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<button type="button" class="ar-card" data-a="${esc(x.a)}">${inner}</button>`;
@@ -142,7 +142,7 @@ function drawHomeAddons(){
   section.innerHTML=`<div class="ar-addon-head"><h3>Add-ons</h3>
     <button type="button" class="el-edit" data-a="lst-edit" aria-label="Edit Add-ons">${LIST_PEN}<span>Edit</span></button>
     <button type="button" class="chip ar-add">+ Add page</button></div>
-    ${groups.map((g,i)=>`<div ${g.sec?.cover?`id="group-${esc(g.sec.id)}" hidden`:''}>${g.sec?`<h4>${esc(g.sec.label)}</h4>`:''}<div class="ar-pick four ar-links">${g.items.map(extraCard).join('')}${i===0?covers.map(c=>coverCard(c,false,true)).join(''):''}${g.sec&&!g.items.length?'<p class="el-empty">This folder is empty. Use Edit to move pages here.</p>':''}</div></div>`).join('')}
+    ${groups.map((g,i)=>`<div>${g.sec?`<h4>${esc(g.sec.label)}</h4>`:''}<div class="ar-pick four ar-links">${g.items.map(extraCard).join('')}${i===0?covers.map(c=>coverCard(c,false,true)).join(''):''}</div></div>`).join('')}
     <div class="el-say ar-feedback" role="status"></div>`;
   section.querySelector('.ar-add').onclick=()=>{
     if(NAV_ED.on)return listSay('Finish editing the sidebar first.');
