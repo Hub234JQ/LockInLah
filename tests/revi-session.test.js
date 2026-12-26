@@ -298,3 +298,48 @@ test('voice style is always visible and remembers the selection across chat mode
     }
   }
 });
+
+test('Revi modes and voice visuals have independent choices',()=>{
+  const src=read('frontend/js/revi-files.js');
+  const ctx={root:{reviAnime:{}},openMenu:(_,items)=>items};
+  runInNewContext(src.slice(src.indexOf('function openModeMenu'),src.indexOf('const FOLDER_EDIT_VERB')),ctx);
+  for(const current of ['ask','voice','chat']){
+    let selected;
+    const menu=ctx.openModeMenu(null,current,{onSelect:id=>selected=id});
+    assert.deepEqual(Array.from(menu,it=>it.label),['Web Search','Voice','Quick chat']);
+    assert.deepEqual(Array.from(menu.filter(it=>it.checked),it=>it.id),[current]);
+    menu[1].run();
+    assert.equal(selected,'voice');
+  }
+  let visual;
+  const views=ctx.openVisualMenu(null,'classic',id=>visual=id);
+  assert.deepEqual(Array.from(views,it=>it.label),['Crystal','Cinematic','Anime']);
+  assert.ok(views[0].checked);
+  views[2].run();
+  assert.equal(visual,'anime');
+});
+
+test('speaker choices persist by style and private replies use installed voices',()=>{
+  const src=read('frontend/js/noema.js');
+  const voices=['A','B','C'].map((name,i)=>({name,lang:'ja-JP',localService:i!==2}));
+  const ctx={CFG:{narration:'ja'},S:{},canTalk:true,synth:{getVoices:()=>voices}};
+  runInNewContext(src.slice(src.indexOf('const japanese ='),src.indexOf('const spoken ='))+
+    'this.choose=name=>CFG[voiceKey()]=name;',ctx);
+  ctx.choose('A');
+  ctx.CFG.sessionStyle='host';
+  assert.equal(ctx.pickVoice().name,'B');
+  ctx.choose('C');
+  ctx.CFG.sessionStyle='anime';
+  assert.equal(ctx.pickVoice().name,'A');
+  ctx.CFG.sessionStyle='host';
+  assert.equal(ctx.pickVoice().name,'C');
+  ctx.S.session={catalogue:true};
+  assert.ok(ctx.pickVoice().localService);
+});
+
+test('unfinished speech tags are hidden, ordinary brackets are preserved',()=>{
+  const src=read('frontend/js/noema.js'),ctx={};
+  runInNewContext(src.slice(src.indexOf('function splitReply('),src.indexOf('async function localJapanese')),ctx);
+  for(const suffix of [' [',' [J',' [JA',' [JA]'])assert.equal(ctx.splitReply('Done.'+suffix,true).text,'Done.');
+  assert.equal(ctx.splitReply('See [1].',true).text,'See [1].');
+});

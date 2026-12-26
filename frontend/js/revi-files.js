@@ -538,15 +538,18 @@
 
   function openModeMenu(anchor, current, o = {}) {
     const items = [
-      { id: 'ask', label: 'Ask', desc: 'Answers with web sources & follow-ups', checked: current === 'ask', run: () => o.onSelect?.('ask') },
-      { id: 'cinematic', label: 'Cinematic', desc: 'Full-screen voice & visual orb', checked: current === 'cinematic', run: () => o.onSelect?.('cinematic') }
-    ];
-    if (root.reviAnime) items.push({ id: 'anime', label: 'Anime', desc: 'Full-screen voice anime companion', checked: current === 'anime', run: () => o.onSelect?.('anime') });
-    items.push({ id: 'chat', label: 'Quick chat', desc: 'Floating chat beside your work', checked: current === 'chat', run: () => o.onSelect?.('chat') });
-    if (o.includeClassic || current === 'classic') {
-      items.push({ sep: true }, { id: 'classic', label: 'Crystal (Classic)', desc: 'Folded-paper voice view', checked: current === 'classic', run: () => o.onSelect?.('classic') });
-    }
-    return openMenu(anchor, items, { place: 'below', align: o.align || 'right', label: 'Switch Revi AI mode' });
+      ['ask', 'Web Search', 'Answers with sources and follow-ups'],
+      ['voice', 'Voice', 'Talk with Revi in full screen'],
+      ['chat', 'Quick chat', 'Floating chat beside your work']
+    ].map(([id,label,desc]) => ({id,label,desc,checked:current===id,run:()=>o.onSelect?.(id)}));
+    return openMenu(anchor, items, { place: 'below', align: o.align || 'right', label: 'Switch Revi mode' });
+  }
+
+  function openVisualMenu(anchor, current, select) {
+    const choices = [['classic','Crystal'], ['cinematic','Cinematic']];
+    if (root.reviAnime) choices.push(['anime','Anime']);
+    return openMenu(anchor, choices.map(([id,label])=>({id,label,checked:current===id,run:()=>select(id)})),
+      {place:'below',align:'right',label:'Voice visuals'});
   }
 
   const FOLDER_EDIT_VERB = /\b(?:edit|change|replace|swap|update|modify|rename|fix|correct|repair|proofread|rewrite|reword|rephrase|shorten|lengthen|expand|simplify|translate|convert|turn|add|insert|append|remove|delete|crop|resize|rotate|compress|blur|watermark|sort|format|polish|clean\s+up)\b/i;
@@ -651,6 +654,6 @@
       return [el('pre', '', (k === 'ipynb' ? d.blocks().map(b => b.text).join('\n\n') : d.text()).slice(0, 200000))];
     }
   }
-  const api = { wants, turn, take: (scope, files) => take(scope, files, state(scope)), about, textOf, draw, forget, now: scope => { const st = active(scope); return st?.cur ? { name: st.name } : null; }, leave: scope => save(scope, null), show: id => cardText(id)?.q || '', view, state, tools: t => { tools = Promise.resolve(t); }, tidyUp, pickFolder, linkFolder, getFolder, unlinkFolder, folderContext, takeFromFolder, openFolderDialog, matchFolderFile, pasteClipboard, copyText, openAttachMenu, openModeMenu, closeMenu };
+  const api = { wants, turn, take: (scope, files) => take(scope, files, state(scope)), about, textOf, draw, forget, now: scope => { const st = active(scope); return st?.cur ? { name: st.name } : null; }, leave: scope => save(scope, null), show: id => cardText(id)?.q || '', view, state, tools: t => { tools = Promise.resolve(t); }, tidyUp, pickFolder, linkFolder, getFolder, unlinkFolder, folderContext, takeFromFolder, openFolderDialog, matchFolderFile, pasteClipboard, copyText, openAttachMenu, openModeMenu, openVisualMenu, closeMenu };
   root.reviFiles = api; if (typeof module !== 'undefined') module.exports = api; if (typeof document !== 'undefined') setTimeout(tidyUp, 20000);
 })(typeof window !== 'undefined' ? window : globalThis);
