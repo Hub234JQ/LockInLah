@@ -537,7 +537,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=2';
+      s.src = './frontend/js/revi-vrm.js?v=3';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -2526,7 +2526,7 @@ body.noe-on #lil-global-top{display:none!important}
         <option value="classic"${curAvatar === 'classic' ? ' selected' : ''}>Crystal</option>
       </select></div>
       ${curAvatar === 'anime' ? `<div class="noe-p-field"><label for="noe-p-cast">Anime 2D character</label><select id="noe-p-cast">${cast.map(([id, name]) => `<option value="${id}"${cur.animeCast === id ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></div>` : ''}
-      ${curAvatar === 'vrm' ? `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm file</button><small class="noe-note">${esc(window.reviVrm?.avatarName() || 'No .vrm loaded yet')}</small></div><p class="noe-note">Make a free custom 3D .vrm avatar with VRoid Studio (vroid.com) and load it locally on this device.</p>` : ''}
+      ${curAvatar === 'vrm' ? `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm file</button><small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Choose a .vrm file')}</small></div><p class="noe-note">Make a free custom 3D .vrm avatar with VRoid Studio (vroid.com) and load it locally on this device.</p>` : ''}
       <div class="noe-opt" style="border-bottom:0;padding-bottom:0"><span>Clean spoken replies<small>Skips emojis, markdown and *stage actions* when speaking</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${cur.noStageWords !== false}" aria-label="Clean spoken replies" data-noe="persona-clean"><i></i></button></div>
     </div>`;
   }
@@ -2550,7 +2550,7 @@ body.noe-on #lil-global-top{display:none!important}
         + `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it. Rankings and previews still go online.</p>`
         + '<h4>On the page</h4>'
         + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
-        + (CFG.display === 'vrm' ? `<div class="noe-opt"><span>3D VRM avatar<small>${esc(window.reviVrm?.avatarName() || 'Stored locally in this browser')}</small></span><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm</button></div>` : '')
+        + (CFG.display === 'vrm' ? `<div class="noe-opt"><span>3D VRM avatar<small data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Choose a .vrm file')}</small></span><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm</button></div>` : '')
         + sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it'));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }

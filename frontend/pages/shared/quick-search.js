@@ -67,30 +67,71 @@ function cmdCatalog(){
   }
   return list.filter(x=>!x.v||typeof window.canAccessView!=='function'||window.canAccessView(x.v)).map(x=>x.go?x:{...x,go:()=>openNavPage(x.v)});
 }
-// Build once per search from the same saved rows as the cards. Old Fun
-// categories can still contain pages that the user moved or removed.
-function cmdLocations(){
-  const places=new Map(),folders=new Map(funLoadFolders().map(f=>['fun-folder:'+f.id,f]));
-  const canonical=id=>({ksing:'karaoke',rhythm:'karaoke',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles'}[id]||id);
-  function visit(rows,label,skip,inside=false){
+// All pages and Quick Search share the visible navigation, including saved row order.
+const pageLocationId=id=>({ksing:'karaoke',rhythm:'karaoke',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles'}[id]||id);
+function savedPageGroups(){
+  const groups=[],placed=new Set(),folders=new Map(funLoadFolders().map(f=>['fun-folder:'+f.id,f]));
+  const parts=homeParts(),areas=new Set(parts.order.filter(a=>!parts.off.includes(a)));
+  function group(label){
+    const g={label,rows:[]};
+    groups.push(g);
+    return g;
+  }
+  function visit(rows,g,skip,inside=false){
     for(const row of rows){
-      const id=canonical(row.page);
-      if(row.type==='section'){
-        visit(row.items||[],row.page==='overview'?label:row.label||label,skip,inside);
-        if(row.page!=='overview')continue;
+      const id=pageLocationId(row.page);
+      if(row.type==='section'&&id!=='overview'){
+        visit(row.items||[],group(row.label||g.label),skip,inside);
+        continue;
       }
-      if(!id||row.url||skip.has(id))continue;
-      if(!places.has(id))places.set(id,new Set());
-      places.get(id).add(label);
-      const folder=folders.get(id);
-      if(folder&&!inside)visit(folderRows(folder),folder.name,new Set(),true);
+      if(id&&!row.url&&!skip.has(id)){
+        g.rows.push({...row,page:id});
+        placed.add(id);
+        if(parts.order.includes(id))areas.add(id);
+        const folder=folders.get(id);
+        if(folder&&!inside)visit(folderRows(folder),group(row.label||folder.name),new Set(),true);
+      }
+      if(row.type==='section')visit(row.items||[],g,skip,inside);
     }
   }
-  for(const area of areaList())visit(areaNav(false,false,area),AREA_NAME[area],new Set([area]));
-  visit(areaNav(false,false,''),'Add-ons',homeExcludedPages());
+  const links=[];
+  for(const [key,,,enabled] of fabItems()){
+    if(!enabled)continue;
+    const id=key.startsWith('page:')?key.slice(5):({note:'note',timetable:'timetable',karaoke:'karaoke',music:'music',obsidian:'files',games:'games'})[key];
+    if(parts.order.includes(id))areas.add(id);
+    if(id)links.push(pageLocationId(id));
+  }
+  const home=group('Home');
+  visit(areaNav(false,false,''),home,homeExcludedPages());
+  // A hidden Home tile can still have a link from another visible part.
+  for(const area of areas)visit(areaNav(false,false,area),group(AREA_NAME[area]),new Set([area]));
+  const fallback=(g,id)=>{
+    if(placed.has(id))return;
+    g.rows.push({page:id});placed.add(id);
+  };
+  // Persistent sidebar controls and links inside Profile remain reachable.
+  for(const id of ['profile','settings','help','admin'])fallback(home,id);
+  const profile=group('Profile');
+  for(const id of ['friends','leaderboard'])fallback(profile,id);
+  const shortcuts=group('Shortcuts');
+  for(const id of links){
+    if(!placed.has(id))visit([{page:id}],shortcuts,new Set());
+  }
+  // Fog Mirror is also a tab inside Anime Cam.
+  if(!placed.has('fog'))for(const g of groups){
+    if(g.rows.some(row=>row.page==='jutsu'))g.rows.push({page:'fog'});
+  }
+  return groups.filter(g=>g.rows.length);
+}
+function cmdLocations(){
+  const places=new Map();
+  for(const {label,rows} of savedPageGroups())for(const {page} of rows){
+    if(!places.has(page))places.set(page,new Set());
+    places.get(page).add(label);
+  }
   return item=>{
-    const id=canonical(item.v||ALL_CMD_ID[item.t]);
-    if(!id||['start','all','cool','games','ent','study','music','settings','admin'].includes(id))return item;
+    const id=pageLocationId(item.v||ALL_CMD_ID[item.t]);
+    if(!id||['start','all','cool','games','ent','study'].includes(id))return item;
     const cat=places.has(id)?[...places.get(id)].join(' · '):'Not in a folder';
     return {...item,cat,k:[item.k,item.cat].filter(Boolean).join(' ')};
   };

@@ -183,12 +183,23 @@
     document.head.append(s);
   }
 
+  function avatarLabel() {
+    const name = ST.record?.name || ST.avatarName;
+    if (!name) return 'Choose a .vrm file';
+    if (ST.previewURL) return name + ' · Still preview';
+    return ST.vrm && ST.avatarName === name ? name + ' · 3D' : name;
+  }
+  function syncAvatarLabel() {
+    ST.host?.querySelectorAll('[data-vrm-label]').forEach(el => { el.textContent = avatarLabel(); });
+  }
   function showOverlay(title, text, showPick = true) {
+    syncAvatarLabel();
     if (!ST.overlay) return;
     ST.overlay.hidden = false;
     ST.overlay.innerHTML = `<div class="noe-vrm-card"><b>${esc(title)}</b><p>${esc(text)}</p>${showPick ? '<button type="button" data-vrm="pick">Choose .vrm file</button>' : ''}</div>`;
   }
   function hideOverlay() {
+    syncAvatarLabel();
     if (ST.overlay) ST.overlay.hidden = true;
   }
   function updateToolbar() {
@@ -630,7 +641,8 @@
     hush: () => { ST.speech = null; ST.audioLevel = 0; ST.wordBump = 0; },
     place: (_, opts = {}) => { if (typeof opts.talk === 'number') ST.audioLevel = opts.talk; },
     hasAvatar: () => !!ST.vrm,
-    avatarName: () => ST.avatarName || ''
+    avatarLabel,
+    avatarName: () => ST.record?.name || ST.avatarName || ''
   };
   root.reviVrm = api;
   if (typeof module !== 'undefined') module.exports = api;

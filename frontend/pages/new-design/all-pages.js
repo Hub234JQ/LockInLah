@@ -35,11 +35,27 @@ function allPageAllowed(id){
   if(id==='music')return true;
   return fabPageAvailable(id)&&window.canAccessView?.(id)!==false;
 }
-function allSection(x){
-  const a=areaOf(x.id);
-  if(a)return a;
-  if(x.id==='sudoku'||x.id==='mines'||x.id==='blocks'||x.cat==='Game')return 'games';
-  return 'you';
+function allPageGroups(pages){
+  const byLocation=new Map(),placed=new Set(),groups=[];
+  for(const x of pages.values()){
+    const id=pageLocationId(x.id);
+    if(!byLocation.has(id))byLocation.set(id,[]);
+    byLocation.get(id).push(x);
+  }
+  for(const {label,rows} of savedPageGroups()){
+    const items=new Map();
+    for(const row of rows)for(const x of byLocation.get(row.page)||[]){
+      if(items.has(x.id))continue;
+      const own=pageLocationId(x.id)===x.id||x.id==='ksing';
+      const title=own&&row.label?ndEditShown(row):areaLabel(x);
+      items.set(x.id,{...x,title,k:[x.k,x.name,label].filter(Boolean).join(' ')});
+      placed.add(x.id);
+    }
+    if(items.size)groups.push({label,items:[...items.values()]});
+  }
+  const loose=[...pages.values()].filter(x=>!placed.has(x.id));
+  if(loose.length)groups.push({label:'Not in a folder',items:loose});
+  return groups;
 }
 function allPages(){
   const m=new Map(),kw=new Map();
@@ -76,7 +92,7 @@ const seenAgo=t=>{
 };
 const AREA_IC={home:'home',note:'note',overview:'overview',timetable:'timetable',tracker:'tracker',noema:'noema','anime-list':'anime-list'};
 const areaIcon=x=>AREA_IC[x.id]?`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ND_NAV_ICON[AREA_IC[x.id]]}</svg>`:ic(x.ic);
-const areaLabel=x=>x.id==='note'?'Notes':x.name;
+const areaLabel=x=>x.title||(x.id==='note'?'Notes':x.name);
 const areaRows=l=>`<div class="ar-rows">${l.map(x=>`<button type="button" class="ar-row"${x.a?` data-a="${esc(x.a)}"`:''}${!x.a&&x.go?` data-all-cmd="${esc(x.id)}"`:''} data-find="${esc([areaLabel(x),x.desc,AREA_SAY[x.id]||'',ALL_WORDS[x.id]||'',x.k||''].join(' ').toLowerCase())}"><span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><span><b>${esc(areaLabel(x))}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
 /* other words a student may type */
 const ALL_WORDS={overview:'dashboard next deadline',home:'questions practice revise test exam daily','daily-quiz':'daily quiz 5 min streak practice revise',proj:'module subject new import',tracker:'tasks steps',timetable:'calendar schedule class exam date',note:'reminder to do',files:'obsidian pdf markdown slides',noema:'ai chat voice',lang:'japanese korean spanish words',read:'bible news',mrt:'bus train map route','anime-play':'guess',chess:'board',tcg:'pokemon cards battle',puzzles:'sudoku mines blocks tetris',jutsu:'camera filter face fog',fog:'fog mirror steam glass camera',booth:'camera picture photo',ksing:'karaoke song sing rhythm music',rhythm:'beat tapper music rhythm',guitar:'chords tuner',piano:'keyboard song record',learn:'daily fact random general knowledge','anime-list':'anime manga tracker',courts:'badminton activesg sport hall book court',settings:'theme colour dark ai backup',friends:'chat',help:'guide feedback new',admin:'admin dashboard users permissions feedback','ice-breaker':'group questions party friends class',story:'make comic manga write novel character lm studio book'};
@@ -84,8 +100,7 @@ function allPage(){
   const pages=allPages(),seen=Object.entries(seenRead()).filter(([p,v])=>pages.has(p)&&!SEEN_SKIP.has(p)&&Array.isArray(v)),now=Date.now(),
     top=[...seen].sort((a,b)=>seenScore(b[1],now)-seenScore(a[1],now)).slice(0,5).map(([p])=>pages.get(p)),
     last=[...seen].sort((a,b)=>b[1][1]-a[1][1]),shown=last.slice(0,SEEN_ALL?20:4);
-  const groups={you:[]};for(const a of areaList())groups[a]=[];
-  for(const x of pages.values()){const s=allSection(x);(groups[s]||groups.you).push(x)}
+  const groups=allPageGroups(pages);
   app.innerHTML=`<div class="dashboard-head"><h2>All pages</h2></div>
     <label class="ap-find"><span aria-hidden="true">${ic('search')}</span><input id="ap-q" type="search" placeholder="Search pages" aria-label="Search pages" autocomplete="off" enterkeyhint="go" value="${esc(SEEN_Q)}"></label>
     <div id="ap-you" class="ap-you${top.length>2?'':' one'}">
@@ -94,14 +109,13 @@ function allPage(){
         <div class="ap-last">${shown.map(([p,v])=>{const x=pages.get(p);return `<button type="button" data-a="${x.a}"><span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><b>${esc(areaLabel(x))}</b><small>${seenAgo(v[1])}</small></button>`}).join('')}</div>
         ${last.length>4?`<button type="button" class="ap-link" id="ap-more" aria-expanded="${SEEN_ALL}">${SEEN_ALL?'Show less':'Show more'}</button>`:''}</section>`:''}
     </div>
-    ${areaList().map(a=>groups[a].length?`<section class="ar-all" aria-labelledby="ar-all-${a}"><h3 id="ar-all-${a}">${AREA_NAME[a]}</h3>${areaRows(groups[a])}</section>`:'').join('')}
-    ${groups.you.length?`<section class="ar-all" aria-labelledby="ar-all-you"><h3 id="ar-all-you">You and the site</h3>${areaRows(groups.you)}</section>`:''}
+    ${groups.map(({label,items},i)=>`<section class="ar-all" aria-labelledby="ar-all-${i}"><h3 id="ar-all-${i}">${esc(label)}</h3>${areaRows(items)}</section>`).join('')}
     <div id="ap-none" hidden><p></p><button type="button" class="btn alt" id="ap-wide">Search everything</button></div>`;
   const q=document.getElementById('ap-q'),none=document.getElementById('ap-none');
   const filter=()=>{
     SEEN_Q=q.value;const words=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let n=0;
     document.getElementById('ap-you').hidden=!!words.length;
-    app.querySelectorAll('.ar-all').forEach(s=>{let k=0;s.querySelectorAll('.ar-row').forEach(r=>{const on=words.every(w=>r.dataset.find.includes(w));r.hidden=!on;k+=on});s.hidden=!k;n+=k});
+    app.querySelectorAll('.ar-all').forEach(s=>{const heading=s.querySelector('h3').textContent.toLowerCase();let k=0;s.querySelectorAll('.ar-row').forEach(r=>{const on=words.every(w=>r.dataset.find.includes(w)||heading.includes(w));r.hidden=!on;k+=on});s.hidden=!k;n+=k});
     none.hidden=!!n;if(!n)none.firstElementChild.textContent=`No page called “${q.value.trim()}”.`;
   };
   q.oninput=filter;if(SEEN_Q)filter();

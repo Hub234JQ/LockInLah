@@ -107,7 +107,7 @@ test('Open a saved folder on its own page and add directly to it',()=>{
 test('Search uses current locations, handles multiple placements and ignores removed legacy memberships',()=>{
   const c=fixture('music');
   const rows={games:[],cool:[{page:'story'},{page:'fun-folder:music'}],'':[{page:'analytics'}]};
-  Object.assign(c,{AREA_NAME:{games:'Games',cool:'Cool stuff'},areaList:()=>['games','cool'],areaNav:(p,f,a)=>rows[a],
+  Object.assign(c,{AREA_NAME:{games:'Games',cool:'Cool stuff'},homeParts:()=>({order:['games','cool'],off:[]}),fabItems:()=>[],areaNav:(p,f,a)=>rows[a],
     homeExcludedPages:()=>new Set(['start']),ALL_CMD_ID:{Chess:'chess','K Sing':'ksing'},fabPageAvailable:()=>true,
     entOn:()=>false,canMediaAdmin:()=>false,ISADMIN:false});
   runInNewContext(chunk(source('shared/quick-search'),'function cmdCatalog','function cmdClose'),c);
@@ -144,4 +144,22 @@ test('New cover subjects can use a local model symbol or clarification without c
   await c.paintFolder(sec);
   assert.doesNotMatch(c.folderPic(sec),/<script>/);
   assert.match(c.folderPic(sec),/🐈/);
+});
+
+test('All pages follows visible Home links, folder order and shortcuts after moves',()=>{
+  const c=fixture('music');
+  const rows={'':[{page:'news'},{page:'analytics'}],cool:[{page:'story',label:'Comics'},{page:'fun-folder:music'}],games:[{page:'chess'}]};
+  const parts={order:['games','cool'],off:['games']};
+  Object.assign(c,{AREA_NAME:{games:'Games',cool:'Cool stuff'},homeParts:()=>parts,areaNav:(p,f,a)=>rows[a],
+    fabItems:()=>[['page:lang','','',true]],homeExcludedPages:()=>new Set(['start']),areaLabel:x=>x.name,ndEditShown:r=>r.label});
+  runInNewContext(chunk(source('shared/quick-search'),'const pageLocationId','function cmdClose')+
+    chunk(source('new-design/all-pages'),'function allPageGroups','function allPages()'),c);
+  const pages=new Map(['analytics','story','news','chess','piano','lang','read'].map(id=>[id,{id,name:id}]));
+  const groups=()=>Object.fromEntries(c.allPageGroups(pages).map(g=>[g.label,Array.from(g.items,x=>x.title||x.name)]));
+  assert.deepEqual(groups(),{Home:['news','analytics'],'Cool stuff':['Comics'],Music:['piano'],Shortcuts:['lang'],'Not in a folder':['chess','read']});
+  assert.equal(c.cmdLocations()({v:'news'}).cat,'Home');
+  rows['']=[{type:'section',label:'Books',items:[{page:'read'}]}];
+  rows.cool=[];
+  parts.off=[];
+  assert.deepEqual(groups(),{Books:['read'],Games:['chess'],Shortcuts:['lang'],'Not in a folder':['analytics','story','news','piano']});
 });
