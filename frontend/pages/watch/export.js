@@ -112,37 +112,49 @@ async function downloadCompilation(run){
     return sec<60?' · under a minute left':` · about ${Math.round(sec/60)} min left`;
   };
   const show=f=>message(step+` (${Math.round(f*100)}%)`+left(f));
-  const timeout=setTimeout(()=>controller.abort(new Error('The video encoder took too long to load.')),90000);
+  const clips=run.rounds.map(({file,clipStart,clipLength})=>({file,clipStart,clipLength}));
+  let began=0,timer=0;
+  /* one encoder at a time; it must start within 90 seconds, and the fast one must keep sending news */
+  const work=(file,data,options)=>new Promise((resolve,reject)=>{
+    const late=(ms,text)=>{clearTimeout(timer);timer=ms?setTimeout(()=>reject(new Error(text)),ms):0};
+    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+    worker?.terminate();worker=new Worker(file,options);late(90000,'The video encoder took too long to load.');
+    worker.onerror=()=>reject(new Error('The video encoder could not start.'));
+    worker.onmessage=({data})=>{
+      late(options?30000:0,'The fast encoder stopped.');
+      if(data.type==='ready'){started=Date.now();began||=started;message('Preparing clips…')}
+      else if(data.type==='fallback'){operation='Encoding';message(data.reason==='trim'?'Encoding to preserve the selected clip lengths…':`Mixed video formats. Encoding at ${data.width} × ${data.height}…`)}
+      else if(data.type==='audio'){operation='Matching audio for';message('Keeping the original video and matching audio…')}
+      else if(data.type==='progress'){step=`${operation} clip ${data.index} of ${data.count}`;show(data.value)}
+      else if(data.type==='sound')step=`Adding the sound of clip ${data.index} of ${data.count}`,message(step+'…');
+      else if(data.type==='fraction')show(data.value);
+      else if(data.type==='combine')message('Joining clips into one MP4…');
+      else if(data.type==='complete')resolve(data);
+      else if(data.type==='error')reject(new Error(data.message));
+    };
+    worker.postMessage(data);
+  });
   try{
-    worker=new Worker('./frontend/js/compilation-export-worker.js?v=6');
-    const {bytes,width,height,sourceBytes}=await new Promise((resolve,reject)=>{
-      signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
-      worker.onerror=()=>reject(new Error('The video encoder could not start.'));
-      worker.onmessage=({data})=>{
-        if(data.type==='ready'){clearTimeout(timeout);started=Date.now();message('Preparing clips…')}
-        else if(data.type==='fallback'){operation='Encoding';message(data.reason==='trim'?'Encoding to preserve the selected clip lengths…':`Mixed video formats. Encoding at ${data.width} × ${data.height}…`)}
-        else if(data.type==='audio'){operation='Matching audio for';message('Keeping the original video and matching audio…')}
-        else if(data.type==='progress'){step=`${operation} clip ${data.index} of ${data.count}`;show(data.value)}
-        else if(data.type==='fraction')show(data.value);
-        else if(data.type==='combine')message('Joining clips into one MP4…');
-        else if(data.type==='complete')resolve(data);
-        else if(data.type==='error')reject(new Error(data.message));
-      };
-      worker.postMessage({quality,clips:run.rounds.map(({file,clipStart,clipLength})=>({file,clipStart,clipLength}))});
-    });
+    /* Smaller file: the device's own video encoder makes the pictures. If it cannot, the slower one below does everything */
+    let picture=null;
+    if(quality==='compress'&&typeof VideoEncoder==='function'){
+      try{picture=await work('./frontend/js/compilation-picture-worker.js?v=1',{clips},{type:'module'})}
+      catch(error){signal.throwIfAborted();console.warn('Fast video encoder:',error.message);message('Trying the slower way…')}
+    }
+    const {bytes,width,height,sourceBytes}=await work('./frontend/js/compilation-export-worker.js?v=7',{quality,clips,picture:picture&&{bytes:picture.bytes,width:picture.width,height:picture.height}});
     signal.throwIfAborted();
     if(!bytes?.length)throw new Error('The video encoder returned an empty file.');
     const length=bytes.length;
     saveFile('lockinlah-compilation.mp4',bytes,'video/mp4',null);
     const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(n<1e7?1:0)+' MB';
     const size=(width&&height?` · ${width} × ${height}`:'')+' · '+mb(length)+(sourceBytes?', was about '+mb(sourceBytes):'');
-    message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-started)/1000))} s${size}. Check your downloads.`);
+    message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-began)/1000))} s${size}. Check your downloads.`);
   }catch(error){
     const cancelled=error.name==='AbortError';
     job.fallback=!cancelled;
     message(cancelled?'Export cancelled.':`Could not make the video: ${error.message||'unknown problem'} Try again, or choose Export in real time.`);
   }finally{
-    clearTimeout(timeout);worker?.terminate();
+    clearTimeout(timer);worker?.terminate();
     finishBonusExport(job);
   }
 }

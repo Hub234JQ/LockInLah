@@ -45,7 +45,7 @@ self.onmessage = async (event) => {
 
     FS.mkdir('/sources');
     FS.mount(FS.filesystems.WORKERFS, {
-      blobs: clips.map(({ file }, index) => ({ name: 'video-' + index, data: file }))
+      blobs: [...clips.map(({ file }, index) => ({ name: 'video-' + index, data: file })), ...(data.picture ? [{ name: 'picture', data: new Blob([data.picture.bytes]) }] : [])]
     }, '/sources');
     self.postMessage({ type: 'ready', count: clips.length });
 
@@ -105,6 +105,26 @@ self.onmessage = async (event) => {
         matchAudio = true;
         self.postMessage({ type: 'audio' });
       }
+    }
+
+    /* the pictures are already made (compilation-picture-worker.js): cut the sound to exact lengths and put it with them */
+    if (data.picture) {
+      const sounds = [];
+      for (let index = 0; index < clips.length; index++) {
+        const { clipStart, clipLength } = clips[index], input = '/sources/video-' + index, sound = '/sound-' + index + '.wav';
+        current = index; currentLength = Math.max(1, clipLength);
+        self.postMessage({ type: 'sound', index: index + 1, count: clips.length });
+        const from = probe(input, 'a:0', 'index') !== '' ? ['-ss', String(clipStart), '-i', input, '-map', '0:a:0'] : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'];
+        run('exec', ['-v', 'error', '-y', ...from, '-t', String(clipLength), '-vn', '-af', 'apad', '-c:a', 'pcm_s16le', '-ac', '2', '-ar', '48000', sound]);
+        sounds.push("file '" + sound + "'");
+      }
+      self.postMessage({ type: 'combine', value: 1 });
+      FS.writeFile('/sounds.txt', sounds.join('\n') + '\n');
+      run('exec', ['-v', 'error', '-y', '-i', '/sources/picture', '-f', 'concat', '-safe', '0', '-i', '/sounds.txt',
+        '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '/compilation.mp4']);
+      const bytes = FS.readFile('/compilation.mp4');
+      self.postMessage({ type: 'complete', bytes, width: data.picture.width, height: data.picture.height, sourceBytes: Math.round(sourceBytes) }, [bytes.buffer]);
+      return;
     }
 
     const segments = [];
