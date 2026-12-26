@@ -80,11 +80,9 @@ function chatUI(){
     document.body.appendChild(pan);
     if(rvOn())rvPanel(pan);
     pan.querySelector('#rvtalk')?.remove();pan.querySelector('#rvweb')?.remove();
-    {const sb=document.createElement('button');sb.id='chside';sb.type='button';sb.className='rf-mode-btn ch-mode-btn';sb.setAttribute('aria-pressed','false');sb.title='Show Waifu avatar in sideview';sb.innerHTML='<span>Avatar</span>';
-      const mb=document.createElement('button');mb.id='chmode';mb.type='button';mb.className='rf-mode-btn ch-mode-btn';mb.setAttribute('aria-haspopup','menu');mb.setAttribute('aria-expanded','false');mb.title='Switch Revi AI mode';mb.innerHTML='<span>Quick chat</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    {const mb=document.createElement('button');mb.id='chmode';mb.type='button';mb.className='rf-mode-btn ch-mode-btn';mb.setAttribute('aria-haspopup','menu');mb.setAttribute('aria-expanded','false');mb.title='Switch Revi AI mode';mb.innerHTML='<span>Quick chat</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
       const before=pan.querySelector('#rvmore')||pan.querySelector('#chvoice')||pan.querySelector('#chclose');
-      if(before)before.before(sb,mb);else pan.querySelector('.chd')?.append(sb,mb);
-      sb.addEventListener('click',()=>toggleChatSideAvatar(sb));
+      if(before)before.before(mb);else pan.querySelector('.chd')?.append(mb);
       mb.addEventListener('click',()=>{
         if(!window.reviFiles?.openModeMenu)return openReviMode('ask','');
         window.reviFiles.openModeMenu(mb,'chat',{align:'right',onSelect:mode=>{
@@ -238,7 +236,8 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function closeChatSideAvatar(){const sa=document.getElementById('rv-side-avatar');if(sa)sa.hidden=true;const sb=document.getElementById('chside');if(sb)sb.setAttribute('aria-pressed','false');}
+function syncChatSideBtn(on){const sb=document.getElementById('chside');if(sb){sb.setAttribute('aria-pressed',String(!!on));sb.textContent='Side avatar · '+(on?'On':'Off');}}
+function closeChatSideAvatar(){const sa=document.getElementById('rv-side-avatar');if(sa)sa.hidden=true;syncChatSideBtn(false);}
 window.closeChatSideAvatar=closeChatSideAvatar;
 function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();closeChatSideAvatar();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* Sideview Waifu avatar pane beside Quick Chat */
@@ -259,12 +258,12 @@ async function toggleChatSideAvatar(btn){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
     pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
     pane.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
-    pane.querySelector('[data-close]').onclick=()=>{pane.hidden=true;if(btn)btn.setAttribute('aria-pressed','false');};
+    pane.querySelector('[data-close]').onclick=()=>{pane.hidden=true;syncChatSideBtn(false);};
     document.body.appendChild(pane);
   }
   const show=pane.hidden;
   pane.hidden=!show;
-  if(btn)btn.setAttribute('aria-pressed',String(show));
+  syncChatSideBtn(show);
   if(!show)return;
   const pan=document.getElementById('chatpanel');
   if(pan){
@@ -300,8 +299,9 @@ async function toggleChatSideAvatar(btn){
     }
   }catch{}
   stage.innerHTML='<div style="align-self:center;text-align:center;padding:12px;display:grid;gap:8px;justify-items:center"><span style="font-size:13px;color:#c7c1de">No Waifu .vrm saved yet. Open Voice → Waifu to load your .vrm.</span><button type="button" style="min-height:32px;padding:4px 10px;border:1px solid #5cebc4;border-radius:8px;background:transparent;color:#5cebc4;font-size:13px;font-weight:600;cursor:pointer" data-open-waifu>Open Waifu</button></div>';
-  stage.querySelector('[data-open-waifu]')?.addEventListener('click',()=>{pane.hidden=true;if(btn)btn.setAttribute('aria-pressed','false');openReviMode('vrm','');});
+  stage.querySelector('[data-open-waifu]')?.addEventListener('click',()=>{closeChatSideAvatar();openReviMode('vrm','');});
 }
+window.toggleChatSideAvatar=toggleChatSideAvatar;
 /* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */
 function openReviMode(mode,question){
   closeChatSideAvatar();

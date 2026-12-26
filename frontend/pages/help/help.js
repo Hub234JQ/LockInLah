@@ -263,6 +263,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:547,d:'2026-12-27',items:[
+    ['better','spark','Cleaner Quick Chat header','Moved the Side avatar toggle into Quick Chat’s ⋯ menu right beside Read replies aloud so the header stays uncluttered','Revi','Revi','revi']
+  ]},
   {n:546,d:'2026-12-27',items:[
     ['fixed','spark','Cleaner Quick Chat Avatar button, sideview auto-hide, greeting prompt, and saved image cards','Fixed the Avatar button width, auto-refreshed and auto-hid the Waifu sideview when leaving Quick Chat, asked before showing briefing cards on “hi”, and kept image thumbnails visible across redraws','Revi','Revi','revi']
   ]},

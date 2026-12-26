@@ -98,7 +98,9 @@ function rvPanel(pan){
     if(!chvAuto())chatVoiceStop();
     else if(!window.reviSpeech?.enabled())chvShow('note','Enable Read replies aloud in Revi settings for automatic speech.');
   };
-  menu.append(read,row($('#chstyb'),'How Revi answers'),$('#chsplit'),row($('#chclr'),'Clear chats'),model);
+  const side=ndEl('button','rv-mi','Side avatar · Off');side.id='chside';side.type='button';side.setAttribute('aria-pressed','false');
+  side.onclick=()=>window.toggleChatSideAvatar?.(side);
+  menu.append(read,side,row($('#chstyb'),'How Revi answers'),$('#chsplit'),row($('#chclr'),'Clear chats'),model);
   head.after(menu);
   more.onclick=()=>rvMenu();
   menu.addEventListener('click',e=>{if(e.target.closest('button'))rvMenu(false)});
