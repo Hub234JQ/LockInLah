@@ -3,19 +3,21 @@
   const explicit = /(?:^|\W)18\s*(?:\+(?!\s*\d)|plus\b(?!\s*\d))|\b(?:hentai|ggg-h|nsfw|erotica?|sex(?:ual|ually)?|masturb\w*|blowjobs?|adult stuff|nudes?|naked|topless|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:images?|pictures?|art|illustrations?|media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
   const advice = /\b(?:recommend\w*|suggest\w*|picks?|prefer\w*|which|why|similar|worth|should i|tell me about|explain|describe|compare)\b/i;
   function searchRequest(q,previous) {
+    if(/^(?:hentai|porn|adult anime|adult) (?:videos?|clips?|movies?)[?.!]*$/i.test(q.trim()))q='show '+q;
     const match=q.trim().match(/^(?:(?:please|revi|can you|could you) )*(?:search(?: for)?|look up|find|show)(?: me)?\s+(.+)/i);
     if(!match||(!explicit.test(q)&&!previous?.kind))return null;
     if(!explicit.test(q)&&!/^(?:search|look up|find)\b/i.test(q))return null;
     if(/\b(?:top|weekly|popular|trending|performers?|stars?|more|similar|next|previous)\b/i.test(q))return null;
-    const terms=match[1].replace(/\b(?:hentai|ggg-h|nsfw|porn(?:ography|ographic)?|adult|anime|animated|animation|videos?|clips?|movies?|films?)\b|18\+/gi,' ')
+    const terms=match[1].replace(/^(?:a|an|some|any|the)\s+(?=adult\b|hentai\b|porn\b|anime\b|videos?\b)/i,'').replace(/\b(?:hentai|ggg-h|nsfw|porn(?:ography|ographic)?|adult|anime|animated|animation|videos?|clips?|movies?|films?)\b|18\+/gi,' ')
       .replace(/\s+/g,' ').trim().replace(/^(?:for|about|called|titled|of|on)\s+/i,'').replace(/^["']|["'?.!]+$/g,'').trim();
     if(/\b(?:images?|pictures?|photos?|previews?)\b/i.test(terms)||terms.length>120)return null;
     const animated=explicit.test(q)?/hentai|ggg-h|anime|animat/i.test(q):previous.kind==='videos'||previous.kind==='weekly';
     return {terms,kind:animated?'videos':'general'};
   }
-  function downloadRequest(q,chart){
+  function downloadRequest(q,chart,playing){
     const match=q.trim().match(/^(?:(?:please|revi|can you|could you) )*download(?:\s+(.+))?$/i);
     if(!match)return null;
+    if(playing?.embed&&chart?.items.includes(playing)&&/^(?:it|this|that|this video|that video|the current video)[.!?]*$/i.test(match[1]||''))return {item:playing};
     const selected=libraryRequest('save '+(match[1]||''),chart||{items:[]});
     const only=chart?.items?.length===1&&/^(?:it|this|this video|video)?[.!?]*$/i.test(match[1]||'');
     return {item:only?chart.items[0]:selected?.item};
@@ -62,7 +64,8 @@
   function browse(q, previous) {
     if (!previous?.pool) return null;
     const t = q.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
-    const match = t.match(/^(open|play|watch|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| result| video)?$/);
+    const selection=t.replace(/^(play|open|watch) (?:the )?(?:video|clip|result) (?:number )?/,'$1 ').replace(/^show (?:me )?(?:videos? )?like (?:number )?/,'more like ');
+    const match = selection.match(/^(open|play|watch|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| result| video)?$/);
     const {pool,offset,items} = previous;
     let ordered = pool, start = 0, note = previous.note, text;
     if (match) {

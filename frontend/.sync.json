@@ -59,7 +59,7 @@
 "frontend/pages/ai/online-providers.js":"debada47682c",
 "frontend/pages/ai/laptop-ai.js":"a4ff04fd7a09",
 "frontend/pages/ai/phone-ai.js":"20e1b0e63753",
-"frontend/pages/ai/chat.js":"72aa5f670184",
+"frontend/pages/ai/chat.js":"7cef3648b8a0",
 "frontend/pages/ai/chat-voice.js":"509c1f835168",
 "frontend/pages/shared/text-and-pictures.js":"1d84867a3429",
 "frontend/pages/quiz/progress-and-coins.js":"0035be09bb41",
@@ -128,7 +128,7 @@
 "frontend/pages/games/anime-answers.js":"5dc1650f6355",
 "frontend/pages/watch/clip-page.js":"e5987312e4ab",
 "frontend/pages/shared/icons.js":"b3e042633e33",
-"frontend/pages/shared/update-notice.js":"5105ab8d7f3c",
+"frontend/pages/shared/update-notice.js":"11c74ea2ba6f",
 "frontend/pages/ai/web-quiz.js":"b9f23f7c09d4",
 "frontend/pages/ai/make-quiz.js":"296d931f9b59",
 "frontend/pages/projects/linked-folders.js":"392e1729501e",
@@ -200,4 +200,4 @@
 "frontend/pages/new-design/revi-chat.js":"b6899d2f9ee6",
 "frontend/pages/new-design/revi-cards.js":"6244e08b540e",
 "frontend/pages/shared/first-visit.js":"6594fd1a37ea",
-"frontend/pages/whole-page/end.html":"276632dab7a3"}
+"frontend/pages/whole-page/end.html":"610cc5b72425"}

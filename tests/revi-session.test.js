@@ -218,3 +218,20 @@ test('private speech respects the selected voice and language',async()=>{
   assert.match(notes.at(-1),/unavailable/);
   assert.deepEqual(calls,['Preferred']);
 });
+test('short searches drop articles but retain title words',()=>{
+  const api=window.reviSession;
+  for(const q of ['Show me an adult video','Find some adult videos','Adult videos']){
+    assert.equal(api.searchRequest(q).terms,'');
+  }
+  assert.equal(api.searchRequest('Search adult videos for A Quiet Night').terms,'A Quiet Night');
+  assert.equal(api.searchRequest('Show me an adult anime video').kind,'videos');
+});
+test('playback follow-ups resolve the selected card only on the current page',()=>{
+  const api=window.reviSession;
+  const items=[{title:'First',embed:'a'},{title:'Second',embed:'b'}],chart={items,pool:items,offset:0};
+  const current=api.browse('play video 2',chart).open;
+  assert.equal(current,items[1]);
+  assert.equal(api.downloadRequest('download it',chart,current).item,current);
+  assert.equal(api.downloadRequest('download it',chart,{title:'Earlier',embed:'x'}).item,undefined);
+  assert.equal(api.downloadRequest('download the first one',chart,current).item,items[0]);
+});

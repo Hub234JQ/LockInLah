@@ -1584,6 +1584,7 @@ body.noe-on #lil-global-top{display:none!important}
   function playResult(item) {
     if (!item.embed || !V.root) return;
     stop();
+    if(S.session)S.session.playing=item;
     const player = document.createElement('dialog');
     player.className = 'noe-player';
     player.setAttribute('aria-label','Video player');
@@ -1607,7 +1608,9 @@ body.noe-on #lil-global-top{display:none!important}
     const session = S.session, turn = S.turn, controller = S.abort = new AbortController();
     const api = window.reviSession, box = $('.noe-words');
     const request = q;
-    const download=api.downloadRequest(q,session.results);
+    const pickDownload=session.pickDownload&&/^(?:the )?(?:first|second|third|fourth|fifth|[1-5])(?: one)?[.!?]?$/i.test(q);
+    session.pickDownload=false;
+    const download=api.downloadRequest(pickDownload?'download '+q:q,session.results,session.playing);
     const downloadCard=item=>{
       if(S.session!==session||!item?.embed)return;
       halt();setMode('idle');ideas([]);
@@ -1624,7 +1627,10 @@ body.noe-on #lil-global-top{display:none!important}
       if(download.item?.embed)return downloadCard(download.item);
       setMode('idle');ideas([]);
       showAnswer(q,'Which video? Search first, then choose Download on a card or say “Download the second video”.',true);
-      if(session.results)api.renderList(box,session.results,true,playResult,null,downloadCard);
+      if(session.results){
+        session.pickDownload=true;
+        api.renderList(box,session.results,true,playResult,null,downloadCard);
+      }
       return;
     }
     const choice = session.pickSave && /^(?:the )?(?:first|second|third|fourth|fifth|[1-5])(?: one)?[.!?]?$/i.test(q);
@@ -1687,8 +1693,12 @@ body.noe-on #lil-global-top{display:none!important}
           window.open(action.open.href, '_blank', 'noopener,noreferrer');
         }
       } else if (rank) {
-        if (kind) session.results = null;
+        if (kind) {session.results = null;session.playing=null;}
         result = kind ? await api.ranking(kind, controller.signal, B().rankingSource(),search?.terms) : session.results;
+        if(kind&&!await B().mediaAccess(controller.signal)){
+          if(turn===S.turn){setMode('idle');showAnswer(q,'Access unavailable.',true)}
+          return;
+        }
         if (turn !== S.turn) return;
       }
       if (result && !save && !action && !clarify) {

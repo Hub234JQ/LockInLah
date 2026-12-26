@@ -664,9 +664,15 @@ async function miniReply(question,attachment){
   };
   if(attachment)return say('Remove the attachment to ask in temporary chat.');
   const previous=session.results;
+  const pick=session.pick&&/^(?:the )?(?:first|second|third|fourth|fifth|[1-5])(?: one)?[.!?]?$/i.test(question);
+  if(pick)question=session.pick+' '+question;
+  session.pick='';
+  const clarified=api?.clarifyRequest(question,previous,session.pending)?.answer;
+  if(clarified)question=clarified;
+  session.pending=null;
   const art=window.reviArt?.request(question);
   const search=api?.searchRequest(question,previous);
-  const get=api?.downloadRequest(question,previous),save=api?.libraryRequest(question,previous);
+  const get=api?.downloadRequest(question,previous,session.playing),save=api?.libraryRequest(question,previous);
   const browse=api?.browse(question,previous);
   const kind=search?.kind||api?.plan(question,previous,'',true).kind;
   session.catalogue ||= api?.explicit.test(question);
@@ -684,6 +690,7 @@ async function miniReply(question,attachment){
   };
   const play=item=>{
     if(!active()||!item.embed)return;
+    session.playing=item;
     const frame=document.createElement('iframe');
     frame.title=item.title;frame.src=item.embed;frame.allowFullscreen=true;
     frame.referrerPolicy='no-referrer';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
@@ -696,10 +703,11 @@ async function miniReply(question,attachment){
   const cards=result=>{
     tools.replaceChildren();
     if(!result?.items.length)return say(result?.label||'Which title should I search for?');
-    session.results=result;
+    session.results=result;session.playing=null;
     api.renderList(tools,result,true,play,store,download);
     if(result.pool?.length>result.offset+5)button('Show more',()=>miniReply('Show more'));
-    say(result.items.length+' results · '+(result.kind==='videos'?'Animation':result.label));
+    const type=result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation';
+    say(type+' · '+result.items.length+(result.items.length===1?' result':' results'));
   };
   say('Thinking…');
   try{
@@ -736,21 +744,23 @@ async function miniReply(question,attachment){
     if(get||save){
       const item=(get||save).item;
       if(item?.embed)return get?download(item):store(item);
-      if(previous)cards(previous);
+      if(previous){cards(previous);session.pick=get?'download':'save'}
       return say(previous?'Which video? Choose a card below.':'Search for videos first, then choose a result.');
     }
     if(browse?.open?.embed)return play(browse.open);
     if(browse?.result)return cards(browse.result);
-    if(browse)return say(browse.text);
+    if(browse){if(previous)cards(previous);return say(browse.text)}
     if(kind){
       session.results=null;
       say('Searching the online catalogue…');
       const result=await api.ranking(kind,signal,bridge.rankingSource(),search?.terms);
       if(!active())return;
-      return cards(api.firstPage(result,kind));
+      if(!await bridge.mediaAccess(signal)){if(active())say('Access unavailable.');return}
+      if(active())return cards(api.firstPage(result,kind));
     }
     if(session.catalogue&&api.clarifyRequest(question,previous)){
       const next=api.clarifyRequest(question,previous);
+      session.pending=next.choices;
       say(next.question);
       for(const choice of next.choices.slice(0,2))button(choice,()=>miniReply(choice));
       return;
