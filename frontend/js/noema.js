@@ -545,7 +545,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=5';
+      s.src = './frontend/js/revi-vrm.js?v=6';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -2673,7 +2673,7 @@ body.noe-on #lil-global-top{display:none!important}
         if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
       });
     }
-    if (a === 'vrm-pick') { window.reviVrm?.pick(); return; }
+    if (a === 'vrm-pick') { loadVrm().then(api => api?.pick?.()).catch(() => {}); return; }
     if (a === 'persona-pick') {
       const api = window.reviLive?.persona; if (!api) return;
       const st = api.select(b.dataset.pid), cur = api.active(st);

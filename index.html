@@ -33420,7 +33420,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=537; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=538; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -45271,6 +45271,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:538,d:'2026-12-27',items:[
+    ['new','image','Anime scene backgrounds and blur for 3D VRM','Pick Studio, Classroom, Sunset or Night study with an optional soft blur behind your 3D VRM or 2D portrait avatar in Revi','Revi','Revi','revi']
+  ]},
   {n:527,d:'2026-12-26',items:[
     ['new','palette','Custom character builder in Revi','Create and switch custom AI study companions in Revi Voice Settings with custom names, personality presets, voice pitch and speed sliders, 2D or 3D VRM avatars, and clean spoken replies','Revi','Revi','revi']
   ]},
@@ -53098,7 +53101,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-plan.js?v=1" defer></script>
 <script src="./frontend/js/revi-files.js?v=6" defer></script>
 <script src="./frontend/js/revi-vox.js?v=8" defer></script>
-<script src="./frontend/js/noema.js?v=64" defer></script>
+<script src="./frontend/js/noema.js?v=65" defer></script>
 <script src="./frontend/js/revi-search.js?v=5" defer></script>
 <script src="./frontend/js/revi-answers.js?v=10" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=7" defer></script>

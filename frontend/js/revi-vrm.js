@@ -3,7 +3,29 @@
    Local .vrm files are stored only in this browser's IndexedDB ("lockinlah-revi-vrm") and never uploaded. */
 (function (root) {
   'use strict';
-  const DB_NAME = 'lockinlah-revi-vrm', DB_STORE = 'avatars', DB_KEY = 'current';
+  const DB_NAME = 'lockinlah-revi-vrm', DB_STORE = 'avatars', DB_KEY = 'current', SCENE_KEY = 'rq-revi-vrm-scene';
+  const SCENES = [
+    ['studio', 'Studio'],
+    ['classroom', 'Classroom'],
+    ['sunset', 'Sunset'],
+    ['night', 'Night study']
+  ];
+  const SCENE_SVG = {
+    studio: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#181c2e"/><rect y="378" width="960" height="162" fill="#131626"/><line x1="0" y1="378" x2="960" y2="378" stroke="#ffffff1c" stroke-width="2"/><rect x="76" y="56" width="170" height="230" rx="14" fill="#232946"/><rect x="714" y="56" width="170" height="230" rx="14" fill="#232946"/><circle cx="480" cy="215" r="185" fill="#2b3357" opacity=".48"/><circle cx="190" cy="140" r="24" fill="#7be0ff" opacity=".12"/><circle cx="780" cy="150" r="30" fill="#d9a3ff" opacity=".12"/></svg>`,
+    classroom: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#d8e3ee"/><rect x="0" y="0" width="960" height="44" fill="#c7d3df"/><rect x="64" y="64" width="320" height="270" rx="6" fill="#eef6ff" stroke="#8da0b4" stroke-width="8"/><line x1="224" y1="64" x2="224" y2="334" stroke="#8da0b4" stroke-width="6"/><line x1="64" y1="200" x2="384" y2="200" stroke="#8da0b4" stroke-width="6"/><circle cx="150" cy="128" r="32" fill="#fff7d6" opacity=".95"/><rect x="442" y="78" width="454" height="226" rx="6" fill="#2c5347" stroke="#9e744e" stroke-width="10"/><rect x="0" y="370" width="960" height="170" fill="#c7a57b"/><rect x="0" y="362" width="960" height="14" fill="#9e744e"/><circle cx="290" cy="150" r="22" fill="#ffffff" opacity=".45"/><circle cx="710" cy="145" r="28" fill="#ffeec2" opacity=".18"/><circle cx="540" cy="240" r="16" fill="#ffffff" opacity=".14"/></svg>`,
+    sunset: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#463356"/><rect y="140" width="960" height="140" fill="#8f4c64"/><rect y="250" width="960" height="130" fill="#d47a6a"/><rect y="340" width="960" height="60" fill="#f0ae7e"/><circle cx="480" cy="318" r="76" fill="#ffe1b0" opacity=".92"/><path d="M0 398h92v-48h64v22h78v-68h84v54h90v-32h110v44h76v-76h88v42h84v-28h94v90H0z" fill="#2b213a"/><rect y="396" width="960" height="144" fill="#1e172b"/><circle cx="196" cy="164" r="34" fill="#ffd9b3" opacity=".2"/><circle cx="764" cy="184" r="42" fill="#ffb899" opacity=".18"/><circle cx="660" cy="280" r="20" fill="#fff0d4" opacity=".22"/></svg>`,
+    night: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#12182b"/><rect x="74" y="54" width="332" height="276" rx="8" fill="#0b1124" stroke="#2c3556" stroke-width="10"/><line x1="240" y1="54" x2="240" y2="330" stroke="#2c3556" stroke-width="6"/><line x1="74" y1="196" x2="406" y2="196" stroke="#2c3556" stroke-width="6"/><circle cx="164" cy="122" r="24" fill="#f7e7a8"/><circle cx="174" cy="116" r="20" fill="#0b1124"/><circle cx="310" cy="108" r="3" fill="#ffffff" opacity=".85"/><circle cx="352" cy="144" r="2.5" fill="#cfe6ff" opacity=".8"/><circle cx="122" cy="166" r="2.5" fill="#ffffff" opacity=".75"/><circle cx="288" cy="162" r="2" fill="#ffe9b3" opacity=".8"/><rect x="650" y="66" width="236" height="296" rx="6" fill="#1b2139" stroke="#2b3352" stroke-width="4"/><rect x="668" y="106" width="200" height="10" fill="#2c3556"/><rect x="668" y="182" width="200" height="10" fill="#2c3556"/><rect x="668" y="258" width="200" height="10" fill="#2c3556"/><rect x="684" y="76" width="18" height="30" fill="#5b6fa6"/><rect x="706" y="82" width="14" height="24" fill="#9a6b8c"/><rect x="724" y="74" width="20" height="32" fill="#4f8f8b"/><rect x="752" y="150" width="22" height="32" fill="#c98d5b"/><rect x="778" y="156" width="16" height="26" fill="#6b7bb5"/><rect y="376" width="960" height="164" fill="#1a1f36"/><circle cx="770" cy="314" r="64" fill="#ffcf7d" opacity=".16"/><circle cx="184" cy="264" r="24" fill="#89d6ff" opacity=".12"/></svg>`
+  };
+  function loadSceneCfg() {
+    try {
+      const o = JSON.parse(localStorage.getItem(SCENE_KEY) || '{}') || {};
+      return { bg: Object.hasOwn(SCENE_SVG, o.bg) ? o.bg : 'studio', blur: o.blur !== false };
+    } catch { return { bg: 'studio', blur: true }; }
+  }
+  function saveSceneCfg(cfg) {
+    try { localStorage.setItem(SCENE_KEY, JSON.stringify(cfg)); } catch {}
+  }
+  const SCENE_CFG = loadSceneCfg();
   const CDN = {
     gpu: 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js/+esm',
     three: 'https://cdn.jsdelivr.net/npm/three@0.188.0/+esm',
@@ -107,8 +129,7 @@
     if (portrait) {
       if (ST.thumbnail) hideOverlay();
       else showOverlay('No portrait in this file', 'Choose a VRM with a thumbnail or switch to 3D VRM.', false);
-      ST.toolbar.hidden = false;
-      ST.toolbar.innerHTML = '<button type="button" data-vrm="pick">Change .vrm</button><button type="button" data-vrm="remove">Remove</button>';
+      updateToolbar();
       return;
     }
     showOverlay(ST.thumbnail ? 'Still preview' : '3D unavailable', message, false);
@@ -160,7 +181,7 @@
 
   /* ---------- Runtime state ---------- */
   const ST = {
-    host: null, stage: null, canvas: null, overlay: null, toolbar: null, fileInput: null,
+    host: null, stage: null, bgEl: null, canvas: null, overlay: null, toolbar: null, fileInput: null,
     renderer: null, scene: null, camera: null, controls: null,
     vrm: null, libs: null, avatarName: '',
     raf: 0, clockLast: 0, t: 0,
@@ -184,12 +205,15 @@
 #noe.vrm .noe-foot{position:relative;z-index:2}
 #noe.vrm:has(.noe-picture:not([hidden])) .noe-vrm-stage{visibility:hidden}
 #noe .noe-vrm-stage{position:relative;grid-row:2;grid-column:1;width:100%;height:100%;min-height:210px;overflow:hidden;touch-action:none;user-select:none;background:#181c2e;border-bottom:1px solid #ffffff1c}
+#noe .noe-vrm-bg{position:absolute;inset:-16px;z-index:0;pointer-events:none;transition:filter .25s ease,transform .25s ease}
+#noe .noe-vrm-bg svg{display:block;width:100%;height:100%}
+#noe .noe-vrm-bg[data-blur="1"]{filter:blur(5px);transform:scale(1.04)}
 #noe [aria-label="2D VRM portrait"] .noe-vrm-preview{align-self:center;justify-self:center;width:auto;height:auto;max-height:94%;max-width:94%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px #d9a3ff50}
 #noe[data-phase="speak"] [aria-label="2D VRM portrait"] .noe-vrm-preview{box-shadow:0 0 0 4px #5cebc4,0 0 36px #5cebc45c}
 #noe .noe-vrm-stage.drop{outline:2px dashed #5cebc4;outline-offset:-6px}
-#noe .noe-vrm-stage canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:0!important;pointer-events:auto!important;display:block}
+#noe .noe-vrm-stage canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:1!important;pointer-events:auto!important;display:block}
 #noe .noe-vrm-over{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:16px;text-align:center;pointer-events:none}
-#noe .noe-vrm-preview{width:100%;height:100%;min-height:0;object-fit:contain;display:block}
+#noe .noe-vrm-preview{position:relative;z-index:1;width:100%;height:100%;min-height:0;object-fit:contain;display:block}
 #noe .noe-vrm-stage:has(.noe-vrm-preview){display:grid;grid-template-rows:minmax(0,1fr) auto}
 #noe .noe-vrm-preview~.noe-vrm-over{position:relative;padding:6px}
 #noe .noe-vrm-preview~.noe-vrm-over[hidden]{display:none}
@@ -209,6 +233,9 @@
 #noe .noe-vrm-tools span{padding:4px 9px;border:1px solid #ffffff24;border-radius:8px;background:#111527d9;color:#d6d1eb;font-size:12.5px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #noe .noe-vrm-tools button{min-height:30px;padding:3px 10px;border:1px solid #ffffff2e;border-radius:8px;background:#111527d9;color:#f4f0ff;font-size:12.5px;font-weight:600;cursor:pointer}
 #noe .noe-vrm-tools button:hover{background:#232946;border-color:#ffffff66}
+#noe .noe-vrm-tools button[aria-pressed="true"]{border-color:#5cebc4;color:#a1f8de;background:#132b36e6}
+#noe .noe-vrm-tools select{min-height:30px;height:30px;padding:2px 24px 2px 9px;margin:0;width:auto;max-width:130px;border:1px solid #ffffff2e;border-radius:8px;background-color:#111527d9;color:#f4f0ff;font-size:12.5px;font-weight:600;cursor:pointer;color-scheme:dark}
+#noe .noe-vrm-tools select:hover{border-color:#ffffff66}
 `;
     document.head.append(s);
   }
@@ -233,11 +260,35 @@
     syncAvatarLabel();
     if (ST.overlay) ST.overlay.hidden = true;
   }
+  function paintBackdrop() {
+    if (!ST.bgEl) return;
+    ST.bgEl.innerHTML = SCENE_SVG[SCENE_CFG.bg] || SCENE_SVG.studio;
+    ST.bgEl.dataset.scene = SCENE_CFG.bg;
+    ST.bgEl.dataset.blur = SCENE_CFG.blur ? '1' : '0';
+  }
+  function setScene(patch = {}) {
+    if (patch.bg && Object.hasOwn(SCENE_SVG, patch.bg)) SCENE_CFG.bg = patch.bg;
+    if (typeof patch.blur === 'boolean') SCENE_CFG.blur = patch.blur;
+    saveSceneCfg(SCENE_CFG);
+    paintBackdrop();
+    const sel = ST.toolbar?.querySelector('[data-vrm-bg]');
+    if (sel && sel.value !== SCENE_CFG.bg) sel.value = SCENE_CFG.bg;
+    const btn = ST.toolbar?.querySelector('[data-vrm="blur"]');
+    if (btn) btn.setAttribute('aria-pressed', SCENE_CFG.blur ? 'true' : 'false');
+  }
   function updateToolbar() {
+    syncAvatarLabel();
     if (!ST.toolbar) return;
-    ST.toolbar.hidden = !ST.vrm;
-    if (!ST.vrm) return;
-    ST.toolbar.innerHTML = `<span title="${esc(ST.avatarName)}">${esc(ST.avatarName)}</span><button type="button" data-vrm="pick">Change .vrm</button><button type="button" data-vrm="reset">Reset view</button><button type="button" data-vrm="remove">Remove</button>`;
+    const hasModel = !!ST.vrm || (ST.portrait && !!ST.record);
+    ST.toolbar.hidden = !hasModel;
+    if (!hasModel) return;
+    const bgSelect = `<select data-vrm-bg aria-label="Scene background">${SCENES.map(([id, label]) => `<option value="${id}"${SCENE_CFG.bg === id ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
+    const blurBtn = `<button type="button" data-vrm="blur" aria-pressed="${SCENE_CFG.blur ? 'true' : 'false'}" title="Toggle soft background blur">Blur</button>`;
+    if (ST.portrait) {
+      ST.toolbar.innerHTML = `${bgSelect}${blurBtn}<button type="button" data-vrm="pick">Change .vrm</button><button type="button" data-vrm="remove">Remove</button>`;
+      return;
+    }
+    ST.toolbar.innerHTML = `<span title="${esc(ST.avatarName)}">${esc(ST.avatarName)}</span>${bgSelect}${blurBtn}<button type="button" data-vrm="pick">Change .vrm</button><button type="button" data-vrm="reset">Reset view</button><button type="button" data-vrm="remove">Remove</button>`;
   }
 
   function disposeVRM() {
@@ -468,7 +519,10 @@
     try {
       const buffer = await file.arrayBuffer();
       const loaded = await loadBuffer(buffer, file.name, ticket);
-      if (ticket === requestId && (loaded || ST.record?.buffer === buffer && ST.previewURL)) await saveAvatar(file, buffer);
+      if (ticket === requestId && (loaded || ST.record?.buffer === buffer && ST.previewURL)) {
+        await saveAvatar(file, buffer);
+        syncAvatarLabel();
+      }
     } catch {
       if (ticket === requestId) showOverlay('Could not read the file', 'Choose a local .vrm file and try again.');
     }
@@ -619,6 +673,9 @@
     const stage = ST.stage = document.createElement('div');
     stage.className = 'noe-vrm-stage';
     stage.setAttribute('aria-label', ST.portrait ? '2D VRM portrait' : '3D VRM avatar stage');
+    const bgEl = ST.bgEl = document.createElement('div');
+    bgEl.className = 'noe-vrm-bg';
+    bgEl.setAttribute('aria-hidden', 'true');
     const overlay = ST.overlay = document.createElement('div');
     overlay.className = 'noe-vrm-over';
     const toolbar = ST.toolbar = document.createElement('div');
@@ -626,7 +683,8 @@
     toolbar.hidden = true;
     const input = ST.fileInput = document.createElement('input');
     input.type = 'file'; input.accept = '.vrm,model/gltf-binary'; input.hidden = true;
-    stage.append(overlay, toolbar, input);
+    stage.append(bgEl, overlay, toolbar, input);
+    paintBackdrop();
 
     const words = host.querySelector('.noe-words');
     if (words) words.before(stage); else host.append(stage);
@@ -637,6 +695,7 @@
       e.stopPropagation();
       const act = b.dataset.vrm;
       if (act === 'pick') input.click();
+      else if (act === 'blur') setScene({ blur: !SCENE_CFG.blur });
       else if (act === 'retry' && ST.record) void loadBuffer(ST.record.buffer, ST.record.name);
       else if (act === 'reset') resetCamera();
       else if (act === 'remove') {
@@ -648,6 +707,12 @@
         void clearSavedAvatar();
         disposeVRM();
         showOverlay(ST.portrait ? '2D VRM portrait' : '3D VRM Avatar', ST.portrait ? 'Choose a .vrm file to display its built-in portrait.' : 'Drop or pick a .vrm avatar file to load your 3D character locally.', true);
+      }
+    });
+    stage.addEventListener('change', e => {
+      if (e.target.matches('[data-vrm-bg]')) {
+        e.stopPropagation();
+        setScene({ bg: e.target.value });
       }
     });
     input.addEventListener('change', () => {
@@ -698,7 +763,7 @@
     clearPreview();
     releaseScene();
     ST.stage?.remove();
-    ST.stage = ST.overlay = ST.toolbar = ST.fileInput = ST.host = null;
+    ST.stage = ST.bgEl = ST.overlay = ST.toolbar = ST.fileInput = ST.host = null;
     ST.speech = null; ST.audioLevel = 0;
   }
 
@@ -720,7 +785,9 @@
     place: (_, opts = {}) => { if (typeof opts.talk === 'number') ST.audioLevel = opts.talk; },
     hasAvatar: () => !!ST.vrm,
     avatarLabel,
-    avatarName: () => ST.record?.name || ST.avatarName || ''
+    avatarName: () => ST.record?.name || ST.avatarName || '',
+    getScene: () => ({ ...SCENE_CFG }),
+    setScene
   };
   root.reviVrm = api;
   if (typeof module !== 'undefined') module.exports = api;

@@ -263,6 +263,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:538,d:'2026-12-27',items:[
+    ['new','image','Anime scene backgrounds and blur for 3D VRM','Pick Studio, Classroom, Sunset or Night study with an optional soft blur behind your 3D VRM or 2D portrait avatar in Revi','Revi','Revi','revi']
+  ]},
   {n:527,d:'2026-12-26',items:[
     ['new','palette','Custom character builder in Revi','Create and switch custom AI study companions in Revi Voice Settings with custom names, personality presets, voice pitch and speed sliders, 2D or 3D VRM avatars, and clean spoken replies','Revi','Revi','revi']
   ]},
