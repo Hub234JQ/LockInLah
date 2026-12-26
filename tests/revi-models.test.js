@@ -9,15 +9,13 @@ runInNewContext(read('frontend/js/revi-models.js'),{window});
 const {task,candidates} = window.reviModels;
 const small = 'google/gemma-3-4b', large = 'google/gemma-3-12b-qat';
 
-test('select from the current question, attachments and relevant follow-ups',()=>{
+test('the bigger model answers, except small language jobs without an attachment',()=>{
   assert.equal(task('Hello'),4);
-  assert.equal(task('What is gravity?'),4);
-  assert.equal(task('What is this?', '', true),12);
+  assert.equal(task('Translate good morning to Malay'),4);
+  assert.equal(task('What is gravity?'),12);
+  assert.equal(task('Translate this page', true),12);
   assert.equal(task('Debug my code'),12);
-  assert.equal(task('Write a function to reverse a string'),12);
-  assert.equal(task('Why?', 'Compare these plans'),12);
-  assert.equal(task('Hi', 'Compare these plans'),4);
-  assert.equal(task('Give me a detailed explanation'),12);
+  assert.equal(task('Why?'),12);
 });
 test('respect model availability, custom selections and manual mode',()=>{
   assert.deepEqual([...candidates(small,[small,large],12)],[large,small]);

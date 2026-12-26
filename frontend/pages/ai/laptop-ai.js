@@ -83,9 +83,13 @@ async function lmsStream(response,onText){
 /* load the model before the first question; it unloads by itself after an hour without use */
 let LMS_WARM=0;
 async function lmsWarm(){
-  const model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||provNow()!=='lmstudio'||!model||Date.now()-LMS_WARM<600000)return;
+  let model=ls.get(PROVS.lmstudio.mkey,'');if(!FEAT.ai||provNow()!=='lmstudio'||!model||Date.now()-LMS_WARM<600000)return;
   LMS_WARM=Date.now();
-  if(window.reviModels?.size(model)&&ls.get('rq-revi-auto',true)&&(await lmsReady(AbortSignal.timeout(3000))).some(id=>reviModels.size(id)))return;
+  if(window.reviModels?.size(model)&&ls.get('rq-revi-auto',true)){ /* most questions go to the bigger model, so that is the one to have ready */
+    const ready=await lmsReady(AbortSignal.timeout(3000));if(ready.some(id=>reviModels.size(id)===12))return;
+    try{model=(await (await lmsModels(AbortSignal.timeout(3000))).json()).data?.map(m=>m.id).find(id=>reviModels.size(id)===12)||model}catch{}
+    if(ready.includes(model))return;
+  }
   lmsFetch('/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,max_tokens:1,messages:[{role:'user',content:'Hi'}]})}).then(r=>{if(!r.ok)LMS_WARM=0},()=>{LMS_WARM=0});
 }
 window.addEventListener('ai-server',e=>{if(!e.detail.on)LMS_WARM=0});

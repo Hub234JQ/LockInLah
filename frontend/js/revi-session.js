@@ -7,7 +7,7 @@
     const toggle = /^(?:hide (?:images|previews|pictures)|text[- ]only|no images)[.!?]?$/i.test(q);
     const rank = kind || ((previews || toggle) && previous ? 'previous' : '');
     const explain = advice.test(q) || /\b(?:what (?:is|are)|who (?:is|are)|how does)\b/i.test(q);
-    const size = explain ? 12 : window.reviModels?.task(q, lastQuestion);
+    const size = explain ? 12 : window.reviModels?.task(q);
     const general = previous?.kind?.startsWith('general') && !explicit.test(q) && !/animated|animation/i.test(q);
     const route = general && kind === 'weekly' ? 'general-weekly' : general && kind === 'videos' ? 'general' : kind;
     return {kind:route, previews, position, rank:route || rank, useModel:!rank || explain, size};

@@ -1209,9 +1209,11 @@ body.noe-on #lil-global-top{display:none!important}
     if (multiple(q)) return ['Summarise each answer', 'Explain the last part'];
     return ['Give me an example', 'Explain it more simply'];
   }
-  function prompt() {
-    const b = B();
-    return 'You are Revi, an original, composed and perceptive assistant. Speak with calm, direct precision. If the request is ambiguous, ask one short question about the missing detail before answering. Answer any topic on its own terms. Use study material only when relevant. If a short request is ambiguous, ask one focused question. Distinguish actions you actually performed from advice. '
+  const pairsOf = l => l.slice(-6).flatMap((m, i, a) => m.role === 'user' && a[i + 1]?.role === 'assistant' ? [{ q: m.content, a: a[i + 1].content }] : []);
+  function prompt(kind = 'know') {
+    const b = B(), L = window.reviLive;
+    if (L && kind !== 'know') return L.style(kind) + ' Your reply is read aloud, so write words that sound natural when spoken, without symbols or lists unless they ask for code. You have no hands here: never say you opened, played or changed something. ' + (japanese() ? 'Write the answer in English. ' : '');
+    return 'You are Revi, a warm and perceptive study buddy who explains things the way a good friend would: natural spoken words, contractions, no stiff phrases. If the request is ambiguous, ask one short question about the missing detail before answering. Answer any topic on its own terms. Use study material only when relevant. If the question rests on something that is not true, say that first. Distinguish actions you actually performed from advice. '
       + (japanese() ? 'Write the answer in English. ' : '')
       + 'Start with one short sentence that answers exactly what was asked, then add only what helps: a small concrete example, or 2 to 4 short lines that start with "- ". Never start with "Okay", "Let us" or praise, and never repeat the question. Use plain words and explain any technical term in a few words. For one simple question aim for ' + (b.local?.() ? 60 : 90) + ' words or fewer unless asked for more, because your reply is read aloud. You do have a voice: this page speaks every reply, and the user can mute it, or change the voice and speed, with the speaker and settings buttons at the top. Only when they ask for code, give it in a code block. A short message such as "why" or "example" is about your last answer. Understand typos and Singlish. If you are not sure, say so instead of guessing.';
   }
@@ -1334,6 +1336,10 @@ body.noe-on #lil-global-top{display:none!important}
     if (!image && window.gmailBox?.asks(q)) return showMail(q);
     if (!image && window.sgNews?.asks(q)) return showNews(q);
     const pic = want?.topic || '';
+    if (!image && !pic && window.reviLive) { // weather, money, times, word meanings and facts: looked up, not guessed
+      const at = S.turn, slow = setTimeout(() => { if (at !== S.turn) return; setMode('think', 'Looking it up'); const w = $('.noe-words'); if (w) w.innerHTML = requestHTML(q); }, 250), hit = await reviLive.find(q, pairsOf(S.chat), AbortSignal.timeout(9000)).catch(() => null); clearTimeout(slow); if (at !== S.turn) return;
+      if (hit) { S.chat.push({ role: 'user', content: hit.q || q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: hit.a }); S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); window.reviMemory?.said(q, hit.a, hit.src.length ? 'Live from ' + hit.by : 'Revi'); say(hit.a, hit.next, hit.src.length ? '調べました。答えは画面に表示しています。' : 'はい。'); return; }
+    }
     if (!B().ready?.()) { if (pic) showRequestedPicture(q, pic); else needAI(); return; }
     window.reviMemory?.wait(); halt(); const turn = ++S.turn; wake(true); if (pic) showPicture(pic);
     S.abort = new AbortController();
@@ -1353,24 +1359,25 @@ body.noe-on #lil-global-top{display:none!important}
     if (turn !== S.turn) return;
     S.busy = turn; S.part = '';
     const followUp = /^(?:explain (?:it|the last part)|give me an example|what could change that|compare two scenarios|show the trade-offs|make it a checklist|summarise each answer|what comes first|why|how so)\b/i.test(q);
-    const fact = followUp || image ? null : await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
+    const kind = image ? 'know' : window.reviLive?.kind(q, past.slice(0, -1)) || 'know';
+    const fact = followUp || image || kind !== 'know' ? null : await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
     const before = image ? null : await window.reviMemory?.recall(q, window.reviMemory.voiceId(), false).catch(() => null); if (turn !== S.turn) return;
     const known = (window.reviMemory?.about(q) || '') + (window.reviMemory?.voiceNotes() || '') + (before?.text || '');
-    const last = past.length - 1, msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt() + format + '\n\nQuestion: ') + (i < last ? m.content.slice(0, small ? 360 : 900) : m.content + known + context(q) + (window.aiFacts?.tell(fact) || '') + (pic ? `\n\nThe app is looking for an image of ${pic}. Explain the subject without claiming to see the image.` : '')) }));
+    const last = past.length - 1, msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt(kind) + format + '\n\nQuestion: ') + (i < last ? m.content.slice(0, small ? kind === 'follow' ? 900 : 360 : 1500) : m.content + known + context(q) + (window.aiFacts?.tell(fact) || '') + (pic ? `\n\nThe app is looking for an image of ${pic}. Explain the subject without claiming to see the image.` : '')) }));
     let text, pairs, answeredBy; const read = reader(turn, paired);
     const onText = r => {
       if (turn !== S.turn || !r.text) return;
       const reply = paired ? splitReply(r.text, false) : r;
-      const text = reply.text; if (!text) return;
+      const text = paired ? reply.text : window.reviLive?.neat(reply.text) ?? reply.text; if (!text) return;
       if (!S.part) { SFX.answer(); burst(1); setMode('speak', 'Answering'); }
       S.part = text; showLive(q, text); read(text, false, reply.pairs);
     };
     try {
-      const reviSize = window.reviModels?.task(q, past.at(-3)?.content, !!image);
+      const reviSize = window.reviModels?.task(q, !!image);
       const media = image ? [{mime:image.mime, data:image.data}] : undefined;
-      const result = await B().ask(msgs, { signal: S.abort.signal, onText, temperature: .3, reviSize, media });
+      const result = await B().ask(msgs, { signal: S.abort.signal, onText, temperature: window.reviLive?.heat(kind) ?? .3, reviSize, media });
       answeredBy = result.reviModel;
-      text = String(result.text || '').trim(); if (paired) ({ text, pairs } = splitReply(text, true)); if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
+      text = String(result.text || '').trim(); if (paired) ({ text, pairs } = splitReply(text, true)); else text = window.reviLive?.neat(text, true) ?? text; if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
     catch (e) {
       if (turn !== S.turn) return;
       halt(true); S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true);
@@ -1897,7 +1904,7 @@ body.noe-on #lil-global-top{display:none!important}
     });
     root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; window.reviAnime?.look(V.px, V.py); });
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('textarea').focus(); } else if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); } });
-    t.addEventListener('input', () => grow(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendBox(); } });
+    t.addEventListener('focus', () => B().warm?.()); t.addEventListener('input', () => grow(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendBox(); } });
     V.cv = $('.noe-fg'); V.x = V.cv.getContext('2d'); try { V.gl = startGL($('.noe-bg')); } catch { V.gl = null; } if (!V.gl) $('.noe-bg').remove();
     V.motes = Array.from({ length: innerWidth < 700 ? 70 : 130 }, () => ({ a: Math.random() * 6.28, d: 1.4 + Math.random() * 3.6, y: Math.random() * 2 - 1, s: .04 + Math.random() * .12, z: .8 + Math.random() * 1.9, c: Math.random(), v: 0 }));
     V.voicing = false; V.phaseStart = -1; V.burst = 0; V.cx = null; V.wave = []; V.t = Math.random() * 20; V.slow = 16; V.last = 0;
