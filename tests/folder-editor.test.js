@@ -56,6 +56,18 @@ test('Old abstract drawings are replaced by recognizable covers for item and ani
   }
 });
 
+test('Explicit anime boy names override saved generic portraits and keep their palette',()=>{
+  const c=fixture('music');
+  for(const label of ['anime boy','Anime Boys','Male Anime','anime_boy']){
+    const sec={id:'s',label,drawing:{name:label,subject:'anime',palette:'forest'}};
+    const pic=c.folderPic(sec);
+    assert.match(pic,/data-subject="anime-boy"/);
+    assert.match(pic,/#225650/);
+    assert.notEqual(pic.replace('anime-boy','anime'),c.folderPic({...sec,label:'anime girl',drawing:{...sec.drawing,name:'anime girl'}}));
+  }
+  assert.match(c.folderPic({id:'s',label:'anime girl'}),/data-subject="anime"/);
+});
+
 test('LM Studio can pick illustrations but cannot supply markup or outside resources',async()=>{
   const c=fixture('music'),sec={id:'sec-a',label:'Holiday',cover:true,items:[]};
   c.app.querySelectorAll=()=>[];

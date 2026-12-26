@@ -8053,19 +8053,44 @@ const listNameButton=(id,name)=>`<button type="button" class="el-name" data-a="l
 // The local model selects a subject and palette. Only the app draws the illustration.
 const coverKey=id=>'rq-folder-cover-'+id;
 const coverJobs=new Map();
-const coverSubjects={items:'',anime:'',music:'fun-folder:music',books:'read',study:'note',games:'chess',travel:'mrt',photos:'booth',piano:'piano',guitar:'guitar',film:'anime-watch',comics:'manga',dance:'dance',sports:'courts',news:'news',calendar:'timetable',languages:'lang',tools:'fun-folder:tools',files:'files',science:'learn',charts:'analytics'};
+const coverSubjects={items:'',anime:'','anime-boy':'',music:'fun-folder:music',books:'read',study:'note',games:'chess',travel:'mrt',photos:'booth',piano:'piano',guitar:'guitar',film:'anime-watch',comics:'manga',dance:'dance',sports:'courts',news:'news',calendar:'timetable',languages:'lang',tools:'fun-folder:tools',files:'files',science:'learn',charts:'analytics'};
 const coverPalettes={ocean:['#214663','#4dbbb9','#f9ba42'],berry:['#713657','#f77e84','#ffd472'],violet:['#463878','#9a93fc','#61dfdc'],forest:['#225650','#7fc999','#ffad59']};
 function folderPic(sec){
   const cache=ls.get(coverKey(sec.id),null);
   const saved=cache?.name===sec.label&&cache.at>(sec.drawing?.at||0)?cache:sec.drawing;
   const art=saved?.name===sec.label?saved:null;
   const key=String(sec.label||'').toLowerCase().trim();
-  const matches=[[/anime|アニメ/,'anime'],[/^items?$|inventory|supplies|collection/,'items'],[/music|song/,'music'],[/book|bible|read/,'books'],[/manga|comic/,'comics'],[/game|chess/,'games'],[/travel|map/,'travel'],[/photo|camera/,'photos'],[/movie|film|video/,'film'],[/school|study|notes/,'study']];
+  const boy=/(?:\b(?:boys?|guys?|male|men|man)\b|少年|男の子)/.test(key.replaceAll('_',' '));
+  const matches=[[/anime|アニメ/,boy?'anime-boy':'anime'],[/^items?$|inventory|supplies|collection/,'items'],[/music|song/,'music'],[/book|bible|read/,'books'],[/manga|comic/,'comics'],[/game|chess/,'games'],[/travel|map/,'travel'],[/photo|camera/,'photos'],[/movie|film|video/,'film'],[/school|study|notes/,'study']];
   const subject=matches.find(([re])=>re.test(key))?.[1]||Object.keys(coverSubjects).find(s=>s===key)||(Object.hasOwn(coverSubjects,art?.subject)?art.subject:'items');
   const picture=coverSubjects[subject];
   if(picture&&ndPicture(picture))return ndPicture(picture);
   const [bg,accent,gold]=coverPalettes[Object.hasOwn(coverPalettes,art?.palette)?art.palette:subject==='anime'?'violet':'ocean'];
   const star='<path d="M0-14L3-3 13 0 3 3 0 14-3 3-13 0-3-3Z" fill="#fff4c5"/>';
+  if(subject==='anime-boy'){
+    const eyes=[-1,1].map(dir=>`<g transform="translate(160 102) scale(${dir} 1)">
+      <path fill="white" d="M12 1L42-5Q39 12 16 9Z"/>
+      <ellipse cx="26" cy="2" rx="8" ry="9" fill="#142138"/>
+      <path fill="${accent}" d="M20 4Q26 8 32 4Q26 15 20 4"/>
+      <circle cx="29" cy="0" r="2.5" fill="white"/>
+      <path fill="#151c32" d="M10 1Q24-5 45-8L42-3Q26-2 10 1M11-8L37-19 43-16 12-5Z"/>
+    </g>`).join('');
+    return `<svg data-subject="anime-boy" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="320" height="200" fill="${bg}"/><circle cx="160" cy="100" r="90" fill="${accent}"/>
+      <g transform="translate(55 81)">${star}</g><g transform="translate(264 127) scale(.7)">${star}</g>
+      <path fill="#151e35" d="M58 200Q62 177 105 165L94 147Q101 132 160 133Q219 132 226 147L215 165Q258 177 262 200"/>
+      <path fill="#efad80" d="M139 130H181V163L160 187 139 163Z"/>
+      <path fill="${gold}" d="M59 200Q67 179 109 169L160 187 211 169Q253 179 261 200"/>
+      <path fill="#253553" d="M99 147L160 185 221 147 209 177 160 197 111 177Z"/>
+      <path stroke="#fff3db" stroke-width="4" d="M127 185V200M193 185V200"/>
+      <path fill="#ffcca4" d="M111 98Q86 81 98 111L114 123M209 98Q234 81 222 111L206 123"/>
+      <path fill="#ffdbb9" d="M105 73Q110 31 160 31Q210 31 215 73L210 117Q204 136 160 156Q116 136 110 117Z"/>
+      ${eyes}
+      <path fill="none" stroke="#904838" stroke-width="2.6" stroke-linecap="round" d="M150 133Q163 137 173 129"/>
+      <path fill="#151e35" d="M108 112L95 86 83 92 91 67 74 69 100 46 87 37 124 32 116 12 148 23 165 4 174 20 205 10 201 29 232 26 218 46 244 57 228 64 236 87 222 81 212 109 202 72 191 83 182 58 157 99 161 72 127 93 134 72 113 86Z"/>
+      <path fill="#354968" d="M97 61L124 42 119 50 154 32 132 55 133 49ZM170 36L196 30 189 39 211 45 187 44 191 39Z"/>
+    </svg>`;
+  }
   const eyes=[-1,1].map(dir=>`<g transform="translate(160 100) scale(${dir} 1)"><path fill="white" d="M12 2Q23-16 42-6Q39 18 15 11Z"/><ellipse cx="26" cy="2" rx="10" ry="13" fill="#29213e"/><path d="M18 5Q26 11 34 5Q30 20 18 5" fill="${accent}"/><circle cx="29" cy="-3" r="3.6" fill="white"/><path fill="#231d34" d="M10 3Q24-14 43-11L49-15 44-5Q27-10 10 3"/><ellipse cx="39" cy="20" rx="9" ry="3" fill="#ff9690"/></g>`).join('');
   const portrait=`<circle cx="160" cy="100" r="90" fill="${accent}"/><path fill="#222039" d="M82 161Q100 136 88 93Q85 13 159 10Q237 12 232 96L245 160Z"/>
     <path d="M67 203Q81 160 146 154V129H174V154Q242 160 253 203" fill="#ffccaa"/>
@@ -33337,7 +33362,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=531; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=532; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
