@@ -573,13 +573,11 @@
     menu.className = 'rf-menu noe-vis-menu';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', 'Voice visuals');
-    menu.innerHTML = items.map(([id, label]) => `<button type="button" role="menuitemradio" aria-checked="${cur === id}" data-vis="${id}"><span>${esc(label)}</span>${cur === id ? '<b>✓</b>' : ''}</button>`).join('');
-    document.body.append(menu);
-    const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth || 160;
-    menu.style.position = 'fixed';
+    menu.innerHTML = items.map(([id, label]) => `<button type="button" class="rf-mi" role="menuitemradio" aria-checked="${cur === id}" data-vis="${id}"><strong>${esc(label)}</strong>${cur === id ? '<span class="rf-chk" aria-hidden="true">✓</span>' : ''}</button>`).join('');
+    (V.root || document.body).append(menu);
+    const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth || 200;
     menu.style.top = Math.min(window.innerHeight - menu.offsetHeight - 10, r.bottom + 6) + 'px';
     menu.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw)) + 'px';
-    menu.style.zIndex = '1200';
     anchor.setAttribute('aria-expanded', 'true');
     const close = () => { menu.remove(); anchor.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', onKey, true); };
     const outside = e => { if (!menu.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) close(); };

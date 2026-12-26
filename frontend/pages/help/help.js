@@ -263,6 +263,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:544,d:'2026-12-27',items:[
+    ['fixed','spark','Cleaner Revi Voice visuals menu','The Crystal / Cinematic / Anime / Waifu dropdown now matches the flat dark and glass popover style','Revi','Revi','revi']
+  ]},
   {n:543,d:'2026-12-27',items:[
     ['fixed','spark','Real image results in Quick Chat and cleaner replies','Asking Revi to show an image (or following up with “I mean …”) now fetches real pictures right in Quick Chat, and stray AI control tags are always stripped','Revi','Revi','revi']
   ]},
