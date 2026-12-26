@@ -19,8 +19,8 @@ function wallHTML(){
 }
 /* the round button in the corner with the shortcuts around it, as they open */
 function lookDial(list){
-  const n=list.length,more=fabShortcuts().length-n;
-  return `<div class="lk-dial" aria-hidden="true"><span class="lk-hub">${fabTapRevi()&&rvOn()?ic('chat'):'✦'}</span>${list.map((x,i)=>{const a=(n>1?i/(n-1):.5)*Math.PI/2;return `<span class="lk-dot" style="--x:${(-Math.cos(a)).toFixed(3)};--y:${(-Math.sin(a)).toFixed(3)}">${x.icon}</span>`}).join('')}${more>0?`<span class="lk-plus">+${more}</span>`:''}</div>`;
+  const n=list.length;
+  return `<div class="lk-dial" aria-hidden="true"><span class="lk-hub">${fabTapRevi()&&rvOn()?ic('chat'):'✦'}</span>${list.map((x,i)=>{const a=(n>1?i/(n-1):.5)*Math.PI/2;return `<span class="lk-dot" style="--x:${(-Math.cos(a)).toFixed(3)};--y:${(-Math.sin(a)).toFixed(3)}">${x.icon}</span>`}).join('')}</div>`;
 }
 function lookShortcuts(){
   const cat=new Map(fabCatalog().map(x=>[x[0],x])),main=fabMainCount(),all=fabShortcuts().map(e=>{
@@ -30,9 +30,9 @@ function lookShortcuts(){
   const item=(x,i)=>`<li class="lk-it${i<main?' first':''}" data-di="${esc(x.id)}" tabindex="0" aria-label="${esc(x.name)}, place ${i+1} of ${all.length}. Use the arrow keys to move it"><span class="lk-grip" aria-hidden="true">${LIST_GRIP}</span><span class="lk-ico" aria-hidden="true">${x.icon}</span><span class="lk-n">${esc(x.name)}${x.note?`<small>${x.note}</small>`:''}</span><button type="button" class="lk-x" data-a="fab-remove" data-v="${esc(x.id)}" aria-label="Remove ${esc(x.name)}" title="Remove">✕</button></li>`;
   return `<section class="lk-s"><h3>Round button</h3><div class="lk-round">${lookDial(all.slice(0,main))}<div class="lk-rows">
       ${rvOn()?lookRow('zap','Tap it to open','Hold it for the other one.',lookSeg('Tap it to open',[['tools','Shortcuts'],['revi','Revi chat']],fabTapRevi()?'revi':'tools','data-lk-tap')):''}
-      ${lookRow('star','Shown around it','The rest are behind the + number.',lookSeg('Shown around it',FAB_MAIN_OPTS.map(v=>[v,v]),main,'data-lk-main'))}</div></div>
+      ${lookRow('star','Shown around it','Scroll or swipe the circle for the rest.',lookSeg('Shown around it',FAB_MAIN_OPTS.map(v=>[v,v]),main,'data-lk-main'))}</div></div>
     <div class="lk-h"><h4>Shortcuts</h4><p>Drag to change the order.</p><button type="button" class="lk-link" data-a="fab-reset">Restore defaults</button></div>
-    <ol class="lk-list" data-drag="fab">${all.map((x,i)=>(i===main?'<li class="lk-cut" aria-hidden="true"><span>Behind the + number</span></li>':'')+item(x,i)).join('')}<li class="lk-new"><button type="button" data-a="fab-add">${ic('plus')}Add shortcut</button></li></ol></section>`;
+    <ol class="lk-list" data-drag="fab">${all.map((x,i)=>(i===main?'<li class="lk-cut" aria-hidden="true"><span>Scroll or swipe to see</span></li>':'')+item(x,i)).join('')}<li class="lk-new"><button type="button" data-a="fab-add">${ic('plus')}Add shortcut</button></li></ol></section>`;
 }
 function lookSettingsHTML(){
   const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;

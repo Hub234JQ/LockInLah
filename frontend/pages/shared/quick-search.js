@@ -50,7 +50,7 @@ function cmdCatalog(){
     {t:'Settings — Account',k:'backup restore privacy delete',cat:'Settings',ic:'user',go:()=>{SETTAB='account';settings()}},
     {t:'Guide me',k:'tutorial tour new user tasks how to start',cat:'Help',ic:'star',go:()=>window.startGuide?.()},
     {t:'Help — Guide',k:'how to use docs',cat:'Help',ic:'help',go:()=>{HELP_TAB='guide';helpPage()}},
-    {t:'Help — What’s new',k:'changelog updates version',cat:'Help',ic:'star',go:()=>{HELP_TAB='new';helpPage()}},
+    ...(ISADMIN?[{t:'Help — What’s new',k:'changelog updates version',cat:'Help',ic:'star',go:()=>{HELP_TAB='new';helpPage()}}]:[]),
     {t:'Help — Feedback',k:'bug report idea',cat:'Help',ic:'chat',go:()=>{HELP_TAB='feedback';helpPage()}}
   ];
   if(bonusQuizOwner())list.push({t:'Smart Watch Folder',k:'video clips compilation anime bonus',cat:'Admin',ic:'film',go:()=>openUnlimitedQuiz(true)});

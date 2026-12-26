@@ -328,11 +328,19 @@
     for (const m of V.motes) { m.v = (1.2 + Math.random() * 2.6) * power; }
   }
   // Reuse the current turn, crystal and animation clock in either view.
+  function modeName() {
+    return CFG.display === 'cinematic' ? 'Cinematic' : CFG.display === 'anime' && window.reviAnime ? 'Anime' : 'Crystal';
+  }
+  function syncModeBtn() {
+    const b = $('#noe-mode');
+    if (b) b.querySelector('span').textContent = modeName();
+  }
   function displayMode() {
     const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime;
     V.root.classList.toggle('cinematic', cinema);
     V.root.classList.toggle('anime', girl);
-    if (girl) reviAnime.on(V.root, CFG.animeGirl, () => { CFG.display = 'classic'; const pick = $('#noe-display'); if (pick) pick.value = 'classic'; if (V.root) { displayMode(); voiceNotice('The anime look could not load, so this is Classic for now. Check your internet and pick Anime again.'); } });
+    syncModeBtn();
+    if (girl) reviAnime.on(V.root, CFG.animeGirl, () => { CFG.display = 'classic'; saveCfg(); if (V.root) { displayMode(); voiceNotice('The anime look could not load, so this is Crystal for now. Check your internet and pick Anime again.'); } });
     else window.reviAnime?.off();
   }
   // An engraved band of geometric marks, drawn once in unit coordinates.
@@ -796,6 +804,14 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 #noe :is(.noe-you,.me)>.noe-who{color:var(--user-ink)}
 #noe .noe-reply .noe-say{font-size:15px;line-height:1.45;text-shadow:none}
 #noe .noe-reply p:last-child{margin-bottom:0}
+#noe .noe-reply-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+#noe .noe-reply-head .noe-who{margin-bottom:0}
+#noe .noe-copy{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:2px 8px;border:1px solid #ffffff26;border-radius:7px;background:transparent;color:#d8d0ef;font-size:12px;font-weight:600;cursor:pointer;flex:none}
+#noe .noe-copy:hover{background:#ffffff1a;border-color:#ffffff59;color:#fff}
+#noe .noe-copy svg{width:13px;height:13px;display:block}
+#noe .noe-file-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff2e;border-radius:8px;background:#ffffff12;color:inherit;padding:4px 9px;font-size:12.5px;font-weight:600;cursor:pointer}
+#noe .noe-file-btn:hover{background:#ffffff24;border-color:#ffffff59}
+@container(max-width:440px){#noe .noe-state{display:none}#noe .noe-top{gap:6px;padding:10px 10px 4px}}
 #noe #aw-download-form{margin:14px auto;max-width:420px;text-align:left}
 #noe #aw-download-form :is(select,button){max-width:100%;border-radius:10px;padding:9px 12px;background:#0b2135;color:#e9fbff;border:1px solid #519bb7}
 #noe #aw-download-form .aw-download-choice{display:grid;gap:8px;margin-top:10px}
@@ -861,7 +877,8 @@ body.noe-on #lil-global-top{display:none!important}
     log: '<path d="M4 6h16M4 12h16M4 18h10"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     send: '<path d="M12 19V5M6 11l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', new: '<path d="M12 5v14M5 12h14"/>',
-    loud: '<path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/>', mute: '<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/>'
+    loud: '<path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/>', mute: '<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/>',
+    chev: '<path d="M6 9l6 6 6-6"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'
   };
   const icon = k => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const btn = (act, ic, label, extra = '') => `<button type="button" class="noe-ic ${extra}" data-noe="${act}" title="${label}" aria-label="${label}">${icon(ic)}</button>`;
@@ -896,11 +913,12 @@ body.noe-on #lil-global-top{display:none!important}
   }
   /* the reply so far, while the AI is still writing */
   const speaker = user => `<span class="noe-who">${user ? 'You' : 'Revi'}</span>`;
+  const copyBtn = (idx = '') => `<button type="button" class="noe-copy" data-noe="copy"${idx !== '' ? ` data-ci="${idx}"` : ''} aria-label="Copy answer" title="Copy answer">${icon('copy')}<span>Copy</span></button>`;
   const requestHTML = q => q ? `<div class="noe-you">${speaker(true)}${esc(q)}</div>` : '';
-  const replyHTML = html => `<div class="noe-reply">${speaker(false)}${html}</div>`;
+  const replyHTML = (html, canCopy = false) => `<div class="noe-reply">${canCopy ? `<div class="noe-reply-head">${speaker(false)}${copyBtn()}</div>` : speaker(false)}${html}</div>`;
   function showLive(q, text) {
     const box = $('.noe-words'); if (!box) return; let say = box.querySelector('.noe-live');
-    if (!say) { box.innerHTML = requestHTML(q) + replyHTML('<div class="noe-say noe-live"></div>'); say = box.querySelector('.noe-live'); }
+    if (!say) { box.innerHTML = requestHTML(q) + replyHTML('<div class="noe-say noe-live"></div>', false); say = box.querySelector('.noe-live'); }
     say.innerHTML = (B().md || esc)(text); box.scrollTop = box.scrollHeight;
   }
   // The provider sends cumulative text. Keep private speech lines out of the
@@ -977,12 +995,13 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function showAnswer(q, text, plain, seen) {
     const box = $('.noe-words'); if (!box) return;
+    S.lastCopy = String(text || '').trim();
     /* a few short points become cards; code and long lists stay as normal text */
     const dot = /^\s*[-*•]\s+(?=\S)/, lines = String(text).split('\n'), at = lines.flatMap((l, i) => dot.test(l) ? [i] : []), from = at[0], to = at.at(-1) + 1, mid = lines.slice(from, to).filter(l => l.trim());
     const cards = !plain && at.length > 1 && at.length < 7 && mid.every(l => dot.test(l) && l.length < 190) && !text.includes('\x60\x60\x60'), md = S.session ? esc : B().md || esc;
     const body = cards ? lines.slice(0, from).join('\n').trim() : text, end = cards ? lines.slice(to).join('\n').trim() : '';
     const answer = `<div class="noe-say">${md(body)}</div>${cards ? `<div class="noe-cards">${mid.map(p => `<div class="noe-card">${md(p.replace(dot, ''))}</div>`).join('')}</div>` : ''}${end ? `<div class="noe-say noe-end">${md(end)}</div>` : ''}`;
-    box.innerHTML = q ? requestHTML(q) + replyHTML(answer) : answer;
+    box.innerHTML = q ? requestHTML(q) + replyHTML(answer, !!S.lastCopy) : answer;
     const wait = seen ? 0 : Math.max(...[...box.querySelectorAll('.noe-say')].map(reveal));
     box.querySelectorAll('.noe-card').forEach((c, i) => { const d = Math.min(wait, 900) + i * 170; c.style.animationDelay = d + 'ms'; if (!calm()) setTimeout(() => { if (c.isConnected) SFX.card(); }, d); });
     box.scrollTop = 0;
@@ -1244,10 +1263,17 @@ body.noe-on #lil-global-top{display:none!important}
     if (file) { file.hidden = true; file.querySelector('img').removeAttribute('src'); }
     showFile();
   }
-  /* the line above the text box: files just added, or the file Revi is working on */
+  /* the line above the text box: files just added, active file, or linked folder */
   function showFile() {
-    const box = $('.noe-file'); if (!box) return; const now = !S.files?.length && !S.session && window.reviFiles?.now(S.key), names = S.files?.map(f => f.name) || [];
-    box.querySelector('img').hidden = !S.image; box.querySelector('span').textContent = names.length > 1 ? `${names.length} files: ${names.join(', ')}` : names[0] || (now ? 'Working on ' + now.name : ''); box.hidden = !names.length && !now;
+    const box = $('.noe-file'); if (!box) return;
+    const folder = !S.session && window.reviFiles?.getFolder?.(S.key);
+    const now = !S.files?.length && !S.session && window.reviFiles?.now(S.key), names = S.files?.map(f => f.name) || [];
+    box.querySelector('img').hidden = !S.image;
+    const browse = box.querySelector('[data-noe="browse-folder"]');
+    if (browse) browse.hidden = !folder;
+    const label = names.length > 1 ? `${names.length} files: ${names.join(', ')}` : names[0] || (now ? 'Working on ' + now.name : folder ? `Folder: ${folder.name} (${folder.entries.length} files)` : '');
+    box.querySelector('span').textContent = label;
+    box.hidden = !label;
   }
   async function selectImage(list) {
     const incoming = [...list || []]; if (!incoming.length) return;
@@ -1337,12 +1363,14 @@ body.noe-on #lil-global-top{display:none!important}
     S.waitQ = ''; closePicture(); wake(true);
     if (/^end (?:the |this )?(?:private |temporary )?chat$/.test(plain(q)) && S.session) q = 'New topic';
     if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { if (S.session) endPrivate(); window.reviFiles?.leave(S.key); clearImage(); }
-    const passed = S.filePass; S.filePass = false; let fileText = null;
+    const passed = S.filePass; S.filePass = false; let fileText = null, folderText = null;
+    const hasFolder = !S.session && !!window.reviFiles?.getFolder?.(S.key);
     if (window.reviFiles && !S.session && !window.reviSession?.explicit.test(q) && !/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) {
       if (!passed && window.reviFiles.wants(S.key, q, S.files || [])) return fileTurn(q);
       if (!passed && S.files?.length) await window.reviFiles.take(S.key, S.files).catch(() => {});
       if (!S.image) fileText = await window.reviFiles.about(S.key, q, passed || !!S.files?.length).catch(() => null);
       if (fileText?.media && B().local?.()) { S.image = { ...fileText.media[0] }; fileText = null; }
+      if (hasFolder) folderText = await window.reviFiles.folderContext(S.key, q, B().local?.() ? 8000 : 24000).catch(() => null);
       S.files = []; showFile();
     }
     const art = window.reviArt?.request(q);
@@ -1369,13 +1397,13 @@ body.noe-on #lil-global-top{display:none!important}
       if (image) { showAnswer('', 'Remove the image or end this chat before continuing.', true); ideas([]); return; }
       return sessionReply(q);
     }
-    const want = S.ask || image || fileText ? null : pictureOf(q);
+    const want = S.ask || image || fileText || folderText ? null : pictureOf(q);
     if (want?.only) return showRequestedPicture(q, want.topic);
-    if (!image && !fileText && command(q)) return;
-    if (!image && !fileText && window.gmailBox?.asks(q)) return showMail(q);
-    if (!image && !fileText && window.sgNews?.asks(q)) return showNews(q);
+    if (!image && !fileText && !folderText && command(q)) return;
+    if (!image && !fileText && !folderText && window.gmailBox?.asks(q)) return showMail(q);
+    if (!image && !fileText && !folderText && window.sgNews?.asks(q)) return showNews(q);
     const pic = want?.topic || '';
-    if (!image && !fileText && !pic && window.reviLive) { // weather, money, times, word meanings and facts: looked up, not guessed
+    if (!image && !fileText && !folderText && !pic && window.reviLive) { // weather, money, times, word meanings and facts: looked up, not guessed
       const at = S.turn, slow = setTimeout(() => { if (at !== S.turn) return; setMode('think', 'Looking it up'); const w = $('.noe-words'); if (w) w.innerHTML = requestHTML(q); }, 250), hit = await reviLive.find(q, pairsOf(S.chat), AbortSignal.timeout(9000)).catch(() => null); clearTimeout(slow); if (at !== S.turn) return;
       if (hit) { S.chat.push({ role: 'user', content: hit.q || q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: hit.a }); S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); window.reviMemory?.said(q, hit.a, hit.src.length ? 'Live from ' + hit.by : 'Revi'); say(hit.a, hit.next, hit.src.length ? '調べました。答えは画面に表示しています。' : 'はい。'); return; }
     }
@@ -1398,10 +1426,10 @@ body.noe-on #lil-global-top{display:none!important}
     if (turn !== S.turn) return;
     S.busy = turn; S.part = '';
     const followUp = /^(?:explain (?:it|the last part)|give me an example|what could change that|compare two scenarios|show the trade-offs|make it a checklist|summarise each answer|what comes first|why|how so)\b/i.test(q);
-    const kind = image || fileText ? 'know' : window.reviLive?.kind(q, past.slice(0, -1)) || 'know';
-    const fact = followUp || image || fileText || kind !== 'know' ? null : await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
-    const before = image || fileText ? null : await window.reviMemory?.recall(q, window.reviMemory.voiceId(), false).catch(() => null); if (turn !== S.turn) return;
-    const known = (window.reviMemory?.about(q) || '') + (window.reviMemory?.voiceNotes() || '') + (before?.text || '') + (fileText?.text || '');
+    const kind = image || fileText || folderText ? 'know' : window.reviLive?.kind(q, past.slice(0, -1)) || 'know';
+    const fact = followUp || image || fileText || folderText || kind !== 'know' ? null : await window.aiFacts?.look(q, B().notesText?.(), S.abort.signal); if (turn !== S.turn) return;
+    const before = image || fileText || folderText ? null : await window.reviMemory?.recall(q, window.reviMemory.voiceId(), false).catch(() => null); if (turn !== S.turn) return;
+    const known = (window.reviMemory?.about(q) || '') + (window.reviMemory?.voiceNotes() || '') + (before?.text || '') + (fileText?.text || '') + (folderText?.text || '');
     const last = past.length - 1, msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt(kind) + format + '\n\nQuestion: ') + (i < last ? m.content.slice(0, small ? kind === 'follow' ? 900 : 360 : 1500) : m.content + known + context(q) + (window.aiFacts?.tell(fact) || '') + (pic ? `\n\nThe app is looking for an image of ${pic}. Explain the subject without claiming to see the image.` : '')) }));
     let text, pairs, answeredBy; const read = reader(turn, paired);
     const onText = r => {
@@ -1816,10 +1844,10 @@ body.noe-on #lil-global-top{display:none!important}
     if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('textarea').value) listen();
   }
   function drawLog() { if (!S.session && S.chat.length) try { sessionStorage.setItem(TALK, '1'); } catch {} const l = $('.noe-log'); if (l && S.session) {
-    l.innerHTML = '<p>Private chat · Only on this device, until you end it.</p>' + S.session.log.map(m=>'<div class="'+(m.role === 'user' ? 'me' : '')+'">'+speaker(m.role === 'user')+esc(m.content)+'</div>').join('');
+    l.innerHTML = '<p>Private chat · Only on this device, until you end it.</p>' + S.session.log.map((m, idx) => '<div class="' + (m.role === 'user' ? 'me' : '') + '">' + (m.role === 'assistant' ? `<div class="noe-reply-head">${speaker(false)}${copyBtn('p' + idx)}</div>` : speaker(true)) + esc(m.content) + '</div>').join('');
     return;
   }
-  if (l) l.innerHTML = S.chat.length ? S.chat.map(m => { const body = m.rf?.q ? (window.reviFiles?.show(m.rf.q) || m.content) : m.content; return `<div class="${m.role === 'user' ? 'me' : ''}">${speaker(m.role === 'user')}${m.role === 'user' ? esc(body) : (B().md || esc)(body)}${m.rf?.f ? `<button type="button" class="noe-chip" data-noe="file" data-i="${m.rf.f}"${m.rf.more?.length ? ` data-more="${esc(m.rf.more.join(','))}"` : ''}>Show file</button>` : ''}</div>`; }).join('') : '<p>Nothing yet. Your chats are kept in Revi’s Library.</p>'; }
+  if (l) l.innerHTML = S.chat.length ? S.chat.map((m, idx) => { const body = m.rf?.q ? (window.reviFiles?.show(m.rf.q) || m.content) : m.content; return `<div class="${m.role === 'user' ? 'me' : ''}">${m.role === 'assistant' ? `<div class="noe-reply-head">${speaker(false)}${copyBtn(idx)}</div>` : speaker(true)}${m.role === 'user' ? esc(body) : (B().md || esc)(body)}${m.rf?.f ? `<button type="button" class="noe-chip" data-noe="file" data-i="${m.rf.f}"${m.rf.more?.length ? ` data-more="${esc(m.rf.more.join(','))}"` : ''}>Show file</button>` : ''}</div>`; }).join('') : '<p>Nothing yet. Your chats are kept in Revi’s Library.</p>'; }
   const panelsOn = () => PANELS.some(p => CFG['panel_' + p[0]]);
   const listenWay = () => CFG.ear && SR() ? 'name' : CFG.talk ? 'reply' : 'tap', soundWay = () => CFG.hum ? 'full' : CFG.sfx ? 'soft' : 'off';
   const sw = (k, name, sub) => `<div class="noe-opt"><span>${name}<small>${sub}</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${k === 'panels' ? panelsOn() : !!CFG[k]}" aria-label="${name}" data-noe="sw" data-k="${k}"><i></i></button></div>`;
@@ -1871,9 +1899,58 @@ body.noe-on #lil-global-top{display:none!important}
     await speak('Voice confirmed. Ready for your question.', turn, '確認しました。レヴィです。解析を開始します。');
     if (turn === S.turn) report(S.retry ? 'Playback failed. Try an on-device voice.' : 'Test complete.');
   }
+  function openNoeFolder() {
+    window.reviFiles?.openFolderDialog?.(S.key, {
+      host: V.root,
+      onCheck: entry => { S.byVoice = false; askNoema(`Check ${entry.path} from my linked folder and explain any issues or key points.`); },
+      onEdit: entry => { showFile(); voiceNotice(`Ready to edit ${entry.name}. Tell Revi what to change.`); $('textarea')?.focus(); },
+      onCheckAll: folder => { S.byVoice = false; askNoema(`Check the linked folder ${folder.name} and summarise its structure and key files.`); },
+      onUnlink: () => { showFile(); voiceNotice('Folder unlinked.'); },
+      onStatus: msg => { if (msg) voiceNotice(msg); }
+    });
+  }
+  async function pickNoeFolder() {
+    if (!window.reviFiles?.pickFolder) return;
+    const picked = await window.reviFiles.pickFolder();
+    if (!picked || picked.cancelled) return;
+    const res = window.reviFiles.linkFolder(S.key, picked);
+    if (res?.error) { voiceNotice(res.error); return; }
+    voiceNotice(''); showFile();
+    $('textarea')?.focus();
+  }
   function act(b) {
     const a = b.dataset.noe;
     if (a === 'search') return window.reviAnswers?.open();
+    if (a === 'mode') {
+      const cur = CFG.display === 'cinematic' ? 'cinematic' : CFG.display === 'anime' && window.reviAnime ? 'anime' : 'classic';
+      if (window.reviFiles?.openModeMenu) {
+        window.reviFiles.openModeMenu(b, cur, {
+          align: 'right',
+          includeClassic: true,
+          onSelect: m => {
+            if (m === 'ask') return window.reviAnswers?.open();
+            if (m === 'chat') return B().bubble?.();
+            CFG.display = m; saveCfg(); displayMode();
+            if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+          }
+        });
+      }
+      return;
+    }
+    if (a === 'copy') {
+      const ci = b.dataset.ci;
+      let txt = S.lastCopy || '';
+      if (ci != null && ci !== '') {
+        txt = ci.startsWith('p') ? (S.session?.log?.[+ci.slice(1)]?.content || '') : (S.chat?.[+ci]?.content || '');
+      }
+      if (!txt) return;
+      const doCopy = window.reviFiles?.copyText ? window.reviFiles.copyText(txt) : navigator.clipboard.writeText(txt).then(() => true, () => false);
+      doCopy.then(ok => {
+        const sp = b.querySelector('span');
+        if (sp) { sp.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { if (sp.isConnected) sp.textContent = 'Copy'; }, 1600); }
+      });
+      return;
+    }
     if (a === 'art-setup') {
       if (S.drawer !== 'set') openDrawer('set');
       $('#noe-art').open=true; $('#art-find').focus();
@@ -1883,9 +1960,27 @@ body.noe-on #lil-global-top{display:none!important}
       if (S.session) { S.byVoice = false; $('textarea').value = ''; askNoema('New topic'); }
       else beginTemporary();
     }
-    else if (a === 'attach') $('#noe-upload').click();
+    else if (a === 'attach') {
+      if (window.reviFiles?.openAttachMenu && !S.session) {
+        const inp = $('textarea');
+        window.reviFiles.openAttachMenu(b, {
+          scope: S.key,
+          align: 'left',
+          onUpload: () => $('#noe-upload')?.click(),
+          onFolder: () => void pickNoeFolder(),
+          onBrowseFolder: () => openNoeFolder(),
+          onPaste: () => void window.reviFiles.pasteClipboard({ host: V.root, input: inp, onFiles: selectImage, onText: () => { if (inp) grow(inp); }, onStatus: msg => { if (msg) voiceNotice(msg); } })
+        });
+      } else $('#noe-upload').click();
+    }
+    else if (a === 'browse-folder') openNoeFolder();
     else if (a === 'file') { if (S.drawer) openDrawer(S.drawer); showAnswer('', 'Here is the file.', true); fileCard({ f: b.dataset.i, ...(b.dataset.more ? { more: b.dataset.more.split(',').filter(Boolean) } : {}) }); }
-    else if (a === 'remove-file') { const hadTask = !S.files?.length && !S.image; if (hadTask) window.reviFiles?.leave(S.key); clearImage(); if (hadTask && $('.noe-words .rf-ask')) hello(); }
+    else if (a === 'remove-file') {
+      const hadFiles = !!(S.files?.length || S.image), hadTask = !hadFiles && !!window.reviFiles?.now(S.key);
+      if (hadFiles) clearImage();
+      else if (hadTask) { window.reviFiles?.leave(S.key); showFile(); if ($('.noe-words .rf-ask')) hello(); }
+      else if (window.reviFiles?.getFolder?.(S.key)) { window.reviFiles.unlinkFolder(S.key); showFile(); }
+    }
     else if (a === 'close-picture') { closePicture(); $('textarea').focus(); }
     else if (a === 'preview') previewVoice();
     else if (a === 'retry-ja' && S.retry && japanese() && CFG.voice) {
@@ -1904,7 +1999,7 @@ body.noe-on #lil-global-top{display:none!important}
     else if (a === 'sw' && b.dataset.k === 'panels') { const on = !panelsOn(); PANELS.forEach(p => { CFG['panel_' + p[0]] = on; }); saveCfg(); b.setAttribute('aria-checked', on); hud(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k.startsWith('panel_')) hud(); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'ear') { E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon() : earOff(); } if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
     else if (a === 'memory') void window.reviMemory?.panel(window.reviMemory.voiceTalk(), window.reviMemory.voiceUse);
-    else if (a === 'new') { window.showModal('Start a new chat?', 'This chat stays in Revi’s Library.', 'New chat', () => { window.reviMemory?.voiceEnd(); halt(); clearImage(); closePicture(); S.session = null; S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); window.reviFiles?.leave(S.key); showFile(); openDrawer(S.drawer); setMode('idle'); hello(); showFile(); }, true); }
+    else if (a === 'new') { window.showModal('Start a new chat?', 'This chat stays in Revi’s Library.', 'New chat', () => { window.reviMemory?.voiceEnd(); halt(); clearImage(); closePicture(); S.session = null; S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); window.reviFiles?.leave(S.key); window.reviFiles?.unlinkFolder?.(S.key); showFile(); openDrawer(S.drawer); setMode('idle'); hello(); showFile(); }, true); }
     else if (a === 'ear') { voiceNotice(''); E.asked = true; E.stop = E.checked = false; E.tries = E.quiet = 0; earOn(); }
     else if (a === 'setup') B().setup?.();
     else if (a === 'back') B().bubble?.();
@@ -1924,7 +2019,7 @@ body.noe-on #lil-global-top{display:none!important}
     S.drawer = ''; $('.noe-draw').hidden = true; hello(); setMode('idle');
   });
   function leave() {
-    clearImage(); S.session = null; try { sessionStorage.removeItem(OPEN); sessionStorage.removeItem(TALK); } catch {} cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on'); window.reviAnime?.off();
+    window.reviFiles?.closeMenu?.(); clearImage(); S.session = null; try { sessionStorage.removeItem(OPEN); sessionStorage.removeItem(TALK); } catch {} cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on'); window.reviAnime?.off();
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
   window.addEventListener('ai-server', e => { if (e.detail.on && V.root) B().warm?.(); const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
@@ -1936,20 +2031,33 @@ body.noe-on #lil-global-top{display:none!important}
   window.reviInSession = () => !!S.session;
   window.reviTemporary = q => { if (V.root && q) askNoema(q); };
   window.reviTalk = () => { if (V.root) listen(); };
+  window.reviSetDisplay = d => { if (['classic', 'cinematic', 'anime'].includes(d)) { CFG.display = d; saveCfg(); } };
+  window.reviVoiceMode = (d, q) => {
+    if (['classic', 'cinematic', 'anime'].includes(d)) { CFG.display = d; saveCfg(); }
+    try { const o = JSON.parse(localStorage.getItem('rq-revi-set') || '{}') || {}; localStorage.setItem('rq-revi-set', JSON.stringify({ ...o, view: 'voice' })); } catch {}
+    if (V.root?.isConnected) {
+      displayMode();
+      if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+      if (q) askNoema(q);
+      return;
+    }
+    window.noemaPage?.();
+    if (q) setTimeout(() => askNoema(q), 250);
+  };
   window.noemaPage = function noemaPage() {
     const app = document.getElementById('app'); if (!app) return;
     if (B().off?.()) { app.innerHTML = B().offHTML(); return; }
     if (V.root) leave(); css(); if (CFG.voice) voices(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');
     S.key = chatKey(); S.chat = load(S.key, []); if (!Array.isArray(S.chat)) S.chat = []; S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><select id="noe-display" aria-label="Look" title="Look"><option value="classic">Classic</option><option value="cinematic"${CFG.display === 'cinematic' ? ' selected' : ''}>Cinematic</option>${window.reviAnime ? `<option value="anime"${CFG.display === 'anime' ? ' selected' : ''}>Anime</option>` : ''}</select>${window.reviAnswers ? btn('search', 'look', 'Search with sources') : ''}${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>Revi</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>${esc(modeName())}</span>${icon('chev')}</button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
       <div class="noe-words" aria-live="polite"></div>
       <div class="noe-foot"><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
-        <div class="noe-file" hidden><img alt="Selected image"><span></span>${btn('remove-file', 'x', 'Remove file')}</div>
-        <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Add files or pictures')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
+        <div class="noe-file" hidden><img alt="Selected image"><span></span><button type="button" class="noe-file-btn" data-noe="browse-folder" hidden>Browse</button>${btn('remove-file', 'x', 'Remove')}</div>
+        <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('textarea');
     displayMode();

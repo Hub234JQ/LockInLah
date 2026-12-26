@@ -41,18 +41,26 @@
         { key: 'chess',     label: 'Chess (2D/3D)',      desc: 'Classic and 3D chess', guest: true },
         { key: 'tcg',       label: 'Pocket TCG',         desc: 'Booster packs, decks & battle', guest: true },
         { key: 'puzzles',   label: 'Puzzles',            desc: 'Sudoku, Mines & Block Drop', guest: true },
-        { key: 'jutsu',     label: 'Anime Jutsu & Face', desc: 'Two tabs of the Anime Cam page', guest: true },
-        { key: 'fog',       label: 'Fog Mirror',         desc: 'A tab of the Anime Cam page', guest: true }
+        { key: 'jutsu',      label: 'Anime Jutsu & Face', desc: 'Two tabs of the Anime Cam page', guest: true },
+        { key: 'fog',        label: 'Fog Mirror',         desc: 'A tab of the Anime Cam page', guest: true },
+        { key: 'booth',      label: 'Photo Booth',        desc: 'Photo strips, frames, stickers & library', guest: true },
+        { key: 'dance',      label: 'Dance',              desc: 'Follow dance videos with camera scoring', guest: true },
+        { key: 'icebreaker', label: 'Ice Breaker',        desc: 'Quick group & party games', guest: true }
       ]
     },
     {
       title: 'Tools & Analytics',
       server: false,
       items: [
-        { key: 'lang',      label: 'Language Learning', desc: 'Japanese, Korean & Spanish lessons' },
-        { key: 'guitar',    label: 'Guitar & Chords',   desc: 'Fretboard, progressions & tuner' },
-        { key: 'map',       label: 'Direction Map',     desc: 'Bus, MRT and walking directions' },
-        { key: 'analytics', label: 'Analytics',         desc: 'Music, Video & Storage scanners', guest: true }
+        { key: 'lang',      label: 'Language Learning',   desc: 'Japanese, Korean & Spanish lessons', guest: true },
+        { key: 'guitar',    label: 'Guitar & Chords',     desc: 'Fretboard, progressions & tuner', guest: true },
+        { key: 'piano',     label: 'Piano',               desc: 'Keyboard synth, learn songs & record', guest: true },
+        { key: 'map',       label: 'Direction Map',       desc: 'Bus, MRT and walking directions', guest: true },
+        { key: 'courts',    label: 'Court Finder',        desc: 'Free ActiveSG courts and bookings', guest: true },
+        { key: 'read',      label: 'Daily Read',          desc: 'Five-minute daily Bible reading & plans', guest: true },
+        { key: 'news',      label: 'News',                desc: 'Daily Singapore news headlines', guest: true },
+        { key: 'learn',     label: 'Learn Something New', desc: 'One non-school topic every day', guest: true },
+        { key: 'analytics', label: 'Analytics',           desc: 'Music, Video & Storage scanners', guest: true }
       ]
     }
   ];
@@ -61,9 +69,14 @@
   /* Guests have no account, so they only get what works without one. Everything else is always off for them. */
   const GUEST_KEYS = PERM_GROUPS.flatMap(g => g.items.filter(i => i.guest).map(i => i.key));
   const MEDIA_KEYS = PERM_GROUPS.flatMap(g => g.items.filter(i => i.media).map(i => i.key));
-  const GAME_KEYS = ['animequiz', 'chess', 'tcg', 'puzzles', 'jutsu', 'fog'];
+  const GAME_KEYS = ['animequiz', 'chess', 'tcg', 'puzzles', 'jutsu', 'fog', 'booth', 'dance', 'icebreaker'];
+  const NEW_PERM_KEYS = ['booth', 'dance', 'icebreaker', 'piano', 'courts', 'read', 'news', 'learn'];
   /* Newer switches follow the older one that used to cover them until they are saved on their own. */
-  const OLDER = { animequiz: 'games', rhythm: 'ksing', lang: 'tools', guitar: 'tools', map: 'tools' };
+  const OLDER = {
+    animequiz: 'games', rhythm: 'ksing', lang: 'tools', guitar: 'tools', map: 'tools',
+    booth: 'games', dance: 'games', icebreaker: 'games',
+    piano: 'tools', courts: 'tools', read: 'tools', news: 'tools', learn: 'tools'
+  };
   const saved = (doc, k) => !doc ? undefined
     : typeof doc[k] === 'boolean' ? doc[k]
     : typeof doc[OLDER[k]] === 'boolean' ? doc[OLDER[k]] : undefined;
@@ -103,9 +116,10 @@
     chess: 'chess', chess3d: 'chess',
     jutsu: 'jutsu',
     fog: 'fog',
-    booth: 'games', dance: 'games', 'ice-breaker': 'games',
+    booth: 'booth', dance: 'dance', 'ice-breaker': 'icebreaker',
     puzzles: 'puzzles',
-    lang: 'lang', guitar: 'guitar', mrt: 'map',
+    lang: 'lang', guitar: 'guitar', piano: 'piano', mrt: 'map',
+    courts: 'courts', read: 'read', news: 'news', learn: 'learn',
     analytics: 'analytics',
     friends: 'friends',
     leaderboard: 'leaderboard'
@@ -341,10 +355,18 @@
     try { await window.SY.fs.setDoc(ref, payload); return payload; }
     catch (e) {
       if (e?.code !== 'permission-denied') throw e;
-      const older = Object.fromEntries(Object.entries(payload).filter(([k]) => !(k in OLDER)));
-      await window.SY.fs.setDoc(ref, older);
-      UI.err = 'Saved, except Anime Quiz, Rhythm, Languages, Guitar and Direction Map. Those need the updated firestore.rules published in Firebase.';
-      return older;
+      const withoutNew = Object.fromEntries(Object.entries(payload).filter(([k]) => !NEW_PERM_KEYS.includes(k)));
+      try {
+        await window.SY.fs.setDoc(ref, withoutNew);
+        UI.err = 'Saved, except Photo Booth, Dance, Ice Breaker, Piano, Court Finder, Daily Read, News and Learn Something New. Those need the updated firestore.rules published in Firebase.';
+        return withoutNew;
+      } catch (e2) {
+        if (e2?.code !== 'permission-denied') throw e2;
+        const older = Object.fromEntries(Object.entries(payload).filter(([k]) => !(k in OLDER)));
+        await window.SY.fs.setDoc(ref, older);
+        UI.err = 'Saved, except newer switches (Photo Booth, Dance, Ice Breaker, Piano, Court Finder, Daily Read, News, Learn, Anime Quiz, Rhythm, Languages, Guitar and Direction Map). Those need the updated firestore.rules published in Firebase.';
+        return older;
+      }
     }
   }
 
@@ -358,7 +380,7 @@
         const inh = inheritedFrom(UI.tab, k, selIsAdmin);
         payload[k] = UI.tab === 'guest' && !GUEST_KEYS.includes(k) ? false : inh ? true : !!UI.draft[k];
       }
-      payload.tools = payload.lang || payload.guitar || payload.map;
+      payload.tools = payload.lang || payload.guitar || payload.piano || payload.map || payload.courts || payload.read || payload.news || payload.learn;
       if (UI.tab === 'specific') {
         if (!UI.selUid) return;
         payload.suspended = !!UI.draft.suspended;
@@ -421,6 +443,10 @@
     if (!UI.draft) UI.draft = buildDraftForTab();
     const selUser = rows.find(r => r.uid === UI.selUid) || null;
     const selIsAdmin = UI.tab === 'specific' && selUser && !!window.ADM?.admins?.has(selUser.uid);
+    const selEmail = selUser ? (typeof maskEmail === 'function' ? maskEmail(selUser.email) : String(selUser.email || '')) : '';
+    const selMs = selUser?.lastSeen?.toMillis?.() || 0;
+    const selSeen = selMs ? (Date.now() - selMs < 5 * 60000 ? 'Online now' : 'Last seen ' + new Date(selMs).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) : '';
+    const selMeta = [selEmail, selSeen].filter(Boolean).join(' · ');
 
     const roleNote = UI.tab === 'guest'
       ? 'For people who have not signed in. Only features that work without an account are listed.'
@@ -467,6 +493,7 @@
             <button type="button" class="adm-switch ${UI.draft.suspended ? 'on' : ''}" role="switch" aria-checked="${!!UI.draft.suspended}" data-perm-tog="suspended" style="transform:scale(.88)"><i></i></button>
           </div>` : ''}
         </div>
+        ${selUser && selMeta ? `<div class="mut" style="font-size:11.5px;padding-top:4px;border-top:1px solid var(--line)">${esc(selMeta)}</div>` : ''}
       </div>` : ''}
 
       ${(UI.tab !== 'specific' || selUser) ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px;align-items:start;opacity:${UI.tab === 'specific' && UI.draft.suspended ? '.45' : '1'}">

@@ -88,7 +88,7 @@
 .tk-kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:-2px 0 12px 18px;padding-left:14px;border-left:2px solid var(--line)}
 .tk-kcard{display:flex;flex-direction:column;gap:10px;margin:0;padding:14px;min-width:0}.tk-kcard.cur{border-color:var(--co)}.tk-kcard .tag{flex:none}
 .tk-kfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}.tk-kfoot .mut{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tk-kfoot .btn{min-height:38px;min-width:0;padding:6px 16px}.tk-kfoot .tk-more>summary{width:38px;height:38px;min-width:38px}
+.tk-kfoot .btn{min-height:38px;min-width:0;padding:6px 16px}.tk-kfoot .tk-more>summary{width:38px;height:38px;min-width:38px;min-height:38px}
 @media(max-width:600px){.tk-kgrid{margin-left:6px;padding-left:10px;grid-template-columns:1fr 1fr}.tk-kcard{padding:12px}.tk-kcard .tk-pname .mut{display:none}}
 @media(max-width:380px){.tk-kgrid{grid-template-columns:1fr}}
 .tk-fsec{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px}.tk-fsec>summary{cursor:pointer;padding:12px 0;font-weight:650;list-style:none}.tk-fsec>summary::-webkit-details-marker{display:none}.tk-fsec>summary::before{content:"▸ ";color:var(--mut)}.tk-fsec[open]>summary::before{content:"▾ "}
@@ -154,7 +154,7 @@
 .tk-finfo h4{margin:10px 0 6px;font-size:13px;color:var(--co)}.tk-fpath code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.tk-finfo .tk-eff{margin:8px 0 0}
 .tk-frommap{outline:2px solid var(--co);outline-offset:4px;border-radius:12px;scroll-margin-top:80px}
 .tk-backmap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px;font-size:13px}
-.tk-whorow{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tk-wholab{font-size:13px;font-weight:700;color:var(--mut);margin-right:4px}.tk-whorow .chip{min-height:36px}.tk-whorow .chip.on{background:var(--co);color:var(--bg);border-color:var(--co)}
+.tk-whorow{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tk-wholab{font-size:13px;font-weight:700;color:var(--mut);margin-right:4px}.tk-whorow .chip{min-height:36px}.tk-whorow .chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
 .tk-steppick{flex:1 1 260px;display:flex}.tk-steppick select{flex:1;min-width:0}
 /* Code tab: file list beside the code (stacked on phones) */
 .tk-codez{margin-top:12px}.tk-cgrid{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:12px;align-items:start}

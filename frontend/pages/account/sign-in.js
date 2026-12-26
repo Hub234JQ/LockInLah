@@ -69,6 +69,7 @@ function activateAppRegistration(user,data){
   ls.set(APP_REG_CACHE,{uid:user.uid,name:registrationName});
   if(user.email)ls.set('amlq-last-email',user.email);
   SY.user=user;
+  try{usagePage()}catch{}
   syncStatus('');
   watchAnimeAccess(user);
   window.initUserPermGuard?.(user);

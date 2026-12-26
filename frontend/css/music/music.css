@@ -39,7 +39,7 @@ body:not(.can-media) [data-a="manga"],body:not(.can-media) [data-page="manga"],b
 .calculator[hidden]{display:none}
 .calculator-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
 .calculator-head h2{font-size:18px}
-.calculator-head .chip{min-height:36px;padding:4px 10px}
+.calculator-head .chip{display:inline-grid;place-items:center;min-height:36px;padding:4px 10px}
 .calculator section{padding:12px}
 .calculator input{font-family:"JetBrains Mono",monospace;font-size:20px;text-align:right}
 #music-panel input:not([type=range]):not([type=checkbox]){font-family:inherit;font-size:15px;text-align:left}

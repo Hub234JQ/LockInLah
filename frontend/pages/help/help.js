@@ -263,6 +263,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:504,d:'2026-12-26',items:[
+    ['better','list','All pages finds everything','Every page, puzzle and tool appears in All pages, and searching any keyword finds it right away','All pages','All pages','all'],
+    ['better','palette','Clearer buttons and switches','Buttons, switches and pop-ups across light, dark and glass themes have crisper borders and easier-to-read labels','Settings → Look','Settings — Look','look']
+  ]},
   {n:502,d:'2026-12-26',items:[
     ['new','file','Revi works on files','Attach a Word, PowerPoint, Excel, PDF, picture, CSV or zip file and ask Revi to edit, convert, merge or make one. It asks up to 5 short questions when unclear and gives Preview, Download and Undo','Revi','Revi','ask']
   ]},
@@ -272,7 +276,6 @@ const WHATS_NEW=[
     ['fixed','book','Cleaner Timetable, Tracker and Direction Map','Past tests are easier to read in dark mode, Break and Load Y2S2 buttons are labelled, Direction Map has Try again, and the Revi button leaves room at the bottom','Study → Timetable','Timetable'],
   ]},
   {n:498,d:'2026-12-26',items:[
-    ['new','users','Share your laptop’s AI with friends','Tick the friends who may use it. Their questions go to your laptop, and you can stop any time','Settings → AI → LM Studio → Share with friends','Settings — AI','ai'],
     ['new','music','Piano','Play with your keyboard, learn 12 songs note by note, or record your own','Cool stuff → Piano','Piano','piano'],
     ['new','sparkles','Learn Something New','A new topic every day that is not for school, with one quick question','Study → Learn Something New','Learn Something New','learn'],
     ['better','list','What’s new is one list','Changes are grouped by topic, and the number shows the update they came with','Help → What’s new','',''],
@@ -374,16 +377,16 @@ function helpRows(){
     ${HELP_GROUPS.filter(([k])=>list.some(c=>c[5]===k)).map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary><img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async"><b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
 }
 const helpSeen=()=>newSeen()>=WHATS_NEW[0].n;
-function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
+function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!!(typeof ISADMIN!=='undefined'&&ISADMIN)&&!helpSeen())}
 let HELP_TAB='guide';
 function helpPage(tab){
   if(VIEW!=='help')FB.from=VIEW;
   if(tab)HELP_TAB=tab;
   if(HELP_TAB==='feedback')HELP_TAB='fb';
-  if(!['guide','new','fb'].includes(HELP_TAB))HELP_TAB='guide';
+  if(!['guide','new','fb'].includes(HELP_TAB)||(!ISADMIN&&HELP_TAB==='new'))HELP_TAB='guide';
   VIEW='help';RV=null;
   if(HELP_TAB==='new'){if(NEW_FROM===null||newSeen()>NEW_FROM&&newSeen()<WHATS_NEW[0].n)NEW_FROM=newSeen();ls.set('amlq-seen-ver',APP_VER);if(!helpSeen())ls.set('amlq-new-seen',WHATS_NEW[0].n)}
-  const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
+  const tabs=[['guide','Guide'],...(ISADMIN?[['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`]]:[]),['fb','Feedback']];
   const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
     ?helpRows():helpNews();
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · update ${WHATS_NEW[0].n}</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>

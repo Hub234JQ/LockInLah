@@ -160,6 +160,7 @@ async function adminCheck(){
   document.body.classList.toggle('is-admin',!!ISADMIN);document.body.classList.toggle('can-media',canMediaAdmin());
   if(canMediaAdmin())areaRights();
   if(ISADMIN){
+    lapStart?.();
     updateNavigation();
     if(VIEW==='games')gamesPage();
     else if(VIEW==='manga')mangaPage();

@@ -29,6 +29,13 @@
 .chatpanel #chwhere{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chd button{flex:none;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:15px;display:grid;place-items:center;transition:background .15s,color .15s}
 .chatpanel .chd button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+#chatpanel .chd #chmode.ch-mode-btn{flex:none;width:auto;min-width:0;height:32px;min-height:32px;padding:0 9px;gap:4px;border:1px solid var(--line);border-radius:8px;background:var(--zone);color:var(--ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+@media(max-width:600px),(pointer:coarse){#chatpanel .chd #chmode.ch-mode-btn{height:36px;min-height:36px;padding:0 10px}}
+#chatpanel .chd #chmode.ch-mode-btn:hover{border-color:var(--ink);background:var(--zone);color:var(--ink)}
+#chatpanel .chd #chmode.ch-mode-btn svg{width:13px;height:13px;flex:none}
+#chatpanel .chatt-dir-btn{flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:600;text-align:left;cursor:pointer;display:grid;gap:1px}
+#chatpanel .chatt-dir-btn:hover{text-decoration:underline;text-underline-offset:2px}
+#chatpanel .chatt-dir-btn small{font-size:11.5px;font-weight:400;color:var(--mut)}
 .chatpanel .cht b{display:flex;align-items:center;gap:8px}.chatpanel .cht b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 65%,transparent);flex:none}
 .chatpanel #chwhere{color:var(--mut);opacity:1}
 .chatpanel .chb{scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:14px}
@@ -160,6 +167,11 @@
 .rv-mini-me,.rv-mini-reply{padding:10px 13px;border-radius:14px;white-space:pre-wrap}
 .rv-mini-me{margin-left:14%;background:#9686ff26;border:1px solid #aa9ff644;border-bottom-right-radius:4px}
 .rv-mini-reply{margin:10px 5% 10px 0;border-left:3px solid #5acac6;background:#56c5c411;border-radius:4px 14px 14px 4px}
+.rv-mini-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.rv-mini-head b{margin-bottom:0}
+.rv-mini-copy{padding:2px 8px;min-height:24px;border:1px solid var(--line,#8885);border-radius:6px;background:transparent;color:var(--mut);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.rv-mini-copy:hover{color:var(--ink);border-color:var(--ink)}
+.rv-mini-copy[hidden]{display:none}
 .rv-mini-tools .noe-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0}
 .rv-mini-tools li{background:#8881;border:1px solid var(--line,#8885);border-radius:12px;overflow:hidden}
 .rv-mini-tools li>a{display:block;position:relative;aspect-ratio:16/9;background:#151827;color:white;overflow:hidden}

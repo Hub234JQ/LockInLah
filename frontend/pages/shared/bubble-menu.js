@@ -82,7 +82,7 @@ function fabSettingsHTML(){
     ${rvOn()?`<div class="fs-main"><label for="fab-tap">Tapping the round button opens</label><select id="fab-tap"><option value="tools"${fabTapRevi()?'':' selected'}>Tools circle</option><option value="revi"${fabTapRevi()?' selected':''}>Revi chat</option></select></div>`:''}
     <div class="fs-main"><label for="fab-main-count">Show around the circle</label><select id="fab-main-count">${FAB_MAIN_OPTS.map(v=>`<option value="${v}"${v===main?' selected':''}>First ${v}</option>`).join('')}</select></div>
     ${all.length?`<h4 class="fs-h">Shown first</h4><ol class="fs-list">${first}</ol>
-    <h4 class="fs-h">More <span class="mut">· tap +${Math.max(0,all.length-main)} in the circle, scroll or swipe to see these</span></h4>${more?`<ol class="fs-list" start="${main+1}">${more}</ol>`:'<p class="mut fs-empty">Nothing here. Shortcuts after the first '+main+' go here.</p>'}`:'<p class="mut">No shortcuts added.</p>'}
+    <h4 class="fs-h">More <span class="mut">· scroll or swipe the circle to see these</span></h4>${more?`<ol class="fs-list" start="${main+1}">${more}</ol>`:'<p class="mut fs-empty">Nothing here. Shortcuts after the first '+main+' go here.</p>'}`:'<p class="mut">No shortcuts added.</p>'}
     <button type="button" class="chip" data-a="fab-reset">Restore defaults</button>
   </section>`;
 }
@@ -153,7 +153,7 @@ function toggleFabMenu(open){
   /* start with the first shortcuts in view; the rest come in when you scroll, swipe or tap +N */
   FAB_DIAL.idx=Math.floor((Math.min(fabMainCount(),items.length)-1)/2);
   FAB_DIAL.scrolled=false;
-  menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span>${id==='ai'&&ok&&vcRecognition()?`<span class="fm-mic" title="Talk to Revi">${ic('mic')}</span>`:''}<span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('')+(items.length>fabMainCount()?`<button type="button" class="fm-more" data-fm-more aria-label="Show ${items.length-fabMainCount()} more shortcuts" title="More shortcuts (or scroll / swipe)">+${items.length-fabMainCount()}</button>`:'');
+  menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span>${id==='ai'&&ok&&vcRecognition()?`<span class="fm-mic" title="Talk to Revi">${ic('mic')}</span>`:''}<span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('');
   menu.hidden=false;fab.classList.add('open');fab.setAttribute('aria-expanded','true');
   // Start every item collapsed at the centre, then bloom out on the next frame (SAO-style)
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -193,8 +193,6 @@ function placeFabMenu(){
   // 56 = the spacing (px) we want between neighbouring 46px icons along the arc.
   const R=Math.min(170,Math.max(118,Math.round(step>0?56/(2*Math.sin((step*Math.PI/180)/2)):120)));
   const lo=-Math.floor((M-1)/2),hi=lo+M-1,mid=(lo+hi)/2;
-  const more=menu.querySelector('.fm-more');
-  if(more){const end=Math.floor((M-1)/2)+n-M,atEnd=FAB_DIAL.idx===end;more.textContent=atEnd?'↺':'+'+(n-M);more.setAttribute('aria-label',atEnd?'Back to first shortcuts':'Show '+(n-M)+' more shortcuts');const a=centerDeg*Math.PI/180;more.style.transform=`translate(${Math.round(Math.cos(a)*68)}px,${Math.round(Math.sin(a)*68)}px)`}
   for(let i=0;i<n;i++){
     let rel=i-FAB_DIAL.idx;
     if(rel>=n/2)rel-=n;

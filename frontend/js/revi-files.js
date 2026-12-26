@@ -74,7 +74,9 @@
     /* open the result again: a file that cannot be read is never handed over */
     if (!/zip/.test(blob.type) && E.kindOf(name).kind) { const again = await E.open(new File([blob], name, { type: blob.type })); if (again.kind === d.kind && !conv && changes.length && blob.size === rec.blob.size && same(again, d) === false) throw Error('The changed file did not come out right, so I kept the old one.'); }
     if (d.valid && d.valid()) failed.push(d.valid());
-    const out = await add(scope, blob, name, rec.id, [...changes, ...failed.map(x => 'Not done: ' + x), ...st.assume.map(x => 'I assumed: ' + x)]); Object.assign(st, { cur: out.id, name, wait: null, asked: 0, qa: [], slots: {}, assume: [], time: Date.now() }); st.files = st.files.map(x => x === rec.id ? out.id : x); save(scope, st);
+    const out = await add(scope, blob, name, rec.id, [...changes, ...failed.map(x => 'Not done: ' + x), ...st.assume.map(x => 'I assumed: ' + x)]);
+    if (ORIGINS.has(rec.id)) ORIGINS.set(out.id, ORIGINS.get(rec.id));
+    Object.assign(st, { cur: out.id, name, wait: null, asked: 0, qa: [], slots: {}, assume: [], time: Date.now() }); st.files = st.files.map(x => x === rec.id ? out.id : x); save(scope, st);
     return reply(failed.length ? 'I did part of it. The list shows what is not done.' : conv ? 'Here is the new file.' : 'Done. Here is the changed file.', undefined, { f: out.id });
   }
   async function work(scope, st, goal, o) {
@@ -82,7 +84,7 @@
     let d = await E.open(fileOf(rec)), r = P.read(goal, d, { ...st.slots, name: 'this file' }), src = rec, conv = null; st.goal = goal;
     if (r.ai && r.as) { const c = await E.convert(fileOf(rec), d, 'docx'); if (!c || c.why) return sorry(c?.why || 'I could not read the words in this PDF.'); src = { ...rec, name: base(rec.name) + '.docx', blob: c.blob }; d = await E.open(fileOf(src)); r = P.read(goal, d, {}); conv = r.convert || (r.as !== 'pdf' && /pdf/i.test(st.slots.how || '') ? 'pdf' : null); }
     if (r.ask) return ask(scope, st, r.ask, o); if (r.no) { st.wait = null; if (r.offer?.length) return question(scope, st, { slot: 'goal', q: r.no, options: r.offer, type: 'text' }); save(scope, st); return sorry(r.no); }
-    if (r.name) { const n = r.name.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 100), nm = ext(n) === ext(rec.name) ? n : n + '.' + ext(rec.name), out = await add(scope, rec.blob, nm, rec.id, [`Renamed to ${nm}`]); Object.assign(st, { cur: out.id, name: nm, wait: null }); save(scope, st); return reply('Done. The file has its new name.', undefined, { f: out.id }); }
+    if (r.name) { const n = r.name.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 100), nm = ext(n) === ext(rec.name) ? n : n + '.' + ext(rec.name), out = await add(scope, rec.blob, nm, rec.id, [`Renamed to ${nm}`]); if (ORIGINS.has(rec.id)) ORIGINS.set(out.id, ORIGINS.get(rec.id)); Object.assign(st, { cur: out.id, name: nm, wait: null }); save(scope, st); return reply('Done. The file has its new name.', undefined, { f: out.id }); }
     if (r.convert && !r.ops?.length) { const c = await E.convert(fileOf(rec), d, r.convert); if (!c || c.why) return sorry(c?.why || `I cannot turn this into ${P.LABEL[r.convert] || r.convert}.`); const nm = base(rec.name) + '.' + (c.ext || r.convert), out = await add(scope, c.blob, nm, rec.id, [c.say || `Made a ${P.LABEL[r.convert]} copy`]); Object.assign(st, { cur: out.id, name: nm, wait: null, asked: 0, qa: [], slots: {}, assume: [] }); save(scope, st); return reply('Here is the new file.', undefined, { f: out.id }); }
     let ops = r.ops, viaAI = false; if (r.ai) {
       o.say?.('Reading the file…'); viaAI = true; const p = await planned(src, d, goal, st, o); if (p.ask) return ask(scope, st, p.ask, o); if (p.none) { save(scope, { ...st, wait: null }); return sorry('I read the whole file and found nothing that needs this change, so I left it as it is.' + (p.missed ? ' One part could not be read.' : '')); }
@@ -141,9 +143,431 @@
     save(scope, { goal: '', files: [out.id], cur: out.id, name, asked: 0, qa: [], slots: {}, assume: [], wait: null, time: Date.now() }); return reply('Here is your new file.', undefined, { f: out.id });
   }
 
+  /* ---------- linked folders (check & edit), clipboard paste, and shared menus ---------- */
+  const FOLDERS = new Map(), ORIGINS = new Map();
+  const FOLDER_SKIP = /(^|\/)(\.[^/]*|node_modules|__pycache__|\.git)(\/|$)/;
+  const FOLDER_TEXT = /\.(txt|md|csv|tsv|json|py|ipynb|js|mjs|cjs|ts|jsx|tsx|html|css|java|c|cpp|h|hpp|cs|sql|r|xml|ya?ml|log|sh|bat|ps1)$/i;
+  const FOLDER_DOC = /\.(pdf|docx|pptx|xlsx)$/i;
+  const FOLDER_BYTES = 2 * 1024 ** 3, FOLDER_MAX_LIST = 400, FOLDER_FILE_MAX = 25 * 1024 * 1024, FOLDER_TEXT_CAP = 40000;
+
+  async function pickFolder() {
+    if (typeof root.showDirectoryPicker === 'function') {
+      let dirHandle = null, writable = false;
+      try {
+        dirHandle = await root.showDirectoryPicker({ mode: 'readwrite' });
+        writable = typeof dirHandle.queryPermission === 'function' ? (await dirHandle.queryPermission({ mode: 'readwrite' }).catch(() => 'prompt')) === 'granted' : true;
+      } catch (e) {
+        if (e?.name === 'AbortError') return { cancelled: true };
+        try {
+          dirHandle = await root.showDirectoryPicker();
+        } catch (e2) {
+          if (e2?.name === 'AbortError') return { cancelled: true };
+          dirHandle = null;
+        }
+      }
+      if (dirHandle) {
+        const entries = [];
+        let totalSize = 0;
+        const walk = async (handle, prefix) => {
+          for await (const [name, child] of handle.entries()) {
+            if (entries.length >= FOLDER_MAX_LIST) return;
+            const path = prefix ? prefix + '/' + name : name;
+            if (FOLDER_SKIP.test(path)) continue;
+            if (child.kind === 'directory') {
+              await walk(child, path);
+            } else if (child.kind === 'file') {
+              try {
+                const file = await child.getFile();
+                totalSize += file.size;
+                entries.push({ path, name, file, handle: child, size: file.size });
+              } catch { /* unreadable entry */ }
+            }
+          }
+        };
+        await walk(dirHandle, '');
+        entries.sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path, undefined, { numeric: true }));
+        return { name: dirHandle.name || 'Linked folder', entries, dirHandle, writable, totalSize };
+      }
+    }
+    if (!('webkitdirectory' in HTMLInputElement.prototype)) return { error: 'This browser cannot pick folders.' };
+    return new Promise(resolve => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.webkitdirectory = true; inp.multiple = true; inp.hidden = true;
+      let done = false;
+      const finish = res => { if (done) return; done = true; inp.remove(); resolve(res); };
+      inp.addEventListener('change', () => {
+        const files = [...(inp.files || [])];
+        if (!files.length) return finish({ cancelled: true });
+        const rootName = (files[0].webkitRelativePath || 'Linked folder').split('/')[0] || 'Linked folder';
+        const entries = [];
+        let totalSize = 0;
+        for (const file of files) {
+          if (entries.length >= FOLDER_MAX_LIST) break;
+          const rel = (file.webkitRelativePath || file.name).split('/').slice(1).join('/') || file.name;
+          if (FOLDER_SKIP.test(rel)) continue;
+          totalSize += file.size;
+          entries.push({ path: rel, name: file.name, file, handle: null, size: file.size });
+        }
+        entries.sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path, undefined, { numeric: true }));
+        finish({ name: rootName, entries, dirHandle: null, writable: false, totalSize });
+      });
+      inp.addEventListener('cancel', () => finish({ cancelled: true }));
+      document.body.append(inp);
+      inp.click();
+    });
+  }
+
+  function linkFolder(scope, picked) {
+    if (!picked || picked.cancelled) return null;
+    if (picked.error) return { error: picked.error };
+    if (!picked.entries?.length) return { error: `“${picked.name || 'Folder'}” has no readable files.` };
+    if (picked.totalSize > FOLDER_BYTES) return { error: `“${picked.name}” is too large (over 2 GB). Pick a smaller subfolder.` };
+    const rec = { name: picked.name, entries: picked.entries, dirHandle: picked.dirHandle || null, writable: !!picked.writable, totalSize: picked.totalSize, cache: new Map(), linkedAt: Date.now() };
+    FOLDERS.set(scope, rec);
+    return rec;
+  }
+  const getFolder = scope => FOLDERS.get(scope) || null;
+  const unlinkFolder = scope => FOLDERS.delete(scope);
+
+  async function freshFile(entry) {
+    if (entry?.handle?.getFile) try { return await entry.handle.getFile(); } catch { /* fallback */ }
+    return entry?.file || null;
+  }
+
+  async function readEntryText(entry, cache) {
+    if (cache?.has(entry.path)) return cache.get(entry.path);
+    if (!entry.size || entry.size > FOLDER_FILE_MAX) return '';
+    const readable = FOLDER_TEXT.test(entry.path) || FOLDER_DOC.test(entry.path);
+    if (!readable) return '';
+    const f = await freshFile(entry);
+    if (!f) return '';
+    let t = '';
+    try {
+      if (FOLDER_TEXT.test(entry.path)) {
+        t = await f.text();
+        if (/\.ipynb$/i.test(entry.path)) { try { t = JSON.parse(t).cells.map(c => [].concat(c.source).join('')).join('\n\n'); } catch { /* keep raw */ } }
+      } else {
+        t = await textOf(f);
+      }
+    } catch { t = ''; }
+    t = String(t || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, FOLDER_TEXT_CAP);
+    if (cache) cache.set(entry.path, t);
+    return t;
+  }
+
+  async function folderContext(scope, query, roomLimit = 24000) {
+    const folder = FOLDERS.get(scope);
+    if (!folder) return null;
+    const names = folder.entries.slice(0, 150).map(e => `${e.path} (${size(e.size)})`).join('\n').slice(0, Math.min(3000, roomLimit * .22));
+    const stop = /^(the|and|for|with|what|which|from|this|that|have|does|about|folder|file|files|please|explain|show|tell|give|how|why|are|is|in|of|to|me|my|can|you|all|check|edit|summari[sz]e|summary)$/;
+    const words = [...new Set(String(query || '').toLowerCase().match(/[\p{L}\p{N}_.-]{2,}/gu) || [])].filter(w => !stop.test(w));
+    const readable = folder.entries.filter(e => e.size > 0 && e.size <= FOLDER_FILE_MAX && (FOLDER_TEXT.test(e.path) || FOLDER_DOC.test(e.path)));
+    const ranked = readable.map(e => {
+      const low = e.path.toLowerCase();
+      const s = words.reduce((acc, w) => acc + (low === w || e.name.toLowerCase() === w ? 10 : low.includes(w) ? 3 : 0), 0);
+      return { e, s };
+    }).sort((a, b) => b.s - a.s);
+    const chosen = ranked.slice(0, 24).map(x => x.e);
+    const docs = [];
+    for (const e of chosen) {
+      const text = await readEntryText(e, folder.cache);
+      if (text) docs.push({ path: e.path, text });
+    }
+    let body = '';
+    if (docs.length) {
+      const parts = [];
+      for (const d of docs) for (let i = 0; i < d.text.length; i += 900) parts.push({ d, i, t: d.text.slice(i, i + 1000) });
+      const low = parts.map(p => p.t.toLowerCase()), worth = words.map(w => Math.log(1 + parts.length / (1 + low.filter(t => t.includes(w)).length)));
+      parts.forEach((p, k) => {
+        const n = p.d.path.toLowerCase();
+        p.s = words.reduce((s, w, j) => s + (low[k].includes(w) ? worth[j] * (1 + Math.min(3, low[k].split(w).length - 2) * .2) : 0) + (n.includes(w) ? worth[j] * 2.5 : 0), 0);
+      });
+      let pick = parts.filter(p => p.s > 0).sort((x, y) => y.s - x.s), left = Math.max(1200, roomLimit - names.length), out = [];
+      if (!pick.length) { const each = Math.max(300, Math.floor(left / docs.length) - 60); pick = docs.map(d => ({ d, i: 0, t: d.text.slice(0, each) })); }
+      for (const p of pick) {
+        const n = p.t.length + p.d.path.length + 14;
+        if (n > left) { if (out.length) break; p.t = p.t.slice(0, Math.max(200, left - 60)); }
+        out.push(p); left -= n;
+      }
+      out.sort((x, y) => docs.indexOf(x.d) - docs.indexOf(y.d) || x.i - y.i);
+      body = out.map(p => `--- ${p.d.path}\n${p.t}`).join('\n');
+    }
+    return {
+      name: folder.name,
+      count: folder.entries.length,
+      writable: folder.writable,
+      text: `\n\n[Linked folder: ${folder.name} (${folder.entries.length} files, ${size(folder.totalSize)}${folder.writable ? ', editable' : ''})]\nFiles:\n${names}${body ? '\n\nRelevant contents:\n' + body : '\n\n(No readable text files found in this folder.)'}\n[End of linked folder. Reference exact file paths. If the user asks to edit a specific file in this folder, they can name the file or pick Edit in the folder browser.]`
+    };
+  }
+
+  function matchFolderFile(scope, text) {
+    const folder = FOLDERS.get(scope);
+    if (!folder || !text) return null;
+    const low = String(text).toLowerCase();
+    const byPath = folder.entries.find(e => e.path.length > 2 && low.includes(e.path.toLowerCase()));
+    if (byPath) return byPath;
+    const byName = folder.entries.find(e => e.name.length > 2 && low.includes(e.name.toLowerCase()));
+    if (byName) return byName;
+    return null;
+  }
+
+  async function takeFromFolder(scope, entry) {
+    const folder = FOLDERS.get(scope);
+    const f = await freshFile(entry);
+    if (!f) throw Error('Could not open that file from the linked folder.');
+    const got = await take(scope, [f], state(scope));
+    if (!got.recs.length) throw Error(got.bad.join(' ') || 'That file type cannot be edited here.');
+    ORIGINS.set(got.recs[0].id, { scope, path: entry.path, handle: entry.handle || null, folderName: folder?.name || '' });
+    return got.recs[0];
+  }
+
+  function openFolderDialog(scope, o = {}) {
+    const folder = FOLDERS.get(scope);
+    if (!folder) return;
+    const dlg = el('dialog', 'rf-dlg rf-folder-dlg'), head = el('div', 'rf-head'), meta = el('div', 'rf-folder-meta'), body = el('div', 'rf-body'), foot = el('div', 'rf-folder-foot');
+    const title = el('b', '', folder.name);
+    const close = () => dlg.close();
+    const x = btn('✕', 'rf-x', close); x.setAttribute('aria-label', 'Close');
+    head.append(title, el('span', 'rf-folder-badge', folder.writable ? 'Check & edit' : 'Read & download'), x);
+    const search = el('input'); search.type = 'search'; search.placeholder = 'Filter files…'; search.setAttribute('aria-label', 'Filter files in folder');
+    meta.append(search, el('span', '', `${folder.entries.length} file${folder.entries.length === 1 ? '' : 's'} · ${size(folder.totalSize)}`));
+    const listEl = el('div', 'rf-folder-list');
+    const drawList = q => {
+      const v = String(q || '').trim().toLowerCase();
+      const hits = folder.entries.filter(e => !v || e.path.toLowerCase().includes(v)).slice(0, 120);
+      listEl.replaceChildren();
+      if (!hits.length) { listEl.append(el('p', 'rf-hint', 'No matching files in this folder.')); return; }
+      for (const entry of hits) {
+        const row = el('div', 'rf-folder-row'), info = el('div', 'rf-folder-info'), acts = el('div', 'rf-folder-acts');
+        const nm = el('b', '', entry.path); nm.title = entry.path;
+        info.append(nm, el('small', '', size(entry.size)));
+        acts.append(btn('Check', 'rf-opt', () => { close(); o.onCheck?.(entry); }));
+        acts.append(btn('Edit', 'rf-main', async b => {
+          b.disabled = true; b.textContent = 'Opening…';
+          try {
+            const rec = await takeFromFolder(scope, entry);
+            close();
+            o.onEdit?.(entry, rec);
+          } catch (err) {
+            b.disabled = false; b.textContent = 'Edit';
+            o.onStatus?.(err?.message || 'Could not open that file for editing.');
+          }
+        }));
+        row.append(info, acts);
+        listEl.append(row);
+      }
+    };
+    search.addEventListener('input', () => drawList(search.value));
+    drawList('');
+    body.append(listEl);
+    foot.append(
+      btn('Unlink folder', 'rf-opt', () => { unlinkFolder(scope); close(); o.onUnlink?.(); }),
+      btn('Check whole folder', 'rf-main', () => { close(); o.onCheckAll?.(folder); })
+    );
+    dlg.append(head, meta, body, foot);
+    (document.fullscreenElement || o.host || document.body).append(dlg);
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', e => { e.stopPropagation(); if (e.target === dlg) close(); });
+    dlg.showModal();
+  }
+
+  /* ---------- clipboard copy & paste ---------- */
+  async function copyText(text) {
+    const s = String(text ?? '');
+    if (!s) return false;
+    try { await navigator.clipboard.writeText(s); return true; } catch { /* fallback */ }
+    try {
+      const ta = el('textarea'); ta.value = s; ta.setAttribute('readonly', '');
+      Object.assign(ta.style, { position: 'fixed', top: '-9999px', left: '-9999px', opacity: '0' });
+      document.body.append(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove();
+      return ok;
+    } catch { return false; }
+  }
+
+  function insertIntoInput(input, text) {
+    if (!input || !text) return;
+    const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length;
+    input.value = input.value.slice(0, start) + text + input.value.slice(end);
+    const pos = start + text.length;
+    try { input.setSelectionRange(pos, pos); } catch { /* ignore */ }
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus({ preventScroll: true });
+  }
+
+  function openPasteFallback(o = {}) {
+    const dlg = el('dialog', 'rf-dlg rf-paste-dlg'), head = el('div', 'rf-head'), body = el('div', 'rf-paste-body');
+    const close = () => dlg.close();
+    const x = btn('✕', 'rf-x', close); x.setAttribute('aria-label', 'Close');
+    head.append(el('b', '', 'Paste from clipboard'), x);
+    body.append(el('p', '', 'Direct clipboard reading was blocked by your browser. Press Ctrl+V (or Cmd+V / long-press → Paste) in the box below to paste text or an image.'));
+    const ta = el('textarea', 'rf-paste-box'); ta.placeholder = 'Paste text or an image here…'; ta.setAttribute('aria-label', 'Paste text or image here');
+    const row = el('div', 'rf-row');
+    row.append(
+      btn('Cancel', 'rf-opt', close),
+      btn('Use text', 'rf-main', () => {
+        const val = ta.value;
+        close();
+        if (val) { insertIntoInput(o.input, val); o.onText?.(val); o.onStatus?.('Pasted into input.'); }
+      })
+    );
+    ta.addEventListener('paste', e => {
+      const fs = [...(e.clipboardData?.files || [])];
+      if (fs.length) { e.preventDefault(); close(); o.onFiles?.(fs); o.onStatus?.('Pasted file from clipboard.'); return; }
+      const txt = e.clipboardData?.getData('text/plain');
+      if (txt) { e.preventDefault(); close(); insertIntoInput(o.input, txt); o.onText?.(txt); o.onStatus?.('Pasted text from clipboard.'); }
+    });
+    body.append(ta, row);
+    dlg.append(head, body);
+    (document.fullscreenElement || o.host || document.body).append(dlg);
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', e => { e.stopPropagation(); if (e.target === dlg) close(); });
+    dlg.showModal();
+    ta.focus({ preventScroll: true });
+  }
+
+  async function pasteClipboard(o = {}) {
+    if (navigator.clipboard?.read) {
+      try {
+        const items = await navigator.clipboard.read();
+        const files = [];
+        let text = '';
+        for (const item of items) {
+          const imgType = item.types.find(t => /^image\//.test(t));
+          if (imgType) {
+            const blob = await item.getType(imgType), e = imgType.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+            files.push(new File([blob], `pasted-image-${Date.now()}.${e}`, { type: imgType }));
+          } else if (!text && item.types.includes('text/plain')) {
+            text = await (await item.getType('text/plain')).text();
+          }
+        }
+        if (files.length) { o.onFiles?.(files); o.onStatus?.('Pasted image from clipboard.'); return true; }
+        if (text) { insertIntoInput(o.input, text); o.onText?.(text); o.onStatus?.('Pasted text from clipboard.'); return true; }
+        o.onStatus?.('Clipboard is empty.');
+        return false;
+      } catch { /* fall through to readText / fallback dialog */ }
+    }
+    if (navigator.clipboard?.readText) {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) { insertIntoInput(o.input, text); o.onText?.(text); o.onStatus?.('Pasted text from clipboard.'); return true; }
+        o.onStatus?.('Clipboard is empty.');
+        return false;
+      } catch { /* fall through to fallback dialog */ }
+    }
+    openPasteFallback(o);
+    return false;
+  }
+
+  /* ---------- shared compact popover menus (attach + AI mode switcher) ---------- */
+  let activeMenu = null;
+  function closeMenu() {
+    if (!activeMenu) return;
+    const { menu, anchor, clean } = activeMenu;
+    activeMenu = null;
+    clean();
+    menu.remove();
+    anchor?.setAttribute('aria-expanded', 'false');
+  }
+
+  function openMenu(anchor, items, o = {}) {
+    const same = activeMenu?.anchor === anchor;
+    closeMenu();
+    if (same) return false;
+    const menu = el('div', 'rf-menu');
+    menu.setAttribute('role', 'menu');
+    if (o.label) menu.setAttribute('aria-label', o.label);
+    for (const it of items) {
+      if (it.sep) { menu.append(el('div', 'rf-sep')); continue; }
+      const b = el('button', 'rf-mi');
+      b.type = 'button';
+      b.setAttribute('role', it.checked != null ? 'menuitemradio' : 'menuitem');
+      if (it.checked != null) b.setAttribute('aria-checked', String(!!it.checked));
+      b.append(el('strong', '', it.label));
+      if (it.desc) b.append(el('small', '', it.desc));
+      if (it.checked) b.append(el('span', 'rf-chk', '✓'));
+      b.addEventListener('click', e => { e.stopPropagation(); closeMenu(); it.run?.(); });
+      menu.append(b);
+    }
+    const host = document.fullscreenElement || anchor.closest('#noe') || document.body;
+    host.append(menu);
+    const r = anchor.getBoundingClientRect(), m = menu.getBoundingClientRect();
+    const prefAbove = o.place === 'above';
+    const topAbove = r.top - m.height - 6, topBelow = r.bottom + 6;
+    let top = prefAbove ? (topAbove >= 8 ? topAbove : Math.min(innerHeight - m.height - 8, topBelow)) : (topBelow + m.height <= innerHeight - 8 ? topBelow : Math.max(8, topAbove));
+    top = Math.max(8, Math.min(innerHeight - m.height - 8, top));
+    const alignRight = o.align === 'right';
+    let left = alignRight ? r.right - m.width : r.left;
+    left = Math.max(8, Math.min(innerWidth - m.width - 8, left));
+    menu.style.top = Math.round(top) + 'px';
+    menu.style.left = Math.round(left) + 'px';
+    anchor.setAttribute('aria-expanded', 'true');
+
+    const onDown = e => { if (!menu.contains(e.target) && !anchor.contains(e.target)) closeMenu(); };
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); anchor.focus({ preventScroll: true }); return; }
+      const btns = [...menu.querySelectorAll('.rf-mi')];
+      const idx = btns.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); btns[(idx + 1) % btns.length]?.focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); btns[(idx - 1 + btns.length) % btns.length]?.focus(); }
+    };
+    const onScroll = () => closeMenu();
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', onScroll);
+    const clean = () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', onScroll);
+    };
+    activeMenu = { menu, anchor, clean };
+    menu.querySelector('.rf-mi')?.focus({ preventScroll: true });
+    return true;
+  }
+
+  function openAttachMenu(anchor, o = {}) {
+    const folder = o.scope ? getFolder(o.scope) : null;
+    const items = [
+      { label: 'Upload file', desc: 'Pictures, PDF, Word, Slides, Excel or code', run: () => o.onUpload?.() },
+      { label: folder ? `Linked folder: ${folder.name}` : 'Link folder (check & edit)', desc: folder ? `${folder.entries.length} files · Browse or replace` : 'Inspect & edit local files in a folder', run: () => folder && o.onBrowseFolder ? o.onBrowseFolder(folder) : o.onFolder?.() },
+      { label: 'Paste from clipboard', desc: 'Paste copied text or image', run: () => o.onPaste?.() }
+    ];
+    if (folder && o.onBrowseFolder) items.splice(2, 0, { label: 'Link a different folder', desc: 'Switch the linked local folder', run: () => o.onFolder?.() });
+    return openMenu(anchor, items, { place: 'above', align: o.align || 'left', label: 'Attach or link' });
+  }
+
+  function openModeMenu(anchor, current, o = {}) {
+    const items = [
+      { id: 'ask', label: 'Ask', desc: 'Answers with web sources & follow-ups', checked: current === 'ask', run: () => o.onSelect?.('ask') },
+      { id: 'cinematic', label: 'Cinematic', desc: 'Full-screen voice & visual orb', checked: current === 'cinematic', run: () => o.onSelect?.('cinematic') }
+    ];
+    if (root.reviAnime) items.push({ id: 'anime', label: 'Anime', desc: 'Full-screen voice anime companion', checked: current === 'anime', run: () => o.onSelect?.('anime') });
+    items.push({ id: 'chat', label: 'Quick chat', desc: 'Floating chat beside your work', checked: current === 'chat', run: () => o.onSelect?.('chat') });
+    if (o.includeClassic || current === 'classic') {
+      items.push({ sep: true }, { id: 'classic', label: 'Crystal (Classic)', desc: 'Folded-paper voice view', checked: current === 'classic', run: () => o.onSelect?.('classic') });
+    }
+    return openMenu(anchor, items, { place: 'below', align: o.align || 'right', label: 'Switch Revi AI mode' });
+  }
+
+  const FOLDER_EDIT_VERB = /\b(?:edit|change|replace|swap|update|modify|rename|fix|correct|repair|proofread|rewrite|reword|rephrase|shorten|lengthen|expand|simplify|translate|convert|turn|add|insert|append|remove|delete|crop|resize|rotate|compress|blur|watermark|sort|format|polish|clean\s+up)\b/i;
+  function folderEditHit(scope, text) {
+    if (!text || /\?\s*$/.test(text)) return null;
+    const bare = P.bare(text);
+    if (!FOLDER_EDIT_VERB.test(bare)) return null;
+    const hit = matchFolderFile(scope, text);
+    if (!hit) return null;
+    const stNow = active(scope);
+    const w = P.wants(text, { files: [hit.file], now: stNow?.cur ? stNow : null, waiting: stNow?.wait || null });
+    return w && w !== 'undo' && w !== 'answer' ? hit : null;
+  }
+
   /* ---------- one message ---------- */
   const active = scope => { const st = state(scope); return st?.cur || st?.wait ? st : null; };
-  function wants(scope, text, files = []) { const st = active(scope); return P.wants(text, { files, now: st?.cur ? st : null, waiting: st?.wait || null }); }
+  function wants(scope, text, files = []) {
+    const st = active(scope);
+    if (!files.length && folderEditHit(scope, text)) return 'work';
+    return P.wants(text, { files, now: st?.cur ? st : null, waiting: st?.wait || null });
+  }
   async function turn(scope, text, o = {}) {
     try { return await go(scope, P.tidy(text), o); } catch (e) {
       if (o.signal?.aborted) return sorry('Stopped. The file is as it was.'); const m = String(e?.detail || e?.message || e || ''); if (m === 'no-ai' || /no ai|not set up|no_key|bad_key/i.test(m + (e?.code || ''))) return sorry('This change needs an AI to read the file, and none is set up. Choose one in Settings. I can still do exact changes, such as “change A to B”.');
@@ -151,8 +575,21 @@
     }
   }
   async function go(scope, raw, o) {
-    const files = o.files || []; let st = state(scope), how = wants(scope, raw, files);
-    if (files.length) { const got = await take(scope, files, st); if (!got.recs.length) return sorry(got.bad.join(' ')); st = got.st; if (got.bad.length) st.note = got.bad.join(' '); if (!how) return { pass: raw }; const make = P.creates(P.bare(raw)); if (make?.topic && !/\b(?:copy|version)\b/i.test(raw)) return create(scope, st, { ...make, goal: raw, from: true }, o); const t = P.bare(raw); if (got.recs.length > 1) { if (/^(?:merge|combine|join)\b/i.test(t) || /\b(?:in)?to (?:one|a single)\b/i.test(t) || t && ALL.test(t)) return many(scope, st, t, o); const hit = got.recs.find(r => t.toLowerCase().includes(r.name.toLowerCase()) || t.toLowerCase().includes(base(r.name).toLowerCase())); st.goal = raw; if (!hit) return question(scope, st, { slot: 'file', q: raw ? 'Which file should I change?' : 'Which file should I work on?', options: [...got.recs.slice(0, 3).map(r => r.name), 'All of them'], type: 'choice' }); st.cur = hit.id; st.name = hit.name; } const r = await work(scope, st, raw, o); if (got.bad.length && r.show) { r.show += ' ' + got.bad.join(' '); if (!r.rf?.q) r.text = r.show; } return r; }
+    let files = o.files || [], folderHit = null;
+    if (!files.length && raw) {
+      const hit = folderEditHit(scope, raw);
+      if (hit) {
+        const f = await freshFile(hit);
+        if (f) { files = [f]; folderHit = hit; }
+      }
+    }
+    let st = state(scope), how = wants(scope, raw, files);
+    if (files.length) {
+      const got = await take(scope, files, st);
+      if (!got.recs.length) return sorry(got.bad.join(' '));
+      if (folderHit && got.recs[0]) ORIGINS.set(got.recs[0].id, { scope, path: folderHit.path, handle: folderHit.handle || null, folderName: FOLDERS.get(scope)?.name || '' });
+      st = got.st; if (got.bad.length) st.note = got.bad.join(' '); if (!how) return { pass: raw }; const make = P.creates(P.bare(raw)); if (make?.topic && !/\b(?:copy|version)\b/i.test(raw)) return create(scope, st, { ...make, goal: raw, from: true }, o); const t = P.bare(raw); if (got.recs.length > 1) { if (/^(?:merge|combine|join)\b/i.test(t) || /\b(?:in)?to (?:one|a single)\b/i.test(t) || t && ALL.test(t)) return many(scope, st, t, o); const hit = got.recs.find(r => t.toLowerCase().includes(r.name.toLowerCase()) || t.toLowerCase().includes(base(r.name).toLowerCase())); st.goal = raw; if (!hit) return question(scope, st, { slot: 'file', q: raw ? 'Which file should I change?' : 'Which file should I work on?', options: [...got.recs.slice(0, 3).map(r => r.name), 'All of them'], type: 'choice' }); st.cur = hit.id; st.name = hit.name; } const r = await work(scope, st, raw, o); if (got.bad.length && r.show) { r.show += ' ' + got.bad.join(' '); if (!r.rf?.q) r.text = r.show; } return r;
+    }
     if (how === 'undo') { let r = await fetchRec(st.cur), first = /original/i.test(raw); if (!r?.from) return sorry('This is already the original file. There is nothing to undo.'); do { r = await fetchRec(r.from); } while (first && r?.from); if (!r) return sorry('The older version is no longer on this device.'); const was = st.cur; Object.assign(st, { cur: r.id, name: r.name, wait: null }); st.files = st.files.map(x => x === was ? r.id : x); save(scope, st); return reply(first ? 'Here is the original file again.' : 'Undone. This is the version before the last change.', undefined, { f: r.id }); }
     if (how === 'answer') return answer(scope, st, raw, o); if (st?.wait) { st.wait = null; save(scope, st); } if (!how) return { pass: raw };
     const make = P.creates(P.bare(raw)); if (make && !(st?.cur && /\b(?:copy|version)\b/i.test(raw))) return create(scope, st?.cur ? { ...st, asked: 0, assume: [] } : null, { ...make, goal: raw }, o); if (!st?.cur) return { pass: raw };
@@ -173,7 +610,28 @@
     const rec = await fetchRec(id).catch(() => null); if (!rec) { c.append(el('p', 'rf-hint', 'This file is only on the device where it was made, or it was cleared to save space.')); return; } const e = ext(rec.name), top = el('div', 'rf-top'), nm = el('div', 'rf-name');
     if (/^(?:png|jpe?g|webp)$/.test(e)) { const i = el('img', 'rf-img'); i.alt = ''; i.src = URL.createObjectURL(rec.blob); i.onload = () => URL.revokeObjectURL(i.src); top.append(i); } else top.append(el('span', 'rf-type', e.toUpperCase().slice(0, 5)));
     nm.append(el('b', '', rec.name), el('small', '', `${KIND[e] || e.toUpperCase() + ' file'}, ${size(rec.size)}`)); nm.title = rec.name; top.append(nm); c.append(top); const L = rec.changes || []; if (L.length) { const u = el('ul', 'rf-list'); L.slice(0, 6).forEach(x => u.append(el('li', '', x))); if (L.length > 6) { const m = el('li'); m.append(btn(`Show ${L.length - 6} more`, 'rf-more', () => { m.remove(); L.slice(6).forEach(x => u.append(el('li', '', x))); })); u.append(m); } c.append(u); }
-    const row = el('div', 'rf-row'); row.append(btn('Download', 'rf-main', () => download(rec))); if (e !== 'zip') row.append(btn('Preview', 'rf-opt', () => preview(rec))); const prev = rec.from && state(ctx.scope)?.cur === id ? await fetchRec(rec.from) : null; if (prev) { row.append(btn('Undo', 'rf-opt', () => ctx.send('Undo'))); if (prev.from) row.append(btn('Use original', 'rf-opt', () => ctx.send('Use the original'))); } c.append(row); ctx.done?.();
+    const row = el('div', 'rf-row'); row.append(btn('Download', 'rf-main', () => download(rec)));
+    const origin = ORIGINS.get(id);
+    if (origin?.handle?.createWritable && ext(origin.path) === e) {
+      row.append(btn('Save to folder', 'rf-opt', async b => {
+        b.disabled = true; b.textContent = 'Saving…';
+        try {
+          if (typeof origin.handle.queryPermission === 'function' && (await origin.handle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+            if ((await origin.handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw Error('Write permission denied.');
+          }
+          const w = await origin.handle.createWritable();
+          await w.write(rec.blob);
+          await w.close();
+          FOLDERS.get(origin.scope)?.cache?.delete(origin.path);
+          b.textContent = 'Saved to folder ✓';
+          setTimeout(() => { if (b.isConnected) { b.disabled = false; b.textContent = 'Save to folder'; } }, 2200);
+        } catch {
+          b.disabled = false; b.textContent = 'Save failed — Download instead';
+          setTimeout(() => { if (b.isConnected) b.textContent = 'Save to folder'; }, 2400);
+        }
+      }));
+    }
+    if (e !== 'zip') row.append(btn('Preview', 'rf-opt', () => preview(rec))); const prev = rec.from && state(ctx.scope)?.cur === id ? await fetchRec(rec.from) : null; if (prev) { row.append(btn('Undo', 'rf-opt', () => ctx.send('Undo'))); if (prev.from) row.append(btn('Use original', 'rf-opt', () => ctx.send('Use the original'))); } c.append(row); ctx.done?.();
   }
   /* drag a box on the picture */
   async function area(host, s, ctx) {
@@ -193,6 +651,6 @@
       return [el('pre', '', (k === 'ipynb' ? d.blocks().map(b => b.text).join('\n\n') : d.text()).slice(0, 200000))];
     }
   }
-  const api = { wants, turn, take: (scope, files) => take(scope, files, state(scope)), about, textOf, draw, forget, now: scope => { const st = active(scope); return st?.cur ? { name: st.name } : null; }, leave: scope => save(scope, null), show: id => cardText(id)?.q || '', view, state, tools: t => { tools = Promise.resolve(t); }, tidyUp };
+  const api = { wants, turn, take: (scope, files) => take(scope, files, state(scope)), about, textOf, draw, forget, now: scope => { const st = active(scope); return st?.cur ? { name: st.name } : null; }, leave: scope => save(scope, null), show: id => cardText(id)?.q || '', view, state, tools: t => { tools = Promise.resolve(t); }, tidyUp, pickFolder, linkFolder, getFolder, unlinkFolder, folderContext, takeFromFolder, openFolderDialog, matchFolderFile, pasteClipboard, copyText, openAttachMenu, openModeMenu, closeMenu };
   root.reviFiles = api; if (typeof module !== 'undefined') module.exports = api; if (typeof document !== 'undefined') setTimeout(tidyUp, 20000);
 })(typeof window !== 'undefined' ? window : globalThis);

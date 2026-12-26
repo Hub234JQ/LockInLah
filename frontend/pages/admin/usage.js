@@ -1,9 +1,16 @@
 /* Usage counts for the admin dashboard: which pages and buttons were used, one small record per account per day.
    Only page names and button codes from the site's own code are saved, never text, titles, searches or file names. */
-const USAGE={pages:{},clicks:{},visits:0,at:0,page:'',off:false,saving:false};
+const USAGE={pages:{},clicks:{},visits:0,at:0,page:'',uid:'',off:false,saving:false};
 const USAGE_SKIP=['admin','signin','gate','boot','mic-remote','bonus-quiz','restricted-anime','watch-folder'];
 const usageDay=(ms=Date.now())=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const usageOn=()=>!!SY.user&&!!SY.fs&&!SY.user.isAnonymous&&!USAGE.off&&AGREE.usage()&&!navigator.globalPrivacyControl;
+const usageGuest=()=>!!SY.user?.isAnonymous;
+function usageOn(){
+  const u=SY.user;
+  if(!u||!SY.fs||navigator.globalPrivacyControl)return false;
+  if(USAGE.uid&&USAGE.uid!==u.uid){USAGE.uid=u.uid;USAGE.off=false;USAGE.page='';USAGE.pages={};USAGE.clicks={};USAGE.visits=0}
+  else if(!USAGE.uid)USAGE.uid=u.uid;
+  return !USAGE.off&&(usageGuest()||AGREE.usage());
+}
 function usagePage(){
   const key=currentTrailKey(),page=key.startsWith('fun-folder:')?(key==='fun-folder:games'?'games':'entertainment'):key;
   if(!usageOn()){USAGE.page='';return}
@@ -14,7 +21,9 @@ function usagePage(){
   USAGE.at=Date.now();USAGE.pages[page]=(USAGE.pages[page]||0)+1;
 }
 document.addEventListener('click',event=>{
-  if(!event.isTrusted||!usageOn()||USAGE_SKIP.includes(USAGE.page)||!/^[a-z0-9-]{2,30}$/.test(USAGE.page))return;
+  if(!event.isTrusted||!usageOn())return;
+  if(!USAGE.page)usagePage();
+  if(USAGE_SKIP.includes(USAGE.page)||!/^[a-z0-9-]{2,30}$/.test(USAGE.page))return;
   const button=event.target.closest?.('[data-a],[data-arc]'),code=button?.dataset.arc||button?.dataset.a||'';
   USAGE.at=Date.now();
   if(!/^[a-z][a-z0-9-]{1,29}$/.test(code)||button.classList.contains('backbtn'))return;
@@ -24,7 +33,9 @@ document.addEventListener('click',event=>{
 async function usageSave(){
   if(!usageOn()||USAGE.saving||!(USAGE.visits||Object.keys(USAGE.pages).length||Object.keys(USAGE.clicks).length))return;
   const {fs,db,user}=SY,day=usageDay(),plus=counts=>Object.fromEntries(Object.entries(counts).map(([key,n])=>[key,fs.increment(n)]));
-  const data={uid:user.uid,day,visits:fs.increment(USAGE.visits),pages:plus(USAGE.pages),clicks:plus(USAGE.clicks),at:fs.serverTimestamp()};
+  const data=user.isAnonymous
+    ?{uid:user.uid,day,visits:fs.increment(USAGE.visits),pages:plus(USAGE.pages),clicks:plus(USAGE.clicks),guest:true,at:fs.serverTimestamp()}
+    :{uid:user.uid,day,visits:fs.increment(USAGE.visits),pages:plus(USAGE.pages),clicks:plus(USAGE.clicks),at:fs.serverTimestamp()};
   USAGE.visits=0;USAGE.pages={};USAGE.clicks={};USAGE.saving=true;
   try{await fs.setDoc(fs.doc(db,'siteUsage',user.uid+'_'+day),data,{merge:true})}
   catch(error){if(error?.code==='permission-denied')USAGE.off=true}
@@ -263,19 +274,25 @@ function adminRetentionPanel(){
   </div>`;
 }
 /* Every page of the site, read from the router and the page picker, so a new page shows up here by itself. */
-const PAGE_GROUPS={Study:['overview','proj','home','daily-quiz','tracker','timetable','note','files','analytics','lang'],Fun:['fun','games','entertainment','manga','anime-watch','watch-folder'],
-  Games:['anime-play','chess','chess4d','tcg','puzzles','karaoke','rhythm'],Tools:['guitar','piano','learn','mrt'],Account:['profile','settings','friends','leaderboard','help']};
-const PAGE_EXTRA_NAMES={proj:'All Projects','daily-quiz':'Daily Quiz'};
-const PAGE_NOT_PAGES=['signin','music','chess3d','admin']; // sign-in window, music panel, and the 3D view inside Chess
+const PAGE_GROUPS={
+  Study:['overview','home','daily-quiz','proj','tracker','timetable','note','files','noema','lang','read','news','learn','mrt'],
+  Games:['anime-play','chess','tcg','puzzles','ice-breaker','story'],
+  'Cool stuff':['jutsu','fog','booth','dance','karaoke','rhythm','piano','guitar','courts'],
+  Entertainment:['manga','anime-watch','anime-list','watch-folder'],
+  Account:['analytics','profile','friends','leaderboard','settings','help']
+};
+const PAGE_EXTRA_NAMES={overview:'Overview',note:'Notes',proj:'Projects','daily-quiz':'Daily Quiz',fog:'Fog Mirror'};
+const PAGE_EXTRA_ICONS={proj:'folder','daily-quiz':'zap',fog:'sparkles'};
+const PAGE_NOT_PAGES=['signin','music','chess3d','chess4d','admin','start','fun','entertainment','games']; // sign-in window, music panel, hubs, and aliases
 function sitePages(){
   const routes=new Set([...openNavPage.toString().matchAll(/page===['"]([\w-]+)['"]/g)].map(match=>match[1]));
   const names=new Map(NAV_ADDABLE_PAGES.map(([id,name])=>[id,name]));
-  const title=id=>names.get(id)||PAGE_EXTRA_NAMES[id]||id.split('-').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
-  return [...new Set([...names.keys(),...routes])]
+  const title=id=>PAGE_EXTRA_NAMES[id]||names.get(id)||id.split('-').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
+  return [...new Set([...Object.values(PAGE_GROUPS).flat(),...names.keys(),...routes])]
     .filter(id=>!PAGE_NOT_PAGES.includes(id)&&(id!=='watch-folder'||bonusQuizOwner())&&fabPageAvailable(id)&&routes.has(id))
     .map(id=>({id,name:title(id),group:Object.keys(PAGE_GROUPS).find(group=>PAGE_GROUPS[group].includes(id))||'New'}));
 }
-const ADM_USE={rows:null,busy:false,err:'',days:7};
+const ADM_USE={rows:null,busy:false,err:'',days:7,who:'all'};
 async function adminUsageLoad(){
   if(!ISADMIN||ADM_USE.busy)return;
   ADM_USE.busy=true;ADM_USE.err='';
@@ -294,7 +311,8 @@ function adminDashPanel(users,onlineCount,newFeedback){
   if(ADM_USE.rows==null&&!ADM_USE.busy)void adminUsageLoad();
   if(FBA.rows==null&&!FBA.busy)void fbAdminLoad();
   const me=SY.user?.uid,days=Array.from({length:ADM_USE.days},(_,i)=>usageDay(Date.now()-(ADM_USE.days-1-i)*864e5));
-  const rows=(ADM_USE.rows||[]).filter(row=>row.uid!==me&&days.includes(row.day));
+  const who=ADM_USE.who||'all';
+  const rows=(ADM_USE.rows||[]).filter(row=>row.uid!==me&&!ADM.admins?.has(row.uid)&&days.includes(row.day)&&(who==='all'||(who==='guest'?!!row.guest:!row.guest)));
   const visits=days.map(day=>rows.filter(row=>row.day===day).reduce((sum,row)=>sum+(Number(row.visits)||0),0)),top=Math.max(1,...visits);
   const total=visits.reduce((sum,n)=>sum+n,0),people=new Set(rows.map(row=>row.uid)).size;
   const add=field=>{const sum={};rows.forEach(row=>Object.entries(row[field]||{}).forEach(([key,n])=>{sum[key]=(sum[key]||0)+(Number(n)||0)}));return Object.entries(sum).sort((a,b)=>b[1]-a[1]).slice(0,8)};
@@ -303,19 +321,20 @@ function adminDashPanel(users,onlineCount,newFeedback){
   const card=(n,text,tab)=>`<${tab?`button type="button" data-a="adm-tab" data-v="${tab}"`:'div'} class="adm-kpi"><b>${n}</b><span>${text}</span></${tab?'button':'div'}>`;
   const bars=(title,list,text)=>`<section class="adm-box"><h3>${title}</h3>${list.length?`<ol class="adm-bars">${list.map(([key,n])=>`<li><span>${esc(text(key))}</span><b>${n}</b><i style="width:${Math.max(2,n/list[0][1]*100)}%"></i></li>`).join('')}</ol>`:'<p class="mut">Nothing yet.</p>'}</section>`;
   const wait=ADM_USE.rows==null,num=n=>wait?'…':ADM_USE.err?'–':n;
+  const guestHint=who==='guest'&&!wait&&!ADM_USE.err&&!rows.length?' No guest visits recorded yet — guest counting requires publishing the updated Firestore rule.':'';
   return `<div class="adm-dash">
     ${ADM_USE.err?`<div class="adm-setup" role="status"><b>${ADM_USE.err==='permission-denied'?'Turn on visit counts':'Could not load visit counts'}</b><p>${ADM_USE.err==='permission-denied'?'Firebase is blocking them until you add one rule. Copy the full rules, replace the text in Firebase, then press Publish.':'Check your connection, then press Refresh.'}</p>${ADM_USE.err==='permission-denied'?`<div class="row"><button type="button" class="btn" data-a="adm-copy-rules">Copy rules</button><a class="chip" href="https://console.firebase.google.com/project/revision-quiz-aab03/firestore/rules" target="_blank" rel="noopener noreferrer">Open Firebase</a></div>`:''}</div>`:''}
     <div class="adm-kpis">${card(onlineCount,'Online now','online')}${card(users,'Accounts','users')}${card(num(people),'Visitors')}${card(num(total),'Visits')}${card(newFeedback,'Open feedback','feedback')}</div>
-    <section class="adm-box"><div class="adm-box-head"><h3>Visits per day</h3><select id="adm-days" aria-label="Period">${[7,30,90].map(n=>`<option value="${n}"${ADM_USE.days===n?' selected':''}>Last ${n} days</option>`).join('')}</select></div>
+    <section class="adm-box"><div class="adm-box-head"><h3>Visits per day</h3><div class="row" style="gap:8px;flex-wrap:wrap"><select id="adm-who" aria-label="Show">${[['all','Normal + Guests'],['user','Normal users'],['guest','Guests']].map(([v,l])=>`<option value="${v}"${who===v?' selected':''}>${l}</option>`).join('')}</select><select id="adm-days" aria-label="Period">${[7,30,90].map(n=>`<option value="${n}"${ADM_USE.days===n?' selected':''}>Last ${n} days</option>`).join('')}</select></div></div>
       <div class="adm-chart" role="img" aria-label="${esc(days.map((day,i)=>label(day)+': '+visits[i]).join(', '))}">${days.map((day,i)=>`<div class="adm-col" title="${label(day)}: ${visits[i]} ${visits[i]===1?'visit':'visits'}">${ADM_USE.days===7?`<b>${visits[i]||''}</b>`:''}<i style="height:${visits[i]/top*100}%"></i></div>`).join('')}</div>
       <div class="adm-axis">${ADM_USE.days===7?days.map(day=>`<span>${label(day)}</span>`).join(''):`<span>${label(days[0])}</span><span>${label(days.at(-1))}</span>`}</div></section>
     <div class="adm-two">${bars('Most opened pages',add('pages'),name)}${bars('Most clicked',add('clicks'),key=>{const [page,code]=key.split('~');return usageWords(code||'')+' · '+name(page)})}</div>
-    <p class="mut">Counts signed-in accounts, not guests. Your own visits are left out. Records are kept for 90 days.</p>
+    <p class="mut">Shows normal users and guests (admins and your own visits are left out). Records are kept for 90 days.${guestHint}</p>
   </div>`;
 }
 function adminPagesPanel(){
   const pages=sitePages();
-  const icon=new Map(NAV_ADDABLE_PAGES.map(([id,,name])=>[id,name]));
+  const icon=new Map([...NAV_ADDABLE_PAGES.map(([id,,name])=>[id,name]),...Object.entries(PAGE_EXTRA_ICONS)]);
   return `<div class="adm-pages-head"><h3>${pages.length} pages</h3><input type="search" id="adm-page-find" placeholder="Find a page" aria-label="Find a page" autocomplete="off"></div>
     ${['New',...Object.keys(PAGE_GROUPS)].map(group=>{
       const list=pages.filter(page=>page.group===group);
@@ -371,10 +390,12 @@ function adminPage(){
     </nav>
     <section class="${tab==='dash'?'':'zone'} adm-main">${ADM.msg?`<div role="status" style="margin-bottom:12px;padding:9px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--co) 45%,var(--line));background:color-mix(in srgb,var(--co) 10%,var(--bg));font-size:12.5px">${esc(ADM.msg)}</div>`:''}${panel}</section></div>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}`;
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" id="adm-back" data-a="adm-back" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}`;
+  const back=app.querySelector('#adm-back');if(back)back.onclick=()=>{while(PAGE_TRAIL.length&&PAGE_TRAIL[PAGE_TRAIL.length-1]==='admin')PAGE_TRAIL.pop();if(pageTrailBack())return;PAGE_RESTORING=true;try{const to=areasOn()?'start':'profile';openNavPage(to);PAGE_CUR=to}finally{PAGE_RESTORING=false}window.scrollTo(0,0)};
   app.querySelector('.adm-side [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
   const find=app.querySelector('#adm-page-find');if(find)find.oninput=()=>{const q=find.value.trim().toLowerCase();let any=false;app.querySelectorAll('.adm-pages').forEach(box=>{let n=0;box.querySelectorAll('button').forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(q);if(!b.hidden)n++});box.hidden=!n;any||=!!n});app.querySelector('#adm-page-none').hidden=any};
   const period=app.querySelector('#adm-days');if(period)period.onchange=()=>{ADM_USE.days=Number(period.value);adminPage()};
+  const audience=app.querySelector('#adm-who');if(audience)audience.onchange=()=>{ADM_USE.who=audience.value;adminPage()};
   mountBonusLibrary();
   window.ADM=ADM;ownerLinksMount();
   if(tab==='permissions')window.mountAdminPermissions?.();

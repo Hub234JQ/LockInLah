@@ -79,10 +79,7 @@ function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSetting
       else h+=`<p class="ai-steps">Get a key at <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a>${P_.free?'':' (add some credits)'}, then paste it here.</p>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 240px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`</div>`;
-      h+=lapHintHTML()+`<p class="mut ai-msg" id="gmsg" style="margin-top:8px">${esc(GMSG)}</p>`;
-      const mAI=mgVoiceAI(),hasG=!!ls.get(GKEY,''),hasOR=!!ls.get(PROVS.openrouter.key,'');
-      h+=`<div class="ai-voice"><div><b>Manga voice-over</b><small>${mAI==='lmstudio'?'LM Studio reads the page with Gemma 3 12B when available or your selected vision model. Your browser speaks the dialogue.':mAI==='openrouter'?(hasOR?'OpenRouter reads the page, your browser speaks it.':'Save an OpenRouter key first.'):(hasG?'Gemini reads and speaks the page.':'Save a Gemini key first.')}</small></div>
-        <select id="mg-voice-provider" aria-label="Manga voice-over provider">${[...(LMS_OK?[['lmstudio','LM Studio']]:[]),['gemini','Gemini'],['openrouter','OpenRouter']].map(([v,l])=>`<option value="${v}"${mAI===v?' selected':''}>${l}</option>`).join('')}</select></div></section>`;
+      h+=lapHintHTML()+`<p class="mut ai-msg" id="gmsg" style="margin-top:8px">${esc(GMSG)}</p></section>`;
       g.ai=h;h='';
     }
   if((!GATE||trackerUser())&&!(window.claude&&window.claude.use)){

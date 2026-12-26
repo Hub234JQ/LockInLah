@@ -3,7 +3,9 @@
    They meet in users/{your id}/aiCalls and aiReplies (only you can read those), then talk to each other directly over an
    encrypted link. If the network blocks a direct link, the question and answer pass through your own account and are deleted after. */
 const LAP_HOST='rq-ai-host',LAP_ID='rq-ai-device',LAP_LINK='amlq-ai-link',LAP_SEEN='rq-ai-link-seen',LAP_PATHS=/^\/(?:models|api\/v0\/models|chat\/completions)$/;
-var LAP={guests:new Set(),pals:null,palsAt:0,shareBad:'',want:'',toldModel:'',state:'',why:'',down:0,relayUntil:0,pc:null,ch:null,opening:null,calls:new Map(),stop:null,used:0,peers:new Set()};
+var LAP={guests:new Set(),pals:null,palsAt:0,admins:null,adminsAt:0,adminsBusy:null,adminNames:{},syncFailAt:0,shareBad:'',want:'',toldModel:'',state:'',why:'',down:0,relayUntil:0,pc:null,ch:null,opening:null,calls:new Map(),stop:null,used:0,peers:new Set()};
+const LAP_ADM_TTL=300000;
+const lapIsAdmin=()=>typeof ISADMIN!=='undefined'&&!!ISADMIN;
 const lapICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const lapMe=()=>{let id=ls.get(LAP_ID,'');if(!id)ls.set(LAP_ID,id=crypto.randomUUID().slice(0,8));return id};
 const lapUser=()=>SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db?SY.user.uid:'';
@@ -43,8 +45,71 @@ async function lapPieces(ch,i,text){
   }
 }
 
-/* ---------- the laptop: answers calls from your own devices, and from friends you ticked ---------- */
-const lapShared=()=>{const v=ls.get(LAP_SHARE,null);return {on:!!v?.on,allow:Array.isArray(v?.allow)?v.allow:[]}};
+/* ---------- the laptop: answers calls from your own devices, and from other admins ---------- */
+const lapShared=()=>{if(!lapIsAdmin())return {on:false,allow:[]};const v=ls.get(LAP_SHARE,null);return {on:v?!!v.on:true,allow:Array.isArray(v?.allow)?v.allow:[]}};
+function lapAdminName(uid){
+  const a=typeof ADM!=='undefined'&&Array.isArray(ADM?.rows)?ADM.rows.find(r=>r.uid===uid):null;
+  if(a?.name&&a.name!=='(not seen yet)')return a.name;
+  const f=typeof FR!=='undefined'&&Array.isArray(FR?.rows)?FR.rows.find(r=>r.uid===uid):null;
+  if(f?.name)return f.name;
+  return LAP.adminNames?.[uid]||'';
+}
+async function lapFetchAdmins(force=false){
+  const uid=lapUser();if(!uid||!lapIsAdmin())return null;
+  if(!force&&LAP.admins&&Date.now()-LAP.adminsAt<LAP_ADM_TTL)return LAP.admins;
+  if(LAP.adminsBusy)return LAP.adminsBusy;
+  LAP.adminsBusy=(async()=>{
+    try{
+      const snap=await SY.fs.getDocs(SY.fs.collection(SY.db,'admins'));
+      const others=[...new Set(snap.docs.map(d=>d.id).filter(id=>id&&id!==uid))].sort().slice(0,20);
+      LAP.admins=others;LAP.adminsAt=Date.now();
+      const missing=others.filter(id=>!lapAdminName(id)&&!(id in LAP.adminNames));
+      if(missing.length){
+        await Promise.all(missing.map(id=>SY.fs.getDoc(SY.fs.doc(SY.db,'members',id))
+          .then(d=>{LAP.adminNames[id]=String(d.data()?.name||'').trim()})
+          .catch(()=>{LAP.adminNames[id]=''})));
+      }
+      return others;
+    }catch{return LAP.admins}
+    finally{LAP.adminsBusy=null}
+  })();
+  return LAP.adminsBusy;
+}
+function lapShareNeedsWrite(){
+  const uid=lapUser();if(!LMS_OK||!uid||lapPal()||!lapIsAdmin())return false;
+  if(LAP.syncFailAt&&Date.now()-LAP.syncFailAt<60000)return false;
+  const sh=lapShared(),on=!!sh.on,model=ls.get(PROVS.lmstudio.mkey,''),me=lapMe();
+  if(on&&!model)return false;
+  const saved=ls.get(LAP_SHARE,null);
+  if(!saved?.synced||saved.uid!==uid||!!saved.on!==on||String(saved.model||'')!==String(model||'')||saved.id!==me)return true;
+  if(on&&LAP.admins){
+    const cur=Array.isArray(saved.allow)?saved.allow:[];
+    if(JSON.stringify(cur)!==JSON.stringify(LAP.admins))return true;
+  }
+  return false;
+}
+async function lapSyncAdminShare(force=false){
+  const uid=lapUser();if(!LMS_OK||!uid||lapPal()||!lapIsAdmin())return;
+  const hadAdmins=!!LAP.admins;
+  const others=await lapFetchAdmins(force);
+  if(!others)return;
+  const sh=lapShared(),on=!!sh.on,allow=on?others:[],model=ls.get(PROVS.lmstudio.mkey,''),me=lapMe();
+  const saved=ls.get(LAP_SHARE,null);
+  const same=!!saved?.synced&&saved.uid===uid&&!!saved.on===on
+    &&String(saved.model||'')===String(model||'')&&saved.id===me
+    &&JSON.stringify(Array.isArray(saved.allow)?saved.allow:[])===JSON.stringify(allow);
+  if(same){
+    if(!hadAdmins&&VIEW==='settings')settings();
+    return;
+  }
+  if(on&&!model){
+    ls.set(LAP_SHARE,{on:true,allow,model:'',id:me,uid,synced:false});
+    lapStart(true);
+    if(VIEW==='settings')settings();
+    return;
+  }
+  await lapSharePals(on,allow);
+}
 const lapNo=(status,message)=>new Response(JSON.stringify({error:{message}}),{status,headers:{'content-type':'application/json'}});
 const lapToday=()=>{const day=new Date().toLocaleDateString('en-CA'),v=ls.get(LAP_GUESTS,null);return v?.day===day?v:{day,n:{}}};
 /* a friend can only chat with the model you share. No files, no other address, no other model, one answer at a time */
@@ -131,8 +196,11 @@ async function lapRelay(id,call,guest=''){
   finally{gone();if(stop.signal.aborted)lapDrop('aiReplies',id,mine)}
 }
 /* only one tab answers, and only while a switch is on */
-function lapStart(){
-  const uid=lapUser(),own=!!ls.get(LAP_HOST,false),pals=lapShared(),share=pals.on&&pals.allow.length>0;
+function lapStart(skipSync=false){
+  const uid=lapUser();
+  if(!uid){LAP.admins=null;LAP.adminsAt=0;LAP.pals=null;LAP.palsAt=0;LAP.adminNames={};LAP.syncFailAt=0}
+  const own=!!ls.get(LAP_HOST,false),pals=lapShared(),share=lapIsAdmin()&&pals.on&&pals.allow.length>0;
+  if(!skipSync&&LMS_OK&&uid&&!lapPal()&&lapIsAdmin())void lapSyncAdminShare();
   const want=LMS_OK&&uid&&!lapPal()&&(own||share)?uid+(own?'+me':'')+(share?'+friends':''):'';
   if(LAP.stop&&LAP.want!==want){LAP.stop.abort();LAP.stop=null}
   LAP.peers.forEach(p=>{if(!want||(p.guest?!share||!pals.allow.includes(p.guest):!own)){p.close();LAP.peers.delete(p)}});
@@ -143,7 +211,7 @@ function lapStart(){
       if(c.type!=='added')continue;const id=c.doc.id,call=c.doc.data(),host=friends?uid:'';
       if(!(Math.abs(Date.now()-call.at)<=180000)){lapDrop('aiCalls',id,host);lapDrop('aiReplies',id,host);continue}
       if(call.to!==me)continue;const guest=friends?String(call.from||''):'';
-      if(friends&&!lapShared().allow.includes(guest)){lapDrop('aiCalls',id,host);continue}
+      if(friends&&(!lapIsAdmin()||!lapShared().allow.includes(guest))){lapDrop('aiCalls',id,host);continue}
       if(call.offer)void lapAnswer(id,call,guest);else if(call.path)void lapRelay(id,call,guest);
     }
   },done);
@@ -156,13 +224,22 @@ function lapStart(){
   });
   if(navigator.locks)navigator.locks.request('lil-ai-host',{signal:stop.signal},listen).catch(()=>{});else listen();
 }
-/* Share with friends: who may ask this laptop. The rules and this laptop both check the list */
+/* Share with admins: who may ask this laptop. The rules and this laptop both check the list */
 async function lapSharePals(on,allow){
-  const uid=lapUser();if(!uid)return;const model=ls.get(PROVS.lmstudio.mkey,'');LAP.shareBad='';
-  const next={on:!!on,allow:[...new Set(allow)].slice(0,20),model},before=ls.get(LAP_SHARE,null);
-  ls.set(LAP_SHARE,next);lapStart();
-  try{await SY.fs.setDoc(SY.fs.doc(SY.db,'aiShares',uid),{on:next.on,allow:next.on?next.allow:[],id:lapMe(),model:String(model).slice(0,120),name:String(myNick()).slice(0,24),at:Date.now()})}
-  catch(e){ls.set(LAP_SHARE,before||{on:false,allow:[]});lapStart();LAP.shareBad=e?.code==='permission-denied'?'Sharing is not allowed for this account.':'Not saved. Check your internet and try again.'}
+  const uid=lapUser();if(!uid||!lapIsAdmin())return;
+  const model=ls.get(PROVS.lmstudio.mkey,''),me=lapMe();LAP.shareBad='';
+  const clean=[...new Set(allow)].filter(id=>id&&id!==uid).sort().slice(0,20);
+  const next={on:!!on,allow:on?clean:[],model,id:me,uid,synced:false},before=ls.get(LAP_SHARE,null);
+  ls.set(LAP_SHARE,next);lapStart(true);
+  try{
+    await SY.fs.setDoc(SY.fs.doc(SY.db,'aiShares',uid),{on:next.on,allow:next.allow,id:me,model:String(model).slice(0,120),name:String(myNick()).slice(0,24),at:Date.now()});
+    LAP.syncFailAt=0;
+    ls.set(LAP_SHARE,{...next,synced:true});
+  }catch(e){
+    LAP.syncFailAt=Date.now();
+    ls.set(LAP_SHARE,before||{on:false,allow:[]});lapStart(true);
+    LAP.shareBad=e?.code==='permission-denied'?'Sharing is not allowed for this account.':'Not saved. Check your internet and try again.';
+  }
   if(VIEW==='settings')settings();
 }
 /* the switch in Settings, on the laptop */
@@ -172,7 +249,7 @@ function lapShare(on){
   lapStart();
 }
 /* another model was picked on the laptop: tell the phone */
-function lapTell(){const sh=lapShared(),now=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&!lapPal()&&sh.on&&now&&ls.get(LAP_SHARE,null)?.model!==now&&LAP.toldModel!==now&&lapUser()){LAP.toldModel=now;void lapSharePals(true,sh.allow)}const link=ls.get(LAP_LINK,null),model=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&ls.get(LAP_HOST,false)&&link?.on&&link.id===lapMe()&&(link.model!==model||String(link.models)!==String(PROVS.lmstudio.models))&&model)lapShare(true)}
+function lapTell(){const sh=lapShared(),now=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&!lapPal()&&lapIsAdmin()&&sh.on&&now&&ls.get(LAP_SHARE,null)?.model!==now&&LAP.toldModel!==now&&lapUser()){LAP.toldModel=now;void lapSyncAdminShare()}const link=ls.get(LAP_LINK,null),model=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&ls.get(LAP_HOST,false)&&link?.on&&link.id===lapMe()&&(link.model!==model||String(link.models)!==String(PROVS.lmstudio.models))&&model)lapShare(true)}
 
 /* ---------- the phone: asks ---------- */
 function lapReply(id,ms){ // the laptop's note for one call, or null when none came in time
@@ -263,18 +340,23 @@ const lapUsedText=()=>LAP.used?'Last used by your phone at '+new Date(LAP.used).
 const lapSwitchHTML=()=>!lapUser()?'<p class="mut lap-row">Sign in with Google to use this AI on your phone too.</p>':
   `<div class="lap-row"><button type="button" class="ai-toggle ${ls.get(LAP_HOST,false)?'on':''}" role="switch" aria-checked="${!!ls.get(LAP_HOST,false)}" data-lap="share" aria-label="Use on my phone"></button><div><b>Use on my phone</b><small>Sign in on your phone with the same Google account. Keep this laptop on with LockInLah open.</small><small id="lap-used">${lapUsedText()}</small></div></div>`;
 const lapStateHTML=()=>`<span class="ais-dot ${LAP.state==='relay'?'on':LAP.state}"></span>${LAP.state==='on'?'Connected to '+esc(lapWho()):LAP.state==='relay'?'Connected'+(lapPal()?' to '+esc(lapWho()):' through your account'):LAP.state==='off'?esc(LAP.why):'Connects when you ask'}`;
-/* ---------- Share with friends, on the laptop ---------- */
+/* ---------- Share with admins, on the laptop ---------- */
 const lapCount=uid=>{const n=lapToday().n[uid]||0;return n?n+(n===1?' question today':' questions today'):''};
 function lapShareHTML(){
-  if(!lapUser())return '';const sh=lapShared(),rows=FR.rows;
-  if(sh.on&&!rows&&!FR.busy)setTimeout(()=>friendsLoad().then(()=>{if(VIEW==='settings')settings()}));
-  return `<div class="lap-row"><button type="button" class="ai-toggle ${sh.on?'on':''}" role="switch" aria-checked="${sh.on}" data-lap="pals" aria-label="Share with friends"></button><div class="lap-share"><b>Share with friends</b><small>Friends you tick can ask this laptop’s AI while it is on and LockInLah is open. They cannot see your files, chats or notes.</small>
-    ${sh.on?`${!rows?'<small>Loading your friends…</small>':rows.length?`<div class="lap-pals">${rows.map(f=>`<label><input type="checkbox" data-lap-pal="${esc(f.uid)}"${sh.allow.includes(f.uid)?' checked':''}><span>${esc(f.name)}</span><small id="lap-n-${esc(f.uid)}">${lapCount(f.uid)}</small></label>`).join('')}</div>`:'<button type="button" class="chip" data-lap="friends">Add a friend first</button>'}<small>Up to ${LAP_DAY} questions each a day. You connect directly, so you and your friend can see each other’s internet address.</small>`:''}
+  if(!lapUser()||!lapIsAdmin())return '';
+  const sh=lapShared();
+  if(!LAP.adminsBusy&&(!LAP.admins||Date.now()-LAP.adminsAt>=LAP_ADM_TTL||lapShareNeedsWrite()))setTimeout(()=>void lapSyncAdminShare());
+  const uids=LAP.admins;
+  const listHTML=!uids?'<small>Loading admins…</small>'
+    :uids.length?`<div class="lap-admins">${uids.map(id=>`<div class="lap-adm"><span>${esc(lapAdminName(id)||'Admin')}</span><small id="lap-n-${esc(id)}">${lapCount(id)}</small></div>`).join('')}</div>`
+    :'<small>No other admins yet.</small>';
+  return `<div class="lap-row"><button type="button" class="ai-toggle ${sh.on?'on':''}" role="switch" aria-checked="${sh.on}" data-lap="pals" aria-label="Share with admins"></button><div class="lap-share"><b>Share with admins</b><small>Automatically shared with other admins while this laptop is on and LockInLah is open. They cannot see your files, chats or notes.</small>
+    ${sh.on?`${listHTML}<small>Included admins must also be on your Friends list to connect. Up to ${LAP_DAY} questions each a day.</small>`:''}
     ${LAP.shareBad?`<small class="lap-bad" role="alert">${esc(LAP.shareBad)}</small>`:''}</div></div>`;
 }
-/* ---------- a friend's laptop, on any device ---------- */
+/* ---------- another admin's laptop, on any device ---------- */
 async function lapFindPals(){
-  const me=lapUser();if(!me||Date.now()-LAP.palsAt<60000)return;LAP.palsAt=Date.now();const fs=SY.fs;
+  const me=lapUser();if(!me||!lapIsAdmin()||Date.now()-LAP.palsAt<60000)return;LAP.palsAt=Date.now();const fs=SY.fs;
   try{const s=await fs.getDocs(fs.query(fs.collection(SY.db,'aiShares'),fs.where('allow','array-contains',me),fs.limit(10)));
     const out=new Set(frBlocked().map(x=>x.uid)),was=JSON.stringify(LAP.pals);
     LAP.pals=s.docs.map(d=>({uid:d.id,...d.data()})).filter(d=>d.on&&d.model&&d.uid!==me&&!out.has(d.uid));
@@ -282,8 +364,9 @@ async function lapFindPals(){
   }catch{LAP.pals=LAP.pals||[]}
 }
 function lapPalsHTML(){
+  if(!lapUser()||!lapIsAdmin())return '';
   setTimeout(lapFindPals);const now=lapPal(),list=(LAP.pals||[]).filter(p=>p.uid!==now?.uid);
-  return !list.length?'':`<div class="lap-offers"><b>Shared by friends</b>${list.map(p=>`<div><span><b>${esc(p.name)}’s laptop</b><small>${esc(mName(p.model))}</small></span><button type="button" class="btn" data-lap="pick" data-v="${esc(p.uid)}">Use</button></div>`).join('')}<small>What you ask, and the notes Revi reads for it, go to your friend’s laptop. You connect directly, so you can see each other’s internet address.</small></div>`;
+  return !list.length?'':`<div class="lap-offers"><b>Shared by admins</b>${list.map(p=>`<div><span><b>${esc(p.name)}’s laptop</b><small>${esc(mName(p.model))}</small></span><button type="button" class="btn" data-lap="pick" data-v="${esc(p.uid)}">Use</button></div>`).join('')}<small>What you ask, and the notes Revi reads for it, go to that laptop. You connect directly, so both devices can see each other’s internet address.</small></div>`;
 }
 function lapPick(uid){
   const p=(LAP.pals||[]).find(x=>x.uid===uid);if(!p)return;const old=lapPal(),K=PROVS.lmstudio;
@@ -316,13 +399,16 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest?.('[data-lap]');if(!b)return;const a=b.dataset.lap;
   if(a==='share'){lapShare(!ls.get(LAP_HOST,false));settings()}
   else if(a==='use'){const link=ls.get(LAP_LINK,null);if(!link?.on)return;ls.set(PROVS.lmstudio.mkey,link.model);ls.set(LMS_USE,true);LMS_MSG='';setAI();refreshAI()}
-  else if(a==='pals'){const sh=lapShared();void lapSharePals(!sh.on,sh.allow);settings()}
-  else if(a==='pick')lapPick(b.dataset.v);
+  else if(a==='pals'){
+    if(!lapIsAdmin())return;
+    LAP.syncFailAt=0;
+    const sh=lapShared(),nextOn=!sh.on;
+    if(nextOn){const others=LAP.admins||await lapFetchAdmins()||sh.allow;void lapSharePals(true,others)}
+    else void lapSharePals(false,[]);
+    settings();
+  }
+  else if(a==='pick'){if(lapIsAdmin())lapPick(b.dataset.v)}
   else if(a==='leave')lapLeave();
   else if(a==='friends')openNavPage('friends');
   else if(a==='test'){LAP.palAt=0;LAP.down=0;LAP.relayUntil=0;testLMStudio()}
-});
-document.addEventListener('change',e=>{
-  const c=e.target.closest?.('[data-lap-pal]');if(!c)return;const uid=c.dataset.lapPal,sh=lapShared();
-  void lapSharePals(true,c.checked?[...sh.allow,uid]:sh.allow.filter(x=>x!==uid));
 });

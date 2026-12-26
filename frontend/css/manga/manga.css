@@ -96,7 +96,7 @@
 .mg-ch-main:focus-visible{outline:2px solid var(--co);outline-offset:4px;border-radius:6px}
 .mg-ch-title{font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-ch-sub{font-size:12px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mg-ch-mark{flex:none;width:30px;height:30px;border-radius:999px;display:grid;place-items:center;padding:0;min-height:30px;font-size:12px}
+.mg-ch .mg-ch-mark{flex:none;width:30px;height:30px;border-radius:999px;display:grid;place-items:center;padding:0;min-height:30px;font-size:12px}
 .mg-ch-dl{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:32px;height:30px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 11px/1 inherit;cursor:pointer;flex:none}
 .mg-ch-dl svg{display:block;margin:0!important;flex:none}.mg-ch-dl:not(.busy){padding:0;aspect-ratio:1}
 .mg-ch-dl.done{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
@@ -285,6 +285,8 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-source-grid .mg-src-tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .mg-source-grid .mg-src-ic{width:40px;height:40px}
 .mg-source-actions{flex:none;flex-wrap:nowrap;gap:2px}
+.mg-source-actions [data-a="mg-cust-del"]{width:36px;height:36px;min-width:36px;min-height:36px;padding:0;display:inline-grid;place-items:center}
+.mg-source-actions [data-a="mg-cust-del"] .svi{margin:0;display:block}
 .mg-src-pin{opacity:.55}.mg-src-pin.on,.mg-src-item:hover .mg-src-pin,.mg-src-pin:focus-visible{opacity:1}
 .mg-local-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px;margin-top:4px}
 .mg-local-btn{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0!important;padding:10px 16px!important;position:static!important;cursor:pointer;text-align:center;box-sizing:border-box}
@@ -378,7 +380,8 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
   .mg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .mg-ch-wrap{padding:12px;margin-bottom:76px}
   .mg-ch{padding:12px 6px;min-height:54px}
-  .mg-ch-mark,.mg-ch-dl{width:44px;height:44px;min-height:44px}
+  .mg-ch .mg-ch-mark,.mg-ch-dl{width:44px;height:44px;min-height:44px}
+  .mg-source-actions [data-a="mg-cust-del"]{width:44px;height:44px;min-width:44px;min-height:44px}
   .mg-subtabs button,.mg-src-pin,.mg-src-lat{min-height:44px;box-sizing:border-box}
   .mg-src-pin{width:44px}
   .mg-fab{display:inline-flex}

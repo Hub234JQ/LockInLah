@@ -10,7 +10,7 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
 }
 const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
 let FUN_EDIT=false,FUN_CUR_FOLDER='';
-const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','analytics'];
+const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','read','news','learn','lang','guitar','mrt','analytics'];
 function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
@@ -326,7 +326,8 @@ function funOverviewPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
   const cat=funAllCatalog(),catMap=new Map(cat.map(x=>[x.id,x]));
-  const folders=guest?[{id:'games',name:'Games',ic:'game',items:cat.filter(x=>x.cat==='Game').map(x=>x.id)},...(catMap.has('analytics')?[{id:'tools',name:'Tools',ic:'map',items:['analytics']}]:[])]:funLoadFolders();
+  const guestTools=cat.filter(x=>x.cat==='Tool').map(x=>x.id);
+  const folders=guest?[{id:'games',name:'Games',ic:'game',items:cat.filter(x=>x.cat==='Game').map(x=>x.id)},...(guestTools.length?[{id:'tools',name:'Tools',ic:'map',items:guestTools}]:[])]:funLoadFolders();
   const funPool=cat.filter(x=>x.cat!=='Page');
   const lastItem=funPool.find(x=>x.a===last)||funPool[0]||{a:'help',name:'Nothing here yet',desc:'No activities are turned on.'};
   const gameFolder=folders.find(f=>f.id==='games')||folders[0];
@@ -437,10 +438,13 @@ function gamesPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
   if(guest){
-    const games=funAllCatalog().filter(x=>x.cat==='Game'),tiles=games.map(x=>gameTileHTML(x.a,x.ic,x.name,x.id==='chess'?'Solo or two on this device.':x.desc,x.id==='puzzles'?'puz':x.a,last)).join('');
+    const allGuest=funAllCatalog(),games=allGuest.filter(x=>x.cat==='Game'),tools=allGuest.filter(x=>x.cat==='Tool');
+    const tiles=games.map(x=>gameTileHTML(x.a,x.ic,x.name,x.id==='chess'?'Solo or two on this device.':x.desc,x.id==='puzzles'?'puz':x.a,last)).join('');
+    const toolTiles=tools.map(x=>gameTileHTML(x.a,x.ic,x.name,x.desc,x.a,last)).join('');
     app.innerHTML=`<div class="gm-page">
-      <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">${games.length} item${games.length===1?'':'s'} in this folder</p></div></header>
+      <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">${games.length+tools.length} item${games.length+tools.length===1?'':'s'} available</p></div></header>
       <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
+      ${toolTiles?`<h3 style="margin:18px 0 10px;font-size:16px">Tools</h3><section class="gm-grid" aria-label="Tools">${toolTiles}</section>`:''}
       <aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>
     </div>`;
     app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));

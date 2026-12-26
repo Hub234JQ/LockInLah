@@ -1,5 +1,5 @@
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','read','news','learn','lang','guitar','mrt','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
@@ -289,9 +289,12 @@ function updateAppView(){
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
-    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&!TRAIL_STEPS.has(PAGE_CUR)&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
-      PAGE_TRAIL.push(PAGE_CUR);
-      if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
+    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&!TRAIL_STEPS.has(PAGE_CUR)){
+      if(PAGE_TRAIL[PAGE_TRAIL.length-1]===curKey)PAGE_TRAIL.pop();
+      else if(PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
+        PAGE_TRAIL.push(PAGE_CUR);
+        if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
+      }
     }
     LAST_NAV_VIA_SIDEBAR=false;
     PAGE_CUR=curKey;

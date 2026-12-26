@@ -191,7 +191,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .aw-hist-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.aw-hist-txt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aw-hist-txt .mut{font-size:13px}
   .aw-hist-play{flex:none;color:var(--co);padding:0 6px}
   .aw-ep-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.aw-ep-head h3{margin:0}
-  .aw-ep-nav{display:flex;align-items:center;gap:8px;font-weight:600}.aw-ep-nav .chip{min-width:36px;justify-content:center}
+  .aw-ep-nav{display:flex;align-items:center;gap:8px;font-weight:600}.aw-ep-nav .chip{display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:0 10px}
   .aw-eps-full{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.aw-full{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer}.aw-full:hover{border-color:var(--co)}.aw-full.on{background:var(--co);border-color:var(--co);color:var(--bg)}.aw-full.on .mut{color:inherit;opacity:.75}
   .aw-ep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
   .aw-ep{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-weight:600;cursor:pointer}
@@ -576,7 +576,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-add input[type=text]{flex:1 1 160px;height:38px;min-height:38px;padding:6px 11px;font-size:13.5px;border-radius:10px}
 .nt-add input[type=time]{height:32px;min-height:32px;padding:2px 8px;font-size:12px;border-radius:8px;width:auto;background:var(--zone);border:1px solid var(--line);color:var(--ink);color-scheme:dark;outline:none}
 .nt-add input[type=time]:focus{border-color:var(--co)}
-.nt-pre{min-height:30px!important;padding:3px 9px!important;font-size:11.5px!important;border-radius:8px!important}
+.nt-pre{min-height:30px!important;padding:3px 9px!important;font-size:11.5px!important;border-radius:8px!important;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.nt-pre .svi{margin:0;display:block}
+#fx-qadd-img{min-width:30px;padding:0 7px!important}
 .nt-sec-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:4px 2px 0}
 .nt-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:38dvh;overflow:auto}
 .nt-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line);transition:border-color .15s}
@@ -648,7 +650,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .story-format{font-weight:600}
 .story-row b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.25;margin:4px 0}
 .story-row .story-del{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--mut);padding:0}
-.story-row .story-del svg{width:18px;height:18px}
+.story-row .story-del svg{width:18px;height:18px;margin:0;display:block}
 .story-row button:focus-visible{outline:2px solid var(--co);outline-offset:1px}
 .story-kind-help{display:block;margin:0 0 10px}
 .story-new .cm-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
@@ -951,7 +953,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-form{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--bg)}
 .ov-add{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr) minmax(130px,1fr) auto;gap:10px;align-items:end;margin-top:10px}
 .ov-add .field{margin:0;min-width:0}.ov-add input,.ov-add select{width:100%;height:46px;box-sizing:border-box}
-.ov-dwrap{position:relative;display:block}.ov-dwrap #ov-date{padding-right:44px}.ov-cal{all:unset;cursor:pointer;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:8px}.ov-cal:hover,.ov-cal:focus-visible{background:var(--zone)}#ov-dpick{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.ov-dwrap{position:relative;display:block}.ov-dwrap #ov-date{padding-right:44px}.ov-cal{all:unset;cursor:pointer;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:8px}.ov-cal .svi{margin:0;display:block}.ov-cal:hover,.ov-cal:focus-visible{background:var(--zone)}#ov-dpick{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .ov-dhint{margin:8px 0 0;font-size:13px;color:var(--mut)}.ov-dhint.bad,.ov-implist .bad{color:#e0a040}
 .ov-pdfbtn{cursor:pointer}.ov-msg{margin:10px 0 0}
 .ov-imp{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--bg)}.ov-imphead{display:grid;gap:2px}.ov-imphead .mut{font-size:13px}
@@ -982,7 +984,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 @media(min-width:601px){.inst-pf{display:none!important}}
 .upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
 .app-nav [data-page="help"].dot{position:relative}.app-nav [data-page="help"].dot::after{content:'';position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:#f0883e}
-#ov-head>span{user-select:none;caret-color:transparent}#ov-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ov-ren{background:none;border:0;cursor:pointer;font-size:18px;opacity:.55;padding:4px;border-radius:8px}.ov-ren:hover,.ov-ren:focus-visible{opacity:1;background:var(--line)}#ov-name{font:inherit;font-size:.8em;min-width:0;flex:1 1 220px;max-width:460px}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;cursor:pointer;font:inherit}
+#ov-head>span{user-select:none;caret-color:transparent}#ov-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ov-ren{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;line-height:1;background:none;border:0;cursor:pointer;font-size:18px;opacity:.55;border-radius:8px}.ov-ren .svi{margin:0;display:block}.ov-ren:hover,.ov-ren:focus-visible{opacity:1;background:var(--line)}#ov-name{font:inherit;font-size:.8em;min-width:0;flex:1 1 220px;max-width:460px}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;cursor:pointer;font:inherit}
 .fb-kinds{margin:10px 0 12px}.fb-form textarea{width:100%;min-height:110px;resize:vertical;font:inherit}.fb-meta{font-size:12.5px;margin:6px 0 10px}
 .fb-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.fb-list li{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fb-list p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
 .fb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}.fb-st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--line)}.fb-st.st-new{background:#f59e0b33;color:#f59e0b}.fb-st.st-doing{background:#60a5fa33;color:#60a5fa}.fb-st.st-fixed{background:#22c55e33;color:#22c55e}
@@ -1157,7 +1159,7 @@ body:not(.can-media) [data-a="manga"],body:not(.can-media) [data-page="manga"],b
 .calculator[hidden]{display:none}
 .calculator-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
 .calculator-head h2{font-size:18px}
-.calculator-head .chip{min-height:36px;padding:4px 10px}
+.calculator-head .chip{display:inline-grid;place-items:center;min-height:36px;padding:4px 10px}
 .calculator section{padding:12px}
 .calculator input{font-family:"JetBrains Mono",monospace;font-size:20px;text-align:right}
 #music-panel input:not([type=range]):not([type=checkbox]){font-family:inherit;font-size:15px;text-align:left}
@@ -1316,6 +1318,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chatpanel #chwhere{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chd button{flex:none;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:15px;display:grid;place-items:center;transition:background .15s,color .15s}
 .chatpanel .chd button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+#chatpanel .chd #chmode.ch-mode-btn{flex:none;width:auto;min-width:0;height:32px;min-height:32px;padding:0 9px;gap:4px;border:1px solid var(--line);border-radius:8px;background:var(--zone);color:var(--ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+@media(max-width:600px),(pointer:coarse){#chatpanel .chd #chmode.ch-mode-btn{height:36px;min-height:36px;padding:0 10px}}
+#chatpanel .chd #chmode.ch-mode-btn:hover{border-color:var(--ink);background:var(--zone);color:var(--ink)}
+#chatpanel .chd #chmode.ch-mode-btn svg{width:13px;height:13px;flex:none}
+#chatpanel .chatt-dir-btn{flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:600;text-align:left;cursor:pointer;display:grid;gap:1px}
+#chatpanel .chatt-dir-btn:hover{text-decoration:underline;text-underline-offset:2px}
+#chatpanel .chatt-dir-btn small{font-size:11.5px;font-weight:400;color:var(--mut)}
 .chatpanel .cht b{display:flex;align-items:center;gap:8px}.chatpanel .cht b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 65%,transparent);flex:none}
 .chatpanel #chwhere{color:var(--mut);opacity:1}
 .chatpanel .chb{scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:14px}
@@ -1447,6 +1456,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .rv-mini-me,.rv-mini-reply{padding:10px 13px;border-radius:14px;white-space:pre-wrap}
 .rv-mini-me{margin-left:14%;background:#9686ff26;border:1px solid #aa9ff644;border-bottom-right-radius:4px}
 .rv-mini-reply{margin:10px 5% 10px 0;border-left:3px solid #5acac6;background:#56c5c411;border-radius:4px 14px 14px 4px}
+.rv-mini-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.rv-mini-head b{margin-bottom:0}
+.rv-mini-copy{padding:2px 8px;min-height:24px;border:1px solid var(--line,#8885);border-radius:6px;background:transparent;color:var(--mut);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.rv-mini-copy:hover{color:var(--ink);border-color:var(--ink)}
+.rv-mini-copy[hidden]{display:none}
 .rv-mini-tools .noe-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0}
 .rv-mini-tools li{background:#8881;border:1px solid var(--line,#8885);border-radius:12px;overflow:hidden}
 .rv-mini-tools li>a{display:block;position:relative;aspect-ratio:16/9;background:#151827;color:white;overflow:hidden}
@@ -1577,7 +1591,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-mvn{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
 .ch-mv{border:0;background:transparent;color:var(--ink);font:600 14px Inter,sans-serif;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;min-height:32px}.ch-mv:hover{background:var(--zone)}.ch-mv.on{background:var(--co);color:var(--bg)}
 .ch-hist-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.ch-hist-head h3{margin:0!important}
-.ch-golive{min-height:30px;padding:2px 10px;font-size:12px;color:var(--co)}
+.chip.ch-golive{min-height:30px;padding:2px 10px;font-size:12px;color:var(--co)}
 .ch-navs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .ch-nav{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;cursor:pointer}.ch-nav:hover:not(:disabled){border-color:var(--co)}.ch-nav:disabled{opacity:.35;cursor:default}
 .ch-status-top{display:flex;align-items:center;gap:10px}.ch-status-top .ch-msg{margin:0}
@@ -2563,7 +2577,7 @@ body:has(:is(.dr-nav,.ll-path)) #lil-global-top#lil-global-top{display:none!impo
 .fr-dot{width:8px;height:8px;border-radius:50%;background:var(--co);display:inline-block}
 .fr-row .adm-act{display:flex;align-items:center;gap:6px;flex:none}
 .fr-chatbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px}.fr-chatbtn .svi{margin:0}
-.fr-ico{width:38px;height:38px;padding:0!important;justify-content:center}.fr-ico .svi{margin:0}
+.chip.fr-ico,.fr-ico{width:38px;height:38px;min-width:38px;min-height:38px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;line-height:1}.fr-ico .svi{margin:0;display:block}
 .nt-keys{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.nt-keys .chip{margin:0;min-height:36px;padding:4px 8px;font-size:14px}.nt-keys .chip:disabled{opacity:.45}.nt-keys kbd{font:600 11.5px Inter,sans-serif;color:var(--mut);margin-left:4px}.nt-find{display:flex;align-items:center;gap:6px;flex:1 1 100%}.nt-find[hidden]{display:none}.nt-find input{flex:1;min-width:0;margin:0}.nt-find span{font-size:13px;color:var(--mut);white-space:nowrap}mark.nt-hit{background:#fde047;color:#111;border-radius:3px}mark.nt-hit.on{background:#fb923c}@media (hover:none){.nt-keys kbd{display:none}}
 /* play menus, games in the chat, invites */
 .fr-row{position:relative}.fr-menu{position:relative}.fr-menu>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;margin:0;cursor:pointer}.fr-menu>summary::-webkit-details-marker{display:none}.fr-menu>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:4px;min-width:190px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--zone);box-shadow:0 14px 34px rgba(0,0,0,.35)}.fr-menu>div .chip{margin:0;min-height:42px;justify-content:flex-start;gap:10px}.fr-x2{color:var(--no)}
@@ -2997,11 +3011,12 @@ html body:has(#app .fr-chat) :is(#app,#study-layout){padding-bottom:0!important}
 .ai-acts{display:flex;flex-wrap:wrap;gap:6px}
 .lap-row{display:flex;align-items:flex-start;gap:12px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}.lap-row b{font-size:14.500px}.lap-row small{display:block;color:var(--mut);font-size:13px;margin-top:2px;line-height:1.45}
 .lap-state{display:flex;align-items:center;gap:9px;margin:10px 0;font-weight:600;font-size:14px;line-height:1.45}.lap-state .ais-dot{width:10px;height:10px;border-radius:50%;background:#8a8a99;flex:none}.lap-state .ais-dot.on{background:#35c98f}.lap-state .ais-dot.off{background:#e2665a}.lap-share{min-width:0;flex:1}.lap-pals{display:grid;gap:2px;margin:10px 0 4px}.lap-pals label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:14.5px}.lap-pals input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}.lap-pals span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lap-pals small{margin:0 0 0 auto;white-space:nowrap}.lap-row .lap-bad{color:var(--no)}.lap-offers{display:grid;gap:10px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line)}.lap-offers>div{display:flex;align-items:center;gap:12px}.lap-offers span{flex:1;min-width:0}.lap-offers small{display:block;color:var(--mut);font-size:13px;line-height:1.45}.lap-hint{margin:12px 0 0;font-size:13.500px;line-height:1.5}
+.lap-admins{display:grid;gap:2px;margin:8px 0 6px}.lap-adm{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px;border-bottom:1px solid var(--line)}.lap-adm:last-child{border-bottom:0}.lap-adm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.lap-adm small{margin:0 0 0 auto;white-space:nowrap}
 .ai-sw{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .ai-sw b{font-size:14px}.ai-sw .tag{font-size:10.5px;padding:1px 6px;vertical-align:1px}.ai-sw small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
-.ai-toggle{flex:none;width:42px;height:24px;min-height:0;padding:0;margin-top:2px;border:0;border-radius:99px;background:var(--line);position:relative;cursor:pointer}
-.ai-toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
-.ai-toggle.on{background:var(--co)}.ai-toggle.on::after{transform:translateX(18px)}
+.ai-toggle{box-sizing:border-box;flex:none;width:44px;height:24px;min-height:0;padding:0;margin-top:2px;border:2px solid color-mix(in srgb,var(--mut) 65%,var(--line));border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,var(--bg));position:relative;cursor:pointer;transition:background .18s,border-color .18s}
+.ai-toggle::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--mut);transition:transform .2s,background .18s}
+.ai-toggle.on{background:var(--ok);border-color:var(--ok)}.ai-toggle.on::after{background:#fff;transform:translateX(20px);box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .ai-today{--tc:#60a5fa;--tcx:light-dark(color-mix(in srgb,var(--tc) 60%,#000),var(--tc))}.ai-today.in-set{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;box-shadow:none}
 .ai-today-home{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
 .ai-today-summary{display:flex;align-items:center;gap:12px;min-width:0}
@@ -3187,7 +3202,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-menu button,.pf-menu label{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;margin:0}
 .pf-menu button:hover,.pf-menu label:hover,.pf-menu label:focus-visible{background:var(--bg)}.pf-menu .del{color:var(--no)}
 .pf-name{display:flex;align-items:center;gap:6px;min-width:0}
-.pf-pen{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid transparent;background:transparent;cursor:pointer;font-size:15px;opacity:.75}.pf-pen:hover,.pf-pen:focus-visible{opacity:1;border-color:var(--line)}
+.pf-pen{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;line-height:1;border-radius:50%;border:1px solid transparent;background:transparent;cursor:pointer;font-size:15px;opacity:.75}.pf-pen .svi{margin:0;display:block}.pf-pen:hover,.pf-pen:focus-visible{opacity:1;border-color:var(--line)}
 .pf-name-edit{display:flex;align-items:center;gap:6px;max-width:380px}.pf-name-edit input{flex:1;min-width:0;font-size:20px;font-weight:700;padding:6px 10px}.pf-name-edit .chip{min-width:42px;justify-content:center}
 .pf-view{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.78);cursor:zoom-out;padding:20px}.pf-view img{width:min(80vw,360px);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 4px var(--co)}
 .pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
@@ -3409,7 +3424,7 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .tk-kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:-2px 0 12px 18px;padding-left:14px;border-left:2px solid var(--line)}
 .tk-kcard{display:flex;flex-direction:column;gap:10px;margin:0;padding:14px;min-width:0}.tk-kcard.cur{border-color:var(--co)}.tk-kcard .tag{flex:none}
 .tk-kfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}.tk-kfoot .mut{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tk-kfoot .btn{min-height:38px;min-width:0;padding:6px 16px}.tk-kfoot .tk-more>summary{width:38px;height:38px;min-width:38px}
+.tk-kfoot .btn{min-height:38px;min-width:0;padding:6px 16px}.tk-kfoot .tk-more>summary{width:38px;height:38px;min-width:38px;min-height:38px}
 @media(max-width:600px){.tk-kgrid{margin-left:6px;padding-left:10px;grid-template-columns:1fr 1fr}.tk-kcard{padding:12px}.tk-kcard .tk-pname .mut{display:none}}
 @media(max-width:380px){.tk-kgrid{grid-template-columns:1fr}}
 .tk-fsec{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px}.tk-fsec>summary{cursor:pointer;padding:12px 0;font-weight:650;list-style:none}.tk-fsec>summary::-webkit-details-marker{display:none}.tk-fsec>summary::before{content:"▸ ";color:var(--mut)}.tk-fsec[open]>summary::before{content:"▾ "}
@@ -3475,7 +3490,7 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .tk-finfo h4{margin:10px 0 6px;font-size:13px;color:var(--co)}.tk-fpath code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.tk-finfo .tk-eff{margin:8px 0 0}
 .tk-frommap{outline:2px solid var(--co);outline-offset:4px;border-radius:12px;scroll-margin-top:80px}
 .tk-backmap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px;font-size:13px}
-.tk-whorow{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tk-wholab{font-size:13px;font-weight:700;color:var(--mut);margin-right:4px}.tk-whorow .chip{min-height:36px}.tk-whorow .chip.on{background:var(--co);color:var(--bg);border-color:var(--co)}
+.tk-whorow{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tk-wholab{font-size:13px;font-weight:700;color:var(--mut);margin-right:4px}.tk-whorow .chip{min-height:36px}.tk-whorow .chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
 .tk-steppick{flex:1 1 260px;display:flex}.tk-steppick select{flex:1;min-width:0}
 /* Code tab: file list beside the code (stacked on phones) */
 .tk-codez{margin-top:12px}.tk-cgrid{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:12px;align-items:start}
@@ -3665,7 +3680,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .tk-pvtodo .tk-pvsec{flex:1 1 0}
 .tk-pvtodo input[type=checkbox]{width:20px;height:20px;flex:none}
 @media(max-width:600px){.tk-pvtodo{flex-wrap:wrap}.tk-pvtodo input[type=text],.tk-pvtodo .tk-pvsec{flex:1 1 100%}.tk-step{padding-left:40px}.tk-acts{margin-left:0}.tk-askwrap .row{flex-wrap:wrap!important}}
-.quiz-go{display:flex;flex-wrap:wrap;gap:8px}.qg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:52px;padding-left:14px;padding-right:14px;white-space:nowrap}.qg-btn .svi{width:18px;height:18px}.qg-btn[data-a=quiz-start] .svi{fill:currentColor}.qg-btn[data-a=quiz-start]{padding-left:24px;padding-right:26px;font-weight:700}@media(max-width:600px){.quiz-go{gap:8px}.qg-btn{flex:1 1 0;min-width:0;min-height:46px;padding-left:8px;padding-right:8px;font-size:14px}.qg-btn[data-a=quiz-start]{flex-basis:100%;min-height:52px;font-size:16px}}.set-sum{margin:0 0 10px}.set-more summary{cursor:pointer;font-weight:600;margin:10px 0 4px}
+.quiz-go{display:flex;flex-wrap:wrap;gap:8px}.quiz-go .qg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:52px;padding-left:14px;padding-right:14px;white-space:nowrap}.qg-btn .svi{width:18px;height:18px;margin:0}.qg-btn[data-a=quiz-start] .svi{fill:currentColor}.quiz-go .qg-btn[data-a=quiz-start]{padding-left:24px;padding-right:26px;font-weight:700}@media(max-width:600px){.quiz-go{gap:8px}.quiz-go .qg-btn{flex:1 1 0;min-width:0;min-height:46px;padding-left:8px;padding-right:8px;font-size:14px}.quiz-go .qg-btn[data-a=quiz-start]{flex-basis:100%;min-height:52px;font-size:16px}}.set-sum{margin:0 0 10px}.set-more summary{cursor:pointer;font-weight:600;margin:10px 0 4px}
 
 #quiz-resume-list{margin-top:10px}
 .quiz-resume-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
@@ -3750,7 +3765,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-tile-text{padding-top:9px}.kk-tile-text b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}.kk-tile-text small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px;font-size:12.5px;line-height:1.35;color:var(--mut)}.kk-tile-text small.kk-ready{color:var(--ok)}.kk-tile-text:hover b{text-decoration:underline}.kk-tile .kk-tag{display:inline-block;font-size:10px;min-width:0;padding:1px 5px}
 .kk-wait .kk-art{background:color-mix(in srgb,var(--ink) 9%,transparent);animation:km-pulse 1.4s ease-in-out infinite}
 .kk-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}.kk-list li{display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px}.kk-list li:hover{background:var(--zone)}.kk-list-play{display:flex;align-items:center;gap:14px;flex:1;min-width:0}.kk-list .kk-art{flex:none;width:56px}.kk-list .kk-playmark{margin:0;width:auto;height:auto;border-radius:0;opacity:0}.kk-list-play:hover .kk-playmark,.kk-list-play:focus-visible .kk-playmark{opacity:1;background:rgba(0,0,0,.5);color:#fff}
-.kk-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center}.kk-x:hover{color:var(--no);background:var(--bg)}
+.kk-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center}.kk-x .svi,.kk-x svg{margin:0;display:block}.kk-x:hover{color:var(--no);background:var(--bg)}
 @media(max-width:600px){.kk-tile{flex-basis:138px}.kk-tiles{gap:12px}.kk-tiles.kk-wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.kk-shelf-head h3{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.kk-wait .kk-art{animation:none}}
 .kk-short{display:flex;align-items:center;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}.kk-short>.mut{flex:none;min-width:46px;font-size:13px}.kk-short .chip{flex:none;max-width:210px;min-height:34px;padding:4px 12px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4066,7 +4081,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .obs-md{font-size:14.5px;line-height:1.6;color:var(--ink);display:grid;gap:6px;padding-left:18px}
 .obs-md p{margin:0}
 .obs-mathbox{overflow-x:auto;overflow-y:hidden;padding:8px 2px;text-align:center}.obs-math{font-size:1.08em}.obs-mathbox .obs-math{font-size:1.2em}
-.obs-code{position:relative;min-width:0}.obs-code pre{margin:0;padding-right:46px}.obs-copy{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:6px;background:#1d2436;color:#dfe5f2;cursor:pointer}.obs-copy .svi{width:16px;height:16px}.obs-copy:hover{background:#333c55}
+.obs-code{position:relative;min-width:0}.obs-code pre{margin:0;padding-right:46px}.obs-copy{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:#1d2436;color:#dfe5f2;cursor:pointer}.obs-copy .svi{width:16px;height:16px;margin:0;display:block}.obs-copy:hover{background:#333c55}
 .fx-nb{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start}.fx-nb .fx-code{max-height:none;margin:0}.fx-nbout{margin:0;padding:8px 12px;background:none!important;border-radius:0;border-left:3px solid var(--line);overflow:auto;max-height:360px;font:12.5px/1.5 'JetBrains Mono',ui-monospace,Consolas,monospace;white-space:pre;color:var(--ink)}.fx-nbimg{display:block;justify-self:start;max-width:100%;height:auto;background:#fff;border-radius:4px}
 .obs-md h1,.obs-md h2,.obs-md h3,.obs-md h4,.obs-md h5,.obs-md h6{margin:0;line-height:1.35;font-weight:700;color:var(--ink);flex:1;min-width:0}
 .obs-md h1{font-size:1.45em;padding-bottom:5px;border-bottom:1px solid var(--line)}
@@ -4288,7 +4303,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .mg-ch-main:focus-visible{outline:2px solid var(--co);outline-offset:4px;border-radius:6px}
 .mg-ch-title{font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-ch-sub{font-size:12px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mg-ch-mark{flex:none;width:30px;height:30px;border-radius:999px;display:grid;place-items:center;padding:0;min-height:30px;font-size:12px}
+.mg-ch .mg-ch-mark{flex:none;width:30px;height:30px;border-radius:999px;display:grid;place-items:center;padding:0;min-height:30px;font-size:12px}
 .mg-ch-dl{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:32px;height:30px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 11px/1 inherit;cursor:pointer;flex:none}
 .mg-ch-dl svg{display:block;margin:0!important;flex:none}.mg-ch-dl:not(.busy){padding:0;aspect-ratio:1}
 .mg-ch-dl.done{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
@@ -4477,6 +4492,8 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-source-grid .mg-src-tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .mg-source-grid .mg-src-ic{width:40px;height:40px}
 .mg-source-actions{flex:none;flex-wrap:nowrap;gap:2px}
+.mg-source-actions [data-a="mg-cust-del"]{width:36px;height:36px;min-width:36px;min-height:36px;padding:0;display:inline-grid;place-items:center}
+.mg-source-actions [data-a="mg-cust-del"] .svi{margin:0;display:block}
 .mg-src-pin{opacity:.55}.mg-src-pin.on,.mg-src-item:hover .mg-src-pin,.mg-src-pin:focus-visible{opacity:1}
 .mg-local-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px;margin-top:4px}
 .mg-local-btn{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0!important;padding:10px 16px!important;position:static!important;cursor:pointer;text-align:center;box-sizing:border-box}
@@ -4570,7 +4587,8 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
   .mg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .mg-ch-wrap{padding:12px;margin-bottom:76px}
   .mg-ch{padding:12px 6px;min-height:54px}
-  .mg-ch-mark,.mg-ch-dl{width:44px;height:44px;min-height:44px}
+  .mg-ch .mg-ch-mark,.mg-ch-dl{width:44px;height:44px;min-height:44px}
+  .mg-source-actions [data-a="mg-cust-del"]{width:44px;height:44px;min-width:44px;min-height:44px}
   .mg-subtabs button,.mg-src-pin,.mg-src-lat{min-height:44px;box-sizing:border-box}
   .mg-src-pin{width:44px}
   .mg-fab{display:inline-flex}
@@ -4696,7 +4714,56 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 #noe :is(.rf-ask,.rf-card){--bg:#140f2a;--ink:#f4f0ff;--mut:#b9b0d6;--line:#ffffff33;--zone:#ffffff14;--co:#d9a3ff;--coi:#160b2c}
 #noe .rf-host{width:fit-content;max-width:100%}
 #noe .noe-file span{max-width:min(70vw,460px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:480px){.rf-dlg{width:100vw;height:100dvh;border:0;border-radius:0}.rf-row>*{flex:1 1 auto;text-align:center}.rf-body{padding:8px}}
+
+/* shared flat popover menus (attach menu + AI mode switcher) */
+.rf-menu{position:fixed;z-index:95;width:min(272px,calc(100vw - 16px));padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--pop,var(--card,var(--bg)));color:var(--ink);box-shadow:0 12px 30px rgba(0,0,0,.22);display:grid;gap:2px;font-family:inherit;font-size:15px;line-height:1.35}
+:root[data-design=new][data-look=glass] .rf-menu{background:color-mix(in srgb,var(--wt,var(--bg)) 94%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.rf-mi{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;width:100%;min-height:44px;margin:0;padding:8px 11px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rf-mi:hover,.rf-mi:focus-visible{background:var(--zone,#8882);outline:none}
+.rf-mi strong{display:block;font-size:14.5px;font-weight:600;color:var(--ink)}
+.rf-mi small{grid-column:1;display:block;font-size:12.5px;color:var(--mut);line-height:1.3}
+.rf-mi .rf-chk{grid-column:2;grid-row:1/3;font-size:14px;font-weight:700;color:var(--co,var(--ink))}
+.rf-mi[aria-checked=true]{background:var(--zone,#8882)}
+.rf-sep{height:1px;margin:4px 6px;background:var(--line)}
+
+/* compact flat AI mode trigger button */
+.rf-mode-btn{display:inline-flex;align-items:center;gap:5px;height:36px;min-height:36px;margin:0;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--zone,transparent);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
+.rf-mode-btn:hover{border-color:var(--ink)}
+.rf-mode-btn svg{width:14px;height:14px;flex:none;opacity:.8}
+
+/* folder browser & clipboard fallback dialogs */
+.rf-folder-dlg{width:min(560px,calc(100vw - 24px));height:min(640px,calc(100dvh - 32px))}
+.rf-folder-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg);font-size:13.5px;color:var(--mut)}
+.rf-folder-meta input{flex:1 1 180px;min-width:0;min-height:38px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14.5px}
+.rf-folder-badge{padding:2px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;font-weight:600;color:var(--ink)}
+.rf-folder-list{display:grid;gap:6px}
+.rf-folder-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.rf-folder-info{flex:1;min-width:0}
+.rf-folder-info b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-folder-info small{display:block;font-size:12.5px;color:var(--mut)}
+.rf-folder-acts{display:flex;gap:6px;flex:none}
+.rf-folder-acts button{min-height:34px;padding:4px 10px;font-size:13px}
+.rf-folder-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.rf-paste-dlg{width:min(440px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 32px)}
+.rf-paste-body{display:grid;gap:10px;padding:14px;background:var(--bg)}
+.rf-paste-body p{margin:0;font-size:14px;color:var(--mut);line-height:1.45}
+.rf-paste-box{width:100%;box-sizing:border-box;min-height:90px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--zone,var(--bg));color:var(--ink);font:inherit;font-size:15px;resize:vertical}
+.rf-paste-box:focus{outline:none;border-color:var(--ink)}
+
+/* dark voice stage overrides */
+#noe .rf-menu{--bg:#140f2a;--pop:#171133;--ink:#f4f0ff;--mut:#c2b7df;--line:#ffffff2e;--zone:#ffffff17;--co:#5cebc4;--coi:#0e0b22;background:#171133;color:#f4f0ff;border-color:#ffffff33}
+#noe.cinematic .rf-menu{--pop:#061d30;--line:#50cbff47;--zone:#10344a;--co:#7be0ff;background:#061d30;border-color:#50cbff55;border-radius:8px}
+#noe.anime .rf-menu{--pop:#1a1d33;--line:#ffffff2e;--zone:#ffffff17;--co:#d9a3ff;background:#1a1d33;border-color:#ffffff33}
+#noe .rf-dlg{--bg:#140f2a;--ink:#f4f0ff;--mut:#c2b7df;--line:#ffffff2e;--zone:#1c163a;--co:#5cebc4;--coi:#0f0b22;color-scheme:dark}
+#noe.cinematic .rf-dlg{--bg:#061d30;--zone:#0b2740;--line:#50cbff47;--co:#7be0ff}
+#noe.anime .rf-dlg{--bg:#1a1d33;--zone:#232744;--line:#ffffff2e;--co:#d9a3ff}
+#noe .rf-mode-btn{background:#140f2a;border-color:#ffffff2e;color:#f4f0ff;border-radius:11px;font-size:13.5px}
+#noe .rf-mode-btn:hover{background:#ffffff1f;border-color:#ffffff59}
+#noe.cinematic .rf-mode-btn{background:#061d30eb;border-color:#50cbff47;border-radius:6px;color:#e4faff}
+#noe.cinematic .rf-mode-btn:hover{border-color:#72ebff;background:#10344a}
+#noe.anime .rf-mode-btn{background:#1a1d33;border-color:#ffffff26}
+@media(pointer:coarse){#noe .rf-mode-btn{height:42px}}
+@media(max-width:480px){.rf-dlg{width:100vw;height:100dvh;border:0;border-radius:0}.rf-paste-dlg{width:calc(100vw - 24px);height:auto;border:1px solid var(--line);border-radius:14px}.rf-row>*{flex:1 1 auto;text-align:center}.rf-body{padding:8px}.rf-folder-row{flex-wrap:wrap}.rf-folder-acts{width:100%;justify-content:flex-end}}
 /*@file frontend/css/fun/edit-mode.css*/
 /* Edit mode, the same in the menu and in Games / Fun: a solid bar with Cancel and Save, plain rows to move, and dashed "add" rows */
 #feat-bar{display:contents}
@@ -4793,17 +4860,18 @@ strong.kk-p1,strong.kk-p2{color:var(--p)}
 .ana-tabs{margin:0}.ana-tabs .tab-badge{margin-left:4px}.ana-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.ana-pick p{margin:0;font-size:14px}
 .ana-sub{display:inline-flex;max-width:100%;overflow-x:auto;scrollbar-width:none;gap:4px;padding:4px;border-radius:10px;background:var(--zone,#8882)}.ana-sub .chip{flex:none;min-height:40px;margin:0;padding:0 14px;border:0;border-radius:7px;background:none;color:var(--mut);font-size:14px;font-weight:600}@media(max-width:600px){#app .ana-tabs{gap:13px}#app .ana-tabs .chip{font-size:14px}.ana-sub .chip{padding:0 11px}}
 .ana-sub .chip.on{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
-.project-strip.analytics-nav .chip,.ka-control,.ka-control:is(input,select),.ka-scan-count{height:var(--analytics-control-height);min-height:var(--analytics-control-height);padding:2px 10px;font-size:12px}
+.project-strip.analytics-nav .chip,.ka-control.ka-control,.ka-control:is(input,select),.ka-scan-count{height:var(--analytics-control-height);min-height:var(--analytics-control-height);padding:2px 10px;font-size:12px}
 .ka-toolbar,.ka-scan-actions,.ka-filter-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.ka-toolbar{justify-content:space-between;gap:8px}
+.ka-toolbar{justify-content:space-between;gap:8px}.ka-toolbar .xio{flex:none;display:inline-flex}
 .ka-filters{display:grid;gap:8px;padding:12px}
 .ka-video-advanced:not([hidden]){display:grid;gap:8px;border-top:1px solid var(--line);padding-top:8px;font-size:12px}
 .ka-video-advanced input[type=number]{width:6em}
 .ka-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .ka-control{min-width:0;white-space:nowrap}
+:is(.btn,.chip).ka-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1}
 .ka-control:is(input,select),.ka-scan-count{border:1px solid var(--line);border-radius:10px;background-color:var(--bg);color:var(--ink)}
 select.ka-control{padding-inline-end:28px}
-.ka-menu-trigger{display:grid;place-items:center;width:var(--analytics-control-height);padding:0}
+.chip.ka-control.ka-menu-trigger,.ka-menu-trigger.ka-menu-trigger{display:inline-grid;place-items:center;width:var(--analytics-control-height);min-width:var(--analytics-control-height);height:var(--analytics-control-height);min-height:var(--analytics-control-height);padding:0;font-size:16px;line-height:1;box-sizing:border-box}
 .ka-scan-count{display:inline-flex;align-items:center;gap:6px;padding-inline-end:0;color:var(--mut);white-space:nowrap}
 .ka-scan-count:focus-within{outline:2px solid var(--co);outline-offset:1px}
 .ka-scan-count input{width:3.5em;height:calc(var(--analytics-control-height) - 2px);min-height:0;border:0;border-inline-start:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font:inherit;font-weight:650;text-align:center;outline:0;padding:0;appearance:textfield}
@@ -4994,6 +5062,13 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   --line:light-dark(color-mix(in oklab,var(--tl) 20%,#eee),color-mix(in oklab,var(--td) 20%,#262626));
   --un:light-dark(color-mix(in oklab,var(--tl) 26%,#e4e4e4),color-mix(in oklab,var(--td) 26%,#303030))}
 :root[data-design=new][data-look=glass][data-look=glass][data-scheme]{--co:var(--td);--coi:#141414;--link:var(--td)}
+/* base button/chip/tag defaults for New Design at the same specificity as Classic (0,1,0 / 0,2,0), so page-specific icon & compact buttons keep their own padding and size */
+:where(:root[data-design=new]) .btn{border-radius:8px;font-weight:600;min-height:44px;padding:9px 16px;transition:background .15s,border-color .15s,transform .15s}
+:where(:root[data-design=new]) .btn.alt{background:none;border:1px solid var(--line);color:var(--ink)}
+:where(:root[data-design=new]) .btn.bad{background:light-dark(#b3341f,#ff9580);color:light-dark(#fff,#171717)}
+:where(:root[data-design=new]) .chip{border-width:1px;border-radius:8px;background:none;min-height:40px;padding:7px 13px;font-size:14.5px;font-weight:500}
+:where(:root[data-design=new]) .chip.on{background:var(--co);border-color:var(--co);color:var(--coi)}
+:where(:root[data-design=new]) .tag{background:none;border:1px solid var(--line);color:var(--mut);border-radius:4px;padding:1px 7px;font-size:12.5px}
 :root[data-design=new]{
   body{font:16px/1.5 Inter,system-ui,sans-serif;background:var(--bg)}
   h1,h2,h3{font-weight:700;letter-spacing:-.02em}
@@ -5011,15 +5086,10 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   :is(.zone,.card)>h3:first-child{font-size:16px;line-height:1.3}
   :is(.start-dialog,.ov-mbd,.modal,dialog,.modal-back) :is(.card,.zone){background:none}
 
-  /* buttons: black or white for the main one, a thin line for the rest */
-  .btn{border-radius:8px;font-weight:600;min-height:44px;padding:9px 16px;transition:background .15s,border-color .15s,transform .15s}
+  /* buttons: black or white for the main one, a thin line for the rest (base defaults below use :where() so specialized icon/compact buttons keep their own padding & size) */
   .btn:not(.alt,.bad,:disabled):hover{background:color-mix(in srgb,var(--co) 86%,var(--mut))}
-  .btn.alt{background:none;border:1px solid var(--line);color:var(--ink)}.btn.alt:hover{border-color:var(--ink);background:none}
-  .btn.bad{background:light-dark(#b3341f,#ff9580);color:light-dark(#fff,#171717)}
-  .chip{border-width:1px;border-radius:8px;background:none;min-height:40px;padding:7px 13px;font-size:14.5px;font-weight:500}
+  .btn.alt:hover{border-color:var(--ink);background:none}
   .chip:hover:not(.on,:disabled){border-color:var(--ink);background:none}
-  .chip.on{background:var(--co);border-color:var(--co);color:var(--coi)}
-  .tag{background:none;border:1px solid var(--line);color:var(--mut);border-radius:4px;padding:1px 7px;font-size:12.5px}
   .backbtn{border:0;background:none;color:var(--ink);border-radius:8px;width:40px;height:40px;margin-left:-8px}.backbtn:hover{background:var(--zone);border:0;color:var(--ink)}
   .ov-hico{border-radius:8px!important}
   input:where(:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file])):not([hidden]),textarea,select{border-radius:8px;border-color:var(--line)}
@@ -5237,7 +5307,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .lk-link{margin:0;padding:8px 0;border:0;background:none;color:var(--mut);font:inherit;font-weight:500;font-size:14px;line-height:1.3;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.lk-link:hover{color:var(--ink)}
   .lk-round{display:grid;grid-template-columns:230px minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
   .lk-dial{position:relative;height:176px;border:1px solid var(--line);border-radius:12px;background:var(--zone);overflow:hidden}.lk-dial>span{position:absolute;right:20px;bottom:18px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%}.lk-hub{background:var(--co);color:var(--coi);font-size:19px}.lk-dial .svi{margin:0;width:16px;height:16px}
-  .lk-dot{width:36px!important;height:36px!important;margin:4px;border:1px solid var(--line);background:var(--pop);font-size:12px;font-weight:700;transform:translate(calc(var(--x)*98px),calc(var(--y)*98px))}.lk-plus{width:28px!important;height:28px!important;margin:8px;font-size:12px;font-weight:700;transform:translate(-38px,-38px);background:var(--ink);color:var(--bg)}&[data-look=glass] .lk-plus{color:var(--coi)}
+  .lk-dot{width:36px!important;height:36px!important;margin:4px;border:1px solid var(--line);background:var(--pop);font-size:12px;font-weight:700;transform:translate(calc(var(--x)*98px),calc(var(--y)*98px))}
   .lk-h{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:22px 0 8px}.lk-h p{flex:1;margin:0;color:var(--mut);font-size:14px}
   .lk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin:0;padding:0;list-style:none}
   .lk-it{display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 6px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bgs,none);cursor:grab;user-select:none}.lk-it:hover{border-color:var(--mut)}:is(.lk-it,.hp-it):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -8154,8 +8224,8 @@ function wallHTML(){
 }
 /* the round button in the corner with the shortcuts around it, as they open */
 function lookDial(list){
-  const n=list.length,more=fabShortcuts().length-n;
-  return `<div class="lk-dial" aria-hidden="true"><span class="lk-hub">${fabTapRevi()&&rvOn()?ic('chat'):'✦'}</span>${list.map((x,i)=>{const a=(n>1?i/(n-1):.5)*Math.PI/2;return `<span class="lk-dot" style="--x:${(-Math.cos(a)).toFixed(3)};--y:${(-Math.sin(a)).toFixed(3)}">${x.icon}</span>`}).join('')}${more>0?`<span class="lk-plus">+${more}</span>`:''}</div>`;
+  const n=list.length;
+  return `<div class="lk-dial" aria-hidden="true"><span class="lk-hub">${fabTapRevi()&&rvOn()?ic('chat'):'✦'}</span>${list.map((x,i)=>{const a=(n>1?i/(n-1):.5)*Math.PI/2;return `<span class="lk-dot" style="--x:${(-Math.cos(a)).toFixed(3)};--y:${(-Math.sin(a)).toFixed(3)}">${x.icon}</span>`}).join('')}</div>`;
 }
 function lookShortcuts(){
   const cat=new Map(fabCatalog().map(x=>[x[0],x])),main=fabMainCount(),all=fabShortcuts().map(e=>{
@@ -8165,9 +8235,9 @@ function lookShortcuts(){
   const item=(x,i)=>`<li class="lk-it${i<main?' first':''}" data-di="${esc(x.id)}" tabindex="0" aria-label="${esc(x.name)}, place ${i+1} of ${all.length}. Use the arrow keys to move it"><span class="lk-grip" aria-hidden="true">${LIST_GRIP}</span><span class="lk-ico" aria-hidden="true">${x.icon}</span><span class="lk-n">${esc(x.name)}${x.note?`<small>${x.note}</small>`:''}</span><button type="button" class="lk-x" data-a="fab-remove" data-v="${esc(x.id)}" aria-label="Remove ${esc(x.name)}" title="Remove">✕</button></li>`;
   return `<section class="lk-s"><h3>Round button</h3><div class="lk-round">${lookDial(all.slice(0,main))}<div class="lk-rows">
       ${rvOn()?lookRow('zap','Tap it to open','Hold it for the other one.',lookSeg('Tap it to open',[['tools','Shortcuts'],['revi','Revi chat']],fabTapRevi()?'revi':'tools','data-lk-tap')):''}
-      ${lookRow('star','Shown around it','The rest are behind the + number.',lookSeg('Shown around it',FAB_MAIN_OPTS.map(v=>[v,v]),main,'data-lk-main'))}</div></div>
+      ${lookRow('star','Shown around it','Scroll or swipe the circle for the rest.',lookSeg('Shown around it',FAB_MAIN_OPTS.map(v=>[v,v]),main,'data-lk-main'))}</div></div>
     <div class="lk-h"><h4>Shortcuts</h4><p>Drag to change the order.</p><button type="button" class="lk-link" data-a="fab-reset">Restore defaults</button></div>
-    <ol class="lk-list" data-drag="fab">${all.map((x,i)=>(i===main?'<li class="lk-cut" aria-hidden="true"><span>Behind the + number</span></li>':'')+item(x,i)).join('')}<li class="lk-new"><button type="button" data-a="fab-add">${ic('plus')}Add shortcut</button></li></ol></section>`;
+    <ol class="lk-list" data-drag="fab">${all.map((x,i)=>(i===main?'<li class="lk-cut" aria-hidden="true"><span>Scroll or swipe to see</span></li>':'')+item(x,i)).join('')}<li class="lk-new"><button type="button" data-a="fab-add">${ic('plus')}Add shortcut</button></li></ol></section>`;
 }
 function lookSettingsHTML(){
   const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
@@ -8264,24 +8334,73 @@ function homeEdit(){
 /* ---------- NEW DESIGN: All pages. A search box, the five pages you use most, the pages you opened last, then every page ----------
    What you open is counted on this device only and never sent anywhere. Restricted pages are not counted. */
 const SEEN_KEY='rq-pages',SEEN_DAY=864e5,
-  SEEN_AS={quiz:'home',result:'home',review:'home',edit:'home','tracker-locked':'tracker','ov-detail':'timetable',obsidian:'files',chess3d:'chess',chess4d:'chess',guess:'anime-play',webquiz:'anime-play',karaoke:'ksing',rhythm:'ksing'},
-  SEEN_YOU=[['analytics','Analytics','Scan videos and songs','search'],['profile','Profile','Your stats and coins','user'],['friends','Friends','Chat, codes and shared files','users'],['leaderboard','Leaderboard','Scores and coins','trophy'],['settings','Settings','Look, features, AI and backups','gear'],['help','Help','Short clips for every page','help']];
+  SEEN_SKIP=new Set(['watch-folder','bonus-quiz','admin','restricted-anime']),
+  SEEN_AS={quiz:'home',result:'home',review:'home',edit:'home','tracker-locked':'tracker','ov-detail':'timetable',obsidian:'files',chess3d:'chess',chess4d:'chess',guess:'anime-play',webquiz:'anime-play',karaoke:'ksing'},
+  SEEN_YOU=[['analytics','Analytics','Scan videos and songs','search'],['profile','Profile','Your stats and coins','user'],['friends','Friends','Chat, codes and shared files','users'],['leaderboard','Leaderboard','Scores and coins','trophy'],['settings','Settings','Look, features, AI and backups','gear'],['help','Help','Short clips for every page','help']],
+  ALL_META_SKIP=new Set(['Home','All pages','Cool stuff','Entertainment','Games','Guide me']),
+  ALL_CMD_ID={'Projects':'proj','Manga':'manga','Anime Watch':'anime-watch','Anime Quiz':'anime-play','Anime Rhythm':'rhythm','K Sing':'ksing','Chess':'chess','Sudoku':'sudoku','Mines':'mines','Block Drop':'blocks','Profile':'profile','Friends':'friends','Leaderboard':'leaderboard','Music panel':'music','Smart Watch Folder':'watch-folder'},
+  ALL_CMD_ACTION={rhythm:'arc-rhythm',sudoku:'arc-sudoku',mines:'arc-mines',blocks:'arc-blocks',music:'nav:music','watch-folder':'restricted-anime-bonus-tab'},
+  ALL_EXTRA_DESC={rhythm:'4-lane anime beat tapper',sudoku:'Number grid puzzle',mines:'Minesweeper puzzle with flags',blocks:'Falling block puzzle',fog:'Draw on steamy glass with your camera',music:'Study music player, Spotify and laptop helper',admin:'Dashboard, accounts, permissions and feedback'};
 let SEEN_LAST='',SEEN_ALL=false,SEEN_Q='';
 const seenRead=()=>{const v=ls.get(SEEN_KEY,{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{}};
 /* a visit counts half after two weeks, so the top five follows what you do now */
 const seenScore=([n,t],now=Date.now())=>n*Math.pow(.5,Math.max(0,now-t)/(14*SEEN_DAY));
 function seenPage(key){
   const page=SEEN_AS[key]||key;
-  if(!page||page===SEEN_LAST)return;
+  if(!page||page===SEEN_LAST||SEEN_SKIP.has(page))return;
   SEEN_LAST=page;
   if(!allPages().has(page))return;
   const all=seenRead(),now=Date.now(),old=Array.isArray(all[page])?all[page]:[0,now];
   all[page]=[Math.round((seenScore(old,now)+1)*100)/100,now];ls.set(SEEN_KEY,all);
 }
+function allPageAllowed(id){
+  if(!id)return false;
+  if(id==='admin')return !!ISADMIN;
+  if(id==='watch-folder')return !!bonusQuizOwner();
+  if(id==='noema')return !!FEAT.ai&&window.canAccessView?.('noema')!==false;
+  if(id==='tracker')return !!trackerUser()&&window.canAccessView?.('tracker')!==false;
+  if(id==='daily-quiz')return !signedOutVisitor()&&typeof dailyQuizPage==='function'&&window.canAccessView?.('daily-quiz')!==false;
+  if(id==='fog')return typeof fogMirrorPage==='function'&&fabPageAvailable('fog')&&window.canAccessView?.('fog')!==false;
+  if(id==='manga'||id==='anime-watch')return canMediaAdmin()&&fabPageAvailable(id)&&window.canAccessView?.(id)!==false;
+  if(id==='sudoku'||id==='mines'||id==='blocks')return fabPageAvailable('puzzles')&&window.canAccessView?.('puzzles')!==false;
+  if(id==='ksing')return fabPageAvailable('karaoke')&&window.canAccessView?.('ksing')!==false;
+  if(id==='rhythm')return fabPageAvailable('rhythm')&&window.canAccessView?.('rhythm')!==false;
+  if(id==='music')return true;
+  return fabPageAvailable(id)&&window.canAccessView?.(id)!==false;
+}
+function allSection(x){
+  const a=areaOf(x.id);
+  if(a)return a;
+  if(x.id==='sudoku'||x.id==='mines'||x.id==='blocks'||x.cat==='Game')return 'games';
+  return 'you';
+}
 function allPages(){
-  const m=new Map();
-  for(const a of areaList())for(const x of areaTiles(a))if(x.id!=='watch-folder')m.set(x.id,x);
-  for(const [id,name,desc,ic] of SEEN_YOU)if(fabPageAvailable(id)&&window.canAccessView?.(id)!==false)m.set(id,{id,a:'nav:'+id,name,desc,ic});
+  const m=new Map(),kw=new Map();
+  const addKw=(id,text)=>{if(!id||!text)return;kw.set(id,kw.has(id)?kw.get(id)+' '+text:text)};
+  const put=item=>{if(item&&item.id&&!m.has(item.id)&&allPageAllowed(item.id))m.set(item.id,{...item})};
+  for(const a of areaList())for(const x of areaTiles(a))put(x);
+  if(allPageAllowed('daily-quiz'))put({id:'daily-quiz',a:'nav:daily-quiz',name:'Daily Quiz',desc:AREA_SAY['daily-quiz']||'A few new questions every day',ic:'zap'});
+  if(allPageAllowed('fog'))put({id:'fog',a:'nav:fog',name:'Fog Mirror',desc:ALL_EXTRA_DESC.fog,ic:'sparkles'});
+  for(const [id,name,desc,ic] of SEEN_YOU)put({id,a:'nav:'+id,name,desc,ic});
+  for(const x of typeof funAllCatalog==='function'?funAllCatalog():[])put(x);
+  if(allPageAllowed('admin'))put({id:'admin',a:'nav:admin',name:'Admin',desc:ALL_EXTRA_DESC.admin,ic:'shield'});
+  for(const x of typeof cmdCatalog==='function'?cmdCatalog():[]){
+    if(!x||!x.t)continue;
+    if(x.t.startsWith('Settings — ')){addKw('settings',x.t+' '+(x.k||''));continue}
+    if(x.t.startsWith('Help — ')){addKw('help',x.t+' '+(x.k||''));continue}
+    if(x.t.startsWith('Admin — ')){addKw('admin',x.t+' '+(x.k||''));continue}
+    if(ALL_META_SKIP.has(x.t)||['start','all','cool','ent','games'].includes(x.v))continue;
+    const id=x.v||ALL_CMD_ID[x.t]||('cmd:'+x.t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
+    addKw(id,x.t+' '+(x.k||''));
+    if(!m.has(id)){
+      const isSynth=id.startsWith('cmd:');
+      if(isSynth||allPageAllowed(id)){
+        const a=ALL_CMD_ACTION[id]||(x.v?'nav:'+x.v:'');
+        m.set(id,{id,a,name:x.t,desc:AREA_SAY[id]||ALL_EXTRA_DESC[id]||x.cat||'Page',ic:x.ic||'file',cat:x.cat||'',go:a?null:x.go});
+      }
+    }
+  }
+  for(const [id,item] of m){const extra=kw.get(id);if(extra)item.k=item.k?item.k+' '+extra:extra}
   return m;
 }
 const seenAgo=t=>{
@@ -8291,13 +8410,15 @@ const seenAgo=t=>{
 const AREA_IC={home:'home',note:'note',overview:'overview',timetable:'timetable',tracker:'tracker',noema:'noema','anime-list':'anime-list'};
 const areaIcon=x=>AREA_IC[x.id]?`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ND_NAV_ICON[AREA_IC[x.id]]}</svg>`:ic(x.ic);
 const areaLabel=x=>x.id==='note'?'Notes':x.name;
-const areaRows=l=>`<div class="ar-rows">${l.map(x=>`<button type="button" class="ar-row" data-a="${x.a}" data-find="${esc([areaLabel(x),x.desc,AREA_SAY[x.id]||'',ALL_WORDS[x.id]||''].join(' ').toLowerCase())}"><span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><span><b>${esc(areaLabel(x))}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
+const areaRows=l=>`<div class="ar-rows">${l.map(x=>`<button type="button" class="ar-row"${x.a?` data-a="${esc(x.a)}"`:''}${!x.a&&x.go?` data-all-cmd="${esc(x.id)}"`:''} data-find="${esc([areaLabel(x),x.desc,AREA_SAY[x.id]||'',ALL_WORDS[x.id]||'',x.k||''].join(' ').toLowerCase())}"><span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><span><b>${esc(areaLabel(x))}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
 /* other words a student may type */
-const ALL_WORDS={overview:'dashboard next deadline',home:'questions practice revise test exam daily',proj:'module subject new import',tracker:'tasks steps',timetable:'calendar schedule class exam date',note:'reminder to do',files:'obsidian pdf markdown slides',noema:'ai chat voice',lang:'japanese korean spanish words',read:'bible news',mrt:'bus train map route','anime-play':'guess',chess:'board',tcg:'pokemon cards battle',puzzles:'sudoku mines blocks tetris',jutsu:'camera filter face fog',booth:'camera picture photo',ksing:'karaoke song sing rhythm music',guitar:'chords tuner',piano:'keyboard song record',learn:'daily fact random general knowledge','anime-list':'anime manga tracker',courts:'badminton activesg sport hall book court',settings:'theme colour dark ai backup',friends:'chat',help:'guide feedback new','ice-breaker':'group questions party friends class',story:'make comic manga write novel character lm studio book'};
+const ALL_WORDS={overview:'dashboard next deadline',home:'questions practice revise test exam daily','daily-quiz':'daily quiz 5 min streak practice revise',proj:'module subject new import',tracker:'tasks steps',timetable:'calendar schedule class exam date',note:'reminder to do',files:'obsidian pdf markdown slides',noema:'ai chat voice',lang:'japanese korean spanish words',read:'bible news',mrt:'bus train map route','anime-play':'guess',chess:'board',tcg:'pokemon cards battle',puzzles:'sudoku mines blocks tetris',jutsu:'camera filter face fog',fog:'fog mirror steam glass camera',booth:'camera picture photo',ksing:'karaoke song sing rhythm music',rhythm:'beat tapper music rhythm',guitar:'chords tuner',piano:'keyboard song record',learn:'daily fact random general knowledge','anime-list':'anime manga tracker',courts:'badminton activesg sport hall book court',settings:'theme colour dark ai backup',friends:'chat',help:'guide feedback new',admin:'admin dashboard users permissions feedback','ice-breaker':'group questions party friends class',story:'make comic manga write novel character lm studio book'};
 function allPage(){
-  const pages=allPages(),seen=Object.entries(seenRead()).filter(([p,v])=>pages.has(p)&&Array.isArray(v)),now=Date.now(),
+  const pages=allPages(),seen=Object.entries(seenRead()).filter(([p,v])=>pages.has(p)&&!SEEN_SKIP.has(p)&&Array.isArray(v)),now=Date.now(),
     top=[...seen].sort((a,b)=>seenScore(b[1],now)-seenScore(a[1],now)).slice(0,5).map(([p])=>pages.get(p)),
     last=[...seen].sort((a,b)=>b[1][1]-a[1][1]),shown=last.slice(0,SEEN_ALL?20:4);
+  const groups={you:[]};for(const a of areaList())groups[a]=[];
+  for(const x of pages.values()){const s=allSection(x);(groups[s]||groups.you).push(x)}
   app.innerHTML=`<div class="dashboard-head"><h2>All pages</h2></div>
     <label class="ap-find"><span aria-hidden="true">${ic('search')}</span><input id="ap-q" type="search" placeholder="Search pages" aria-label="Search pages" autocomplete="off" enterkeyhint="go" value="${esc(SEEN_Q)}"></label>
     <div id="ap-you" class="ap-you${top.length>2?'':' one'}">
@@ -8306,8 +8427,8 @@ function allPage(){
         <div class="ap-last">${shown.map(([p,v])=>{const x=pages.get(p);return `<button type="button" data-a="${x.a}"><span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><b>${esc(areaLabel(x))}</b><small>${seenAgo(v[1])}</small></button>`}).join('')}</div>
         ${last.length>4?`<button type="button" class="ap-link" id="ap-more" aria-expanded="${SEEN_ALL}">${SEEN_ALL?'Show less':'Show more'}</button>`:''}</section>`:''}
     </div>
-    ${areaList().map(a=>`<section class="ar-all" aria-labelledby="ar-all-${a}"><h3 id="ar-all-${a}">${AREA_NAME[a]}</h3>${areaRows(areaTiles(a))}</section>`).join('')}
-    <section class="ar-all" aria-labelledby="ar-all-you"><h3 id="ar-all-you">You and the site</h3>${areaRows(SEEN_YOU.map(([id])=>pages.get(id)).filter(Boolean))}</section>
+    ${areaList().map(a=>groups[a].length?`<section class="ar-all" aria-labelledby="ar-all-${a}"><h3 id="ar-all-${a}">${AREA_NAME[a]}</h3>${areaRows(groups[a])}</section>`:'').join('')}
+    ${groups.you.length?`<section class="ar-all" aria-labelledby="ar-all-you"><h3 id="ar-all-you">You and the site</h3>${areaRows(groups.you)}</section>`:''}
     <div id="ap-none" hidden><p></p><button type="button" class="btn alt" id="ap-wide">Search everything</button></div>`;
   const q=document.getElementById('ap-q'),none=document.getElementById('ap-none');
   const filter=()=>{
@@ -8318,12 +8439,13 @@ function allPage(){
   };
   q.oninput=filter;if(SEEN_Q)filter();
   q.onkeydown=e=>{if(e.key==='Enter'&&q.value.trim()){e.preventDefault();const r=[...app.querySelectorAll('.ar-row')].find(x=>!x.hidden);if(r){SEEN_Q='';r.click()}}};
+  app.querySelectorAll('[data-all-cmd]').forEach(b=>b.addEventListener('click',()=>{pages.get(b.dataset.allCmd)?.go?.();window.scrollTo(0,0)}));
   document.getElementById('ap-wide').onclick=()=>{const t=q.value.trim();cmdOpen();const i=document.getElementById('cmd-in');if(i){i.value=t;i.dispatchEvent(new Event('input'))}};
   const more=document.getElementById('ap-more'),clear=document.getElementById('ap-clear');
   if(more)more.onclick=()=>{SEEN_ALL=!SEEN_ALL;allPage();document.getElementById('ap-more')?.focus()};
   if(clear)clear.onclick=()=>showModal('Clear your page history?','<p>Most used and Recent start again. Your pages and work stay.</p>','Clear',()=>{ls.set(SEEN_KEY,{});SEEN_ALL=false;if(VIEW==='all')allPage()});
 }
-const ALL_SHORT={'anime-play':'Anime Quiz',lang:'Languages',mrt:'Map',guitar:'Guitar',learn:'Learn New',tcg:'TCG',leaderboard:'Ranks'};
+const ALL_SHORT={'anime-play':'Anime Quiz','daily-quiz':'Daily Quiz',lang:'Languages',mrt:'Map',guitar:'Guitar',learn:'Learn New',tcg:'TCG',leaderboard:'Ranks',rhythm:'Rhythm',blocks:'Blocks'};
 /*@file frontend/pages/quiz/question-bank.js*/
 let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
 let RV=null,RVLIST=null;
@@ -8878,7 +9000,9 @@ let WAIT=null;
    They meet in users/{your id}/aiCalls and aiReplies (only you can read those), then talk to each other directly over an
    encrypted link. If the network blocks a direct link, the question and answer pass through your own account and are deleted after. */
 const LAP_HOST='rq-ai-host',LAP_ID='rq-ai-device',LAP_LINK='amlq-ai-link',LAP_SEEN='rq-ai-link-seen',LAP_PATHS=/^\/(?:models|api\/v0\/models|chat\/completions)$/;
-var LAP={guests:new Set(),pals:null,palsAt:0,shareBad:'',want:'',toldModel:'',state:'',why:'',down:0,relayUntil:0,pc:null,ch:null,opening:null,calls:new Map(),stop:null,used:0,peers:new Set()};
+var LAP={guests:new Set(),pals:null,palsAt:0,admins:null,adminsAt:0,adminsBusy:null,adminNames:{},syncFailAt:0,shareBad:'',want:'',toldModel:'',state:'',why:'',down:0,relayUntil:0,pc:null,ch:null,opening:null,calls:new Map(),stop:null,used:0,peers:new Set()};
+const LAP_ADM_TTL=300000;
+const lapIsAdmin=()=>typeof ISADMIN!=='undefined'&&!!ISADMIN;
 const lapICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const lapMe=()=>{let id=ls.get(LAP_ID,'');if(!id)ls.set(LAP_ID,id=crypto.randomUUID().slice(0,8));return id};
 const lapUser=()=>SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db?SY.user.uid:'';
@@ -8918,8 +9042,71 @@ async function lapPieces(ch,i,text){
   }
 }
 
-/* ---------- the laptop: answers calls from your own devices, and from friends you ticked ---------- */
-const lapShared=()=>{const v=ls.get(LAP_SHARE,null);return {on:!!v?.on,allow:Array.isArray(v?.allow)?v.allow:[]}};
+/* ---------- the laptop: answers calls from your own devices, and from other admins ---------- */
+const lapShared=()=>{if(!lapIsAdmin())return {on:false,allow:[]};const v=ls.get(LAP_SHARE,null);return {on:v?!!v.on:true,allow:Array.isArray(v?.allow)?v.allow:[]}};
+function lapAdminName(uid){
+  const a=typeof ADM!=='undefined'&&Array.isArray(ADM?.rows)?ADM.rows.find(r=>r.uid===uid):null;
+  if(a?.name&&a.name!=='(not seen yet)')return a.name;
+  const f=typeof FR!=='undefined'&&Array.isArray(FR?.rows)?FR.rows.find(r=>r.uid===uid):null;
+  if(f?.name)return f.name;
+  return LAP.adminNames?.[uid]||'';
+}
+async function lapFetchAdmins(force=false){
+  const uid=lapUser();if(!uid||!lapIsAdmin())return null;
+  if(!force&&LAP.admins&&Date.now()-LAP.adminsAt<LAP_ADM_TTL)return LAP.admins;
+  if(LAP.adminsBusy)return LAP.adminsBusy;
+  LAP.adminsBusy=(async()=>{
+    try{
+      const snap=await SY.fs.getDocs(SY.fs.collection(SY.db,'admins'));
+      const others=[...new Set(snap.docs.map(d=>d.id).filter(id=>id&&id!==uid))].sort().slice(0,20);
+      LAP.admins=others;LAP.adminsAt=Date.now();
+      const missing=others.filter(id=>!lapAdminName(id)&&!(id in LAP.adminNames));
+      if(missing.length){
+        await Promise.all(missing.map(id=>SY.fs.getDoc(SY.fs.doc(SY.db,'members',id))
+          .then(d=>{LAP.adminNames[id]=String(d.data()?.name||'').trim()})
+          .catch(()=>{LAP.adminNames[id]=''})));
+      }
+      return others;
+    }catch{return LAP.admins}
+    finally{LAP.adminsBusy=null}
+  })();
+  return LAP.adminsBusy;
+}
+function lapShareNeedsWrite(){
+  const uid=lapUser();if(!LMS_OK||!uid||lapPal()||!lapIsAdmin())return false;
+  if(LAP.syncFailAt&&Date.now()-LAP.syncFailAt<60000)return false;
+  const sh=lapShared(),on=!!sh.on,model=ls.get(PROVS.lmstudio.mkey,''),me=lapMe();
+  if(on&&!model)return false;
+  const saved=ls.get(LAP_SHARE,null);
+  if(!saved?.synced||saved.uid!==uid||!!saved.on!==on||String(saved.model||'')!==String(model||'')||saved.id!==me)return true;
+  if(on&&LAP.admins){
+    const cur=Array.isArray(saved.allow)?saved.allow:[];
+    if(JSON.stringify(cur)!==JSON.stringify(LAP.admins))return true;
+  }
+  return false;
+}
+async function lapSyncAdminShare(force=false){
+  const uid=lapUser();if(!LMS_OK||!uid||lapPal()||!lapIsAdmin())return;
+  const hadAdmins=!!LAP.admins;
+  const others=await lapFetchAdmins(force);
+  if(!others)return;
+  const sh=lapShared(),on=!!sh.on,allow=on?others:[],model=ls.get(PROVS.lmstudio.mkey,''),me=lapMe();
+  const saved=ls.get(LAP_SHARE,null);
+  const same=!!saved?.synced&&saved.uid===uid&&!!saved.on===on
+    &&String(saved.model||'')===String(model||'')&&saved.id===me
+    &&JSON.stringify(Array.isArray(saved.allow)?saved.allow:[])===JSON.stringify(allow);
+  if(same){
+    if(!hadAdmins&&VIEW==='settings')settings();
+    return;
+  }
+  if(on&&!model){
+    ls.set(LAP_SHARE,{on:true,allow,model:'',id:me,uid,synced:false});
+    lapStart(true);
+    if(VIEW==='settings')settings();
+    return;
+  }
+  await lapSharePals(on,allow);
+}
 const lapNo=(status,message)=>new Response(JSON.stringify({error:{message}}),{status,headers:{'content-type':'application/json'}});
 const lapToday=()=>{const day=new Date().toLocaleDateString('en-CA'),v=ls.get(LAP_GUESTS,null);return v?.day===day?v:{day,n:{}}};
 /* a friend can only chat with the model you share. No files, no other address, no other model, one answer at a time */
@@ -9006,8 +9193,11 @@ async function lapRelay(id,call,guest=''){
   finally{gone();if(stop.signal.aborted)lapDrop('aiReplies',id,mine)}
 }
 /* only one tab answers, and only while a switch is on */
-function lapStart(){
-  const uid=lapUser(),own=!!ls.get(LAP_HOST,false),pals=lapShared(),share=pals.on&&pals.allow.length>0;
+function lapStart(skipSync=false){
+  const uid=lapUser();
+  if(!uid){LAP.admins=null;LAP.adminsAt=0;LAP.pals=null;LAP.palsAt=0;LAP.adminNames={};LAP.syncFailAt=0}
+  const own=!!ls.get(LAP_HOST,false),pals=lapShared(),share=lapIsAdmin()&&pals.on&&pals.allow.length>0;
+  if(!skipSync&&LMS_OK&&uid&&!lapPal()&&lapIsAdmin())void lapSyncAdminShare();
   const want=LMS_OK&&uid&&!lapPal()&&(own||share)?uid+(own?'+me':'')+(share?'+friends':''):'';
   if(LAP.stop&&LAP.want!==want){LAP.stop.abort();LAP.stop=null}
   LAP.peers.forEach(p=>{if(!want||(p.guest?!share||!pals.allow.includes(p.guest):!own)){p.close();LAP.peers.delete(p)}});
@@ -9018,7 +9208,7 @@ function lapStart(){
       if(c.type!=='added')continue;const id=c.doc.id,call=c.doc.data(),host=friends?uid:'';
       if(!(Math.abs(Date.now()-call.at)<=180000)){lapDrop('aiCalls',id,host);lapDrop('aiReplies',id,host);continue}
       if(call.to!==me)continue;const guest=friends?String(call.from||''):'';
-      if(friends&&!lapShared().allow.includes(guest)){lapDrop('aiCalls',id,host);continue}
+      if(friends&&(!lapIsAdmin()||!lapShared().allow.includes(guest))){lapDrop('aiCalls',id,host);continue}
       if(call.offer)void lapAnswer(id,call,guest);else if(call.path)void lapRelay(id,call,guest);
     }
   },done);
@@ -9031,13 +9221,22 @@ function lapStart(){
   });
   if(navigator.locks)navigator.locks.request('lil-ai-host',{signal:stop.signal},listen).catch(()=>{});else listen();
 }
-/* Share with friends: who may ask this laptop. The rules and this laptop both check the list */
+/* Share with admins: who may ask this laptop. The rules and this laptop both check the list */
 async function lapSharePals(on,allow){
-  const uid=lapUser();if(!uid)return;const model=ls.get(PROVS.lmstudio.mkey,'');LAP.shareBad='';
-  const next={on:!!on,allow:[...new Set(allow)].slice(0,20),model},before=ls.get(LAP_SHARE,null);
-  ls.set(LAP_SHARE,next);lapStart();
-  try{await SY.fs.setDoc(SY.fs.doc(SY.db,'aiShares',uid),{on:next.on,allow:next.on?next.allow:[],id:lapMe(),model:String(model).slice(0,120),name:String(myNick()).slice(0,24),at:Date.now()})}
-  catch(e){ls.set(LAP_SHARE,before||{on:false,allow:[]});lapStart();LAP.shareBad=e?.code==='permission-denied'?'Sharing is not allowed for this account.':'Not saved. Check your internet and try again.'}
+  const uid=lapUser();if(!uid||!lapIsAdmin())return;
+  const model=ls.get(PROVS.lmstudio.mkey,''),me=lapMe();LAP.shareBad='';
+  const clean=[...new Set(allow)].filter(id=>id&&id!==uid).sort().slice(0,20);
+  const next={on:!!on,allow:on?clean:[],model,id:me,uid,synced:false},before=ls.get(LAP_SHARE,null);
+  ls.set(LAP_SHARE,next);lapStart(true);
+  try{
+    await SY.fs.setDoc(SY.fs.doc(SY.db,'aiShares',uid),{on:next.on,allow:next.allow,id:me,model:String(model).slice(0,120),name:String(myNick()).slice(0,24),at:Date.now()});
+    LAP.syncFailAt=0;
+    ls.set(LAP_SHARE,{...next,synced:true});
+  }catch(e){
+    LAP.syncFailAt=Date.now();
+    ls.set(LAP_SHARE,before||{on:false,allow:[]});lapStart(true);
+    LAP.shareBad=e?.code==='permission-denied'?'Sharing is not allowed for this account.':'Not saved. Check your internet and try again.';
+  }
   if(VIEW==='settings')settings();
 }
 /* the switch in Settings, on the laptop */
@@ -9047,7 +9246,7 @@ function lapShare(on){
   lapStart();
 }
 /* another model was picked on the laptop: tell the phone */
-function lapTell(){const sh=lapShared(),now=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&!lapPal()&&sh.on&&now&&ls.get(LAP_SHARE,null)?.model!==now&&LAP.toldModel!==now&&lapUser()){LAP.toldModel=now;void lapSharePals(true,sh.allow)}const link=ls.get(LAP_LINK,null),model=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&ls.get(LAP_HOST,false)&&link?.on&&link.id===lapMe()&&(link.model!==model||String(link.models)!==String(PROVS.lmstudio.models))&&model)lapShare(true)}
+function lapTell(){const sh=lapShared(),now=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&!lapPal()&&lapIsAdmin()&&sh.on&&now&&ls.get(LAP_SHARE,null)?.model!==now&&LAP.toldModel!==now&&lapUser()){LAP.toldModel=now;void lapSyncAdminShare()}const link=ls.get(LAP_LINK,null),model=ls.get(PROVS.lmstudio.mkey,'');if(LMS_OK&&ls.get(LAP_HOST,false)&&link?.on&&link.id===lapMe()&&(link.model!==model||String(link.models)!==String(PROVS.lmstudio.models))&&model)lapShare(true)}
 
 /* ---------- the phone: asks ---------- */
 function lapReply(id,ms){ // the laptop's note for one call, or null when none came in time
@@ -9138,18 +9337,23 @@ const lapUsedText=()=>LAP.used?'Last used by your phone at '+new Date(LAP.used).
 const lapSwitchHTML=()=>!lapUser()?'<p class="mut lap-row">Sign in with Google to use this AI on your phone too.</p>':
   `<div class="lap-row"><button type="button" class="ai-toggle ${ls.get(LAP_HOST,false)?'on':''}" role="switch" aria-checked="${!!ls.get(LAP_HOST,false)}" data-lap="share" aria-label="Use on my phone"></button><div><b>Use on my phone</b><small>Sign in on your phone with the same Google account. Keep this laptop on with LockInLah open.</small><small id="lap-used">${lapUsedText()}</small></div></div>`;
 const lapStateHTML=()=>`<span class="ais-dot ${LAP.state==='relay'?'on':LAP.state}"></span>${LAP.state==='on'?'Connected to '+esc(lapWho()):LAP.state==='relay'?'Connected'+(lapPal()?' to '+esc(lapWho()):' through your account'):LAP.state==='off'?esc(LAP.why):'Connects when you ask'}`;
-/* ---------- Share with friends, on the laptop ---------- */
+/* ---------- Share with admins, on the laptop ---------- */
 const lapCount=uid=>{const n=lapToday().n[uid]||0;return n?n+(n===1?' question today':' questions today'):''};
 function lapShareHTML(){
-  if(!lapUser())return '';const sh=lapShared(),rows=FR.rows;
-  if(sh.on&&!rows&&!FR.busy)setTimeout(()=>friendsLoad().then(()=>{if(VIEW==='settings')settings()}));
-  return `<div class="lap-row"><button type="button" class="ai-toggle ${sh.on?'on':''}" role="switch" aria-checked="${sh.on}" data-lap="pals" aria-label="Share with friends"></button><div class="lap-share"><b>Share with friends</b><small>Friends you tick can ask this laptop’s AI while it is on and LockInLah is open. They cannot see your files, chats or notes.</small>
-    ${sh.on?`${!rows?'<small>Loading your friends…</small>':rows.length?`<div class="lap-pals">${rows.map(f=>`<label><input type="checkbox" data-lap-pal="${esc(f.uid)}"${sh.allow.includes(f.uid)?' checked':''}><span>${esc(f.name)}</span><small id="lap-n-${esc(f.uid)}">${lapCount(f.uid)}</small></label>`).join('')}</div>`:'<button type="button" class="chip" data-lap="friends">Add a friend first</button>'}<small>Up to ${LAP_DAY} questions each a day. You connect directly, so you and your friend can see each other’s internet address.</small>`:''}
+  if(!lapUser()||!lapIsAdmin())return '';
+  const sh=lapShared();
+  if(!LAP.adminsBusy&&(!LAP.admins||Date.now()-LAP.adminsAt>=LAP_ADM_TTL||lapShareNeedsWrite()))setTimeout(()=>void lapSyncAdminShare());
+  const uids=LAP.admins;
+  const listHTML=!uids?'<small>Loading admins…</small>'
+    :uids.length?`<div class="lap-admins">${uids.map(id=>`<div class="lap-adm"><span>${esc(lapAdminName(id)||'Admin')}</span><small id="lap-n-${esc(id)}">${lapCount(id)}</small></div>`).join('')}</div>`
+    :'<small>No other admins yet.</small>';
+  return `<div class="lap-row"><button type="button" class="ai-toggle ${sh.on?'on':''}" role="switch" aria-checked="${sh.on}" data-lap="pals" aria-label="Share with admins"></button><div class="lap-share"><b>Share with admins</b><small>Automatically shared with other admins while this laptop is on and LockInLah is open. They cannot see your files, chats or notes.</small>
+    ${sh.on?`${listHTML}<small>Included admins must also be on your Friends list to connect. Up to ${LAP_DAY} questions each a day.</small>`:''}
     ${LAP.shareBad?`<small class="lap-bad" role="alert">${esc(LAP.shareBad)}</small>`:''}</div></div>`;
 }
-/* ---------- a friend's laptop, on any device ---------- */
+/* ---------- another admin's laptop, on any device ---------- */
 async function lapFindPals(){
-  const me=lapUser();if(!me||Date.now()-LAP.palsAt<60000)return;LAP.palsAt=Date.now();const fs=SY.fs;
+  const me=lapUser();if(!me||!lapIsAdmin()||Date.now()-LAP.palsAt<60000)return;LAP.palsAt=Date.now();const fs=SY.fs;
   try{const s=await fs.getDocs(fs.query(fs.collection(SY.db,'aiShares'),fs.where('allow','array-contains',me),fs.limit(10)));
     const out=new Set(frBlocked().map(x=>x.uid)),was=JSON.stringify(LAP.pals);
     LAP.pals=s.docs.map(d=>({uid:d.id,...d.data()})).filter(d=>d.on&&d.model&&d.uid!==me&&!out.has(d.uid));
@@ -9157,8 +9361,9 @@ async function lapFindPals(){
   }catch{LAP.pals=LAP.pals||[]}
 }
 function lapPalsHTML(){
+  if(!lapUser()||!lapIsAdmin())return '';
   setTimeout(lapFindPals);const now=lapPal(),list=(LAP.pals||[]).filter(p=>p.uid!==now?.uid);
-  return !list.length?'':`<div class="lap-offers"><b>Shared by friends</b>${list.map(p=>`<div><span><b>${esc(p.name)}’s laptop</b><small>${esc(mName(p.model))}</small></span><button type="button" class="btn" data-lap="pick" data-v="${esc(p.uid)}">Use</button></div>`).join('')}<small>What you ask, and the notes Revi reads for it, go to your friend’s laptop. You connect directly, so you can see each other’s internet address.</small></div>`;
+  return !list.length?'':`<div class="lap-offers"><b>Shared by admins</b>${list.map(p=>`<div><span><b>${esc(p.name)}’s laptop</b><small>${esc(mName(p.model))}</small></span><button type="button" class="btn" data-lap="pick" data-v="${esc(p.uid)}">Use</button></div>`).join('')}<small>What you ask, and the notes Revi reads for it, go to that laptop. You connect directly, so both devices can see each other’s internet address.</small></div>`;
 }
 function lapPick(uid){
   const p=(LAP.pals||[]).find(x=>x.uid===uid);if(!p)return;const old=lapPal(),K=PROVS.lmstudio;
@@ -9191,15 +9396,18 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest?.('[data-lap]');if(!b)return;const a=b.dataset.lap;
   if(a==='share'){lapShare(!ls.get(LAP_HOST,false));settings()}
   else if(a==='use'){const link=ls.get(LAP_LINK,null);if(!link?.on)return;ls.set(PROVS.lmstudio.mkey,link.model);ls.set(LMS_USE,true);LMS_MSG='';setAI();refreshAI()}
-  else if(a==='pals'){const sh=lapShared();void lapSharePals(!sh.on,sh.allow);settings()}
-  else if(a==='pick')lapPick(b.dataset.v);
+  else if(a==='pals'){
+    if(!lapIsAdmin())return;
+    LAP.syncFailAt=0;
+    const sh=lapShared(),nextOn=!sh.on;
+    if(nextOn){const others=LAP.admins||await lapFetchAdmins()||sh.allow;void lapSharePals(true,others)}
+    else void lapSharePals(false,[]);
+    settings();
+  }
+  else if(a==='pick'){if(lapIsAdmin())lapPick(b.dataset.v)}
   else if(a==='leave')lapLeave();
   else if(a==='friends')openNavPage('friends');
   else if(a==='test'){LAP.palAt=0;LAP.down=0;LAP.relayUntil=0;testLMStudio()}
-});
-document.addEventListener('change',e=>{
-  const c=e.target.closest?.('[data-lap-pal]');if(!c)return;const uid=c.dataset.lapPal,sh=lapShared();
-  void lapSharePals(true,c.checked?[...sh.allow,uid]:sh.allow.filter(x=>x!==uid));
 });
 /*@file frontend/pages/ai/chat.js*/
 const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
@@ -9283,6 +9491,20 @@ function chatUI(){
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.txt,.md,.csv,.tsv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     if(rvOn())rvPanel(pan);
+    pan.querySelector('#rvtalk')?.remove();pan.querySelector('#rvweb')?.remove();
+    {const mb=document.createElement('button');mb.id='chmode';mb.type='button';mb.className='rf-mode-btn ch-mode-btn';mb.setAttribute('aria-haspopup','menu');mb.setAttribute('aria-expanded','false');mb.title='Switch Revi AI mode';mb.innerHTML='<span>Quick chat</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      const before=pan.querySelector('#rvmore')||pan.querySelector('#chvoice')||pan.querySelector('#chclose');
+      if(before)before.before(mb);else pan.querySelector('.chd')?.append(mb);
+      mb.addEventListener('click',()=>{
+        if(!window.reviFiles?.openModeMenu)return openReviMode('ask','');
+        window.reviFiles.openModeMenu(mb,'chat',{align:'right',onSelect:mode=>{
+          if(mode==='chat')return;
+          const inp=document.getElementById('askin'),q=(inp?.value||'').trim();
+          if(inp)inp.value='';
+          openReviMode(mode,q);
+        }});
+      });
+    }
     pan.querySelector('#chvoice').addEventListener('click',()=>chatVoice());
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
@@ -9309,13 +9531,30 @@ function chatUI(){
     });
     pan.querySelector('#chstyb').addEventListener('click',()=>{const b=pan.querySelector('#chsty');b.hidden=!b.hidden;pan.querySelector('#chstyb').classList.toggle('on',!b.hidden);if(!b.hidden)ansUI()});
     pan.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>openSub(b.dataset.sub)));
-    pan.querySelector('#chatt').addEventListener('click',()=>{if(rvOn()&&FOLDER_OK)rvClip();else pan.querySelector('#chfile').click()});
+    pan.querySelector('#chatt').addEventListener('click',e=>{
+      const btn=e.currentTarget,input=pan.querySelector('#askin');
+      if(window.reviFiles?.openAttachMenu){
+        window.reviFiles.openAttachMenu(btn,{
+          scope:rfScope(),
+          align:'left',
+          onUpload:()=>pan.querySelector('#chfile').click(),
+          onFolder:()=>void chLinkFolder(),
+          onBrowseFolder:()=>chBrowseFolder(),
+          onPaste:()=>void window.reviFiles.pasteClipboard({
+            input,
+            onFiles:fs=>chAttAdd(fs),
+            onText:()=>{if(input){input.style.height='auto';input.style.height=Math.min(120,input.scrollHeight)+'px'}},
+            onStatus:msg=>{if(msg){CH_ATT_MSG=msg;chAttDraw();setTimeout(()=>{if(CH_ATT_MSG===msg){CH_ATT_MSG='';chAttDraw()}},2800)}}
+          })
+        });
+      }else if(rvOn()&&FOLDER_OK)rvClip();else pan.querySelector('#chfile').click();
+    });
     pan.querySelector('#chfile').addEventListener('change',e=>{chAttAdd([...e.target.files]);e.target.value=''});
     pan.querySelector('#askin').addEventListener('paste',e=>{const d=e.clipboardData,fs=[...(d?.files||[])];if(fs.length&&!d.types.includes('text/plain')){e.preventDefault();chAttAdd(fs)}});
     pan.addEventListener('dragover',e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();pan.classList.add('chdrop')}});
     pan.addEventListener('dragleave',e=>{if(!pan.contains(e.relatedTarget))pan.classList.remove('chdrop')});
     pan.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length){e.preventDefault();pan.classList.remove('chdrop');chDrop(e.dataTransfer)}});
-    pan.querySelector('#chatts').addEventListener('click',e=>{const x=e.target.closest('[data-att-x]');if(x){CH_ATT.splice(+x.dataset.attX,1);CH_ATT_MSG='';chAttDraw()}if(e.target.closest('[data-rf-x]')){window.reviFiles.leave(rfScope());chAttDraw();drawChat()}});
+    pan.querySelector('#chatts').addEventListener('click',e=>{const x=e.target.closest('[data-att-x]');if(x){CH_ATT.splice(+x.dataset.attX,1);CH_ATT_MSG='';chAttDraw()}if(e.target.closest('[data-rf-x]')){window.reviFiles.leave(rfScope());chAttDraw();drawChat()}if(e.target.closest('[data-dir-open]'))chBrowseFolder();if(e.target.closest('[data-dir-x]')){window.reviFiles?.unlinkFolder?.(rfScope());chAttDraw()}});
     pan.querySelector('#chsend').addEventListener('click',()=>{ask();const t=document.getElementById('askin');if(t&&!PHONE())t.focus({preventScroll:true})});
     {const bar=pan.querySelector('#chdel'),txt=pan.querySelector('#chdeltxt'),yes=pan.querySelector('#chdelyes');
       const hide=()=>{bar.hidden=true};
@@ -9409,7 +9648,28 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){endMiniSession();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+/* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */
+function openReviMode(mode,question){
+  let done=false;
+  const go=()=>{
+    if(done)return;done=true;
+    if(mode==='ask'){
+      try{const s=JSON.parse(localStorage.getItem('rq-revi-set')||'{}')||{};localStorage.setItem('rq-revi-set',JSON.stringify({...s,view:'ask'}))}catch{}
+      try{sessionStorage.removeItem('lil-revi-private')}catch{}
+      if(VIEW!=='noema'){openNavPage('noema');if(question)window.reviAnswers?.asks(question)}
+      else{question?window.reviAnswers?.asks(question):window.reviAnswers?.open()}
+      return;
+    }
+    window.reviSetDisplay?.(mode);
+    try{const s=JSON.parse(localStorage.getItem('rq-revi-set')||'{}')||{};localStorage.setItem('rq-revi-set',JSON.stringify({...s,view:'voice'}))}catch{}
+    if(VIEW!=='noema'){openNavPage('noema');if(question)setTimeout(()=>window.reviTemporary?.(question),250)}
+    else window.reviVoiceMode?.(mode,question);
+  };
+  if(!toolShouldPin('chatpanel'))chatClose();
+  if(!CHAT_POPPING)return go();
+  window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
+}
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
 function openReviPage(talk,question,search){
   let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(search)question?window.reviAnswers?.asks(question):window.reviAnswers?.open();else if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
@@ -9422,7 +9682,7 @@ let REVI_FROM=null;
 function reviBubble(){
   if(REVI_FROM)navOpenEntry(REVI_FROM);
   if(VIEW==='noema')openNavPage('overview');
-  window.scrollTo(0,0);setTimeout(()=>{if(CHATOPEN||VIEW==='noema'||VIEW==='gate')return;if(!ASKQ)fillAsk();document.getElementById('chatfab')?.click()},350);
+  window.scrollTo(0,0);setTimeout(()=>{if(CHATOPEN||VIEW==='noema'||VIEW==='gate')return;if(!ASKQ)fillAsk();if(typeof rvToggle==='function'&&rvOn())rvToggle();else document.getElementById('chatfab')?.click()},350);
 }
 /* closing Revi steps history back once; the phone back-button handler must ignore that step */
 var CHAT_POPPING=false;
@@ -9601,7 +9861,8 @@ function mdT(p){const lines=esc(p).split('\n');let out='',ul=false;
 const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.replace(/\n$/,''))+'</pre>':mdT(p)).join('');
 /* copy an answer: clipboard if allowed, else select the text so the student can copy it */
 function chCopy(t,btn){const ok=()=>{btn.textContent='Copied ✓';setTimeout(()=>{btn.textContent='Copy'},1500)};
-  const sel=()=>{const m=btn.parentElement;const r=document.createRange();r.selectNodeContents(m);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selected: copy it'};
+  const sel=()=>{const m=btn.closest('.msg,.rv-mini-reply')||btn.parentElement;const r=document.createRange();r.selectNodeContents(m);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selected: copy it'};
+  if(window.reviFiles?.copyText)return void window.reviFiles.copyText(t).then(y=>y?ok():sel());
   try{navigator.clipboard.writeText(t).then(ok,sel)}catch(e){sel()}}
 const chatDate=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}),chatTime=new Intl.DateTimeFormat(undefined,{timeStyle:'short'}),chatDay=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short'});
 const chatWhen=d=>d.toDateString()===new Date().toDateString()?chatTime.format(d):chatDay.format(d)+', '+chatTime.format(d);
@@ -9629,7 +9890,7 @@ function chatGroups(){
 /* delete every conversation shown in the chat right now (all chats, one lab, or one thread) */
 function deleteShownChats(){
   for(const {key,id} of chatGroups()){
-    writeChat(key,id,[]);window.reviFiles?.forget(key+'|'+id);
+    writeChat(key,id,[]);window.reviFiles?.forget(key+'|'+id);window.reviFiles?.unlinkFolder?.(key+'|'+id);
     if(key===KEY&&id===CHAT.id)CHAT.m=[];
   }
 }
@@ -9792,6 +10053,26 @@ function chFolderText(a,q,room){
   out.sort((x,y)=>a.docs.indexOf(x.d)-a.docs.indexOf(y.d)||x.i-y.i);
   return `\n\n[Attached folder: ${a.name} (${a.note})]\nFiles:\n${names}\n\nParts that fit the question:\n${out.map(p=>`--- ${p.d.path}\n${p.t}`).join('\n')}\n[End of folder. Name the file you used.]`;
 }
+/* Link a local folder via reviFiles (check & edit with showDirectoryPicker + webkitdirectory fallback) */
+async function chLinkFolder(){
+  if(!window.reviFiles?.pickFolder)return;
+  const picked=await window.reviFiles.pickFolder();
+  if(!picked||picked.cancelled)return;
+  const res=window.reviFiles.linkFolder(rfScope(),picked);
+  if(res?.error){CH_ATT_MSG=res.error;chAttDraw();return}
+  CH_ATT=CH_ATT.filter(a=>a.kind!=='folder'&&!a.folder);
+  CH_ATT_MSG='';chAttDraw();
+  document.getElementById('askin')?.focus({preventScroll:true});
+}
+function chBrowseFolder(){
+  window.reviFiles?.openFolderDialog?.(rfScope(),{
+    onCheck:entry=>{const t=document.getElementById('askin');if(t){t.value=`Check ${entry.path} from my linked folder and explain any issues or key points.`;ask()}},
+    onEdit:entry=>{CH_ATT_MSG=`Ready to edit ${entry.name}. Tell Revi what to change.`;chAttDraw();document.getElementById('askin')?.focus({preventScroll:true})},
+    onCheckAll:folder=>{const t=document.getElementById('askin');if(t){t.value=`Check the linked folder ${folder.name} and summarise its structure and key files.`;ask()}},
+    onUnlink:()=>{CH_ATT_MSG='';chAttDraw()},
+    onStatus:msg=>{if(msg){CH_ATT_MSG=msg;chAttDraw()}}
+  });
+}
 /* files or a whole folder dropped on the chat */
 async function chDrop(dt){
   const files=[...dt.files],entries=[...(dt.items||[])].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),dirs=entries.filter(e=>e.isDirectory);
@@ -9801,7 +10082,16 @@ async function chDrop(dt){
     if(e.isFile){const f=await new Promise(r=>e.file(r,()=>r(null)));if(f){f._path=path+f.name;got.push(f)}return}
     const rd=e.createReader();for(;;){const some=await new Promise(r=>rd.readEntries(r,()=>r([])));if(!some.length)break;for(const x of some)await walk(x,path+e.name+'/')}
   };
-  await walk(dirs[0],'');const loose=files.filter(f=>!dirs.some(d=>d.name===f.name));if(loose.length)await chAttAdd(loose);return chFolder(got,dirs[0].name);
+  await walk(dirs[0],'');const loose=files.filter(f=>!dirs.some(d=>d.name===f.name));if(loose.length)await chAttAdd(loose);
+  if(window.reviFiles?.linkFolder){
+    const skip=/(^|\/)(\.[^/]*|node_modules|__pycache__|\.git)(\/|$)/;
+    const list=got.map(f=>({path:(f._path||f.name).split('/').slice(1).join('/')||f.name,name:f.name,file:f,handle:null,size:f.size})).filter(x=>!skip.test(x.path)).slice(0,400);
+    const totalSize=list.reduce((n,x)=>n+x.size,0);
+    const res=window.reviFiles.linkFolder(rfScope(),{name:dirs[0].name,entries:list,dirHandle:null,writable:false,totalSize});
+    if(res?.error){CH_ATT_MSG=res.error;chAttDraw();return}
+    CH_ATT=CH_ATT.filter(a=>a.kind!=='folder'&&!a.folder);CH_ATT_MSG='';chAttDraw();return;
+  }
+  return chFolder(got,dirs[0].name);
 }
 async function chAttAdd(files){
   CH_ATT_MSG='';
@@ -9823,7 +10113,10 @@ function chAttDraw(){
   const box=document.getElementById('chatts');if(!box)return;
   CH_LINK=/https?:\/\/\S/.test(document.getElementById('askin')?.value||'');
   const mine=!CH_ATT.length&&window.reviFiles?.now(rfScope());
-  box.innerHTML=(mine?`<span class="chatt-item rf-now"><span class="chatt-nm" title="${esc(mine.name)}">${esc(mine.name)}<small>Revi is working on this file</small></span><button type="button" data-rf-x aria-label="Stop working on ${esc(mine.name)}" title="Stop working on this file">✕</button></span>`:'')+CH_ATT.map((a,i)=>`<span class="chatt-item${a.kind==='busy'?' busy':''}${a.kind==='folder'?' chatt-dir':''}">${a.kind==='image'?`<img src="${a.url}" alt="">`:`<span class="chatt-ic">${ic(a.kind==='folder'||a.folder?'folder':a.kind==='busy'?'clip':'file')}</span>`}<span class="chatt-nm" title="${esc(a.name)}">${esc(a.kind==='busy'?'Reading '+a.name+'…':a.name)}${a.cut?'<small>first 15,000 characters</small>':a.note?`<small>${esc(a.note)}</small>`:''}</span>${a.kind==='busy'&&!a.folder?'':`<button type="button" data-att-x="${i}" aria-label="Remove ${esc(a.name)}" title="Remove">✕</button>`}</span>`).join('')
+  const linked=window.reviFiles?.getFolder?.(rfScope());
+  box.innerHTML=(linked?`<span class="chatt-item chatt-dir"><span class="chatt-ic">${ic('folder')}</span><button type="button" class="chatt-dir-btn" data-dir-open title="Browse & edit files in ${esc(linked.name)}">${esc(linked.name)}<small>${linked.entries.length} file${linked.entries.length===1?'':'s'} · click to check or edit</small></button><button type="button" data-dir-x aria-label="Unlink folder ${esc(linked.name)}" title="Unlink folder">✕</button></span>`:'')
+    +(mine?`<span class="chatt-item rf-now"><span class="chatt-nm" title="${esc(mine.name)}">${esc(mine.name)}<small>Revi is working on this file</small></span><button type="button" data-rf-x aria-label="Stop working on ${esc(mine.name)}" title="Stop working on this file">✕</button></span>`:'')
+    +CH_ATT.map((a,i)=>`<span class="chatt-item${a.kind==='busy'?' busy':''}${a.kind==='folder'?' chatt-dir':''}">${a.kind==='image'?`<img src="${a.url}" alt="">`:`<span class="chatt-ic">${ic(a.kind==='folder'||a.folder?'folder':a.kind==='busy'?'clip':'file')}</span>`}<span class="chatt-nm" title="${esc(a.name)}">${esc(a.kind==='busy'?'Reading '+a.name+'…':a.name)}${a.cut?'<small>first 15,000 characters</small>':a.note?`<small>${esc(a.note)}</small>`:''}</span>${a.kind==='busy'&&!a.folder?'':`<button type="button" data-att-x="${i}" aria-label="Remove ${esc(a.name)}" title="Remove">✕</button>`}</span>`).join('')
     +(CH_ATT_MSG?`<p class="chatt-msg">${esc(CH_ATT_MSG)}</p>`:'')+(CH_LINK?'<p class="chatt-msg">Revi will read this page (public pages only, not ones behind a login).</p>':'');
   box.hidden=!box.innerHTML;
 }
@@ -9875,12 +10168,13 @@ async function miniReply(question,attachment){
   if(/^end (?:private |temporary )?chat[.!]?$/i.test(question))return endMiniSession();
   session.tools?.remove();
   const turn=document.createElement('article');
-  turn.innerHTML='<div class="rv-mini-me"><b>You</b><span></span></div><div class="rv-mini-reply"><b>Revi</b><span role="status"></span></div><div class="rv-mini-tools"></div>';
+  turn.innerHTML='<div class="rv-mini-me"><b>You</b><span></span></div><div class="rv-mini-reply"><div class="rv-mini-head"><b>Revi</b><button type="button" class="rv-mini-copy" hidden>Copy</button></div><span role="status"></span></div><div class="rv-mini-tools"></div>';
   turn.querySelector('span').textContent=question;
-  const answer=turn.querySelector('[role=status]'),tools=session.tools=turn.lastElementChild;
+  const answer=turn.querySelector('[role=status]'),copyB=turn.querySelector('.rv-mini-copy'),tools=session.tools=turn.lastElementChild;
+  copyB.onclick=e=>{e.stopPropagation();chCopy(answer.textContent,copyB)};
   log.append(turn);
   const scroll=()=>{body.scrollTop+=turn.getBoundingClientRect().top-body.getBoundingClientRect().top-42};
-  const say=text=>{answer.textContent=text;scroll()};
+  const say=text=>{answer.textContent=text;copyB.hidden=!text||/^(?:Thinking|Searching|Saving|Drawing)\b/.test(text);scroll()};
   const button=(label,fn)=>{
     const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label;b.onclick=fn;tools.append(b);
   };
@@ -10011,19 +10305,21 @@ async function ask(spokenText){
     return;
   }
   const rfPass=RF_PASS;RF_PASS='';
+  const hasLinkedFolder=!!window.reviFiles?.getFolder?.(rfScope());
   if(!rfPass&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviFiles&&(typed||att.length)&&!att.some(a=>a.kind==='folder')&&(voice||!CH_ATT.some(a=>a.kind==='busy'))){
     const fs=att.map(a=>a.file).filter(Boolean);if(window.reviFiles.wants(rfScope(),typed,fs))return rfTurn(typed,att);
     if(fs.length)window.reviFiles.take(rfScope(),fs).then(chAttDraw).catch(()=>{}); // a later "now change..." works on these
   }
   /* New design: what the app already knows is answered at once, without AI */
-  if(rvOn()&&typed&&!CH_ATT.length&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!rfPass&&rvAnswer(typed))return;
-  if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
+  if(rvOn()&&typed&&!CH_ATT.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!window.reviSession?.explicit.test(typed)&&!rfPass&&rvAnswer(typed))return;
+  if((!typed&&!att.length&&!hasLinkedFolder)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
   const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),folder=att.find(a=>a.kind==='folder'),noPics=model.prov==='claudeai'&&pics.length;
-  const text=(typed||(pics.length?'What does this show? Explain it simply.':folder?'What is in this folder? Summarise the key points I need to know.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
-  const mineFile=!att.length&&!tk&&!q&&window.reviFiles?await window.reviFiles.about(rfScope(),typed,!!rfPass).catch(()=>null):null;
+  const linkedFolder=!folder&&hasLinkedFolder?await window.reviFiles.folderContext(rfScope(),typed,model.prov==='lmstudio'?9000:32000).catch(()=>null):null;
+  const text=(typed||(pics.length?'What does this show? Explain it simply.':(folder||linkedFolder)?'What is in this folder? Summarise the key points I need to know.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
+  const mineFile=!att.length&&!ASKQ.tk&&!ASKQ.q&&window.reviFiles?await window.reviFiles.about(rfScope(),typed,!!rfPass).catch(()=>null):null;
   const media=noPics?[]:[...pics.map(a=>({mime:a.mime,data:a.data})),...(mineFile?.media||[])];
-  if(folder&&FOLDER_AT)ATT_MEM.delete(FOLDER_AT); // only the newest question carries parts of the folder
-  const attText=(mineFile?.text||'')+(folder?chFolderText(folder,typed,model.prov==='lmstudio'?9000:36000):'')+docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
+  if((folder||linkedFolder)&&FOLDER_AT)ATT_MEM.delete(FOLDER_AT); // only the newest question carries parts of the folder
+  const attText=(mineFile?.text||'')+(folder?chFolderText(folder,typed,model.prov==='lmstudio'?9000:36000):'')+(linkedFolder?.text||'')+docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
   if(!voice){CH_ATT=folder?[folder]:[];CH_ATT_MSG='';chAttDraw()} // a folder stays for the next question until it is taken off
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
   const codeCtx=tk?tkCodeCtx(tk.pid,typed):'';
@@ -10044,11 +10340,11 @@ async function ask(spokenText){
   const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
   /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
   /* a joke, a feeling, a poem or a sum in the general chat: talk like a person, not like a tutor */
-  const kind=q||tk||codeCtx||att.length||mineFile||needGuide||needResults||fxCtx?'know':window.reviLive?.kind(typed,chat.m.filter(m=>!m.err))||'know';
+  const kind=q||tk||codeCtx||att.length||mineFile||linkedFolder||needGuide||needResults||fxCtx?'know':window.reviLive?.kind(typed,chat.m.filter(m=>!m.err))||'know';
   const ctx=kind==='know'?askBase(intro,reveal,q,topicNote):reviLive.style(kind);
   const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx&&(kind==='know'||/\b(this|here|screen|page|see)\b/i.test(typed))?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk&&kind!=='chat'?rvContext(typed):'')+(window.reviMemory?.about(typed)||'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
-  if(attText)ATT_MEM.set(userMessage.time,attText);if(folder)FOLDER_AT=userMessage.time;chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
+  if(attText)ATT_MEM.set(userMessage.time,attText);if(folder||linkedFolder)FOLDER_AT=userMessage.time;chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(SAMPLE?.prov==='lmstudio'?-3:-10); // the laptop's AI needs seconds to read a long history
   while(history[0]?.role==='assistant')history.shift();
   const arr=history.map((m,i)=>{
@@ -10063,7 +10359,7 @@ async function ask(spokenText){
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),PROVS[model.prov]?.local?180:45,curModel);drawChat();chatFollow();
   /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
   let fact=null,done=null;
-  if(!q&&!tk&&!att.length&&!mineFile&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];
+  if(!q&&!tk&&!att.length&&!mineFile&&!linkedFolder&&!links.length&&typed&&window.aiFacts){const sure=aiFacts.sum(typed),last=arr[arr.length-1];
     done=sure?{a:sure,by:'worked out by the app'}:await window.reviLive?.find(typed,history.flatMap((m,i)=>m.role==='user'&&history[i+1]?.role==='assistant'?[{q:m.content,a:history[i+1].content}]:[]),AbortSignal.timeout(9000)).catch(()=>null);
     fact=done||kind!=='know'?null:await aiFacts.look(typed,aiBridge.notesText());if(last?.role==='user'&&fact)last.content+=aiFacts.tell(fact)}
   const reviForce=ASK_BIG,reviSize=reviForce?12:window.reviModels?.task(typed,!!(att.length||links.length||codeCtx));ASK_BIG=false;
@@ -17263,7 +17559,7 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
 }
 const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
 let FUN_EDIT=false,FUN_CUR_FOLDER='';
-const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','analytics'];
+const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','read','news','learn','lang','guitar','mrt','analytics'];
 function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
@@ -17579,7 +17875,8 @@ function funOverviewPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
   const cat=funAllCatalog(),catMap=new Map(cat.map(x=>[x.id,x]));
-  const folders=guest?[{id:'games',name:'Games',ic:'game',items:cat.filter(x=>x.cat==='Game').map(x=>x.id)},...(catMap.has('analytics')?[{id:'tools',name:'Tools',ic:'map',items:['analytics']}]:[])]:funLoadFolders();
+  const guestTools=cat.filter(x=>x.cat==='Tool').map(x=>x.id);
+  const folders=guest?[{id:'games',name:'Games',ic:'game',items:cat.filter(x=>x.cat==='Game').map(x=>x.id)},...(guestTools.length?[{id:'tools',name:'Tools',ic:'map',items:guestTools}]:[])]:funLoadFolders();
   const funPool=cat.filter(x=>x.cat!=='Page');
   const lastItem=funPool.find(x=>x.a===last)||funPool[0]||{a:'help',name:'Nothing here yet',desc:'No activities are turned on.'};
   const gameFolder=folders.find(f=>f.id==='games')||folders[0];
@@ -17690,10 +17987,13 @@ function gamesPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
   if(guest){
-    const games=funAllCatalog().filter(x=>x.cat==='Game'),tiles=games.map(x=>gameTileHTML(x.a,x.ic,x.name,x.id==='chess'?'Solo or two on this device.':x.desc,x.id==='puzzles'?'puz':x.a,last)).join('');
+    const allGuest=funAllCatalog(),games=allGuest.filter(x=>x.cat==='Game'),tools=allGuest.filter(x=>x.cat==='Tool');
+    const tiles=games.map(x=>gameTileHTML(x.a,x.ic,x.name,x.id==='chess'?'Solo or two on this device.':x.desc,x.id==='puzzles'?'puz':x.a,last)).join('');
+    const toolTiles=tools.map(x=>gameTileHTML(x.a,x.ic,x.name,x.desc,x.a,last)).join('');
     app.innerHTML=`<div class="gm-page">
-      <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">${games.length} item${games.length===1?'':'s'} in this folder</p></div></header>
+      <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">${games.length+tools.length} item${games.length+tools.length===1?'':'s'} available</p></div></header>
       <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
+      ${toolTiles?`<h3 style="margin:18px 0 10px;font-size:16px">Tools</h3><section class="gm-grid" aria-label="Tools">${toolTiles}</section>`:''}
       <aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>
     </div>`;
     app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
@@ -19229,8 +19529,8 @@ const MG={
   reader:null,uiHide:false,setOpen:false,chOpen:false,blobs:[]
 };
 const MG_PINS_KEY='amlq-manga-pins',MG_LASTSRC_KEY='amlq-manga-lastsrc',MG_DIS_KEY='amlq-manga-disabled',MG_CUST_KEY='amlq-manga-custom',MG_REC_KEY='amlq-manga-recents',MG_AI_KEY='amlq-manga-ai';
-// Keep explicit choices for this device separate from the previous cloud-only preference.
-const mgVoiceAI=()=>ls.get('mg-voice-device',null)||(provNow()==='lmstudio'?'lmstudio':ls.get(MG_AI_KEY,'gemini'));
+// Automatically use LM Studio when available, falling back to Gemini or OpenRouter if saved.
+const mgVoiceAI=()=>((typeof lmsHere==='function'&&lmsHere())||provNow()==='lmstudio')?'lmstudio':ls.get(GKEY,'')?'gemini':ls.get(PROVS.openrouter.key,'')?'openrouter':'lmstudio';
 const MG_VO={on:false,busy:false,run:0,audio:null,sub:'',who:''};
 const MG_BUILTIN_SOURCES=[
   {id:'weebcentral',name:'WeebCentral',short:'WC',lang:'English · Mainstream catalog',color:'#38bdf8',svg:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'},
@@ -32371,7 +32671,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=503; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=504; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39881,7 +40181,7 @@ function menuFab(){
     fab.addEventListener('pointerup',()=>requestAnimationFrame(placeFabMenu));
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab',null,true);
     const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
-    menu.addEventListener('click',e=>{if(e.target.closest('[data-fm-more]')){const n=menu.querySelectorAll('.fm-item').length,M=Math.min(fabMainCount(),n),start=Math.floor((M-1)/2),end=start+n-M;FAB_DIAL.idx=FAB_DIAL.idx===end?start:Math.min(end,(FAB_DIAL.idx<start||FAB_DIAL.idx>end?start:FAB_DIAL.idx)+M);FAB_DIAL.scrolled=false;placeFabMenu();return}const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){if(!CHATOPEN)fabPick('ai');chatVoice();return}fabPick(b.dataset.fm);});
+    menu.addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){if(!CHATOPEN)fabPick('ai');chatVoice();return}fabPick(b.dataset.fm);});
     const spin=step=>{
       const btns=[...menu.querySelectorAll('.fm-item')];if(!btns.length)return;
       FAB_DIAL.idx=(FAB_DIAL.idx+step+btns.length)%btns.length;
@@ -40025,7 +40325,7 @@ function fabSettingsHTML(){
     ${rvOn()?`<div class="fs-main"><label for="fab-tap">Tapping the round button opens</label><select id="fab-tap"><option value="tools"${fabTapRevi()?'':' selected'}>Tools circle</option><option value="revi"${fabTapRevi()?' selected':''}>Revi chat</option></select></div>`:''}
     <div class="fs-main"><label for="fab-main-count">Show around the circle</label><select id="fab-main-count">${FAB_MAIN_OPTS.map(v=>`<option value="${v}"${v===main?' selected':''}>First ${v}</option>`).join('')}</select></div>
     ${all.length?`<h4 class="fs-h">Shown first</h4><ol class="fs-list">${first}</ol>
-    <h4 class="fs-h">More <span class="mut">· tap +${Math.max(0,all.length-main)} in the circle, scroll or swipe to see these</span></h4>${more?`<ol class="fs-list" start="${main+1}">${more}</ol>`:'<p class="mut fs-empty">Nothing here. Shortcuts after the first '+main+' go here.</p>'}`:'<p class="mut">No shortcuts added.</p>'}
+    <h4 class="fs-h">More <span class="mut">· scroll or swipe the circle to see these</span></h4>${more?`<ol class="fs-list" start="${main+1}">${more}</ol>`:'<p class="mut fs-empty">Nothing here. Shortcuts after the first '+main+' go here.</p>'}`:'<p class="mut">No shortcuts added.</p>'}
     <button type="button" class="chip" data-a="fab-reset">Restore defaults</button>
   </section>`;
 }
@@ -40096,7 +40396,7 @@ function toggleFabMenu(open){
   /* start with the first shortcuts in view; the rest come in when you scroll, swipe or tap +N */
   FAB_DIAL.idx=Math.floor((Math.min(fabMainCount(),items.length)-1)/2);
   FAB_DIAL.scrolled=false;
-  menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span>${id==='ai'&&ok&&vcRecognition()?`<span class="fm-mic" title="Talk to Revi">${ic('mic')}</span>`:''}<span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('')+(items.length>fabMainCount()?`<button type="button" class="fm-more" data-fm-more aria-label="Show ${items.length-fabMainCount()} more shortcuts" title="More shortcuts (or scroll / swipe)">+${items.length-fabMainCount()}</button>`:'');
+  menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span>${id==='ai'&&ok&&vcRecognition()?`<span class="fm-mic" title="Talk to Revi">${ic('mic')}</span>`:''}<span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('');
   menu.hidden=false;fab.classList.add('open');fab.setAttribute('aria-expanded','true');
   // Start every item collapsed at the centre, then bloom out on the next frame (SAO-style)
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -40136,8 +40436,6 @@ function placeFabMenu(){
   // 56 = the spacing (px) we want between neighbouring 46px icons along the arc.
   const R=Math.min(170,Math.max(118,Math.round(step>0?56/(2*Math.sin((step*Math.PI/180)/2)):120)));
   const lo=-Math.floor((M-1)/2),hi=lo+M-1,mid=(lo+hi)/2;
-  const more=menu.querySelector('.fm-more');
-  if(more){const end=Math.floor((M-1)/2)+n-M,atEnd=FAB_DIAL.idx===end;more.textContent=atEnd?'↺':'+'+(n-M);more.setAttribute('aria-label',atEnd?'Back to first shortcuts':'Show '+(n-M)+' more shortcuts');const a=centerDeg*Math.PI/180;more.style.transform=`translate(${Math.round(Math.cos(a)*68)}px,${Math.round(Math.sin(a)*68)}px)`}
   for(let i=0;i<n;i++){
     let rel=i-FAB_DIAL.idx;
     if(rel>=n/2)rel-=n;
@@ -41200,10 +41498,7 @@ function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSetting
       else h+=`<p class="ai-steps">Get a key at <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a>${P_.free?'':' (add some credits)'}, then paste it here.</p>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 240px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`</div>`;
-      h+=lapHintHTML()+`<p class="mut ai-msg" id="gmsg" style="margin-top:8px">${esc(GMSG)}</p>`;
-      const mAI=mgVoiceAI(),hasG=!!ls.get(GKEY,''),hasOR=!!ls.get(PROVS.openrouter.key,'');
-      h+=`<div class="ai-voice"><div><b>Manga voice-over</b><small>${mAI==='lmstudio'?'LM Studio reads the page with Gemma 3 12B when available or your selected vision model. Your browser speaks the dialogue.':mAI==='openrouter'?(hasOR?'OpenRouter reads the page, your browser speaks it.':'Save an OpenRouter key first.'):(hasG?'Gemini reads and speaks the page.':'Save a Gemini key first.')}</small></div>
-        <select id="mg-voice-provider" aria-label="Manga voice-over provider">${[...(LMS_OK?[['lmstudio','LM Studio']]:[]),['gemini','Gemini'],['openrouter','OpenRouter']].map(([v,l])=>`<option value="${v}"${mAI===v?' selected':''}>${l}</option>`).join('')}</select></div></section>`;
+      h+=lapHintHTML()+`<p class="mut ai-msg" id="gmsg" style="margin-top:8px">${esc(GMSG)}</p></section>`;
       g.ai=h;h='';
     }
   if((!GATE||trackerUser())&&!(window.claude&&window.claude.use)){
@@ -44206,6 +44501,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:504,d:'2026-12-26',items:[
+    ['better','list','All pages finds everything','Every page, puzzle and tool appears in All pages, and searching any keyword finds it right away','All pages','All pages','all'],
+    ['better','palette','Clearer buttons and switches','Buttons, switches and pop-ups across light, dark and glass themes have crisper borders and easier-to-read labels','Settings → Look','Settings — Look','look']
+  ]},
   {n:502,d:'2026-12-26',items:[
     ['new','file','Revi works on files','Attach a Word, PowerPoint, Excel, PDF, picture, CSV or zip file and ask Revi to edit, convert, merge or make one. It asks up to 5 short questions when unclear and gives Preview, Download and Undo','Revi','Revi','ask']
   ]},
@@ -44215,7 +44514,6 @@ const WHATS_NEW=[
     ['fixed','book','Cleaner Timetable, Tracker and Direction Map','Past tests are easier to read in dark mode, Break and Load Y2S2 buttons are labelled, Direction Map has Try again, and the Revi button leaves room at the bottom','Study → Timetable','Timetable'],
   ]},
   {n:498,d:'2026-12-26',items:[
-    ['new','users','Share your laptop’s AI with friends','Tick the friends who may use it. Their questions go to your laptop, and you can stop any time','Settings → AI → LM Studio → Share with friends','Settings — AI','ai'],
     ['new','music','Piano','Play with your keyboard, learn 12 songs note by note, or record your own','Cool stuff → Piano','Piano','piano'],
     ['new','sparkles','Learn Something New','A new topic every day that is not for school, with one quick question','Study → Learn Something New','Learn Something New','learn'],
     ['better','list','What’s new is one list','Changes are grouped by topic, and the number shows the update they came with','Help → What’s new','',''],
@@ -44317,16 +44615,16 @@ function helpRows(){
     ${HELP_GROUPS.filter(([k])=>list.some(c=>c[5]===k)).map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary><img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async"><b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
 }
 const helpSeen=()=>newSeen()>=WHATS_NEW[0].n;
-function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
+function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!!(typeof ISADMIN!=='undefined'&&ISADMIN)&&!helpSeen())}
 let HELP_TAB='guide';
 function helpPage(tab){
   if(VIEW!=='help')FB.from=VIEW;
   if(tab)HELP_TAB=tab;
   if(HELP_TAB==='feedback')HELP_TAB='fb';
-  if(!['guide','new','fb'].includes(HELP_TAB))HELP_TAB='guide';
+  if(!['guide','new','fb'].includes(HELP_TAB)||(!ISADMIN&&HELP_TAB==='new'))HELP_TAB='guide';
   VIEW='help';RV=null;
   if(HELP_TAB==='new'){if(NEW_FROM===null||newSeen()>NEW_FROM&&newSeen()<WHATS_NEW[0].n)NEW_FROM=newSeen();ls.set('amlq-seen-ver',APP_VER);if(!helpSeen())ls.set('amlq-new-seen',WHATS_NEW[0].n)}
-  const tabs=[['guide','Guide'],['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','Feedback']];
+  const tabs=[['guide','Guide'],...(ISADMIN?[['new',`What’s new${helpSeen()?'':' <span class="help-new">new</span>'}`]]:[]),['fb','Feedback']];
   const body=HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'
     ?helpRows():helpNews();
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · update ${WHATS_NEW[0].n}</p></div>${signedOutVisitor()?'':`<button type="button" class="btn" data-a="guide-start">${ic('star')} Guide me</button>`}</div>
@@ -44433,7 +44731,7 @@ function fbCopy(){
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 /*@file frontend/pages/shared/navigation.js*/
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','read','news','learn','lang','guitar','mrt','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
@@ -44723,9 +45021,12 @@ function updateAppView(){
   if(VIEW!=='analytics')window.animeSiteAnalytics?.closePanel();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
-    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&!TRAIL_STEPS.has(PAGE_CUR)&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
-      PAGE_TRAIL.push(PAGE_CUR);
-      if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
+    if(!LAST_NAV_VIA_SIDEBAR&&!PAGE_RESTORING&&PAGE_CUR&&!TRAIL_STEPS.has(PAGE_CUR)){
+      if(PAGE_TRAIL[PAGE_TRAIL.length-1]===curKey)PAGE_TRAIL.pop();
+      else if(PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
+        PAGE_TRAIL.push(PAGE_CUR);
+        if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
+      }
     }
     LAST_NAV_VIA_SIDEBAR=false;
     PAGE_CUR=curKey;
@@ -44980,7 +45281,7 @@ function cmdCatalog(){
     {t:'Settings — Account',k:'backup restore privacy delete',cat:'Settings',ic:'user',go:()=>{SETTAB='account';settings()}},
     {t:'Guide me',k:'tutorial tour new user tasks how to start',cat:'Help',ic:'star',go:()=>window.startGuide?.()},
     {t:'Help — Guide',k:'how to use docs',cat:'Help',ic:'help',go:()=>{HELP_TAB='guide';helpPage()}},
-    {t:'Help — What’s new',k:'changelog updates version',cat:'Help',ic:'star',go:()=>{HELP_TAB='new';helpPage()}},
+    ...(ISADMIN?[{t:'Help — What’s new',k:'changelog updates version',cat:'Help',ic:'star',go:()=>{HELP_TAB='new';helpPage()}}]:[]),
     {t:'Help — Feedback',k:'bug report idea',cat:'Help',ic:'chat',go:()=>{HELP_TAB='feedback';helpPage()}}
   ];
   if(bonusQuizOwner())list.push({t:'Smart Watch Folder',k:'video clips compilation anime bonus',cat:'Admin',ic:'film',go:()=>openUnlimitedQuiz(true)});
@@ -46440,10 +46741,7 @@ document.addEventListener('dragover',e=>{const d=e.target.closest?.('#npdrop');i
 document.addEventListener('dragleave',e=>{const d=e.target.closest?.('#npdrop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest?.('#npdrop');if(!d)return;e.preventDefault();d.classList.remove('over');npAdd(e.dataTransfer.files,false)});
 document.addEventListener('change',e=>{
-  if(e.target.id==='revi-auto'){ls.set('rq-revi-auto',e.target.checked);return}
-  if(e.target.id!=='mg-voice-provider')return;
-  ls.set('mg-voice-device',e.target.value);
-  if(VIEW==='settings')settings();
+  if(e.target.id==='revi-auto')ls.set('rq-revi-auto',e.target.checked);
 });
 document.addEventListener('change',e=>{if(e.target.dataset?.lmsNow!==undefined&&e.target.value){ls.set(PROVS.lmstudio.mkey,e.target.value);ls.set('rq-revi-auto',false);LMS_MSG='Now using '+mShort(e.target.value)+'.';LMS_WARM=0;setAI();lmsWarm();return refreshAI()}if(e.target.id==='quiz-source-dir')return quizFolderUseInput(e.target);if(e.target.dataset.quizFolderFile!==undefined&&QF.files[+e.target.dataset.quizFolderFile])QF.files[+e.target.dataset.quizFolderFile].checked=e.target.checked;if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm=lmstudio]')&&e.target.value){const v=e.target.value,auto=v==='@auto';ls.set('rq-revi-auto',auto);if(!auto)ls.set(PROVS.lmstudio.mkey,v);LMS_WARM=0;setAI();lmsWarm();updAIsel();return}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px';if(/https?:\/\/\S/.test(t.value)!==CH_LINK)chAttDraw()}});
@@ -47031,6 +47329,7 @@ function activateAppRegistration(user,data){
   ls.set(APP_REG_CACHE,{uid:user.uid,name:registrationName});
   if(user.email)ls.set('amlq-last-email',user.email);
   SY.user=user;
+  try{usagePage()}catch{}
   syncStatus('');
   watchAnimeAccess(user);
   window.initUserPermGuard?.(user);
@@ -47406,6 +47705,7 @@ async function adminCheck(){
   document.body.classList.toggle('is-admin',!!ISADMIN);document.body.classList.toggle('can-media',canMediaAdmin());
   if(canMediaAdmin())areaRights();
   if(ISADMIN){
+    lapStart?.();
     updateNavigation();
     if(VIEW==='games')gamesPage();
     else if(VIEW==='manga')mangaPage();
@@ -47440,10 +47740,17 @@ async function memberPing(){
 /*@file frontend/pages/admin/usage.js*/
 /* Usage counts for the admin dashboard: which pages and buttons were used, one small record per account per day.
    Only page names and button codes from the site's own code are saved, never text, titles, searches or file names. */
-const USAGE={pages:{},clicks:{},visits:0,at:0,page:'',off:false,saving:false};
+const USAGE={pages:{},clicks:{},visits:0,at:0,page:'',uid:'',off:false,saving:false};
 const USAGE_SKIP=['admin','signin','gate','boot','mic-remote','bonus-quiz','restricted-anime','watch-folder'];
 const usageDay=(ms=Date.now())=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const usageOn=()=>!!SY.user&&!!SY.fs&&!SY.user.isAnonymous&&!USAGE.off&&AGREE.usage()&&!navigator.globalPrivacyControl;
+const usageGuest=()=>!!SY.user?.isAnonymous;
+function usageOn(){
+  const u=SY.user;
+  if(!u||!SY.fs||navigator.globalPrivacyControl)return false;
+  if(USAGE.uid&&USAGE.uid!==u.uid){USAGE.uid=u.uid;USAGE.off=false;USAGE.page='';USAGE.pages={};USAGE.clicks={};USAGE.visits=0}
+  else if(!USAGE.uid)USAGE.uid=u.uid;
+  return !USAGE.off&&(usageGuest()||AGREE.usage());
+}
 function usagePage(){
   const key=currentTrailKey(),page=key.startsWith('fun-folder:')?(key==='fun-folder:games'?'games':'entertainment'):key;
   if(!usageOn()){USAGE.page='';return}
@@ -47454,7 +47761,9 @@ function usagePage(){
   USAGE.at=Date.now();USAGE.pages[page]=(USAGE.pages[page]||0)+1;
 }
 document.addEventListener('click',event=>{
-  if(!event.isTrusted||!usageOn()||USAGE_SKIP.includes(USAGE.page)||!/^[a-z0-9-]{2,30}$/.test(USAGE.page))return;
+  if(!event.isTrusted||!usageOn())return;
+  if(!USAGE.page)usagePage();
+  if(USAGE_SKIP.includes(USAGE.page)||!/^[a-z0-9-]{2,30}$/.test(USAGE.page))return;
   const button=event.target.closest?.('[data-a],[data-arc]'),code=button?.dataset.arc||button?.dataset.a||'';
   USAGE.at=Date.now();
   if(!/^[a-z][a-z0-9-]{1,29}$/.test(code)||button.classList.contains('backbtn'))return;
@@ -47464,7 +47773,9 @@ document.addEventListener('click',event=>{
 async function usageSave(){
   if(!usageOn()||USAGE.saving||!(USAGE.visits||Object.keys(USAGE.pages).length||Object.keys(USAGE.clicks).length))return;
   const {fs,db,user}=SY,day=usageDay(),plus=counts=>Object.fromEntries(Object.entries(counts).map(([key,n])=>[key,fs.increment(n)]));
-  const data={uid:user.uid,day,visits:fs.increment(USAGE.visits),pages:plus(USAGE.pages),clicks:plus(USAGE.clicks),at:fs.serverTimestamp()};
+  const data=user.isAnonymous
+    ?{uid:user.uid,day,visits:fs.increment(USAGE.visits),pages:plus(USAGE.pages),clicks:plus(USAGE.clicks),guest:true,at:fs.serverTimestamp()}
+    :{uid:user.uid,day,visits:fs.increment(USAGE.visits),pages:plus(USAGE.pages),clicks:plus(USAGE.clicks),at:fs.serverTimestamp()};
   USAGE.visits=0;USAGE.pages={};USAGE.clicks={};USAGE.saving=true;
   try{await fs.setDoc(fs.doc(db,'siteUsage',user.uid+'_'+day),data,{merge:true})}
   catch(error){if(error?.code==='permission-denied')USAGE.off=true}
@@ -47703,19 +48014,25 @@ function adminRetentionPanel(){
   </div>`;
 }
 /* Every page of the site, read from the router and the page picker, so a new page shows up here by itself. */
-const PAGE_GROUPS={Study:['overview','proj','home','daily-quiz','tracker','timetable','note','files','analytics','lang'],Fun:['fun','games','entertainment','manga','anime-watch','watch-folder'],
-  Games:['anime-play','chess','chess4d','tcg','puzzles','karaoke','rhythm'],Tools:['guitar','piano','learn','mrt'],Account:['profile','settings','friends','leaderboard','help']};
-const PAGE_EXTRA_NAMES={proj:'All Projects','daily-quiz':'Daily Quiz'};
-const PAGE_NOT_PAGES=['signin','music','chess3d','admin']; // sign-in window, music panel, and the 3D view inside Chess
+const PAGE_GROUPS={
+  Study:['overview','home','daily-quiz','proj','tracker','timetable','note','files','noema','lang','read','news','learn','mrt'],
+  Games:['anime-play','chess','tcg','puzzles','ice-breaker','story'],
+  'Cool stuff':['jutsu','fog','booth','dance','karaoke','rhythm','piano','guitar','courts'],
+  Entertainment:['manga','anime-watch','anime-list','watch-folder'],
+  Account:['analytics','profile','friends','leaderboard','settings','help']
+};
+const PAGE_EXTRA_NAMES={overview:'Overview',note:'Notes',proj:'Projects','daily-quiz':'Daily Quiz',fog:'Fog Mirror'};
+const PAGE_EXTRA_ICONS={proj:'folder','daily-quiz':'zap',fog:'sparkles'};
+const PAGE_NOT_PAGES=['signin','music','chess3d','chess4d','admin','start','fun','entertainment','games']; // sign-in window, music panel, hubs, and aliases
 function sitePages(){
   const routes=new Set([...openNavPage.toString().matchAll(/page===['"]([\w-]+)['"]/g)].map(match=>match[1]));
   const names=new Map(NAV_ADDABLE_PAGES.map(([id,name])=>[id,name]));
-  const title=id=>names.get(id)||PAGE_EXTRA_NAMES[id]||id.split('-').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
-  return [...new Set([...names.keys(),...routes])]
+  const title=id=>PAGE_EXTRA_NAMES[id]||names.get(id)||id.split('-').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
+  return [...new Set([...Object.values(PAGE_GROUPS).flat(),...names.keys(),...routes])]
     .filter(id=>!PAGE_NOT_PAGES.includes(id)&&(id!=='watch-folder'||bonusQuizOwner())&&fabPageAvailable(id)&&routes.has(id))
     .map(id=>({id,name:title(id),group:Object.keys(PAGE_GROUPS).find(group=>PAGE_GROUPS[group].includes(id))||'New'}));
 }
-const ADM_USE={rows:null,busy:false,err:'',days:7};
+const ADM_USE={rows:null,busy:false,err:'',days:7,who:'all'};
 async function adminUsageLoad(){
   if(!ISADMIN||ADM_USE.busy)return;
   ADM_USE.busy=true;ADM_USE.err='';
@@ -47734,7 +48051,8 @@ function adminDashPanel(users,onlineCount,newFeedback){
   if(ADM_USE.rows==null&&!ADM_USE.busy)void adminUsageLoad();
   if(FBA.rows==null&&!FBA.busy)void fbAdminLoad();
   const me=SY.user?.uid,days=Array.from({length:ADM_USE.days},(_,i)=>usageDay(Date.now()-(ADM_USE.days-1-i)*864e5));
-  const rows=(ADM_USE.rows||[]).filter(row=>row.uid!==me&&days.includes(row.day));
+  const who=ADM_USE.who||'all';
+  const rows=(ADM_USE.rows||[]).filter(row=>row.uid!==me&&!ADM.admins?.has(row.uid)&&days.includes(row.day)&&(who==='all'||(who==='guest'?!!row.guest:!row.guest)));
   const visits=days.map(day=>rows.filter(row=>row.day===day).reduce((sum,row)=>sum+(Number(row.visits)||0),0)),top=Math.max(1,...visits);
   const total=visits.reduce((sum,n)=>sum+n,0),people=new Set(rows.map(row=>row.uid)).size;
   const add=field=>{const sum={};rows.forEach(row=>Object.entries(row[field]||{}).forEach(([key,n])=>{sum[key]=(sum[key]||0)+(Number(n)||0)}));return Object.entries(sum).sort((a,b)=>b[1]-a[1]).slice(0,8)};
@@ -47743,19 +48061,20 @@ function adminDashPanel(users,onlineCount,newFeedback){
   const card=(n,text,tab)=>`<${tab?`button type="button" data-a="adm-tab" data-v="${tab}"`:'div'} class="adm-kpi"><b>${n}</b><span>${text}</span></${tab?'button':'div'}>`;
   const bars=(title,list,text)=>`<section class="adm-box"><h3>${title}</h3>${list.length?`<ol class="adm-bars">${list.map(([key,n])=>`<li><span>${esc(text(key))}</span><b>${n}</b><i style="width:${Math.max(2,n/list[0][1]*100)}%"></i></li>`).join('')}</ol>`:'<p class="mut">Nothing yet.</p>'}</section>`;
   const wait=ADM_USE.rows==null,num=n=>wait?'…':ADM_USE.err?'–':n;
+  const guestHint=who==='guest'&&!wait&&!ADM_USE.err&&!rows.length?' No guest visits recorded yet — guest counting requires publishing the updated Firestore rule.':'';
   return `<div class="adm-dash">
     ${ADM_USE.err?`<div class="adm-setup" role="status"><b>${ADM_USE.err==='permission-denied'?'Turn on visit counts':'Could not load visit counts'}</b><p>${ADM_USE.err==='permission-denied'?'Firebase is blocking them until you add one rule. Copy the full rules, replace the text in Firebase, then press Publish.':'Check your connection, then press Refresh.'}</p>${ADM_USE.err==='permission-denied'?`<div class="row"><button type="button" class="btn" data-a="adm-copy-rules">Copy rules</button><a class="chip" href="https://console.firebase.google.com/project/revision-quiz-aab03/firestore/rules" target="_blank" rel="noopener noreferrer">Open Firebase</a></div>`:''}</div>`:''}
     <div class="adm-kpis">${card(onlineCount,'Online now','online')}${card(users,'Accounts','users')}${card(num(people),'Visitors')}${card(num(total),'Visits')}${card(newFeedback,'Open feedback','feedback')}</div>
-    <section class="adm-box"><div class="adm-box-head"><h3>Visits per day</h3><select id="adm-days" aria-label="Period">${[7,30,90].map(n=>`<option value="${n}"${ADM_USE.days===n?' selected':''}>Last ${n} days</option>`).join('')}</select></div>
+    <section class="adm-box"><div class="adm-box-head"><h3>Visits per day</h3><div class="row" style="gap:8px;flex-wrap:wrap"><select id="adm-who" aria-label="Show">${[['all','Normal + Guests'],['user','Normal users'],['guest','Guests']].map(([v,l])=>`<option value="${v}"${who===v?' selected':''}>${l}</option>`).join('')}</select><select id="adm-days" aria-label="Period">${[7,30,90].map(n=>`<option value="${n}"${ADM_USE.days===n?' selected':''}>Last ${n} days</option>`).join('')}</select></div></div>
       <div class="adm-chart" role="img" aria-label="${esc(days.map((day,i)=>label(day)+': '+visits[i]).join(', '))}">${days.map((day,i)=>`<div class="adm-col" title="${label(day)}: ${visits[i]} ${visits[i]===1?'visit':'visits'}">${ADM_USE.days===7?`<b>${visits[i]||''}</b>`:''}<i style="height:${visits[i]/top*100}%"></i></div>`).join('')}</div>
       <div class="adm-axis">${ADM_USE.days===7?days.map(day=>`<span>${label(day)}</span>`).join(''):`<span>${label(days[0])}</span><span>${label(days.at(-1))}</span>`}</div></section>
     <div class="adm-two">${bars('Most opened pages',add('pages'),name)}${bars('Most clicked',add('clicks'),key=>{const [page,code]=key.split('~');return usageWords(code||'')+' · '+name(page)})}</div>
-    <p class="mut">Counts signed-in accounts, not guests. Your own visits are left out. Records are kept for 90 days.</p>
+    <p class="mut">Shows normal users and guests (admins and your own visits are left out). Records are kept for 90 days.${guestHint}</p>
   </div>`;
 }
 function adminPagesPanel(){
   const pages=sitePages();
-  const icon=new Map(NAV_ADDABLE_PAGES.map(([id,,name])=>[id,name]));
+  const icon=new Map([...NAV_ADDABLE_PAGES.map(([id,,name])=>[id,name]),...Object.entries(PAGE_EXTRA_ICONS)]);
   return `<div class="adm-pages-head"><h3>${pages.length} pages</h3><input type="search" id="adm-page-find" placeholder="Find a page" aria-label="Find a page" autocomplete="off"></div>
     ${['New',...Object.keys(PAGE_GROUPS)].map(group=>{
       const list=pages.filter(page=>page.group===group);
@@ -47811,10 +48130,12 @@ function adminPage(){
     </nav>
     <section class="${tab==='dash'?'':'zone'} adm-main">${ADM.msg?`<div role="status" style="margin-bottom:12px;padding:9px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--co) 45%,var(--line));background:color-mix(in srgb,var(--co) 10%,var(--bg));font-size:12.5px">${esc(ADM.msg)}</div>`:''}${panel}</section></div>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}`;
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" id="adm-back" data-a="adm-back" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}`;
+  const back=app.querySelector('#adm-back');if(back)back.onclick=()=>{while(PAGE_TRAIL.length&&PAGE_TRAIL[PAGE_TRAIL.length-1]==='admin')PAGE_TRAIL.pop();if(pageTrailBack())return;PAGE_RESTORING=true;try{const to=areasOn()?'start':'profile';openNavPage(to);PAGE_CUR=to}finally{PAGE_RESTORING=false}window.scrollTo(0,0)};
   app.querySelector('.adm-side [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
   const find=app.querySelector('#adm-page-find');if(find)find.oninput=()=>{const q=find.value.trim().toLowerCase();let any=false;app.querySelectorAll('.adm-pages').forEach(box=>{let n=0;box.querySelectorAll('button').forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(q);if(!b.hidden)n++});box.hidden=!n;any||=!!n});app.querySelector('#adm-page-none').hidden=any};
   const period=app.querySelector('#adm-days');if(period)period.onchange=()=>{ADM_USE.days=Number(period.value);adminPage()};
+  const audience=app.querySelector('#adm-who');if(audience)audience.onchange=()=>{ADM_USE.who=audience.value;adminPage()};
   mountBonusLibrary();
   window.ADM=ADM;ownerLinksMount();
   if(tab==='permissions')window.mountAdminPermissions?.();
@@ -51623,7 +51944,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=6" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=13" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=14" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=3" defer></script>
 <script src="./frontend/js/revi-live.js?v=2" defer></script>
@@ -51635,12 +51956,12 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-art.js?v=4" defer></script>
 <script src="./frontend/js/revi-memory.js?v=1" defer></script>
 <script src="./frontend/js/revi-plan.js?v=1" defer></script>
-<script src="./frontend/js/revi-files.js?v=1" defer></script>
-<script src="./frontend/js/noema.js?v=41" defer></script>
+<script src="./frontend/js/revi-files.js?v=2" defer></script>
+<script src="./frontend/js/noema.js?v=42" defer></script>
 <script src="./frontend/js/revi-search.js?v=4" defer></script>
-<script src="./frontend/js/revi-answers.js?v=5" defer></script>
+<script src="./frontend/js/revi-answers.js?v=6" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=7" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
-<script src="./frontend/js/site-debug.js?v=10" defer></script>
+<script src="./frontend/js/site-debug.js?v=11" defer></script>
 </body>
 </html>

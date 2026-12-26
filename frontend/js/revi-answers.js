@@ -11,7 +11,7 @@
   const web = u => /^https?:\/\//i.test(u || '') ? u : '', short = (t, n) => (t = String(t || '').replace(/\s+/g, ' ').trim()).length > n ? t.slice(0, n - 1).trim() + '…' : t;
   const PLACE = { notes: 'your notes', papers: 'research papers', talk: 'forums and the web', news: 'the news' };
   const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const IC = { back: I('<path d="M15 5l-7 7 7 7"/>'), plus: I('<path d="M12 5v14M5 12h14"/>'), list: I('<path d="M4 6h16M4 12h16M4 18h10"/>'), voice: I('<path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/>'), mic: I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), clip: I('<path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>'), send: I('<path d="M12 19V5M6 11l6-6 6 6"/>'), stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>', copy: I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'), again: I('<path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/>'), say: I('<path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6"/>'), share: I('<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>'), next: I('<path d="M12 5v14M5 12h14"/>'), bin: I('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), look: I('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>'), ok: I('<path d="M5 12l5 5 9-10"/>'), x: I('<path d="M6 6l12 12M18 6L6 18"/>') };
+  const IC = { back: I('<path d="M15 5l-7 7 7 7"/>'), plus: I('<path d="M12 5v14M5 12h14"/>'), list: I('<path d="M4 6h16M4 12h16M4 18h10"/>'), voice: I('<path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/>'), mic: I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), clip: I('<path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>'), send: I('<path d="M12 19V5M6 11l6-6 6 6"/>'), stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>', copy: I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'), again: I('<path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/>'), say: I('<path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6"/>'), share: I('<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>'), next: I('<path d="M12 5v14M5 12h14"/>'), bin: I('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), look: I('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>'), ok: I('<path d="M5 12l5 5 9-10"/>'), x: I('<path d="M6 6l12 12M18 6L6 18"/>'), chev: I('<path d="M6 9l6 6 6-6"/>'), folder: I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') };
   const set = () => { const o = get(SET, {}); return { deep: !!o?.deep, view: o?.view === 'voice' ? 'voice' : 'ask' }; }, keep = o => put(SET, { ...set(), ...o });
 
   /* ---------- the list of questions, kept with the account ---------- */
@@ -63,14 +63,15 @@
   .ra-top{position:sticky;z-index:20;top:0;display:flex;align-items:center;gap:6px;min-height:60px;margin-bottom:-8px}.ra-top::before,.ra-foot::before{content:'';position:absolute;z-index:-1;inset:0 calc(var(--ra-r,0px)*-1) 0 calc(var(--ra-l,0px)*-1);background:var(--bg);border:solid var(--line);border-width:0}.ra.on-way .ra-top::before{border-bottom-width:1px}.ra-foot::before{border-top-width:1px}.ra-top h2{font-size:22px;margin-right:auto}.ra-ic{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;margin:0;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}@media(hover:hover){.ra-ic:hover{background:var(--zone,#8882)}}.ra-ic[disabled]{opacity:.4}
   .ra-home{display:grid;gap:20px;padding-top:min(12vh,90px)}.ra-home h1{margin:0;font-size:clamp(27px,4.600vw,38px);line-height:1.15;letter-spacing:-.02em;text-align:center;text-wrap:balance}
   .ra-box{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card,var(--bg))}.ra-box:focus-within,.ra-box.drop{border-color:var(--ink)}.ra-box textarea{width:100%;min-height:46px;max-height:180px;margin:0;padding:9px 8px;border:0!important;outline:0!important;box-shadow:none!important;background:none!important;color:var(--ink);font:inherit;font-size:17px;line-height:1.45;resize:none}
-  .ra-files{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 4px;grid-column:1/-1}.ra-fchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:3px 6px 3px 10px;border:1px solid var(--line);border-radius:8px;background:var(--zone,#8882);font-size:13px}.ra-fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}.ra-fchip button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer}.ra-fchip button:hover{color:var(--ink);background:var(--line)}
+  .ra-files{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 4px;grid-column:1/-1}.ra-fchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:3px 6px 3px 10px;border:1px solid var(--line);border-radius:8px;background:var(--zone,#8882);font-size:13px}.ra-fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}.ra-fchip button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer}.ra-fchip button:hover{color:var(--ink);background:var(--line)}.ra-fchip .ra-fdir{display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;padding:2px 4px 2px 0;color:var(--ink);font:inherit;font-size:13px;font-weight:600;background:none}.ra-fchip .ra-fdir:hover{background:none;text-decoration:underline;text-underline-offset:2px}.ra-fchip .ra-fdir svg{width:15px;height:15px;flex:none}
+  .ra-mode{height:38px;min-height:38px;padding:0 11px;font-size:14px}.ra-mode svg{width:15px;height:15px}
   .ra-row{display:flex;align-items:center;gap:6px;min-width:0}.ra-row .ra-gap{margin-left:auto}
   .ra-deep{min-height:44px;margin:0;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ra-deep[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   .ra-send{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:11px;background:var(--ink);color:var(--bg);cursor:pointer}.ra-send[disabled]{opacity:.35;cursor:default}.ra-mic.on{background:#b3261e;color:#fff}
   .ra-asks,.ra-lib{display:grid;margin:0;padding:0;list-style:none}.ra-asks button,.ra-lib .ra-open{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin:0;padding:8px 4px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.ra-asks li,.ra-lib li{border-top:1px solid var(--line)}.ra-asks li:first-child,.ra-lib li:first-child{border-top:0}.ra-asks svg{color:var(--mut)}@media(hover:hover){.ra-asks button:hover,.ra-lib .ra-open:hover{text-decoration:underline;text-underline-offset:3px}}
   .ra-lib li{display:flex;align-items:center}.ra-lib .ra-open{min-width:0;flex:1;display:grid;gap:0;justify-items:start}.ra-lib .ra-open b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ra-mut{color:var(--mut);font-size:14px}.ra-sumd{padding-top:20px;border-top:1px solid var(--line)}.ra-sumd+.ra-turn{padding-top:20px;border-top:1px solid var(--line)}.ra-link{display:inline;min-height:0;margin:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ra-sec{display:grid;gap:6px}.ra-sec>h3{font-size:15px}
   .ra-turn{display:grid;gap:16px;scroll-margin-top:76px}.ra-turn+.ra-turn{padding-top:28px;border-top:1px solid var(--line)}.ra-turn>h2{font-size:clamp(23px,3.400vw,30px);line-height:1.22;letter-spacing:-.015em;overflow-wrap:anywhere}.ra-turn>h2.long{font-size:18px;line-height:1.45;letter-spacing:0;white-space:pre-wrap}
-  .ra-tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.ra-tabs button{flex:none;min-height:44px;margin:0 0 -1px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mut);font:inherit;font-size:15px;font-weight:600;cursor:pointer}.ra-tabs button[aria-selected=true]{border-color:var(--ink);color:var(--ink)}
+  .ra-tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.ra-tabs button{flex:none;min-height:44px;margin:0 0 -1px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mut);font:inherit;font-size:15px;font-weight:600;cursor:pointer;outline:none;box-shadow:none}.ra-tabs button[aria-selected=true]{border-bottom-color:var(--ink);color:var(--ink)}.ra .ra-tabs button[role=tab]:focus,.ra .ra-tabs button[role=tab]:focus-visible{outline:0!important;box-shadow:none!important}.ra .ra-tabs button[role=tab]:focus-visible{color:var(--ink);border-bottom-color:var(--ink);text-decoration:underline;text-underline-offset:6px}
   .ra-src{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ra-src>*{display:grid;gap:6px;align-content:space-between;min-height:78px;margin:0;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;font-size:13px;line-height:1.35;text-align:left;text-decoration:none;cursor:pointer}@media(hover:hover){.ra-src>*:hover{border-color:var(--ink)}}.ra-src b{color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;overflow-wrap:anywhere}.ra-site em{margin-left:auto;font-style:normal;white-space:nowrap}.ra-site{display:flex;align-items:center;gap:6px;min-width:0;color:var(--mut);font-size:12.500px}.ra-site span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ra-fav{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--t);color:#fff;font-size:10.500px;font-weight:700;font-style:normal;text-transform:uppercase}
   .ra-steps{display:grid;gap:8px;font-size:14px;color:var(--mut)}.ra-steps li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:9px;align-items:start;list-style:none}.ra-steps ul{display:grid;gap:9px;padding:0}.ra-steps svg{width:17px;height:17px;margin-top:3px}.ra-steps .now{color:var(--ink)}.ra-steps .now>svg{animation:ra-turn 1.100s linear infinite}@keyframes ra-turn{to{transform:rotate(360deg)}}.ra-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.ra-tags span{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 9px;border:1px solid var(--line);border-radius:7px;color:var(--ink);font-size:13px;overflow-wrap:anywhere}
@@ -85,15 +86,19 @@
   .ra-text.typing>:last-child:not(ul,ol)::after,.ra-text.typing>:is(ul,ol):last-child>li:last-child::after{content:'';display:inline-block;width:8px;height:16px;margin-left:4px;background:currentColor;vertical-align:-2px;animation:ra-blink 1s steps(2) infinite}@keyframes ra-blink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.ra *{animation:none!important}}
   [data-look=glass] :is(.ra-top,.ra-foot)::before{background:color-mix(in srgb,var(--side,var(--bg)) 62%,transparent);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}[data-look=glass] .ra:not(.on-way) .ra-top::before{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}[data-look=glass] .ra-foot .ra-box{background:none}
   html body:has(.ra) #chatfab#chatfab,html body:has(.ra) #menufab#menufab,body:has(.ra-foot) #lil-global-top{display:none!important}
-  @media(max-width:600px){.ra{gap:18px;padding-bottom:140px}.ra-home{padding-top:20px}.ra-src{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:44%;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.ra-top .ra-ic span{display:none}.ra-pics{columns:2 130px}.ra-tabs{gap:18px}}`;
+  @media(max-width:600px){.ra{gap:18px;padding-bottom:140px}.ra-home{padding-top:20px}.ra-src{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:44%;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.ra-top{gap:4px}.ra-top .ra-ic span{display:none}.ra-mode{height:36px;min-height:36px;padding:0 9px;font-size:13.5px}.ra-pics{columns:2 130px}.ra-tabs{gap:18px}}`;
 
   /* ---------- the page ---------- */
   let root = null, T = null, run = 0, stopper = null, live = null, rec = null, page = 'home', wait = '', FILES = [];
   const fileScope = () => 'ask:' + (T?.id || 'home');
   const filesHTML = () => {
-    const now = !FILES.length && window.reviFiles?.now(fileScope());
-    if (!FILES.length && !now) return '';
-    return `<div class="ra-files">${FILES.length ? FILES.map((f, i) => `<span class="ra-fchip"><span title="${esc(f.name)}">${esc(f.name)}</span><button type="button" data-ra="rm-file" data-i="${i}" aria-label="Remove ${esc(f.name)}">${IC.x}</button></span>`).join('') : `<span class="ra-fchip"><span title="${esc(now.name)}">Working on ${esc(now.name)}</span><button type="button" data-ra="leave-file" aria-label="Stop working on ${esc(now.name)}">${IC.x}</button></span>`}</div>`;
+    const sc = fileScope(), now = !FILES.length && window.reviFiles?.now(sc), folder = window.reviFiles?.getFolder?.(sc);
+    if (!FILES.length && !now && !folder) return '';
+    const parts = [];
+    if (folder) parts.push(`<span class="ra-fchip"><button type="button" class="ra-fdir" data-ra="browse-folder" title="Browse & edit files in ${esc(folder.name)}">${IC.folder}<span>${esc(folder.name)} (${folder.entries.length})</span></button><button type="button" data-ra="unlink-folder" aria-label="Unlink folder ${esc(folder.name)}">${IC.x}</button></span>`);
+    if (FILES.length) parts.push(...FILES.map((f, i) => `<span class="ra-fchip"><span title="${esc(f.name)}">${esc(f.name)}</span><button type="button" data-ra="rm-file" data-i="${i}" aria-label="Remove ${esc(f.name)}">${IC.x}</button></span>`));
+    else if (now) parts.push(`<span class="ra-fchip"><span title="${esc(now.name)}">Working on ${esc(now.name)}</span><button type="button" data-ra="leave-file" aria-label="Stop working on ${esc(now.name)}">${IC.x}</button></span>`);
+    return `<div class="ra-files">${parts.join('')}</div>`;
   };
   const addFiles = list => {
     const incoming = [...(list || [])]; if (!incoming.length) return;
@@ -130,7 +135,7 @@
     if (weak) out.push(`Explain ${weak} in simple words`); if (next) out.push(`How should I prepare for ${short(next, 50)}?`);
     return [...out, 'What is the difference between bagging and boosting?', 'Best ways to remember what I study', 'What is happening in Singapore today?', 'How does a heat pump work?'].slice(0, 4);
   }
-  const attach = () => window.reviFiles ? `<button type="button" class="ra-ic" data-ra="attach" title="Add files" aria-label="Add files">${IC.clip}</button>` : '';
+  const attach = () => window.reviFiles ? `<button type="button" class="ra-ic" data-ra="attach" aria-haspopup="menu" aria-expanded="false" title="Upload file, link folder, or paste" aria-label="Upload file, link folder, or paste">${IC.clip}</button>` : '';
   const box = (id, hint, o) => `<form class="ra-box" data-ra-form="${id}">${filesHTML()}${o ? `<textarea id="ra-${id}" rows="1" maxlength="6000" placeholder="${hint}" aria-label="${hint}" enterkeyhint="send">${esc(wait)}</textarea><div class="ra-row">${attach()}<button type="button" class="ra-deep" data-ra="deep" aria-pressed="${o.deep}" title="Looks in more places and writes a longer answer">Deep</button><span class="ra-gap"></span>${mic()}${send()}</div>` : `${attach()}<textarea id="ra-${id}" rows="1" maxlength="6000" placeholder="${hint}" aria-label="${hint}" enterkeyhint="send">${esc(wait)}</textarea>${mic()}${send()}`}</form>`;
   const canHear = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition), mic = () => canHear() ? `<button type="button" class="ra-ic ra-mic" data-ra="mic" title="Speak" aria-label="Speak" aria-pressed="false">${IC.mic}</button>` : '';
   const send = () => `<button type="submit" class="ra-send" aria-label="${live ? 'Stop' : 'Ask'}" title="${live ? 'Stop' : 'Ask'}">${live ? IC.stop : IC.send}</button>`;
@@ -149,7 +154,7 @@
   const listHTML = l => l.slice(0, many).map(rowOf).join('') + (l.length > many ? `<li><button type="button" class="ra-open" data-ra="many"><b>Show ${Math.min(LIST, l.length - many)} more</b></button></li>` : '');
   function draw(focus) {
     if (!root?.isConnected) return; const o = set(), list = page === 'thread' ? [] : talks();
-    root.innerHTML = `<style>${css}</style><section class="ra"><input type="file" id="ra-upload" hidden multiple accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><header class="ra-top"><button type="button" class="ra-ic" data-ra="back" title="Back" aria-label="Back">${IC.back}</button><h2>${page === 'lib' ? 'Library' : 'Revi'}</h2>${ringBtn()}${page === 'home' ? '' : ic('new', 'plus', 'New question', 'New')}${page === 'lib' ? '' : ic('lib', 'list', 'Library', 'Library')}${ic('voice', 'voice', 'Talk to Revi', 'Voice')}</header>
+    root.innerHTML = `<style>${css}</style><section class="ra"><input type="file" id="ra-upload" hidden multiple accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><header class="ra-top"><button type="button" class="ra-ic" data-ra="back" title="Back" aria-label="Back">${IC.back}</button><h2>${page === 'lib' ? 'Library' : 'Revi'}</h2>${ringBtn()}${page === 'home' ? '' : ic('new', 'plus', 'New question', 'New')}${page === 'lib' ? '' : ic('lib', 'list', 'Library', 'Library')}<button type="button" class="rf-mode-btn ra-mode" data-ra="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Ask</span>${IC.chev}</button></header>
       ${page === 'home' ? `<div class="ra-home"><h1>What do you want to know?</h1>${box('ask', 'Ask anything or drop a file', o)}${needAI()}<ul class="ra-asks">${starters().map(q => `<li><button type="button" data-ra="q" data-q="${esc(q)}">${IC.look}${esc(q)}</button></li>`).join('')}</ul>${list.length ? `<div class="ra-sec"><h3>Asked before</h3><ul class="ra-lib">${list.slice(0, 4).map(rowOf).join('')}</ul></div>` : ''}</div>`
       : page === 'lib' ? list.length ? `${list.length > 6 ? '<input id="ra-find" type="search" placeholder="Search your questions" aria-label="Search your questions">' : ''}<ul class="ra-lib" id="ra-list">${listHTML(list)}</ul>` : '<p class="ra-mut">Nothing yet. Ask a question and it is kept here.</p>'
       : `<div id="ra-turns" style="display:contents">${T.turns.map(t => turnHTML(t) + (T.sum && t.id === T.sumTo ? summed() : '')).join('')}</div>`}
@@ -167,9 +172,21 @@
   }
   const needAI = () => B().ready?.() ? '' : `<div class="ra-note"><p><b>No AI is connected.</b> You still get the best links and what they say. Connect a free AI for a written answer.</p><button type="button" class="btn" data-ra="setup">Connect an AI</button></div>`;
   const ofTurn = id => T?.turns.find(t => t.id === id), elOf = id => root?.querySelector(`[data-turn="${CSS.escape(id)}"]`);
+  const WEB_FOCUS = new Set(['web', 'papers', 'talk', 'news']);
+  const SELF_OR_LOCAL = /^(?:Revi|Revi’s memory|Revi file tools|Worked out by LockInLah)$/;
+  function showMediaTabs(t) {
+    if (!t || t.rf || t.fileUsed || t.folderUsed) return false;
+    if (t.by && SELF_OR_LOCAL.test(t.by)) return false;
+    if (t.k && t.k !== 'know') return false;
+    if (CHAT.test(t.q) || MINE.test(t.q) || NONE.test(t.q) || NOTES.test(t.q) || MAKE.test(t.q)) return false;
+    if ((t.src || []).some(s => s && s.u)) return true;
+    if (t.live) return false;
+    return WEB_FOCUS.has(t.focus);
+  }
   function turnHTML(t) {
-    const tab = S.tab[t.id] || 'a', src = t.src || [], b = (k, n) => `<button type="button" role="tab" aria-selected="${tab === k}" data-ra="tab" data-k="${k}">${n}</button>`;
-    return `<article class="ra-turn" data-turn="${esc(t.id)}"><h2${t.q.length > 140 ? ' class="long"' : ''} tabindex="-1">${esc(t.q)}</h2><div class="ra-tabs" role="tablist">${b('a', 'Answer')}${src.length ? b('l', 'Links ' + src.length) : ''}${b('p', 'Pictures')}${window.mgProxy?.() ? b('v', 'Videos') : ''}</div><div class="ra-panel" style="display:grid;gap:18px">${panel(t, tab)}</div></article>`;
+    const media = showMediaTabs(t), rawTab = S.tab[t.id] || 'a', tab = !media && (rawTab === 'p' || rawTab === 'v') ? 'a' : rawTab;
+    const src = t.src || [], b = (k, n) => `<button type="button" role="tab" aria-selected="${tab === k}" data-ra="tab" data-k="${k}">${n}</button>`;
+    return `<article class="ra-turn" data-turn="${esc(t.id)}"><h2${t.q.length > 140 ? ' class="long"' : ''} tabindex="-1">${esc(t.q)}</h2><div class="ra-tabs" role="tablist">${b('a', 'Answer')}${src.length ? b('l', 'Links ' + src.length) : ''}${media ? b('p', 'Pictures') : ''}${media && window.mgProxy?.() ? b('v', 'Videos') : ''}</div><div class="ra-panel" style="display:grid;gap:18px">${panel(t, tab)}</div></article>`;
   }
   const named = s => s.t === s.s && s.x ? short(s.x, 70) : s.t; // Google gives the site's name only: show what it says instead
   const card = (s, i) => s.u ? `<a href="${esc(web(s.u))}" target="_blank" rel="noopener noreferrer"><b>${esc(named(s))}</b><span class="ra-site">${fav(s.s)}<span>${esc(s.s)}</span><em>${i + 1}</em></span></a>` : `<button type="button" data-ra="cite" data-n="${i + 1}"><b>${esc(s.t)}</b><span class="ra-site">${fav(s.s)}<span>${esc(s.s)}</span><em>${i + 1}</em></span></button>`;
@@ -278,21 +295,29 @@ QUESTION\n${t.q}`;
     q = String(q || '').trim(); const picked = !redo ? FILES.slice() : []; if ((!q && !picked.length) || !F()) return; if (!redo && !picked.length && elsewhere(q)) return; if (live) stop(); hush();
     const o = set(), id = ++run, before = T && page === 'thread' ? T.turns.filter(t => t.a && t !== redo) : [];
     const shownQ = (q || 'Here is a file.') + (picked.length ? ' · 📎 ' + picked.map(f => f.name).join(', ') : '');
+    const prevScope = fileScope();
     if (!T || page !== 'thread') T = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: short(shownQ, 120), at: Date.now(), turns: [] };
-    const scope = fileScope(), wantFile = !redo && window.reviFiles?.wants(scope, q, picked);
-    const told = !picked.length && !wantFile ? M()?.told(q) : null, sum = told || (!picked.length && !wantFile ? window.aiFacts?.sum?.(q) : null); M()?.wait(); void M()?.limit();
-    const t = redo || { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q: shownQ }; Object.assign(t, { a: '', src: [], next: [], chips: '', err: '', off: false, by: '', rf: null, k: kindOf(q, before), focus: placeOf(q, kindOf(q, before)), deep: redo ? !!redo.deep : o.deep, at: Date.now(), steps: {} });
+    const scope = fileScope();
+    if (prevScope !== scope && window.reviFiles?.getFolder?.(prevScope) && !window.reviFiles?.getFolder?.(scope)) {
+      const f0 = window.reviFiles.getFolder(prevScope);
+      window.reviFiles.linkFolder(scope, f0);
+      window.reviFiles.unlinkFolder(prevScope);
+    }
+    const wantFile = !redo && window.reviFiles?.wants(scope, q, picked);
+    const hasFolder = !!window.reviFiles?.getFolder?.(scope);
+    const told = !picked.length && !wantFile && !hasFolder ? M()?.told(q) : null, sum = told || (!picked.length && !wantFile && !hasFolder ? window.aiFacts?.sum?.(q) : null); M()?.wait(); void M()?.limit();
+    const t = redo || { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q: shownQ }; Object.assign(t, { a: '', src: [], next: [], chips: '', err: '', off: false, by: '', rf: null, fileUsed: !!picked.length, folderUsed: false, k: kindOf(q, before), focus: placeOf(q, kindOf(q, before)), deep: redo ? !!redo.deep : o.deep, at: Date.now(), steps: {} });
     if (!redo) { T.turns.push(t); FILES = []; } S.tab[t.id] = 'a'; wait = ''; live = t; page = 'thread'; sessionStorage.setItem(OPEN, T.id); draw(); elOf(t.id)?.scrollIntoView({ block: 'start' });
     const ac = stopper = new AbortController(), signal = ac.signal, here = () => id === run && !signal.aborted, small = !!B().local?.(), show = () => { if (here()) redraw(t); };
     const finish = () => { if (id !== run) return; live = null; stopper = null; T.at = Date.now(); if (t.a || t.rf) { const x = T; saveThread(clean(x)); if (!sum && !t.err && !t.rf) M()?.later(x, compacted); } redraw(t, true); drawFiles(); buttons(); ringNow(); };
     try {
-      let fileAbout = null;
+      let fileAbout = null, folderAbout = null;
       if (window.reviFiles && !redo) {
         if (wantFile) {
           t.steps.note = 'Working on your file…'; show();
           const r = await window.reviFiles.turn(scope, q, { files: picked, signal, say: txt => { if (here()) { t.steps.note = txt; show(); } } });
           if (!here()) return;
-          if (!r?.pass) { t.a = r.show || r.text || ''; t.rf = r.rf || null; t.by = 'Revi file tools'; return finish(); }
+          if (!r?.pass) { t.a = r.show || r.text || ''; t.rf = r.rf || null; t.fileUsed = true; t.by = 'Revi file tools'; return finish(); }
           if (!q && r.pass) q = r.pass;
           fileAbout = await window.reviFiles.about(scope, q, true).catch(() => null);
         } else if (picked.length) {
@@ -302,10 +327,16 @@ QUESTION\n${t.q}`;
           fileAbout = await window.reviFiles.about(scope, q, false).catch(() => null);
         }
         if (!here()) return;
-        if (fileAbout) t.focus = 'none';
+        if (hasFolder) {
+          t.steps.note = 'Reading linked folder…'; show();
+          folderAbout = await window.reviFiles.folderContext(scope, q, small ? 9000 : 28000).catch(() => null);
+          if (!here()) return;
+          t.steps.note = '';
+        }
+        if (fileAbout || folderAbout) { t.focus = 'none'; t.fileUsed = t.fileUsed || !!fileAbout; t.folderUsed = !!folderAbout; }
       }
       if (sum) { t.a = sum; t.by = told ? 'Revi’s memory' : 'Worked out by LockInLah'; return finish(); }
-      if (!fileAbout && (!redo || t.live)) { const hit = await L()?.find(q, before, signal); if (!here()) return; if (hit) { Object.assign(t, { a: hit.a, src: hit.src, next: hit.next, by: hit.src.length ? 'Live from ' + hit.by : hit.by, k: hit.kind, find: hit.q, live: true }); return finish(); } t.live = false; }
+      if (!fileAbout && !folderAbout && (!redo || t.live)) { const hit = await L()?.find(q, before, signal); if (!here()) return; if (hit) { Object.assign(t, { a: hit.a, src: hit.src, next: hit.next, by: hit.src.length ? 'Live from ' + hit.by : hit.by, k: hit.kind, find: hit.q, live: true }); return finish(); } t.live = false; }
       const ready = !!B().ready?.();
       if (ready && !B().backup?.() && window.aiServer?.usable && aiServer.inUse() && !(await aiServer.check())) { if (here()) { t.err = 'The AI on your laptop is off. Start it, then press Try again.'; t.off = true; finish(); } return; }
       if (ready && M()) { // what the AI also reads: facts about you, this chat so far, and an older chat about the same thing
@@ -331,10 +362,10 @@ QUESTION\n${t.q}`;
       t.steps.found = t.steps.write = true;
       if (!ready) { t.a = noAI(t.src); if (!t.a) throw { detail: search ? 'No good page was found for this. Try other words, or connect an AI in Settings.' : 'Connect an AI in Settings to answer this.' }; t.by = 'From the pages themselves'; return finish(); }
       show(); let shown = 0;
-      let words = promptFor(t, before, t.src, small) + (fileAbout?.text || ''); const m = M();
+      let words = promptFor(t, before, t.src, small) + (fileAbout?.text || '') + (folderAbout?.text || ''); const m = M();
       if (m) { // never more than the AI can read: shorten the sources first
         const l = await m.limit(); if (!here()) return; const keepFree = l.local ? Math.min(1400, l.size * .3) : 4000;
-        for (let n = 0; n < 5 && m.tokens(words) > l.size - keepFree && t.src.some(s => s.x.length > 200); n++) { t.src = t.src.map(s => ({ ...s, x: short(s.x, Math.max(200, Math.floor(s.x.length * .6))) })); words = promptFor(t, before, t.src, small) + (fileAbout?.text || ''); }
+        for (let n = 0; n < 5 && m.tokens(words) > l.size - keepFree && t.src.some(s => s.x.length > 200); n++) { t.src = t.src.map(s => ({ ...s, x: short(s.x, Math.max(200, Math.floor(s.x.length * .6))) })); words = promptFor(t, before, t.src, small) + (fileAbout?.text || '') + (folderAbout?.text || ''); }
         const src = m.tokens(t.src.map(s => s.t + s.s + s.x).join('')), old = m.tokens(t.mem?.old); USE = { id: T.id, src, old, rules: Math.max(0, m.tokens(words) - src - old - m.tokens(t.mem?.you) - m.tokens(t.mem?.past)) }; ringNow();
       }
       const r = await B().ask([{ role: 'user', content: words }], { signal, temperature: L()?.heat(t.k) ?? .25, reviSize: window.reviModels?.task(q), ...(fileAbout?.media ? { media: fileAbout.media } : {}), onText: x => { if (!here() || !x?.text) return; t.a = split(x.text).text; if (performance.now() - shown > 70) { shown = performance.now(); live = t; typed(t); } } });
@@ -352,7 +383,7 @@ QUESTION\n${t.q}`;
   function stop() { stopper?.abort(); }
   const buttons = () => { root?.querySelectorAll('.ra-send').forEach(b => { b.outerHTML = send(); }); };
   /* what is kept: no page text beyond a short piece, so the list stays small */
-  const clean = x => ({ id: x.id, t: x.t, at: x.at, ...(x.sum ? { sum: x.sum, sumTo: x.sumTo } : {}), ...(x.voice ? { voice: true } : {}), turns: x.turns.filter(t => t.a || t.rf).map(t => ({ ...(t.from ? { from: t.from } : {}), ...(t.rf ? { rf: t.rf } : {}), id: t.id, q: t.q.slice(0, 2000), a: (t.rf?.q ? 'I need one answer from you first.' : t.a).slice(0, 9000), src: t.src.map(s => ({ t: s.t, u: s.u, s: s.s, k: s.k, ...(s.at ? { at: s.at } : {}), x: short(s.x, 220) })), next: t.next, by: t.by, find: t.find || '', focus: t.focus, deep: !!t.deep, at: t.at, steps: { q: t.steps?.q || [], read: t.steps?.read || [] } })) });
+  const clean = x => ({ id: x.id, t: x.t, at: x.at, ...(x.sum ? { sum: x.sum, sumTo: x.sumTo } : {}), ...(x.voice ? { voice: true } : {}), turns: x.turns.filter(t => t.a || t.rf).map(t => ({ ...(t.from ? { from: t.from } : {}), ...(t.rf ? { rf: t.rf } : {}), ...(t.k && t.k !== 'know' ? { k: t.k } : {}), ...(t.live ? { live: true } : {}), ...(t.fileUsed ? { fileUsed: true } : {}), ...(t.folderUsed ? { folderUsed: true } : {}), id: t.id, q: t.q.slice(0, 2000), a: (t.rf?.q ? 'I need one answer from you first.' : t.a).slice(0, 9000), src: t.src.map(s => ({ t: s.t, u: s.u, s: s.s, k: s.k, ...(s.at ? { at: s.at } : {}), x: short(s.x, 220) })), next: t.next, by: t.by, find: t.find || '', focus: t.focus, deep: !!t.deep, at: t.at, steps: { q: t.steps?.q || [], read: t.steps?.read || [] } })) });
 
   /* ---------- speaking and listening ---------- */
   let reading = '';
@@ -385,17 +416,64 @@ QUESTION\n${t.q}`;
 
   /* ---------- pressing things ---------- */
   function openThread(id) { const t = talks().find(x => x.id === id); if (!t) return false; T = t; page = 'thread'; sessionStorage.setItem(OPEN, id); return true; }
-  function go(p) { many = LIST; if (live) { const t = live; stop(); if (t.a) { run++; live = null; t.by = 'Stopped'; saveThread(clean(T)); } else { run++; live = null; } stopper = null; } hush(); closePop(); page = p; if (p !== 'thread') { T = null; sessionStorage.removeItem(OPEN); } draw(); scrollTo(0, 0); }
+  function go(p) { window.reviFiles?.closeMenu?.(); many = LIST; if (live) { const t = live; stop(); if (t.a) { run++; live = null; t.by = 'Stopped'; saveThread(clean(T)); } else { run++; live = null; } stopper = null; } hush(); closePop(); page = p; if (p !== 'thread') { T = null; sessionStorage.removeItem(OPEN); } draw(); scrollTo(0, 0); }
   const found = v => talks().filter(t => !v || t.turns.some(x => (x.q + ' ' + x.a).toLowerCase().includes(v)));
+  function switchMode(m) {
+    window.reviFiles?.closeMenu?.();
+    if (m === 'ask') return;
+    hush(); if (live) stop();
+    if (m === 'chat') { B().bubble?.(); return; }
+    keep({ view: 'voice' });
+    if (window.reviVoiceMode) window.reviVoiceMode(m);
+    else window.noemaPage();
+    scrollTo(0, 0);
+  }
+  function openFolderView() {
+    window.reviFiles?.openFolderDialog?.(fileScope(), {
+      onCheck: entry => void ask(`Check ${entry.path} from my linked folder and explain any issues or key points.`),
+      onEdit: entry => { drawFiles(); say(`Ready to edit ${entry.name}. Tell Revi what to change.`); root?.querySelector('.ra-box textarea')?.focus(); },
+      onCheckAll: folder => void ask(`Check the linked folder ${folder.name} and summarise its structure and key files.`),
+      onUnlink: () => { drawFiles(); say('Folder unlinked.'); },
+      onStatus: say
+    });
+  }
+  async function pickLinkedFolder() {
+    if (!window.reviFiles?.pickFolder) return;
+    const picked = await window.reviFiles.pickFolder();
+    if (!picked || picked.cancelled) return;
+    const res = window.reviFiles.linkFolder(fileScope(), picked);
+    if (res?.error) { say(res.error); return; }
+    drawFiles();
+    say(`Linked folder “${res.name}” (${res.entries.length} files). Click it to browse or ask Revi to check or edit a file.`);
+    root?.querySelector('.ra-box textarea')?.focus();
+  }
   function click(e) {
     const b = e.target.closest('[data-ra]'); if (!b) { if (pop && !pop.contains(e.target)) closePop(); return; } if (b.dataset.ra !== 'cite') closePop();
     const act = b.dataset.ra, t = ofTurn(b.closest('[data-turn]')?.dataset.turn);
     if (act === 'back') { if (page === 'home') { if (!window.pageTrailBack?.()) window.openNavPage?.('start'); } else go('home'); }
-    else if (act === 'new') { wait = ''; FILES = []; window.reviFiles?.leave(fileScope()); go('home'); } else if (act === 'lib') go('lib');
-    else if (act === 'attach') root?.querySelector('#ra-upload')?.click();
+    else if (act === 'new') { wait = ''; FILES = []; window.reviFiles?.leave(fileScope()); window.reviFiles?.unlinkFolder?.(fileScope()); go('home'); } else if (act === 'lib') go('lib');
+    else if (act === 'attach') {
+      if (window.reviFiles?.openAttachMenu) {
+        const form = b.closest('form'), input = form?.querySelector('textarea') || root?.querySelector('.ra-box textarea');
+        window.reviFiles.openAttachMenu(b, {
+          scope: fileScope(),
+          align: 'left',
+          onUpload: () => root?.querySelector('#ra-upload')?.click(),
+          onFolder: () => void pickLinkedFolder(),
+          onBrowseFolder: () => openFolderView(),
+          onPaste: () => void window.reviFiles.pasteClipboard({ input, onFiles: addFiles, onText: () => { if (!live && input) wait = input.value; }, onStatus: say })
+        });
+      } else root?.querySelector('#ra-upload')?.click();
+    }
+    else if (act === 'browse-folder') openFolderView();
+    else if (act === 'unlink-folder') { window.reviFiles?.unlinkFolder?.(fileScope()); drawFiles(); say('Folder unlinked.'); }
     else if (act === 'rm-file') { FILES.splice(+b.dataset.i, 1); drawFiles(); }
     else if (act === 'leave-file') { window.reviFiles?.leave(fileScope()); drawFiles(); mountFiles(); }
-    else if (act === 'voice') { keep({ view: 'voice' }); hush(); if (live) stop(); window.noemaPage(); scrollTo(0, 0); }
+    else if (act === 'mode') {
+      if (window.reviFiles?.openModeMenu) window.reviFiles.openModeMenu(b, 'ask', { align: 'right', onSelect: switchMode });
+      else switchMode('cinematic');
+    }
+    else if (act === 'voice') switchMode('cinematic');
     else if (act === 'setup') B().setup?.();
     else if (act === 'deep') { const on = !set().deep; keep({ deep: on }); b.setAttribute('aria-pressed', on); say(on ? 'Deep: more places, a longer answer. It takes longer.' : ''); }
     else if (act === 'mic') hear(b);
@@ -404,14 +482,23 @@ QUESTION\n${t.q}`;
     else if (act === 'q') void ask(b.dataset.q);
     else if (act === 'open') { if (openThread(b.dataset.id)) { draw('.ra-turn h2'); scrollTo(0, 0); } }
     else if (act === 'del') window.showModal('Delete this question?', 'The question and its answer will be gone on all your devices.', 'Delete', () => { drop(b.dataset.id); draw(); say('Deleted.'); }, true);
-    else if (act === 'tab') { S.tab[t.id] = b.dataset.k; const e = elOf(t.id); e.outerHTML = turnHTML(t); elOf(t.id).querySelector('[aria-selected=true]')?.focus({ preventScroll: true }); if (e.getBoundingClientRect && b.closest('.ra-src')) elOf(t.id).scrollIntoView({ block: 'start' }); void fillMore(t); }
+    else if (act === 'tab') { S.tab[t.id] = b.dataset.k; const el = elOf(t.id); el.outerHTML = turnHTML(t); const fresh = elOf(t.id); mountFiles(fresh); if (e.detail === 0) fresh.querySelector('[aria-selected=true]')?.focus({ preventScroll: true }); if (el.getBoundingClientRect && b.closest('.ra-src')) fresh.scrollIntoView({ block: 'start' }); void fillMore(t); }
     else if (act === 'cite') openPop(b);
     else if (act === 'again') void ask(t.q, t);
     else if (act === 'read') void read(t, b);
     else if (act === 'play') { const f = document.createElement('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.v) + '?autoplay=1'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = 'Video'; b.replaceWith(f); }
     else if (act === 'copy' || act === 'share') {
       const text = `${t.q}\n\n${t.a}${t.src.some(s => s.u) ? '\n\nSources\n' + t.src.map((s, i) => `[${i + 1}] ${s.t}${s.u ? ' ' + s.u : ''}`).join('\n') : ''}`;
-      if (act === 'share') navigator.share({ title: t.q, text }).catch(() => {}); else navigator.clipboard.writeText(text).then(() => { const n = b.querySelector('span'); if (n) { n.textContent = 'Copied'; setTimeout(() => { if (n.isConnected) n.textContent = 'Copy'; }, 1600); } say('Copied with its sources.'); }, () => say('Copying is blocked here. Select the text instead.'));
+      if (act === 'share') navigator.share({ title: t.q, text }).catch(() => {});
+      else {
+        const doCopy = window.reviFiles?.copyText ? window.reviFiles.copyText(text) : navigator.clipboard.writeText(text).then(() => true, () => false);
+        doCopy.then(ok => {
+          if (!ok) return say('Copying is blocked here. Select the text instead.');
+          const n = b.querySelector('span');
+          if (n) { n.textContent = 'Copied'; setTimeout(() => { if (n.isConnected) n.textContent = 'Copy'; }, 1600); }
+          say(t.src.some(s => s.u) ? 'Copied with its sources.' : 'Copied.');
+        });
+      }
     }
   }
   function submit(e) { const f = e.target.closest('[data-ra-form]'); if (!f) return; e.preventDefault(); if (live) return stop(); const t = f.querySelector('textarea'), q = t.value.trim(); if (!q && !FILES.length) return t.focus(); if (rec) hush(); void ask(q); }
