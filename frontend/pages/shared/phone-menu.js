@@ -113,6 +113,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     return;
   }
   if(NAV_ED.on&&!(NEW_DESIGN&&mobileNav.matches))return;
+  if(button.matches('.nav-brand-id')){goToAppHome();return}
   if(button.dataset.secToggle){
     if(navPartToggle(button.dataset.secToggle)){navRender();return}
     if(button.dataset.secToggle==='sec-area-tools'){ls.set('amlq-nav-tools',!ls.get('amlq-nav-tools',true));navRender();return}

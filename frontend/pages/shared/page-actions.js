@@ -1,7 +1,11 @@
 function openNavPage(page){
   if(!page)return; /* a sidebar button that is not a page, such as Hide sidebar */
   if(NEW_DESIGN&&page!==VIEW&&listLeave(()=>openNavPage(page)))return;
-  if(page===VIEW&&!(page==='entertainment'&&FUN_CUR_FOLDER!=='entertainment')&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
+  if(page===(areasOn()?'start':'overview')){
+    PAGE_TRAIL.length=0;
+    LAST_NAV_VIA_SIDEBAR=page!==VIEW;
+  }
+  if(page===VIEW&&!(page==='entertainment'&&FUN_CUR_FOLDER!=='entertainment')&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview'||page==='start')window.scrollTo(0,0);return}
   if(page!=='files'&&FX?.expanded){FX.expanded=false;document.body.classList.remove('fx-focus')}
   profileDraft=null;closeModal();
   if(page==='home')openScheduledQuiz();
@@ -57,7 +61,9 @@ function openNavPage(page){
 }
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
 document.addEventListener('click',e=>{
-  const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
+  const b=e.target.closest?.('.backbtn');
+  if(b?.dataset.a==='page-home'){e.preventDefault();e.stopImmediatePropagation();goToAppHome();return}
+  if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
   else{
     /* opened from the menu: up to the first page of its part. A page inside a page (a quiz, a profile page) goes to its own parent */

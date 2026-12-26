@@ -974,7 +974,9 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 @media(max-width:700px){.ov-add{grid-template-columns:1fr 1fr!important}.ov-add .ov-t,.ov-fbtn{grid-column:1/-1}.ov-fbtn .btn{flex:1}.ov-date{width:50px}.ov-body .when{font-size:12.5px}}
 @media(max-width:700px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-grid{grid-template-columns:1fr}.ov-add{grid-template-columns:1fr 1fr}.ov-add .ov-t{grid-column:1/-1}}
 .nav-brand{display:none}
-.nav-brand>span{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+.nav-brand-id{background:none;border:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;border-radius:6px}
+.nav-brand-id:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.nav-brand>span,.nav-brand>.nav-brand-id{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
 .nav-brand-acts{display:flex;align-items:center;gap:6px;flex:none}
 .nav-pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--zone)}
 .nav-pill>.inst-btn{border:0!important;background:none;border-radius:999px;box-shadow:none}
@@ -5770,7 +5772,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;color:#dde3ff"><h1>LockInLah</h1><p>Free revision quiz for polytechnic students: practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, keep a timeline of tests and deadlines, and play study games.</p><p>Please turn on JavaScript to use the app.</p></div></noscript>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-resize" title="Drag to resize · double-click to reset" aria-hidden="true"></div><div class="nav-inner">
-  <div class="nav-brand"><span class="nav-brand-id"><img src="./icons/icon-64.png" alt="" width="28" height="28"><span class="nav-brand-name">LockInLah</span></span><span class="nav-brand-acts"><span class="nav-pill"><button type="button" class="inst-btn nav-collapse-btn" id="nav-collapse" data-nav-collapse title="Hide sidebar" aria-label="Hide sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><button type="button" class="inst-btn" id="nav-edit-ico" data-nav-ed="start" title="Edit sidebar" aria-label="Edit sidebar" style="display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></span></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><div class="nav-grp" id="nav-fun-grp"><button type="button" data-page="fun"><span class="nav-ic" aria-hidden="true">🎉</span>Fun</button><button type="button" class="nav-caret" data-funtoggle aria-expanded="true" aria-controls="nav-fun-sub" title="Show or hide Fun pages" aria-label="Show or hide Fun pages"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-fun-sub"><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="manga"><span class="nav-ic" aria-hidden="true">📖</span>Manga</button><button type="button" data-page="watch-folder" hidden><span class="nav-ic" aria-hidden="true">🎬</span>Smart Watch Folder</button></div><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">👤</span>Sign in</button></div>
+  <div class="nav-brand"><button type="button" class="nav-brand-id" aria-label="LockInLah home" title="Go to Home"><img src="./icons/icon-64.png" alt="" width="28" height="28"><span class="nav-brand-name">LockInLah</span></button><span class="nav-brand-acts"><span class="nav-pill"><button type="button" class="inst-btn nav-collapse-btn" id="nav-collapse" data-nav-collapse title="Hide sidebar" aria-label="Hide sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><button type="button" class="inst-btn" id="nav-edit-ico" data-nav-ed="start" title="Edit sidebar" aria-label="Edit sidebar" style="display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></span></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><div class="nav-grp" id="nav-fun-grp"><button type="button" data-page="fun"><span class="nav-ic" aria-hidden="true">🎉</span>Fun</button><button type="button" class="nav-caret" data-funtoggle aria-expanded="true" aria-controls="nav-fun-sub" title="Show or hide Fun pages" aria-label="Show or hide Fun pages"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-fun-sub"><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="manga"><span class="nav-ic" aria-hidden="true">📖</span>Manga</button><button type="button" data-page="watch-folder" hidden><span class="nav-ic" aria-hidden="true">🎬</span>Smart Watch Folder</button></div><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">👤</span>Sign in</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -32748,7 +32750,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=517; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=518; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41623,7 +41625,7 @@ function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSetting
   const tabs=[['look','Look','palette'],['features','Features','zap'],['ai','AI','bot'],['connections','Connections','link'],['account','Account','user']].filter(([k])=>g[k]);
   if(SETTAB==='notifications')SETTAB='features';
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}</div>`+g[SETTAB];
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="page-home" title="Back to Home" aria-label="Back to Home"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}</div>`+g[SETTAB];
   const hosted=app.querySelector('#aw-downloader-settings');
   if(hosted)awBindHostedSettings(hosted);
   const connection=app.querySelector('#ggg-connection-settings');
@@ -44814,17 +44816,19 @@ let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
 /* steps inside a page: Back never stops on them, it goes to the page they were opened from */
 const TRAIL_STEPS=new Set(['quiz','result','review','live','webquiz','tkview','restricted-anime']),TRAIL_PAGE={guess:'anime-play','bonus-quiz':'watch-folder','tracker-locked':'tracker'};
-/* Every page has a Back button, also when it was opened from the menu: page, then its part (Study, Games, Cool stuff), then Home */
+function goToAppHome(){
+  openNavPage(areasOn()?'start':'overview');
+}
+/* Pages without a dedicated parent action return directly to Home. */
 function ensureContextualBackBtn(){
   if(VIEW==='start'||VIEW==='boot'||VIEW==='gate'||VIEW==='signin'||areaBack()||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
   const hd=app.querySelector('.dashboard-head,.top');
   if(!hd)return;
   const btn=document.createElement('button');
-  btn.type='button';btn.className='backbtn';btn.dataset.a='trail-back';
-  btn.title='Back';btn.setAttribute('aria-label','Back');
+  btn.type='button';btn.className='backbtn';btn.dataset.a='page-home';
+  btn.title='Back to Home';btn.setAttribute('aria-label','Back to Home');
   btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  btn.onclick=()=>{if(!pageTrailBack())openNavPage(areasOn()?'start':'overview')};
   const first=hd.firstElementChild;
   if(first&&first.tagName==='DIV'&&!first.classList.contains('row')){
     const wrap=document.createElement('div');
@@ -46020,6 +46024,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     return;
   }
   if(NAV_ED.on&&!(NEW_DESIGN&&mobileNav.matches))return;
+  if(button.matches('.nav-brand-id')){goToAppHome();return}
   if(button.dataset.secToggle){
     if(navPartToggle(button.dataset.secToggle)){navRender();return}
     if(button.dataset.secToggle==='sec-area-tools'){ls.set('amlq-nav-tools',!ls.get('amlq-nav-tools',true));navRender();return}
@@ -46064,7 +46069,11 @@ document.getElementById('app-nav').addEventListener('click',e=>{
 function openNavPage(page){
   if(!page)return; /* a sidebar button that is not a page, such as Hide sidebar */
   if(NEW_DESIGN&&page!==VIEW&&listLeave(()=>openNavPage(page)))return;
-  if(page===VIEW&&!(page==='entertainment'&&FUN_CUR_FOLDER!=='entertainment')&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
+  if(page===(areasOn()?'start':'overview')){
+    PAGE_TRAIL.length=0;
+    LAST_NAV_VIA_SIDEBAR=page!==VIEW;
+  }
+  if(page===VIEW&&!(page==='entertainment'&&FUN_CUR_FOLDER!=='entertainment')&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview'||page==='start')window.scrollTo(0,0);return}
   if(page!=='files'&&FX?.expanded){FX.expanded=false;document.body.classList.remove('fx-focus')}
   profileDraft=null;closeModal();
   if(page==='home')openScheduledQuiz();
@@ -46120,7 +46129,9 @@ function openNavPage(page){
 }
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
 document.addEventListener('click',e=>{
-  const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
+  const b=e.target.closest?.('.backbtn');
+  if(b?.dataset.a==='page-home'){e.preventDefault();e.stopImmediatePropagation();goToAppHome();return}
+  if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
   else{
     /* opened from the menu: up to the first page of its part. A page inside a page (a quiz, a profile page) goes to its own parent */

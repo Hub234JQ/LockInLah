@@ -5,17 +5,19 @@ let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
 /* steps inside a page: Back never stops on them, it goes to the page they were opened from */
 const TRAIL_STEPS=new Set(['quiz','result','review','live','webquiz','tkview','restricted-anime']),TRAIL_PAGE={guess:'anime-play','bonus-quiz':'watch-folder','tracker-locked':'tracker'};
-/* Every page has a Back button, also when it was opened from the menu: page, then its part (Study, Games, Cool stuff), then Home */
+function goToAppHome(){
+  openNavPage(areasOn()?'start':'overview');
+}
+/* Pages without a dedicated parent action return directly to Home. */
 function ensureContextualBackBtn(){
   if(VIEW==='start'||VIEW==='boot'||VIEW==='gate'||VIEW==='signin'||areaBack()||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
   const hd=app.querySelector('.dashboard-head,.top');
   if(!hd)return;
   const btn=document.createElement('button');
-  btn.type='button';btn.className='backbtn';btn.dataset.a='trail-back';
-  btn.title='Back';btn.setAttribute('aria-label','Back');
+  btn.type='button';btn.className='backbtn';btn.dataset.a='page-home';
+  btn.title='Back to Home';btn.setAttribute('aria-label','Back to Home');
   btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  btn.onclick=()=>{if(!pageTrailBack())openNavPage(areasOn()?'start':'overview')};
   const first=hd.firstElementChild;
   if(first&&first.tagName==='DIV'&&!first.classList.contains('row')){
     const wrap=document.createElement('div');
