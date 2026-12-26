@@ -190,7 +190,7 @@
   function playPhrase(part, voice, ja, neutral) {
     return new Promise(resolve => {
       const u = new SpeechSynthesisUtterance(part);
-      const preset = ja && S.session?.catalogue ? style() : null;
+      const preset = ja ? style() : null;
       const rate = neutral ? 1 : CFG.rate * (preset?.rate || 1);
       let settled = false;
       const finish = error => {
@@ -850,7 +850,19 @@ body.noe-on #lil-global-top{display:none!important}
   .cinematic .noe-voice-note{font-size:12px}
   .cinematic .noe-voice-note button{min-height:40px}
 }
-#noe-voices{display:contents}
+#noe .noe-draw{container-type:inline-size}
+#noe .noe-draw .noe-opt>select{padding-right:34px;text-overflow:ellipsis}
+#noe-voices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 18px;border-bottom:1px solid #ffffff1a}
+#noe #noe-voices .noe-opt{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:6px;min-width:0;padding:0;border:0;min-height:0}
+#noe #noe-voices label{color:#cbcce4;font-size:13px;font-weight:500}
+#noe #noe-voices .noe-wide,#noe-voices .noe-note,#noe-test-status{grid-column:1/-1}
+#noe #noe-voices .noe-note,#noe-test-status{margin:0;font-size:13px;line-height:1.4;color:#cbcce4}
+#noe #noe-voices .noe-chip{background:#a99cff22;border-color:#b7aaff66}
+#noe .noe-mic .noe-opt{grid-template-columns:minmax(0,1fr) minmax(0,58%)}
+@container (max-width:305px){
+  #noe-voices,#noe .noe-mic .noe-opt{grid-template-columns:minmax(0,1fr)}
+  #noe .noe-mic .noe-opt{gap:6px}
+}
 .noe-voice-note{text-align:center;color:#ffe1ad;max-width:560px;font-size:13px}
 .cinematic .noe-top{border-bottom:1px solid #67daff33;background:#03101dcc}
 .cinematic .noe-name b{letter-spacing:.15em;text-transform:uppercase}
@@ -1858,11 +1870,12 @@ body.noe-on #lil-global-top{display:none!important}
     const box = $('#noe-voices');
     if (!box) return;
     const vs = voices().filter(v => !S.session || v.localService), mine = pickVoice()?.name;
-    box.innerHTML = `<div class="noe-opt"><label for="noe-language">${S.session?.catalogue ? 'Language for these replies' : 'Spoken language'}</label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
-      + (S.session?.catalogue && japanese() ? `<div class="noe-opt"><label for="noe-style">Voice style</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${v.label}</option>`).join('')}</select></div>` : '')
-      + (vs.length ? `<div class="noe-opt"><label for="noe-voice">Which voice</label><select id="noe-voice">${!mine?'<option disabled selected>Choose a local voice</option>':''}${vs.map(v => `<option${v.name === mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
-      + (vs.length ? `<div class="noe-opt"><span>Hear it<small role="status" id="noe-test-status"></small></span><button type="button" class="noe-chip" data-noe="preview">Test voice</button></div>` : '')
-      + (japanese() ? `<p class="noe-note">${vs.length ? 'Revi speaks Japanese. The answer on screen stays English.' : missingVoice}</p>` : '');
+    box.innerHTML = `<div class="noe-opt"><label for="noe-language">Language</label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
+      + `<div class="noe-opt"><label for="noe-style">Voice style</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${v.label}</option>`).join('')}</select></div>`
+      + (vs.length ? `<div class="noe-opt noe-wide"><label for="noe-voice">Voice</label><select id="noe-voice">${!mine?'<option disabled selected>Choose a local voice</option>':''}${vs.map(v => `<option${v.name === mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
+        + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
+      + (vs.length ? '<div class="noe-opt"><button type="button" class="noe-chip" data-noe="preview">Test voice</button></div><small role="status" id="noe-test-status"></small>' : '')
+      + (japanese() ? (vs.length ? '' : `<p class="noe-note">${missingVoice}</p>`) : '<p class="noe-note">Voice style applies to Japanese speech.</p>');
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
@@ -1872,12 +1885,13 @@ body.noe-on #lil-global-top{display:none!important}
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.session ? '<button type="button" class="noe-chip" data-noe="temporary">End private chat</button>' : S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
-      : '<h4>Voice</h4>' + sw('voice', 'Read replies aloud', canTalk ? 'Revi speaks its answers' : 'Not available in this browser')
-        + `<div class="noe-opt"><label for="noe-when">Listen<small>Chrome may send your voice to Google</small></label><select id="noe-when">${[['tap', 'When I tap'], ['reply', 'After each reply'], ...(SR() ? [['name', 'When I say its name']] : [])].map(([v, t]) => `<option value="${v}"${listenWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
-        + `<div class="noe-opt" id="noe-name"${CFG.ear && SR() ? '' : ' hidden'}><label for="noe-ear">Name to say<small>Say “Hi ${esc(CFG.earName)}”</small></label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>`
-        + `<div class="noe-opt"><label for="noe-sound">Sounds</label><select id="noe-sound">${[['off', 'Off'], ['soft', 'Soft'], ['full', 'Normal']].map(([v, t]) => `<option value="${v}"${soundWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
-        + '<details class="noe-more"><summary>Voice and speed</summary><div id="noe-voices"></div>'
-        + `<div class="noe-opt"><label for="noe-rate">Speaking speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div></details>`
+      : sw('voice', 'Read replies aloud', canTalk ? '' : 'Not available in this browser')
+        + '<div id="noe-voices"></div>'
+        + '<details class="noe-more noe-mic"><summary>Microphone and sounds</summary>'
+        + `<div class="noe-opt"><label for="noe-when">Listen</label><select id="noe-when">${[['tap', 'On tap'], ['reply', 'After each reply'], ...(SR() ? [['name', 'Wake word']] : [])].map(([v, t]) => `<option value="${v}"${listenWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
+        + `<div class="noe-opt" id="noe-name"${CFG.ear && SR() ? '' : ' hidden'}><label for="noe-ear">Wake word<small>Say “Hi ${esc(CFG.earName)}”</small></label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>`
+        + '<p class="noe-note">Chrome may send your voice to Google.</p>'
+        + `<div class="noe-opt"><label for="noe-sound">Sound effects</label><select id="noe-sound">${[['off', 'Off'], ['soft', 'Soft'], ['full', 'Normal']].map(([v, t]) => `<option value="${v}"${soundWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div></details>`
         + '<h4>AI</h4>'
         + `<div class="noe-opt"><span>${esc(B().ready?.() ? B().name() : 'None connected')}<small>The AI that answers</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`
         + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia')
@@ -1900,7 +1914,7 @@ body.noe-on #lil-global-top{display:none!important}
     const turn = ++S.turn;
     if (S.utter) { S.release?.('canceled'); synth.cancel(); }
     report('Testing voice…');
-    await speak('Voice confirmed. Ready for your question.', turn, S.session?.catalogue ? style().sample : '確認しました。レヴィです。解析を開始します。');
+    await speak('Voice confirmed. Ready for your question.', turn, style().sample);
     if (turn === S.turn) report(S.retry ? 'Playback failed. Try an on-device voice.' : 'Test complete.');
   }
   function act(b) {
@@ -1999,7 +2013,7 @@ body.noe-on #lil-global-top{display:none!important}
         else if (id === 'noe-style') CFG.sessionStyle = value;
         else CFG[voiceKey()] = value;
         saveCfg(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
-        if (pickVoice()) previewVoice();
+        if (pickVoice() && (id !== 'noe-style' || japanese())) previewVoice();
       }
       if (id === 'noe-sound') { CFG.sfx = value !== 'off'; CFG.hum = value === 'full'; CFG.effectsLevel = value === 'soft' ? .25 : .5; saveCfg(); mixEffects(); CFG.hum ? humOn() : humOff(); SFX.listen(); muteIcon(); }
       if (id === 'noe-when') { CFG.talk = value === 'reply'; CFG.ear = value === 'name'; saveCfg(); $('#noe-name').hidden = !CFG.ear; E.tries = E.quiet = 0; E.stop = E.checked = false; E.asked = true; if (CFG.ear) earOn(); else { earOff(); voiceNotice(''); setState(); } }
