@@ -210,7 +210,7 @@
   function playPhrase(part, voice, ja, neutral) {
     return new Promise(resolve => {
       const u = new SpeechSynthesisUtterance(part);
-      const preset = ja ? (CFG.sessionStyle==='warm' && CFG.warmReference || style()) : null;
+      const preset = ja ? (style()) : null;
       const rate = neutral ? 1 : CFG.rate * (preset?.rate || 1);
       let settled = false;
       const finish = error => {
@@ -271,7 +271,7 @@
       const part = parts[i];
       if (startedWithVox) {
         const controller = new AbortController();
-        const preset = CFG.sessionStyle==='warm' && CFG.warmReference || style();
+        const preset = style();
         S.utter = controller;
         S.release = () => controller.abort();
         try {
@@ -929,7 +929,12 @@ body.noe-on #lil-global-top{display:none!important}
 }
 #noe .noe-draw{container-type:inline-size}
 #noe .noe-draw .noe-opt>select{padding-right:34px;text-overflow:ellipsis}
-#noe .noe-reference{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#noe .noe-reference small{width:100%}
+#noe .noe-connection{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#noe .noe-connection small{flex:1 1 140px}
+#noe .noe-connection button{font-size:13px;padding:6px 12px}
+#noe #noe-test-status:empty{display:none}
+#noe .noe-note summary{cursor:pointer}
+#noe #noe-voices select{width:100%;min-width:0;max-width:100%}
 #noe-voices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 18px;border-bottom:1px solid #ffffff1a}
 #noe #noe-voices .noe-opt{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:6px;min-width:0;padding:0;border:0;min-height:0}
 #noe #noe-voices label{color:#cbcce4;font-size:13px;font-weight:500}
@@ -2001,32 +2006,6 @@ body.noe-on #lil-global-top{display:none!important}
   const panelsOn = () => PANELS.some(p => CFG['panel_' + p[0]]);
   const listenWay = () => CFG.ear && SR() ? 'name' : CFG.talk ? 'reply' : 'tap', soundWay = () => CFG.hum ? 'full' : CFG.sfx ? 'soft' : 'off';
   const sw = (k, name, sub) => `<div class="noe-opt"><span>${name}<small>${sub}</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${k === 'panels' ? panelsOn() : !!CFG[k]}" aria-label="${name}" data-noe="sw" data-k="${k}"><i></i></button></div>`;
-  let referenceJob, clipURL;
-  function closeReference() {
-    referenceJob?.abort();
-    referenceJob = null;
-    if (clipURL) URL.revokeObjectURL(clipURL);
-    clipURL = null;
-  }
-  async function importReference(file) {
-    if (!file) return;
-    closeReference();
-    const job = referenceJob = new AbortController();
-    const status = $('#noe-ref-status');
-    const update = text => { if (status?.isConnected) status.textContent = text; };
-    update('Reading audio…');
-    try {
-      const {pitch,rate,clip} = await window.reviReference.extract(file,job.signal,seconds=>update('Scanning audio · '+seconds+'s of up to 25s'));
-      if (job.signal.aborted || !status?.isConnected) return;
-      CFG.warmReference = {pitch,rate};
-      saveCfg();
-      clipURL = URL.createObjectURL(clip);
-      refreshVoices();
-      $('#noe-ref-status').textContent = 'Applied to Warm. Select Test voice to listen.';
-    } catch (e) {
-      if (!job.signal.aborted) update(e.message || 'Could not read this recording.');
-    } finally { if (job===referenceJob) referenceJob=null; }
-  }
   async function connectVox() {
     voxRequest?.abort();
     const job = voxRequest = new AbortController();
@@ -2036,7 +2015,7 @@ body.noe-on #lil-global-top{display:none!important}
       const list=await window.reviVox.speakers(AbortSignal.any([job.signal,AbortSignal.timeout(7000)]));
       if (job.signal.aborted) return;
       voxList=list;
-      voxStatus=pickVoice()?'Connected to VOICEVOX.':'Connected. Choose a speaker below.';
+      voxStatus='Connected · '+new Set(list.map(v=>v.credit)).size+' speakers';
     } catch {
       if (job.signal.aborted) return;
       voxList=[];
@@ -2049,31 +2028,37 @@ body.noe-on #lil-global-top{display:none!important}
     if (!box) return;
     const vs = voices().filter(v => !S.session || v.localService), mine = pickVoice()?.name;
     const vox=usingVox(), selected=vox && pickVoice();
+    const current=selected && window.reviVox.describe(selected);
+    const speakers=vox ? [...new Map(vs.map(v=>[v.credit,v.speaker]))] : [];
+    const options=vox && current ? vs.filter(v=>v.credit===current.credit) : [];
     const speakerReady=vox ? !!selected : !!mine;
     box.innerHTML = `<div class="noe-opt"><label for="noe-language">Language</label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
-      + `<div class="noe-opt"><label for="noe-style">Voice style</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${v.label}</option>`).join('')}</select></div>`
-      + (japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser</option><option value="vox"${vox?' selected':''}>VOICEVOX · Local</option></select></div>` : '')
-      + (vox ? `<div class="noe-reference noe-wide"><button type="button" class="noe-chip" data-noe="connect-vox">Connect VOICEVOX</button>
-        <small class="noe-note" role="status">${esc(voxStatus || (selected?'Saved speaker · '+selected.name:'Start VOICEVOX, then connect.'))}</small>
-        <details class="noe-note"><summary>Setup and site access</summary>
-        <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">Install VOICEVOX</a> on this device and keep it open. In <a href="http://127.0.0.1:50021/setting" target="_blank" rel="noopener noreferrer">engine settings</a>, add <code>${esc(location.origin)}</code> to allowed origins, save and restart VOICEVOX. Allow local network access if prompted. Japanese speech goes to port 50021 on this device. Check the selected speaker’s terms before sharing audio.</details></div>` : '')
-      + (vs.length ? `<div class="noe-opt noe-wide"><label for="noe-voice">${japanese()?'Speaker for '+style().label:'Voice'}</label><select id="noe-voice">${!mine?'<option disabled selected>Choose a local voice</option>':''}${vs.map(v => `<option${(vox ? v.id===selected?.id : v.name===mine) ? ' selected' : ''} value="${vox?v.id:esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
+      + `<div class="noe-opt"><label for="noe-style">Voice preset</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${key==='warm'?'Warm':key==='bright'?'Bright':v.label}</option>`).join('')}</select></div>`
+      + (japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="vox"${vox?' selected':''}>VOICEVOX (local)</option></select></div>` : '')
+      + (vox ? `<div class="noe-connection noe-wide">
+          <small role="status" class="noe-note">${esc(voxStatus || 'Start the engine to load speakers.')}</small>
+          <button type="button" class="noe-chip" data-noe="connect-vox">${vs.length?'Refresh':'Connect'}</button>
+        </div>
+        ${vs.length ? `<div class="noe-opt noe-wide"><label for="noe-speaker">Speaker</label><select id="noe-speaker">
+          ${!selected?'<option disabled selected>Choose a speaker</option>':''}
+          ${speakers.map(([key,name])=>`<option value="${esc(key)}"${key===current?.credit?' selected':''}>${esc(name)}</option>`).join('')}
+        </select></div>
+        ${selected ? `<div class="noe-opt"><label for="noe-voice">Expression</label><select id="noe-voice">
+          ${options.map(v=>`<option value="${v.id}"${v.id===current.id?' selected':''}>${esc(v.expression)}</option>`).join('')}
+        </select></div>` : ''}` : current ? `<small class="noe-note">Saved voice · ${esc(current.speaker)} · ${esc(current.expression)}</small>` : ''}` : '')
+      + (!vox && vs.length ? `<div class="noe-opt noe-wide"><label for="noe-voice">Speaker</label><select id="noe-voice">${!mine?'<option disabled selected>Choose a local voice</option>':''}${vs.map(v => `<option${v.name===mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
         + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
-      + (speakerReady ? '<div class="noe-opt"><button type="button" class="noe-chip" data-noe="preview">Test voice</button></div><small role="status" id="noe-test-status"></small>' : '')
-      + (japanese() && CFG.sessionStyle==='warm' && window.reviReference ? `<div class="noe-wide noe-reference">
-          <input type="file" id="noe-ref" accept="audio/*,video/*" hidden>
-          <button type="button" class="noe-chip" data-noe="reference">${CFG.warmReference?'Replace reference':'Use voice reference'}</button>
-          ${CFG.warmReference?'<button type="button" class="noe-chip" data-noe="reset-ref">Reset</button>':''}
-          ${clipURL?`<a class="noe-chip" href="${clipURL}" download="voice-sample.wav">Save sample</a>`:''}
-          <small class="noe-note" id="noe-ref-status" role="status">Choose audio or video. Revi estimates pitch and pace locally from the first 25 seconds. Only those settings are saved.</small>
-        </div>` : '')
-      + (vox ? (selected ? `<small class="noe-note">VOICEVOX:${esc(selected.credit || selected.name)}</small>` : '') : japanese() ? (vs.length ? (vs.length===1?'<p class="noe-note">One Japanese speaker available. Install another Japanese voice on your device to change speakers.</p>':'') : `<p class="noe-note">${missingVoice}</p>`) : '<p class="noe-note">Voice style applies to Japanese speech.</p>');
+      + (speakerReady ? `<div class="noe-opt${vox?' noe-wide':''}"><button type="button" class="noe-chip" data-noe="preview">Test voice</button></div><small role="status" id="noe-test-status"></small>` : '')
+      + (vox ? `<details class="noe-note"><summary>Setup, background use and credits</summary>
+        <p>Run <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">VOICEVOX</a> or the <a href="https://github.com/VOICEVOX/voicevox_engine/releases" target="_blank" rel="noopener noreferrer">standalone engine</a> on this device. On Windows, run the engine’s run.exe to use voices without opening the editor. Keep the engine running.</p>
+        <p>In <a href="http://127.0.0.1:50021/setting" target="_blank" rel="noopener noreferrer">engine settings</a>, add <code>${esc(location.origin)}</code> to Allow Origin, save and restart the engine. Allow local network access when prompted.</p>
+        ${current ? `<p>${esc(current.speaker)} · VOICEVOX:${esc(current.credit)}. Check the speaker’s terms before sharing audio.</p>` : ''}
+        </details>` : japanese() ? (vs.length ? (vs.length===1?'<p class="noe-note">One Japanese speaker available. Install another Japanese voice on your device to change speakers.</p>':'') : `<p class="noe-note">${missingVoice}</p>`) : '<p class="noe-note">Voice style applies to Japanese speech.</p>');
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
   const girlBy = () => `Art by ${reviAnime.cast.find(c => c[0] === reviAnime.pick(CFG.animeGirl))[2]}. <a href="https://github.com/Hub234JQ/LockInLah/blob/main/frontend/companion/README.md" target="_blank" rel="noopener noreferrer">Credits and licence</a>`;
   function openDrawer(which) {
-    closeReference();
     const d = $('.noe-draw'); S.drawer = S.drawer === which ? '' : which; d.hidden = !S.drawer; if (d.hidden) { d.replaceChildren(); return; }
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
@@ -2094,7 +2079,7 @@ body.noe-on #lil-global-top{display:none!important}
         + '<h4>On the page</h4>'
         + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
         + sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it'));
-    if (which === 'set') {refreshVoices(); window.reviArt?.bind(d,B());}
+    if (which === 'set') {if (usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
   }
@@ -2194,8 +2179,6 @@ body.noe-on #lil-global-top{display:none!important}
       else if (window.reviFiles?.getFolder?.(S.key)) { window.reviFiles.unlinkFolder(S.key); showFile(); }
     }
     else if (a === 'close-picture') { closePicture(); $('textarea').focus(); }
-    else if (a === 'reference') $('#noe-ref')?.click();
-    else if (a === 'reset-ref') { closeReference(); delete CFG.warmReference; saveCfg(); refreshVoices(); }
     else if (a === 'connect-vox') void connectVox();
     else if (a === 'preview') previewVoice();
     else if (a === 'retry-ja' && S.retry && japanese() && CFG.voice) {
@@ -2234,7 +2217,6 @@ body.noe-on #lil-global-top{display:none!important}
     S.drawer = ''; $('.noe-draw').hidden = true; hello(); setMode('idle');
   });
   function leave() {
-    closeReference();
     window.reviFiles?.closeMenu?.(); clearImage(); S.session = null; try { sessionStorage.removeItem(OPEN); sessionStorage.removeItem(TALK); } catch {} cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on'); window.reviAnime?.off();
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
@@ -2283,25 +2265,23 @@ body.noe-on #lil-global-top{display:none!important}
     root.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length && !e.clipboardData.types.includes('text/plain')) { e.preventDefault(); selectImage(f); } });
     root.addEventListener('change', e => {
       const { id, value } = e.target;
-      if (id === 'noe-ref') { void importReference(e.target.files?.[0]); e.target.value=''; return; }
       if (id === 'noe-upload') { selectImage(e.target.files); e.target.value = ''; }
       if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); } }
       if (id === 'noe-girl') { CFG.animeGirl = value; saveCfg(); displayMode(); $('#noe-girl-by').innerHTML = girlBy(); }
-      if (id === 'noe-language' || id === 'noe-voice' || id === 'noe-style' || id === 'noe-engine') {
+      if (id === 'noe-speaker' || id === 'noe-language' || id === 'noe-voice' || id === 'noe-style' || id === 'noe-engine') {
         if (S.utter) { S.release?.('canceled'); synth?.cancel(); }
-        if (id==='noe-language' || id==='noe-style') closeReference();
         if (id === 'noe-language') CFG[S.session?.catalogue ? 'sessionLanguage' : 'narration'] = value;
         else if (id === 'noe-style') CFG.sessionStyle = value;
         else if (id==='noe-engine') { voxRequest?.abort(); CFG.jaEngine=value; voxStatus=''; }
         else if (usingVox()) {
-          const v=voxList.find(v=>v.id===Number(value));
+          const v=id==='noe-speaker' ? voxList.find(v=>v.credit===value) : voxList.find(v=>v.id===Number(value));
           if (!v) return;
           CFG[voxKey()] = v;
           CFG.voxDefault ??= v;
-          voxStatus='Connected to VOICEVOX.';
+          voxStatus='Connected · '+new Set(voxList.map(v=>v.credit)).size+' speakers';
         } else CFG[voiceKey()] = value;
         saveCfg(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
-        if (id==='noe-engine' && usingVox()) return connectVox();
+        if (usingVox() && !voxList.length && (id==='noe-engine' || id==='noe-language')) return connectVox();
         if (pickVoice() && (id !== 'noe-style' || japanese())) previewVoice();
       }
       if (id === 'noe-sound') { CFG.sfx = value !== 'off'; CFG.hum = value === 'full'; CFG.effectsLevel = value === 'soft' ? .25 : .5; saveCfg(); mixEffects(); CFG.hum ? humOn() : humOff(); SFX.listen(); muteIcon(); }

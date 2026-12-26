@@ -386,15 +386,3 @@ test('the spoken introduction names Revi without needing a network request',asyn
     assert.match(answer.a,/Revi/);
   }
 });
-
-test('voice reference skips silence and caps the extracted sample at ten seconds',()=>{
-  const window={};
-  runInNewContext(read('frontend/js/revi-reference.js'),{window});
-  const frames=new Float32Array(16000*13);
-  assert.throws(()=>window.reviReference.analyse(frames),/No clear voice/);
-  for(let i=32000;i<frames.length;i++) frames[i]=.3*Math.sin(i*2*Math.PI*185/16000);
-  const result=window.reviReference.analyse(frames);
-  assert.equal(result.start,32000);
-  assert.equal(result.length,160000);
-  assert.ok(result.pitch>.90&&result.pitch<1);
-});

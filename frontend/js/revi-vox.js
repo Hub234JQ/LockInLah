@@ -8,13 +8,132 @@ window.reviVox = (() => {
     if (!response.ok) throw Error('VOICEVOX returned HTTP ' + response.status);
     return response;
   }
+  // Keep original credits for attribution. Unknown voice packs retain their own labels.
+  const names = {
+    "四国めたん": "Shikoku Metan",
+    "ずんだもん": "Zundamon",
+    "春日部つむぎ": "Kasukabe Tsumugi",
+    "雨晴はう": "Amehare Hau",
+    "波音リツ": "Namine Ritsu",
+    "玄野武宏": "Kurono Takehiro",
+    "白上虎太郎": "Shirakami Kotaro",
+    "青山龍星": "Aoyama Ryusei",
+    "冥鳴ひまり": "Meimei Himari",
+    "九州そら": "Kyushu Sora",
+    "もち子さん": "Mochiko-san",
+    "剣崎雌雄": "Kenzaki Mesuo",
+    "WhiteCUL": "WhiteCUL",
+    "後鬼": "Goki",
+    "No.7": "No.7",
+    "ちび式じい": "Chibishiki Jii",
+    "櫻歌ミコ": "Ouka Miko",
+    "小夜/SAYO": "Sayo",
+    "ナースロボ＿タイプＴ": "Nurse Robot Type T",
+    "†聖騎士 紅桜†": "Holy Knight Benizakura",
+    "雀松朱司": "Wakamatsu Akashi",
+    "麒ヶ島宗麟": "Kigashima Sorin",
+    "春歌ナナ": "Haruka Nana",
+    "猫使アル": "Nekotsuka Al",
+    "猫使ビィ": "Nekotsuka Bee",
+    "中国うさぎ": "Chugoku Usagi",
+    "栗田まろん": "Kurita Maron",
+    "あいえるたん": "Ieltan",
+    "満別花丸": "Memanbetsu Hanamaru",
+    "琴詠ニア": "Kotoyomi Nia",
+    "Voidoll": "Voidoll",
+    "ぞん子": "Zonko",
+    "中部つるぎ": "Chubu Tsurugi",
+    "離途": "Rito",
+    "黒沢冴白": "Kurosawa Saehaku",
+    "ユーレイちゃん": "Yurei-chan",
+    "東北ずん子": "Tohoku Zunko",
+    "東北きりたん": "Tohoku Kiritan",
+    "東北イタコ": "Tohoku Itako",
+    "あんこもん": "Ankomon",
+    "夜語トバリ": "Yogatari Tobari",
+    "暁記ミタマ": "Akatsuki Mitama",
+    "里石ユカ": "Satoishi Yuka",
+    "ブイブイ・コバコ": "VV Kobako"
+  };
+  const expressions = {
+    "あまあま": "Sweet",
+    "うきうき": "Excited",
+    "おこ": "Annoyed",
+    "おちつき": "Calm",
+    "おどおど": "Timid",
+    "おどろき": "Surprised",
+    "かなしい": "Sad",
+    "かなしみ": "Sorrowful",
+    "けだるげ": "Weary",
+    "こわがり": "Scared",
+    "ささやき": "Whisper",
+    "しっとり": "Gentle",
+    "たのしい": "Happy",
+    "つぼみ": "Budding",
+    "つよつよ": "Strong",
+    "なみだめ": "Teary",
+    "ぬいぐるみver.": "Plush toy",
+    "のんびり": "Relaxed",
+    "びえーん": "Sobbing",
+    "びくびく": "Nervous",
+    "ふつう": "Natural",
+    "ぶりっ子": "Cutesy",
+    "へろへろ": "Exhausted",
+    "よわよわ": "Weak",
+    "わーい": "Cheering",
+    "アナウンス": "Announcer",
+    "クイーン": "Queen",
+    "シリアス": "Serious",
+    "セクシー": "Sultry",
+    "セクシー／あん子": "Sultry (Anko)",
+    "ツクモちゃん": "Tsukumo",
+    "ツンギレ": "Snappy",
+    "ツンツン": "Aloof",
+    "ノーマル": "Normal",
+    "ヒソヒソ": "Hushed",
+    "ヘロヘロ": "Exhausted",
+    "ボーイ": "Boyish",
+    "ロリ": "Childlike",
+    "不機嫌": "Grumpy",
+    "人見知り": "Shy",
+    "人間ver.": "Human",
+    "人間（怒り）ver.": "Angry human",
+    "低血圧": "Sleepy",
+    "元気": "Energetic",
+    "内緒話": "Confiding",
+    "呆れ": "Exasperated",
+    "哀しみ": "Sorrowful",
+    "喜び": "Joyful",
+    "囁き": "Whisper",
+    "実況風": "Commentary",
+    "怒り": "Angry",
+    "恐怖": "Fearful",
+    "悲しみ": "Sad",
+    "明るい": "Bright",
+    "楽々": "Easygoing",
+    "泣き": "Crying",
+    "熱血": "Passionate",
+    "甘々": "Sweet",
+    "第二形態": "Second form",
+    "絶望と敗北": "Defeated",
+    "覚醒": "Awakened",
+    "読み聞かせ": "Storytelling",
+    "鬼ver.": "Ogre"
+  };
+  function describe(voice) {
+    const [credit, tone] = voice.name.split(' · ');
+    return {...voice, speaker:names[credit] || credit, expression:expressions[tone] || tone || 'Default'};
+  }
   async function speakers(signal) {
     const list = await (await request('/speakers', {}, signal)).json();
     const voices = list.flatMap(person => person.styles.filter(s =>
       (!s.type || s.type === 'talk' || s.type === 'streaming_talk') && Number.isSafeInteger(s.id) && s.id >= 0
     ).map(s => ({id:s.id, credit:person.name, name:person.name + ' · ' + s.name, localService:true})));
     if (!voices.length) throw Error('No speaking voices installed');
-    return voices;
+    return voices.map(describe).sort((a,b) =>
+      a.speaker.localeCompare(b.speaker,'en') ||
+      Number(b.expression==='Normal')-Number(a.expression==='Normal') ||
+      a.expression.localeCompare(b.expression,'en'));
   }
   async function render(text, id, rate, pitch, signal) {
     if (!Number.isSafeInteger(id) || id < 0) throw Error('Select a speaker.');
@@ -47,5 +166,5 @@ window.reviVox = (() => {
       audio.pause(); audio.removeAttribute('src'); URL.revokeObjectURL(url);
     }
   }
-  return {speakers,render,play};
+  return {describe,speakers,render,play};
 })();

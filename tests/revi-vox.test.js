@@ -18,7 +18,7 @@ test('local speech lists talk voices including ID zero and ignores song voices',
   });
   const list=await vox.speakers();
   assert.equal(list.length,2);
-  assert.equal(list[0].id,0);
+  assert.ok(list.some(v=>v.id===0));
   assert.equal(list[0].localService,true);
 });
 test('local speech passes speed and pitch to the selected speaker only',async()=>{
@@ -45,4 +45,13 @@ test('disconnected local speech fails without redirecting to a different engine'
   await assert.rejects(vox.render('こんにちは',0,1,1),/503/);
   await assert.rejects(vox.render('こんにちは',-1,1,1),/speaker/);
   assert.equal(count,1);
+});
+test('speaker list sorts by English name, prefers normal and reads older saved choices',async()=>{
+  const vox=engine(async()=>Response.json([
+    {name:'ずんだもん',styles:[{name:'ノーマル',id:3}]},
+    {name:'九州そら',styles:[{name:'あまあま',id:15},{name:'ノーマル',id:16},{name:'ささやき',id:19}]}
+  ]));
+  const list=await vox.speakers();
+  assert.deepEqual(Array.from(list,v=>v.speaker+' '+v.expression),['Kyushu Sora Normal','Kyushu Sora Sweet','Kyushu Sora Whisper','Zundamon Normal']);
+  assert.equal(vox.describe({name:'九州そら · あまあま',id:15}).expression,'Sweet');
 });
