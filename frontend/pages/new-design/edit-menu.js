@@ -3,7 +3,31 @@
    Home, Study, Games, Cool stuff and Entertainment each keep their own menu in NAV_PARTS. 'default' = the menu the site comes with.
    navRender() in frontend/pages/shared/sidebar.js draws it, phone-menu.js handles the clicks. */
 const NAV_PARTS='amlq-nav-parts';
-const navParts=()=>{const p=ls.get(NAV_PARTS,{});return p&&typeof p==='object'&&!Array.isArray(p)?p:{}};
+function navParts(){
+  const parts=ls.get(NAV_PARTS,{});
+  if(!parts||typeof parts!=='object'||Array.isArray(parts))return {};
+  // Update the former default name without replacing personal labels.
+  for(const list of Object.values(parts)){
+    if(!Array.isArray(list))continue;
+    for(const it of list.flatMap(x=>[x,...(x.items||[])])){
+      if(it.page==='read'&&it.label==='Daily Read')it.label='Bible';
+    }
+  }
+  // Replace old shortcuts in customised Cool stuff menus, keeping their first position.
+  if(Array.isArray(parts.cool)&&!parts.musicGrouped){
+    let placed=parts.cool.some(x=>x.page==='fun-folder:music'||x.items?.some(it=>it.page==='fun-folder:music'));
+    const group=items=>items.flatMap(it=>{
+      if(it.type==='section')return [{...it,items:group(it.items||[])}];
+      if(!MUSIC_PAGES.includes(it.page))return [it];
+      if(placed)return [];
+      placed=true;
+      return [{id:'ar-fun-folder:music',type:'page',page:'fun-folder:music',label:'Music',icon:'music'}];
+    });
+    parts.cool=group(parts.cool);
+    parts.musicGrouped=true;
+  }
+  return parts;
+}
 /* pages that are gone, switched off or not for this person stay saved but are not drawn */
 const navPartFit=list=>list.map(it=>it.type==='section'?{...it,items:navPartFit(it.items||[])}:it.url||areaItem(it.page)?it:null).filter(Boolean);
 const ndEditLocked=it=>!!it&&({home:['start','all','profile'],study:['overview'],games:['games'],cool:['cool'],ent:['ent']}[NAV_ED.part]||['overview','fun','profile']).includes(it.page);
@@ -27,8 +51,10 @@ const ndEditFoot=()=>`<div class="ne-foot" role="group" aria-label="Edit menu" t
 const navEditHas=page=>NAV_ED.draft.some(x=>x.page===page||(x.items||[]).some(c=>c.page===page));
 /* what the pencil opens, and what Save and Restore defaults do */
 function navEditStart(){
-  NAV_ED.part=NEW_DESIGN&&areasOn()?AREA_LISTS[VIEW]||AREA||'home':'';
-  const lay=NAV_ED.part?JSON.parse(JSON.stringify(areaNav(false,false,NAV_ED.part==='home'?'':NAV_ED.part))):navGetLayout();
+  NAV_ED.part=NEW_DESIGN&&areasOn()?VIEW==='start'?'home':AREA_LISTS[VIEW]||AREA||'home':'';
+  const saved=NAV_ED.part==='home'&&navParts().home;
+  const menu=Array.isArray(saved)&&saved.length?saved:NAV_ED.part&&areaNav(false,false,NAV_ED.part==='home'?'':NAV_ED.part);
+  const lay=NAV_ED.part?JSON.parse(JSON.stringify(menu)):navGetLayout();
   NAV_ED.first=JSON.stringify(lay);return lay;
 }
 const navEditFresh=()=>NAV_ED.part?JSON.parse(JSON.stringify(areaNav(false,true,NAV_ED.part==='home'?'':NAV_ED.part))):navPutAdmin(navDefaultLayout());
@@ -36,7 +62,7 @@ function navEditSave(){
   if(!NAV_ED.part){
     const hasAdm=NAV_ED.draft.some(x=>x.page==='admin'||(x.items||[]).some(c=>c.page==='admin'));ls.set('amlq-nav-admin-hidden',!hasAdm);ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);return;
   }
-  ls.set(NAV_PARTS,{...navParts(),[NAV_ED.part]:JSON.stringify(NAV_ED.draft)===JSON.stringify(navEditFresh())?'default':NAV_ED.draft});
+  ls.set(NAV_PARTS,{...navParts(),...(NAV_ED.part==='cool'?{musicGrouped:true}:{}),[NAV_ED.part]:JSON.stringify(NAV_ED.draft)===JSON.stringify(navEditFresh())?'default':NAV_ED.draft});
 }
 /* open or close a folder of a menu the student changed. false: that menu was never changed */
 function navPartToggle(id){

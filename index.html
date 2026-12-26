@@ -5266,7 +5266,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 /*@file frontend/css/new-design/edit-list.css*/
 /* ---------- NEW DESIGN: Study, Games, Cool stuff and Entertainment while their pages are being changed ---------- */
 :root[data-design=new]{
-  #app .dashboard-head .el-edit{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+  #app :is(.dashboard-head,.ar-addon-head) .el-edit{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
   .el-edit svg{width:17px;height:17px}
   .el-page{display:grid;gap:26px}.el-g{min-width:0}.el-h{display:flex;align-items:center;gap:6px;margin:0 0 12px}.el-h h3{margin:0;font-size:20px;line-height:1.2;letter-spacing:-.015em}
   .el-plain{display:grid;place-items:center;width:100%;height:100%;color:#fff}.el-plain svg{width:34%!important;height:auto!important;max-width:84px;margin:0}
@@ -5286,7 +5286,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 }
 /* one Save and one Cancel: the page has them while it is open, otherwise the menu */
 .el-on #nav-edit-bar{display:none!important}
-@media(max-width:600px){:root[data-design=new]{#app .gm-head .gm-coins{min-height:40px;margin:0;padding:0 2px;border:0;background:none}#app .gm-head:has(.gm-coins){gap:10px 6px}#app .dashboard-head .el-edit{order:1;flex:none!important;width:40px;padding:0;justify-content:center;border:0}.el-edit span{display:none}.el-edit svg{width:20px;height:20px}.el-more .btn{flex:1 1 40%}.gm-tile .el-tools{top:6px;right:6px;gap:4px}}}
+@media(max-width:600px){:root[data-design=new]{#app .gm-head .gm-coins{min-height:40px;margin:0;padding:0 2px;border:0;background:none}#app .gm-head:has(.gm-coins){gap:10px 6px}#app :is(.dashboard-head,.ar-addon-head) .el-edit{order:1;flex:none!important;width:40px;padding:0;justify-content:center;border:0}.el-edit span{display:none}.el-edit svg{width:20px;height:20px}.el-more .btn{flex:1 1 40%}.gm-tile .el-tools{top:6px;right:6px;gap:4px}}}
 /*@file frontend/css/new-design/look-settings.css*/
 /* ---------- NEW DESIGN: Settings, Look (new-design/look-settings.js), the switch used on Settings pages, and the Home window ---------- */
 :root[data-design=new]{
@@ -5566,22 +5566,11 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .ar-card{display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer}
   .ar-pic{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1)}.ar-pic svg{display:block;width:100%;height:100%}.ar-card:hover .ar-pic{transform:translateY(-5px)}
   .ar-addons{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+  .ar-feedback{font-size:14px;color:var(--mut)}
   .ar-addon-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .ar-addon-head h3{margin:0 auto 0 0;font-size:21px;letter-spacing:-.025em;color:var(--ink)}
   .ar-addon-head .ar-add{margin:0;min-height:38px}
   .ar-fb{position:relative;display:grid;place-items:center;width:100%;height:100%;background:var(--fb,#2d5fa8);overflow:hidden}.ar-fb::after{content:"";position:absolute;inset:auto 0 0;height:15%;background:#0000002b}.ar-fb>span{position:relative;z-index:1;display:grid;place-items:center;width:44%;aspect-ratio:1;max-width:96px;border-radius:14px;background:#fff;color:var(--fb,#2d5fa8)}.ar-fb svg{width:54%!important;height:54%!important;margin:0!important}
-  .ar-links:empty{display:none}
-  .ar-link{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:10px;overflow-wrap:anywhere}
-  .ar-link .ar-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .ar-link .ar-tools .chip{margin:0;min-height:38px}
-  .ar-link .ar-tools [data-shift]{font-size:19px;min-width:38px;padding:4px}
-  .ar-link .ar-tools [disabled]{opacity:.4}
-  .ar-link .ar-card[draggable=true]{cursor:grab}
-  .ar-link.ar-target{outline:2px solid var(--co);outline-offset:5px;border-radius:8px}
-  .ar-addons .ar-manage{background:none;border:0;padding:10px 0;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:4px}
-  .ar-addons .ar-manage:hover{color:var(--co)}
-  .ar-addons .ar-manage,.ar-feedback{font-size:14px;color:var(--mut)}
-  .ar-addons .ar-tools[hidden]{display:none}
   .ar-t{display:grid;gap:4px;min-width:0}.ar-t b{font-size:26px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}.ar-t>span{font-size:16px;line-height:1.35;color:var(--mut);overflow-wrap:anywhere}.ar-t small{font-size:15px;font-weight:600;line-height:1.35;color:var(--ink)}
   .ar-card:hover .ar-t b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}.ar-card:focus-visible{outline:2px solid var(--co);outline-offset:6px}
   .d2-none{grid-column:1/-1;padding:18px 0}.d2-none h3{margin:0 0 6px;font-size:20px}.d2-none p{margin:0 0 16px;max-width:46ch}.d2-none .row{gap:8px}
@@ -7873,7 +7862,31 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListe
    Home, Study, Games, Cool stuff and Entertainment each keep their own menu in NAV_PARTS. 'default' = the menu the site comes with.
    navRender() in frontend/pages/shared/sidebar.js draws it, phone-menu.js handles the clicks. */
 const NAV_PARTS='amlq-nav-parts';
-const navParts=()=>{const p=ls.get(NAV_PARTS,{});return p&&typeof p==='object'&&!Array.isArray(p)?p:{}};
+function navParts(){
+  const parts=ls.get(NAV_PARTS,{});
+  if(!parts||typeof parts!=='object'||Array.isArray(parts))return {};
+  // Update the former default name without replacing personal labels.
+  for(const list of Object.values(parts)){
+    if(!Array.isArray(list))continue;
+    for(const it of list.flatMap(x=>[x,...(x.items||[])])){
+      if(it.page==='read'&&it.label==='Daily Read')it.label='Bible';
+    }
+  }
+  // Replace old shortcuts in customised Cool stuff menus, keeping their first position.
+  if(Array.isArray(parts.cool)&&!parts.musicGrouped){
+    let placed=parts.cool.some(x=>x.page==='fun-folder:music'||x.items?.some(it=>it.page==='fun-folder:music'));
+    const group=items=>items.flatMap(it=>{
+      if(it.type==='section')return [{...it,items:group(it.items||[])}];
+      if(!MUSIC_PAGES.includes(it.page))return [it];
+      if(placed)return [];
+      placed=true;
+      return [{id:'ar-fun-folder:music',type:'page',page:'fun-folder:music',label:'Music',icon:'music'}];
+    });
+    parts.cool=group(parts.cool);
+    parts.musicGrouped=true;
+  }
+  return parts;
+}
 /* pages that are gone, switched off or not for this person stay saved but are not drawn */
 const navPartFit=list=>list.map(it=>it.type==='section'?{...it,items:navPartFit(it.items||[])}:it.url||areaItem(it.page)?it:null).filter(Boolean);
 const ndEditLocked=it=>!!it&&({home:['start','all','profile'],study:['overview'],games:['games'],cool:['cool'],ent:['ent']}[NAV_ED.part]||['overview','fun','profile']).includes(it.page);
@@ -7897,8 +7910,10 @@ const ndEditFoot=()=>`<div class="ne-foot" role="group" aria-label="Edit menu" t
 const navEditHas=page=>NAV_ED.draft.some(x=>x.page===page||(x.items||[]).some(c=>c.page===page));
 /* what the pencil opens, and what Save and Restore defaults do */
 function navEditStart(){
-  NAV_ED.part=NEW_DESIGN&&areasOn()?AREA_LISTS[VIEW]||AREA||'home':'';
-  const lay=NAV_ED.part?JSON.parse(JSON.stringify(areaNav(false,false,NAV_ED.part==='home'?'':NAV_ED.part))):navGetLayout();
+  NAV_ED.part=NEW_DESIGN&&areasOn()?VIEW==='start'?'home':AREA_LISTS[VIEW]||AREA||'home':'';
+  const saved=NAV_ED.part==='home'&&navParts().home;
+  const menu=Array.isArray(saved)&&saved.length?saved:NAV_ED.part&&areaNav(false,false,NAV_ED.part==='home'?'':NAV_ED.part);
+  const lay=NAV_ED.part?JSON.parse(JSON.stringify(menu)):navGetLayout();
   NAV_ED.first=JSON.stringify(lay);return lay;
 }
 const navEditFresh=()=>NAV_ED.part?JSON.parse(JSON.stringify(areaNav(false,true,NAV_ED.part==='home'?'':NAV_ED.part))):navPutAdmin(navDefaultLayout());
@@ -7906,7 +7921,7 @@ function navEditSave(){
   if(!NAV_ED.part){
     const hasAdm=NAV_ED.draft.some(x=>x.page==='admin'||(x.items||[]).some(c=>c.page==='admin'));ls.set('amlq-nav-admin-hidden',!hasAdm);ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);return;
   }
-  ls.set(NAV_PARTS,{...navParts(),[NAV_ED.part]:JSON.stringify(NAV_ED.draft)===JSON.stringify(navEditFresh())?'default':NAV_ED.draft});
+  ls.set(NAV_PARTS,{...navParts(),...(NAV_ED.part==='cool'?{musicGrouped:true}:{}),[NAV_ED.part]:JSON.stringify(NAV_ED.draft)===JSON.stringify(navEditFresh())?'default':NAV_ED.draft});
 }
 /* open or close a folder of a menu the student changed. false: that menu was never changed */
 function navPartToggle(id){
@@ -7936,8 +7951,10 @@ function listCards(){
   };
 }
 /* the list in groups: pages on their own first, then each folder with its name */
+const listPart=area=>area==='start'?'home':area;
 function listGroups(area){
-  const list=NAV_ED.on&&NAV_ED.part===area?NAV_ED.draft:areaNav(false,false,area),card=listCards(),out=[];let open=null;
+  const list=NAV_ED.on&&NAV_ED.part===listPart(area)?NAV_ED.draft:areaNav(false,false,area==='start'?'':area);
+  const excluded=area==='start'?homeExcludedPages():new Set([area]),make=listCards(),card=it=>!excluded.has(it.page)&&make(it),out=[];let open=null;
   const put=it=>{const c=it&&it.page!==area&&card(it);if(c)(open||(out.push(open={items:[]}),open)).items.push(c)};
   for(const it of list){
     if(it.type!=='section'){put(it);continue}
@@ -7958,42 +7975,64 @@ const AREA_LISTS={study:'study',games:'games',cool:'cool',ent:'ent'};
 let LIST_REN='',LIST_ON=false;
 const LIST_GRIP='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
 const LIST_PEN='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></svg>';
+const listNameButton=(id,name)=>`<button type="button" class="el-name" data-a="lst-name" data-v="${esc(id)}" title="Rename">${esc(name)}</button>`;
 function listHTML(area){
-  const on=NAV_ED.on&&NAV_ED.part===area,rows=area==='study';
-  const name=x=>!on?`<b>${esc(x.name)}</b>`:LIST_REN===x.it.id?`<b><input class="el-in" id="el-in" maxlength="24" value="${esc(x.name)}" data-v="${esc(x.it.id)}" aria-label="Name for ${esc(x.name)}"></b>`:`<b><button type="button" class="el-name" data-a="lst-name" data-v="${esc(x.it.id)}" title="Rename">${esc(x.name)}</button></b>`;
+  const home=area==='start',title=home?'Add-ons':AREA_NAME[area],on=NAV_ED.on&&NAV_ED.part===listPart(area),rows=area==='study';
+  const name=x=>!on?`<b>${esc(x.name)}</b>`:LIST_REN===x.it.id?`<b><input class="el-in" id="el-in" maxlength="24" value="${esc(x.name)}" data-v="${esc(x.it.id)}" aria-label="Name for ${esc(x.name)}"></b>`:`<b>${listNameButton(x.it.id,x.name)}</b>`;
   const fixed=x=>x.it.type==='section'||ndEditLocked(x.it);
   const tools=x=>on&&!fixed(x)?`<span class="el-tools"><button type="button" class="el-grip" data-v="${esc(x.it.id)}" title="Drag to move" aria-label="Move ${esc(x.name)}. Use the arrow keys">${LIST_GRIP}</button><button type="button" class="el-x" data-a="lst-del" data-v="${esc(x.it.id)}" title="Remove" aria-label="Remove ${esc(x.name)}">${EDIT_BIN}</button></span>`:'';
   const at=x=>on?` data-el-id="${esc(x.it.id)}"`:'';
   const card=x=>{
-    const in_=rows?`<span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><span>${name(x)}<small>${esc(x.desc)}</small></span>${tools(x)}`:`<span class="d2-pic">${listPic(x)}</span>${name(x)}<span class="gm-desc">${esc(x.desc)}</span>${tools(x)}`,cls=(rows?'ar-row':'gm-tile')+(on?' el-it'+(fixed(x)?' el-fix':''):'');
+    const in_=rows?`<span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><span>${name(x)}<small>${esc(x.desc)}</small></span>${tools(x)}`:`<span class="d2-pic">${home?homeCardPic(x):listPic(x)}</span>${name(x)}<span class="gm-desc">${esc(x.desc)}</span>${tools(x)}`,cls=(rows?'ar-row':'gm-tile')+(on?' el-it'+(fixed(x)?' el-fix':''):'');
     return on?`<div class="${cls}"${at(x)}>${in_}</div>`:x.url?`<a class="${cls}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${in_}</a>`:`<button type="button" class="${cls}" data-a="${esc(x.a)}"${rows?'':` data-gk="${esc(x.a)}"`}>${in_}</button>`;
   };
   const head=g=>!g.sec?'':`<div class="el-h"><h3>${on?`<button type="button" class="el-name" data-a="lst-folder-name" data-v="${esc(g.sec.id)}" title="Rename">${esc(g.sec.label)}</button>`:esc(g.sec.label)}</h3>${on?`<button type="button" class="el-x" data-a="lst-del" data-v="${esc(g.sec.id)}" title="Remove this folder" aria-label="Remove the folder ${esc(g.sec.label)}">${EDIT_BIN}</button>`:''}</div>`;
   const groups=listGroups(area).filter(g=>on||g.items.length);if(on&&!groups.some(g=>!g.sec))groups.unshift({items:[]});
-  return `<div class="dashboard-head"><h2>${area==='study'?'Study pages':AREA_NAME[area]}</h2>${area==='games'&&!on?`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`:''}${on?'':`<button type="button" class="el-edit" data-a="lst-edit" title="Move, add or remove pages">${LIST_PEN}<span>Edit</span></button>`}</div>
-    ${on?editBarHTML(AREA_NAME[area],'Drag to move. Press a name to rename it. The menu changes too.','data-a="lst-cancel"','data-a="lst-save"'):''}
-    <div class="gm-page el-page">${groups.map(g=>`<section class="el-g" aria-label="${esc(g.sec?.label||AREA_NAME[area])}">${head(g)}<div class="${rows?'ar-rows':'gm-grid d2-games'}"${on?` data-el-list="${esc(g.sec?.id||'')}"`:''}>${g.items.map(card).join('')||(on?'<p class="el-empty">Drop pages here</p>':'')}</div></section>`).join('')}
+  const header=home?'':`<div class="dashboard-head"><h2>${area==='study'?'Study pages':AREA_NAME[area]}</h2>${area==='games'&&!on?`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`:''}${on?'':`<button type="button" class="el-edit" data-a="lst-edit" title="Move, add or remove pages">${LIST_PEN}<span>Edit</span></button>`}</div>`;
+  return `${header}
+    ${on?editBarHTML(title,'Drag to move. Press a name to rename it. The menu changes too.','data-a="lst-cancel"','data-a="lst-save"'):''}
+    <div class="gm-page el-page">${groups.map(g=>`<section class="el-g" aria-label="${esc(g.sec?.label||title)}">${head(g)}<div class="${rows?'ar-rows':'gm-grid d2-games'}"${on?` data-el-list="${esc(g.sec?.id||'')}"`:''}>${g.items.map(card).join('')||(on?'<p class="el-empty">Drop pages here</p>':'')}</div></section>`).join('')}
     ${!on&&!groups.length?'<p class="mut">No pages here. Press Edit to add some.</p>':''}
     ${on?`<div class="el-more"><button type="button" class="btn alt" data-a="lst-add">Add a page</button><button type="button" class="btn alt" data-a="lst-folder">New folder</button><button type="button" class="btn alt" data-a="lst-reset">Restore defaults</button></div><p class="mut">Pages you remove stay in All pages and Search.</p>`:''}<p class="el-say" role="status"></p></div>`;
 }
 /* called at the end of navRender(): the page follows the menu while either of them is being changed */
 function listDraw(){
-  const on=NAV_ED.on&&areasOn()&&VIEW===NAV_ED.part&&VIEW in AREA_LISTS;
-  if(on||LIST_ON&&VIEW in AREA_LISTS){const y=scrollY;app.innerHTML=listHTML(VIEW);areaBack();scrollTo(0,y)}
+  const home=VIEW==='start',on=NAV_ED.on&&areasOn()&&listPart(VIEW)===NAV_ED.part&&(home||VIEW in AREA_LISTS);
+  if(home&&(on||LIST_ON)){
+    drawHomeAddons();
+    if(on&&!LIST_ON)app.querySelector('.ar-addons .edit-bar')?.scrollIntoView({block:'nearest'});
+  }
+  else if((on||LIST_ON)&&VIEW in AREA_LISTS){const y=scrollY;app.innerHTML=listHTML(VIEW);areaBack();scrollTo(0,y)}
   LIST_ON=on;document.body.classList.toggle('el-on',on);
   const i=on&&document.getElementById('el-in');
   if(i){
     i.focus();i.select();let done=false;
-    const end=save=>{if(done)return;done=true;const it=navFindById(NAV_ED.draft,i.dataset.v),v=i.value.trim();LIST_REN='';if(save&&it&&v&&v!==i.defaultValue)it.label=v;navRender();app.querySelector(`[data-a="lst-name"][data-v="${CSS.escape(i.dataset.v)}"]`)?.focus({preventScroll:true})};
-    i.onblur=()=>setTimeout(()=>end(true),0);i.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();end(e.key==='Enter')}};
+    const end=(save,blur=false)=>{
+      if(done)return;
+      done=true;
+      const it=NAV_ED.draft&&navFindById(NAV_ED.draft,i.dataset.v),v=i.value.trim();
+      if(save&&it&&v&&v!==i.defaultValue)it.label=v;
+      LIST_REN='';
+      if(blur){
+        // Keep the clicked button in place until its action runs.
+        if(i.isConnected)i.outerHTML=listNameButton(i.dataset.v,v||i.defaultValue);
+        const label=document.querySelector(`[data-nav-ren="${CSS.escape(i.dataset.v)}"] span:last-child`);
+        if(label&&it)label.textContent=ndEditShown(it);
+        return;
+      }
+      navRender();
+      app.querySelector(`[data-a="lst-name"][data-v="${CSS.escape(i.dataset.v)}"]`)?.focus({preventScroll:true});
+    };
+    i.onblur=()=>end(true,true);
+    i.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();end(e.key==='Enter')}};
   }
 }
 const listSay=t=>{const s=app.querySelector('.el-say');if(s)s.textContent=t};
 const listDirty=()=>NAV_ED.on&&NAV_ED.first!==JSON.stringify(NAV_ED.draft);
-function navEditEnd(save){if(save)navEditSave();NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';NAV_ED.renId=null;LIST_REN='';navRender();if(save&&VIEW==='start'&&areasOn())startPage()}
+function navEditEnd(save){if(save)navEditSave();NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';NAV_ED.renId=null;LIST_REN='';navRender()}
 /* leaving a list page while it is being changed. true: a question is open, so do not go yet */
 function listLeave(go){
-  if(!LIST_ON||VIEW!==NAV_ED.part)return false;
+  if(!LIST_ON||listPart(VIEW)!==NAV_ED.part)return false;
   if(!listDirty()){navEditEnd(false);return false}
   askUnsaved(document.body,()=>{navEditEnd(true);go()},()=>{navEditEnd(false);go()});return true;
 }
@@ -8011,6 +8050,13 @@ function listAdd(page){
   if(last?.type==='section')(last.items??=[]).push(node);else if(!last||!navInsertAfter(NAV_ED.draft,last.id,node))NAV_ED.draft.push(node);
   navRender();const el=app.querySelector(`[data-el-id="${CSS.escape(node.id)}"]`);el?.scrollIntoView({block:'nearest',behavior:'smooth'});el?.querySelector('.el-name')?.focus({preventScroll:true});listSay(m[1]+' added.');
 }
+function pickListPage(part,list,add){
+  const used=part==='start'?homeExcludedPages():new Set();
+  for(const it of list){used.add(it.page);for(const child of it.items||[])used.add(child.page)}
+  const items=listPool(part).filter(([p])=>!used.has(p)).map(([v,t,i])=>({v,t,ic:i,cat:AREA_NAME[areaOf(v)]||'You',k:v+' '+(ALL_WORDS[v]||'')}));
+  if(!items.length)return listSay('Every page is here already.');
+  cmdPick({title:'Add a page',placeholder:'Search pages',items,onPick:it=>add(it.v)});
+}
 function listAction(a,b){
   const id=b.dataset.v;
   if(a==='lst-edit'){NAV_ED.on=true;NAV_ED.draft=navEditStart();NAV_ED.addMode='';navRender();app.querySelector('.edit-bar')?.focus({preventScroll:true});return}
@@ -8025,11 +8071,7 @@ function listAction(a,b){
     const all=[...app.querySelectorAll('.el-x')],i=all.indexOf(b);navFindAndRemove(NAV_ED.draft,id);navRender();
     [...app.querySelectorAll('.el-x')][Math.min(i,all.length-2)]?.focus({preventScroll:true});listSay(ndEditShown(it)+' removed.');
   }
-  else if(a==='lst-add'){
-    const part=VIEW,items=listPool(part).filter(([p])=>!navEditHas(p)).map(([v,t,i])=>({v,t,ic:i,cat:AREA_NAME[areaOf(v)]||'You',k:v+' '+(ALL_WORDS[v]||'')}));
-    if(!items.length)return listSay('Every page is here already.');
-    cmdPick({title:'Add a page',placeholder:'Search pages',items,onPick:it=>listAdd(it.v)});
-  }
+  else if(a==='lst-add')pickListPage(VIEW,NAV_ED.draft,listAdd);
 }
 /* ---------- dragging: a copy follows the finger or mouse, the card itself moves to its new place at once ---------- */
 let LIST_PTR=null;
@@ -8115,7 +8157,7 @@ function areaFollow(){
 }
 
 /* ---------- the menu ---------- */
-const AREA_OWN={proj:['Projects','folder'],fog:['Fog Mirror','sparkles'],'daily-quiz':['Daily Quiz','zap'],'fun-folder:tools':['Offline Tools','map'],start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],ent:['All entertainment','film'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],learn:['Learn Something New','sparkles'],piano:['Piano','music'],read:['Daily Read','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
+const AREA_OWN={proj:['Projects','folder'],fog:['Fog Mirror','sparkles'],'daily-quiz':['Daily Quiz','zap'],'fun-folder:tools':['Offline Tools','map'],start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],ent:['All entertainment','film'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],learn:['Learn Something New','sparkles'],piano:['Piano','music'],read:['Bible','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
 function areaItem(page,label){
   const m=AREA_OWN[page]||navAddablePages().find(x=>x[0]===page)?.slice(1);
   return m&&fabPageAvailable(page)&&window.canAccessView?.(page)!==false?{id:'ar-'+page,type:'page',page,label:label||m[0],icon:m[1]}:null;
@@ -8125,24 +8167,25 @@ function areaPages(area){
   if(area==='games')return ['anime-play','chess','tcg','puzzles','ice-breaker','story'];
   if(area==='ent')return ['manga','anime-watch','anime-list','watch-folder'];
   const folders=funLoadFolders().filter(f=>f?.id&&!['games','entertainment'].includes(f.id)&&f.items?.length).sort((a,b)=>(b.id==='tools')-(a.id==='tools')).map(f=>'fun-folder:'+f.id);
-  return ['jutsu',...(window.canAccessView?.('jutsu')===false?['fog']:[]),'booth','dance','karaoke','piano','guitar','courts',...(entOn()?[]:['anime-list']),...folders];
+  return ['jutsu',...(window.canAccessView?.('jutsu')===false?['fog']:[]),'booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
 }
 function areaNav(phone,fresh,area=AREA){
   const kept=fresh?null:navParts()[area||'home'],own=Array.isArray(kept)&&kept.length?navPartFit(kept):null; // changed with the pencil (edit-menu.js) or on the page itself (edit-list.js)
-  if(own&&!phone)return own;
+  const visible=area==='study'&&own?own.filter(it=>it.id!=='sec-area-tools'):own;
+  if(visible?.length&&!phone)return visible;
   /* The menu follows what was pressed. Home, Profile, Settings and the like: Home, All, Analytics and Profile.
      Inside a part: only the pages of that part (the back arrow on its first page goes Home) */
   if(!area)return [areaItem('start'),areaItem('all',phone?'All':''),phone?null:areaItem('analytics'),areaItem('profile')||{id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}].filter(Boolean);
   if(phone){
     /* the owner's choice (26 Dec 2026): three for Study, the first four cards for the others */
-    const mine=own?listFlat(own,area).filter(x=>!x.url).map(x=>x.page):[],list=mine.length?area==='study'?mine.filter(p=>p!=='study').slice(0,3):mine.slice(0,4):{study:['overview','home','timetable'],games:['anime-play','chess','tcg','puzzles'],cool:['jutsu','booth','dance','karaoke'],ent:['manga','anime-watch','anime-list','watch-folder']}[area];
+    const mine=visible?listFlat(visible,area).filter(x=>!x.url).map(x=>x.page):[],list=mine.length?area==='study'?mine.filter(p=>p!=='study').slice(0,3):mine.slice(0,4):{study:['overview','home','timetable'],games:['anime-play','chess','tcg','puzzles'],cool:['jutsu','booth','fun-folder:music','karaoke'],ent:['manga','anime-watch','anime-list','watch-folder']}[area];
     const bar=list.map(p=>areaItem(p,({booth:'Booth'})[p])).filter(Boolean);
     return bar.length?bar:areaNav(phone,fresh,''); // a guest has none of these: Home, All and Profile instead
   }
   /* laptop: the student's own menu, without what belongs to the other parts */
   const lay=fresh||kept==='default'?navDefaultLayout():navGetLayout(),mine=['profile','settings','admin','analytics'],flat=lay.flatMap(x=>[...(x.type==='section'?[]:[x]),...(x.items||[])]);
   if(area!=='study'){
-    const extra=flat.map(x=>x.page).filter(p=>p&&p!=='url'&&areaOf(p)===area&&!['fun','entertainment','rhythm','fog'].includes(p));
+    const extra=flat.map(x=>x.page).filter(p=>p&&!(area==='cool'&&MUSIC_PAGES.includes(p))&&p!=='url'&&areaOf(p)===area&&!['fun','entertainment','rhythm','fog'].includes(p));
     return [...new Set([area,...areaPages(area),...extra])].map(p=>areaItem(p)).filter(Boolean);
   }
   const fits=x=>x.url||!['games','cool','ent'].includes(areaOf(x.page))&&!mine.includes(x.page)&&x.page!=='start';
@@ -8152,8 +8195,7 @@ function areaNav(phone,fresh,area=AREA){
     return areaOf(x.page)==='study'||items.length?{...x,items}:null;
   }).filter(Boolean),has=new Set(study.flatMap(x=>[x.page,...(x.items||[]).map(i=>i.page)]));
   const pj=!has.has('proj')&&areaItem('proj');if(pj)(study.find(x=>x.type==='section'&&x.page==='overview')?.items||study).push(pj);
-  const tools=['learn','lang','read','news','mrt'].filter(p=>!has.has(p)).map(p=>areaItem(p)).filter(Boolean);
-  return [...study,tools.length?{id:'sec-area-tools',type:'section',label:'Tools',page:'study',icon:'list',open:ls.get('amlq-nav-tools',true),items:tools}:null].filter(Boolean);
+  return study;
 }
 /* Back on the first page of each part goes Home */
 function areaBack(){
@@ -8192,32 +8234,6 @@ function areaNext(){
     const n=ovIn(e.date);return `Next: ${ndShort(e._pname)} ${ndTitle(e)} ${n===0?'today':n===1?'tomorrow':`in ${n} days`}`;
   }catch{return ''}
 }
-// Keep each folder and hidden page in place while sorting visible shortcuts.
-function reorderHomePages(list,ids,from,to){
-  if(from===to||!ids[from]||!ids[to])return false;
-  const slots=new Map();
-  function collect(rows){
-    rows.forEach((x,i)=>{
-      if(x.type==='section')collect(x.items||[]);
-      else slots.set(x.id,{rows,i});
-    });
-  }
-  collect(list);
-  const positions=ids.map(id=>slots.get(id));
-  if(positions.some(x=>!x))return false;
-  const source=positions[from],target=positions[to];
-  // Crossing a folder boundary moves only the dragged page into its new group.
-  if(positions.slice(Math.min(from,to),Math.max(from,to)+1).some(p=>p.rows!==source.rows)){
-    const [page]=source.rows.splice(source.i,1);
-    target.rows.splice(target.i+(from<to&&source.rows!==target.rows?1:0),0,page);
-    return true;
-  }
-  const pages=positions.slice(Math.min(from,to),Math.max(from,to)+1);
-  const ordered=pages.map(({rows,i})=>rows[i]);
-  ordered.splice(pages.indexOf(target),0,ordered.splice(pages.indexOf(source),1)[0]);
-  pages.forEach(({rows,i},n)=>rows[i]=ordered[n]);
-  return true;
-}
 // Group loose shortcuts for display only. Saved custom folders remain independent.
 function homeAddonMenu(items){
   const loose=it=>it.type!=='section'&&!['start','all','profile','settings','admin'].includes(it.page);
@@ -8232,85 +8248,41 @@ function startPage(){
   const name=String((ndTry(()=>profileDetails().name)||ndTry(()=>firstName(SY.user?.displayName))||'')).trim().split(/\s+/)[0].slice(0,18);
   const card=(area,pic,line,note)=>`<button type="button" class="ar-card" data-a="nav:${AREA_HOME[area]}"><span class="ar-pic">${pic}</span><span class="ar-t"><b>${esc(AREA_NAME[area])}</b><span>${line}</span>${note?`<small>${esc(note)}</small>`:''}</span></button>`;
   const parts=homeParts(),show=parts.order.filter(a=>!parts.off.includes(a)),line={study:['Quiz, notes, timetable and files',areaNext()],games:['Chess, puzzles, cards and group games',coins()?`${coins().toLocaleString()} coins`:''],cool:['Camera fun, singing, dance and piano',''],ent:['Manga, anime and My List','']};
-  const extra=homeMore().filter(x=>!show.includes(x.id));
+  app.innerHTML=`<div class="dashboard-head"><h2>${name?`Hi ${esc(name)}, what now?`:'What now?'}</h2></div>
+    <section class="ar-pick${show.length===1?' one':show.length===2?' two':show.length===4?' four':''}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}</section>
+    <section class="ar-addons" aria-label="Add-ons"></section>`;
+  drawHomeAddons();
+}
+function homeExcludedPages(){
+  const parts=homeParts();
+  return new Set(['start','all','profile','admin','settings',...parts.order.filter(a=>!parts.off.includes(a))]);
+}
+function drawHomeAddons(){
+  const section=app.querySelector('.ar-addons');
+  if(!section)return;
+  if(NAV_ED.on&&NAV_ED.part==='home'){section.innerHTML=listHTML('start');return}
+  const groups=listGroups('start').filter(g=>g.items.length);
   const extraCard=x=>{
     const inner=`<span class="ar-pic">${homeCardPic(x)}</span><span class="ar-t"><b>${esc(x.name)}</b>${x.desc?`<span>${esc(x.desc)}</span>`:''}</span>`;
     return x.url?`<a class="ar-card" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<button type="button" class="ar-card" data-a="${esc(x.a)}">${inner}</button>`;
   };
-  const pickCls=show.length===1?' one':show.length===2?' two':show.length===4?' four':'';
-  app.innerHTML=`<div class="dashboard-head"><h2>${name?`Hi ${esc(name)}, what now?`:'What now?'}</h2></div>
-    <section class="ar-pick${pickCls}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}</section>
-    <section class="ar-addons" aria-labelledby="ar-addons-title">
-      <div class="ar-addon-head"><h3 id="ar-addons-title">Add-ons</h3>
-        ${extra.length?'<button type="button" class="ar-manage" aria-pressed="false">Edit</button>':''}
-        <button type="button" class="chip ar-add">+ Add page</button>
-      </div>
-      <div class="ar-pick four ar-links">${extra.map((x,i)=>`<div class="ar-link">
-        ${extraCard(x)}
-        <div class="ar-tools" hidden>
-          <button type="button" class="chip" data-shift="-1" aria-label="Move ${esc(x.name)} earlier" title="Move earlier" ${i===0?'disabled':''}>←</button>
-          <button type="button" class="chip" data-shift="1" aria-label="Move ${esc(x.name)} later" title="Move later" ${i===extra.length-1?'disabled':''}>→</button>
-          <button type="button" class="chip ar-remove" aria-label="Remove ${esc(x.name)} from Home">Remove</button>
-        </div>
-      </div>`).join('')}</div>
-      <div class="ar-feedback" role="status"></div>
-    </section>`;
-  const section=app.querySelector('.ar-addons'),edit=section.querySelector('.ar-manage');
-  const feedback=t=>{section.querySelector('.ar-feedback').textContent=t};
-  const editing=()=>{
-    if(!NAV_ED.on)return false;
-    feedback('Finish editing the sidebar first.');return true;
-  };
-  // Keep hidden pages and folder structure when changing the shared Home menu.
-  function change(update,focusIndex){
-    if(VIEW!=='start'||!section.isConnected||editing())return;
-    const parts=navParts(),items=Array.isArray(parts.home)&&parts.home.length?parts.home:areaNav(false,false,'');
-    if(!update(items))return;
-    ls.set(NAV_PARTS,{...parts,home:items});
-    navRender();startPage();
-    if(Number.isInteger(focusIndex)&&app.querySelector('.ar-manage')){
-      app.querySelector('.ar-manage').click();
-      const cards=app.querySelectorAll('.ar-link');
-      const card=cards[Math.min(cards.length-1,focusIndex)];
-      card?.querySelector('.ar-card')?.focus();
-    }else app.querySelector('.ar-add')?.focus({preventScroll:true});
-  }
+  section.innerHTML=`<div class="ar-addon-head"><h3>Add-ons</h3>
+    <button type="button" class="el-edit" data-a="lst-edit" aria-label="Edit Add-ons">${LIST_PEN}<span>Edit</span></button>
+    <button type="button" class="chip ar-add">+ Add page</button></div>
+    ${groups.map(g=>`${g.sec?`<h4>${esc(g.sec.label)}</h4>`:''}<div class="ar-pick four ar-links">${g.items.map(extraCard).join('')}</div>`).join('')}
+    <div class="el-say ar-feedback" role="status"></div>`;
   section.querySelector('.ar-add').onclick=()=>{
-    if(editing())return;
-    const used=new Set([...show,...extra.map(x=>x.id),'all','profile','admin','settings']);
-    const items=listPool('start').filter(([v])=>!used.has(v)).map(([v,t,ic])=>({v,t,ic,cat:AREA_NAME[areaOf(v)]||'You',k:v+' '+(ALL_WORDS[v]||'')}));
-    if(!items.length)return feedback('All available pages are already here.');
-    cmdPick({returnFocus:section.querySelector('.ar-add'),title:'Add a page to Add-ons',placeholder:'Search pages',items,onPick:({v})=>change(list=>{
+    if(NAV_ED.on)return listSay('Finish editing the sidebar first.');
+    const parts=navParts(),list=Array.isArray(parts.home)&&parts.home.length?parts.home:areaNav(false,false,'');
+    pickListPage('start',list,v=>{
+      if(!section.isConnected||VIEW!=='start'||NAV_ED.on)return;
       const page=areaItem(v);
-      if(!page||homeMore().some(x=>x.id===v))return false;
-      list.push(page);return true;
-    })});
+      if(!page)return;
+      ls.set(NAV_PARTS,{...navParts(),home:[...list,page]});
+      navRender();drawHomeAddons();
+      section.querySelector('.ar-add')?.focus({preventScroll:true});
+    });
   };
-  if(edit)edit.onclick=()=>{
-    const on=edit.getAttribute('aria-pressed')!=='true';
-    edit.setAttribute('aria-pressed',String(on));edit.textContent=on?'Done':'Edit';
-    section.querySelectorAll('.ar-tools').forEach(b=>b.hidden=!on);
-    section.querySelectorAll('.ar-card').forEach(b=>b.draggable=on);
-    feedback(on?'Drag a card or use the arrows to reorder. The Home sidebar follows this order.':'');
-  };
-  const move=(from,to)=>change(list=>reorderHomePages(list,extra.map(x=>x.it.id),from,to),to);
-  let dragging=null;
-  section.querySelectorAll('.ar-link').forEach((tile,i)=>{
-    tile.querySelector('.ar-remove').onclick=()=>change(list=>navFindAndRemove(list,extra[i].it.id),i);
-    tile.querySelectorAll('[data-shift]').forEach(b=>b.onclick=()=>move(i,i+Number(b.dataset.shift)));
-    tile.ondragstart=e=>{
-      if(edit.getAttribute('aria-pressed')!=='true')return;
-      dragging=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',extra[i].name);
-    };
-    tile.ondragover=e=>{if(dragging!==null){e.preventDefault();tile.classList.toggle('ar-target',dragging!==i)}};
-    tile.ondragleave=e=>{if(!tile.contains(e.relatedTarget))tile.classList.remove('ar-target')};
-    tile.ondrop=e=>{if(dragging!==null){e.preventDefault();move(dragging,i);dragging=null}};
-    tile.ondragend=()=>{dragging=null;section.querySelectorAll('.ar-target').forEach(el=>el.classList.remove('ar-target'))};
-  });
-}
-/* every other page in the Home menu, such as Analytics */
-function homeMore(){
-  const cards=listCards();return areaNav(false,false,'').flatMap(x=>x.type==='section'?x.items||[]:[x]).filter(x=>!['start','all','profile','settings','admin'].includes(x.page)).map(cards).filter(Boolean);
 }
 const ndTry=fn=>{try{return fn()}catch{return ''}};
 
@@ -8337,7 +8309,7 @@ function areaPage(area){
   if(area==='all')return allPage();
   if(NAV_ED.on&&NAV_ED.part===area)listDraw();else app.innerHTML=listHTML(area); // edit-list.js
 }
-const AREA_SAY={'fun-folder:tools':'Map, languages, Daily Read and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
+const AREA_SAY={'fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings','ice-breaker':'Quick games for a new class or group'};
 /*@file frontend/pages/new-design/look-settings.js*/
 /* ---------- NEW DESIGN: Settings, Look ----------
@@ -17946,7 +17918,7 @@ function funAllCatalog(){
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
-    {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
+    {id:'read',a:'nav:read',ic:'book',name:'Bible',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
     {id:'news',a:'nav:news',ic:'list',name:'News',desc:'The day’s Singapore news, bad news first',color:'#c9707f',cat:'Tool'},
     {id:'learn',a:'nav:learn',ic:'sparkles',name:'Learn Something New',desc:'One new thing a day, not for school',color:'#e2ad27',cat:'Tool'},
     {id:'piano',a:'nav:piano',ic:'music',name:'Piano',desc:'Play with your keyboard and learn songs',color:'#8db4e8',cat:'Tool'},
@@ -17973,11 +17945,14 @@ function funAllCatalog(){
   return guest?list.filter(x=>GUEST_FUN.includes(x.id)&&may(x)):list.filter(may);
 }
 function funCatalog(){return funAllCatalog()}
+const MUSIC_PAGES=['guitar','dance','piano'];
+const musicFolder=()=>({id:'music',name:'Music',ic:'music',items:[...MUSIC_PAGES]});
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','ice-breaker','story']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','guitar','piano','mrt','courts']}
+    musicFolder(),
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts']}
   ];
 }
 function funLoadFolders(){
@@ -18054,10 +18029,19 @@ function funLoadFolders(){
     ls.set('amlq-fun-seed-498',true);
     funSaveFolders(list);
   }
+  // Move existing shortcuts once. Later changes made in the folder editor take priority.
+  if(saved&&!list.some(f=>f.id==='music')&&!ls.get('amlq-fun-seed-music',false)){
+    for(const f of list)f.items=f.items.filter(id=>!MUSIC_PAGES.includes(id));
+    list.push(musicFolder());
+    funSaveFolders(list);
+  }
   if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home
   return list;
 }
-function funSaveFolders(list){ls.set(FUN_FOLDERS_KEY,list)}
+function funSaveFolders(list){
+  if(list.some(f=>f.id==='music'))ls.set('amlq-fun-seed-music',true);
+  ls.set(FUN_FOLDERS_KEY,list);
+}
 function openFunPagePicker(targetFolderId,onDone){
   document.getElementById('fun-pick-bd')?.remove();
   const all=funAllCatalog();
@@ -33064,7 +33048,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=528; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=529; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -44657,7 +44641,7 @@ const CHANGES=[
   {v:'5.0',d:'26 Dec 2026',items:[
     ['New: AI Story in Games makes a comic from your idea. Choose what happens on the next page, use your own characters, change the words and save a page as a picture','aistory'],
     ['Languages is new: a path of short lessons with hearts, sentences to build, your words and a daily goal. Your old progress and own words are kept','lang'],
-    ['Daily Read works like a Bible app now: Today, Bible, Plans and Saved. Tap a verse to colour it, save it or make a picture, and swipe to turn the page','daily'],
+    ['Bible has four tabs: Today, Bible, Plans and Saved. Tap a verse to colour it, save it or make a picture, and swipe to turn the page','daily'],
     ['Dance: search any dance video and follow it next to your camera. On a laptop you get a score. Left and right are now compared the right way round','dance'],
     'The first guide opens each page for you, has one Skip button, and its boxes are solid in Glass',
     'Offline Tools is in Cool stuff too, and Court Finder says plainly that free courts open on ActiveSG',
@@ -44711,7 +44695,7 @@ const CHANGES=[
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
     ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
     'Ideas (owner only): one list with filters. New things from the internet sit beside the picked ones, each with pictures, a video and steps',
-    'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and Learn Something New: one topic a day that is not for school. Your place and streak are kept',
+    'New: Bible in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and Learn Something New: one topic a day that is not for school. Your place and streak are kept',
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
     'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
@@ -44822,7 +44806,7 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu and type a question. Revi searches the web, reads the best pages and writes a short answer with small numbers. Tap a number to see the page it comes from.','<b>Links</b> lists every source, <b>Pictures</b> and <b>Videos</b> show more. Type under the answer to ask a follow-up: Revi remembers what you are talking about.','You can just talk to it: a bad day, an opinion, a joke or a riddle. Ask “will it rain tomorrow”, “100 usd to sgd”, “how do I get to Orchard from Bishan”, “who is the CEO of Apple” or “solve 2x + 5 = 17” and it answers at once, without an AI.','Revi picks where to look by itself: the web, or your notes when you ask about your notes or a file. <b>Deep</b> looks in more places and writes a longer answer, so it takes longer.','The paper clip takes a picture, a file or a whole <b>Folder</b>. You can also attach a Word, PowerPoint, Excel, PDF, CSV, picture, text or zip file and ask Revi to edit, convert, merge or create a new file. Revi asks up to 5 short questions when something is unclear, keeps the original for <b>Undo</b>, shows a before-and-after <b>Preview</b>, and keeps your files on this device only.','The ring at the top is <b>Revi’s memory</b>: how much of a long chat fits, the facts it knows about you, and every chat you kept. Say "remember that my exam is on Friday" to add a fact.','<b>Library</b> keeps your questions on all your devices. Delete one with its bin, or set how long they stay in Settings → AI → Chat history.','Without an AI you still get the best links and what they say. With one, Revi writes the answer. Always check important facts by opening the source.','Press <b>Voice</b> for the talking page: press the microphone and speak, and it answers on screen and out loud. It also reads out your day, and draws pictures. The magnifier there brings you back.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Chats stay where they are after a refresh. <b>Private chat</b> (Voice → Settings) stays on this device and is never sent to your account.','Using LM Studio on a laptop? Turn on <b>Use on my phone</b> in Settings → AI → LM Studio. The phone must be signed in to the same Google account, and the laptop must be on with this site open.','It uses the AI you chose in Settings → AI.']],
-  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Bible</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* What people see on Help: a name, where to go, and a short silent clip with made-up data. No other text.
@@ -44845,7 +44829,7 @@ const HELP_CARDS=[
   ['revi','Revi: small chat','Hold the round button','Revi',1,'study'],
   ['lang','Languages','Study → Languages → press the round lesson','Languages',1,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
-  ['daily','Daily Read','Study → Daily Read → Bible → tap a verse','Daily Read',1,'study'],
+  ['daily','Bible','All pages → Bible → Bible tab → tap a verse','Bible',1,'study'],
   ['learn','Learn Something New','Study → Learn Something New. One new topic each day','Learn Something New',1,'study'],
   ['news','News','Study → News','News',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
@@ -44966,11 +44950,11 @@ const WHATS_NEW=[
     ['new','phone','Your laptop’s AI on your phone','LM Studio on the laptop answers on the phone, while the laptop is on','Settings → AI → LM Studio → Use on my phone','Settings — AI','ai'],
     ['new','star','Pocket TCG: pick your luck','Lucky and Super lucky packs cost more coins and give good cards more often','Pocket TCG → open a pack','Pocket TCG','tcg'],
     ['new','image','Pick what is behind Glass','Six pictures, or your own. Slide to blur it','Settings → Look → Glass','Settings — Look','look'],
-    ['new','list','News is its own page','Singapore news and one new thing to learn, out of Daily Read','Study → News','News','news'],
+    ['new','list','News is its own page','Singapore news and one new thing to learn, out of Bible','Study → News','News','news'],
     ['new','home','Change the parts on Home','Move, rename or hide Study, Games, Cool stuff and Entertainment','Settings → Features → Home with parts','Settings — Features','features'],
     ['new','pencil','Change any list of pages','Move, hide or add pages in the menu and on Study, Games, Cool stuff and Entertainment','The pencil at the top of the menu, or Edit on a list','All pages','all'],
     ['new','folder','Give Revi a folder','It reads the files in it and says how big it is','Revi → the paper clip → Folder','Revi','revi'],
-    ['better','book','Daily Read','A picture for each plan, four short plans, and the text beside the books on a laptop','Study → Daily Read','Daily Read','daily'],
+    ['better','book','Bible','A picture for each plan, four short plans, and the text beside the books on a laptop','All pages → Bible','Bible','daily'],
     ['better','search','Revi picks where to look','No list to choose from any more. It searches the web or your notes by itself','Revi → type a question → Enter','Revi','ask'],
     ['better','tv','Anime Quiz is one page','The title quiz is now a question type called Clues','Games → Anime Quiz','Anime Quiz','animequiz'],
     ['better','user','Profile','Four big numbers. On a laptop, Settings and Help are beside your name in the menu','Profile in the menu','Profile','profile'],
@@ -44989,7 +44973,7 @@ const WHATS_NEW=[
   ]},
   {n:480,d:'2026-12-25',items:[
     ['new','flag','Languages','A path of short lessons with hearts and a daily goal','Study → Languages','Languages','lang'],
-    ['better','book','Daily Read works like a Bible app','Tap a verse to colour it, save it or make a picture','Study → Daily Read → Bible','Daily Read','daily'],
+    ['better','book','Bible reading and highlights','Tap a verse to colour it, save it or make a picture','All pages → Bible → Bible tab','Bible','daily'],
     ['better','play','Dance: follow any video','Search a dance and follow it next to your camera','Cool stuff → Dance → Copy a video','Dance','dance']
   ]},
   {n:478,d:'2026-12-25',items:[
@@ -45027,7 +45011,7 @@ const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_N
 function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
 /* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
 const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
-const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Daily Read','News','Languages','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Bible','News','Languages','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
 const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
 let NEW_OPEN=new Set();
 function helpNews(){
@@ -45327,8 +45311,8 @@ function lazyPage(file,ver,mount){
   s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',5,'dailyReadMount')};
-window.newsPage=()=>{VIEW='news';lazyPage('daily-read',5,'dailyNewsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',6,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',6,'dailyNewsMount')};
 window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
@@ -45685,11 +45669,12 @@ function cmdCatalog(){
     {t:'Pocket TCG',k:'pokemon cards packs battle deck',cat:'Game',ic:'star',v:'tcg'},
     {t:'Anime Cam',k:'camera jutsu hand signs fog mirror face filter',cat:'Game',ic:'zap',v:'jutsu'},
     {t:'Photo Booth',k:'photobooth camera picture strip selfie frame',cat:'Game',ic:'film',v:'booth'},
+    ...funLoadFolders().filter(f=>f.id==='music').map(f=>({t:f.name,k:'music guitar dance piano',cat:'Folder',ic:'music',v:'fun-folder:music'})),
     {t:'Dance',k:'dance tracker moves camera body pose music exercise',cat:'Game',ic:'music',v:'dance'},
     {t:'Ice Breaker',k:'group game questions would you rather two truths bingo teams random name class party',cat:'Game',ic:'users',v:'ice-breaker'},
     ...(fabPageAvailable('story')?[{t:'AI Story',k:'write make anime comic manga story novel character lm studio comfyui ai book',cat:'Game',ic:'book',v:'story'}]:[]),
     {t:'Court Finder',k:'badminton court activesg book booking hall sport tennis basketball pickleball squash volleyball table tennis',cat:'Tool',ic:'map',v:'courts'},
-    {t:'Daily Read',k:'bible verse devotion 5 minutes reading plan',cat:'Tool',ic:'book',v:'read'},
+    {t:'Bible',k:'daily read bible verse devotion 5 minutes reading plan',cat:'Tool',ic:'book',v:'read'},
     {t:'News',k:'singapore news bad news headlines today',cat:'Tool',ic:'list',v:'news'},
     {t:'My List (anime and manga)',k:'my anime list manga tracker kitsu myanimelist mal anilist watching reading chapters episodes track import',cat:'Tool',ic:'list',v:'anime-list'},
     {t:'Direction Map',k:'mrt bus train walk route singapore',cat:'Tool',ic:'map',v:'mrt'},
@@ -45922,7 +45907,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Daily Read','book'],['news','News','list'],['learn','Learn Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Languages','book'],['analytics','Analytics','search'],['guitar','Guitar','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['story','AI Story','book'],['courts','Court Finder','map'],['read','Bible','book'],['news','News','list'],['learn','Learn Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Languages','book'],['analytics','Analytics','search'],['guitar','Guitar','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -46386,7 +46371,6 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   }
   if(button.dataset.secToggle){
     if(navPartToggle(button.dataset.secToggle)){navRender();return}
-    if(button.dataset.secToggle==='sec-area-tools'){ls.set('amlq-nav-tools',!ls.get('amlq-nav-tools',true));navRender();return}
     const id=button.dataset.secToggle,lay=navGetLayout(),sec=navFindSec(lay,id);
     if(sec){sec.open=sec.open===false;ls.set(NAV_LAYOUT_KEY,lay);navRender()}
     return;
@@ -51534,7 +51518,8 @@ const ND_PICS=(()=>{
   const dailyQuiz=sv4('#c9512f','<rect y="204" width="320" height="36" fill="#9c3c21"/><rect x="82" y="34" width="156" height="166" rx="12" fill="#fff"/><path d="M82 46a12 12 0 0 1 12-12h132a12 12 0 0 1 12 12v22H82z" fill="#2b2320"/><polygon points="168,80 130,132 158,132 148,176 192,120 164,120" fill="#e2ad27"/><g fill="#c9512f"><circle cx="136" cy="186" r="5"/><circle cx="160" cy="186" r="5"/><circle cx="184" cy="186" r="5" fill="#cfd4d6"/></g>');
   const friends=sv4('#c9566b','<rect y="204" width="320" height="36" fill="#9e3d50"/><path d="M56 204c2-36 24-50 52-50s50 14 52 50z" fill="#2d5fa8"/><circle cx="108" cy="122" r="24" fill="#f0c8a4"/><path d="M84 120c0-16 10-24 24-24s24 8 24 24c-10-2-18-5-24-11-6 6-14 9-24 11z" fill="#2b2320"/><path d="M160 204c2-36 24-50 52-50s50 14 52 50z" fill="#2f6b4f"/><circle cx="212" cy="122" r="24" fill="#f0c8a4"/><path d="M188 120c0-16 10-24 24-24s24 8 24 24c-10-2-18-5-24-11-6 6-14 9-24 11z" fill="#4a3122"/><rect x="114" y="34" width="92" height="52" rx="12" fill="#fff"/><path d="M148 86l-10 14 22-14z" fill="#fff"/><g fill="#e2ad27"><circle cx="140" cy="60" r="6"/><circle cx="160" cy="60" r="6"/><circle cx="180" cy="60" r="6"/></g>');
   const board=sv4('#8a5a2b','<rect y="204" width="320" height="36" fill="#6b441f"/><rect x="66" y="132" width="60" height="72" rx="4" fill="#d9dce3"/><rect x="130" y="96" width="60" height="108" rx="4" fill="#e2ad27"/><rect x="194" y="148" width="60" height="56" rx="4" fill="#c9512f"/><path d="M142 40h36v18a18 18 0 0 1-36 0z" fill="#fff"/><path d="M142 46h-10a8 8 0 0 0 10 12M178 46h10a8 8 0 0 1-10 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="155" y="74" width="10" height="14" fill="#fff"/><rect x="145" y="86" width="30" height="7" rx="3" fill="#fff"/><g font-family="Space Grotesk,sans-serif" font-weight="700" text-anchor="middle" font-size="24"><text x="96" y="168" fill="#171717">2</text><text x="160" y="142" fill="#171717">1</text><text x="224" y="182" fill="#fff">3</text></g>');
-  return {'nav:piano':keys,'nav:learn':fresh,piano:keys,learn:fresh,'nav:fun-folder:tools':toolbox,'fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,dance,'nav:dance':dance,courts:court,'nav:courts':court,'ice-breaker':talk,'nav:ice-breaker':talk,read,'nav:read':read,news:paper,'nav:news':paper,'anime-list':animeList,'nav:anime-list':animeList,'arc-karaoke':sing,karaoke:sing,ksing:sing,rhythm:sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,'watch-folder':clips,analytics:scan,noema:revi,files,note,notes:note,timetable,tracker,proj,home:quiz,overview,'daily-quiz':dailyQuiz,friends,leaderboard:board};
+  const music=sv('#433b80','<circle cx="88" cy="101" r="65" fill="#19182e"/><g stroke="#514a72" fill="none"><circle cx="88" cy="101" r="56"/><circle cx="88" cy="101" r="49"/><circle cx="88" cy="101" r="41"/></g><circle cx="88" cy="101" r="26" fill="#e9ac31"/><circle cx="88" cy="101" r="6" fill="#fff"/><path fill="#fff" d="M181 59l87-23v91h-12V67l-63 17v64h-12z"/><g fill="#65d9cc" transform="rotate(-14 210 138)"><ellipse cx="170" cy="140" rx="23" ry="16"/><ellipse cx="248" cy="139" rx="23" ry="16"/></g>');
+  return {'fun-folder:music':music,'nav:fun-folder:music':music,'nav:piano':keys,'nav:learn':fresh,piano:keys,learn:fresh,'nav:fun-folder:tools':toolbox,'fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,dance,'nav:dance':dance,courts:court,'nav:courts':court,'ice-breaker':talk,'nav:ice-breaker':talk,read,'nav:read':read,news:paper,'nav:news':paper,'anime-list':animeList,'nav:anime-list':animeList,'arc-karaoke':sing,karaoke:sing,ksing:sing,rhythm:sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,'watch-folder':clips,analytics:scan,noema:revi,files,note,notes:note,timetable,tracker,proj,home:quiz,overview,'daily-quiz':dailyQuiz,friends,leaderboard:board};
 })();
 const ndPicture=key=>{const k=String(key||'').replace(/^nav:/,'');return ND_PICS[key]||ND_PICS[k]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[k]]||(/^arc-(sudoku|mines|blocks)/.test(k)?ND_PICS.puzzles:k==='arc-rhythm'?ND_PICS['arc-karaoke']:'')};
 /*@file frontend/pages/new-design/menu.js*/
@@ -52572,7 +52557,7 @@ if(!GATE)enterApp();
         <li><strong>AI, only with a provider you set up:</strong> Google Gemini, OpenRouter, OpenAI, Anthropic, Mistral, Cerebras and Hugging Face. They receive your question and the notes you choose.</li>
         <li><strong>Tracker:</strong> GitHub and GitLab. They receive the repository name and your token.</li>
         <li><strong>Music and K Sing:</strong> YouTube, iTunes Search, LRCLIB, LyricsPlus, MusicBrainz, ListenBrainz, Spotify and MyMemory translation. They receive song names, lyrics lines or your linked music account.</li>
-        <li><strong>Daily Read and news:</strong> bible-api.com, bolls.life, Wikipedia, CNA, The Straits Times and rss2json. They receive the chapter or headlines asked for, not who you are.</li>
+        <li><strong>Bible and news:</strong> bible-api.com, bolls.life, Wikipedia, CNA, The Straits Times and rss2json. They receive the chapter or headlines asked for, not who you are.</li>
         <li><strong>Gmail, only if an admin connects it:</strong> the site can read your newest emails and cannot send or delete. They go from Google straight to your browser, are read by LM Studio on your own computer, and are not saved or sent to anyone else.</li>
         <li><strong>Phone Mic:</strong> Google and Cloudflare connection servers help your two devices find each other. Sound goes straight between them, or through a private relay in encrypted form.</li>
         <li><strong>Anime and manga:</strong> AniList, MyAnimeList (Jikan), Kitsu, AnimeThemes, MangaDex and other catalogs you open, some through the site’s own Cloudflare Worker. They receive titles you search or open, or the user name you type to bring your list over. If you link a Kitsu or AniList account, your progress is sent there and brought back. The Kitsu sign-in stays on your device and its password is not kept. An AniList token is saved with your settings.</li>
@@ -52631,7 +52616,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/study-helpers.js?v=5" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
 <script src="./frontend/js/fog-mirror.js?v=6" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=14" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=15" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=3" defer></script>
 <script src="./frontend/js/revi-live.js?v=7" defer></script>

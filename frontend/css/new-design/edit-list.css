@@ -1,6 +1,6 @@
 /* ---------- NEW DESIGN: Study, Games, Cool stuff and Entertainment while their pages are being changed ---------- */
 :root[data-design=new]{
-  #app .dashboard-head .el-edit{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+  #app :is(.dashboard-head,.ar-addon-head) .el-edit{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:none;color:var(--ink);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
   .el-edit svg{width:17px;height:17px}
   .el-page{display:grid;gap:26px}.el-g{min-width:0}.el-h{display:flex;align-items:center;gap:6px;margin:0 0 12px}.el-h h3{margin:0;font-size:20px;line-height:1.2;letter-spacing:-.015em}
   .el-plain{display:grid;place-items:center;width:100%;height:100%;color:#fff}.el-plain svg{width:34%!important;height:auto!important;max-width:84px;margin:0}
@@ -20,4 +20,4 @@
 }
 /* one Save and one Cancel: the page has them while it is open, otherwise the menu */
 .el-on #nav-edit-bar{display:none!important}
-@media(max-width:600px){:root[data-design=new]{#app .gm-head .gm-coins{min-height:40px;margin:0;padding:0 2px;border:0;background:none}#app .gm-head:has(.gm-coins){gap:10px 6px}#app .dashboard-head .el-edit{order:1;flex:none!important;width:40px;padding:0;justify-content:center;border:0}.el-edit span{display:none}.el-edit svg{width:20px;height:20px}.el-more .btn{flex:1 1 40%}.gm-tile .el-tools{top:6px;right:6px;gap:4px}}}
+@media(max-width:600px){:root[data-design=new]{#app .gm-head .gm-coins{min-height:40px;margin:0;padding:0 2px;border:0;background:none}#app .gm-head:has(.gm-coins){gap:10px 6px}#app :is(.dashboard-head,.ar-addon-head) .el-edit{order:1;flex:none!important;width:40px;padding:0;justify-content:center;border:0}.el-edit span{display:none}.el-edit svg{width:20px;height:20px}.el-more .btn{flex:1 1 40%}.gm-tile .el-tools{top:6px;right:6px;gap:4px}}}

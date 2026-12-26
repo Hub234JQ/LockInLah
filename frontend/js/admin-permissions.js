@@ -57,7 +57,7 @@
         { key: 'piano',     label: 'Piano',               desc: 'Keyboard synth, learn songs & record', guest: true },
         { key: 'map',       label: 'Direction Map',       desc: 'Bus, MRT and walking directions', guest: true },
         { key: 'courts',    label: 'Court Finder',        desc: 'Free ActiveSG courts and bookings', guest: true },
-        { key: 'read',      label: 'Daily Read',          desc: 'Five-minute daily Bible reading & plans', guest: true },
+        { key: 'read',      label: 'Bible',          desc: 'Five-minute daily Bible reading & plans', guest: true },
         { key: 'news',      label: 'News',                desc: 'Daily Singapore news headlines', guest: true },
         { key: 'learn',     label: 'Learn Something New', desc: 'One non-school topic every day', guest: true },
         { key: 'analytics', label: 'Analytics',           desc: 'Music, Video & Storage scanners', guest: true }
@@ -358,13 +358,13 @@
       const withoutNew = Object.fromEntries(Object.entries(payload).filter(([k]) => !NEW_PERM_KEYS.includes(k)));
       try {
         await window.SY.fs.setDoc(ref, withoutNew);
-        UI.err = 'Saved, except Photo Booth, Dance, Ice Breaker, Piano, Court Finder, Daily Read, News and Learn Something New. Those need the updated firestore.rules published in Firebase.';
+        UI.err = 'Saved, except Photo Booth, Dance, Ice Breaker, Piano, Court Finder, Bible, News and Learn Something New. Those need the updated firestore.rules published in Firebase.';
         return withoutNew;
       } catch (e2) {
         if (e2?.code !== 'permission-denied') throw e2;
         const older = Object.fromEntries(Object.entries(payload).filter(([k]) => !(k in OLDER)));
         await window.SY.fs.setDoc(ref, older);
-        UI.err = 'Saved, except newer switches (Photo Booth, Dance, Ice Breaker, Piano, Court Finder, Daily Read, News, Learn, Anime Quiz, Rhythm, Languages, Guitar and Direction Map). Those need the updated firestore.rules published in Firebase.';
+        UI.err = 'Saved, except newer switches (Photo Booth, Dance, Ice Breaker, Piano, Court Finder, Bible, News, Learn, Anime Quiz, Rhythm, Languages, Guitar and Direction Map). Those need the updated firestore.rules published in Firebase.';
         return older;
       }
     }

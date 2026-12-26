@@ -164,8 +164,8 @@ function lazyPage(file,ver,mount){
   s.onerror=()=>{s.remove();if(VIEW!==view)return;app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';app.querySelector('.btn').onclick=()=>lazyPage(file,ver,mount)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',5,'dailyReadMount')};
-window.newsPage=()=>{VIEW='news';lazyPage('daily-read',5,'dailyNewsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',6,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',6,'dailyNewsMount')};
 window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};

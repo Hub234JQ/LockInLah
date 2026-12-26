@@ -5,7 +5,7 @@ const CHANGES=[
   {v:'5.0',d:'26 Dec 2026',items:[
     ['New: AI Story in Games makes a comic from your idea. Choose what happens on the next page, use your own characters, change the words and save a page as a picture','aistory'],
     ['Languages is new: a path of short lessons with hearts, sentences to build, your words and a daily goal. Your old progress and own words are kept','lang'],
-    ['Daily Read works like a Bible app now: Today, Bible, Plans and Saved. Tap a verse to colour it, save it or make a picture, and swipe to turn the page','daily'],
+    ['Bible has four tabs: Today, Bible, Plans and Saved. Tap a verse to colour it, save it or make a picture, and swipe to turn the page','daily'],
     ['Dance: search any dance video and follow it next to your camera. On a laptop you get a score. Left and right are now compared the right way round','dance'],
     'The first guide opens each page for you, has one Skip button, and its boxes are solid in Glass',
     'Offline Tools is in Cool stuff too, and Court Finder says plainly that free courts open on ActiveSG',
@@ -59,7 +59,7 @@ const CHANGES=[
     'Talk to Revi in the small chat: press the microphone, speak, and it answers there',
     ['New: Photo Booth in Games. Take a photo strip, add frames, stickers and drawings, and let friends scan a code for their own copy','booth'],
     'Ideas (owner only): one list with filters. New things from the internet sit beside the picked ones, each with pictures, a video and steps',
-    'New: Daily Read in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and Learn Something New: one topic a day that is not for school. Your place and streak are kept',
+    'New: Bible in Offline Tools. Five minutes of the Bible a day, the day’s Singapore news, and Learn Something New: one topic a day that is not for school. Your place and streak are kept',
     'New: Dance in Games, also in the Music window. Copy the moves in front of the camera and it scores you. The camera picture never leaves your device',
     'New: My List for anime and manga. Bring your list over from Kitsu, AniList or a MyAnimeList file, and press +1 after each episode or chapter',
     'My List stays in step with Kitsu and AniList. Read a chapter in Mihon with the same account, and it shows up here with the chapter you are at',
@@ -170,7 +170,7 @@ const HELP_GUIDE=[
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
   ['star','Revi, the AI guide',['Open <b>Revi</b> in the menu and type a question. Revi searches the web, reads the best pages and writes a short answer with small numbers. Tap a number to see the page it comes from.','<b>Links</b> lists every source, <b>Pictures</b> and <b>Videos</b> show more. Type under the answer to ask a follow-up: Revi remembers what you are talking about.','You can just talk to it: a bad day, an opinion, a joke or a riddle. Ask “will it rain tomorrow”, “100 usd to sgd”, “how do I get to Orchard from Bishan”, “who is the CEO of Apple” or “solve 2x + 5 = 17” and it answers at once, without an AI.','Revi picks where to look by itself: the web, or your notes when you ask about your notes or a file. <b>Deep</b> looks in more places and writes a longer answer, so it takes longer.','The paper clip takes a picture, a file or a whole <b>Folder</b>. You can also attach a Word, PowerPoint, Excel, PDF, CSV, picture, text or zip file and ask Revi to edit, convert, merge or create a new file. Revi asks up to 5 short questions when something is unclear, keeps the original for <b>Undo</b>, shows a before-and-after <b>Preview</b>, and keeps your files on this device only.','The ring at the top is <b>Revi’s memory</b>: how much of a long chat fits, the facts it knows about you, and every chat you kept. Say "remember that my exam is on Friday" to add a fact.','<b>Library</b> keeps your questions on all your devices. Delete one with its bin, or set how long they stay in Settings → AI → Chat history.','Without an AI you still get the best links and what they say. With one, Revi writes the answer. Always check important facts by opening the source.','Press <b>Voice</b> for the talking page: press the microphone and speak, and it answers on screen and out loud. It also reads out your day, and draws pictures. The magnifier there brings you back.','Say or type "open timetable", "brief me", "start a quiz" or "remind me to submit the report tomorrow at 3pm". These do not use any AI.','Chats stay where they are after a refresh. <b>Private chat</b> (Voice → Settings) stays on this device and is never sent to your account.','Using LM Studio on a laptop? Turn on <b>Use on my phone</b> in Settings → AI → LM Studio. The phone must be signed in to the same Google account, and the laptop must be on with this site open.','It uses the AI you chose in Settings → AI.']],
-  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Daily Read</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
+  ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Bible</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 /* What people see on Help: a name, where to go, and a short silent clip with made-up data. No other text.
@@ -193,7 +193,7 @@ const HELP_CARDS=[
   ['revi','Revi: small chat','Hold the round button','Revi',1,'study'],
   ['lang','Languages','Study → Languages → press the round lesson','Languages',1,'study'],
   ['map','Direction Map','Study → Direction Map → type a place','Direction Map',0,'study'],
-  ['daily','Daily Read','Study → Daily Read → Bible → tap a verse','Daily Read',1,'study'],
+  ['daily','Bible','All pages → Bible → Bible tab → tap a verse','Bible',1,'study'],
   ['learn','Learn Something New','Study → Learn Something New. One new topic each day','Learn Something New',1,'study'],
   ['news','News','Study → News','News',1,'study'],
   ['games','All games','Games → pick one','Games',0,'fun'],
@@ -314,11 +314,11 @@ const WHATS_NEW=[
     ['new','phone','Your laptop’s AI on your phone','LM Studio on the laptop answers on the phone, while the laptop is on','Settings → AI → LM Studio → Use on my phone','Settings — AI','ai'],
     ['new','star','Pocket TCG: pick your luck','Lucky and Super lucky packs cost more coins and give good cards more often','Pocket TCG → open a pack','Pocket TCG','tcg'],
     ['new','image','Pick what is behind Glass','Six pictures, or your own. Slide to blur it','Settings → Look → Glass','Settings — Look','look'],
-    ['new','list','News is its own page','Singapore news and one new thing to learn, out of Daily Read','Study → News','News','news'],
+    ['new','list','News is its own page','Singapore news and one new thing to learn, out of Bible','Study → News','News','news'],
     ['new','home','Change the parts on Home','Move, rename or hide Study, Games, Cool stuff and Entertainment','Settings → Features → Home with parts','Settings — Features','features'],
     ['new','pencil','Change any list of pages','Move, hide or add pages in the menu and on Study, Games, Cool stuff and Entertainment','The pencil at the top of the menu, or Edit on a list','All pages','all'],
     ['new','folder','Give Revi a folder','It reads the files in it and says how big it is','Revi → the paper clip → Folder','Revi','revi'],
-    ['better','book','Daily Read','A picture for each plan, four short plans, and the text beside the books on a laptop','Study → Daily Read','Daily Read','daily'],
+    ['better','book','Bible','A picture for each plan, four short plans, and the text beside the books on a laptop','All pages → Bible','Bible','daily'],
     ['better','search','Revi picks where to look','No list to choose from any more. It searches the web or your notes by itself','Revi → type a question → Enter','Revi','ask'],
     ['better','tv','Anime Quiz is one page','The title quiz is now a question type called Clues','Games → Anime Quiz','Anime Quiz','animequiz'],
     ['better','user','Profile','Four big numbers. On a laptop, Settings and Help are beside your name in the menu','Profile in the menu','Profile','profile'],
@@ -337,7 +337,7 @@ const WHATS_NEW=[
   ]},
   {n:480,d:'2026-12-25',items:[
     ['new','flag','Languages','A path of short lessons with hearts and a daily goal','Study → Languages','Languages','lang'],
-    ['better','book','Daily Read works like a Bible app','Tap a verse to colour it, save it or make a picture','Study → Daily Read → Bible','Daily Read','daily'],
+    ['better','book','Bible reading and highlights','Tap a verse to colour it, save it or make a picture','All pages → Bible → Bible tab','Bible','daily'],
     ['better','play','Dance: follow any video','Search a dance and follow it next to your camera','Cool stuff → Dance → Copy a video','Dance','dance']
   ]},
   {n:478,d:'2026-12-25',items:[
@@ -375,7 +375,7 @@ const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_N
 function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
 /* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
 const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
-const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Daily Read','News','Languages','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Bible','News','Languages','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
 const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
 let NEW_OPEN=new Set();
 function helpNews(){

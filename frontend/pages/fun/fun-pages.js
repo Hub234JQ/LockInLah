@@ -32,7 +32,7 @@ function funAllCatalog(){
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
-    {id:'read',a:'nav:read',ic:'book',name:'Daily Read',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
+    {id:'read',a:'nav:read',ic:'book',name:'Bible',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
     {id:'news',a:'nav:news',ic:'list',name:'News',desc:'The day’s Singapore news, bad news first',color:'#c9707f',cat:'Tool'},
     {id:'learn',a:'nav:learn',ic:'sparkles',name:'Learn Something New',desc:'One new thing a day, not for school',color:'#e2ad27',cat:'Tool'},
     {id:'piano',a:'nav:piano',ic:'music',name:'Piano',desc:'Play with your keyboard and learn songs',color:'#8db4e8',cat:'Tool'},
@@ -59,11 +59,14 @@ function funAllCatalog(){
   return guest?list.filter(x=>GUEST_FUN.includes(x.id)&&may(x)):list.filter(may);
 }
 function funCatalog(){return funAllCatalog()}
+const MUSIC_PAGES=['guitar','dance','piano'];
+const musicFolder=()=>({id:'music',name:'Music',ic:'music',items:[...MUSIC_PAGES]});
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','dance','puzzles','ice-breaker','story']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','guitar','piano','mrt','courts']}
+    musicFolder(),
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts']}
   ];
 }
 function funLoadFolders(){
@@ -140,10 +143,19 @@ function funLoadFolders(){
     ls.set('amlq-fun-seed-498',true);
     funSaveFolders(list);
   }
+  // Move existing shortcuts once. Later changes made in the folder editor take priority.
+  if(saved&&!list.some(f=>f.id==='music')&&!ls.get('amlq-fun-seed-music',false)){
+    for(const f of list)f.items=f.items.filter(id=>!MUSIC_PAGES.includes(id));
+    list.push(musicFolder());
+    funSaveFolders(list);
+  }
   if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home
   return list;
 }
-function funSaveFolders(list){ls.set(FUN_FOLDERS_KEY,list)}
+function funSaveFolders(list){
+  if(list.some(f=>f.id==='music'))ls.set('amlq-fun-seed-music',true);
+  ls.set(FUN_FOLDERS_KEY,list);
+}
 function openFunPagePicker(targetFolderId,onDone){
   document.getElementById('fun-pick-bd')?.remove();
   const all=funAllCatalog();

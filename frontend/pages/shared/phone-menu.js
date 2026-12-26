@@ -122,7 +122,6 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   }
   if(button.dataset.secToggle){
     if(navPartToggle(button.dataset.secToggle)){navRender();return}
-    if(button.dataset.secToggle==='sec-area-tools'){ls.set('amlq-nav-tools',!ls.get('amlq-nav-tools',true));navRender();return}
     const id=button.dataset.secToggle,lay=navGetLayout(),sec=navFindSec(lay,id);
     if(sec){sec.open=sec.open===false;ls.set(NAV_LAYOUT_KEY,lay);navRender()}
     return;
