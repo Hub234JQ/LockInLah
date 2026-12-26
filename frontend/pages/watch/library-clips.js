@@ -291,7 +291,7 @@ function awFavoriteLibraryHTML(favorites){
             row.uploaded&&Number.isFinite(Date.parse(row.uploaded))?`<time class="mut" data-upload-date datetime="${esc(row.uploaded)}">${esc(awCatalogUploadDate(row.uploaded))}</time>`:'<time data-upload-date hidden></time>'}</button>
         ${history||selMode?'':`<div class="aw-card-acts">
           <button type="button" class="chip" data-aw-item-move="${esc(row.url)}" data-aw-item-folder="${esc(row.folder||'')}" data-aw-item-title="${esc(row.title)}" aria-label="Move ${esc(row.title)} to folder">${ic('folder')} Move</button>
-          <button type="button" class="chip aw-favorite-remove" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}">Remove</button>
+          <button type="button" class="chip aw-favorite-remove" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}" title="Remove from Library">${ic('trash')} Remove</button>
         </div>`}</div>`;
     }).join('')}</div>`:`<p class="mut">${history&&awHistorySync?.loading?'Loading watch history…':!history&&sync?.loading?'Loading your Library…':'No matching videos.'}</p>`}
     <p id="aw-favorite-status" class="mut" role="status">${history?(awHistorySync?.failed?'Could not sync watch history. New activity is saved on this device until it can sync.':''):

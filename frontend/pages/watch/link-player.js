@@ -134,11 +134,15 @@ function awBindLinkPlayer(state){
   };
   state.paintQuality();
   const startSound=box.querySelector('#aw-start-sound');
-  state.paintSoundPrompt=()=>{startSound.hidden=!state.audioBlocked||!video.paused};
+  state.paintSoundPrompt=()=>{
+    const silent=!state.soundAdjusted&&!video.paused&&(video.muted||video.volume===0);
+    startSound.hidden=!(silent||state.audioBlocked&&video.paused);
+    startSound.textContent=silent?'Turn on sound':'Play with sound';
+  };
   startSound.onclick=()=>{
-    video.muted=false;
-    if(!video.volume)video.volume=1;
-    awTryEpisodePlay(state);
+    awEnableSound(state);
+    if(video.paused)awTryEpisodePlay(state);
+    state.paintSoundPrompt();
   };
   const toggle=()=>{if(video.paused)awTryEpisodePlay(state);else video.pause()};
   const seekTo=time=>{
@@ -220,8 +224,9 @@ function awBindLinkPlayer(state){
   };
   seek.onchange=()=>{scrubbing=false;seekTo(Number(seek.value));paint()};
   seek.onblur=()=>{scrubbing=false;paint()};
-  volume.oninput=()=>{video.muted=false;video.volume=Number(volume.value)};
+  volume.oninput=()=>{state.soundAdjusted=true;video.muted=false;video.volume=Number(volume.value)};
   mute.onclick=()=>{
+    state.soundAdjusted=true;
     const silent=video.muted||!video.volume;
     if(silent&&!video.volume)video.volume=1;
     video.muted=!silent;

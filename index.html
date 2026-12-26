@@ -3818,7 +3818,18 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-meta b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aw-meta small{font-size:11.5px;color:var(--mut)}
 .aw-hero{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start}
-.aw-favorite-card{display:grid;grid-template-rows:1fr auto;gap:4px;min-width:0}.aw-favorite-remove{justify-self:start}
+.aw-favorite-card{display:grid;grid-template-rows:1fr auto;gap:4px;min-width:0}
+.aw-favorite-card:has(>.aw-card-acts){gap:0;container-type:inline-size}
+.aw-favorite-card:has(>.aw-card-acts)>.aw-fa-card{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.aw-favorite-card>.aw-card-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;background:var(--card,var(--bg));overflow:hidden}
+.aw-favorite-card>.aw-card-acts>.chip{width:100%;min-width:0;min-height:44px;gap:5px;padding:6px 2px;border:0;border-radius:0;margin:0;box-shadow:none;background:transparent;color:inherit;font-size:13px;line-height:1.2;white-space:nowrap}
+.aw-favorite-card>.aw-card-acts>.chip+.chip{border-inline-start:1px solid var(--line)}
+.aw-favorite-card>.aw-card-acts>.aw-favorite-remove{color:color-mix(in srgb,currentColor 45%,#ed6660)}
+.aw-favorite-card>.aw-card-acts>.chip:is(:hover,:active){background:color-mix(in srgb,currentColor 10%,transparent)}
+.aw-favorite-card>.aw-card-acts>.chip:focus-visible{outline:2px solid var(--co);outline-offset:-3px}
+@container(max-width:180px){.aw-favorite-card>.aw-card-acts>.chip svg{display:none}}
+@container(max-width:134px){.aw-favorite-card>.aw-card-acts>.chip{font-size:12px}}
+
 .aw-catalog-save{justify-self:start}
 
 .aw-catalog-card{gap:0;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--bg));overflow:hidden}
@@ -23630,7 +23641,18 @@ function awSetStreamQualities(state,variants,change){
   state.changeQuality=change;
   state.paintQuality?.();
 }
+function awEnableSound(state){
+  const video=state.node;
+  video.defaultMuted=false;
+  video.muted=false;
+  if(video.volume===0)video.volume=1;
+}
 function awTryEpisodePlay(state){
+  // Only request sound on a fresh player. Preserve a deliberate mute on resume or seek.
+  if(state.smartWatch&&!state.soundRequested&&!state.soundAdjusted){
+    state.soundRequested=true;
+    awEnableSound(state);
+  }
   void state.node.play().catch(error=>{
     if(awEpisodePlayer!==state)return;
     if(!state.seekTarget)clearTimeout(state.startTimer);
@@ -26708,7 +26730,7 @@ function awFavoriteLibraryHTML(favorites){
             row.uploaded&&Number.isFinite(Date.parse(row.uploaded))?`<time class="mut" data-upload-date datetime="${esc(row.uploaded)}">${esc(awCatalogUploadDate(row.uploaded))}</time>`:'<time data-upload-date hidden></time>'}</button>
         ${history||selMode?'':`<div class="aw-card-acts">
           <button type="button" class="chip" data-aw-item-move="${esc(row.url)}" data-aw-item-folder="${esc(row.folder||'')}" data-aw-item-title="${esc(row.title)}" aria-label="Move ${esc(row.title)} to folder">${ic('folder')} Move</button>
-          <button type="button" class="chip aw-favorite-remove" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}">Remove</button>
+          <button type="button" class="chip aw-favorite-remove" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}" title="Remove from Library">${ic('trash')} Remove</button>
         </div>`}</div>`;
     }).join('')}</div>`:`<p class="mut">${history&&awHistorySync?.loading?'Loading watch history…':!history&&sync?.loading?'Loading your Library…':'No matching videos.'}</p>`}
     <p id="aw-favorite-status" class="mut" role="status">${history?(awHistorySync?.failed?'Could not sync watch history. New activity is saved on this device until it can sync.':''):
@@ -27167,11 +27189,15 @@ function awBindLinkPlayer(state){
   };
   state.paintQuality();
   const startSound=box.querySelector('#aw-start-sound');
-  state.paintSoundPrompt=()=>{startSound.hidden=!state.audioBlocked||!video.paused};
+  state.paintSoundPrompt=()=>{
+    const silent=!state.soundAdjusted&&!video.paused&&(video.muted||video.volume===0);
+    startSound.hidden=!(silent||state.audioBlocked&&video.paused);
+    startSound.textContent=silent?'Turn on sound':'Play with sound';
+  };
   startSound.onclick=()=>{
-    video.muted=false;
-    if(!video.volume)video.volume=1;
-    awTryEpisodePlay(state);
+    awEnableSound(state);
+    if(video.paused)awTryEpisodePlay(state);
+    state.paintSoundPrompt();
   };
   const toggle=()=>{if(video.paused)awTryEpisodePlay(state);else video.pause()};
   const seekTo=time=>{
@@ -27253,8 +27279,9 @@ function awBindLinkPlayer(state){
   };
   seek.onchange=()=>{scrubbing=false;seekTo(Number(seek.value));paint()};
   seek.onblur=()=>{scrubbing=false;paint()};
-  volume.oninput=()=>{video.muted=false;video.volume=Number(volume.value)};
+  volume.oninput=()=>{state.soundAdjusted=true;video.muted=false;video.volume=Number(volume.value)};
   mute.onclick=()=>{
+    state.soundAdjusted=true;
     const silent=video.muted||!video.volume;
     if(silent&&!video.volume)video.volume=1;
     video.muted=!silent;
@@ -32344,7 +32371,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=502; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=503; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};

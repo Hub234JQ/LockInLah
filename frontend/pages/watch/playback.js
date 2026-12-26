@@ -35,7 +35,18 @@ function awSetStreamQualities(state,variants,change){
   state.changeQuality=change;
   state.paintQuality?.();
 }
+function awEnableSound(state){
+  const video=state.node;
+  video.defaultMuted=false;
+  video.muted=false;
+  if(video.volume===0)video.volume=1;
+}
 function awTryEpisodePlay(state){
+  // Only request sound on a fresh player. Preserve a deliberate mute on resume or seek.
+  if(state.smartWatch&&!state.soundRequested&&!state.soundAdjusted){
+    state.soundRequested=true;
+    awEnableSound(state);
+  }
   void state.node.play().catch(error=>{
     if(awEpisodePlayer!==state)return;
     if(!state.seekTarget)clearTimeout(state.startTimer);
