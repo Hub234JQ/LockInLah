@@ -362,7 +362,7 @@ async function awVerifyImportedVideo(id,video,channel,signal){
     channelUrl:author?'https://www.youtube.com'+author:'',
     len:String(video?.len||'').slice(0,12),ago,days:awAgoDays(ago)};
 }
-async function awCheckCatalogLink(url,signal,sampleLimit=12){
+async function awCheckCatalogLink(url,signal,sampleLimit=12,displayName=''){
   const channel=awYouTubeChannel(url),yt=awYouTube(url.href);
   if(yt?.id){
     const video=await awVerifyImportedVideo(yt.id,null,'',signal);
@@ -372,16 +372,29 @@ async function awCheckCatalogLink(url,signal,sampleLimit=12){
   const proxy=mgProxy();
   if(!proxy)throw new Error('Connect the Manga & Media Worker in Settings to look up channel uploads.');
   const query=channel.startsWith('/@')?channel.slice(1):channel.split('/').at(-1);
-  const response=await fetch(proxy+'/?yt='+encodeURIComponent(query+' anime full episode'),{signal});
-  if(!response.ok)throw new Error('The channel search service is unavailable. Try again shortly.');
-  const videos=await response.json();
-  if(!Array.isArray(videos))return [];
-  const candidates=[...new Map(videos.filter(video=>/^[\w-]{11}$/.test(video?.id||''))
-    .map(video=>[video.id,video])).values()].slice(0,sampleLimit);
-  const verified=[];
-  for(let i=0;i<candidates.length&&!signal.aborted;i+=6){
-    const checks=await Promise.allSettled(candidates.slice(i,i+6).map(video=>awVerifyImportedVideo(video.id,video,channel,signal)));
-    verified.push(...checks.flatMap(check=>check.status==='fulfilled'&&check.value?[check.value]:[]));
+  const verified=[],seen=new Set();
+  const bare=query.replace(/^@/,'').replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2');
+  // The saved title is a search hint only. Verify every uploader against the URL.
+  const name=String(displayName).replace(/公式チャンネル$/,'').replace(/[「」]/g,'').trim().slice(0,100);
+  const terms=[name,query+' anime full episode',query,bare.replace(/ official$/i,'')+' official'];
+  for(const term of new Set(terms.filter(Boolean))){
+    signal.throwIfAborted();
+    const response=await fetch(proxy+'/?yt='+encodeURIComponent(term),{signal});
+    if(!response.ok)throw new Error('The channel search service is unavailable. Try again shortly.');
+    const videos=await response.json();
+    if(!Array.isArray(videos))throw new Error('Invalid channel search response.');
+    const candidates=[];
+    for(const video of videos){
+      if(!/^[\w-]{11}$/.test(video?.id||'')||seen.has(video.id))continue;
+      seen.add(video.id);
+      candidates.push(video);
+      if(candidates.length>=sampleLimit)break;
+    }
+    for(let i=0;i<candidates.length&&!signal.aborted;i+=4){
+      const checks=await Promise.allSettled(candidates.slice(i,i+4).map(video=>awVerifyImportedVideo(video.id,video,channel,signal)));
+      verified.push(...checks.flatMap(check=>check.status==='fulfilled'&&check.value?[check.value]:[]));
+    }
+    if(verified.length)break;
   }
   if(!verified.length)signal.throwIfAborted();
   return verified;

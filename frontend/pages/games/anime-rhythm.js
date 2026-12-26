@@ -31,9 +31,25 @@ function rhStop(){
   try{if(r.el)rhReleaseAudio(r.el)}catch{}
   void r.ctx.close().catch(()=>{});
 }
-async function rhFindTracks(q,{alternateRecordings=false}={}){
-  const [it,an]=await Promise.allSettled([kkItunesSearch(q,18),kkAnimeSearch(q)]);
-  if(it.status==='rejected'&&an.status==='rejected')throw new Error('Rhythm audio search is unavailable. Try again.');
+// Share a quota across scan, recheck and individual probes. Interactive searches stay independent.
+let rhNextProbe=0;
+async function rhProbeTurn(){
+  while(Date.now()<rhNextProbe){
+    const wait=rhNextProbe-Date.now();
+    if(wait>10000)throw Object.assign(new Error('Search rate limited. Retry later.'),{transient:true});
+    await new Promise(resolve=>setTimeout(resolve,wait));
+  }
+  rhNextProbe=Date.now()+3200;
+}
+async function rhFindTracks(q,{alternateRecordings=false,country='',themes=true}={}){
+  if(alternateRecordings)await rhProbeTurn();
+  const [it,an]=await Promise.allSettled([kkItunesSearch(q,18,country),themes?kkAnimeSearch(q):[]]);
+  if(it.status==='rejected'&&alternateRecordings){
+    const wait=Number(it.reason?.retryAfter);
+    if(wait>0)rhNextProbe=Math.max(rhNextProbe,Date.now()+wait*1000);
+  }
+  if(it.status==='rejected'&&(an.status==='rejected'||!an.value.length))
+    throw Object.assign(new Error('Rhythm search unavailable. Retry later.'),{transient:true});
   const seen=new Set(),out=[];
   const push=track=>{
     const key=alternateRecordings?track.src:kkSongName(track.title+' '+track.artist);
@@ -316,10 +332,24 @@ async function rhProbeSong(song){
     const artist=song.artist||'';
     const match=track=>
       [track.title,track.native].some(name=>name&&kkSongName(kkClean(name))===title)&&
-      (!artist||kkVideoArtistMatches(artist,track.artist)||kkVideoArtistMatches(track.artist,artist));
-    const search=query=>rhFindTracks(query,{alternateRecordings:true}).then(tracks=>tracks.filter(match));
-    const matches=song.rhythmQuery?await search(song.rhythmQuery):[];
-    if(!matches.length)matches.push(...await search([kkClean(song.title),artist].filter(Boolean).join(' ')));
+      (!artist||kkVideoArtistMatches(artist,track.artist)||kkVideoArtistMatches(track.artist,artist)||
+        kkCredits(artist).some(credit=>kkCredits(track.artist).includes(credit)));
+    const region=song.store||(song.cat==='Anime/J-Pop'?'jp':song.cat==='K-Pop'?'kr':'us');
+    const primary=[kkClean(song.title),artist].filter(Boolean).join(' ');
+    const queries=[[song.rhythmQuery||primary,region,true],[song.rhythmQuery?primary:kkClean(song.title),region==='us'?'sg':'us',false]];
+    let matches=[], interrupted=false;
+    for(const [query,country,themes] of queries){
+      try{
+        const results=await rhFindTracks(query,{alternateRecordings:true,country,themes});
+
+        matches=results.filter(match);
+        if(matches.length)break;
+      }catch(error){
+        if(!error.transient)throw error;
+        interrupted=true;
+      }
+    }
+    if(!matches.length && interrupted)return {status:'pending',transient:true,reason:'Search unavailable. Retry later.'};
     if(!matches.length)return {status:'fail',reason:'No matching Rhythm audio found on Apple Music or AnimeThemes.'};
 
     const ctx=new Offline(1,1,44100);

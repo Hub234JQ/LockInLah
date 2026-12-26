@@ -13911,7 +13911,7 @@ async function kkItunesSearch(term,limit=25,country=''){
   const params=new URLSearchParams({term,media:'music',entity:'song',limit:String(limit)});
   if(country)params.set('country',country);
   const response=await fetch('https://itunes.apple.com/search?'+params,{signal:AbortSignal.timeout(12000),credentials:'omit'});
-  if(!response.ok)throw new Error('Apple Music search unavailable');
+  if(!response.ok)throw Object.assign(new Error('Apple Music search unavailable'),{retryAfter:response.headers.get('Retry-After')});
   const j=await response.json();
   return (j.results||[]).filter(x=>x.previewUrl&&/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(x.previewUrl)&&x.trackExplicitness!=='explicit');
 }
@@ -13928,11 +13928,15 @@ async function kkAnimeSearch(raw){
   const query=q.replace(/\s+season\s+1$/i,'');
   const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:AbortSignal.timeout(10000),
     body:JSON.stringify({query:'query($s:String){Page(perPage:8){media(search:$s,type:ANIME,isAdult:false,sort:[SEARCH_MATCH]){id popularity title{romaji english} coverImage{medium large}}}}',variables:{s:query}})});
+  if(!r.ok)throw new Error("Anime search unavailable");
   const exact=m=>[m.title?.english,m.title?.romaji].some(name=>name&&normT(name)===normT(query));
   const list=((await r.json())?.data?.Page?.media||[]).filter(m=>m.popularity>3000).sort((a,b)=>Number(exact(b))-Number(exact(a))).slice(0,5);
   if(!list.length)return [];
   const gq='{'+list.map((c,i)=>'a'+i+':findAnimeByExternalSite(site:ANILIST,id:'+Number(c.id)+'){animethemes{type sequence song{title{romaji native} resources{nodes{link}} performances{artist{... on Artist{name{main}}}}} animethemeentries{nsfw spoiler resources{nodes{link}} videos{nodes{link basename audio{link}}}}}}').join(' ')+'}';
-  const data=(await (await fetch('https://graphql.animethemes.moe/',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:AbortSignal.timeout(12000),body:JSON.stringify({query:gq})})).json())?.data||{};
+  const themesResponse=await fetch('https://graphql.animethemes.moe/',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:AbortSignal.timeout(12000),body:JSON.stringify({query:gq})});
+  if(!themesResponse.ok)throw new Error('Theme search unavailable');
+  const data=(await themesResponse.json()).data;
+  if(!data)throw new Error('No theme search response');
   return list.map((c,i)=>{
     const themes=(data['a'+i]?.[0]?.animethemes||[]).filter(t=>(t.type==='OP'||t.type==='ED')&&t.song?.title?.romaji&&(!type||t.type===type)&&(!num||(t.sequence||1)===num))
       .sort((a,b)=>(a.type>b.type?-1:a.type<b.type?1:0)||(a.sequence||1)-(b.sequence||1) )
@@ -16867,9 +16871,25 @@ function rhStop(){
   try{if(r.el)rhReleaseAudio(r.el)}catch{}
   void r.ctx.close().catch(()=>{});
 }
-async function rhFindTracks(q,{alternateRecordings=false}={}){
-  const [it,an]=await Promise.allSettled([kkItunesSearch(q,18),kkAnimeSearch(q)]);
-  if(it.status==='rejected'&&an.status==='rejected')throw new Error('Rhythm audio search is unavailable. Try again.');
+// Share a quota across scan, recheck and individual probes. Interactive searches stay independent.
+let rhNextProbe=0;
+async function rhProbeTurn(){
+  while(Date.now()<rhNextProbe){
+    const wait=rhNextProbe-Date.now();
+    if(wait>10000)throw Object.assign(new Error('Search rate limited. Retry later.'),{transient:true});
+    await new Promise(resolve=>setTimeout(resolve,wait));
+  }
+  rhNextProbe=Date.now()+3200;
+}
+async function rhFindTracks(q,{alternateRecordings=false,country='',themes=true}={}){
+  if(alternateRecordings)await rhProbeTurn();
+  const [it,an]=await Promise.allSettled([kkItunesSearch(q,18,country),themes?kkAnimeSearch(q):[]]);
+  if(it.status==='rejected'&&alternateRecordings){
+    const wait=Number(it.reason?.retryAfter);
+    if(wait>0)rhNextProbe=Math.max(rhNextProbe,Date.now()+wait*1000);
+  }
+  if(it.status==='rejected'&&(an.status==='rejected'||!an.value.length))
+    throw Object.assign(new Error('Rhythm search unavailable. Retry later.'),{transient:true});
   const seen=new Set(),out=[];
   const push=track=>{
     const key=alternateRecordings?track.src:kkSongName(track.title+' '+track.artist);
@@ -17152,10 +17172,24 @@ async function rhProbeSong(song){
     const artist=song.artist||'';
     const match=track=>
       [track.title,track.native].some(name=>name&&kkSongName(kkClean(name))===title)&&
-      (!artist||kkVideoArtistMatches(artist,track.artist)||kkVideoArtistMatches(track.artist,artist));
-    const search=query=>rhFindTracks(query,{alternateRecordings:true}).then(tracks=>tracks.filter(match));
-    const matches=song.rhythmQuery?await search(song.rhythmQuery):[];
-    if(!matches.length)matches.push(...await search([kkClean(song.title),artist].filter(Boolean).join(' ')));
+      (!artist||kkVideoArtistMatches(artist,track.artist)||kkVideoArtistMatches(track.artist,artist)||
+        kkCredits(artist).some(credit=>kkCredits(track.artist).includes(credit)));
+    const region=song.store||(song.cat==='Anime/J-Pop'?'jp':song.cat==='K-Pop'?'kr':'us');
+    const primary=[kkClean(song.title),artist].filter(Boolean).join(' ');
+    const queries=[[song.rhythmQuery||primary,region,true],[song.rhythmQuery?primary:kkClean(song.title),region==='us'?'sg':'us',false]];
+    let matches=[], interrupted=false;
+    for(const [query,country,themes] of queries){
+      try{
+        const results=await rhFindTracks(query,{alternateRecordings:true,country,themes});
+
+        matches=results.filter(match);
+        if(matches.length)break;
+      }catch(error){
+        if(!error.transient)throw error;
+        interrupted=true;
+      }
+    }
+    if(!matches.length && interrupted)return {status:'pending',transient:true,reason:'Search unavailable. Retry later.'};
     if(!matches.length)return {status:'fail',reason:'No matching Rhythm audio found on Apple Music or AnimeThemes.'};
 
     const ctx=new Offline(1,1,44100);
@@ -27747,7 +27781,7 @@ async function awVerifyImportedVideo(id,video,channel,signal){
     channelUrl:author?'https://www.youtube.com'+author:'',
     len:String(video?.len||'').slice(0,12),ago,days:awAgoDays(ago)};
 }
-async function awCheckCatalogLink(url,signal,sampleLimit=12){
+async function awCheckCatalogLink(url,signal,sampleLimit=12,displayName=''){
   const channel=awYouTubeChannel(url),yt=awYouTube(url.href);
   if(yt?.id){
     const video=await awVerifyImportedVideo(yt.id,null,'',signal);
@@ -27757,16 +27791,29 @@ async function awCheckCatalogLink(url,signal,sampleLimit=12){
   const proxy=mgProxy();
   if(!proxy)throw new Error('Connect the Manga & Media Worker in Settings to look up channel uploads.');
   const query=channel.startsWith('/@')?channel.slice(1):channel.split('/').at(-1);
-  const response=await fetch(proxy+'/?yt='+encodeURIComponent(query+' anime full episode'),{signal});
-  if(!response.ok)throw new Error('The channel search service is unavailable. Try again shortly.');
-  const videos=await response.json();
-  if(!Array.isArray(videos))return [];
-  const candidates=[...new Map(videos.filter(video=>/^[\w-]{11}$/.test(video?.id||''))
-    .map(video=>[video.id,video])).values()].slice(0,sampleLimit);
-  const verified=[];
-  for(let i=0;i<candidates.length&&!signal.aborted;i+=6){
-    const checks=await Promise.allSettled(candidates.slice(i,i+6).map(video=>awVerifyImportedVideo(video.id,video,channel,signal)));
-    verified.push(...checks.flatMap(check=>check.status==='fulfilled'&&check.value?[check.value]:[]));
+  const verified=[],seen=new Set();
+  const bare=query.replace(/^@/,'').replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2');
+  // The saved title is a search hint only. Verify every uploader against the URL.
+  const name=String(displayName).replace(/公式チャンネル$/,'').replace(/[「」]/g,'').trim().slice(0,100);
+  const terms=[name,query+' anime full episode',query,bare.replace(/ official$/i,'')+' official'];
+  for(const term of new Set(terms.filter(Boolean))){
+    signal.throwIfAborted();
+    const response=await fetch(proxy+'/?yt='+encodeURIComponent(term),{signal});
+    if(!response.ok)throw new Error('The channel search service is unavailable. Try again shortly.');
+    const videos=await response.json();
+    if(!Array.isArray(videos))throw new Error('Invalid channel search response.');
+    const candidates=[];
+    for(const video of videos){
+      if(!/^[\w-]{11}$/.test(video?.id||'')||seen.has(video.id))continue;
+      seen.add(video.id);
+      candidates.push(video);
+      if(candidates.length>=sampleLimit)break;
+    }
+    for(let i=0;i<candidates.length&&!signal.aborted;i+=4){
+      const checks=await Promise.allSettled(candidates.slice(i,i+4).map(video=>awVerifyImportedVideo(video.id,video,channel,signal)));
+      verified.push(...checks.flatMap(check=>check.status==='fulfilled'&&check.value?[check.value]:[]));
+    }
+    if(verified.length)break;
   }
   if(!verified.length)signal.throwIfAborted();
   return verified;
@@ -32701,7 +32748,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=512; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=513; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -51969,8 +52016,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/tcg-rules.js?v=4" defer></script>
 <script src="./frontend/js/tcg-battle.js?v=8" defer></script>
 <script src="./frontend/js/poke-tcg.js?v=34" defer></script>
-<script src="./frontend/js/analytics-media.js?v=27" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=46" defer></script>
+<script src="./frontend/js/analytics-media.js?v=28" defer></script>
+<script src="./frontend/js/ksing-analyzer.js?v=47" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=20" defer></script>
 <script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
 <script src="./frontend/js/cam-kit.js?v=6" defer></script>

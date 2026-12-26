@@ -192,7 +192,9 @@
   async function probeSong(song) {
     const proxy = typeof mgProxy === 'function' ? mgProxy() : 'https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
     const cleanTitle = song.title.replace(/\s*[\(\[][^)\]]*[\)\]]/g, '').trim() || song.title;
-    const primaryAr = song.artist.replace(/\s*(?:feat\.?|ft\.?|&|,|×|\bx\b).*$/i, '').trim() || song.artist;
+    const credit = song.artist.replace(/\s*(?:feat\.?|ft\.?|&|,|×|\bx\b).*$/i, '').trim() || song.artist;
+
+    const primaryAr = norm(credit)==='zeguoclassmate' ? '泽国同学' : credit;
 
     /* The song's real length (Apple's catalogue). It tells a full recording from a trailer, a remix or another artist's song. */
     const loose = (a, b) => !!a && !!b && (a.includes(b) || b.includes(a));
@@ -211,20 +213,18 @@
     const pickYtFrom = (arr, targetDur = 0) => {
       if (!Array.isArray(arr) || !arr.length) return null;
       const exp = norm(cleanTitle);
-      const valid = arr.filter(v => /^[\w-]{11}$/.test(v?.id) && !isBadYtTitle(v.title));
-      const inRange = (v, minD, maxD) => { const d = parseLen(v.len); return !d || (d >= minD && d <= maxD); };
-      if (targetDur > 60) {
-        const about = v => Math.abs(parseLen(v.len) - targetDur), ar = norm(primaryAr);
-        const exact = valid
-          .filter(v => { const vt = norm(v.title), d = about(v); return parseLen(v.len) && (d <= 15 && loose(vt, exp) || d <= 4 && ar && norm(v.title + ' ' + (v.ch || '')).includes(ar)); })
-          .sort((a, b) => about(a) - about(b));
-        if (exact[0]) return exact[0];
-      }
-      const matchHit = (minD, maxD) => valid.find(v => {
-        const vt = norm(v.title || '');
-        return (vt.includes(exp) || exp.includes(vt)) && inRange(v, minD, maxD);
-      });
-      return matchHit(75, 420) || matchHit(75, 660) || valid.find(v => inRange(v, 75, 600)) || valid.find(v => inRange(v, 45, 900)) || arr.find(v => /^[\w-]{11}$/.test(v?.id) && inRange(v, 60, 900)) || null;
+      const artist = norm(primaryAr);
+      const rank = v => {
+        if (!/^[\w-]{11}$/.test(v?.id) || isBadYtTitle(v.title)) return null;
+        const name=norm(v.title), duration=parseLen(v.len);
+        const credited=artist && norm(v.title+' '+(v.ch||'')).includes(artist);
+        const titleMatch=exp && name.includes(exp);
+        const difference=duration && targetDur ? Math.abs(duration-targetDur) : Infinity;
+        if (!titleMatch || (duration && (duration<45 || duration>900) && difference>15)) return null;
+        if (!credited && artist && difference>4) return null;
+        return {v,score:(credited?10:0)+(difference<=15?30:0)-Math.min(20,difference/3)};
+      };
+      return arr.map(rank).filter(Boolean).sort((a,b)=>b.score-a.score)[0]?.v || null;
     };
     try {
       const q1 = `${primaryAr} ${cleanTitle} official audio`;
@@ -244,24 +244,40 @@
           }
         } catch {}
       }
+      if(!hit && primaryAr){
+        // Search by native title when a transliterated artist hides the result.
+        try{
+          const response=await fetch(proxy+'/?yt='+encodeURIComponent(cleanTitle),{signal:AbortSignal.timeout(6500)});
+          const rows=response.ok?await response.json():[];
+          if(Array.isArray(rows)){ list.push(...rows); hit=pickYtFrom(list,songDur); }
+        }catch{}
+      }
       ytList = list;
       if (hit) { ytId = hit.id; ytDur = parseLen(hit.len); ytTitle = hit.title || ''; }
       if (ytId) {
-        // Verify embeddable & live via CORS-enabled noembed (catches deleted/private/blocked videos without CORS failure!)
-        try {
-          const oe = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + ytId)}`, { signal: AbortSignal.timeout(5500) });
-          const oj = oe.ok ? await oe.json() : null;
-          ytEmbedOk = !!(oj && !oj.error && oj.title);
-          if (!ytEmbedOk) {
-            ytErr = oj?.error ? `YouTube: ${oj.error}` : 'YouTube embed restricted';
-            // A real video exists but embedding is restricted. It's still playable by
-            // opening on YouTube, so flag it for the embed grace below instead of failing.
-            ytEmbedBlocked = true;
+        const checked=new Set();
+        for(let attempt=0;hit && attempt<3;attempt++){
+          checked.add(hit.id);
+          try {
+            const oe=await fetch('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+hit.id),{signal:AbortSignal.timeout(5500)});
+            const oj=oe.ok?await oe.json():null;
+            if(oj?.title && !oj.error){
+              ytId=hit.id; ytTitle=hit.title; ytDur=parseLen(hit.len);
+              ytEmbedOk=true; ytEmbedBlocked=false; ytErr='';
+              break;
+            }
+            if(oj?.error && /embed|restrict|forbidden|401|403/i.test(oj.error))ytEmbedBlocked=true;
+          }catch{}
+          if(attempt===0 && !pickYtFrom(list.filter(v=>!checked.has(v?.id)),songDur)){
+            try{
+              const more=await fetch(proxy+'/?yt='+encodeURIComponent(primaryAr+' '+cleanTitle+' official video'),{signal:AbortSignal.timeout(6500)});
+              const rows=more.ok?await more.json():[];
+              if(Array.isArray(rows))list.push(...rows);
+            }catch{}
           }
-        } catch {
-          // If noembed itself times out but Worker returned a valid 11-char ID, treat as likely playable
-          ytEmbedOk = true;
+          hit=pickYtFrom(list.filter(v=>!checked.has(v?.id)),songDur);
         }
+        if(!ytEmbedOk)ytErr=ytEmbedBlocked?'YouTube embed restricted':'Could not verify YouTube embed';
       } else {
         ytErr = 'No YouTube video found';
       }
@@ -326,7 +342,7 @@
       }
       if (!best) {
         const arNorm = norm(primaryAr);
-        const arMatch = x => arNorm && (norm(x.artistName).includes(arNorm) || arNorm.includes(norm(x.artistName)));
+        const arMatch = x => arNorm && norm(x.artistName) && (norm(x.artistName).includes(arNorm) || arNorm.includes(norm(x.artistName)));
         // Pick the best valid (non-instrumental, has lyrics) row from an LRCLIB search response.
         const pickFromArr = arr => {
           if (!Array.isArray(arr)) return null;
@@ -334,7 +350,7 @@
           // Another artist's song with the same name is not this song, unless the length says it is (artist written in another script).
           const ref = songDur || ytDur;
           const valid = arr.filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics) &&
-            (arMatch(x) || (ref && Math.abs((x.duration || 0) - ref) <= 4 && (loose(norm(x.trackName), norm(cleanTitle)) || loose(norm(x.trackName), norm(ytTitle))))));
+            ((arMatch(x) && loose(norm(x.trackName),norm(cleanTitle))) || (ref && Math.abs((x.duration || 0) - ref) <= 4 && (loose(norm(x.trackName), norm(cleanTitle)) || loose(norm(x.trackName), norm(ytTitle))))));
           valid.sort((a, b) =>
             (Number(arMatch(b)) - Number(arMatch(a))) ||
             (Number(!!b.syncedLyrics) - Number(!!a.syncedLyrics)) ||
@@ -345,17 +361,19 @@
 
         // First attempt: title+artist, then title-only (existing behaviour, unchanged).
         let arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: `${cleanTitle} ${primaryAr}`.trim() }), 7000);
-        if (!Array.isArray(arr) || !arr.length) {
-          arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: cleanTitle }), 7000);
-        }
         best = pickFromArr(arr);
+        if (!best?.syncedLyrics) {
+          const byTitle=await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: cleanTitle }),7000);
+          const alternative=pickFromArr(byTitle);
+          if(alternative?.syncedLyrics || !best)best=alternative;
+        }
 
         // Lyric fallback (additive): only runs AFTER the above miss. Many J-Pop/K-Pop
         // tracks are stored on LRCLIB under native-script titles or alternate artist
         // spellings, so a romaji/English query misses. Try cleaned/alternate title
         // variants and an artist+title swap; stop at the first hit. A song that already
         // found lyrics above never reaches this block.
-        if (!best) {
+        if (!best?.syncedLyrics) {
           // Strip trailing qualifiers after - / : / ( to get a barer title.
           // Split on ASCII and full-width qualifier punctuation (- : ( （ 【 ~ ～).
           const barerTitle = cleanTitle.split(/\s*[-:(（【~～]/)[0].trim();
@@ -366,7 +384,7 @@
           // The ORIGINAL title before cleanTitle stripped bracketed parts, collapsed to
           // single spaces. Some official uploads are indexed with their full title.
           const rawTitle = String(song.title || '').replace(/\s+/g, ' ').trim();
-          const variants = [];
+          const variants = credit!==primaryAr ? [cleanTitle+' '+credit] : [];
           if (barerTitle && barerTitle !== cleanTitle) {
             variants.push(`${barerTitle} ${primaryAr}`.trim());
             variants.push(barerTitle);
@@ -394,8 +412,9 @@
             if (tried.size > 4) break;
             tried.add(q);
             const vArr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q }), 7000);
-            best = pickFromArr(vArr);
-            if (best) break;
+            const variant=pickFromArr(vArr);
+            if(variant?.syncedLyrics || !best)best=variant;
+            if(best?.syncedLyrics)break;
           }
         }
       }
@@ -405,8 +424,16 @@
         lrcDur = Math.round(Number(best.duration) || 0);
         if (ytDur && lrcDur) { delta = Math.abs(ytDur - lrcDur); signedDelta = ytDur - lrcDur; }
         // If current YT video drifts > 22s from synced lyrics, check if ytList has a closer-duration video
-        if (lrcDur > 60 && (delta == null || delta > 22) && ytList.length > 1) {
-          const betterYt = pickYtFrom(ytList, lrcDur);
+        if(lrcType==='synced' && lrcDur>60 && delta>22){
+          try{
+            const more=await fetch(proxy+'/?yt='+encodeURIComponent(primaryAr+' '+song.title+' topic'),{signal:AbortSignal.timeout(6500)});
+            const rows=more.ok?await more.json():[];
+            if(Array.isArray(rows))ytList.push(...rows);
+          }catch{}
+        }
+        if (lrcType==='synced' && lrcDur > 60 && (delta == null || delta > 22) && ytList.length > 1) {
+          const betterYt = pickYtFrom(ytList.filter(v=>parseLen(v?.len)>0 &&
+            Math.abs(parseLen(v.len)-lrcDur)<(delta??Infinity)),lrcDur);
           if (betterYt && betterYt.id !== ytId) {
             try {
               const oe2 = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + betterYt.id)}`, { signal: AbortSignal.timeout(4500) });
@@ -455,7 +482,7 @@
       // Issue. Only reached when ytEmbedOk is false, so no Ready song is downgraded.
       status = 'warn';
       reason = 'Embed restricted — playable via Open on YouTube';
-    } else if (noLyrics && ytId) {
+    } else if (noLyrics && ytEmbedOk) {
       /* Nothing is broken: this music has no words, or nobody has published them. */
       status = 'nolyrics';
       reason = lrcErr;
@@ -519,6 +546,7 @@
     async function scanList(songs, label) {
       if (STATE.scanning || STATE.verifyingId || !songs.length) return;
       STATE.scanning = true;
+      STATE.newMsg='';
       STATE.recentScan.clear();
       activeScans++;
       STATE.abort = false;
@@ -527,10 +555,12 @@
       rerender();
       const runItems = [];
       let idx = 0;
-      const workers = Array.from({ length: 2 }, async () => {
+      let paused=false;
+      const workers = Array.from({ length: rhythm ? 1 : 2 }, async () => {
         while (idx < songs.length && !STATE.abort) {
           const s = songs[idx++];
           const res = await checkSong(s);
+          if(res.transient){ paused=true; break; }
           CACHE[s.id] = res;
           STATE.recentScan.add(s.id);
           runItems.push({ id: s.id, title: s.title, artist: s.artist, year: s.year, cat: s.cat, ...res });
@@ -556,27 +586,30 @@
         saveScans();
         STATE.newMsg = warn || fail ? `Scan complete: ${warn} Partial · ${fail} Issues in Saved Scans.` : 'Scan complete. No partial songs or issues.';
       }
+      if(paused) STATE.newMsg='Search unavailable. Progress saved. Scan Pending again later.';
       rerender();
     }
 
-    // Fast parallel verifier (6 workers, 0ms delay) for ONLY unfixed items in a saved scan report
+    // Recheck unresolved rows without overwriting previous results during outages.
     async function verifyScanFixes(scanId) {
       const sc = SCANS.find(x => x.id === scanId);
       if (!sc || STATE.verifyingId || STATE.scanning) return;
       const targets = issueReports().find(report => report.id === scanId)?.targets || [];
       if (!targets.length) return;
       STATE.verifyingId = scanId;
+      STATE.newMsg='';
       STATE.verifyDone = 0;
       STATE.verifyTotal = targets.length;
       activeScans++;
       rerender();
       let idx = 0;
       const all = allSongs();
-      const workers = Array.from({ length: Math.min(6, targets.length) }, async () => {
+      const workers = Array.from({ length: Math.min(rhythm ? 1 : 2, targets.length) }, async () => {
         while (idx < targets.length) {
           const { item, i } = targets[idx++];
           const match = all.find(song => item.id ? song.id === item.id : reportKey(song) === reportKey(item)) || item;
           const res = await checkSong(match);
+          if(res.transient){ STATE.newMsg='Verification paused. Retry Verify Fixes later.'; break; }
           sc.items[i] = { ...item, ...res, id: match.id || item.id };
           if (match.id) CACHE[match.id] = res;
           STATE.verifyDone++;
@@ -754,7 +787,7 @@
             if (existing.has(key)) continue;
             existing.add(key);
             const yr = Number(String(e?.['im:releaseDate']?.label || '').slice(0, 4)) || 2025;
-            added.push({ id: slug + '-ext-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: reg.cat, dur: durs.get(String(idOf(e))) || 0 });
+            added.push({ id: slug + '-ext-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: reg.cat, store:reg.code, dur: durs.get(String(idOf(e))) || 0 });
             if (added.length >= want) break;
           }
         } catch {}
@@ -1076,7 +1109,8 @@
       const getSmartPool = curAll => {
         const unfixed = curAll.filter(s => CACHE[s.id] && !settled(CACHE[s.id]));
         const unch = curAll.filter(s => !CACHE[s.id]);
-        return [...unfixed, ...unch];
+        // A limited retry must not keep scanning the same unavailable entries.
+        return rhythm ? [...unch,...unfixed.sort((a,b)=>(CACHE[a.id].at||0)-(CACHE[b.id].at||0))] : [...unfixed,...unch];
       };
       const updateScanBadge = () => {
         const curAll = getFilteredAll();
@@ -1209,7 +1243,9 @@
         const s = list.find(x => x.id === b.dataset.kaProbe);
         if (!s) return;
         b.disabled = true; b.textContent = '…';
-        CACHE[s.id] = await checkSong(s);
+        const result=await checkSong(s);
+        if(result.transient)STATE.newMsg=result.reason;
+        else CACHE[s.id]=result;
         saveCache(); rerender();
       }));
       el.querySelectorAll('[data-ka-play]').forEach(b => b.addEventListener('click', () => {

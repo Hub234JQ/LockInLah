@@ -120,7 +120,7 @@ async function kkItunesSearch(term,limit=25,country=''){
   const params=new URLSearchParams({term,media:'music',entity:'song',limit:String(limit)});
   if(country)params.set('country',country);
   const response=await fetch('https://itunes.apple.com/search?'+params,{signal:AbortSignal.timeout(12000),credentials:'omit'});
-  if(!response.ok)throw new Error('Apple Music search unavailable');
+  if(!response.ok)throw Object.assign(new Error('Apple Music search unavailable'),{retryAfter:response.headers.get('Retry-After')});
   const j=await response.json();
   return (j.results||[]).filter(x=>x.previewUrl&&/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(x.previewUrl)&&x.trackExplicitness!=='explicit');
 }
@@ -137,11 +137,15 @@ async function kkAnimeSearch(raw){
   const query=q.replace(/\s+season\s+1$/i,'');
   const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:AbortSignal.timeout(10000),
     body:JSON.stringify({query:'query($s:String){Page(perPage:8){media(search:$s,type:ANIME,isAdult:false,sort:[SEARCH_MATCH]){id popularity title{romaji english} coverImage{medium large}}}}',variables:{s:query}})});
+  if(!r.ok)throw new Error("Anime search unavailable");
   const exact=m=>[m.title?.english,m.title?.romaji].some(name=>name&&normT(name)===normT(query));
   const list=((await r.json())?.data?.Page?.media||[]).filter(m=>m.popularity>3000).sort((a,b)=>Number(exact(b))-Number(exact(a))).slice(0,5);
   if(!list.length)return [];
   const gq='{'+list.map((c,i)=>'a'+i+':findAnimeByExternalSite(site:ANILIST,id:'+Number(c.id)+'){animethemes{type sequence song{title{romaji native} resources{nodes{link}} performances{artist{... on Artist{name{main}}}}} animethemeentries{nsfw spoiler resources{nodes{link}} videos{nodes{link basename audio{link}}}}}}').join(' ')+'}';
-  const data=(await (await fetch('https://graphql.animethemes.moe/',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:AbortSignal.timeout(12000),body:JSON.stringify({query:gq})})).json())?.data||{};
+  const themesResponse=await fetch('https://graphql.animethemes.moe/',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},credentials:'omit',signal:AbortSignal.timeout(12000),body:JSON.stringify({query:gq})});
+  if(!themesResponse.ok)throw new Error('Theme search unavailable');
+  const data=(await themesResponse.json()).data;
+  if(!data)throw new Error('No theme search response');
   return list.map((c,i)=>{
     const themes=(data['a'+i]?.[0]?.animethemes||[]).filter(t=>(t.type==='OP'||t.type==='ED')&&t.song?.title?.romaji&&(!type||t.type===type)&&(!num||(t.sequence||1)===num))
       .sort((a,b)=>(a.type>b.type?-1:a.type<b.type?1:0)||(a.sequence||1)-(b.sequence||1) )
