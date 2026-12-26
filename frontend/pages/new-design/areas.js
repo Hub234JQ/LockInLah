@@ -91,7 +91,7 @@ const HOME_FB_PAL=['#2d5fa8','#2f6b4f','#75384f','#1d7378','#4a3f86','#8a5a2b','
 function homeFallbackPic(x){
   const key=String(x.id||x.name||''),h=[...key].reduce((s,c)=>(s*31+c.charCodeAt(0))>>>0,0);
   const bg=(typeof LIST_TINT==='object'&&LIST_TINT[x.id])||HOME_FB_PAL[h%HOME_FB_PAL.length];
-  return `<span class="ar-fb" style="--fb:${bg}"><span>${areaIcon({...x,ic:x.ic||(x.url?'link':'file')})}</span></span>`;
+  return `<span class="ar-fb" style="--fb:${bg}"><span>${areaIcon({...x,ic:x.ic||(x.url?'link':'file')})||ic('folder')}</span></span>`;
 }
 function homeCardPic(x){
   const id=x.page||x.id;
@@ -104,6 +104,40 @@ function areaNext(){
     if(!e)return '';
     const n=ovIn(e.date);return `Next: ${ndShort(e._pname)} ${ndTitle(e)} ${n===0?'today':n===1?'tomorrow':`in ${n} days`}`;
   }catch{return ''}
+}
+// Keep each folder and hidden page in place while sorting visible shortcuts.
+function reorderHomePages(list,ids,from,to){
+  if(from===to||!ids[from]||!ids[to])return false;
+  const slots=new Map();
+  function collect(rows){
+    rows.forEach((x,i)=>{
+      if(x.type==='section')collect(x.items||[]);
+      else slots.set(x.id,{rows,i});
+    });
+  }
+  collect(list);
+  const positions=ids.map(id=>slots.get(id));
+  if(positions.some(x=>!x))return false;
+  const source=positions[from],target=positions[to];
+  // Crossing a folder boundary moves only the dragged page into its new group.
+  if(positions.slice(Math.min(from,to),Math.max(from,to)+1).some(p=>p.rows!==source.rows)){
+    const [page]=source.rows.splice(source.i,1);
+    target.rows.splice(target.i+(from<to&&source.rows!==target.rows?1:0),0,page);
+    return true;
+  }
+  const pages=positions.slice(Math.min(from,to),Math.max(from,to)+1);
+  const ordered=pages.map(({rows,i})=>rows[i]);
+  ordered.splice(pages.indexOf(target),0,ordered.splice(pages.indexOf(source),1)[0]);
+  pages.forEach(({rows,i},n)=>rows[i]=ordered[n]);
+  return true;
+}
+// Group loose shortcuts for display only. Saved custom folders remain independent.
+function homeAddonMenu(items){
+  const loose=it=>it.type!=='section'&&!['start','all','profile','settings','admin'].includes(it.page);
+  const pages=items.filter(loose);
+  if(!pages.length)return items;
+  const folder={id:'sec-home-addons',type:'section',page:'sec',label:'Add-ons',icon:'folder',open:ls.get('amlq-home-addons-open',true),items:pages};
+  return items.flatMap(it=>it===pages[0]?[folder]:loose(it)?[]:[it]);
 }
 function startPage(){
   if(!areasOn())return overviewPage();
@@ -124,9 +158,13 @@ function startPage(){
         ${extra.length?'<button type="button" class="ar-manage" aria-pressed="false">Edit</button>':''}
         <button type="button" class="chip ar-add">+ Add page</button>
       </div>
-      <div class="ar-pick four ar-links">${extra.map(x=>`<div class="ar-link">
+      <div class="ar-pick four ar-links">${extra.map((x,i)=>`<div class="ar-link">
         ${extraCard(x)}
-        <button type="button" class="chip ar-remove" aria-label="Remove ${esc(x.name)} from Home" hidden>Remove</button>
+        <div class="ar-tools" hidden>
+          <button type="button" class="chip" data-shift="-1" aria-label="Move ${esc(x.name)} earlier" title="Move earlier" ${i===0?'disabled':''}>←</button>
+          <button type="button" class="chip" data-shift="1" aria-label="Move ${esc(x.name)} later" title="Move later" ${i===extra.length-1?'disabled':''}>→</button>
+          <button type="button" class="chip ar-remove" aria-label="Remove ${esc(x.name)} from Home">Remove</button>
+        </div>
       </div>`).join('')}</div>
       <div class="ar-feedback" role="status"></div>
     </section>`;
@@ -137,20 +175,25 @@ function startPage(){
     feedback('Finish editing the sidebar first.');return true;
   };
   // Keep hidden pages and folder structure when changing the shared Home menu.
-  function change(update){
+  function change(update,focusIndex){
     if(VIEW!=='start'||!section.isConnected||editing())return;
     const parts=navParts(),items=Array.isArray(parts.home)&&parts.home.length?parts.home:areaNav(false,false,'');
     if(!update(items))return;
     ls.set(NAV_PARTS,{...parts,home:items});
     navRender();startPage();
-    app.querySelector('.ar-add')?.focus({preventScroll:true});
+    if(Number.isInteger(focusIndex)&&app.querySelector('.ar-manage')){
+      app.querySelector('.ar-manage').click();
+      const cards=app.querySelectorAll('.ar-link');
+      const card=cards[Math.min(cards.length-1,focusIndex)];
+      card?.querySelector('.ar-card')?.focus();
+    }else app.querySelector('.ar-add')?.focus({preventScroll:true});
   }
   section.querySelector('.ar-add').onclick=()=>{
     if(editing())return;
     const used=new Set([...show,...extra.map(x=>x.id),'all','profile','admin','settings']);
     const items=listPool('start').filter(([v])=>!used.has(v)).map(([v,t,ic])=>({v,t,ic,cat:AREA_NAME[areaOf(v)]||'You',k:v+' '+(ALL_WORDS[v]||'')}));
     if(!items.length)return feedback('All available pages are already here.');
-    cmdPick({title:'Add a page to Add-ons',placeholder:'Search pages',items,onPick:({v})=>change(list=>{
+    cmdPick({returnFocus:section.querySelector('.ar-add'),title:'Add a page to Add-ons',placeholder:'Search pages',items,onPick:({v})=>change(list=>{
       const page=areaItem(v);
       if(!page||homeMore().some(x=>x.id===v))return false;
       list.push(page);return true;
@@ -159,11 +202,23 @@ function startPage(){
   if(edit)edit.onclick=()=>{
     const on=edit.getAttribute('aria-pressed')!=='true';
     edit.setAttribute('aria-pressed',String(on));edit.textContent=on?'Done':'Edit';
-    section.querySelectorAll('.ar-remove').forEach(b=>b.hidden=!on);
-    feedback(on?'Changes also apply to the Home sidebar.':'');
+    section.querySelectorAll('.ar-tools').forEach(b=>b.hidden=!on);
+    section.querySelectorAll('.ar-card').forEach(b=>b.draggable=on);
+    feedback(on?'Drag a card or use the arrows to reorder. The Home sidebar follows this order.':'');
   };
-  section.querySelectorAll('.ar-remove').forEach((b,i)=>{
-    b.onclick=()=>change(list=>navFindAndRemove(list,extra[i].it.id));
+  const move=(from,to)=>change(list=>reorderHomePages(list,extra.map(x=>x.it.id),from,to),to);
+  let dragging=null;
+  section.querySelectorAll('.ar-link').forEach((tile,i)=>{
+    tile.querySelector('.ar-remove').onclick=()=>change(list=>navFindAndRemove(list,extra[i].it.id),i);
+    tile.querySelectorAll('[data-shift]').forEach(b=>b.onclick=()=>move(i,i+Number(b.dataset.shift)));
+    tile.ondragstart=e=>{
+      if(edit.getAttribute('aria-pressed')!=='true')return;
+      dragging=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',extra[i].name);
+    };
+    tile.ondragover=e=>{if(dragging!==null){e.preventDefault();tile.classList.toggle('ar-target',dragging!==i)}};
+    tile.ondragleave=e=>{if(!tile.contains(e.relatedTarget))tile.classList.remove('ar-target')};
+    tile.ondrop=e=>{if(dragging!==null){e.preventDefault();move(dragging,i);dragging=null}};
+    tile.ondragend=()=>{dragging=null;section.querySelectorAll('.ar-target').forEach(el=>el.classList.remove('ar-target'))};
   });
 }
 /* every other page in the Home menu, such as Analytics */

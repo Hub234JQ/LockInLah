@@ -5572,11 +5572,16 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .ar-fb{position:relative;display:grid;place-items:center;width:100%;height:100%;background:var(--fb,#2d5fa8);overflow:hidden}.ar-fb::after{content:"";position:absolute;inset:auto 0 0;height:15%;background:#0000002b}.ar-fb>span{position:relative;z-index:1;display:grid;place-items:center;width:44%;aspect-ratio:1;max-width:96px;border-radius:14px;background:#fff;color:var(--fb,#2d5fa8)}.ar-fb svg{width:54%!important;height:54%!important;margin:0!important}
   .ar-links:empty{display:none}
   .ar-link{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:10px;overflow-wrap:anywhere}
-  .ar-link .ar-remove{align-self:flex-start;margin:0}
+  .ar-link .ar-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ar-link .ar-tools .chip{margin:0;min-height:38px}
+  .ar-link .ar-tools [data-shift]{font-size:19px;min-width:38px;padding:4px}
+  .ar-link .ar-tools [disabled]{opacity:.4}
+  .ar-link .ar-card[draggable=true]{cursor:grab}
+  .ar-link.ar-target{outline:2px solid var(--co);outline-offset:5px;border-radius:8px}
   .ar-addons .ar-manage{background:none;border:0;padding:10px 0;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:4px}
   .ar-addons .ar-manage:hover{color:var(--co)}
   .ar-addons .ar-manage,.ar-feedback{font-size:14px;color:var(--mut)}
-  .ar-addons .ar-remove[hidden]{display:none}
+  .ar-addons .ar-tools[hidden]{display:none}
   .ar-t{display:grid;gap:4px;min-width:0}.ar-t b{font-size:26px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}.ar-t>span{font-size:16px;line-height:1.35;color:var(--mut);overflow-wrap:anywhere}.ar-t small{font-size:15px;font-weight:600;line-height:1.35;color:var(--ink)}
   .ar-card:hover .ar-t b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}.ar-card:focus-visible{outline:2px solid var(--co);outline-offset:6px}
   .d2-none{grid-column:1/-1;padding:18px 0}.d2-none h3{margin:0 0 6px;font-size:20px}.d2-none p{margin:0 0 16px;max-width:46ch}.d2-none .row{gap:8px}
@@ -8173,7 +8178,7 @@ const HOME_FB_PAL=['#2d5fa8','#2f6b4f','#75384f','#1d7378','#4a3f86','#8a5a2b','
 function homeFallbackPic(x){
   const key=String(x.id||x.name||''),h=[...key].reduce((s,c)=>(s*31+c.charCodeAt(0))>>>0,0);
   const bg=(typeof LIST_TINT==='object'&&LIST_TINT[x.id])||HOME_FB_PAL[h%HOME_FB_PAL.length];
-  return `<span class="ar-fb" style="--fb:${bg}"><span>${areaIcon({...x,ic:x.ic||(x.url?'link':'file')})}</span></span>`;
+  return `<span class="ar-fb" style="--fb:${bg}"><span>${areaIcon({...x,ic:x.ic||(x.url?'link':'file')})||ic('folder')}</span></span>`;
 }
 function homeCardPic(x){
   const id=x.page||x.id;
@@ -8186,6 +8191,40 @@ function areaNext(){
     if(!e)return '';
     const n=ovIn(e.date);return `Next: ${ndShort(e._pname)} ${ndTitle(e)} ${n===0?'today':n===1?'tomorrow':`in ${n} days`}`;
   }catch{return ''}
+}
+// Keep each folder and hidden page in place while sorting visible shortcuts.
+function reorderHomePages(list,ids,from,to){
+  if(from===to||!ids[from]||!ids[to])return false;
+  const slots=new Map();
+  function collect(rows){
+    rows.forEach((x,i)=>{
+      if(x.type==='section')collect(x.items||[]);
+      else slots.set(x.id,{rows,i});
+    });
+  }
+  collect(list);
+  const positions=ids.map(id=>slots.get(id));
+  if(positions.some(x=>!x))return false;
+  const source=positions[from],target=positions[to];
+  // Crossing a folder boundary moves only the dragged page into its new group.
+  if(positions.slice(Math.min(from,to),Math.max(from,to)+1).some(p=>p.rows!==source.rows)){
+    const [page]=source.rows.splice(source.i,1);
+    target.rows.splice(target.i+(from<to&&source.rows!==target.rows?1:0),0,page);
+    return true;
+  }
+  const pages=positions.slice(Math.min(from,to),Math.max(from,to)+1);
+  const ordered=pages.map(({rows,i})=>rows[i]);
+  ordered.splice(pages.indexOf(target),0,ordered.splice(pages.indexOf(source),1)[0]);
+  pages.forEach(({rows,i},n)=>rows[i]=ordered[n]);
+  return true;
+}
+// Group loose shortcuts for display only. Saved custom folders remain independent.
+function homeAddonMenu(items){
+  const loose=it=>it.type!=='section'&&!['start','all','profile','settings','admin'].includes(it.page);
+  const pages=items.filter(loose);
+  if(!pages.length)return items;
+  const folder={id:'sec-home-addons',type:'section',page:'sec',label:'Add-ons',icon:'folder',open:ls.get('amlq-home-addons-open',true),items:pages};
+  return items.flatMap(it=>it===pages[0]?[folder]:loose(it)?[]:[it]);
 }
 function startPage(){
   if(!areasOn())return overviewPage();
@@ -8206,9 +8245,13 @@ function startPage(){
         ${extra.length?'<button type="button" class="ar-manage" aria-pressed="false">Edit</button>':''}
         <button type="button" class="chip ar-add">+ Add page</button>
       </div>
-      <div class="ar-pick four ar-links">${extra.map(x=>`<div class="ar-link">
+      <div class="ar-pick four ar-links">${extra.map((x,i)=>`<div class="ar-link">
         ${extraCard(x)}
-        <button type="button" class="chip ar-remove" aria-label="Remove ${esc(x.name)} from Home" hidden>Remove</button>
+        <div class="ar-tools" hidden>
+          <button type="button" class="chip" data-shift="-1" aria-label="Move ${esc(x.name)} earlier" title="Move earlier" ${i===0?'disabled':''}>←</button>
+          <button type="button" class="chip" data-shift="1" aria-label="Move ${esc(x.name)} later" title="Move later" ${i===extra.length-1?'disabled':''}>→</button>
+          <button type="button" class="chip ar-remove" aria-label="Remove ${esc(x.name)} from Home">Remove</button>
+        </div>
       </div>`).join('')}</div>
       <div class="ar-feedback" role="status"></div>
     </section>`;
@@ -8219,20 +8262,25 @@ function startPage(){
     feedback('Finish editing the sidebar first.');return true;
   };
   // Keep hidden pages and folder structure when changing the shared Home menu.
-  function change(update){
+  function change(update,focusIndex){
     if(VIEW!=='start'||!section.isConnected||editing())return;
     const parts=navParts(),items=Array.isArray(parts.home)&&parts.home.length?parts.home:areaNav(false,false,'');
     if(!update(items))return;
     ls.set(NAV_PARTS,{...parts,home:items});
     navRender();startPage();
-    app.querySelector('.ar-add')?.focus({preventScroll:true});
+    if(Number.isInteger(focusIndex)&&app.querySelector('.ar-manage')){
+      app.querySelector('.ar-manage').click();
+      const cards=app.querySelectorAll('.ar-link');
+      const card=cards[Math.min(cards.length-1,focusIndex)];
+      card?.querySelector('.ar-card')?.focus();
+    }else app.querySelector('.ar-add')?.focus({preventScroll:true});
   }
   section.querySelector('.ar-add').onclick=()=>{
     if(editing())return;
     const used=new Set([...show,...extra.map(x=>x.id),'all','profile','admin','settings']);
     const items=listPool('start').filter(([v])=>!used.has(v)).map(([v,t,ic])=>({v,t,ic,cat:AREA_NAME[areaOf(v)]||'You',k:v+' '+(ALL_WORDS[v]||'')}));
     if(!items.length)return feedback('All available pages are already here.');
-    cmdPick({title:'Add a page to Add-ons',placeholder:'Search pages',items,onPick:({v})=>change(list=>{
+    cmdPick({returnFocus:section.querySelector('.ar-add'),title:'Add a page to Add-ons',placeholder:'Search pages',items,onPick:({v})=>change(list=>{
       const page=areaItem(v);
       if(!page||homeMore().some(x=>x.id===v))return false;
       list.push(page);return true;
@@ -8241,11 +8289,23 @@ function startPage(){
   if(edit)edit.onclick=()=>{
     const on=edit.getAttribute('aria-pressed')!=='true';
     edit.setAttribute('aria-pressed',String(on));edit.textContent=on?'Done':'Edit';
-    section.querySelectorAll('.ar-remove').forEach(b=>b.hidden=!on);
-    feedback(on?'Changes also apply to the Home sidebar.':'');
+    section.querySelectorAll('.ar-tools').forEach(b=>b.hidden=!on);
+    section.querySelectorAll('.ar-card').forEach(b=>b.draggable=on);
+    feedback(on?'Drag a card or use the arrows to reorder. The Home sidebar follows this order.':'');
   };
-  section.querySelectorAll('.ar-remove').forEach((b,i)=>{
-    b.onclick=()=>change(list=>navFindAndRemove(list,extra[i].it.id));
+  const move=(from,to)=>change(list=>reorderHomePages(list,extra.map(x=>x.it.id),from,to),to);
+  let dragging=null;
+  section.querySelectorAll('.ar-link').forEach((tile,i)=>{
+    tile.querySelector('.ar-remove').onclick=()=>change(list=>navFindAndRemove(list,extra[i].it.id),i);
+    tile.querySelectorAll('[data-shift]').forEach(b=>b.onclick=()=>move(i,i+Number(b.dataset.shift)));
+    tile.ondragstart=e=>{
+      if(edit.getAttribute('aria-pressed')!=='true')return;
+      dragging=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',extra[i].name);
+    };
+    tile.ondragover=e=>{if(dragging!==null){e.preventDefault();tile.classList.toggle('ar-target',dragging!==i)}};
+    tile.ondragleave=e=>{if(!tile.contains(e.relatedTarget))tile.classList.remove('ar-target')};
+    tile.ondrop=e=>{if(dragging!==null){e.preventDefault();move(dragging,i);dragging=null}};
+    tile.ondragend=()=>{dragging=null;section.querySelectorAll('.ar-target').forEach(el=>el.classList.remove('ar-target'))};
   });
 }
 /* every other page in the Home menu, such as Analytics */
@@ -33004,7 +33064,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=526; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=527; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -45995,6 +46055,7 @@ function navRender(){
     const meta=navAddablePages().find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:p==='overview'?['overview','Project','folder']:p==='profile'?['profile','Profile','user']:null);
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
   }).filter(Boolean):navGetLayout());
+  if(!edit&&!isMob&&NEW_DESIGN&&areasOn()&&!AREA)items=homeAddonMenu(items);
   /* Profile is always the last one */
   if(!edit&&!areasOn()){const me=items.find(x=>x.page==='profile')||(isMob?{id:'m-profile',type:'page',page:'profile',label:'Profile',icon:'user'}:null);if(me)items=[...items.filter(x=>x!==me),me]}
   const caretSvg='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -46314,6 +46375,12 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   }
   if(NAV_ED.on&&!(NEW_DESIGN&&mobileNav.matches))return;
   if(button.matches('.nav-brand-id')){goToAppHome();return}
+  if(button.closest('.nav-grp')?.parentElement.dataset.navId==='sec-home-addons'){
+    ls.set('amlq-home-addons-open',!ls.get('amlq-home-addons-open',true));
+    navRender();
+    document.querySelector('[data-sec-toggle="sec-home-addons"]')?.focus({preventScroll:true});
+    return;
+  }
   if(button.dataset.secToggle){
     if(navPartToggle(button.dataset.secToggle)){navRender();return}
     if(button.dataset.secToggle==='sec-area-tools'){ls.set('amlq-nav-tools',!ls.get('amlq-nav-tools',true));navRender();return}

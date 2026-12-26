@@ -114,6 +114,12 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   }
   if(NAV_ED.on&&!(NEW_DESIGN&&mobileNav.matches))return;
   if(button.matches('.nav-brand-id')){goToAppHome();return}
+  if(button.closest('.nav-grp')?.parentElement.dataset.navId==='sec-home-addons'){
+    ls.set('amlq-home-addons-open',!ls.get('amlq-home-addons-open',true));
+    navRender();
+    document.querySelector('[data-sec-toggle="sec-home-addons"]')?.focus({preventScroll:true});
+    return;
+  }
   if(button.dataset.secToggle){
     if(navPartToggle(button.dataset.secToggle)){navRender();return}
     if(button.dataset.secToggle==='sec-area-tools'){ls.set('amlq-nav-tools',!ls.get('amlq-nav-tools',true));navRender();return}
