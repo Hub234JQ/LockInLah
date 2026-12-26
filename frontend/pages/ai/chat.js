@@ -1084,7 +1084,7 @@ async function chatAnswer(spokenText){
   if(!voice){CH_ATT=folder?[folder]:[];CH_ATT_MSG='';chAttDraw()} // a folder stays for the next question until it is taken off
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
   const codeCtx=tk?tkCodeCtx(tk.pid,typed):'';
-  const needGuide=!codeCtx&&(window.reviKnowledge?.isSite?.(typed)||/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed));
+  const needGuide=!codeCtx&&!!window.reviKnowledge?.isSite?.(typed);
   const needWork=!codeCtx&&!q&&!!window.reviKnowledge?.isWork?.(typed);
   /* general chat: share the quiz results (right/wrong answers) when the student asks about them, or came from "Ask AI about my mistakes" */
   const needResults=!tk&&!q&&(MISTAKES_NEXT||/\b(wrong|mistakes?|revis\w*|results?|scores?|weak\w*|progress|answers?|correct|guide)\b/i.test(typed));MISTAKES_NEXT=false;

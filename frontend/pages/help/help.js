@@ -263,6 +263,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:540,d:'2026-12-27',items:[
+    ['better','spark','Smarter Revi answers: better Singlish, maths, notes search and zero false hijacks','Revi now handles casual student queries, implicit multiplication and linear equations, plural/shorthand note search, and general questions without wrongly opening Help, image generation or MRT routes','Revi','Revi','ask']
+  ]},
   {n:539,d:'2026-12-27',items:[
     ['fixed','check','More accurate quiz grading, Timetable AM/PM and offline polish','Short-answer grading now catches negated wrong answers, Timetable handles 12-hour AM/PM ranges cleanly, Calculator accepts commas and 2(3+4), Tracker uses local dates, and offline caching covers all video tools','Quiz','Quiz','all']
   ]},

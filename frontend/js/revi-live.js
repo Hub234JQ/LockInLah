@@ -7,7 +7,11 @@
   'use strict';
   const num = (n, d = 6) => Math.abs(n) >= 1e15 || n && Math.abs(n) < 1e-6 ? n.toExponential(4).replace('e+', ' × 10^').replace('e-', ' × 10^-') : (+n.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: d });
   const val = s => +String(s).replace(/,/g, '');
-  const tidy = q => String(q).trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/[?!.\s]+$/, '').replace(/^(?:hey |hi |ok |eh |oi |yo )?(?:revi,? )?(?:please |pls |can (?:you|u) |could you |help me )*(?:tell me |calculate |work out |find )?/, '').replace(/ (?:ah|please|pls|lah|leh|sia|bro)$/, '');
+  const tidy = q => {
+    const base = String(q).trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/[?!.\s]+$/, '');
+    const stripped = base.replace(/^(?:hey |hi |ok |eh |oi |yo )?(?:revi(?:,? |\s*$))?(?:please |pls |can (?:you|u) |could you |help me )*(?:tell me |calculate |work out |find )?/, '').replace(/ (?:ah|please|pls|lah|leh|sia|bro)$/, '');
+    return stripped || base;
+  };
   const what = "(?:what(?:'s| is|s|s the| are)? )?(?:the )?";
   const cap = s => s.replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase());
 
@@ -27,13 +31,39 @@
   const name = (u, n) => ({ sqm: 'square metres', sqft: 'square feet', kb: 'KB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB' })[u] || (u === 'foot' ? n === 1 ? 'foot' : 'feet' : u === 'inch' ? n === 1 ? 'inch' : 'inches' : u.length > 3 && !/[/²]/.test(u) && u !== 'tbsp' ? u + (n === 1 ? '' : 's') : u);
   /* a·x² + b·x + c, from one side of an equation */
   function side(s, v) {
-    const t = s.replace(/\s+/g, '').replace(/−/g, '-').replace(/²/g, '^2').replace(/\*/g, ''), r = [0, 0, 0], re = new RegExp(`([+-]?)(\\d*\\.?\\d*)(${v}(?:\\^2)?)?`, 'gy'); let m, at = 0;
-    while (at < t.length) { re.lastIndex = at; m = re.exec(t); if (!m || !m[0] || !m[2] && !m[3] || at && !m[1]) return null; r[m[3] ? m[3].length > 1 ? 0 : 1 : 2] += (m[1] === '-' ? -1 : 1) * (m[2] ? +m[2] : 1); at = re.lastIndex; }
+    let t = s.replace(/\s+/g, '').replace(/−/g, '-').replace(/²/g, '^2').replace(/\*/g, '');
+    const parseCoef = c => {
+      if (!c) return 1;
+      if (c.includes('/')) { const [a, b] = c.split('/'); const d = +b; return d ? (+a) / d : NaN; }
+      return +c;
+    };
+    let guard = 0;
+    while (t.includes('(') && guard++ < 8) {
+      const next = t.replace(/([+-]?)(\d*\.?\d*(?:\/\d*\.?\d*)?)\(([^()]+)\)/, (_, sg, k, inner) => {
+        const mul = (sg === '-' ? -1 : 1) * parseCoef(k);
+        if (!Number.isFinite(mul)) return '!';
+        const inn = side(inner, v); if (!inn) return '!';
+        const [a, b, c] = inn.map(n => n * mul);
+        const fmt = (n, suf) => !n ? '' : (n < 0 ? '-' : '+') + Math.abs(n) + suf;
+        return (fmt(a, v + '^2') + fmt(b, v) + fmt(c, '')) || '+0';
+      });
+      if (next === t || next.includes('!')) return null;
+      t = next;
+    }
+    if (t.includes('(') || t.includes(')')) return null;
+    const r = [0, 0, 0], re = new RegExp(`([+-]?)(\\d*\\.?\\d*(?:\\/\\d*\\.?\\d*)?)(${v}(?:\\^2)?)?`, 'gy'); let m, at = 0;
+    while (at < t.length) {
+      re.lastIndex = at; m = re.exec(t);
+      if (!m || !m[0] || !m[2] && !m[3] || at && !m[1]) return null;
+      const k = parseCoef(m[2]); if (!Number.isFinite(k)) return null;
+      r[m[3] ? m[3].length > 1 ? 0 : 1 : 2] += (m[1] === '-' ? -1 : 1) * k;
+      at = re.lastIndex;
+    }
     return at ? r : null;
   }
   const term = (n, v) => (n < 0 ? ' − ' : ' + ') + (Math.abs(n) === 1 && v ? '' : num(Math.abs(n))) + v;
   function equation(t) {
-    const m = t.match(/^(?:solve (?:for )?(?:([a-z])[:,]? (?:in |if |where )?)?(?:the equation )?)?([-+.\d a-z*^²−]+)=([-+.\d a-z*^²−]+)$/); if (!m) return null; const v = m[1] || (m[2] + m[3]).match(/[a-z]/)?.[0]; if (!v || /[a-z]{2}/.test(m[2] + m[3])) return null;
+    const m = t.match(/^(?:solve (?:for )?(?:([a-z])[:,]? (?:in |if |where )?)?(?:the equation )?)?([-+.\d a-z*^²−()/]+)=([-+.\d a-z*^²−()/]+)$/); if (!m) return null; const v = m[1] || (m[2] + m[3]).match(/[a-z]/)?.[0]; if (!v || /[a-z]{2}/.test(m[2] + m[3])) return null;
     const l = side(m[2], v), r = side(m[3], v); if (!l || !r) return null; const [a, b, c] = l.map((n, i) => n - r[i]);
     if (!a && !b) return null;
     if (!a) return `**${v} = ${num(-c / b)}**\n\nWorking:\n- Put the ${v} terms on one side: ${b === 1 ? '' : b === -1 ? '−' : num(b)}${v} = ${num(-c)}${b === 1 ? '' : `\n- Divide both sides by ${num(b)}: ${v} = ${num(-c / b)}`}`;
@@ -61,7 +91,7 @@
     if (/\b\d+!\s*\??$/.test(s) && (m = s.match(/(\d{1,3})!\s*\??$/)) && new RegExp(`^${what}\\d+$`).test(t) || (m = t.match(new RegExp(`^${what}(?:factorial of )?(\\d{1,3})(?: factorial)$`)) || t.match(new RegExp(`^${what}factorial of (\\d{1,3})$`)))) {
       const n = +m[1]; if (n > 170) return null; let r = 1n; for (let i = 2n; i <= n; i++) r *= i; const s = String(r).replace(/\B(?=(\d{3})+$)/g, ','); return `${n}! = ${s}${n > 1 && n < 9 ? `\n\nWorking: ${Array.from({ length: n }, (_, i) => n - i).join(' × ')}` : ''}`;
     }
-    if (m = t.match(new RegExp(`^${what}(?:(square|cube) root (?:of )?|(sqrt|√) ?(?:of )?\\(?)${T}\\)?$`))) { const n = val(m[3]), r = m[1] === 'cube' ? Math.cbrt(n) : Math.sqrt(n), whole = Number.isInteger(+r.toPrecision(12)); return `The ${m[1] === 'cube' ? 'cube' : 'square'} root of ${num(n)} is ${whole ? num(r) : 'about ' + num(r, 4)}.`; }
+    if (m = t.match(new RegExp(`^${what}(?:(square|cube) root (?:of )?|(sqrt|√) ?(?:of )?\\(?)(-?[\\d,]*\\.?\\d+)\\)?$`))) { const n = val(m[3]); if (m[1] !== 'cube' && n < 0) return null; const r = m[1] === 'cube' ? Math.cbrt(n) : Math.sqrt(n), whole = Number.isInteger(+r.toPrecision(12)); return `The ${m[1] === 'cube' ? 'cube' : 'square'} root of ${num(n)} is ${whole ? num(r) : 'about ' + num(r, 4)}.`; }
     if (m = t.match(new RegExp(`^${what}${T} (squared|cubed|(?:raised )?to the (?:power (?:of )?)?(\\d+)(?:th|st|nd|rd)?(?: power)?)$`))) { const p = m[2] === 'squared' ? 2 : m[2] === 'cubed' ? 3 : +m[3]; return `${num(val(m[1]))}^${p} = ${num(val(m[1]) ** p)}`; }
     if (m = t.match(new RegExp(`^(?:which|what)(?: one| number)? is (?:the )?(bigger|larger|greater|higher|more|smaller|less|lower)[,:]? ${T} (?:or|and|vs|versus) ${T}$`)) || t.match(new RegExp(`^is ${T} (bigger|larger|greater|higher|more|smaller|less|lower) than ${T}$`))) {
       const is = /^is/.test(t), word = is ? m[2] : m[1], A = is ? m[1] : m[2], B_ = m[3], a = val(A), b = val(B_), up = !/small|less|low/.test(word), win = a === b ? '' : (a > b) === up ? A : B_, dp = Math.max(...[A, B_].map(s => (s.split('.')[1] || '').length));
@@ -223,7 +253,7 @@
     if (/^(?:bye|bye ?bye|goodbye|see (?:you|ya|u)(?: later)?|gn|good ?night|nights?|ttyl)(?: revi)?$/.test(t)) return own(/n(?:igh|$)/.test(t) ? some('Good night. Sleep beats one more chapter.', 'Night! Your notes will still be there tomorrow.') : some('See you! Good luck with whatever’s next.', 'Bye! Come back when you’re stuck, or bored.'));
     const task = t.match(/^(translate|rewrite|rephrase|paraphrase|proofread|summari[sz]e|shorten|check|fix|improve|debug)(?: (?:this|it|that|my|the|these|following|below|code|error|text|essay|sentence|paragraph|email|article|grammar|notes?|to \w+|into \w+|for me|in \w+))*$/);
     if (task && !last) return own(/code|error|debug/.test(t) ? 'Paste the code here, with the error message if there is one, and I’ll find the problem.' : `Paste the text here and I’ll ${task[1]} it.`);
-    if (!/```/.test(said) && t.split(' ').length < 14 && !/[`{};=()]|\n/.test(q) && /\b(?:my|this|the) (?:code|program|script) (?:\w+ ){0,3}?(?:not work\w*|n(?:o|')t work\w*|cannot|can'?t|won'?t|doesn'?t|keeps?|has|got|is|gives?|give|crash\w*|error)\b/.test(t) && !/\b(?:error|exception):? \w/.test(t)) return own('Paste the code here, with the error message if there is one, and tell me what it should do. I’ll find what’s wrong.');
+    if (!/```/.test(said) && t.split(' ').length < 14 && !/[`{};=()]|\n/.test(q) && /\b(?:my|this|the) (?:\w+ )?(?:code|program|script) (?:\w+ ){0,3}?(?:not work\w*|n(?:o|')t work\w*|cannot|can'?t|won'?t|doesn'?t|keeps?|has|got|is|gives?|give|crash\w*|error)\b/.test(t) && !/\b(?:error|exception):? \w/.test(t)) return own('Paste the code here, with the error message if there is one, and tell me what it should do. I’ll find what’s wrong.');
     return null;
   }
   const short = (s, n) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
@@ -233,7 +263,7 @@
   function tripOf(q, before = []) {
     const t = String(q).toLowerCase().replace(/[?!.]+$/, '').trim(), last = before.at(-1), c = s => s.replace(END, '').replace(/^(?:the|my|to)\s+/, '').trim();
     const back = /^(?:i'?m |i am )?(?:at|from|in|starting (?:at|from)) (.{3,40})$/.exec(t), open = back && last && tripOf(last.q); if (open && !open.from) return { from: c(back[1]), to: open.to };
-    if (!/\b(?:how|way|route|directions?|get|go|going|travel|bus(?:es)?|mrt|train|take me|bring me)\b/.test(t) || t.length > 110 || /km\/h|\b(?:flights?|fly|speed|drive|driving|grab|taxi)\b/.test(t)) return null;
+    if (!/\b(?:how|way|route|directions?|get|go|going|travel|bus(?:es)?|mrt|train|take me|bring me)\b/.test(t) || t.length > 110 || /km\/h|\b(?:flights?|fly|speed|drive|driving|grab|taxi|level\s*\d+|lvl\s*\d+|xp|exp|rank|elo|mmr|bronze|silver|gold|platinum|plat|diamond|master|grandmaster|challenger|radiant|immortal|ascendant|iron|beginner|novice|noob|intermediate|advanced|pro|expert|elden ring|valorant|league of legends|chess|ranked|grind\w*)\b/.test(t)) return null;
     let m = /\bfrom (.{2,45}?) to (.{2,45})$/.exec(t); if (m) return { from: c(m[1]), to: c(m[2]) };
     m = /\b(?:get|go|going|travel|reach|directions?|way|route|bus|mrt|train)(?: to)? (.{2,45}?) from (.{2,45})$/.exec(t); if (m) return { from: c(m[2]), to: c(m[1].replace(/^(?:go|get|travel|going)(?: to)? /, '')) };
     m = /^(?:how (?:do|can|to|should) (?:i |we )?(?:get|go|travel) to|(?:give me )?directions? to|(?:the )?(?:fastest|cheapest|quickest|best|easiest) way to (?:get|go|travel)(?: to)?|(?:take|bring) me to|(?:which|what) (?:bus|mrt|train) (?:goes |do i take |to take )?to) (.{3,45})$/.exec(t); return m ? { from: '', to: c(m[1]) } : null;
@@ -258,8 +288,10 @@
   const TALK = /^(?:hi|hii+|hello|hey|yo|sup|wassup|thanks?|thank (?:you|u)|thx|ty|ok(?:ay)?|k|good (?:morning|afternoon|evening|night|job)|gn|gm|bye|see (?:you|ya)|lol|lmao|haha\w*|hehe\w*|nice|cool|wow|wah|sian|aiyo|walao|yes|no|yeah|yup|nope|nah|really|same|true|sorry|wait|great|awesome|good|not bad|hmm+)\b[\s\w'!.,?]{0,28}$/i;
   const CHATTY = /\b(?:tell me (?:a|an|another|some|one) (?:\w+ )?(?:jokes?|story|fun fact|secret|riddle|puns?)|(?:another|one more) (?:joke|riddle|story|one)|make me (?:laugh|smile)|cheer me up|motivate me|roast me|compliment me|entertain me|let'?s (?:chat|talk|play)|talk to me|would you rather|truth or dare|play (?:a )?game|knock knock|pick up line|i(?:'m| am|m)? (?:love|like|hate|miss) (?:you|u)|do (?:you|u) (?:love|like|hate|miss|remember|know me|think|feel|have|want|sleep|eat|dream|get)|are (?:you|u) (?:\w+ )?(?:real|human|person|alive|robot|ai|a bot|sure|okay|ok|there|smart|single|sentient|conscious|better|chatgpt|claude|gemini)|who (?:are|made|created|built|is) (?:you|u|revi)|what(?:'s| is|s) your|what (?:are|can) (?:you|u)\b|can (?:you|u) (?:see|hear|feel|think|remember|help me)$|can (?:you|u) (?:see|hear) (?:me|my)|how(?:'s| is) (?:it going|your day|life)|how (?:are|r) (?:you|u)|what(?:'s| is|s) up|your (?:favou?rite|opinion|name)|(?:which|what) (?:do|would) (?:you|u) (?:prefer|choose|pick|recommend|like)|what do (?:you|u) think|meaning of life|what(?:'s| is|s) my name|who am i|what did i (?:just )?(?:ask|say)|i(?:'m| am|m)? (?:so |very |really |super )?(?:bored|tired|sian|sad|happy|stressed|hungry|sleepy))\b/i;
   const ADVICE = /\b(?:should i|what should i do|what to do|how (?:do|can|to) i? ?(?:stop|deal|cope|focus|make friends|confess|apologi[sz]e|tell (?:my|him|her|them))|is it (?:ok|okay|normal|weird|bad)|any advice|give me advice|advise me)\b/i;
-  const MAKE = /^(?:please |pls |can (?:you|u) |could you |help me (?:to )?|i need (?:you to |a |an )?|give me |create |make me |make |generate |come up with |suggest |write (?:me )?|draft |compose )*(?:rewrite|rephrase|paraphrase|translate|proofread|shorten|simplify|summari[sz]e (?:this|the following|my)|fix (?:my|this|the)|debug|improve (?:this|my)|(?:a |an |some |the |my |\d+ |short |simple |python |java |javascript |sql |html |good |funny |polite |formal )*(?:poem|haiku|song|rap|lyrics|story|essay|e-?mail|message|text|caption|letter|speech|script|function|program|code|query|regex|recipe|meal plan|workout|plan|schedule|checklist|outline|quiz questions?|ideas?|names?|slogan|title|bio|resume|cover letter|introduction|excuse))\b/i;
-  const CODE = /```|\b(?:my|this|the) (?:code|program|script|function|loop|query|error)\b|\b(?:traceback|syntaxerror|typeerror|nameerror|indexerror|valueerror|keyerror|null ?pointer|undefined is not|stack ?trace)\b|\bin (?:python|java|javascript|c\+\+|sql|html|css)\b/i;
+  const MAKE = /^(?:please |pls |can (?:you|u) |could you |help me (?:to )?|i need (?:you to |a |an )?|give me |create |make me |make |generate |come up with |suggest |write (?:me )?|draft |compose )*(?:rewrite|rephrase|paraphrase|translate|proofread|shorten|simplify|summari[sz]e (?:this|the following|my)|fix (?:my|this|the)|debug|improve (?:this|my)|(?:(?:a |an |some |the |my |\d+ )?(?:[\w-]+\s+){0,4})?(?:poem|haiku|song|rap|lyrics|story|fanfic|scene|dialogue|monologue|essay|e-?mail|message|msg|text|caption|letter|speech|script|function|program|code|query|regex|recipe|meal plan|workout|plan|schedule|checklist|outline|quiz questions?|ideas?|names?|slogan|title|bio|resume|cover letter|introduction|excuse))\b/i;
+  const CODE = /```|\b(?:my|this|the) (?:\w+ )?(?:code|program|script|function|loop|query|error)\b|\b(?:traceback|syntaxerror|typeerror|nameerror|indexerror|valueerror|keyerror|null ?pointer|undefined is not|stack ?trace)\b|\bin (?:python|java|javascript|c\+\+|sql|html|css)\b/i;
+  const CODE_ERR = /```|\b(?:my|this|the) (?:\w+ )?(?:code|program|script|function|loop|query|error)\b|\b(?:traceback|syntaxerror|typeerror|nameerror|indexerror|valueerror|keyerror|null ?pointer|undefined is not|stack ?trace)\b/i;
+  const EXPLAIN = /^(?:please |pls |can (?:you|u) |could you )*(?:explain|what(?:'s| is| are)|how (?:does|do|is|are)|why (?:does|do|is|are)|difference between|compare|define|describe)\b/i;
   const THINK = /\b(?:solve|integrate|differentiate|derivative|integral|prove|simplify|factori[sz]e|expand|evaluate|probability (?:of|that)|how (?:many|much|long|far|fast|old) .*\b(?:left|altogether|total|each|remain\w*|will|would|does it take)|if (?:i|you|a|an|there|\w+) (?:have|has|had|is|are|buys?|takes?|travels?|sells?)|(?:if |given )?(?:all|some|no|every|none of the)\b.{3,80}\b(?:do|does|are|is|can|must|are there) (?:all|some|any|every|no|it|we)\b.*|riddle|puzzle|logic|brain ?teaser|next number|sequence)\b|\d\s*[x×*+/^=]\s*\d|\bx\^?\d?\s*[+=-]/i;
   const FRESH = /\b(?:latest|newest|today|yesterday|tonight|now|current(?:ly)?|this (?:week|month|year)|recent(?:ly)?|202[4-9]|price|release date|news|score|who won|near me|opening hours?|still (?:alive|open))\b/i;
   const SHORT = /^(?:(?:and |but |so |ok |then |wait )*(?:why(?: not| is that| so)?|how(?: so| come)?|what do you mean|huh|really|explain(?: (?:it|that|this|more|again|further|simply|in detail))*|more(?: detail\w*)?|elaborate|go on|continue|keep going|(?:make it |explain (?:it )?)?(?:shorter|longer|simpler|clearer|easier|more simply|in simple (?:words|terms))|(?:give me |show me )?(?:an? |another |more |some |one more )?(?:real[- ]life |simple |different )?examples?(?: please)?|example|like what|such as|are you sure|is (?:that|it) (?:right|true|correct)|summari[sz]e (?:it|that|this)|tl;?dr|say (?:it|that) (?:again|in \w+)|(?:translate (?:it|that|this)|in|to) (?:english|chinese|malay|tamil|japanese|korean|table form|a table|point form|points)|as if i'?m \w+|like i'?m (?:five|5)|i (?:still )?(?:don'?t|dun|do not) (?:get it|understand)|don'?t get it))[\s?!.]*$/i;
@@ -270,7 +302,7 @@
     const t = String(q).trim(), n = t.split(/\s+/).length; if (HURT.test(t)) return 'care'; const last = before.at?.(-1);
     if (last && SHORT.test(t)) return 'follow'; if (last && n <= 3 && /^(?:yes|yeah|yup|sure|ok|okay|please|no|nope|nah|both|the (?:first|second|last)(?: one)?|[a-d1-4])\b/i.test(t)) return 'follow';
     if (last && n < 10 && /\b(?:it|that|they|them|those|these)\b/i.test(t) && !FRESH.test(t) && !CODE.test(t) && !/\b(?:who|when|where|how (?:much|many|old|long)|cost|buy)\b/i.test(t) && !WET.test(t)) return 'follow'; // "how do i fix it"
-    if (TALK.test(t)) return 'chat'; if (MAKE.test(t) || n > 120 || CODE.test(t)) return 'make'; if (CHATTY.test(t)) return 'chat';
+    if (TALK.test(t)) return 'chat'; if (MAKE.test(t) || n > 120 || CODE_ERR.test(t) || (CODE.test(t) && !EXPLAIN.test(t))) return 'make'; if (CHATTY.test(t)) return 'chat';
     if (PICK.test(t) && !/\b(?:near|this (?:week|month|season|year)|latest|new(?:est)?|202\d)\b/i.test(t)) return 'pick'; if ((t.match(COUNT) || []).length > 1 && /\b(?:what|how|find|when|who)\b/i.test(t) && n > 6 && !/\b(?:price|cost of living|latest|202\d)\b/i.test(t)) return 'think';
     if (ADVICE.test(t) && THING.test(t)) return 'know';
     if (FEEL.test(t) && !/^(?:what|when|where|who|which|define)\b/i.test(t)) return 'chat'; if (THINK.test(t) && !FRESH.test(t)) return 'think'; if (ADVICE.test(t) && !FRESH.test(t) && n < 40) return 'chat';
@@ -317,13 +349,14 @@ You: You're not. Stupid people don't worry about whether they understood somethi
   const stripTags = s => { let out = String(s || ''), prev; do { prev = out; out = out.replace(/<[^>]*>/g, ''); } while (out !== prev); return out.replace(/[<>]/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); };
   const ADMIN_ONLY = /\b(?:owner[- ]only|super\s*admin|admin\s*(?:page|tab|panel|only|dashboard|users|admins|features|feedback|bonus|online)|admin\s*—|admin\s*:|smart\s*watch\s*folder|bonus\s*videos?|agents\.md|handoff\.md|tracker-notes\.md)\b/i;
   const PRIVATE_DOC = /\b(?:agents\.md|handoff\.md|tracker-notes\.md)\b/i;
-  const SITE_ASK = /\b(?:lockinlah|this (?:site|website|app)|on the (?:site|website|app)|in the (?:site|website|app)|help guide|what(?:'s| is) new|changelog|recent (?:changes|updates?)|latest update|how do i (?:use|open|add|edit|link|sync|backup|export|import|turn on|turn off|switch|change|delete|rename|find|create|make|start)|where (?:is|can i find|do i find)|does (?:lockinlah|this (?:site|app|website)) have|shortcut|ctrl\s*k|sidebar|classic design|new design|glass (?:look|theme)|lm studio|obsidian|vault|smart watch|daily read|court finder|ice breaker|photo booth|anime cam|fog mirror|anime jutsu|pocket tcg|block drop|k sing|anime rhythm|direction map|learn something new|ai story|my list|anilist|kitsu|mihon|listenbrainz|phone mic|leaderboard|nudge|feedback|backup|restore|sync)\b/i;
-  const SITE_APP_WORD = /\b(?:settings?|profile|friends?|timetable|tracker|quiz(?:zes)?|notes?|files?|games?|chess|sudoku|mines|piano|guitar|dance|languages?|analytics|news|help|projects?|overview|revi)\b/i;
-  const SITE_INTENT = /\b(?:how (?:do|can|to)|where (?:is|do|can)|what(?:'s| is) new|update|change|feature|page|tab|button|menu|setting|switch|turn (?:on|off)|enable|disable|open|find|add|create|import|export|backup|sync|link|edit|delete|work(?:s|ing)?)\b/i;
+  const SITE_ASK = /\b(?:lockinlah|this (?:site|website|app)|on (?:the |this )?(?:site|website|app)|in (?:the |this )?(?:site|website|app)|help guide|what(?:'s| is) new|changelog|recent (?:changes|updates?)|latest update|does (?:lockinlah|this (?:site|app|website)) have|shortcut|ctrl\s*k|sidebar|classic design|new design|glass (?:look|theme)|lm studio|obsidian|vault|smart watch|daily read|court finder|ice breaker|photo booth|anime cam|fog mirror|anime jutsu|pocket tcg|block drop|k sing|anime rhythm|direction map|learn something new|ai story|my list|anilist|kitsu|mihon|listenbrainz|phone mic|leaderboard|nudge)\b/i;
+  const SITE_APP_WORD = /\b(?:settings?|profile|friends?|timetable|tracker|quiz(?:zes)?|notes?|files?|games?|chess|sudoku|mines|piano|guitar|dance|karaoke|languages?|analytics|news|help|projects?|overview|revi|theme|dark mode|light mode|backup|restore|sync|feedback)\b/i;
+  const SITE_INTENT = /\b(?:open|go to|where (?:is|do|can)|find (?:the|my)|what(?:'s| is) new|update|feature|page|tab|button|menu|setting|switch|turn (?:on|off)|enable|disable|import|export|backup|restore|sync|link|not working|mic(?:rophone)?|how do i (?:use|open|enable|disable|turn on|turn off|switch|link|sync|backup|restore|find|access)|how to (?:open|use|enable|disable|turn on|turn off|switch|sync|backup|restore|find|access))\b/i;
+  const SITE_NON_UI = /\b(?:castle|checkmate|opening|gambit|elo|sing(?:ing)?|high notes?|vocal|strain\w*|breath\w*|chords?|strum\w*|scales?|premiere pro|photoshop|blender|after effects|python|javascript|java|c\+\+|elden ring|valorant|attack on titan|homework|essay)\b/i;
   function isSiteQuestion(q) {
     const s = String(q || '').trim();
     if (!s || s.length > 320) return false;
-    return SITE_ASK.test(s) || (SITE_APP_WORD.test(s) && SITE_INTENT.test(s) && !/\b(?:my|our)\s+(?:notes?|files?|slides?|pdf|timetable|classes?|schedule|deadlines?|tests?|exams?|tracker|tasks?|to-?do|results?|scores?|mistakes?|wrong|progress|projects?)\b/i.test(s));
+    return SITE_ASK.test(s) || (SITE_APP_WORD.test(s) && SITE_INTENT.test(s) && !SITE_NON_UI.test(s) && !/\b(?:my|our)\s+(?:notes?|files?|slides?|pdf|timetable|classes?|schedule|deadlines?|tests?|exams?|tracker|tasks?|to-?do|results?|scores?|mistakes?|wrong|progress|projects?)\b/i.test(s));
   }
   function scoreText(text, w) {
     if (!w.length) return 0;
@@ -382,7 +415,7 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     return '\n\n' + parts.join('\n').slice(0, maxChars);
   }
 
-  const WORK_ASK = /\b(?:my|our)\s+(?:\w+\s+){0,2}?(?:projects?|modules?|subjects?|courses?|notes?|reminders?|to-?dos?|tasks?|files?|slides?|pdfs?|lectures?|vault|timetable|schedule|classes?|lessons?|deadlines?|tests?|exams?|assessments?|tracker|steps?|quiz(?:zes)?|results?|scores?|mistakes?|wrong(?:\s+answers?)?|weak(?:est|ness\w*)?|progress|saved\s+work)\b|\b(?:all\s+(?:my|saved)\s+(?:projects?|notes?|files?|tasks?|deadlines?|quizzes?)|what(?:'s| is)\s+(?:due|coming up|next|on\s+today|left\s+to\s+do)|what\s+should\s+i\s+(?:revise|study|do\s+next)|am\s+i\s+free|across\s+(?:all\s+)?(?:my\s+)?projects?|saved\s+work)\b/i;
+  const WORK_ASK = /\b(?:my|our)\s+(?:\w+\s+){0,2}?(?:projects?|modules?|subjects?|courses?|notes?|reminders?|to-?dos?|tasks?|files?|slides?|pdfs?|lectures?|vault|timetable|schedule|classes?|lessons?|deadlines?|tests?|exams?|assessments?|tracker|steps?|quiz(?:zes)?|results?|scores?|mistakes?|wrong(?:\s+answers?)?|weak(?:est|ness\w*)?|progress|saved\s+work|homework|hw|assignments?)\b|\b(?:all\s+(?:my|saved)\s+(?:projects?|notes?|files?|tasks?|deadlines?|quizzes?)|what(?:'s| is)\s+(?:due|coming up|next|on\s+today|left\s+to\s+do)|what\s+should\s+i\s+(?:revise|study|do\s+next)|am\s+i\s+free|across\s+(?:all\s+)?(?:my\s+)?projects?|saved\s+work|(?:wat|what)\s+time\s+(?:is\s+)?(?:my\s+|our\s+)?(?:next\s+)?(?:class|lesson|lecture|tutorial|lab)|(?:got|have)\s+(?:any\s+)?(?:homework|hw|assignments?|deadlines?|tests?|exams?|quizzes?|tasks?|classes?|lessons?)(?:\s+(?:due|coming\s+up|today|tomorrow|this\s+week|next\s+week))?)\b/i;
   function isUserWorkQuestion(q, projectNames = []) {
     const s = String(q || '').trim();
     if (!s) return false;

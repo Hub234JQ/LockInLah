@@ -53,10 +53,22 @@
   }
   /* the AI ends with "NEXT: a | b | c". It never shows, also not while it is still being written */
   function split(raw, done) {
-    let t = String(raw || ''); const m = t.match(/\n?\s*\**(?:NEXT|Next questions?|Follow-?ups?)\**\s*:\s*([\s\S]*)$/i); let next = [];
-    if (m) { t = t.slice(0, m.index); next = m[1].split(/\||\n/).map(x => x.replace(/^[\s\d.)*•-]+/, '').replace(/\*+/g, '').trim()).filter(x => x.length > 5 && x.length < 120 && !/^(?:question (?:one|two|three|\d)|how is it measured|why does it change|where is it used)\b/i.test(x)).slice(0, 4); }
-    else if (!done) t = t.replace(/\n\s*\**N(?:E(?:X(?:T\**)?)?)?\s*$/, '');
-    t = t.replace(/\n+\s*(?:Sources|References)\s*:?\s*\n[\s\S]*$/i, '').trim(); return { text: window.reviLive?.neat(t, done) ?? t, next };
+    let t = String(raw || ''), next = [];
+    const mPipe = t.match(/(?:^|\n)[ \t]*\**(?:NEXT|Next questions?|Follow-?ups?)\**[ \t]*:[ \t]*([^\n]+)\s*$/);
+    const mList = !mPipe && t.match(/(?:^|\n)[ \t]*\**(?:Next questions?|Follow-?ups?)\**[ \t]*:[ \t]*\n((?:[ \t]*(?:[-*•]|\d+[.)])[ \t]+[^\n]+\n?)+)\s*$/i);
+    const m = mPipe && (/NEXT/.test(mPipe[0]) || /\|/.test(mPipe[1]) || /questions?|follow-?ups?/i.test(mPipe[0])) ? mPipe : mList;
+    if (m) {
+      t = t.slice(0, m.index);
+      next = m[1].split(/\||\n/).map(x => x.replace(/^[\s\d.)*•-]+/, '').replace(/\*+/g, '').trim()).filter(x => x.length > 5 && x.length < 120 && !/^(?:question (?:one|two|three|\d)|how is it measured|why does it change|where is it used)\b/i.test(x)).slice(0, 4);
+    } else if (!done) {
+      t = t.replace(/\n[ \t]*\**N(?:E(?:X(?:T\**)?)?)?[ \t]*$/, '');
+    }
+    const ref = t.match(/\n+\s*\**(?:Sources|References)\**\s*:?\s*\n([\s\S]+)$/i);
+    if (ref) {
+      const lines = ref[1].split('\n').map(x => x.trim()).filter(Boolean);
+      if (lines.length && lines.every(l => /^(?:[-*•]\s+|\d+[.)]\s+|\[\d+\]\s+|https?:\/\/)/.test(l))) t = t.slice(0, ref.index);
+    }
+    t = t.trim(); return { text: window.reviLive?.neat(t, done) ?? t, next };
   }
 
   const css = `.ra{--r:12px;display:grid;gap:22px;max-width:760px;margin:0 auto;padding-bottom:150px;font-size:16px;line-height:1.6}.ra *,.ra-foot *{box-sizing:border-box}:is(.ra,.ra-foot) svg{width:20px;height:20px;flex:none}.ra p,.ra h2,.ra h3,.ra ul,.ra ol{margin:0}

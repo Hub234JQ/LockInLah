@@ -117,6 +117,7 @@
   const together = (text, two) => { if (!two.length) return 0; const t = ' ' + tokens(text).map(stem).join(' ') + ' '; return two.filter(p => t.includes(' ' + p + ' ')).length / two.length; };
   const flat = t => tokens(t).join(' ');
   function rank(list, w, two = [], q = '') {
+    if (!Array.isArray(list)) return [];
     const asked = flat(q);
     const seen = new Set(), host = new Map(), base = { wiki: .28, note: .5, news: .12, talk: .05, paper: .1, web: 0 };
     const scored = list.filter(x => x.t && (x.k === 'note' || /^https?:\/\//.test(x.u))).map(x => {

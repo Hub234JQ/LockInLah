@@ -14,6 +14,7 @@
     if (HOLIDAY[t]) [d, mo] = HOLIDAY[t];
     else if (m = t.match(/^(\d{1,2}) ([a-z]{3,9})(?: (\d{4}))?$/)) { d = +m[1]; mo = MON.indexOf(m[2].slice(0, 3)); y = m[3]; }
     else if (m = t.match(/^([a-z]{3,9}) (\d{1,2})(?: (\d{4}))?$/)) { d = +m[2]; mo = MON.indexOf(m[1].slice(0, 3)); y = m[3]; }
+    else if (m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)) { y = m[1]; mo = m[2] - 1; d = +m[3]; }
     else if (m = t.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?$/)) { d = +m[1]; mo = m[2] - 1; y = m[3]; }
     else return null;
     if (mo < 0) return null;
@@ -26,8 +27,9 @@
   const num = n => String(+n.toPrecision(12)).includes('e') ? String(n) : (+n.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: 10 });
   /* + - * / ^ and brackets, without eval */
   function calc(src) {
-    const k = src.match(/\d+(?:\.\d+)?|\.\d+|[-+*/^()]/g) || []; let i = 0;
-    if (k.join('') !== src.replace(/\s+/g, '')) return NaN;
+    const norm = src.replace(/\s+/g, '').replace(/(\d|\))(?=\()/g, '$1*').replace(/\)(?=\d)/g, ')*');
+    const k = norm.match(/\d+(?:\.\d+)?|\.\d+|[-+*/^()]/g) || []; let i = 0;
+    if (k.join('') !== norm) return NaN;
     const atom = () => { const x = k[i++]; if (x === '(') { const v = sum(); return k[i++] === ')' ? v : NaN; } if (x === '-') return -power(); return x === undefined || /[^\d.]/.test(x) ? NaN : +x; };
     const power = () => { const v = atom(); return k[i] === '^' ? (i++, v ** power()) : v; };
     const times = () => { let v = power(); while (k[i] === '*' || k[i] === '/') v = k[i++] === '*' ? v * power() : v / power(); return v; };
@@ -43,7 +45,7 @@
     }
     if (m = t.match(new RegExp(`^${ask}([-\\d.,()\\s+*/x×÷^−]+)$`))) {
       const s = m[1].trim(), src = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/[x×]/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
-      if (/\d\s*[-+*/^]\s*[-(.\d]/.test(src) && !/^\d{1,4}\s*[-/]\s*\d{1,2}(?:\s*[-/]\s*\d{2,4})?$/.test(src) || /^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/.test(src)) { const v = calc(src); if (Number.isFinite(v)) return `${s.replace(/\*/g, '×')} = ${num(v)}`; if (/\/\s*0(?![\d.])/.test(src)) return 'You cannot divide by zero, so this has no answer.'; }
+      if ((/\d\s*[-+*/^]\s*[-(.\d]|\d\s*\(/.test(src)) && !/^\d{1,4}\s*[-/]\s*\d{1,2}(?:\s*[-/]\s*\d{2,4})?$/.test(src) || /^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/.test(src)) { const v = calc(src); if (Number.isFinite(v)) return `${s.replace(/\*/g, '×')} = ${num(v)}`; if (/\/\s*0(?![\d.])/.test(src)) return 'You cannot divide by zero, so this has no answer.'; }
     }
     if (m = t.match(/^(?:how (?:many|much) )?(days?|weeks?) (?:until|till|til|to|before|left (?:until|till|to|before))\s+(.+)$/) || t.match(/^(how long) (?:until|till|til|to|before)\s+(.+)$/)) {
       if (!(d = date(m[2], now, 1))) return null; const n = gap(now, d); if (n < 0) return `${nice(d, now)} was ${-n} day${n === -1 ? '' : 's'} ago.`;
@@ -58,24 +60,29 @@
   }
 
   const STOP = new Set('a an the is are was were be been do does did what whats who whos whom when where which why how many much of in on at to for from by with and or not it its this that these those there about tell me give explain describe define mean means meaning simply simple words please pls can could you i my we our should would will ah lah leh lor meh hor eh sia bro example examples use used using work works working between difference vs versus than then now current currently latest first one'.split(' '));
-  const stem = w => w.length > 4 ? w.replace(/(?:ies|ing|ed|es|s)$/, '') : w;
+  const stem = w => w.length > 4 ? w.replace(/ies$/, 'y').replace(/(?:ing|ed|es|s)$/, '') : w;
   const words = t => [...new Set((String(t).toLowerCase().match(/[a-z0-9][a-z0-9+#]*/g) || []).filter(w => w.length > 1 && !STOP.has(w)).map(stem))];
   let cache = null;
   function pieces(files) {
     const key = Object.entries(files).map(([k, v]) => k + String(v).length).join();
     if (cache?.key !== key) cache = { key, list: Object.entries(files).flatMap(([name, text]) => {
       const out = []; let part = ''; for (const p of String(text).split(/\n\s*\n|\n(?=#)/)) { if (part && part.length + p.length > 800) { out.push(part); part = ''; } part += (part ? '\n' : '') + p.trim().slice(0, 1600); } if (part) out.push(part);
-      return out.map(t => ({ name, text: t, low: ' ' + (t.toLowerCase().match(/[a-z0-9][a-z0-9+#]*/g) || []).map(stem).join(' ') + ' ' }));
+      return out.map(t => { const toks = (t.toLowerCase().match(/[a-z0-9][a-z0-9+#]*/g) || []).map(stem); return { name, text: t, toks, low: ' ' + toks.join(' ') + ' ' }; });
     }) };
     return cache.list;
   }
+  const hitCount = (p, x) => {
+    let c = p.low.split(` ${x} `).length - 1;
+    if (!c && x.length >= 6) for (const tok of p.toks) if (tok.length >= 6 && (tok.startsWith(x) || x.startsWith(tok))) c++;
+    return c;
+  };
   /* the best passage in the student's own notes; rare words count more than common ones */
   function notes(q, files) {
     const w = words(q), list = pieces(files || {}); if (!w.length || !list.length) return null;
-    const rare = Object.fromEntries(w.map(x => [x, Math.log(1 + list.length / (1 + list.filter(p => p.low.includes(` ${x} `)).length))])), all = w.reduce((n, x) => n + rare[x], 0);
+    const rare = Object.fromEntries(w.map(x => [x, Math.log(1 + list.length / (1 + list.filter(p => hitCount(p, x) > 0).length))])), all = w.reduce((n, x) => n + rare[x], 0);
     let best = null, top = 0;
-    for (const p of list) { const s = w.reduce((n, x) => { const c = p.low.split(` ${x} `).length - 1; return n + (c ? rare[x] * (1 + Math.min(c - 1, 4) * .12) : 0); }, 0); if (s > top) { top = s; best = p; } }
-    return best && w.filter(x => best.low.includes(` ${x} `)).length / w.length >= .75 && top >= all * .7 ? { from: 'notes', title: best.name, text: best.text.slice(0, 900) } : null;
+    for (const p of list) { const s = w.reduce((n, x) => { const c = hitCount(p, x); return n + (c ? rare[x] * (1 + Math.min(c - 1, 4) * .12) : 0); }, 0); if (s > top) { top = s; best = p; } }
+    return best && w.filter(x => hitCount(best, x) > 0).length / w.length >= .75 && top >= all * .7 ? { from: 'notes', title: best.name, text: best.text.slice(0, 900) } : null;
   }
   /* questions about the outside world, not about the student, their work or code */
   function worldly(q) {
