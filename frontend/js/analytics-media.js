@@ -427,7 +427,7 @@ window.createMediaAnalytics = ({
         candidate.publisher = result.channel;
         return {status: 'verified', message: 'The channel has a public video embed.'};
       }
-      const videos = await checkChannel(channel, signal, 4);
+      const videos = await checkChannel(channel, signal, 8, candidate.title);
       if (!videos.length) return {status: 'partial', message: 'No public upload from this channel could be verified.'};
       candidate.title = videos[0].ch || candidate.title;
       candidate.publisher = videos[0].ch;
@@ -947,10 +947,10 @@ window.createMediaAnalytics = ({
     }
 
     async function auditSaved() {
-      const originals = state.imported.slice();
+      const originals = state.imported.slice().sort((a,b)=>Number(a.status==='verified')-Number(b.status==='verified'));
       if (!originals.length) return;
       const request = view.audit = new AbortController();
-      const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(17000)]);
+      const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(anime ? 60000 : 17000)]);
       if (!await confirmAccess(deadline) || !active()) return;
       const results = new Map();
       let next = 0;
@@ -958,7 +958,7 @@ window.createMediaAnalytics = ({
         while (!deadline.aborted && next < originals.length) {
           const source = originals[next++];
           try {
-            const signal = AbortSignal.any([deadline, AbortSignal.timeout(3200)]);
+            const signal = AbortSignal.any([deadline, AbortSignal.timeout(source.category==='youtube' ? 12000 : 3200)]);
             results.set(source, await verifySaved(source, signal));
           } catch { /* Keep sources when the check is inconclusive. */ }
         }

@@ -64,6 +64,7 @@
   .ra-home{display:grid;gap:20px;padding-top:min(12vh,90px)}.ra-home h1{margin:0;font-size:clamp(27px,4.600vw,38px);line-height:1.15;letter-spacing:-.02em;text-align:center;text-wrap:balance}
   .ra-box{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card,var(--bg))}.ra-box:focus-within,.ra-box.drop{border-color:var(--ink)}.ra-box textarea{width:100%;min-height:46px;max-height:180px;margin:0;padding:9px 8px;border:0!important;outline:0!important;box-shadow:none!important;background:none!important;color:var(--ink);font:inherit;font-size:17px;line-height:1.45;resize:none}
   .ra-files{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 4px;grid-column:1/-1}.ra-fchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:3px 6px 3px 10px;border:1px solid var(--line);border-radius:8px;background:var(--zone,#8882);font-size:13px}.ra-fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}.ra-fchip button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer}.ra-fchip button:hover{color:var(--ink);background:var(--line)}.ra-fchip .ra-fdir{display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;padding:2px 4px 2px 0;color:var(--ink);font:inherit;font-size:13px;font-weight:600;background:none}.ra-fchip .ra-fdir:hover{background:none;text-decoration:underline;text-underline-offset:2px}.ra-fchip .ra-fdir svg{width:15px;height:15px;flex:none}
+  @media(max-width:390px){.ra-top h2{display:none}.ra-top .ra-mode{margin-left:auto}}
   .ra-mode{height:38px;min-height:38px;padding:0 11px;font-size:14px}.ra-mode svg{width:15px;height:15px}
   .ra-row{display:flex;align-items:center;gap:6px;min-width:0}.ra-row .ra-gap{margin-left:auto}
   .ra-deep{min-height:44px;margin:0;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ra-deep[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -154,7 +155,7 @@
   const listHTML = l => l.slice(0, many).map(rowOf).join('') + (l.length > many ? `<li><button type="button" class="ra-open" data-ra="many"><b>Show ${Math.min(LIST, l.length - many)} more</b></button></li>` : '');
   function draw(focus) {
     if (!root?.isConnected) return; const o = set(), list = page === 'thread' ? [] : talks();
-    root.innerHTML = `<style>${css}</style><section class="ra"><input type="file" id="ra-upload" hidden multiple accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><header class="ra-top"><button type="button" class="ra-ic" data-ra="back" title="Back" aria-label="Back">${IC.back}</button><h2>${page === 'lib' ? 'Library' : 'Revi'}</h2>${ringBtn()}${page === 'home' ? '' : ic('new', 'plus', 'New question', 'New')}${page === 'lib' ? '' : ic('lib', 'list', 'Library', 'Library')}<button type="button" class="rf-mode-btn ra-mode" data-ra="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Ask</span>${IC.chev}</button></header>
+    root.innerHTML = `<style>${css}</style><section class="ra"><input type="file" id="ra-upload" hidden multiple accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><header class="ra-top"><button type="button" class="ra-ic" data-ra="back" title="Back" aria-label="Back">${IC.back}</button><h2>${page === 'lib' ? 'Library' : 'Revi'}</h2>${ringBtn()}${page === 'home' ? '' : ic('new', 'plus', 'New question', 'New')}${page === 'lib' ? '' : ic('lib', 'list', 'Library', 'Library')}<button type="button" class="rf-mode-btn ra-mode" data-ra="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Web Search</span>${IC.chev}</button></header>
       ${page === 'home' ? `<div class="ra-home"><h1>What do you want to know?</h1>${box('ask', 'Ask anything or drop a file', o)}${needAI()}<ul class="ra-asks">${starters().map(q => `<li><button type="button" data-ra="q" data-q="${esc(q)}">${IC.look}${esc(q)}</button></li>`).join('')}</ul>${list.length ? `<div class="ra-sec"><h3>Asked before</h3><ul class="ra-lib">${list.slice(0, 4).map(rowOf).join('')}</ul></div>` : ''}</div>`
       : page === 'inline' ? '<div id="ra-inline"></div>'
       : page === 'lib' ? list.length ? `${list.length > 6 ? '<input id="ra-find" type="search" placeholder="Search your questions" aria-label="Search your questions">' : ''}<ul class="ra-lib" id="ra-list">${listHTML(list)}</ul>` : '<p class="ra-mut">Nothing yet. Ask a question and it is kept here.</p>'
@@ -489,9 +490,9 @@ QUESTION\n${t.q}`;
     else if (act === 'leave-file') { window.reviFiles?.leave(fileScope()); drawFiles(); mountFiles(); }
     else if (act === 'mode') {
       if (window.reviFiles?.openModeMenu) window.reviFiles.openModeMenu(b, 'ask', { align: 'right', onSelect: switchMode });
-      else switchMode('cinematic');
+      else switchMode('voice');
     }
-    else if (act === 'voice') switchMode('cinematic');
+    else if (act === 'voice') switchMode('voice');
     else if (act === 'setup') B().setup?.();
     else if (act === 'deep') { const on = !set().deep; keep({ deep: on }); b.setAttribute('aria-pressed', on); say(on ? 'Deep: more places, a longer answer. It takes longer.' : ''); }
     else if (act === 'mic') hear(b);

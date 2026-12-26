@@ -2,7 +2,7 @@
    Tap the microphone and speak. Your words appear, are sent when you stop, and the answer is read out. Tap again to stop at any time.
    Revi's own page has its own listening and voice (frontend/js/noema.js); both share the voice you picked there. */
 const CHV={rec:null,turn:0,timer:0};
-const chvPick=()=>{const c=lsr('rq-noema-settings',{});return c&&typeof c==='object'?c:{}};
+const chvAuto=()=>ls.get('revi-quick-read',false);
 /* the line above the typing box: mode is listen, wait, speak, note or nothing */
 function chvShow(mode='',text=''){
   const pan=document.getElementById('chatpanel'),mic=document.getElementById('chvoice');if(!pan)return;
@@ -14,7 +14,7 @@ function chvShow(mode='',text=''){
 }
 function chatVoiceStop(){
   CHV.turn++;const r=CHV.rec;CHV.rec=null;try{r?.abort()}catch{}
-  if(CHV.talking){CHV.talking=false;try{speechSynthesis.cancel()}catch{}}
+  if(CHV.talking){CHV.talking=false;window.reviSpeech?.stop()}
   if(!document.getElementById('chv')?.hidden)chvShow();
 }
 function chatVoice(){
@@ -46,20 +46,19 @@ async function chvAsk(text,turn){
     if(last&&last.time===n&&!SAMPLE){const box=document.getElementById('askin');if(box)box.value=text;chvShow('note','Connect an AI in Settings first. Your question is in the box.')}else chvShow();
     return;
   }
-  await chvSpeak(said,turn);if(CHV.turn===turn)chvShow();
+  await chvSpeak(said,turn);
 }
-/* read one sentence at a time: some browsers cut a long text off in the middle */
-async function chvSpeak(text,turn){
-  const set=chvPick(),synth=window.speechSynthesis;if(!synth||set.voice===false)return;
-  const plain=String(text).replace(/```[\s\S]*?```/g,' The code is on the screen. ').replace(/https?:\/\/\S+/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^\s*[-*•]\s+/gm,'').replace(/[*_#>~`|]/g,' ').replace(/([^.!?:])\n+/g,'$1. ').replace(/\s+/g,' ').trim();
-  const parts=(plain.match(/[^.!?。！？]+[.!?。！？]*\s*/g)||[]).reduce((a,s)=>{const l=a.length-1;if(l>=0&&(a[l]+s).length<170)a[l]+=s;else a.push(s);return a},[]);if(!parts.length)return;
-  const all=synth.getVoices().filter(v=>/^en/i.test(v.lang)),voice=all.find(v=>v.name===set.voiceName)||all.find(v=>/natural/i.test(v.name))||all.find(v=>/UK English Female|Samantha|Zira/i.test(v.name))||all[0];
+async function chvSpeak(text,turn,manual=false){
+  if(!CHATOPEN||turn!==CHV.turn)return;
+  const reader=window.reviSpeech;
+  if(!reader){chvShow('note','Voice is still loading. Try Listen again.');return}
+  if(!manual&&!reader.enabled()){chvShow();return}
   CHV.talking=true;chvShow('speak','Reading the answer');
-  for(const part of parts){
-    if(CHV.turn!==turn||!CHV.talking)break;
-    const bad=await new Promise(done=>{const u=new SpeechSynthesisUtterance(part);CHV.u=u;const t=setTimeout(()=>{synth.cancel();done(true)},8000+part.length*160);u.onend=()=>{clearTimeout(t);done(false)};u.onerror=()=>{clearTimeout(t);done(true)};if(voice)u.voice=voice;u.lang=voice?.lang||'en-US';u.rate=Number(set.rate)||1;if(synth.paused)synth.resume();synth.speak(u)});
-    if(bad)break;
-  }
-  if(CHV.turn===turn)CHV.talking=false;
+  let message;
+  try{message=await reader.read(text)}
+  catch{message='Could not read this answer. Check your voice in Revi settings.'}
+  if(turn!==CHV.turn)return;
+  CHV.talking=false;
+  if(message)chvShow('note',message);else chvShow();
 }
 addEventListener('pagehide',()=>chatVoiceStop());

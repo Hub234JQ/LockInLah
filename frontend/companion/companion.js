@@ -3,7 +3,7 @@
    what Revi is doing (idle, listen, think, speak) and the sentence being read aloud, so the mouth can follow.
    Anime Cam uses it too ('copy'): the page sends a pose made of plain numbers and gets back a picture of the head only. */
 import { createPlayer } from './player/index.js';
-import { buildVisemeTimelineSync, findSegmentAt, findSegmentByChar } from './player/lipsync.js';
+import { scaleTimeline, buildVisemeTimelineSync, findSegmentAt, findSegmentByChar } from './player/lipsync.js';
 
 const CAST = ['sori', 'nukoruku', 'lana'];
 const FEEL = { sleep: 'sleepy', idle: 'default', listen: 'focused', think: 'focused', speak: 'default', error: 'shy' };
@@ -47,7 +47,8 @@ function frame() {
   }
   const view = r.width / r.height, model = box.w / box.h, sx = view > model ? model / view : 1, sy = view > model ? 1 : view / model;
   const tall = Math.min(1.35, Math.max(1, r.height / 420)), top = box.top - box.head * .09, span = Math.min(box.h - top, box.head * 2.05 * tall);
-  const zoom = Math.min(4, box.h / (span * sy));
+  // Bound physical magnification of the source textures on high-density displays.
+  const zoom = Math.min(4, box.h / (span * sy), 1.4 * box.h / (r.height * sy * Math.min(2,devicePixelRatio||1)));
   player.setView({ zoom, panX: -(box.x / box.w * 2 - 1) * sx * zoom, panY: 1 + (top / box.h * 2 - 1) * sy * zoom });
 }
 async function show(id) {
@@ -75,7 +76,7 @@ function tick(now) {
   const dt = Math.min(.1, gap / 1000); st.last = now; st.t += dt;
   let to = MOUTH.REST;
   if (st.line) {
-    st.pos += dt * 1000;
+    st.pos += gap;
     const seg = findSegmentAt(st.line, st.pos); if (seg) to = MOUTH[seg.viseme] || MOUTH.REST;
   }
   const k = 1 - Math.pow(.0000004, dt), put = {};
@@ -90,6 +91,11 @@ function tick(now) {
   else if (st.mode === 'listen') { x = -.12 + a * .5; y = .05; }
   else if (st.mode === 'sleep') { x = a * .5; y = -.35 + b; }
   /* Sori's neck is drawn to end under the chin: with her head up, a gap would show */
+  if(st.mode==='speak'&&st.line){
+    const beat=st.pos/1000;
+    y-=.13*Math.sin(Math.min(Math.PI,beat*6))+.035*Math.sin(beat*4);
+    x+=.045*Math.sin(st.t*2.1);
+  } else if(st.mode==='listen')y-=.12*Math.max(0,Math.sin(st.t*2.4))**6;
   y *= s; if (name0 === 'sori') y = Math.min(-.16, y * .6 - .22);
   player.setCursor(x * s, y);
   player.step(dt);
@@ -103,7 +109,10 @@ const DO = {
   show: d => show(d.id),
   mode: d => { st.mode = FEEL[d.mode] ? d.mode : 'idle'; if (st.mode !== 'speak') st.line = null; feel(); },
   feel: d => feel(['happy', 'shy', 'surprised', 'amused', 'default'].includes(d.id) ? d.id : ''),
-  say: d => { st.line = buildVisemeTimelineSync(String(d.text || '').slice(0, 1200), { rate: Math.min(2, Math.max(.5, +d.rate || 1)) }); st.pos = 0; },
+  say: d => { st.line = buildVisemeTimelineSync(String(d.text || '').slice(0, 1200), { rate: Math.min(2, Math.max(.5, +d.rate || 1)) });
+    if(d.duration>0&&st.line.totalMs)st.line=scaleTimeline(st.line,d.duration*1000/st.line.totalMs);
+    st.pos=0;st.last=performance.now();
+  },
   word: d => { const seg = st.line && findSegmentByChar(st.line, +d.i || 0); if (seg) st.pos = seg.startMs; },
   hush: () => { st.line = null; },
   look: d => { st.look = [+d.x || 0, +d.y || 0].map(v => Math.min(1, Math.max(-1, v))); },

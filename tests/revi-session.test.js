@@ -282,9 +282,9 @@ test('Japanese presets use installed voices and leave ordinary narration unchang
 
 test('voice style is always visible and remembers the selection across chat modes',()=>{
   const src=read('frontend/js/noema.js'),box={};
-  const ctx={S:{},CFG:{},canTalk:true,synth:{getVoices:()=>[]},missingVoice:'Install Japanese',
+  const ctx={window:{},S:{},CFG:{},canTalk:true,synth:{getVoices:()=>[]},missingVoice:'Install Japanese',
     $:id=>id==='#noe-voices'?box:null};
-  runInNewContext(src.slice(src.indexOf('const japanese ='),src.indexOf('const spoken ='))+
+  runInNewContext(src.slice(src.indexOf('const voiceAccount='),src.indexOf('const spoken ='))+
     src.slice(src.indexOf('function refreshVoices()'),src.indexOf("synth?.addEventListener?.('voiceschanged', refreshVoices)")),ctx);
   ctx.refreshVoices();
   assert.match(box.innerHTML,/id="noe-style"/);
@@ -297,4 +297,145 @@ test('voice style is always visible and remembers the selection across chat mode
       assert.match(box.innerHTML,/id="noe-style".*value="warm" selected/);
     }
   }
+});
+
+test('Revi modes and voice visuals have independent choices',()=>{
+  const src=read('frontend/js/revi-files.js');
+  const ctx={root:{reviAnime:{}},openMenu:(_,items)=>items};
+  runInNewContext(src.slice(src.indexOf('function openModeMenu'),src.indexOf('const FOLDER_EDIT_VERB')),ctx);
+  for(const current of ['ask','voice','chat']){
+    let selected;
+    const menu=ctx.openModeMenu(null,current,{onSelect:id=>selected=id});
+    assert.deepEqual(Array.from(menu,it=>it.label),['Web Search','Voice','Quick chat']);
+    assert.deepEqual(Array.from(menu.filter(it=>it.checked),it=>it.id),[current]);
+    menu[1].run();
+    assert.equal(selected,'voice');
+  }
+  let visual;
+  const views=ctx.openVisualMenu(null,'classic',id=>visual=id);
+  assert.deepEqual(Array.from(views,it=>it.label),['Crystal','Cinematic','Anime']);
+  assert.ok(views[0].checked);
+  views[2].run();
+  assert.equal(visual,'anime');
+});
+
+test('speaker choices persist by style and private replies use installed voices',()=>{
+  const src=read('frontend/js/noema.js');
+  const voices=['A','B','C'].map((name,i)=>({name,lang:'ja-JP',localService:i!==2}));
+  const ctx={CFG:{narration:'ja'},S:{},canTalk:true,synth:{getVoices:()=>voices}};
+  runInNewContext(src.slice(src.indexOf('const japanese ='),src.indexOf('const spoken ='))+
+    'this.choose=name=>CFG[voiceKey()]=name;',ctx);
+  ctx.choose('A');
+  ctx.CFG.sessionStyle='host';
+  assert.equal(ctx.pickVoice().name,'B');
+  ctx.choose('C');
+  ctx.CFG.sessionStyle='anime';
+  assert.equal(ctx.pickVoice().name,'A');
+  ctx.CFG.sessionStyle='host';
+  assert.equal(ctx.pickVoice().name,'C');
+  ctx.S.session={catalogue:true};
+  assert.ok(ctx.pickVoice().localService);
+});
+
+test('unfinished speech tags are hidden, ordinary brackets are preserved',()=>{
+  const src=read('frontend/js/noema.js'),ctx={};
+  runInNewContext(src.slice(src.indexOf('function splitReply('),src.indexOf('async function localJapanese')),ctx);
+  for(const suffix of [' [',' [J',' [JA',' [JA]'])assert.equal(ctx.splitReply('Done.'+suffix,true).text,'Done.');
+  assert.equal(ctx.splitReply('See [1].',true).text,'See [1].');
+});
+
+test('local narration starts before the final translation and skips repeated text',async()=>{
+  const src=read('frontend/js/noema.js'),calls=[];
+  const ctx={CFG:{voice:true},S:{session:{},turn:1},japanese:()=>true,style:()=>({tone:'calm'}),
+    pickVoice:()=>true,setMode(){},speak:async(_,turn,line)=>calls.push(line),
+    B:()=>({sessionProvider:()=>({ask:async(messages,signal,size,emit)=>{
+      emit({text:'こんにちは。つ'});
+      await Promise.resolve();
+      calls.push('pending');
+      emit({text:'こんにちは。つぎ'});
+      return {text:'こんにちは。つぎです。'};
+    }})})};
+  runInNewContext(src.slice(src.indexOf('async function localJapanese'),src.indexOf('function reader(')),ctx);
+  await ctx.localJapanese('Hello. Next.',1);
+  assert.deepEqual(calls,['こんにちは。','pending','つぎです。']);
+  ctx.S.turn=2;
+  await ctx.localJapanese('Hello. Next.',1);
+  assert.deepEqual(calls,['こんにちは。','pending','つぎです。','pending']);
+});
+
+test('warmup keeps an already loaded compatible model and respects manual selection',async()=>{
+  const src=read('frontend/pages/ai/laptop-ai.js');
+  for(const [auto,ready,expected] of [[true,[4],[]],[true,[],[12]],[false,[4],[12]],[false,[12],[]]]){
+    const calls=[],reviModels={size:id=>id};
+    const ctx={FEAT:{ai:true},provNow:()=>'lmstudio',PROVS:{lmstudio:{mkey:'active'}},
+      ls:{get:k=>k==='active'?12:auto},window:{reviModels},reviModels,AbortSignal,lmsReady:async()=>ready,
+      lmsFetch:async(_,opts)=>{calls.push(JSON.parse(opts.body).model);return {ok:true}}};
+    runInNewContext(src.slice(src.indexOf('let LMS_WARM'),src.indexOf("window.addEventListener('ai-server'",src.indexOf('let LMS_WARM'))),ctx);
+    await ctx.lmsWarm();
+    assert.deepEqual(calls,expected);
+  }
+});
+
+test('the spoken introduction names Revi without needing a network request',async()=>{
+  const window={aiFacts:{sum:()=>null}};
+  runInNewContext(read('frontend/js/revi-live.js'),{window});
+  for(const q of ['Who are you?','Introduce yourself']){
+    const answer=await window.reviLive.find(q,[]);
+    assert.match(answer.ja,/レヴィ/);
+    assert.ok(answer.ja.length>30);
+    assert.match(answer.a,/Revi/);
+  }
+});
+
+test('ordinary illustration requests and corrections bypass prior lookup context',()=>{
+  const previous={kind:'videos',items:[{label:'Old result'}]};
+  for (const input of ['show me anime','show me an anime image','Anime, not adult content','anime instead of NSFW','show another anime picture']) {
+    assert.equal(window.reviSession.animeRequest(input)?.simple,true);
+    assert.equal(window.reviSession.searchRequest(input,previous),null);
+    assert.ok(!plan(input,previous,'',true).rank);
+  }
+  assert.equal(window.reviSession.animeRequest('What is anime?').simple,false);
+  assert.equal(window.reviSession.animeRequest('find a recipe'),null);
+});
+test('result descriptions retain the source, order and position in both languages',()=>{
+  const src=read('frontend/js/noema.js'),ctx={};
+  runInNewContext(src.slice(src.indexOf('function resultReply('),src.indexOf('async function sessionReply(')),ctx);
+  const chart={note:'Order',items:[]};
+  const [text,ja]=ctx.resultReply(chart,'videos','videos','',null,true);
+  assert.match(text,/most popular/);
+  assert.match(ja,/最も人気/);
+  assert.match(ja,/ピー・ワン/);
+  assert.match(ctx.resultReply(chart,'weekly','weekly','',null,true)[1],/今週/);
+  assert.match(ctx.resultReply(chart,'','previous','',2,true)[1],/3番/);
+  assert.match(ctx.sessionJapanese('Here are the next results.'),/次/);
+});
+test('voice preferences transfer only for the same signed-in account',()=>{
+  const src=read('frontend/js/noema.js'),record=new Map();
+  const ctx={window:{SY:{user:{uid:'one'}},reviVox:{englishVoices:[{name:'Emma'}]}},
+    CFG:{ear:true,voice:false,earName:'Private',narration:'ja',jaEngine:'vox',sessionStyle:'warm',rate:1,
+      englishSpeaker_warm:'Emma',vox_warm:{name:'Test',credit:'Example',id:15,unrelated:'omit'}},
+    store:(k,v)=>record.set(k,v),load:k=>record.get(k)};
+  runInNewContext(src.slice(src.indexOf('const VOICE_PREFS'),src.indexOf("window.addEventListener('lil-sync-draw'"))+
+    src.slice(src.indexOf('const voiceAccount='),src.indexOf('const japanese =')),ctx);
+  ctx.saveVoicePreferences();
+  ctx.CFG={};
+  ctx.window.SY.user.uid='two';
+  ctx.applyVoicePreferences();
+  assert.equal(ctx.CFG.narration,undefined);
+  ctx.window.SY.user.uid='one';
+  ctx.applyVoicePreferences();
+  assert.equal(ctx.CFG.vox_warm.id,15);
+  assert.equal(ctx.CFG.englishSpeaker_warm,'Emma');
+  assert.equal(ctx.CFG.vox_warm.unrelated,undefined);
+  assert.equal(ctx.CFG.earName,undefined);
+  assert.equal(ctx.CFG.voice,undefined);
+});
+test('reply waits for audio once per turn and can be released on failure',()=>{
+  const src=read('frontend/js/noema.js'),attrs=new Set();
+  const ctx={S:{turn:1},CFG:{voice:true},V:{root:{setAttribute:k=>attrs.add(k),removeAttribute:k=>attrs.delete(k),hasAttribute:k=>attrs.has(k)}},canSpeak:()=>true,$:()=>null};
+  runInNewContext(src.slice(src.indexOf('function holdReply('),src.indexOf('function setMode(')),ctx);
+  ctx.holdReply();assert.equal(attrs.size,1);
+  ctx.releaseReply();ctx.holdReply();assert.equal(attrs.size,0);
+  ctx.S.turn++;ctx.holdReply();assert.equal(attrs.size,1);
+  ctx.releaseReply();ctx.CFG.voice=false;ctx.S.turn++;ctx.holdReply();assert.equal(attrs.size,0);
 });

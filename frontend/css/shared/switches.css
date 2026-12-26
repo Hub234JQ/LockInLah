@@ -57,7 +57,9 @@
 @media(max-width:700px){.ov-add{grid-template-columns:1fr 1fr!important}.ov-add .ov-t,.ov-fbtn{grid-column:1/-1}.ov-fbtn .btn{flex:1}.ov-date{width:50px}.ov-body .when{font-size:12.5px}}
 @media(max-width:700px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-grid{grid-template-columns:1fr}.ov-add{grid-template-columns:1fr 1fr}.ov-add .ov-t{grid-column:1/-1}}
 .nav-brand{display:none}
-.nav-brand>span{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+.nav-brand-id{background:none;border:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;border-radius:6px}
+.nav-brand-id:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.nav-brand>span,.nav-brand>.nav-brand-id{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
 .nav-brand-acts{display:flex;align-items:center;gap:6px;flex:none}
 .nav-pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--zone)}
 .nav-pill>.inst-btn{border:0!important;background:none;border-radius:999px;box-shadow:none}
