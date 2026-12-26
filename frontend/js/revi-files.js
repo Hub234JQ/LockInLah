@@ -549,6 +549,7 @@
   function openVisualMenu(anchor, current, select) {
     const choices = [['classic','Crystal'], ['cinematic','Cinematic']];
     if (root.reviAnime) choices.push(['anime','Anime']);
+    choices.push(['vrm','3D VRM']);
     return openMenu(anchor, choices.map(([id,label])=>({id,label,checked:current===id,run:()=>select(id)})),
       {place:'below',align:'right',label:'Voice visuals'});
   }

@@ -313,10 +313,12 @@ test('Revi modes and voice visuals have independent choices',()=>{
   }
   let visual;
   const views=ctx.openVisualMenu(null,'classic',id=>visual=id);
-  assert.deepEqual(Array.from(views,it=>it.label),['Crystal','Cinematic','Anime']);
+  assert.deepEqual(Array.from(views,it=>it.label),['Crystal','Cinematic','Anime','3D VRM']);
   assert.ok(views[0].checked);
   views[2].run();
   assert.equal(visual,'anime');
+  views[3].run();
+  assert.equal(visual,'vrm');
 });
 
 test('speaker choices persist by style and private replies use installed voices',()=>{

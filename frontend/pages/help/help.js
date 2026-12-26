@@ -263,6 +263,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:523,d:'2026-12-26',items:[
+    ['new','file','Live draft pad in Revi','Ask Revi to draft an email, message or note, revise it by voice or text, then copy or save it straight to Notes','Revi','Revi','ask'],
+    ['new','palette','Optional 3D VRM avatar in Revi','Switch Revi Voice visuals to 3D VRM to load your own local .vrm character on this device with blinking, breathing and lip-sync','Revi','Revi','revi'],
+    ['better','mic','Faster Revi voice and instant interrupt','Revi starts speaking sooner as replies stream in, and tapping the mic, orb or Space interrupts immediately','Revi','Revi','revi']
+  ]},
   {n:522,d:'2026-12-26',items:[
     ['better','list','Picture cards for added pages','Pages you add to Home now show as picture cards like the rest','Home','Home','all'],
     ['better','palette','Aligned Revi quick chat box','The paperclip, text box, mic and send button now line up neatly','Revi','Revi','look']

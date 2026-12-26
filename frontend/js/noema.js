@@ -306,7 +306,7 @@
       const finish = error => {
         if (settled) return;
         settled = true; clearTimeout(timer);
-        if (S.utter === u) { S.utter = null; S.release = null; V.voicing = false; mixEffects(); window.reviAnime?.hush(); }
+        if (S.utter === u) { S.utter = null; S.release = null; V.voicing = false; mixEffects(); window.reviAnime?.hush(); window.reviVrm?.hush(); }
         resolve(error);
       };
       const timer = setTimeout(() => {
@@ -316,12 +316,12 @@
       u.onstart = () => {
         if (settled || S.utter !== u) return;
         S.audioStarted?.();
-        V.voicing = true; V.kick = .65; window.reviAnime?.say(part, u.rate);
+        V.voicing = true; V.kick = .65; window.reviAnime?.say(part, u.rate); window.reviVrm?.say(part, u.rate);
         if (S.mode === 'speak' && $('.noe-state')?.textContent === 'Preparing voice…') $('.noe-state').textContent = 'Speaking';
       };
       u.onend = () => finish('');
       u.onerror = e => finish(e?.error || 'synthesis-failed');
-      u.onboundary = e => { if (!settled) { V.kick = Math.min(1, V.kick + .55); window.reviAnime?.word(e.charIndex); } };
+      u.onboundary = e => { if (!settled) { V.kick = Math.min(1, V.kick + .55); window.reviAnime?.word(e.charIndex); window.reviVrm?.word(e.charIndex); } };
       try {
         if (voice) u.voice = voice;
         u.lang = ja ? 'ja-JP' : voice?.lang || 'en-US';
@@ -381,7 +381,7 @@
           controller.signal,(part,duration)=>{
             if (controller.signal.aborted) return;
             if (!preview && S.mode==='speak') { S.audioStarted?.(); setMode('speak'); }
-            V.voicing=true; mixEffects(); window.reviAnime?.say(part,rate,duration);
+            V.voicing=true; mixEffects(); window.reviAnime?.say(part,rate,duration); window.reviVrm?.say(part,rate,duration);
           },preview,progress);
       } catch(e) {
         if (turn===S.turn && !controller.signal.aborted) {
@@ -396,7 +396,7 @@
         }
         return;
       } finally {
-        if (S.utter===controller) { S.utter=null; S.release=null; V.voicing=false; mixEffects(); window.reviAnime?.hush(); }
+        if (S.utter===controller) { S.utter=null; S.release=null; V.voicing=false; mixEffects(); window.reviAnime?.hush(); window.reviVrm?.hush(); }
       }
       return;
     }
@@ -499,23 +499,37 @@
     for (const m of V.motes) { m.v = (1.2 + Math.random() * 2.6) * power; }
   }
   // Reuse the current turn, crystal and animation clock in either view.
+  let vrmLoader = null;
+  function loadVrm() {
+    if (window.reviVrm) return Promise.resolve(window.reviVrm);
+    if (vrmLoader) return vrmLoader;
+    vrmLoader = new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = './frontend/js/revi-vrm.js?v=1';
+      s.onload = () => ok(window.reviVrm);
+      s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
+      document.head.append(s);
+    });
+    return vrmLoader;
+  }
   function modeName() {
-    return CFG.display === 'cinematic' ? 'Cinematic' : CFG.display === 'anime' && window.reviAnime ? 'Anime' : 'Crystal';
+    return CFG.display === 'cinematic' ? 'Cinematic' : CFG.display === 'anime' && window.reviAnime ? 'Anime' : CFG.display === 'vrm' ? '3D VRM' : 'Crystal';
   }
   function syncModeBtn() {
     const b = $('#noe-visual');
     if (b) b.querySelector('span').textContent = modeName();
   }
   function displayMode() {
-    const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime;
+    const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime, vrm = CFG.display === 'vrm';
     V.root.classList.toggle('cinematic', cinema);
     V.root.classList.toggle('anime', girl);
+    V.root.classList.toggle('vrm', vrm);
     syncModeBtn();
-    if (!girl && !cinema && !V.gl) {
+    if (!girl && !cinema && !vrm && !V.gl) {
       const root = V.root;
       // Paint the controls first. Only Crystal uses the WebGL background.
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (root !== V.root || !root.isConnected || V.gl || root.matches('.cinematic,.anime')) return;
+        if (root !== V.root || !root.isConnected || V.gl || root.matches('.cinematic,.anime,.vrm')) return;
         const bg = root.querySelector('.noe-bg');
         if (!bg) return;
         try { V.gl = startGL(bg); } catch { V.gl = null; }
@@ -524,6 +538,16 @@
     }
     if (girl) reviAnime.on(V.root, CFG.animeGirl, () => { CFG.display = 'classic'; saveCfg(); if (V.root) { displayMode(); voiceNotice('The anime look could not load, so this is Crystal for now. Check your internet and pick Anime again.'); } });
     else window.reviAnime?.off();
+    if (vrm) {
+      const host = V.root;
+      loadVrm().then(api => {
+        if (host !== V.root || !host.isConnected || CFG.display !== 'vrm') return;
+        api?.on(host, { onNotice: msg => voiceNotice(msg) });
+        api?.mode(S.mode === 'idle' && !S.woke ? 'sleep' : S.mode);
+      }).catch(() => {
+        if (host === V.root && CFG.display === 'vrm') voiceNotice('Could not load 3D VRM support. Check your internet and try again.');
+      });
+    } else window.reviVrm?.off();
   }
   // An engraved band of geometric marks, drawn once in unit coordinates.
   const engravings = window.Path2D && new Path2D();
@@ -747,6 +771,11 @@
       reviAnime.place(V.ty + V.stageHeight / 2, { slow: easy, off: !$('.noe-picture').hidden });
       return;
     }
+    if (V.root.classList.contains('vrm')) {
+      V.x.clearRect(0, 0, V.w, V.h); V.wave.length = 0;
+      window.reviVrm?.place(V.ty + V.stageHeight / 2, { off: !$('.noe-picture').hidden, talk });
+      return;
+    }
     const cinema = CFG.display === 'cinematic';
     if (!cinema && V.gl) { const { gl, u, cv } = V.gl; gl.uniform2f(u.r, cv.width, cv.height); gl.uniform1f(u.t, V.t); gl.uniform1f(u.g, V.glow + talk); gl.uniform1f(u.b, quiet ? 0 : V.burst); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     const x = V.x, { cx, cy, r: R } = V; x.clearRect(0, 0, V.w, V.h);
@@ -903,7 +932,22 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 .noe-bar{width:min(100%,640px);display:flex;align-items:flex-end;gap:6px;padding:5px;border-radius:16px;background:#0d0a1fd9;border:1px solid #ffffff33}
 .noe-file:not([hidden]){display:flex;align-items:center;gap:10px;font-size:13px}
 .noe-file img{width:42px;height:42px;border-radius:7px;object-fit:contain}
-.noe-foot:has(.noe-file:not([hidden])) .noe-ideas{display:none}
+.noe-foot:has(.noe-file:not([hidden])) .noe-ideas,.noe-foot:has(.noe-draft:not([hidden])) .noe-ideas{display:none}
+.noe-draft{width:min(100%,640px);display:grid;gap:8px;padding:11px 13px;border:1px solid #ffffff30;border-radius:14px;background:#131029f0;text-align:left}
+.noe-draft[hidden]{display:none}
+#noe.cinematic .noe-draft{background:#061d30f2;border-color:#50cbff55;border-radius:10px}
+#noe.anime .noe-draft,#noe.vrm .noe-draft{background:#1a1d33f2;border-color:#ffffff30}
+.noe-draft-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.noe-draft-title{font-size:13.5px;font-weight:700;color:var(--revi-ink,#a1f8de);margin-right:auto;display:inline-flex;align-items:center;gap:7px}
+.noe-draft-st{font-size:12px;font-weight:500;color:#c9bfe6}
+.noe-draft-head button{min-height:30px;padding:3px 10px;border:1px solid #ffffff2e;border-radius:8px;background:#ffffff12;color:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.noe-draft-head button:hover{background:#ffffff24;border-color:#ffffff66}
+.noe-draft-ta{width:100%;box-sizing:border-box;min-height:108px;max-height:220px;padding:9px 11px;border:1px solid #ffffff24;border-radius:10px;background:#0a0818b8;color:#f6f6ff;font:inherit;font-size:15px!important;line-height:1.5;resize:none;overflow-y:auto}
+#noe.cinematic .noe-draft-ta{background:#03111fd9;border-color:#50cbff38}
+.noe-draft-ta:focus{outline:none;border-color:#5cebc4}
+.noe-draft-hint{margin:0;font-size:12px;color:#b8add8}
+@container (min-width:940px){#noe.awake .noe-draft{width:min(640px,calc(100% - 490px))}}
+@media(max-width:640px){.noe-draft-ta{min-height:92px;max-height:170px;font-size:15px!important}}
 .noe-bar:focus-within{border-color:#ba78ff}
 .noe-bar textarea{flex:1;min-width:0;resize:none;border:0;background:none;padding:7px 6px;max-height:120px;line-height:1.4;font-size:16px!important;outline:0!important;min-height:0;box-shadow:none}.noe-bar textarea::placeholder{color:#a99fc8}
 .noe-send{background:#d9a3ff!important;color:#160b2c!important;border:0}.noe-send:hover{filter:brightness(1.12)}
@@ -1140,7 +1184,7 @@ body.noe-on #lil-global-top{display:none!important}
       const audio = m==='speak' && txt==='Preparing Japanese audio…';
       V.root.toggleAttribute('data-audio',audio);
       if (progress) progress.textContent = m==='think' || audio ? txt || 'Thinking…' : '';
-      V.root.dataset.phase = m; window.reviAnime?.mode(m === 'idle' && !S.woke ? 'sleep' : m);
+      V.root.dataset.phase = m; const visMode = m === 'idle' && !S.woke ? 'sleep' : m; window.reviAnime?.mode(visMode); window.reviVrm?.mode(visMode);
       if (S.mode !== m) V.phaseStart = V.t;
     }
     const changed = S.mode !== m; S.mode = m; if (m === 'idle' || m === 'error') earSoon(); else earOff(); if (changed) mixEffects(); setState(txt);
@@ -1244,13 +1288,13 @@ body.noe-on #lil-global-top{display:none!important}
     let said = 0, queued = 0, line = Promise.resolve();
     function enqueue(text, ja) {
       line = line.then(() => {
-        if (turn !== S.turn || !CFG.voice || S.retry || !!ja !== japanese()) return;
+        if (turn !== S.turn || !speechEnabled() || S.retry || !!ja !== japanese()) return;
         setMode('speak', 'Preparing voice…');
         return speak(text, turn, ja);
       });
     }
     return (text, end, pairs = []) => {
-      if (!CFG.voice || !canSpeak()) return line;
+      if (!speechEnabled() || !canSpeak()) return line;
       if (paired) {
         for (; queued < pairs.length; queued++) {
           const pair = pairs[queued];
@@ -1265,24 +1309,24 @@ body.noe-on #lil-global-top{display:none!important}
         // remaining text, after any completed speech has finished.
         const rest = text.slice(said).trim();
         if (end && rest && localOnly) line = line.then(() => {
-          if (turn !== S.turn || S.retry || !japanese() || !CFG.voice || !S.session) return;
+          if (turn !== S.turn || S.retry || !japanese() || !speechEnabled() || !S.session) return;
           return localJapanese(rest, turn);
         });
         if (end && rest && !localOnly) line = line.then(() => {
-          if (turn === S.turn && !S.retry && CFG.voice) return narrate(rest, turn);
+          if (turn === S.turn && !S.retry && speechEnabled()) return narrate(rest, turn);
         });
         return line;
       }
       if (japanese()) return end && !localOnly ? narrate(text, turn) : line;
       const open = (text.match(/\x60\x60\x60/g) || []).length % 2;
       if (!end && open) return line;
-      // LM Studio trims trailing whitespace on every partial response.
+      // Queue each completed sentence (or natural opening clause >= 20 chars) immediately during streaming.
       const tail = text.slice(said);
-      const boundary = /[.!?](?=\s|$)|\n|[,;:](?=\s|$)/g;
+      const boundary = /[.!?](?=\s|$)|\n|[,;:—–](?=\s|$)/g;
       for (const m of tail.matchAll(boundary)) {
         const upto = text.length - tail.length + m.index + 1;
         const part = text.slice(said, upto);
-        if (/[,;:]/.test(m[0]) && (said || part.length < 28)) continue;
+        if (/[,;:—–]/.test(m[0]) && (said || part.length < 20)) continue;
         if (/\b(?:Dr|Mr|Mrs|Ms|e\.g|i\.e|\d+)\.$/i.test(part.trim())) continue;
         if (part.trim()) enqueue(part);
         said = upto;
@@ -1659,11 +1703,103 @@ body.noe-on #lil-global-top{display:none!important}
     ideas(['Open news', 'Brief me']); setMode('speak'); await speak(got.list.length ? got.text.split('\n')[0].replace(/:$/, '. ') + got.list.slice(0, 3).map(x => x.t + '.').join(' ') : got.text, turn);
     if (turn === S.turn && $('.noe-words')) { setMode('idle'); listenNext(turn); }
   }
+  /* ---------- Live Voice Draft & Edit pad ---------- */
+  const DRAFT_START = /^(?:(?:please|pls|can you|could you|help me|revi)\s+)*(?:draft|write|compose)\s+(?:me\s+)?(?:a|an|my|the)?\s*(?:short\s+|quick\s+|formal\s+|casual\s+|polite\s+|friendly\s+|brief\s+)?(e-?mail|message|msg|text|note|letter|reply|announcement|memo|cover letter|whatsapp|slack|dm)\b/i;
+  const DRAFT_EDIT = /^(?:(?:please|pls|can you|could you|now|also|actually)\s+)*(?:add|include|append|insert|put|mention|remove|delete|drop|cut|take out|replace|change|swap|update|edit|revise|rewrite|reword|rephrase|shorten|lengthen|expand|trim|polish|fix|tweak|adjust|make it|make the|make that|sound more|sound less|more |less |too |sign off|change the subject|update the subject|add a subject|keep it|turn it into|translate it|format it)\b|\b(?:the draft|this draft|the e-?mail|this e-?mail|the message|this message|the note|this note|that part|the opening|the ending|the sign-?off|the tone|subject line)\b/i;
+  const DRAFT_CLOSE = /^(?:close|discard|clear|dismiss|hide|done with)\s+(?:the\s+|this\s+)?draft\b/i;
+  const DRAFT_SAVE = /^(?:save|add)\s+(?:the\s+|this\s+)?(?:draft|e-?mail|message|note)\s+(?:to\s+)?(?:my\s+)?notes?\b/i;
+  const DRAFT_COPY = /^copy\s+(?:the\s+|this\s+)?(?:draft|it|e-?mail|message|note)\b/i;
+  const cleanDraftText = s => String(s || '').replace(/^```[a-z]*\s*|\s*```$/gi, '').replace(/^(?:here(?:'s| is) (?:your |the )?(?:updated |revised )?(?:draft|e-?mail|message|note)[^:\n]*:\s*\n*)/i, '').trim();
+  function draftKindLabel(m) {
+    const k = String(m?.[1] || 'draft').toLowerCase();
+    return /e-?mail/.test(k) ? 'Email' : /note|memo/.test(k) ? 'Note' : /letter/.test(k) ? 'Letter' : /reply/.test(k) ? 'Reply' : /message|msg|text|whatsapp|slack|dm/.test(k) ? 'Message' : 'Draft';
+  }
+  function renderDraft(busy = false) {
+    const box = $('.noe-draft'); if (!box) return;
+    if (!S.draft?.open) { box.hidden = true; return; }
+    box.hidden = false;
+    const title = box.querySelector('.noe-draft-label'), st = box.querySelector('.noe-draft-st'), ta = box.querySelector('.noe-draft-ta');
+    if (title) title.textContent = `Live draft · ${S.draft.kind || 'Draft'}`;
+    if (st) st.textContent = busy ? 'Updating…' : '';
+    if (ta && ta.value !== S.draft.text) { ta.value = S.draft.text; ta.scrollTop = ta.scrollHeight; }
+  }
+  function closeDraft() {
+    S.draft = null;
+    renderDraft(false);
+  }
+  function saveDraftToNotes(btnEl) {
+    const txt = ($('.noe-draft-ta')?.value || S.draft?.text || '').trim();
+    if (!txt) return false;
+    const firstLine = txt.split('\n').map(l => l.replace(/^subject\s*:\s*/i, '').trim()).find(Boolean) || `${S.draft?.kind || 'Revi'} draft`;
+    const ok = B().addNote?.({ text: cutTo(firstLine, 90), desc: txt, kind: 'note' });
+    if (btnEl) {
+      const prev = btnEl.textContent;
+      btnEl.textContent = ok ? 'Saved ✓' : 'Could not save';
+      setTimeout(() => { if (btnEl.isConnected) btnEl.textContent = prev; }, 1800);
+    }
+    return !!ok;
+  }
+  async function runDraft(q, isEdit, kind) {
+    if (!B().ready?.()) { needAI(); return; }
+    halt(); const turn = ++S.turn; wake(true); S.abort = new AbortController(); SFX.send(); burst(.5);
+    const liveVal = $('.noe-draft-ta')?.value;
+    if (S.draft && typeof liveVal === 'string') S.draft.text = liveVal;
+    S.draft = { open: true, kind: isEdit ? (S.draft?.kind || 'Draft') : (kind || 'Draft'), text: isEdit ? (S.draft?.text || '') : '' };
+    renderDraft(true);
+    const box = $('.noe-words'); if (box) box.innerHTML = requestHTML(q);
+    setMode('think', isEdit ? 'Updating draft…' : 'Drafting…');
+    const sys = isEdit
+      ? `You are Revi editing a live ${S.draft.kind.toLowerCase()} draft. Apply the user's requested change cleanly to the current draft. Return ONLY the complete revised draft text — no commentary, no markdown fences, no preamble like "Here is the revised version".`
+      : `You are Revi drafting a ${S.draft.kind.toLowerCase()} for the user. Write a clear, natural, ready-to-send ${S.draft.kind.toLowerCase()}${S.draft.kind === 'Email' ? ' (put "Subject: ..." on the first line)' : ''}. Return ONLY the draft text itself — no commentary, no markdown fences, no preamble.`;
+    const userMsg = isEdit ? `CURRENT DRAFT:\n${S.draft.text}\n\nCHANGE REQUESTED:\n${q}` : q;
+    let out = '';
+    try {
+      const r = await B().ask([{ role: 'system', content: sys }, { role: 'user', content: userMsg }], {
+        signal: S.abort.signal,
+        temperature: .35,
+        onText: chunk => {
+          if (turn !== S.turn || !chunk?.text) return;
+          const cleaned = cleanDraftText(chunk.text);
+          if (!cleaned) return;
+          out = cleaned;
+          S.draft.text = cleaned;
+          renderDraft(true);
+        }
+      });
+      if (turn !== S.turn) return;
+      out = cleanDraftText(r?.text ?? out);
+      if (!out) throw { detail: 'Could not write the draft. Try again.' };
+      S.draft.text = out;
+      renderDraft(false);
+    } catch (e) {
+      if (turn !== S.turn) return;
+      renderDraft(false);
+      halt(true); SFX.error(); setMode('error');
+      showAnswer(q, B().err?.(e) || 'Could not update the draft. Try again.', true);
+      return;
+    }
+    if (turn !== S.turn) return;
+    const note = isEdit ? 'Updated the draft. Tell me what else to tweak, or press Copy or Save to Notes.' : `${S.draft.kind} draft ready. Say or type edits like “make it shorter” or “more polite”.`;
+    S.chat.push({ role: 'user', content: q }, { role: 'assistant', content: out }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
+    SFX.answer(); burst(.8); showAnswer(q, note, true);
+    if (speechEnabled() && canSpeak()) {
+      setMode('speak');
+      await speak(note, turn, isEdit ? '下書きを更新しました。' : '下書きを用意しました。');
+    }
+    if (turn !== S.turn || !document.getElementById('noe')) return;
+    setMode('idle');
+    if (!S.retry && CFG.talk && (speechEnabled() || S.byVoice) && !document.hidden && !S.drawer && !$('textarea').value) listen();
+  }
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q && !S.files?.length) return;
     S.waitQ = ''; closePicture(); wake(true);
     if (/^end (?:the |this )?(?:private |temporary )?chat$/.test(plain(q)) && S.session) q = 'New topic';
-    if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { if (S.session) endPrivate(); window.reviFiles?.leave(S.key); clearImage(); }
+    if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { if (S.session) endPrivate(); closeDraft(); window.reviFiles?.leave(S.key); clearImage(); }
+    if (!S.session && S.draft?.open) {
+      if (DRAFT_CLOSE.test(q)) { closeDraft(); return say('Closed the draft.', IDEAS, '下書きを閉じました。'); }
+      if (DRAFT_SAVE.test(q)) { const ok = saveDraftToNotes($('[data-noe="draft-save"]')); return say(ok ? 'Saved the draft to your notes.' : 'Could not save the draft right now.', IDEAS, ok ? 'メモに保存しました。' : '保存できませんでした。'); }
+      if (DRAFT_COPY.test(q)) { const txt = ($('.noe-draft-ta')?.value || S.draft.text || '').trim(); if (txt) void (window.reviFiles?.copyText ? window.reviFiles.copyText(txt) : navigator.clipboard?.writeText?.(txt)); return say('Copied the draft.', IDEAS, '下書きをコピーしました。'); }
+    }
     const anime=window.reviSession?.animeRequest?.(q);
     if (anime && !S.image && !S.files?.length) {
       // Keep the private log, but never use a previous catalogue or its titles as anime context.
@@ -1714,6 +1850,11 @@ body.noe-on #lil-global-top{display:none!important}
     }
     const want = S.ask || image || fileText || folderText ? null : pictureOf(q);
     if (want?.only) return showRequestedPicture(q, want.topic);
+    if (!image && !fileText && !folderText && !S.ask) {
+      const dm = DRAFT_START.exec(q);
+      if (dm) return runDraft(q, false, draftKindLabel(dm));
+      if (S.draft?.open && DRAFT_EDIT.test(q)) return runDraft(q, true, S.draft.kind);
+    }
     if (!image && !fileText && !folderText && command(q)) return;
     if (!image && !fileText && !folderText && window.gmailBox?.asks(q)) return showMail(q);
     if (!image && !fileText && !folderText && window.sgNews?.asks(q)) return showNews(q);
@@ -1799,7 +1940,17 @@ body.noe-on #lil-global-top{display:none!important}
     if (S.busy && !failed && S.chat.at(-1)?.role === 'user') { if (S.part) { S.chat.push({ role: 'assistant', content: S.part }); store(S.key, S.chat); } else S.chat.pop(); }
     S.busy = 0; S.part = ''; S.turn++; S.abort?.abort(); S.abort = null; const r = S.rec; S.rec = null; try { r?.abort(); } catch {}
     voiceNotice('');
-    if (S.utter) { S.release?.('canceled'); synth?.cancel(); } clearInterval(S.tick);
+    if (S.utter) S.release?.('canceled');
+    try { synth?.cancel(); } catch {}
+    V.voicing = false; mixEffects(); window.reviAnime?.hush(); window.reviVrm?.hush();
+    clearInterval(S.tick);
+  }
+  function bargeIn(startMic = true) {
+    // Immediately cut off any active speech/stream so the user can interrupt Revi cleanly.
+    if (S.utter) S.release?.('canceled');
+    try { synth?.cancel(); } catch {}
+    V.voicing = false; mixEffects(); window.reviAnime?.hush(); window.reviVrm?.hush();
+    if (startMic) listen();
   }
   function stop() { halt(); SFX.stop(); setMode('idle'); }
   function needAI() {
@@ -2296,6 +2447,7 @@ body.noe-on #lil-global-top{display:none!important}
         + `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it. Rankings and previews still go online.</p>`
         + '<h4>On the page</h4>'
         + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
+        + (CFG.display === 'vrm' ? `<div class="noe-opt"><span>3D VRM avatar<small>${esc(window.reviVrm?.avatarName() || 'Stored locally in this browser')}</small></span><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm</button></div>` : '')
         + sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it'));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
@@ -2385,7 +2537,7 @@ body.noe-on #lil-global-top{display:none!important}
       }});
     }
     if (a === 'visual') {
-      const current = CFG.display === 'cinematic' || (CFG.display === 'anime' && window.reviAnime) ? CFG.display : 'classic';
+      const current = CFG.display === 'cinematic' || CFG.display === 'vrm' || (CFG.display === 'anime' && window.reviAnime) ? CFG.display : 'classic';
       return window.reviFiles?.openVisualMenu(b, current, m => {
         if (m === current) return;
         CFG.display = m;
@@ -2394,6 +2546,16 @@ body.noe-on #lil-global-top{display:none!important}
         if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
       });
     }
+    if (a === 'vrm-pick') { window.reviVrm?.pick(); return; }
+    if (a === 'draft-copy') {
+      const txt = ($('.noe-draft-ta')?.value || S.draft?.text || '').trim();
+      if (!txt) return;
+      const doCopy = window.reviFiles?.copyText ? window.reviFiles.copyText(txt) : navigator.clipboard.writeText(txt).then(() => true, () => false);
+      doCopy.then(ok => { const prev = b.textContent; b.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { if (b.isConnected) b.textContent = prev; }, 1600); });
+      return;
+    }
+    if (a === 'draft-save') { saveDraftToNotes(b); return; }
+    if (a === 'draft-close') { closeDraft(); return; }
     if (a === 'copy') {
       const ci = b.dataset.ci;
       let txt = S.lastCopy || '';
@@ -2446,8 +2608,8 @@ body.noe-on #lil-global-top{display:none!important}
       halt(); const turn = S.turn; setMode('speak');
       speak('', turn, remaining).then(() => { if (turn === S.turn) setMode('idle'); });
     }
-    else if (a === 'core') { if (S.mode === 'speak' && S.woke) listen(); else if (S.mode === 'think' || S.mode === 'speak' || S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (CFG.brief && load(BRIEF_KEY(), '') !== isoOf(new Date())) { const turn = S.turn; setTimeout(() => { if (turn === S.turn && $('.noe-words')) brief(); }, 900); } else greet(); } else listen(); }
-    else if (a === 'mic') S.mode === 'listen' ? stop() : listen();
+    else if (a === 'core') { if ((S.mode === 'speak' || S.mode === 'think') && S.woke) bargeIn(true); else if (S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (CFG.brief && load(BRIEF_KEY(), '') !== isoOf(new Date())) { const turn = S.turn; setTimeout(() => { if (turn === S.turn && $('.noe-words')) brief(); }, 900); } else greet(); } else listen(); }
+    else if (a === 'mic') S.mode === 'listen' ? stop() : bargeIn(true);
     else if (a === 'send') sendBox(); else if (a === 'stop') stop();
     else if (a === 'idea') { S.byVoice = false; askNoema(b.textContent); }
     else if (a === 'go') { const p = (B().pages?.() || []).find(x => x[0] === b.dataset.page); openPage(b.dataset.page, p ? p[1] : 'that page'); }
@@ -2478,7 +2640,7 @@ body.noe-on #lil-global-top{display:none!important}
   });
   function leave() {
     window.reviVox?.closeEnglish();
-    window.reviFiles?.closeMenu?.(); clearImage(); S.session = null; try { sessionStorage.removeItem(OPEN); sessionStorage.removeItem(TALK); } catch {} cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on'); window.reviAnime?.off();
+    window.reviFiles?.closeMenu?.(); closeDraft(); clearImage(); S.session = null; try { sessionStorage.removeItem(OPEN); sessionStorage.removeItem(TALK); } catch {} cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on'); window.reviAnime?.off(); window.reviVrm?.off();
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
   window.addEventListener('ai-server', e => { if (e.detail.on && V.root) B().warm?.(); const q = S.waitQ; if (e.detail.on && q && V.root) askNoema(q); });
@@ -2490,9 +2652,9 @@ body.noe-on #lil-global-top{display:none!important}
   window.reviInSession = () => !!S.session;
   window.reviTemporary = q => { if (V.root && q) askNoema(q); };
   window.reviTalk = () => { if (V.root) listen(); };
-  window.reviSetDisplay = d => { if (['classic', 'cinematic', 'anime'].includes(d)) { CFG.display = d; saveCfg(); } };
+  window.reviSetDisplay = d => { if (['classic', 'cinematic', 'anime', 'vrm'].includes(d)) { CFG.display = d; saveCfg(); } };
   window.reviVoiceMode = (d, q) => {
-    if (['classic', 'cinematic', 'anime'].includes(d)) { CFG.display = d; saveCfg(); }
+    if (['classic', 'cinematic', 'anime', 'vrm'].includes(d)) { CFG.display = d; saveCfg(); }
     try { const o = JSON.parse(localStorage.getItem('rq-revi-set') || '{}') || {}; localStorage.setItem('rq-revi-set', JSON.stringify({ ...o, view: 'voice' })); } catch {}
     if (V.root?.isConnected) {
       displayMode();
@@ -2517,6 +2679,7 @@ body.noe-on #lil-global-top{display:none!important}
       <section class="noe-picture" aria-label="Picture" hidden></section>
       <div class="noe-words" aria-live="polite"></div>
       <div class="noe-foot"><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
+        <section class="noe-draft" aria-label="Live draft" hidden><div class="noe-draft-head"><span class="noe-draft-title"><span class="noe-draft-label">Live draft</span><span class="noe-draft-st"></span></span><button type="button" data-noe="draft-copy">Copy</button><button type="button" data-noe="draft-save">Save to Notes</button><button type="button" data-noe="draft-close" aria-label="Close draft">Close</button></div><textarea class="noe-draft-ta" rows="4" aria-label="Live draft text" placeholder="Your draft will appear here…"></textarea><p class="noe-draft-hint">Edit directly, or say/type changes like “make it shorter”, “more polite”, or “add …”.</p></section>
         <div class="noe-file" hidden><img alt="Selected image"><span></span><button type="button" class="noe-file-btn" data-noe="browse-folder" hidden>Browse</button>${btn('remove-file', 'x', 'Remove')}</div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
@@ -2526,7 +2689,17 @@ body.noe-on #lil-global-top{display:none!important}
     displayMode();
     root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); } });
     root.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-    root.addEventListener('drop', e => { const f = [...(e.dataTransfer?.files || [])]; if (f.length) { e.preventDefault(); e.stopPropagation(); selectImage(f); } });
+    root.addEventListener('drop', e => {
+      const f = [...(e.dataTransfer?.files || [])];
+      const vrmFile = f.find(x => /\.vrm$/i.test(x.name || ''));
+      if (vrmFile) {
+        e.preventDefault(); e.stopPropagation();
+        if (CFG.display !== 'vrm') { CFG.display = 'vrm'; saveCfg(); displayMode(); }
+        loadVrm().then(api => api?.on(root, { onNotice: msg => voiceNotice(msg) }).then(() => api.loadFile(vrmFile))).catch(() => {});
+        return;
+      }
+      if (f.length) { e.preventDefault(); e.stopPropagation(); selectImage(f); }
+    });
     root.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length && !e.clipboardData.types.includes('text/plain')) { e.preventDefault(); selectImage(f); } });
     root.addEventListener('change', e => {
       const { id, value } = e.target;
@@ -2557,9 +2730,19 @@ body.noe-on #lil-global-top{display:none!important}
       if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); if (syncedVoice()) saveVoicePreferences(); }
       if (id === 'noe-ear') { CFG.earName = value.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'Revi'; e.target.value = CFG.earName; saveCfg(); earOff(); earSoon(); }
     });
-    root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; window.reviAnime?.look(V.px, V.py); });
-    root.addEventListener('keydown', e => { if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('textarea').focus(); } else if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); } });
-    t.addEventListener('focus', () => B().warm?.()); t.addEventListener('input', () => grow(t)); t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendBox(); } });
+    root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; window.reviAnime?.look(V.px, V.py); window.reviVrm?.look(V.px, V.py); });
+    root.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('textarea').focus(); }
+      else if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); }
+      else if (e.code === 'Space' && !CFG.textOnly && !S.drawer && !e.target.closest('input,textarea,select,button,a,[contenteditable]')) {
+        e.preventDefault();
+        if (S.mode === 'listen') stop(); else bargeIn(true);
+      }
+    });
+    $('.noe-draft-ta')?.addEventListener('input', e => { if (S.draft) S.draft.text = e.target.value; });
+    t.addEventListener('focus', () => B().warm?.());
+    t.addEventListener('input', () => { grow(t); if (S.mode === 'speak' && t.value.trim()) bargeIn(false); });
+    t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendBox(); } });
     V.cv = $('.noe-fg'); V.x = V.cv.getContext('2d');
     V.motes = Array.from({ length: innerWidth < 700 ? 70 : 130 }, () => ({ a: Math.random() * 6.28, d: 1.4 + Math.random() * 3.6, y: Math.random() * 2 - 1, s: .04 + Math.random() * .12, z: .8 + Math.random() * 1.9, c: Math.random(), v: 0 }));
     V.voicing = false; V.phaseStart = -1; V.burst = 0; V.cx = null; V.wave = []; V.t = Math.random() * 20; V.slow = 16; V.last = 0;

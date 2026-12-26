@@ -283,7 +283,7 @@ window.aiBridge={
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
   setup:()=>{SETTAB='ai';settings();window.scrollTo(0,0)},
   pages:()=>navAddablePages().map(([page,label])=>[page,label]),go:openNavPage,find:rvOpen,
-  addNote:n=>ntSave([{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:n.text,desc:'',day:n.day,time:n.time,kind:'todo',done:false,notified:false,createdAt:Date.now()},...ntLoad()])!==false,
+  addNote:n=>ntSave([{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:n.text,desc:String(n.desc||''),day:n.day||'',time:n.time||'',kind:n.kind||'todo',done:false,notified:false,createdAt:Date.now()},...ntLoad()])!==false,
   today:()=>{const get=(f,d)=>{try{return f()}catch{return d}};return {project:PNAME,
     classes:get(()=>ovDayScheduleData(ntTodayIso()).timeline.filter(c=>c.type!=='brk').map(c=>({name:String(c.mod||c.title||'Class'),time:ovFmtTimeRange(c.time,TT.use24),at:c.span?ovFmtMin(c.span.s,TT.use24).toLowerCase():'',room:c.isHbl||c.elearn?'':ovClassRoom(c),s:c.span?.s??null,e:c.span?.e??null})),[]),
     notes:get(()=>ntLoad().filter(n=>!n.done).map(n=>({text:String(n.text),day:n.day||'',time:n.time||''})).sort((a,b)=>(a.day||'9').localeCompare(b.day||'9')||(a.time||'99').localeCompare(b.time||'99')),[]),

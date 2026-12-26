@@ -66,6 +66,7 @@
   .ra-files{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 4px;grid-column:1/-1}.ra-fchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:3px 6px 3px 10px;border:1px solid var(--line);border-radius:8px;background:var(--zone,#8882);font-size:13px}.ra-fchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}.ra-fchip button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer}.ra-fchip button:hover{color:var(--ink);background:var(--line)}.ra-fchip .ra-fdir{display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;padding:2px 4px 2px 0;color:var(--ink);font:inherit;font-size:13px;font-weight:600;background:none}.ra-fchip .ra-fdir:hover{background:none;text-decoration:underline;text-underline-offset:2px}.ra-fchip .ra-fdir svg{width:15px;height:15px;flex:none}
   @media(max-width:390px){.ra-top h2{display:none}.ra-top .ra-mode{margin-left:auto}}
   .ra-mode{height:38px;min-height:38px;padding:0 11px;font-size:14px}.ra-mode svg{width:15px;height:15px}
+  .ra-draft{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--bg))}.ra-draft-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ra-draft-head b{font-size:14px;margin-right:auto}.ra-draft-head button{min-height:32px;padding:3px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.ra-draft-head button:hover{border-color:var(--ink)}.ra-draft textarea{width:100%;min-height:130px;max-height:320px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--zone,var(--bg));color:var(--ink);font:inherit;font-size:15px;line-height:1.5;resize:vertical}
   .ra-row{display:flex;align-items:center;gap:6px;min-width:0}.ra-row .ra-gap{margin-left:auto}
   .ra-deep{min-height:44px;margin:0;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ra-deep[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
   .ra-send{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:11px;background:var(--ink);color:var(--bg);cursor:pointer}.ra-send[disabled]{opacity:.35;cursor:default}.ra-mic.on{background:#b3261e;color:#fff}
@@ -203,7 +204,8 @@
     if (tab === 'l') return `<ol class="ra-links">${src.map((s, i) => `<li>${siteRow(s.s + (s.at ? ' · ' + new Date(s.at).toLocaleDateString('en-SG', { month: 'short', year: 'numeric' }) : ''))}${s.u ? `<a href="${esc(web(s.u))}" target="_blank" rel="noopener noreferrer">${i + 1}. ${esc(s.t)}</a>` : `<a>${i + 1}. ${esc(s.t)}</a>`}<p class="ra-mut">${esc(short(s.x, 220))}</p></li>`).join('')}</ol>`;
     if (tab === 'p' || tab === 'v') return `<div data-more="${tab}"><p class="ra-mut">Looking for ${tab === 'p' ? 'pictures' : 'videos'}…</p></div>`;
     return `${strip(src)}${t.chips ? '<iframe class="ra-g" data-g title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>' : ''}${stepsHTML(t)}${t.a && !t.rf?.q ? `<div class="ra-text${now ? ' typing' : ''}">${render(t.a, src)}</div>` : ''}${t.rf ? '<div class="rf-host"></div>' : ''}${t.from && !now && t.a ? `<p class="ra-mut">Also used your chat <button type="button" class="ra-link" data-ra="open" data-id="${esc(t.from.id)}">${esc(t.from.title)}</button></p>` : ''}${t.err ? `<div class="ra-note"><p>${esc(t.err)}</p>${t.off ? window.aiServer?.slot?.() || '' : ''}<button type="button" class="btn" data-ra="again">Try again</button></div>` : ''}
-      ${now ? '' : `<div class="ra-act">${t.a ? ic('copy', 'copy', 'Copy the answer', 'Copy') + ('speechSynthesis' in window ? ic('read', 'say', 'Read it aloud', 'Listen') : '') + (navigator.share ? ic('share', 'share', 'Share', 'Share') : '') : ''}${t.err ? '' : ic('again', 'again', 'Ask again', 'Ask again')}${t.by ? `<span class="ra-mut">${esc(t.by)}</span>` : ''}</div>`}
+      ${now ? '' : `<div class="ra-act">${t.a ? ic('copy', 'copy', 'Copy the answer', 'Copy') + (DRAFT_ASK.test(t.q) ? ic('draft', 'plus', 'Edit as live draft or save to notes', 'Edit draft') : '') + ('speechSynthesis' in window ? ic('read', 'say', 'Read it aloud', 'Listen') : '') + (navigator.share ? ic('share', 'share', 'Share', 'Share') : '') : ''}${t.err ? '' : ic('again', 'again', 'Ask again', 'Ask again')}${t.by ? `<span class="ra-mut">${esc(t.by)}</span>` : ''}</div>`}
+      ${!now && S.draft === t.id ? `<div class="ra-draft" data-draft-turn="${esc(t.id)}"><div class="ra-draft-head"><b>Live draft</b><button type="button" data-ra="draft-copy">Copy</button><button type="button" data-ra="draft-save">Save to Notes</button><button type="button" data-ra="draft-close">Close</button></div><textarea aria-label="Editable draft">${esc(t.draftText ?? t.a)}</textarea></div>` : ''}
       ${!now && t.next?.length ? `<div class="ra-sec"><h3>Ask next</h3><ul class="ra-asks">${t.next.map(q => `<li><button type="button" data-ra="q" data-q="${esc(q)}">${IC.next}${esc(q)}</button></li>`).join('')}</ul></div>` : ''}`;
   }
   function redraw(t, all) {
@@ -226,7 +228,8 @@
 
   /* ---------- asking ---------- */
   const CHAT = /^(?:hi|hii+|hello|hey|yo|thanks?|thank you|thx|ok(?:ay)?|good (?:morning|afternoon|evening|night)|bye|lol|haha\w*|nice|cool|who are you|what(?:'s| is) your name|how are you)\b[\s\w!.,?]{0,24}$/i;
-  const MAKE = /^(?:please |pls |can you |could you |help me )*(?:rewrite|rephrase|translate|proofread|shorten|summari[sz]e (?:this|the following)|fix (?:my|this)|write (?:me )?(?:a|an|some|the) (?:poem|story|essay|email|e-mail|message|letter|function|script|program|code)|debug|make (?:this|it) )/i;
+  const MAKE = /^(?:please |pls |can you |could you |help me )*(?:rewrite|rephrase|translate|proofread|shorten|summari[sz]e (?:this|the following)|fix (?:my|this)|(?:draft|compose|write) (?:me )?(?:a|an|some|the)? ?(?:short |quick |formal |casual |polite |friendly )?(?:poem|story|essay|e-?mail|message|msg|note|letter|reply|memo|function|script|program|code)|debug|make (?:this|it) )/i;
+  const DRAFT_ASK = /^(?:(?:please|pls|can you|could you|help me)\s+)*(?:draft|write|compose)\s+(?:me\s+)?(?:a|an|my|the)?\s*(?:short\s+|quick\s+|formal\s+|casual\s+|polite\s+|friendly\s+|brief\s+)?(?:e-?mail|message|msg|text|note|letter|reply|announcement|memo|cover letter)\b/i;
   const MINE = /\b(?:my|our) (?:\w+ )?(?:class(?:es)?|timetable|schedule|notes?|reminders?|to-?do|results?|scores?|mistakes?|wrong answers?|progress|deadlines?|tests?|exams?|quiz(?:zes)?)\b|\b(?:what should i (?:revise|study)|am i free|what(?:'s| is) (?:due|next))\b/i;
   const AFTER = /^(?:why|how so|how come|and|but|so|what about|how about|explain (?:it|that|this|more)|more|give (?:me )?(?:an |another |some )?examples?|example|compare (?:them|it)|which (?:one|is better)|show me|tell me more|is (?:it|that|this)|are they|does (?:it|that)|do they|can (?:it|they)|when (?:was|did|is) (?:it|that|he|she|they))\b|\b(?:it|its|they|them|that|this|those|these|he|she|his|her)\b/i;
   /* where to look, from the question itself: web, notes, papers, talk (forums), news or none (only the AI) */
@@ -506,6 +509,21 @@ QUESTION\n${t.q}`;
     else if (act === 'again') void ask(t.q, t);
     else if (act === 'read') void read(t, b);
     else if (act === 'play') { const f = document.createElement('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.dataset.v) + '?autoplay=1'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = 'Video'; b.replaceWith(f); }
+    else if (act === 'draft') { S.draft = S.draft === t.id ? null : t.id; if (S.draft && t.draftText == null) t.draftText = t.a; redraw(t); root.querySelector(`[data-draft-turn="${CSS.escape(t.id)}"] textarea`)?.focus(); }
+    else if (act === 'draft-close') { S.draft = null; redraw(t); }
+    else if (act === 'draft-copy') {
+      const val = (elOf(t.id)?.querySelector('.ra-draft textarea')?.value ?? t.draftText ?? t.a).trim();
+      const doCopy = window.reviFiles?.copyText ? window.reviFiles.copyText(val) : navigator.clipboard.writeText(val).then(() => true, () => false);
+      doCopy.then(ok => { b.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy'; }, 1600); });
+    }
+    else if (act === 'draft-save') {
+      const val = (elOf(t.id)?.querySelector('.ra-draft textarea')?.value ?? t.draftText ?? t.a).trim();
+      const first = val.split('\n').map(l => l.replace(/^subject\s*:\s*/i, '').trim()).find(Boolean) || short(t.q, 80);
+      const ok = B().addNote?.({ text: short(first, 90), desc: val, kind: 'note' });
+      b.textContent = ok ? 'Saved ✓' : 'Could not save';
+      setTimeout(() => { if (b.isConnected) b.textContent = 'Save to Notes'; }, 1800);
+      if (ok) say('Saved draft to your notes.');
+    }
     else if (act === 'copy' || act === 'share') {
       const text = `${t.q}\n\n${t.a}${t.src.some(s => s.u) ? '\n\nSources\n' + t.src.map((s, i) => `[${i + 1}] ${s.t}${s.u ? ' ' + s.u : ''}`).join('\n') : ''}`;
       if (act === 'share') navigator.share({ title: t.q, text }).catch(() => {});
@@ -533,7 +551,7 @@ QUESTION\n${t.q}`;
     root.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length && !e.clipboardData.types.includes('text/plain')) { e.preventDefault(); addFiles(f); } });
     root.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('.ra-box textarea')) { e.preventDefault(); e.target.form.requestSubmit(); } else if (e.key === 'Escape') { if (pop) { closePop(); e.stopPropagation(); } else if (live) stop(); } });
     root.addEventListener('focusin', e => { if (e.target.matches('.ra-box textarea')) B().warm?.(); }); // the AI loads while you type
-    root.addEventListener('input', e => { if (e.target.matches('.ra-box textarea')) { grow(e.target); if (!live) wait = e.target.value; } if (e.target.id === 'ra-find') { const v = e.target.value.toLowerCase(); many = LIST; root.querySelector('#ra-list').innerHTML = listHTML(found(v)) || '<li class="ra-mut">Nothing found.</li>'; } });
+    root.addEventListener('input', e => { if (e.target.matches('.ra-draft textarea')) { const dt = ofTurn(e.target.closest('[data-draft-turn]')?.dataset.draftTurn); if (dt) dt.draftText = e.target.value; return; } if (e.target.matches('.ra-box textarea')) { grow(e.target); if (!live) wait = e.target.value; } if (e.target.id === 'ra-find') { const v = e.target.value.toLowerCase(); many = LIST; root.querySelector('#ra-list').innerHTML = listHTML(found(v)) || '<li class="ra-mut">Nothing found.</li>'; } });
     root.addEventListener('pointerover', e => { const c = e.target.closest?.('.ra-c'); if (c && e.pointerType === 'mouse' && !c.classList.contains('on')) openPop(c); });
     new ResizeObserver(place).observe(root); const id = sessionStorage.getItem(OPEN); page = 'home'; T = null; if (id) openThread(id); draw(); void M()?.limit().then(ringNow);
     /* the chats in the big storage come a moment later; ones from another device join them */
