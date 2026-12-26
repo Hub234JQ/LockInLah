@@ -21,7 +21,8 @@ function handleGoogleSession(user){
   if(mgOtherCloud&&mgOtherCloud.owner!==user?.uid)mgStopOtherSync();
   if(VIEW==='mic-remote'){SY.user=user;return}
   offlineAppSession=false;
-  const last=lsr(SUID,'');
+  let last=lsr(SUID,'')||lsr(SYNC_SINCE,null)?.uid||''; // older versions forgot the account on sign-out but left its data here
+  if(!last&&user?.email&&!user.isAnonymous){const mail=ls.get('amlq-last-email','');if(mail&&mail!==user.email)last=mail}
   clearAppRegistrationWatch();
   AUTH_SCREEN.user=user&&!user.isAnonymous?user:null;
   AUTH_SCREEN.checking=AUTH_SCREEN.retry=AUTH_SCREEN.saving=false;
@@ -38,7 +39,7 @@ function handleGoogleSession(user){
   SY.user=null;ISADMIN=false;MEDIA_VIEWER=false;watchAnimeAccess(null);if(!user)lapStart();
   if(!user)window.initUserPermGuard?.(null);
   if(user){
-    rawSet(SUID,JSON.stringify(user.uid));
+    rawSet(SUID,JSON.stringify(user.uid));tabOwner=user.uid;
     checkAppRegistration(user);
     return;
   }
@@ -258,4 +259,25 @@ async function syncDeleteAccount(){
   try{ls.del(SON);ls.del('amlq-last-email');rawSet(SUID,'""')}catch{}
   tellUser('Account deleted','Your account and saved data were deleted.',()=>location.reload());setTimeout(()=>location.reload(),8000);
 }
-async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);ls.del(APP_REG_CACHE);try{rawSet(SUID,'""')}catch{}await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
+/* Send what is left, then clear this device, so the next person here starts empty. Asks first when something would be lost. */
+async function syncSignOut(anyway){
+  if(!SY.ready||syncSignOut.busy)return;
+  syncSignOut.busy=true;
+  try{
+    if(anyway!==true){
+      syncStatus('Saving to your account…');
+      const left=await syncSendAll(),big=syncTooBig();
+      if(left.length||big.length){
+        syncStatus('Still signed in. Not everything is in your account yet.');
+        showModal('Sign out and lose some work?',(left.length?'Some changes are not in your account yet. Check your internet and try again in a minute. ':'')+
+          (big.length?'The files in <b>'+big.map(p=>esc(p.name)).join('</b>, <b>')+'</b> are too big to sync and are only on this device. ':'')+
+          'If you sign out now, they are removed from this device for good. To keep them, first download a backup in Settings → Account.','Sign out anyway',()=>syncSignOut(true),true);
+        return;
+      }
+    }
+    chForgetRoom();chOnlineStop();
+    await SY.au.signOut(SY.auth);
+    wipeLocal();location.reload();
+  }catch(e){syncStatus('Could not sign out ('+(e?.code||'error')+'). Try again.')}
+  finally{syncSignOut.busy=false}
+}

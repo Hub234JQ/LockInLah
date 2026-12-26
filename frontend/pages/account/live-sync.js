@@ -3,8 +3,8 @@ const FIREBASE={apiKey:'AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc',authDomain:'rev
 const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
 const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on',SUID='amlq-sync-uid';
 /* each Google account keeps its own data: when someone else signs in on this device, or on sign-out, this device's copy is cleared (the account's copy stays in Firebase) */
-function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-|^rq-revi-private:/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
-  PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
+function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-|^rq-(?:revi-private:|gittoken:|spotify-token$)/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
+  PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear();SY.gone=true} // gone: this page still remembers the old account, so it saves nothing more until it reloads
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{},projectDeletes:new Set()};window.SY=SY;
 const APP_REG_CACHE='amlq-sync-app-registration';
@@ -55,7 +55,7 @@ function syncTouch(k){
 {const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
   const mine=(s,k)=>s===localStorage&&!SY.applying,was=(s,k)=>mine(s,k)&&SYNC_MIX.test(k)?s.getItem(k):undefined;
   const after=(k,old)=>{if(old!==undefined)try{syncBaseKeep(k,old)}catch{}syncTouch(k)};
-  Storage.prototype.setItem=function(k,v){const old=was(this,k);_set.call(this,k,v);if(mine(this,k))after(k,old)};
+  Storage.prototype.setItem=function(k,v){if(SY.gone&&mine(this,k)&&/^amlq-(?!est$)/.test(k))return;const old=was(this,k);_set.call(this,k,v);if(mine(this,k))after(k,old)};
   Storage.prototype.removeItem=function(k){const old=was(this,k);_rm.call(this,k);if(mine(this,k))after(k,old)};}
 async function syncPush(){
   if(CDB.on)return cdbPush();
@@ -128,6 +128,32 @@ async function syncLookFirst(pending,user){
   }
   if(ch.length)syncRefresh(ch);
 }
+/* What is here and not in the account yet. Empty: this device can be cleared and nothing is lost. */
+function syncUnsent(){
+  const known={...lsr(SYNC_KNOWN,{}),...syncKnownNew},out=[],sent=(id,v)=>!!known[id]&&!known[id].del&&known[id].h===syncHash(v);
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==PKEY&&syncable(k)&&!sent(k,localStorage.getItem(k)))out.push(k)}
+  for(const id in known)if(!known[id].del&&(id.startsWith('proj~')?lsr(DEADKEY,[]).includes(id.slice(5)):syncable(id)&&localStorage.getItem(id)===null))out.push(id); // deleted here
+  for(const p of PROJS)if(p?.id&&!sent('proj~'+p.id,syncLocalValue('proj~'+p.id)))out.push('proj~'+p.id);
+  return out;
+}
+/* Projects whose files are too big to sync: those files are only here. */
+const syncTooBig=()=>PROJS.filter(p=>p?.id&&Object.keys(p.files||{}).length&&JSON.stringify(p).length>900000);
+/* Send everything now. Gives back what could not be sent. Before the account was read this visit nothing is sent, so an old copy never replaces a newer one. */
+async function syncSendAll(ms=12000){
+  const end=Date.now()+ms;
+  for(let n=0;n<4&&SY.unsub&&navigator.onLine&&Date.now()<end;n++){
+    const left=syncUnsent();if(!left.length)break;
+    left.forEach(id=>SY.queue.add(id.startsWith('proj~')?PKEY:id));
+    await Promise.race([syncPush(),new Promise(r=>setTimeout(r,end-Date.now()))]);
+  }
+  return syncUnsent();
+}
+/* Signed out or changed account in another tab: this tab still shows the old account, so it starts again. */
+let tabOwner='';
+addEventListener('storage',e=>{
+  if(e.storageArea!==localStorage||e.key!==SUID||!tabOwner||SY.gone)return;
+  if(lsr(SUID,'')!==tabOwner||e.newValue===null){SY.gone=true;location.reload()}
+});
 const syncSoon=()=>{clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,1200)};
 /* apply one remote doc to this device; returns what changed */
 function syncApply(id,d){

@@ -41133,11 +41133,13 @@ function buildBackupPayload(){
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!backupKey(k))continue;if(Object.values(PROVS).some(v=>v.key===k))continue;data[k]=localStorage.getItem(k)}
   return {format:BKFMT,version:1,made:new Date().toISOString(),owner:SY.user&&!SY.user.isAnonymous?SY.user.uid:null,data};
 }
+/* the backups on this computer can be from more than one person: only your own are shown, saved or restored */
+const autoBakMine=x=>!x?.payload?.owner||x.payload.owner===(SY.user&&!SY.user.isAnonymous?SY.user.uid:'');
 async function refreshAutoBakList(){
   try{
     const db=await autoBakDB();
     const all=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').getAll();req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error)});
-    AUTO_BAK_LIST=all.map(x=>({ymd:x.ymd,at:x.at||0})).sort((a,b)=>(b.at||0)-(a.at||0));
+    AUTO_BAK_LIST=all.filter(autoBakMine).map(x=>({ymd:x.ymd,at:x.at||0})).sort((a,b)=>(b.at||0)-(a.at||0));
   }catch{AUTO_BAK_LIST=[]}
 }
 async function runDailyAutoBackup(force=false,pruneOnly=false){
@@ -41171,7 +41173,7 @@ async function autoBakAction(ymd,mode){
       await refreshAutoBakList();if(VIEW==='settings')settings();return;
     }
     const rec=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').get(ymd);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});
-    if(!rec||!rec.payload)return;
+    if(!rec||!rec.payload||!autoBakMine(rec))return;
     if(mode==='dl'){saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify(rec.payload),'application/json','Backup export');return}
     if(mode==='rest')showModal('Restore this backup?','Your data from '+esc(ymd)+' replaces what is on this device now.','Restore',()=>restore(rec.payload),true);
   }catch{}
@@ -46311,8 +46313,8 @@ const FIREBASE={apiKey:'AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc',authDomain:'rev
 const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
 const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on',SUID='amlq-sync-uid';
 /* each Google account keeps its own data: when someone else signs in on this device, or on sign-out, this device's copy is cleared (the account's copy stays in Firebase) */
-function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-|^rq-revi-private:/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
-  PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
+function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-|^rq-(?:revi-private:|gittoken:|spotify-token$)/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
+  PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear();SY.gone=true} // gone: this page still remembers the old account, so it saves nothing more until it reloads
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{},projectDeletes:new Set()};window.SY=SY;
 const APP_REG_CACHE='amlq-sync-app-registration';
@@ -46363,7 +46365,7 @@ function syncTouch(k){
 {const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
   const mine=(s,k)=>s===localStorage&&!SY.applying,was=(s,k)=>mine(s,k)&&SYNC_MIX.test(k)?s.getItem(k):undefined;
   const after=(k,old)=>{if(old!==undefined)try{syncBaseKeep(k,old)}catch{}syncTouch(k)};
-  Storage.prototype.setItem=function(k,v){const old=was(this,k);_set.call(this,k,v);if(mine(this,k))after(k,old)};
+  Storage.prototype.setItem=function(k,v){if(SY.gone&&mine(this,k)&&/^amlq-(?!est$)/.test(k))return;const old=was(this,k);_set.call(this,k,v);if(mine(this,k))after(k,old)};
   Storage.prototype.removeItem=function(k){const old=was(this,k);_rm.call(this,k);if(mine(this,k))after(k,old)};}
 async function syncPush(){
   if(CDB.on)return cdbPush();
@@ -46436,6 +46438,32 @@ async function syncLookFirst(pending,user){
   }
   if(ch.length)syncRefresh(ch);
 }
+/* What is here and not in the account yet. Empty: this device can be cleared and nothing is lost. */
+function syncUnsent(){
+  const known={...lsr(SYNC_KNOWN,{}),...syncKnownNew},out=[],sent=(id,v)=>!!known[id]&&!known[id].del&&known[id].h===syncHash(v);
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!==PKEY&&syncable(k)&&!sent(k,localStorage.getItem(k)))out.push(k)}
+  for(const id in known)if(!known[id].del&&(id.startsWith('proj~')?lsr(DEADKEY,[]).includes(id.slice(5)):syncable(id)&&localStorage.getItem(id)===null))out.push(id); // deleted here
+  for(const p of PROJS)if(p?.id&&!sent('proj~'+p.id,syncLocalValue('proj~'+p.id)))out.push('proj~'+p.id);
+  return out;
+}
+/* Projects whose files are too big to sync: those files are only here. */
+const syncTooBig=()=>PROJS.filter(p=>p?.id&&Object.keys(p.files||{}).length&&JSON.stringify(p).length>900000);
+/* Send everything now. Gives back what could not be sent. Before the account was read this visit nothing is sent, so an old copy never replaces a newer one. */
+async function syncSendAll(ms=12000){
+  const end=Date.now()+ms;
+  for(let n=0;n<4&&SY.unsub&&navigator.onLine&&Date.now()<end;n++){
+    const left=syncUnsent();if(!left.length)break;
+    left.forEach(id=>SY.queue.add(id.startsWith('proj~')?PKEY:id));
+    await Promise.race([syncPush(),new Promise(r=>setTimeout(r,end-Date.now()))]);
+  }
+  return syncUnsent();
+}
+/* Signed out or changed account in another tab: this tab still shows the old account, so it starts again. */
+let tabOwner='';
+addEventListener('storage',e=>{
+  if(e.storageArea!==localStorage||e.key!==SUID||!tabOwner||SY.gone)return;
+  if(lsr(SUID,'')!==tabOwner||e.newValue===null){SY.gone=true;location.reload()}
+});
 const syncSoon=()=>{clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,1200)};
 /* apply one remote doc to this device; returns what changed */
 function syncApply(id,d){
@@ -46693,7 +46721,8 @@ function handleGoogleSession(user){
   if(mgOtherCloud&&mgOtherCloud.owner!==user?.uid)mgStopOtherSync();
   if(VIEW==='mic-remote'){SY.user=user;return}
   offlineAppSession=false;
-  const last=lsr(SUID,'');
+  let last=lsr(SUID,'')||lsr(SYNC_SINCE,null)?.uid||''; // older versions forgot the account on sign-out but left its data here
+  if(!last&&user?.email&&!user.isAnonymous){const mail=ls.get('amlq-last-email','');if(mail&&mail!==user.email)last=mail}
   clearAppRegistrationWatch();
   AUTH_SCREEN.user=user&&!user.isAnonymous?user:null;
   AUTH_SCREEN.checking=AUTH_SCREEN.retry=AUTH_SCREEN.saving=false;
@@ -46710,7 +46739,7 @@ function handleGoogleSession(user){
   SY.user=null;ISADMIN=false;MEDIA_VIEWER=false;watchAnimeAccess(null);if(!user)lapStart();
   if(!user)window.initUserPermGuard?.(null);
   if(user){
-    rawSet(SUID,JSON.stringify(user.uid));
+    rawSet(SUID,JSON.stringify(user.uid));tabOwner=user.uid;
     checkAppRegistration(user);
     return;
   }
@@ -46930,7 +46959,28 @@ async function syncDeleteAccount(){
   try{ls.del(SON);ls.del('amlq-last-email');rawSet(SUID,'""')}catch{}
   tellUser('Account deleted','Your account and saved data were deleted.',()=>location.reload());setTimeout(()=>location.reload(),8000);
 }
-async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);ls.del(APP_REG_CACHE);try{rawSet(SUID,'""')}catch{}await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
+/* Send what is left, then clear this device, so the next person here starts empty. Asks first when something would be lost. */
+async function syncSignOut(anyway){
+  if(!SY.ready||syncSignOut.busy)return;
+  syncSignOut.busy=true;
+  try{
+    if(anyway!==true){
+      syncStatus('Saving to your account…');
+      const left=await syncSendAll(),big=syncTooBig();
+      if(left.length||big.length){
+        syncStatus('Still signed in. Not everything is in your account yet.');
+        showModal('Sign out and lose some work?',(left.length?'Some changes are not in your account yet. Check your internet and try again in a minute. ':'')+
+          (big.length?'The files in <b>'+big.map(p=>esc(p.name)).join('</b>, <b>')+'</b> are too big to sync and are only on this device. ':'')+
+          'If you sign out now, they are removed from this device for good. To keep them, first download a backup in Settings → Account.','Sign out anyway',()=>syncSignOut(true),true);
+        return;
+      }
+    }
+    chForgetRoom();chOnlineStop();
+    await SY.au.signOut(SY.auth);
+    wipeLocal();location.reload();
+  }catch(e){syncStatus('Could not sign out ('+(e?.code||'error')+'). Try again.')}
+  finally{syncSignOut.busy=false}
+}
 /*@file frontend/pages/admin/admin.js*/
 /* ---------- Admin: roles live in Firestore (admins/{uid}); the rules in backend/database/admin.rules enforce them ---------- */
 /* Four account types. Super admin = the owner UID set by hand in Firebase (restrictedAnimeControl/manager); admin = admins/{uid};

@@ -92,11 +92,13 @@ function buildBackupPayload(){
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!backupKey(k))continue;if(Object.values(PROVS).some(v=>v.key===k))continue;data[k]=localStorage.getItem(k)}
   return {format:BKFMT,version:1,made:new Date().toISOString(),owner:SY.user&&!SY.user.isAnonymous?SY.user.uid:null,data};
 }
+/* the backups on this computer can be from more than one person: only your own are shown, saved or restored */
+const autoBakMine=x=>!x?.payload?.owner||x.payload.owner===(SY.user&&!SY.user.isAnonymous?SY.user.uid:'');
 async function refreshAutoBakList(){
   try{
     const db=await autoBakDB();
     const all=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').getAll();req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error)});
-    AUTO_BAK_LIST=all.map(x=>({ymd:x.ymd,at:x.at||0})).sort((a,b)=>(b.at||0)-(a.at||0));
+    AUTO_BAK_LIST=all.filter(autoBakMine).map(x=>({ymd:x.ymd,at:x.at||0})).sort((a,b)=>(b.at||0)-(a.at||0));
   }catch{AUTO_BAK_LIST=[]}
 }
 async function runDailyAutoBackup(force=false,pruneOnly=false){
@@ -130,7 +132,7 @@ async function autoBakAction(ymd,mode){
       await refreshAutoBakList();if(VIEW==='settings')settings();return;
     }
     const rec=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').get(ymd);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});
-    if(!rec||!rec.payload)return;
+    if(!rec||!rec.payload||!autoBakMine(rec))return;
     if(mode==='dl'){saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify(rec.payload),'application/json','Backup export');return}
     if(mode==='rest')showModal('Restore this backup?','Your data from '+esc(ymd)+' replaces what is on this device now.','Restore',()=>restore(rec.payload),true);
   }catch{}
