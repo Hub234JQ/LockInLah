@@ -87,6 +87,17 @@ const AREA_ENT=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" 
 /* a page of bars under a magnifier with a play sign in it */
 const AREA_SCAN=`<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="240" fill="#1d7378"/><rect y="204" width="320" height="36" fill="#14565a"/><rect x="54" y="30" width="172" height="174" rx="8" fill="#fff"/><path d="M74 54h70M74 70h44" stroke="#cfd4d6" stroke-width="8" stroke-linecap="round"/>${[[76,46,'#2d5fa8'],[106,74,'#c9512f'],[136,56,'#e2ad27'],[166,98,'#2f6b4f'],[196,66,'#75384f']].map(([x,h,c])=>`<rect x="${x}" y="${186-h}" width="20" height="${h}" rx="3" fill="${c}"/>`).join('')}<path d="M70 187h146" stroke="#2b2320" stroke-width="4" stroke-linecap="round"/><path d="M243 161l34 36" stroke="#2b2320" stroke-width="20" stroke-linecap="round"/><path d="M253 172l22 23" stroke="#e2ad27" stroke-width="10" stroke-linecap="round"/><circle cx="212" cy="124" r="45" fill="#d6ecf5"/><circle cx="212" cy="124" r="45" fill="none" stroke="#2b2320" stroke-width="10"/><path d="M198 101v46l38-23z" fill="#c9512f" stroke="#c9512f" stroke-width="4" stroke-linejoin="round"/></svg>`;
 const homeArt=a=>({study:AREA_BOOKS,games:ndPicture('chess'),cool:AREA_COOL,ent:AREA_ENT})[a];
+const HOME_FB_PAL=['#2d5fa8','#2f6b4f','#75384f','#1d7378','#4a3f86','#8a5a2b','#c9512f'];
+function homeFallbackPic(x){
+  const key=String(x.id||x.name||''),h=[...key].reduce((s,c)=>(s*31+c.charCodeAt(0))>>>0,0);
+  const bg=(typeof LIST_TINT==='object'&&LIST_TINT[x.id])||HOME_FB_PAL[h%HOME_FB_PAL.length];
+  return `<span class="ar-fb" style="--fb:${bg}"><span>${areaIcon({...x,ic:x.ic||(x.url?'link':'file')})}</span></span>`;
+}
+function homeCardPic(x){
+  const id=x.page||x.id;
+  if(id==='analytics')return AREA_SCAN;
+  return homeArt(id)||ndPicture(x.a)||ndPicture(id)||homeFallbackPic(x);
+}
 function areaNext(){
   try{
     const all=ovAllProjects().filter(p=>p.id!=='aml'||AMLON||ovLoadProj('aml').length),e=ovVisibleAssessments(ovLoadAll(all)).filter(x=>x.kind!=='hbl'&&!ovIsDone(x)&&ovIn(x.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -100,10 +111,16 @@ function startPage(){
   const name=String((ndTry(()=>profileDetails().name)||ndTry(()=>firstName(SY.user?.displayName))||'')).trim().split(/\s+/)[0].slice(0,18);
   const card=(area,pic,line,note)=>`<button type="button" class="ar-card" data-a="nav:${AREA_HOME[area]}"><span class="ar-pic">${pic}</span><span class="ar-t"><b>${esc(AREA_NAME[area])}</b><span>${line}</span>${note?`<small>${esc(note)}</small>`:''}</span></button>`;
   const parts=homeParts(),show=parts.order.filter(a=>!parts.off.includes(a)),line={study:['Quiz, notes, timetable and files',areaNext()],games:['Chess, puzzles, cards and group games',coins()?`${coins().toLocaleString()} coins`:''],cool:['Camera fun, singing, dance and piano',''],ent:['Manga, anime and My List','']};
-  /* Analytics gets a picture card too, when it is in the Home menu */
-  const rows=homeMore(),scan=rows.some(x=>(x.page||x.id)==='analytics')?`<button type="button" class="ar-card" data-a="nav:analytics"><span class="ar-pic">${AREA_SCAN}</span><span class="ar-t"><b>Analytics</b><span>${esc(AREA_SAY.analytics)}</span></span></button>`:'',rest=rows.filter(x=>(x.page||x.id)!=='analytics');
+  /* every page added to the Home menu renders as a matching picture card in the Home grid */
+  const extra=homeMore().filter(x=>!show.includes(x.id));
+  const extraCard=x=>{
+    const inner=`<span class="ar-pic">${homeCardPic(x)}</span><span class="ar-t"><b>${esc(x.name)}</b>${x.desc?`<span>${esc(x.desc)}</span>`:''}</span>`;
+    return x.url?`<a class="ar-card" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<button type="button" class="ar-card" data-a="${esc(x.a)}">${inner}</button>`;
+  };
+  const total=show.length+extra.length;
+  const pickCls=total<=1?' one':total===2?' two':total===3?'':total===4?' four':total===5?' four five':total===6?' six':' four many';
   app.innerHTML=`<div class="dashboard-head"><h2>${name?`Hi ${esc(name)}, what now?`:'What now?'}</h2></div>
-    <section class="ar-pick${['',' one',' two','',' four',' four five'][show.length+(scan?1:0)]}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}${scan}</section>${rest.length?`<div class="ar-home">${areaRows(rest)}</div>`:''}`;
+    <section class="ar-pick${pickCls}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}${extra.map(extraCard).join('')}</section>`;
 }
 /* every other page in the Home menu, such as Analytics */
 function homeMore(){

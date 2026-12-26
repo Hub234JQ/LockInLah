@@ -57,8 +57,10 @@
   .rv-after{display:flex;gap:7px;flex-wrap:wrap}.rv-after .btn{min-height:40px;padding:5px 13px;font-size:14px}
 
   /* questions to tap, and the box to type in */
-  .chatpanel .ch-prompts{gap:7px;padding:4px 16px 10px;background:none;mask-image:none;-webkit-mask-image:none;scroll-padding-inline:16px}
-  .chatpanel .ch-prompts>*{min-height:40px;padding:0 13px;background:none;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500;transform:none!important}
+  .chatpanel .ch-prompts{gap:7px;padding:2px 12px 10px;background:none;mask-image:none;-webkit-mask-image:none;scroll-padding-inline:12px}
+  .chatpanel:not(:has(.chempty)) .ch-prompts{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%)}
+  .chatpanel .ch-prompts>*{min-height:36px;padding:0 12px;background:none;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500;transform:none!important}
+  .chatpanel:not(:has(.chempty)) .ch-prompts>*:last-child{margin-right:18px}
   .chatpanel .ch-prompts>*:hover{border-color:var(--ink);background:none}
   /* nothing asked yet: the questions stand under the greeting, one below the other */
   .chatpanel:has(.chempty) .chb{flex:none}
@@ -70,13 +72,14 @@
   .chatpanel .chbar{position:absolute;right:14px;bottom:var(--chat-footer,120px);padding:0;border:0;background:none;z-index:2}
   .chatpanel:has(.rv-pops.inside) .chbar{display:none}
   .chatpanel .chatts{border:0;background:none;padding:0 14px 8px}
-  .chatpanel .chf{margin:0 12px 12px;padding:4px;gap:2px;border:1.5px solid var(--line);border-radius:12px;background:var(--pop);align-items:end}
-  .chatpanel .chf:focus-within{border-color:var(--ink)}
-  .chatpanel .chf #askin{min-height:42px;padding:10px 6px;border:0;border-radius:0;background:none;font-size:15.5px;box-shadow:none!important;outline:0!important}
-  .chatpanel .chf :is(#chatt,#chsend,#chvoice){flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:9px;font-size:0}
+  .chatpanel .chf{margin:0 12px 12px;padding:5px;gap:4px;border:1px solid var(--line);border-radius:12px;background:var(--pop);align-items:flex-end}
+  .chatpanel .chf:focus-within{border-color:color-mix(in srgb,var(--ink) 50%,var(--line))}
+  .chatpanel .chf #askin{flex:1;min-width:0;field-sizing:fixed;box-sizing:border-box;height:40px;min-height:40px;max-height:120px;margin:0;padding:9px 6px;border:0;border-radius:0;background:none;font-size:15px;line-height:22px;overflow-y:hidden;box-shadow:none!important;outline:0!important}
+  .chatpanel .chf #askin:placeholder-shown{height:40px!important;overflow-y:hidden!important}
+  .chatpanel .chf :is(#chatt,#chsend,#chvoice){flex:none;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;margin:0;border:0;border-radius:9px;font-size:0}
   .chatpanel .chf :is(#chatt,#chvoice:not(.on)){background:none;color:var(--mut)}.chatpanel .chf :is(#chatt,#chvoice:not(.on)):hover{color:var(--ink);background:var(--zone)}
   .chatpanel .chf #chsend{background:var(--co);color:var(--coi)}
-  .chatpanel .chf .d2-i{width:21px;height:21px}
+  .chatpanel .chf .d2-i{width:20px;height:20px}
 
   /* the cards: they come out of the crystal and sit beside the chat */
   .rv-pops{position:fixed;z-index:41;width:300px;display:flex;flex-direction:column;gap:12px;pointer-events:none}
@@ -123,8 +126,8 @@
     .chatpanel .chgrip{display:none}
     .rv-core,.rv-core canvas{height:124px}
     .chatpanel.on-question:not(.big) .rv-core{display:none}
-    .chatpanel:not(.big) .ch-prompts{padding:4px 16px 10px}.chatpanel:not(.big) .ch-prompts>*{min-height:40px;padding:0 13px;font-size:14px}
-    .chatpanel:not(.big) .chf{padding:4px}.chatpanel .chf #askin{min-height:42px!important;padding:10px 6px!important;font-size:16px}
+    .chatpanel:not(.big) .ch-prompts{padding:2px 12px 10px}.chatpanel:not(.big) .ch-prompts>*{min-height:36px;padding:0 12px;font-size:14px}
+    .chatpanel:not(.big) .chf{padding:5px}.chatpanel .chf #askin{height:40px;min-height:40px!important;padding:9px 6px!important;font-size:16px;line-height:22px}
     .chatpanel .rv-menu #chsplit{display:none!important}
     .rv-menu .rv-mi{min-height:48px;font-size:16px}
     body.chat-open:not(.chat-big){padding-bottom:52dvh}

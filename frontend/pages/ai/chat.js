@@ -131,7 +131,7 @@ function chatUI(){
           onPaste:()=>void window.reviFiles.pasteClipboard({
             input,
             onFiles:fs=>chAttAdd(fs),
-            onText:()=>{if(input){input.style.height='auto';input.style.height=Math.min(120,input.scrollHeight)+'px'}},
+            onText:()=>{if(input){if(!input.value){input.style.height='';input.style.overflowY='hidden'}else{input.style.height='0px';const h=Math.min(120,Math.max(40,input.scrollHeight));input.style.height=h+'px';input.style.overflowY=input.scrollHeight>120?'auto':'hidden'}}},
             onStatus:msg=>{if(msg){CH_ATT_MSG=msg;chAttDraw();setTimeout(()=>{if(CH_ATT_MSG===msg){CH_ATT_MSG='';chAttDraw()}},2800)}}
           })
         });

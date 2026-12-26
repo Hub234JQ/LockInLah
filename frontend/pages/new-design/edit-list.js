@@ -71,7 +71,7 @@ function listDraw(){
 }
 const listSay=t=>{const s=app.querySelector('.el-say');if(s)s.textContent=t};
 const listDirty=()=>NAV_ED.on&&NAV_ED.first!==JSON.stringify(NAV_ED.draft);
-function navEditEnd(save){if(save)navEditSave();NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';NAV_ED.renId=null;LIST_REN='';navRender()}
+function navEditEnd(save){if(save)navEditSave();NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';NAV_ED.renId=null;LIST_REN='';navRender();if(save&&VIEW==='start'&&areasOn())startPage()}
 /* leaving a list page while it is being changed. true: a question is open, so do not go yet */
 function listLeave(go){
   if(!LIST_ON||VIEW!==NAV_ED.part)return false;

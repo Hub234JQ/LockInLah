@@ -263,6 +263,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:508,d:'2026-12-26',items:[
+    ['better','list','Picture cards for added pages','Pages you add to Home now show as picture cards like the rest','Home','Home','all'],
+    ['better','palette','Aligned Revi quick chat box','The paperclip, text box, mic and send button now line up neatly','Revi','Revi','look']
+  ]},
   {n:504,d:'2026-12-26',items:[
     ['better','list','All pages finds everything','Every page, puzzle and tool appears in All pages, and searching any keyword finds it right away','All pages','All pages','all'],
     ['better','palette','Clearer buttons and switches','Buttons, switches and pop-ups across light, dark and glass themes have crisper borders and easier-to-read labels','Settings → Look','Settings — Look','look']
