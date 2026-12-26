@@ -113,7 +113,7 @@ function chatUI(){
       const observer=new ResizeObserver(updateChatJump);
       observer.observe(transcript);observer.observe(pan.querySelector('.chf'));observer.observe(pan.querySelector('#ch-prompts'));
     }
-    pan.addEventListener('click',e=>{const prompt=e.target.closest('[data-chat-prompt]');if(prompt&&!prompt.disabled&&ASKQ){pan.querySelector('#askin').value=prompt.textContent;ask()}});
+    pan.addEventListener('click',e=>{const br=e.target.closest('[data-rv-brief]');if(br){br.remove();rvAnswer('brief me');return}const prompt=e.target.closest('[data-chat-prompt]');if(prompt&&!prompt.disabled&&ASKQ){pan.querySelector('#askin').value=prompt.textContent;ask()}});
     pan.querySelector('#chsplit').addEventListener('click',e=>{
       if(PHONE()&&!CHAT_WIDE.matches){pan.classList.toggle('big');syncChatLayout(pan,true);chatPlace();e.currentTarget.focus();return}
       ls.set(CHAT_LAYOUT,pan.classList.contains('docked')?'float':'split');
@@ -238,15 +238,27 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();const sa=document.getElementById('rv-side-avatar');if(sa)sa.hidden=true;const sb=document.getElementById('chside');if(sb)sb.setAttribute('aria-pressed','false');if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function closeChatSideAvatar(){const sa=document.getElementById('rv-side-avatar');if(sa)sa.hidden=true;const sb=document.getElementById('chside');if(sb)sb.setAttribute('aria-pressed','false');}
+window.closeChatSideAvatar=closeChatSideAvatar;
+function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();closeChatSideAvatar();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* Sideview Waifu avatar pane beside Quick Chat */
 let CH_SIDE_URL='';
+async function loadReviVrmForSide(){
+  if(window.reviVrm)return window.reviVrm;
+  return new Promise((ok,no)=>{
+    const s=document.createElement('script');
+    s.src='./frontend/js/revi-vrm.js?v=9';
+    s.onload=()=>ok(window.reviVrm);
+    s.onerror=()=>no(Error('vrm'));
+    document.head.append(s);
+  });
+}
 async function toggleChatSideAvatar(btn){
   let pane=document.getElementById('rv-side-avatar');
   if(!pane){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
-    pane.style.cssText='position:fixed;z-index:40;width:236px;height:420px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
-    pane.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:6px 6px 0;min-height:0"></div>';
+    pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
+    pane.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
     pane.querySelector('[data-close]').onclick=()=>{pane.hidden=true;if(btn)btn.setAttribute('aria-pressed','false');};
     document.body.appendChild(pane);
   }
@@ -257,11 +269,12 @@ async function toggleChatSideAvatar(btn){
   const pan=document.getElementById('chatpanel');
   if(pan){
     const r=pan.getBoundingClientRect();
-    if(window.innerWidth>680&&r.left>250){
-      pane.style.width='236px';pane.style.height=Math.min(Math.max(320,r.height),window.innerHeight-32)+'px';
-      pane.style.left=Math.max(8,r.left-246)+'px';pane.style.top=Math.max(8,r.bottom-parseFloat(pane.style.height))+'px';
+    if(window.innerWidth>680&&r.left>270){
+      const w=260,h=Math.min(368,Math.max(300,Math.round(r.height*0.72)),window.innerHeight-32);
+      pane.style.width=w+'px';pane.style.height=h+'px';
+      pane.style.left=Math.max(8,r.left-w-10)+'px';pane.style.top=Math.max(8,r.bottom-h)+'px';
     }else{
-      pane.style.width='min(260px,calc(100vw - 24px))';pane.style.height='260px';
+      pane.style.width='min(250px,calc(100vw - 24px))';pane.style.height='290px';
       pane.style.left='12px';pane.style.top='12px';
     }
   }
@@ -272,18 +285,26 @@ async function toggleChatSideAvatar(btn){
     const all=await new Promise((ok,no)=>{const tx=db.transaction('avatars','readonly');const req=tx.objectStore('avatars').getAll();tx.oncomplete=()=>ok(req.result||[]);tx.onerror=()=>no(tx.error)});
     const actId=localStorage.getItem('rq-revi-vrm-active')||'';
     const rec=all.find(x=>x&&x.id===actId)||all.find(x=>x&&x.buffer);
-    if(rec&&rec.portrait2d){
+    let blob=rec&&rec.portrait2d&&rec.portraitVer>=2?rec.portrait2d:null;
+    if(!blob&&rec&&rec.buffer){
+      stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Updating portrait…</span>';
+      const vrmApi=await loadReviVrmForSide().catch(()=>null);
+      if(vrmApi?.ensurePortrait2d)blob=await vrmApi.ensurePortrait2d(rec.id).catch(()=>null);
+      if(!blob&&rec.portrait2d)blob=rec.portrait2d;
+    }
+    if(blob){
       if(CH_SIDE_URL)URL.revokeObjectURL(CH_SIDE_URL);
-      CH_SIDE_URL=URL.createObjectURL(rec.portrait2d);
-      stage.innerHTML=`<img src="${CH_SIDE_URL}" alt="${esc(rec.name||'Waifu')}" style="max-height:100%;max-width:100%;object-fit:contain;object-position:center bottom;display:block">`;
+      CH_SIDE_URL=URL.createObjectURL(blob);
+      stage.innerHTML=`<img src="${CH_SIDE_URL}" alt="${esc(rec?.name||'Waifu')}" style="width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block">`;
       return;
     }
   }catch{}
-  stage.innerHTML='<div style="align-self:center;text-align:center;padding:12px;display:grid;gap:8px;justify-items:center"><span style="font-size:13px;color:#c7c1de">No 2D Waifu portrait cached yet. Open Voice → Waifu to load your .vrm.</span><button type="button" style="min-height:32px;padding:4px 10px;border:1px solid #5cebc4;border-radius:8px;background:transparent;color:#5cebc4;font-size:13px;font-weight:600;cursor:pointer" data-open-waifu>Open Waifu</button></div>';
+  stage.innerHTML='<div style="align-self:center;text-align:center;padding:12px;display:grid;gap:8px;justify-items:center"><span style="font-size:13px;color:#c7c1de">No Waifu .vrm saved yet. Open Voice → Waifu to load your .vrm.</span><button type="button" style="min-height:32px;padding:4px 10px;border:1px solid #5cebc4;border-radius:8px;background:transparent;color:#5cebc4;font-size:13px;font-weight:600;cursor:pointer" data-open-waifu>Open Waifu</button></div>';
   stage.querySelector('[data-open-waifu]')?.addEventListener('click',()=>{pane.hidden=true;if(btn)btn.setAttribute('aria-pressed','false');openReviMode('vrm','');});
 }
 /* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */
 function openReviMode(mode,question){
+  closeChatSideAvatar();
   let done=false;
   const go=()=>{
     if(done)return;done=true;
@@ -426,7 +447,7 @@ function writeChat(key,id,messages){
 function chatSave(chat=CHAT,key=KEY){
   if(!chat.id||chat.removed)return;
   const cutoff=chatCutoff();
-  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where,rf})=>({role,content,foot,hint,choiceOrder,questionId,time,where,...(rf?{rf}:{})}));
+  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where,rf,imgs,imgQuery})=>({role,content,foot,hint,choiceOrder,questionId,time,where,...(rf?{rf}:{}),...(Array.isArray(imgs)&&imgs.length?{imgs}:{}),...(imgQuery?{imgQuery}:{})}));
   chat.storageError=!writeChat(key,chat.id,rows);
 }
 function clearQuestionChats(key,ids){

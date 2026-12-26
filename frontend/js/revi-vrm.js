@@ -895,6 +895,66 @@
     ST.speech = null; ST.audioLevel = 0;
   }
 
+  async function ensurePortrait2d(preferredId) {
+    const saved = await loadSavedAvatar(preferredId);
+    if (!saved?.buffer) return null;
+    if (saved.portrait2d && saved.portraitVer === PORTRAIT_VER) return saved.portrait2d;
+    try {
+      const libs = ST.libs || (ST.libs = await loadLibs());
+      const { THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils } = libs;
+      const canvas = document.createElement('canvas');
+      const gl = makeContext(canvas);
+      if (!gl) return saved.portrait2d || null;
+      const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setClearColor(0x000000, 0);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(30, 720 / 900, 0.1, 30);
+      const hemi = new THREE.HemisphereLight(0xf6f7ff, 0x262a44, 1.35);
+      const key = new THREE.DirectionalLight(0xfff5ec, 1.25); key.position.set(1.4, 2.4, 2.2);
+      const rim = new THREE.DirectionalLight(0x9bd7ff, 0.55); rim.position.set(-1.6, 1.8, -1.8);
+      scene.add(hemi, key, rim);
+      const url = URL.createObjectURL(new Blob([saved.buffer], { type: 'application/octet-stream' }));
+      let blob = null;
+      try {
+        const loader = new GLTFLoader();
+        loader.register(parser => new VRMLoaderPlugin(parser));
+        const gltf = await loader.loadAsync(url);
+        const vrm = gltf.userData?.vrm;
+        if (vrm) {
+          try { VRMUtils.rotateVRM0?.(vrm); } catch {}
+          vrm.scene.traverse(obj => { if (obj.isMesh) obj.frustumCulled = false; });
+          scene.add(vrm.scene);
+          poseRelaxed(vrm);
+          vrm.update(0);
+          const box = new THREE.Box3().setFromObject(vrm.scene);
+          if (Number.isFinite(box.min.y)) vrm.scene.position.y -= box.min.y;
+          vrm.update(0);
+          const b2 = new THREE.Box3().setFromObject(vrm.scene);
+          const size = new THREE.Vector3(), center = new THREE.Vector3();
+          b2.getSize(size); b2.getCenter(center);
+          const height = Math.max(0.5, size.y || 1.6);
+          const topY = b2.max.y + height * 0.08, bottomY = b2.min.y + height * 0.34;
+          const centerY = (topY + bottomY) * 0.5, spanY = Math.max(0.4, topY - bottomY);
+          const dist = (spanY * 0.5) / Math.tan((30 * Math.PI) / 360) + Math.max(0.25, (size.z || 0.4) * 0.55);
+          renderer.setPixelRatio(1); renderer.setSize(720, 900, false);
+          camera.position.set(center.x, centerY, center.z + dist);
+          camera.lookAt(center.x, centerY, center.z);
+          camera.updateProjectionMatrix();
+          renderer.render(scene, camera);
+          blob = await new Promise(res => { try { canvas.toBlob(b => res(b || null), 'image/png'); } catch { res(null); } });
+          if (blob) await updateAvatarPortrait(saved.id, blob);
+          try { VRMUtils.deepDispose?.(vrm.scene); } catch {}
+        }
+      } finally {
+        URL.revokeObjectURL(url);
+        try { renderer.dispose(); } catch {}
+        try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+      }
+      return blob || saved.portrait2d || null;
+    } catch { return saved.portrait2d || null; }
+  }
+
   const api = {
     on,
     off,
@@ -920,6 +980,7 @@
     cycleAvatar,
     removeAvatar,
     resetCamera,
+    ensurePortrait2d,
     getScene: () => ({ ...SCENE_CFG }),
     setScene
   };

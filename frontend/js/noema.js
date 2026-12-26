@@ -545,7 +545,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=8';
+      s.src = './frontend/js/revi-vrm.js?v=9';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -1230,7 +1230,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-you{background:#173d54;border-color:#79ddff40;border-radius:16px 16px 4px 16px;--user-ink:#b7eaff}
 #noe.cinematic .noe-reply{border-radius:16px 16px 16px 4px;background:#061b2efa}
 #noe .noe-ideas:empty{display:none}
-#noe[data-text-only] :is([data-noe=mic],[data-noe=mute],[data-noe=core]){display:none!important}
+#noe[data-text-only] :is([data-noe=mic],[data-noe=core]){display:none!important}
 #noe[data-awaiting-voice] .noe-words>:not(.noe-you),#noe[data-awaiting-voice] .noe-ideas{display:none!important}
 #noe .noe-progress{display:none;color:#b3eaff;align-items:center;gap:9px;font-size:14px;line-height:24px;min-width:0;overflow-wrap:anywhere}
 #noe[data-phase=think] .noe-progress,#noe[data-audio] .noe-progress,#noe[data-awaiting-voice] .noe-progress{display:flex}
@@ -2958,6 +2958,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (q) setTimeout(() => askNoema(q), 250);
   };
   window.noemaPage = function noemaPage() {
+    window.closeChatSideAvatar?.();
     const app = document.getElementById('app'); if (!app) return;
     if (B().off?.()) { app.innerHTML = B().offHTML(); return; }
     window.reviSpeech.stop(); if (V.root) leave(); applyVoicePreferences(); css(); if (!CFG.textOnly && CFG.voice) voices(); B().warm?.(); window.setAppView?.('noema'); document.body.classList.add('noe-on');

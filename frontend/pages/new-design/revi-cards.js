@@ -187,7 +187,12 @@ function rvKnow(typed){
   if(onQ)return null; /* on a quiz question, everything else is about the question */
 
   const has=r=>r.test(t),short=t.split(' ').length<=12,other=has(/\b(why|explain|difference|code|python|function|mean|means|meaning|define|definition|write|example|formula|algorithm|between|essay|email)\b/),day=RV_DAYS.findIndex(d=>has(new RegExp('\\b'+d.slice(0,3)+(d==='sunday'||d==='monday'||d==='friday'?'(?:day)?':'[a-z]*')+'\\b'))),ahead=day<0?null:(day-new Date().getDay()+7)%7;
-  if(has(/^(?:hi|hello|hey|yo|good (?:morning|afternoon|evening)|brief me|briefing|my day|today|what(?:s| is) (?:on )?(?:today|up)|what do i have (?:today|now)|status)$/)){
+  if(has(/^(?:hi+|hello+|hey+|yo+|hi revi|hey revi|good (?:morning|afternoon|evening))$/)){
+    const h=new Date().getHours();
+    return {say:`Good ${h<12?'morning':h<18?'afternoon':'evening'}! Want me to show your upcoming tests and to-do list?`,go2:'<button type="button" class="chip" data-rv-brief>Show my briefing</button>'};
+  }
+  const askedBrief=/Want me to show your upcoming tests and to-do list\?/i.test(CHAT.m.at(-1)?.content||'');
+  if(has(/^(?:brief me|briefing|my day|today|what(?:s| is) (?:on )?(?:today|up)|what do i have (?:today|now)|status)$/)||(askedBrief&&has(/^(?:yes|yeah|yup|sure|ok(?:ay)?|show it|show them|show me|please)$/))){
     const tests=rvTests(),late=rvOpenNotes().filter(n=>n.day&&n.day<ntTodayIso()),h=new Date().getHours();
     return {say:`Good ${h<12?'morning':h<18?'afternoon':'evening'}. ${rvHasTimetable()?rvDaySay(0):''}${tests[0]?` ${rvTestName(tests[0])} is ${rvIn(ovIn(tests[0].date))}.`:''}${late.length?` ${late.length===1?'One note is':late.length+' notes are'} late.`:''}${rvBadNews()}`,cards:[rvClasses(0).length&&['day',0],'next','todo'],from:'From your timetable and notes'};
   }
