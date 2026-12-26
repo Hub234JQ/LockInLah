@@ -6,7 +6,7 @@
 :root[data-design=new]{
   #app .dashboard-head{display:flex;align-items:center;gap:10px 12px;margin:0 0 14px;flex-wrap:wrap}
   #app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 200px;min-width:0}
-  #app .dashboard-head :is(h2,h1),#app .top.d2-head h2,#app .dm-head h2,#app .fx-head-l h2{margin:0;font-size:27px;line-height:1.1;letter-spacing:-.022em}#app .dashboard-head :is(h2,h1)>.svi{display:none}
+  #app .dashboard-head :is(h2,h1),#app .top.d2-head h2,#app>.top>h2,#app .dm-head h2,#app .fx-head-l h2,#app .ptcg-top h2{margin:0;font-size:27px;line-height:1.1;letter-spacing:-.022em}#app .dashboard-head :is(h2,h1)>.svi{display:none}
   #app .dashboard-head p.mut{font-size:14px;margin-top:3px!important}
   .d2-own{flex:none!important;gap:6px!important;align-items:center}.d2-own[hidden]{display:none}
   #app .top.d2-head h2{flex:1}
@@ -75,7 +75,7 @@
   #app .dashboard-head{gap:6px 4px}#app .dashboard-head :is(h2,h1){font-size:25px}#app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 0}
   #app .dashboard-head:not(.d2-cover) p.mut{display:none}
   .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
-  #app .top.d2-head{flex-wrap:nowrap;gap:6px 4px}#app .top.d2-head h2{font-size:25px;flex:1 1 0;min-width:0}#app .top.d2-head .d2-own{gap:4px!important;flex-wrap:nowrap}
+  #app .top.d2-head{flex-wrap:nowrap;gap:6px 4px}#app .top.d2-head h2,#app>.top>h2{font-size:25px;flex:1 1 0;min-width:0}#app .top.d2-head .d2-own{gap:4px!important;flex-wrap:nowrap}
   #app .dm-head h2,#app .fx-head-l h2{font-size:25px}#app .ptcg-top h2{font-size:25px!important}.dm-head{gap:6px 4px}
   #app .d2-own.d2-one{order:1;flex:none!important;width:auto}
   #app .fx-head.d2-head{flex-wrap:wrap}#app .fx-head.d2-head .fx-head-l{flex:1 1 0}#app .fx-head.d2-head .fx-sub:not(:has(span)),.fx-sub i:has(+.fx-count){display:none}#app .mg-head.d2-head{flex-wrap:nowrap}

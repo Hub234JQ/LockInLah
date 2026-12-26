@@ -13,7 +13,7 @@ function npListHTML(){
   return NPSEL.map((f,i)=>{const [k,t]=npMode(f);return `<div class="np-file"><span title="${esc(f.webkitRelativePath||f.name)}">${IMGEXT.test(f.name)?'🖼️':'📄'} ${esc(f.webkitRelativePath||f.name)}</span><small class="np-mode ${k}">${esc(t)}</small><small>${npSize(f.size)}</small><button class="np-x" data-a="np-rm" data-v="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></div>`}).join('')
     +(NPSEL.length>1?'<p style="margin:2px 0 0;text-align:right"><button class="chip" data-a="np-clear" style="min-height:28px;padding:2px 10px;font-size:12px">Remove all</button></p>':'');
 }
-function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();const go=document.querySelector('[data-a=npgo]');if(go&&!go.disabled&&!NPRETRY)go.textContent=projectSubmitLabel(NPT);return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
+function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();const go=document.querySelector('[data-a=npgo]');if(go&&!go.disabled&&!NPRETRY)go.textContent=projectSubmitLabel(NPT);const mn=document.getElementById('np-method-note');if(mn)mn.textContent=projectMethodNote();return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 let projectImportNotice;
 const setMsg=t=>{NPMSG=t;projectImportNotice?.update(t.split('\n')[0]);const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
@@ -91,7 +91,7 @@ async function reloadAfterSync(ms,msg){
 }
 window.addEventListener('load',()=>setTimeout(()=>{let m=null;try{m=sessionStorage.getItem(RELOAD_MSG);sessionStorage.removeItem(RELOAD_MSG)}catch(e){}if(m)fileResult('Project import',m)},800));
 const projectMethod=()=>!SAMPLE||NP_METHOD==='manual'?'manual':'built-in';
-const projectMethodNote=()=>projectMethod()==='manual'?'Copy a prompt into Claude, ChatGPT or Gemini, then paste the reply back.':`${AINAME} writes questions from each file.`;
+const projectMethodNote=()=>projectMethod()==='manual'?(NPSEL.length?'No AI is set up here yet. Next, you can copy ready-made text into free ChatGPT, Gemini or Claude and paste the answer back, or connect an AI in Settings.':'No AI needed to start: type a name and press Create project. If you add notes, you can paste a ready-made prompt into free ChatGPT, Gemini or Claude, or connect an AI in Settings.'):`${AINAME} reads your files and writes the quiz questions for you.`;
 /* "Ask your AI for a whole project file": for AIs that can read many files at once (Claude Code, ChatGPT/Claude with uploads) */
 const PF_PROMPT=[
 'Make a LockInLah quiz project file from my course materials (attached, or in the folder I point you to).',
@@ -124,8 +124,8 @@ const PF_PROMPT=[
 ].join('\n');
 function pfGuide(tgt){
   const tip=tgt?`Here, press <b>＋ Add files</b> and pick the .json. Its questions merge into <b>${esc(tgt.name)}</b> (same topic names join up, questions already here are skipped).`:'Press <b>＋ Add files</b> below, pick the .json and press the button. It becomes a project straight away (no AI needed here).';
-  return `<details class="np-guide"><summary>🤖 Or: ask your own AI to make the whole project file</summary>
-  <p class="mut" style="margin:8px 0 4px">Best when your AI can read many files at once (Claude or ChatGPT with uploads, or Claude Code on your notes folder). It makes all topics and questions in one go.</p>
+  return `<details class="np-guide"><summary>Have many files? Make one project file with free ChatGPT, Claude or Gemini</summary>
+  <p class="mut" style="margin:8px 0 4px">Optional. Useful if you have many lecture slides or lab files and want all topics and questions in one file.</p>
   <ol>
     <li>Press <b>Copy prompt</b>.<div class="row" style="margin-top:6px"><button class="chip" data-a="pfcopy">Copy prompt</button><span class="mut" id="pfcopied"></span></div></li>
     <li>Open your AI, paste the prompt and attach your notes, slides, lab guides and tutorial answers.<span class="np-ex">e.g. Lecture 1.pdf, Lab 3 practical.docx, Lab 3 answers.docx</span></li>

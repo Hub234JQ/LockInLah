@@ -16,7 +16,7 @@
   #menufab{width:48px;height:48px;font-size:20px;right:12px;transition:transform .2s,opacity .2s}
   body.fab-away #menufab:not(.open):not(.dragging){transform:translateY(24px) scale(.6);opacity:0;pointer-events:none}
   /* room for the bottom bar and the round button, added once: the page, the layout and the content each used to add their own */
-  body:has(#menufab:not([hidden])) .wrap{padding-bottom:12px}
+  body:has(#menufab:not([hidden])) .wrap{padding-bottom:132px}
   body:has(#app-nav:not([hidden])) .study-layout{padding-bottom:58px!important}
   /* Timetable */
   .wrap:has(#tt-tl) .lf-bar{display:none}

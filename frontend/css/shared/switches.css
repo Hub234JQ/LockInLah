@@ -31,7 +31,7 @@
 .ov-list li{align-items:center!important}
 .ov-list li .ov-body{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ov-list li .ov-body .when{margin:0;font-size:12.5px;line-height:1.3}
-.ov-list>li.past{opacity:.6}.ov-list>li.editing{display:block}.ov-list>li.editing .ov-form{margin:0}
+.ov-list>li.past{opacity:.88}.ov-list>li.editing{display:block}.ov-list>li.editing .ov-form{margin:0}
 .ov-past{margin-top:12px}.ov-past summary{cursor:pointer;padding:4px 0}
 .ov-form{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--bg)}
 .ov-add{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr) minmax(130px,1fr) auto;gap:10px;align-items:end;margin-top:10px}

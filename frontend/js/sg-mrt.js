@@ -52,7 +52,7 @@
 
   /* ---------- state ---------- */
   const SAVED_KEY = 'amlq-dir-saved', RECENT_KEY = 'amlq-dir-recent';
-  const S = { tab: 'dir', from: null, to: null, mode: 'transit', field: '', q: '', hits: [], trips: null, trip: null, road: null, busy: false, err: '', me: null, stop: null, svc: null, arr: null, arrErr: '', near: null, find: '', st: null, theme: '', z: 1, x: 0, y: 0, token: 0, pick: '' };
+  const S = { tab: 'dir', from: null, to: null, mode: 'transit', field: '', q: '', hits: [], trips: null, trip: null, road: null, busy: false, err: '', netErr: false, me: null, stop: null, svc: null, arr: null, arrErr: '', near: null, find: '', st: null, theme: '', z: 1, x: 0, y: 0, token: 0, pick: '' };
   const saved = () => { const v = store.get(SAVED_KEY, null) || {}; return { stops: v.stops || store.get('amlq-bus-favs', []), buses: v.buses || [], routes: v.routes || [] }; };
   const save = v => store.set(SAVED_KEY, v);
   let root = null, map = null, layer = null, pins = null, meDot = null, timer = 0;
@@ -256,7 +256,7 @@
   const busHead = '<div class="dm-bus dm-bushead" aria-hidden="true"><span>Bus</span><span>Next</span><span>2nd</span><span>3rd</span><span></span></div>';
 
   /* ---------- page ---------- */
-  const CSS = `.dm-page{display:grid;gap:12px;max-width:1240px;margin:0 auto}.dm-page button{font:inherit;margin:0}.dm-head{display:flex;align-items:center;gap:12px;min-width:0}.dm-head h2{margin:0;font-size:clamp(20px,3vw,28px)}
+  const CSS = `.dm-page{display:grid;gap:12px;max-width:1240px;margin:0 auto}.dm-page button{font:inherit;margin:0}.dm-head{display:flex;align-items:center;gap:12px;min-width:0}.dm-head h2{margin:0;font-size:27px;line-height:1.1}
 .dm-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.dm-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px 8px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:14px;font-weight:650;cursor:pointer}.dm-tabs button[aria-selected=true]{background:var(--co);color:var(--coi)}
 .dm-body{display:grid;grid-template-columns:minmax(320px,390px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top map" "list map";gap:12px;height:max(480px,calc(100dvh - 190px))}.dm-top{grid-area:top;display:grid;gap:10px;min-width:0}.dm-list{grid-area:list;overflow-y:auto;min-width:0;display:grid;gap:8px;align-content:start;overscroll-behavior:contain;padding-bottom:4px}.dm-map{grid-area:map;position:relative;min-width:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--zone);isolation:isolate}.dm-map>.dm-lf{position:absolute;inset:0;background:var(--zone)}
 .dm-fields{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:4px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:16px;background:var(--zone)}.dm-f{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;min-height:46px}.dm-f+.dm-f{border-top:1px solid var(--line)}.dm-f label{font-size:13px;color:var(--mut)}.dm-page .dm-f input,.dm-page .dm-find input{width:100%;min-width:0;min-height:44px;margin:0;padding:4px 6px;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;outline:none;box-shadow:none}.dm-f:focus-within label{color:var(--co);font-weight:700}
@@ -274,7 +274,7 @@
 .dm-me{position:relative;width:100px;height:100px}.dm-me .dm-medot{position:absolute;left:39px;top:39px;box-sizing:border-box;width:22px;height:22px}.dm-cone{position:absolute;inset:0;transition:transform .2s linear}.dm-cone[hidden]{display:none}
 .dm-classic .dm-body{display:grid;grid-template-rows:auto auto;height:auto}.dm-classic .dm-map{height:auto!important;min-height:0;border:0;border-radius:0;background:none;overflow:visible}.mc{display:grid;gap:10px}.mc-pick{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) minmax(0,1fr);gap:8px}.dm-page .mc-pick :is(select,input){width:100%;min-width:0;min-height:44px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background-color:var(--zone);color:var(--ink);font-size:14px}.mc-b{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--zone);color:var(--ink);cursor:pointer}.mc-lines{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.mc-lines .chip{flex:none}.mc-stage{position:relative;height:max(420px,calc(100dvh - 330px));border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}#mrt-svg{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#mrt-svg:active{cursor:grabbing}.mc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mut);font-size:13px}
 @media(max-width:860px){.dm-body{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"top" "map" "list";height:auto}.dm-map{height:44dvh;min-height:280px}.dm-list{overflow:visible}.dm-typing .dm-map{display:none}.dm-rail .dm-map{height:max(380px,calc(100dvh - 300px))}.dm-rail .dm-list{display:none}}
-@media(max-width:600px){.mc-pick{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}.mc-pick input{grid-column:1/-1}.mc-stage{height:max(340px,calc(100dvh - 400px))}.dm-railbar [data-dm=png] span{display:none}.dm-railbar .dm-seg{flex:1}.dm-rail:not(.dm-classic) .dm-find{order:5;flex-basis:100%}}
+@media(max-width:600px){.dm-head h2{font-size:25px}.mc-pick{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}.mc-pick input{grid-column:1/-1}.mc-stage{height:max(340px,calc(100dvh - 400px))}.dm-railbar [data-dm=png] span{display:none}.dm-railbar .dm-seg{flex:1}.dm-rail:not(.dm-classic) .dm-find{order:5;flex-basis:100%}}
 @media(max-width:480px){.dm-tabs button{flex-direction:column;gap:2px;font-size:11.5px;min-height:52px;padding:4px 2px}.dm-modes button{flex-direction:column;gap:1px;font-size:11.5px;min-height:50px}}`;
 
   const TABS = [['dir', 'dir', 'Directions'], ['near', 'near', 'Nearby'], ['saved', 'heart', 'Saved'], ['rail', 'map', 'MRT Map']];
@@ -315,8 +315,19 @@
     document.addEventListener('visibilitychange', wake); // back from another app: read the times at once
     timer = setInterval(() => { if (!root?.isConnected) { clearInterval(timer); return; } if (document.visibilityState !== 'visible') return; if (++beat % 10 === 0) void refreshLive(); countDown(); }, 2000);
     draw();
-    loadNet().then(() => { if (root?.isConnected) { drawList(); showStops(); if (S.tab === 'dir' && S.from && S.to && !S.trips) void go(); } }, () => { S.err = 'Could not load bus data. Check your connection, then reopen this page.'; if (root?.isConnected) drawList(); });
+    startNet();
   };
+  function startNet() {
+    S.err = ''; S.netErr = false;
+    if (root?.isConnected) drawList();
+    loadNet().then(() => {
+      S.netErr = false; S.err = '';
+      if (root?.isConnected) { drawList(); showStops(); if (S.tab === 'dir' && S.from && S.to && !S.trips) void go(); }
+    }, () => {
+      S.netErr = true; S.err = 'Could not load bus data. Check your internet and try again.';
+      if (root?.isConnected) drawList();
+    });
+  }
   function draw() {
     root.classList.toggle('dm-rail', S.tab === 'rail'); root.classList.toggle('dm-classic', S.tab === 'rail' && style() === 'classic');
     root.querySelectorAll('.dm-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === S.tab));
@@ -343,7 +354,7 @@
     const list = $('.dm-list'); if (!list) return;
     root.classList.toggle('dm-typing', S.tab === 'dir' && !!S.field && !S.pick);
     if (S.tab === 'rail') { list.innerHTML = ''; return; }
-    const err = S.err ? `<p class="dm-note" role="alert">${esc(S.err)}</p>` : '';
+    const err = S.err ? `<div class="dm-note" role="alert"><p style="margin:0 0 8px">${esc(S.err)}</p>${S.netErr || !NET ? '<button type="button" class="dm-chip main" data-dm="retry">Try again</button>' : ''}</div>` : '';
     if (S.svc) { list.innerHTML = svcHTML(); return; }
     if (S.stop) { list.innerHTML = stopHTML(); return; }
     if (S.tab === 'dir') {
@@ -478,7 +489,8 @@
     png() { void savePng(); },
     zin() { zoomRail(1.35); }, zout() { zoomRail(1 / 1.35); }, zfit() { S.z = 1; S.x = S.y = 0; placeRail(); },
     stclose() { S.st = null; stCard(); },
-    unpick() { S.pick = ''; hint(); drawList(); }
+    unpick() { S.pick = ''; hint(); drawList(); },
+    retry() { if (!NET) startNet(); else void go(); }
   };
   function onClick(e) { const b = e.target.closest('[data-dm]'); if (b && root.contains(b)) DO[b.dataset.dm]?.(b.dataset.v, b); }
   let wait = 0;

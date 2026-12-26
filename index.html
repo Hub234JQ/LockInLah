@@ -104,6 +104,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .count-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));align-items:end;gap:10px;max-width:520px}
 .count-fields input{width:100%}
 .wrap{max-width:1040px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+body:has(#menufab:not([hidden])) .wrap{padding-bottom:108px}
+#app :is(.kk-help,.tb-how,.np-guide,.ov-past,details:not([class]))>summary{min-height:44px;padding-block:10px;line-height:24px;box-sizing:border-box;cursor:pointer}
 .study-layout.split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,0.8fr);gap:18px;max-width:1480px;margin:auto;padding:0 clamp(14px,3vw,36px)}
 .study-layout.split .wrap{width:100%;max-width:none;padding-inline:0}
 .chat-dock{padding-top:24px;min-width:0}
@@ -131,7 +133,8 @@ html,body{overscroll-behavior-x:none}
 @media(prefers-reduced-motion:reduce){.tab-pill{transition:none}.page-enter{animation:none}}
 @media(max-width:600px){.set-tabs,.trk-tabs{display:flex;overflow-x:auto;width:fit-content;max-width:100%}.set-tabs .chip,.trk-tabs .chip{flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:5px 12px;font-size:13px;white-space:nowrap}}.set-tabs .chip:not(.on){background:transparent}.lb-me{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px 16px;border-radius:14px;border:1px solid var(--co);background:rgba(127,160,255,.10)}.lb-me .lb-big{font:700 28px 'Space Grotesk',Inter,sans-serif;line-height:1}.lb-me small{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}.lb-me>div{min-width:84px}.lb-me .lb-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.lb-podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:10px;align-items:end;margin:16px 0 6px}.lb-pod{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--zone);min-width:0}.lb-pod .m{font-size:30px;line-height:1}.lb-pod b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb-pod .pts{color:var(--mut);font-size:13px}.lb-pod.p1{padding-top:22px;border-color:#e0b84c;box-shadow:0 0 0 1px #e0b84c inset}.lb-pod.p1 .m{font-size:38px}.lb-pod.p2{border-color:#a9b4c2}.lb-pod.p3{border-color:#c08457}.lb-pod.own,.lb-row.own{background:rgba(127,160,255,.14)}.lb-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}.lb-row{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--zone)}.lb-row .r{color:var(--mut);font-weight:700}.lb-row .n{font-weight:700;font-variant-numeric:tabular-nums}.lb-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb-you{font-size:11px;font-weight:700;color:var(--co);margin-left:6px}.lb-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;font-size:13px}@media(max-width:480px){.lb-podium{gap:6px}.lb-pod{padding:10px 4px}.lb-pod .m{font-size:24px}.lb-pod.p1 .m{font-size:30px}}.set-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 18px}.set-row>div:first-child{flex:1 1 240px;min-width:0}.set-row h3{margin:0 0 4px}.set-row p{margin:0}.set-custom{display:inline-flex;align-items:center;gap:6px}.set-custom input{width:84px}.coin-tag{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#e0a800;white-space:nowrap}.adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 10px}.adm-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.adm-stat b{font:700 26px 'Space Grotesk',Inter,sans-serif}.adm-stat span{color:var(--mut);font-size:13px}.adm-on{color:var(--ok);font-weight:600}.how{margin:0 0 12px;padding-left:22px;line-height:1.6}.how li{margin:2px 0}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;font:inherit;cursor:pointer}.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
 @media(max-width:600px){.dashboard-head .row .btn,.dashboard-head .row .chip,.dashboard-head .row summary.btn{padding:7px 10px;font-size:13px;min-height:38px}}
-.dashboard-head h2{font-size:clamp(26px,4vw,36px)}
+.dashboard-head h2,#app>.top>h2,.dm-head h2,.fx-head-l h2{font-size:27px;line-height:1.15}
+@media(max-width:600px){.dashboard-head h2,#app>.top>h2,.dm-head h2,.fx-head-l h2{font-size:24px}}
 .dashboard-head p{margin:0}
 .test-hero{margin-bottom:20px;padding:clamp(18px,4vw,28px);border:1px solid var(--line);background:linear-gradient(130deg,var(--zone),var(--bg));display:grid;gap:14px}
 .test-hero h3{font-size:clamp(22px,3vw,28px)}
@@ -425,13 +428,13 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-nav .svi{margin:0;width:15px;height:15px}
 .sem-view-acts .tt-sq{font-size:13px;font-weight:600;gap:6px}
 .sem-nav{gap:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}.sem-nav .tt-sq{border:0;border-radius:0!important;background:none}.sem-nav .tt-sq:hover{background:color-mix(in srgb,var(--co) 14%,transparent)}
-.sem-view-acts .sem-reload{width:36px;min-width:36px;padding:0!important;border-radius:50%!important}.sem-view-acts .sem-reload .svi{width:16px;height:16px}.sem-reload:active .svi{transform:rotate(180deg);transition:transform .25s ease}
+.sem-view-acts .sem-reload{width:auto;min-width:0;padding:0 10px!important;border-radius:10px!important}.sem-view-acts .sem-reload .svi{width:15px;height:15px;margin:0}.sem-reload:active .svi{transform:rotate(180deg);transition:transform .25s ease}
 .sem-filter{position:relative}.sem-filter summary{list-style:none}.sem-filter summary::-webkit-details-marker{display:none}.sem-filter>div{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;gap:2px;min-width:178px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--zone);box-shadow:0 14px 34px rgba(0,0,0,.4)}.sem-filter>div button{display:flex;align-items:center;gap:10px;min-height:42px;margin:0;padding:6px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.sem-filter>div button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--co) 14%,transparent)}.sem-filter>div button::before{content:"";flex:none;width:18px;height:18px;border:2px solid var(--line);border-radius:5px}.sem-filter>div button[aria-pressed=true]::before{border-color:var(--co);background:radial-gradient(circle,var(--coi) 0 3px,var(--co) 3.5px)}
-@media(max-width:600px){.sem-view-acts .sem-reload{width:44px;min-width:44px}.sem-filter>div{right:auto;left:0}}
+@media(max-width:600px){.sem-view-acts .sem-reload{min-height:44px;padding:0 10px!important}.sem-filter>div{right:auto;left:0}}
 .sem-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 14px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--co) 45%,var(--line)) transparent}
 .sem-wk{flex:0 0 308px;min-height:220px;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .sem-wk.now{border-color:var(--co);box-shadow:0 0 0 1px color-mix(in srgb,var(--co) 45%,transparent)}
-.sem-wk.past{opacity:.68}
+.sem-wk.past{opacity:.9}
 .sem-wk.brk{border-style:dashed;background:color-mix(in srgb,var(--zone) 65%,var(--bg))}
 .sem-wkh{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .sem-wkh b{font-size:13.5px}
@@ -466,8 +469,8 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-det-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:grid;gap:3px}
 .ov-det-box small{font-size:11.5px;color:var(--mut);font-weight:600}
 .ov-det-box b{font-size:14px;line-height:1.3}
-.sem-ev.done{opacity:.66}
-.sem-ev.done strong,.ov-list>li.done .ov-body>b{text-decoration:line-through;color:var(--mut)}
+.sem-ev.done{opacity:.86}
+.sem-ev.done strong,.ov-list>li.done .ov-body>b{text-decoration:line-through;color:var(--ink);opacity:.82}
 .ov-done-cb{width:16px;height:16px;margin:2px 2px 0 0;accent-color:#4fbf9f;cursor:pointer;flex:none}
 .ov-det-cd.done{background:rgba(79,191,159,.16);border-color:rgba(79,191,159,.5);color:#6ee7b7}
 .ov-det-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:14px}
@@ -943,7 +946,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-list li{align-items:center!important}
 .ov-list li .ov-body{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ov-list li .ov-body .when{margin:0;font-size:12.5px;line-height:1.3}
-.ov-list>li.past{opacity:.6}.ov-list>li.editing{display:block}.ov-list>li.editing .ov-form{margin:0}
+.ov-list>li.past{opacity:.88}.ov-list>li.editing{display:block}.ov-list>li.editing .ov-form{margin:0}
 .ov-past{margin-top:12px}.ov-past summary{cursor:pointer;padding:4px 0}
 .ov-form{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--bg)}
 .ov-add{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr) minmax(130px,1fr) auto;gap:10px;align-items:end;margin-top:10px}
@@ -3056,7 +3059,7 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .exp-wr li{display:flex;gap:7px;align-items:baseline}
 .exp-wr .ek{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--bg) 65%,transparent);font-size:11.5px;font-weight:700;flex:none}
 .exp-wr .ey{font-size:11px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--no) 28%,transparent);margin-left:4px;white-space:nowrap}.kp-dots::after{content:'';animation:kpd 1.2s steps(4) infinite}@keyframes kpd{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}.kp-podium{display:flex;flex-direction:column;gap:6px;width:100%;max-width:360px}.kp-podium div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}.kp-podium .me{border-color:var(--co)}@media (prefers-reduced-motion:reduce){.kp-dots::after{animation:none;content:'…'}}.live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
-.fx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.fx-head-l{min-width:0;flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fx-head-l h2{margin:0;font-size:22px;line-height:1.1}.fx-hico{pointer-events:none;flex:none}.fx-sub{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden}.fx-sub i{font-style:normal}@media(max-width:760px){.fx-count,.fx-count+i{display:none}}.fx-sub .fx-src-pill{border:0!important;padding:0!important;background:none!important;font-size:inherit!important;overflow:hidden;text-overflow:ellipsis;display:block}.fx-qrow{display:flex;align-items:center;gap:6px;flex:none}.fx-qrow .fx-qwrap{flex:1;min-width:0}.fx-qrow .fx-sbtn{width:34px;height:34px;padding:0;flex:none}.fx-head-r summary{list-style:none}.fx-head-r .pf-menu .fx-desk-only{display:flex}.fx-src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--zone);color:var(--mut);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}.fx-src-pill.cloud{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-src-pill.rw{border-color:color-mix(in srgb,var(--ok) 40%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.fx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.fx-head-l{min-width:0;flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fx-head-l h2{margin:0;font-size:27px;line-height:1.1}.fx-hico{pointer-events:none;flex:none}.fx-sub{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden}.fx-sub i{font-style:normal}@media(max-width:760px){.fx-count,.fx-count+i{display:none}}.fx-sub .fx-src-pill{border:0!important;padding:0!important;background:none!important;font-size:inherit!important;overflow:hidden;text-overflow:ellipsis;display:block}.fx-qrow{display:flex;align-items:center;gap:6px;flex:none}.fx-qrow .fx-qwrap{flex:1;min-width:0}.fx-qrow .fx-sbtn{width:34px;height:34px;padding:0;flex:none}.fx-head-r summary{list-style:none}.fx-head-r .pf-menu .fx-desk-only{display:flex}.fx-src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--zone);color:var(--mut);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}.fx-src-pill.cloud{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-src-pill.rw{border-color:color-mix(in srgb,var(--ok) 40%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
 .fx-head-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fx-hbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s}.fx-hbtn:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone))}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-hbtn.pri:hover{filter:brightness(1.06)}.fx-hbtn.ico{padding:0;width:34px;flex:none}.fx-hbtn:disabled{opacity:.5;cursor:not-allowed}
 .fx-hbtn svg,.fx-sbtn svg,.fx-vbtn svg,.fx-ic svg,.fx-qic svg{display:block;flex:none;margin:0}
 .wrap:has(.fx-wrap){max-width:100%;padding:14px 18px 18px}
@@ -3109,7 +3112,7 @@ mark.fx-mark{background:rgba(250,204,21,.32);color:inherit;border-radius:3px;pad
 .fx-empty{text-align:center;padding:34px 16px;display:grid;gap:8px;justify-items:center}.fx-empty p{margin:0;color:var(--mut);font-size:13.5px;max-width:340px}
 .fx-recents{display:grid;gap:2px;max-width:860px}.fx-home h3{font-size:17px;padding:0 10px}.fx-rrow small{grid-column:2;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-rrow{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:1px 10px;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;width:100%}.fx-rrow:hover{background:color-mix(in srgb,var(--zone) 70%,var(--co) 12%);border-color:var(--line)}
 .fx-mob-only{display:none}.fx-desk-only{display:inline-flex}.fx-desk-card{padding:24px 18px;text-align:center;border:1px dashed var(--line);border-radius:12px;display:grid;gap:8px;justify-items:center}
-@media(max-width:760px){.wrap:has(.fx-wrap){padding:10px 12px 92px!important}.fx-head{gap:8px;margin-bottom:8px;flex-wrap:nowrap}.fx-head-l{gap:6px;flex-wrap:nowrap;overflow:hidden}.fx-head-l h2{font-size:19px}.fx-head-r{gap:5px;flex-wrap:nowrap;flex:none}.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-menu .fx-mob-only{display:flex}.fx-desk-only{display:none!important}.fx-side{position:static;height:calc(100dvh - 156px);max-height:none}.fx-main{height:auto;max-height:none;min-height:calc(100dvh - 156px)}.fx-wrap:not(.mob-hide) .fx-main{display:none}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{min-height:68vh;height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px;padding-bottom:8px}.fx-ta{min-height:320px}.fx-view{padding:12px 12px 28px}}
+@media(max-width:760px){.wrap:has(.fx-wrap){padding:10px 12px 92px!important}.fx-head{gap:8px;margin-bottom:8px;flex-wrap:nowrap}.fx-head-l{gap:6px;flex-wrap:nowrap;overflow:hidden}.fx-head-l h2{font-size:25px}.fx-head-r{gap:5px;flex-wrap:nowrap;flex:none}.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-menu .fx-mob-only{display:flex}.fx-desk-only{display:none!important}.fx-side{position:static;height:calc(100dvh - 156px);max-height:none}.fx-main{height:auto;max-height:none;min-height:calc(100dvh - 156px)}.fx-wrap:not(.mob-hide) .fx-main{display:none}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{min-height:68vh;height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px;padding-bottom:8px}.fx-ta{min-height:320px}.fx-view{padding:12px 12px 28px}}
 pre.lil-code .ln{display:block;min-height:1.3em}pre.lil-code{width:100%;box-sizing:border-box}pre.lil-code .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.lil-code .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.lil-code .tk{color:#c9a0ff}pre.lil-code .ts{color:#a8e07a}pre.lil-code .tn{color:#ffad7a}pre.lil-code .tc{color:#8b98b8}
 @media (hover:none) and (pointer:coarse),(max-width:600px){.has-keys.has-keys{display:none}} /* keyboard tips are only for a keyboard */
@@ -4844,7 +4847,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   #menufab{width:48px;height:48px;font-size:20px;right:12px;transition:transform .2s,opacity .2s}
   body.fab-away #menufab:not(.open):not(.dragging){transform:translateY(24px) scale(.6);opacity:0;pointer-events:none}
   /* room for the bottom bar and the round button, added once: the page, the layout and the content each used to add their own */
-  body:has(#menufab:not([hidden])) .wrap{padding-bottom:12px}
+  body:has(#menufab:not([hidden])) .wrap{padding-bottom:132px}
   body:has(#app-nav:not([hidden])) .study-layout{padding-bottom:58px!important}
   /* Timetable */
   .wrap:has(#tt-tl) .lf-bar{display:none}
@@ -4916,7 +4919,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   h1,h2,h3{font-weight:700;letter-spacing:-.02em}
   kbd{font:500 12px/1 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:4px 5px}
   button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-  .wrap{max-width:1120px;padding:22px 32px 104px}
+  .wrap{max-width:1120px;padding:22px 32px 112px}
   .svi{stroke-width:1.7}
   a:not([class]){color:var(--link)}
 
@@ -4975,7 +4978,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   :is(.app-nav,.chd,.fx-side){backdrop-filter:none}
 }
 @media(max-width:600px){:root[data-design=new]{
-  .wrap{padding:12px 16px 30px}
+  .wrap{padding:12px 16px 132px}
   #app>.gap{height:20px}
 }}
 @media(prefers-reduced-motion:reduce){:root[data-design=new] :is(.btn,.d2-book,.d2-pic,.d2-pop){transition:none!important;animation:none!important}}
@@ -4988,7 +4991,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 :root[data-design=new]{
   #app .dashboard-head{display:flex;align-items:center;gap:10px 12px;margin:0 0 14px;flex-wrap:wrap}
   #app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 200px;min-width:0}
-  #app .dashboard-head :is(h2,h1),#app .top.d2-head h2,#app .dm-head h2,#app .fx-head-l h2{margin:0;font-size:27px;line-height:1.1;letter-spacing:-.022em}#app .dashboard-head :is(h2,h1)>.svi{display:none}
+  #app .dashboard-head :is(h2,h1),#app .top.d2-head h2,#app>.top>h2,#app .dm-head h2,#app .fx-head-l h2,#app .ptcg-top h2{margin:0;font-size:27px;line-height:1.1;letter-spacing:-.022em}#app .dashboard-head :is(h2,h1)>.svi{display:none}
   #app .dashboard-head p.mut{font-size:14px;margin-top:3px!important}
   .d2-own{flex:none!important;gap:6px!important;align-items:center}.d2-own[hidden]{display:none}
   #app .top.d2-head h2{flex:1}
@@ -5057,7 +5060,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   #app .dashboard-head{gap:6px 4px}#app .dashboard-head :is(h2,h1){font-size:25px}#app .dashboard-head>:not(.backbtn,.d2-top,.d2-own,button,.set-tabs,.project-strip){flex:1 1 0}
   #app .dashboard-head:not(.d2-cover) p.mut{display:none}
   .d2-top{gap:0;order:2}#app .d2-own{order:3;flex:1 1 100%!important;flex-wrap:wrap}
-  #app .top.d2-head{flex-wrap:nowrap;gap:6px 4px}#app .top.d2-head h2{font-size:25px;flex:1 1 0;min-width:0}#app .top.d2-head .d2-own{gap:4px!important;flex-wrap:nowrap}
+  #app .top.d2-head{flex-wrap:nowrap;gap:6px 4px}#app .top.d2-head h2,#app>.top>h2{font-size:25px;flex:1 1 0;min-width:0}#app .top.d2-head .d2-own{gap:4px!important;flex-wrap:nowrap}
   #app .dm-head h2,#app .fx-head-l h2{font-size:25px}#app .ptcg-top h2{font-size:25px!important}.dm-head{gap:6px 4px}
   #app .d2-own.d2-one{order:1;flex:none!important;width:auto}
   #app .fx-head.d2-head{flex-wrap:wrap}#app .fx-head.d2-head .fx-head-l{flex:1 1 0}#app .fx-head.d2-head .fx-sub:not(:has(span)),.fx-sub i:has(+.fx-count){display:none}#app .mg-head.d2-head{flex-wrap:nowrap}
@@ -33793,8 +33796,8 @@ function ovSemesterHTML(items,timetable){
     const moreBtn=evs.length>4?`<button type="button" class="sem-more" data-a="sem-wk-exp" data-v="${w}">${exp?'Collapse':`Expand (+${evs.length-4} more)`}</button>`:'';
     weeks.push(`<div class="sem-wk${isNow?' now':''}${isPast?' past':''}${isBrk?' brk':''}">
       <div class="sem-wkh">
-        <div><b>Week ${w}</b>${isNow?'<span class="sem-now">NOW</span>':''}${isBrk?`<span class="sem-brkpill">${esc(offLbl)}</span>`:''}<div><small>${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</small></div></div>
-        <div class="row" style="gap:4px;align-items:center;flex-wrap:nowrap"><button type="button" class="sem-add" data-a="sem-toggle-off" data-v="${w}" title="${isBrk?'Remove Off Week':'Mark Week '+w+' as Off Week (no school)'}" aria-label="${isBrk?'Remove Off Week':'Mark Week '+w+' as Off Week'}" style="font-size:11px;width:auto;padding:0 7px;${isBrk?'border-color:var(--co);color:var(--co)':''}">${isBrk?'Off ✓':'Off'}</button><button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button></div>
+        <div><b>Week ${w}</b>${isNow?'<span class="sem-now">NOW</span>':''}<div><small style="white-space:nowrap">${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</small></div></div>
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap;flex:none"><button type="button" class="sem-add" data-a="sem-toggle-off" data-v="${w}" title="${isBrk?'Remove term break from Week '+w:'Mark Week '+w+' as term break (no school)'}" aria-label="${isBrk?'Remove term break from Week '+w:'Mark Week '+w+' as term break'}" style="font-size:11px;width:auto;padding:0 7px;${isBrk?'border-color:var(--co);color:var(--co)':''}">${isBrk?'Break ✓':'Break'}</button><button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button></div>
       </div>
       ${statRow}
       ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'}),showMod=!!(timetable||OV.allProjs),cleanT=ovCleanTitle(e.title,e._pname||PNAME),semTitle=showMod&&e._pname?`${e._pname} ${cleanT}`:cleanT,tagsH=ovItemTags(e,!det,{skipProj:true,hideDefaultProctor:true});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(semTitle)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn${dn?' on':''}" data-a="ov-quick-done" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="${dn?'Mark not done':'Mark as complete'}" aria-pressed="${dn}" aria-label="${dn?'Mark not done':'Mark as complete'}: ${esc(e.title)}">${dn?'↺':ic('check')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div>${tagsH?`<div class="sem-evm">${tagsH}</div>`:''}${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?esc(offLbl)+' — no school':'No events'}</p>`}
@@ -33806,7 +33809,7 @@ function ovSemesterHTML(items,timetable){
   const outside=curMode==='weeks'?items.filter(e=>e.date<startIso||e.date>endIso).length:0;
   const pend=!!OV.pending;
   const modeToggle=`<div class="project-strip compact-view-switch" role="group" aria-label="Display mode"><button type="button" class="chip${curMode==='weeks'?' on':''}" aria-pressed="${curMode==='weeks'}" data-a="${modeAct}" data-v="weeks">Calendar</button><button type="button" class="chip${curMode==='list'?' on':''}" aria-pressed="${curMode==='list'}" data-a="${modeAct}" data-v="list">${esc(uiLbl('list'))}</button></div>`;
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts sem-view-acts">${modeToggle}<details class="sem-filter"><summary class="tt-sq${pend||det||timetable&&TT.kind!=='all'?' on':''}" aria-label="Filter timeline">${timetable&&NEW_DESIGN&&TT.kind!=='all'?TT.kind==='tests'?'Tests':'Projects':'Filter'}</summary><div>${timetable&&NEW_DESIGN?`<span class="sem-kinds">${[['all','Tests and projects'],['tests','Tests only'],['projects','Projects only']].map(([k,t])=>`<button type="button" data-a="tt-kind" data-v="${k}" aria-pressed="${TT.kind===k}">${t}</button>`).join('')}<button type="button" data-a="ov-order">Change module order</button></span>`:''}<button type="button" data-a="ov-pending" aria-pressed="${pend}">Pending only</button><button type="button" data-a="ov-detail" aria-pressed="${det}">Show details</button></div></details>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq sem-reload" data-a="${loadAct}" title="Reload Y2S2 schedule" aria-label="Reload Y2S2 schedule">${ic('refresh')}</button></div></div>
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts sem-view-acts">${modeToggle}<details class="sem-filter"><summary class="tt-sq${pend||det||timetable&&TT.kind!=='all'?' on':''}" aria-label="Filter timeline">${timetable&&NEW_DESIGN&&TT.kind!=='all'?TT.kind==='tests'?'Tests':'Projects':'Filter'}</summary><div>${timetable&&NEW_DESIGN?`<span class="sem-kinds">${[['all','Tests and projects'],['tests','Tests only'],['projects','Projects only']].map(([k,t])=>`<button type="button" data-a="tt-kind" data-v="${k}" aria-pressed="${TT.kind===k}">${t}</button>`).join('')}<button type="button" data-a="ov-order">Change module order</button></span>`:''}<button type="button" data-a="ov-pending" aria-pressed="${pend}">Pending only</button><button type="button" data-a="ov-detail" aria-pressed="${det}">Show details</button></div></details>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq sem-reload" data-a="${loadAct}" title="Reload Y2S2 schedule" aria-label="Reload Y2S2 schedule">${ic('refresh')}<span>Load Y2S2</span></button></div></div>
   ${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}
   ${outside?`<p class="ov-outside-term">${outside} event${outside===1?'':'s'} outside these weeks <button type="button" class="tt-sq" data-a="${modeAct}" data-v="list">View in list</button></p>`:''}`;
 }
@@ -38275,7 +38278,7 @@ function projects(){
     const tTxt=trk==null?'':trk.length?(left?`${left} to do`:'All done'):'No tracker';
     const eTxt=ev?`${ev.title} · ${ovWhen(ovIn(ev.date)).toLowerCase()}`:'No upcoming';
     return `<div class="pj-meta">${row(!!quiz.active,'book',qTxt)}${trk?row(trk.length,'clipboard',tTxt):''}${row(!!ev,'calendar',eTxt)}</div>`};
-  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"${NEW_DESIGN?` style="${ndBook(id,name)}"`:''}><div class="pj-head"><b title="${esc(name)}">${esc(name)}${NEW_DESIGN&&cur?' <span class="tag">Open now</span>':''}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?`<button class="btn ${NEW_DESIGN?'alt ':''}pj-open" data-a="overview">${NEW_DESIGN?'Open':'View'}</button>`:`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
+  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"${NEW_DESIGN?` style="${ndBook(id,name)}"`:''}><div class="pj-head"><b title="${esc(name)}">${esc(name)}${NEW_DESIGN&&cur?' <span class="tag">Open now</span>':''}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${!NEW_DESIGN&&cur?'<div style="margin:-4px 0 4px"><span class="tag">Open now</span></div>':''}${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?`<button class="btn alt pj-open" data-a="overview">Open</button>`:`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=edProj(EDP),built=EDP==='aml';
@@ -38366,7 +38369,7 @@ function npListHTML(){
   return NPSEL.map((f,i)=>{const [k,t]=npMode(f);return `<div class="np-file"><span title="${esc(f.webkitRelativePath||f.name)}">${IMGEXT.test(f.name)?'🖼️':'📄'} ${esc(f.webkitRelativePath||f.name)}</span><small class="np-mode ${k}">${esc(t)}</small><small>${npSize(f.size)}</small><button class="np-x" data-a="np-rm" data-v="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></div>`}).join('')
     +(NPSEL.length>1?'<p style="margin:2px 0 0;text-align:right"><button class="chip" data-a="np-clear" style="min-height:28px;padding:2px 10px;font-size:12px">Remove all</button></p>':'');
 }
-function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();const go=document.querySelector('[data-a=npgo]');if(go&&!go.disabled&&!NPRETRY)go.textContent=projectSubmitLabel(NPT);return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
+function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();const go=document.querySelector('[data-a=npgo]');if(go&&!go.disabled&&!NPRETRY)go.textContent=projectSubmitLabel(NPT);const mn=document.getElementById('np-method-note');if(mn)mn.textContent=projectMethodNote();return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 let projectImportNotice;
 const setMsg=t=>{NPMSG=t;projectImportNotice?.update(t.split('\n')[0]);const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
@@ -38444,7 +38447,7 @@ async function reloadAfterSync(ms,msg){
 }
 window.addEventListener('load',()=>setTimeout(()=>{let m=null;try{m=sessionStorage.getItem(RELOAD_MSG);sessionStorage.removeItem(RELOAD_MSG)}catch(e){}if(m)fileResult('Project import',m)},800));
 const projectMethod=()=>!SAMPLE||NP_METHOD==='manual'?'manual':'built-in';
-const projectMethodNote=()=>projectMethod()==='manual'?'Copy a prompt into Claude, ChatGPT or Gemini, then paste the reply back.':`${AINAME} writes questions from each file.`;
+const projectMethodNote=()=>projectMethod()==='manual'?(NPSEL.length?'No AI is set up here yet. Next, you can copy ready-made text into free ChatGPT, Gemini or Claude and paste the answer back, or connect an AI in Settings.':'No AI needed to start: type a name and press Create project. If you add notes, you can paste a ready-made prompt into free ChatGPT, Gemini or Claude, or connect an AI in Settings.'):`${AINAME} reads your files and writes the quiz questions for you.`;
 /* "Ask your AI for a whole project file": for AIs that can read many files at once (Claude Code, ChatGPT/Claude with uploads) */
 const PF_PROMPT=[
 'Make a LockInLah quiz project file from my course materials (attached, or in the folder I point you to).',
@@ -38477,8 +38480,8 @@ const PF_PROMPT=[
 ].join('\n');
 function pfGuide(tgt){
   const tip=tgt?`Here, press <b>＋ Add files</b> and pick the .json. Its questions merge into <b>${esc(tgt.name)}</b> (same topic names join up, questions already here are skipped).`:'Press <b>＋ Add files</b> below, pick the .json and press the button. It becomes a project straight away (no AI needed here).';
-  return `<details class="np-guide"><summary>🤖 Or: ask your own AI to make the whole project file</summary>
-  <p class="mut" style="margin:8px 0 4px">Best when your AI can read many files at once (Claude or ChatGPT with uploads, or Claude Code on your notes folder). It makes all topics and questions in one go.</p>
+  return `<details class="np-guide"><summary>Have many files? Make one project file with free ChatGPT, Claude or Gemini</summary>
+  <p class="mut" style="margin:8px 0 4px">Optional. Useful if you have many lecture slides or lab files and want all topics and questions in one file.</p>
   <ol>
     <li>Press <b>Copy prompt</b>.<div class="row" style="margin-top:6px"><button class="chip" data-a="pfcopy">Copy prompt</button><span class="mut" id="pfcopied"></span></div></li>
     <li>Open your AI, paste the prompt and attach your notes, slides, lab guides and tutorial answers.<span class="np-ex">e.g. Lecture 1.pdf, Lab 3 practical.docx, Lab 3 answers.docx</span></li>
@@ -42163,9 +42166,9 @@ function trackerPage(){
   let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">
     ${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}
     <input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><input type="file" id="tk-checklist-html" accept=".html,.htm,text/html" aria-label="Choose HTML checklist" hidden>
-    <details class="xio tk-addm"><summary class="btn" title="Add tracker" aria-label="Add tracker">＋<span class="tk-addl"> Add tracker</span></summary><div class="pf-menu" role="menu">
+    ${p||TK.form||TK.imp?`<details class="xio tk-addm"><summary class="btn" title="Add tracker" aria-label="Add tracker">＋<span class="tk-addl"> Add tracker</span></summary><div class="pf-menu" role="menu">
       <button role="menuitem" data-tk="new">New tracker</button><button role="menuitem" data-a="lf-tk-open">From project folder</button><button role="menuitem" data-tk="import-files">Choose files</button><button role="menuitem" data-tk="checklist-import">Import HTML checklist</button><button role="menuitem" data-tk="imp-open">Import chat or notes</button>
-    </div></details></div></div>`;
+    </div></details>`:''}</div></div>`;
   /* one-tap switch between this project's trackers (team tracker first, then each person), same look as the project strip */
   if(p&&mineCnt>1){const mine=tkMine(d),tops=mine.filter(x=>tkIsTop(d,x)),seq=tops.flatMap(t=>[t,...tkKids(d,t).filter(k=>mine.includes(k))]);for(const x of mine)if(!seq.includes(x))seq.push(x);
     h+=`<div class="ov-sw-bar project-strip tk-swbar" role="group" aria-label="Switch tracker">${seq.map(x=>{const on=x.id===p.id,kid=!tkIsTop(d,x);return `<button type="button" class="chip${on?' on':''}" aria-pressed="${on}" data-tk="open" data-tv="${esc(x.id)}">${tkIsTop(d,x)&&tkKids(d,x).length?'👥 ':''}${esc(kid?tkShort(x.name):x.name)}${tkIsTop(d,x)&&tkKids(d,x).length?` <span class="project-count">${tkKids(d,x).length}</span>`:''}</button>`}).join('')}</div>`}
@@ -42182,7 +42185,7 @@ function trackerPage(){
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
   if(!p&&LF.tkBusy){app.innerHTML=h;return}
   if(!p){
-    app.innerHTML=TK.form?h:h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">It keeps what you did each week, what is left, and your project files in one place.</p><div class="row"><button type="button" class="btn" data-tk="new">New tracker</button><button type="button" class="btn alt" data-tk="imp-open">Import chat or notes</button></div></section>`;
+    app.innerHTML=TK.form?h:h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">It keeps what you did each week, what is left, and your project files in one place.</p><div class="row"><button type="button" class="btn" data-tk="new">New tracker</button><details class="xio tk-impm"><summary class="btn alt">Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="imp-open">Import chat or notes</button><button role="menuitem" data-a="lf-tk-open">From project folder</button><button role="menuitem" data-tk="import-files">Choose files</button><button role="menuitem" data-tk="checklist-import">Import HTML checklist</button></div></details></div></section>`;
     return;
   }
   const all=tkWeeks(p.steps).flatMap(g=>g.items),num=new Map(all.map((s,i)=>[s.id,i+1]));
@@ -43989,8 +43992,8 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 const WHATS_NEW=[
   {n:499,d:'2026-12-26',items:[
     ['better','home','Pages say where you are','Every page has one name and one title size, and the phone bar only lights up the page you are on','All pages','All pages'],
-    ['better','users','Using it without an account','A page that needs an account now says so, with a way back','Home','Home'],
-    ['fixed','book','Overview on a phone','The Practise button is no longer cut off','Study → Overview','Overview'],
+    ['better','users','Safer sign-out and guest pages','Signing out saves your last changes and clears this device; pages that need an account now say so with a Back button','Home','Home'],
+    ['fixed','book','Cleaner Timetable, Tracker and Direction Map','Past tests are easier to read in dark mode, Break and Load Y2S2 buttons are labelled, Direction Map has Try again, and the Revi button leaves room at the bottom','Study → Timetable','Timetable'],
   ]},
   {n:498,d:'2026-12-26',items:[
     ['new','users','Share your laptop’s AI with friends','Tick the friends who may use it. Their questions go to your laptop, and you can stop any time','Settings → AI → LM Studio → Share with friends','Settings — AI','ai'],
@@ -51351,7 +51354,7 @@ if(!GATE)enterApp();
     </article>
 </template>
 <script src="./frontend/js/sg-mrt-classic.js?v=1" defer></script>
-<script src="./frontend/js/sg-mrt.js?v=15" defer></script>
+<script src="./frontend/js/sg-mrt.js?v=16" defer></script>
 <script src="./frontend/js/guitar-chords.js?v=6" defer></script>
 <script src="./frontend/js/chess-3d-view.js?v=7" defer></script>
 <script src="./frontend/js/lang-learn.js?v=8" defer></script>
