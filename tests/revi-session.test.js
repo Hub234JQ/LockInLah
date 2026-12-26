@@ -282,7 +282,7 @@ test('Japanese presets use installed voices and leave ordinary narration unchang
 
 test('voice style is always visible and remembers the selection across chat modes',()=>{
   const src=read('frontend/js/noema.js'),box={};
-  const ctx={S:{},CFG:{},canTalk:true,synth:{getVoices:()=>[]},missingVoice:'Install Japanese',
+  const ctx={window:{},S:{},CFG:{},canTalk:true,synth:{getVoices:()=>[]},missingVoice:'Install Japanese',
     $:id=>id==='#noe-voices'?box:null};
   runInNewContext(src.slice(src.indexOf('const japanese ='),src.indexOf('const spoken ='))+
     src.slice(src.indexOf('function refreshVoices()'),src.indexOf("synth?.addEventListener?.('voiceschanged', refreshVoices)")),ctx);
@@ -374,4 +374,27 @@ test('warmup keeps an already loaded compatible model and respects manual select
     await ctx.lmsWarm();
     assert.deepEqual(calls,expected);
   }
+});
+
+test('the spoken introduction names Revi without needing a network request',async()=>{
+  const window={aiFacts:{sum:()=>null}};
+  runInNewContext(read('frontend/js/revi-live.js'),{window});
+  for(const q of ['Who are you?','Introduce yourself']){
+    const answer=await window.reviLive.find(q,[]);
+    assert.match(answer.ja,/レヴィ/);
+    assert.ok(answer.ja.length>30);
+    assert.match(answer.a,/Revi/);
+  }
+});
+
+test('voice reference skips silence and caps the extracted sample at ten seconds',()=>{
+  const window={};
+  runInNewContext(read('frontend/js/revi-reference.js'),{window});
+  const frames=new Float32Array(16000*13);
+  assert.throws(()=>window.reviReference.analyse(frames),/No clear voice/);
+  for(let i=32000;i<frames.length;i++) frames[i]=.3*Math.sin(i*2*Math.PI*185/16000);
+  const result=window.reviReference.analyse(frames);
+  assert.equal(result.start,32000);
+  assert.equal(result.length,160000);
+  assert.ok(result.pitch>.90&&result.pitch<1);
 });

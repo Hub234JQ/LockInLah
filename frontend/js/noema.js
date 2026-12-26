@@ -202,7 +202,7 @@
   function playPhrase(part, voice, ja, neutral) {
     return new Promise(resolve => {
       const u = new SpeechSynthesisUtterance(part);
-      const preset = ja ? style() : null;
+      const preset = ja ? (CFG.sessionStyle==='warm' && CFG.warmReference || style()) : null;
       const rate = neutral ? 1 : CFG.rate * (preset?.rate || 1);
       let settled = false;
       const finish = error => {
@@ -895,6 +895,7 @@ body.noe-on #lil-global-top{display:none!important}
 }
 #noe .noe-draw{container-type:inline-size}
 #noe .noe-draw .noe-opt>select{padding-right:34px;text-overflow:ellipsis}
+#noe .noe-reference{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#noe .noe-reference small{width:100%}
 #noe-voices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 18px;border-bottom:1px solid #ffffff1a}
 #noe #noe-voices .noe-opt{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:6px;min-width:0;padding:0;border:0;min-height:0}
 #noe #noe-voices label{color:#cbcce4;font-size:13px;font-weight:500}
@@ -1245,7 +1246,8 @@ body.noe-on #lil-global-top{display:none!important}
   async function say(text, chips, ja) {
     halt(); const turn = S.turn; showAnswer('', text, true); setMode('speak');
     if (chips) ideas(chips);
-    await speak(text, turn, ja);
+    if (!ja && japanese() && CFG.voice && canTalk && !S.session) await narrate(text,turn);
+    else await speak(text, turn, ja);
     if (turn !== S.turn || !$('.noe-words')) return;
     setMode('idle');
     if (S.byVoice && CFG.talk && !S.retry && !document.hidden && !S.drawer) listen();
@@ -1510,7 +1512,7 @@ body.noe-on #lil-global-top{display:none!important}
     const pic = want?.topic || '';
     if (!image && !fileText && !folderText && !pic && window.reviLive) { // weather, money, times, word meanings and facts: looked up, not guessed
       const at = S.turn, slow = setTimeout(() => { if (at !== S.turn) return; setMode('think', 'Looking it up'); const w = $('.noe-words'); if (w) w.innerHTML = requestHTML(q); }, 250), hit = await reviLive.find(q, pairsOf(S.chat), AbortSignal.timeout(9000)).catch(() => null); clearTimeout(slow); if (at !== S.turn) return;
-      if (hit) { S.chat.push({ role: 'user', content: hit.q || q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: hit.a }); S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); window.reviMemory?.said(q, hit.a, hit.src.length ? 'Live from ' + hit.by : 'Revi'); say(hit.a, hit.next, hit.src.length ? '調べました。答えは画面に表示しています。' : 'はい。'); return; }
+      if (hit) { S.chat.push({ role: 'user', content: hit.q || q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: hit.a }); S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); window.reviMemory?.said(q, hit.a, hit.src.length ? 'Live from ' + hit.by : 'Revi'); say(hit.a, hit.next, hit.ja); return; }
     }
     if (!B().ready?.()) { if (pic) showRequestedPicture(q, pic); else needAI(); return; }
     window.reviMemory?.wait(); halt(); const turn = ++S.turn; wake(true); if (pic) showPicture(pic);
@@ -1965,6 +1967,32 @@ body.noe-on #lil-global-top{display:none!important}
   const panelsOn = () => PANELS.some(p => CFG['panel_' + p[0]]);
   const listenWay = () => CFG.ear && SR() ? 'name' : CFG.talk ? 'reply' : 'tap', soundWay = () => CFG.hum ? 'full' : CFG.sfx ? 'soft' : 'off';
   const sw = (k, name, sub) => `<div class="noe-opt"><span>${name}<small>${sub}</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${k === 'panels' ? panelsOn() : !!CFG[k]}" aria-label="${name}" data-noe="sw" data-k="${k}"><i></i></button></div>`;
+  let referenceJob, clipURL;
+  function closeReference() {
+    referenceJob?.abort();
+    referenceJob = null;
+    if (clipURL) URL.revokeObjectURL(clipURL);
+    clipURL = null;
+  }
+  async function importReference(file) {
+    if (!file) return;
+    closeReference();
+    const job = referenceJob = new AbortController();
+    const status = $('#noe-ref-status');
+    const update = text => { if (status?.isConnected) status.textContent = text; };
+    update('Reading audio…');
+    try {
+      const {pitch,rate,clip} = await window.reviReference.extract(file,job.signal,seconds=>update('Scanning audio · '+seconds+'s of up to 25s'));
+      if (job.signal.aborted || !status?.isConnected) return;
+      CFG.warmReference = {pitch,rate};
+      saveCfg();
+      clipURL = URL.createObjectURL(clip);
+      refreshVoices();
+      $('#noe-ref-status').textContent = 'Applied to Warm. Select Test voice to listen.';
+    } catch (e) {
+      if (!job.signal.aborted) update(e.message || 'Could not read this recording.');
+    } finally { if (job===referenceJob) referenceJob=null; }
+  }
   function refreshVoices() {
     const box = $('#noe-voices');
     if (!box) return;
@@ -1974,12 +2002,20 @@ body.noe-on #lil-global-top{display:none!important}
       + (vs.length ? `<div class="noe-opt noe-wide"><label for="noe-voice">${japanese()?'Speaker for '+style().label:'Voice'}</label><select id="noe-voice">${!mine?'<option disabled selected>Choose a local voice</option>':''}${vs.map(v => `<option${v.name === mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
         + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
       + (vs.length ? '<div class="noe-opt"><button type="button" class="noe-chip" data-noe="preview">Test voice</button></div><small role="status" id="noe-test-status"></small>' : '')
+      + (japanese() && CFG.sessionStyle==='warm' && window.reviReference ? `<div class="noe-wide noe-reference">
+          <input type="file" id="noe-ref" accept="audio/*,video/*" hidden>
+          <button type="button" class="noe-chip" data-noe="reference">${CFG.warmReference?'Replace reference':'Use voice reference'}</button>
+          ${CFG.warmReference?'<button type="button" class="noe-chip" data-noe="reset-ref">Reset</button>':''}
+          ${clipURL?`<a class="noe-chip" href="${clipURL}" download="voice-sample.wav">Save sample</a>`:''}
+          <small class="noe-note" id="noe-ref-status" role="status">Choose audio or video. Revi estimates pitch and pace locally from the first 25 seconds. Only those settings are saved.</small>
+        </div>` : '')
       + (japanese() ? (vs.length ? (vs.length===1?'<p class="noe-note">One Japanese speaker available. Install another Japanese voice on your device to change speakers.</p>':'') : `<p class="noe-note">${missingVoice}</p>`) : '<p class="noe-note">Voice style applies to Japanese speech.</p>');
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
   const girlBy = () => `Art by ${reviAnime.cast.find(c => c[0] === reviAnime.pick(CFG.animeGirl))[2]}. <a href="https://github.com/Hub234JQ/LockInLah/blob/main/frontend/companion/README.md" target="_blank" rel="noopener noreferrer">Credits and licence</a>`;
   function openDrawer(which) {
+    closeReference();
     const d = $('.noe-draw'); S.drawer = S.drawer === which ? '' : which; d.hidden = !S.drawer; if (d.hidden) { d.replaceChildren(); return; }
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
@@ -2099,6 +2135,8 @@ body.noe-on #lil-global-top{display:none!important}
       else if (window.reviFiles?.getFolder?.(S.key)) { window.reviFiles.unlinkFolder(S.key); showFile(); }
     }
     else if (a === 'close-picture') { closePicture(); $('textarea').focus(); }
+    else if (a === 'reference') $('#noe-ref')?.click();
+    else if (a === 'reset-ref') { closeReference(); delete CFG.warmReference; saveCfg(); refreshVoices(); }
     else if (a === 'preview') previewVoice();
     else if (a === 'retry-ja' && S.retry && japanese() && CFG.voice) {
       const remaining = S.retry;
@@ -2136,6 +2174,7 @@ body.noe-on #lil-global-top{display:none!important}
     S.drawer = ''; $('.noe-draw').hidden = true; hello(); setMode('idle');
   });
   function leave() {
+    closeReference();
     window.reviFiles?.closeMenu?.(); clearImage(); S.session = null; try { sessionStorage.removeItem(OPEN); sessionStorage.removeItem(TALK); } catch {} cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on'); window.reviAnime?.off();
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
@@ -2184,10 +2223,12 @@ body.noe-on #lil-global-top{display:none!important}
     root.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length && !e.clipboardData.types.includes('text/plain')) { e.preventDefault(); selectImage(f); } });
     root.addEventListener('change', e => {
       const { id, value } = e.target;
+      if (id === 'noe-ref') { void importReference(e.target.files?.[0]); e.target.value=''; return; }
       if (id === 'noe-upload') { selectImage(e.target.files); e.target.value = ''; }
       if (id === 'noe-display') { CFG.display = value; saveCfg(); displayMode(); if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); } }
       if (id === 'noe-girl') { CFG.animeGirl = value; saveCfg(); displayMode(); $('#noe-girl-by').innerHTML = girlBy(); }
       if (id === 'noe-language' || id === 'noe-voice' || id === 'noe-style') {
+        if (id !== 'noe-voice') closeReference();
         if (id === 'noe-language') CFG[S.session?.catalogue ? 'sessionLanguage' : 'narration'] = value;
         else if (id === 'noe-style') CFG.sessionStyle = value;
         else CFG[voiceKey()] = value;
