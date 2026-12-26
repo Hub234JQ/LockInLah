@@ -155,6 +155,8 @@ window.reviVox = (() => {
       const query = await (await request('/audio_query?speaker='+id+'&text='+encodeURIComponent(text), {method:'POST'},signal)).json();
       query.speedScale = Math.max(.5, Math.min(2, rate));
       query.pitchScale = Math.max(-.15, Math.min(.15, Math.log2(pitch)*.45));
+      query.prePhonemeLength = .035;
+      query.postPhonemeLength = .06;
       stage='Speech synthesis';
       const response = await request('/synthesis?speaker='+id, {
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(query)
@@ -166,20 +168,87 @@ window.reviVox = (() => {
       throw Object.assign(new Error(error.message),{name:error.name,status:error.status,stage});
     }
   }
-  // Only the last successful Test voice sample is reusable. Never retain chat audio.
+  // Keep only fixed greetings and the last test sample in page memory.
+  const greetings = new Set(['おかえりなさい。','次は？','ご用は？','こんにちは。','こんばんは。','おはようございます。']);
+  const clips = new Map();
+  function greeting(text,id,rate,pitch) {
+    const key=JSON.stringify([text,id,rate,pitch]);
+    if (!clips.has(key)) {
+      // A turn may join an in-flight warmup. Its cancellation must not poison later turns.
+      const pending=render(text,id,rate,pitch,AbortSignal.timeout(30000));
+      pending.catch(()=>{ if(clips.get(key)===pending) clips.delete(key); });
+      if (clips.size>=8) clips.delete(clips.keys().next().value);
+      clips.set(key,pending);
+    }
+    return clips.get(key);
+  }
+  function warmGreeting(voice,rate,pitch,returning) {
+    if (!voice) return;
+    const hour=new Date().getHours();
+    const text=returning?'おかえりなさい。':hour<5?null:hour<12?'おはようございます。':hour<18?'こんにちは。':'こんばんは。';
+    if (text) greeting(text,voice.id,rate,pitch);
+  }
   let sample;
-  async function playParts(parts, voice, rate, pitch, signal, onStart, preview=false) {
+  // English voices are optional. Do not download the model for browser or Japanese speech.
+  const englishVoices = Object.entries({
+    af:'Alloy Aoede Bella Heart Jessica Kore Nicole Nova River Sarah Sky',
+    am:'Adam Echo Eric Fenrir Liam Michael Onyx Puck Santa',
+    bf:'Alice Emma Isabella Lily', bm:'Daniel Fable George Lewis'
+  }).flatMap(([group,names])=>names.split(' ').map(name=>({
+    id:group+'_'+name.toLowerCase(), name, localService:true,
+    group:(group[0]==='a'?'American':'British')+' · '+(group[1]==='f'?'Female':'Male')
+  })));
+  let worker, serial=0;
+  const jobs=new Map();
+  function closeEnglish() {
+    worker?.terminate();
+    worker=null;
+    for (const job of jobs.values()) job.finish(null);
+  }
+  function englishAudio(text,voice,speed,signal,progress) {
+    signal.throwIfAborted();
+    if (!worker) {
+      worker=new Worker('./frontend/js/revi-english-worker.js?v=1',{type:'module'});
+      worker.onerror=closeEnglish;
+      worker.onmessage=({data})=>{
+        if (data.percent!=null) {
+          for (const job of jobs.values()) job.progress?.(data.percent);
+        } else jobs.get(data.id)?.finish(data.wav);
+      };
+    }
+    return new Promise((resolve,reject)=>{
+      const id=++serial;
+      const abort=()=>finish(null);
+      function finish(wav) {
+        jobs.delete(id);
+        signal.removeEventListener('abort',abort);
+        if (wav?.size>44) resolve(wav);
+        else reject(signal.reason || Error('English voice unavailable'));
+      }
+      jobs.set(id,{finish,progress});
+      signal.addEventListener('abort',abort,{once:true});
+      worker.postMessage({id,text,voice:voice.id,speed});
+    });
+  }
+  async function playParts(parts, voice, rate, pitch, signal, onStart, preview=false, progress) {
     if (!parts.length) return;
     const key = preview && parts.length===1 && JSON.stringify([voice.id,rate,pitch,parts[0]]);
     const job = new AbortController();
     const active = AbortSignal.any([signal,job.signal]);
     const prepare = async i => {
       active.throwIfAborted();
+      if (voice.group) {
+        if (key && sample?.key===key) return sample.wav;
+        return englishAudio(parts[i],voice,rate,AbortSignal.any([active,AbortSignal.timeout(180000)]),progress);
+      }
       const deadline = AbortSignal.any([active,AbortSignal.timeout(60000)]);
       const saved = sample;
       if (key && saved?.key===key) {
         await version(deadline);
         return saved.wav;
+      }
+      if (!preview && greetings.has(parts[i])) {
+        return greeting(parts[i],voice.id,rate,pitch);
       }
       return render(parts[i],voice.id,rate,pitch,deadline);
     };
@@ -223,5 +292,5 @@ window.reviVox = (() => {
       audio.onplaying=null; audio.pause(); audio.removeAttribute('src'); URL.revokeObjectURL(url);
     }
   }
-  return {describe,speakers,render,playParts,clearSample:()=>{sample=null},version,failure};
+  return {englishVoices,closeEnglish,describe,speakers,render,playParts,warmGreeting,clearSample:()=>{sample=null;clips.clear()},version,failure};
 })();

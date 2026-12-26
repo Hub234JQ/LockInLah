@@ -91,7 +91,7 @@ function playback() {
   runInNewContext(src,{window,fetch,Audio,URL,AbortSignal,AbortController});
   const controller=new AbortController();
   const play=(parts,test=false,rate=1)=>window.reviVox.playParts(parts,{id:15},rate,1,controller.signal,()=>{},test);
-  return {play,controller,clips,requests};
+  return {play,controller,clips,requests,vox:window.reviVox};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('prepares only one clip ahead and cancels the queue on stop',async()=>{
@@ -115,4 +115,38 @@ test('only an unchanged preview reuses audio and still checks the engine',async(
   }
   assert.equal(requests.filter(x=>x==='/synthesis').length,4);
   assert.equal(requests.filter(x=>x==='/version').length,1);
+});
+test('returning greeting joins warmup, then reuses only matching fixed phrases',async()=>{
+  const {play,clips,requests,vox}=playback();
+  vox.warmGreeting({id:15},1,1,true);
+  for(const rate of [1,1,1.15]){
+    const done=play(['おかえりなさい。'],false,rate);
+    await tick();
+    clips.at(-1).onended();
+    await done;
+  }
+  assert.equal(requests.filter(x=>x==='/synthesis').length,2);
+});
+test('optional English voices load on demand and play without the Japanese engine',async()=>{
+  const window={},workers=[];
+  class Worker {
+    constructor(){workers.push(this)}
+    postMessage({id,voice}){this.voice=voice;this.onmessage({data:{id,wav:new Blob([new Uint8Array(80)])}})}
+    terminate(){this.stopped=true}
+  }
+  class Audio {
+    async play(){this.onplaying();this.onended()}
+    pause(){}
+    removeAttribute(){}
+  }
+  runInNewContext(src,{window,Worker,Audio,URL,AbortSignal,AbortController});
+  const {englishVoices,playParts,closeEnglish}=window.reviVox;
+  assert.equal(new Set(englishVoices.map(v=>v.id)).size,28);
+  assert.equal(workers.length,0);
+  const heard=[];
+  await playParts(['Hello.','Good morning.'],englishVoices.find(v=>v.name==='Emma'),1,1,new AbortController().signal,t=>heard.push(t));
+  assert.equal(workers[0].voice,'bf_emma');
+  assert.deepEqual(heard,['Hello.','Good morning.']);
+  closeEnglish();
+  assert.equal(workers[0].stopped,true);
 });

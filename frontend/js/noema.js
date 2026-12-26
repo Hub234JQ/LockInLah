@@ -120,16 +120,22 @@
   };
   const style = () => styles[CFG.sessionStyle] || styles.anime;
   const usingVox = () => japanese() && CFG.jaEngine === 'vox';
-  const canSpeak = () => canTalk || usingVox();
+  const englishKey = () => 'englishSpeaker_' + (CFG.sessionStyle || 'anime');
+  const usingEnglish = () => !japanese() && CFG.enEngine==='kokoro';
+  const canSpeak = () => canTalk || usingVox() || usingEnglish();
   const voxKey = () => 'vox_' + (CFG.sessionStyle || 'anime');
   let voxList=[], voxRequest, voxStatus='';
-  const voices = () => usingVox() ? voxList : canTalk ? synth.getVoices().filter(v => (japanese() ? /^ja(?:[-_]|$)/i : /^en/i).test(v.lang)) : [];
+  const voices = () => usingEnglish() ? window.reviVox.englishVoices : usingVox() ? voxList : canTalk ? synth.getVoices().filter(v => (japanese() ? /^ja(?:[-_]|$)/i : /^en/i).test(v.lang)) : [];
   const voiceKey = () => japanese() ? 'speaker_' + (CFG.sessionStyle || 'anime') : 'voiceName';
   function pickVoice() {
     const all = voices().filter(v => !S.session || v.localService);
     if (usingVox()) {
       const saved = CFG[voxKey()] || CFG.voxDefault;
       return saved && (voxList.length ? voxList.find(v=>v.id===saved.id) : saved);
+    }
+    if (usingEnglish()) {
+      const defaults={warm:'Heart',bright:'Bella',host:'Puck',neutral:'Emma',anime:'Heart'};
+      return all.find(v=>v.name===CFG[englishKey()]) || all.find(v=>v.name===(defaults[CFG.sessionStyle] || 'Heart'));
     }
     const choice = CFG[voiceKey()];
     if (japanese() && choice) {
@@ -246,7 +252,7 @@
     if (!canSpeak()) { voiceNotice('This browser does not support speech playback.'); return; }
     let ja = japanese();
     voiceNotice('');
-    if (!usingVox() && !synth.getVoices().length) {
+    if (!usingVox() && !usingEnglish() && !synth.getVoices().length) {
       await new Promise(resolve => {
         const ready = () => { clearTimeout(timer); synth.removeEventListener?.('voiceschanged',ready); resolve(); };
         const timer = setTimeout(ready,800);
@@ -260,23 +266,44 @@
     if(S.session&&ja&&!translation){voiceNotice('No Japanese translation for this reply.');return}
     if (ja && !voice) { voiceNotice(missingVoice); return; }
     if (ja && !translation) return;
-    const parts = ja ? (usingVox() && translation.length<=32 ? [translation] : phrases(translation)) : (spoken(text).match(/[^.!?]+[.!?]*\s*/g) || []).reduce((a, s) => {
+    const parts = usingEnglish() ? (spoken(text).match(/[^.!?]+[.!?]*/g)||[]).flatMap(sentence=>{
+      const chunks=[];
+      for (const word of sentence.trim().split(/\s+/)) {
+        if (chunks.length && chunks.at(-1).length+word.length<140) chunks[chunks.length-1]+=' '+word;
+        else chunks.push(word);
+      }
+      return chunks.filter(Boolean);
+    }) : ja ? (usingVox() && preview ? [translation] : phrases(translation)) : (spoken(text).match(/[^.!?]+[.!?]*\s*/g) || []).reduce((a, s) => {
       if (a.length && (a[a.length - 1] + s).length < 190) a[a.length - 1] += s; else a.push(s); return a;
     }, []);
     const startedWithVox = usingVox();
-    if (startedWithVox) {
+    if (startedWithVox || usingEnglish()) {
       const controller = new AbortController();
       const preset = style();
+      const rate = startedWithVox ? CFG.rate * Math.max(1,preset.rate) : CFG.rate;
+      const progress = percent=>{
+        if (turn!==S.turn || controller.signal.aborted) return;
+        const message=percent>=100?'Preparing English audio…':'Loading English voices… '+percent+'%';
+        if (!preview) setState(message);
+        else if ($('#noe-test-status')) $('#noe-test-status').textContent=message;
+      };
+      if (!preview && S.mode==='speak') setState('Preparing voice…');
       S.utter = controller;
       S.release = () => controller.abort();
       try {
-        await window.reviVox.playParts(parts,voice,CFG.rate*preset.rate,preset.pitch,
+        await window.reviVox.playParts(parts,voice,rate,preset.pitch,
           controller.signal,part=>{
             if (controller.signal.aborted) return;
-            V.voicing=true; mixEffects(); window.reviAnime?.say(part,CFG.rate*preset.rate);
-          },preview);
+            if (!preview && S.mode==='speak') setMode('speak');
+            V.voicing=true; mixEffects(); window.reviAnime?.say(part,rate);
+          },preview,progress);
       } catch(e) {
         if (turn===S.turn && !controller.signal.aborted) {
+          if (!startedWithVox) {
+            const message=e.name==='NotAllowedError'?'Allow audio playback and try again.':'Kokoro unavailable. Check your connection or select Browser voices.';
+            voiceNotice(message);
+            return message;
+          }
           const msg=window.reviVox.failure(e);
           voxStatus=msg;
           voiceNotice(msg,parts.slice(e.partIndex || 0).join(''));
@@ -2034,7 +2061,8 @@ body.noe-on #lil-global-top{display:none!important}
     const options=vox && current ? vs.filter(v=>v.credit===current.credit) : [];
     const speakerReady=vox ? !!selected : !!mine;
     box.innerHTML = `<div class="noe-opt"><label for="noe-language">Language</label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
-      + `<div class="noe-opt"><label for="noe-style">Voice preset</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${key==='warm'?'Warm':key==='bright'?'Bright':v.label}</option>`).join('')}</select></div>`
+      + `<div class="noe-opt"><label for="noe-style">${japanese()||usingEnglish()?"Voice":"Japanese"} preset</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${key==='warm'?'Warm':key==='bright'?'Bright':v.label}</option>`).join('')}</select></div>`
+      + (!japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="kokoro"${usingEnglish()?' selected':''}>Kokoro (local)</option></select></div>` : '')
       + (japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="vox"${vox?' selected':''}>VOICEVOX (local)</option></select></div>` : '')
       + (vox ? `<div class="noe-connection noe-wide">
           <small role="status" class="noe-note">${esc(voxStatus || 'Start the engine to load speakers.')}</small>
@@ -2047,14 +2075,17 @@ body.noe-on #lil-global-top{display:none!important}
         ${selected ? `<div class="noe-opt"><label for="noe-voice">Expression</label><select id="noe-voice">
           ${options.map(v=>`<option value="${v.id}"${v.id===current.id?' selected':''}>${esc(v.expression)}</option>`).join('')}
         </select></div>` : ''}` : current ? `<small class="noe-note">Saved voice · ${esc(current.speaker)} · ${esc(current.expression)}</small>` : ''}` : '')
-      + (!vox && vs.length ? `<div class="noe-opt noe-wide"><label for="noe-voice">Speaker</label><select id="noe-voice">${!mine?'<option disabled selected>Choose a local voice</option>':''}${vs.map(v => `<option${v.name===mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
+      + (usingEnglish() ? `<div class="noe-opt noe-wide"><label for="noe-voice">English speaker</label><select id="noe-voice">
+        ${[...new Set(vs.map(v=>v.group))].map(group=>`<optgroup label="${group}">${vs.filter(v=>v.group===group).map(v=>`<option value="${v.name}"${v.name===mine?' selected':''}>${v.name}</option>`).join('')}</optgroup>`).join('')}
+        </select></div>` : '')
+      + (!vox && !usingEnglish() && vs.length ? `<div class="noe-opt noe-wide"><label for="noe-voice">Speaker</label><select id="noe-voice">${!mine?'<option disabled selected>Choose a local voice</option>':''}${vs.map(v => `<option${v.name===mine ? ' selected' : ''} value="${esc(v.name)}">${esc(v.name)}${japanese() && v.localService ? ' · On device' : ''}</option>`).join('')}</select></div>` : '')
         + `<div class="noe-opt"><label for="noe-rate">Speed</label><select id="noe-rate">${[.8, .9, .96, 1, 1.08, 1.15, 1.3].map(r => `<option value="${r}"${CFG.rate === r ? ' selected' : ''}>${r}×</option>`).join('')}</select></div>`
       + (speakerReady ? `<div class="noe-opt${vox?' noe-wide':''}"><button type="button" class="noe-chip" data-noe="preview">Test voice</button></div><small role="status" id="noe-test-status"></small>` : '')
       + (vox ? `<details class="noe-note"><summary>Setup, background use and credits</summary>
         <p>Run <a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener noreferrer">VOICEVOX</a> or the <a href="https://github.com/VOICEVOX/voicevox_engine/releases" target="_blank" rel="noopener noreferrer">standalone engine</a> on this device. On Windows, run the engine’s run.exe to use voices without opening the editor. Keep the engine running.</p>
         <p>In <a href="http://127.0.0.1:50021/setting" target="_blank" rel="noopener noreferrer">engine settings</a>, add <code>${esc(location.origin)}</code> to Allow Origin, save and restart the engine. Allow local network access when prompted.</p>
         ${current ? `<p>${esc(current.speaker)} · VOICEVOX:${esc(current.credit)}. Check the speaker’s terms before sharing audio.</p>` : ''}
-        </details>` : japanese() ? (vs.length ? (vs.length===1?'<p class="noe-note">One Japanese speaker available. Install another Japanese voice on your device to change speakers.</p>':'') : `<p class="noe-note">${missingVoice}</p>`) : '<p class="noe-note">Voice style applies to Japanese speech.</p>');
+        </details>` : japanese() ? (vs.length ? (vs.length===1?'<p class="noe-note">One Japanese speaker available. Install another Japanese voice on your device to change speakers.</p>':'') : `<p class="noe-note">${missingVoice}</p>`) : usingEnglish() ? '<p class="noe-note">28 speakers · Each preset remembers its speaker. Speech runs on this device. First use downloads about 120 MB from Hugging Face and jsDelivr. Choose Test voice to start.</p>' : '<p class="noe-note">Choose Kokoro for 28 English speakers. First use downloads about 120 MB.</p>');
     if (japanese() && vs.length && $('.noe-voice-note')?.textContent === missingVoice) voiceNotice('');
   }
   synth?.addEventListener?.('voiceschanged', refreshVoices);
@@ -2093,8 +2124,9 @@ body.noe-on #lil-global-top{display:none!important}
     if (S.mode !== 'idle' || S.ask) return report('Finish the current turn first.');
     const turn = ++S.turn;
     if (S.utter) { S.release?.('canceled'); synth?.cancel(); }
-    report('Testing voice…');
-    await speak('Voice confirmed. Ready for your question.', turn, style().sample, true);
+    report(usingEnglish()?'Preparing English audio…':'Testing voice…');
+    const error=await speak(usingEnglish()?'Hello, I’m Revi.':'Voice confirmed. Ready for your question.', turn, style().sample, true);
+    if (turn===S.turn && error) return report(error);
     if (turn === S.turn) report(S.retry ? (usingVox()?voxStatus:'Playback failed. Try an on-device voice.') : 'Test complete.');
   }
   function openNoeFolder() {
@@ -2218,6 +2250,7 @@ body.noe-on #lil-global-top{display:none!important}
     S.drawer = ''; $('.noe-draw').hidden = true; hello(); setMode('idle');
   });
   function leave() {
+    window.reviVox?.closeEnglish();
     window.reviFiles?.closeMenu?.(); clearImage(); S.session = null; try { sessionStorage.removeItem(OPEN); sessionStorage.removeItem(TALK); } catch {} cancelAnimationFrame(V.raf); V.raf = 0; clearInterval(S.clock); S.lit = S.waitQ = ''; S.newTopic = false; S.ask = null; halt(); humOff(); earOff(); S.mode = 'idle'; S.drawer = ''; document.body.classList.remove('noe-on'); window.reviAnime?.off();
     V.gl?.gl.getExtension('WEBGL_lose_context')?.loseContext(); V.gl = null; V.root = null; V.ro?.disconnect(); V.mo?.disconnect();
   }
@@ -2273,16 +2306,19 @@ body.noe-on #lil-global-top{display:none!important}
         if (S.utter) { S.release?.('canceled'); synth?.cancel(); }
         if (id === 'noe-language') CFG[S.session?.catalogue ? 'sessionLanguage' : 'narration'] = value;
         else if (id === 'noe-style') CFG.sessionStyle = value;
-        else if (id==='noe-engine') { voxRequest?.abort(); CFG.jaEngine=value; voxStatus=''; }
+        else if (id==='noe-engine') { voxRequest?.abort(); CFG[japanese()?'jaEngine':'enEngine']=value; voxStatus=''; }
         else if (usingVox()) {
           const v=id==='noe-speaker' ? voxList.find(v=>v.credit===value) : voxList.find(v=>v.id===Number(value));
           if (!v) return;
           CFG[voxKey()] = v;
           CFG.voxDefault ??= v;
           voxStatus='Connected · '+new Set(voxList.map(v=>v.credit)).size+' speakers';
-        } else CFG[voiceKey()] = value;
+        } else if (usingEnglish()) CFG[englishKey()]=value;
+        else CFG[voiceKey()] = value;
+        if (!usingEnglish()) window.reviVox?.closeEnglish();
         saveCfg(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
         if (usingVox() && !voxList.length && (id==='noe-engine' || id==='noe-language')) return connectVox();
+        if (usingEnglish() && id!=='noe-voice') return;
         if (pickVoice() && (id !== 'noe-style' || japanese())) previewVoice();
       }
       if (id === 'noe-sound') { CFG.sfx = value !== 'off'; CFG.hum = value === 'full'; CFG.effectsLevel = value === 'soft' ? .25 : .5; saveCfg(); mixEffects(); CFG.hum ? humOn() : humOff(); SFX.listen(); muteIcon(); }
@@ -2298,6 +2334,10 @@ body.noe-on #lil-global-top{display:none!important}
     V.voicing = false; V.phaseStart = -1; V.burst = 0; V.cx = null; V.wave = []; V.t = Math.random() * 20; V.slow = 16; V.last = 0;
     V.mo = new MutationObserver(() => { if (!root.isConnected) leave(); }); V.mo.observe(app, { childList: true });
     V.ro = new ResizeObserver(resize); V.ro.observe(root); resize(); muteIcon(); setMode('idle'); hello(); showFile();
+    if (CFG.voice && usingVox() && !document.hidden) {
+      const preset=style();
+      window.reviVox?.warmGreeting(pickVoice(),CFG.rate*Math.max(1,preset.rate),preset.pitch,S.chat.length>0);
+    }
     const lastRf = S.chat.at(-1)?.rf;
     if (lastRf && window.reviFiles && (lastRf.f || (lastRf.q && window.reviFiles.state(S.key)?.wait?.id === lastRf.q))) {
       showAnswer(S.chat.at(-2)?.content || '', window.reviFiles.show(lastRf.q) || S.chat.at(-1).content, true);

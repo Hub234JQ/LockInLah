@@ -201,8 +201,8 @@
       const h = now.getHours(), n = window.aiBridge?.person?.();
       // Pair canned greetings locally so speech never waits for a model translation.
       const [en, ja] = last ? some(
-        ['Hey again. What’s next?', 'おかえりなさい。次は何をしましょうか？'],
-        ['Still here. What do you need?', 'ここにいますよ。何かお手伝いしましょうか？']
+        ['Hey again. What’s next?', 'おかえりなさい。次は？'],
+        ['Still here. What do you need?', 'おかえりなさい。ご用は？']
       ) : h < 5 ? some(
         ['Up late? What are we working on?', '夜更かしですね。何をしましょうか？'],
         ['It’s past midnight, so let’s make this quick. What do you need?', 'もう夜中ですね。手早く済ませましょう。何をしますか？']
