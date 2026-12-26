@@ -537,7 +537,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=1';
+      s.src = './frontend/js/revi-vrm.js?v=2';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -571,6 +571,12 @@
     if (girl) reviAnime.on(V.root, CFG.animeGirl, () => { CFG.display = 'classic'; saveCfg(); if (V.root) { displayMode(); voiceNotice('The anime look could not load, so this is Crystal for now. Check your internet and pick Anime again.'); } });
     else window.reviAnime?.off();
     if (vrm) {
+      if (V.gl) {
+        const { gl, cv } = V.gl;
+        V.gl = null;
+        cv.replaceWith(cv.cloneNode(false));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      }
       const host = V.root;
       loadVrm().then(api => {
         if (host !== V.root || !host.isConnected || CFG.display !== 'vrm') return;
@@ -2840,7 +2846,7 @@ body.noe-on #lil-global-top{display:none!important}
       if (vrmFile) {
         e.preventDefault(); e.stopPropagation();
         if (CFG.display !== 'vrm') { CFG.display = 'vrm'; saveCfg(); displayMode(); }
-        loadVrm().then(api => api?.on(root, { onNotice: msg => voiceNotice(msg) }).then(() => api.loadFile(vrmFile))).catch(() => {});
+        loadVrm().then(api => root === V.root && CFG.display === 'vrm' && api?.on(root, { onNotice: msg => voiceNotice(msg) }).then(() => api.loadFile(vrmFile))).catch(() => {});
         return;
       }
       if (f.length) { e.preventDefault(); e.stopPropagation(); selectImage(f); }

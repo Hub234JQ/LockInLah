@@ -36,8 +36,7 @@
       tx.onerror = tx.onabort = () => no(tx.error);
     });
   }
-  async function saveAvatar(file) {
-    const buf = await file.arrayBuffer();
+  async function saveAvatar(file, buf) {
     const rec = { id: DB_KEY, name: file.name || 'avatar.vrm', size: file.size || buf.byteLength, buffer: buf, updatedAt: Date.now() };
     try { await idbRun('readwrite', s => s.put(rec)); } catch { /* private mode or quota: still works in memory */ }
     return rec;
@@ -71,14 +70,55 @@
     return libsPromise;
   }
 
-  function hasWebGL() {
-    try {
-      const c = document.createElement('canvas');
-      return !!(c.getContext('webgl2') || c.getContext('webgl'));
-    } catch { return false; }
+  // Read only the local GLB metadata and embedded thumbnail. Never fetch image URIs.
+  function avatarPreview(buffer) {
+    const data = new DataView(buffer), u32 = i => data.getUint32(i, true);
+    if (u32(0) !== 0x46546c67 || u32(4) !== 2 || u32(8) !== buffer.byteLength ||
+        u32(16) !== 0x4e4f534a || u32(12) > 32 * 1024 * 1024) throw Error('Invalid GLB');
+    const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, u32(12))));
+    const ext = doc.extensions;
+    if (!ext?.VRMC_vrm && !ext?.VRM) throw Error('Missing VRM extension');
+    const index = ext.VRMC_vrm?.meta?.thumbnailImage ?? doc.textures?.[ext.VRM?.meta?.texture]?.source;
+    const image = doc.images?.[index], view = doc.bufferViews?.[image?.bufferView];
+    if (!view || view.buffer !== 0 || !['image/png','image/jpeg','image/webp'].includes(image.mimeType)) return null;
+    const bin = 20 + u32(12), offset = view.byteOffset ?? 0, size = view.byteLength;
+    if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(size) || size <= 0 ||
+        size > 12 * 1024 * 1024 || bin + 8 > buffer.byteLength || u32(bin + 4) !== 0x004e4942 ||
+        offset + size > u32(bin) || bin + 8 + offset + size > buffer.byteLength) return null;
+    return new Blob([new Uint8Array(buffer, bin + 8 + offset, size)], { type: image.mimeType });
+  }
+  function clearPreview() {
+    if (ST.previewURL) URL.revokeObjectURL(ST.previewURL);
+    ST.previewURL = null;
+    ST.stage?.querySelector('.noe-vrm-preview')?.remove();
+  }
+  function fallback(message) {
+    clearPreview();
+    if (!ST.stage) return;
+    if (ST.thumbnail) {
+      const img = document.createElement('img');
+      img.className = 'noe-vrm-preview';
+      img.alt = 'Still preview of your avatar';
+      img.onerror = () => { if (img.isConnected) { ST.thumbnail = null; fallback(message); } };
+      img.src = ST.previewURL = URL.createObjectURL(ST.thumbnail);
+      ST.stage.prepend(img);
+    }
+    showOverlay(ST.thumbnail ? 'Still preview' : '3D unavailable', message, false);
+    const card = ST.overlay.firstChild;
+    card.insertAdjacentHTML('beforeend', '<div class="noe-vrm-actions"><button type="button" data-vrm="retry">Retry 3D</button><button type="button" data-vrm="pick">Change file</button><button type="button" data-vrm="remove">Remove</button></div>');
+  }
+  const gpuHelp = '3D needs WebGL 2. In Chrome or Edge, enable graphics acceleration under Settings → System, then restart the browser.';
+  let requestId = 0;
+  function makeContext(canvas) {
+    for (const antialias of [true, false]) {
+      try {
+        const gl = canvas.getContext('webgl2', { alpha: true, antialias, failIfMajorPerformanceCaveat: false });
+        if (gl && !gl.isContextLost()) return gl;
+      } catch { /* retry without multisampling */ }
+    }
+    return null;
   }
 
-  /* ---------- Vowel cadence for lip-sync (aa / ih / ou) ---------- */
   function extractVowels(text) {
     const out = [];
     for (const ch of String(text || '').toLowerCase()) {
@@ -102,7 +142,7 @@
     mouth: { aa: 0, ih: 0, ou: 0 },
     defaultCam: { pos: [0, 1.38, 1.35], target: [0, 1.28, 0] },
     armSign: -1,
-    active: false, loading: false, onNotice: null, ro: null
+    active: false, onNotice: null, ro: null
   };
 
   function ensureCSS() {
@@ -119,6 +159,15 @@
 #noe .noe-vrm-stage.drop{outline:2px dashed #5cebc4;outline-offset:-6px}
 #noe .noe-vrm-stage canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:0!important;pointer-events:auto!important;display:block}
 #noe .noe-vrm-over{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:16px;text-align:center;pointer-events:none}
+#noe .noe-vrm-preview{width:100%;height:100%;min-height:0;object-fit:contain;display:block}
+#noe .noe-vrm-stage:has(.noe-vrm-preview){display:grid;grid-template-rows:minmax(0,1fr) auto}
+#noe .noe-vrm-preview~.noe-vrm-over{position:relative;padding:6px}
+#noe .noe-vrm-preview~.noe-vrm-over[hidden]{display:none}
+#noe .noe-vrm-preview~.noe-vrm-over .noe-vrm-card{max-width:580px;gap:4px;padding:8px 12px}
+#noe .noe-vrm-preview~.noe-vrm-over .noe-vrm-card b{font-size:13px}
+#noe .noe-vrm-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#noe .noe-vrm-actions button{padding:0 9px;min-height:34px;font-size:13px}
+#noe .noe-vrm-actions button:not(:first-child){background:transparent;color:inherit;border-color:#ffffff55}
 #noe .noe-vrm-over[hidden]{display:none}
 #noe .noe-vrm-card{pointer-events:auto;max-width:380px;display:grid;gap:10px;justify-items:center;padding:18px 20px;border:1px solid #ffffff2b;border-radius:14px;background:#111527f0;color:#f4f0ff;font-size:15px;line-height:1.45}
 #noe .noe-vrm-card b{font-size:16px}
@@ -200,7 +249,8 @@
       head.getWorldPosition(headPos);
       if (Number.isFinite(headPos.y) && headPos.y > 0.2) focusY = headPos.y - 0.07;
     }
-    const dist = Math.max(0.95, Math.min(2.2, (size.y || 1.6) * 0.78));
+    const headroom = (size.y - focusY + 0.04) / (0.9 * Math.tan(Math.PI / 12));
+    const dist = Math.max(0.95, Math.min(2.8, Math.max((size.y || 1.6) * 0.82, headroom)));
     ST.defaultCam = { pos: [0, focusY + 0.05, dist], target: [0, focusY - 0.04, 0] };
     resetCamera();
   }
@@ -216,32 +266,40 @@
     if (!ST.stage || !ST.renderer || !ST.camera) return;
     const r = ST.stage.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-    ST.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    ST.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     ST.renderer.setSize(w, h, false);
     ST.camera.aspect = w / h;
     ST.camera.updateProjectionMatrix();
   }
 
-  async function ensureScene() {
+  async function ensureScene(ticket) {
     if (ST.renderer) return true;
-    if (!hasWebGL()) {
-      showOverlay('WebGL unavailable', 'This browser cannot render 3D WebGL right now. Switch to Crystal, Cinematic, or Anime.', false);
-      return false;
-    }
+    const canvas = ST.canvas = document.createElement('canvas');
+    const context = ST.context = makeContext(canvas);
+    if (!context) { fallback(gpuHelp); return false; }
+    ST.stage.prepend(canvas);
+    canvas.addEventListener('webglcontextlost', e => {
+      if (ST.canvas !== canvas || !ST.active) return;
+      e.preventDefault();
+      requestId++;
+      releaseScene();
+      fallback('The graphics connection stopped. Retry 3D to reload your avatar.');
+    });
     if (!ST.libs) {
-      showOverlay('Loading 3D engine…', 'Fetching Three.js and VRM support on demand…', false);
+      showOverlay('Loading 3D engine…', 'Opening the viewer…', false);
       try {
         ST.libs = await loadLibs();
       } catch {
-        showOverlay('Could not load 3D engine', 'Check your internet connection and pick 3D VRM again.', false);
+        if (ticket === requestId) {
+          releaseScene();
+          fallback('The viewer could not download. Check your connection and retry.');
+        }
         return false;
       }
     }
-    if (!ST.active || !ST.stage) return false;
+    if (ticket !== requestId || !ST.active || ST.canvas !== canvas) return false;
     const { THREE, OrbitControls } = ST.libs;
-    const canvas = ST.canvas = document.createElement('canvas');
-    ST.stage.prepend(canvas);
-    const renderer = ST.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'default' });
+    const renderer = ST.renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = ST.scene = new THREE.Scene();
     const camera = ST.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
@@ -269,11 +327,25 @@
     return true;
   }
 
-  async function loadBuffer(buffer, name) {
-    if (!ST.active) return;
-    ST.loading = true;
-    const ok = await ensureScene();
-    if (!ok || !ST.active) { ST.loading = false; return; }
+  async function loadBuffer(buffer, name, ticket = ++requestId) {
+    if (!ST.active || ticket !== requestId) return;
+    let thumbnail;
+    try { thumbnail = avatarPreview(buffer); }
+    catch {
+      clearPreview();
+      showOverlay('Could not open this file', 'Choose a complete VRM 0.x or 1.0 avatar.');
+      return;
+    }
+    ST.record = { buffer, name };
+    ST.thumbnail = thumbnail;
+    clearPreview();
+    if (ST.canvas && !ST.renderer) releaseScene();
+    try {
+      if (!await ensureScene(ticket) || ticket !== requestId) return;
+    } catch {
+      if (ticket === requestId) { releaseScene(); fallback(gpuHelp); }
+      return;
+    }
     showOverlay('Loading avatar…', `Opening ${name || 'avatar.vrm'} locally…`, false);
     const { THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils } = ST.libs;
     const blob = new Blob([buffer], { type: 'application/octet-stream' });
@@ -282,7 +354,7 @@
       const loader = new GLTFLoader();
       loader.register(parser => new VRMLoaderPlugin(parser));
       const gltf = await loader.loadAsync(url);
-      if (!ST.active) return;
+      if (ticket !== requestId) { VRMUtils.deepDispose?.(gltf.scene); return; }
       const vrm = gltf.userData?.vrm;
       if (!vrm) throw Error('This file is not a valid VRM avatar.');
       disposeVRM();
@@ -297,13 +369,14 @@
       frameAvatar(vrm, THREE);
       hideOverlay();
       updateToolbar();
+      return true;
     } catch (e) {
+      if (ticket !== requestId) return;
       disposeVRM();
       showOverlay('Could not load .vrm file', e?.message || 'Pick another VRM 0.x or VRM 1.0 file.', true);
       ST.onNotice?.('Could not open that .vrm file. Try a standard VRM 0.x or 1.0 model.');
     } finally {
       URL.revokeObjectURL(url);
-      ST.loading = false;
     }
   }
 
@@ -313,8 +386,14 @@
       ST.onNotice?.('Please choose a .vrm avatar file.');
       return;
     }
-    const rec = await saveAvatar(file);
-    await loadBuffer(rec.buffer, rec.name);
+    const ticket = ++requestId;
+    try {
+      const buffer = await file.arrayBuffer();
+      const loaded = await loadBuffer(buffer, file.name, ticket);
+      if (ticket === requestId && (loaded || ST.record?.buffer === buffer && ST.previewURL)) await saveAvatar(file, buffer);
+    } catch {
+      if (ticket === requestId) showOverlay('Could not read the file', 'Choose a local .vrm file and try again.');
+    }
   }
 
   /* ---------- Animation loop (breathing, sway, blinking, look, lip-sync) ---------- */
@@ -472,8 +551,13 @@
       e.stopPropagation();
       const act = b.dataset.vrm;
       if (act === 'pick') input.click();
+      else if (act === 'retry' && ST.record) void loadBuffer(ST.record.buffer, ST.record.name);
       else if (act === 'reset') resetCamera();
       else if (act === 'remove') {
+        requestId++;
+        ST.record = ST.thumbnail = null;
+        clearPreview();
+        releaseScene();
         void clearSavedAvatar();
         disposeVRM();
         showOverlay('3D VRM Avatar', 'Drop or pick a .vrm avatar file to load your 3D character locally.', true);
@@ -496,13 +580,9 @@
       if (f) { e.preventDefault(); e.stopPropagation(); void loadFile(f); }
     });
 
-    if (!hasWebGL()) {
-      showOverlay('WebGL unavailable', 'This browser cannot render 3D WebGL right now. Switch to Crystal, Cinematic, or Anime.', false);
-      return;
-    }
-
+    const ticket = ++requestId;
     const saved = await loadSavedAvatar();
-    if (!ST.active || ST.host !== host) return;
+    if (!ST.active || ST.stage !== stage || ticket !== requestId) return;
     if (saved?.buffer) {
       await loadBuffer(saved.buffer, saved.name);
     } else {
@@ -510,14 +590,24 @@
     }
   }
 
-  function off() {
-    ST.active = false;
+  function releaseScene() {
     cancelAnimationFrame(ST.raf); ST.raf = 0;
     ST.ro?.disconnect(); ST.ro = null;
     disposeVRM();
     try { ST.controls?.dispose(); } catch {}
     try { ST.renderer?.dispose(); } catch {}
-    ST.controls = ST.renderer = ST.scene = ST.camera = ST.canvas = null;
+    const context = ST.context;
+    ST.canvas?.remove();
+    ST.controls = ST.renderer = ST.scene = ST.camera = ST.canvas = ST.context = null;
+    try { context?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+  }
+
+  function off() {
+    ST.active = false;
+    requestId++;
+    ST.record = ST.thumbnail = null;
+    clearPreview();
+    releaseScene();
     ST.stage?.remove();
     ST.stage = ST.overlay = ST.toolbar = ST.fileInput = ST.host = null;
     ST.speech = null; ST.audioLevel = 0;
