@@ -3,7 +3,7 @@
    Local .vrm files are stored only in this browser's IndexedDB ("lockinlah-revi-vrm") and never uploaded. */
 (function (root) {
   'use strict';
-  const DB_NAME = 'lockinlah-revi-vrm', DB_STORE = 'avatars', DB_KEY = 'current', SCENE_KEY = 'rq-revi-vrm-scene';
+  const DB_NAME = 'lockinlah-revi-vrm', DB_STORE = 'avatars', DB_KEY = 'current', ACTIVE_KEY = 'rq-revi-vrm-active', SCENE_KEY = 'rq-revi-vrm-scene';
   const SCENES = [
     ['studio', 'Studio'],
     ['classroom', 'Classroom'],
@@ -59,16 +59,56 @@
       tx.onerror = tx.onabort = () => no(tx.error);
     });
   }
-  async function saveAvatar(file, buf) {
-    const rec = { id: DB_KEY, name: file.name || 'avatar.vrm', size: file.size || buf.byteLength, buffer: buf, updatedAt: Date.now() };
+  function getActiveId() { try { return localStorage.getItem(ACTIVE_KEY) || ''; } catch { return ''; } }
+  function setActiveId(id) { try { if (id) localStorage.setItem(ACTIVE_KEY, id); else localStorage.removeItem(ACTIVE_KEY); } catch {} }
+  async function listAvatars() {
+    try {
+      const all = await idbRun('readonly', s => s.getAll());
+      return Array.isArray(all) ? all.filter(x => x && x.buffer).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)) : [];
+    } catch { return []; }
+  }
+  async function saveAvatar(file, buf, portrait2d = null) {
+    const existing = await listAvatars();
+    const match = existing.find(x => x.name === (file.name || 'avatar.vrm') && x.size === (file.size || buf.byteLength));
+    const id = match ? match.id : 'vrm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    const rec = { id, name: file.name || 'avatar.vrm', size: file.size || buf.byteLength, buffer: buf, portrait2d: portrait2d || match?.portrait2d || null, updatedAt: Date.now() };
     try { await idbRun('readwrite', s => s.put(rec)); } catch { /* private mode or quota: still works in memory */ }
+    setActiveId(id);
+    ST.avatars = [rec, ...existing.filter(x => x.id !== id)];
+    ST.activeId = id;
     return rec;
   }
-  async function loadSavedAvatar() {
-    try { return await idbRun('readonly', s => s.get(DB_KEY)); } catch { return null; }
+  async function updateAvatarPortrait(id, portrait2d) {
+    if (!id || !portrait2d) return;
+    try {
+      const rec = await idbRun('readonly', s => s.get(id));
+      if (!rec) return;
+      rec.portrait2d = portrait2d;
+      await idbRun('readwrite', s => s.put(rec));
+      const hit = ST.avatars?.find(x => x.id === id);
+      if (hit) hit.portrait2d = portrait2d;
+    } catch { /* ignore */ }
   }
-  async function clearSavedAvatar() {
-    try { await idbRun('readwrite', s => s.delete(DB_KEY)); } catch { /* ignore */ }
+  async function loadSavedAvatar(preferredId) {
+    const all = await listAvatars();
+    ST.avatars = all;
+    if (!all.length) { ST.activeId = ''; return null; }
+    const want = preferredId || getActiveId();
+    const picked = all.find(x => x.id === want) || all[0];
+    ST.activeId = picked.id;
+    setActiveId(picked.id);
+    return picked;
+  }
+  async function removeSavedAvatar(id) {
+    const targetId = id || ST.activeId || DB_KEY;
+    try { await idbRun('readwrite', s => s.delete(targetId)); } catch { /* ignore */ }
+    const rest = await listAvatars();
+    ST.avatars = rest;
+    if (ST.activeId === targetId) {
+      ST.activeId = rest[0]?.id || '';
+      setActiveId(ST.activeId);
+    }
+    return rest;
   }
 
   /* ---------- Lazy ESM loader for Three.js + @pixiv/three-vrm ---------- */
@@ -118,17 +158,18 @@
   function fallback(message, portrait = false) {
     clearPreview();
     if (!ST.stage) return;
-    if (ST.thumbnail) {
+    const imgBlob = portrait ? (ST.portraitBlob || ST.thumbnail) : ST.thumbnail;
+    if (imgBlob) {
       const img = document.createElement('img');
-      img.className = 'noe-vrm-preview';
-      img.alt = portrait ? '2D avatar portrait' : 'Still preview of your avatar';
-      img.onerror = () => { if (img.isConnected) { ST.thumbnail = null; fallback(message, portrait); } };
-      img.src = ST.previewURL = URL.createObjectURL(ST.thumbnail);
+      img.className = 'noe-vrm-preview' + (ST.portraitBlob && portrait ? ' noe-vrm-halfbody' : '');
+      img.alt = portrait ? '2D Waifu portrait' : 'Still preview of your avatar';
+      img.onerror = () => { if (img.isConnected) { if (portrait && ST.portraitBlob) ST.portraitBlob = null; else ST.thumbnail = null; fallback(message, portrait); } };
+      img.src = ST.previewURL = URL.createObjectURL(imgBlob);
       ST.stage.prepend(img);
     }
     if (portrait) {
-      if (ST.thumbnail) hideOverlay();
-      else showOverlay('No portrait in this file', 'Choose a VRM with a thumbnail or switch to 3D VRM.', false);
+      if (imgBlob) hideOverlay();
+      else showOverlay('No portrait in this file', 'Choose a .vrm file or switch to 3D mode.', true);
       updateToolbar();
       return;
     }
@@ -208,8 +249,11 @@
 #noe .noe-vrm-bg{position:absolute;inset:-16px;z-index:0;pointer-events:none;transition:filter .25s ease,transform .25s ease}
 #noe .noe-vrm-bg svg{display:block;width:100%;height:100%}
 #noe .noe-vrm-bg[data-blur="1"]{filter:blur(5px);transform:scale(1.04)}
-#noe [aria-label="2D VRM portrait"] .noe-vrm-preview{align-self:center;justify-self:center;width:auto;height:auto;max-height:94%;max-width:94%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px #d9a3ff50}
-#noe[data-phase="speak"] [aria-label="2D VRM portrait"] .noe-vrm-preview{box-shadow:0 0 0 4px #5cebc4,0 0 36px #5cebc45c}
+#noe [aria-label="2D Waifu portrait"] .noe-vrm-preview{align-self:end;justify-self:center;width:auto;height:94%;max-height:96%;max-width:100%;object-fit:contain;object-position:bottom center;background:transparent;transform-origin:bottom center;animation:vrm-2d-idle 5.2s ease-in-out infinite}
+#noe[data-phase="speak"] [aria-label="2D Waifu portrait"] .noe-vrm-preview{animation:vrm-2d-speak .9s ease-in-out infinite}
+@keyframes vrm-2d-idle{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.008)}}
+@keyframes vrm-2d-speak{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.015)}}
+@media(prefers-reduced-motion:reduce){#noe [aria-label="2D Waifu portrait"] .noe-vrm-preview{animation:none!important}}
 #noe .noe-vrm-stage.drop{outline:2px dashed #5cebc4;outline-offset:-6px}
 #noe .noe-vrm-stage canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:1!important;pointer-events:auto!important;display:block}
 #noe .noe-vrm-over{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:16px;text-align:center;pointer-events:none}
@@ -278,17 +322,9 @@
   }
   function updateToolbar() {
     syncAvatarLabel();
-    if (!ST.toolbar) return;
-    const hasModel = !!ST.vrm || (ST.portrait && !!ST.record);
-    ST.toolbar.hidden = !hasModel;
-    if (!hasModel) return;
-    const bgSelect = `<select data-vrm-bg aria-label="Scene background">${SCENES.map(([id, label]) => `<option value="${id}"${SCENE_CFG.bg === id ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
-    const blurBtn = `<button type="button" data-vrm="blur" aria-pressed="${SCENE_CFG.blur ? 'true' : 'false'}" title="Toggle soft background blur">Blur</button>`;
-    if (ST.portrait) {
-      ST.toolbar.innerHTML = `${bgSelect}${blurBtn}<button type="button" data-vrm="pick">Change .vrm</button><button type="button" data-vrm="remove">Remove</button>`;
-      return;
-    }
-    ST.toolbar.innerHTML = `<span title="${esc(ST.avatarName)}">${esc(ST.avatarName)}</span>${bgSelect}${blurBtn}<button type="button" data-vrm="pick">Change .vrm</button><button type="button" data-vrm="reset">Reset view</button><button type="button" data-vrm="remove">Remove</button>`;
+    // Keep the main Waifu stage clean and uncluttered (all model controls live in top bar + Settings).
+    if (ST.toolbar) { ST.toolbar.hidden = true; ST.toolbar.innerHTML = ''; }
+    ST.onChange?.();
   }
 
   function disposeVRM() {
@@ -454,7 +490,44 @@
     return true;
   }
 
-  async function loadBuffer(buffer, name, ticket = ++requestId) {
+  async function captureHalfBodyBlob(vrm, THREE) {
+    if (!ST.renderer || !ST.scene || !ST.camera || !ST.canvas) return null;
+    try {
+      const box = new THREE.Box3().setFromObject(vrm.scene);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const head = vrm.humanoid?.getNormalizedBoneNode?.('head') || vrm.humanoid?.getRawBoneNode?.('head');
+      const headPos = new THREE.Vector3();
+      let headY = size.y * 0.85;
+      if (head) { head.getWorldPosition(headPos); if (Number.isFinite(headPos.y) && headPos.y > 0.2) headY = headPos.y; }
+      const focusY = Math.max(0.65, headY - size.y * 0.14);
+      const dist = Math.max(1.1, Math.min(2.6, (size.y || 1.6) * 0.88));
+      const prevPos = ST.camera.position.clone();
+      const prevTarget = ST.controls?.target?.clone();
+      const prevAspect = ST.camera.aspect;
+      const w = 640, h = 800;
+      ST.renderer.setPixelRatio(1);
+      ST.renderer.setSize(w, h, false);
+      ST.camera.aspect = w / h;
+      ST.camera.position.set(0, focusY + 0.04, dist);
+      ST.camera.lookAt(0, focusY - 0.04, 0);
+      ST.camera.updateProjectionMatrix();
+      ST.renderer.setClearColor?.(0x000000, 0);
+      vrm.update(0);
+      ST.renderer.render(ST.scene, ST.camera);
+      const blob = await new Promise(res => {
+        try { ST.canvas.toBlob(b => res(b || null), 'image/png'); } catch { res(null); }
+      });
+      ST.camera.position.copy(prevPos);
+      if (prevTarget && ST.controls) { ST.controls.target.copy(prevTarget); ST.controls.update(); }
+      ST.camera.aspect = prevAspect;
+      ST.camera.updateProjectionMatrix();
+      resizeRenderer();
+      return blob;
+    } catch { return null; }
+  }
+
+  async function loadBuffer(buffer, name, ticket = ++requestId, savedPortrait = null, recordId = '') {
     if (!ST.active || ticket !== requestId) return;
     let thumbnail;
     try { thumbnail = avatarPreview(buffer); }
@@ -463,15 +536,16 @@
       showOverlay('Could not open this file', 'Choose a complete VRM 0.x or 1.0 avatar.');
       return;
     }
-    ST.record = { buffer, name };
+    ST.record = { id: recordId || ST.activeId || '', buffer, name, portrait2d: savedPortrait || null };
     ST.thumbnail = thumbnail;
+    ST.portraitBlob = savedPortrait || null;
     clearPreview();
-    if (ST.portrait) { fallback('', true); return true; }
+    if (ST.portrait && ST.portraitBlob) { fallback('', true); return true; }
     if (ST.canvas && !ST.renderer) releaseScene();
     try {
       if (!await ensureScene(ticket) || ticket !== requestId) return;
     } catch {
-      if (ticket === requestId) { releaseScene(); fallback(gpuHelp); }
+      if (ticket === requestId) { releaseScene(); fallback(ST.portrait ? '' : gpuHelp, ST.portrait); }
       return;
     }
     showOverlay('Loading avatar…', `Opening ${name || 'avatar.vrm'} locally…`, false);
@@ -496,12 +570,26 @@
       ST.avatarName = name || 'avatar.vrm';
       poseRelaxed(vrm);
       frameAvatar(vrm, THREE);
+      if (!ST.portraitBlob) {
+        const cap = await captureHalfBodyBlob(vrm, THREE);
+        if (cap && ticket === requestId) {
+          ST.portraitBlob = cap;
+          ST.record.portrait2d = cap;
+          if (ST.record.id) void updateAvatarPortrait(ST.record.id, cap);
+        }
+      }
+      if (ST.portrait) {
+        releaseScene();
+        fallback('', true);
+        return true;
+      }
       hideOverlay();
       updateToolbar();
       return true;
     } catch (e) {
       if (ticket !== requestId) return;
       disposeVRM();
+      if (ST.portrait) { releaseScene(); fallback('', true); return false; }
       showOverlay('Could not load .vrm file', e?.message || 'Pick another VRM 0.x or VRM 1.0 file.', true);
       ST.onNotice?.('Could not open that .vrm file. Try a standard VRM 0.x or 1.0 model.');
     } finally {
@@ -520,8 +608,10 @@
       const buffer = await file.arrayBuffer();
       const loaded = await loadBuffer(buffer, file.name, ticket);
       if (ticket === requestId && (loaded || ST.record?.buffer === buffer && ST.previewURL)) {
-        await saveAvatar(file, buffer);
+        const rec = await saveAvatar(file, buffer, ST.portraitBlob);
+        if (ST.record) ST.record.id = rec.id;
         syncAvatarLabel();
+        ST.onChange?.();
       }
     } catch {
       if (ticket === requestId) showOverlay('Could not read the file', 'Choose a local .vrm file and try again.');
@@ -669,10 +759,11 @@
     ST.host = host;
     ST.portrait = !!opts.portrait;
     ST.onNotice = opts.onNotice || null;
+    ST.onChange = opts.onChange || null;
 
     const stage = ST.stage = document.createElement('div');
     stage.className = 'noe-vrm-stage';
-    stage.setAttribute('aria-label', ST.portrait ? '2D VRM portrait' : '3D VRM avatar stage');
+    stage.setAttribute('aria-label', ST.portrait ? '2D Waifu portrait' : '3D Waifu avatar stage');
     const bgEl = ST.bgEl = document.createElement('div');
     bgEl.className = 'noe-vrm-bg';
     bgEl.setAttribute('aria-hidden', 'true');
@@ -699,14 +790,7 @@
       else if (act === 'retry' && ST.record) void loadBuffer(ST.record.buffer, ST.record.name);
       else if (act === 'reset') resetCamera();
       else if (act === 'remove') {
-        requestId++;
-        ST.record = ST.thumbnail = null;
-        clearPreview();
-        releaseScene();
-        toolbar.hidden = true;
-        void clearSavedAvatar();
-        disposeVRM();
-        showOverlay(ST.portrait ? '2D VRM portrait' : '3D VRM Avatar', ST.portrait ? 'Choose a .vrm file to display its built-in portrait.' : 'Drop or pick a .vrm avatar file to load your 3D character locally.', true);
+        void removeAvatar(ST.activeId);
       }
     });
     stage.addEventListener('change', e => {
@@ -736,10 +820,49 @@
     const saved = await loadSavedAvatar();
     if (!ST.active || ST.stage !== stage || ticket !== requestId) return;
     if (saved?.buffer) {
-      await loadBuffer(saved.buffer, saved.name);
+      await loadBuffer(saved.buffer, saved.name, ticket, saved.portrait2d || null, saved.id);
     } else {
-      showOverlay(ST.portrait ? '2D VRM portrait' : '3D VRM Avatar', ST.portrait ? 'Choose a .vrm file to display its built-in portrait.' : 'Drop or pick a .vrm avatar file to load your 3D character locally.', true);
+      showOverlay(ST.portrait ? '2D Waifu portrait' : 'Waifu (.vrm)', 'Drop or pick a .vrm avatar file to load your character locally.', true);
     }
+  }
+
+  async function selectAvatar(id) {
+    const saved = await loadSavedAvatar(id);
+    if (!saved?.buffer) return false;
+    if (ST.active) await loadBuffer(saved.buffer, saved.name, ++requestId, saved.portrait2d || null, saved.id);
+    ST.onChange?.();
+    return true;
+  }
+
+  async function cycleAvatar() {
+    const all = await listAvatars();
+    ST.avatars = all;
+    if (all.length < 2) {
+      ST.fileInput?.click();
+      return { swapped: false, count: all.length };
+    }
+    const idx = all.findIndex(x => x.id === (ST.activeId || getActiveId()));
+    const next = all[(idx + 1) % all.length];
+    await selectAvatar(next.id);
+    return { swapped: true, id: next.id, name: next.name, count: all.length };
+  }
+
+  async function removeAvatar(id) {
+    const rest = await removeSavedAvatar(id);
+    if (!ST.active) { ST.onChange?.(); return rest; }
+    requestId++;
+    ST.record = ST.thumbnail = ST.portraitBlob = null;
+    clearPreview();
+    releaseScene();
+    disposeVRM();
+    if (rest.length) {
+      const next = rest[0];
+      await loadBuffer(next.buffer, next.name, ++requestId, next.portrait2d || null, next.id);
+    } else {
+      showOverlay(ST.portrait ? '2D Waifu portrait' : 'Waifu (.vrm)', 'Drop or pick a .vrm avatar file to load your character locally.', true);
+    }
+    ST.onChange?.();
+    return rest;
   }
 
   function releaseScene() {
@@ -783,9 +906,15 @@
     level: amp => { ST.audioLevel = Math.max(0, Math.min(1, amp || 0)); },
     hush: () => { ST.speech = null; ST.audioLevel = 0; ST.wordBump = 0; },
     place: (_, opts = {}) => { if (typeof opts.talk === 'number') ST.audioLevel = opts.talk; },
-    hasAvatar: () => !!ST.vrm,
+    hasAvatar: () => !!ST.vrm || (ST.portrait && !!ST.record),
     avatarLabel,
     avatarName: () => ST.record?.name || ST.avatarName || '',
+    listAvatars: () => (ST.avatars || []).map(x => ({ id: x.id, name: x.name, active: x.id === ST.activeId })),
+    refreshAvatars: listAvatars,
+    selectAvatar,
+    cycleAvatar,
+    removeAvatar,
+    resetCamera,
     getScene: () => ({ ...SCENE_CFG }),
     setScene
   };

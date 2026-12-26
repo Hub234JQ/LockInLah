@@ -545,7 +545,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=6';
+      s.src = './frontend/js/revi-vrm.js?v=7';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -553,11 +553,50 @@
     return vrmLoader;
   }
   function modeName() {
-    return CFG.display === 'cinematic' ? 'Cinematic' : CFG.display === 'anime' && window.reviAnime ? 'Anime' : CFG.display === 'vrm2d' ? '2D VRM' : CFG.display === 'vrm' ? '3D VRM' : 'Crystal';
+    return CFG.display === 'cinematic' ? 'Cinematic' : CFG.display === 'anime' && window.reviAnime ? 'Anime' : isVrm() ? 'Waifu' : 'Crystal';
   }
   function syncModeBtn() {
     const b = $('#noe-visual');
     if (b) b.querySelector('span').textContent = modeName();
+    const dim = $('#noe-waifu-dim'), swap = $('#noe-waifu-swap'), on = isVrm();
+    if (dim) { dim.hidden = !on; dim.querySelector('span').textContent = CFG.display === 'vrm2d' ? '2D' : '3D'; dim.setAttribute('aria-pressed', CFG.display === 'vrm2d' ? 'true' : 'false'); }
+    if (swap) { swap.hidden = !on; }
+  }
+  function openWaifuVisualMenu(anchor) {
+    document.querySelectorAll('.noe-vis-menu').forEach(el => el.remove());
+    if (anchor.getAttribute('aria-expanded') === 'true') { anchor.setAttribute('aria-expanded', 'false'); return; }
+    const cur = isVrm() ? 'waifu' : (CFG.display === 'cinematic' || (CFG.display === 'anime' && window.reviAnime) ? CFG.display : 'classic');
+    const items = [['classic', 'Crystal'], ['cinematic', 'Cinematic']];
+    if (window.reviAnime) items.push(['anime', 'Anime']);
+    items.push(['waifu', 'Waifu']);
+    const menu = document.createElement('div');
+    menu.className = 'rf-menu noe-vis-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Voice visuals');
+    menu.innerHTML = items.map(([id, label]) => `<button type="button" role="menuitemradio" aria-checked="${cur === id}" data-vis="${id}"><span>${esc(label)}</span>${cur === id ? '<b>✓</b>' : ''}</button>`).join('');
+    document.body.append(menu);
+    const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth || 160;
+    menu.style.position = 'fixed';
+    menu.style.top = Math.min(window.innerHeight - menu.offsetHeight - 10, r.bottom + 6) + 'px';
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw)) + 'px';
+    menu.style.zIndex = '1200';
+    anchor.setAttribute('aria-expanded', 'true');
+    const close = () => { menu.remove(); anchor.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', onKey, true); };
+    const outside = e => { if (!menu.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) close(); };
+    const onKey = e => { if (e.key === 'Escape') { close(); anchor.focus(); } };
+    menu.addEventListener('click', e => {
+      const btn = e.target.closest('[data-vis]');
+      if (!btn) return;
+      const pick = btn.dataset.vis;
+      close();
+      if (pick === cur) return;
+      CFG.display = pick === 'waifu' ? (CFG.waifuDim === 'vrm2d' ? 'vrm2d' : 'vrm') : pick;
+      saveCfg();
+      displayMode();
+      if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+    });
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', onKey, true);
   }
   function displayMode() {
     const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime, vrm = isVrm();
@@ -588,7 +627,7 @@
       const host = V.root;
       loadVrm().then(api => {
         if (host !== V.root || !host.isConnected || !isVrm()) return;
-        api?.on(host, { portrait: CFG.display === 'vrm2d', onNotice: msg => voiceNotice(msg) });
+        api?.on(host, { portrait: CFG.display === 'vrm2d', onNotice: msg => voiceNotice(msg), onChange: () => { if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); } } });
         api?.mode(S.mode === 'idle' && !S.woke ? 'sleep' : S.mode);
       }).catch(() => {
         if (host === V.root && isVrm()) voiceNotice('Could not load VRM support. Check your internet and try again.');
@@ -954,6 +993,12 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 .noe-name{flex:1 1 auto;display:flex;align-items:center;gap:9px;min-width:0}#noe .noe-back{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;flex:none;padding:0 12px 0 9px;font-size:13px}.noe-name b{flex:none;font-size:16px;letter-spacing:.02em}
 .noe-state{color:#c9bfe6;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .noe-btns{flex:0 1 auto;min-width:0;display:flex;gap:6px;align-items:center}
+#noe .noe-waifu-btn{min-width:34px;padding:0 9px;font-size:13px;font-weight:700}
+#noe .noe-waifu-btn[hidden]{display:none}
+#noe .noe-vrm-list{display:grid;gap:6px;margin-top:6px}
+#noe .noe-vrm-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #ffffff22;border-radius:8px;background:#ffffff0a;font-size:13px}
+#noe .noe-vrm-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#noe .noe-vrm-item.on{border-color:#5cebc4}
 @container(max-width:680px){#noe .noe-btns{gap:4px}#noe .noe-btns .rf-mode-btn{padding:0 8px;font-size:13px}}
 @container(max-width:530px){
   #noe .noe-back span,#noe .noe-state,#noe [data-noe=full]{display:none}
@@ -1366,7 +1411,27 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function reader(turn, paired, localOnly = false) {
     let said = 0, queued = 0, prefix = '', line = Promise.resolve();
+    const pendingEn = [];
+    let draining = false;
     function enqueue(text, ja) {
+      if (!ja && !paired) {
+        if (text && text.trim()) pendingEn.push(text.trim());
+        if (draining) return;
+        draining = true;
+        line = line.then(async () => {
+          try {
+            while (pendingEn.length) {
+              if (turn !== S.turn || !speechEnabled() || S.retry || japanese()) { pendingEn.length = 0; return; }
+              // Batch all sentences that arrived while the previous sentence was playing
+              // so reviVox.playParts pipelines them with zero mid-response gap.
+              const batch = pendingEn.splice(0, pendingEn.length).join(' ');
+              setMode('speak', 'Preparing voice…');
+              await speak(batch, turn, '');
+            }
+          } finally { draining = false; }
+        });
+        return;
+      }
       line = line.then(() => {
         if (turn !== S.turn || !speechEnabled() || S.retry || !!ja !== japanese()) return;
         setMode('speak', 'Preparing voice…');
@@ -1406,18 +1471,25 @@ body.noe-on #lil-global-top{display:none!important}
       if (japanese()) return end && !localOnly ? narrate(text, turn) : line;
       const open = (text.match(/\x60\x60\x60/g) || []).length % 2;
       if (!end && open) return line;
-      // Queue each completed sentence (or natural opening clause >= 20 chars) immediately during streaming.
+      // Wait for complete sentences (.!? or newline) so we never pause 5s mid-sentence on a comma.
       const tail = text.slice(said);
-      const boundary = /[.!?](?=\s|$)|\n|[,;:—–](?=\s|$)/g;
+      const boundary = /[.!?](?=\s|$)|\n/g;
       for (const m of tail.matchAll(boundary)) {
         const upto = text.length - tail.length + m.index + 1;
         const part = text.slice(said, upto);
-        if (/[,;:—–]/.test(m[0]) && (said || part.length < 20)) continue;
         if (/\b(?:Dr|Mr|Mrs|Ms|e\.g|i\.e|\d+)\.$/i.test(part.trim())) continue;
         if (part.trim()) enqueue(part);
         said = upto;
       }
-      if (end && text.slice(said).trim()) enqueue(text.slice(said));
+      // Only break an exceptionally long run-on clause (>160 chars) at a comma/semicolon.
+      if (!end && text.length - said > 160) {
+        const longBreak = text.slice(said).match(/^.{80,160}[,;—–](?=\s)/);
+        if (longBreak) {
+          enqueue(longBreak[0]);
+          said += longBreak[0].length;
+        }
+      }
+      if (end && text.slice(said).trim()) { enqueue(text.slice(said)); said = text.length; }
       return line;
     };
   }
@@ -2555,13 +2627,19 @@ body.noe-on #lil-global-top{display:none!important}
       <div class="noe-p-row"><button type="button" class="noe-chip" data-noe="persona-test">Test voice</button><small id="noe-p-status" class="noe-note" role="status"></small></div>
       <div class="noe-p-field"><label for="noe-p-avatar">Avatar</label><select id="noe-p-avatar">
         <option value="anime"${curAvatar === 'anime' ? ' selected' : ''}>Anime 2D</option>
-        <option value="vrm2d"${curAvatar === 'vrm2d' ? ' selected' : ''}>2D VRM (portrait)</option>
-        <option value="vrm"${curAvatar === 'vrm' ? ' selected' : ''}>3D VRM (.vrm file)</option>
+        <option value="vrm"${['vrm','vrm2d'].includes(curAvatar) ? ' selected' : ''}>Waifu (.vrm)</option>
         <option value="cinematic"${curAvatar === 'cinematic' ? ' selected' : ''}>Cinematic</option>
         <option value="classic"${curAvatar === 'classic' ? ' selected' : ''}>Crystal</option>
       </select></div>
       ${curAvatar === 'anime' ? `<div class="noe-p-field"><label for="noe-p-cast">Anime 2D character</label><select id="noe-p-cast">${cast.map(([id, name]) => `<option value="${id}"${cur.animeCast === id ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></div>` : ''}
-      ${['vrm','vrm2d'].includes(curAvatar) ? `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm file</button><small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Choose a .vrm file')}</small></div><p class="noe-note">Make a free custom 3D .vrm avatar with VRoid Studio (vroid.com) and load it locally on this device.</p>` : ''}
+      ${['vrm','vrm2d'].includes(curAvatar) || isVrm() ? (() => {
+        const savedList = window.reviVrm?.listAvatars?.() || [];
+        const sc = window.reviVrm?.getScene?.() || { bg: 'studio', blur: true };
+        return `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">+ Add .vrm</button><button type="button" class="noe-chip" data-noe="waifu-dim">${CFG.display === 'vrm2d' ? 'Mode: 2D' : 'Mode: 3D'}</button>${CFG.display === 'vrm' ? '<button type="button" class="noe-chip" data-noe="vrm-reset">Reset view</button>' : ''}</div>`
+          + `<div class="noe-p-grid"><div class="noe-p-field"><label for="noe-vrm-bg">Scene</label><select id="noe-vrm-bg"><option value="studio"${sc.bg === 'studio' ? ' selected' : ''}>Studio</option><option value="classroom"${sc.bg === 'classroom' ? ' selected' : ''}>Classroom</option><option value="sunset"${sc.bg === 'sunset' ? ' selected' : ''}>Sunset</option><option value="night"${sc.bg === 'night' ? ' selected' : ''}>Night study</option></select></div><div class="noe-p-field"><label>Blur</label><button type="button" class="noe-chip" data-noe="vrm-blur" aria-pressed="${sc.blur ? 'true' : 'false'}">${sc.blur ? 'Blur: On' : 'Blur: Off'}</button></div></div>`
+          + (savedList.length ? `<div class="noe-vrm-list">${savedList.map(av => `<div class="noe-vrm-item${av.active ? ' on' : ''}"><span title="${esc(av.name)}">${esc(av.name)}</span>${av.active ? '<small class="noe-note">Active</small>' : `<button type="button" class="noe-chip" data-noe="vrm-use" data-vid="${esc(av.id)}">Use</button>`}<button type="button" class="noe-chip" data-noe="vrm-del" data-vid="${esc(av.id)}">Remove</button></div>`).join('')}</div>` : `<small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Add a .vrm file')}</small>`)
+          + `<p class="noe-note">Make a free custom .vrm avatar with VRoid Studio (vroid.com) and save multiple models locally on this device.</p>`;
+      })() : ''}
       <div class="noe-opt" style="border-bottom:0;padding-bottom:0"><span>Clean spoken replies<small>Skips emojis, markdown and *stage actions* when speaking</small></span><button type="button" class="noe-sw" role="switch" aria-checked="${cur.noStageWords !== false}" aria-label="Clean spoken replies" data-noe="persona-clean"><i></i></button></div>
     </div>`;
   }
@@ -2585,7 +2663,6 @@ body.noe-on #lil-global-top{display:none!important}
         + `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it. Rankings and previews still go online.</p>`
         + '<h4>On the page</h4>'
         + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
-        + (isVrm() ? `<div class="noe-opt"><span>${CFG.display === 'vrm2d' ? '2D portrait' : '3D VRM avatar'}<small data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Choose a .vrm file')}</small></span><button type="button" class="noe-chip" data-noe="vrm-pick">Choose .vrm</button></div>` : '')
         + sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it'));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
@@ -2674,17 +2751,41 @@ body.noe-on #lil-global-top{display:none!important}
         if (m === 'chat') return B().bubble?.();
       }});
     }
-    if (a === 'visual') {
-      const current = CFG.display === 'cinematic' || isVrm() || (CFG.display === 'anime' && window.reviAnime) ? CFG.display : 'classic';
-      return window.reviFiles?.openVisualMenu(b, current, m => {
-        if (m === current) return;
-        CFG.display = m;
-        saveCfg();
-        displayMode();
-        if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
-      });
+    if (a === 'visual') return openWaifuVisualMenu(b);
+    if (a === 'waifu-dim') {
+      CFG.display = CFG.display === 'vrm2d' ? 'vrm' : 'vrm2d';
+      CFG.waifuDim = CFG.display;
+      saveCfg();
+      displayMode();
+      if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+      return;
+    }
+    if (a === 'waifu-swap') {
+      loadVrm().then(api => api?.cycleAvatar?.()).then(res => {
+        if (res?.swapped) voiceNotice(`Switched to ${res.name}`);
+      }).catch(() => {});
+      return;
     }
     if (a === 'vrm-pick') { loadVrm().then(api => api?.pick?.()).catch(() => {}); return; }
+    if (a === 'vrm-reset') { window.reviVrm?.resetCamera?.(); return; }
+    if (a === 'vrm-blur') {
+      const cur = window.reviVrm?.getScene?.() || { blur: true };
+      window.reviVrm?.setScene?.({ blur: !cur.blur });
+      if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+      return;
+    }
+    if (a === 'vrm-use') {
+      loadVrm().then(api => api?.selectAvatar?.(b.dataset.vid)).then(() => {
+        if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+      }).catch(() => {});
+      return;
+    }
+    if (a === 'vrm-del') {
+      loadVrm().then(api => api?.removeAvatar?.(b.dataset.vid)).then(() => {
+        if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+      }).catch(() => {});
+      return;
+    }
     if (a === 'persona-pick') {
       const api = window.reviLive?.persona; if (!api) return;
       const st = api.select(b.dataset.pid), cur = api.active(st);
@@ -2859,7 +2960,7 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-swap" title="Swap saved .vrm avatar"${isVrm() ? '' : ' hidden'}><span>⇄</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
@@ -2899,9 +3000,14 @@ body.noe-on #lil-global-top{display:none!important}
       }
       if (id === 'noe-p-voice') { window.reviLive?.persona?.update({ voice: value }); return; }
       if (id === 'noe-p-avatar') {
-        window.reviLive?.persona?.update({ avatarMode: value });
-        CFG.display = value; saveCfg(); displayMode();
+        const nextMode = value === 'vrm' ? (CFG.waifuDim === 'vrm2d' ? 'vrm2d' : 'vrm') : value;
+        window.reviLive?.persona?.update({ avatarMode: nextMode });
+        CFG.display = nextMode; saveCfg(); displayMode();
         if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); }
+        return;
+      }
+      if (id === 'noe-vrm-bg') {
+        window.reviVrm?.setScene?.({ bg: value });
         return;
       }
       if (id === 'noe-p-cast') {

@@ -52,3 +52,40 @@ test('WebGPU keeps shared avatar textures and hides shader-only outlines',()=>{
   assert.equal(mesh.material[1].visible,false);
   assert.equal(mesh.material[2],plain);
 });
+
+test('Waifu 2D portrait uses half-body standing layout (not circle crop) and keeps stage uncluttered',()=>{
+  assert.match(source,/aria-label="2D Waifu portrait"[\s\S]*object-position:bottom center/);
+  assert.doesNotMatch(source,/border-radius:50%/);
+  assert.match(source,/async function cycleAvatar/);
+  assert.match(source,/async function captureHalfBodyBlob/);
+});
+
+test('English streaming reader waits for full sentences instead of splitting mid-sentence on commas and batches queued sentences',async()=>{
+  const noema=readFileSync(new URL('../frontend/js/noema.js',import.meta.url),'utf8');
+  const spoken=[];
+  let releaseFirst;
+  const firstWait=new Promise(r=>{releaseFirst=r;});
+  const ctx={S:{turn:1},speechEnabled:()=>true,canSpeak:()=>true,japanese:()=>false,
+    usingVox:()=>false,setMode(){},speak:async(text)=>{
+      spoken.push(text);
+      if(spoken.length===1) await firstWait;
+    }};
+  runInNewContext(noema.slice(noema.indexOf('function reader('),noema.indexOf('function showAnswer(')),ctx);
+  const readTurn=ctx.reader(1,false);
+  // Mid-sentence comma over 20 chars must NOT split prematurely
+  readTurn('Well, to solve this equation cleanly, you first',false);
+  await Promise.resolve();
+  assert.deepEqual(spoken,[]);
+  // Complete first sentence starts speaking immediately
+  readTurn('Well, to solve this equation cleanly, you first isolate x.',false);
+  await Promise.resolve();
+  assert.deepEqual(spoken,['Well, to solve this equation cleanly, you first isolate x.']);
+  // Two more sentences arrive while first is speaking -> batched into one continuous speak() call
+  readTurn('Well, to solve this equation cleanly, you first isolate x. Next, divide both sides. Finally, check your answer.',true);
+  releaseFirst();
+  await readTurn('Well, to solve this equation cleanly, you first isolate x. Next, divide both sides. Finally, check your answer.',true);
+  assert.deepEqual(spoken,[
+    'Well, to solve this equation cleanly, you first isolate x.',
+    'Next, divide both sides. Finally, check your answer.'
+  ]);
+});

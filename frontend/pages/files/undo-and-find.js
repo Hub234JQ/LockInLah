@@ -510,6 +510,12 @@ function projects(){
     <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
     app.innerHTML=h;return;
   }
+  if(!tgt&&!NPSEL.length){
+    h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60" value="${esc(NPNAME)}" autofocus><div class="gap"></div><div class="row"><button type="button" class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':'Create project'}</button><button type="button" class="btn alt" data-a="npcancel">Cancel</button></div><p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p></section>`;
+    app.innerHTML=h;
+    app.querySelector('#npname')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();createProj()}});
+    return;
+  }
   const method=projectMethod();
   if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60" value="${esc(NPNAME)}">`;
   h+=`<label class="lbl" style="display:block">Notes or slides ${tgt?'':'<span class="mut" style="font-weight:400">(you can add them later)</span>'}</label><div class="drop" id="npdrop"><div class="row" style="justify-content:center;gap:8px"><label class="btn alt" for="npfiles" style="cursor:pointer">＋ Add files</label><label class="btn alt" for="npdir" style="cursor:pointer">＋ Add a folder</label></div>
