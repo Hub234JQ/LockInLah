@@ -347,6 +347,7 @@ You: You're not. Stupid people don't worry about whether they understood somethi
   }
   const IMG_ASK = /^(?:(?:hey|hi|ok|please|pls|can (?:you|u)|could you|revi)\s+)*(?:(?:show me|find|get|search(?: for)?|give me|look up)\s+)?(?:an?\s+|the\s+|some\s+)?(?:picture|photo|image|pic)s?\s+of\s+(?:an?\s+|the\s+)?(.{2,80})$/i;
   const IMG_LOOK = /^what\s+(?:does|do)\s+(?:an?\s+|the\s+)?(.{2,60}?)\s+look like$/i;
+  const IMG_FROM = /^(?:(?:(?:no,?\s*)?i mean|meant|actually(?:,?\s*i mean)?)\s+)?from\s+(?:(?:the\s+)?(?:anime|show|series|manga|game|movie)\s+(?:called\s+|named\s+)?)?(.{2,60})$/i;
   const IMG_FOLLOW = /^(?:(?:no,?\s*)?i mean|meant|actually(?:,?\s*i mean)?|not that,?\s*(?:i mean)?|try|show me)\s+(.{2,80})$/i;
   function imageQuery(q, before = []) {
     const s = String(q || '').trim().replace(/[?!.]+$/, '').trim();
@@ -355,8 +356,18 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     let m = IMG_ASK.exec(s) || IMG_LOOK.exec(s);
     if (m) return m[1].trim();
     const prev = Array.isArray(before) ? before.slice(-4) : [];
-    const hadImg = prev.some(x => x && (x.imgQuery || x.imgs?.length || (x.role === 'user' && (IMG_ASK.test(String(x.content || x.q || '').trim().replace(/[?!.]+$/, '')) || IMG_LOOK.test(String(x.content || x.q || '').trim().replace(/[?!.]+$/, ''))))));
-    if (hadImg && (m = IMG_FOLLOW.exec(s))) return m[1].trim();
+    let prevSubject = '';
+    for (let i = prev.length - 1; i >= 0; i--) {
+      const x = prev[i];
+      if (!x) continue;
+      if (x.imgQuery) { prevSubject = x.imgQuery; break; }
+      const raw = String(x.content || x.q || '').trim().replace(/[?!.]+$/, '');
+      const pm = IMG_ASK.exec(raw) || IMG_LOOK.exec(raw);
+      if (pm) { prevSubject = pm[1].trim(); break; }
+    }
+    if (!prevSubject) return null;
+    if ((m = IMG_FROM.exec(s))) return `${prevSubject} ${m[1].trim()}`;
+    if ((m = IMG_FOLLOW.exec(s))) return m[1].trim();
     return null;
   }
   /* ---------- 4. site guide & all-projects saved work grounding ---------- */

@@ -54,7 +54,7 @@ test('WebGPU keeps shared avatar textures and hides shader-only outlines',()=>{
 });
 
 test('Waifu 2D portrait uses half-body standing layout (not circle crop) and keeps stage uncluttered',()=>{
-  assert.match(source,/aria-label="2D Waifu portrait"[\s\S]*object-position:bottom center/);
+  assert.match(source,/aria-label="2D Waifu portrait"[\s\S]*object-position:center bottom/);
   assert.doesNotMatch(source,/border-radius:50%/);
   assert.match(source,/async function cycleAvatar/);
   assert.match(source,/async function captureHalfBodyBlob/);

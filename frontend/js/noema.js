@@ -545,7 +545,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=7';
+      s.src = './frontend/js/revi-vrm.js?v=8';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -2646,7 +2646,7 @@ body.noe-on #lil-global-top{display:none!important}
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.session ? '<button type="button" class="noe-chip" data-noe="temporary">End private chat</button>' : S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
-      : (CFG.textOnly ? '<p class="noe-note">Text only is on. Choose Voice in the mode menu to use audio.</p>' : sw('voice', 'Read replies aloud', canSpeak() ? '' : 'Not available in this browser')
+      : (sw('voice', 'Read replies aloud', canSpeak() ? '' : 'Not available in this browser')
         + '<div id="noe-voices"></div>'
         + '<details class="noe-more noe-mic"><summary>Microphone and sounds</summary>'
         + `<div class="noe-opt"><label for="noe-when">Listen</label><select id="noe-when">${[['tap', 'On tap'], ['reply', 'After each reply'], ...(SR() ? [['name', 'Wake word']] : [])].map(([v, t]) => `<option value="${v}"${listenWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
@@ -2743,8 +2743,7 @@ body.noe-on #lil-global-top{display:none!important}
     }
     if (a === 'search') return window.reviAnswers?.open();
     if (a === 'mode') {
-      return window.reviFiles?.openModeMenu(b, CFG.textOnly?'text':'voice', {allowText:true,onSelect: m => {
-        if(m==='text'||m==='voice')return switchInputMode(m==='text');
+      return window.reviFiles?.openModeMenu(b, 'voice', {allowText:false,onSelect: m => {
         if (m === 'ask') return window.reviAnswers?.open();
         if (m === 'chat') return B().bubble?.();
       }});
@@ -2900,7 +2899,7 @@ body.noe-on #lil-global-top{display:none!important}
     else if (a === 'go') { const p = (B().pages?.() || []).find(x => x[0] === b.dataset.page); openPage(b.dataset.page, p ? p[1] : 'that page'); }
     else if (a === 'yes' || a === 'no') answerAsk(a === 'yes');
     else if (a === 'log' || a === 'set') openDrawer(a); else if (a === 'close') { openDrawer(S.drawer); }
-    else if (a === 'mute') { const on = !(CFG.voice || CFG.sfx || CFG.hum); CFG.voice = CFG.sfx = CFG.hum = on; saveCfg(); if (on) humOn(); else { humOff(); if (S.mode === 'speak' || S.utter) stop(); } muteIcon(); }
+    else if (a === 'mute') { switchInputMode(!CFG.textOnly); }
     else if (a === 'sw' && b.dataset.k === 'panels') { const on = !panelsOn(); PANELS.forEach(p => { CFG['panel_' + p[0]] = on; }); saveCfg(); b.setAttribute('aria-checked', on); hud(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k.startsWith('panel_')) hud(); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'ear') { E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon() : earOff(); } if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
     else if (a === 'memory') void window.reviMemory?.panel(window.reviMemory.voiceTalk(), window.reviMemory.voiceUse);
@@ -2910,7 +2909,15 @@ body.noe-on #lil-global-top{display:none!important}
     else if (a === 'back') B().bubble?.();
     else if (a === 'full') document.fullscreenElement ? document.exitFullscreen() : document.getElementById('noe').requestFullscreen?.().catch(() => {});
   }
-  function muteIcon() { const m = $('[data-noe=mute]'), on = CFG.voice || CFG.sfx || CFG.hum; if (m) { m.innerHTML = icon(on ? 'loud' : 'mute'); m.title = on ? 'Mute everything' : 'Turn sound on'; m.setAttribute('aria-label', m.title); } }
+  function muteIcon() {
+    const m = $('[data-noe=mute]'), on = !CFG.textOnly && (CFG.voice || CFG.sfx || CFG.hum);
+    if (m) {
+      m.innerHTML = icon(on ? 'loud' : 'mute');
+      m.title = on ? 'Sound & mic on — click for Text only' : 'Text only (muted) — click for sound & mic';
+      m.setAttribute('aria-label', m.title);
+      m.setAttribute('aria-pressed', String(!on));
+    }
+  }
   function ideas(list = IDEAS) { const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
   function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : CFG.textOnly ? 'Type a message below to start.' : 'Tap the microphone, or type below, to start.'}</p></div>`; reveal(box); } }
   function greet() {

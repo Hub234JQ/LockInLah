@@ -80,9 +80,11 @@ function chatUI(){
     document.body.appendChild(pan);
     if(rvOn())rvPanel(pan);
     pan.querySelector('#rvtalk')?.remove();pan.querySelector('#rvweb')?.remove();
-    {const mb=document.createElement('button');mb.id='chmode';mb.type='button';mb.className='rf-mode-btn ch-mode-btn';mb.setAttribute('aria-haspopup','menu');mb.setAttribute('aria-expanded','false');mb.title='Switch Revi AI mode';mb.innerHTML='<span>Quick chat</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    {const sb=document.createElement('button');sb.id='chside';sb.type='button';sb.className='rf-mode-btn ch-mode-btn';sb.setAttribute('aria-pressed','false');sb.title='Show Waifu avatar in sideview';sb.innerHTML='<span>Avatar</span>';
+      const mb=document.createElement('button');mb.id='chmode';mb.type='button';mb.className='rf-mode-btn ch-mode-btn';mb.setAttribute('aria-haspopup','menu');mb.setAttribute('aria-expanded','false');mb.title='Switch Revi AI mode';mb.innerHTML='<span>Quick chat</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
       const before=pan.querySelector('#rvmore')||pan.querySelector('#chvoice')||pan.querySelector('#chclose');
-      if(before)before.before(mb);else pan.querySelector('.chd')?.append(mb);
+      if(before)before.before(sb,mb);else pan.querySelector('.chd')?.append(sb,mb);
+      sb.addEventListener('click',()=>toggleChatSideAvatar(sb));
       mb.addEventListener('click',()=>{
         if(!window.reviFiles?.openModeMenu)return openReviMode('ask','');
         window.reviFiles.openModeMenu(mb,'chat',{align:'right',onSelect:mode=>{
@@ -236,7 +238,50 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();const sa=document.getElementById('rv-side-avatar');if(sa)sa.hidden=true;const sb=document.getElementById('chside');if(sb)sb.setAttribute('aria-pressed','false');if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+/* Sideview Waifu avatar pane beside Quick Chat */
+let CH_SIDE_URL='';
+async function toggleChatSideAvatar(btn){
+  let pane=document.getElementById('rv-side-avatar');
+  if(!pane){
+    pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
+    pane.style.cssText='position:fixed;z-index:40;width:236px;height:420px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
+    pane.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:6px 6px 0;min-height:0"></div>';
+    pane.querySelector('[data-close]').onclick=()=>{pane.hidden=true;if(btn)btn.setAttribute('aria-pressed','false');};
+    document.body.appendChild(pane);
+  }
+  const show=pane.hidden;
+  pane.hidden=!show;
+  if(btn)btn.setAttribute('aria-pressed',String(show));
+  if(!show)return;
+  const pan=document.getElementById('chatpanel');
+  if(pan){
+    const r=pan.getBoundingClientRect();
+    if(window.innerWidth>680&&r.left>250){
+      pane.style.width='236px';pane.style.height=Math.min(Math.max(320,r.height),window.innerHeight-32)+'px';
+      pane.style.left=Math.max(8,r.left-246)+'px';pane.style.top=Math.max(8,r.bottom-parseFloat(pane.style.height))+'px';
+    }else{
+      pane.style.width='min(260px,calc(100vw - 24px))';pane.style.height='260px';
+      pane.style.left='12px';pane.style.top='12px';
+    }
+  }
+  const stage=pane.querySelector('.rv-sa-stage');
+  stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Loading avatar…</span>';
+  try{
+    const db=await new Promise((ok,no)=>{const req=indexedDB.open('lockinlah-revi-vrm',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('avatars'))req.result.createObjectStore('avatars',{keyPath:'id'})};req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)});
+    const all=await new Promise((ok,no)=>{const tx=db.transaction('avatars','readonly');const req=tx.objectStore('avatars').getAll();tx.oncomplete=()=>ok(req.result||[]);tx.onerror=()=>no(tx.error)});
+    const actId=localStorage.getItem('rq-revi-vrm-active')||'';
+    const rec=all.find(x=>x&&x.id===actId)||all.find(x=>x&&x.buffer);
+    if(rec&&rec.portrait2d){
+      if(CH_SIDE_URL)URL.revokeObjectURL(CH_SIDE_URL);
+      CH_SIDE_URL=URL.createObjectURL(rec.portrait2d);
+      stage.innerHTML=`<img src="${CH_SIDE_URL}" alt="${esc(rec.name||'Waifu')}" style="max-height:100%;max-width:100%;object-fit:contain;object-position:center bottom;display:block">`;
+      return;
+    }
+  }catch{}
+  stage.innerHTML='<div style="align-self:center;text-align:center;padding:12px;display:grid;gap:8px;justify-items:center"><span style="font-size:13px;color:#c7c1de">No 2D Waifu portrait cached yet. Open Voice → Waifu to load your .vrm.</span><button type="button" style="min-height:32px;padding:4px 10px;border:1px solid #5cebc4;border-radius:8px;background:transparent;color:#5cebc4;font-size:13px;font-weight:600;cursor:pointer" data-open-waifu>Open Waifu</button></div>';
+  stage.querySelector('[data-open-waifu]')?.addEventListener('click',()=>{pane.hidden=true;if(btn)btn.setAttribute('aria-pressed','false');openReviMode('vrm','');});
+}
 /* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */
 function openReviMode(mode,question){
   let done=false;
@@ -1092,17 +1137,37 @@ async function chatAnswer(spokenText){
     try{
       const sig=AbortSignal.timeout?AbortSignal.timeout(7000):undefined;
       const aniFetch=async()=>{
-        const q=`query($s:String){Page(perPage:4){characters(search:$s){name{full}image{large}siteUrl}media(search:$s,type:ANIME){title{romaji english}coverImage{large}siteUrl}}}`;
-        const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:q,variables:{s:imgQuery}}),signal:sig});
-        if(!r.ok)return [];
-        const d=(await r.json())?.data?.Page||{};
-        const out=[];
-        for(const c of (d.characters||[]))if(c?.image?.large&&!/default\.jpg$/.test(c.image.large))out.push({t:c.name?.full||imgQuery,img:c.image.large,u:c.siteUrl||c.image.large});
-        for(const m of (d.media||[]))if(m?.coverImage?.large)out.push({t:m.title?.english||m.title?.romaji||imgQuery,img:m.coverImage.large,u:m.siteUrl||m.coverImage.large});
-        return out;
+        const qChar=`query($s:String){Page(perPage:6){characters(search:$s){name{full}image{large}siteUrl media(perPage:3){nodes{title{romaji english}}}}}}`;
+        const qMedia=`query($s:String){Page(perPage:4){media(search:$s,type:ANIME){title{romaji english}coverImage{large}siteUrl}}}`;
+        const post=async(query,s)=>{
+          const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{s}}),signal:sig});
+          return r.ok?((await r.json())?.data?.Page||{}):{};
+        };
+        const toks=imgQuery.trim().split(/\s+/);
+        const [cExact,cFirst,mExact]=await Promise.all([
+          post(qChar,imgQuery),
+          toks.length>1?post(qChar,toks[0]):Promise.resolve({}),
+          post(qMedia,imgQuery)
+        ]);
+        const rest=toks.slice(1).join(' ').toLowerCase();
+        const chars=[];
+        const seenC=new Set();
+        for(const c of [...(cExact.characters||[]),...(cFirst.characters||[])]){
+          const img=c?.image?.large;
+          if(!img||/default\.jpg$/.test(img)||seenC.has(img))continue;
+          seenC.add(img);
+          const titles=(c.media?.nodes||[]).map(n=>`${n?.title?.english||''} ${n?.title?.romaji||''}`.toLowerCase()).join(' ');
+          const boost=rest&&rest.split(/\s+/).every(w=>w.length<3||titles.includes(w))?2:0;
+          chars.push({t:c.name?.full||imgQuery,img,u:c.siteUrl||img,boost});
+        }
+        chars.sort((a,b)=>b.boost-a.boost);
+        const media=(mExact.media||[]).filter(m=>m?.coverImage?.large).map(m=>({t:m.title?.english||m.title?.romaji||imgQuery,img:m.coverImage.large,u:m.siteUrl||m.coverImage.large,boost:1}));
+        return chars.length?[...chars,...media]:media;
       };
-      const [wikiRes,aniRes]=await Promise.allSettled([window.reviSearch?.pictures?.(imgQuery,sig)||Promise.resolve([]),aniFetch()]);
-      const merged=[...(aniRes.status==='fulfilled'?aniRes.value:[]),...(wikiRes.status==='fulfilled'?wikiRes.value:[])];
+      const [aniRes,wikiRes]=await Promise.allSettled([aniFetch(),window.reviSearch?.pictures?.(imgQuery,sig)||Promise.resolve([])]);
+      const aniList=aniRes.status==='fulfilled'?aniRes.value:[];
+      const wikiList=wikiRes.status==='fulfilled'?wikiRes.value:[];
+      const merged=aniList.length?[...aniList,...wikiList]:wikiList;
       const seen=new Set();
       pics=merged.filter(p=>p&&/^https:\/\//i.test(p.img||'')&&!seen.has(p.img)&&(seen.add(p.img),true)).slice(0,4);
     }catch{}

@@ -223,7 +223,9 @@ test('v543: neat() strips Gemma 3 / model control tokens everywhere', () => {
 
 test('v543: imageQuery detects image requests and follow-up corrections without site-help or art-gen hijacks', () => {
   assert.equal(live.imageQuery('show me image of kuroko', []), 'kuroko');
+  assert.equal(live.imageQuery('can you show me image of tanjiro?', []), 'tanjiro');
   assert.equal(live.imageQuery('i mean kuroko no basket ball', [{ role: 'user', content: 'show me image of kuroko' }]), 'kuroko no basket ball');
+  assert.equal(live.imageQuery('i mean from anime called demon slayer', [{ role: 'user', content: 'can you show me image of tanjiro?' }]), 'tanjiro demon slayer');
   assert.equal(live.imageQuery('i mean kuroko no basket ball', []), null);
   assert.equal(live.imageQuery('generate an image of kuroko', []), null);
   assert.equal(live.isSiteQuestion('show me image of kuroko'), false);

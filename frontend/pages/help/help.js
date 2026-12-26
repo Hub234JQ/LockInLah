@@ -263,6 +263,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:545,d:'2026-12-27',items:[
+    ['fixed','spark','Full-head Waifu 2D framing, one-tap Text only mute, and Quick Chat Avatar sideview','Waifu 2D mode now frames cleanly from above the head and ears down to mid-thigh; the speaker button toggles Sound & Mic vs Text only; Quick Chat adds a Waifu Avatar sideview button and character-first anime image search','Revi','Revi','revi']
+  ]},
   {n:544,d:'2026-12-27',items:[
     ['fixed','spark','Cleaner Revi Voice visuals menu','The Crystal / Cinematic / Anime / Waifu dropdown now matches the flat dark and glass popover style','Revi','Revi','revi']
   ]},

@@ -3,7 +3,7 @@
    Local .vrm files are stored only in this browser's IndexedDB ("lockinlah-revi-vrm") and never uploaded. */
 (function (root) {
   'use strict';
-  const DB_NAME = 'lockinlah-revi-vrm', DB_STORE = 'avatars', DB_KEY = 'current', ACTIVE_KEY = 'rq-revi-vrm-active', SCENE_KEY = 'rq-revi-vrm-scene';
+  const DB_NAME = 'lockinlah-revi-vrm', DB_STORE = 'avatars', DB_KEY = 'current', ACTIVE_KEY = 'rq-revi-vrm-active', SCENE_KEY = 'rq-revi-vrm-scene', PORTRAIT_VER = 2;
   const SCENES = [
     ['studio', 'Studio'],
     ['classroom', 'Classroom'],
@@ -11,7 +11,7 @@
     ['night', 'Night study']
   ];
   const SCENE_SVG = {
-    studio: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#181c2e"/><rect y="378" width="960" height="162" fill="#131626"/><line x1="0" y1="378" x2="960" y2="378" stroke="#ffffff1c" stroke-width="2"/><rect x="76" y="56" width="170" height="230" rx="14" fill="#232946"/><rect x="714" y="56" width="170" height="230" rx="14" fill="#232946"/><circle cx="480" cy="215" r="185" fill="#2b3357" opacity=".48"/><circle cx="190" cy="140" r="24" fill="#7be0ff" opacity=".12"/><circle cx="780" cy="150" r="30" fill="#d9a3ff" opacity=".12"/></svg>`,
+    studio: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#181c2e"/></svg>`,
     classroom: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#d8e3ee"/><rect x="0" y="0" width="960" height="44" fill="#c7d3df"/><rect x="64" y="64" width="320" height="270" rx="6" fill="#eef6ff" stroke="#8da0b4" stroke-width="8"/><line x1="224" y1="64" x2="224" y2="334" stroke="#8da0b4" stroke-width="6"/><line x1="64" y1="200" x2="384" y2="200" stroke="#8da0b4" stroke-width="6"/><circle cx="150" cy="128" r="32" fill="#fff7d6" opacity=".95"/><rect x="442" y="78" width="454" height="226" rx="6" fill="#2c5347" stroke="#9e744e" stroke-width="10"/><rect x="0" y="370" width="960" height="170" fill="#c7a57b"/><rect x="0" y="362" width="960" height="14" fill="#9e744e"/><circle cx="290" cy="150" r="22" fill="#ffffff" opacity=".45"/><circle cx="710" cy="145" r="28" fill="#ffeec2" opacity=".18"/><circle cx="540" cy="240" r="16" fill="#ffffff" opacity=".14"/></svg>`,
     sunset: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#463356"/><rect y="140" width="960" height="140" fill="#8f4c64"/><rect y="250" width="960" height="130" fill="#d47a6a"/><rect y="340" width="960" height="60" fill="#f0ae7e"/><circle cx="480" cy="318" r="76" fill="#ffe1b0" opacity=".92"/><path d="M0 398h92v-48h64v22h78v-68h84v54h90v-32h110v44h76v-76h88v42h84v-28h94v90H0z" fill="#2b213a"/><rect y="396" width="960" height="144" fill="#1e172b"/><circle cx="196" cy="164" r="34" fill="#ffd9b3" opacity=".2"/><circle cx="764" cy="184" r="42" fill="#ffb899" opacity=".18"/><circle cx="660" cy="280" r="20" fill="#fff0d4" opacity=".22"/></svg>`,
     night: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#12182b"/><rect x="74" y="54" width="332" height="276" rx="8" fill="#0b1124" stroke="#2c3556" stroke-width="10"/><line x1="240" y1="54" x2="240" y2="330" stroke="#2c3556" stroke-width="6"/><line x1="74" y1="196" x2="406" y2="196" stroke="#2c3556" stroke-width="6"/><circle cx="164" cy="122" r="24" fill="#f7e7a8"/><circle cx="174" cy="116" r="20" fill="#0b1124"/><circle cx="310" cy="108" r="3" fill="#ffffff" opacity=".85"/><circle cx="352" cy="144" r="2.5" fill="#cfe6ff" opacity=".8"/><circle cx="122" cy="166" r="2.5" fill="#ffffff" opacity=".75"/><circle cx="288" cy="162" r="2" fill="#ffe9b3" opacity=".8"/><rect x="650" y="66" width="236" height="296" rx="6" fill="#1b2139" stroke="#2b3352" stroke-width="4"/><rect x="668" y="106" width="200" height="10" fill="#2c3556"/><rect x="668" y="182" width="200" height="10" fill="#2c3556"/><rect x="668" y="258" width="200" height="10" fill="#2c3556"/><rect x="684" y="76" width="18" height="30" fill="#5b6fa6"/><rect x="706" y="82" width="14" height="24" fill="#9a6b8c"/><rect x="724" y="74" width="20" height="32" fill="#4f8f8b"/><rect x="752" y="150" width="22" height="32" fill="#c98d5b"/><rect x="778" y="156" width="16" height="26" fill="#6b7bb5"/><rect y="376" width="960" height="164" fill="#1a1f36"/><circle cx="770" cy="314" r="64" fill="#ffcf7d" opacity=".16"/><circle cx="184" cy="264" r="24" fill="#89d6ff" opacity=".12"/></svg>`
@@ -71,7 +71,7 @@
     const existing = await listAvatars();
     const match = existing.find(x => x.name === (file.name || 'avatar.vrm') && x.size === (file.size || buf.byteLength));
     const id = match ? match.id : 'vrm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
-    const rec = { id, name: file.name || 'avatar.vrm', size: file.size || buf.byteLength, buffer: buf, portrait2d: portrait2d || match?.portrait2d || null, updatedAt: Date.now() };
+    const rec = { id, name: file.name || 'avatar.vrm', size: file.size || buf.byteLength, buffer: buf, portrait2d: portrait2d || (match?.portraitVer === PORTRAIT_VER ? match.portrait2d : null), portraitVer: (portrait2d || match?.portraitVer === PORTRAIT_VER) ? PORTRAIT_VER : 0, updatedAt: Date.now() };
     try { await idbRun('readwrite', s => s.put(rec)); } catch { /* private mode or quota: still works in memory */ }
     setActiveId(id);
     ST.avatars = [rec, ...existing.filter(x => x.id !== id)];
@@ -84,9 +84,10 @@
       const rec = await idbRun('readonly', s => s.get(id));
       if (!rec) return;
       rec.portrait2d = portrait2d;
+      rec.portraitVer = PORTRAIT_VER;
       await idbRun('readwrite', s => s.put(rec));
       const hit = ST.avatars?.find(x => x.id === id);
-      if (hit) hit.portrait2d = portrait2d;
+      if (hit) { hit.portrait2d = portrait2d; hit.portraitVer = PORTRAIT_VER; }
     } catch { /* ignore */ }
   }
   async function loadSavedAvatar(preferredId) {
@@ -249,7 +250,7 @@
 #noe .noe-vrm-bg{position:absolute;inset:-16px;z-index:0;pointer-events:none;transition:filter .25s ease,transform .25s ease}
 #noe .noe-vrm-bg svg{display:block;width:100%;height:100%}
 #noe .noe-vrm-bg[data-blur="1"]{filter:blur(5px);transform:scale(1.04)}
-#noe [aria-label="2D Waifu portrait"] .noe-vrm-preview{align-self:end;justify-self:center;width:auto;height:94%;max-height:96%;max-width:100%;object-fit:contain;object-position:bottom center;background:transparent;transform-origin:bottom center;animation:vrm-2d-idle 5.2s ease-in-out infinite}
+#noe [aria-label="2D Waifu portrait"] .noe-vrm-preview{align-self:end;justify-self:center;width:auto;height:auto;max-height:100%;max-width:100%;padding-top:4px;box-sizing:border-box;object-fit:contain;object-position:center bottom;background:transparent;transform-origin:bottom center;animation:vrm-2d-idle 5.2s ease-in-out infinite}
 #noe[data-phase="speak"] [aria-label="2D Waifu portrait"] .noe-vrm-preview{animation:vrm-2d-speak .9s ease-in-out infinite}
 @keyframes vrm-2d-idle{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.008)}}
 @keyframes vrm-2d-speak{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.015)}}
@@ -493,24 +494,28 @@
   async function captureHalfBodyBlob(vrm, THREE) {
     if (!ST.renderer || !ST.scene || !ST.camera || !ST.canvas) return null;
     try {
+      vrm.update(0);
       const box = new THREE.Box3().setFromObject(vrm.scene);
-      const size = new THREE.Vector3();
+      const size = new THREE.Vector3(), center = new THREE.Vector3();
       box.getSize(size);
-      const head = vrm.humanoid?.getNormalizedBoneNode?.('head') || vrm.humanoid?.getRawBoneNode?.('head');
-      const headPos = new THREE.Vector3();
-      let headY = size.y * 0.85;
-      if (head) { head.getWorldPosition(headPos); if (Number.isFinite(headPos.y) && headPos.y > 0.2) headY = headPos.y; }
-      const focusY = Math.max(0.65, headY - size.y * 0.14);
-      const dist = Math.max(1.1, Math.min(2.6, (size.y || 1.6) * 0.88));
+      box.getCenter(center);
+      const height = Math.max(0.5, size.y || 1.6);
+      // Generous headroom above ears/hair/hat (box.max.y + 8%) down to mid-thigh (box.min.y + 34%).
+      const topY = box.max.y + height * 0.08;
+      const bottomY = box.min.y + height * 0.34;
+      const centerY = (topY + bottomY) * 0.5;
+      const spanY = Math.max(0.4, topY - bottomY);
+      const halfFovRad = ((ST.camera.fov || 30) * Math.PI) / 360;
+      const dist = (spanY * 0.5) / Math.tan(halfFovRad) + Math.max(0.25, (size.z || 0.4) * 0.55);
       const prevPos = ST.camera.position.clone();
       const prevTarget = ST.controls?.target?.clone();
       const prevAspect = ST.camera.aspect;
-      const w = 640, h = 800;
+      const w = 720, h = 900;
       ST.renderer.setPixelRatio(1);
       ST.renderer.setSize(w, h, false);
       ST.camera.aspect = w / h;
-      ST.camera.position.set(0, focusY + 0.04, dist);
-      ST.camera.lookAt(0, focusY - 0.04, 0);
+      ST.camera.position.set(center.x, centerY, center.z + dist);
+      ST.camera.lookAt(center.x, centerY, center.z);
       ST.camera.updateProjectionMatrix();
       ST.renderer.setClearColor?.(0x000000, 0);
       vrm.update(0);
@@ -820,7 +825,7 @@
     const saved = await loadSavedAvatar();
     if (!ST.active || ST.stage !== stage || ticket !== requestId) return;
     if (saved?.buffer) {
-      await loadBuffer(saved.buffer, saved.name, ticket, saved.portrait2d || null, saved.id);
+      await loadBuffer(saved.buffer, saved.name, ticket, saved.portraitVer === PORTRAIT_VER ? saved.portrait2d : null, saved.id);
     } else {
       showOverlay(ST.portrait ? '2D Waifu portrait' : 'Waifu (.vrm)', 'Drop or pick a .vrm avatar file to load your character locally.', true);
     }
@@ -829,7 +834,7 @@
   async function selectAvatar(id) {
     const saved = await loadSavedAvatar(id);
     if (!saved?.buffer) return false;
-    if (ST.active) await loadBuffer(saved.buffer, saved.name, ++requestId, saved.portrait2d || null, saved.id);
+    if (ST.active) await loadBuffer(saved.buffer, saved.name, ++requestId, saved.portraitVer === PORTRAIT_VER ? saved.portrait2d : null, saved.id);
     ST.onChange?.();
     return true;
   }
