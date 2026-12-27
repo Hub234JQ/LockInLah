@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:631,d:'2026-12-28',items:[
+    ['fix','list','Menu','Pages in your Home menu (like News or Analytics) keep the Home sidebar when you open them','Sidebar','Home','start']
+  ]},
   {n:630,d:'2026-12-28',items:[
     ['better','spark','Revi','Chats back to "eh bro sian lah so tired", "eh coffee or tea better ah" and "讲个笑话给我听" instead of looking them up','Revi','Home','noema'],
     ['better','spark','Revi','"delete task lab 4", "delete event gym" and "rename project ML to AI" now work, and "any test coming up?" checks your own timetable','Revi','Home','noema'],

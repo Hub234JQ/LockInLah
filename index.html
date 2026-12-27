@@ -8977,11 +8977,13 @@ const entOn=()=>{try{return ['manga','anime-watch'].some(p=>fabPageAvailable(p)&
 const areaList=()=>['study','games','cool',...(entOn()?['ent']:[])];
 /* the page the app opens with. "Overview" was the old default, so only another choice counts as the student's own */
 const startPref=()=>{const v=ls.get('amlq-start-v2','');if(v)return v;const old=ls.get('amlq-start-page','overview');return old&&old!=='overview'?old:NEW_DESIGN?'start':'overview'};
+const areaHomeHas=p=>{try{return JSON.stringify(areaNav(false,false,'')).includes('"page":"'+p+'"')}catch{return false}};
 function areaFollow(){
   if(!areasOn())return;
   if(['boot','gate','signin','mic-remote'].includes(VIEW))return;
   const page=currentTrailKey(),a=areaOf(page);
   ndTry(()=>seenPage(page));
+  if(!AREA&&page&&areaHomeHas(page))return; // a page in the Home menu (Add-ons: News, Analytics…) keeps the Home menu (owner, 28 Dec 2026)
   if(!page||a===AREA||AREA&&(areaKeeps(AREA,page)||!a&&!['start','all'].includes(page)))return; // pages of every part (Settings, Profile, Revi, Help) keep the menu you came from
   AREA=a;ls.set(AREA_KEY,a);if(!NAV_ED.on)navRender();
 }
@@ -35295,7 +35297,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=630; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=631; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47198,6 +47200,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:631,d:'2026-12-28',items:[
+    ['fix','list','Menu','Pages in your Home menu (like News or Analytics) keep the Home sidebar when you open them','Sidebar','Home','start']
+  ]},
   {n:630,d:'2026-12-28',items:[
     ['better','spark','Revi','Chats back to "eh bro sian lah so tired", "eh coffee or tea better ah" and "讲个笑话给我听" instead of looking them up','Revi','Home','noema'],
     ['better','spark','Revi','"delete task lab 4", "delete event gym" and "rename project ML to AI" now work, and "any test coming up?" checks your own timetable','Revi','Home','noema'],
