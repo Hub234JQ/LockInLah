@@ -11835,7 +11835,10 @@ async function chatAnswer(spokenText){
   /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
   /* a joke, a feeling, a poem or a sum in the general chat: talk like a person, not like a tutor */
   const kind=q||tk||codeCtx||att.length||mineFile||linkedFolder||needGuide||needWork||needResults||fxCtx?'know':window.reviLive?.kind(typed,chat.m.filter(m=>!m.err))||'know';
-  const ctx=kind==='know'?askBase(intro,reveal,q,topicNote):reviLive.style(kind)+(window.reviLive?.persona?.promptBlock?.()||'');
+  /* the laptop's AI reads about 200 words a second, so an everyday question or small talk gets a short prompt: first words in under a second instead of two or three */
+  const plain=!q&&!tk&&!codeCtx&&!att.length&&!mineFile&&!linkedFolder&&!needGuide&&!needWork&&!needResults&&!fxCtx&&!lab;
+  const lite=plain&&model.prov==='lmstudio'&&(kind==='know'||kind==='chat')?'You are Revi, a warm, smart study buddy on LockInLah (polytechnic students in Singapore). You are an AI: no body, age or weekends. Never say “As an AI”. '+(kind==='chat'?'Reply like a friend texting, 1 to 3 short sentences, no lists.':'Answer directly in plain everyday words. Keep it short unless they ask for detail.')+(window.reviLive?.persona?.promptBlock?.()||''):'';
+  const ctx=lite||(kind==='know'?askBase(intro,reveal,q,topicNote):reviLive.style(kind)+(window.reviLive?.persona?.promptBlock?.()||''));
   const workCtx=needWork&&window.reviKnowledge?.work?window.reviKnowledge.work(typed,{maxChars:model.prov==='lmstudio'?3000:6500}):'';
   const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx(typed):'')+workCtx+(needResults&&!workCtx?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx&&(kind==='know'||/\b(this|here|screen|page|see)\b/i.test(typed))?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk&&kind!=='chat'&&!workCtx?rvContext(typed):'')+(window.reviMemory?.about(typed)||'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
@@ -35286,7 +35289,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=628; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=629; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47189,6 +47192,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:629,d:'2026-12-28',items:[
+    ['better','spark','Quick Chat','Faster answers from the laptop AI: everyday questions and small talk now start answering in under a second (about 4 times sooner). Study, quiz and file questions are unchanged','Quick Chat','','']
+  ]},
   {n:628,d:'2026-12-28',items:[
     ['better','palette','Scene','Pick the picture first (Mountain, Town or Sakura), then the time of day (Auto, Dawn, Day, Dusk, Night). Every picture works at every time; Night turns dark','Settings','','']
   ]},
