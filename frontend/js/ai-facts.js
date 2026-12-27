@@ -37,15 +37,27 @@
     const v = sum(); return i === k.length ? v : NaN;
   }
   /* an exact answer the app can work out, or null */
+  /* casual and Singlish texting to plain words, so "eh wat time rn" is read like "what time now" */
+  const SHORTS = { wat: 'what', wats: 'whats', wut: 'what', tmr: 'tomorrow', tmrw: 'tomorrow', tml: 'tomorrow', tdy: 'today', wk: 'week', abt: 'about', avg: 'average', u: 'you', ur: 'your', r: 'are', rn: 'now', pls: 'please', plz: 'please', thx: 'thanks', b4: 'before', hw: 'homework' };
+  function casual(q) {
+    let t = String(q ?? '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
+    t = t.replace(/[a-z0-9']+/g, w => Object.hasOwn(SHORTS, w) ? SHORTS[w] : w);
+    for (let i = 0; i < 3; i++) t = t.replace(/^(?:eh|ehh|oi|yo|hey|hi|bro|sis|sian|wah|aiyo|revi|please)[,!.]?\s+/, '').replace(/\s+(?:please|lah|leh|lor|sia|bro|ah|anot|or not)[?!.]*$/, '');
+    return t.trim();
+  }
   function sum(q, now = new Date()) {
+    q = casual(q);
     const t = String(q).trim().toLowerCase().replace(/[’]/g, "'").replace(/[?!=\s]+$/, '').replace(/^(?:hey |hi )?(?:revi,? )?(?:please |can you |could you )?(?:tell me )?/, '').replace(/ (?:ah|please|pls|lah|leh)$/, ''); let m, d;
     const ask = "(?:what(?:'s| is|s)?|calculate|compute|work out|solve|how much is)?\\s*";
     if (m = t.match(new RegExp(`^${ask}\\$?([\\d,]*\\.?\\d+)\\s*(?:%|percent) of (\\$?)([\\d,]*\\.?\\d+)$`))) {
       const p = +m[1].replace(/,/g, ''), of = +m[3].replace(/,/g, ''), v = p * of / 100; return `${num(p)}% of ${m[2]}${num(of)} is ${m[2]}${num(v)}.\n\nWorking: ${num(p)} ÷ 100 × ${num(of)} = ${num(v)}`;
     }
+    if (m = t.match(new RegExp(`^${ask}\\$?([\\d,]*\\.?\\d+)\\s*([+-])\\s*([\\d,]*\\.?\\d+)\\s*(?:%|percent)$`))) {
+      const a = +m[1].replace(/,/g, ''), p = +m[3].replace(/,/g, ''), f = 1 + (m[2] === '+' ? p : -p) / 100, v = a * f; return `${num(a)} ${m[2] === '+' ? '+' : '−'} ${num(p)}% = ${num(v)}\n\nWorking: ${num(a)} × ${num(f)} = ${num(v)}`;
+    }
     if (m = t.match(new RegExp(`^${ask}([-\\d.,()\\s+*/x×÷^−]+)$`))) {
       const s = m[1].trim(), src = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/[x×]/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
-      if ((/\d\s*[-+*/^]\s*[-(.\d]|\d\s*\(/.test(src)) && !/^\d{1,4}\s*[-/]\s*\d{1,2}(?:\s*[-/]\s*\d{2,4})?$/.test(src) || /^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/.test(src)) { const v = calc(src); if (Number.isFinite(v)) return `${s.replace(/\*/g, '×')} = ${num(v)}`; if (/\/\s*0(?![\d.])/.test(src)) return 'You cannot divide by zero, so this has no answer.'; }
+      if ((/\d\s*[-+*/^]\s*[-(.\d]|\d\s*\(/.test(src)) && !/^\d{1,4}[-/]\d{1,2}(?:[-/]\d{2,4})?$/.test(src) || /^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/.test(src)) { const v = calc(src); if (Number.isFinite(v)) return `${s.replace(/\*/g, '×')} = ${num(v)}`; if (/\/\s*0(?![\d.])/.test(src)) return 'You cannot divide by zero, so this has no answer.'; }
     }
     if (m = t.match(/^(?:how (?:many|much) )?(days?|weeks?) (?:until|till|til|to|before|left (?:until|till|to|before))\s+(.+)$/) || t.match(/^(how long) (?:until|till|til|to|before)\s+(.+)$/)) {
       if (!(d = date(m[2], now, 1))) return null; const n = gap(now, d); if (n < 0) return `${nice(d, now)} was ${-n} day${n === -1 ? '' : 's'} ago.`;
@@ -53,8 +65,9 @@
     }
     if (m = t.match(/^(?:how many |how much )?(?:days?|weeks?|long) (?:since|has it been since)\s+(.+)$/)) { if (!(d = date(m[1], now, -1))) return null; const n = gap(d, now); return n >= 0 ? `${n} day${n === 1 ? '' : 's'} since ${nice(d, now)}.` : null; }
     if (m = t.match(/^(?:how many )?days (?:between|from) (.+?) (?:and|to|until|till) (.+)$/)) { const a = date(m[1], now, 0), b = date(m[2], now, 0); if (!a || !b) return null; const n = Math.abs(gap(a, b)); return `${n} day${n === 1 ? '' : 's'} between ${nice(a, now)} and ${nice(b, now)}.`; }
+    if (/^(?:what|which) day (?:of the week )?is (?:it|today)(?: today)?$/.test(t)) return `Today is ${now.toLocaleDateString('en-SG', { weekday: 'long' })}.`;
     if ((m = t.match(/^(?:what|which) day (?:is|was|will be|of the week is)\s+(.+?)(?: on)?$/)) && (d = date(m[1], now, 1))) return `${d.toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })} is a ${d.toLocaleDateString('en-SG', { weekday: 'long' })}.`;
-    if (/^(?:what(?:'s| is|s) (?:the )?(?:current |exact )?time|what time is it|(?:the |current )?time)(?: (?:right )?now)?(?: in singapore| here)?(?: (?:right )?now)?$/.test(t)) return `It is ${now.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })}.`;
+    if (/^(?:what(?:'s| is|s) (?:the )?(?:current |exact )?time|what time(?: is it)?|(?:the |current )?time)(?: (?:right )?now)?(?: in singapore| here)?(?: (?:right )?now)?$/.test(t)) return `It is ${now.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })}.`;
     if (/^(?:what(?:'s| is|s) (?:the |today'?s? )?(?:current )?date|today'?s? date|(?:the )?date|what day is (?:it|today))(?: today| now)?$/.test(t)) return `Today is ${now.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`;
     return null;
   }
@@ -128,5 +141,5 @@
     try { return await wiki(q, signal) || { from: 'none' }; } catch { return { from: 'none' }; }
   }
   const tell = f => !f || f.from === 'off' ? '' : f.from === 'none' ? '\n\n(This could not be looked up just now. If it is about a recent event, a current holder, a score or an exact number, reply only "I could not check this just now, so I do not want to guess." and nothing else.)' : `\n\nFacts to answer from (${f.from === 'notes' ? `the student’s own notes, “${f.title}”` : 'Wikipedia'}). They are newer and more reliable than your memory. Use only the part that answers the question, and never mix up two people or things. If they do not answer it, say you are not sure.\n${f.from === 'notes' ? f.text : f.pages.map(p => `- ${p.title}: ${p.text}`).join('\n')}`;
-  window.aiFacts = { sum, online, look, tell, source, notes, worldly };
+  window.aiFacts = { casual, sum, online, look, tell, source, notes, worldly };
 })();
