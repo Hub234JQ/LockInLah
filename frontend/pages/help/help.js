@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:599,d:'2026-12-28',items:[
+    ['new','palette','Settings','Bloom is now a design of its own, next to New and Classic: a soft planner with a mountain scene, a big greeting on Home and today\'s to-dos as coloured cards you can tick','Settings → Look → Design','Home','settings'],
+    ['new','palette','Settings','Bloom scenes: Dawn, Day, Dusk and Night, or Auto to follow the time of day','Settings → Look → Scene, or the buttons on Home','Home','settings']]},
   {n:598,d:'2026-12-28',items:[
     ['new','spark','Revi','Revi nudges you now and then while you study: a break after 50 minutes, a test today or tomorrow, a late to-do. Turn it off in Revi settings → On the page','Any page','Home','noema'],
     ['new','spark','Revi','Look at my screen: share a window once and Revi gets one picture of it to help you (attach menu, or Alt+S)','Revi → attach','Home','noema'],

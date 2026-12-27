@@ -5,7 +5,6 @@ const lookArt=k=>{
   const C=['#256b3a','#e2ad27','#75384f'],light=page('#fff','#f1f1ee','#171717','#d5d5d0',C),dark=page('#181818','#101010','#f1f1ee','#454542',C),svg=d=>`<svg viewBox="0 0 200 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${d}</svg>`;
   if(k==='light')return svg(light);if(k==='dark')return svg(dark);
   if(k==='system')return svg(light+`<clipPath id="lk-half"><path d="M200 0v125H62L138 0z"/></clipPath><g clip-path="url(#lk-half)">${dark}</g>`);
-  if(k==='bloom')return svg(`<defs><linearGradient id="lk-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3ec"/><stop offset=".5" stop-color="#eadff8"/><stop offset="1" stop-color="#d7e9f6"/></linearGradient></defs><rect width="200" height="125" fill="url(#lk-bl)"/><path d="M40 80l22-26 14 12 22-28 22 30 16-14 22 26 42-12v57H40z" fill="#c6b9e8"/><path d="M40 100q60-12 160-4v29H40z" fill="#b9dcae"/>`+page('#fff0','#ffffff99','#2b2540','#2b254033',['#f5a3a3cc','#f6d36bcc','#9ed6a8cc']).replace('<rect width="200" height="125" fill="#fff0"/>',''));
   return svg(page('#fff0','#0000004d','#fff','#ffffff66',['#ffffff47','#ffffff47','#ffffff47']));
 };
 const lookBg=url=>`style="background-image:${esc(url)}"`;
@@ -38,12 +37,12 @@ function lookShortcuts(){
 function lookSettingsHTML(){
   const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
   const dot=(l,k)=>`<i style="--a:${l};--b:${k}"></i>`,pick=(a,x)=>`<button type="button" class="lk-pick" data-a="${a}">${ic(x[2])}<span>${esc(x[1])}</span>${ic('down')}</button>`;
-  return `<div class="lk"><section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>
+  return `<div class="lk">${BLOOM?bloomSceneHTML():`<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>`}
     ${look==='glass'?wallHTML():''}
     <section class="lk-s"><h3>Colour</h3><div class="lk-cols" role="group" aria-label="Colour">${Object.entries(SCHEMES).map(([k,[t,l,n]])=>`<button type="button" class="lk-col${k===scheme?' on':''}" data-nd-scheme="${k}" aria-pressed="${k===scheme}">${dot(l,n)}<b>${t}</b></button>`).join('')}<label class="lk-col${scheme==='own'?' on':''}">${dot(...own)}<b>My own</b><input type="color" id="nd-own" value="${ndOwn()}" aria-label="Pick my own colour"></label></div></section>
     ${areasOn()?`<section class="lk-s"><h3>First page</h3><div class="lk-rows two">${lookRow('home','On a laptop','What opens first',pick('mob-pick-desk',desk))}${lookRow('phone','On a phone','What opens first',pick('mob-pick-mob',mob||['','Same as laptop','link']))}</div></section>`:appearance()}
     ${lookShortcuts()}
-    <section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Classic (v1)','The old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic']],'new','data-design-pick'))}</div></section></div>`;
+    <section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Bloom is a soft planner with a mountain scene. Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic'],['bloom','Bloom']],designNow(),'data-design-pick'))}</div></section></div>`;
 }
 /* draw Settings again at the same place, and keep the keyboard where it was */
 function lookRedraw(focus){if(VIEW!=='settings')return;const y=scrollY;settings();scrollTo(0,y);focus&&app.querySelector(focus)?.focus({preventScroll:true})}
