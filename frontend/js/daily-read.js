@@ -23,7 +23,7 @@
   function tidy() { B.pos = pair(B.pos); if (B.at && typeof B.at === 'object') for (const k of Object.keys(B.at)) { B.at[k] = pair(B.at[k]); if (!Array.isArray(B.at[k]) || !(+B.at[k][1] > 0)) delete B.at[k]; } if (B.t) { B.t = { ...B.t, at: pair(B.t.at) }; if (!Array.isArray(B.t.at)) B.t = null; } if (Array.isArray(B.kept)) B.kept = B.kept.filter(x => x?.r).map(x => ({ id: x.r, ...x })); if (!PLANS[B.plan]) B.plan = 'john'; if (!VERSIONS[B.v]) B.v = 'web'; if (!Array.isArray(B.days)) B.days = []; if (!Array.isArray(B.kept)) B.kept = []; if (!B.at || typeof B.at !== 'object') B.at = {}; B.size = Math.min(26, Math.max(15, +B.size || 18)); if (!B.hl || typeof B.hl !== 'object' || Array.isArray(B.hl)) B.hl = {}; if (!Array.isArray(B.pos) || !BOOKS.some(b => b.id === B.pos[0])) B.pos = ['JHN', 1]; }
   tidy();
   const save = () => keep(KEY, { ...B, pos: String(B.pos), at: Object.fromEntries(Object.entries(B.at).map(([k, x]) => [k, String(x)])), t: B.t && { ...B.t, at: String(B.t.at) } });
-  let pg = 'read', tab = ALL.includes(read(TAB, '')) ? read(TAB, '') : 'today', run = 0, passage = null, more = false, speaking = false, newsAll = false, newsKind = '', sum = '';
+  let pg = 'read', tab = ALL.includes(read(TAB, '')) ? read(TAB, '') : 'today', run = 0, passage = null, more = false, speaking = false, watch = 0, newsAll = false, newsKind = '', sum = '';
 
   async function chapter(b, c, v) {
     const k = v + b.id + c, all = read(CACHE, {}); if (all[k]) return all[k];
@@ -232,10 +232,10 @@
     if (passage.next && navigator.onLine) portion(B.plan, B.v, passage.next).catch(() => {}); // tomorrow's reading, ready even without internet
   }
   /* reads one verse at a time and marks it, so it is easy to follow */
-  function quiet() { if (speaking) { speaking = false; try { speechSynthesis.cancel(); } catch {} } document.querySelectorAll('.dr-v.now').forEach(x => x.classList.remove('now')); face(0); }
+  function quiet() { clearInterval(watch); watch = 0; if (speaking) { speaking = false; try { speechSynthesis.cancel(); } catch {} } document.querySelectorAll('.dr-v.now').forEach(x => x.classList.remove('now')); face(0); }
   function listen() {
     if (speaking) return quiet(); if (!('speechSynthesis' in window)) { $('dr-say').textContent = 'This browser cannot read aloud.'; return; }
-    speaking = true; face(1); speechSynthesis.cancel(); const l = [...document.querySelectorAll('.dr-v')]; let i = Math.max(0, l.findIndex(el => !el.hidden));
+    speaking = true; clearInterval(watch); watch = setInterval(() => { if (speaking && !$('dr-text')) quiet(); }, 800); face(1); speechSynthesis.cancel(); const l = [...document.querySelectorAll('.dr-v')]; let i = Math.max(0, l.findIndex(el => !el.hidden));
     const next = () => {
       if (!speaking || !$('dr-text')) return quiet(); l[i - 1]?.classList.remove('now'); const el = l[i++]; if (!el) return quiet(); if (el.hidden) $('dr-chap')?.revealVerse(i - 1); el.classList.add('now');
       const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 90) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -353,7 +353,7 @@
   document.addEventListener('touchstart', e => { from = e.touches.length === 1 && e.target.closest?.('#dr-chap') ? [e.touches[0].clientX, e.touches[0].clientY, Date.now()] : null; }, { passive: true });
   document.addEventListener('touchend', e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1], quick = Date.now() - from[2] < 700, edge = from[0] < 24 || from[0] > innerWidth - 24; from = null; if (quick && !edge && Math.abs(x) > 70 && Math.abs(x) > Math.abs(y) * 2.2) turn(x < 0 ? 1 : -1); }, { passive: true });
   document.addEventListener('keydown', e => { if (!$('dr-chap') || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest?.('input,textarea,select,[contenteditable],dialog')) return; if (e.key === 'ArrowRight') turn(1); else if (e.key === 'ArrowLeft') turn(-1); });
-  addEventListener('pagehide', quiet); setInterval(() => { if (speaking && !$('dr-text')) quiet(); }, 800);
+  addEventListener('pagehide', quiet);
   window.dailyReadMount = want => { pg = 'read'; if (ALL.includes(want)) keep(TAB, want); tab = ALL.includes(read(TAB, '')) ? read(TAB, '') : 'today'; if (typeof setAppView === 'function') setAppView('read'); draw(); };
   window.dailyNewsMount = want => { pg = 'news'; if (NEWS[want]) keep(NTAB, want); tab = NEWS[read(NTAB, '')] ? read(NTAB, '') : 'news'; if (typeof setAppView === 'function') setAppView('news'); draw(); };
   /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */

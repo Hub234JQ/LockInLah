@@ -211,8 +211,8 @@ for(const [g,names] of [['map',['mrtPage']],['tcg',['tcgPage']],['analytics',['a
 for(const [g,names] of [['map',['sgRoute','mapGoTo']],['tcg',['tcgOnlineCreate','tcgOnlineJoin']]])
   for(const n of names)if(typeof window[n]!=='function'){const f=(...a)=>loadGroup(g).then(()=>window[n]!==f?window[n](...a):null);window[n]=f}
 window.loadGroup=loadGroup;
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',9,'dailyReadMount')};
-window.newsPage=()=>{VIEW='news';lazyPage('daily-read',9,'dailyNewsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',10,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',10,'dailyNewsMount')};
 window.langPage=()=>{VIEW='lang';lazyPage('lang-learn',9,'langPage',window.langPage)};
 window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',7,'guitarPage',window.guitarPage)};
 window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',5,'photoBoothPage',window.photoBoothPage)};

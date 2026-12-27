@@ -91,3 +91,33 @@ test('CR1/CR2: note commands, quoted or not, and no empty titles', () => {
   assert.equal(A.validatePlan({ domain: 'tracker', op: 'addTask', data: {} }).ok, false);
   assert.equal(A.validatePlan({ domain: 'notes', op: 'add', data: { title: 'x' } }).ok, true);
 });
+test('PR2/PR4/HT1 (second pass): venting, follow-ups, Chinese asks and answer shapes', () => {
+  for (const q of ['my groupmate never does any work', 'my crush left me on read', 'had a bad day', 'eh bro sian lah']) assert.equal(live.kind(q, before), 'chat', q);
+  for (const q of ['wdym?', 'bullet points pls']) assert.equal(live.kind(q, before), 'follow', q);
+  assert.equal(live.kind('写一首关于雨天的诗', []), 'make');
+  for (const q of ['what is a bad day in stocks', 'define tired']) assert.equal(live.kind(q, []), 'know', q);
+  const shape = answers().shapeOf;
+  assert.doesNotMatch(shape('Is it raining today or tomorrow?'), /table/);
+  assert.match(shape('Who were the top 5 philosophers and why?'), /list of 3 to 6/);
+  assert.match(shape('python or java, which is better'), /main difference/);
+});
+test('SR1/SR2: search words skip fillers, keep tech names whole, survive null', () => {
+  const w = {}; runInNewContext(read('revi-search.js'), { window: w, fetch: async () => ({ ok: false }), AbortSignal, URLSearchParams, console, setTimeout, Date, Intl, localStorage: { getItem: () => null } });
+  const S = w.reviSearch;
+  assert.deepEqual([...S.words('hey revi search google how pandas dataframes work')], ['pandas', 'datafram', 'work']);
+  assert.deepEqual([...S.words('kubernetes vs redis')], ['kubernetes', 'redis']);
+  assert.equal(S.keys(null), ''); assert.equal(S.local(null), ''); assert.deepEqual([...S.core(null)], []);
+});
+test('Misc: art verbs, site words, tiny sums on the quick model, voice list guard, poker turn', () => {
+  const a = {}; runInNewContext(read('revi-art.js'), { window: a, localStorage: { getItem: () => null, setItem() {} }, console, setTimeout, Date });
+  assert.equal(a.reviArt.request('sketch a cat'), 'a cat');
+  assert.equal(a.reviArt.request('illustrate a dragon flying'), 'a dragon flying');
+  assert.equal(a.reviArt.request('illustrate the point'), null);
+  for (const q of ['how do i use k-sing', 'how do i set up git sync', 'where is the custom folder option']) assert.equal(live.isSiteQuestion(q), true, q);
+  assert.equal(live.isSiteQuestion('what is git'), false);
+  const m = {}; runInNewContext(read('revi-models.js'), { window: m });
+  assert.equal(m.reviModels.task('what is 2 + 2?'), 4); assert.equal(m.reviModels.task('what is overfitting'), 12);
+  assert.match(read('revi-vox.js'), /for \(const v of Array\.isArray\(list\) \? list : \[\]\) if \(v\)/);
+  assert.match(read('table-games.js'), /if \(cs\.length === 6\) \{ for \(let i = 0; i < 6; i\+\+\) keep\(ev5\(cs\.filter\(\(_, k\) => k !== i\)\)\)/);
+  assert.doesNotMatch(read('daily-read.js'), /addEventListener\('pagehide', quiet\); setInterval/);
+});

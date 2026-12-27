@@ -143,7 +143,7 @@ window.reviVox = (() => {
   }
   // [label, [[credit, speaker], ...]] for an <optgroup> list: recommended first, then girl, boy and other voices.
   function groups(list) {
-    const seen = new Map(); for (const v of list) if (!seen.has(v.credit)) seen.set(v.credit, v);
+    const seen = new Map(); for (const v of Array.isArray(list) ? list : []) if (v) if (!seen.has(v.credit)) seen.set(v.credit, v);
     const all = [...seen.values()], pick = f => all.filter(f).map(v => [v.credit, v.speaker]);
     return [['Recommended', all.filter(v => v.top >= 0).sort((a, b) => a.top - b.top).map(v => [v.credit, v.speaker + (v.kind === 'boy' ? ' (boy)' : ' (girl)')])],
       ['Girl voices', pick(v => v.top < 0 && v.kind === 'girl')], ['Boy voices', pick(v => v.top < 0 && v.kind === 'boy')], ['Other voices', pick(v => v.top < 0 && v.kind === 'other')]].filter(g => g[1].length);

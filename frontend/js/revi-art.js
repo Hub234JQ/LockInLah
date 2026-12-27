@@ -12,12 +12,13 @@ window.reviArt = (() => {
   function request(input) {
     const q = input.trim().replace(/^(?:(?:hey )?revi[, ]+|please |(?:can|could|would) you )+/i,'');
     if (/^draw\s+(?:an?\s+|the\s+|your\s+|my\s+)?(?:conclusions?|inferences?|lines?|comparisons?|distinctions?|parallels?|blanks?|cards?|lots?|breaths?|attention|interest|salar(?:y|ies)|blood|curtains?|water)\b/i.test(q)) return null;
+    if (/^(?:illustrate|sketch)\s+(?:the |this |that |my |your |an? )?(?:point|idea|concept|argument|difference|process|example|theory|plan|outline|how|why|what)\b/i.test(q)) return null;
     if (/^paint\s+(?:an?\s+)?picture\s+of\s+(?:the\s+)?(?:economic|political|social|financial|market|current|overall|global|historical|situation|state)\b/i.test(q)) return null;
     if (/\bphoto\s+(?:album|gallery|booth|frame|strip|editor|folder|collage|book)\b/i.test(q)) return null;
     if (/^(?:generate|create|make|render)(?: me)? (?:an? |the )?photo\b/i.test(q) && !/^(?:generate|create|make|render)(?: me)? (?:an? |the )?photo (?:of|showing|depicting)\b/i.test(q)) return null;
     const illustrated=q.match(/^(?:generate|create|make|render|draw|paint)(?: me)? (?:an? )?((?:18\+|adult|nsfw|hentai|porn(?:ographic)?) (?:manga |anime )?(?:image|picture|artwork|art|illustration|drawing)\b.*)$/i);
     if(illustrated)return illustrated[1];
-    const match = q.match(/^(?:(?:generate|create|make|render|draw|paint)(?: me)? (?:an? |the )?(?:image|picture|illustration|painting|photo|drawing|artwork)(?: (?:of|showing|depicting|for))?|(?:draw|paint)(?: me)?)(?:[\s,:]+(.*)|[?.!]*)$/is);
+    const match = q.match(/^(?:(?:generate|create|make|render|draw|paint|sketch|illustrate)(?: me)? (?:an? |the )?(?:image|picture|illustration|painting|photo|drawing|artwork)(?: (?:of|showing|depicting|for))?|(?:draw|paint|sketch|illustrate|doodle)(?: me)?)(?:[\s,:]+(.*)|[?.!]*)$/is);
     return match ? (match[1] || '').trim().replace(/\?$/,'') : null;
   }
   const setup = () => `<details class="noe-more" id="noe-art"><summary>Drawing with ComfyUI</summary>

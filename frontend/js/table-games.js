@@ -92,7 +92,10 @@
     if (g[0][0] === 2 && g[1][0] === 2) return [2, ...g.map(x => x[1])]; if (g[0][0] === 2) return [1, ...g.map(x => x[1])]; return [0, ...rs];
   }
   const cmp = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] ?? -1) - (b[i] ?? -1); if (d) return d; } return 0; };
-  function best(cs) { if (cs.length <= 5) return ev5(cs); let b = null; for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) { const v = ev5(cs.filter((_, k) => k !== i && k !== j)); if (!b || cmp(v, b) > 0) b = v; } return b; }
+  function best(cs) { if (cs.length <= 5) return ev5(cs); let b = null; const keep = v => { if (!b || cmp(v, b) > 0) b = v; };
+    /* 6 cards (turn): leave out 1. 7 cards (river): leave out 2. Always score exactly 5 */
+    if (cs.length === 6) { for (let i = 0; i < 6; i++) keep(ev5(cs.filter((_, k) => k !== i))); return b; }
+    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) keep(ev5(cs.filter((_, k) => k !== i && k !== j))); return b; }
   const fullDeck = () => { const d = []; for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) d.push({ r, s }); return d; };
   function equity(hole, board, opp, sims = 160) {
     const used = new Set([...hole, ...board].map(c => c.r * 4 + c.s)), rest = fullDeck().filter(c => !used.has(c.r * 4 + c.s)); let w = 0;

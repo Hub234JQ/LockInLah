@@ -22,7 +22,7 @@
   const SPORT = ['bowling', 'pool', 'tt', 'soccer', 'hockey'], TWO = ['pool', 'tt', 'soccer', 'hockey'];
   const modOf = g => SPORT.includes(g) ? 'sportGames' : 'tableGames', TGo = () => window[G?.mod || modOf(S.game)], N = () => TWO.includes(S.game) ? 2 : S.n;
   const tgLoad = {};
-  const loadTG = m => tgLoad[m] || (tgLoad[m] = new Promise((ok, no) => { if (window[m]) return ok(); const s = document.createElement('script'); s.src = `./frontend/js/${m === 'sportGames' ? 'sport-games.js?v=2' : 'table-games.js?v=1'}`; s.onload = ok; s.onerror = () => { delete tgLoad[m]; no(); }; document.head.appendChild(s); }));
+  const loadTG = m => tgLoad[m] || (tgLoad[m] = new Promise((ok, no) => { if (window[m]) return ok(); const s = document.createElement('script'); s.src = `./frontend/js/${m === 'sportGames' ? 'sport-games.js?v=2' : 'table-games.js?v=2'}`; s.onload = ok; s.onerror = () => { delete tgLoad[m]; no(); }; document.head.appendChild(s); }));
   const onView = () => ['board-games', 'sports'].includes(window.VIEW), sportsMode = () => window.VIEW === 'sports';
   const tgStop = () => { window.tableGames?.stop(); window.sportGames?.stop(); };
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };

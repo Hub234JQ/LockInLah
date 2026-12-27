@@ -4,8 +4,10 @@
    window.reviSearch: find(question, options) -> { sources, queries }, pictures(words), videos(words), words(text), keys(question) */
 (() => {
   'use strict';
-  const STOP = new Set('a an the is are was were be been do does did what whats who whos whom when where which why how many much of in on at to for from by with and or not it its this that these those there about tell me give explain describe define mean means meaning simply simple words please pls can could you i my we our should would will ah lah leh lor meh hor eh sia bro example examples between difference vs versus than then into as if so but also have has had get got'.split(' '));
-  const stem = w => w.length > 4 ? w.replace(/(?:ies|ing|ed|es|s)$/, '') : w;
+  const STOP = new Set('a an the is are was were be been do does did what whats who whos whom when where which why how many much of in on at to for from by with and or not it its this that these those there about tell me give explain describe define mean means meaning simply simple words please pls can could you i my we our should would will ah lah leh lor meh hor eh sia bro example examples between difference vs versus than then into as if so but also have has had get got anyone know knows actually basically kinda sorta wanna want wat wats huh hey hi hello yo thanks thx anot revi search google look lookup find'.split(' '));
+  /* names that only look like plurals keep their ending, so "pandas" is not looked up as "panda" */
+  const KEEP = new Set('pandas kubernetes redis series species express status bias axis basis analysis canvas atlas numpy windows macos news physics mathematics economics statistics graphics electronics robotics genetics ethics linux corpus virus campus bonus thesis process access address business class glass'.split(' '));
+  const stem = w => w.length > 4 && !KEEP.has(w) && !/(?:ss|us|is|ics)$/.test(w) ? w.replace(/(?:ies|ing|ed|es|s)$/, '') : w;
   const tokens = t => String(t || '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}+#]*/gu) || [];
   const words = t => [...new Set(tokens(t).filter(w => (w.length > 1 || /\p{Lo}/u.test(w)) && !STOP.has(w)).map(stem))];
   /* words that help a search box but say nothing about what a page is about */
@@ -14,9 +16,9 @@
   /* short names a Singapore student writes, and local things that need "Singapore" beside them */
   const FULL = { NYP: 'Nanyang Polytechnic', TP: 'Temasek Polytechnic', SP: 'Singapore Polytechnic', NP: 'Ngee Ann Polytechnic', RP: 'Republic Polytechnic', NUS: 'National University of Singapore', NTU: 'Nanyang Technological University', SMU: 'Singapore Management University', SUTD: 'Singapore University of Technology and Design' };
   const LOCAL = /\b(?:MRT|LRT|HDB|CPF|COE|BTO|ERP|LTA|NEA|PSLE|polytechnics?|poly|hawkers?|EZ-?Link|SimplyGo|SkillsFuture|national service|O-?levels?)\b/i;
-  const local = q => { const few = /\b(?:NYP|NUS|NTU|SUTD)\b/.test(q) || /\bpoly/i.test(q); let t = String(q).replace(/\b[A-Z]{2,4}\b/g, x => FULL[x] && (x.length > 2 && x !== 'SMU' || few) ? FULL[x] : x); return LOCAL.test(t) && !/singapore/i.test(t) ? t.replace(/[?.!\s]+$/, '') + ' Singapore' : t; };
+  const local = q => { q = String(q ?? ''); const few = /\b(?:NYP|NUS|NTU|SUTD)\b/.test(q) || /\bpoly/i.test(q); let t = String(q).replace(/\b[A-Z]{2,4}\b/g, x => FULL[x] && (x.length > 2 && x !== 'SMU' || few) ? FULL[x] : x); return LOCAL.test(t) && !/singapore/i.test(t) ? t.replace(/[?.!\s]+$/, '') + ' Singapore' : t; };
   /* the question without the asking words, for search boxes that match every word */
-  const keys = q => (String(q).replace(/['’]s\b/g, '').match(/[\p{L}\p{N}][\p{L}\p{N}+#.\-]*/gu) || []).filter(w => !STOP.has(w.toLowerCase())).join(' ').replace(/[.\-]+(?=\s|$)/g, '').slice(0, 120).trim();
+  const keys = q => (String(q ?? '').replace(/['’]s\b/g, '').match(/[\p{L}\p{N}][\p{L}\p{N}+#.\-]*/gu) || []).filter(w => !STOP.has(w.toLowerCase())).join(' ').replace(/[.\-]+(?=\s|$)/g, '').slice(0, 120).trim();
   const plain = h => new DOMParser().parseFromString(String(h || ''), 'text/html').body.textContent.replace(/\[update\]/g, '').replace(/\s+/g, ' ').trim();
   const site = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   const until = (ms, signal) => signal && AbortSignal.any ? AbortSignal.any([AbortSignal.timeout(ms), signal]) : AbortSignal.timeout(ms);
@@ -132,7 +134,7 @@
     papers: () => [['Crossref and Europe PMC', papers]], talk: () => [['Stack Exchange', forum], ['Hacker News', hacker], ['the web', web]], news: () => [['CNA and The Straits Times', news], ['the web', web]], notes: () => []
   };
   /* focus: web, notes, papers, talk or news. queries: what to search for. step(kind, value): tells the page what is going on */
-  async function find(q, { focus = 'web', queries = [q], deep = false, files = null, signal, step = () => {}, small = false } = {}) {
+  async function find(q, { focus = 'web', queries = [q ?? ''], deep = false, files = null, signal, step = () => {}, small = false } = {}) {
     q = local(q); queries = queries.map(local); const w = core(queries.length > 1 ? q : queries[0]), all = [], failed = new Set(), jobs = [];
     if (focus === 'notes' || focus === 'web') all.push(...notes(q, files));
     for (const one of queries) { for (const [name, look] of (LOOK[focus] || LOOK.web)(one)) jobs.push(look(one, signal).then(l => { all.push(...l.map(x => ({ ...x, q: one }))); }, () => { failed.add(name); })); }
