@@ -44,11 +44,11 @@
   if(get('amlq-design')==='v1'||!CSS.supports('color','light-dark(red,red)')){d.dataset.design='v1';return}
   d.dataset.design='new';
   look=get('amlq-look')||get('amlq-theme-mode')||'system';
-  /* Bloom is a look of the New design with its own layer on top (frontend/pages/bloom/). Its scene follows the time of day unless one is picked.
-     People who picked the old Bloom design (amlq-design=bloom) get New with the Bloom look */
-  if(get('amlq-design')==='bloom')look='bloom';
-  if(look==='bloom'){d.dataset.bloom='';var sc=get('amlq-bloom-scene'),h=new Date().getHours();if(!/^(dawn|day|dusk|night)$/.test(sc||''))sc=h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night';d.dataset.scene=sc}
-  d.dataset.look=look;d.dataset.themeMode=look==='glass'||d.dataset.scene==='night'?'dark':look==='bloom'?'light':look;
+  if(look==='bloom')look='system'; // Bloom was removed (28 Dec 2026)
+  /* Scene (frontend/pages/new-design/scene.js): a mountain picture behind the page; it sets light or dark by itself */
+  var sc=get('amlq-bloom-scene'),hr=new Date().getHours();if(sc==='auto')sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night';
+  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;look=sc==='night'?'dark':'light'}
+  d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
   document.getElementById('font-v1').remove();
@@ -5332,22 +5332,6 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   &::before{content:"";position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:-1;background:var(--wt) var(--wall) var(--wallp,center)/var(--walls,cover) no-repeat}
   :is(.app-nav,.chd,.fx-side){backdrop-filter:none}
 }
-/* Bloom (owner asked, 28 Dec 2026): a soft pastel planner look. Pastel sky with mountains behind the page, frosted white panels, serif headings */
-:root[data-design=new][data-look=bloom][data-look=bloom]{color-scheme:light;
-  --wt:#f3ecf8;--bg:#ffffffb8;--bgs:#fffffff0;--zone:#ffffff8a;--line:#2b254026;--ink:#2b2540;--mut:#625b72;--co:#2b2540;--coi:#fff;--ok:#2f7a4b;--okz:#e1f3e4cc;--no:#b3341f;--noz:#fbe9e5cc;--un:#2b254033;
-  --side:#ffffff80;--pop:#fffffff5;--link:#5a46a8;--card:#ffffffb8;background:var(--wt)}
-:root[data-design=new][data-look=bloom][data-look=bloom][data-scheme]{--co:var(--tl);--link:var(--tl)}
-:root[data-design=new][data-look=bloom]{
-  --bl-art:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMax slice'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fbe3ec'/><stop offset='.45' stop-color='%23eadff8'/><stop offset='1' stop-color='%23d7e9f6'/></linearGradient><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23d4ebc6'/><stop offset='1' stop-color='%23b9dcae'/></linearGradient><g id='t' fill='%234f8a6b'><path d='M0-46L-13-14h7L-17 6h12v10h10V6h12L6-14h7z'/></g></defs><rect width='1600' height='1000' fill='url(%23s)'/><circle cx='1180' cy='250' r='105' fill='%23fff7e6' opacity='.55'/><path d='M0 640L170 470 300 560 470 360 640 540 800 420 960 560 1120 380 1290 520 1440 430 1600 560V1000H0z' fill='%23e4dbf4'/><path d='M0 700L220 520 380 640 560 430 760 650 930 470 1110 650 1300 460 1480 620 1600 560V1000H0z' fill='%23d0c5ee'/><path d='M560 430l-52 58 24-6 28 22 22-30 30 18zM930 470l-46 52 22-4 26 20 20-26 28 14zM1300 460l-50 56 24-4 26 22 22-28 28 16zM220 520l-44 48 22-4 22 18 20-24 24 12z' fill='%23fbfaff'/><path d='M0 790Q400 720 800 770T1600 760V1000H0z' fill='url(%23g)'/><path d='M0 870Q500 820 900 860T1600 850V1000H0z' fill='%23a9d29d' opacity='.7'/><use href='%23t' x='90' y='800' transform='scale(1)'/><use href='%23t' x='150' y='815' transform='scale(1)'/><use href='%23t' x='230' y='795' transform='scale(1)'/><use href='%23t' x='330' y='820' transform='scale(1)'/><use href='%23t' x='420' y='805' transform='scale(1)'/><use href='%23t' x='1180' y='800' transform='scale(1)'/><use href='%23t' x='1250' y='820' transform='scale(1)'/><use href='%23t' x='1330' y='795' transform='scale(1)'/><use href='%23t' x='1420' y='812' transform='scale(1)'/><use href='%23t' x='1510' y='800' transform='scale(1)'/><use href='%23t' x='560' y='840' transform='scale(1)'/><use href='%23t' x='1040' y='838' transform='scale(1)'/><g transform='translate(1000 790)'><path d='M0 30V8l22-18 22 18v22z' fill='%23f4e8d8'/><path d='M-6 10L22-14 50 10' fill='none' stroke='%23b0705a' stroke-width='7' stroke-linejoin='round'/><rect x='17' y='16' width='10' height='14' fill='%23b0705a'/></g></svg>");
-  body{background:none}
-  &::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#ffffff66,#ffffff1a 55%,#fff0),var(--bl-art) center bottom/cover no-repeat,#eadff8}
-  .app-nav{background:#ffffff73!important;backdrop-filter:blur(22px) saturate(1.3);border-color:#ffffff99!important;box-shadow:0 10px 40px #5a46a81f}
-  :is(.card,.zone,.ib-on-box,.d2-pop,.ov-card){backdrop-filter:blur(16px) saturate(1.2);border-color:#ffffffb3}
-  #app :is(h1,h2){font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:600;letter-spacing:-.01em}
-  #app h3{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:600}
-  .btn:not(.alt){border-radius:999px}
-  .chip{border-radius:999px}
-}
 @media(max-width:600px){:root[data-design=new]{
   .wrap{padding:12px 16px 132px}
   #app>.gap{height:20px}
@@ -5455,7 +5439,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 :root[data-design=new] .d2-foot{position:relative}
 :root[data-design=new] .nav-destinations .d2-foot button.d2-sw{display:grid;place-items:center;flex:none;width:32px;min-height:38px;padding:0;color:var(--mut);background:none;border:0}
 :root[data-design=new] .nav-destinations .d2-foot button.d2-sw:hover,:root[data-design=new] .d2-sw[aria-expanded=true]{color:var(--ink)}
-:root[data-design=new] .d2-sw-pop{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:grid;gap:2px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--wt,#fff);box-shadow:0 12px 32px #0003}
+:root[data-design=new] .d2-sw-pop{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:grid;gap:2px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--pop,var(--bgs));color:var(--ink);box-shadow:0 12px 32px #0003}
 :root[data-design=new] .d2-sw-pop[hidden]{display:none}
 :root[data-design=new] .d2-sw-pop>b{padding:4px 10px 6px;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em}
 :root[data-design=new] .nav-destinations .d2-sw-pop button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:14px;text-align:left}
@@ -6054,163 +6038,105 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .rv-news{display:grid;gap:1px;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;font-size:15px;line-height:1.4;text-decoration:none}
   .rv-news:last-child{border-bottom:0}.rv-news:hover span{text-decoration:underline}.rv-news small{font-size:13px}
 }
-/*@file frontend/css/bloom/bloom.css*/
-/* ---------- BLOOM design (frontend/pages/bloom/bloom.js). Only on <html data-bloom>; New and Classic never match these rules ---------- */
-:root[data-bloom]{
-  --bl-serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;
-  --bl-r:22px;--bl-glass:#ffffffa6;--bl-glass-b:#ffffffd9;--bl-shadow:0 10px 36px #4a3a8a1f,0 1px 0 #ffffffcc inset;
+/*@file frontend/css/new-design/home-today.css*/
+/* Home: greeting, done ring and today's cards (frontend/pages/new-design/home-today.js). Uses the New design's own colours, so it fits every look */
+:root[data-design=new]{
+  .ht-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin:4px 0 22px}
+  .ht-hero-l{flex:1 1 320px;min-width:0}
+  .ht-date{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+  .ht-hero h2{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em}
+  .ht-word{margin:8px 0 0;color:var(--mut)}
+  .ht-hero-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+  .ht-hero-r .chip{display:inline-flex;align-items:center;gap:7px}.ht-hero-r .svi{width:15px;height:15px}
+  .ht-coin{width:12px;height:12px;border-radius:50%;background:#f2b630;box-shadow:inset 0 0 0 2px #d79a12}
+  .ht-done{display:inline-flex;align-items:center;gap:8px;padding:3px 12px 3px 4px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+  .ht-ring{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 74%,#0000 76%),conic-gradient(var(--co) calc(var(--p)*360deg),var(--line) 0)}
+  .ht-ring b{font-size:12px}
+  .ht-today{margin:0 0 24px}
+  .ht-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+  .ht-head h3{margin:0;font-size:20px}
+  .ht-tabs{margin:0}
+  .ht-add{margin-left:auto;display:inline-flex;align-items:center;gap:6px}.ht-add .svi{width:15px;height:15px}
+  .ht-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .ht-card{position:relative;display:flex;min-height:96px;border-radius:16px;background:var(--hue);color:#2b2540;transition:transform .2s,opacity .2s}
+  .ht-card:hover{transform:translateY(-2px)}
+  .ht-card.done{opacity:.6}.ht-card.done b{text-decoration:line-through;text-decoration-thickness:1.5px}
+  .ht-open{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:14px 48px 14px 14px;border:0;border-radius:16px;background:none;color:inherit;text-align:left;cursor:pointer}
+  .ht-open:hover{box-shadow:none;opacity:1}
+  .ht-ic{display:grid;place-items:center;width:30px;height:30px;margin-bottom:8px;border-radius:9px;background:#ffffff8c}.ht-ic .svi{width:16px;height:16px;margin:0}
+  .ht-open b{font-size:16px;line-height:1.25;color:#2b2540}
+  .ht-open small{font-size:13px;color:#2b2540b3}
+  .ht-tick{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid #2b254059;border-radius:50%;background:#ffffff8c;color:#2b2540;font-size:15px;font-weight:700;cursor:pointer}
+  .ht-tick:hover{box-shadow:none;opacity:1;border-color:#2b2540}
+  .ht-tick[aria-pressed=true],.ht-card.done .ht-tick{background:#2b2540;border-color:#2b2540;color:#fff}
+  .ht-tick.still{cursor:default}
+  .ht-empty{margin:0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
 }
-/* the scene: one mountain picture (look.css), tinted for the time of day */
-:root[data-bloom][data-scene=dawn]::before{background-image:linear-gradient(#ffc9b44d,#ffd9e033 50%,#fff0),var(--bl-art,none)}
-:root[data-bloom][data-scene=dusk]::before{background-image:linear-gradient(#f59a7a59,#b48ad04d 55%,#6a5aa833),var(--bl-art,none)}
-:root[data-bloom][data-bloom][data-scene=night][data-scene=night]{color-scheme:dark;
+@media(max-width:600px){:root[data-design=new]{
+  .ht-hero{margin-bottom:16px}.ht-hero-r{justify-content:flex-start}
+  .ht-cards{grid-template-columns:1fr 1fr;gap:10px}
+  .ht-add{margin-left:0}
+}}
+@media(prefers-reduced-motion:reduce){:root[data-design=new] .ht-card{transition:none}:root[data-design=new] .ht-card:hover{transform:none}}
+/*@file frontend/css/new-design/curves.css*/
+/* Curved boxes (owner liked them from the Bloom try, 28 Dec 2026): a rounded floating sidebar on laptops, and every page section
+   in one rounded panel with the same corners and padding. Uses each look's own colours. */
+:root[data-design=new]{--cv-r:22px;--cv-bg:color-mix(in srgb,var(--ink) 4%,var(--bg));--cv-line:var(--line);--cv-shadow:0 8px 26px #0000000f}
+:root[data-design=new][data-look=dark],:root[data-design=new][data-theme-mode=dark]{--cv-bg:color-mix(in srgb,#fff 5%,var(--bg));--cv-shadow:0 8px 26px #00000040}
+:root[data-design=new][data-look=glass]{--cv-bg:#ffffff14;--cv-line:#ffffff2e;--cv-shadow:0 10px 30px #00000030}
+@media(min-width:601px) and (min-height:501px){:root[data-design=new][data-design=new]{
+  .app-nav{top:12px!important;left:12px!important;bottom:12px!important;height:auto!important;border:1px solid var(--cv-line)!important;border-radius:var(--cv-r);box-shadow:var(--cv-shadow)}
+  .nav-destinations button[data-page]:not([hidden]){border-radius:12px}
+}}
+:root[data-design=new][data-design=new] #app{
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today):not(:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today,.modal,dialog) *){
+    padding:20px 22px!important;border-radius:var(--cv-r)!important;background:var(--cv-bg)!important;border:1px solid var(--cv-line)!important;box-shadow:var(--cv-shadow)!important}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all) :is(.card,.zone){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today)+:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,details){margin-top:18px!important}
+  :is(.d2-sect,.lk-s,.help-group){margin-top:18px}
+  >.lf-bar{padding:12px 16px 12px 22px;border-radius:var(--cv-r);background:var(--cv-bg);border:1px solid var(--cv-line);box-shadow:var(--cv-shadow)}
+  :is(.d2-pic,.ar-pic){border-radius:15px!important;overflow:hidden}
+}
+:root[data-design=new][data-look=glass] #app :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today){backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+@media(max-width:600px){:root[data-design=new][data-design=new] #app :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today):not(:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today,.modal,dialog) *){padding:16px 14px!important;border-radius:18px!important}}
+/*@file frontend/css/new-design/scene.css*/
+/* Scene (Settings > Look > Scene, owner liked it, 28 Dec 2026): a mountain picture behind every page of the New design.
+   Off by default. Dawn, day and dusk use soft light colours, night uses navy; the page text sits on the curved panels (curves.css).
+   start.html sets <html data-scene> before drawing; frontend/pages/new-design/scene.js has the picker. */
+:root[data-design=new]{
+  --bl-art:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMax slice'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fbe3ec'/><stop offset='.45' stop-color='%23eadff8'/><stop offset='1' stop-color='%23d7e9f6'/></linearGradient><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23d4ebc6'/><stop offset='1' stop-color='%23b9dcae'/></linearGradient><g id='t' fill='%234f8a6b'><path d='M0-46L-13-14h7L-17 6h12v10h10V6h12L6-14h7z'/></g></defs><rect width='1600' height='1000' fill='url(%23s)'/><circle cx='1180' cy='250' r='105' fill='%23fff7e6' opacity='.55'/><path d='M0 640L170 470 300 560 470 360 640 540 800 420 960 560 1120 380 1290 520 1440 430 1600 560V1000H0z' fill='%23e4dbf4'/><path d='M0 700L220 520 380 640 560 430 760 650 930 470 1110 650 1300 460 1480 620 1600 560V1000H0z' fill='%23d0c5ee'/><path d='M560 430l-52 58 24-6 28 22 22-30 30 18zM930 470l-46 52 22-4 26 20 20-26 28 14zM1300 460l-50 56 24-4 26 22 22-28 28 16zM220 520l-44 48 22-4 22 18 20-24 24 12z' fill='%23fbfaff'/><path d='M0 790Q400 720 800 770T1600 760V1000H0z' fill='url(%23g)'/><path d='M0 870Q500 820 900 860T1600 850V1000H0z' fill='%23a9d29d' opacity='.7'/><use href='%23t' x='90' y='800' transform='scale(1)'/><use href='%23t' x='150' y='815' transform='scale(1)'/><use href='%23t' x='230' y='795' transform='scale(1)'/><use href='%23t' x='330' y='820' transform='scale(1)'/><use href='%23t' x='420' y='805' transform='scale(1)'/><use href='%23t' x='1180' y='800' transform='scale(1)'/><use href='%23t' x='1250' y='820' transform='scale(1)'/><use href='%23t' x='1330' y='795' transform='scale(1)'/><use href='%23t' x='1420' y='812' transform='scale(1)'/><use href='%23t' x='1510' y='800' transform='scale(1)'/><use href='%23t' x='560' y='840' transform='scale(1)'/><use href='%23t' x='1040' y='838' transform='scale(1)'/><g transform='translate(1000 790)'><path d='M0 30V8l22-18 22 18v22z' fill='%23f4e8d8'/><path d='M-6 10L22-14 50 10' fill='none' stroke='%23b0705a' stroke-width='7' stroke-linejoin='round'/><rect x='17' y='16' width='10' height='14' fill='%23b0705a'/></g></svg>");
+}
+:root[data-design=new][data-scene]:not([data-scene=night])[data-scene]{color-scheme:light;
+  --wt:#f3ecf8;--bg:#ffffffb8;--bgs:#fffffff0;--zone:#ffffff8a;--line:#2b254026;--ink:#2b2540;--mut:#625b72;--co:#2b2540;--coi:#fff;--ok:#2f7a4b;--okz:#e1f3e4cc;--no:#b3341f;--noz:#fbe9e5cc;--un:#2b254033;
+  --side:#ffffff80;--pop:#fffffff5;--link:#5a46a8;--card:#ffffffb8;background:var(--wt)}
+:root[data-design=new][data-scene]:not([data-scene=night])[data-scene][data-scheme]{--co:var(--tl);--link:var(--tl)}
+:root[data-design=new][data-scene]{
+  body{background:none}
+  &::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#ffffff66,#ffffff1a 55%,#fff0),var(--bl-art) center bottom/cover no-repeat,#eadff8}
+  .app-nav{background:var(--bg)!important;backdrop-filter:blur(22px) saturate(1.3)}
+  #app :is(h1,h2,h3),.nav-brand{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:600}
+}
+:root[data-design=new][data-scene=dawn]::before{background-image:linear-gradient(#ffc9b44d,#ffd9e033 50%,#fff0),var(--bl-art,none)}
+:root[data-design=new][data-scene=dusk]::before{background-image:linear-gradient(#f59a7a59,#b48ad04d 55%,#6a5aa833),var(--bl-art,none)}
+:root[data-design=new][data-scene=night][data-scene=night][data-scene=night]{color-scheme:dark;
   --wt:#171c48;--bg:#1d2456c7;--bgs:#202860f5;--zone:#ffffff17;--line:#ffffff29;--ink:#eef0ff;--mut:#bcc0e4;--co:#eef0ff;--coi:#171c48;--ok:#8fe0a6;--okz:#1f4a3acc;--no:#ffb0a0;--noz:#5a2a2acc;--un:#ffffff33;
   --side:#1b215099;--pop:#222a63f7;--link:#cbbfff;--card:#232b66c7;--bl-glass:#232b66a6;--bl-glass-b:#ffffff2e;--bl-shadow:0 10px 36px #0006,0 1px 0 #ffffff1a inset}
-:root[data-bloom][data-bloom][data-scene=night][data-scene=night][data-scheme]{--co:var(--td);--link:var(--td)}
-:root[data-bloom][data-scene=night]::before{background-image:radial-gradient(1.5px 1.5px at 12% 14%,#fff,#fff0),radial-gradient(1.2px 1.2px at 28% 8%,#fff,#fff0),radial-gradient(1.6px 1.6px at 47% 18%,#fff,#fff0),radial-gradient(1.2px 1.2px at 63% 6%,#fff,#fff0),radial-gradient(1.5px 1.5px at 81% 15%,#fff,#fff0),radial-gradient(1.2px 1.2px at 92% 28%,#fff,#fff0),radial-gradient(1.2px 1.2px at 6% 32%,#fff,#fff0),radial-gradient(1.4px 1.4px at 38% 30%,#fff,#fff0),linear-gradient(#0e1440e6,#1d2a6ccc 55%,#24306eb3),var(--bl-art,none)}
-:root[data-bloom][data-scene=night] :is(.card,.zone,.ib-on-box,.d2-pop,.ov-card){border-color:#ffffff24}
-
-:root[data-bloom]{
-  /* page titles: serif, with today's date in small capitals above */
-  #app :is(h1,h2,h3,h4){font-family:var(--bl-serif);font-weight:600;letter-spacing:-.005em}
-  #app .dashboard-head :is(h2,h1),#app .top.d2-head h2{font-size:34px;line-height:1.08}
-  /* the date sits above the title even when the title is a row (name + pencil) */
-  #app .dashboard-head h2,#app .top.d2-head h2{position:relative;margin-top:20px!important}
-  #app .dashboard-head h2::before,#app .top.d2-head h2::before{content:var(--bl-date,'');position:absolute;left:0;bottom:calc(100% + 6px);white-space:nowrap;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;color:var(--mut);pointer-events:none}
-  /* frosted cards with round corners */
-  #app :is(.card,.zone,.ar-card,.ov-card){border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
-  #app .ar-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
-  #app .ar-card:hover{transform:translateY(-3px);box-shadow:0 16px 40px #4a3a8a2e}
-  #app .ar-card .ar-pic{border-radius:15px;overflow:hidden}
-  /* picture and words sit inside the card, not on its edge */
-  #app .ar-card{padding:10px;gap:12px}
-  #app .ar-card .ar-t{padding:0 8px 8px}
-  #app .ar-card:hover .ar-t b{text-decoration:none}
-  #app .ar-card:hover .ar-pic{transform:none}
-  #app .ar-card .ar-t b{font-family:var(--bl-serif);font-size:19px;font-weight:600}
-  .btn,.chip,.d2-find,.set-tabs{border-radius:999px!important}
-  .modal>.card{border-radius:var(--bl-r)}
+:root[data-design=new][data-scene=night][data-scene=night][data-scene=night][data-scheme]{--co:var(--td);--link:var(--td)}
+:root[data-design=new][data-scene=night]::before{background-image:radial-gradient(1.5px 1.5px at 12% 14%,#fff,#fff0),radial-gradient(1.2px 1.2px at 28% 8%,#fff,#fff0),radial-gradient(1.6px 1.6px at 47% 18%,#fff,#fff0),radial-gradient(1.2px 1.2px at 63% 6%,#fff,#fff0),radial-gradient(1.5px 1.5px at 81% 15%,#fff,#fff0),radial-gradient(1.2px 1.2px at 92% 28%,#fff,#fff0),radial-gradient(1.2px 1.2px at 6% 32%,#fff,#fff0),radial-gradient(1.4px 1.4px at 38% 30%,#fff,#fff0),linear-gradient(#0e1440e6,#1d2a6ccc 55%,#24306eb3),var(--bl-art,none)}
+/* the picker tiles */
+:root[data-design=new]{
+  .sc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+  .sc-tile{display:flex;flex-direction:column;gap:8px;padding:6px 6px 10px;border:2px solid transparent;border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);cursor:pointer}
+  .sc-tile.on{border-color:var(--ink)}
+  .sc-tile i{display:block;aspect-ratio:16/10;border-radius:13px;background:var(--bl-art) center 85%/cover no-repeat,#eadff8}
+  .sc-tile i[data-scene-art=off]{background:var(--bg);border:1px dashed var(--line)}
+  .sc-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-art)}
+  .sc-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-art)}
+  .sc-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-art)}
+  .sc-tile b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600}
+  .sc-tile .svi{width:15px;height:15px;margin:0}
 }
-@media(prefers-reduced-motion:reduce){:root[data-bloom] #app .ar-card{transition:none}}
-
-/* laptop: the sidebar is a floating frosted card, the open page a white pill with a dot */
-@media(min-width:601px) and (min-height:501px){:root[data-bloom][data-design=new][data-look=bloom]{
-  .app-nav{background:var(--bl-glass)!important;backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);border:1px solid var(--bl-glass-b)!important;border-radius:var(--bl-r);box-shadow:var(--bl-shadow);top:12px!important;left:12px!important;bottom:12px!important;height:auto!important}
-  .nav-brand{font-family:var(--bl-serif);font-size:19px!important;font-weight:600;letter-spacing:-.01em}.nav-brand-id{min-width:0}
-  .nav-destinations button[data-page]:not([hidden]){border-radius:12px;position:relative}
-  .nav-destinations button[data-page][aria-current=page]{background:#fffffff2!important;color:#2b2540!important;font-weight:600;box-shadow:0 4px 14px #4a3a8a1f}
-  .nav-destinations button[data-page][aria-current=page]::after{content:"";width:6px;height:6px;margin-left:auto;border-radius:50%;background:currentColor;flex:none}
-  .nav-destinations button[data-page][aria-current=page] .d2-n~*{display:none}
-  .nav-grp.d2-nh>span{font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
-}}
-:root[data-bloom][data-scene=night] .nav-destinations button[data-page][aria-current=page]{background:#ffffff26!important;color:#fff!important}
-/* phone: the bottom bar floats as a frosted pill */
-@media(max-width:600px){:root[data-bloom][data-design=new][data-look=bloom]{
-  .app-nav{background:var(--bl-glass)!important;backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);border:1px solid var(--bl-glass-b)!important;border-radius:24px;box-shadow:var(--bl-shadow);left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:auto!important}
-  #app .dashboard-head :is(h2,h1),#app .top.d2-head h2{font-size:28px}
-}}
-
-/* Home: the scene with the greeting, then today's cards */
-:root[data-bloom]{
-  .bl-hero{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:18px 24px;min-height:300px;padding:30px 30px 26px;margin:0 0 18px;border-radius:28px;overflow:hidden;
-    background:linear-gradient(90deg,#ffffffb3,#ffffff40 55%,#fff0),var(--bl-art,none) center 78%/cover no-repeat,#eadff8;border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow)}
-  .bl-hero-l{flex:1 1 300px;min-width:0}
-  .bl-date{margin:0 0 10px;font:600 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-  .bl-hero h2{margin:0;font-family:var(--bl-serif);font-size:clamp(38px,5vw,62px);line-height:1.02;font-weight:500;letter-spacing:-.02em;color:var(--ink)}
-  .bl-word{margin:12px 0 0;font-size:14px;color:var(--mut)}.bl-word i{font-family:var(--bl-serif);font-size:16px;color:var(--ink)}
-  .bl-hero-r{display:flex;flex-direction:column;align-items:flex-end;gap:12px;margin-left:auto}
-  .bl-pills{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-  .bl-pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 14px;border:1px solid var(--bl-glass-b);border-radius:999px;background:var(--bl-glass);backdrop-filter:blur(14px);color:var(--ink);font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
-  .bl-pill .svi{width:15px;height:15px}
-  .bl-coin{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe58a,#e0a91f)}
-  .bl-bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 8px;border:1px solid var(--bl-glass-b);border-radius:999px;background:var(--bl-glass);backdrop-filter:blur(14px);box-shadow:var(--bl-shadow)}
-  .bl-ring{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(closest-side,var(--bgs) 76%,#0000 78%),conic-gradient(#e7a43b calc(var(--p)*360deg),var(--line) 0)}
-  .bl-ring b{font:700 13px/1 Inter,system-ui,sans-serif;color:var(--ink)}
-  .bl-of{margin:0 8px 0 2px;font:600 13px/1 Inter,system-ui,sans-serif;color:var(--ink);white-space:nowrap}
-  .bl-sc{display:flex;gap:2px}
-  .bl-sc button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
-  .bl-sc button:hover{color:var(--ink);background:var(--zone)}
-  .bl-sc button.on{background:#2b2540;color:#fff}
-  .bl-i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .bl-today{padding:20px 22px 22px;margin:0 0 26px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
-  .bl-t-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
-  .bl-t-head h3{margin:0;font-size:22px}
-  .bl-t-say{margin-left:auto;font-size:13px;color:var(--mut)}
-  .bl-tabs{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--zone)}
-  .bl-tabs button{min-height:30px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--mut);font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
-  .bl-tabs button.on{background:var(--bgs);color:var(--ink);box-shadow:0 2px 8px #0000001a}
-  .bl-habits{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-  .bl-habit{position:relative;display:flex;align-items:stretch;min-height:96px;border-radius:18px;background:var(--hue);color:#2b2540;box-shadow:0 6px 18px #4a3a8a1a;transition:transform .2s,opacity .2s}
-  .bl-habit:hover{transform:translateY(-2px)}
-  .bl-habit.done{opacity:.62}.bl-habit.done b{text-decoration:line-through;text-decoration-thickness:1.5px}
-  .bl-h-open{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:14px 50px 14px 14px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
-  .bl-h-ic{display:grid;place-items:center;width:28px;height:28px;margin-bottom:6px;border-radius:9px;background:#ffffff8c}.bl-h-ic .svi{width:16px;height:16px;margin:0}
-  .bl-h-open b{font:600 15px/1.25 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
-  .bl-h-open small{font-size:12.5px;color:#2b2540c2}
-  .bl-tick{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid #2b254059;border-radius:50%;background:#ffffff8c;color:#2b2540;font:700 15px/1 Inter,sans-serif;cursor:pointer}
-  .bl-tick[aria-pressed=true],.bl-habit.done .bl-tick{background:#2b2540;border-color:#2b2540;color:#fff}
-  .bl-tick.still{cursor:default}
-  .bl-empty{margin:4px 0;color:var(--mut);font-size:14px}
-  .bl-sec{margin:0 0 12px;font-size:22px}
-  #app>.bl-hero~.ar-pick{margin-bottom:24px}
-}
-:root[data-bloom][data-scene=night]{
-  .bl-hero{background:linear-gradient(90deg,#141a48cc,#141a4859 55%,#0000),linear-gradient(#0e1440d9,#24306e99),var(--bl-art,none) center 78%/cover no-repeat,#171c48}
-  .bl-sc button.on{background:#eef0ff;color:#171c48}
-  .bl-ring{background:radial-gradient(closest-side,#202860 76%,#0000 78%),conic-gradient(#ffd27a calc(var(--p)*360deg),#ffffff2e 0)}
-}
-:root[data-bloom][data-scene=dawn] .bl-hero{background:linear-gradient(90deg,#fff4efcc,#ffe2d859 55%,#fff0),linear-gradient(#ffc9b44d,#fff0),var(--bl-art,none) center 78%/cover no-repeat,#fbe3ec}
-:root[data-bloom][data-scene=dusk] .bl-hero{background:linear-gradient(90deg,#fff1e8c7,#ffd9c459 55%,#fff0),linear-gradient(#f59a7a59,#b48ad04d),var(--bl-art,none) center 78%/cover no-repeat,#f3d3d8}
-@media(max-width:600px){:root[data-bloom][data-design=new][data-look=bloom]{
-  .bl-hero{min-height:0;padding:22px 18px 18px;border-radius:24px}
-  .bl-hero-r{align-items:stretch;margin-left:0;width:100%}
-  .bl-pills{justify-content:flex-start}
-  .bl-bar{justify-content:space-between}.bl-of{display:none}
-  .bl-sc button{width:32px;height:32px}
-  .bl-today{padding:16px 14px}
-  .bl-t-say{display:none}
-  .bl-habits{grid-template-columns:1fr 1fr;gap:10px}
-}}
-
-/* Settings → Look: the scene tiles */
-:root[data-bloom]{
-  .bl-scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
-  .bl-scene-tile{display:flex;flex-direction:column;gap:8px;padding:6px 6px 10px;border:2px solid transparent;border-radius:18px;background:var(--bl-glass);color:var(--ink);cursor:pointer}
-  .bl-scene-tile.on{border-color:var(--ink)}
-  .bl-scene-tile i{display:block;aspect-ratio:16/10;border-radius:13px;background:var(--bl-art,none) center 85%/cover no-repeat,#eadff8}
-  .bl-scene-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-art,none)}
-  .bl-scene-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-art,none)}
-  .bl-scene-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-art,none)}
-  .bl-scene-tile b{display:flex;align-items:center;justify-content:center;gap:6px;font:600 13px/1 Inter,system-ui,sans-serif}
-  .bl-scene-tile .bl-i{width:15px;height:15px}
-}
-
-/* One look for every page (owner, 28 Dec 2026): every box is the same frosted panel with the same corners and padding,
-   every picture tile is the same card. New lays sections flat with strong rules, so these use a stronger selector. */
-:root[data-bloom][data-design=new][data-look=bloom] #app{
-  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all):not(:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.modal,dialog) *){
-    padding:20px 22px!important;border-radius:var(--bl-r)!important;background:var(--bl-glass)!important;border:1px solid var(--bl-glass-b)!important;box-shadow:var(--bl-shadow)!important;
-    backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
-  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all) :is(.card,.zone){background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none;padding:0!important}
-  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all)+:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,details){margin-top:18px!important}
-  :is(.d2-sect,.lk-s,.help-group){margin-top:18px}
-  /* anything else placed straight on the page (a list, a bar, an empty state) gets the same panel, so no words sit on the scene */
-  >:not(.dashboard-head,.d2-head,.top,.gap,.set-tabs,.chips,.d2-tabrow,.project-strip,.ov-sw-bar,.d2-shelf,.bl-hero,.bl-today,.ar-pick,.ar-addons,.bl-sec,.nt-add,.ap-find,.ap-you,.help-tabs,.help-find,.lk,.gm-page,.fx-head,.card,.zone,.d2-sect,.d2-next,.d2-folds,.ar-all,.lf-bar,script,style,[hidden]):has(p,ul,ol,li,input,textarea,table){
-    padding:20px 22px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);margin-top:18px}
-  >.lf-bar{padding:12px 16px 12px 22px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px)}
-  /* picture tiles: Games, Cool stuff, Entertainment, Home and Add-ons */
-  :is(.d2-games .gm-tile,.ar-card){padding:10px 10px 14px!important;border-radius:var(--bl-r)!important;background:var(--bl-glass)!important;border:1px solid var(--bl-glass-b)!important;box-shadow:var(--bl-shadow)!important;
-    backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);transition:transform .25s cubic-bezier(.2,.8,.2,1)!important}
-  :is(.d2-games .gm-tile,.ar-card):hover{transform:translateY(-3px)!important;opacity:1}
-  :is(.d2-pic,.ar-pic){border-radius:15px!important;overflow:hidden}
-  .gm-tile:hover>.d2-pic{transform:none}
-  .d2-games .gm-tile>:not(.d2-pic){padding-inline:8px}
-  .d2-games .gm-tile b{font-family:var(--bl-serif);font-size:18px;font-weight:600}
-}
-@media(prefers-reduced-motion:reduce){:root[data-bloom] #app :is(.gm-tile,.ar-card):hover{transform:none!important}}
-@media(max-width:600px){:root[data-bloom] .bl-scenes{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}:root[data-bloom] .bl-scene-tile b{font-size:12px}}
-
-:root[data-bloom][data-design=new][data-look=bloom] .lk-design{background:var(--bl-glass)}
+@media(max-width:600px){:root[data-design=new] .sc-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}:root[data-design=new] .sc-tile b{font-size:12px}}
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -7899,7 +7825,7 @@ list(map(lambda x: x*2, ns))`,a:`The result is [2, 4, 6, 8]. map() applies the l
 /*@file frontend/pages/new-design/switch.js*/
 /* ---------- NEW DESIGN: the switch between New and Classic (v1), and the Light / Dark / Glass look ----------
    frontend/pages/whole-page/start.html puts data-design on <html> before anything is drawn. Changing it reloads the page, so Classic never runs any new-design code. */
-const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass'],['bloom','Bloom']];
+const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass']];
 /* Colour: [name, colour on light pages, colour on dark pages]. The page, lines and buttons are all mixed from it in look.css. 'own' is the student's pick. */
 const SCHEME_KEY='amlq-scheme',SCHEME_OWN='amlq-scheme-own',SCHEMES={mono:['Black & white','#171717','#f1f1ee'],blue:['Blue','#1f55c4','#a9c6ff'],teal:['Teal','#0b6a66','#7fd8cf'],green:['Green','#256b3a','#9ad9a8'],purple:['Purple','#6a3fb5','#d0b8ff'],pink:['Pink','#a5316b','#ffb0d0'],orange:['Orange','#a14410','#ffb98a'],brown:['Brown','#75502f','#e0bd98']};
 const ndScheme=()=>{const k=ls.get(SCHEME_KEY,'mono');return k==='own'||Object.hasOwn(SCHEMES,k)?k:'mono'};
@@ -7911,8 +7837,6 @@ function ndTones(hex){
   return [to(0,l=>1.05/(l+.05)>=5.6),to(255,l=>(l+.05)/.058>=8)];
 }
 const NEW_DESIGN=document.documentElement.dataset.design==='new';
-/* Bloom: a look of New with its own layer (frontend/pages/bloom/): scene, frosted cards, Home greeting. start.html sets data-bloom */
-const BLOOM=NEW_DESIGN&&'bloom' in document.documentElement.dataset;
 const designNow=()=>NEW_DESIGN?'new':'v1';
 /* the two designs as picture tiles: Settings > Look, the sidebar palette button and Classic's settings (Bloom is a Look inside New) */
 const DESIGN_TILES=[['new','New'],['v1','Classic']];
@@ -7924,11 +7848,11 @@ function designGo(k){
   ls.set(DESIGN_KEY,k==='v1'?'v1':'new');
   location.reload();
 }
-const ndLook=()=>{if(BLOOM)return 'bloom';const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
+const ndLook=()=>{const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
-  const look=ndLook();
-  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'||BLOOM&&root.dataset.scene==='night'?'dark':look==='bloom'?'light':look;
+  const sc=root.dataset.scene,look=sc?(sc==='night'?'dark':'light'):ndLook(); // a Scene (scene.js) picks light or dark by itself
+  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
   for(const k of ['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'])root.style.removeProperty(k);
   const scheme=ndScheme();
   if(scheme==='mono')delete root.dataset.scheme;else root.dataset.scheme=scheme;
@@ -7953,7 +7877,6 @@ document.addEventListener('click',e=>{
   if(c){ls.set(SCHEME_KEY,c.dataset.ndScheme);applyTheme();lookRedraw(`[data-nd-scheme="${c.dataset.ndScheme}"]`);return}
   const dt=e.target.closest?.('[data-design-tile]');if(dt){designGo(dt.dataset.designTile);return}
   const b=e.target.closest?.('[data-design-pick],[data-nd-look-pick]');if(!b)return;
-  if(b.dataset.ndLookPick&&(b.dataset.ndLookPick==='bloom')!==BLOOM){ls.set(LOOK_KEY,b.dataset.ndLookPick);location.reload();return} // Bloom adds its own layer, so going in or out of it reloads
   if(b.dataset.ndLookPick){ls.set(LOOK_KEY,b.dataset.ndLookPick);applyTheme();lookRedraw(`[data-nd-look-pick="${b.dataset.ndLookPick}"]`);return}
   if(b.dataset.designPick===designNow())return;
   ls.set(DESIGN_KEY,b.dataset.designPick);location.reload();
@@ -9081,7 +9004,7 @@ function startPage(){
   app.innerHTML=`<div class="dashboard-head"><h2>${name?`Hi ${esc(name)}, what now?`:'What now?'}</h2></div>
     <section class="ar-pick${show.length===1?' one':show.length===2?' two':show.length===4?' four':''}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}</section>
     <section class="ar-addons" aria-label="Add-ons"></section>`;
-  if(BLOOM)bloomHome(name); // frontend/pages/bloom/bloom.js: the scene, greeting and today's cards on top
+  homeToday(name); // frontend/pages/new-design/home-today.js: greeting, done ring and today's cards on top
   drawGetStarted(); // frontend/pages/new-design/get-started.js
   drawHomeAddons();
 }
@@ -9194,7 +9117,6 @@ function drawGetStarted(){
 const lookArt=k=>{
   const page=(bg,side,ink,soft,cards)=>`<rect width="200" height="125" fill="${bg}"/><rect width="46" height="125" fill="${side}"/><rect x="9" y="12" width="26" height="6" rx="3" fill="${ink}"/>${[34,48,62].map((y,i)=>`<rect x="9" y="${y}" width="${[22,28,18][i]}" height="5" rx="2.500" fill="${soft}"/>`).join('')}<rect x="60" y="14" width="62" height="9" rx="4" fill="${ink}"/>${cards.map((c,i)=>`<rect x="${60+i*43}" y="38" width="36" height="48" rx="5" fill="${c}"/>`).join('')}<rect x="60" y="98" width="110" height="5" rx="2.500" fill="${soft}"/><rect x="60" y="110" width="74" height="5" rx="2.500" fill="${soft}"/>`;
   const C=['#256b3a','#e2ad27','#75384f'],light=page('#fff','#f1f1ee','#171717','#d5d5d0',C),dark=page('#181818','#101010','#f1f1ee','#454542',C),svg=d=>`<svg viewBox="0 0 200 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${d}</svg>`;
-  if(k==='bloom')return svg(`<defs><linearGradient id="lk-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3ec"/><stop offset=".5" stop-color="#eadff8"/><stop offset="1" stop-color="#d7e9f6"/></linearGradient></defs><rect width="200" height="125" fill="url(#lk-bl)"/><path d="M40 80l22-26 14 12 22-28 22 30 16-14 22 26 42-12v57H40z" fill="#c6b9e8"/><path d="M40 100q60-12 160-4v29H40z" fill="#b9dcae"/>`+page('#fff0','#ffffff99','#2b2540','#2b254033',['#f5a3a3cc','#f6d36bcc','#9ed6a8cc']).replace('<rect width="200" height="125" fill="#fff0"/>',''));
   if(k==='light')return svg(light);if(k==='dark')return svg(dark);
   if(k==='system')return svg(light+`<clipPath id="lk-half"><path d="M200 0v125H62L138 0z"/></clipPath><g clip-path="url(#lk-half)">${dark}</g>`);
   return svg(page('#fff0','#0000004d','#fff','#ffffff66',['#ffffff47','#ffffff47','#ffffff47']));
@@ -9227,10 +9149,10 @@ function lookShortcuts(){
     <ol class="lk-list" data-drag="fab">${all.map((x,i)=>(i===main?'<li class="lk-cut" aria-hidden="true"><span>Scroll or swipe to see</span></li>':'')+item(x,i)).join('')}<li class="lk-new"><button type="button" data-a="fab-add">${ic('plus')}Add shortcut</button></li></ol></section>`;
 }
 function lookSettingsHTML(){
-  const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
+  const look=sceneNow()?'':ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
   const dot=(l,k)=>`<i style="--a:${l};--b:${k}"></i>`,pick=(a,x)=>`<button type="button" class="lk-pick" data-a="${a}">${ic(x[2])}<span>${esc(x[1])}</span>${ic('down')}</button>`;
   return `<div class="lk">${designTilesHTML()}<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>
-    ${BLOOM?bloomSceneHTML():''}
+    ${sceneHTML()}
     ${look==='glass'?wallHTML():''}
     <section class="lk-s"><h3>Colour</h3><div class="lk-cols" role="group" aria-label="Colour">${Object.entries(SCHEMES).map(([k,[t,l,n]])=>`<button type="button" class="lk-col${k===scheme?' on':''}" data-nd-scheme="${k}" aria-pressed="${k===scheme}">${dot(l,n)}<b>${t}</b></button>`).join('')}<label class="lk-col${scheme==='own'?' on':''}">${dot(...own)}<b>My own</b><input type="color" id="nd-own" value="${ndOwn()}" aria-label="Pick my own colour"></label></div></section>
     ${areasOn()?`<section class="lk-s"><h3>First page</h3><div class="lk-rows two">${lookRow('home','On a laptop','What opens first',pick('mob-pick-desk',desk))}${lookRow('phone','On a phone','What opens first',pick('mob-pick-mob',mob||['','Same as laptop','link']))}</div></section>`:appearance()}
@@ -9520,79 +9442,72 @@ let tabView=null;
 try{tabView=JSON.parse(sessionStorage.getItem(TAB_VIEW_KEY)||'null')}catch{}
 let SAMPLE=null,ASKQ=null,CHAT_SCREEN={},CHAT_VIEW='',CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
 let NPSEL=[],NP_METHOD='',SETP='',EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPBUSY=false,NPMSG='',DELP=null;
-/*@file frontend/pages/bloom/bloom.js*/
-/* ---------- BLOOM: a look of the New design (Settings → Look). A soft planner: mountain scene, serif greeting, today's cards ----------
-   Bloom runs on top of the New design (NEW_DESIGN is true too), so every page keeps working. start.html puts data-bloom and data-scene on <html>.
-   This file only adds: the scene (dawn, day, dusk, night), Home's top part, and the date over page titles. New and Classic never run it. */
-if(ls.get(DESIGN_KEY,'')==='bloom'){ls.set(DESIGN_KEY,'new');ls.set(LOOK_KEY,'bloom')} // v599-v603 had Bloom as its own design
-const BLOOM_SCENE_KEY='amlq-bloom-scene',BLOOM_SCENES=[['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']];
-const BLOOM_SCENE_ICON={
+/*@file frontend/pages/new-design/home-today.js*/
+/* ---------- Home: greeting, "done" ring and today's cards (owner liked these from the old Bloom try, 28 Dec 2026) ----------
+   startPage() (areas.js) calls homeToday(name). Cards come from today's classes (Timetable), to-dos in Notes due today or late, and the daily quiz.
+   Tick a to-do card to mark it done; tap a card to open its page. Styles: frontend/css/new-design/home-today.css */
+if(ls.get(DESIGN_KEY,'')==='bloom')ls.set(DESIGN_KEY,'new');if(ls.get(LOOK_KEY,'')==='bloom')ls.set(LOOK_KEY,'system'); // Bloom was removed
+let HT_TAB='all';
+function homeTodayCards(){
+  const t=window.aiBridge?.today?.()||{},now=new Date(),min=now.getHours()*60+now.getMinutes(),day=ndTry(()=>ntTodayIso())||'';
+  const cards=[];
+  for(const c of t.classes||[])cards.push({kind:'class',t:c.name,s:[c.time,c.room].filter(Boolean).join(' · '),done:c.e!=null&&c.e<=min,a:'nav:timetable'});
+  for(const n of ndTry(()=>ntLoad())||[])if(n&&(!n.done&&(!n.day||n.day<=day)||n.done&&n.day===day))cards.push({kind:'note',id:n.id,t:String(n.text||'To do').split('\n')[0].slice(0,60),s:n.time?`at ${n.time}`:n.day&&n.day<day?'Late':'Today',done:!!n.done,a:'nav:note'});
+  if(t.daily?.total)cards.push({kind:'quiz',t:'Daily quiz',s:`${t.daily.total-t.daily.remaining} of ${t.daily.total} questions`,done:!t.daily.remaining,a:'nav:home'});
+  return {cards:cards.slice(0,12),next:(t.next||[])[0]};
+}
+function homeTodayCardsHTML(cards){
+  const show=cards.filter(c=>HT_TAB==='all'||(HT_TAB==='done')===c.done);
+  if(!show.length)return `<p class="ht-empty">${HT_TAB==='done'?'Nothing ticked off yet.':HT_TAB==='todo'&&cards.length?'All done. Nice one.':'Nothing planned today. Add a to-do in Notes, or a class in Timetable.'}</p>`;
+  const icon={class:'calendar',note:'check',quiz:'book'};
+  return show.map(c=>`<div class="ht-card${c.done?' done':''}" style="--hue:${['#f6b2a8','#f6d77a','#a8dcb0','#a9cdf2','#cdb8f0'][cards.indexOf(c)%5]}">
+    <button type="button" class="ht-open" data-a="${c.a}"><span class="ht-ic">${ic(icon[c.kind])}</span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></button>
+    ${c.kind==='note'?`<button type="button" class="ht-tick" data-ht-tick="${esc(String(c.id))}" aria-pressed="${c.done}" aria-label="${c.done?'Not done':'Mark done'}: ${esc(c.t)}">${c.done?'✓':''}</button>`:`<span class="ht-tick still" aria-hidden="true">${c.done?'✓':''}</span>`}</div>`).join('');
+}
+function homeToday(name){
+  const head=app.querySelector('.dashboard-head');if(!head)return;
+  const now=new Date(),h=now.getHours(),hi=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night';
+  const {cards,next}=homeTodayCards(),done=cards.filter(c=>c.done).length,pct=cards.length?done/cards.length:0,c=coins();
+  const date=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'});
+  const hero=document.createElement('section');hero.className='ht-hero';hero.setAttribute('aria-label','Today');
+  hero.innerHTML=`<div class="ht-hero-l"><p class="ht-date">${esc(date)}</p><h2>${hi}${name?`, ${esc(name)}`:''}</h2><p class="ht-word">One small step at a time. Lock in.</p></div>
+    <div class="ht-hero-r">${next?`<button type="button" class="chip" data-a="nav:overview">${ic('calendar')}${esc(next.title.slice(0,24))} · ${next.days?`${next.days} day${next.days>1?'s':''}`:'today'}</button>`:''}${c?`<button type="button" class="chip" data-a="nav:games"><span class="ht-coin" aria-hidden="true"></span>${c.toLocaleString()} coins</button>`:''}
+      ${cards.length?`<span class="ht-done"><span class="ht-ring" style="--p:${pct}" aria-hidden="true"><b>${done}</b></span>${done} of ${cards.length} done</span>`:''}</div>`;
+  const today=document.createElement('section');today.className='ht-today';today.setAttribute('aria-label',"Today's plan");
+  today.innerHTML=`<div class="ht-head"><h3>Today</h3><div class="set-tabs ht-tabs" role="group" aria-label="Show">${[['all','All'],['todo','To do'],['done','Done']].map(([k,t])=>`<button type="button" class="chip${k===HT_TAB?' on':''}" data-ht-tab="${k}" aria-pressed="${k===HT_TAB}">${t}</button>`).join('')}</div><button type="button" class="chip ht-add" data-a="nav:note">${ic('plus')}To-do</button></div><div class="ht-cards">${homeTodayCardsHTML(cards)}</div>`;
+  head.replaceWith(hero);hero.after(today);
+}
+document.addEventListener('click',e=>{
+  if(!NEW_DESIGN)return;
+  const t=e.target.closest?.('[data-ht-tab]');if(t){HT_TAB=t.dataset.htTab;if(VIEW==='start')startPage();app.querySelector(`[data-ht-tab="${HT_TAB}"]`)?.focus();return}
+  const k=e.target.closest?.('[data-ht-tick]');if(k){const id=k.dataset.htTick;ntSave(ntLoad().map(n=>String(n.id)===id?{...n,done:!n.done,day:n.day||ntTodayIso()}:n));if(VIEW==='start')startPage();app.querySelector(`[data-ht-tick="${CSS.escape(id)}"]`)?.focus()}
+});
+/*@file frontend/pages/new-design/scene.js*/
+/* ---------- Scene: a mountain picture behind every page (Settings > Look > Scene). Off by default ----------
+   start.html reads amlq-bloom-scene and sets <html data-scene> before drawing. Auto follows the time of day. Styles: css/new-design/scene.css */
+const SCENE_KEY='amlq-bloom-scene',SCENES=[['off','Off'],['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']];
+const SCENE_ICON={
   dawn:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5 9l1.5 1.5M19 9l-1.5 1.5"/>',
   day:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   dusk:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 10V6M10 8l2 2 2-2"/>',
   night:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  off:'<path d="M5 5l14 14M4 12a8 8 0 0 1 13-6.2M20 12a8 8 0 0 1-13 6.2"/>',
   auto:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'};
-const bloomIco=k=>`<svg class="bl-i" viewBox="0 0 24 24" aria-hidden="true">${BLOOM_SCENE_ICON[k]||''}</svg>`;
-const bloomPick=()=>{const v=ls.get(BLOOM_SCENE_KEY,'auto');return BLOOM_SCENES.some(([k])=>k===v)?v:'auto'};
-function bloomAutoScene(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night'}
-function bloomScene(){const v=bloomPick();return v==='auto'?bloomAutoScene():v}
-function bloomSetScene(v){
-  ls.set(BLOOM_SCENE_KEY,v);const root=document.documentElement;root.dataset.scene=bloomScene();applyTheme();
-  if(VIEW==='start')startPage();else lookRedraw(`[data-bloom-scene="${v}"]`);
-}
-/* Settings → Look in Bloom: the scene takes the place of the Looks */
-function bloomSceneHTML(){
-  const on=bloomPick();
-  return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">The mountain picture behind every page. Auto follows the time of day.</p><div class="bl-scenes" role="group" aria-label="Scene">${BLOOM_SCENES.map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-bloom-scene="${k}" aria-pressed="${k===on}"><i data-scene-art="${k==='auto'?bloomAutoScene():k}"></i><b>${bloomIco(k)}${t}</b></button>`).join('')}</div></section>`;
-}
-
-/* Home: date, greeting, coins and the next test, the scene buttons, and today's cards */
-let BLOOM_TAB='all';
-function bloomToday(){
-  const t=window.aiBridge?.today?.()||{},now=new Date(),min=now.getHours()*60+now.getMinutes(),day=ndTry(()=>ntTodayIso())||'';
-  const cards=[];
-  for(const c of t.classes||[])cards.push({kind:'class',t:c.name,s:[c.time,c.room].filter(Boolean).join(' · '),done:c.e!=null&&c.e<=min,a:'nav:timetable'});
-  const notes=ndTry(()=>ntLoad())||[];
-  for(const n of notes)if(n&&(!n.done&&(!n.day||n.day<=day)||n.done&&n.day===day))cards.push({kind:'note',id:n.id,t:String(n.text||'To do').split('\n')[0].slice(0,60),s:n.time?`at ${n.time}`:n.day&&n.day<day?'Late':'Today',done:!!n.done,a:'nav:note'});
-  if(t.daily?.total)cards.push({kind:'quiz',t:'Daily quiz',s:`${t.daily.total-t.daily.remaining} of ${t.daily.total} questions`,done:!t.daily.remaining,a:'nav:home'});
-  return {cards:cards.slice(0,12),next:(t.next||[])[0]};
-}
-function bloomCardsHTML(cards){
-  const show=cards.filter(c=>BLOOM_TAB==='all'||(BLOOM_TAB==='done')===c.done);
-  if(!show.length)return `<p class="bl-empty">${BLOOM_TAB==='done'?'Nothing ticked off yet.':BLOOM_TAB==='todo'&&cards.length?'All done. Nice one.':'Nothing planned today. Add a to-do in Notes, or a class in Timetable.'}</p>`;
-  const icon={class:'calendar',note:'check',quiz:'book'};
-  return show.map((c,i)=>`<div class="bl-habit${c.done?' done':''}" style="--hue:${['#f6b2a8','#f6d77a','#a8dcb0','#a9cdf2','#cdb8f0'][cards.indexOf(c)%5]}">
-    <button type="button" class="bl-h-open" data-a="${c.a}"><span class="bl-h-ic">${ic(icon[c.kind])}</span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></button>
-    ${c.kind==='note'?`<button type="button" class="bl-tick" data-bloom-tick="${esc(String(c.id))}" aria-pressed="${c.done}" aria-label="${c.done?'Not done':'Mark done'}: ${esc(c.t)}">${c.done?'✓':''}</button>`:`<span class="bl-tick still" aria-hidden="true">${c.done?'✓':''}</span>`}</div>`).join('');
-}
-function bloomHome(name){
-  const head=app.querySelector('.dashboard-head');if(!head)return;
-  const now=new Date(),h=now.getHours(),hi=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night';
-  const {cards,next}=bloomToday(),done=cards.filter(c=>c.done).length,pct=cards.length?done/cards.length:0,scene=bloomPick(),c=coins();
-  const date=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'})+'  |  '+now.toLocaleTimeString('en-SG',{hour:'2-digit',minute:'2-digit',hour12:false});
-  const hero=document.createElement('section');hero.className='bl-hero';hero.setAttribute('aria-label','Today');
-  hero.innerHTML=`<div class="bl-hero-l"><p class="bl-date">${esc(date)}</p><h2>${hi}${name?`,<br>${esc(name)}`:''}</h2><p class="bl-word">One small step at a time. <i>Lock in.</i></p></div>
-    <div class="bl-hero-r"><div class="bl-pills">${next?`<button type="button" class="bl-pill" data-a="nav:overview">${ic('calendar')}${esc(next.title.slice(0,24))} · ${next.days?`${next.days} day${next.days>1?'s':''}`:'today'}</button>`:''}${c?`<button type="button" class="bl-pill" data-a="nav:games"><span class="bl-coin" aria-hidden="true"></span>${c.toLocaleString()} coins</button>`:''}</div>
-    <div class="bl-bar"><span class="bl-ring" style="--p:${pct}" aria-hidden="true"><b>${done}</b></span><span class="bl-of">${done} of ${cards.length} done</span>
-      <span class="bl-sc" role="group" aria-label="Scene">${BLOOM_SCENES.map(([k,t])=>`<button type="button" class="${k===scene?'on':''}" data-bloom-scene="${k}" aria-pressed="${k===scene}" title="${t}" aria-label="${t} scene">${bloomIco(k)}</button>`).join('')}</span></div></div>`;
-  const today=document.createElement('section');today.className='bl-today';today.setAttribute('aria-label',"Today's plan");
-  today.innerHTML=`<div class="bl-t-head"><h3>Today</h3><div class="bl-tabs" role="group" aria-label="Show">${[['all','All'],['todo','To do'],['done','Done']].map(([k,t])=>`<button type="button" class="${k===BLOOM_TAB?'on':''}" data-bloom-tab="${k}" aria-pressed="${k===BLOOM_TAB}">${t}</button>`).join('')}</div><span class="bl-t-say">${cards.length?`${done} of ${cards.length} done`:''}</span><button type="button" class="chip" data-a="nav:note">${ic('plus')}To-do</button></div><div class="bl-habits">${bloomCardsHTML(cards)}</div>`;
-  head.replaceWith(hero);hero.after(today);
-  const pick=app.querySelector('.ar-pick');if(pick&&!pick.previousElementSibling?.matches?.('.bl-sec'))pick.insertAdjacentHTML('beforebegin','<h3 class="bl-sec">Your parts</h3>');
+const sceneIco=k=>`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SCENE_ICON[k]||''}</svg>`;
+const scenePick=()=>{const v=ls.get(SCENE_KEY,'off');return SCENES.some(([k])=>k===v)?v:'off'};
+function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night'}
+function sceneNow(){const v=scenePick();return v==='off'?'':v==='auto'?sceneAuto():v}
+function sceneApply(){const r=document.documentElement,s=sceneNow();if(s)r.dataset.scene=s;else delete r.dataset.scene;applyTheme()}
+function sceneHTML(){
+  const on=scenePick();
+  return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A mountain picture behind every page. Auto follows the time of day. A scene picks light or dark by itself.</p><div class="sc-tiles" role="group" aria-label="Scene">${SCENES.map(([k,t])=>`<button type="button" class="sc-tile${k===on?' on':''}" data-scene-pick="${k}" aria-pressed="${k===on}"><i data-scene-art="${k==='auto'?sceneAuto():k}"></i><b>${sceneIco(k)}${t}</b></button>`).join('')}</div></section>`;
 }
 document.addEventListener('click',e=>{
-  if(!BLOOM)return;
-  const s=e.target.closest?.('[data-bloom-scene]');if(s){bloomSetScene(s.dataset.bloomScene);return}
-  const t=e.target.closest?.('[data-bloom-tab]');if(t){BLOOM_TAB=t.dataset.bloomTab;if(VIEW==='start')startPage();app.querySelector(`[data-bloom-tab="${BLOOM_TAB}"]`)?.focus();return}
-  const k=e.target.closest?.('[data-bloom-tick]');if(k){const id=k.dataset.bloomTick;ntSave(ntLoad().map(n=>String(n.id)===id?{...n,done:!n.done,day:n.day||ntTodayIso()}:n));if(VIEW==='start')startPage();app.querySelector(`[data-bloom-tick="${CSS.escape(id)}"]`)?.focus()}
-});
-
-/* The date in small capitals over every page title; Auto moves the scene on as the day goes */
-if(BLOOM){
-  const root=document.documentElement,stamp=()=>root.style.setProperty('--bl-date',JSON.stringify(new Date().toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}).toUpperCase()));
-  stamp();setInterval(()=>{stamp();if(bloomPick()==='auto'&&root.dataset.scene!==bloomAutoScene()){root.dataset.scene=bloomAutoScene();applyTheme()}},60000);
-
-}
+  if(!NEW_DESIGN)return;
+  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();lookRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);return}
+  if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off'){ls.set(SCENE_KEY,'off');sceneApply()} // picking a Look turns the scene off
+},true);
+if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneAuto())sceneApply()},60000);
 /*@file frontend/pages/ai/online-providers.js*/
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
@@ -35214,7 +35129,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=608; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=609; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47116,6 +47031,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:609,d:'2026-12-28',items:[
+    ['better','palette','Curved boxes','Every page section sits in one rounded box, and the laptop sidebar floats with round corners','Settings','',''],
+    ['new','palette','Home today','Home starts with a greeting, how many of today\'s things are done, and coloured cards for today\'s classes and to-dos. Tick a card to mark it done','Home','',''],
+    ['new','palette','Scene','Settings > Look > Scene puts a mountain picture behind every page: dawn, day, dusk, night, or Auto by the time of day. Off by default','Settings','',''],
+    ['better','palette','Bloom removed','The Bloom look is gone; its best parts are now in the normal design','Settings','','']
+  ]},
   {n:608,d:'2026-12-28',items:[
     ['better','palette','Design tiles','Settings > Look starts with New and Classic as picture tiles; the sidebar palette button shows the same pictures','Settings','','']
   ]},

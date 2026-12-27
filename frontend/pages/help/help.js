@@ -274,6 +274,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:609,d:'2026-12-28',items:[
+    ['better','palette','Curved boxes','Every page section sits in one rounded box, and the laptop sidebar floats with round corners','Settings','',''],
+    ['new','palette','Home today','Home starts with a greeting, how many of today\'s things are done, and coloured cards for today\'s classes and to-dos. Tick a card to mark it done','Home','',''],
+    ['new','palette','Scene','Settings > Look > Scene puts a mountain picture behind every page: dawn, day, dusk, night, or Auto by the time of day. Off by default','Settings','',''],
+    ['better','palette','Bloom removed','The Bloom look is gone; its best parts are now in the normal design','Settings','','']
+  ]},
   {n:608,d:'2026-12-28',items:[
     ['better','palette','Design tiles','Settings > Look starts with New and Classic as picture tiles; the sidebar palette button shows the same pictures','Settings','','']
   ]},

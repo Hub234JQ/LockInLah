@@ -1,0 +1,20 @@
+/* Curved boxes (owner liked them from the Bloom try, 28 Dec 2026): a rounded floating sidebar on laptops, and every page section
+   in one rounded panel with the same corners and padding. Uses each look's own colours. */
+:root[data-design=new]{--cv-r:22px;--cv-bg:color-mix(in srgb,var(--ink) 4%,var(--bg));--cv-line:var(--line);--cv-shadow:0 8px 26px #0000000f}
+:root[data-design=new][data-look=dark],:root[data-design=new][data-theme-mode=dark]{--cv-bg:color-mix(in srgb,#fff 5%,var(--bg));--cv-shadow:0 8px 26px #00000040}
+:root[data-design=new][data-look=glass]{--cv-bg:#ffffff14;--cv-line:#ffffff2e;--cv-shadow:0 10px 30px #00000030}
+@media(min-width:601px) and (min-height:501px){:root[data-design=new][data-design=new]{
+  .app-nav{top:12px!important;left:12px!important;bottom:12px!important;height:auto!important;border:1px solid var(--cv-line)!important;border-radius:var(--cv-r);box-shadow:var(--cv-shadow)}
+  .nav-destinations button[data-page]:not([hidden]){border-radius:12px}
+}}
+:root[data-design=new][data-design=new] #app{
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today):not(:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today,.modal,dialog) *){
+    padding:20px 22px!important;border-radius:var(--cv-r)!important;background:var(--cv-bg)!important;border:1px solid var(--cv-line)!important;box-shadow:var(--cv-shadow)!important}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all) :is(.card,.zone){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today)+:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,details){margin-top:18px!important}
+  :is(.d2-sect,.lk-s,.help-group){margin-top:18px}
+  >.lf-bar{padding:12px 16px 12px 22px;border-radius:var(--cv-r);background:var(--cv-bg);border:1px solid var(--cv-line);box-shadow:var(--cv-shadow)}
+  :is(.d2-pic,.ar-pic){border-radius:15px!important;overflow:hidden}
+}
+:root[data-design=new][data-look=glass] #app :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today){backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+@media(max-width:600px){:root[data-design=new][data-design=new] #app :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today):not(:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.ht-today,.modal,dialog) *){padding:16px 14px!important;border-radius:18px!important}}

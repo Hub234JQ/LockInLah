@@ -122,7 +122,7 @@ function startPage(){
   app.innerHTML=`<div class="dashboard-head"><h2>${name?`Hi ${esc(name)}, what now?`:'What now?'}</h2></div>
     <section class="ar-pick${show.length===1?' one':show.length===2?' two':show.length===4?' four':''}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}</section>
     <section class="ar-addons" aria-label="Add-ons"></section>`;
-  if(BLOOM)bloomHome(name); // frontend/pages/bloom/bloom.js: the scene, greeting and today's cards on top
+  homeToday(name); // frontend/pages/new-design/home-today.js: greeting, done ring and today's cards on top
   drawGetStarted(); // frontend/pages/new-design/get-started.js
   drawHomeAddons();
 }

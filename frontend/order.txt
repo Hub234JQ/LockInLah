@@ -47,7 +47,9 @@ frontend/css/new-design/edit-list.css
 frontend/css/new-design/look-settings.css
 frontend/css/new-design/pages.css
 frontend/css/new-design/revi.css
-frontend/css/bloom/bloom.css
+frontend/css/new-design/home-today.css
+frontend/css/new-design/curves.css
+frontend/css/new-design/scene.css
 frontend/pages/whole-page/body.html
 frontend/pages/quiz/aml-questions.js
 frontend/pages/new-design/switch.js
@@ -62,7 +64,8 @@ frontend/pages/new-design/get-started.js
 frontend/pages/new-design/look-settings.js
 frontend/pages/new-design/all-pages.js
 frontend/pages/quiz/question-bank.js
-frontend/pages/bloom/bloom.js
+frontend/pages/new-design/home-today.js
+frontend/pages/new-design/scene.js
 frontend/pages/ai/online-providers.js
 frontend/pages/ai/laptop-ai.js
 frontend/pages/ai/phone-ai.js

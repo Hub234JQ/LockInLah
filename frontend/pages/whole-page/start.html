@@ -44,11 +44,11 @@
   if(get('amlq-design')==='v1'||!CSS.supports('color','light-dark(red,red)')){d.dataset.design='v1';return}
   d.dataset.design='new';
   look=get('amlq-look')||get('amlq-theme-mode')||'system';
-  /* Bloom is a look of the New design with its own layer on top (frontend/pages/bloom/). Its scene follows the time of day unless one is picked.
-     People who picked the old Bloom design (amlq-design=bloom) get New with the Bloom look */
-  if(get('amlq-design')==='bloom')look='bloom';
-  if(look==='bloom'){d.dataset.bloom='';var sc=get('amlq-bloom-scene'),h=new Date().getHours();if(!/^(dawn|day|dusk|night)$/.test(sc||''))sc=h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night';d.dataset.scene=sc}
-  d.dataset.look=look;d.dataset.themeMode=look==='glass'||d.dataset.scene==='night'?'dark':look==='bloom'?'light':look;
+  if(look==='bloom')look='system'; // Bloom was removed (28 Dec 2026)
+  /* Scene (frontend/pages/new-design/scene.js): a mountain picture behind the page; it sets light or dark by itself */
+  var sc=get('amlq-bloom-scene'),hr=new Date().getHours();if(sc==='auto')sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night';
+  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;look=sc==='night'?'dark':'light'}
+  d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
   document.getElementById('font-v1').remove();

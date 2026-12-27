@@ -1,0 +1,39 @@
+/* Home: greeting, done ring and today's cards (frontend/pages/new-design/home-today.js). Uses the New design's own colours, so it fits every look */
+:root[data-design=new]{
+  .ht-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin:4px 0 22px}
+  .ht-hero-l{flex:1 1 320px;min-width:0}
+  .ht-date{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+  .ht-hero h2{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em}
+  .ht-word{margin:8px 0 0;color:var(--mut)}
+  .ht-hero-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+  .ht-hero-r .chip{display:inline-flex;align-items:center;gap:7px}.ht-hero-r .svi{width:15px;height:15px}
+  .ht-coin{width:12px;height:12px;border-radius:50%;background:#f2b630;box-shadow:inset 0 0 0 2px #d79a12}
+  .ht-done{display:inline-flex;align-items:center;gap:8px;padding:3px 12px 3px 4px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+  .ht-ring{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 74%,#0000 76%),conic-gradient(var(--co) calc(var(--p)*360deg),var(--line) 0)}
+  .ht-ring b{font-size:12px}
+  .ht-today{margin:0 0 24px}
+  .ht-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+  .ht-head h3{margin:0;font-size:20px}
+  .ht-tabs{margin:0}
+  .ht-add{margin-left:auto;display:inline-flex;align-items:center;gap:6px}.ht-add .svi{width:15px;height:15px}
+  .ht-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .ht-card{position:relative;display:flex;min-height:96px;border-radius:16px;background:var(--hue);color:#2b2540;transition:transform .2s,opacity .2s}
+  .ht-card:hover{transform:translateY(-2px)}
+  .ht-card.done{opacity:.6}.ht-card.done b{text-decoration:line-through;text-decoration-thickness:1.5px}
+  .ht-open{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:14px 48px 14px 14px;border:0;border-radius:16px;background:none;color:inherit;text-align:left;cursor:pointer}
+  .ht-open:hover{box-shadow:none;opacity:1}
+  .ht-ic{display:grid;place-items:center;width:30px;height:30px;margin-bottom:8px;border-radius:9px;background:#ffffff8c}.ht-ic .svi{width:16px;height:16px;margin:0}
+  .ht-open b{font-size:16px;line-height:1.25;color:#2b2540}
+  .ht-open small{font-size:13px;color:#2b2540b3}
+  .ht-tick{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid #2b254059;border-radius:50%;background:#ffffff8c;color:#2b2540;font-size:15px;font-weight:700;cursor:pointer}
+  .ht-tick:hover{box-shadow:none;opacity:1;border-color:#2b2540}
+  .ht-tick[aria-pressed=true],.ht-card.done .ht-tick{background:#2b2540;border-color:#2b2540;color:#fff}
+  .ht-tick.still{cursor:default}
+  .ht-empty{margin:0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
+}
+@media(max-width:600px){:root[data-design=new]{
+  .ht-hero{margin-bottom:16px}.ht-hero-r{justify-content:flex-start}
+  .ht-cards{grid-template-columns:1fr 1fr;gap:10px}
+  .ht-add{margin-left:0}
+}}
+@media(prefers-reduced-motion:reduce){:root[data-design=new] .ht-card{transition:none}:root[data-design=new] .ht-card:hover{transform:none}}

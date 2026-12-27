@@ -1,6 +1,6 @@
 /* ---------- NEW DESIGN: the switch between New and Classic (v1), and the Light / Dark / Glass look ----------
    frontend/pages/whole-page/start.html puts data-design on <html> before anything is drawn. Changing it reloads the page, so Classic never runs any new-design code. */
-const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass'],['bloom','Bloom']];
+const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass']];
 /* Colour: [name, colour on light pages, colour on dark pages]. The page, lines and buttons are all mixed from it in look.css. 'own' is the student's pick. */
 const SCHEME_KEY='amlq-scheme',SCHEME_OWN='amlq-scheme-own',SCHEMES={mono:['Black & white','#171717','#f1f1ee'],blue:['Blue','#1f55c4','#a9c6ff'],teal:['Teal','#0b6a66','#7fd8cf'],green:['Green','#256b3a','#9ad9a8'],purple:['Purple','#6a3fb5','#d0b8ff'],pink:['Pink','#a5316b','#ffb0d0'],orange:['Orange','#a14410','#ffb98a'],brown:['Brown','#75502f','#e0bd98']};
 const ndScheme=()=>{const k=ls.get(SCHEME_KEY,'mono');return k==='own'||Object.hasOwn(SCHEMES,k)?k:'mono'};
@@ -12,8 +12,6 @@ function ndTones(hex){
   return [to(0,l=>1.05/(l+.05)>=5.6),to(255,l=>(l+.05)/.058>=8)];
 }
 const NEW_DESIGN=document.documentElement.dataset.design==='new';
-/* Bloom: a look of New with its own layer (frontend/pages/bloom/): scene, frosted cards, Home greeting. start.html sets data-bloom */
-const BLOOM=NEW_DESIGN&&'bloom' in document.documentElement.dataset;
 const designNow=()=>NEW_DESIGN?'new':'v1';
 /* the two designs as picture tiles: Settings > Look, the sidebar palette button and Classic's settings (Bloom is a Look inside New) */
 const DESIGN_TILES=[['new','New'],['v1','Classic']];
@@ -25,11 +23,11 @@ function designGo(k){
   ls.set(DESIGN_KEY,k==='v1'?'v1':'new');
   location.reload();
 }
-const ndLook=()=>{if(BLOOM)return 'bloom';const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
+const ndLook=()=>{const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
-  const look=ndLook();
-  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'||BLOOM&&root.dataset.scene==='night'?'dark':look==='bloom'?'light':look;
+  const sc=root.dataset.scene,look=sc?(sc==='night'?'dark':'light'):ndLook(); // a Scene (scene.js) picks light or dark by itself
+  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
   for(const k of ['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'])root.style.removeProperty(k);
   const scheme=ndScheme();
   if(scheme==='mono')delete root.dataset.scheme;else root.dataset.scheme=scheme;
@@ -54,7 +52,6 @@ document.addEventListener('click',e=>{
   if(c){ls.set(SCHEME_KEY,c.dataset.ndScheme);applyTheme();lookRedraw(`[data-nd-scheme="${c.dataset.ndScheme}"]`);return}
   const dt=e.target.closest?.('[data-design-tile]');if(dt){designGo(dt.dataset.designTile);return}
   const b=e.target.closest?.('[data-design-pick],[data-nd-look-pick]');if(!b)return;
-  if(b.dataset.ndLookPick&&(b.dataset.ndLookPick==='bloom')!==BLOOM){ls.set(LOOK_KEY,b.dataset.ndLookPick);location.reload();return} // Bloom adds its own layer, so going in or out of it reloads
   if(b.dataset.ndLookPick){ls.set(LOOK_KEY,b.dataset.ndLookPick);applyTheme();lookRedraw(`[data-nd-look-pick="${b.dataset.ndLookPick}"]`);return}
   if(b.dataset.designPick===designNow())return;
   ls.set(DESIGN_KEY,b.dataset.designPick);location.reload();

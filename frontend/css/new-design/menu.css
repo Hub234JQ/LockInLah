@@ -99,7 +99,7 @@
 :root[data-design=new] .d2-foot{position:relative}
 :root[data-design=new] .nav-destinations .d2-foot button.d2-sw{display:grid;place-items:center;flex:none;width:32px;min-height:38px;padding:0;color:var(--mut);background:none;border:0}
 :root[data-design=new] .nav-destinations .d2-foot button.d2-sw:hover,:root[data-design=new] .d2-sw[aria-expanded=true]{color:var(--ink)}
-:root[data-design=new] .d2-sw-pop{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:grid;gap:2px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--wt,#fff);box-shadow:0 12px 32px #0003}
+:root[data-design=new] .d2-sw-pop{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:grid;gap:2px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--pop,var(--bgs));color:var(--ink);box-shadow:0 12px 32px #0003}
 :root[data-design=new] .d2-sw-pop[hidden]{display:none}
 :root[data-design=new] .d2-sw-pop>b{padding:4px 10px 6px;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em}
 :root[data-design=new] .nav-destinations .d2-sw-pop button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:14px;text-align:left}
