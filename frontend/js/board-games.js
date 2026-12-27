@@ -5,9 +5,9 @@
   const COL = ['#ef4444', '#facc15', '#14b8a6', '#a855f7'], MARK = ['✕', '◯', '△', '□'], DEF = ['Red', 'Yellow', 'Teal', 'Purple'];
   /* board size and how many in a row win, by game and number of players */
   const SIZE = { c4: { 2: [7, 6, 4], 3: [9, 7, 4], 4: [10, 8, 4] }, ttt: { 2: [3, 3, 3], 3: [5, 5, 3], 4: [6, 6, 3] } };
-  const NAME = { c4: 'Connect 4', ttt: 'Tic-tac-toe', cc: 'Colour Clash', poker: 'Poker', tycoon: 'Island Tycoon', mystery: 'Mystery Manor', bowling: 'Bowling', pool: 'Pool', tt: 'Table Tennis', soccer: 'Soccer' };
-  const GROUPS = [['Board', ['c4', 'ttt', 'tycoon', 'mystery']], ['Cards', ['cc', 'poker']], ['Sports', ['bowling', 'pool', 'tt', 'soccer']]];
-  const TGS = ['cc', 'poker', 'tycoon', 'mystery', 'bowling', 'pool', 'tt', 'soccer'], isTG = g => TGS.includes(g);
+  const NAME = { c4: 'Connect 4', ttt: 'Tic-tac-toe', cc: 'Colour Clash', poker: 'Poker', tycoon: 'Island Tycoon', mystery: 'Mystery Manor', bowling: 'Bowling', pool: 'Pool', tt: 'Table Tennis', soccer: 'Table Soccer', hockey: 'Air Hockey' };
+  const GROUPS = [['Board', ['c4', 'ttt', 'tycoon', 'mystery']], ['Cards', ['cc', 'poker']], ['Sports', ['bowling', 'pool', 'tt', 'soccer', 'hockey']]];
+  const TGS = ['cc', 'poker', 'tycoon', 'mystery', 'bowling', 'pool', 'tt', 'soccer', 'hockey'], isTG = g => TGS.includes(g);
   const RULE = {
     cc: 'Match the top card by colour or number. Skip, Reverse and +2 change the turn, Wild cards pick a new colour. First to play all their cards wins.',
     poker: "Texas Hold'em. Everyone starts with 1000 chips. Make the best 5-card hand from your 2 cards and the 5 shared cards. Blinds go up every 8 hands. The last player with chips wins.",
@@ -16,12 +16,13 @@
     bowling: 'Ten frames each. Press on the lane where you want the ball, then swipe up. Strikes and spares score bonus points.',
     pool: '8-ball for 2 players. Pull back from the white ball and let go. Pot all your solids or stripes, then the black 8. Potting the white gives the other player the ball.',
     tt: 'For 2 players. Move your bat left and right (drag, or the arrow keys; the top player uses A and D). First to 11, win by 2.',
-    soccer: 'For 2 players. Move your player in your half to push the ball into the other goal (drag, or the arrow keys; the top player uses W A S D). First to 5 goals.'
+    soccer: 'Table football for 2. Drag left and right to slide your rods, tap (or Up / W) to swing them and kick. Bottom player uses the arrow keys, top player A D W. First to 5 goals.',
+    hockey: 'Air hockey for 2. Move your mallet in your half to hit the puck into the other goal (drag, or the arrow keys; the top player uses W A S D). First to 5 goals.'
   };
-  const SPORT = ['bowling', 'pool', 'tt', 'soccer'], TWO = ['pool', 'tt', 'soccer'];
+  const SPORT = ['bowling', 'pool', 'tt', 'soccer', 'hockey'], TWO = ['pool', 'tt', 'soccer', 'hockey'];
   const modOf = g => SPORT.includes(g) ? 'sportGames' : 'tableGames', TGo = () => window[G?.mod || modOf(S.game)], N = () => TWO.includes(S.game) ? 2 : S.n;
   const tgLoad = {};
-  const loadTG = m => tgLoad[m] || (tgLoad[m] = new Promise((ok, no) => { if (window[m]) return ok(); const s = document.createElement('script'); s.src = `./frontend/js/${m === 'sportGames' ? 'sport-games.js?v=1' : 'table-games.js?v=1'}`; s.onload = ok; s.onerror = () => { delete tgLoad[m]; no(); }; document.head.appendChild(s); }));
+  const loadTG = m => tgLoad[m] || (tgLoad[m] = new Promise((ok, no) => { if (window[m]) return ok(); const s = document.createElement('script'); s.src = `./frontend/js/${m === 'sportGames' ? 'sport-games.js?v=2' : 'table-games.js?v=1'}`; s.onload = ok; s.onerror = () => { delete tgLoad[m]; no(); }; document.head.appendChild(s); }));
   const onView = () => ['board-games', 'sports'].includes(window.VIEW), sportsMode = () => window.VIEW === 'sports';
   const tgStop = () => { window.tableGames?.stop(); window.sportGames?.stop(); };
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };

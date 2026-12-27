@@ -17,7 +17,7 @@ function cmdCatalog(){
     {t:'Photo Booth',k:'photobooth camera picture strip selfie frame',cat:'Game',ic:'film',v:'booth'},
     ...funLoadFolders().filter(f=>f.id==='music').map(f=>({t:f.name,k:'music guitar dance piano',cat:'Folder',ic:'music',v:'fun-folder:music'})),
     {t:'Dance',k:'dance tracker moves camera body pose music exercise',cat:'Game',ic:'music',v:'dance'},
-    {t:'Sports',k:'sport bowling pool billiards snooker table tennis ping pong soccer football',cat:'Game',ic:'zap',v:'sports'},
+    {t:'Sports',k:'sport bowling pool billiards snooker table tennis ping pong soccer football foosball table football air hockey 3d',cat:'Game',ic:'zap',v:'sports'},
     {t:'Board Games',k:'connect 4 four tic tac toe noughts crosses colour color clash card game poker texas holdem island tycoon property mystery manor murder detective whodunnit 2 3 4 players party computer',cat:'Game',ic:'users',v:'board-games'},
     {t:'Ice Breaker',k:'group game questions would you rather two truths bingo teams random name class party',cat:'Game',ic:'users',v:'ice-breaker'},
     ...(fabPageAvailable('story')?[{t:'AI Story',k:'write make anime comic manga story novel character lm studio comfyui ai book',cat:'Game',ic:'book',v:'story'}]:[]),

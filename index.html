@@ -34680,7 +34680,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=582; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=583; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46578,6 +46578,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:583,d:'2026-12-28',items:[
+    ['new','zap','Sports','Bowling, Table Tennis and Soccer are now 3D. Soccer is real table football with rods you slide and swing','Games → Sports','Sports','sports'],
+    ['new','zap','Sports','New game: Air Hockey (the old soccer game, now with mallets and a puck in 3D)','Games → Sports → Air Hockey','Sports','sports']
+  ]},
   {n:580,d:'2026-12-28',items:[
     ['new','sparkles','Settings','New look: Bloom. A soft pastel sky with mountains behind the page, frosted panels and serif headings','Settings → Look → Bloom','Settings','settings']
   ]},
@@ -47167,8 +47171,8 @@ window.dancePage=()=>{VIEW='dance';lazyPage('dance',5,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.weatherPage=()=>{VIEW='weather';lazyPage('weather',12,'weatherMount')};
 window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',2,'cookingMount')};
-window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',4,'boardGamesMount')};
-window.sportsPage=()=>{VIEW='sports';lazyPage('board-games',4,'boardGamesMount')};
+window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',5,'boardGamesMount')};
+window.sportsPage=()=>{VIEW='sports';lazyPage('board-games',5,'boardGamesMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',3,'iceBreakerMount')};
 /* a booked court is also a note with a date, so the bell and the to-do list show it. Without a note it is taken away */
 window.courtReminder=(id,note)=>{
@@ -47808,7 +47812,7 @@ function cmdCatalog(){
     {t:'Photo Booth',k:'photobooth camera picture strip selfie frame',cat:'Game',ic:'film',v:'booth'},
     ...funLoadFolders().filter(f=>f.id==='music').map(f=>({t:f.name,k:'music guitar dance piano',cat:'Folder',ic:'music',v:'fun-folder:music'})),
     {t:'Dance',k:'dance tracker moves camera body pose music exercise',cat:'Game',ic:'music',v:'dance'},
-    {t:'Sports',k:'sport bowling pool billiards snooker table tennis ping pong soccer football',cat:'Game',ic:'zap',v:'sports'},
+    {t:'Sports',k:'sport bowling pool billiards snooker table tennis ping pong soccer football foosball table football air hockey 3d',cat:'Game',ic:'zap',v:'sports'},
     {t:'Board Games',k:'connect 4 four tic tac toe noughts crosses colour color clash card game poker texas holdem island tycoon property mystery manor murder detective whodunnit 2 3 4 players party computer',cat:'Game',ic:'users',v:'board-games'},
     {t:'Ice Breaker',k:'group game questions would you rather two truths bingo teams random name class party',cat:'Game',ic:'users',v:'ice-breaker'},
     ...(fabPageAvailable('story')?[{t:'AI Story',k:'write make anime comic manga story novel character lm studio comfyui ai book',cat:'Game',ic:'book',v:'story'}]:[]),
