@@ -35180,7 +35180,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=606; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=607; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47082,6 +47082,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:607,d:'2026-12-28',items:[
+    ['better','set','Revi','Crystal and Cinematic are one look now. The ⇄ button next to it swaps between them, and Revi remembers your pick (Cinematic first)','Revi → look menu','Home','noema']
+  ]},
   {n:606,d:'2026-12-28',items:[
     ['better','palette','Bloom is a look again','Bloom is back under Settings > Look next to Light, Dark and Glass, with its scene, greeting and Today cards. Design is New or Classic','Settings','',''],
     ['new','palette','Switch design','A palette button next to Settings at the bottom of the sidebar switches between New and Classic','Settings','','']

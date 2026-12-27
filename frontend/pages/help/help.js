@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:607,d:'2026-12-28',items:[
+    ['better','set','Revi','Crystal and Cinematic are one look now. The ⇄ button next to it swaps between them, and Revi remembers your pick (Cinematic first)','Revi → look menu','Home','noema']
+  ]},
   {n:606,d:'2026-12-28',items:[
     ['better','palette','Bloom is a look again','Bloom is back under Settings > Look next to Light, Dark and Glass, with its scene, greeting and Today cards. Design is New or Classic','Settings','',''],
     ['new','palette','Switch design','A palette button next to Settings at the bottom of the sidebar switches between New and Classic','Settings','','']
