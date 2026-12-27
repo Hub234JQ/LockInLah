@@ -8978,7 +8978,7 @@ const AREA_KEY='rq-area',AREA_HOME={study:'overview',games:'games',cool:'cool',e
 let AREA=(a=>Object.hasOwn(AREA_HOME,a)?a:'')(ls.get(AREA_KEY,''));
 const AREA_VIEWS={
   study:['study','overview','home','quiz','result','review','edit','proj','tracker','tracker-locked','timetable','ov-detail','note','files','obsidian','daily-quiz','lang','read','news','learn','mrt'],
-  games:['games','fun-folder:anime','chess','chess3d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker','board-games','sports'],
+  games:['games','fun-folder:anime','fun-folder:games','chess','chess3d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker','board-games','sports'],
   cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','piano','courts','weather','cooking','fun'],
   ent:['ent','manga','anime-watch','anime-list','watch-folder','bonus-quiz','entertainment','fun-folder:entertainment']
 };
@@ -19383,8 +19383,9 @@ function funLoadFolders(){
     funSaveFolders(list);
   }
   if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home
-  if(saved&&!list.some(f=>f.id==='anime')&&!ls.get('amlq-fun-seed-anime',false)){ // move Anime Quiz and Anime Cam into one Anime folder once
+  if(saved&&!list.some(f=>f.id==='anime')){ // Anime Quiz and Anime Cam always live in the one Anime folder (it was missing on a synced device: owner, 28 Dec 2026)
     for(const f of list)f.items=f.items.filter(id=>!ANIME_PAGES.includes(id));
+    for(let i=list.length-1;i>=0;i--)if(list[i].id==='games'&&!list[i].items.length)list.splice(i,1); // the old Games folder held only these
     list.unshift(animeFolder());
     ls.set('amlq-fun-seed-anime',true);funSaveFolders(list);
   }
@@ -35310,7 +35311,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=634; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=635; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47213,6 +47214,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:635,d:'2026-12-28',items:[
+    ['fix','sparkles','Games','The Anime tile opens its own Anime page with the Games sidebar, not Cool stuff','Games','Games','games']
+  ]},
   {n:634,d:'2026-12-28',items:[
     ['better','spark','Quick Chat','One button beside Revi’s name turns her avatar and reading aloud on or off together. Clear chats moved to the bottom of the ⋯ menu','Quick Chat','',''],
     ['better','spark','Quick Chat','How Revi answers now also has Read this chat, Memory and Private chat','Quick Chat','',''],

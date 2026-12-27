@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:635,d:'2026-12-28',items:[
+    ['fix','sparkles','Games','The Anime tile opens its own Anime page with the Games sidebar, not Cool stuff','Games','Games','games']
+  ]},
   {n:634,d:'2026-12-28',items:[
     ['better','spark','Quick Chat','One button beside Revi’s name turns her avatar and reading aloud on or off together. Clear chats moved to the bottom of the ⋯ menu','Quick Chat','',''],
     ['better','spark','Quick Chat','How Revi answers now also has Read this chat, Memory and Private chat','Quick Chat','',''],

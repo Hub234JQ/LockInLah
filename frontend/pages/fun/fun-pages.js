@@ -160,8 +160,9 @@ function funLoadFolders(){
     funSaveFolders(list);
   }
   if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home
-  if(saved&&!list.some(f=>f.id==='anime')&&!ls.get('amlq-fun-seed-anime',false)){ // move Anime Quiz and Anime Cam into one Anime folder once
+  if(saved&&!list.some(f=>f.id==='anime')){ // Anime Quiz and Anime Cam always live in the one Anime folder (it was missing on a synced device: owner, 28 Dec 2026)
     for(const f of list)f.items=f.items.filter(id=>!ANIME_PAGES.includes(id));
+    for(let i=list.length-1;i>=0;i--)if(list[i].id==='games'&&!list[i].items.length)list.splice(i,1); // the old Games folder held only these
     list.unshift(animeFolder());
     ls.set('amlq-fun-seed-anime',true);funSaveFolders(list);
   }
