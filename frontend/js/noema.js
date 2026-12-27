@@ -562,6 +562,8 @@
     const dim = $('#noe-waifu-dim'), swap = $('#noe-waifu-swap'), on = isVrm();
     if (dim) { dim.hidden = !on; dim.querySelector('span').textContent = CFG.display === 'vrm2d' ? '2D' : '3D'; dim.setAttribute('aria-pressed', CFG.display === 'vrm2d' ? 'true' : 'false'); }
     if (swap) { swap.hidden = !on; }
+    const wl = $('#noe-waifu-look');
+    if (wl) { wl.hidden = !on; const side = CFG.waifuLook === 'side'; wl.querySelector('span').textContent = side ? 'Centre' : 'Side by side'; wl.title = side ? 'Put her in the middle' : 'Put her on the left and the chat on the right'; }
     /* Crystal and Cinematic are one menu item; this button swaps between them */
     const orb = $('#noe-orb-swap'), orbOn = CFG.display === 'classic' || CFG.display === 'cinematic';
     if (orb) { orb.hidden = !orbOn; orb.querySelector('span').textContent = '⇄ ' + (CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'); orb.title = 'Switch to ' + (CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'); }
@@ -606,6 +608,8 @@
     V.root.classList.toggle('cinematic', cinema);
     V.root.classList.toggle('anime', girl);
     V.root.classList.toggle('vrm', vrm);
+    V.root.classList.toggle('wl-side', vrm && CFG.waifuLook === 'side');
+    V.root.classList.toggle('wl-soft', vrm && CFG.waifuLook !== 'side' && CFG.waifuLook !== 'room');
     syncModeBtn();
     if (!girl && !cinema && !vrm && !V.gl) {
       const root = V.root;
@@ -1251,7 +1255,31 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-bar:focus-within{border-color:#73deff}
 #noe.cinematic{grid-template-rows:auto minmax(64px,1fr) minmax(0,auto) auto}
 .cinematic .noe-words{max-height:38dvh;min-height:0}
-@media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}`;
+@media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}
+/* Waifu layouts: Centre (soft glow, small cards) and Side by side (her on the left, chat on the right). No room picture behind her */
+#noe.vrm:is(.wl-soft,.wl-side){background:radial-gradient(70% 90% at 50% 55%,#4b3a8a 0%,#24214c 50%,#121229 100%)}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-vrm-bg{display:none!important}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-vrm-stage{background:transparent!important;border:0!important}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-pan{background:#ffffff12;border-color:#ffffff1f;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-pan:hover{background:#ffffff1f}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-pan strong{font-size:18px}
+#noe.vrm.wl-soft .noe-hud .noe-li:nth-of-type(n+3){display:none}
+#noe .noe-hud.row{display:none}
+@media (max-width:1099px){#noe-waifu-look{display:none!important}}
+/* the page itself is the container, so its own grid needs a screen-width rule */
+@media (min-width:1100px){
+#noe.vrm.wl-side{grid-template-columns:minmax(0,1fr) minmax(340px,46%)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;background:radial-gradient(45% 70% at 26% 55%,#45367f 0%,#1f1c42 55%,#111127 100%)}
+#noe.vrm.wl-side .noe-top{grid-column:1/-1;width:auto!important;max-width:none!important;justify-self:stretch!important}
+#noe.vrm.wl-side .noe-vrm-stage{grid-column:1;grid-row:2/-1}
+#noe.vrm.wl-side .noe-hud.l,#noe.vrm.wl-side .noe-hud.r{display:none!important}
+#noe.vrm.wl-side .noe-hud.row{display:flex;align-self:start;position:static;grid-column:2;grid-row:2;width:auto;max-width:none;gap:8px;padding:6px 18px 0 0}
+#noe.vrm.wl-side .noe-hud.row .noe-pan{flex:1;min-width:0;padding:9px 11px;gap:2px}
+#noe.vrm.wl-side .noe-hud.row .noe-pan :is(.noe-li:nth-of-type(n+2),.noe-meter,.noe-none){display:none}
+#noe.vrm.wl-side .noe-words{grid-column:2;grid-row:3;align-self:end;width:auto!important;max-width:none!important;max-height:none!important;margin:0 18px 0 0;justify-self:stretch;text-align:left}
+#noe.vrm.wl-side .noe-foot{grid-column:2;grid-row:4;padding-right:18px}
+#noe.vrm.wl-side .noe-bar{width:100%!important;max-width:none!important;box-sizing:border-box}#noe.vrm.wl-side .noe-ideas{width:auto!important;max-width:none!important}
+#noe.vrm.wl-side .noe-ideas{justify-content:flex-start}
+}`;
     document.head.append(st);
   }
   const I = { clip: '<path d="m20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700L9.200 17.200a1.700 1.700 0 0 1-2.400-2.400L14.500 7"/>', look: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>', image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/>', back: '<path d="M19 12H5m6-7-7 7 7 7"/>',
@@ -1556,6 +1584,7 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function hud() {
     if (!$('.noe-hud')) return; const d = facts(), s = sums(d), lit = S.lit;
+    const rowStrip = $('.noe-hud.row'); if (rowStrip) rowStrip.innerHTML = PANELS.filter(p => CFG['panel_'+p[0]] && (p[0] !== 'quiz' || s.tried) && (p[0] !== 'next' || d.next.length)).map(([id, , page, draw]) => `<button type="button" class="noe-pan${lit === id ? ' lit' : ''}" data-noe="go" data-page="${page}" data-p="${id}">${draw(d, s)}</button>`).join('');
     for (const side of ['l', 'r']) $('.noe-hud.' + side).innerHTML = PANELS.filter(p => CFG['panel_'+p[0]] && p[1] === side && (p[0] !== 'quiz' || s.tried) && (p[0] !== 'next' || d.next.length)).map(([id, , page, draw]) => `<button type="button" class="noe-pan${lit === id ? ' lit' : ''}" data-noe="go" data-page="${page}" data-p="${id}">${draw(d, s)}</button>`).join('');
   }
   function light(id) { S.lit = id; document.querySelectorAll('#noe .noe-pan').forEach(p => p.classList.toggle('lit', p.dataset.p === id)); }
@@ -2752,6 +2781,14 @@ body.noe-on #lil-global-top{display:none!important}
       }});
     }
     if (a === 'visual') return openWaifuVisualMenu(b);
+    if (a === 'waifu-look') {
+      CFG.waifuLook = CFG.waifuLook === 'side' ? 'soft' : 'side';
+      saveCfg();
+      displayMode();
+      hud();
+      window.dispatchEvent(new Event('resize'));
+      return;
+    }
     if (a === 'orb-swap') {
       CFG.display = CFG.orbStyle = CFG.display === 'cinematic' ? 'classic' : 'cinematic';
       window.reviLive?.persona?.update?.({ avatarMode: CFG.display });
@@ -2995,8 +3032,8 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Waifu settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>⇄</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
-      <div class="noe-hud l"></div><div class="noe-hud r"></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Waifu settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>⇄</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-hud l"></div><div class="noe-hud r"></div><div class="noe-hud row"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
       <div class="noe-words" aria-live="polite"></div>
