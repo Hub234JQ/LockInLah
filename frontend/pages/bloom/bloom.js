@@ -19,6 +19,11 @@ function bloomSetScene(v){
   if(VIEW==='start')startPage();else lookRedraw(`[data-bloom-scene="${v}"]`);
 }
 /* Settings → Look in Bloom: the scene takes the place of the Looks */
+/* Settings > Look in Bloom: the three designs as picture tiles at the top, the same style as Scene (owner asked, 28 Dec 2026) */
+function bloomDesignHTML(){
+  const on=designNow();
+  return `<section class="lk-s"><h3>Design</h3><p class="mut" style="margin:-4px 0 10px">How the whole app looks. The page reloads.</p><div class="bl-scenes" role="group" aria-label="Design">${[['new','New'],['v1','Classic'],['bloom','Bloom']].map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-design-pick="${k}" aria-pressed="${k===on}"><i data-design-art="${k}"><s></s><s></s><s></s></i><b>${t}</b></button>`).join('')}</div></section>`;
+}
 function bloomSceneHTML(){
   const on=bloomPick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">The mountain picture behind every page. Auto follows the time of day.</p><div class="bl-scenes" role="group" aria-label="Scene">${BLOOM_SCENES.map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-bloom-scene="${k}" aria-pressed="${k===on}"><i data-scene-art="${k==='auto'?bloomAutoScene():k}"></i><b>${bloomIco(k)}${t}</b></button>`).join('')}</div></section>`;

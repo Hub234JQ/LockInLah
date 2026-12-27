@@ -274,6 +274,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:603,d:'2026-12-28',items:[
+    ['better','palette','Bloom pages','Every page in Bloom now uses the same frosted cards with round corners, so no words sit straight on the mountain picture. Buttons no longer show a square box when you point at them','Settings','',''],
+    ['better','palette','Design picker','Settings > Look in Bloom shows New, Classic and Bloom as picture tiles at the top, next to Scene','Settings','','']
+  ]},
   {n:602,d:'2026-12-28',items:[
     ['better','spark','Waifu window','No box any more: just her, head to toe, on top of the page (clicks go through around her). Size: small, tall or full screen height. The bar shows when you point at her','Quick Chat','','']
   ]},
