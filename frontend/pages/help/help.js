@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:580,d:'2026-12-28',items:[
+    ['new','sparkles','Settings','New look: Bloom. A soft pastel sky with mountains behind the page, frosted panels and serif headings','Settings → Look → Bloom','Settings','settings']
+  ]},
   {n:579,d:'2026-12-28',items:[
     ['better','book','Quiz','The quiz page header is plain again, without the coloured band','Study → Quiz','Quiz','home'],
     ['better','book','Manga','The page header with Back, Search and alerts stays at the top while you scroll Browse','Manga → Browse','Manga','manga']
