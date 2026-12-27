@@ -15442,6 +15442,15 @@ async function kkCheckRomajiResults(){
     list.append(row);
   }
 }
+/* Lyrics of the last 40 songs are kept on this device (rq- keys do not sync) for 30 days, so singing a song again shows its words at once. */
+const KK_LYR_KEY='rq-kk-lyrics';
+const kkLyrId=(t,title,artist)=>[t.key,Math.round(t.dur||0),title??'',artist??''].join('|');
+function kkLyrKept(t,title,artist){try{const hit=(ls.get(KK_LYR_KEY,null)||{})[kkLyrId(t,title,artist)];return hit&&Date.now()-hit.at<30*864e5?structuredClone(hit.lyr):null}catch{return null}}
+function kkLyrKeep(t,title,artist,lyr){
+  if(!t?.key||!lyr||lyr.none||lyr.err||!(lyr.lines?.length||lyr.plain?.length))return;
+  try{const m=ls.get(KK_LYR_KEY,null)||{};m[kkLyrId(t,title,artist)]={at:Date.now(),lyr:structuredClone(lyr)};
+    const ids=Object.keys(m).sort((a,b)=>m[b].at-m[a].at);ids.slice(40).forEach(id=>delete m[id]);ls.set(KK_LYR_KEY,m)}catch{}
+}
 async function kkFindLyrics(t,title,artist){
   const lookup=++kkLyricLookup, active=()=>KK.track===t&&lookup===kkLyricLookup;
   KK.lyr?.romajiJob?.stop('cancelled');
@@ -15451,8 +15460,10 @@ async function kkFindLyrics(t,title,artist){
     const cached=title==null?kkCatalogLyrics.get(t.key):null;
     const useCached=cached&&(!t.dur||Math.abs((cached.dur||0)-t.dur)<=4);
     const duration=t.dur;
-    let lyrics=useCached?structuredClone(cached):await kkRequestLyrics(t,title,artist);
+    const kept=useCached?null:kkLyrKept(t,title,artist);
+    let lyrics=useCached?structuredClone(cached):kept||await kkRequestLyrics(t,title,artist);
     if(active()&&t.dur!==duration)lyrics=await kkRequestLyrics(t,title,artist);
+    if(!useCached&&lyrics!==kept)kkLyrKeep(t,title,artist,lyrics);
     if(active())KK.lyr=lyrics;
   }catch{if(active())KK.lyr={none:true,err:true}}
   if(!active())return;
@@ -34156,7 +34167,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=565; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=566; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46045,6 +46056,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:566,d:'2026-12-27',items:[
+    ['better','zap','Dance','Dance starts faster: the body-tracking files load while you choose a song and stay on your device','Cool stuff → Dance','Dance','dance'],
+    ['better','mic','K Sing','Lyrics of songs you have sung before show straight away','Cool stuff → K Sing','K Sing','ksing']
+  ]},
   {n:565,d:'2026-12-27',items:[
     ['better','mic','K Sing','K Sing opens faster: your song lists show straight away and new songs load quietly behind them','Cool stuff → K Sing','K Sing','ksing']
   ]},
@@ -46586,7 +46601,7 @@ window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',7,'guitarPage',win
 window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',3,'photoBoothPage',window.photoBoothPage)};
 window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
-window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
+window.dancePage=()=>{VIEW='dance';lazyPage('dance',4,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.weatherPage=()=>{VIEW='weather';lazyPage('weather',12,'weatherMount')};
 window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',1,'cookingMount')};

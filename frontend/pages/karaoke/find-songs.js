@@ -294,6 +294,15 @@ async function kkCheckRomajiResults(){
     list.append(row);
   }
 }
+/* Lyrics of the last 40 songs are kept on this device (rq- keys do not sync) for 30 days, so singing a song again shows its words at once. */
+const KK_LYR_KEY='rq-kk-lyrics';
+const kkLyrId=(t,title,artist)=>[t.key,Math.round(t.dur||0),title??'',artist??''].join('|');
+function kkLyrKept(t,title,artist){try{const hit=(ls.get(KK_LYR_KEY,null)||{})[kkLyrId(t,title,artist)];return hit&&Date.now()-hit.at<30*864e5?structuredClone(hit.lyr):null}catch{return null}}
+function kkLyrKeep(t,title,artist,lyr){
+  if(!t?.key||!lyr||lyr.none||lyr.err||!(lyr.lines?.length||lyr.plain?.length))return;
+  try{const m=ls.get(KK_LYR_KEY,null)||{};m[kkLyrId(t,title,artist)]={at:Date.now(),lyr:structuredClone(lyr)};
+    const ids=Object.keys(m).sort((a,b)=>m[b].at-m[a].at);ids.slice(40).forEach(id=>delete m[id]);ls.set(KK_LYR_KEY,m)}catch{}
+}
 async function kkFindLyrics(t,title,artist){
   const lookup=++kkLyricLookup, active=()=>KK.track===t&&lookup===kkLyricLookup;
   KK.lyr?.romajiJob?.stop('cancelled');
@@ -303,8 +312,10 @@ async function kkFindLyrics(t,title,artist){
     const cached=title==null?kkCatalogLyrics.get(t.key):null;
     const useCached=cached&&(!t.dur||Math.abs((cached.dur||0)-t.dur)<=4);
     const duration=t.dur;
-    let lyrics=useCached?structuredClone(cached):await kkRequestLyrics(t,title,artist);
+    const kept=useCached?null:kkLyrKept(t,title,artist);
+    let lyrics=useCached?structuredClone(cached):kept||await kkRequestLyrics(t,title,artist);
     if(active()&&t.dur!==duration)lyrics=await kkRequestLyrics(t,title,artist);
+    if(!useCached&&lyrics!==kept)kkLyrKeep(t,title,artist,lyrics);
     if(active())KK.lyr=lyrics;
   }catch{if(active())KK.lyr={none:true,err:true}}
   if(!active())return;

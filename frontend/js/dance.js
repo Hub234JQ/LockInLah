@@ -24,7 +24,10 @@
   /* ---------- finding the body: a background worker, so the picture stays smooth ---------- */
   async function core(chip) {
     const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', V = await import(LIB + '/+esm'), F = await V.FilesetResolver.forVisionTasks(LIB + '/wasm');
-    const m = await V.PoseLandmarker.createFromOptions(F, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: chip }, runningMode: 'VIDEO', numPoses: 1 });
+    /* the body model is kept on this device (its server only lets browsers keep it for an hour), so later starts skip the 6 MB download */
+    const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'; let buf = null;
+    try { const c = await caches.open('lil-models-v1'); let r = await c.match(MODEL); if (!r) { r = await fetch(MODEL); if (r.ok) await c.put(MODEL, r.clone()); } if (r.ok) buf = new Uint8Array(await r.arrayBuffer()); } catch { buf = null; }
+    const m = await V.PoseLandmarker.createFromOptions(F, { baseOptions: buf ? { modelAssetBuffer: buf, delegate: chip } : { modelAssetPath: MODEL, delegate: chip }, runningMode: 'VIDEO', numPoses: 1 });
     return (img, t) => { const l = m.detectForVideo(img, t).landmarks?.[0]; if (!l) return null; const a = new Float32Array(99); l.forEach((p, i) => { a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.visibility ?? 1; }); return a; };
   }
   const inside = () => { let f; onmessage = async e => { const d = e.data; if (d.make) { try { f = await core(d.make); postMessage({ ready: 1 }); } catch (x) { postMessage({ fail: String(x?.message || x) }); } return; } let p = null; try { p = f(d.img, d.t); } catch {} d.img.close(); postMessage({ p, t: d.t }, p ? [p.buffer] : []); }; };
@@ -36,6 +39,18 @@
     w.onerror = e => { e.preventDefault?.(); clearTimeout(late); no(Error('worker')); }; w.postMessage({ make: chip });
   });
   const finder = () => make('GPU').catch(() => make('CPU'));
+  /* While the Dance page is open, fetch the body-finding files in the background, so Start does not wait for the download.
+     Skipped when the phone asks to save data or the connection is slow. */
+  let warmed = false;
+  function warm() {
+    const n = navigator.connection; if (warmed || n?.saveData || /(^|-)2g|3g/.test(n?.effectiveType || '')) return; warmed = true;
+    const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+    const later = window.requestIdleCallback || (f => setTimeout(f, 1500));
+    later(() => {
+      ['/+esm', '/wasm/vision_wasm_internal.js', '/wasm/vision_wasm_internal.wasm'].forEach(f => fetch(LIB + f, { credentials: 'omit', priority: 'low' }).then(r => r.arrayBuffer()).catch(() => { warmed = false; }));
+      caches.open('lil-models-v1').then(async c => { if (!(await c.match(MODEL))) { const r = await fetch(MODEL, { credentials: 'omit', priority: 'low' }); if (r.ok) await c.put(MODEL, r); } }).catch(() => { warmed = false; });
+    });
+  }
   function feed(F, v, now, scale = 384) {
     if (!F || F.busy || v.readyState < 2 || !v.videoWidth || F.time === v.currentTime) return; F.busy = true; F.time = v.currentTime; const k = Math.min(1, scale / Math.max(v.videoWidth, v.videoHeight));
     createImageBitmap(v, { resizeWidth: Math.round(v.videoWidth * k), resizeHeight: Math.round(v.videoHeight * k) }).then(img => { F.last = Math.max(F.last + 1, Math.round(now)); F.w.postMessage({ img, t: F.last }, [img]); }, () => { F.busy = false; });
@@ -275,7 +290,7 @@
     else if (k === 'stop') { if (S.mode === 'free' || online() && G?.at && performance.now() - G.at > 4000) finish(); else { const n = G?.n || 0; if (n >= 4) finish(); else { leave(); phase = 'ready'; draw(); } } }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'live' && here()) { if (S.mode === 'free') return; leave(); phase = 'ready'; err = 'Stopped because you left the page.'; draw(); } });
-  window.danceMount = () => { if (typeof setAppView === 'function') setAppView('dance'); if (phase === 'live' || phase === 'load') leave(); if (phase !== 'done') phase = 'ready'; err = ''; draw(); };
+  window.danceMount = () => { if (typeof setAppView === 'function') setAppView('dance'); warm(); if (phase === 'live' || phase === 'load') leave(); if (phase !== 'done') phase = 'ready'; err = ''; draw(); };
   /* changed on your other device or in another tab: read it again, so this page never saves an old copy over it */
   addEventListener('lil-sync', e => { if (!e.detail.includes(KEY)) return; const l = read().log; if (Array.isArray(l)) S.log = l; });
   addEventListener('lil-sync-draw', e => { if (e.detail.view === 'dance' && e.detail.keys.includes(KEY) && phase === 'ready') draw(); });

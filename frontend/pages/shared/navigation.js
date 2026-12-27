@@ -212,7 +212,7 @@ window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',7,'guitarPage',win
 window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',3,'photoBoothPage',window.photoBoothPage)};
 window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
-window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
+window.dancePage=()=>{VIEW='dance';lazyPage('dance',4,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.weatherPage=()=>{VIEW='weather';lazyPage('weather',12,'weatherMount')};
 window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',1,'cookingMount')};

@@ -270,6 +270,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:566,d:'2026-12-27',items:[
+    ['better','zap','Dance','Dance starts faster: the body-tracking files load while you choose a song and stay on your device','Cool stuff → Dance','Dance','dance'],
+    ['better','mic','K Sing','Lyrics of songs you have sung before show straight away','Cool stuff → K Sing','K Sing','ksing']
+  ]},
   {n:565,d:'2026-12-27',items:[
     ['better','mic','K Sing','K Sing opens faster: your song lists show straight away and new songs load quietly behind them','Cool stuff → K Sing','K Sing','ksing']
   ]},
