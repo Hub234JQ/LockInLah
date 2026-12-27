@@ -11,7 +11,7 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CFG_KEY = 'rq-noema-settings';
   const chatKey = () => 'rq-noema-chat:' + (B().uid?.() || 'local');
-  const CFG = Object.assign({ panel_todo:true, panel_next:true, panel_day:true, panel_quiz:true, voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, nudge: true, cute: true, display: 'classic', online: true, ear: false, earName: 'Revi' }, load(CFG_KEY, {}));
+  const CFG = Object.assign({ panel_todo:true, panel_next:true, panel_day:true, panel_quiz:true, voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, nudge: true, cute: true, display: 'cinematic', online: true, ear: false, earName: 'Revi' }, load(CFG_KEY, {}));
   const saveCfg = () => store(CFG_KEY, CFG);
 
   const S = { mode: 'idle', turn: 0, retry: '', utter: null, release: null, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, drawer: '', lit: '', ask: null, byVoice: false, clock: 0 };
@@ -562,12 +562,15 @@
     const dim = $('#noe-waifu-dim'), swap = $('#noe-waifu-swap'), on = isVrm();
     if (dim) { dim.hidden = !on; dim.querySelector('span').textContent = CFG.display === 'vrm2d' ? '2D' : '3D'; dim.setAttribute('aria-pressed', CFG.display === 'vrm2d' ? 'true' : 'false'); }
     if (swap) { swap.hidden = !on; }
+    /* Crystal and Cinematic are one menu item; this button swaps between them */
+    const orb = $('#noe-orb-swap'), orbOn = CFG.display === 'classic' || CFG.display === 'cinematic';
+    if (orb) { orb.hidden = !orbOn; orb.querySelector('span').textContent = '⇄ ' + (CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'); orb.title = 'Switch to ' + (CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'); }
   }
   function openWaifuVisualMenu(anchor) {
     document.querySelectorAll('.noe-vis-menu').forEach(el => el.remove());
     if (anchor.getAttribute('aria-expanded') === 'true') { anchor.setAttribute('aria-expanded', 'false'); return; }
-    const cur = isVrm() ? 'waifu' : (CFG.display === 'cinematic' || (CFG.display === 'anime' && window.reviAnime) ? CFG.display : 'classic');
-    const items = [['classic', 'Crystal'], ['cinematic', 'Cinematic']];
+    const cur = isVrm() ? 'waifu' : CFG.display === 'anime' && window.reviAnime ? 'anime' : 'orb';
+    const items = [['orb', 'Crystal / Cinematic']];
     if (window.reviAnime) items.push(['anime', 'Anime']);
     items.push(['waifu', 'Waifu']);
     const menu = document.createElement('div');
@@ -589,7 +592,7 @@
       const pick = btn.dataset.vis;
       close();
       if (pick === cur) return;
-      CFG.display = pick === 'waifu' ? (CFG.waifuDim === 'vrm2d' ? 'vrm2d' : 'vrm') : pick;
+      CFG.display = pick === 'waifu' ? (CFG.waifuDim === 'vrm2d' ? 'vrm2d' : 'vrm') : pick === 'orb' ? (CFG.orbStyle === 'classic' ? 'classic' : 'cinematic') : pick;
       window.reviLive?.persona?.update?.({ avatarMode: CFG.display });
       saveCfg();
       displayMode();
@@ -2749,6 +2752,14 @@ body.noe-on #lil-global-top{display:none!important}
       }});
     }
     if (a === 'visual') return openWaifuVisualMenu(b);
+    if (a === 'orb-swap') {
+      CFG.display = CFG.orbStyle = CFG.display === 'cinematic' ? 'classic' : 'cinematic';
+      window.reviLive?.persona?.update?.({ avatarMode: CFG.display });
+      saveCfg();
+      displayMode();
+      redraw();
+      return;
+    }
     if (a === 'waifu-dim') {
       CFG.display = CFG.display === 'vrm2d' ? 'vrm' : 'vrm2d';
       CFG.waifuDim = CFG.display;
@@ -2984,7 +2995,7 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Waifu settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>⇄</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Waifu settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>⇄</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
