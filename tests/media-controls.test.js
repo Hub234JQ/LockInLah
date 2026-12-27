@@ -70,3 +70,35 @@ test('site checker tries the second distinct detail and returns the verified pag
   assert.deepEqual(visits,['/videos/1','/videos/2']);
   assert.equal(result.sample,'https://example.org/videos/2');
 });
+
+test('open channels accept only local, public listings with matching player IDs',()=>{
+  const awFrameSources={demo:{host:'video.example.org',api:true}};
+  const awFrameLink=getFunction('sources.js','awFrameLink',{awFrameSources});
+  const parse=getFunction('sources.js','awOpenItems',{URL,awFrameSources,awFrameLink,awFrameImage:()=>'',awFmt:n=>String(n)});
+  const uuid='01234567-89ab-cdef-0123-456789abcdef',url='https://video.example.org/videos/watch/'+uuid;
+  const row={isLocal:true,nsfw:false,name:'Demo',url,uuid,duration:30};
+  const items=parse({data:[row,{...row,isLocal:false},{...row,isLive:true},{...row,nsfw:true},{...row,uuid:'123'}]},'demo');
+  assert.equal(items.length,1);
+  assert.equal(items[0].url,url.replace('/watch/','/embed/'));
+  assert.equal(awFrameLink(new URL(items[0].url)).watch,url);
+  assert.equal(awFrameLink(new URL(url+'/other')),null);
+  assert.equal(awFrameLink(new URL(url.replace('video.','fake.'))),null);
+});
+
+test('streaming service links drop tracking and reject lookalike domains',()=>{
+  const link=getFunction('page.js','awProviderLink',{URL});
+  assert.equal(link('http://www.netflix.com/title/123?track=1')[1],'https://www.netflix.com/title/123');
+  for(const url of ['https://www.netflix.com.example.org/title/123','https://www.netflix.com/login','https://example.org@www.hulu.com/abc','javascript:alert(1)']){
+    assert.equal(link(url),null);
+  }
+});
+
+test('chapter matching preserves non-Latin letters and skips unrelated first hits',()=>{
+  const source=readFileSync(new URL('../frontend/pages/manga/library.js',import.meta.url),'utf8');
+  const start=source.indexOf('function mgNormTitle('),end=source.indexOf('\n}',source.indexOf('function mgMatchingTitle('))+2;
+  const match=runInNewContext(source.slice(start,end)+';mgMatchingTitle');
+  const item={title:'星の旅',altTitle:'The Stars'};
+  assert.equal(match(item,[{title:'星の山'}]),undefined);
+  assert.equal(match(item,[{title:'星の山'},{title:'Ｔｈｅ Stars!'}]).title,'Ｔｈｅ Stars!');
+  assert.equal(match({title:'!!!'},[{title:'???'}]),undefined);
+});

@@ -67,6 +67,7 @@ function mangaPage(){
           </div>`;
         }).join('')}</div>`}`
     ):`<div style="text-align:center;padding:10px 0"><p class="mut" style="margin:0 0 10px">Load readable chapters inside LockInLah:</p>
+      ${/^kt:\d+$/.test(m.id)?`<a class="chip" href="https://kitsu.app/manga/${m.id.slice(3)}" target="_blank" rel="noopener noreferrer">Kitsu ↗</a>`:''}
       <button type="button" class="btn" data-a="mg-match-dex">Load chapters</button>
       ${MG.chBusy?'<p class="mut" style="margin-top:8px">Finding chapters…</p>':MG.chErr?`<p class="mut" style="margin-top:8px">${esc(MG.chErr)}</p>`:''}
     </div>`;
@@ -117,7 +118,7 @@ function mangaPage(){
     const inShelf=visible.map((m,i)=>[m,i]).filter(([m])=>folderFor(m)===(MG.shelf||''));
     const sources=[...new Set(inShelf.map(([m])=>m.src||'unknown'))];
     if(!sources.includes(MG.libraryFilter))MG.libraryFilter='';
-    const labels={weebcentral:'WeebCentral',mangadex:'MangaDex',mangapill:'MangaPill',anilist:'AniList',other:'Other',unknown:'Imported'};
+    const labels={weebcentral:'WeebCentral',mangadex:'MangaDex',mangapill:'MangaPill',anilist:'AniList',kitsu:'Kitsu',other:'Other',unknown:'Imported'};
     const shelfBar=visible.length||shelves.length?`<div class="mg-shelves" role="group" aria-label="Libraries">
       <button type="button" class="chip${!MG.shelf?' on':''}" data-a="mg-shelf" data-v="" aria-pressed="${!MG.shelf}">Folder 1 <span class="mut">${visible.filter(m=>!folderFor(m)).length}</span></button>
       ${shelves.map(x=>`<button type="button" class="chip${MG.shelf===x.id?' on':''}" data-a="mg-shelf" data-v="${esc(x.id)}" aria-pressed="${MG.shelf===x.id}">${esc(x.name)} <span class="mut">${visible.filter(m=>smap[m.id]===x.id).length}</span></button>`).join('')}
@@ -297,7 +298,10 @@ function mangaPage(){
       <p class="mut" id="mg-source-empty" hidden>No sources match.</p>
       <div id="mg-source-pages" class="row" hidden>
         <button type="button" class="chip" data-source-step="-1">Previous</button><span role="status"></span><button type="button" class="chip" data-source-step="1">Next</button>
-      </div>${mediaDirectoryHTML('stores')}`;
+      </div>
+      <details class="zone"><summary>Read on publisher sites</summary>
+        <div class="media-directory-grid">${[['Shonen Jump','www.viz.com/shonenjump'],['VIZ Manga','www.viz.com/vizmanga'],['Kodansha','kodansha.us/browse/'],['Omoi','www.omoi.com/discover'],['WEBTOON','www.webtoons.com/en/originals'],['Comikey','comikey.com/comics/']].map(([name,url])=>`<a class="media-directory-link" href="https://${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join('')}</div>
+      </details>${mediaDirectoryHTML('stores')}`;
     }
   }
 

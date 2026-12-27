@@ -70,6 +70,7 @@ const MG_BUILTIN_SOURCES=[
   {id:'mangapill',name:'MangaPill',short:'MP',lang:'English · Fast backup catalog',color:'#34d399',svg:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>'},
   {id:'auto',name:'MangaDex',short:'MD',lang:'English · Scanlations',color:'#fb923c',svg:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'},
   {id:'doujinshi',name:'Doujinshi',short:'DJ',lang:'Multi · Fan comics (safe)',color:'#c084fc',svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'},
+  {id:'kitsu',name:'Kitsu Catalog',short:'KT',lang:'English · Search & metadata',color:'#fb923c',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'},
   {id:'anilist',name:'AniList Catalog',short:'AL',lang:'English · Search & metadata',color:'#60a5fa',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'}
 ];
 const mgLinkKey=()=>MG_CUST_KEY+':'+(SY.user&&!SY.user.isAnonymous?SY.user.uid:'guest');
@@ -132,7 +133,7 @@ function mgSaveSourceLink(value,title='',category=''){
 function mgAllSources(){
   const proxy=mgProxy();
   const saved=mgCustomSources().filter(source=>source.feed||!mgRetiredSourceHome(mgLinkUrl(source.url)));
-  const builtin=proxy?MG_BUILTIN_SOURCES:MG_BUILTIN_SOURCES.filter(s=>s.id==='anilist');
+  const builtin=proxy?MG_BUILTIN_SOURCES:MG_BUILTIN_SOURCES.filter(s=>s.id==='anilist'||s.id==='kitsu');
   return [...builtin,...(mgOtherOwner()?[MG_OTHER_SOURCE]:[]),...saved.map(s=>{
     const link={id:s.id,name:s.name,url:s.url,cover:s.cover,feed:s.feed,added:s.added};
     return {...link,short:'WEB',lang:'Custom · '+s.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,
@@ -911,6 +912,33 @@ async function mgFillAniListCovers(items){
     for(const it of items)if(!it.cover&&it.alId&&map[it.alId])it.cover=map[it.alId];
   }catch(e){}
 }
+async function mgSearchKitsu(q,offset=0,mode='popular',filters={}){
+  const params=new URLSearchParams({include:'categories','page[limit]':'18'});
+  if(offset)params.set('page[offset]',offset);
+  if(q)params.set('filter[text]',q);
+  else params.set('sort',mode==='latest'?'-updatedAt':'-userCount');
+  if(filters.genre)params.set('filter[categories]',filters.genre.toLowerCase().replace(/ /g,'-'));
+  if(filters.publicationType)params.set('filter[subtype]',filters.publicationType.replace('one-shot','oneshot'));
+  const response=await fetch('https://kitsu.app/api/edge/manga?'+params,{
+    signal:AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer'
+  });
+  if(!response.ok)throw Error('Kitsu search failed ('+response.status+'). Try another source or clear filters.');
+  const page=await response.json();
+  const categories=new Map((page.included||[]).filter(x=>x.type==='categories').map(x=>[x.id,x.attributes.title]));
+  const items=[];
+  for(const row of page.data){
+    const a=row.attributes,tags=(row.relationships?.categories?.data||[]).map(x=>categories.get(x.id)).filter(Boolean);
+    const title=a.titles?.en||a.canonicalTitle||a.titles?.en_jp;
+    if(!title||!/^\d+$/.test(row.id)||a.nsfw||a.ageRating==='R18'||tags.some(t=>/^(adult|hentai|erotica|pornography)$/i.test(t)))continue;
+    const image=a.posterImage?.small||'';
+    items.push({id:'kt:'+row.id,src:'kitsu',srcTag:'KT',title,altTitle:a.titles?.en_jp||a.canonicalTitle||'',
+      cover:image.startsWith('https://media.kitsu.app/manga/')?image:'',status:a.status||'',
+      year:a.startDate?.slice(0,4)||'',score:a.averageRating?a.averageRating+'%':'',
+      chaptersCount:a.chapterCount||null,tags:tags.slice(0,5),desc:stripHtml(a.synopsis||a.description||'')});
+  }
+  items.nextOffset=page.links?.next&&page.data.length?offset+page.data.length:null;
+  return items;
+}
 async function mgSearchAniList(q,page=1,mode='popular',filters={}){
   const sort=q?'SEARCH_MATCH':mode==='latest'?'UPDATED_AT_DESC':'POPULARITY_DESC';
   if(filters.publicationType==='doujinshi')return [];
@@ -981,6 +1009,7 @@ async function mgCombinedBatch(q,mode,cursors,filters){
     ['auto','MD',24,cursor=>mgSearchDex(q,{offset:cursor,mode,filters})],
     ['mangapill','MP',0,()=>mgSearchMP(q,filters)],
     ['doujinshi','DJ',24,cursor=>mgSearchDex(q,{doujin:true,offset:cursor,mode,filters})],
+    ['kitsu','KT',0,cursor=>mgSearchKitsu(q,cursor,mode,filters)],
     ['anilist','AL',18,cursor=>mgSearchAniList(q,1+cursor/18,mode,filters)]
   ].filter(([id])=>sources.has(id)&&(!cursors||cursors[id]!==undefined));
   const results=await Promise.allSettled(plans.map(([id,,,load])=>load(cursors?.[id]||0)));
@@ -989,6 +1018,7 @@ async function mgCombinedBatch(q,mode,cursors,filters){
     if(result.status!=='fulfilled'){unavailable.push(plans[i][0]);continue}
     const [id,tag,limit]=plans[i],items=result.value;
     parts.push(items.map(item=>({...item,srcTag:tag})));
+    if(items.nextOffset)pages[id]=items.nextOffset;
     if(limit&&items.length>=limit)pages[id]=(cursors?.[id]||0)+limit;
   }
   if(plans.length&&!parts.length)throw new Error('Could not reach any enabled manga source.');
@@ -1014,15 +1044,16 @@ async function mgDoSearch(q,append=false){
       const parts=await Promise.all([0,32,64,96].map(d=>MG.offset+d).map((o,k)=>mgSearchWC(q,o,mode,filters).catch(e=>{if(k)return [];throw e})));
       batch=parts.flat().map(x=>({...x,srcTag:'WC'}));
     }else if(source==='mangapill')batch=await mgSearchMP(q,filters);
+    else if(source==='kitsu')batch=await mgSearchKitsu(q,MG.offset,mode,filters);
     else if(source==='anilist')batch=await mgSearchAniList(q,1+Math.floor(MG.offset/18),mode,filters);
     else batch=(await mgSearchDex(q,{doujin:source==='doujinshi',offset:MG.offset,mode,filters})).map(x=>({...x,srcTag:source==='doujinshi'?'DJ':'MD'}));
     if(!current())return;
     const byId=new Map(MG.results.map(item=>[item.id,item]));
     for(const item of batch)if(!byId.has(item.id))byId.set(item.id,item);
     MG.results=[...byId.values()];
-    MG.offset+=batch.length;
+    MG.offset=batch.nextOffset??(MG.offset+batch.length);
     MG.combinedPages=pages;
-    MG.hasMore=pages?Object.keys(pages).length>0:source==='anilist'?batch.length>=18:source!=='mangapill'&&batch.length>=20;
+    MG.hasMore=pages?Object.keys(pages).length>0:source==='kitsu'?!!batch.nextOffset:source==='anilist'?batch.length>=18:source!=='mangapill'&&batch.length>=20;
     if(!MG.results.length)MG.err=source==='mangapill'&&filters.genre?'MangaPill does not offer genre search. Clear Genre or choose another source.':
       q?`No matching manga found for "${q}".`:'No matching titles found.';
     else if(unavailable.length){
@@ -1055,7 +1086,11 @@ async function mgOpenDetail(item){
   else if(item.src==='mangadex'||item.mdId){await mgLoadChapters()}
   else{await mgAutoMatchSource(item)}
 }
-function mgNormTitle(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function mgNormTitle(t){return String(t||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function mgMatchingTitle(item,hits){
+  const names=[item.title,item.altTitle].map(mgNormTitle).filter(Boolean);
+  return hits.find(hit=>[hit.title,hit.altTitle].some(t=>names.includes(mgNormTitle(t))));
+}
 /* a source may call it "12.5", "Ch.12.5" or "Episode 12.5" */
 function mgChNum(c){
   const n=parseFloat(c?.ch);if(!isNaN(n))return n;
@@ -1101,31 +1136,23 @@ function mgMergeLib(items){
 async function mgAutoMatchSource(item){
   if(!item||!item.title){mangaPage();return}
   MG.chBusy=true;MG.chErr='';mangaPage();window.scrollTo(0,0);
-  const nt=mgNormTitle(item.title);
+  const current=()=>MG.cur===item&&VIEW==='manga';
   try{
-    if(mgProxy()){
-      const hits=await mgSearchWC(item.title);
-      if(hits.length){
-        const best=hits.find(h=>mgNormTitle(h.title)===nt)||hits[0];
-        item.wcId=best.wcId;item.src='weebcentral';
-        if(!item.cover&&best.cover)item.cover=best.cover;
-        const lib=mgLib(),i=lib.findIndex(x=>x.id===item.id);
-        if(i>=0){lib[i]=Object.assign({},lib[i],{wcId:item.wcId,src:'weebcentral',cover:item.cover});mgSaveLib(lib)}
-        await mgLoadWCChapters();return;
-      }
-      const md=await mgSearchDex(item.title,false);
-      if(md.length){
-        const best=md.find(h=>mgNormTitle(h.title)===nt)||md[0];
-        item.mdId=best.mdId;item.src='mangadex';
-        if(!item.cover&&best.cover)item.cover=best.cover;
-        const lib=mgLib(),i=lib.findIndex(x=>x.id===item.id);
-        if(i>=0){lib[i]=Object.assign({},lib[i],{mdId:item.mdId,src:'mangadex',cover:item.cover});mgSaveLib(lib)}
-        await mgLoadChapters();return;
-      }
+    if(!mgProxy()){MG.chErr='Connect a Manga Worker to look up chapters.';return}
+    for(const [search,key,src,load] of [[mgSearchWC,'wcId','weebcentral',mgLoadWCChapters],[mgSearchDex,'mdId','mangadex',mgLoadChapters]]){
+      const hits=await search(item.title).catch(()=>[]);
+      if(!current())return;
+      const best=mgMatchingTitle(item,hits);
+      if(!best?.[key])continue;
+      item[key]=best[key];item.src=src;
+      if(!item.cover&&best.cover)item.cover=best.cover;
+      const lib=mgLib(),saved=lib.find(x=>x.id===item.id);
+      if(saved){Object.assign(saved,{[key]:item[key],src,cover:item.cover});mgSaveLib(lib)}
+      await load();return;
     }
-    MG.chErr='Could not auto-match chapters yet. Try searching this title in Browse.';
-  }catch(e){MG.chErr=e.message||'Could not auto-match chapters.'}
-  finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
+    MG.chErr='No exact chapter match. Try searching this title in Browse.';
+  }catch(e){if(current())MG.chErr=e.message||'Could not auto-match chapters.'}
+  finally{if(current()){MG.chBusy=false;mangaPage()}}
 }
 /* My List hands over what it brought from Kitsu, AniList or MyAnimeList, and can open one of its titles here */
 const mgListOK=()=>FEAT.manga&&canMediaAdmin();
@@ -1208,11 +1235,10 @@ function mgDateBucket(ts){
 async function mgFetchLatestFor(m){
   let wcId=m.wcId,mdId=m.mdId,mpPath=m.mpPath;
   if(!wcId&&!mdId&&!mpPath&&mgProxy()&&m.title){
-    const nt=mgNormTitle(m.title);
     try{
       const hits=await mgSearchWC(m.title);
-      if(hits.length){
-        const best=hits.find(h=>mgNormTitle(h.title)===nt)||hits[0];
+      const best=mgMatchingTitle(m,hits);
+      if(best){
         wcId=best.wcId;
         const lib=mgLib(),i=lib.findIndex(x=>x.id===m.id);
         if(i>=0){lib[i]=Object.assign({},lib[i],{wcId,src:'weebcentral',cover:lib[i].cover||best.cover});mgSaveLib(lib)}
@@ -1221,8 +1247,8 @@ async function mgFetchLatestFor(m){
     if(!wcId){
       try{
         const md=await mgSearchDex(m.title,false);
-        if(md.length){
-          const best=md.find(h=>mgNormTitle(h.title)===nt)||md[0];
+        const best=mgMatchingTitle(m,md);
+        if(best){
           mdId=best.mdId;
           const lib=mgLib(),i=lib.findIndex(x=>x.id===m.id);
           if(i>=0){lib[i]=Object.assign({},lib[i],{mdId,src:'mangadex',cover:lib[i].cover||best.cover});mgSaveLib(lib)}
@@ -1379,12 +1405,17 @@ async function mgMatchOnDex(){
   if(!MG.cur)return;
   if(!mgProxy()){MG.workerPanel='online';mangaPage();return}
   MG.chBusy=true;MG.chErr='';mangaPage();
+  const item=MG.cur;
   try{
-    const hits=await mgSearchDex(MG.cur.title);
-    if(!hits.length){MG.chErr='Not found on MangaDex.';MG.chBusy=false;mangaPage();return}
-    MG.cur=Object.assign({},MG.cur,{mdId:hits[0].mdId,src:'mangadex',id:MG.cur.id.startsWith('md:')?MG.cur.id:hits[0].id});
+    const best=mgMatchingTitle(item,await mgSearchDex(item.title));
+    if(MG.cur!==item||VIEW!=='manga')return;
+    if(!best)throw Error('No exact title match on MangaDex.');
+    item.mdId=best.mdId;item.src='mangadex';
     await mgLoadChapters();
-  }catch(e){MG.chErr=e.message||'MangaDex lookup failed.';MG.chBusy=false;mangaPage()}
+  }catch(e){
+    if(MG.cur!==item||VIEW!=='manga')return;
+    MG.chErr=e.message||'MangaDex lookup failed.';MG.chBusy=false;mangaPage();
+  }
 }
 /* "Vol.2 · Ch.12" is chapter 12, not 2 */
 function mgExtractChNum(label){

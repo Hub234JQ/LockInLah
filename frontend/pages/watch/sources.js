@@ -1,5 +1,9 @@
 // Only the catalog is read here. The provider player loads on an explicit selection.
 const awFrameSources={
+  openVideo:{host:'video.blender.org',images:'video.blender.org',api:true,label:'Blender'},
+  openFr:{host:'framatube.org',images:'framatube.org',api:true,label:'FramaTube'},
+  openIt:{host:'video.linux.it',images:'video.linux.it',api:true,label:'Linux Italia'},
+  openMap:{host:'peertube.openstreetmap.fr',images:'peertube.openstreetmap.fr',api:true,label:'OpenStreetMap France'},
   p2:{host:'www.whoreshub.com',images:'wh.cdntrex.com',path:'videos'},
   p3:{host:'www.porntrex.com',images:'ptx.cdntrex.com',path:'video'}
 };
@@ -7,6 +11,11 @@ function awFrameLink(url){
   if(!url||url.protocol!=='https:'||url.port||url.username||url.password)return null;
   for(const [key,source] of Object.entries(awFrameSources)){
     if(url.hostname!==source.host)continue;
+    if(source.api){
+      const id=url.pathname.match(/^\/videos\/(?:embed|watch)\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\/?$/i)?.[1];
+      if(!id)return null;
+      return {src:url.origin+'/videos/embed/'+id,watch:url.origin+'/videos/watch/'+id,source:'openVideo'};
+    }
     const match=url.pathname.match(/^\/(embed|videos?)\/([1-9]\d{0,11})(?:\/([^/]+))?\/?$/);
     if(!match||!(match[1]===source.path||match[1]==='embed'&&!match[3]))return null;
     const src=url.origin+'/embed/'+match[2];
@@ -36,18 +45,34 @@ function awFrameItems(page,key){
   }
   return [...items.values()];
 }
+function awOpenItems(page,feed){
+  const spec=awFrameSources[feed],origin='https://'+spec.host;
+  const items=[];
+  for(const row of page.data){
+    if(row.isLocal!==true||row.nsfw!==false||row.isLive||!row.name)continue;
+    const link=awFrameLink(new URL(origin+'/videos/watch/'+row.uuid));
+    if(!link||link.watch!==row.url)continue;
+    const image=awFrameImage(origin+row.thumbnailPath,feed);
+    items.push({url:link.src,page:link.watch,title:String(row.name).slice(0,160),source:link.source,image,duration:row.duration>0?awFmt(row.duration):''});
+  }
+  return items;
+}
 function awFrameCatalog(key){
+  const open=key==='openVideo';
+  let feed=key,next=0;
   let owner,request,rows=[],query='',error='';
   const visible=()=>query?rows.filter(item=>item.title.toLowerCase().includes(query.toLowerCase())):rows;
   const form='aw-'+key+'-search';
   const active=()=>awBrowsePageActive()&&AW.browseSource===key&&owner===bonusQuizOwner();
   function render(){
     if(owner!==bonusQuizOwner()){
-      request?.abort();request=null;rows=[];query=error='';owner=bonusQuizOwner();
+      request?.abort();request=null;next=0;rows=[];feed=key;query=error='';owner=bonusQuizOwner();
     }
     const cards=visible();
     return awProviderCatalogHTML({
       id:'aw-frame-list',form,query,cards,busy:!!request,error,
+      more:next&&!request?'<button type="button" class="chip" data-more-feed>Load more</button>':'',
+      filters:open?`<select aria-label="Video channel" data-feed>${Object.entries(awFrameSources).filter(([,s])=>s.api).map(([id,s])=>`<option value="${id}"${feed===id?' selected':''}>${esc(s.label)}</option>`).join('')}</select>`:'',
       count:rows.length?awCatalogCount(cards.length):'',
       empty:'No matches in the current list.',
       shuffle:`<button type="button" class="chip" data-refresh-list${request?' disabled':''}>${error?'Retry':'Refresh'}</button>`,
@@ -59,34 +84,51 @@ function awFrameCatalog(key){
     const panel=document.getElementById('aw-browse-panel');
     if(panel){panel.innerHTML=render();bind()}
   }
-  async function refresh(){
+  async function refresh(offset=0){
     if(!active()||!owner||request)return;
     const task=request=new AbortController();
     error='';paint();
     try{
-      const response=await fetch('https://'+awFrameSources[key].host+'/',{
-        signal:AbortSignal.any([task.signal,AbortSignal.timeout(12000)]),
-        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'
-      });
-      if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||'')){
+      const path=open?'/api/v1/videos?count=24&nsfw=false&isLocal=true'+(offset?'&start='+offset:''):'/';
+      const url='https://'+awFrameSources[feed].host+path;
+      const options={signal:AbortSignal.any([task.signal,AbortSignal.timeout(12000)]),
+        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'};
+      let response;
+      try{response=await fetch(url,options)}
+      catch(e){
+        if(!open||options.signal.aborted)throw e;
+        await new Promise(resolve=>setTimeout(resolve,500));
+        if(options.signal.aborted)throw e;
+        response=await fetch(url,options);
+      }
+      if(!response.ok||(!open&&!/^text\/html\b/i.test(response.headers.get('content-type')||''))){
         await response.body?.cancel();throw Error();
       }
-      const result=awFrameItems(await awReadBrowserPage(response),key);
-      if(!result.length)throw Error();
-      if(request===task&&owner===bonusQuizOwner())rows=result;
+      const page=open?await response.json():await awReadBrowserPage(response);
+      if(request!==task||owner!==bonusQuizOwner())return;
+      const result=open?awOpenItems(page,feed):awFrameItems(page,key);
+      if(!result.length&&!offset)throw Error();
+      rows=offset?[...new Map([...rows,...result].map(item=>[item.url,item])).values()]:result;
+      const end=open?offset+page.data.length:0;
+      next=open&&end>offset&&end<page.total?end:0;
     }catch{
-      if(request===task)error=rows.length?'Could not refresh. Showing the previous list.':'Could not load this source. Retry or choose another source.';
+      if(request===task)error=offset?'Could not load more. Try Load more again.':rows.length?'Could not refresh. Showing the previous list.':'Could not load this source. Retry or choose another source.';
     }finally{
       if(request===task){request=null;paint()}
     }
   }
   function bind(){
+    if(open)document.querySelector('#aw-frame-list [data-feed]').onchange=event=>{
+      request?.abort();request=null;next=0;rows=[];error='';feed=event.target.value;void refresh();
+    };
     document.getElementById(form).onsubmit=event=>{
       event.preventDefault();query=event.currentTarget.elements.query.value.trim();paint();
     };
-    document.querySelector('#aw-frame-list [data-refresh-list]').onclick=refresh;
+    document.querySelector('#aw-frame-list [data-refresh-list]').onclick=()=>refresh();
+    const more=document.querySelector('#aw-frame-list [data-more-feed]');
+    if(more)more.onclick=()=>refresh(next);
   }
-  return {label:key,form,render,bind,items:visible,queue:visible,card:index=>visible()[index],
+  return {label:open?'Open video':key,form,render,bind,items:visible,queue:visible,card:index=>visible()[index],
     query:()=>owner===bonusQuizOwner()?query:'',load:()=>{if(!rows.length&&!error)void refresh()}};
 }
 function awOfficialEmbed(url){
@@ -138,6 +180,7 @@ const AW_WATCH_PROVIDERS={
   },
   p2:awFrameCatalog('p2'),
   p3:awFrameCatalog('p3'),
+  openVideo:awFrameCatalog('openVideo'),
   imported:{
     label:'Added links',form:'aw-imported-search',query:()=>AW.importedSearch||'',
     render:awImportedWatchHTML,bind:awBindImportedWatch,
