@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:625,d:'2026-12-28',items:[
+    ['fix','palette','Anime scenes','With the Town or Sakura scene, pages below the Home card have a soft background so text is easy to read, and the scene pictures in Settings show the right scene','Settings','','']
+  ]},
   {n:624,d:'2026-12-28',items:[
     ['better','zap','Faster start','The page shows up sooner: Revi\'s file, plan, voice and picture helpers now load just after the page appears, or as soon as you open Revi','Help','Home',''],
   ]},
