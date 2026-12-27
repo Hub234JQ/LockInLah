@@ -8384,8 +8384,8 @@ function navParts(){
     if(!present)parts.home.push({id:'ar-video-shrink',type:'page',page:'video-shrink',label:'Make smaller',icon:'film'});
     parts.shrinkOffered=true;
   }
-  // Put Anime Quiz, Anime Cam and Fog Mirror into the one Anime folder in customised menus, at the first one's place.
-  if(!parts.animeGrouped){
+  // Anime Quiz, Anime Cam and Fog Mirror only live inside the one Anime folder, at the first one's place (owner, 28 Dec 2026: every time, not once)
+  {
     let placed=false;
     const group=items=>items.flatMap(it=>{
       if(it.type==='section')return [{...it,items:group(it.items||[])}];
@@ -35297,7 +35297,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=632; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=633; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47200,6 +47200,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:633,d:'2026-12-28',items:[
+    ['fix','sparkles','Games','Anime Quiz and Anime Cam always sit inside the one Anime tile on Games','Games','Games','games']
+  ]},
   {n:632,d:'2026-12-28',items:[
     ['better','book','Manga','Saving a chapter for offline downloads 4 pages at a time, and a stuck page gives up after 15 seconds instead of hanging','Manga → Downloads','Manga','manga'],
     ['fix','check','Tracker','Reading a linked GitHub or GitLab folder gives up after 15 seconds instead of waiting forever','Projects → Tracker','Tracker',''],

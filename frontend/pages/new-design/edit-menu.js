@@ -32,8 +32,8 @@ function navParts(){
     if(!present)parts.home.push({id:'ar-video-shrink',type:'page',page:'video-shrink',label:'Make smaller',icon:'film'});
     parts.shrinkOffered=true;
   }
-  // Put Anime Quiz, Anime Cam and Fog Mirror into the one Anime folder in customised menus, at the first one's place.
-  if(!parts.animeGrouped){
+  // Anime Quiz, Anime Cam and Fog Mirror only live inside the one Anime folder, at the first one's place (owner, 28 Dec 2026: every time, not once)
+  {
     let placed=false;
     const group=items=>items.flatMap(it=>{
       if(it.type==='section')return [{...it,items:group(it.items||[])}];

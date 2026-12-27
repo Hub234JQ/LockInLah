@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:633,d:'2026-12-28',items:[
+    ['fix','sparkles','Games','Anime Quiz and Anime Cam always sit inside the one Anime tile on Games','Games','Games','games']
+  ]},
   {n:632,d:'2026-12-28',items:[
     ['better','book','Manga','Saving a chapter for offline downloads 4 pages at a time, and a stuck page gives up after 15 seconds instead of hanging','Manga → Downloads','Manga','manga'],
     ['fix','check','Tracker','Reading a linked GitHub or GitLab folder gives up after 15 seconds instead of waiting forever','Projects → Tracker','Tracker',''],
