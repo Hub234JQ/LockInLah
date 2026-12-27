@@ -218,7 +218,7 @@ const AW_WATCH_PROVIDERS={
   }
 };
 const AW_ALL_SOURCES=Object.entries(AW_WATCH_PROVIDERS).filter(([key])=>key!=='combined').map(([key,{label}])=>[key,label]);
-const AW_BROWSE_SOURCES=[['combined','All'],...AW_ALL_SOURCES.filter(([key])=>key!=='hentaicity')];
+const AW_BROWSE_SOURCES=[['combined','All'],...AW_ALL_SOURCES.filter(([key])=>!['hentaicity','p3'].includes(key))];
 const AW_LIBRARY_SOURCES=AW_ALL_SOURCES.filter(([key])=>key!=='imported');
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
