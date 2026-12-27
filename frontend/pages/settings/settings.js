@@ -46,7 +46,7 @@ function connectionsSettingsHTML(){
   const pushUrl=typeof ntPushUrl==='function'?ntPushUrl():'';
   const mgOnline=String(ls.get(MG_PROXY_KEY,MG_DEFAULT_PROXY)||'').trim();
   const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
-  return `<div class="gap"></div><section id="ggg-connection-settings" class="zone ggg-connection" hidden></section><div class="gap"></div><section class="zone" style="display:grid;gap:12px">
+  return `<div class="gap"></div><section class="zone" style="display:grid;gap:12px">
     <div>
       <h3 style="margin:0 0 2px">Connected services</h3>
       <p class="mut" style="margin:0;font-size:12.5px">The free servers behind this app. A green dot means it works.</p>
@@ -59,7 +59,8 @@ function connectionsSettingsHTML(){
       <div id="ggg-connection-card" hidden></div>
       ${bonusQuizOwner()?awDownloaderSettingsHTML():''}
     </div>
-  </section>`;
+    <div id="ggg-connection-settings" class="ggg-connection" hidden></div>
+  </section>`; /* the Serper key opens from the key button on the Web Search card (owner, 28 Dec 2026): never as its own box at the top */
 }
 function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSettingsHTML():designSettingsHTML()+appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while. Keep means until you delete them.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div><div class="row" style="margin-top:12px"><button type="button" class="btn alt" data-a="revi-mem">What Revi remembers</button></div></section>`;const chatHist=h;h='';g.account=syncHTML();
@@ -133,5 +134,5 @@ function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSetting
   const connection=app.querySelector('#ggg-connection-settings');
   if(connection)void loadScriptOnce(MEDIA_JS).catch(()=>{}).then(()=>connection.isConnected&&window.initMediaAnalytics?.(true)?.mountConnection(connection, app.querySelector('#ggg-connection-card'), connected=>
     connectionServiceCard('search','Web Search','Site discovery',
-      'Uses your Serper connection to find sites in Analytics.','https://google.serper.dev/search','',connected)));
+      'Uses your Serper connection to find sites in Analytics.','https://google.serper.dev/search',`<button type="button" class="chip nt-ic" data-a="conn-search-key" title="Serper API key" aria-label="Serper API key">${ic('key')}</button>`,connected))).then(ok=>{if(ok&&connection.isConnected){connection.hidden=true;const d=connection.querySelector('details');if(d)d.open=true;}});
 }

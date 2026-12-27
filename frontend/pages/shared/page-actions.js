@@ -595,6 +595,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
   else if(a==='conn-settings'){SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0)}
   else if(a==='conn-copy'){const u=b.dataset.v||'';if(u){navigator.clipboard?.writeText(u).catch(()=>{});const prev=b.textContent;b.textContent='Copied ✓';setTimeout(()=>{if(b.isConnected)b.textContent=prev},1500)}}
+  else if(a==='conn-search-key'){const s=document.getElementById('ggg-connection-settings');if(s){s.hidden=!s.hidden;const d=s.querySelector('details');if(d)d.open=true;if(!s.hidden)s.querySelector('input')?.focus();}}
   else if(a==='conn-push-sync'){if(typeof ntSyncBackgroundPush==='function'){ntSyncBackgroundPush(true).then(r=>fileResult('Background Push',r?.ok?`Connected! Synced ${r.count} reminder${r.count===1?'':'s'}.`:'Could not sync push right now.'))}}
   else if(a==='privacy-policy')openPrivacyPolicy();
   else if(a==='rules-open')openPrivacyPolicy('#privacy-rules');

@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:614,d:'2026-12-28',items:[
+    ['fix','link','Settings','The web search key is back inside Connected services: press the key button on the Web Search card','Connections','Settings','settings']
+  ]},
   {n:613,d:'2026-12-28',items:[
     ['better','palette','Change look','The palette button at the bottom of the sidebar now picks the look: Same as device, Light, Dark or Glass. Design (New or Classic) stays in Settings > Look','Settings','','']
   ]},
