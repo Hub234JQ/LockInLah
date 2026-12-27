@@ -6202,6 +6202,11 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 :root[data-design=new][data-scene=town]{--bl-art:url(assets/scenes/town.webp)}
 :root[data-design=new][data-scene=sakura]{--bl-art:url(assets/scenes/sakura.webp)}
 :root[data-design=new]:is([data-scene=town],[data-scene=sakura])::before{background:linear-gradient(#ffffffb8,#ffffffc7),var(--bl-art) center/cover no-repeat,#f3d9c4} /* soft behind pages so text stays readable; the Home card shows the picture clearly */
+/* a soft wash over the scene on every page, so card titles and lines of text never sit on trees or mountains (owner asked, 28 Dec 2026).
+   The Home card shows the picture at full strength on its own. */
+:root[data-design=new][data-scene]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#ffffffa8}
+:root[data-design=new][data-scene=night]::after{background:#121a4ab3}
+:root[data-design=new]:is([data-scene=town],[data-scene=sakura])::after{background:none}
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -35262,7 +35267,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=626; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=627; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47165,6 +47170,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:627,d:'2026-12-28',items:[
+    ['fix','palette','Scenes','With a Dawn, Day, Dusk or Night scene, the picture behind pages is softer, so card names and lines like on the Games page are easy to read','Settings','','']
+  ]},
   {n:626,d:'2026-12-28',items:[
     ['better','spark','Quick Chat','No more Reading the answer bar while Revi speaks (tap the mic to stop her). After a typed question the mic no longer turns on by itself; it only keeps listening when you asked by voice','Quick Chat','',''],
     ['fix','spark','Waifu','She no longer walks behind the open chat window, and steps out if it covers her','Quick Chat','','']

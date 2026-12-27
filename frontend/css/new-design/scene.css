@@ -42,3 +42,8 @@
 :root[data-design=new][data-scene=town]{--bl-art:url(assets/scenes/town.webp)}
 :root[data-design=new][data-scene=sakura]{--bl-art:url(assets/scenes/sakura.webp)}
 :root[data-design=new]:is([data-scene=town],[data-scene=sakura])::before{background:linear-gradient(#ffffffb8,#ffffffc7),var(--bl-art) center/cover no-repeat,#f3d9c4} /* soft behind pages so text stays readable; the Home card shows the picture clearly */
+/* a soft wash over the scene on every page, so card titles and lines of text never sit on trees or mountains (owner asked, 28 Dec 2026).
+   The Home card shows the picture at full strength on its own. */
+:root[data-design=new][data-scene]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#ffffffa8}
+:root[data-design=new][data-scene=night]::after{background:#121a4ab3}
+:root[data-design=new]:is([data-scene=town],[data-scene=sakura])::after{background:none}
