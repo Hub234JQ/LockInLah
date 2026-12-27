@@ -1,6 +1,6 @@
 /* ---------- NEW DESIGN: the switch between New and Classic (v1), and the Light / Dark / Glass look ----------
    frontend/pages/whole-page/start.html puts data-design on <html> before anything is drawn. Changing it reloads the page, so Classic never runs any new-design code. */
-const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass']];
+const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass'],['bloom','Bloom']];
 /* Colour: [name, colour on light pages, colour on dark pages]. The page, lines and buttons are all mixed from it in look.css. 'own' is the student's pick. */
 const SCHEME_KEY='amlq-scheme',SCHEME_OWN='amlq-scheme-own',SCHEMES={mono:['Black & white','#171717','#f1f1ee'],blue:['Blue','#1f55c4','#a9c6ff'],teal:['Teal','#0b6a66','#7fd8cf'],green:['Green','#256b3a','#9ad9a8'],purple:['Purple','#6a3fb5','#d0b8ff'],pink:['Pink','#a5316b','#ffb0d0'],orange:['Orange','#a14410','#ffb98a'],brown:['Brown','#75502f','#e0bd98']};
 const ndScheme=()=>{const k=ls.get(SCHEME_KEY,'mono');return k==='own'||Object.hasOwn(SCHEMES,k)?k:'mono'};
@@ -12,9 +12,9 @@ function ndTones(hex){
   return [to(0,l=>1.05/(l+.05)>=5.6),to(255,l=>(l+.05)/.058>=8)];
 }
 const NEW_DESIGN=document.documentElement.dataset.design==='new';
-/* Bloom: the third design. It runs on top of New (NEW_DESIGN stays true), so every page works; frontend/pages/bloom/ adds its own layout */
+/* Bloom: a look of New with its own layer (frontend/pages/bloom/): scene, frosted cards, Home greeting. start.html sets data-bloom */
 const BLOOM=NEW_DESIGN&&'bloom' in document.documentElement.dataset;
-const designNow=()=>BLOOM?'bloom':NEW_DESIGN?'new':'v1';
+const designNow=()=>NEW_DESIGN?'new':'v1';
 const ndLook=()=>{if(BLOOM)return 'bloom';const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
@@ -29,7 +29,7 @@ function ndApplyLook(root){
 }
 /* Settings, Look in Classic: the way to the new design. The new design has its own page (look-settings.js) */
 function designSettingsHTML(){
-  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3><div class="theme-seg" role="group" aria-label="Design">${[['new','New'],['bloom','Bloom'],['v1','Classic (v1)']].map(([k,t])=>`<button type="button" class="chip${k==='v1'?' on':''}" data-design-pick="${k}" aria-pressed="${k==='v1'}">${t}</button>`).join('')}</div></div><p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module. Bloom is a soft planner with a mountain scene.</p></section>`;
+  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3><div class="theme-seg" role="group" aria-label="Design">${[['new','New'],['v1','Classic (v1)']].map(([k,t])=>`<button type="button" class="chip${k==='v1'?' on':''}" data-design-pick="${k}" aria-pressed="${k==='v1'}">${t}</button>`).join('')}</div></div><p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module. Bloom is a soft planner with a mountain scene.</p></section>`;
 }
 document.addEventListener('input',e=>{ // the page changes while you drag; it is saved when you let go
   if(e.target.id!=='nd-own')return;
@@ -43,6 +43,7 @@ document.addEventListener('click',e=>{
   const c=e.target.closest?.('[data-nd-scheme]');
   if(c){ls.set(SCHEME_KEY,c.dataset.ndScheme);applyTheme();lookRedraw(`[data-nd-scheme="${c.dataset.ndScheme}"]`);return}
   const b=e.target.closest?.('[data-design-pick],[data-nd-look-pick]');if(!b)return;
+  if(b.dataset.ndLookPick&&(b.dataset.ndLookPick==='bloom')!==BLOOM){ls.set(LOOK_KEY,b.dataset.ndLookPick);location.reload();return} // Bloom adds its own layer, so going in or out of it reloads
   if(b.dataset.ndLookPick){ls.set(LOOK_KEY,b.dataset.ndLookPick);applyTheme();lookRedraw(`[data-nd-look-pick="${b.dataset.ndLookPick}"]`);return}
   if(b.dataset.designPick===designNow())return;
   ls.set(DESIGN_KEY,b.dataset.designPick);location.reload();

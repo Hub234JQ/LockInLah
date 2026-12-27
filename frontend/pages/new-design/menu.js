@@ -21,7 +21,15 @@ function ndNav(){
   /* your name, with Settings, Help and Admin as small buttons beside it */
   for(const p of ['admin','settings','help'])top(p)?.remove();
   const tools=['settings','help','admin'].map(p=>{const b=ndEl('button','d2-tb',ic({settings:'gear',help:'help',admin:'shield'}[p])),t={settings:'Settings',help:'Help',admin:'Admin'}[p];b.type='button';b.dataset.page=p;b.title=t;b.setAttribute('aria-label',t);if(p==='admin')b.hidden=!navIsAdmin();return b}),foot=ndEl('div','d2-foot','');
-  foot.append(...[me].filter(Boolean),...tools);dest.append(ndEl('span','d2-gap'),foot);
+  /* switch design (New / Classic) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
+  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop',`<b>Design</b>${[['new','New'],['v1','Classic']].map(([k,t])=>`<button type="button" role="menuitemradio" data-design-pick="${k}" aria-checked="${k===designNow()}">${t}${k===designNow()?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`);
+  sw.type='button';sw.title='Switch design';sw.setAttribute('aria-label','Switch design');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
+  const swShow=on=>{pop.hidden=!on;sw.setAttribute('aria-expanded',String(on))};
+  sw.addEventListener('click',e=>{e.stopPropagation();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});
+  document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target))swShow(false)});
+  pop.addEventListener('keydown',e=>{if(e.key==='Escape'){swShow(false);sw.focus()}});
+  tools.splice(1,0,sw);
+  foot.append(...[me].filter(Boolean),...tools,pop);dest.append(ndEl('span','d2-gap'),foot);
   if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n);ndFace()}}
   ndNavCount();updateNavigation();
 }

@@ -1,8 +1,7 @@
-/* ---------- BLOOM: the third design (Settings → Look → Design). A soft planner: mountain scene, serif greeting, today's cards ----------
+/* ---------- BLOOM: a look of the New design (Settings → Look). A soft planner: mountain scene, serif greeting, today's cards ----------
    Bloom runs on top of the New design (NEW_DESIGN is true too), so every page keeps working. start.html puts data-bloom and data-scene on <html>.
    This file only adds: the scene (dawn, day, dusk, night), Home's top part, and the date over page titles. New and Classic never run it. */
-if(BLOOM&&!ls.get(DESIGN_KEY,''))ls.set(DESIGN_KEY,'bloom'); // people who used the old Bloom look keep Bloom
-if(!BLOOM&&ls.get(LOOK_KEY,'')==='bloom')ls.set(LOOK_KEY,'light');
+if(ls.get(DESIGN_KEY,'')==='bloom'){ls.set(DESIGN_KEY,'new');ls.set(LOOK_KEY,'bloom')} // v599-v603 had Bloom as its own design
 const BLOOM_SCENE_KEY='amlq-bloom-scene',BLOOM_SCENES=[['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']];
 const BLOOM_SCENE_ICON={
   dawn:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5 9l1.5 1.5M19 9l-1.5 1.5"/>',
@@ -19,11 +18,6 @@ function bloomSetScene(v){
   if(VIEW==='start')startPage();else lookRedraw(`[data-bloom-scene="${v}"]`);
 }
 /* Settings → Look in Bloom: the scene takes the place of the Looks */
-/* Settings > Look in Bloom: the three designs as picture tiles at the top, the same style as Scene (owner asked, 28 Dec 2026) */
-function bloomDesignHTML(){
-  const on=designNow();
-  return `<section class="lk-s"><h3>Design</h3><p class="mut" style="margin:-4px 0 10px">How the whole app looks. The page reloads.</p><div class="bl-scenes" role="group" aria-label="Design">${[['new','New'],['v1','Classic'],['bloom','Bloom']].map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-design-pick="${k}" aria-pressed="${k===on}"><i data-design-art="${k}"><s></s><s></s><s></s></i><b>${t}</b></button>`).join('')}</div></section>`;
-}
 function bloomSceneHTML(){
   const on=bloomPick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">The mountain picture behind every page. Auto follows the time of day.</p><div class="bl-scenes" role="group" aria-label="Scene">${BLOOM_SCENES.map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-bloom-scene="${k}" aria-pressed="${k===on}"><i data-scene-art="${k==='auto'?bloomAutoScene():k}"></i><b>${bloomIco(k)}${t}</b></button>`).join('')}</div></section>`;
