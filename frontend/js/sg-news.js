@@ -53,10 +53,30 @@
       return '';
     } finally { reader.cancel().catch(() => {}); }
   }
+  // ST does not let other sites read its pages, so fall back to the free Jina
+  // Reader, which returns the page's public metadata and text.
+  const pages = new Map();
+  function viaReader(url) {
+    if (!safe(url)) return Promise.resolve(null);
+    if (!pages.has(url)) pages.set(url, fetch('https://r.jina.ai/' + url, { headers: { Accept: 'application/json', 'X-Retain-Images': 'none' }, credentials: 'omit', signal: AbortSignal.timeout(20000) })
+      .then(r => r.ok ? r.json() : null).then(j => {
+        const d = j?.data; if (!d) return null; const m = d.metadata || {};
+        return { image: photo(m['og:image'] || m['twitter:image']), title: plain(d.title), text: String(d.content || '') };
+      }).catch(() => { pages.delete(url); return null; }));
+    return pages.get(url);
+  }
+  // Paragraphs of the story as plain text (no links, pictures or page menus).
+  async function read(url) {
+    const p = await viaReader(url); if (!p) return null;
+    const paras = p.text.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').split(/\n\s*\n/)
+      .map(x => x.replace(/^#+\s*|[*_`>]+/g, '').replace(/\s+/g, ' ').trim())
+      .filter(x => x.length > 60 && !/^(?:advertisement|sign up|subscribe|read more|related|follow us|share this)/i.test(x) && !/cookies|newsletter|download the app/i.test(x));
+    return { image: p.image, paras: [...new Set(paras)].slice(0, 60) };
+  }
   function resolvePhoto(url) {
     if (!/^https:\/\/www\.straitstimes\.com\/singapore\//.test(safe(url))) return Promise.resolve('');
     if (!pendingPhotos.has(url)) {
-      const task = articlePhoto(url).then(image => {
+      const task = articlePhoto(url).catch(() => '').then(image => image || viaReader(url).then(p => p?.image || '')).then(image => {
         if (image) {
           const data = store(), row = data.l.find(x => x.u === url);
           if (row) {
@@ -113,7 +133,7 @@
     const [b, when] = pick(l); if (!b.length) return { text: 'Good news: I found nothing bad in the Singapore headlines.', list: [] };
     return { text: `Bad news in Singapore ${when}:\n` + b.slice(0, 5).map(x => `- **${x.k}:** ${x.t} (${x.from})`).join('\n'), list: b.slice(0, 5) };
   }
-  window.sgNews = { resolvePhoto, get, saved, bad, today, day, asks, pick, answer, at: () => store().at, kinds: KINDS.map(k => k[0]) };
+  window.sgNews = { resolvePhoto, read, get, saved, bad, today, day, asks, pick, answer, at: () => store().at, kinds: KINDS.map(k => k[0]) };
   /* once a day, quietly, so Revi has it ready in the morning */
   setTimeout(() => { if (navigator.onLine && !navigator.connection?.saveData && window.SY?.user && !window.SY.user.isAnonymous && Date.now() - store().at > 6 * 3600000) get().catch(() => {}); }, 15000);
 })();

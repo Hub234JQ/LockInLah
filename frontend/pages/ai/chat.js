@@ -447,7 +447,7 @@ function writeChat(key,id,messages){
 function chatSave(chat=CHAT,key=KEY){
   if(!chat.id||chat.removed)return;
   const cutoff=chatCutoff();
-  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where,rf,imgs,imgQuery})=>({role,content,foot,hint,choiceOrder,questionId,time,where,...(rf?{rf}:{}),...(Array.isArray(imgs)&&imgs.length?{imgs}:{}),...(imgQuery?{imgQuery}:{})}));
+  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where,rf,imgs,imgQuery,pic,picHidden})=>({role,content,foot,hint,choiceOrder,questionId,time,where,...(pic?{pic}:{}),...(picHidden?{picHidden}:{}),...(rf?{rf}:{}),...(Array.isArray(imgs)&&imgs.length?{imgs}:{}),...(imgQuery?{imgQuery}:{})}));
   chat.storageError=!writeChat(key,chat.id,rows);
 }
 function clearQuestionChats(key,ids){
@@ -593,6 +593,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});d.appendChild(c)}
     if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
     if(m.act&&!m.pending&&window.reviActions?.cardHTML){const wrap=document.createElement('div');wrap.innerHTML=window.reviActions.cardHTML(m.act);if(wrap.firstElementChild)d.appendChild(wrap.firstElementChild)}
+    if(m.pic||m.drawing)d.appendChild(chpicCard(m));
     if(Array.isArray(m.imgs)&&m.imgs.length&&!m.pending){
       const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px';
       m.imgs.slice(0,4).forEach(p=>{
@@ -1137,11 +1138,14 @@ async function chatAnswer(spokenText){
   }
   if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
     if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
+    const art=window.reviArt.request(typed);
+    if(art&&!/^(?:18\+|adult|nsfw|hentai|porn)/i.test(art)&&window.aiBridge?.drawImage)return chatDraw(typed,art,voice,t,projectKey);
     if(rvOn()&&!voice)return rvShow(['draw',typed]);
     if(t)t.value='';
     openReviPage(false,typed);
     return;
   }
+  {const again=typed&&!att.length&&!ASKING&&ASKQ&&!ASKQ.tk&&window.aiBridge?.drawImage&&chpicFollow(typed,CHAT.m);if(again)return chatDraw(typed,again,voice,t,projectKey)}
   const rfPass=RF_PASS;RF_PASS='';
   const hasLinkedFolder=!!window.reviFiles?.getFolder?.(rfScope());
   if(!rfPass&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviFiles&&(typed||att.length)&&!att.some(a=>a.kind==='folder')&&(voice||!CH_ATT.some(a=>a.kind==='busy'))){

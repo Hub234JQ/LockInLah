@@ -17,7 +17,7 @@ function chatVoiceStop(){
   if(CHV.talking){CHV.talking=false;window.reviSpeech?.stop()}
   if(!document.getElementById('chv')?.hidden)chvShow();
 }
-function chatVoice(){
+function chatVoice(cont){cont=cont===true;
   if(CHV.rec){try{CHV.rec.stop()}catch{chatVoiceStop()}return} // a second tap: send what was heard so far
   if(CHV.talking){chatVoiceStop();return}
   if(ASKING){chvShow('note','Wait for the answer to finish first.');return}
@@ -31,10 +31,11 @@ function chatVoice(){
     if(!mine())return;CHV.rec=null;
     if(box){box.value=heard?'':before;box.dispatchEvent(new Event('input',{bubbles:true}))}
     if(heard){void chvAsk(heard,turn);return}
+    if(cont&&!bad){chvShow();return} // a quiet pause ends the conversation
     if(bad){chvShow('note',bad);return}
     chvShow('wait','I did not hear anything. Checking your microphone…');reviMic.why().then(t=>{if(CHV.turn===turn&&!CHV.rec)chvShow('note',t)});
   };
-  chvShow('listen','Listening… tap the microphone when you are done');
+  chvShow('listen',cont?'Your turn… speak, or tap Stop to end':'Listening… tap the microphone when you are done');
   try{rec.start()}catch{CHV.rec=null;chvShow('note','Listening could not start. Try again.')}
 }
 async function chvAsk(text,turn){
@@ -52,13 +53,18 @@ async function chvSpeak(text,turn,manual=false){
   if(!CHATOPEN||turn!==CHV.turn)return;
   const reader=window.reviSpeech;
   if(!reader){chvShow('note','Voice is still loading. Try Listen again.');return}
-  if(!manual&&!reader.enabled()){chvShow();return}
+  if(!manual&&!reader.enabled()){chvAgain(turn);return}
   CHV.talking=true;chvShow('speak','Reading the answer');
   let message;
   try{message=await reader.read(text)}
   catch{message='Could not read this answer. Check your voice in Revi settings.'}
   if(turn!==CHV.turn)return;
   CHV.talking=false;
-  if(message)chvShow('note',message);else chvShow();
+  if(message)chvShow('note',message);else if(manual)chvShow();else chvAgain(turn);
+}
+/* keep the conversation going: listen again after Revi answers, until a quiet pause or Stop */
+function chvAgain(turn){
+  if(!CHATOPEN||turn!==CHV.turn){chvShow();return}
+  chvShow('wait','…');setTimeout(()=>{if(turn===CHV.turn&&!CHV.rec&&!CHV.talking&&!ASKING&&CHATOPEN)chatVoice(true);else if(turn===CHV.turn)chvShow()},350);
 }
 addEventListener('pagehide',()=>chatVoiceStop());

@@ -263,6 +263,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:550,d:'2026-12-27',items:[
+    ['new','image','Pictures in Quick Chat','Ask Revi to draw something and the picture shows right in the chat. Tap it to see it big, Hide it, Download it, or say “make it brighter” to change it. Pictures stay when you come back','Quick Chat','',''],
+    ['better','mic','Voice keeps going','After Revi answers out loud, it listens again so you can keep talking. Stay quiet or tap Stop to end','Quick Chat','',''],
+    ['better','news','News opens here','Tap a story to read it inside LockInLah, with a link to the news site. Straits Times stories now have their pictures','News','','']
+  ]},
   {n:549,d:'2026-12-27',items:[
     ['new','bell','Routines','Revi does things by itself at a set time: a Morning brief every day, This week every Sunday, or your own question','Alerts → Routines','',''],
     ['better','zap','Faster start','Direction Map, Pocket TCG, Anime Cam, Analytics and the 3D chess board now load when you open them, and timers stop when nothing needs them','All pages','','']

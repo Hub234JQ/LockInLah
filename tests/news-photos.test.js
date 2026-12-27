@@ -40,7 +40,7 @@ test('missing or untrusted images leave the story available',async()=>{
   assert.equal(calls,0);
   assert.equal(await api.resolvePhoto(url),'');
   assert.equal(await api.resolvePhoto(url),'');
-  assert.equal(calls,2);
+  assert.equal(calls,4); // each try reads the page, then asks the reader as a fallback
   assert.equal(api.saved()[0].u,url);
   assert.equal(api.saved()[0].image,'');
 });

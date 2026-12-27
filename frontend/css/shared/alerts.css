@@ -227,3 +227,10 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-mhead .ov-mx{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none;box-sizing:border-box}
 /* the last button of a long box stays in view */
 .ob-foot{position:sticky;bottom:-15px;margin:12px -18px -15px!important;padding:12px 18px;border-top:1px solid var(--line);background:var(--zone)}
+.chpic{margin:10px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--zone,transparent)}
+.chpic-img{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}.chpic-img img{display:block;width:100%;max-height:340px;object-fit:contain;background:#0002}.chpic-img p{margin:0;padding:14px;color:var(--mut)}
+.chpic figcaption{display:flex;align-items:center;gap:6px;padding:8px}.chpic figcaption span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--mut)}.chpic figcaption .chip{min-height:36px;text-decoration:none}
+.chpic.off .chpic-img{display:none}
+.chpic-wait{display:flex;align-items:center;gap:10px;padding:12px}.chpic-wait span{flex:1;color:var(--mut)}.chpic-wait i{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:chpic-spin 1s linear infinite}
+@keyframes chpic-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.chpic-wait i{animation:none}}
+.chpic-big{max-width:96vw;max-height:94dvh;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:10px}.chpic-big:not([open]){display:none}.chpic-big::backdrop{background:#000c}.chpic-big img{max-width:96vw;max-height:84dvh;object-fit:contain;border-radius:10px}

@@ -65,6 +65,7 @@ frontend/pages/ai/laptop-ai.js
 frontend/pages/ai/phone-ai.js
 frontend/pages/ai/chat.js
 frontend/pages/ai/chat-voice.js
+frontend/pages/ai/chat-pictures.js
 frontend/pages/shared/text-and-pictures.js
 frontend/pages/quiz/progress-and-coins.js
 frontend/pages/profile/profile.js

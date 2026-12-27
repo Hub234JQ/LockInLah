@@ -767,6 +767,13 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-mhead .ov-mx{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none;box-sizing:border-box}
 /* the last button of a long box stays in view */
 .ob-foot{position:sticky;bottom:-15px;margin:12px -18px -15px!important;padding:12px 18px;border-top:1px solid var(--line);background:var(--zone)}
+.chpic{margin:10px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--zone,transparent)}
+.chpic-img{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}.chpic-img img{display:block;width:100%;max-height:340px;object-fit:contain;background:#0002}.chpic-img p{margin:0;padding:14px;color:var(--mut)}
+.chpic figcaption{display:flex;align-items:center;gap:6px;padding:8px}.chpic figcaption span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--mut)}.chpic figcaption .chip{min-height:36px;text-decoration:none}
+.chpic.off .chpic-img{display:none}
+.chpic-wait{display:flex;align-items:center;gap:10px;padding:12px}.chpic-wait span{flex:1;color:var(--mut)}.chpic-wait i{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:chpic-spin 1s linear infinite}
+@keyframes chpic-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.chpic-wait i{animation:none}}
+.chpic-big{max-width:96vw;max-height:94dvh;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:10px}.chpic-big:not([open]){display:none}.chpic-big::backdrop{background:#000c}.chpic-big img{max-width:96vw;max-height:84dvh;object-fit:contain;border-radius:10px}
 /*@file frontend/css/notes/routines.css*/
 .rt-wrap{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
 .rt-list,.rt-out{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -2511,6 +2518,7 @@ body:has(:is(.dr-nav,.ll-path)) #lil-global-top#lil-global-top{display:none!impo
 @media(max-width:820px){.dr-two{grid-template-columns:minmax(0,1fr)}.dr-mine{display:grid;grid-template-columns:112px minmax(0,1fr)}.dr-mine>.dr-art{height:100%;min-height:0}}
 @media(max-width:600px){.dr-big{grid-template-columns:minmax(0,1fr);gap:14px}.dr-big .btn{width:100%}.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.dr-none{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:350px){.dr-top{gap:4px}.dr-top .dr-pick svg{display:none}.dr-votd .btn,.dr-card .btn{white-space:nowrap;padding-inline:8px}}
+.dr-rd h2{margin:6px 0 10px;font-size:22px;line-height:1.25}.dr-rd p{margin:0 0 12px;line-height:1.6}.dr-rd-lead{font-weight:600}.dr-rd-pic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:12px;background:var(--line)}.dr-open{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600;text-decoration:none}.dr-open:hover{border-color:var(--ink)}
 /*@file frontend/css/fun/piano.css*/
 /* Piano (frontend/js/piano.js) */
 .pn-page{max-width:1180px;width:100%;margin:0 auto}.pn-page .gm-head{justify-content:flex-start;gap:12px}.pn-page .btn{margin:0;min-height:46px}
@@ -10351,7 +10359,7 @@ function writeChat(key,id,messages){
 function chatSave(chat=CHAT,key=KEY){
   if(!chat.id||chat.removed)return;
   const cutoff=chatCutoff();
-  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where,rf,imgs,imgQuery})=>({role,content,foot,hint,choiceOrder,questionId,time,where,...(rf?{rf}:{}),...(Array.isArray(imgs)&&imgs.length?{imgs}:{}),...(imgQuery?{imgQuery}:{})}));
+  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where,rf,imgs,imgQuery,pic,picHidden})=>({role,content,foot,hint,choiceOrder,questionId,time,where,...(pic?{pic}:{}),...(picHidden?{picHidden}:{}),...(rf?{rf}:{}),...(Array.isArray(imgs)&&imgs.length?{imgs}:{}),...(imgQuery?{imgQuery}:{})}));
   chat.storageError=!writeChat(key,chat.id,rows);
 }
 function clearQuestionChats(key,ids){
@@ -10497,6 +10505,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});d.appendChild(c)}
     if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
     if(m.act&&!m.pending&&window.reviActions?.cardHTML){const wrap=document.createElement('div');wrap.innerHTML=window.reviActions.cardHTML(m.act);if(wrap.firstElementChild)d.appendChild(wrap.firstElementChild)}
+    if(m.pic||m.drawing)d.appendChild(chpicCard(m));
     if(Array.isArray(m.imgs)&&m.imgs.length&&!m.pending){
       const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px';
       m.imgs.slice(0,4).forEach(p=>{
@@ -11041,11 +11050,14 @@ async function chatAnswer(spokenText){
   }
   if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
     if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
+    const art=window.reviArt.request(typed);
+    if(art&&!/^(?:18\+|adult|nsfw|hentai|porn)/i.test(art)&&window.aiBridge?.drawImage)return chatDraw(typed,art,voice,t,projectKey);
     if(rvOn()&&!voice)return rvShow(['draw',typed]);
     if(t)t.value='';
     openReviPage(false,typed);
     return;
   }
+  {const again=typed&&!att.length&&!ASKING&&ASKQ&&!ASKQ.tk&&window.aiBridge?.drawImage&&chpicFollow(typed,CHAT.m);if(again)return chatDraw(typed,again,voice,t,projectKey)}
   const rfPass=RF_PASS;RF_PASS='';
   const hasLinkedFolder=!!window.reviFiles?.getFolder?.(rfScope());
   if(!rfPass&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviFiles&&(typed||att.length)&&!att.some(a=>a.kind==='folder')&&(voice||!CH_ATT.some(a=>a.kind==='busy'))){
@@ -11195,7 +11207,7 @@ function chatVoiceStop(){
   if(CHV.talking){CHV.talking=false;window.reviSpeech?.stop()}
   if(!document.getElementById('chv')?.hidden)chvShow();
 }
-function chatVoice(){
+function chatVoice(cont){cont=cont===true;
   if(CHV.rec){try{CHV.rec.stop()}catch{chatVoiceStop()}return} // a second tap: send what was heard so far
   if(CHV.talking){chatVoiceStop();return}
   if(ASKING){chvShow('note','Wait for the answer to finish first.');return}
@@ -11209,10 +11221,11 @@ function chatVoice(){
     if(!mine())return;CHV.rec=null;
     if(box){box.value=heard?'':before;box.dispatchEvent(new Event('input',{bubbles:true}))}
     if(heard){void chvAsk(heard,turn);return}
+    if(cont&&!bad){chvShow();return} // a quiet pause ends the conversation
     if(bad){chvShow('note',bad);return}
     chvShow('wait','I did not hear anything. Checking your microphone…');reviMic.why().then(t=>{if(CHV.turn===turn&&!CHV.rec)chvShow('note',t)});
   };
-  chvShow('listen','Listening… tap the microphone when you are done');
+  chvShow('listen',cont?'Your turn… speak, or tap Stop to end':'Listening… tap the microphone when you are done');
   try{rec.start()}catch{CHV.rec=null;chvShow('note','Listening could not start. Try again.')}
 }
 async function chvAsk(text,turn){
@@ -11230,16 +11243,81 @@ async function chvSpeak(text,turn,manual=false){
   if(!CHATOPEN||turn!==CHV.turn)return;
   const reader=window.reviSpeech;
   if(!reader){chvShow('note','Voice is still loading. Try Listen again.');return}
-  if(!manual&&!reader.enabled()){chvShow();return}
+  if(!manual&&!reader.enabled()){chvAgain(turn);return}
   CHV.talking=true;chvShow('speak','Reading the answer');
   let message;
   try{message=await reader.read(text)}
   catch{message='Could not read this answer. Check your voice in Revi settings.'}
   if(turn!==CHV.turn)return;
   CHV.talking=false;
-  if(message)chvShow('note',message);else chvShow();
+  if(message)chvShow('note',message);else if(manual)chvShow();else chvAgain(turn);
+}
+/* keep the conversation going: listen again after Revi answers, until a quiet pause or Stop */
+function chvAgain(turn){
+  if(!CHATOPEN||turn!==CHV.turn){chvShow();return}
+  chvShow('wait','…');setTimeout(()=>{if(turn===CHV.turn&&!CHV.rec&&!CHV.talking&&!ASKING&&CHATOPEN)chatVoice(true);else if(turn===CHV.turn)chvShow()},350);
 }
 addEventListener('pagehide',()=>chatVoiceStop());
+/*@file frontend/pages/ai/chat-pictures.js*/
+/* ---------- pictures Revi draws in Quick Chat ----------
+   Drawn on this laptop with ComfyUI (window.reviArt + aiBridge.drawImage). The picture is kept in this
+   browser (IndexedDB 'lil-pictures'), the chat only keeps its id, so it is still there when you come back.
+   Tap to see it big, Hide folds it away, Download saves it. "Make it brighter" redraws the last picture. */
+const CHPIC={db:null,urls:new Map(),stop:null};
+function chpicDb(){return CHPIC.db||(CHPIC.db=new Promise((ok,no)=>{const r=indexedDB.open('lil-pictures',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>{CHPIC.db=null;no(r.error)}}))}
+async function chpicPut(id,blob){const db=await chpicDb();return new Promise((ok,no)=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(blob,id);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}
+async function chpicURL(id){
+  if(CHPIC.urls.has(id))return CHPIC.urls.get(id);
+  let b=null;try{const db=await chpicDb();b=await new Promise(ok=>{const q=db.transaction('p').objectStore('p').get(id);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch{}
+  const u=b?URL.createObjectURL(b):'';if(u)CHPIC.urls.set(id,u);return u;
+}
+/* "make it brighter", "add a cat", "draw it again": change the last picture */
+function chpicFollow(text,msgs){
+  const last=[...msgs].reverse().find(m=>m.role==='assistant'&&m.pic);if(!last||msgs.at(-1)!==last)return null;
+  const q=String(text).trim();
+  if(/^(?:again|redo|try again|another one|one more|draw (?:it|that) again)\b/i.test(q))return last.pic.prompt;
+  if(/^(?:(?:can you |please )?(?:make it|make the|change|add|remove|put|now|more|less|but|with|without|turn it|give it|in the style of|as an?)\b)/i.test(q)&&q.length<160)return last.pic.prompt+', '+q.replace(/^(?:can you |please )/i,'').replace(/\?$/,'');
+  return null;
+}
+async function chatDraw(typed,prompt,voice,box,key){
+  const chat=CHAT,took=+localStorage.getItem('rq-revi-draw-s')||0;
+  const u={role:'user',content:typed,time:Date.now(),where:ASKQ.where},a={role:'assistant',content:'Drawing “'+prompt+'” on this laptop with ComfyUI. '+(took?'The last one took '+(took<100?took+' seconds':Math.round(took/60)+' minutes'):'This takes a minute or two')+'.',drawing:true,pending:true,time:Date.now(),where:ASKQ.where,sortTime:u.time};
+  chat.m.push(u,a);chatSave(chat,key);if(box&&!voice){box.value='';box.style.height=''}
+  ASKING=true;CHPIC.stop=new AbortController();drawChat();chatFollow();
+  const began=Date.now(),B=window.aiBridge||{},signal=CHPIC.stop.signal;
+  try{
+    const model=await window.reviArt.find(B);
+    if(!model)throw Object.assign(Error('model'),{say:'Choose an SDXL model in Revi settings (Revi page → Settings → Drawing with ComfyUI) first.'});
+    const file=await B.drawImage(model,prompt,signal,false);
+    const blob=await (await fetch('data:'+file.mimeType+';base64,'+file.data)).blob();
+    const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    await chpicPut(id,blob).catch(()=>{});CHPIC.urls.set(id,URL.createObjectURL(blob));
+    localStorage.setItem('rq-revi-draw-s',Math.max(1,Math.round((Date.now()-began)/1000)));
+    a.pic={id,prompt,type:file.mimeType};a.content='Here is your picture. Tap it to see it big, or ask me to change it, like “make it brighter”.';a.foot='ComfyUI on this laptop · '+Math.round((Date.now()-began)/1000)+'s';
+  }catch(e){
+    a.content=signal.aborted?'Drawing stopped.':e?.say||'Drawing failed. Check that ComfyUI is running on this laptop, then try again.';a.foot='';
+  }
+  a.pending=false;a.drawing=false;a.time=Date.now();ASKING=false;CHPIC.stop=null;
+  chatSave(chat,key);drawChat();chatFollow();return a.content;
+}
+/* the picture card under Revi's message */
+function chpicCard(m){
+  const f=document.createElement('figure');f.className='chpic'+(m.picHidden?' off':'');
+  if(m.drawing){f.innerHTML='<div class="chpic-wait"><i></i><span>Drawing…</span><button type="button" class="chip">Stop</button></div>';f.querySelector('button').onclick=e=>{e.stopPropagation();CHPIC.stop?.abort()};return f}
+  const p=m.pic;f.innerHTML='<button type="button" class="chpic-img" aria-label="See the picture bigger"><img alt=""></button><figcaption><span></span><button type="button" class="chip" data-x="hide"></button><a class="chip" data-x="dl">Download</a></figcaption>';
+  const img=f.querySelector('img'),dl=f.querySelector('a');img.alt=p.prompt;f.querySelector('span').textContent=p.prompt;
+  f.querySelector('[data-x=hide]').textContent=m.picHidden?'Show':'Hide';
+  chpicURL(p.id).then(u=>{if(!u){f.classList.add('gone');f.querySelector('.chpic-img').replaceChildren(Object.assign(document.createElement('p'),{textContent:'This picture is kept on the device that drew it.'}));dl.remove();return}img.src=u;dl.href=u;dl.download='Revi-'+p.id+'.'+(p.type||'image/png').split('/')[1]});
+  f.querySelector('.chpic-img').onclick=e=>{e.stopPropagation();if(img.src)chpicBig(img.src,p.prompt)};
+  f.querySelector('[data-x=hide]').onclick=e=>{e.stopPropagation();m.picHidden=!m.picHidden;f.classList.toggle('off',m.picHidden);e.target.textContent=m.picHidden?'Show':'Hide';chatSave()};
+  dl.onclick=e=>e.stopPropagation();
+  return f;
+}
+function chpicBig(src,alt){
+  const d=document.createElement('dialog');d.className='chpic-big';d.innerHTML='<img alt=""><button type="button" class="chip">Close</button>';
+  d.querySelector('img').src=src;d.querySelector('img').alt=alt;document.body.append(d);
+  const shut=()=>{d.close();d.remove()};d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')shut()};d.addEventListener('cancel',e=>{e.preventDefault();shut()});d.showModal();
+}
 /*@file frontend/pages/shared/text-and-pictures.js*/
 const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
@@ -33580,7 +33658,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=549; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=550; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -45462,6 +45540,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:550,d:'2026-12-27',items:[
+    ['new','image','Pictures in Quick Chat','Ask Revi to draw something and the picture shows right in the chat. Tap it to see it big, Hide it, Download it, or say “make it brighter” to change it. Pictures stay when you come back','Quick Chat','',''],
+    ['better','mic','Voice keeps going','After Revi answers out loud, it listens again so you can keep talking. Stay quiet or tap Stop to end','Quick Chat','',''],
+    ['better','news','News opens here','Tap a story to read it inside LockInLah, with a link to the news site. Straits Times stories now have their pictures','News','','']
+  ]},
   {n:549,d:'2026-12-27',items:[
     ['new','bell','Routines','Revi does things by itself at a set time: a Morning brief every day, This week every Sunday, or your own question','Alerts → Routines','',''],
     ['better','zap','Faster start','Direction Map, Pocket TCG, Anime Cam, Analytics and the 3D chess board now load when you open them, and timers stop when nothing needs them','All pages','','']
@@ -45947,8 +46030,8 @@ for(const [g,names] of [['map',['mrtPage']],['tcg',['tcgPage']],['analytics',['a
 for(const [g,names] of [['map',['sgRoute','mapGoTo']],['tcg',['tcgOnlineCreate','tcgOnlineJoin']]])
   for(const n of names)if(typeof window[n]!=='function'){const f=(...a)=>loadGroup(g).then(()=>window[n]!==f?window[n](...a):null);window[n]=f}
 window.loadGroup=loadGroup;
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',8,'dailyReadMount')};
-window.newsPage=()=>{VIEW='news';lazyPage('daily-read',8,'dailyNewsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',9,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',9,'dailyNewsMount')};
 window.langPage=()=>{VIEW='lang';lazyPage('lang-learn',9,'langPage',window.langPage)};
 window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',7,'guitarPage',window.guitarPage)};
 window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',3,'photoBoothPage',window.photoBoothPage)};
@@ -53703,7 +53786,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/ai-facts.js?v=4" defer></script>
 <script src="./frontend/js/revi-live.js?v=13" defer></script>
 <script src="./frontend/js/revi-actions.js?v=1" defer></script>
-<script src="./frontend/js/sg-news.js?v=3" defer></script>
+<script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=14" defer></script>
 <script src="./frontend/js/revi-models.js?v=3" defer></script>

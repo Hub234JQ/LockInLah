@@ -319,7 +319,17 @@
     if (b.isConnected) b.disabled = false;
   }
 
+  async function readStory(url) {
+    const x = newsVisible.find(n => n.u === url) || { u: url, t: 'Story', from: '', s: '' };
+    const from = x.from || 'the news site', link = `<a class="dr-open" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">Open on ${esc(from)} ↗</a>`;
+    const pic = im => im ? `<img class="dr-rd-pic" src="${esc(im)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+    sheet('Story', `<article class="dr-rd">${pic(x.image)}<small class="mut">${x.k ? `<strong>${esc(x.k)}</strong> · ` : ''}${esc(from)}${x.at ? ' · ' + ago(x.at) : ''}</small><h2>${esc(x.t)}</h2>${x.s && x.s !== x.t ? `<p class="dr-rd-lead">${esc(x.s)}</p>` : ''}<div id="dr-rd-text"><p class="mut">Loading the story…</p></div>${link}</article>`);
+    const r = await sgNews.read(url).catch(() => null), box = $('dr-rd-text'); if (!box) return;
+    if (r?.image && !x.image) box.closest('.dr-rd').insertAdjacentHTML('afterbegin', pic(r.image));
+    box.innerHTML = r?.paras?.length ? r.paras.map(p => `<p>${esc(p)}</p>`).join('') : '<p class="mut">The full story could not load here. Use the link below to read it on the news site.</p>';
+  }
   function tap(e) {
+    const st = e.target.closest('a.dr-story'); if (st && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); void readStory(st.href); return; }
     const b = e.target.closest('[data-dr]'); if (!b) return; const k = b.dataset.dr, v = b.dataset.v;
     if (k === 'tab') { more = false; go(v); }
     else if (k === 'again') { run++; if (tab === 'news') void news(true); else fill(); }
