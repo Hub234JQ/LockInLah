@@ -3024,6 +3024,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (q) setTimeout(() => askNoema(q), 250);
   };
   window.noemaPage = function noemaPage() {
+    if (window.reviExtras && !window.reviExtrasReady?.()) { window.reviExtras().then(() => window.noemaPage()); return; }
     window.closeChatSideAvatar?.();
     const app = document.getElementById('app'); if (!app) return;
     if (B().off?.()) { app.innerHTML = B().offHTML(); return; }

@@ -47776,6 +47776,13 @@ function loadScriptOnce(src){
   const p=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();jsOnce.delete(src);no(Error('Could not load '+src))};document.head.append(s)});
   jsOnce.set(src,p);return p;
 }
+/* Revi helpers (files, plans, voices, pictures, study helpers) are not needed for the first paint: they load once the page is up,
+   or straight away when the Revi page opens first. Callers check window.reviFiles, window.STUDY and so on before using them. */
+const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=6','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=11'].map(f=>'./frontend/js/'+f);
+let reviExtrasP=null;
+window.reviExtrasReady=()=>!!window.reviExtrasDone;
+window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadScriptOnce(src).catch(()=>{})),Promise.resolve()).then(()=>{window.reviExtrasDone=true});
+if(document.readyState==='complete')setTimeout(window.reviExtras,0);else addEventListener('load',()=>setTimeout(window.reviExtras,0),{once:true});
 /* only some pages need these, so they load the first time one is used */
 const MEDIA_JS='./frontend/js/analytics-media.js?v=29',VIDEO_JS='./frontend/js/video-analyzer.js?v=20',OFFICE_JS='./frontend/js/office-view.js?v=1';
 if(!window.OFFICE){const stub=window.OFFICE={},real=()=>loadScriptOnce(OFFICE_JS).then(()=>{if(window.OFFICE===stub)throw Error('PowerPoint viewer did not load');return window.OFFICE});
@@ -55627,7 +55634,6 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./frontend/js/study-helpers.js?v=6" defer></script>
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=5" defer></script>
@@ -55637,13 +55643,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=14" defer></script>
 <script src="./frontend/js/revi-models.js?v=4" defer></script>
-<script src="./frontend/js/revi-anime.js?v=8" defer></script>
-<script src="./frontend/js/revi-art.js?v=6" defer></script>
 <script src="./frontend/js/revi-memory.js?v=2" defer></script>
-<script src="./frontend/js/revi-plan.js?v=2" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>
-<script src="./frontend/js/revi-files.js?v=7" defer></script>
-<script src="./frontend/js/revi-vox.js?v=11" defer></script>
 <script src="./frontend/js/noema.js?v=82" defer></script>
 <script src="./frontend/js/revi-search.js?v=7" defer></script>
 <script src="./frontend/js/revi-answers.js?v=15" defer></script>

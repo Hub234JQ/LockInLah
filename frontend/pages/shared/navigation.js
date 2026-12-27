@@ -187,6 +187,13 @@ function loadScriptOnce(src){
   const p=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();jsOnce.delete(src);no(Error('Could not load '+src))};document.head.append(s)});
   jsOnce.set(src,p);return p;
 }
+/* Revi helpers (files, plans, voices, pictures, study helpers) are not needed for the first paint: they load once the page is up,
+   or straight away when the Revi page opens first. Callers check window.reviFiles, window.STUDY and so on before using them. */
+const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=6','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=11'].map(f=>'./frontend/js/'+f);
+let reviExtrasP=null;
+window.reviExtrasReady=()=>!!window.reviExtrasDone;
+window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadScriptOnce(src).catch(()=>{})),Promise.resolve()).then(()=>{window.reviExtrasDone=true});
+if(document.readyState==='complete')setTimeout(window.reviExtras,0);else addEventListener('load',()=>setTimeout(window.reviExtras,0),{once:true});
 /* only some pages need these, so they load the first time one is used */
 const MEDIA_JS='./frontend/js/analytics-media.js?v=29',VIDEO_JS='./frontend/js/video-analyzer.js?v=20',OFFICE_JS='./frontend/js/office-view.js?v=1';
 if(!window.OFFICE){const stub=window.OFFICE={},real=()=>loadScriptOnce(OFFICE_JS).then(()=>{if(window.OFFICE===stub)throw Error('PowerPoint viewer did not load');return window.OFFICE});
