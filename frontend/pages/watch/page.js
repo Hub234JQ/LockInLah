@@ -477,7 +477,7 @@ function awProviderLink(value){
 function awProvidersHTML(){
   return `<section class="zone">
     <form id="aw-providers"><input type="search" aria-label="Find anime by title" placeholder="Find anime by title…" maxlength="100" value="${esc(AW.faQ||'')}"><button class="btn" type="submit">Search</button></form>
-    <p class="mut">Links from Kitsu open on the provider’s site. Availability varies by region and subscription.</p>
+    <p class="mut">Links from Kitsu vary by region and subscription. Hulu and Tubi may redirect to a regional homepage.</p>
     <details><summary>Browse streaming services</summary><div class="media-directory-grid">
       ${[['Crunchyroll','www.crunchyroll.com/videos/popular'],['HIDIVE','www.hidive.com/'],['Netflix','www.netflix.com/browse/genre/7424'],['iQIYI','www.iq.com/anime'],['RetroCrush','www.retrocrush.tv/'],['Aniplus Asia','www.aniplus-asia.com/'],['VIZ','www.viz.com/anime']].map(([name,url])=>`<a class="media-directory-link" href="https://${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join('')}
     </div></details>
@@ -503,7 +503,8 @@ function awBindProviders(){
       out.innerHTML=page.data.map(row=>{
         const a=row.attributes;
         if(!/^\d+$/.test(row.id)||a.nsfw||a.ageRating==='R18')return '';
-        const providers=new Map((row.relationships?.streamingLinks?.data||[]).map(x=>links.get(x.id)).filter(Boolean));
+        const providers=new Map((row.relationships?.streamingLinks?.data||[]).map(x=>links.get(x.id)).filter(Boolean)
+          .sort(([a],[b])=>Number(['Hulu','Tubi'].includes(a))-Number(['Hulu','Tubi'].includes(b))));
         const cover=a.posterImage?.small||'',year=a.startDate?.slice(0,4);
         const title=a.titles?.en||a.canonicalTitle||'Untitled';
         return `<article class="media-directory-link">${cover.startsWith('https://media.kitsu.app/anime/')?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(cover)}" alt="">`:''}

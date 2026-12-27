@@ -102,3 +102,26 @@ test('chapter matching preserves non-Latin letters and skips unrelated first hit
   assert.equal(match(item,[{title:'星の山'},{title:'Ｔｈｅ Stars!'}]).title,'Ｔｈｅ Stars!');
   assert.equal(match({title:'!!!'},[{title:'???'}]),undefined);
 });
+
+test('late chapter results cannot replace a newer language or title',async()=>{
+  const source=readFileSync(new URL('../frontend/pages/manga/library.js',import.meta.url),'utf8');
+  const MG={cur:{mdId:'a'},lang:'en',sort:'asc',chapters:[]},queue=[];
+  const load=runInNewContext(source.slice(source.indexOf('let mgChapterRequest='),source.indexOf('async function mgLoadWCChapters('))+
+    source.slice(source.indexOf('async function mgLoadChapters('),source.indexOf('async function mgMatchOnDex('))+';mgLoadChapters',
+    {MG,VIEW:'manga',mangaPage(){},mgApplySyncedProg(){},mgDexFetch:()=>new Promise((resolve,reject)=>queue.push({resolve,reject}))});
+  const first=load();
+  MG.lang='ja';
+  const second=load();
+  queue[0].reject(new Error('late failure'));
+  await first;
+  assert.equal(MG.chBusy,true);
+  assert.equal(MG.chErr,'');
+  queue[1].resolve({data:[{id:'new',attributes:{pages:2}}]});
+  await second;
+  assert.equal(MG.chapters[0].id,'new');
+  const stale=load();
+  MG.cur={mdId:'b'};
+  queue[2].resolve({data:[]});
+  await stale;
+  assert.equal(MG.chapters[0].id,'new');
+});

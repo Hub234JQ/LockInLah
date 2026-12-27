@@ -815,11 +815,19 @@ async function mgSearchWC(q,offset=0,mode='popular',filters={}){
   });
   return items;
 }
+// A language change or a new title supersedes every pending chapter lookup.
+let mgChapterRequest=0;
+function mgBeginChapterRequest(item){
+  const request=++mgChapterRequest;
+  return ()=>request===mgChapterRequest&&MG.cur===item&&VIEW==='manga';
+}
 async function mgLoadWCChapters(){
   const m=MG.cur;if(!m||!m.wcId)return;
+  const current=mgBeginChapterRequest(m);
   MG.chBusy=true;MG.chErr='';mangaPage();
   try{
     const html=await mgWcFetch(`/series/${m.wcId}/full-chapter-list`);
+    if(!current())return;
     const doc=new DOMParser().parseFromString(html,'text/html');
     const list=[];
     doc.querySelectorAll('a[href*="/chapters/"]').forEach(a=>{
@@ -832,8 +840,8 @@ async function mgLoadWCChapters(){
     MG.chapters=MG.sort==='asc'?list.reverse():list;
     if(!MG.chapters.length)MG.chErr='No chapters found.';
     else mgApplySyncedProg(m,MG.chapters);
-  }catch(e){MG.chErr=e.message==='WORKER_V1'?'Update the Cloudflare Worker code in More → Configure to load WeebCentral chapters.':(e.message||'Could not load chapters.')}
-  finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
+  }catch(e){if(current())MG.chErr=e.message==='WORKER_V1'?'Update the Cloudflare Worker code in More → Configure to load WeebCentral chapters.':(e.message||'Could not load chapters.')}
+  finally{if(current()){MG.chBusy=false;mangaPage()}}
 }
 async function mgMpFetch(path){
   const px=mgProxy();
@@ -866,9 +874,11 @@ async function mgSearchMP(q,filters={}){
 }
 async function mgLoadMPChapters(){
   const m=MG.cur;if(!m||!m.mpPath)return;
+  const current=mgBeginChapterRequest(m);
   MG.chBusy=true;MG.chErr='';mangaPage();
   try{
     const html=await mgMpFetch(m.mpPath);
+    if(!current())return;
     const doc=new DOMParser().parseFromString(html,'text/html');
     const list=[];
     doc.querySelectorAll('a[href^="/chapters/"]').forEach(a=>{
@@ -879,8 +889,8 @@ async function mgLoadMPChapters(){
     MG.chapters=MG.sort==='asc'?list.reverse():list;
     if(!MG.chapters.length)MG.chErr='No chapters found.';
     else mgApplySyncedProg(m,MG.chapters);
-  }catch(e){MG.chErr=e.message==='WORKER_MP_V3'?'Update your Cloudflare Worker code in More → Configure to unlock MangaPill.':(e.message||'Could not load chapters.')}
-  finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
+  }catch(e){if(current())MG.chErr=e.message==='WORKER_MP_V3'?'Update your Cloudflare Worker code in More → Configure to unlock MangaPill.':(e.message||'Could not load chapters.')}
+  finally{if(current()){MG.chBusy=false;mangaPage()}}
 }
 async function mgDexFetch(path){
   const px=mgProxy();
@@ -1136,7 +1146,7 @@ function mgMergeLib(items){
 async function mgAutoMatchSource(item){
   if(!item||!item.title){mangaPage();return}
   MG.chBusy=true;MG.chErr='';mangaPage();window.scrollTo(0,0);
-  const current=()=>MG.cur===item&&VIEW==='manga';
+  const current=mgBeginChapterRequest(item);
   try{
     if(!mgProxy()){MG.chErr='Connect a Manga Worker to look up chapters.';return}
     for(const [search,key,src,load] of [[mgSearchWC,'wcId','weebcentral',mgLoadWCChapters],[mgSearchDex,'mdId','mangadex',mgLoadChapters]]){
@@ -1387,10 +1397,12 @@ async function mgImportTachibk(file){
 }
 async function mgLoadChapters(){
   const m=MG.cur;if(!m||!m.mdId)return;
+  const current=mgBeginChapterRequest(m);
   MG.chBusy=true;MG.chErr='';mangaPage();
   try{
     const langQ=MG.lang==='all'?'':`&translatedLanguage[]=${encodeURIComponent(MG.lang)}`;
     const j=await mgDexFetch(`/manga/${m.mdId}/feed?limit=100&includeExternalUrl=0&order[chapter]=${MG.sort}&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive${langQ}`);
+    if(!current())return;
     MG.chapters=(j.data||[]).filter(c=>(c.attributes?.pages||0)>0).map(c=>{
       const a=c.attributes||{};
       const grp=(c.relationships||[]).find(r=>r.type==='scanlation_group')?.attributes?.name||'';
@@ -1398,22 +1410,22 @@ async function mgLoadChapters(){
     });
     if(!MG.chapters.length)MG.chErr='No chapters hosted directly here for this language. Try switching language, searching another edition (e.g. Colored), or opening a Local CBZ/folder.';
     else mgApplySyncedProg(m,MG.chapters);
-  }catch(e){MG.chErr=e.message||'Could not load chapters.'}
-  finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
+  }catch(e){if(current())MG.chErr=e.message||'Could not load chapters.'}
+  finally{if(current()){MG.chBusy=false;mangaPage()}}
 }
 async function mgMatchOnDex(){
   if(!MG.cur)return;
   if(!mgProxy()){MG.workerPanel='online';mangaPage();return}
   MG.chBusy=true;MG.chErr='';mangaPage();
-  const item=MG.cur;
+  const item=MG.cur,current=mgBeginChapterRequest(item);
   try{
     const best=mgMatchingTitle(item,await mgSearchDex(item.title));
-    if(MG.cur!==item||VIEW!=='manga')return;
+    if(!current())return;
     if(!best)throw Error('No exact title match on MangaDex.');
     item.mdId=best.mdId;item.src='mangadex';
     await mgLoadChapters();
   }catch(e){
-    if(MG.cur!==item||VIEW!=='manga')return;
+    if(!current())return;
     MG.chErr=e.message||'MangaDex lookup failed.';MG.chBusy=false;mangaPage();
   }
 }
