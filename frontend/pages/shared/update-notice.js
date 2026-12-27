@@ -1,5 +1,5 @@
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=595; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=596; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33,7 +33,10 @@ async function doUpdateReload(automatic=false){
   }
   ls.set('amlq-just-updated',1);
   try{sessionStorage.setItem(UPD_FROM_KEY,String(APP_SHELL_VERSION))}catch{}
-  location.reload();
+  /* let the new service worker take over first, then open the page marked ?upd so it waits for the new copy (a slow network used to show the old one) */
+  try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();const w=r?.installing||r?.waiting;
+    if(w)await new Promise(res=>{const t=setTimeout(res,10000);w.addEventListener('statechange',()=>{if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);res()}})})}catch{}
+  location.replace(location.pathname+(location.search?location.search+'&':'?')+'upd='+Date.now()+location.hash);
 }
 function stopUpdateAuto(){if(UPD.tick){clearInterval(UPD.tick);UPD.tick=null}}
 function syncUpdatePop(){
@@ -109,6 +112,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdat
 window.addEventListener('focus',checkUpdateOnReturn);
 window.addEventListener('pageshow',checkUpdateOnReturn);
 window.addEventListener('online',checkUpdateOnReturn);
+if(/[?&]upd=\d+/.test(location.search))history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])upd=\d+&?/,'$1').replace(/[?&]$/,'')+location.hash);
 /* after the page reloaded for an update: say how many were added. It waits for you to come back, then goes 8 seconds after your first move */
 function showUpdated(){
   let from=0;try{from=Number(sessionStorage.getItem(UPD_FROM_KEY)||0);sessionStorage.removeItem(UPD_FROM_KEY)}catch{}

@@ -18,7 +18,7 @@
 .gm-page{display:grid;gap:14px}
 .dashboard-head.gm-head{margin:0;flex-wrap:nowrap;align-items:center}
 .gm-head h2{margin:0}
-.gm-coins{flex:none;min-height:44px;font-variant-numeric:tabular-nums}
+.gm-coins{flex:none;min-height:44px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;padding-inline:14px}.gm-coins .coin-tag{display:inline-flex;align-items:center;gap:6px;line-height:1}
 .gm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
 .gm-tile{--gm-accent:light-dark(color-mix(in srgb,var(--tc) 54%,#000),var(--tc));display:grid;grid-template-rows:auto auto 1fr auto;gap:6px;min-width:0;min-height:128px;padding:13px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--zone);color:var(--ink);cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
 .gm-tile:hover,.gm-tile:focus-visible,.gm-last{border-color:color-mix(in srgb,var(--gm-accent) 66%,var(--line));background:color-mix(in srgb,var(--tc) 7%,var(--zone))}

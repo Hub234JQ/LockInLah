@@ -280,18 +280,20 @@ test('Japanese presets use installed voices and leave ordinary narration unchang
   assert.equal(ctx.isJa(),false);
 });
 
-test('voice style is always visible and remembers the selection across chat modes',()=>{
+test('voice style shows for Japanese only and remembers the selection across chat modes',()=>{
   const src=read('frontend/js/noema.js'),box={};
   const ctx={window:{},S:{},CFG:{},canTalk:true,synth:{getVoices:()=>[]},missingVoice:'Install Japanese',
     $:id=>id==='#noe-voices'?box:null};
   runInNewContext(src.slice(src.indexOf('const voiceAccount='),src.indexOf('const spoken ='))+
     src.slice(src.indexOf('function refreshVoices()'),src.indexOf("synth?.addEventListener?.('voiceschanged', refreshVoices)")),ctx);
-  ctx.refreshVoices();
+  ctx.CFG.narration='ja';ctx.refreshVoices();
   assert.match(box.innerHTML,/id="noe-style"/);
+  ctx.CFG.narration='en';ctx.refreshVoices();
+  assert.doesNotMatch(box.innerHTML,/id="noe-style"/); // for English the preset changes nothing you can hear
   ctx.CFG.sessionStyle='warm';
   for(const session of [null,{}, {catalogue:true}]){
     ctx.S.session=session;
-    for(const lang of ['ja','en']){
+    for(const lang of ['ja']){
       ctx.CFG.narration=ctx.CFG.sessionLanguage=lang;
       ctx.refreshVoices();
       assert.match(box.innerHTML,/id="noe-style".*value="warm" selected/);

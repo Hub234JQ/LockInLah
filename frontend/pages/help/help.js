@@ -274,6 +274,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:596,d:'2026-12-28',items:[
+    ['better','set','Revi','Revi settings fold into sections (Voice, Microphone, Character, AI, Chats, On the page). Voice preset shows only for Japanese, where it changes the voice','Revi → Settings','Home','noema'],
+    ['better','set','Revi','The ⇄ button opens the Waifu settings (add .vrm, 2D/3D, scene, blur, saved models)','Revi → ⇄','Home','noema'],
+    ['fix','set','Update','After Update, the app waits for the new version instead of sometimes showing the old one until you refresh','Update popup','Home','start'],
+    ['fix','coin','Games','Coin count is centred in its box','Games','Games','games']
+  ]},
   {n:593,d:'2026-12-28',items:[
     ['fix','mic','Revi','Opening Revi from the round menu no longer starts listening. Tap the microphone in the chat when you want to speak','Round menu → Revi','Home','chat']
   ]},
