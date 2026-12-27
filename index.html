@@ -6162,7 +6162,8 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
    Off by default. Dawn, day and dusk use soft light colours, night uses navy; the page text sits on the curved panels (curves.css).
    start.html sets <html data-scene> before drawing; frontend/pages/new-design/scene.js has the picker. */
 :root[data-design=new]{
-  --bl-art:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMax slice'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fbe3ec'/><stop offset='.45' stop-color='%23eadff8'/><stop offset='1' stop-color='%23d7e9f6'/></linearGradient><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23d4ebc6'/><stop offset='1' stop-color='%23b9dcae'/></linearGradient><g id='t' fill='%234f8a6b'><path d='M0-46L-13-14h7L-17 6h12v10h10V6h12L6-14h7z'/></g></defs><rect width='1600' height='1000' fill='url(%23s)'/><circle cx='1180' cy='250' r='105' fill='%23fff7e6' opacity='.55'/><path d='M0 640L170 470 300 560 470 360 640 540 800 420 960 560 1120 380 1290 520 1440 430 1600 560V1000H0z' fill='%23e4dbf4'/><path d='M0 700L220 520 380 640 560 430 760 650 930 470 1110 650 1300 460 1480 620 1600 560V1000H0z' fill='%23d0c5ee'/><path d='M560 430l-52 58 24-6 28 22 22-30 30 18zM930 470l-46 52 22-4 26 20 20-26 28 14zM1300 460l-50 56 24-4 26 22 22-28 28 16zM220 520l-44 48 22-4 22 18 20-24 24 12z' fill='%23fbfaff'/><path d='M0 790Q400 720 800 770T1600 760V1000H0z' fill='url(%23g)'/><path d='M0 870Q500 820 900 860T1600 850V1000H0z' fill='%23a9d29d' opacity='.7'/><use href='%23t' x='90' y='800' transform='scale(1)'/><use href='%23t' x='150' y='815' transform='scale(1)'/><use href='%23t' x='230' y='795' transform='scale(1)'/><use href='%23t' x='330' y='820' transform='scale(1)'/><use href='%23t' x='420' y='805' transform='scale(1)'/><use href='%23t' x='1180' y='800' transform='scale(1)'/><use href='%23t' x='1250' y='820' transform='scale(1)'/><use href='%23t' x='1330' y='795' transform='scale(1)'/><use href='%23t' x='1420' y='812' transform='scale(1)'/><use href='%23t' x='1510' y='800' transform='scale(1)'/><use href='%23t' x='560' y='840' transform='scale(1)'/><use href='%23t' x='1040' y='838' transform='scale(1)'/><g transform='translate(1000 790)'><path d='M0 30V8l22-18 22 18v22z' fill='%23f4e8d8'/><path d='M-6 10L22-14 50 10' fill='none' stroke='%23b0705a' stroke-width='7' stroke-linejoin='round'/><rect x='17' y='16' width='10' height='14' fill='%23b0705a'/></g></svg>");
+  --bl-mtn:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMax slice'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fbe3ec'/><stop offset='.45' stop-color='%23eadff8'/><stop offset='1' stop-color='%23d7e9f6'/></linearGradient><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23d4ebc6'/><stop offset='1' stop-color='%23b9dcae'/></linearGradient><g id='t' fill='%234f8a6b'><path d='M0-46L-13-14h7L-17 6h12v10h10V6h12L6-14h7z'/></g></defs><rect width='1600' height='1000' fill='url(%23s)'/><circle cx='1180' cy='250' r='105' fill='%23fff7e6' opacity='.55'/><path d='M0 640L170 470 300 560 470 360 640 540 800 420 960 560 1120 380 1290 520 1440 430 1600 560V1000H0z' fill='%23e4dbf4'/><path d='M0 700L220 520 380 640 560 430 760 650 930 470 1110 650 1300 460 1480 620 1600 560V1000H0z' fill='%23d0c5ee'/><path d='M560 430l-52 58 24-6 28 22 22-30 30 18zM930 470l-46 52 22-4 26 20 20-26 28 14zM1300 460l-50 56 24-4 26 22 22-28 28 16zM220 520l-44 48 22-4 22 18 20-24 24 12z' fill='%23fbfaff'/><path d='M0 790Q400 720 800 770T1600 760V1000H0z' fill='url(%23g)'/><path d='M0 870Q500 820 900 860T1600 850V1000H0z' fill='%23a9d29d' opacity='.7'/><use href='%23t' x='90' y='800' transform='scale(1)'/><use href='%23t' x='150' y='815' transform='scale(1)'/><use href='%23t' x='230' y='795' transform='scale(1)'/><use href='%23t' x='330' y='820' transform='scale(1)'/><use href='%23t' x='420' y='805' transform='scale(1)'/><use href='%23t' x='1180' y='800' transform='scale(1)'/><use href='%23t' x='1250' y='820' transform='scale(1)'/><use href='%23t' x='1330' y='795' transform='scale(1)'/><use href='%23t' x='1420' y='812' transform='scale(1)'/><use href='%23t' x='1510' y='800' transform='scale(1)'/><use href='%23t' x='560' y='840' transform='scale(1)'/><use href='%23t' x='1040' y='838' transform='scale(1)'/><g transform='translate(1000 790)'><path d='M0 30V8l22-18 22 18v22z' fill='%23f4e8d8'/><path d='M-6 10L22-14 50 10' fill='none' stroke='%23b0705a' stroke-width='7' stroke-linejoin='round'/><rect x='17' y='16' width='10' height='14' fill='%23b0705a'/></g></svg>");
+  --bl-art:var(--bl-mtn);
 }
 :root[data-design=new][data-scene]:not([data-scene=night])[data-scene]{color-scheme:light;
   --wt:#f3ecf8;--bg:#ffffffb8;--bgs:#fffffff0;--zone:#ffffff8a;--line:#2b254026;--ink:#2b2540;--mut:#625b72;--co:#2b2540;--coi:#fff;--ok:#2f7a4b;--okz:#e1f3e4cc;--no:#b3341f;--noz:#fbe9e5cc;--un:#2b254033;
@@ -6186,13 +6187,13 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .sc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
   .sc-tile{display:flex;flex-direction:column;gap:8px;padding:6px 6px 10px;border:2px solid transparent;border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);cursor:pointer}
   .sc-tile.on{border-color:var(--ink)}
-  .sc-tile i{display:block;aspect-ratio:16/10;border-radius:13px;background:var(--bl-art) center 85%/cover no-repeat,#eadff8}
+  .sc-tile i{display:block;aspect-ratio:16/10;border-radius:13px;background:var(--bl-mtn) center 85%/cover no-repeat,#eadff8}
   .sc-tile i[data-scene-art=off]{background:var(--bg);border:1px dashed var(--line)}
-  .sc-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-art)}
-  .sc-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-art)}
+  .sc-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-mtn)}
+  .sc-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-mtn)}
   .sc-tile i[data-scene-art=town]{background:url(assets/scenes/town-s.webp) center/cover}
   .sc-tile i[data-scene-art=sakura]{background:url(assets/scenes/sakura-s.webp) center/cover}
-  .sc-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-art)}
+  .sc-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-mtn)}
   .sc-tile b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600}
   .sc-tile .svi{width:15px;height:15px;margin:0}
 }
@@ -6200,7 +6201,7 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 /* anime pictures (made with ForgeGUI, 28 Dec 2026): they replace the drawn mountain */
 :root[data-design=new][data-scene=town]{--bl-art:url(assets/scenes/town.webp)}
 :root[data-design=new][data-scene=sakura]{--bl-art:url(assets/scenes/sakura.webp)}
-:root[data-design=new]:is([data-scene=town],[data-scene=sakura])::before{background:linear-gradient(#ffffff40,#fff0 40%),var(--bl-art) center/cover no-repeat,#f3d9c4}
+:root[data-design=new]:is([data-scene=town],[data-scene=sakura])::before{background:linear-gradient(#ffffffb8,#ffffffc7),var(--bl-art) center/cover no-repeat,#f3d9c4} /* soft behind pages so text stays readable; the Home card shows the picture clearly */
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -35254,7 +35255,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=623; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=625; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47157,6 +47158,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:625,d:'2026-12-28',items:[
+    ['fix','palette','Anime scenes','With the Town or Sakura scene, pages below the Home card have a soft background so text is easy to read, and the scene pictures in Settings show the right scene','Settings','','']
+  ]},
+  {n:624,d:'2026-12-28',items:[
+    ['better','zap','Faster start','The page shows up sooner: Revi\'s file, plan, voice and picture helpers now load just after the page appears, or as soon as you open Revi','Help','Home',''],
+  ]},
   {n:623,d:'2026-12-28',items:[
     ['better','palette','Settings','The First page choice left Settings > Look; Home is where the app opens','Settings','','']
   ]},
@@ -47849,6 +47856,13 @@ function loadScriptOnce(src){
   const p=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();jsOnce.delete(src);no(Error('Could not load '+src))};document.head.append(s)});
   jsOnce.set(src,p);return p;
 }
+/* Revi helpers (files, plans, voices, pictures, study helpers) are not needed for the first paint: they load once the page is up,
+   or straight away when the Revi page opens first. Callers check window.reviFiles, window.STUDY and so on before using them. */
+const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=6','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=11'].map(f=>'./frontend/js/'+f);
+let reviExtrasP=null;
+window.reviExtrasReady=()=>!!window.reviExtrasDone;
+window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadScriptOnce(src).catch(()=>{})),Promise.resolve()).then(()=>{window.reviExtrasDone=true});
+if(document.readyState==='complete')setTimeout(window.reviExtras,0);else addEventListener('load',()=>setTimeout(window.reviExtras,0),{once:true});
 /* only some pages need these, so they load the first time one is used */
 const MEDIA_JS='./frontend/js/analytics-media.js?v=29',VIDEO_JS='./frontend/js/video-analyzer.js?v=20',OFFICE_JS='./frontend/js/office-view.js?v=1';
 if(!window.OFFICE){const stub=window.OFFICE={},real=()=>loadScriptOnce(OFFICE_JS).then(()=>{if(window.OFFICE===stub)throw Error('PowerPoint viewer did not load');return window.OFFICE});
@@ -55700,7 +55714,6 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./frontend/js/study-helpers.js?v=6" defer></script>
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=5" defer></script>
@@ -55710,14 +55723,9 @@ if(!GATE)enterApp();
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=14" defer></script>
 <script src="./frontend/js/revi-models.js?v=4" defer></script>
-<script src="./frontend/js/revi-anime.js?v=8" defer></script>
-<script src="./frontend/js/revi-art.js?v=6" defer></script>
 <script src="./frontend/js/revi-memory.js?v=2" defer></script>
-<script src="./frontend/js/revi-plan.js?v=2" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>
-<script src="./frontend/js/revi-files.js?v=7" defer></script>
-<script src="./frontend/js/revi-vox.js?v=11" defer></script>
-<script src="./frontend/js/noema.js?v=82" defer></script>
+<script src="./frontend/js/noema.js?v=83" defer></script>
 <script src="./frontend/js/revi-search.js?v=7" defer></script>
 <script src="./frontend/js/revi-answers.js?v=15" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
