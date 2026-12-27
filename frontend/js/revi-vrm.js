@@ -489,6 +489,7 @@
     controls.maxDistance = 3.8;
     controls.maxPolarAngle = Math.PI * 0.72;
     controls.minPolarAngle = Math.PI * 0.18;
+    controls.enabled = !ST.full; // the see-through window is moved by dragging her, so no turning the camera
     resetCamera();
     resizeRenderer();
     if (!ST.ro) {
@@ -1049,8 +1050,20 @@
     } catch { return saved.portrait2d || null; }
   }
 
+  /* is the pointer on her body (not the empty see-through space)? */
+  let ray = null;
+  function hit(x, y) {
+    if (!ST.vrm || !ST.camera || !ST.canvas || !ST.libs) return false;
+    const r = ST.canvas.getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+    const { THREE } = ST.libs;
+    ray = ray || new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1), ST.camera);
+    return ray.intersectObject(ST.vrm.scene, true).length > 0;
+  }
   const api = {
     on,
+    hit,
     off,
     loadFile,
     pick: () => ST.fileInput?.click(),

@@ -204,7 +204,7 @@ function chatUI(){
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
   {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;const pName=window.reviLive?.persona?.active?.()?.name||'Revi';pan.querySelector('.cht b').textContent=pName;
-   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?(ASKQ.tk.code?'Ask about '+ASKQ.tk.code+'…':'Ask about this tracker…'):'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!(SAMPLE||rvOn())||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?(ASKQ.tk.code?'Ask about '+ASKQ.tk.code+'…':'Ask about this tracker…'):'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!(SAMPLE||rvOn());const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
   if(show&&toolShouldPin(pan.id))CHATOPEN=true;
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;
   calc.hidden=!show||!question;
@@ -247,7 +247,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=12';
+    s.src='./frontend/js/revi-vrm.js?v=13';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -276,7 +276,7 @@ async function toggleChatSideAvatar(btn){
   if(!show)return;
   const pan=document.getElementById('chatpanel');
   const spot=ls.get('rq-side-avatar-pos',null);
-  if(spot&&window.innerWidth>680){pane.style.width='260px';pane.style.height='360px';pane.style.left=Math.min(Math.max(0,spot.x),innerWidth-120)+'px';pane.style.top=Math.min(Math.max(0,spot.y),innerHeight-60)+'px'}
+  if(spot&&window.innerWidth>680){pane.style.width='260px';pane.style.height='360px';pane.style.left=Math.min(Math.max(-400,spot.x),innerWidth-60)+'px';pane.style.top=Math.min(Math.max(-800,spot.y),innerHeight-60)+'px'}
   else if(pan){
     const r=pan.getBoundingClientRect();
     if(window.innerWidth>680&&r.left>270){
@@ -325,16 +325,27 @@ function chSideSize(pane,keepBottom){
   const h=phone?Math.min(innerHeight*.5,420):[360,Math.min(620,innerHeight*.72),innerHeight-16][n],w=Math.round(h*.56);
   const bottom=r.height?r.bottom:innerHeight-8;
   pane.style.width=w+'px';pane.style.height=h+'px';
-  pane.style.top=Math.max(8,Math.min(innerHeight-h-8,(keepBottom||n===2?(n===2?innerHeight-8:bottom):bottom)-h))+'px';
-  pane.style.left=Math.max(0,Math.min(innerWidth-w,parseInt(pane.style.left)||12))+'px';
+  pane.style.top=Math.max(60-h,Math.min(innerHeight-60,(keepBottom||n===2?(n===2?innerHeight-8:bottom):bottom)-h))+'px';
+  pane.style.left=Math.max(60-w,Math.min(innerWidth-60,parseInt(pane.style.left)||12))+'px';
 }
 /* drag the Waifu window by its top bar; the place is remembered on this device */
 function chSideDrag(pane){
   const head=pane.querySelector('.rv-sa-head');let start=null;
   head.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=pane.getBoundingClientRect();start={x:e.clientX-r.left,y:e.clientY-r.top};head.setPointerCapture(e.pointerId);head.style.cursor='grabbing'});
-  head.addEventListener('pointermove',e=>{if(!start)return;const x=Math.min(Math.max(0,e.clientX-start.x),innerWidth-120),y=Math.min(Math.max(0,e.clientY-start.y),innerHeight-48);pane.style.left=x+'px';pane.style.top=y+'px'});
-  const end=()=>{if(!start)return;start=null;head.style.cursor='grab';ls.set('rq-side-avatar-pos',{x:parseInt(pane.style.left)||0,y:parseInt(pane.style.top)||0})};
+  /* she can go anywhere, even partly off the screen; at least 60 px of her stays in view */
+  const place=(e)=>{const r=pane.getBoundingClientRect(),x=Math.min(Math.max(60-r.width,e.clientX-start.x),innerWidth-60),y=Math.min(Math.max(60-r.height,e.clientY-start.y),innerHeight-60);pane.style.left=x+'px';pane.style.top=y+'px';start.moved=start.moved||Math.abs(e.clientX-start.cx)+Math.abs(e.clientY-start.cy)>4};
+  head.addEventListener('pointermove',e=>{if(start)place(e)});
+  const end=()=>{if(!start)return;start=null;head.style.cursor='grab';pane.classList.remove('dragging');ls.set('rq-side-avatar-pos',{x:parseInt(pane.style.left)||0,y:parseInt(pane.style.top)||0})};
   head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
+  /* in the see-through look, grab her body to move her (mouse or finger); the empty space around her still clicks through to the page */
+  const over=e=>{if(start||pane.hidden||!pane.classList.contains('bare')||e.pointerType!=='mouse')return;const on=!!window.reviVrm?.hit?.(e.clientX,e.clientY);if(on!==pane.classList.contains('grab'))pane.classList.toggle('grab',on)};
+  const eat=e=>{e.preventDefault();e.stopPropagation()};
+  document.addEventListener('pointerdown',e=>{if(pane.hidden||!pane.classList.contains('bare')||e.button>0||e.target.closest?.('.rv-sa-head')||!window.reviVrm?.hit?.(e.clientX,e.clientY))return;eat(e);const r=pane.getBoundingClientRect();start={x:e.clientX-r.left,y:e.clientY-r.top,cx:e.clientX,cy:e.clientY,body:1};pane.classList.add('dragging')},true);
+  document.addEventListener('pointermove',e=>{if(start?.body){eat(e);place(e)}else over(e)},{capture:true,passive:false});
+  const drop=e=>{if(!start?.body)return;eat(e);const tap=!start.moved;end();if(tap&&e.type==='pointerup')window.reviVrm?.feel?.('happy');document.addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',eat,true),300)};
+  document.addEventListener('pointerup',drop,true);document.addEventListener('pointercancel',drop,true);
+  /* when the window changes size (phone turned, laptop window resized), resize her and keep at least half of her in view */
+  let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(pane.hidden||!pane.classList.contains('bare'))return;chSideSize(pane,true);const r=pane.getBoundingClientRect();if(r.left<-r.width/2||r.right>innerWidth+r.width/2)pane.style.left=Math.max(0,Math.min(innerWidth-r.width,r.left))+'px';if(r.top<-r.height/2||r.bottom>innerHeight+r.height/2)pane.style.top=Math.max(0,Math.min(innerHeight-r.height,r.top))+'px'},200)});
 }
 window.toggleChatSideAvatar=toggleChatSideAvatar;window.chAttAdd=(...a)=>chAttAdd(...a);
 /* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */
@@ -654,7 +665,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     box.appendChild(mk(message));
   });
   if(CHAT.storageError){const note=document.createElement('p');note.className='mut';note.textContent='Chat storage is full or unavailable. This message may only last until you close the page.';box.appendChild(note)}
-  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!(SAMPLE||rvOn());
+  const sb=document.getElementById('chsend');if(sb)sb.disabled=!(SAMPLE||rvOn());
   cb.scrollTop=st;updateChatJump();if(rvOn())rvDrawn();
 }
 const ANSKEY='amlq-ansstyle';
@@ -1151,7 +1162,12 @@ async function miniReply(question,attachment,host){
     say(reply.text);session.messages.push(msg,{role:'assistant',content:reply.text});
   }catch{if(active())say(kind?'The catalogue did not respond. Try again.':'Could not get a local answer. Check LM Studio and try again.')}
 }
+/* typed while Revi is still answering: keep the message and send it as soon as the answer ends */
+let CH_NEXT=null;
+function chQueue(t){const text=t.value.trim();if(!text)return;CH_NEXT=text;t.value='';t.style.height='';chatVoiceStop();chvShow('note','Sends as soon as Revi finishes: '+(text.length>40?text.slice(0,40)+'…':text));
+  const iv=setInterval(()=>{if(ASKING)return;clearInterval(iv);const next=CH_NEXT;CH_NEXT=null;const box=document.getElementById('askin');if(!next||!box||!CHATOPEN)return;chvShow();box.value=next;ask()},250)}
 async function ask(spokenText){
+  if(typeof spokenText!=='string'&&ASKING&&CHATOPEN){const t=document.getElementById('askin');if(t?.value.trim()&&!CH_NEXT)return chQueue(t)}
   if(typeof spokenText==='string'||ASKING||!CHATOPEN)return chatAnswer(spokenText);
   chatVoiceStop();
   const turn=CHV.turn,id=CHAT.id,user=SY.user?.uid,project=KEY,previous=CHAT.m.at(-1);

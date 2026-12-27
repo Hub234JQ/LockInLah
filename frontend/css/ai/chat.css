@@ -225,4 +225,5 @@
 #rv-side-avatar.bare .rv-sa-stage{grid-row:1/-1;height:100%}
 #rv-side-avatar.bare,#rv-side-avatar.bare .rv-sa-stage *{pointer-events:none}#rv-side-avatar.bare .rv-sa-head{pointer-events:auto}
 #rv-side-avatar.bare .rv-sa-stage canvas{filter:drop-shadow(0 10px 18px #0006)}
+html:has(#rv-side-avatar.bare.grab:not([hidden])) *{cursor:grab!important}html:has(#rv-side-avatar.bare.dragging:not([hidden])) *{cursor:grabbing!important;user-select:none}
 @media(hover:none){#rv-side-avatar.bare .rv-sa-head{opacity:1}}
