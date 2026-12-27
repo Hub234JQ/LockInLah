@@ -49,18 +49,18 @@ async function chvAsk(text,turn){
   }
   await chvSpeak(said,turn);
 }
-async function chvSpeak(text,turn,manual=false){
+async function chvSpeak(text,turn,manual=false,typed=false){
   if(!CHATOPEN||turn!==CHV.turn)return;
   const reader=window.reviSpeech;
   if(!reader){chvShow('note','Voice is still loading. Try Listen again.');return}
-  if(!manual&&!reader.enabled()){chvAgain(turn);return}
-  CHV.talking=true;chvShow('speak','Reading the answer');
+  if(!manual&&!reader.enabled()){if(!typed)chvAgain(turn);return}
+  CHV.talking=true;chvShow(); // no 'Reading the answer' bar: tap the mic to stop her
   let message;
   try{message=await reader.read(text)}
   catch{message='Could not read this answer. Check your voice in Revi settings.'}
   if(turn!==CHV.turn)return;
   CHV.talking=false;
-  if(message)chvShow('note',message);else if(manual)chvShow();else chvAgain(turn);
+  if(message)chvShow('note',message);else if(manual||typed)chvShow();else chvAgain(turn); // only a spoken question opens the mic again
 }
 /* keep the conversation going: listen again after Revi answers, until a quiet pause or Stop */
 function chvAgain(turn){

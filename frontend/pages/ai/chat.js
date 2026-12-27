@@ -364,9 +364,16 @@ function chRoam(pane){
     if(busy){if(ROAM.to){ROAM.to=null;window.reviVrm?.walk?.(0)}ROAM.wait=Math.max(ROAM.wait,now+3000);return}
     const r=pane.getBoundingClientRect();
     if(!ROAM.to){
-      if(now<ROAM.wait)return;
-      const max=Math.max(0,innerWidth-r.width),x=Math.round(Math.random()*max);
-      if(Math.abs(x-r.left)<80){ROAM.wait=now+2000;return}
+      /* never stand behind the open chat window: pick a spot beside it, and walk out at once if it covers her */
+      const cp=document.getElementById('chatpanel'),pr=cp&&!cp.hidden&&cp.offsetParent!==null?cp.getBoundingClientRect():null;
+      const covered=pr&&r.right-24>pr.left&&r.left+24<pr.right&&r.bottom>pr.top&&r.top<pr.bottom;
+      if(now<ROAM.wait&&!covered)return;
+      const max=Math.max(0,innerWidth-r.width),spans=pr?[[0,pr.left-r.width],[pr.right,max]].filter(([a,b])=>b>=a):[[0,max]];
+      if(!spans.length){ROAM.wait=now+4000;return}
+      const total=spans.reduce((n,[a,b])=>n+b-a+1,0);let pick=Math.random()*total,x=0;
+      for(const [a,b] of spans){if(pick<=b-a+1){x=Math.round(a+pick);break}pick-=b-a+1}
+      if(covered)x=spans.map(([a,b])=>Math.min(b,Math.max(a,r.left))).sort((m,n)=>Math.abs(m-r.left)-Math.abs(n-r.left))[0];
+      if(Math.abs(x-r.left)<80&&!covered){ROAM.wait=now+2000;return}
       ROAM.to={x,y:Math.max(0,Math.min(innerHeight-r.height,r.top))};window.reviVrm?.walk?.(x<r.left?-1:1);return;
     }
     const dx=ROAM.to.x-r.left,dy=ROAM.to.y-r.top,speed=Math.max(70,r.height*.28),move=Math.sign(dx)*Math.min(Math.abs(dx),speed*dt);
@@ -1203,7 +1210,7 @@ async function ask(spokenText){
   const last=CHAT.m.at(-1);
   if(turn===CHV.turn&&CHATOPEN&&chvAuto()&&CHAT.id===id&&!CHAT.removed&&SY.user?.uid===user&&project===KEY&&
      last?.role==='assistant'&&last!==previous&&!last.pending&&!last.err&&!last.wait&&last.content){
-    void chvSpeak(last.content,turn);
+    void chvSpeak(last.content,turn,false,true);
   }
   return answer;
 }
