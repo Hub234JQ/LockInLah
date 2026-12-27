@@ -29969,15 +29969,71 @@ async function awListRead(path,signal){
   awListCache.set(path,{json,until:Date.now()+300000});
   return json;
 }
+function awReleaseDate(value){
+  const date=value?new Date(value):null;
+  return date&&Number.isFinite(+date)?date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
+}
+// Verified against https://arafo-kenja.com/ and /staffcast/index.html.
+// Kitsu currently lists a year-end placeholder for this premiere.
+function awReleaseAttributes(id,a){
+  return id==='50682'?{...a,startDate:'2027-01-04',creator:'Yasukiyo Kotobuki',director:'Takayuki Inagaki',
+    official:'https://arafo-kenja.com/',episodeCount:a.episodeCount||13}:a;
+}
+const awSubjectCache=new Map();
+async function awOtherSubject(a){
+  const name=a.titles?.ja_jp?.trim();
+  if(!name)return;
+  const key=[name,a.startDate,a.subtype].join('|');
+  const cached=awSubjectCache.get(key);
+  if(cached?.until>Date.now())return cached.task;
+  const task=(async()=>{
+    const read=async path=>{
+      const response=await fetch('https://api.bgm.tv/'+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6500)});
+      if(!response.ok)throw Error();
+      return response.json();
+    };
+    const results=await read('search/subject/'+encodeURIComponent(name)+'?type=2');
+    const matches=(results.list||[]).filter(x=>x.type===2&&x.name===name&&/^\d+$/.test(x.id));
+    if(matches.length!==1)return;
+    const subject=await read('v0/subjects/'+matches[0].id);
+    if(subject.nsfw||subject.type!==2||subject.name!==name)return;
+    if(a.startDate&&subject.date&&Math.abs(Date.parse(subject.date)-Date.parse(a.startDate))>366*86400000)return;
+    return subject;
+  })();
+  if(awSubjectCache.size>=80)awSubjectCache.delete(awSubjectCache.keys().next().value);
+  awSubjectCache.set(key,{task,until:Date.now()+300000});
+  try{return await task}catch(error){awSubjectCache.delete(key);throw error}
+}
+function awSupplement(a,subject){
+  if(!subject)return a;
+  const field=key=>{
+    const value=subject.infobox?.find(x=>x.key===key)?.value;
+    return typeof value==='string'?value:'';
+  };
+  return {...a,creator:a.creator||field('原作'),director:a.director||field('导演'),
+    episodeCount:a.episodeCount||subject.total_episodes||subject.eps||null,
+    startDate:a.startDate||subject.date,subjectId:subject.id};
+}
 function awListCover(holder,a,eager){
   const p=a.posterImage||{};
-  const urls=[...new Set([p.small,p.medium,p.large,p.tiny,p.original])].filter(u=>typeof u==='string'&&u.startsWith('https://media.kitsu.app/anime/'));
+  const urls=[...new Set([p.small,p.medium,p.large,p.tiny,p.original])].filter(u=>typeof u==='string'&&
+    /^https:\/\/(?:media\.kitsu\.app|kitsu-production-media\.s3\.us-west-002\.backblazeb2\.com)\/anime\//.test(u));
   holder.textContent='Cover unavailable';
-  if(!urls.length)return;
   const img=new Image();
   img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
   img.loading=eager?'eager':'lazy';
-  img.onerror=()=>{if(urls.length)img.src=urls.shift();else img.remove()};
+  const fallback=async()=>{
+    if(!a.titles?.ja_jp){img.remove();return}
+    holder.textContent='Finding cover…';
+    const other=await awOtherSubject(a).catch(()=>null);
+    const url=other?.images?.large?.replace(/^http:/,'https:');
+    holder.textContent='Cover unavailable';
+    if(!url?.startsWith('https://lain.bgm.tv/pic/cover/'))return;
+    img.onerror=()=>img.remove();
+    holder.append(img);img.src=url;
+  };
+  img.onerror=()=>{if(urls.length)img.src=urls.shift();else void fallback()};
+  if(!urls.length){void fallback();return}
   holder.append(img);
   img.src=urls.shift();
 }
@@ -29985,10 +30041,10 @@ function awListFacts(a,included=[]){
   const people=new Map(included.filter(x=>x.type==='people').map(x=>[x.id,x.attributes.name]));
   const staff=included.filter(x=>x.type==='mediaStaff');
   const credit=re=>[...new Set(staff.filter(x=>re.test(x.attributes.role)).map(x=>people.get(x.relationships?.person?.data?.id)).filter(Boolean))].join(', ');
-  const genres=included.filter(x=>x.type==='genres').map(x=>x.attributes.name).join(' · ');
+  const genres=[...new Set(included.filter(x=>['genres','categories'].includes(x.type)).map(x=>x.attributes.name||x.attributes.title).filter(Boolean))].slice(0,10).join(' · ');
   const date=a.startDate?new Date(a.startDate):null;
   const season=date&&Number.isFinite(+date)?['Winter','Spring','Summer','Fall'][Math.floor(date.getUTCMonth()/3)]+' '+date.getUTCFullYear():'';
-  return [['Original creator',credit(/original (creator|story|work)|^creator$/i)],['Director',credit(/(^|, )director(,|$)/i)],
+  return [['Original creator',a.creator||credit(/original (creator|story|work)|^creator$/i)],['Director',a.director||credit(/(^|, )director(,|$)/i)],
     ['Premiere',a.startDate],['Season',season],['Total episodes',a.episodeCount],['Format',a.subtype],['Genres',genres]];
 }
 function awAnimeListHTML(){
@@ -30031,16 +30087,32 @@ function awBindAnimeList(){
     back.focus({preventScroll:true});detail.scrollIntoView({block:'start'});
     function show(data,credits){
       const facts=awListFacts(data,credits);
+      const premiere=facts.find(row=>row[0]==='Premiere');
+      premiere[1]=awReleaseDate(data.startDate);
+      const links=[['Kitsu','https://kitsu.app/anime/'+id]];
+      if(data.official)links.push(['Official site',data.official]);
+      if(data.subjectId)links.push(['Bangumi','https://bgm.tv/subject/'+data.subjectId]);
       detail.querySelector('.aw-facts').innerHTML=`<dl>${facts.map(([key,value])=>`<div><dt>${key}</dt><dd>${esc(String(value||'Not listed'))}</dd></div>`).join('')}</dl>
-        <h3>About</h3><p>${esc(data.synopsis||data.description||'No synopsis available yet.')}</p>`;
+        <h3>About</h3><p>${esc(data.synopsis||data.description||'No synopsis available yet.')}</p>
+        <div class="row">${links.map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`).join('')}</div>`;
     }
     async function read(){
       const req=details=new AbortController();
       notice.innerHTML=pageLoader('Loading details…');
       try{
-        const result=await awListRead('/'+id+'?include=staff.person,genres&fields%5Bpeople%5D=name&fields%5Bgenres%5D=name',req.signal);
+        const result=await awListRead('/'+id+'?include=staff.person,genres,categories&fields%5Bcategories%5D=title&fields%5Bpeople%5D=name&fields%5Bgenres%5D=name',req.signal);
         if(!notice.isConnected||req.signal.aborted)return;
-        show({...a,...result.data.attributes},result.included);
+        const data=awReleaseAttributes(id,{...a,...result.data.attributes});
+        show(data,result.included);
+        const facts=Object.fromEntries(awListFacts(data,result.included));
+        if(['Original creator','Director','Total episodes','Premiere'].some(key=>!facts[key])){
+          const subject=await awOtherSubject(data);
+          if(!notice.isConnected||req.signal.aborted)return;
+          const extra=awSupplement(data,subject);
+          if(facts['Original creator'])extra.creator=facts['Original creator'];
+          if(facts.Director)extra.director=facts.Director;
+          show(extra,result.included);
+        }
         notice.replaceChildren();
       }catch{
         if(req.signal.aborted||!notice.isConnected)return;
@@ -30070,13 +30142,13 @@ function awBindAnimeList(){
       const page=await awListRead('?'+params,request.signal);
       if(task!==request||!grid.isConnected)return;
       const before=seen.size;
-      for(const {attributes:a,id} of page.data){
+      for(const {attributes:raw,id} of page.data){
+        const a=awReleaseAttributes(id,raw);
         if(!a||a.nsfw||a.ageRating==='R18'||seen.has(id)||!/^\d+$/.test(id))continue;
         const title=a.titles?.en||a.canonicalTitle||a.titles?.en_jp||a.titles?.ja_jp;
         if(!title)continue;
         seen.add(id);
-        const date=a.startDate?new Date(a.startDate):null;
-        const when=date&&Number.isFinite(+date)?date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date TBA';
+        const when=awReleaseDate(a.startDate)||'Date TBA';
         const card=document.createElement('button');
         card.type='button';card.title=title;
         card.innerHTML=`<span class="aw-poster" aria-hidden="true"></span><b>${esc(title)}</b><small>${esc(when)}${a.episodeCount?' · '+esc(String(a.episodeCount))+' ep':''}</small>`;
@@ -34530,7 +34602,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=579; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=580; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};

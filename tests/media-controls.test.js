@@ -198,3 +198,30 @@ test('cover failures use alternate sizes and retain a readable placeholder',()=>
   assert.equal(holder.img,null);
   assert.equal(holder.textContent,'Cover unavailable');
 });
+
+test('anime premiere dates show day, short month and year in UTC',()=>{
+  const render=getFunction('page.js','awReleaseDate',{});
+  assert.equal(render('2026-12-31'),'31 Dec 2026');
+  assert.equal(render(null),'');
+  assert.equal(render('invalid'),'');
+});
+
+test('supplementary credits fill gaps without overwriting existing values',()=>{
+  const fill=getFunction('page.js','awSupplement',{});
+  const info=fill({episodeCount:12,creator:'A'},{id:1,infobox:[{key:'原作',value:'B'},{key:'导演',value:'C'}],total_episodes:13});
+  assert.equal(info.creator,'A');
+  assert.equal(info.director,'C');
+  assert.equal(info.episodeCount,12);
+  assert.equal(fill({},{eps:0}).episodeCount,null);
+});
+
+test('original-only catalog posters accept the exact media host',()=>{
+  const cover=getFunction('page.js','awListCover',{Image:class{remove(){}}});
+  const holder={append(img){this.img=img}};
+  const url='https://kitsu-production-media.s3.us-west-002.backblazeb2.com/anime/poster_image/demo.jpg';
+  cover(holder,{posterImage:{original:url}},true);
+  assert.equal(holder.img.src,url);
+  const invalid={};
+  cover(invalid,{posterImage:{original:url.replace('.com/','.com.example.org/')}},false);
+  assert.equal(invalid.img,undefined);
+});
