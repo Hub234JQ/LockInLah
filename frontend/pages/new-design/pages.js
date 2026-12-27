@@ -147,7 +147,7 @@ function ndOverview(){
   const fr=ndEl('div','row','<button type="button" class="btn alt" data-nd="page" data-v="files">Open files</button>');
   for(const b of extra){if(b.dataset.a==='obs-open'){b.className='btn alt';b.insertAdjacentText('beforeend','Obsidian notes')}else{b.className='btn alt';b.removeAttribute('style')}fr.append(b)}
   folds.append(ndFold('files','Files',last?'Last opened: '+esc(String(last).split('/').pop()):'Your notes and class files',fr));
-  app.replaceChildren(head,...(order?[order]:[]),shelf,next,todo,folds);
+  app.replaceChildren(head,...(order?[order]:[]),shelf,next,folds); // To do list left the Project page: Home's Today cards show it (owner asked, 28 Dec 2026)
   shelf.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
 }
 /* "revise CNN tomorrow 8pm" becomes the note "revise CNN" on that day at 20:00 */

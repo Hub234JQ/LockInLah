@@ -16,10 +16,11 @@
   .ht-ring{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(closest-side,#fff 76%,#0000 78%),conic-gradient(#e7a43b calc(var(--p)*360deg),#2b254026 0)}
   .ht-ring b{font-size:13px;font-weight:700;color:var(--ink)}
   .ht-of{margin:0 8px 0 2px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
-  .ht-sc{display:flex;gap:2px}
-  .ht-sc button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
+  .ht-sc{display:flex;gap:2px;padding:3px;border-radius:999px;background:#2b254012}
+  .ht-sc button{display:grid;place-items:center;width:32px;height:32px;outline:0;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
   .ht-sc button:hover{color:var(--ink);background:#2b254014;box-shadow:none;opacity:1}
-  .ht-sc button.on{background:#2b2540;color:#fff}
+  .ht-sc button.on{background:#2b2540;color:#fff;box-shadow:0 2px 8px #0000001f}
+  .ht-sc button:focus-visible{box-shadow:0 0 0 2px var(--ink)}
   .ht-sc .svi{width:18px;height:18px;margin:0}
   .ht-today{margin:0 0 24px}
   .ht-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
@@ -51,8 +52,21 @@
 :root[data-design=new]:is([data-theme-mode=dark],[data-look=dark],[data-look=glass]){
   .ht-pill,.ht-bar{background:#232b66a6;border-color:#ffffff2e}
   .ht-ring{background:radial-gradient(closest-side,#202860 76%,#0000 78%),conic-gradient(#ffd27a calc(var(--p)*360deg),#ffffff2e 0)}
+  .ht-sc{background:#ffffff14}
   .ht-sc button:hover{background:#ffffff1a}
   .ht-sc button.on{background:#eef0ff;color:#171c48}
+}
+@media(prefers-color-scheme:dark){
+/* Same as device on a dark device (no scene picked): the same night card */
+:root[data-design=new][data-look=system]:not([data-scene]) .ht-hero{
+  background:linear-gradient(90deg,#141a48cc,#141a4859 55%,#0000),linear-gradient(#0e1440d9,#24306e99),var(--bl-art) center 78%/cover no-repeat,#171c48;border-color:#ffffff26;color:#eef0ff;--ink:#eef0ff;--mut:#bcc0e4}
+:root[data-design=new][data-look=system]:not([data-scene]){
+  .ht-pill,.ht-bar{background:#232b66a6;border-color:#ffffff2e}
+  .ht-ring{background:radial-gradient(closest-side,#202860 76%,#0000 78%),conic-gradient(#ffd27a calc(var(--p)*360deg),#ffffff2e 0)}
+  .ht-sc{background:#ffffff14}
+  .ht-sc button:hover{background:#ffffff1a}
+  .ht-sc button.on{background:#eef0ff;color:#171c48}
+}
 }
 :root[data-design=new][data-scene=dawn] .ht-hero{background:linear-gradient(90deg,#fff4efcc,#ffe2d859 55%,#fff0),linear-gradient(#ffc9b44d,#fff0),var(--bl-art) center 78%/cover no-repeat,#fbe3ec}
 :root[data-design=new][data-scene=dusk] .ht-hero{background:linear-gradient(90deg,#fff1e8c7,#ffd9c459 55%,#fff0),linear-gradient(#f59a7a59,#b48ad04d),var(--bl-art) center 78%/cover no-repeat,#f3d3d8}
@@ -61,7 +75,7 @@
   .ht-hero-r{align-items:stretch;margin-left:0;width:100%}
   .ht-pills{justify-content:flex-start}
   .ht-bar{justify-content:space-between}.ht-of{display:none}
-  .ht-sc button{width:32px;height:32px}
+  .ht-sc button{width:30px;height:30px}
   .ht-say{display:none}
   .ht-add{margin-left:auto}
   .ht-cards{grid-template-columns:1fr 1fr;gap:10px}
