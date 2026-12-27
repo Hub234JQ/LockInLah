@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:605,d:'2026-12-28',items:[
+    ['better','spark','Waifu','She moves like a person: shifts her weight, breathes, arms hang relaxed with soft elbows, looks around, tilts her head, touches her hair, stretches, and uses her hands and nods while she talks','Quick Chat','','']
+  ]},
   {n:604,d:'2026-12-28',items:[
     ['new','check','Home','Get started card for new students: make a quiz from your notes, set your test date, answer 5 questions, add your timetable and ask Revi. Each step ticks itself; Hide removes it','Home','Home','start'],
   ]},
