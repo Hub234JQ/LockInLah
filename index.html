@@ -34718,7 +34718,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=589; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=590; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46616,6 +46616,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:590,d:'2026-12-28',items:[
+    ['fix','menu','Menu','Back on Ice Breaker, Weather, Court Finder and similar pages goes to their section (like Games) instead of Home','Back button','Games','games']
+  ]},
   {n:589,d:'2026-12-28',items:[
     ['fix','menu','Menu','Back from the Music folder goes to Games when you opened it from Games (it always went to Cool stuff)','Games → Music → Back','Games','games']
   ]},
@@ -48756,7 +48759,11 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');
   /* a guest (not signed in) goes back to Games, never out to the sign-in page */
   if(b&&signedOutVisitor()&&['page-home','nav:start','home','overview','games'].includes(b.dataset.a)){e.preventDefault();e.stopImmediatePropagation();if(VIEW==='games')gate();else gamesPage();window.scrollTo(0,0);return}
-  if(b?.dataset.a==='page-home'){e.preventDefault();e.stopImmediatePropagation();goToAppHome();return}
+  if(b?.dataset.a==='page-home'){
+    e.preventDefault();e.stopImmediatePropagation();
+    /* a page inside Games, Cool stuff, Study or Entertainment goes back to that section (or the one whose menu it was opened from), not all the way Home */
+    if(areasOn()){const cur=currentTrailKey(),own=areaOf(cur),kept=typeof AREA==='string'&&AREA&&AREA!==own&&areaKeeps(AREA,cur),part=kept?AREA:own,prev=PAGE_TRAIL[PAGE_TRAIL.length-1],to=part&&(kept||BACK_AREA===part||prev!=='start')&&AREA_HOME[part];if(to&&to!==cur&&!Object.values(AREA_HOME).includes(cur)){PAGE_TRAIL.length=0;openNavPage(to);window.scrollTo(0,0);return}}
+    goToAppHome();return}
   /* Home → section → page: Back goes page → section → Home. Pages opened from Home (Add-ons) go back Home */
   if(b&&areasOn()&&['nav:start','home','games','anime-hub','overview','fun-overview','trail-back'].includes(b.dataset.a)){
     const cur=currentTrailKey(),own=areaOf(cur),kept=typeof AREA==='string'&&AREA&&AREA!==own&&areaKeeps(AREA,cur),part=kept?AREA:own,homes=Object.values(AREA_HOME),prev=PAGE_TRAIL[PAGE_TRAIL.length-1];

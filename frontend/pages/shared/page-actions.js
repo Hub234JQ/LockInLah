@@ -69,7 +69,11 @@ document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');
   /* a guest (not signed in) goes back to Games, never out to the sign-in page */
   if(b&&signedOutVisitor()&&['page-home','nav:start','home','overview','games'].includes(b.dataset.a)){e.preventDefault();e.stopImmediatePropagation();if(VIEW==='games')gate();else gamesPage();window.scrollTo(0,0);return}
-  if(b?.dataset.a==='page-home'){e.preventDefault();e.stopImmediatePropagation();goToAppHome();return}
+  if(b?.dataset.a==='page-home'){
+    e.preventDefault();e.stopImmediatePropagation();
+    /* a page inside Games, Cool stuff, Study or Entertainment goes back to that section (or the one whose menu it was opened from), not all the way Home */
+    if(areasOn()){const cur=currentTrailKey(),own=areaOf(cur),kept=typeof AREA==='string'&&AREA&&AREA!==own&&areaKeeps(AREA,cur),part=kept?AREA:own,prev=PAGE_TRAIL[PAGE_TRAIL.length-1],to=part&&(kept||BACK_AREA===part||prev!=='start')&&AREA_HOME[part];if(to&&to!==cur&&!Object.values(AREA_HOME).includes(cur)){PAGE_TRAIL.length=0;openNavPage(to);window.scrollTo(0,0);return}}
+    goToAppHome();return}
   /* Home → section → page: Back goes page → section → Home. Pages opened from Home (Add-ons) go back Home */
   if(b&&areasOn()&&['nav:start','home','games','anime-hub','overview','fun-overview','trail-back'].includes(b.dataset.a)){
     const cur=currentTrailKey(),own=areaOf(cur),kept=typeof AREA==='string'&&AREA&&AREA!==own&&areaKeeps(AREA,cur),part=kept?AREA:own,homes=Object.values(AREA_HOME),prev=PAGE_TRAIL[PAGE_TRAIL.length-1];
