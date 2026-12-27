@@ -34825,7 +34825,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=596; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=597; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46727,6 +46727,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:597,d:'2026-12-28',items:[
+    ['fix','user','Menu','Your profile stays at the bottom of the sidebar in Games, Cool stuff and Entertainment too','Sidebar','Home','start']
+  ]},
   {n:596,d:'2026-12-28',items:[
     ['better','set','Revi','Revi settings fold into sections (Voice, Microphone, Character, AI, Chats, On the page). Voice preset shows only for Japanese, where it changes the voice','Revi → Settings','Home','noema'],
     ['better','set','Revi','The ⇄ button opens the Waifu settings (add .vrm, 2D/3D, scene, blur, saved models)','Revi → ⇄','Home','noema'],
@@ -48442,6 +48445,8 @@ function navRender(){
   }).filter(Boolean):navGetLayout());
   if(!edit&&!isMob&&NEW_DESIGN&&areasOn()&&!AREA)items=homeAddonMenu(items);
   /* Profile is always the last one */
+  /* every part's laptop sidebar keeps your profile at the bottom, not only Home's */
+  if(!edit&&areasOn()&&!isMob&&!JSON.stringify(items).includes('"page":"profile"'))items=[...items,{id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}];
   if(!edit&&!areasOn()){const me=items.find(x=>x.page==='profile')||(isMob?{id:'m-profile',type:'page',page:'profile',label:'Profile',icon:'user'}:null);if(me)items=[...items.filter(x=>x!==me),me]}
   const caretSvg='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if(!edit){

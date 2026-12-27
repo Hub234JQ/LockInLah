@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:597,d:'2026-12-28',items:[
+    ['fix','user','Menu','Your profile stays at the bottom of the sidebar in Games, Cool stuff and Entertainment too','Sidebar','Home','start']
+  ]},
   {n:596,d:'2026-12-28',items:[
     ['better','set','Revi','Revi settings fold into sections (Voice, Microphone, Character, AI, Chats, On the page). Voice preset shows only for Japanese, where it changes the voice','Revi → Settings','Home','noema'],
     ['better','set','Revi','The ⇄ button opens the Waifu settings (add .vrm, 2D/3D, scene, blur, saved models)','Revi → ⇄','Home','noema'],
