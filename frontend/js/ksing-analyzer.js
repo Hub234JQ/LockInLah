@@ -751,7 +751,14 @@
       { code: 'kr', cat: 'K-Pop', label: 'Korea' },
       { code: 'sg', cat: 'English', label: 'SG' }
     ];
-    let chartIdx = 0;
+    let chartIdx = 0, searchIdx = Math.floor(Math.random() * 40);
+    /* when the charts run out, more songs come from iTunes search with these words, so a big scan gets enough new songs */
+    const SEARCH_TERMS = {
+      English: ['love', 'night', 'heart', 'summer', 'dance', 'forever', 'dream', 'fire', 'home', 'stars', 'rain', 'blue', 'crazy', 'tonight', 'remember', 'girl', 'baby', 'world', 'light', 'time'],
+      'K-Pop': ['kpop', 'BTS', 'BLACKPINK', 'IU', 'TWICE', 'SEVENTEEN', 'NewJeans', 'aespa', 'Stray Kids', 'IVE', 'LE SSERAFIM', 'BIGBANG', 'Red Velvet', 'EXO', 'ITZY', 'NCT', 'TXT', 'MAMAMOO', 'ENHYPEN', 'Taeyeon'],
+      'Anime/J-Pop': ['anime opening', 'YOASOBI', 'LiSA', 'Aimer', 'King Gnu', 'Kenshi Yonezu', 'Official HIGE DANdism', 'Ado', 'RADWIMPS', 'Eve', 'Vaundy', 'Mrs. GREEN APPLE', 'Yorushika', 'ZUTOMAYO', 'Fujii Kaze', 'Hoshino Gen', 'back number', 'Spitz', 'Uverworld', 'Kana-Boon']
+    };
+    const SEARCH_CC = { English: 'us', 'K-Pop': 'us', 'Anime/J-Pop': 'jp' }; // the Korean store gives no search results, so K-Pop is searched in the US store
 
     function songCategory(title, artist) {
       if (/[\uac00-\ud7af]/.test(title + artist)) return 'K-Pop';
@@ -766,10 +773,13 @@
       STATE.newMsg = `Fetching up to ${want} fresh chart songs (deduplicating)…`;
       rerender();
       const existing = new Set(allSongs().map(catalogKey));
+      const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0, mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
+      const fits = (cat, yr) => (STATE.cat === 'All' || !STATE.cat || cat === STATE.cat) && (!mn || yr >= mn) && (!mx || yr <= mx); // only songs the current filters will show
       let added = [];
       for (let tries = 0; tries < CHART_REGIONS.length && added.length < want; tries++) {
         const reg = CHART_REGIONS[chartIdx % CHART_REGIONS.length];
         chartIdx++;
+        if (!fits(reg.cat, mn || mx || 2025) && STATE.cat !== 'All') continue;
         try {
           const r = await fetch(`https://itunes.apple.com/${reg.code}/rss/topsongs/limit=100/json`, { signal: AbortSignal.timeout(8000) });
           const j = r.ok ? await r.json() : null;
@@ -787,7 +797,23 @@
             if (existing.has(key)) continue;
             existing.add(key);
             const yr = Number(String(e?.['im:releaseDate']?.label || '').slice(0, 4)) || 2025;
+            if (!fits(reg.cat, yr)) continue;
             added.push({ id: slug + '-ext-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: reg.cat, store:reg.code, dur: durs.get(String(idOf(e))) || 0 });
+            if (added.length >= want) break;
+          }
+        } catch {}
+      }
+      const cats = STATE.cat && STATE.cat !== 'All' && SEARCH_TERMS[STATE.cat] ? [STATE.cat] : Object.keys(SEARCH_TERMS);
+      for (let tries = 0; tries < 24 && added.length < want; tries++) {
+        const cat = cats[searchIdx % cats.length], list = SEARCH_TERMS[cat], term = list[Math.floor(searchIdx / cats.length) % list.length]; searchIdx++;
+        STATE.newMsg = `Charts done. Searching more ${cat} songs (${added.length}/${want})…`; rerender();
+        try {
+          const r = await fetch('https://itunes.apple.com/search?' + new URLSearchParams({ term, entity: 'song', limit: '80', country: SEARCH_CC[cat] }), { signal: AbortSignal.timeout(9000), credentials: 'omit' });
+          for (const x of r.ok ? (await r.json()).results || [] : []) {
+            const title = String(x.trackName || '').trim(), artist = String(x.artistName || '').trim(), yr = Number(String(x.releaseDate || '').slice(0, 4)) || 0;
+            if (!title || !artist || /instrumental|karaoke|orgel|music box|remix|sped up|slowed|inst\.|オルゴール|カラオケ/i.test(title) || !fits(cat, yr || 2025)) continue;
+            const key = catalogKey({ title, artist }); if (existing.has(key)) continue; existing.add(key);
+            added.push({ id: slug + '-ext-' + Date.now() + '-' + added.length, title, artist, year: yr || 2025, cat, store: SEARCH_CC[cat], dur: Math.round((x.trackTimeMillis || 0) / 1000) });
             if (added.length >= want) break;
           }
         } catch {}

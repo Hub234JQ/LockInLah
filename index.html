@@ -34395,7 +34395,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=576; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=577; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46293,6 +46293,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:577,d:'2026-12-28',items:[
+    ['fixed','music','Analytics','K Sing scan: a big scan (like 200) now finds enough new songs by searching iTunes after the charts run out, and only adds songs that match your genre and year filters','Analytics → Music & videos → K Sing','Analytics','analytics']
+  ]},
   {n:576,d:'2026-12-28',items:[
     ['new','users','Ice Breaker','Play online: host a game, friends join with a 5-letter code on their own phone, vote, score and send reactions','Games → Ice Breaker → Play online','Ice Breaker','ice-breaker'],
     ['better','users','Ice Breaker','Cards no longer repeat: new ones keep coming from the internet, and cards you have seen are remembered','Games → Ice Breaker','Ice Breaker','ice-breaker'],
@@ -46836,7 +46839,7 @@ function lazyPage(file,ver,mount,stub){
   document.head.append(s);
 }
 /* Bigger feature files that only some pages need. They download the first time one of those pages opens, so the first visit is faster */
-const JS_GROUPS={map:[['sg-mrt-classic',3],['sg-mrt',18]],tcg:[['tcg-rules',4],['tcg-battle',8],['poke-tcg',35]],analytics:[['ai-diagnostics',1],['ksing-analyzer',49],['storage-analyzer',13]],cam:[['cam-kit',7],['anime-jutsu',7],['anime-face',6],['fog-mirror',6]],chess3d:[['chess-3d-view',7]]};
+const JS_GROUPS={map:[['sg-mrt-classic',3],['sg-mrt',18]],tcg:[['tcg-rules',4],['tcg-battle',8],['poke-tcg',35]],analytics:[['ai-diagnostics',1],['ksing-analyzer',50],['storage-analyzer',13]],cam:[['cam-kit',7],['anime-jutsu',7],['anime-face',6],['fog-mirror',6]],chess3d:[['chess-3d-view',7]]};
 const jsOnce=new Map();
 function loadScriptOnce(src){
   if(jsOnce.has(src))return jsOnce.get(src);
