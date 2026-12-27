@@ -274,11 +274,14 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:617,d:'2026-12-28',items:[
+  {n:619,d:'2026-12-28',items:[
     ['better','spark','Revi','Reads venting ("had a bad day", "left me on read"), short follow-ups ("wdym", "bullet points pls") and Chinese "write a poem" asks the right way','Revi','Home','noema'],
     ['better','spark','Revi','Web search ignores filler words and keeps names like pandas and kubernetes whole; "sketch" and "illustrate" make pictures; tiny sums use the quick laptop model','Revi','Home','noema'],
     ['fix','users','Poker','On the turn, hands are now scored from the best 5 of 6 cards, so no more false flushes','Games → Board Games','Board Games',''],
     ['fix','book','Daily Read','The read-aloud check stops when reading stops, instead of running all the time','Daily Read','Home','dailyReadPage'],
+  ]},
+  {n:618,d:'2026-12-28',items:[
+    ['better','spark','Revi Waifu','No more classroom behind her: she stands on a soft glow with small see-through cards. On a laptop, the Side by side button puts her on the left and the chat on the right (Centre puts her back)','Revi → Waifu','Home','noema']
   ]},
   {n:616,d:'2026-12-28',items:[
     ['better','spark','Revi','Understands casual texting like "wat time rn", "any test tmr anot" and "200 + 10%", and works out more sums itself','Revi','Home','noema'],
