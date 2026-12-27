@@ -71,12 +71,12 @@ function chAnimate(st){
 }
 /* chess clock: minutes per side (0 = off); runs only while the chess page is open */
 const CH_CLOCK_KEY='amlq-ch-clock',chFmt=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-setInterval(()=>{const st=CH;if(!st)return;
+tickWhile(()=>{const st=CH;if(!st)return;
   if(!st.clock||!st.started||st.over||st.mode==='online'||VIEW!=='chess'||document.hidden){st.tickAt=0;return}
   const now=Date.now();if(st.tickAt)st.clock[st.turn]=Math.max(0,st.clock[st.turn]-(now-st.tickAt));st.tickAt=now;
   if(st.clock[st.turn]<=0){st.over=(st.turn==='w'?'Black':'White')+' wins on time';st.thinking=false;chessPage();return}
   for(const c of['w','b']){const el=document.querySelector(`.ch-time[data-c="${c}"]`);if(el){el.textContent=chFmt(st.clock[c]);el.classList.toggle('low',st.clock[c]<20000)}}
-},250);
+},250,()=>CH&&CH.clock&&CH.started&&!CH.over&&CH.mode!=='online'&&VIEW==='chess',()=>{if(CH)CH.tickAt=0});
 const CH_THEME_KEY='amlq-ch-theme',CH_SIDE_KEY='amlq-ch-side',CH_BRAIN_KEY='amlq-ch-brain',CH_BRAIN_MAX=2500;
 const chBrain=()=>Object.assign({g:0,w:0,l:0,d:0,p:{}},lsr(CH_BRAIN_KEY,{}));
 /* Learning level gets deeper as it plays more games */

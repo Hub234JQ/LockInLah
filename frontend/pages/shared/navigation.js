@@ -177,6 +177,32 @@ function lazyPage(file,ver,mount,stub){
   s.onerror=()=>{s.remove();settle(false)};
   document.head.append(s);
 }
+/* Bigger feature files that only some pages need. They download the first time one of those pages opens, so the first visit is faster */
+const JS_GROUPS={map:[['sg-mrt-classic',1],['sg-mrt',17]],tcg:[['tcg-rules',4],['tcg-battle',8],['poke-tcg',35]],analytics:[['ai-diagnostics',1],['ksing-analyzer',49],['storage-analyzer',13]],cam:[['cam-kit',7],['anime-jutsu',7],['anime-face',6],['fog-mirror',6]],chess3d:[['chess-3d-view',7]]};
+const jsOnce=new Map();
+function loadScriptOnce(src){
+  if(jsOnce.has(src))return jsOnce.get(src);
+  const p=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();jsOnce.delete(src);no(Error('Could not load '+src))};document.head.append(s)});
+  jsOnce.set(src,p);return p;
+}
+const loadGroup=g=>JS_GROUPS[g].reduce((p,[f,v])=>p.then(()=>loadScriptOnce(`./frontend/js/${f}.js?v=${v}`)),Promise.resolve());
+/* a page whose file is not here yet: show Opening…, load it, then open the real page (its file replaces this stand-in) */
+function lazyGroupPage(group,mount,stub,args){
+  window.scrollTo(0,0);const view=VIEW;
+  if(typeof window[mount]==='function'&&window[mount]!==stub)return window[mount](...args);
+  app.innerHTML='<div class="gm-page"><p class="mut" role="status">Opening…</p></div>';
+  loadGroup(group).then(()=>{if(VIEW===view&&window[mount]!==stub)window[mount](...args)},()=>{
+    if(VIEW!==view)return;
+    app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';
+    app.querySelector('.btn').onclick=()=>lazyGroupPage(group,mount,stub,args);
+  });
+}
+for(const [g,names] of [['map',['mrtPage']],['tcg',['tcgPage']],['analytics',['analyticsPage']],['cam',['jutsuPage','fogMirrorPage']]])
+  for(const n of names)if(typeof window[n]!=='function'){const f=(...a)=>lazyGroupPage(g,n,f,a);window[n]=f}
+/* helpers other pages call: they wait for the file, then do the real thing */
+for(const [g,names] of [['map',['sgRoute','mapGoTo']],['tcg',['tcgOnlineCreate','tcgOnlineJoin']]])
+  for(const n of names)if(typeof window[n]!=='function'){const f=(...a)=>loadGroup(g).then(()=>window[n]!==f?window[n](...a):null);window[n]=f}
+window.loadGroup=loadGroup;
 window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',7,'dailyReadMount')};
 window.newsPage=()=>{VIEW='news';lazyPage('daily-read',7,'dailyNewsMount')};
 window.langPage=()=>{VIEW='lang';lazyPage('lang-learn',9,'langPage',window.langPage)};

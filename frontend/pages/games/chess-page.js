@@ -46,6 +46,7 @@ function chessPage(){
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
   const chViewMode=ls.get('amlq-ch-vmode',ls.get('amlq-ch-3d',true)!==false?'3d':'2d');
     const is3d=chViewMode!=='2d'&&typeof renderReal3DChess==='function';
+    if(chViewMode!=='2d'&&!is3d)loadGroup('chess3d').then(()=>{if(VIEW==='chess')chessPage()},()=>{});
   const viewBar=`<div class="set-tabs">
       <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d">3D board</button>
       <button type="button" class="chip${is3d?'':' on'}" data-ch-vmode="2d">2D board</button>

@@ -1,6 +1,6 @@
 const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
 const estLearn=(k,v)=>{const e=ls.get('amlq-est',{});e[k]=e[k]?e[k]*0.6+v*0.4:v;ls.set('amlq-est',e)};
-function waitStart(kind,est,max,label){WAIT={kind,t0:Date.now(),est:Math.max(3,Math.round(est)),max,label};drawWait();return WAIT}
+function waitStart(kind,est,max,label){WAIT={kind,t0:Date.now(),est:Math.max(3,Math.round(est)),max,label};drawWait();tickCheck();return WAIT}
 function waitEnd(w,learnAs,per){if(!w)return;const sec=(Date.now()-w.t0)/1000;if(learnAs)estLearn(learnAs,per?sec/per:sec);if(WAIT===w)WAIT=null}
 const waitHTML=()=>WAIT?'<div class="wait" data-wait role="progressbar" aria-label="Waiting for AI"></div>':'';
 function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0)/1000),over=sec>w.est;
@@ -9,7 +9,7 @@ function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0
   const load=w.kind==='ask'&&SAMPLE?.loading,left=load?'Loading '+(MNAME[load]||mShort(load))+'… '+sec+'s. Only the first question waits for this.':over?'Still working… '+sec+'s'+(sec>w.max*.6?' (stops at '+w.max+'s)':''):sec+'s of about '+w.est+'s';
   document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
-setInterval(()=>{if(WAIT)drawWait()},250);
+tickWhile(drawWait,250,()=>!!WAIT);
 const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mShort(GTRY)):'';
 const refreshAI=()=>{if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings();if(VIEW==='tracker')trackerPage()};
 const initAsk=()=>{

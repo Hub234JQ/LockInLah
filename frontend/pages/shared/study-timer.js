@@ -8,7 +8,7 @@ function timerSet(sec){timer.len=timer.left=Math.max(1,Math.min(sec,6*3600));tim
 function timerToggle(){
   if(timer.run){timer.left=timerLeft();timer.run=false}
   else{if(timer.left<=0)timer.left=timer.len;timer.end=Date.now()+timer.left*1000;timer.run=true}
-  timerSave();drawTimer();
+  timerSave();drawTimer();tickCheck();
 }
 function timerBeep(){
   try{const ac=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.3);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.3)});setTimeout(()=>ac.close(),1500)}catch{}
@@ -21,7 +21,7 @@ function timerTick(){
   if(badge){const show=timer.run||timer.done||(left>0&&left<timer.len);badge.hidden=!show;if(show){const t=timer.done?'Done!':fmtT(left);if(badge.textContent!==t)badge.textContent=t;badge.classList.toggle('paused',!timer.run&&!timer.done);badge.classList.toggle('done',!!timer.done)}}
   const big=document.getElementById('timer-left');if(big){const t=timer.done?"Time's up!":fmtT(left);if(big.textContent!==t)big.textContent=t}
 }
-setInterval(timerTick,500);
+tickWhile(timerTick,500,()=>timer.run);
 function openTimer(){
   let panel=document.getElementById('timer-panel');
   if(!panel){

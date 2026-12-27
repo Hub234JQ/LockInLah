@@ -1,0 +1,10 @@
+.rt-wrap{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
+.rt-list,.rt-out{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rt-list li{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.rt-b{flex:1;min-width:0;display:flex;flex-direction:column}.rt-b b{overflow-wrap:anywhere}.rt-b small,.rt-out small{color:var(--mut);font-size:12px}
+.rt-out li{padding:10px 12px;border:1px solid var(--line);border-radius:12px}.rt-out li.bad{border-color:color-mix(in srgb,var(--no) 45%,transparent)}
+.rt-out b{margin-right:8px}.rt-out p{margin:6px 0 0;font-size:14px;line-height:1.45}
+.rt-form{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.rt-when{display:flex;gap:8px;flex-wrap:wrap}.rt-when select,.rt-when input{min-height:40px}
+.rt-add{align-self:flex-start;min-height:40px}.rt-none,.rt-foot{margin:0;font-size:13px}
+.rt-mail{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px}

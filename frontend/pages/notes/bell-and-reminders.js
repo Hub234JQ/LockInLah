@@ -304,7 +304,7 @@ function ntPrioCls(iso){
 function ntOpenModal(startFilter='all'){
   document.getElementById('nt-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
-  let tab=['all','tt','notes','rem'].includes(startFilter)?startFilter:ls.get(NT_BELL_KEY,'all');
+  let tab=['all','tt','notes','rem','rt'].includes(startFilter)?startFilter:ls.get(NT_BELL_KEY,'all');
   let showCfg=false, multiple=ntLeadMins().length>1;
   const fmtWhen=iso=>{
     const d=ovIn(iso);
@@ -388,6 +388,7 @@ function ntOpenModal(startFilter='all'){
         <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Tests</span>${cnt(ttItems.length)}</button>
         <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>Notes</span>${cnt(noteItems.length)}</button>
         <button type="button" role="tab" aria-selected="${tab==='rem'}" class="${tab==='rem'?'on':''}" data-nt="atab" data-v="rem"><span>Daily quiz</span>${cnt(dqDue)}</button>
+        <button type="button" role="tab" aria-selected="${tab==='rt'}" class="${tab==='rt'?'on':''}" data-nt="atab" data-v="rt"><span>Routines</span></button>
       </div>
       ${remHTML}<ul class="nt-list">${updCardHTML}${tab==='rem'?(updCardHTML?'':`<li class="nt-empty"><span>${!dqMin()?'Daily quiz reminder is off':dqSt?.total?'Daily quiz done for today 🎉':'No daily quiz yet'}</span><small>${!dqMin()?'Turn it on above to see it here and in the bell.':dqSt?.total?'It comes back tomorrow.':'Add questions to a project first.'}</small></li>`):shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" role="button" tabindex="0" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
         <span class="nt-row-ic" aria-hidden="true">${svgIc}</span>
@@ -402,8 +403,10 @@ function ntOpenModal(startFilter='all'){
         ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt" style="display:inline-flex;align-items:center;gap:6px">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Open Notes</button>`}
       </div>`}
     </div>`;
+    if(tab==='rt'&&!showCfg)rtFill(bd,render);
   };
   render();document.body.append(bd);
+  bd.addEventListener('click',e=>rtClick(e,render));
   bd.addEventListener('change',ev=>{
     if(ev.target.id==='nt-reminder-time'){
       const choice=NT_LEAD_OPTS.find(([value])=>String(value)===ev.target.value);

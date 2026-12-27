@@ -99,7 +99,7 @@ async function rvNews(el){
   el.innerHTML=b.length?b.slice(0,5).map(x=>`<a class="rv-news" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(x.t)}</span><small class="mut">${esc(x.k)} · ${esc(x.from)}</small></a>`).join(''):'<p class="mut">Nothing bad in the headlines.</p>';rvPlace();
 }
 addEventListener('resize',()=>requestAnimationFrame(()=>rvPlace()));
-setInterval(()=>{const t=document.querySelector('[data-rv-time]');if(!t)return;const s=timer.done?'Time’s up':fmtT(timerLeft());if(t.textContent!==s)t.textContent=s},500);
+tickWhile(()=>{const t=document.querySelector('[data-rv-time]');if(!t)return;const s=timer.done?'Time’s up':fmtT(timerLeft());if(t.textContent!==s)t.textContent=s},500,()=>timer.run||timer.done&&document.querySelector('[data-rv-time]')?.textContent!=='Time’s up');
 
 /* ---------- pressing something on a card ---------- */
 document.addEventListener('click',e=>{

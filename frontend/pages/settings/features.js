@@ -36,6 +36,7 @@ function featCardList(){
       {k:'cls-rem',name:'Class alerts',what:'Wake-up, recess & next class alerts',ico:'calendar',kw:'class alerts school recess wake up',on:clsNotifOn(),act:'cls-notif',v:''}
     ]:[])
   ];
+  if(FEAT.games&&!window.tcgLuck&&!featuresSettings.tcg){featuresSettings.tcg=1;loadGroup('tcg').then(()=>{if(VIEW==='settings')settings()},()=>{})}
   if(FEAT.games&&window.tcgLuck)cards.push({k:'tcgluck',name:'Pocket TCG luck',what:'Better cards for more coins',ico:'star',kw:'pocket tcg pokemon pack luck hit rate chance coins',pick:'tcg-luck',opts:tcgLuck.list(),val:tcgLuck.get()});
   if(bonusQuizOwner())cards.push({k:'swf',name:'Smart Watch Folder',what:'When to ask before it opens',ico:'film',kw:'smart watch folder confirmation ask prompt',pick:'swf-prompt-mode',opts:SWF_PROMPT_OPTIONS,val:swfPromptMode()});
   return cards;

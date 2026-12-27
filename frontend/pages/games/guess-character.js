@@ -246,7 +246,7 @@ function mountGuessClock(g,round){
   media.addEventListener('error',finish,{once:true});
   if(round.kind!=='song')media.src=round.ans.image;
 }
-setInterval(paintGuessClock,125);
+tickWhile(paintGuessClock,125,()=>VIEW==='guess'&&guess.round&&guess.round.picked==null,()=>pauseGuessClock());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGuessClock();else paintGuessClock()});
 function finishGuessAnswer(picked){
   const r=guess.round;

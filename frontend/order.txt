@@ -2,6 +2,7 @@
 frontend/pages/whole-page/start.html
 frontend/css/shared/base.css
 frontend/css/shared/alerts.css
+frontend/css/notes/routines.css
 frontend/css/projects/linked-folders.css
 frontend/css/shared/switches.css
 frontend/css/shared/sidebar.css
@@ -49,6 +50,7 @@ frontend/css/new-design/revi.css
 frontend/pages/whole-page/body.html
 frontend/pages/quiz/aml-questions.js
 frontend/pages/new-design/switch.js
+frontend/pages/shared/timers.js
 frontend/pages/new-design/wall.js
 frontend/pages/shared/basics.js
 frontend/pages/shared/flat-hover.js
@@ -190,6 +192,7 @@ frontend/pages/settings/install-app.js
 frontend/pages/settings/features.js
 frontend/pages/notes/notes.js
 frontend/pages/notes/bell-and-reminders.js
+frontend/pages/notes/routines.js
 frontend/pages/notes/editor.js
 frontend/pages/notes/details.js
 frontend/pages/notes/page.js

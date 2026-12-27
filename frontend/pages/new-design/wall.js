@@ -46,7 +46,7 @@ async function wallOwn(root,quick){
     const t=document.createElement('canvas');t.width=t.height=12;const tx=t.getContext('2d',{willReadFrequently:true});tx.drawImage(c,0,0,12,12);const d=tx.getImageData(0,0,12,12).data;let r=0,g=0,bl=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bl+=d[i+2]}r/=144;g/=144;bl/=144;
     const lum=(.2126*r+.7152*g+.0722*bl)/255;x.fillStyle=`rgba(14,12,13,${Math.min(.74,Math.max(.3,1-.3/Math.max(.05,lum))+(blur<8?.06:0)).toFixed(2)})`;x.fillRect(0,0,w,h);
     const file=await new Promise(ok=>c.toBlob(ok,'image/webp',.88));if(job!==WALL_BUSY||!file||ndLook()!=='glass'||ndWallSet().k!=='own')return;
-    const url=URL.createObjectURL(file),old=WALL_URL;WALL_URL=url;WALL_SIZE=[p.width,p.height];
+    const url=URL.createObjectURL(file),old=WALL_URL;WALL_URL=url;WALL_SIZE=[p.width,p.height];tickCheck();
     const pre=new Image();pre.src=url;await pre.decode().catch(()=>{});if(job!==WALL_BUSY){URL.revokeObjectURL(url);return}
     root.style.setProperty('--wall',`url("${url}")`);if(old)setTimeout(()=>URL.revokeObjectURL(old),500);
     const tint=wallMix(wallHex([r,g,bl]),'#141414',.16);root.style.setProperty('--wt',tint);if(quick===undefined&&tint!==s.t)ls.set(WALL_KEY,{...s,t:tint});
@@ -62,7 +62,7 @@ function wallLine(){
   const at=`${Math.round((screen.width-w)/2-left)}px ${Math.round((screen.height-h)/2-top)}px`,size=`${Math.round(w)}px ${Math.round(h)}px`;
   if(at+size===WALL_AT)return;WALL_AT=at+size;root.style.setProperty('--wallp',at);root.style.setProperty('--walls',size);
 }
-setInterval(()=>{if(WALL_SIZE&&!document.hidden)wallLine()},250);addEventListener('resize',()=>WALL_SIZE&&wallLine());
+tickWhile(wallLine,250,()=>!!WALL_SIZE);addEventListener('resize',()=>WALL_SIZE&&wallLine());
 function wallApply(root,look){
   if(look!=='glass'){for(const k of ['--wall','--wt','--wallp','--walls'])root.style.removeProperty(k);WALL_AT='';return}
   const s=ndWallSet();root.style.setProperty('--wt',wallTint(s));

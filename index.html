@@ -767,6 +767,17 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-mhead .ov-mx{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none;box-sizing:border-box}
 /* the last button of a long box stays in view */
 .ob-foot{position:sticky;bottom:-15px;margin:12px -18px -15px!important;padding:12px 18px;border-top:1px solid var(--line);background:var(--zone)}
+/*@file frontend/css/notes/routines.css*/
+.rt-wrap{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
+.rt-list,.rt-out{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rt-list li{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.rt-b{flex:1;min-width:0;display:flex;flex-direction:column}.rt-b b{overflow-wrap:anywhere}.rt-b small,.rt-out small{color:var(--mut);font-size:12px}
+.rt-out li{padding:10px 12px;border:1px solid var(--line);border-radius:12px}.rt-out li.bad{border-color:color-mix(in srgb,var(--no) 45%,transparent)}
+.rt-out b{margin-right:8px}.rt-out p{margin:6px 0 0;font-size:14px;line-height:1.45}
+.rt-form{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.rt-when{display:flex;gap:8px;flex-wrap:wrap}.rt-when select,.rt-when input{min-height:40px}
+.rt-add{align-self:flex-start;min-height:40px}.rt-none,.rt-foot{margin:0;font-size:13px}
+.rt-mail{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px}
 /*@file frontend/css/projects/linked-folders.css*/
 /* Link Local Folders: compact 2-column card grid (was a tall single column) */
 .lf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -7526,6 +7537,20 @@ document.addEventListener('click',e=>{
   if((b.dataset.designPick==='new')===NEW_DESIGN)return;
   ls.set(DESIGN_KEY,b.dataset.designPick);location.reload();
 });
+/*@file frontend/pages/shared/timers.js*/
+/* Timers that run only while something needs them, so an idle page does not wake the phone many times a second.
+   tickWhile(fn, ms, need, off): runs fn every ms while need() is true and the tab is visible; off() runs when it stops.
+   tickCheck() looks again; it also runs after every click, key, page change and when the tab is shown again. */
+function tickWhile(fn,ms,need,off){const t={fn,ms,need,off,id:0};(tickWhile.all||(tickWhile.all=[])).push(t);tickCheck();return t}
+function tickCheck(){
+  for(const t of tickWhile.all||[]){
+    let on=false;try{on=!document.hidden&&!!t.need()}catch{}
+    if(on&&!t.id)t.id=setInterval(()=>{let go=false;try{go=!document.hidden&&!!t.need()}catch{}if(!go){clearInterval(t.id);t.id=0;try{t.off?.()}catch{}return}t.fn()},t.ms);
+    else if(!on&&t.id){clearInterval(t.id);t.id=0;try{t.off?.()}catch{}}
+  }
+}
+document.addEventListener('visibilitychange',tickCheck);
+for(const k of['click','keydown','pointerup'])document.addEventListener(k,()=>setTimeout(tickCheck,0),true);
 /*@file frontend/pages/new-design/wall.js*/
 /* ---------- NEW DESIGN: the picture behind Glass ----------
    Seven to choose from: six drawn here (nothing is downloaded) and the student's own picture. The choice and the picture stay on this device.
@@ -7575,7 +7600,7 @@ async function wallOwn(root,quick){
     const t=document.createElement('canvas');t.width=t.height=12;const tx=t.getContext('2d',{willReadFrequently:true});tx.drawImage(c,0,0,12,12);const d=tx.getImageData(0,0,12,12).data;let r=0,g=0,bl=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bl+=d[i+2]}r/=144;g/=144;bl/=144;
     const lum=(.2126*r+.7152*g+.0722*bl)/255;x.fillStyle=`rgba(14,12,13,${Math.min(.74,Math.max(.3,1-.3/Math.max(.05,lum))+(blur<8?.06:0)).toFixed(2)})`;x.fillRect(0,0,w,h);
     const file=await new Promise(ok=>c.toBlob(ok,'image/webp',.88));if(job!==WALL_BUSY||!file||ndLook()!=='glass'||ndWallSet().k!=='own')return;
-    const url=URL.createObjectURL(file),old=WALL_URL;WALL_URL=url;WALL_SIZE=[p.width,p.height];
+    const url=URL.createObjectURL(file),old=WALL_URL;WALL_URL=url;WALL_SIZE=[p.width,p.height];tickCheck();
     const pre=new Image();pre.src=url;await pre.decode().catch(()=>{});if(job!==WALL_BUSY){URL.revokeObjectURL(url);return}
     root.style.setProperty('--wall',`url("${url}")`);if(old)setTimeout(()=>URL.revokeObjectURL(old),500);
     const tint=wallMix(wallHex([r,g,bl]),'#141414',.16);root.style.setProperty('--wt',tint);if(quick===undefined&&tint!==s.t)ls.set(WALL_KEY,{...s,t:tint});
@@ -7591,7 +7616,7 @@ function wallLine(){
   const at=`${Math.round((screen.width-w)/2-left)}px ${Math.round((screen.height-h)/2-top)}px`,size=`${Math.round(w)}px ${Math.round(h)}px`;
   if(at+size===WALL_AT)return;WALL_AT=at+size;root.style.setProperty('--wallp',at);root.style.setProperty('--walls',size);
 }
-setInterval(()=>{if(WALL_SIZE&&!document.hidden)wallLine()},250);addEventListener('resize',()=>WALL_SIZE&&wallLine());
+tickWhile(wallLine,250,()=>!!WALL_SIZE);addEventListener('resize',()=>WALL_SIZE&&wallLine());
 function wallApply(root,look){
   if(look!=='glass'){for(const k of ['--wall','--wt','--wallp','--walls'])root.style.removeProperty(k);WALL_AT='';return}
   const s=ndWallSet();root.style.setProperty('--wt',wallTint(s));
@@ -9879,7 +9904,7 @@ document.addEventListener('click',async e=>{
 /*@file frontend/pages/ai/chat.js*/
 const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
 const estLearn=(k,v)=>{const e=ls.get('amlq-est',{});e[k]=e[k]?e[k]*0.6+v*0.4:v;ls.set('amlq-est',e)};
-function waitStart(kind,est,max,label){WAIT={kind,t0:Date.now(),est:Math.max(3,Math.round(est)),max,label};drawWait();return WAIT}
+function waitStart(kind,est,max,label){WAIT={kind,t0:Date.now(),est:Math.max(3,Math.round(est)),max,label};drawWait();tickCheck();return WAIT}
 function waitEnd(w,learnAs,per){if(!w)return;const sec=(Date.now()-w.t0)/1000;if(learnAs)estLearn(learnAs,per?sec/per:sec);if(WAIT===w)WAIT=null}
 const waitHTML=()=>WAIT?'<div class="wait" data-wait role="progressbar" aria-label="Waiting for AI"></div>':'';
 function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0)/1000),over=sec>w.est;
@@ -9888,7 +9913,7 @@ function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0
   const load=w.kind==='ask'&&SAMPLE?.loading,left=load?'Loading '+(MNAME[load]||mShort(load))+'… '+sec+'s. Only the first question waits for this.':over?'Still working… '+sec+'s'+(sec>w.max*.6?' (stops at '+w.max+'s)':''):sec+'s of about '+w.est+'s';
   document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
-setInterval(()=>{if(WAIT)drawWait()},250);
+tickWhile(drawWait,250,()=>!!WAIT);
 const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mShort(GTRY)):'';
 const refreshAI=()=>{if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings();if(VIEW==='tracker')trackerPage()};
 const initAsk=()=>{
@@ -13047,7 +13072,7 @@ function mountGuessClock(g,round){
   media.addEventListener('error',finish,{once:true});
   if(round.kind!=='song')media.src=round.ans.image;
 }
-setInterval(paintGuessClock,125);
+tickWhile(paintGuessClock,125,()=>VIEW==='guess'&&guess.round&&guess.round.picked==null,()=>pauseGuessClock());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGuessClock();else paintGuessClock()});
 function finishGuessAnswer(picked){
   const r=guess.round;
@@ -13498,12 +13523,12 @@ function chAnimate(st){
 }
 /* chess clock: minutes per side (0 = off); runs only while the chess page is open */
 const CH_CLOCK_KEY='amlq-ch-clock',chFmt=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-setInterval(()=>{const st=CH;if(!st)return;
+tickWhile(()=>{const st=CH;if(!st)return;
   if(!st.clock||!st.started||st.over||st.mode==='online'||VIEW!=='chess'||document.hidden){st.tickAt=0;return}
   const now=Date.now();if(st.tickAt)st.clock[st.turn]=Math.max(0,st.clock[st.turn]-(now-st.tickAt));st.tickAt=now;
   if(st.clock[st.turn]<=0){st.over=(st.turn==='w'?'Black':'White')+' wins on time';st.thinking=false;chessPage();return}
   for(const c of['w','b']){const el=document.querySelector(`.ch-time[data-c="${c}"]`);if(el){el.textContent=chFmt(st.clock[c]);el.classList.toggle('low',st.clock[c]<20000)}}
-},250);
+},250,()=>CH&&CH.clock&&CH.started&&!CH.over&&CH.mode!=='online'&&VIEW==='chess',()=>{if(CH)CH.tickAt=0});
 const CH_THEME_KEY='amlq-ch-theme',CH_SIDE_KEY='amlq-ch-side',CH_BRAIN_KEY='amlq-ch-brain',CH_BRAIN_MAX=2500;
 const chBrain=()=>Object.assign({g:0,w:0,l:0,d:0,p:{}},lsr(CH_BRAIN_KEY,{}));
 /* Learning level gets deeper as it plays more games */
@@ -29520,6 +29545,7 @@ function chessPage(){
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
   const chViewMode=ls.get('amlq-ch-vmode',ls.get('amlq-ch-3d',true)!==false?'3d':'2d');
     const is3d=chViewMode!=='2d'&&typeof renderReal3DChess==='function';
+    if(chViewMode!=='2d'&&!is3d)loadGroup('chess3d').then(()=>{if(VIEW==='chess')chessPage()},()=>{});
   const viewBar=`<div class="set-tabs">
       <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d">3D board</button>
       <button type="button" class="chip${is3d?'':' on'}" data-ch-vmode="2d">2D board</button>
@@ -33554,7 +33580,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=547; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=548; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41046,7 +41072,7 @@ function timerSet(sec){timer.len=timer.left=Math.max(1,Math.min(sec,6*3600));tim
 function timerToggle(){
   if(timer.run){timer.left=timerLeft();timer.run=false}
   else{if(timer.left<=0)timer.left=timer.len;timer.end=Date.now()+timer.left*1000;timer.run=true}
-  timerSave();drawTimer();
+  timerSave();drawTimer();tickCheck();
 }
 function timerBeep(){
   try{const ac=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.3);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.3)});setTimeout(()=>ac.close(),1500)}catch{}
@@ -41059,7 +41085,7 @@ function timerTick(){
   if(badge){const show=timer.run||timer.done||(left>0&&left<timer.len);badge.hidden=!show;if(show){const t=timer.done?'Done!':fmtT(left);if(badge.textContent!==t)badge.textContent=t;badge.classList.toggle('paused',!timer.run&&!timer.done);badge.classList.toggle('done',!!timer.done)}}
   const big=document.getElementById('timer-left');if(big){const t=timer.done?"Time's up!":fmtT(left);if(big.textContent!==t)big.textContent=t}
 }
-setInterval(timerTick,500);
+tickWhile(timerTick,500,()=>timer.run);
 function openTimer(){
   let panel=document.getElementById('timer-panel');
   if(!panel){
@@ -45338,7 +45364,7 @@ const HELP_GUIDE=[
   ['search','Find your way',['Press <b>Ctrl K</b> on a laptop, or the search icon at the top on a phone, and type where you want to go: "timetable", "music", "sudoku".','<b>Overview</b> shows all your modules, with the next test first. Press one to open it. (In the Classic design it is called Project.)','On a phone, the buttons at the bottom can be changed in <b>Settings → Look → Start page & Mobile</b>.','Sign in with Google to keep your progress on every device. <b>Settings</b> is under your name.']],
   ['book','Do a quiz',['Open <b>Quiz</b>, tick the topics and press <b>Start</b>. <b>Unlimited</b> keeps going until you stop.','The small squares show how you did: green is right, red is wrong. Open <b>Wrong questions</b> to practise only those.','<b>Options</b> has the number of questions, the order and the timer.','Press <b>＋</b> to add questions from your notes or slides, or <b>New quiz</b> to start another one for the same module.','A short daily quiz is in the bell. Choose 3, 5, 10 or 15 minutes, or Off, from the gear on the Quiz page.']],
   ['calendar','Tests, projects and classes',['Open <b>Timetable</b> and press <b>＋</b>. Dates can be typed your way: 23/11, next Fri, or week 6 Sun.','You can also bring in a lesson plan as a PDF, picture or CSV. Check the rows before you save.','If a plan only says "Week 8", set the day Week 1 starts and the dates fill in.','<b>Classes</b> shows your weekly lessons. For reminders on your device, turn on notifications in <b>Settings → Features</b>.']],
-  ['file','Notes and reminders',['Open <b>Notes</b>, type one line and press Enter. "Finish MLO lab friday 6pm" gets its day and time by itself.','Tick the circle when it is done. Finished notes stay under <b>Done</b> until you clear them.','The number on the bell counts what is due.']],
+  ['file','Notes and reminders',['Open <b>Notes</b>, type one line and press Enter. "Finish MLO lab friday 6pm" gets its day and time by itself.','Tick the circle when it is done. Finished notes stay under <b>Done</b> until you clear them.','The number on the bell counts what is due.','<b>Alerts → Routines</b>: Revi does something by itself at a set time, like a Morning brief every day or This week every Sunday night. They run while LockInLah is open, or the next time you open it that day. Admins can also add My email after connecting Gmail.']],
   ['folder','Your files',['On a laptop, open <b>Files</b> and link your study folder to read notes, slides, PDFs and Excel sheets here.','Click inside a Markdown note to edit it. <b>Ctrl Z</b> undoes, <b>Ctrl F</b> finds.','Your files stay on your device unless you sync or pin them.']],
   ['clipboard','Track a project',['Open <b>Tracker</b> and press <b>Add tracker</b> to keep the steps and to-do list of a project.','Link a project folder and it can fill in the steps for you.']],
   ['users','Friends',['Open <b>Friends</b> from your profile to add someone with a code or link, chat, and play together.','A <b>Nudge</b> reminds a friend who has been away.']],
@@ -45436,6 +45462,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:548,d:'2026-12-27',items:[
+    ['new','bell','Routines','Revi does things by itself at a set time: a Morning brief every day, This week every Sunday, or your own question','Alerts → Routines','',''],
+    ['better','zap','Faster start','Direction Map, Pocket TCG, Anime Cam, Analytics and the 3D chess board now load when you open them, and timers stop when nothing needs them','All pages','','']
+  ]},
   {n:547,d:'2026-12-27',items:[
     ['better','spark','Cleaner Quick Chat header','Moved the Side avatar toggle into Quick Chat’s ⋯ menu right beside Read replies aloud so the header stays uncluttered','Revi','Revi','revi']
   ]},
@@ -45891,6 +45921,32 @@ function lazyPage(file,ver,mount,stub){
   s.onerror=()=>{s.remove();settle(false)};
   document.head.append(s);
 }
+/* Bigger feature files that only some pages need. They download the first time one of those pages opens, so the first visit is faster */
+const JS_GROUPS={map:[['sg-mrt-classic',1],['sg-mrt',17]],tcg:[['tcg-rules',4],['tcg-battle',8],['poke-tcg',35]],analytics:[['ai-diagnostics',1],['ksing-analyzer',49],['storage-analyzer',13]],cam:[['cam-kit',7],['anime-jutsu',7],['anime-face',6],['fog-mirror',6]],chess3d:[['chess-3d-view',7]]};
+const jsOnce=new Map();
+function loadScriptOnce(src){
+  if(jsOnce.has(src))return jsOnce.get(src);
+  const p=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();jsOnce.delete(src);no(Error('Could not load '+src))};document.head.append(s)});
+  jsOnce.set(src,p);return p;
+}
+const loadGroup=g=>JS_GROUPS[g].reduce((p,[f,v])=>p.then(()=>loadScriptOnce(`./frontend/js/${f}.js?v=${v}`)),Promise.resolve());
+/* a page whose file is not here yet: show Opening…, load it, then open the real page (its file replaces this stand-in) */
+function lazyGroupPage(group,mount,stub,args){
+  window.scrollTo(0,0);const view=VIEW;
+  if(typeof window[mount]==='function'&&window[mount]!==stub)return window[mount](...args);
+  app.innerHTML='<div class="gm-page"><p class="mut" role="status">Opening…</p></div>';
+  loadGroup(group).then(()=>{if(VIEW===view&&window[mount]!==stub)window[mount](...args)},()=>{
+    if(VIEW!==view)return;
+    app.innerHTML='<div class="gm-page"><p>This page could not load. Check your internet.</p><button type="button" class="btn">Try again</button></div>';
+    app.querySelector('.btn').onclick=()=>lazyGroupPage(group,mount,stub,args);
+  });
+}
+for(const [g,names] of [['map',['mrtPage']],['tcg',['tcgPage']],['analytics',['analyticsPage']],['cam',['jutsuPage','fogMirrorPage']]])
+  for(const n of names)if(typeof window[n]!=='function'){const f=(...a)=>lazyGroupPage(g,n,f,a);window[n]=f}
+/* helpers other pages call: they wait for the file, then do the real thing */
+for(const [g,names] of [['map',['sgRoute','mapGoTo']],['tcg',['tcgOnlineCreate','tcgOnlineJoin']]])
+  for(const n of names)if(typeof window[n]!=='function'){const f=(...a)=>loadGroup(g).then(()=>window[n]!==f?window[n](...a):null);window[n]=f}
+window.loadGroup=loadGroup;
 window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',7,'dailyReadMount')};
 window.newsPage=()=>{VIEW='news';lazyPage('daily-read',7,'dailyNewsMount')};
 window.langPage=()=>{VIEW='lang';lazyPage('lang-learn',9,'langPage',window.langPage)};
@@ -50194,6 +50250,7 @@ function featCardList(){
       {k:'cls-rem',name:'Class alerts',what:'Wake-up, recess & next class alerts',ico:'calendar',kw:'class alerts school recess wake up',on:clsNotifOn(),act:'cls-notif',v:''}
     ]:[])
   ];
+  if(FEAT.games&&!window.tcgLuck&&!featuresSettings.tcg){featuresSettings.tcg=1;loadGroup('tcg').then(()=>{if(VIEW==='settings')settings()},()=>{})}
   if(FEAT.games&&window.tcgLuck)cards.push({k:'tcgluck',name:'Pocket TCG luck',what:'Better cards for more coins',ico:'star',kw:'pocket tcg pokemon pack luck hit rate chance coins',pick:'tcg-luck',opts:tcgLuck.list(),val:tcgLuck.get()});
   if(bonusQuizOwner())cards.push({k:'swf',name:'Smart Watch Folder',what:'When to ask before it opens',ico:'film',kw:'smart watch folder confirmation ask prompt',pick:'swf-prompt-mode',opts:SWF_PROMPT_OPTIONS,val:swfPromptMode()});
   return cards;
@@ -50768,7 +50825,7 @@ function ntPrioCls(iso){
 function ntOpenModal(startFilter='all'){
   document.getElementById('nt-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
-  let tab=['all','tt','notes','rem'].includes(startFilter)?startFilter:ls.get(NT_BELL_KEY,'all');
+  let tab=['all','tt','notes','rem','rt'].includes(startFilter)?startFilter:ls.get(NT_BELL_KEY,'all');
   let showCfg=false, multiple=ntLeadMins().length>1;
   const fmtWhen=iso=>{
     const d=ovIn(iso);
@@ -50852,6 +50909,7 @@ function ntOpenModal(startFilter='all'){
         <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Tests</span>${cnt(ttItems.length)}</button>
         <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>Notes</span>${cnt(noteItems.length)}</button>
         <button type="button" role="tab" aria-selected="${tab==='rem'}" class="${tab==='rem'?'on':''}" data-nt="atab" data-v="rem"><span>Daily quiz</span>${cnt(dqDue)}</button>
+        <button type="button" role="tab" aria-selected="${tab==='rt'}" class="${tab==='rt'?'on':''}" data-nt="atab" data-v="rt"><span>Routines</span></button>
       </div>
       ${remHTML}<ul class="nt-list">${updCardHTML}${tab==='rem'?(updCardHTML?'':`<li class="nt-empty"><span>${!dqMin()?'Daily quiz reminder is off':dqSt?.total?'Daily quiz done for today 🎉':'No daily quiz yet'}</span><small>${!dqMin()?'Turn it on above to see it here and in the bell.':dqSt?.total?'It comes back tomorrow.':'Add questions to a project first.'}</small></li>`):shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" role="button" tabindex="0" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
         <span class="nt-row-ic" aria-hidden="true">${svgIc}</span>
@@ -50866,8 +50924,10 @@ function ntOpenModal(startFilter='all'){
         ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt" style="display:inline-flex;align-items:center;gap:6px">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Open Notes</button>`}
       </div>`}
     </div>`;
+    if(tab==='rt'&&!showCfg)rtFill(bd,render);
   };
   render();document.body.append(bd);
+  bd.addEventListener('click',e=>rtClick(e,render));
   bd.addEventListener('change',ev=>{
     if(ev.target.id==='nt-reminder-time'){
       const choice=NT_LEAD_OPTS.find(([value])=>String(value)===ev.target.value);
@@ -50958,6 +51018,95 @@ function ntOpenModal(startFilter='all'){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}
     else if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches?.('#nt-modal .nt-row[role=button]')){ev.preventDefault();ev.target.click()}};
   document.addEventListener('keydown',onKey);
+}
+/*@file frontend/pages/notes/routines.js*/
+/* Routines: things Revi does by itself at a set time, like a morning brief or "every Sunday list my tests for the week".
+   They run in this browser while LockInLah is open, or the next time it is opened that day. The list syncs with your account (amlq-routines);
+   what ran and the answers stay on this device. Email is read by LM Studio on this laptop only, and only while Gmail is connected (an hour at a time). */
+const RT_KEY='amlq-routines',RT_LAST='rq-routine-last',RT_OUT='rq-routine-out';
+const RT_KINDS=[['brief','Morning brief','Classes, to-dos and tests today'],['week','This week','Tests, projects and to-dos in the next 7 days'],['mail','My email','What matters in your newest emails'],['ask','Ask Revi','Your own question, answered by the AI you picked']];
+const RT_DAYS=[['daily','Every day'],['weekdays','Weekdays'],['0','Sun'],['1','Mon'],['2','Tue'],['3','Wed'],['4','Thu'],['5','Fri'],['6','Sat']];
+let rtDraft=null,rtBusy='';
+const rtList=()=>{const l=ls.get(RT_KEY,[]);return Array.isArray(l)?l.filter(r=>r&&r.id&&RT_KINDS.some(k=>k[0]===r.kind)):[]};
+const rtSave=l=>ls.set(RT_KEY,l);
+const rtMailOK=()=>!!window.gmailBox?.allowed?.();
+const rtKind=k=>RT_KINDS.find(x=>x[0]===k)||RT_KINDS[0];
+const rtDayLabel=d=>(RT_DAYS.find(x=>x[0]===String(d))||RT_DAYS[0])[1];
+const rtToday=d=>{const w=d.getDay();return r=>r.days==='daily'||r.days==='weekdays'&&w>0&&w<6||String(r.days)===String(w)};
+const rtMins=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:-1};
+const rtTitle=r=>r.kind==='ask'?(String(r.text||'').slice(0,60)||'Ask Revi'):rtKind(r.kind)[1];
+const rtWhen=r=>`${rtDayLabel(r.days)} · ${ntFmtTime12?.(r.time)||r.time}`;
+/* the answer for one routine. Brief and week need no AI */
+async function rtRun(r){
+  const t=window.aiBridge?.today?.()||{},line=a=>a.filter(Boolean).join('\n');
+  if(r.kind==='brief'){
+    const c=(t.classes||[]).map(x=>`• ${x.at||x.time} ${x.name}${x.room?' · '+x.room:''}`),today=ntTodayIso(),n=(t.notes||[]).filter(x=>x.day&&x.day<=today).slice(0,6).map(x=>`• ${x.text}${x.time?' · '+x.time:''}`),nx=(t.next||[]).slice(0,3).map(x=>`• ${x.title} · ${x.days===0?'today':x.days===1?'tomorrow':'in '+x.days+' days'}`);
+    return line([c.length?'Classes today\n'+c.join('\n'):'No classes today.',n.length?'To do today\n'+n.join('\n'):'',nx.length?'Coming up\n'+nx.join('\n'):''].filter(Boolean).map(s=>s+'\n'));
+  }
+  if(r.kind==='week'){
+    const end=new Date();end.setDate(end.getDate()+7);const lim=end.toISOString().slice(0,10),today=ntTodayIso();
+    const nx=(t.next||[]).filter(x=>x.days<=7).map(x=>`• ${x.title} · ${x.days===0?'today':x.days===1?'tomorrow':'in '+x.days+' days'}`),n=(t.notes||[]).filter(x=>x.day&&x.day>=today&&x.day<=lim).slice(0,8).map(x=>`• ${x.text} · ${x.day}`);
+    return nx.length||n.length?line([nx.length?'Tests and projects\n'+nx.join('\n')+'\n':'',n.length?'To-dos\n'+n.join('\n'):'']):'Nothing due in the next 7 days.';
+  }
+  if(r.kind==='mail'){
+    if(!rtMailOK())return 'Email routines are not available for this account.';
+    if(!window.gmailBox.on())throw {nice:'Connect Gmail in Alerts → Routines first. Google allows an hour at a time.'};
+    return await window.gmailBox.tell()||'No answer from LM Studio. Is it running?';
+  }
+  const q=String(r.text||'').trim();if(!q)return 'This routine has no question.';
+  const a=await window.aiBridge.ask([{role:'user',content:q+'\n\nAnswer in simple English, short.'}]);
+  return String(a?.text??a??'').trim()||'No answer. Check your AI in Settings → AI.';
+}
+async function rtDo(r,auto){
+  if(rtBusy)return;rtBusy=r.id;rtRefresh();
+  let body,ok=true;try{body=await rtRun(r)}catch(e){ok=false;body=e?.nice||e?.detail||e?.message||'Could not run. Try again.'}
+  rtBusy='';const out=[{id:r.id,title:rtTitle(r),body:String(body).slice(0,4000),at:Date.now(),ok},...(ls.get(RT_OUT,[])||[]).filter(x=>x&&x.at)].slice(0,20);ls.set(RT_OUT,out);
+  if(auto)void ntFireBrowserNotif?.(rtTitle(r),String(body).replace(/\s+/g,' ').slice(0,160),{tag:'rt-'+r.id});
+  rtRefresh();
+}
+/* runs what is due: today's routines whose time has passed, once a day, up to 12 hours late */
+function rtCheck(){
+  if(typeof ENTERED!=='undefined'&&!ENTERED||signedOutVisitor?.())return;
+  const now=new Date(),m=now.getHours()*60+now.getMinutes(),day=ntTodayIso(),last=ls.get(RT_LAST,{})||{},due=rtList().filter(r=>r.on!==false&&rtToday(now)(r)).filter(r=>{const t=rtMins(r.time);return t>=0&&m>=t&&m-t<720&&last[r.id]!==day});
+  if(!due.length||rtBusy)return;const r=due[0];last[r.id]=day;ls.set(RT_LAST,last);void rtDo(r,true).then(()=>setTimeout(rtCheck,1500));
+}
+setInterval(rtCheck,60000);setTimeout(rtCheck,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(rtCheck,1500)});
+let rtRedraw=null;const rtRefresh=()=>{if(rtRedraw&&document.getElementById('nt-modal'))rtRedraw()};
+function rtHTML(){
+  const l=rtList(),seen=new Set(),out=(ls.get(RT_OUT,[])||[]).filter(o=>!seen.has(o.id)&&seen.add(o.id)).slice(0,5),kinds=RT_KINDS.filter(k=>k[0]!=='mail'||rtMailOK()),d=rtDraft;
+  const res=out.length?`<ul class="rt-out">${out.map(o=>`<li${o.ok===false?' class="bad"':''}><b>${esc(o.title)}</b><small>${esc(new Date(o.at).toLocaleString('en-GB',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</small><p>${esc(o.body).replace(/\n/g,'<br>')}</p></li>`).join('')}</ul>`:'';
+  const rows=l.length?`<ul class="rt-list">${l.map(r=>`<li><span class="rt-b"><b>${esc(rtTitle(r))}</b><small>${esc(rtWhen(r))}</small></span>
+    <button type="button" class="chip" data-rt="run" data-v="${esc(r.id)}"${rtBusy?' disabled':''}>${rtBusy===r.id?'Running…':'Run now'}</button>
+    <input type="checkbox" role="switch" class="nt-sw" data-rt="on" data-v="${esc(r.id)}" aria-label="${esc(rtTitle(r))} on"${r.on!==false?' checked':''}>
+    <button type="button" class="ov-mx" data-rt="del" data-v="${esc(r.id)}" aria-label="Delete ${esc(rtTitle(r))}">✕</button></li>`).join('')}</ul>`:'<p class="mut rt-none">No routines yet. Add one and Revi does it by itself at that time.</p>';
+  const form=d?`<div class="rt-form">
+    <div class="nt-add-meta" role="group" aria-label="What">${kinds.map(([k,n])=>`<button type="button" class="chip${d.kind===k?' on':''}" data-rt="kind" data-v="${k}" aria-pressed="${d.kind===k}">${n}</button>`).join('')}</div>
+    <small class="mut">${esc(rtKind(d.kind)[2])}</small>
+    ${d.kind==='ask'?`<input type="text" class="inp" id="rt-text" maxlength="300" placeholder="e.g. Give me one tip to study better" value="${esc(d.text||'')}">`:''}
+    <div class="rt-when"><select id="rt-days" aria-label="Which days">${RT_DAYS.map(([k,n])=>`<option value="${k}"${String(d.days)===k?' selected':''}>${n}</option>`).join('')}</select><input type="time" id="rt-time" value="${esc(d.time)}" aria-label="Time"></div>
+    <div class="row" style="gap:8px"><button type="button" class="btn" data-rt="save">Save routine</button><button type="button" class="chip" data-rt="cancel">Cancel</button></div>
+  </div>`:`<button type="button" class="btn alt rt-add" data-rt="new">Add routine</button>`;
+  const mail=rtMailOK()&&l.some(r=>r.kind==='mail')?'<div class="rt-mail"><b>Gmail</b><div id="rt-gm"></div></div>':'';
+  return `<div class="rt-wrap">${res}${rows}${form}${mail}<p class="mut rt-foot">Routines run while LockInLah is open, or the next time you open it that day.</p></div>`;
+}
+/* Alerts calls this after it draws the Routines tab */
+function rtFill(bd,render){
+  rtRedraw=render;const list=bd.querySelector('.nt-list');if(!list)return;
+  list.outerHTML=rtHTML();bd.querySelector('.ov-mfoot')?.remove();
+  const g=bd.querySelector('#rt-gm');if(g&&window.gmailBox)window.gmailBox.mount(g);
+}
+function rtClick(e,render){
+  const b=e.target.closest('[data-rt]');if(!b||b.disabled)return;const a=b.dataset.rt,v=b.dataset.v,l=rtList();
+  const keep=()=>{if(!rtDraft)return;rtDraft.text=document.getElementById('rt-text')?.value??rtDraft.text;rtDraft.days=document.getElementById('rt-days')?.value||rtDraft.days;rtDraft.time=document.getElementById('rt-time')?.value||rtDraft.time};
+  if(a==='new'){rtDraft={kind:'brief',days:'daily',time:'07:30',text:''};render()}
+  else if(a==='cancel'){rtDraft=null;render()}
+  else if(a==='kind'){keep();rtDraft.kind=v;if(v==='week'&&rtDraft.days==='daily'){rtDraft.days='0';rtDraft.time='20:00'}render()}
+  else if(a==='save'){keep();const d=rtDraft;if(d.kind==='ask'&&!String(d.text).trim()){document.getElementById('rt-text')?.focus();return}if(rtMins(d.time)<0){document.getElementById('rt-time')?.focus();return}
+    const id='rt'+Date.now().toString(36),now=new Date();if(rtToday(now)(d)&&now.getHours()*60+now.getMinutes()>=rtMins(d.time)){const last=ls.get(RT_LAST,{})||{};last[id]=ntTodayIso();ls.set(RT_LAST,last)}
+    rtSave([...l,{id,kind:d.kind,text:d.kind==='ask'?String(d.text).trim():'',days:d.days,time:d.time,on:true}]);rtDraft=null;render()}
+  else if(a==='del'){rtSave(l.filter(r=>r.id!==v));render()}
+  else if(a==='run'){const r=l.find(x=>x.id===v);if(r)void rtDo(r,false)}
+  else if(a==='on'){rtSave(l.map(r=>r.id===v?{...r,on:b.checked}:r))}
 }
 /*@file frontend/pages/notes/editor.js*/
 function ntFmtTime12(hm){
@@ -53105,7 +53254,7 @@ async function rvNews(el){
   el.innerHTML=b.length?b.slice(0,5).map(x=>`<a class="rv-news" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span>${esc(x.t)}</span><small class="mut">${esc(x.k)} · ${esc(x.from)}</small></a>`).join(''):'<p class="mut">Nothing bad in the headlines.</p>';rvPlace();
 }
 addEventListener('resize',()=>requestAnimationFrame(()=>rvPlace()));
-setInterval(()=>{const t=document.querySelector('[data-rv-time]');if(!t)return;const s=timer.done?'Time’s up':fmtT(timerLeft());if(t.textContent!==s)t.textContent=s},500);
+tickWhile(()=>{const t=document.querySelector('[data-rv-time]');if(!t)return;const s=timer.done?'Time’s up':fmtT(timerLeft());if(t.textContent!==s)t.textContent=s},500,()=>timer.run||timer.done&&document.querySelector('[data-rv-time]')?.textContent!=='Time’s up');
 
 /* ---------- pressing something on a card ---------- */
 document.addEventListener('click',e=>{
@@ -53545,23 +53694,10 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./frontend/js/sg-mrt-classic.js?v=1" defer></script>
-<script src="./frontend/js/sg-mrt.js?v=17" defer></script>
-<script src="./frontend/js/chess-3d-view.js?v=7" defer></script>
-<script src="./frontend/js/tcg-rules.js?v=4" defer></script>
-<script src="./frontend/js/tcg-battle.js?v=8" defer></script>
-<script src="./frontend/js/poke-tcg.js?v=35" defer></script>
 <script src="./frontend/js/analytics-media.js?v=28" defer></script>
-<script src="./frontend/js/ai-diagnostics.js?v=1" defer></script>
-<script src="./frontend/js/ksing-analyzer.js?v=49" defer></script>
 <script src="./frontend/js/video-analyzer.js?v=20" defer></script>
-<script src="./frontend/js/storage-analyzer.js?v=13" defer></script>
-<script src="./frontend/js/cam-kit.js?v=7" defer></script>
-<script src="./frontend/js/anime-jutsu.js?v=7" defer></script>
-<script src="./frontend/js/anime-face.js?v=6" defer></script>
 <script src="./frontend/js/study-helpers.js?v=6" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
-<script src="./frontend/js/fog-mirror.js?v=6" defer></script>
 <script src="./frontend/js/admin-permissions.js?v=15" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=4" defer></script>
