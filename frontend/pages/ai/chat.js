@@ -247,7 +247,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=10';
+    s.src='./frontend/js/revi-vrm.js?v=11';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -258,9 +258,10 @@ async function toggleChatSideAvatar(btn){
   if(!pane){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
     pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
-    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><span style="display:flex;gap:4px;align-items:center"><button type="button" data-talk style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Read answers aloud">Talk</button><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></span></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
+    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><span style="display:flex;gap:4px;align-items:center"><button type="button" data-size style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" title="Make her bigger or smaller">Size</button><button type="button" data-talk style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Read answers aloud">Talk</button><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></span></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
     pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();closeChatSideAvatar();};
     const tb=pane.querySelector('[data-talk]'),tdraw=()=>{const on=ls.get('rq-side-avatar-talk',true);tb.setAttribute('aria-pressed',on);tb.textContent=on?'Talk':'Quiet';tb.style.opacity=on?1:.6};tdraw();
+    pane.querySelector('[data-size]').onclick=e=>{e.stopPropagation();const n=(ls.get('rq-side-avatar-size',0)+1)%3;ls.set('rq-side-avatar-size',n);chSideSize(pane,true)};
     tb.onclick=e=>{e.stopPropagation();ls.set('rq-side-avatar-talk',!ls.get('rq-side-avatar-talk',true));if(!ls.get('rq-side-avatar-talk',true))window.reviSpeech?.stop?.();tdraw()};
     document.body.appendChild(pane);
     chSideDrag(pane);
@@ -298,7 +299,7 @@ async function toggleChatSideAvatar(btn){
     const gl=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}})();
     if(rec&&rec.buffer&&gl&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&VIEW!=='noema'){
       const vrmApi=await loadReviVrmForSide().catch(()=>null);
-      if(vrmApi?.on&&!pane.hidden){stage.innerHTML='';await vrmApi.on(stage);if(stage.querySelector('canvas')){vrmApi.feel?.('wave');return}}
+      if(vrmApi?.on&&!pane.hidden){stage.innerHTML='';pane.classList.add('bare');chSideSize(pane);await vrmApi.on(stage,{full:true});if(stage.querySelector('canvas')){vrmApi.feel?.('wave');return}pane.classList.remove('bare');pane.style.width='260px';pane.style.height='360px'}
       stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Loading avatar…</span>';
     }
     let blob=rec&&rec.portrait2d&&rec.portraitVer>=2?rec.portrait2d:null;
@@ -317,6 +318,15 @@ async function toggleChatSideAvatar(btn){
   }catch{}
   stage.innerHTML='<div style="align-self:center;text-align:center;padding:12px;display:grid;gap:8px;justify-items:center"><span style="font-size:13px;color:#c7c1de">No Waifu .vrm saved yet. Open Voice → Waifu to load your .vrm.</span><button type="button" style="min-height:32px;padding:4px 10px;border:1px solid #5cebc4;border-radius:8px;background:transparent;color:#5cebc4;font-size:13px;font-weight:600;cursor:pointer" data-open-waifu>Open Waifu</button></div>';
   stage.querySelector('[data-open-waifu]')?.addEventListener('click',()=>{closeChatSideAvatar();openReviMode('vrm','');});
+}
+/* see-through Waifu sizes: small, tall, full screen height (kept on this device) */
+function chSideSize(pane,keepBottom){
+  const n=ls.get('rq-side-avatar-size',1),phone=innerWidth<=680,r=pane.getBoundingClientRect();
+  const h=phone?Math.min(innerHeight*.5,420):[360,Math.min(620,innerHeight*.72),innerHeight-16][n],w=Math.round(h*.56);
+  const bottom=r.height?r.bottom:innerHeight-8;
+  pane.style.width=w+'px';pane.style.height=h+'px';
+  pane.style.top=Math.max(8,Math.min(innerHeight-h-8,(keepBottom||n===2?(n===2?innerHeight-8:bottom):bottom)-h))+'px';
+  pane.style.left=Math.max(0,Math.min(innerWidth-w,parseInt(pane.style.left)||12))+'px';
 }
 /* drag the Waifu window by its top bar; the place is remembered on this device */
 function chSideDrag(pane){

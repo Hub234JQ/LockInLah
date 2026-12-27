@@ -1531,6 +1531,15 @@ body.chat-open #menufab:not(.open){z-index:40}
 
 /* phones: whose turn shows above the board */
 @media(max-width:760px){.ch-wrap .ch-side{display:contents}.ch-wrap .ch-status-card{order:-1}}
+
+/* see-through Waifu: just her, the bar shows on hover */
+#rv-side-avatar.bare{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important;grid-template-rows:0 1fr!important}
+#rv-side-avatar.bare .rv-sa-head{position:absolute;top:0;left:0;right:0;z-index:3;border:0!important;border-radius:12px;background:#181c2ecc;opacity:0;transition:opacity .2s}
+#rv-side-avatar.bare:hover .rv-sa-head,#rv-side-avatar.bare:focus-within .rv-sa-head{opacity:1}
+#rv-side-avatar.bare .rv-sa-stage{grid-row:1/-1;height:100%}
+#rv-side-avatar.bare,#rv-side-avatar.bare .rv-sa-stage *{pointer-events:none}#rv-side-avatar.bare .rv-sa-head{pointer-events:auto}
+#rv-side-avatar.bare .rv-sa-stage canvas{filter:drop-shadow(0 10px 18px #0006)}
+@media(hover:none){#rv-side-avatar.bare .rv-sa-head{opacity:1}}
 /*@file frontend/css/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
@@ -5848,6 +5857,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 @media(min-width:601px) and (min-height:501px){:root[data-design=new] body:not(.nav-collapsed) .pf-side{display:none}}
 .d2-order{display:flex;justify-content:flex-end;gap:6px;margin:18px 0 -14px;position:relative;z-index:2}.d2-order .chip{font-size:13px;padding:5px 12px}
 @media(max-width:600px){.d2-order{justify-content:flex-start;margin:10px 0 -6px}}
+/* (owner asked, 28 Dec 2026) no square hover box: the shared tint is an inset shadow, which shows as a square behind round cards and pills. New and Bloom fade the button a little instead */
+:where(:root[data-design=new]) :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit,.fm-item,.ar-card)):where(:hover){box-shadow:none;opacity:.86}
 /*@file frontend/css/new-design/revi.css*/
 /* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
 :root[data-design=new]{
@@ -6014,12 +6025,19 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   /* page titles: serif, with today's date in small capitals above */
   #app :is(h1,h2,h3,h4){font-family:var(--bl-serif);font-weight:600;letter-spacing:-.005em}
   #app .dashboard-head :is(h2,h1),#app .top.d2-head h2{font-size:34px;line-height:1.08}
-  #app .dashboard-head h2::before,#app .top.d2-head h2::before{content:var(--bl-date,'');display:block;margin-bottom:6px;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;color:var(--mut)}
+  /* the date sits above the title even when the title is a row (name + pencil) */
+  #app .dashboard-head h2,#app .top.d2-head h2{position:relative;margin-top:20px!important}
+  #app .dashboard-head h2::before,#app .top.d2-head h2::before{content:var(--bl-date,'');position:absolute;left:0;bottom:calc(100% + 6px);white-space:nowrap;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;color:var(--mut);pointer-events:none}
   /* frosted cards with round corners */
   #app :is(.card,.zone,.ar-card,.ov-card){border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
   #app .ar-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
   #app .ar-card:hover{transform:translateY(-3px);box-shadow:0 16px 40px #4a3a8a2e}
-  #app .ar-card .ar-pic{border-radius:16px;overflow:hidden}
+  #app .ar-card .ar-pic{border-radius:15px;overflow:hidden}
+  /* picture and words sit inside the card, not on its edge */
+  #app .ar-card{padding:10px;gap:12px}
+  #app .ar-card .ar-t{padding:0 8px 8px}
+  #app .ar-card:hover .ar-t b{text-decoration:none}
+  #app .ar-card:hover .ar-pic{transform:none}
   #app .ar-card .ar-t b{font-family:var(--bl-serif);font-size:19px;font-weight:600}
   .btn,.chip,.d2-find,.set-tabs{border-radius:999px!important}
   .modal>.card{border-radius:var(--bl-r)}
@@ -6114,9 +6132,48 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .bl-scene-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-art,none)}
   .bl-scene-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-art,none)}
   .bl-scene-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-art,none)}
+  /* Design tiles: a tiny sketch of each design */
+  .bl-scene-tile i[data-design-art]{position:relative;overflow:hidden;background:#f6f6f4}
+  .bl-scene-tile i[data-design-art] s{position:absolute;display:block;border-radius:4px;text-decoration:none}
+  .bl-scene-tile i[data-design-art] s:nth-child(1){left:0;top:0;bottom:0;width:24%;background:#fff;border-right:1px solid #0000001a}
+  .bl-scene-tile i[data-design-art] s:nth-child(2){left:32%;top:18%;width:40%;height:12%;background:#1b1b1b}
+  .bl-scene-tile i[data-design-art] s:nth-child(3){left:32%;top:42%;right:8%;bottom:14%;background:repeating-linear-gradient(90deg,#d9d9d4 0 30%,transparent 30% 35%)}
+  .bl-scene-tile i[data-design-art=v1]{background:linear-gradient(135deg,#eef2ff,#dfe7ff)}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(1){left:0;right:0;top:0;bottom:auto;width:auto;height:16%;background:#4f5bd5;border:0;border-radius:0}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(2){left:8%;top:26%;width:50%;height:10%;background:#3a3f6b}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(3){left:8%;top:44%;right:8%;bottom:12%;background:repeating-linear-gradient(90deg,#fff 0 30%,transparent 30% 35%);box-shadow:0 2px 6px #4f5bd526}
+  .bl-scene-tile i[data-design-art=bloom]{background:var(--bl-art,none) center 85%/cover no-repeat,#eadff8}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(1){left:6%;top:8%;bottom:8%;width:20%;background:#ffffffb3;border:0;border-radius:6px}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(2){left:32%;top:14%;width:44%;height:11%;background:#2c2140;border-radius:4px}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(3){left:32%;top:36%;right:6%;height:28%;bottom:auto;background:#ffffffb3;border-radius:6px}
   .bl-scene-tile b{display:flex;align-items:center;justify-content:center;gap:6px;font:600 13px/1 Inter,system-ui,sans-serif}
   .bl-scene-tile .bl-i{width:15px;height:15px}
 }
+
+/* One look for every page (owner, 28 Dec 2026): every box is the same frosted panel with the same corners and padding,
+   every picture tile is the same card. New lays sections flat with strong rules, so these use a stronger selector. */
+:root[data-bloom][data-design=new][data-look=bloom] #app{
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all):not(:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.modal,dialog) *){
+    padding:20px 22px!important;border-radius:var(--bl-r)!important;background:var(--bl-glass)!important;border:1px solid var(--bl-glass-b)!important;box-shadow:var(--bl-shadow)!important;
+    backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all) :is(.card,.zone){background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none;padding:0!important}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all)+:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,details){margin-top:18px!important}
+  :is(.d2-sect,.lk-s,.help-group){margin-top:18px}
+  /* anything else placed straight on the page (a list, a bar, an empty state) gets the same panel, so no words sit on the scene */
+  >:not(.dashboard-head,.d2-head,.top,.gap,.set-tabs,.chips,.d2-tabrow,.project-strip,.ov-sw-bar,.d2-shelf,.bl-hero,.bl-today,.ar-pick,.ar-addons,.bl-sec,.nt-add,.ap-find,.ap-you,.help-tabs,.help-find,.lk,.gm-page,.fx-head,.card,.zone,.d2-sect,.d2-next,.d2-folds,.ar-all,.lf-bar,script,style,[hidden]):has(p,ul,ol,li,input,textarea,table){
+    padding:20px 22px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);margin-top:18px}
+  >.lf-bar{padding:12px 16px 12px 22px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px)}
+  /* picture tiles: Games, Cool stuff, Entertainment, Home and Add-ons */
+  :is(.d2-games .gm-tile,.ar-card){padding:10px 10px 14px!important;border-radius:var(--bl-r)!important;background:var(--bl-glass)!important;border:1px solid var(--bl-glass-b)!important;box-shadow:var(--bl-shadow)!important;
+    backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);transition:transform .25s cubic-bezier(.2,.8,.2,1)!important}
+  :is(.d2-games .gm-tile,.ar-card):hover{transform:translateY(-3px)!important;opacity:1}
+  :is(.d2-pic,.ar-pic){border-radius:15px!important;overflow:hidden}
+  .gm-tile:hover>.d2-pic{transform:none}
+  .d2-games .gm-tile>:not(.d2-pic){padding-inline:8px}
+  .d2-games .gm-tile b{font-family:var(--bl-serif);font-size:18px;font-weight:600}
+}
+@media(prefers-reduced-motion:reduce){:root[data-bloom] #app :is(.gm-tile,.ar-card):hover{transform:none!important}}
+@media(max-width:600px){:root[data-bloom] .bl-scenes{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}:root[data-bloom] .bl-scene-tile b{font-size:12px}}
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -9078,12 +9135,12 @@ function lookShortcuts(){
 function lookSettingsHTML(){
   const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
   const dot=(l,k)=>`<i style="--a:${l};--b:${k}"></i>`,pick=(a,x)=>`<button type="button" class="lk-pick" data-a="${a}">${ic(x[2])}<span>${esc(x[1])}</span>${ic('down')}</button>`;
-  return `<div class="lk">${BLOOM?bloomSceneHTML():`<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>`}
+  return `<div class="lk">${BLOOM?bloomDesignHTML()+bloomSceneHTML():`<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>`}
     ${look==='glass'?wallHTML():''}
     <section class="lk-s"><h3>Colour</h3><div class="lk-cols" role="group" aria-label="Colour">${Object.entries(SCHEMES).map(([k,[t,l,n]])=>`<button type="button" class="lk-col${k===scheme?' on':''}" data-nd-scheme="${k}" aria-pressed="${k===scheme}">${dot(l,n)}<b>${t}</b></button>`).join('')}<label class="lk-col${scheme==='own'?' on':''}">${dot(...own)}<b>My own</b><input type="color" id="nd-own" value="${ndOwn()}" aria-label="Pick my own colour"></label></div></section>
     ${areasOn()?`<section class="lk-s"><h3>First page</h3><div class="lk-rows two">${lookRow('home','On a laptop','What opens first',pick('mob-pick-desk',desk))}${lookRow('phone','On a phone','What opens first',pick('mob-pick-mob',mob||['','Same as laptop','link']))}</div></section>`:appearance()}
     ${lookShortcuts()}
-    <section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Bloom is a soft planner with a mountain scene. Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic'],['bloom','Bloom']],designNow(),'data-design-pick'))}</div></section></div>`;
+    ${BLOOM?'':`<section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Bloom is a soft planner with a mountain scene. Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic'],['bloom','Bloom']],designNow(),'data-design-pick'))}</div></section>`}</div>`;
 }
 /* draw Settings again at the same place, and keep the keyboard where it was */
 function lookRedraw(focus){if(VIEW!=='settings')return;const y=scrollY;settings();scrollTo(0,y);focus&&app.querySelector(focus)?.focus({preventScroll:true})}
@@ -9391,6 +9448,11 @@ function bloomSetScene(v){
   if(VIEW==='start')startPage();else lookRedraw(`[data-bloom-scene="${v}"]`);
 }
 /* Settings → Look in Bloom: the scene takes the place of the Looks */
+/* Settings > Look in Bloom: the three designs as picture tiles at the top, the same style as Scene (owner asked, 28 Dec 2026) */
+function bloomDesignHTML(){
+  const on=designNow();
+  return `<section class="lk-s"><h3>Design</h3><p class="mut" style="margin:-4px 0 10px">How the whole app looks. The page reloads.</p><div class="bl-scenes" role="group" aria-label="Design">${[['new','New'],['v1','Classic'],['bloom','Bloom']].map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-design-pick="${k}" aria-pressed="${k===on}"><i data-design-art="${k}"><s></s><s></s><s></s></i><b>${t}</b></button>`).join('')}</div></section>`;
+}
 function bloomSceneHTML(){
   const on=bloomPick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">The mountain picture behind every page. Auto follows the time of day.</p><div class="bl-scenes" role="group" aria-label="Scene">${BLOOM_SCENES.map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-bloom-scene="${k}" aria-pressed="${k===on}"><i data-scene-art="${k==='auto'?bloomAutoScene():k}"></i><b>${bloomIco(k)}${t}</b></button>`).join('')}</div></section>`;
@@ -10584,7 +10646,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=10';
+    s.src='./frontend/js/revi-vrm.js?v=11';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -10595,9 +10657,10 @@ async function toggleChatSideAvatar(btn){
   if(!pane){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
     pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
-    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><span style="display:flex;gap:4px;align-items:center"><button type="button" data-talk style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Read answers aloud">Talk</button><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></span></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
+    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><span style="display:flex;gap:4px;align-items:center"><button type="button" data-size style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" title="Make her bigger or smaller">Size</button><button type="button" data-talk style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Read answers aloud">Talk</button><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></span></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
     pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();closeChatSideAvatar();};
     const tb=pane.querySelector('[data-talk]'),tdraw=()=>{const on=ls.get('rq-side-avatar-talk',true);tb.setAttribute('aria-pressed',on);tb.textContent=on?'Talk':'Quiet';tb.style.opacity=on?1:.6};tdraw();
+    pane.querySelector('[data-size]').onclick=e=>{e.stopPropagation();const n=(ls.get('rq-side-avatar-size',0)+1)%3;ls.set('rq-side-avatar-size',n);chSideSize(pane,true)};
     tb.onclick=e=>{e.stopPropagation();ls.set('rq-side-avatar-talk',!ls.get('rq-side-avatar-talk',true));if(!ls.get('rq-side-avatar-talk',true))window.reviSpeech?.stop?.();tdraw()};
     document.body.appendChild(pane);
     chSideDrag(pane);
@@ -10635,7 +10698,7 @@ async function toggleChatSideAvatar(btn){
     const gl=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}})();
     if(rec&&rec.buffer&&gl&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&VIEW!=='noema'){
       const vrmApi=await loadReviVrmForSide().catch(()=>null);
-      if(vrmApi?.on&&!pane.hidden){stage.innerHTML='';await vrmApi.on(stage);if(stage.querySelector('canvas')){vrmApi.feel?.('wave');return}}
+      if(vrmApi?.on&&!pane.hidden){stage.innerHTML='';pane.classList.add('bare');chSideSize(pane);await vrmApi.on(stage,{full:true});if(stage.querySelector('canvas')){vrmApi.feel?.('wave');return}pane.classList.remove('bare');pane.style.width='260px';pane.style.height='360px'}
       stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Loading avatar…</span>';
     }
     let blob=rec&&rec.portrait2d&&rec.portraitVer>=2?rec.portrait2d:null;
@@ -10654,6 +10717,15 @@ async function toggleChatSideAvatar(btn){
   }catch{}
   stage.innerHTML='<div style="align-self:center;text-align:center;padding:12px;display:grid;gap:8px;justify-items:center"><span style="font-size:13px;color:#c7c1de">No Waifu .vrm saved yet. Open Voice → Waifu to load your .vrm.</span><button type="button" style="min-height:32px;padding:4px 10px;border:1px solid #5cebc4;border-radius:8px;background:transparent;color:#5cebc4;font-size:13px;font-weight:600;cursor:pointer" data-open-waifu>Open Waifu</button></div>';
   stage.querySelector('[data-open-waifu]')?.addEventListener('click',()=>{closeChatSideAvatar();openReviMode('vrm','');});
+}
+/* see-through Waifu sizes: small, tall, full screen height (kept on this device) */
+function chSideSize(pane,keepBottom){
+  const n=ls.get('rq-side-avatar-size',1),phone=innerWidth<=680,r=pane.getBoundingClientRect();
+  const h=phone?Math.min(innerHeight*.5,420):[360,Math.min(620,innerHeight*.72),innerHeight-16][n],w=Math.round(h*.56);
+  const bottom=r.height?r.bottom:innerHeight-8;
+  pane.style.width=w+'px';pane.style.height=h+'px';
+  pane.style.top=Math.max(8,Math.min(innerHeight-h-8,(keepBottom||n===2?(n===2?innerHeight-8:bottom):bottom)-h))+'px';
+  pane.style.left=Math.max(0,Math.min(innerWidth-w,parseInt(pane.style.left)||12))+'px';
 }
 /* drag the Waifu window by its top bar; the place is remembered on this device */
 function chSideDrag(pane){
@@ -35054,7 +35126,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=601; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=603; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46956,6 +47028,13 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:603,d:'2026-12-28',items:[
+    ['better','palette','Bloom pages','Every page in Bloom now uses the same frosted cards with round corners, so no words sit straight on the mountain picture. Buttons no longer show a square box when you point at them','Settings','',''],
+    ['better','palette','Design picker','Settings > Look in Bloom shows New, Classic and Bloom as picture tiles at the top, next to Scene','Settings','','']
+  ]},
+  {n:602,d:'2026-12-28',items:[
+    ['better','spark','Waifu window','No box any more: just her, head to toe, on top of the page (clicks go through around her). Size: small, tall or full screen height. The bar shows when you point at her','Quick Chat','','']
+  ]},
   {n:601,d:'2026-12-28',items:[
     ['better','spark','Whole app','Opens faster: Analytics, the video scanner and the PowerPoint viewer now load only when you use them, and installing the app downloads about 2 MB less','Home','',''],
   ]},
