@@ -324,8 +324,14 @@ function awAction(a,b){
     return;
   }
   if(a==='aw-watch-remove-import'&&awBrowsePageActive()&&AW.browseSource==='imported'&&bonusQuizOwner()){
-    ls.set(awImportedWatchKey(bonusQuizOwner()),awImportedWatchRows(false).filter(item=>item.url!==v));
-    AW.importedStatus='';smartWatchPage();return;
+    const owner=bonusQuizOwner();
+    showModal('Remove this link?','This removes the link from Added links on this device.','Remove',()=>{
+      if(owner!==bonusQuizOwner()||!awBrowsePageActive()||AW.browseSource!=='imported')return;
+      ls.set(awImportedWatchKey(owner),awImportedWatchRows(false).filter(item=>item.url!==v));
+      AW.importedStatus=awImportedWatchRows(false).some(item=>item.url===v)?'Could not remove this link.':'Link removed.';
+      smartWatchPage();
+    },true);
+    return;
   }
   if((a==='aw-watch-episode'||a==='aw-watch-select')&&awLinkPageActive()){
     awOpenWatchVideo(a==='aw-watch-episode'?awWatchEpisodes().find(item=>item.url===v):awWatchNeighbor(Number(v)));

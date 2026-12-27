@@ -189,7 +189,7 @@ function awOpenWatchVideo(item){
   AW.browseSelection={owner:bonusQuizOwner(),item,source,catalog:catalog?.slice()};
   awPlayVideoInput(item.url);
   const owner=bonusQuizOwner();
-  if(owner&&item.url.startsWith(AW_EPORNER))awStoreWatchHistory(item,owner);
+  if(owner&&(item.url.startsWith(AW_EPORNER)||awFrameLink(awWebUrl(item.url))))awStoreWatchHistory(item,owner);
   window.scrollTo(0,0);
 }
 let awNextStream;

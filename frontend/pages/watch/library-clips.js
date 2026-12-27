@@ -1,4 +1,5 @@
 function awLibraryCompilationRows(favorites,folders,folder){
+  favorites=favorites.filter(row=>!awFrameLink(awWebUrl(row.url)));
   if(AW.smartLibrarySelMode){
     return awVisibleLibraryRows(favorites,folder).filter(row=>AW.smartLibrarySel?.has(row.url));
   }
@@ -625,7 +626,7 @@ async function awFillFavoriteImages(){
   try{
     for(const row of awFavorites()){
       if(!document.getElementById('aw-favorites'))break;
-      if(row.image||row.url.startsWith(AW_EPORNER)||awFavoriteImages.has(row.url))continue;
+      if(row.image||awFrameLink(awWebUrl(row.url))||row.url.startsWith(AW_EPORNER)||awFavoriteImages.has(row.url))continue;
       awFavoriteImages.set(row.url,'');
       const parse=html=>awFavoriteImage(html.match(/\bimage:\s*['"](https:\/\/[^'"\s]+)['"]/)?.[1]);
       try{
