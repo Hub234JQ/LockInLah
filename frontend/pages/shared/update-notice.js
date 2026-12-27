@@ -1,5 +1,5 @@
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=559; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=560; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -114,9 +114,9 @@ function showUpdated(){
   let from=0;try{from=Number(sessionStorage.getItem(UPD_FROM_KEY)||0);sessionStorage.removeItem(UPD_FROM_KEY)}catch{}
   const n=from?APP_SHELL_VERSION-from:0;if(n<1)return;
   const p=document.createElement('div');p.className='upd-pop upd-done';p.setAttribute('role','status');
-  p.innerHTML=`<span class="upd-tx"><b>${n===1?'1 update added':n+' updates added'}</b><button type="button" class="upd-new">See what’s new</button></span><span class="upd-acts"><button type="button" class="btn">OK</button></span>`;
+  p.innerHTML=`<span class="upd-tx"><b>${n===1?'1 update added':n+' updates added'}</b>${typeof ISADMIN!=='undefined'&&ISADMIN?'<button type="button" class="upd-new">See what’s new</button>':''}</span><span class="upd-acts"><button type="button" class="btn">OK</button></span>`;
   p.querySelector('.btn').onclick=()=>p.remove();
-  p.querySelector('.upd-new').onclick=()=>{p.remove();helpPage('new');scrollTo(0,0)};
+  const nw=p.querySelector('.upd-new');if(nw)nw.onclick=()=>{p.remove();helpPage('new');scrollTo(0,0)};
   document.body.append(p);
   const seen=()=>{for(const e of ['pointermove','pointerdown','keydown'])document.removeEventListener(e,seen,true);setTimeout(()=>p.remove(),8000)};
   setTimeout(()=>{for(const e of ['pointermove','pointerdown','keydown'])document.addEventListener(e,seen,true)},1000);

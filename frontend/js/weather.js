@@ -17,7 +17,7 @@
   const REGIONS = { north: 'North', east: 'East', central: 'Central', west: 'West', south: 'South' };
   const PHASES = { morning: ['Morning', 8.5], afternoon: ['Afternoon', 14], evening: ['Evening', 18.6], night: ['Night', 22] };
   const SKY = { morning: ['#f6c99a', '#a9d6ff', 0.9], afternoon: ['#8cc8ff', '#cfe9ff', 1.15], evening: ['#ff9466', '#4a3d78', 0.75], night: ['#07102a', '#141f45', 0.22] };
-  const TOOLS = [['meteor', 'Meteor', 'Tap the map where it should land'], ['tornado', 'Tornado', 'Tap the map to start the tornado'], ['storm', 'Lightning', 'Tap the map to start the storm'], ['wave', 'Giant wave', ''], ['quake', 'Earthquake', ''], ['volcano', 'Volcano', 'Tap the map to raise a volcano']];
+  const TOOLS = [['meteor', 'Meteor', 'Tap the map where it should land'], ['tornado', 'Tornado', 'Tap the map to start the tornado'], ['storm', 'Lightning', 'Tap the map to start the storm'], ['wave', 'Giant wave', '', 'A giant wave is coming in from the sea'], ['quake', 'Earthquake', '', 'Earthquake! Press Rebuild to fix the city'], ['volcano', 'Volcano', 'Tap the map to raise a volcano']];
 
   let S = { rain: [], strikes: [], wind: null, me: null, watch: 0, clouds: true, phase: 'live', areas: [], temps: [], at: '', err: '', armed: '', sel: '', down: 0, sound: true };
   let G = null, loadTimer = 0;
@@ -45,7 +45,7 @@
       if (tp?.data) { const st = new Map(tp.data.stations.map(s => [s.id, s.location])); for (const r of tp.data.readings?.[0]?.data || []) { const l = st.get(r.stationId); if (l) S.temps.push({ lon: l.longitude, lat: l.latitude, v: r.value }); } }
       S.areas = item.forecasts.map(f => { const l = meta.get(f.area) || {}; const k = kind(f.forecast); return { name: f.area, text: f.forecast, k, lon: l.longitude, lat: l.latitude, reg: regionOf(l.longitude, l.latitude), t: null }; }).filter(a => a.lon);
       for (const a of S.areas) a.t = nearTemp(a.lon, a.lat);
-      S.at = item.update_timestamp || item.timestamp; S.err = '';
+      S.at = Date.now(); S.err = '';
     } catch { S.err = 'Could not get the forecast. Check your internet; the map still works.'; }
     if (!$('weather')) return;
     drawPanels(); drawNow(); G?.setWeather();
@@ -63,7 +63,7 @@
 .wx-stats{position:absolute;left:12px;bottom:12px;padding:8px 12px;border-radius:12px;background:rgba(10,14,30,.68);color:#fff;font-size:12.5px;pointer-events:none}.wx-stats:empty{display:none}
 .wx-card{position:absolute;right:12px;top:12px;width:min(260px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:rgba(10,14,30,.8);color:#fff;backdrop-filter:blur(8px)}
 .wx-card h3{margin:0 0 4px;font-size:16px}.wx-card p{margin:0;font-size:13px;opacity:.9}.wx-card .wx-big{font-size:30px;line-height:1.1;margin:4px 0}.wx-card button{position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
-.wx-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.wx-tools .chip{min-height:42px}.wx-tools .chip.on{outline:2px solid var(--co,#f59e0b)}
+.wx-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.wx-tools .chip{min-height:42px}.wx-tools .chip.on{outline:2px solid var(--co,#f59e0b)}.wx-tl{width:100%;font-size:13px;opacity:.75;font-weight:600}.wx-opts .chip.on{outline:0;background:var(--co,#2563eb);color:#fff}
 .wx-regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:6px}
 .wx-reg{display:grid;gap:2px;padding:12px;border-radius:14px;border:1px solid var(--line,#8883);background:var(--card,transparent);text-align:left;cursor:pointer;font:inherit;color:inherit}
 .wx-reg b{font-size:15px}.wx-reg .wx-ic{font-size:26px}.wx-reg small{opacity:.75}.wx-src{font-size:12.5px;margin:12px 0 0}
@@ -71,7 +71,7 @@
 .wx-ctl{position:absolute;left:12px;top:12px;display:grid;gap:6px;z-index:2}.wx-ctl button{width:40px;height:40px;border-radius:12px;border:0;background:rgba(10,14,30,.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(6px)}.wx-ctl button[aria-pressed="true"]{background:#2563eb}.wx-ctl svg{width:20px;height:20px}
 .wx-osm{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(10,14,30,.68);color:#fff;font-size:12px;pointer-events:none;white-space:nowrap}.wx-osm:empty{display:none}
 .wx-msg{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:20px;text-align:center}
-@media(max-width:700px){.wx-osm{bottom:auto;top:12px;left:auto;right:12px;transform:none}.wx-stats{bottom:64px}.wx-stage{height:62vh;border-radius:12px}.wx-card{top:auto;bottom:12px;right:12px}.wx-lab{font-size:11px;padding:4px 7px}}`;
+@media(max-width:700px){.wx-osm{bottom:auto;top:12px;left:auto;right:12px;transform:none}.wx-stats{bottom:64px}.wx-stage{height:55vh;border-radius:12px}.wx-card{top:auto;bottom:12px;right:12px}.wx-lab{font-size:11px;padding:4px 7px}}`;
     document.head.append(s);
   }
 
@@ -80,10 +80,11 @@
     document.getElementById('app').innerHTML = `<div class="gm-page wx-page" id="weather"><header class="dashboard-head gm-head"><h2>Weather</h2></header>
       <div class="wx-top"><b id="wx-time" class="wx-time"></b><span class="mut" id="wx-upd" style="font-size:13px"></span></div>
       <div class="wx-now" id="wx-now"></div>
+      <div class="wx-tools" role="group" aria-label="Pretend disasters"><b class="wx-tl">Pretend disasters</b>${TOOLS.map(([k, l]) => `<button type="button" class="chip" data-wx="tool" data-v="${k}" aria-pressed="false">${l}</button>`).join('')}
+        <button type="button" class="chip" data-wx="rebuild">Rebuild</button></div>
       <div class="wx-stage" id="wx-stage"><canvas id="wx-cv" aria-label="3D map of Singapore with the weather in each area"></canvas><div class="wx-labels" id="wx-labels"></div>
         <div class="wx-ctl" role="group" aria-label="Map controls"><button type="button" data-wx="me" title="Where am I" aria-label="Where am I" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button><button type="button" data-wx="zin" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-wx="zout" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-wx="home" title="Whole island" aria-label="Show the whole island">⌂</button></div><div class="wx-osm" id="wx-osm"></div><div class="wx-hint" id="wx-hint"></div><div class="wx-stats" id="wx-stats"></div><div class="wx-card" id="wx-card" hidden></div><div class="wx-msg" id="wx-msg">Loading the 3D map…</div></div>
-      <div class="wx-tools" role="group" aria-label="Pretend disasters">${TOOLS.map(([k, l]) => `<button type="button" class="chip" data-wx="tool" data-v="${k}">${l}</button>`).join('')}
-        <button type="button" class="chip" data-wx="rebuild">Rebuild</button><button type="button" class="chip" data-wx="clouds" aria-pressed="${S.clouds}">${S.clouds ? 'Clouds on' : 'Clouds off'}</button><button type="button" class="chip" data-wx="sound" aria-pressed="${S.sound}">${S.sound ? 'Sound on' : 'Sound off'}</button></div>
+      <div class="wx-tools wx-opts" role="group" aria-label="Map options"><b class="wx-tl">Map options</b><button type="button" class="chip${S.clouds ? ' on' : ''}" data-wx="clouds" aria-pressed="${S.clouds}">Show clouds</button><button type="button" class="chip${S.sound ? ' on' : ''}" data-wx="sound" aria-pressed="${S.sound}">Sound effects</button></div>
       <div class="wx-regions" id="wx-regions"></div>
       <p class="mut wx-src">Weather from NEA (data.gov.sg): 2-hour forecast, rain gauges, lightning and wind, updated every 5 minutes. The sky follows the time in Singapore. Zoom in to see real buildings from OpenStreetMap (© OpenStreetMap contributors). Your location stays on this device. The disasters are pretend.</p></div>`;
     $('weather').addEventListener('click', tap);
@@ -137,20 +138,23 @@
     else if (a === 'tool') {
       audio();
       const t = TOOLS.find(x => x[0] === v);
-      if (!t[2]) { S.armed = ''; G?.fire(v); return armUI(); }
-      S.armed = S.armed === v ? '' : v; armUI();
+      if (!t[2]) { S.armed = ''; armUI(); G?.fire(v); flashTool(b); return flash(t[3]); }
+      const off = S.armed === v; S.armed = off ? '' : v; armUI(); if (off) flash(t[1] + ' cancelled');
     }
-    else if (a === 'rebuild') { G?.rebuild(); S.armed = ''; armUI(); }
-    else if (a === 'clouds') { S.clouds = !S.clouds; b.setAttribute('aria-pressed', S.clouds); b.textContent = S.clouds ? 'Clouds on' : 'Clouds off'; }
-    else if (a === 'sound') { S.sound = !S.sound; b.setAttribute('aria-pressed', S.sound); b.textContent = S.sound ? 'Sound on' : 'Sound off'; }
+    else if (a === 'rebuild') { G?.rebuild(); S.armed = ''; armUI(); flashTool(b); flash('The city is rebuilt'); }
+    else if (a === 'clouds') { S.clouds = !S.clouds; b.setAttribute('aria-pressed', S.clouds); b.classList.toggle('on', S.clouds); }
+    else if (a === 'sound') { S.sound = !S.sound; b.setAttribute('aria-pressed', S.sound); b.classList.toggle('on', S.sound); }
     else if (a === 'region') { const list = S.areas.filter(x => x.reg === v); if (!list.length) return; const lon = list.reduce((s, x) => s + x.lon, 0) / list.length, lat = list.reduce((s, x) => s + x.lat, 0) / list.length; G?.fly(P(lon, lat), 30); $('wx-stage')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (a === 'close') showCard(null);
     else if (a === 'zin' || a === 'zout') G?.zoom(a === 'zin' ? 0.55 : 1.8);
     else if (a === 'home') G?.fly([0, 0], 62, true);
     else if (a === 'me') locate(b);
   }
+  let flashT = 0;
+  function flash(t) { hint(t); clearTimeout(flashT); flashT = setTimeout(() => { if (!S.armed) hint(''); }, 3500); }
+  function flashTool(b) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 700); }
   function armUI() {
-    for (const c of document.querySelectorAll('[data-wx="tool"]')) c.classList.toggle('on', c.dataset.v === S.armed);
+    for (const c of document.querySelectorAll('[data-wx="tool"]')) { c.classList.toggle('on', c.dataset.v === S.armed); c.setAttribute('aria-pressed', c.dataset.v === S.armed); }
     $('wx-stage')?.classList.toggle('armed', !!S.armed);
     hint(S.armed ? TOOLS.find(x => x[0] === S.armed)[2] : '');
   }
@@ -159,13 +163,14 @@
   function locate(b) {
     if (S.watch) { navigator.geolocation.clearWatch(S.watch); S.watch = 0; S.me = null; b.setAttribute('aria-pressed', 'false'); G?.me(null); hint(''); return; }
     if (!navigator.geolocation) return hint('This browser cannot share your location.');
+    if (navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then(p => { if (p.state === 'denied' && S.watch) { navigator.geolocation.clearWatch(S.watch); S.watch = 0; b.setAttribute('aria-pressed', 'false'); hint('Location is blocked. Allow it for this site in your browser settings, then try again.'); } }).catch(() => { });
     b.setAttribute('aria-pressed', 'true'); hint('Finding you…'); let first = true;
     S.watch = navigator.geolocation.watchPosition(pos => {
       const { longitude: lon, latitude: lat, accuracy } = pos.coords;
       if (lon < 103.58 || lon > 104.1 || lat < 1.16 || lat > 1.48) { hint('You are outside Singapore, so you are not on this map.'); return; }
       S.me = { lon, lat, acc: accuracy }; G?.me(S.me, first);
       if (first) { first = false; hint(''); meCard(); }
-    }, err => { S.watch = 0; b.setAttribute('aria-pressed', 'false'); hint(err.code === 1 ? 'Location is blocked. Allow it for this site in your browser settings, then try again.' : 'Could not find your location. Try again outside or near a window.'); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+    }, err => { S.watch = 0; b.setAttribute('aria-pressed', 'false'); hint(err.code === 1 ? 'Location is blocked. Allow it for this site in your browser settings, then try again.' : err.code === 2 ? 'Your location is off. Turn on Location in your device settings, then try again.' : 'Could not find you in time. Check that Location is on, then try again near a window.'); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 });
   }
   function meCard() {
     if (!S.me) return; const { lon, lat } = S.me, a = areaNear(lon, lat); if (!a) return;
@@ -192,8 +197,10 @@
     try { T = await import(THREE_URL); ({ OrbitControls: Orbit } = await import(THREE_URL + '/examples/jsm/controls/OrbitControls.js')); }
     catch { const m = $('wx-msg'); if (m) m.textContent = 'The 3D map could not load. Check your internet. The forecast cards below still work.'; return; }
     const stage = $('wx-stage'), cv = $('wx-cv'); if (!stage || !cv) return;
+    let R;
+    try { R = new T.WebGLRenderer({ canvas: cv, antialias: !PHONE, powerPreference: 'high-performance' }); if (!R.getContext()) throw 0; }
+    catch { const m = $('wx-msg'); if (m) m.textContent = "The 3D map can't load on this device (3D graphics are turned off or not supported). The forecast cards below still work."; return; }
     $('wx-msg')?.remove();
-    const R = new T.WebGLRenderer({ canvas: cv, antialias: !PHONE, powerPreference: 'high-performance' });
     R.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 1.75));
     R.shadowMap.enabled = !PHONE; R.shadowMap.type = T.PCFSoftShadowMap;
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.1, 600);
@@ -661,7 +668,7 @@
 
   function refresh() {
     clearTimeout(loadTimer);
-    loadTimer = setTimeout(function again() { if (!$('weather')) return; if (!document.hidden) load(); loadTimer = setTimeout(again, 10 * 60e3); }, 10 * 60e3);
+    loadTimer = setTimeout(function again() { if (!$('weather')) return; if (!document.hidden) load(); loadTimer = setTimeout(again, 5 * 60e3); }, 5 * 60e3);
   }
 
   window.weatherMount = () => {

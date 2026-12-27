@@ -134,6 +134,7 @@
     /* the last guest settings seen on this device, so guest pages do not change while the live ones load */
     roles: { guest: (() => { try { return JSON.parse(localStorage.getItem('rq-guest-perms')) || null; } catch { return null; } })(), user: null, admin: null },
     waiting: 0, // role and account settings still loading
+    guestSeen: !!localStorage.getItem('rq-guest-perms'), // guest settings known on this device
     unsubs: []
   };
 
@@ -144,6 +145,10 @@
   };
 
   const roleVal = (role, key) => roleOn(role, LIVE.roles[role], key);
+
+  /* guests: wait for the guest settings once (max 3 s) so game tiles do not swap after drawing */
+  setTimeout(() => { if (!LIVE.guestSeen) { LIVE.guestSeen = true; permsChanged(); } }, 3000);
+  window.guestPermsReady = () => LIVE.guestSeen;
 
   window.isUserSuspended = function isUserSuspended() {
     if (isSuper()) return false;
@@ -245,6 +250,7 @@
         const u = window.SY.fs.onSnapshot(window.SY.fs.doc(window.SY.db, 'rolePermissions', r), snap => {
           done();
           LIVE.roles[r] = snap.exists() ? snap.data() : null;
+          if (r === 'guest') LIVE.guestSeen = true;
           if (r === 'guest') try { localStorage.setItem('rq-guest-perms', JSON.stringify(Object.fromEntries(Object.entries(LIVE.roles.guest || {}).filter(([, v]) => typeof v === 'boolean')))); } catch {}
           permsChanged();
         }, done);

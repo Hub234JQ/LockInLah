@@ -458,6 +458,7 @@ function gamesPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
   if(guest){
+    if(window.guestPermsReady&&!guestPermsReady()){app.innerHTML=`<div class="gm-page"><header class="dashboard-head gm-head"><h2 style="margin:0">Games</h2></header><p class="mut" role="status">Loading games…</p></div>`;return}
     const allGuest=funAllCatalog(),games=allGuest.filter(x=>x.cat==='Game'),tools=allGuest.filter(x=>x.cat==='Tool');
     const tiles=games.map(x=>gameTileHTML(x.a,x.ic,x.name,x.id==='chess'?'Solo or two on this device.':x.desc,x.id==='puzzles'?'puz':x.a,last)).join('');
     const toolTiles=tools.map(x=>gameTileHTML(x.a,x.ic,x.name,x.desc,x.a,last)).join('');
