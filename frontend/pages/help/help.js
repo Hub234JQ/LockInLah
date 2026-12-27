@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:601,d:'2026-12-28',items:[
+    ['better','spark','Whole app','Opens faster: Analytics, the video scanner and the PowerPoint viewer now load only when you use them, and installing the app downloads about 2 MB less','Home','',''],
+  ]},
   {n:600,d:'2026-12-28',items:[
     ['better','spark','Waifu window','Your .vrm is now live in 3D: she reads answers out loud, her mouth follows the real sound, she smiles, looks sad or surprised at Revi\'s answers, waves hello and her eyes follow your mouse. Talk / Quiet on the window','Quick Chat','',''],
     ['new','spark','Revi voice','Cute anime pitch for Kokoro voices (on by default). For an anime girl voice choose Voice engine: Kokoro, then Heart or Bella','Revi → Settings → Voice','Home','noema'],
