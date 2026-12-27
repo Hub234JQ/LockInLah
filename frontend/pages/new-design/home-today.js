@@ -19,19 +19,33 @@ function homeTodayCardsHTML(cards){
     <button type="button" class="ht-open" data-a="${c.a}"><span class="ht-ic">${ic(icon[c.kind])}</span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></button>
     ${c.kind==='note'?`<button type="button" class="ht-tick" data-ht-tick="${esc(String(c.id))}" aria-pressed="${c.done}" aria-label="${c.done?'Not done':'Mark done'}: ${esc(c.t)}">${c.done?'✓':''}</button>`:`<span class="ht-tick still" aria-hidden="true">${c.done?'✓':''}</span>`}</div>`).join('');
 }
+/* the one big number on Home: time to the next class today, time left in the class now, or days to the next test */
+function homeTodayBig(){
+  const t=window.aiBridge?.today?.()||{},now=new Date(),min=now.getHours()*60+now.getMinutes();
+  const dur=m=>m>=60?[[Math.floor(m/60),'h'],[m%60,'m']]:[[m,'m']];
+  const cls=(t.classes||[]).filter(c=>c.s!=null);
+  const inC=cls.find(c=>c.s<=min&&c.e>min);if(inC)return {n:dur(inC.e-min),say:`left in ${inC.name}`,a:'nav:timetable'};
+  const nx=cls.filter(c=>c.s>min).sort((x,y)=>x.s-y.s)[0];if(nx)return {n:dur(nx.s-min),say:`until ${nx.name}${nx.room?' · '+nx.room:''}`,a:'nav:timetable'};
+  const e=(t.next||[])[0];if(e)return e.days?{n:[[e.days,e.days>1?' days':' day']],say:`until ${e.title}`,a:'nav:overview'}:{n:[['Today','']],say:e.title,a:'nav:overview'};
+  return null;
+}
 function homeToday(name){
   const head=app.querySelector('.dashboard-head');if(!head)return;
   const now=new Date(),h=now.getHours(),hi=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night';
-  const {cards,next}=homeTodayCards(),done=cards.filter(c=>c.done).length,pct=cards.length?done/cards.length:0,c=coins();
-  const date=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'})+'  |  '+now.toLocaleTimeString('en-SG',{hour:'2-digit',minute:'2-digit',hour12:false}),sc=scenePick();
-  const hero=document.createElement('section');hero.className='ht-hero';hero.setAttribute('aria-label','Today');
-  hero.innerHTML=`<div class="ht-hero-l"><p class="ht-date">${esc(date)}</p><h2>${hi}${name?`,<br>${esc(name)}`:''}</h2><p class="ht-word">One small step at a time. <i>Lock in.</i></p></div>
-    <div class="ht-hero-r"><div class="ht-pills">${next?`<button type="button" class="ht-pill" data-a="nav:overview">${ic('calendar')}${esc(next.title.slice(0,24))} · ${next.days?`${next.days} day${next.days>1?'s':''}`:'today'}</button>`:''}${c?`<button type="button" class="ht-pill" data-a="nav:games"><span class="ht-coin" aria-hidden="true"></span>${c.toLocaleString()} coins</button>`:''}</div>
-    <div class="ht-bar"><span class="ht-ring" style="--p:${pct}" aria-hidden="true"><b>${done}</b></span><span class="ht-of">${done} of ${cards.length} done</span>
-      <span class="ht-sc" role="group" aria-label="Scene">${SCENES.map(([k,t])=>`<button type="button" class="${k===sc?'on':''}" data-scene-pick="${k}" aria-pressed="${k===sc}" title="${k==='off'?'No scene':t+' scene'}" aria-label="${k==='off'?'No scene':t+' scene'}">${sceneIco(k)}</button>`).join('')}</span></div></div>`;
-  const today=document.createElement('section');today.className='ht-today';today.setAttribute('aria-label',"Today's plan");
-  today.innerHTML=`<div class="ht-head"><h3>Today</h3><div class="ht-tabs" role="group" aria-label="Show">${[['all','All'],['todo','To do'],['done','Done']].map(([k,t])=>`<button type="button" class="${k===HT_TAB?'on':''}" data-ht-tab="${k}" aria-pressed="${k===HT_TAB}">${t}</button>`).join('')}</div><span class="ht-say">${cards.length?`${done} of ${cards.length} done`:''}</span><button type="button" class="chip ht-add" data-a="nav:note">${ic('plus')}To-do</button></div><div class="ht-cards">${homeTodayCardsHTML(cards)}</div>`;
-  head.replaceWith(hero);hero.after(today);
+  const {cards}=homeTodayCards(),done=cards.filter(c=>c.done).length,left=cards.length-done,late=cards.filter(c=>!c.done&&c.s==='Late').length,c=coins(),big=homeTodayBig();
+  const date=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}),sc=scenePick(),glow=sceneNow()||(h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night');
+  const st=late?['late',`${late} late`]:left?['due',`${left} to do today`]:cards.length?['ok','All done today']:['ok','On track'];
+  const hero=document.createElement('section');hero.className='ht-hero';hero.dataset.glow=glow;hero.setAttribute('aria-label','Today');
+  hero.innerHTML=`<div class="ht-top"><span class="ht-status ${st[0]}"><i aria-hidden="true"></i>${st[1]}</span>
+      <div class="ht-top-r">${c?`<button type="button" class="ht-pill" data-a="nav:games"><span class="ht-coin" aria-hidden="true"></span>${c.toLocaleString()}</button>`:''}
+      <span class="ht-sc" role="group" aria-label="Scene">${SCENES.map(([k,t])=>`<button type="button" class="${k===sc?'on':''}" data-scene-pick="${k}" aria-pressed="${k===sc}" title="${k==='off'?'No scene':t+' scene'}" aria-label="${k==='off'?'No scene':t+' scene'}">${sceneIco(k)}</button>`).join('')}</span></div></div>
+    <div class="ht-mid"><p class="ht-date">${esc(date)}${big?` · ${hi}${name?`, ${esc(name)}`:''}`:''}</p>
+      ${big?`<button type="button" class="ht-big" data-a="${big.a}"><span class="ht-num">${big.n.map(([v,u])=>`${esc(String(v))}<small>${esc(u)}</small>`).join(' ')}</span><span class="ht-say">${esc(big.say)}</span></button>`
+        :`<h2 class="ht-big ht-hi">${hi}${name?`, ${esc(name)}`:''}</h2><p class="ht-say">One small step at a time. <i>Lock in.</i></p>`}</div>
+    <div class="ht-glass"><div class="ht-head"><h3>Today</h3><div class="ht-tabs" role="group" aria-label="Show">${[['all','All'],['todo','To do'],['done','Done']].map(([k,t])=>`<button type="button" class="${k===HT_TAB?'on':''}" data-ht-tab="${k}" aria-pressed="${k===HT_TAB}">${t}</button>`).join('')}</div>
+      <span class="ht-of">${cards.length?`${done} of ${cards.length} done`:''}</span><button type="button" class="ht-add" data-a="nav:note">${ic('plus')}To-do</button></div>
+      <div class="ht-cards">${homeTodayCardsHTML(cards)}</div></div>`;
+  head.replaceWith(hero);
 }
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
