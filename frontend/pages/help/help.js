@@ -274,6 +274,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:632,d:'2026-12-28',items:[
+    ['better','book','Manga','Saving a chapter for offline downloads 4 pages at a time, and a stuck page gives up after 15 seconds instead of hanging','Manga → Downloads','Manga','manga'],
+    ['fix','check','Tracker','Reading a linked GitHub or GitLab folder gives up after 15 seconds instead of waiting forever','Projects → Tracker','Tracker',''],
+    ['better','users','Keyboard','Piano, Quick search and Court Finder show where the keyboard is; Sudoku and Mines animations stop when Reduce motion is on','Settings','Settings',''],
+  ]},
   {n:631,d:'2026-12-28',items:[
     ['fix','list','Menu','Pages in your Home menu (like News or Analytics) keep the Home sidebar when you open them','Sidebar','Home','start']
   ]},
