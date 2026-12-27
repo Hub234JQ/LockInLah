@@ -35286,7 +35286,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=628; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=629; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47189,6 +47189,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:629,d:'2026-12-28',items:[
+    ['better','spark','Revi','Chats back to "eh bro sian lah so tired", "eh coffee or tea better ah" and "讲个笑话给我听" instead of looking them up','Revi','Home','noema'],
+    ['better','spark','Revi','"delete task lab 4", "delete event gym" and "rename project ML to AI" now work, and "any test coming up?" checks your own timetable','Revi','Home','noema'],
+    ['fix','spark','Revi','Solves "solve x + 2 = 5" and "x/2 = 3" itself, and web search keeps "postgres" whole','Revi','Home','noema'],
+  ]},
   {n:628,d:'2026-12-28',items:[
     ['better','palette','Scene','Pick the picture first (Mountain, Town or Sakura), then the time of day (Auto, Dawn, Day, Dusk, Night). Every picture works at every time; Night turns dark','Settings','','']
   ]},
@@ -55758,8 +55763,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=5" defer></script>
-<script src="./frontend/js/revi-live.js?v=16" defer></script>
-<script src="./frontend/js/revi-actions.js?v=2" defer></script>
+<script src="./frontend/js/revi-live.js?v=17" defer></script>
+<script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=14" defer></script>
@@ -55767,8 +55772,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-memory.js?v=2" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>
 <script src="./frontend/js/noema.js?v=83" defer></script>
-<script src="./frontend/js/revi-search.js?v=7" defer></script>
-<script src="./frontend/js/revi-answers.js?v=15" defer></script>
+<script src="./frontend/js/revi-search.js?v=8" defer></script>
+<script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
 <script src="./frontend/js/site-debug.js?v=12" defer></script>
