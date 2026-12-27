@@ -274,6 +274,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:576,d:'2026-12-28',items:[
+    ['new','users','Ice Breaker','Play online: host a game, friends join with a 5-letter code on their own phone, vote, score and send reactions','Games → Ice Breaker → Play online','Ice Breaker','ice-breaker'],
+    ['better','users','Ice Breaker','Cards no longer repeat: new ones keep coming from the internet, and cards you have seen are remembered','Games → Ice Breaker','Ice Breaker','ice-breaker'],
+    ['new','users','Ice Breaker','New game: Never have I ever, with five fingers each and a winner','Games → Ice Breaker','Ice Breaker','ice-breaker']
+  ]},
   {n:574,d:'2026-12-28',items:[
     ['new','camera','Photo Booth','New Collage layout: two tilted photo strips on red fabric with a gold frame and sweets, sized for a phone story','Cool stuff → Photo Booth → Layout','Photo Booth','booth'],
     ['new','shield','Permissions','Admins can hide single tabs inside a page for guests, users or one person','Settings → Admin → Permissions','Permissions','admin']

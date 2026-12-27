@@ -218,7 +218,7 @@ window.weatherPage=()=>{VIEW='weather';lazyPage('weather',12,'weatherMount')};
 window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',2,'cookingMount')};
 window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',4,'boardGamesMount')};
 window.sportsPage=()=>{VIEW='sports';lazyPage('board-games',4,'boardGamesMount')};
-window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
+window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',3,'iceBreakerMount')};
 /* a booked court is also a note with a date, so the bell and the to-do list show it. Without a note it is taken away */
 window.courtReminder=(id,note)=>{
   const all=ntLoad(),old=all.find(n=>n.id===id),rest=all.filter(n=>n.id!==id);if(!note&&!old)return true;
