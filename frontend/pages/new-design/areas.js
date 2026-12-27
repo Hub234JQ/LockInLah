@@ -123,6 +123,7 @@ function startPage(){
     <section class="ar-pick${show.length===1?' one':show.length===2?' two':show.length===4?' four':''}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}</section>
     <section class="ar-addons" aria-label="Add-ons"></section>`;
   if(BLOOM)bloomHome(name); // frontend/pages/bloom/bloom.js: the scene, greeting and today's cards on top
+  drawGetStarted(); // frontend/pages/new-design/get-started.js
   drawHomeAddons();
 }
 function homeExcludedPages(){
