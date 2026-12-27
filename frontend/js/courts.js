@@ -5,6 +5,8 @@
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEY = 'amlq-courts', SITE = 'https://activesg.gov.sg/facility-bookings/activities/', DAYS = 13;
   const SPORTS = { b: ['Badminton', 'YLONatwvqJfikKOmB5N9U'], t: ['Table tennis', 'lpa7rfS4ShmUUt7XsFJlD'], p: ['Pickleball', 'BPQihVHITc7IPGorVeB2Y'], k: ['Basketball', 'CyIu0PE42fqR0SHD7XwMB'], v: ['Volleyball', '3HIXIVGIe4qgenT2kKc3F'], n: ['Tennis', 'B0KovYOcQun1mA4VowDq0'], s: ['Squash', 'LpU5wm359gvhKzEvHFt6F'] };
+  /* OnePA (community club) halls: links only, the site needs no login to look */
+  const PA = { b: 'BADMINTON COURTS', t: 'TABLE TENNIS ROOM' }, paLink = s => 'https://www.onepa.gov.sg/facilities/search?facility=' + encodeURIComponent(PA[s]);
   const KINDS = { all: 'All', sport: 'Sport centres', school: 'Schools', fav: 'Saved' };
   const HALLS = `ZzOIBo3bAxKtZbDfRyxlM|ActiveSG Courts @ Farrer Park|1.3085|103.8505|p
 Yc4uczgA8kzc9UDaUfAWS|ActiveSG Sport Park @ Bedok North|1.3265|103.9378|pk
@@ -273,7 +275,8 @@ oEHaWH3Lo8EtPPKG0QugG|Zhonghua SS Sheltered Court|1.3484|103.8694|k`.split('\n')
       <section class="ct-now"><h3>Free on which day?</h3>
         <div class="ct-days" role="group" aria-label="Day">${Array.from({ length: DAYS }, (_, i) => { const x = dayAt(i); return `<button type="button" data-ct="day" data-v="${i}" aria-pressed="${i === day}"><small>${i ? say(x, { weekday: 'short' }) : 'Today'}</small><b>${x.getDate()}</b><small>${say(x, { month: 'short' })}</small></button>`; }).join('')}</div>
         <a class="btn ct-go" id="ct-go" target="_blank" rel="noopener noreferrer" href="${daySearch()}" data-ct="go">See free courts, ${day ? long(iso(d)) : 'today'} ${I.out}</a>
-        <p class="ct-say">ActiveSG does not let other sites check its courts, so the free ones open on ActiveSG. No login needed to look.</p></section>
+        ${PA[S.sport] ? `<a class="btn alt ct-pa" target="_blank" rel="noopener noreferrer" href="${paLink(S.sport)}">Also at community clubs (OnePA) ${I.out}</a>` : ''}
+        <p class="ct-say">ActiveSG and OnePA do not let other sites check their courts, so the free ones open on their own sites. No login needed to look.</p></section>
       <section><div class="ct-h"><h3>One hall</h3><button type="button" class="btn alt" data-ct="near">${I.pin} ${me ? 'Nearest first' : 'Near me'}</button></div>
         <label class="ct-find">${I.find}<input id="ct-q" type="search" placeholder="Hall name, like Bishan" aria-label="Find a hall" autocomplete="off" value="${esc(q)}"></label>
         <div class="project-strip" role="group" aria-label="Kind of hall">${Object.entries(KINDS).map(([k, n]) => `<button type="button" class="chip${k === kind ? ' on' : ''}" data-ct="kind" data-v="${k}" aria-pressed="${k === kind}">${n}</button>`).join('')}</div>

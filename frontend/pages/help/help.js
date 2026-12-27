@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:592,d:'2026-12-28',items:[
+    ['new','map','Court Finder','Badminton and Table tennis also link to community club courts on OnePA','Court Finder','Cool stuff','courts']
+  ]},
   {n:590,d:'2026-12-28',items:[
     ['fix','menu','Menu','Back on Ice Breaker, Weather, Court Finder and similar pages goes to their section (like Games) instead of Home','Back button','Games','games']
   ]},
