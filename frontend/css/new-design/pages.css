@@ -291,3 +291,5 @@
 }
 @media(max-width:700px){:root[data-design=new]{.d2-topic>.d2-sq{margin-top:2px}#nt-modal .nt-tabs{gap:18px!important}#nt-modal .nt-row-b{gap:2px 12px}}}
 @media(min-width:601px) and (min-height:501px){:root[data-design=new] body:not(.nav-collapsed) .pf-side{display:none}}
+.d2-order{display:flex;justify-content:flex-end;gap:6px;margin:18px 0 -14px;position:relative;z-index:2}.d2-order .chip{font-size:13px;padding:5px 12px}
+@media(max-width:600px){.d2-order{justify-content:flex-start;margin:10px 0 -6px}}

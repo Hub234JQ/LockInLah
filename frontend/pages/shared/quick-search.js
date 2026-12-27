@@ -154,7 +154,9 @@ function cmdRenderList(){
   const all=CMD.locate?source.map(CMD.locate):source;
   /* names that start with the words come first, then names that hold them, then the hidden key words */
   const rank=x=>{const t=x.t.toLowerCase();return t.startsWith(q)?0:t.includes(q)?1:(t+' '+(x.k||'')+' '+(x.cat||'')).toLowerCase().includes(q)?2:9};
-  CMD.items=q?all.filter(x=>rank(x)<9).sort((a,b)=>rank(a)-rank(b)):all.slice();
+  /* pages that are not in any folder yet come first */
+  const loose=x=>x.cat==='Not in a folder'?0:1;
+  CMD.items=q?all.filter(x=>rank(x)<9).sort((a,b)=>rank(a)-rank(b)||loose(a)-loose(b)):all.slice().sort((a,b)=>loose(a)-loose(b));
   if(q&&!CMD.pick&&SAMPLE&&(!CMD.items.length||/\s/.test(q))){const text=CMD.q.trim();CMD.items.push({t:'Ask Revi: '+text,cat:'AI',ic:'sparkles',go:()=>questionToChat(text)})}
   if(CMD.idx>=CMD.items.length)CMD.idx=0;
   box.innerHTML=CMD.items.length

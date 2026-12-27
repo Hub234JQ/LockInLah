@@ -270,6 +270,13 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:570,d:'2026-12-28',items:[
+    ['fixed','refresh','Start-up','Fixed the app getting stuck on Loading after the last update','Every page','Start','start'],
+    ['better','sparkles','Revi','The suggestions under Revi now follow what you ask most and what is due','Revi','Revi','noema'],
+    ['new','book','Overview','Sort the module shelf by your own order or by the nearest test date','Study → Overview','Overview','overview'],
+    ['better','search','Search','Adding a page now lists pages that are not in a folder first','Edit menu → Add a page','Search','all'],
+    ['fixed','home','Menu','The back-to-top arrow now sits right above the round menu button','Every long page','Menu','start']
+  ]},
   {n:567,d:'2026-12-27',items:[
     ['fixed','mic','K Sing','Songs no longer get the words of a different song with a similar name','Cool stuff → K Sing','K Sing','ksing'],
     ['better','mic','K Sing','The video can no longer be tapped, YouTube\'s own title and buttons stay hidden, and full screen shows one line of words at a time','Cool stuff → K Sing','K Sing','ksing'],

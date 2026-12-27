@@ -1950,7 +1950,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (!S.retry && CFG.talk && (speechEnabled() || S.byVoice) && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
   }
   async function askNoema(q) {
-    q = String(q || '').trim(); if (!q && !S.files?.length) return;
+    q = String(q || '').trim(); if (!q && !S.files?.length) return; noteAsked(q);
     S.waitQ = ''; closePicture(); wake(true);
     if (/^end (?:the |this )?(?:private |temporary )?chat$/.test(plain(q)) && S.session) q = 'New topic';
     if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { if (S.session) endPrivate(); closeDraft(); window.reviFiles?.leave(S.key); clearImage(); }
@@ -2918,7 +2918,23 @@ body.noe-on #lil-global-top{display:none!important}
       m.setAttribute('aria-pressed', String(!on));
     }
   }
-  function ideas(list = IDEAS) { const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
+  /* Starter chips follow what this person asks most (kept on this device only) and what is due */
+  const ASKED = 'rq-revi-asked', DULL = /^(?:yes|no|ok(?:ay)?|stop|thanks?|thank you|hi|hello|hey|new topic|repeat|again)\b/i;
+  function noteAsked(q) {
+    q = String(q || '').trim().replace(/\s+/g, ' '); if (q.length < 6 || q.length > 70 || DULL.test(q)) return;
+    try { const k = plain(q) || q, l = (JSON.parse(localStorage.getItem(ASKED) || '[]') || []).filter(x => x && x.k); const f = l.find(x => x.k === k);
+      if (f) { f.n++; f.t = Date.now(); f.q = q; } else l.push({ k, q, n: 1, t: Date.now() });
+      localStorage.setItem(ASKED, JSON.stringify(l.sort((a, b) => b.t - a.t).slice(0, 40))); } catch {}
+  }
+  function smartIdeas() {
+    const out = [], add = t => { if (t && out.length < 3 && !out.some(x => plain(x) === plain(t))) out.push(t); };
+    try { const d = facts(), s = sums(d); if (s.late?.length || s.due?.length) add('What is due today?'); if (s.weak?.[0]) add(`Quiz me on ${cutTo(s.weak[0].name, 28)}`); } catch {}
+    try { const now = Date.now(), l = JSON.parse(localStorage.getItem(ASKED) || '[]') || [];
+      l.map(x => ({ q: x.q, w: x.n / (1 + (now - x.t) / 864e5 / 3) })).sort((a, b) => b.w - a.w).forEach(x => add(x.q)); } catch {}
+    ['Brief me', 'Quiz me with one question', 'Explain something simply'].forEach(add);
+    return out;
+  }
+  function ideas(list = IDEAS) { if (list === IDEAS) list = smartIdeas(); const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
   function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : CFG.textOnly ? 'Type a message below to start.' : 'Tap the microphone, or type below, to start.'}</p></div>`; reveal(box); } }
   function greet() {
     const h = new Date().getHours(), nm = activePersona().name || 'Revi', t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m ${nm}. What are we working on?`, turn = ++S.turn;

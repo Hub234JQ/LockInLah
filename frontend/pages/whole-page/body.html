@@ -18,3 +18,4 @@ document.getElementById('boot-reload').onclick=function(){if(navigator.serviceWo
 },15000)})();</script>
 <script>
 {
+let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false}; // declared first: start-up code reads them before admin.js runs

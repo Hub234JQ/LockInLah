@@ -143,7 +143,8 @@ function ownerLinksMount(){
   grid.querySelectorAll('.own-grp').forEach(g=>g.addEventListener('toggle',()=>{if(OWNL.q)return;g.open?OWNL.shut.delete(g.dataset.g):OWNL.shut.add(g.dataset.g);ls.set('amlq-ownl-shut',[...OWNL.shut])}));
   apply();
 }
-let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
+/* ISADMIN and ADM are declared at the top of the page script (whole-page/body.html), so start-up code can read them safely */
+ISADMIN=false;ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
 function mediaDeniedHTML(name){
   const u=SY.user,em=String(u?.email||''),m=em?em[0]+'•••'+em.slice(em.indexOf('@')):'';
   return `<section class="zone feat-off"><h2>Admin only</h2><p class="mut">${esc(name)} is only for admins and people an admin allows.</p>

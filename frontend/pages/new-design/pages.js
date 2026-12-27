@@ -97,8 +97,13 @@ function ndOverview(){
   const extra=[head.querySelector('#ov-link-folders'),head.querySelector('[data-a=obs-open]')].filter(Boolean),time=head.querySelector('[data-a=timetable-open]');
   head.querySelector('.ov-title-wrap').replaceChildren(ndEl('h2','','Overview'));head.querySelector('h2').id='ov-head';
 
+  /* Shelf order: the user's own order, or the nearest test or due date first */
+  const near=ls.get('amlq-ov-shelf-order','mine')==='near',dayOf=id=>{const x=evs.find(v=>v._projectId===id);return x?ovIn(x.date):1e9};
+  const shelfP=near?[...allP].sort((a,b)=>dayOf(a.id)-dayOf(b.id)):allP;
+  const order=allP.length>1?ndEl('div','set-tabs d2-order',[['mine','Your order'],['near','Nearest date']].map(([k,t])=>`<button type="button" class="chip${(k==='near')===near?' on':''}" data-nd="shelf-order" data-v="${k}" aria-pressed="${(k==='near')===near}">${t}</button>`).join('')):'';
+  if(order){order.setAttribute('role','group');order.setAttribute('aria-label','Order of the projects');}
   const shelf=ndEl('div','d2-shelf',(allP.length>1?`<button type="button" class="d2-book all" data-a="ov-all-toggle" aria-pressed="${combined}" title="See every module together"><span class="p">All</span></button>`:'')
-    +allP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
+    +shelfP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
       return `<button type="button" class="d2-book" style="${ndBook(p.id,name)}" data-a="ov-switch" data-v="${esc(p.id)}" aria-pressed="${!combined&&p.id===cur}" title="${esc(p.name)}"><span class="lb"><b class="${name.length>5?'long':''}">${esc(name)}</b>${e?`${kind[e.kind]||'On'} ${ndDay(e.date)}`:'No date yet'}</span><span class="p">${s.t?`${s.c+s.w} of ${s.t}`:'No quiz yet'}</span></button>`}).join('')
     +`<button type="button" class="d2-book add" data-a="projects" title="Add or change projects" aria-label="Add or change projects">${ND_I.plus}</button>`);
   requestAnimationFrame(()=>ndShelfMove(shelf));
@@ -142,7 +147,7 @@ function ndOverview(){
   const fr=ndEl('div','row','<button type="button" class="btn alt" data-nd="page" data-v="files">Open files</button>');
   for(const b of extra){if(b.dataset.a==='obs-open'){b.className='btn alt';b.insertAdjacentText('beforeend','Obsidian notes')}else{b.className='btn alt';b.removeAttribute('style')}fr.append(b)}
   folds.append(ndFold('files','Files',last?'Last opened: '+esc(String(last).split('/').pop()):'Your notes and class files',fr));
-  app.replaceChildren(head,shelf,next,todo,folds);
+  app.replaceChildren(head,...(order?[order]:[]),shelf,next,todo,folds);
   shelf.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
 }
 /* "revise CNN tomorrow 8pm" becomes the note "revise CNN" on that day at 20:00 */
@@ -300,6 +305,7 @@ document.addEventListener('click',e=>{
   else if(a==='page')openNavPage(v);
   else if(a==='set'){SETTAB=v;settings();scrollTo(0,0)}
   else if(a==='all'){ND_ALL=!ND_ALL;overviewPage()}
+  else if(a==='shelf-order'){ls.set('amlq-ov-shelf-order',v==='near'?'near':'mine');ND_SHELF_AT=null;overviewPage()}
   else if(a==='practise'){const go=()=>{openScheduledQuiz(true);ndPractise(ndQuestions())};if(v&&v!==tkPid())switchOverviewProject(v,go);else{OV.allProjs=false;go()}}
   else if(a==='fix')ndPractise(B.filter(q=>q.l===v&&!q.g&&P[q.id]?.r==='w'),30);
   else if(a==='redo')ndPractise(ndQuestions().filter(q=>P[q.id]?.r==='w'),60);

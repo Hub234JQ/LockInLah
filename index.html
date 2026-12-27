@@ -5761,6 +5761,8 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 }
 @media(max-width:700px){:root[data-design=new]{.d2-topic>.d2-sq{margin-top:2px}#nt-modal .nt-tabs{gap:18px!important}#nt-modal .nt-row-b{gap:2px 12px}}}
 @media(min-width:601px) and (min-height:501px){:root[data-design=new] body:not(.nav-collapsed) .pf-side{display:none}}
+.d2-order{display:flex;justify-content:flex-end;gap:6px;margin:18px 0 -14px;position:relative;z-index:2}.d2-order .chip{font-size:13px;padding:5px 12px}
+@media(max-width:600px){.d2-order{justify-content:flex-start;margin:10px 0 -6px}}
 /*@file frontend/css/new-design/revi.css*/
 /* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
 :root[data-design=new]{
@@ -5928,6 +5930,7 @@ document.getElementById('boot-reload').onclick=function(){if(navigator.serviceWo
 },15000)})();</script>
 <script>
 {
+let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false}; // declared first: start-up code reads them before admin.js runs
 /*@file frontend/pages/quiz/aml-questions.js*/
 const LABS=[['P1a','Python, NumPy and Pandas'],['P1b','Matplotlib and Seaborn'],['P3','Statistics'],['P4','Cleaning and preprocessing'],['P5','EDA and preprocessing (HDB, California)'],['P6','Linear regression'],['P7','Logistic regression and metrics'],['P7x','Wine quality (extra)'],['RL','Reinforcement learning (tutorial)'],['C1','Concepts: types, stats, cleaning, prep'],['C2','Concepts: regression and classification']];
 
@@ -34253,7 +34256,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=569; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=570; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34430,7 +34433,12 @@ function markUpdateSeen(){
     const winCan=document.documentElement.scrollHeight>window.innerHeight+40&&window.scrollY>350;
     const elCan=!!(lastScroller&&lastScroller!==document.documentElement&&lastScroller.isConnected&&lastScroller.clientHeight>240&&lastScroller.scrollHeight>lastScroller.clientHeight+40&&lastScroller.scrollTop>350);
     if(!elCan&&lastScroller&&lastScroller!==document.documentElement&&!lastScroller.isConnected)lastScroller=null;
-    topBtn.classList.toggle('show',(winCan||elCan)&&VIEW!=='gate'&&!document.querySelector('dialog[open]'));
+    const on=(winCan||elCan)&&VIEW!=='gate'&&!document.querySelector('dialog[open]');
+    topBtn.classList.toggle('show',on);
+    /* Sit centred above the round menu button when it is on screen */
+    const fab=on&&document.getElementById('menufab'),r=fab&&fab.offsetParent!==null&&getComputedStyle(fab).position==='fixed'?fab.getBoundingClientRect():null;
+    if(r&&r.width){const w=topBtn.offsetWidth||44;topBtn.style.right=Math.max(4,innerWidth-(r.left+r.width/2)-w/2)+'px';topBtn.style.bottom=Math.max(8,innerHeight-r.top+12)+'px';}
+    else{topBtn.style.right='';topBtn.style.bottom='';}
   };
   const showProgress=target=>{
     let ratio=0,isWin=(!target||target===document||target===document.documentElement||target===document.body);
@@ -46142,6 +46150,13 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:570,d:'2026-12-28',items:[
+    ['fixed','refresh','Start-up','Fixed the app getting stuck on Loading after the last update','Every page','Start','start'],
+    ['better','sparkles','Revi','The suggestions under Revi now follow what you ask most and what is due','Revi','Revi','noema'],
+    ['new','book','Overview','Sort the module shelf by your own order or by the nearest test date','Study → Overview','Overview','overview'],
+    ['better','search','Search','Adding a page now lists pages that are not in a folder first','Edit menu → Add a page','Search','all'],
+    ['fixed','home','Menu','The back-to-top arrow now sits right above the round menu button','Every long page','Menu','start']
+  ]},
   {n:567,d:'2026-12-27',items:[
     ['fixed','mic','K Sing','Songs no longer get the words of a different song with a similar name','Cool stuff → K Sing','K Sing','ksing'],
     ['better','mic','K Sing','The video can no longer be tapped, YouTube\'s own title and buttons stay hidden, and full screen shows one line of words at a time','Cool stuff → K Sing','K Sing','ksing'],
@@ -47472,7 +47487,9 @@ function cmdRenderList(){
   const all=CMD.locate?source.map(CMD.locate):source;
   /* names that start with the words come first, then names that hold them, then the hidden key words */
   const rank=x=>{const t=x.t.toLowerCase();return t.startsWith(q)?0:t.includes(q)?1:(t+' '+(x.k||'')+' '+(x.cat||'')).toLowerCase().includes(q)?2:9};
-  CMD.items=q?all.filter(x=>rank(x)<9).sort((a,b)=>rank(a)-rank(b)):all.slice();
+  /* pages that are not in any folder yet come first */
+  const loose=x=>x.cat==='Not in a folder'?0:1;
+  CMD.items=q?all.filter(x=>rank(x)<9).sort((a,b)=>rank(a)-rank(b)||loose(a)-loose(b)):all.slice().sort((a,b)=>loose(a)-loose(b));
   if(q&&!CMD.pick&&SAMPLE&&(!CMD.items.length||/\s/.test(q))){const text=CMD.q.trim();CMD.items.push({t:'Ask Revi: '+text,cat:'AI',ic:'sparkles',go:()=>questionToChat(text)})}
   if(CMD.idx>=CMD.items.length)CMD.idx=0;
   box.innerHTML=CMD.items.length
@@ -50106,7 +50123,8 @@ function ownerLinksMount(){
   grid.querySelectorAll('.own-grp').forEach(g=>g.addEventListener('toggle',()=>{if(OWNL.q)return;g.open?OWNL.shut.delete(g.dataset.g):OWNL.shut.add(g.dataset.g);ls.set('amlq-ownl-shut',[...OWNL.shut])}));
   apply();
 }
-let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
+/* ISADMIN and ADM are declared at the top of the page script (whole-page/body.html), so start-up code can read them safely */
+ISADMIN=false;ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
 function mediaDeniedHTML(name){
   const u=SY.user,em=String(u?.email||''),m=em?em[0]+'•••'+em.slice(em.indexOf('@')):'';
   return `<section class="zone feat-off"><h2>Admin only</h2><p class="mut">${esc(name)} is only for admins and people an admin allows.</p>
@@ -53550,8 +53568,13 @@ function ndOverview(){
   const extra=[head.querySelector('#ov-link-folders'),head.querySelector('[data-a=obs-open]')].filter(Boolean),time=head.querySelector('[data-a=timetable-open]');
   head.querySelector('.ov-title-wrap').replaceChildren(ndEl('h2','','Overview'));head.querySelector('h2').id='ov-head';
 
+  /* Shelf order: the user's own order, or the nearest test or due date first */
+  const near=ls.get('amlq-ov-shelf-order','mine')==='near',dayOf=id=>{const x=evs.find(v=>v._projectId===id);return x?ovIn(x.date):1e9};
+  const shelfP=near?[...allP].sort((a,b)=>dayOf(a.id)-dayOf(b.id)):allP;
+  const order=allP.length>1?ndEl('div','set-tabs d2-order',[['mine','Your order'],['near','Nearest date']].map(([k,t])=>`<button type="button" class="chip${(k==='near')===near?' on':''}" data-nd="shelf-order" data-v="${k}" aria-pressed="${(k==='near')===near}">${t}</button>`).join('')):'';
+  if(order){order.setAttribute('role','group');order.setAttribute('aria-label','Order of the projects');}
   const shelf=ndEl('div','d2-shelf',(allP.length>1?`<button type="button" class="d2-book all" data-a="ov-all-toggle" aria-pressed="${combined}" title="See every module together"><span class="p">All</span></button>`:'')
-    +allP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
+    +shelfP.map(p=>{const e=evs.find(x=>x._projectId===p.id),s=sums.get(p.id),name=ndShort(p.name);
       return `<button type="button" class="d2-book" style="${ndBook(p.id,name)}" data-a="ov-switch" data-v="${esc(p.id)}" aria-pressed="${!combined&&p.id===cur}" title="${esc(p.name)}"><span class="lb"><b class="${name.length>5?'long':''}">${esc(name)}</b>${e?`${kind[e.kind]||'On'} ${ndDay(e.date)}`:'No date yet'}</span><span class="p">${s.t?`${s.c+s.w} of ${s.t}`:'No quiz yet'}</span></button>`}).join('')
     +`<button type="button" class="d2-book add" data-a="projects" title="Add or change projects" aria-label="Add or change projects">${ND_I.plus}</button>`);
   requestAnimationFrame(()=>ndShelfMove(shelf));
@@ -53595,7 +53618,7 @@ function ndOverview(){
   const fr=ndEl('div','row','<button type="button" class="btn alt" data-nd="page" data-v="files">Open files</button>');
   for(const b of extra){if(b.dataset.a==='obs-open'){b.className='btn alt';b.insertAdjacentText('beforeend','Obsidian notes')}else{b.className='btn alt';b.removeAttribute('style')}fr.append(b)}
   folds.append(ndFold('files','Files',last?'Last opened: '+esc(String(last).split('/').pop()):'Your notes and class files',fr));
-  app.replaceChildren(head,shelf,next,todo,folds);
+  app.replaceChildren(head,...(order?[order]:[]),shelf,next,todo,folds);
   shelf.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
 }
 /* "revise CNN tomorrow 8pm" becomes the note "revise CNN" on that day at 20:00 */
@@ -53753,6 +53776,7 @@ document.addEventListener('click',e=>{
   else if(a==='page')openNavPage(v);
   else if(a==='set'){SETTAB=v;settings();scrollTo(0,0)}
   else if(a==='all'){ND_ALL=!ND_ALL;overviewPage()}
+  else if(a==='shelf-order'){ls.set('amlq-ov-shelf-order',v==='near'?'near':'mine');ND_SHELF_AT=null;overviewPage()}
   else if(a==='practise'){const go=()=>{openScheduledQuiz(true);ndPractise(ndQuestions())};if(v&&v!==tkPid())switchOverviewProject(v,go);else{OV.allProjs=false;go()}}
   else if(a==='fix')ndPractise(B.filter(q=>q.l===v&&!q.g&&P[q.id]?.r==='w'),30);
   else if(a==='redo')ndPractise(ndQuestions().filter(q=>P[q.id]?.r==='w'),60);
@@ -54503,7 +54527,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-plan.js?v=2" defer></script>
 <script src="./frontend/js/revi-files.js?v=6" defer></script>
 <script src="./frontend/js/revi-vox.js?v=8" defer></script>
-<script src="./frontend/js/noema.js?v=70" defer></script>
+<script src="./frontend/js/noema.js?v=71" defer></script>
 <script src="./frontend/js/revi-search.js?v=6" defer></script>
 <script src="./frontend/js/revi-answers.js?v=12" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
