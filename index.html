@@ -5466,6 +5466,7 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .lk-dart[data-design-art=v1] s:nth-child(3){left:8%;top:44%;right:8%;bottom:12%;background:repeating-linear-gradient(90deg,#fff 0 30%,transparent 30% 35%)}
   .d2-sw-pop .d2-sw-art{display:block;width:48px;aspect-ratio:16/10;flex:none;border-radius:7px;overflow:hidden;background-size:cover;border:1px solid var(--line)}
   .d2-sw-pop .d2-sw-art svg{display:block;width:100%;height:100%}
+  .nav-destinations .d2-sw-pop button:focus-visible{outline:0;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent)}
   .nav-destinations .d2-sw-pop button{justify-content:flex-start;gap:10px}
   .nav-destinations .d2-sw-pop button .d2-sw-on{margin-left:auto}
 }
@@ -6059,10 +6060,11 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .ht-ring{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(closest-side,#fff 76%,#0000 78%),conic-gradient(#e7a43b calc(var(--p)*360deg),#2b254026 0)}
   .ht-ring b{font-size:13px;font-weight:700;color:var(--ink)}
   .ht-of{margin:0 8px 0 2px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
-  .ht-sc{display:flex;gap:2px}
-  .ht-sc button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
+  .ht-sc{display:flex;gap:2px;padding:3px;border-radius:999px;background:#2b254012}
+  .ht-sc button{display:grid;place-items:center;width:32px;height:32px;outline:0;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
   .ht-sc button:hover{color:var(--ink);background:#2b254014;box-shadow:none;opacity:1}
-  .ht-sc button.on{background:#2b2540;color:#fff}
+  .ht-sc button.on{background:#2b2540;color:#fff;box-shadow:0 2px 8px #0000001f}
+  .ht-sc button:focus-visible{box-shadow:0 0 0 2px var(--ink)}
   .ht-sc .svi{width:18px;height:18px;margin:0}
   .ht-today{margin:0 0 24px}
   .ht-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
@@ -6094,8 +6096,21 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 :root[data-design=new]:is([data-theme-mode=dark],[data-look=dark],[data-look=glass]){
   .ht-pill,.ht-bar{background:#232b66a6;border-color:#ffffff2e}
   .ht-ring{background:radial-gradient(closest-side,#202860 76%,#0000 78%),conic-gradient(#ffd27a calc(var(--p)*360deg),#ffffff2e 0)}
+  .ht-sc{background:#ffffff14}
   .ht-sc button:hover{background:#ffffff1a}
   .ht-sc button.on{background:#eef0ff;color:#171c48}
+}
+@media(prefers-color-scheme:dark){
+/* Same as device on a dark device (no scene picked): the same night card */
+:root[data-design=new][data-look=system]:not([data-scene]) .ht-hero{
+  background:linear-gradient(90deg,#141a48cc,#141a4859 55%,#0000),linear-gradient(#0e1440d9,#24306e99),var(--bl-art) center 78%/cover no-repeat,#171c48;border-color:#ffffff26;color:#eef0ff;--ink:#eef0ff;--mut:#bcc0e4}
+:root[data-design=new][data-look=system]:not([data-scene]){
+  .ht-pill,.ht-bar{background:#232b66a6;border-color:#ffffff2e}
+  .ht-ring{background:radial-gradient(closest-side,#202860 76%,#0000 78%),conic-gradient(#ffd27a calc(var(--p)*360deg),#ffffff2e 0)}
+  .ht-sc{background:#ffffff14}
+  .ht-sc button:hover{background:#ffffff1a}
+  .ht-sc button.on{background:#eef0ff;color:#171c48}
+}
 }
 :root[data-design=new][data-scene=dawn] .ht-hero{background:linear-gradient(90deg,#fff4efcc,#ffe2d859 55%,#fff0),linear-gradient(#ffc9b44d,#fff0),var(--bl-art) center 78%/cover no-repeat,#fbe3ec}
 :root[data-design=new][data-scene=dusk] .ht-hero{background:linear-gradient(90deg,#fff1e8c7,#ffd9c459 55%,#fff0),linear-gradient(#f59a7a59,#b48ad04d),var(--bl-art) center 78%/cover no-repeat,#f3d3d8}
@@ -6104,7 +6119,7 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .ht-hero-r{align-items:stretch;margin-left:0;width:100%}
   .ht-pills{justify-content:flex-start}
   .ht-bar{justify-content:space-between}.ht-of{display:none}
-  .ht-sc button{width:32px;height:32px}
+  .ht-sc button{width:30px;height:30px}
   .ht-say{display:none}
   .ht-add{margin-left:auto}
   .ht-cards{grid-template-columns:1fr 1fr;gap:10px}
@@ -9537,7 +9552,7 @@ function sceneHTML(){
 }
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
-  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();if(VIEW==='start'){startPage();app.querySelector(`[data-scene-pick="${s.dataset.scenePick}"]`)?.focus()}else lookRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);return}
+  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();if(VIEW==='start'){startPage();if(!e.detail)app.querySelector(`[data-scene-pick="${s.dataset.scenePick}"]`)?.focus()}else lookRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);return}
   if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off'){ls.set(SCENE_KEY,'off');sceneApply()} // picking a Look turns the scene off
 },true);
 if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneAuto())sceneApply()},60000);
@@ -35178,7 +35193,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=615; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=616; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47081,10 +47096,14 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:615,d:'2026-12-28',items:[
+  {n:616,d:'2026-12-28',items:[
     ['better','spark','Revi','Understands casual texting like "wat time rn", "any test tmr anot" and "200 + 10%", and works out more sums itself','Revi','Home','noema'],
     ['better','spark','Revi','"Remind me to …", "tick off buy milk", "delete note …" and "rename reminder … to …" now work, with or without quotes','Revi','Home','noema'],
     ['fix','spark','Revi','Coding and AI questions like "train a model" or "route traffic to node" no longer turn into bus and train directions','Revi','Home','noema'],
+  ]},
+  {n:615,d:'2026-12-28',items:[
+    ['better','check','Project page','The To do list left the Project page; your to-dos are on Home in the Today cards','Project','',''],
+    ['better','palette','Home today','On a dark device the top card of Home is a night sky, and the scene buttons are a neat switch like the Today tabs','Home','','']
   ]},
   {n:614,d:'2026-12-28',items:[
     ['fix','link','Settings','The web search key is back inside Connected services: press the key button on the Web Search card','Connections','Settings','settings']
@@ -54533,7 +54552,7 @@ function ndNav(){
   const swDraw=()=>{const on=sceneNow()?'':ndLook(),w=ndWallSet();pop.innerHTML=`<b>Look</b>${LOOKS.map(([k,t])=>`<button type="button" role="menuitemradio" data-nd-look-pick="${k}" aria-checked="${k===on}"><i class="d2-sw-art"${k==='glass'?` data-look-glass ${w.k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(w.k==='own'?'evening':w.k,14,.3))}`:''}>${lookArt(k)}</i><span>${t}</span>${k===on?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`};
   sw.type='button';sw.title='Change look';sw.setAttribute('aria-label','Change look');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
   const swShow=on=>{pop.hidden=!on;sw.setAttribute('aria-expanded',String(on))};
-  sw.addEventListener('click',e=>{e.stopPropagation();if(pop.hidden)swDraw();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});
+  sw.addEventListener('click',e=>{e.stopPropagation();if(pop.hidden)swDraw();swShow(pop.hidden);if(!pop.hidden&&!e.detail)pop.querySelector('[aria-checked=true]')?.focus()});
   document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target))swShow(false)});
   pop.addEventListener('click',e=>{if(e.target.closest('[data-nd-look-pick]'))setTimeout(()=>{swShow(false);if(VIEW==='start')startPage()},0)});
   pop.addEventListener('keydown',e=>{if(e.key==='Escape'){swShow(false);sw.focus()}});
@@ -54709,7 +54728,7 @@ function ndOverview(){
   const fr=ndEl('div','row','<button type="button" class="btn alt" data-nd="page" data-v="files">Open files</button>');
   for(const b of extra){if(b.dataset.a==='obs-open'){b.className='btn alt';b.insertAdjacentText('beforeend','Obsidian notes')}else{b.className='btn alt';b.removeAttribute('style')}fr.append(b)}
   folds.append(ndFold('files','Files',last?'Last opened: '+esc(String(last).split('/').pop()):'Your notes and class files',fr));
-  app.replaceChildren(head,...(order?[order]:[]),shelf,next,todo,folds);
+  app.replaceChildren(head,...(order?[order]:[]),shelf,next,folds); // To do list left the Project page: Home's Today cards show it (owner asked, 28 Dec 2026)
   shelf.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
 }
 /* "revise CNN tomorrow 8pm" becomes the note "revise CNN" on that day at 20:00 */
