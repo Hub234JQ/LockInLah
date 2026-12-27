@@ -86,11 +86,11 @@ function animeWatchPage(){
     return;
   }
   const canWatch=!!AW.watch&&!!AW.ytId;
-  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library & History'],['providers','Where to watch'],['streams','Settings']];
+  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library & History'],['providers','Anime list'],['streams','Settings']];
   if(AW.tab==='link')AW.tab='streams'; // the link box moved into Settings
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='catalog';
   let body='';
-  if(AW.tab==='providers')body=awProvidersHTML();
+  if(AW.tab==='providers')body=awAnimeListHTML();
   else if(AW.tab==='streams'){
     body=awPasteVideoHTML()+(AW.pastedVideo&&AW.videoInput===AW.pastedVideo?
       `<section class="zone">${awPlaybackStatusHTML()}${awPlayerHTML()}</section>`:'')+`<section class="zone"><h3 style="margin:0 0 6px">Watch history</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Saved on this device only. ${awHist().length} item${awHist().length===1?'':'s'} now.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="mut" for="aw-hist-keep">Auto-delete after</label><select id="aw-hist-keep">${[['0','Never'],['7','7 days'],['30','30 days'],['90','90 days'],['365','1 year']].map(([v,l])=>`<option value="${v}"${(localStorage.getItem('amlq-aw-hist-keep')||'0')===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="chip" data-a="aw-hist-clear"${awHist().length?'':' disabled'}>Clear history now</button></div></section>`;
@@ -168,7 +168,7 @@ function animeWatchPage(){
     ${body}
   </div>`;
   bindMediaDirectory();
-  if(AW.tab==='providers')awBindProviders();
+  if(AW.tab==='providers')awBindAnimeList();
   awBindPasteVideo(false);
   awBindVideoForm();
   awBindCtl();
@@ -465,60 +465,73 @@ function awAction(a,b){
 
 }
 
-function awProviderLink(value){
-  let u;
-  try{u=new URL(value)}catch{return null}
-  if(!['http:','https:'].includes(u.protocol)||u.port||u.username||u.password)return null;
-  const name={'www.netflix.com':'Netflix','www.crunchyroll.com':'Crunchyroll','www.hulu.com':'Hulu','tubitv.com':'Tubi'}[u.hostname];
-  if(!name||!/^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/?$/i.test(u.pathname))return null;
-  if(name==='Netflix'&&!/^\/title\/\d+$/.test(u.pathname))return null;
-  return [name,'https://'+u.hostname+u.pathname];
+function awAnimeListParams(mode,q,offset){
+  const params=new URLSearchParams();
+  if(q)params.set('filter[text]',q);
+  if(mode==='upcoming')params.set('filter[status]','upcoming');
+  if(mode==='new')params.set('filter[status]','current');
+  if(!q||mode!=='all')params.set('sort',mode==='new'?'-startDate':mode==='upcoming'?'startDate':'-userCount');
+  params.set('page[limit]',20);
+  if(offset)params.set('page[offset]',offset);
+  return params;
 }
-function awProvidersHTML(){
-  return `<section class="zone">
-    <form id="aw-providers"><input type="search" aria-label="Find anime by title" placeholder="Find anime by title…" maxlength="100" value="${esc(AW.faQ||'')}"><button class="btn" type="submit">Search</button></form>
-    <p class="mut">Links from Kitsu vary by region and subscription. Hulu and Tubi may redirect to a regional homepage.</p>
-    <details><summary>Browse streaming services</summary><div class="media-directory-grid">
-      ${[['Crunchyroll','www.crunchyroll.com/videos/popular'],['HIDIVE','www.hidive.com/'],['Netflix','www.netflix.com/browse/genre/7424'],['iQIYI','www.iq.com/anime'],['RetroCrush','www.retrocrush.tv/'],['Aniplus Asia','www.aniplus-asia.com/'],['VIZ','www.viz.com/anime']].map(([name,url])=>`<a class="media-directory-link" href="https://${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join('')}
-    </div></details>
-    <div id="aw-services" aria-live="polite"></div></section>`;
+function awAnimeListHTML(){
+  return `<section class="zone"><div class="aw-list-tools">
+    <div class="row" role="group" aria-label="Anime releases">${[['upcoming','Upcoming'],['new','New'],['all','All anime']].map(([key,label])=>`<button type="button" class="chip" data-release="${key}">${label}</button>`).join('')}</div>
+    <form id="aw-title-search"><input type="search" aria-label="Anime title" placeholder="Search anime…" maxlength="100"><button class="btn">Search</button></form>
+    </div><div id="aw-title-grid"></div><div id="aw-list-status" role="status"></div></section>`;
 }
-function awBindProviders(){
-  const form=document.getElementById('aw-providers'),out=document.getElementById('aw-services');
-  let request;
-  async function search(){
-    request?.abort();
-    const task=request=new AbortController(),q=form.querySelector('input').value.trim();
-    const params=new URLSearchParams(q?{'filter[text]':q}:{sort:'-userCount'});
-    params.set('include','streamingLinks');
-    out.textContent='Looking up titles…';
-    try{
-      const response=await fetch('https://kitsu.app/api/edge/anime?'+params,{
-        signal:AbortSignal.any([task.signal,AbortSignal.timeout(12000)]),credentials:'omit',referrerPolicy:'no-referrer'
-      });
-      if(!response.ok)throw Error();
-      const page=await response.json();
-      if(!out.isConnected||request!==task)return;
-      const links=new Map((page.included||[]).filter(row=>row.type==='streamingLinks').map(row=>[row.id,awProviderLink(row.attributes.url)]));
-      out.innerHTML=page.data.map(row=>{
-        const a=row.attributes;
-        if(!/^\d+$/.test(row.id)||a.nsfw||a.ageRating==='R18')return '';
-        const providers=new Map((row.relationships?.streamingLinks?.data||[]).map(x=>links.get(x.id)).filter(Boolean)
-          .sort(([a],[b])=>Number(['Hulu','Tubi'].includes(a))-Number(['Hulu','Tubi'].includes(b))));
-        const cover=a.posterImage?.small||'',year=a.startDate?.slice(0,4);
-        const title=a.titles?.en||a.canonicalTitle||'Untitled';
-        return `<article class="media-directory-link">${cover.startsWith('https://media.kitsu.app/anime/')?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(cover)}" alt="">`:''}
-          <div><b>${esc(title)}</b><small>${esc([year,a.episodeCount?a.episodeCount+' episodes':''].filter(Boolean).join(' · '))}</small>
-          <div class="row">${providers.size?[...providers].map(([name,url])=>`<a class="chip" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join(''):'<small>No provider listed</small>'}
-          <a href="https://kitsu.app/anime/${row.id}" target="_blank" rel="noopener noreferrer">Details ↗</a></div></div></article>`;
-      }).join('')||'No titles found. Try a shorter title.';
-    }catch{
-      if(out.isConnected&&request===task){
-        out.innerHTML='<span>Title lookup unavailable. Try the services above.</span><button type="button" class="chip">Retry</button>';
-        out.querySelector('button').onclick=search;
+function awBindAnimeList(){
+  const form=document.getElementById('aw-title-search'),grid=document.getElementById('aw-title-grid'),status=document.getElementById('aw-list-status');
+  const input=form.querySelector('input'),buttons=form.parentElement.querySelectorAll('[data-release]');
+  let mode='upcoming',term='',task,offset=0;
+  const seen=new Set();
+  async function load(reset){
+    task?.abort();
+    const request=task=new AbortController();
+    if(reset){
+      term=input.value.trim();offset=0;seen.clear();grid.replaceChildren();
+      for(const b of buttons){
+        const selected=b.dataset.release===mode;
+        b.classList.toggle('on',selected);b.setAttribute('aria-pressed',selected);
       }
     }
+    status.textContent='Loading anime…';
+    try{
+      const url='https://kitsu.app/api/edge/anime?'+awAnimeListParams(mode,term,offset);
+      const r=await fetch(url,{signal:AbortSignal.any([request.signal,AbortSignal.timeout(12000)]),credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!r.ok)throw Error();
+      const page=await r.json();
+      if(task!==request||!grid.isConnected)return;
+      for(const {attributes:a,id} of page.data){
+        if(!a||a.nsfw||a.ageRating==='R18'||seen.has(id)||!/^\d+$/.test(id))continue;
+        const title=a.titles?.en||a.canonicalTitle,cover=a.posterImage?.small||'';
+        if(!title)continue;
+        seen.add(id);
+        const date=a.startDate?new Date(a.startDate):null;
+        const when=date&&Number.isFinite(+date)?date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date TBA';
+        const card=document.createElement('button');
+        card.type='button';card.title='Find in Browse · '+title;
+        card.innerHTML=`<span>${cover.startsWith('https://media.kitsu.app/anime/')?`<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(cover)}">`:''}</span>
+          <b>${esc(title)}</b><small>${esc(when)}${a.episodeCount?' · '+esc(String(a.episodeCount))+' ep':''}</small>`;
+        card.onclick=()=>{
+          AW.tab='catalog';AW.faView='';AW.faQ=title;AW.faSeasonFilter=null;animeWatchPage();
+          awAction('aw-fa-search',form);
+        };
+        grid.append(card);
+      }
+      offset+=page.data.length;
+      status.textContent=seen.size?'':'No titles found. Try another filter. ';
+      if(page.links?.next&&page.data.length)status.innerHTML+='<button class="chip">Load more</button>';
+    }catch{
+      if(task!==request||!grid.isConnected)return;
+      status.innerHTML='Could not load anime. <button class="chip">Retry</button>';
+    }
+    const more=status.querySelector('button');
+    if(more)more.onclick=()=>load(false);
   }
-  form.onsubmit=e=>{e.preventDefault();void search()};
-  void search();
+  for(const button of buttons)button.onclick=()=>{mode=button.dataset.release;void load(true)};
+  form.onsubmit=e=>{e.preventDefault();void load(true)};
+  input.onsearch=()=>{if(!input.value&&term)void load(true)};
+  void load(true);
 }

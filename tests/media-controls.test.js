@@ -71,26 +71,14 @@ test('site checker tries the second distinct detail and returns the verified pag
   assert.equal(result.sample,'https://example.org/videos/2');
 });
 
-test('open channels accept only local, public listings with matching player IDs',()=>{
-  const awFrameSources={demo:{host:'video.example.org',api:true}};
-  const awFrameLink=getFunction('sources.js','awFrameLink',{awFrameSources});
-  const parse=getFunction('sources.js','awOpenItems',{URL,awFrameSources,awFrameLink,awFrameImage:()=>'',awFmt:n=>String(n)});
-  const uuid='01234567-89ab-cdef-0123-456789abcdef',url='https://video.example.org/videos/watch/'+uuid;
-  const row={isLocal:true,nsfw:false,name:'Demo',url,uuid,duration:30};
-  const items=parse({data:[row,{...row,isLocal:false},{...row,isLive:true},{...row,nsfw:true},{...row,uuid:'123'}]},'demo');
-  assert.equal(items.length,1);
-  assert.equal(items[0].url,url.replace('/watch/','/embed/'));
-  assert.equal(awFrameLink(new URL(items[0].url)).watch,url);
-  assert.equal(awFrameLink(new URL(url+'/other')),null);
-  assert.equal(awFrameLink(new URL(url.replace('video.','fake.'))),null);
-});
-
-test('streaming service links drop tracking and reject lookalike domains',()=>{
-  const link=getFunction('page.js','awProviderLink',{URL});
-  assert.equal(link('http://www.netflix.com/title/123?track=1')[1],'https://www.netflix.com/title/123');
-  for(const url of ['https://www.netflix.com.example.org/title/123','https://www.netflix.com/login','https://example.org@www.hulu.com/abc','javascript:alert(1)']){
-    assert.equal(link(url),null);
-  }
+test('release lists use separate filters and page offsets',()=>{
+  const params=getFunction('page.js','awAnimeListParams',{URLSearchParams});
+  assert.equal(params('new','',0).get('sort'),'-startDate');
+  assert.equal(params('upcoming','',0).get('filter[status]'),'upcoming');
+  const all=params('all','Title',20);
+  assert.equal(all.get('filter[text]'),'Title');
+  assert.equal(all.get('page[offset]'),'20');
+  assert.equal(all.has('filter[status]'),false);
 });
 
 test('chapter matching preserves non-Latin letters and skips unrelated first hits',()=>{
@@ -124,4 +112,41 @@ test('late chapter results cannot replace a newer language or title',async()=>{
   queue[2].resolve({data:[]});
   await stale;
   assert.equal(MG.chapters[0].id,'new');
+});
+
+test('combined search keeps unique results when a source fails and ignores stale searches',async()=>{
+  const form={},panel={},refresh={};
+  let late,view;
+  const create=getFunction('sources.js','awCombinedCatalog',{
+    AbortController,AbortSignal,AW:{browseSource:'combined'},awBrowsePageActive:()=>true,
+    bonusQuizOwner:()=>1,sourceDisplayLabel:(_type,_owner,_key,label)=>label,
+    document:{getElementById:id=>id==='aw-browse-panel'?panel:form,querySelector:()=>refresh},
+    AW_BROWSE_SOURCES:[['combined','All'],['a','A'],['b','B'],['c','C']],
+    awProviderCatalogHTML:state=>{view=state;return ''},awCatalogCount:String,
+    awCombinedRows:async(key,q)=>{
+      if(key==='combined')throw Error();
+      if(key==='b')throw Error();
+      if(q==='first'&&key==='a')return new Promise(resolve=>{late=resolve});
+      return [{url:q,title:q}];
+    }
+  });
+  const provider=create();
+  provider.render();provider.bind();
+  const submit=value=>form.onsubmit({preventDefault(){},currentTarget:{elements:{query:{value}}}});
+  submit('first');submit('second');
+  late([{url:'stale'}]);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(provider.items().length,1);
+  assert.equal(provider.card(0).url,'second');
+  assert.equal(view.busy,false);
+  assert.equal(view.error,'Unavailable · B');
+});
+
+test('saved video records keep only a matching source page',()=>{
+  const awFrameSources={demo:{host:'example.org',path:'video'}};
+  const awFrameLink=getFunction('sources.js','awFrameLink',{awFrameSources});
+  const record=getFunction('library.js','awFavoriteRecord',{awFrameLink,awWebUrl:v=>new URL(v),awFavoriteSource:()=> 'demo',awFavoriteImage:()=>''});
+  const item={url:'https://example.org/embed/123',title:'Demo',page:'https://example.org/video/123/demo/'};
+  assert.equal(record(item).page,item.page);
+  assert.equal(record({...item,page:'https://example.org/video/124/demo/'}).page,undefined);
 });

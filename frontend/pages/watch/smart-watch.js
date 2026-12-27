@@ -117,7 +117,8 @@ function smartWatchPage(){
     const cloud=awCloudVideoUrl(AW.videoInput);
     const frame=awFrameLink(awWebUrl(AW.videoInput));
     const original=frame&&awBrowseSelection()?.page;
-    const playerLink=frame&&(awFrameLink(awWebUrl(original))?.src===frame.src?original:frame.src);
+    const playerLink=frame&&(awFrameLink(awWebUrl(original))?.src===frame.src?original:frame.watch);
+    const external=frame&&['p2','p3'].includes(frame.source)&&AW.streamMode==='embed';
     const downloadSource=frame?'':cloud?awCloudMediaUrl(AW.streamUrl,cloud):epornerWatch||awDownloadUrl(AW.providerWatch||AW.videoInput);
     const inlineExport=!!(downloadSource&&(cloud||epornerWatch));
     const fromLibrary=AW.browseSelection?.source==='library';
@@ -129,7 +130,11 @@ function smartWatchPage(){
           ${AW.streamUrl&&['embed','yt'].includes(AW.streamMode)?awCinemaButton():''}
         </div>
         <section class="zone aw-watch-stage">
-          ${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
+          ${external?`<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:14px">
+            <a class="btn" id="aw-original" href="${esc(playerLink)}" target="_blank" rel="noopener noreferrer">Open video on site ↗</a>
+            <button type="button" class="chip" id="aw-try-embed">Try embedded player</button></div>
+            <div id="aw-optional-player"><p class="mut">If playback stalls at 0:00, open the original page above.</p></div>`:
+            awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
           <div class="aw-watch-meta">
             ${awPlaybackStatusHTML()}
             ${awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
@@ -139,7 +144,7 @@ function smartWatchPage(){
                 <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
               </div>`:''}
               ${awFavoriteButton()}
-              ${frame?`<a class="chip" href="${esc(playerLink)}" target="_blank" rel="noopener noreferrer">Open player ↗</a>`:''}
+              ${frame&&!external?`<a class="chip" href="${esc(playerLink)}" target="_blank" rel="noopener noreferrer">Open player ↗</a>`:''}
               ${inlineExport?`<button type="button" class="btn" id="aw-export" aria-expanded="false" aria-controls="aw-link-download">Export video</button>`:''}
               ${epornerWatch?`<button type="button" class="chip" data-a="aw-copy-download">Copy download link</button>`:''}
               ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
@@ -154,6 +159,12 @@ function smartWatchPage(){
         ${mediaLoadingBadge('Loading video…',{hidden:!awWatchIsLoading(),playback:true})}
       </div>
     </div>`;
+    const retry=document.getElementById('aw-try-embed');
+    if(retry)retry.onclick=()=>{
+      document.getElementById('aw-optional-player').innerHTML=awPlayerHTML();
+      retry.textContent='Reload player';
+      awLayoutCinema();
+    };
     awLayoutCinema();
     document.getElementById('aw-cinema')?.addEventListener('click',()=>{
       awCinemaOverride=document.getElementById('aw-watch-view').dataset.cinema!=='true';

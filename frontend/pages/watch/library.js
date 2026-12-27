@@ -122,7 +122,8 @@ function awFavoriteSource(item){
   return 'hentaicity';
 }
 function awFavoriteRecord(item){
-  return {url:item.url,source:awFavoriteSource(item),title:item.title.slice(0,160),duration:item.duration||'',
+  const original=item.page&&awFrameLink(awWebUrl(item.page));
+  return {...(original?.src===item.url&&original?{page:original.watch}:{}),url:item.url,source:awFavoriteSource(item),title:item.title.slice(0,160),duration:item.duration||'',
     ...(typeof item.seriesEpisode==='boolean'?{seriesEpisode:item.seriesEpisode}:{}),
     image:awFavoriteImage(item.image),uploaded:item.uploaded||'',folder:typeof item.folder==='string'?item.folder.slice(0,60):''};
 }

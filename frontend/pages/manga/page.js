@@ -224,6 +224,7 @@ function mangaPage(){
     </div>
     ${grouped?'</div>':''}
     ${MG.err&&!MG.results.length?`<div class="mg-err-box" role="alert">${/Worker code/i.test(MG.err)?`<b>Your Manga Worker needs an update</b><p class="mut">Copy the new code, then in Cloudflare open your Worker → Edit code → paste over everything → Deploy. Then tap Try again.</p><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="mg-proxy-copy">Copy Worker code</button><button type="button" class="chip" data-a="mg-retry">Try again</button></div>${MG.setupMsg?`<p class="mut" role="status">${esc(MG.setupMsg)}</p>`:''}`:`<b>${/fetch|network|load failed/i.test(MG.err)?'Could not reach the source':'Nothing to show'}</b><p class="mut">${/fetch|network|load failed/i.test(MG.err)?'Check your internet, or the Manga Worker in More.':esc(MG.err)}</p><button type="button" class="btn" data-a="mg-retry">Try again</button>`}</div>`:MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
+    ${MG.source==='anilist'&&MG.anilistFallback&&MG.results.length?'<p class="mut" role="status">AniList unavailable. Showing Kitsu results.</p>':''}
     ${MG.results.length?mgBrowseHTML(grouped?(mgRegularSources().find(source=>source.id===MG.source)||sObj):sObj)
       :(MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:(MG.err?'':'<p class="mut">Type a manga title above and press Search.</p>'))}`;
     if(other&&MG.browseTab!=='search')body=mgPrivateLinksHTML()+body;
@@ -300,7 +301,7 @@ function mangaPage(){
         <button type="button" class="chip" data-source-step="-1">Previous</button><span role="status"></span><button type="button" class="chip" data-source-step="1">Next</button>
       </div>
       <details class="zone"><summary>Read on publisher sites</summary>
-        <div class="media-directory-grid">${[['Shonen Jump','www.viz.com/shonenjump'],['VIZ Manga','www.viz.com/vizmanga'],['Kodansha','kodansha.us/browse/'],['Omoi','www.omoi.com/discover'],['WEBTOON','www.webtoons.com/en/originals'],['Comikey','comikey.com/comics/']].map(([name,url])=>`<a class="media-directory-link" href="https://${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join('')}</div>
+        <div class="media-directory-grid">${[['Shonen Jump','www.viz.com/shonenjump'],['VIZ Manga','www.viz.com/vizmanga'],['Kodansha','kodansha.us/browse/'],['Omoi','www.omoi.com/discover'],['WEBTOON','www.webtoons.com/en/originals'],['Comikey','comikey.com/comics/'],['MANGA Plus','mangaplus.shueisha.co.jp/updates'],['J-Novel Club','j-novel.club/series?type=manga'],['BOOK☆WALKER','bookwalker.com/']].map(([name,url])=>`<a class="media-directory-link" href="https://${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join('')}</div>
       </details>${mediaDirectoryHTML('stores')}`;
     }
   }

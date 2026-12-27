@@ -956,7 +956,7 @@ async function mgSearchAniList(q,page=1,mode='popular',filters={}){
   const format=filters.publicationType==='one-shot'?'ONE_SHOT':country?'MANGA':null;
   const query=`query($s:String,$page:Int!,$genre:String,$country:CountryCode,$format:MediaFormat){Page(page:$page,perPage:18){media(search:$s,type:MANGA,isAdult:false,genre:$genre,countryOfOrigin:$country,format:$format,sort:${sort}){id title{english romaji native}coverImage{large}status chapters averageScore startDate{year}genres description(asHtml:false)}}}`;
   const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-    body:JSON.stringify({query,variables:{s:q||null,page,genre:filters.genre||null,country,format}}),signal:AbortSignal.timeout(15000)});
+    body:JSON.stringify({query,variables:{page,s:q||undefined,genre:filters.genre||undefined,country:country||undefined,format:format||undefined}}),signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error('AniList search failed ('+r.status+')');
   const j=await r.json();
   if(j.errors?.length&&!j.data?.Page)throw new Error('AniList search could not be completed.');
@@ -1055,7 +1055,20 @@ async function mgDoSearch(q,append=false){
       batch=parts.flat().map(x=>({...x,srcTag:'WC'}));
     }else if(source==='mangapill')batch=await mgSearchMP(q,filters);
     else if(source==='kitsu')batch=await mgSearchKitsu(q,MG.offset,mode,filters);
-    else if(source==='anilist')batch=await mgSearchAniList(q,1+Math.floor(MG.offset/18),mode,filters);
+    else if(source==='anilist'){
+      if(!append)MG.anilistFallback=false;
+      if(!MG.anilistFallback){
+        try{
+          batch=await mgSearchAniList(q,1+Math.floor(MG.offset/18),mode,filters);
+          if(!append&&!q&&!filters.genre&&!filters.publicationType&&!batch.length)throw Error('AniList returned no titles.');
+        }catch(e){
+          if(!current())return;
+          if(append||!mgRegularSources().some(s=>s.id==='kitsu'))throw e;
+          MG.anilistFallback=true;
+        }
+      }
+      if(current()&&MG.anilistFallback)batch=await mgSearchKitsu(q,MG.offset,mode,filters);
+    }
     else batch=(await mgSearchDex(q,{doujin:source==='doujinshi',offset:MG.offset,mode,filters})).map(x=>({...x,srcTag:source==='doujinshi'?'DJ':'MD'}));
     if(!current())return;
     const byId=new Map(MG.results.map(item=>[item.id,item]));
@@ -1063,7 +1076,7 @@ async function mgDoSearch(q,append=false){
     MG.results=[...byId.values()];
     MG.offset=batch.nextOffset??(MG.offset+batch.length);
     MG.combinedPages=pages;
-    MG.hasMore=pages?Object.keys(pages).length>0:source==='kitsu'?!!batch.nextOffset:source==='anilist'?batch.length>=18:source!=='mangapill'&&batch.length>=20;
+    MG.hasMore=pages?Object.keys(pages).length>0:(source==='kitsu'||source==='anilist'&&MG.anilistFallback)?!!batch.nextOffset:source==='anilist'?batch.length>=18:source!=='mangapill'&&batch.length>=20;
     if(!MG.results.length)MG.err=source==='mangapill'&&filters.genre?'MangaPill does not offer genre search. Clear Genre or choose another source.':
       q?`No matching manga found for "${q}".`:'No matching titles found.';
     else if(unavailable.length){

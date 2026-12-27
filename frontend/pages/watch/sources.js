@@ -45,34 +45,18 @@ function awFrameItems(page,key){
   }
   return [...items.values()];
 }
-function awOpenItems(page,feed){
-  const spec=awFrameSources[feed],origin='https://'+spec.host;
-  const items=[];
-  for(const row of page.data){
-    if(row.isLocal!==true||row.nsfw!==false||row.isLive||!row.name)continue;
-    const link=awFrameLink(new URL(origin+'/videos/watch/'+row.uuid));
-    if(!link||link.watch!==row.url)continue;
-    const image=awFrameImage(origin+row.thumbnailPath,feed);
-    items.push({url:link.src,page:link.watch,title:String(row.name).slice(0,160),source:link.source,image,duration:row.duration>0?awFmt(row.duration):''});
-  }
-  return items;
-}
 function awFrameCatalog(key){
-  const open=key==='openVideo';
-  let feed=key,next=0;
   let owner,request,rows=[],query='',error='';
   const visible=()=>query?rows.filter(item=>item.title.toLowerCase().includes(query.toLowerCase())):rows;
   const form='aw-'+key+'-search';
   const active=()=>awBrowsePageActive()&&AW.browseSource===key&&owner===bonusQuizOwner();
   function render(){
     if(owner!==bonusQuizOwner()){
-      request?.abort();request=null;next=0;rows=[];feed=key;query=error='';owner=bonusQuizOwner();
+      request?.abort();request=null;rows=[];query=error='';owner=bonusQuizOwner();
     }
     const cards=visible();
     return awProviderCatalogHTML({
       id:'aw-frame-list',form,query,cards,busy:!!request,error,
-      more:next&&!request?'<button type="button" class="chip" data-more-feed>Load more</button>':'',
-      filters:open?`<select aria-label="Video channel" data-feed>${Object.entries(awFrameSources).filter(([,s])=>s.api).map(([id,s])=>`<option value="${id}"${feed===id?' selected':''}>${esc(s.label)}</option>`).join('')}</select>`:'',
       count:rows.length?awCatalogCount(cards.length):'',
       empty:'No matches in the current list.',
       shuffle:`<button type="button" class="chip" data-refresh-list${request?' disabled':''}>${error?'Retry':'Refresh'}</button>`,
@@ -84,52 +68,97 @@ function awFrameCatalog(key){
     const panel=document.getElementById('aw-browse-panel');
     if(panel){panel.innerHTML=render();bind()}
   }
-  async function refresh(offset=0){
+  async function refresh(){
     if(!active()||!owner||request)return;
     const task=request=new AbortController();
     error='';paint();
     try{
-      const path=open?'/api/v1/videos?count=24&nsfw=false&isLocal=true'+(offset?'&start='+offset:''):'/';
-      const url='https://'+awFrameSources[feed].host+path;
-      const options={signal:AbortSignal.any([task.signal,AbortSignal.timeout(12000)]),
-        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'};
-      let response;
-      try{response=await fetch(url,options)}
-      catch(e){
-        if(!open||options.signal.aborted)throw e;
-        await new Promise(resolve=>setTimeout(resolve,500));
-        if(options.signal.aborted)throw e;
-        response=await fetch(url,options);
-      }
-      if(!response.ok||(!open&&!/^text\/html\b/i.test(response.headers.get('content-type')||''))){
+      const response=await fetch('https://'+awFrameSources[key].host+'/',{
+        signal:AbortSignal.any([task.signal,AbortSignal.timeout(12000)]),
+        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'
+      });
+      if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||'')){
         await response.body?.cancel();throw Error();
       }
-      const page=open?await response.json():await awReadBrowserPage(response);
-      if(request!==task||owner!==bonusQuizOwner())return;
-      const result=open?awOpenItems(page,feed):awFrameItems(page,key);
-      if(!result.length&&!offset)throw Error();
-      rows=offset?[...new Map([...rows,...result].map(item=>[item.url,item])).values()]:result;
-      const end=open?offset+page.data.length:0;
-      next=open&&end>offset&&end<page.total?end:0;
+      const result=awFrameItems(await awReadBrowserPage(response),key);
+      if(!result.length)throw Error();
+      if(request===task&&owner===bonusQuizOwner())rows=result;
     }catch{
-      if(request===task)error=offset?'Could not load more. Try Load more again.':rows.length?'Could not refresh. Showing the previous list.':'Could not load this source. Retry or choose another source.';
+      if(request===task)error=rows.length?'Could not refresh. Showing the previous list.':'Could not load this source. Retry or choose another source.';
     }finally{
       if(request===task){request=null;paint()}
     }
   }
   function bind(){
-    if(open)document.querySelector('#aw-frame-list [data-feed]').onchange=event=>{
-      request?.abort();request=null;next=0;rows=[];error='';feed=event.target.value;void refresh();
-    };
     document.getElementById(form).onsubmit=event=>{
       event.preventDefault();query=event.currentTarget.elements.query.value.trim();paint();
     };
-    document.querySelector('#aw-frame-list [data-refresh-list]').onclick=()=>refresh();
-    const more=document.querySelector('#aw-frame-list [data-more-feed]');
-    if(more)more.onclick=()=>refresh(next);
+    document.querySelector('#aw-frame-list [data-refresh-list]').onclick=refresh;
   }
-  return {label:open?'Open video':key,form,render,bind,items:visible,queue:visible,card:index=>visible()[index],
+  return {label:key,form,render,bind,items:visible,queue:visible,card:index=>visible()[index],
     query:()=>owner===bonusQuizOwner()?query:'',load:()=>{if(!rows.length&&!error)void refresh()}};
+}
+async function awCombinedRows(key,q,signal){
+  const matches=item=>String(item.title||'').toLowerCase().includes(q.toLowerCase());
+  if(key==='imported')return awImportedWatchRows(false).filter(row=>matches(row)||row.url.toLowerCase().includes(q.toLowerCase()));
+  if(key==='cloud')return awCloudItems(await awReadCloudPage(awCloudCatalogURL(q,1).href,signal));
+  const options={credentials:'omit',signal,referrerPolicy:'no-referrer',redirect:'error'};
+  if(key==='eporner'){
+    const url=new URL('api/v2/video/search/',AW_EPORNER);
+    url.search=new URLSearchParams({query:q||'all',page:1,per_page:50,order:'latest',format:'json'});
+    const r=await fetch(url,options);
+    if(!r.ok)throw Error();
+    const data=await r.json();
+    return data.videos.filter(v=>/^[a-z0-9]{5,32}$/i.test(v.id)&&typeof v.title==='string'&&v.title.trim())
+      .map(v=>({source:key,url:AW_EPORNER+'embed/'+v.id+'/',title:v.title.trim().slice(0,160),
+        image:awEpornerImage(v.default_thumb?.src),duration:v.length_sec>0?awFmt(v.length_sec):''}));
+  }
+  const slug=q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
+  const path=slug?'/search/'+encodeURIComponent(slug)+'/':'/';
+  const r=await fetch('https://'+awFrameSources[key].host+path,options);
+  if(!r.ok)throw Error();
+  const items=awFrameItems(await awReadBrowserPage(r),key);
+  if(!items.length)throw Error();
+  return slug?items:items.filter(matches);
+}
+function awCombinedCatalog(){
+  let owner,task,rows=[],query='',failed=[],started=false;
+  const form='aw-all-search';
+  const active=()=>awBrowsePageActive()&&AW.browseSource==='combined'&&owner===bonusQuizOwner();
+  function render(){
+    if(owner!==bonusQuizOwner()){
+      task?.abort();task=null;owner=bonusQuizOwner();rows=[];query='';failed=[];started=false;
+    }
+    return awProviderCatalogHTML({form,id:'aw-all-results',cards:rows,query,busy:!!task,
+      count:awCatalogCount(rows.length),error:failed.length?'Unavailable · '+failed.join(', '):'',
+      note:'Search all sources and your added links.',
+      shuffle:'<button type="button" class="chip" data-all-refresh>'+(failed.length?'Retry':'Refresh')+'</button>'});
+  }
+  function paint(){
+    const panel=document.getElementById('aw-browse-panel');
+    if(active()&&panel){panel.innerHTML=render();bind()}
+  }
+  async function search(value){
+    if(!active()||!owner)return;
+    task?.abort();
+    const request=task=new AbortController(),seen=new Set();
+    query=value;started=true;failed=[];rows=[];paint();
+    await Promise.all(AW_BROWSE_SOURCES.filter(([key])=>key!=='combined').map(async([key,label])=>{
+      try{
+        const items=await awCombinedRows(key,value,AbortSignal.any([request.signal,AbortSignal.timeout(12000)]));
+        if(task!==request||owner!==bonusQuizOwner())return;
+        for(const item of items)if(!seen.has(item.url)){seen.add(item.url);rows.push({...item,catalogLabel:sourceDisplayLabel('watch',owner,key,label)})}
+      }catch{if(task===request)failed.push(sourceDisplayLabel('watch',owner,key,label))}
+      if(task===request)paint();
+    }));
+    if(task===request){task=null;paint()}
+  }
+  function bind(){
+    document.getElementById(form).onsubmit=e=>{e.preventDefault();void search(e.currentTarget.elements.query.value.trim())};
+    document.querySelector('[data-all-refresh]').onclick=()=>search(query);
+  }
+  return {label:'All',form,render,bind,query:()=>owner===bonusQuizOwner()?query:'',items:()=>rows,queue:()=>rows,
+    card:i=>rows[i],load:()=>{if(!started)void search('')}};
 }
 function awOfficialEmbed(url){
   const frame=awFrameLink(url);
@@ -180,7 +209,7 @@ const AW_WATCH_PROVIDERS={
   },
   p2:awFrameCatalog('p2'),
   p3:awFrameCatalog('p3'),
-  openVideo:awFrameCatalog('openVideo'),
+  combined:awCombinedCatalog(),
   imported:{
     label:'Added links',form:'aw-imported-search',query:()=>AW.importedSearch||'',
     render:awImportedWatchHTML,bind:awBindImportedWatch,
@@ -188,8 +217,8 @@ const AW_WATCH_PROVIDERS={
     load:()=>{}
   }
 };
-const AW_ALL_SOURCES=Object.entries(AW_WATCH_PROVIDERS).map(([key,{label}])=>[key,label]);
-const AW_BROWSE_SOURCES=AW_ALL_SOURCES.filter(([key])=>key!=='hentaicity');
+const AW_ALL_SOURCES=Object.entries(AW_WATCH_PROVIDERS).filter(([key])=>key!=='combined').map(([key,{label}])=>[key,label]);
+const AW_BROWSE_SOURCES=[['combined','All'],...AW_ALL_SOURCES.filter(([key])=>key!=='hentaicity')];
 const AW_LIBRARY_SOURCES=AW_ALL_SOURCES.filter(([key])=>key!=='imported');
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
@@ -292,8 +321,8 @@ function awCatalogCardsHTML(items,selected,action,disabled=false){
       aria-pressed="${item.url===selected}" aria-label="${esc(item.title)}"${item.duration?' aria-describedby="aw-hc-duration-'+index+'"':''} title="${esc(item.title)}">
     <span class="aw-fa-th aw-hc-thumb">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:'<span aria-hidden="true">▶</span>'}
       ${item.duration?`<span class="aw-fa-len" id="aw-hc-duration-${index}">${esc(item.duration)}</span>`:''}</span>
-    <b>${esc(item.title)}</b><time class="mut" data-upload-date${item.uploaded?` datetime="${esc(item.uploaded)}">${esc(awCatalogUploadDate(item.uploaded))}`:' hidden>'}</time></button>
-    <div class="aw-card-actions">${awCatalogSaveHTML(item,saved.has(item.url))}</div></div>`).join('')}</div>`;
+    ${item.catalogLabel?`<small class="mut">${esc(item.catalogLabel)}</small>`: ''}<b>${esc(item.title)}</b><time class="mut" data-upload-date${item.uploaded?` datetime="${esc(item.uploaded)}">${esc(awCatalogUploadDate(item.uploaded))}`:' hidden>'}</time></button>
+    ${item.catalogLabel&&!awFavoriteRows([item]).length?'':`<div class="aw-card-actions">${awCatalogSaveHTML(item,saved.has(item.url))}</div>`}</div>`).join('')}</div>`;
 }
 function awShuffleCatalog(items){
   const first=items[0];
