@@ -270,6 +270,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:565,d:'2026-12-27',items:[
+    ['better','mic','K Sing','K Sing opens faster: your song lists show straight away and new songs load quietly behind them','Cool stuff → K Sing','K Sing','ksing']
+  ]},
   {n:564,d:'2026-12-27',items:[
     ['new','zap','Sports','Bowling, Pool, Table Tennis and Soccer now have their own Sports tile in Games','Games → Sports','Sports','']
   ]},

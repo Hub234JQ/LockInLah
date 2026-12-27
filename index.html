@@ -14795,7 +14795,16 @@ function kkCard({song,act,v,sub,tag='',on=false},dis){
 }
 /* Top songs come from Apple's public charts: [store, genre id]. They are read once a day on each device. */
 const KK_CHARTS={anime:['Top anime songs','jp',29],kpop:['Top K-Pop','us',51],jpop:['Top J-Pop','jp',27],english:['Top English pop','us',14],mandarin:['Top Mandarin','tw',1253]};
-const KK_SHELF_KEY='amlq-kk-shelves',KK_SHELF={state:'',day:'',data:null};
+const KK_SHELF_KEY='amlq-kk-shelves',KK_SHELF={state:'',day:'',data:null,stale:null,retried:false};
+/* Songs already checked for a full recording, kept on this device only (rq- keys do not sync), so the daily lists need far fewer lookups.
+   A found recording is trusted for 7 days, "no full recording" for 3 days. */
+const KK_FULL_KEY='rq-kk-full',KK_FULL_MAX=700;
+const kkFullMemo=()=>{const m=ls.get(KK_FULL_KEY,null);return m&&typeof m==='object'?m:{}};
+function kkFullGet(key){const hit=kkFullMemo()[key];if(!Array.isArray(hit))return undefined;const [id,dur,t]=hit;
+  if(Date.now()-t>(id?7:3)*864e5)return undefined;return id?{id,duration:dur}:null}
+function kkFullPut(key,video){const m=kkFullMemo();m[key]=[video?.id||'',video?.duration||0,Date.now()];
+  const keys=Object.keys(m);if(keys.length>KK_FULL_MAX)keys.sort((a,b)=>m[a][2]-m[b][2]).slice(0,keys.length-KK_FULL_MAX).forEach(k=>delete m[k]);
+  try{ls.set(KK_FULL_KEY,m)}catch{}}
 const kkToday=()=>{const now=new Date();return [now.getFullYear(),now.getMonth()+1,now.getDate()].join('-')};
 async function kkChart(store,genre){
   const get=async url=>{const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});if(!response.ok)throw new Error('chart');return response.json()};
@@ -14823,7 +14832,8 @@ async function kkFullSongs(songs,search){
   for(let i=0;i<songs.length&&found.length<10;i+=5){
     const checked=await Promise.all(songs.slice(i,i+5).map(async song=>{
       if(search.failed>3)return song;
-      try{const known=search.known||=new Map();if(!known.has(song.key))known.set(song.key,kkFindRecording(song)); // each song is looked up once
+      try{const known=search.known||=new Map();
+        if(!known.has(song.key)){const kept=kkFullGet(song.key);known.set(song.key,kept!==undefined?Promise.resolve(kept):kkFindRecording(song).then(v=>{kkFullPut(song.key,v);return v}))} // each song is looked up once
         const video=await known.get(song.key);return video&&{...song,youtube:video.id,dur:video.duration}}
       catch{search.failed++;return song}
     }));
@@ -14834,27 +14844,32 @@ async function kkFullSongs(songs,search){
 async function kkLoadShelves(){
   const day=kkToday();
   if(KK_SHELF.state==='loading'||KK_SHELF.day===day&&KK_SHELF.data)return;
-  const saved=ls.get(KK_SHELF_KEY,null);
-  if(saved?.day===day&&saved.v===5&&saved.data?.daily?.length){Object.assign(KK_SHELF,{state:'',day,data:saved.data});return kkPaintShelves()}
+  const saved=ls.get(KK_SHELF_KEY,null),ok=saved?.v===5&&saved.data?.daily?.length;
+  /* today's lists are ready: show them. A list saved with a few failed checks is shown too, and checked again once in the background. */
+  if(ok&&saved.day===day&&(!saved.partial||KK_SHELF.retried)){Object.assign(KK_SHELF,{state:'',day,data:saved.data,stale:null});return kkPaintShelves()}
+  /* older or partly checked lists show straight away instead of grey boxes, while today's songs load */
+  if(ok&&!KK_SHELF.stale)KK_SHELF.stale=saved.data;
+  if(saved?.day===day)KK_SHELF.retried=true;
   KK_SHELF.state='loading';
   const names=Object.keys(KK_CHARTS),results=await Promise.allSettled(names.map(name=>kkChart(KK_CHARTS[name][1],KK_CHARTS[name][2])));
   const charts=Object.fromEntries(names.map((name,i)=>[name,results[i].value||[]]).filter(([,list])=>list.length));
   if(!Object.keys(charts).length){KK_SHELF.state='failed';return kkPaintShelves()}
-  const data={},search={failed:0};
-  Object.assign(KK_SHELF,{day,data});
+  const data={},search={failed:0},quiet=!!KK_SHELF.stale;
+  if(!quiet)Object.assign(KK_SHELF,{day,data}); // with saved lists on screen, the new ones swap in when complete
   /* today's ten first: five new songs from each chart are enough for them. Sorted, so the mix is the same on every visit. */
   const daily=Promise.all(Object.keys(charts).map(async name=>[name,await kkFullSongs(kkDailyPick(charts[name],day,new Set(charts[name].slice(0,15).map(song=>song.key))).slice(0,5),search)])).then(list=>{
-    data.daily=kkDailyPick(list.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),day,new Set()).slice(0,10).map(kkSlimTrack);kkPaintShelves();
+    data.daily=kkDailyPick(list.sort(([a],[b])=>a<b?-1:1).flatMap(([,songs])=>songs),day,new Set()).slice(0,10).map(kkSlimTrack);if(!quiet)kkPaintShelves();
   });
   await Promise.all(Object.keys(charts).map(async name=>{
     const top=await kkFullSongs(charts[name],search);
-    data[name]=top.map(kkSlimTrack);kkPaintShelves();
+    data[name]=top.map(kkSlimTrack);if(!quiet)kkPaintShelves();
     const fresh=await kkFullSongs(kkDailyPick(charts[name],day,new Set(top.map(song=>song.key))),search);
-    data['new-'+name]=fresh.map(kkSlimTrack);kkPaintShelves();
+    data['new-'+name]=fresh.map(kkSlimTrack);if(!quiet)kkPaintShelves();
   }));
   await daily;
-  KK_SHELF.state='';
-  if(!search.failed&&results.every(result=>result.value?.length))ls.set(KK_SHELF_KEY,{v:5,day,data});
+  Object.assign(KK_SHELF,{state:'',day,data,stale:null});
+  const partial=!!search.failed||!results.every(result=>result.value?.length);
+  if(data.daily?.length)ls.set(KK_SHELF_KEY,{v:5,day,data,...partial?{partial:true}:{}});
   kkPaintShelves();
 }
 function kkPaintShelves(){const box=document.getElementById('kk-shelves');if(box&&!KK.run)box.innerHTML=kkShelvesInner(KK.starting?' disabled':'')}
@@ -14864,7 +14879,7 @@ function kkShelf(id,title,cards,grid=false){
 }
 const kkRecentSongs=()=>kkLoadList(KK_REC_KEY);
 function kkShelvesInner(dis){
-  const data=KK_SHELF.day===kkToday()?KK_SHELF.data:null,recent=kkRecentSongs();
+  const data=KK_SHELF.day===kkToday()&&KK_SHELF.data||KK_SHELF.stale||null,recent=kkRecentSongs();
   const cards=(id,songs)=>songs.map((song,i)=>kkCard({song,act:'kk-shelf',v:id+':'+i,on:KK.track?.key===song.key},dis)).join('');
   const again=recent.length?kkShelf('recent','Sing again',cards('recent',recent)):'';
   const waiting=(id,title)=>KK_SHELF.state==='loading'?kkShelf(id,title,'<li class="kk-tile kk-wait"><span class="kk-art"></span></li>'.repeat(6)):'';
@@ -34141,7 +34156,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=564; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=565; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46030,6 +46045,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:565,d:'2026-12-27',items:[
+    ['better','mic','K Sing','K Sing opens faster: your song lists show straight away and new songs load quietly behind them','Cool stuff → K Sing','K Sing','ksing']
+  ]},
   {n:564,d:'2026-12-27',items:[
     ['new','zap','Sports','Bowling, Pool, Table Tennis and Soccer now have their own Sports tile in Games','Games → Sports','Sports','']
   ]},
