@@ -274,6 +274,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:626,d:'2026-12-28',items:[
+    ['better','spark','Quick Chat','No more Reading the answer bar while Revi speaks (tap the mic to stop her). After a typed question the mic no longer turns on by itself; it only keeps listening when you asked by voice','Quick Chat','',''],
+    ['fix','spark','Waifu','She no longer walks behind the open chat window, and steps out if it covers her','Quick Chat','','']
+  ]},
   {n:625,d:'2026-12-28',items:[
     ['fix','palette','Anime scenes','With the Town or Sakura scene, pages below the Home card have a soft background so text is easy to read, and the scene pictures in Settings show the right scene','Settings','','']
   ]},

@@ -10848,9 +10848,16 @@ function chRoam(pane){
     if(busy){if(ROAM.to){ROAM.to=null;window.reviVrm?.walk?.(0)}ROAM.wait=Math.max(ROAM.wait,now+3000);return}
     const r=pane.getBoundingClientRect();
     if(!ROAM.to){
-      if(now<ROAM.wait)return;
-      const max=Math.max(0,innerWidth-r.width),x=Math.round(Math.random()*max);
-      if(Math.abs(x-r.left)<80){ROAM.wait=now+2000;return}
+      /* never stand behind the open chat window: pick a spot beside it, and walk out at once if it covers her */
+      const cp=document.getElementById('chatpanel'),pr=cp&&!cp.hidden&&cp.offsetParent!==null?cp.getBoundingClientRect():null;
+      const covered=pr&&r.right-24>pr.left&&r.left+24<pr.right&&r.bottom>pr.top&&r.top<pr.bottom;
+      if(now<ROAM.wait&&!covered)return;
+      const max=Math.max(0,innerWidth-r.width),spans=pr?[[0,pr.left-r.width],[pr.right,max]].filter(([a,b])=>b>=a):[[0,max]];
+      if(!spans.length){ROAM.wait=now+4000;return}
+      const total=spans.reduce((n,[a,b])=>n+b-a+1,0);let pick=Math.random()*total,x=0;
+      for(const [a,b] of spans){if(pick<=b-a+1){x=Math.round(a+pick);break}pick-=b-a+1}
+      if(covered)x=spans.map(([a,b])=>Math.min(b,Math.max(a,r.left))).sort((m,n)=>Math.abs(m-r.left)-Math.abs(n-r.left))[0];
+      if(Math.abs(x-r.left)<80&&!covered){ROAM.wait=now+2000;return}
       ROAM.to={x,y:Math.max(0,Math.min(innerHeight-r.height,r.top))};window.reviVrm?.walk?.(x<r.left?-1:1);return;
     }
     const dx=ROAM.to.x-r.left,dy=ROAM.to.y-r.top,speed=Math.max(70,r.height*.28),move=Math.sign(dx)*Math.min(Math.abs(dx),speed*dt);
@@ -11687,7 +11694,7 @@ async function ask(spokenText){
   const last=CHAT.m.at(-1);
   if(turn===CHV.turn&&CHATOPEN&&chvAuto()&&CHAT.id===id&&!CHAT.removed&&SY.user?.uid===user&&project===KEY&&
      last?.role==='assistant'&&last!==previous&&!last.pending&&!last.err&&!last.wait&&last.content){
-    void chvSpeak(last.content,turn);
+    void chvSpeak(last.content,turn,false,true);
   }
   return answer;
 }
@@ -11890,18 +11897,18 @@ async function chvAsk(text,turn){
   }
   await chvSpeak(said,turn);
 }
-async function chvSpeak(text,turn,manual=false){
+async function chvSpeak(text,turn,manual=false,typed=false){
   if(!CHATOPEN||turn!==CHV.turn)return;
   const reader=window.reviSpeech;
   if(!reader){chvShow('note','Voice is still loading. Try Listen again.');return}
-  if(!manual&&!reader.enabled()){chvAgain(turn);return}
-  CHV.talking=true;chvShow('speak','Reading the answer');
+  if(!manual&&!reader.enabled()){if(!typed)chvAgain(turn);return}
+  CHV.talking=true;chvShow(); // no 'Reading the answer' bar: tap the mic to stop her
   let message;
   try{message=await reader.read(text)}
   catch{message='Could not read this answer. Check your voice in Revi settings.'}
   if(turn!==CHV.turn)return;
   CHV.talking=false;
-  if(message)chvShow('note',message);else if(manual)chvShow();else chvAgain(turn);
+  if(message)chvShow('note',message);else if(manual||typed)chvShow();else chvAgain(turn); // only a spoken question opens the mic again
 }
 /* keep the conversation going: listen again after Revi answers, until a quiet pause or Stop */
 function chvAgain(turn){
@@ -35255,7 +35262,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=625; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=626; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47158,6 +47165,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:626,d:'2026-12-28',items:[
+    ['better','spark','Quick Chat','No more Reading the answer bar while Revi speaks (tap the mic to stop her). After a typed question the mic no longer turns on by itself; it only keeps listening when you asked by voice','Quick Chat','',''],
+    ['fix','spark','Waifu','She no longer walks behind the open chat window, and steps out if it covers her','Quick Chat','','']
+  ]},
   {n:625,d:'2026-12-28',items:[
     ['fix','palette','Anime scenes','With the Town or Sakura scene, pages below the Home card have a soft background so text is easy to read, and the scene pictures in Settings show the right scene','Settings','','']
   ]},
