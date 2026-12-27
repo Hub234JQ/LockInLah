@@ -15,7 +15,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 .kk-tv-words[hidden]{display:none}
 .kk-tv-words::before{content:attr(data-dots);position:absolute;bottom:100%;left:0;font-size:clamp(16px,3dvh,30px);letter-spacing:.3em;color:#58a6ff;text-shadow:0 0 4px #fff,0 0 2px #fff}
 .kk-tv-line{min-height:1.25em;font-weight:700;line-height:1.25;font-size:clamp(20px,calc(min(6.2vw,11dvh)/var(--long,1)),92px);justify-self:start;max-width:100%;text-align:left}
-.kk-tv-line.two{justify-self:end;text-align:right}
+.kk-tv-line.two{display:none}.kk-tv-line{justify-self:center;text-align:center}
 @media(orientation:portrait){.kk-tv-line{font-size:clamp(22px,calc(9vw/max(1,var(--long,1)*.75)),60px)}}
 /* white words with a dark edge; the sung part is a blue copy with a white edge, cut to how far the singer is */
 .kk-tv-line span{position:relative;display:inline-block;color:#fff;-webkit-text-stroke:.16em #10182c;paint-order:stroke fill}

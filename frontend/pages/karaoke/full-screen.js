@@ -37,13 +37,11 @@ function kkTvHTML(run,track){
     <div class="kk-tv-words" aria-hidden="true"><div class="kk-tv-line"></div><div class="kk-tv-line two"></div></div></div>`;
 }
 const kkSoundOnly=(run,track)=>`<div class="kk-video-frame kk-sound-only">${kkTvHTML(run,track)}</div>`;
-/* Which two lines to show, and how much of the current one has been sung (0 to 1 for each word).
-   The two lines take turns: when one is finished, the line after next takes its place. */
+/* Which line to show, and how much of it has been sung (0 to 1 for each word). One line at a time, in the middle. */
 function kkTvLines(lines,st){
   const list=lines.filter(line=>line.text);
   let i=-1;while(i+1<list.length&&list[i+1].t<=st)i++;
-  const cur=Math.max(0,i),show=[list[cur],list[cur+1]];
-  if(cur%2)show.reverse();
+  const show=[list[Math.max(0,i)]];
   return {index:i,show,current:i<0?null:list[i],next:list[i+1],wait:i<0&&list[0]?list[0].t-st:0};
 }
 const kkTvWords=text=>/[\u3040-\u30ff\u3400-\u9fff]/.test(text)&&!/\s/.test(text.trim())?[...text.trim()]:text.trim().split(/\s+/).filter(Boolean);

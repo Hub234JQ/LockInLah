@@ -9,5 +9,12 @@
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
 <div class="study-layout" id="study-layout"><div class="wrap" id="app">Loading…</div><aside class="chat-dock" id="chat-dock" aria-label="AI chat" hidden></aside></div>
+<script>/* if the app never starts, say so with a Reload button instead of showing Loading… for ever */
+(function(){var first='';addEventListener('error',function(e){if(!first)first=String(e.message||'').slice(0,160)});
+setTimeout(function(){var a=document.getElementById('app');if(!a||a.textContent.trim()!=='Loading…')return;
+a.innerHTML='<div class="gm-page"><h2>LockInLah is taking long to start</h2><p class="mut">Check your internet, then press Reload. If it keeps happening, send a screenshot of this page.</p><p><button type="button" class="btn" id="boot-reload">Reload</button></p><p class="mut" style="font-size:12px"></p></div>';
+a.querySelector('.mut[style]').textContent=first?'Error: '+first:'';
+document.getElementById('boot-reload').onclick=function(){if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.update()})}).finally(function(){location.reload()});else location.reload()};
+},15000)})();</script>
 <script>
 {

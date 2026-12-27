@@ -270,6 +270,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:567,d:'2026-12-27',items:[
+    ['fixed','mic','K Sing','Songs no longer get the words of a different song with a similar name','Cool stuff → K Sing','K Sing','ksing'],
+    ['better','mic','K Sing','The video can no longer be tapped, YouTube\'s own title and buttons stay hidden, and full screen shows one line of words at a time','Cool stuff → K Sing','K Sing','ksing'],
+    ['fixed','refresh','Start-up','If the app takes too long to start, it now says so with a Reload button instead of showing Loading… for ever','','','']
+  ]},
   {n:566,d:'2026-12-27',items:[
     ['better','zap','Dance','Dance starts faster: the body-tracking files load while you choose a song and stay on your device','Cool stuff → Dance','Dance','dance'],
     ['better','mic','K Sing','Lyrics of songs you have sung before show straight away','Cool stuff → K Sing','K Sing','ksing']

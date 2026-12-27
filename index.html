@@ -3787,7 +3787,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 @media(max-width:600px){.kk-track .kk-video-actions .btn{flex:1 1 auto}.kk-track .kk-video-actions .btn:not(.alt){flex-basis:100%}}
 .kk-video-stage .kk-video-frame{max-width:120vh;max-width:120svh}
 .kk-video-frame{aspect-ratio:16/9;width:100%;min-width:0;background:#000;margin:8px auto;border-radius:10px;overflow:hidden}
-.kk-video-frame[hidden]{display:none}.kk-video-frame{position:relative}#kk-youtube-video,#kk-youtube-video iframe{pointer-events:none}.kk-shield{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:none;cursor:pointer}.kk-shield:hover{background:none;box-shadow:none}.kk-open #kk-youtube-video,.kk-open #kk-youtube-video iframe{pointer-events:auto}.kk-open .kk-shield{display:none}.kk-shield:focus-visible{outline:3px solid var(--co);outline-offset:-3px}
+.kk-video-frame[hidden]{display:none}.kk-video-frame{position:relative}#kk-youtube-video,#kk-youtube-video iframe{pointer-events:none}.kk-shield{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:none;cursor:pointer}.kk-shield:hover{background:none;box-shadow:none}#kk-youtube-video{position:absolute;inset:0;overflow:hidden}#kk-youtube-video iframe{position:absolute;left:0;top:-64px;width:100%!important;height:calc(100% + 128px)!important;border:0}.kk-open .kk-shield{display:block}.kk-shield:focus-visible{outline:3px solid var(--co);outline-offset:-3px}
 .kk-seasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.kk-seasons .chip{min-height:38px;padding:6px 14px;font-size:14px}.kk-season-name{margin:20px 0 0;font:600 17px/1.3 'Space Grotesk',Inter,sans-serif}.kk-video-stage .kk-video-frame video{object-fit:contain}.kk-video-frame :is(video,iframe,#kk-youtube-video){width:100%;height:100%;display:block;border:0}
 .kk-player-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;margin:6px 0}
 .kk-player-note>a{margin-left:auto}
@@ -5091,7 +5091,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 .kk-tv-words[hidden]{display:none}
 .kk-tv-words::before{content:attr(data-dots);position:absolute;bottom:100%;left:0;font-size:clamp(16px,3dvh,30px);letter-spacing:.3em;color:#58a6ff;text-shadow:0 0 4px #fff,0 0 2px #fff}
 .kk-tv-line{min-height:1.25em;font-weight:700;line-height:1.25;font-size:clamp(20px,calc(min(6.2vw,11dvh)/var(--long,1)),92px);justify-self:start;max-width:100%;text-align:left}
-.kk-tv-line.two{justify-self:end;text-align:right}
+.kk-tv-line.two{display:none}.kk-tv-line{justify-self:center;text-align:center}
 @media(orientation:portrait){.kk-tv-line{font-size:clamp(22px,calc(9vw/max(1,var(--long,1)*.75)),60px)}}
 /* white words with a dark edge; the sung part is a blue copy with a white edge, cut to how far the singer is */
 .kk-tv-line span{position:relative;display:inline-block;color:#fff;-webkit-text-stroke:.16em #10182c;paint-order:stroke fill}
@@ -5914,6 +5914,13 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
 <div class="study-layout" id="study-layout"><div class="wrap" id="app">Loading…</div><aside class="chat-dock" id="chat-dock" aria-label="AI chat" hidden></aside></div>
+<script>/* if the app never starts, say so with a Reload button instead of showing Loading… for ever */
+(function(){var first='';addEventListener('error',function(e){if(!first)first=String(e.message||'').slice(0,160)});
+setTimeout(function(){var a=document.getElementById('app');if(!a||a.textContent.trim()!=='Loading…')return;
+a.innerHTML='<div class="gm-page"><h2>LockInLah is taking long to start</h2><p class="mut">Check your internet, then press Reload. If it keeps happening, send a screenshot of this page.</p><p><button type="button" class="btn" id="boot-reload">Reload</button></p><p class="mut" style="font-size:12px"></p></div>';
+a.querySelector('.mut[style]').textContent=first?'Error: '+first:'';
+document.getElementById('boot-reload').onclick=function(){if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.update()})}).finally(function(){location.reload()});else location.reload()};
+},15000)})();</script>
 <script>
 {
 /*@file frontend/pages/quiz/aml-questions.js*/
@@ -15443,7 +15450,7 @@ async function kkCheckRomajiResults(){
   }
 }
 /* Lyrics of the last 40 songs are kept on this device (rq- keys do not sync) for 30 days, so singing a song again shows its words at once. */
-const KK_LYR_KEY='rq-kk-lyrics';
+const KK_LYR_KEY='rq-kk-lyrics2';try{localStorage.removeItem('rq-kk-lyrics')}catch{} // v2: drops lyrics kept before the stricter match
 const kkLyrId=(t,title,artist)=>[t.key,Math.round(t.dur||0),title??'',artist??''].join('|');
 function kkLyrKept(t,title,artist){try{const hit=(ls.get(KK_LYR_KEY,null)||{})[kkLyrId(t,title,artist)];return hit&&Date.now()-hit.at<30*864e5?structuredClone(hit.lyr):null}catch{return null}}
 function kkLyrKeep(t,title,artist,lyr){
@@ -15498,9 +15505,13 @@ async function kkRequestLyrics(t,title,artist,timeout=18000,signal){
   const languageMatch=x=>englishVersion(title??t.title)===englishVersion(x.trackName)&&
     (!requiresJapanese||hasJapanese(x));
 
-  const compatible=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
-    (title!=null||!ar||!['youtube','theme','preview'].includes(t.kind)||(titleMatch(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
   const full=t.dur||0;
+  /* a different singer is only trusted when the song name is exactly the same (a cover), never just similar:
+     "Money Money" by one singer must not get "Money, Money, Money" by another */
+  const sameName=x=>expectedTitles.includes(kkSongName(kkClean(x.trackName)));
+  const otherKindOk=x=>sameName(x)||kkVideoArtistMatches(ar,x.artistName)||full>0&&Math.abs(Number(x.duration)-full)<=3;
+  const compatible=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
+    (title!=null||!ar||(!['youtube','theme','preview'].includes(t.kind)?otherKindOk(x):titleMatch(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
   /* Round 2: Try LRCLIB indexed GET /api/get with exact integer duration first (±2s match) */
   if(tt&&primaryAr&&full>10&&t.kind!=='preview'){
     const exact=await getExact({track_name:tt,artist_name:primaryAr,duration:Math.round(full)});
@@ -15514,7 +15525,8 @@ async function kkRequestLyrics(t,title,artist,timeout=18000,signal){
     try{list.push(...(await get({track_name:t.native,artist_name:primaryAr})).filter(compatible))}
     catch(error){if(!list.length)throw error}
   }
-  const titleOnlyOk=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName)));
+  const titleOnlyOk=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName)))&&
+    (sameName(x)||!!ar&&kkVideoArtistMatches(ar,x.artistName));
   if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
   if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(titleOnlyOk);
@@ -17504,13 +17516,11 @@ function kkTvHTML(run,track){
     <div class="kk-tv-words" aria-hidden="true"><div class="kk-tv-line"></div><div class="kk-tv-line two"></div></div></div>`;
 }
 const kkSoundOnly=(run,track)=>`<div class="kk-video-frame kk-sound-only">${kkTvHTML(run,track)}</div>`;
-/* Which two lines to show, and how much of the current one has been sung (0 to 1 for each word).
-   The two lines take turns: when one is finished, the line after next takes its place. */
+/* Which line to show, and how much of it has been sung (0 to 1 for each word). One line at a time, in the middle. */
 function kkTvLines(lines,st){
   const list=lines.filter(line=>line.text);
   let i=-1;while(i+1<list.length&&list[i+1].t<=st)i++;
-  const cur=Math.max(0,i),show=[list[cur],list[cur+1]];
-  if(cur%2)show.reverse();
+  const show=[list[Math.max(0,i)]];
   return {index:i,show,current:i<0?null:list[i],next:list[i+1],wait:i<0&&list[0]?list[0].t-st:0};
 }
 const kkTvWords=text=>/[\u3040-\u30ff\u3400-\u9fff]/.test(text)&&!/\s/.test(text.trim())?[...text.trim()]:text.trim().split(/\s+/).filter(Boolean);
@@ -34167,7 +34177,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=566; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=567; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46056,6 +46066,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:567,d:'2026-12-27',items:[
+    ['fixed','mic','K Sing','Songs no longer get the words of a different song with a similar name','Cool stuff → K Sing','K Sing','ksing'],
+    ['better','mic','K Sing','The video can no longer be tapped, YouTube\'s own title and buttons stay hidden, and full screen shows one line of words at a time','Cool stuff → K Sing','K Sing','ksing'],
+    ['fixed','refresh','Start-up','If the app takes too long to start, it now says so with a Reload button instead of showing Loading… for ever','','','']
+  ]},
   {n:566,d:'2026-12-27',items:[
     ['better','zap','Dance','Dance starts faster: the body-tracking files load while you choose a song and stay on your device','Cool stuff → Dance','Dance','dance'],
     ['better','mic','K Sing','Lyrics of songs you have sung before show straight away','Cool stuff → K Sing','K Sing','ksing']

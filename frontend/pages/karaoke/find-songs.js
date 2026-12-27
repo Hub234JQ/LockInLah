@@ -295,7 +295,7 @@ async function kkCheckRomajiResults(){
   }
 }
 /* Lyrics of the last 40 songs are kept on this device (rq- keys do not sync) for 30 days, so singing a song again shows its words at once. */
-const KK_LYR_KEY='rq-kk-lyrics';
+const KK_LYR_KEY='rq-kk-lyrics2';try{localStorage.removeItem('rq-kk-lyrics')}catch{} // v2: drops lyrics kept before the stricter match
 const kkLyrId=(t,title,artist)=>[t.key,Math.round(t.dur||0),title??'',artist??''].join('|');
 function kkLyrKept(t,title,artist){try{const hit=(ls.get(KK_LYR_KEY,null)||{})[kkLyrId(t,title,artist)];return hit&&Date.now()-hit.at<30*864e5?structuredClone(hit.lyr):null}catch{return null}}
 function kkLyrKeep(t,title,artist,lyr){
@@ -350,9 +350,13 @@ async function kkRequestLyrics(t,title,artist,timeout=18000,signal){
   const languageMatch=x=>englishVersion(title??t.title)===englishVersion(x.trackName)&&
     (!requiresJapanese||hasJapanese(x));
 
-  const compatible=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
-    (title!=null||!ar||!['youtube','theme','preview'].includes(t.kind)||(titleMatch(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
   const full=t.dur||0;
+  /* a different singer is only trusted when the song name is exactly the same (a cover), never just similar:
+     "Money Money" by one singer must not get "Money, Money, Money" by another */
+  const sameName=x=>expectedTitles.includes(kkSongName(kkClean(x.trackName)));
+  const otherKindOk=x=>sameName(x)||kkVideoArtistMatches(ar,x.artistName)||full>0&&Math.abs(Number(x.duration)-full)<=3;
+  const compatible=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
+    (title!=null||!ar||(!['youtube','theme','preview'].includes(t.kind)?otherKindOk(x):titleMatch(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
   /* Round 2: Try LRCLIB indexed GET /api/get with exact integer duration first (±2s match) */
   if(tt&&primaryAr&&full>10&&t.kind!=='preview'){
     const exact=await getExact({track_name:tt,artist_name:primaryAr,duration:Math.round(full)});
@@ -366,7 +370,8 @@ async function kkRequestLyrics(t,title,artist,timeout=18000,signal){
     try{list.push(...(await get({track_name:t.native,artist_name:primaryAr})).filter(compatible))}
     catch(error){if(!list.length)throw error}
   }
-  const titleOnlyOk=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName)));
+  const titleOnlyOk=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName)))&&
+    (sameName(x)||!!ar&&kkVideoArtistMatches(ar,x.artistName));
   if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
   if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(titleOnlyOk);
