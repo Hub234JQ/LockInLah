@@ -18,11 +18,13 @@ const entOn=()=>{try{return ['manga','anime-watch'].some(p=>fabPageAvailable(p)&
 const areaList=()=>['study','games','cool',...(entOn()?['ent']:[])];
 /* the page the app opens with. "Overview" was the old default, so only another choice counts as the student's own */
 const startPref=()=>{const v=ls.get('amlq-start-v2','');if(v)return v;const old=ls.get('amlq-start-page','overview');return old&&old!=='overview'?old:NEW_DESIGN?'start':'overview'};
+const areaHomeHas=p=>{try{return JSON.stringify(areaNav(false,false,'')).includes('"page":"'+p+'"')}catch{return false}};
 function areaFollow(){
   if(!areasOn())return;
   if(['boot','gate','signin','mic-remote'].includes(VIEW))return;
   const page=currentTrailKey(),a=areaOf(page);
   ndTry(()=>seenPage(page));
+  if(!AREA&&page&&areaHomeHas(page))return; // a page in the Home menu (Add-ons: News, Analytics…) keeps the Home menu (owner, 28 Dec 2026)
   if(!page||a===AREA||AREA&&(areaKeeps(AREA,page)||!a&&!['start','all'].includes(page)))return; // pages of every part (Settings, Profile, Revi, Help) keep the menu you came from
   AREA=a;ls.set(AREA_KEY,a);if(!NAV_ED.on)navRender();
 }
