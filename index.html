@@ -34718,7 +34718,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=592; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=593; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -42280,7 +42280,7 @@ function menuFab(){
     fab.addEventListener('pointerup',()=>requestAnimationFrame(placeFabMenu));
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab',null,true);
     const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
-    menu.addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){if(!CHATOPEN)fabPick('ai');chatVoice();return}fabPick(b.dataset.fm);});
+    menu.addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);if(b.dataset.fm==='ai'&&e.target.closest('.fm-mic')){if(!CHATOPEN)fabPick('ai');setTimeout(()=>document.getElementById('chvoice')?.focus(),50);return} /* opens Revi only: listening starts when you tap the mic in the chat */fabPick(b.dataset.fm);});
     const spin=step=>{
       const btns=[...menu.querySelectorAll('.fm-item')];if(!btns.length)return;
       FAB_DIAL.idx=(FAB_DIAL.idx+step+btns.length)%btns.length;
@@ -46616,6 +46616,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:593,d:'2026-12-28',items:[
+    ['fix','mic','Revi','Opening Revi from the round menu no longer starts listening. Tap the microphone in the chat when you want to speak','Round menu → Revi','Home','chat']
+  ]},
   {n:592,d:'2026-12-28',items:[
     ['new','map','Court Finder','Badminton and Table tennis also link to community club courts on OnePA','Court Finder','Cool stuff','courts']
   ]},
