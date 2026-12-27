@@ -238,7 +238,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
 function syncChatSideBtn(on){const sb=document.getElementById('chside');if(sb){sb.setAttribute('aria-pressed',String(!!on));sb.textContent='Side avatar · '+(on?'On':'Off');}}
-function closeChatSideAvatar(){const sa=document.getElementById('rv-side-avatar');if(sa)sa.hidden=true;syncChatSideBtn(false);}
+function closeChatSideAvatar(){const sa=document.getElementById('rv-side-avatar');if(sa){if(!sa.hidden&&sa.querySelector('.noe-vrm-stage')&&VIEW!=='noema')window.reviVrm?.off?.();sa.hidden=true}syncChatSideBtn(false);}
 window.closeChatSideAvatar=closeChatSideAvatar;
 function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();closeChatSideAvatar();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* Sideview Waifu avatar pane beside Quick Chat */
@@ -247,7 +247,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=9';
+    s.src='./frontend/js/revi-vrm.js?v=10';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -258,13 +258,15 @@ async function toggleChatSideAvatar(btn){
   if(!pane){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
     pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
-    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
-    pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();pane.hidden=true;syncChatSideBtn(false);};
+    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><span style="display:flex;gap:4px;align-items:center"><button type="button" data-talk style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Read answers aloud">Talk</button><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></span></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
+    pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();closeChatSideAvatar();};
+    const tb=pane.querySelector('[data-talk]'),tdraw=()=>{const on=ls.get('rq-side-avatar-talk',true);tb.setAttribute('aria-pressed',on);tb.textContent=on?'Talk':'Quiet';tb.style.opacity=on?1:.6};tdraw();
+    tb.onclick=e=>{e.stopPropagation();ls.set('rq-side-avatar-talk',!ls.get('rq-side-avatar-talk',true));if(!ls.get('rq-side-avatar-talk',true))window.reviSpeech?.stop?.();tdraw()};
     document.body.appendChild(pane);
     chSideDrag(pane);
     /* she reacts to the chat: thinks while Revi works, talks while it reads out, smiles at a new answer */
     let was='idle';
-    tickWhile(()=>{const st=CHV.talking?'talk':ASKING?'think':'idle';if(st!==was){let md=st;if(was!=='idle'&&st==='idle')md=window.reviCompanion?.mood?.([...document.querySelectorAll('#chatpanel .msg-answer')].pop()?.textContent||'')||'happy';pane.dataset.mood=md;if(!/^(think|talk|idle)$/.test(md)){const m=md;setTimeout(()=>{if(pane.dataset.mood===m)pane.dataset.mood='idle'},m==='sad'?2600:1800)}was=st}},250,()=>!pane.hidden&&CHATOPEN);
+    tickWhile(()=>{const st=CHV.talking?'talk':ASKING?'think':'idle';if(st!==was){let md=st;const live=pane.querySelector('.noe-vrm-stage')&&window.reviVrm;if(live)window.reviVrm.mode(st==='talk'?'speak':st==='think'?'think':'idle');if(was==='think'&&st==='idle'){const ans=[...document.querySelectorAll('#chatpanel .msg-answer')].pop()?.textContent||'';md=window.reviCompanion?.mood?.(ans)||'happy';if(live)window.reviVrm.feel(md);if(ans&&!CHV.voiceAsk&&!CHV.talking&&window.reviSpeech?.enabled?.()&&ls.get('rq-side-avatar-talk',true)){CHV.talking=true;window.reviSpeech.read(ans).catch(()=>{}).finally(()=>{CHV.talking=false})}}pane.dataset.mood=md;if(!/^(think|talk|idle)$/.test(md)){const m=md;setTimeout(()=>{if(pane.dataset.mood===m)pane.dataset.mood='idle'},m==='sad'?2600:1800)}was=st}},250,()=>!pane.hidden&&CHATOPEN);
     pane.addEventListener('click',e=>{if(e.target.closest('.rv-sa-stage img')){pane.dataset.mood='poke';setTimeout(()=>{if(pane.dataset.mood==='poke')pane.dataset.mood='idle'},700)}});
   }
   const show=pane.hidden;
@@ -292,6 +294,13 @@ async function toggleChatSideAvatar(btn){
     const all=await new Promise((ok,no)=>{const tx=db.transaction('avatars','readonly');const req=tx.objectStore('avatars').getAll();tx.oncomplete=()=>ok(req.result||[]);tx.onerror=()=>no(tx.error)});
     const actId=localStorage.getItem('rq-revi-vrm-active')||'';
     const rec=all.find(x=>x&&x.id===actId)||all.find(x=>x&&x.buffer);
+    /* a live 3D model that talks, blinks, smiles and follows the mouse; the still picture is the fallback */
+    const gl=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}})();
+    if(rec&&rec.buffer&&gl&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&VIEW!=='noema'){
+      const vrmApi=await loadReviVrmForSide().catch(()=>null);
+      if(vrmApi?.on&&!pane.hidden){stage.innerHTML='';await vrmApi.on(stage);if(stage.querySelector('canvas')){vrmApi.feel?.('wave');return}}
+      stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Loading avatar…</span>';
+    }
     let blob=rec&&rec.portrait2d&&rec.portraitVer>=2?rec.portrait2d:null;
     if(!blob&&rec&&rec.buffer){
       stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Updating portrait…</span>';

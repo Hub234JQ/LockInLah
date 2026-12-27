@@ -202,13 +202,15 @@ window.reviVox = (() => {
   let sample;
   // English voices are optional. Do not download the model for browser or Japanese speech.
   const englishVoices = Object.entries({
-    af:'Alloy Aoede Bella Heart Jessica Kore Nicole Nova River Sarah Sky',
+    af:'Heart Bella Nicole Sky Aoede Alloy Jessica Kore Nova River Sarah',
     am:'Adam Echo Eric Fenrir Liam Michael Onyx Puck Santa',
     bf:'Alice Emma Isabella Lily', bm:'Daniel Fable George Lewis'
   }).flatMap(([group,names])=>names.split(' ').map(name=>({
     id:group+'_'+name.toLowerCase(), name, localService:true,
     group:(group[0]==='a'?'American':'British')+' · '+(group[1]==='f'?'Female':'Male')
   })));
+  // Anime pitch: English clips play a little higher and brighter (1 = natural)
+  let cute=1;
   let worker, serial=0;
   const jobs=new Map();
   // Only fixed phrases can be reused. No user text or reply history is stored.
@@ -255,7 +257,7 @@ window.reviVox = (() => {
   async function englishAudio(text,voice,speed,signal,progress) {
     signal.throwIfAborted();
     if (!worker) {
-      worker=new Worker('./frontend/js/revi-english-worker.js?v=1',{type:'module'});
+      worker=new Worker('./frontend/js/revi-english-worker.js?v=2',{type:'module'});
       worker.onerror=closeEnglish;
       worker.onmessage=({data})=>{
         if (data.percent!=null) {
@@ -307,45 +309,76 @@ window.reviVox = (() => {
       }
       return render(parts[i],voice.id,rate,pitch,deadline);
     };
-    let i=0;
+    // Make the next two parts while one plays, so there is no gap. A part that fails is tried once more,
+    // then skipped (its words still show), so one bad sentence never stops the rest of the reply.
+    const made=new Map(), make=i=>{
+      if (i>=parts.length) return null;
+      if (!made.has(i)) { const p=prepare(i).catch(()=>{ active.throwIfAborted(); return prepare(i); }); p.catch(()=>{}); made.set(i,p); }
+      return made.get(i);
+    };
+    let i=0, played=0, first;
     try {
-      let pending=prepare(0);
+      make(0); make(1);
       for (; i<parts.length; i++) {
-        const wav=await pending;
-        let next;
-        await playWav(wav,AbortSignal.any([active,AbortSignal.timeout(60000)]),duration=>{
-          if (active.aborted || next) return;
-          onStart(parts[i], duration);
-          if (i+1<parts.length) {
-            next=prepare(i+1);
-            next.catch(()=>{}); // Observe early rejection until the current clip ends.
-          }
-        });
+        let wav;
+        try { wav=await make(i); }
+        catch(error) {
+          if (active.aborted || error?.name==='NotAllowedError') throw error;
+          first ??= error; onStart(parts[i], 0); make(i+1); make(i+2); continue;
+        }
+        let started=false;
+        try {
+          await playWav(wav,AbortSignal.any([active,AbortSignal.timeout(180000)]),duration=>{
+            if (active.aborted || started) return;
+            started=true; onStart(parts[i], duration); make(i+1); make(i+2);
+          }, voice.group ? cute : 1);
+          played++;
+        } catch(error) {
+          if (active.aborted || error?.name==='NotAllowedError') throw error;
+          first ??= error; make(i+1); make(i+2);
+        }
+        made.delete(i);
         if (key) sample={key,wav};
-        if (i+1<parts.length) pending=next || prepare(i+1);
       }
+      if (!played && first) throw first;
     } catch(error) {
       if (!signal.aborted) error.partIndex=i;
       throw error;
     } finally { job.abort(); }
   }
-  async function playWav(wav,signal,onStart) {
+  // How loud each moment of a clip is (60 steps a second), so the avatar's mouth follows the real sound.
+  let decoder;
+  async function loudness(wav) {
+    try {
+      if (!window.reviVrm) return null; // only needed when an avatar is on screen
+      decoder ??= new (window.AudioContext||window.webkitAudioContext)();
+      const buf=await decoder.decodeAudioData(await wav.arrayBuffer()), d=buf.getChannelData(0), step=Math.max(1,Math.round(buf.sampleRate/60)), out=new Float32Array(Math.ceil(d.length/step));
+      let peak=0;
+      for (let k=0;k<out.length;k++) { let sum=0; const end=Math.min(d.length,(k+1)*step); for (let j=k*step;j<end;j++) sum+=d[j]*d[j]; out[k]=Math.sqrt(sum/Math.max(1,end-k*step)); if (out[k]>peak) peak=out[k]; }
+      if (peak>0) for (let k=0;k<out.length;k++) out[k]=Math.min(1,out[k]/peak);
+      return out;
+    } catch { return null; }
+  }
+  async function playWav(wav,signal,onStart,shift=1) {
     signal.throwIfAborted();
-    const url = URL.createObjectURL(wav), audio = new Audio(url);
-    let abort;
+    const url = URL.createObjectURL(wav), audio = new Audio(url), env = await loudness(wav);
+    let abort, raf = 0;
+    const frame = typeof requestAnimationFrame === 'function';
+    const lip = () => { if (!frame) return; raf = requestAnimationFrame(lip); if (env && !audio.paused) window.reviVrm?.level?.(env[Math.min(env.length - 1, Math.floor(audio.currentTime * 60))] || 0); };
     try {
       await new Promise((resolve,reject)=>{
         abort=()=>reject(signal.reason);
         signal.addEventListener('abort',abort,{once:true});
-        audio.onplaying=()=>onStart(audio.duration);
+        if (shift!==1) { audio.preservesPitch=false; audio.playbackRate=shift; }
+        audio.onplaying=()=>{ onStart(audio.duration/shift); if (!raf) lip(); };
         audio.onended=resolve;
         audio.onerror=()=>reject(Error('Audio playback failed'));
         audio.play().catch(reject);
       });
     } finally {
-      signal.removeEventListener('abort',abort);
+      signal.removeEventListener('abort',abort); if (frame) cancelAnimationFrame(raf); window.reviVrm?.level?.(0);
       audio.onplaying=null; audio.pause(); audio.removeAttribute('src'); URL.revokeObjectURL(url);
     }
   }
-  return {englishVoices,warmEnglish,closeEnglish,describe,groups,speakers,render,playParts,warmGreeting,clearSample:()=>{sample=null;clips.clear()},version,failure};
+  return {setCute:x=>{cute=Math.max(.9,Math.min(1.25,+x||1))},englishVoices,warmEnglish,closeEnglish,describe,groups,speakers,render,playParts,warmGreeting,clearSample:()=>{sample=null;clips.clear()},version,failure};
 })();

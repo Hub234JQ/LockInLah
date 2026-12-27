@@ -94,11 +94,11 @@ function playback() {
   return {play,controller,clips,requests,vox:window.reviVox};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-test('prepares only one clip ahead and cancels the queue on stop',async()=>{
+test('prepares two clips ahead and cancels the queue on stop',async()=>{
   const {play,controller,clips,requests}=playback();
-  const done=play(['one','two','three']);
+  const done=play(['one','two','three','four']);
   await tick();
-  assert.equal(requests.filter(x=>x==='/synthesis').length,2);
+  assert.equal(requests.filter(x=>x==='/synthesis').length,3);
   assert.equal(clips.length,1);
   controller.abort();
   await assert.rejects(done,{name:'AbortError'});
@@ -149,4 +149,18 @@ test('optional English voices load on demand and play without the Japanese engin
   assert.deepEqual(heard,['Hello.','Good morning.']);
   closeEnglish();
   assert.equal(workers[0].stopped,true);
+});
+
+test('a sentence that keeps failing is skipped and the rest still plays',async()=>{
+  const window={},clips=[],heard=[];let n=0;
+  class Audio { async play(){ clips.push(this); this.onplaying(); this.onended(); } pause(){} removeAttribute(){} }
+  async function fetch(url){
+    const u=new URL(url);
+    if(u.pathname==='/audio_query'){ if(u.searchParams.get('text')==='bad') return new Response('',{status:500}); return Response.json({}); }
+    return new Response(new Uint8Array(80),{headers:{'Content-Type':'audio/wav'}});
+  }
+  runInNewContext(src,{window,fetch,Audio,URL,AbortSignal,AbortController});
+  await window.reviVox.playParts(['one','bad','three'],{id:15},1,1,new AbortController().signal,t=>heard.push(t));
+  assert.deepEqual(heard,['one','bad','three']);
+  assert.equal(clips.length,2);
 });
