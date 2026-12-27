@@ -292,6 +292,7 @@
   const STATE = {
     from: '', to: '', selected: null, filterLine: '',
     zoom: 0, panX: 0, panY: 0, search: '', showAllLabels: true,
+    view: 'go', pickFor: '', pq: '', near: null, nearMsg: '', leave: null, leaveOff: -1, step: 0, showAll: new Set(),
   };
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -312,6 +313,19 @@
     return map[st.lp] || map.r;
   }
 
+  const MC2_CSS = ".mc2{display:grid;gap:12px;--mca:#2dd4bf;--mct:color-mix(in srgb,#14b8a6 72%,var(--ink))}.mc2 .mc-stage{height:max(380px,calc(100dvh - 300px))}@media(min-width:980px){.mc2{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.mc2 .mc-panel{max-height:max(380px,calc(100dvh - 300px));overflow:auto}}@media(max-width:979px){.mc2 .mc-stage{height:max(300px,52dvh)}.mc2.mc-picking .mc-stage{display:none}}.mc-panel{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px;display:grid;gap:12px;align-content:start;min-width:0}.mc-ph{display:flex;align-items:center;gap:8px;min-height:40px}.mc-ph h3{margin:0;font-size:19px;flex:1;min-width:0}.mc-ib{display:grid;place-items:center;min-width:40px;min-height:40px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer}.mc-ib:hover{background:var(--zone)}.mc-bd{display:inline-block;padding:2px 6px;border-radius:5px;color:#fff;font-size:11px;font-weight:800;line-height:1.3;flex:none}.mc-bds{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.mc-lab{display:block;font-size:12.5px;color:var(--mut)}.mc-small{font-size:11.5px;margin:0}.mc-field{display:flex;align-items:center;gap:8px;min-height:48px;width:100%;margin:4px 0 10px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--zone);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}.mc-field b{flex:1;min-width:0}.mc-pen{margin-left:auto;color:var(--mct);display:grid}.mc-go{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:center}.mc-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.mc-chips .chip{flex:none;min-height:32px;padding:3px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px}.mc-chips i{width:9px;height:9px;border-radius:50%}.mc-search{position:absolute;left:12px;top:12px;right:64px;max-width:360px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--mut);font:inherit;cursor:pointer;box-shadow:0 4px 14px #0003}.mc-gofab{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:16px;background:var(--mca);color:#042f2a;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 6px 18px #0004}.mc-q{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--mct);padding:4px 2px}.mc-q input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:8px 0;outline:0}.mc-h{margin:14px 0 4px;font-size:17px}.mc-pickwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.mc-idx{position:sticky;top:0;align-self:start;display:grid}.mc-idx button{border:0;background:none;color:var(--mct);font-size:11.5px;padding:1px 4px;cursor:pointer}.mc-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.mc-row u{color:var(--mct);text-decoration:none;font-weight:700}.mc-near{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mc-near button{display:grid;gap:4px;justify-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--zone);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}.mc-near b{font-size:13.5px}.mc-near .mut{display:flex;align-items:center;gap:3px;font-size:12.5px;color:var(--mct)}.mc-sumbar{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px;align-items:center}.mc-sumbar .mc-field{margin:0}.mc-ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.mc-leave{position:relative;display:flex;align-items:center;gap:4px;color:var(--mct);font-size:13.5px;font-weight:600}.mc-leave select{position:absolute;inset:0;opacity:0;cursor:pointer}.mc-route{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;background:var(--zone)}.mc-rt{display:flex;justify-content:space-between;align-items:center;gap:10px}.mc-rt .mut{display:block;font-size:12.5px}.mc-big{font-size:22px}.mc-gobtn{min-width:68px;min-height:42px;border:0;border-radius:999px;background:var(--mca);color:#042f2a;font:inherit;font-weight:800;cursor:pointer}.mc-legs{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.mc-legs span{border-bottom:3px solid;padding-bottom:2px}.mc-legs em{font-style:normal;opacity:.7}.mc-tl{margin-left:8px;border-left:2px dotted var(--line);display:grid}.mc-tl .s{position:relative;padding:7px 0 7px 18px;font-size:14px}.mc-tl .s i{position:absolute;left:-7px;top:13px;width:12px;height:12px;border-radius:50%;background:var(--lc);box-shadow:0 0 0 3px var(--card)}.mc-tl .s.big b{display:block;font-size:20px}.mc-tl .s.big i{top:auto;bottom:14px}.mc-tl .s.now b{color:var(--lc)}.mc-all{display:inline-flex;align-items:center;gap:5px;justify-self:start;margin:2px 0 2px 14px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--mct);font:inherit;font-size:13px;cursor:pointer}.mc-dir{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:13.5px;padding:10px 0;border-top:1px solid var(--line)}.mc-dir i{width:11px;height:11px;border-radius:50%;background:var(--lc)}.mc-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mc-sum b{display:block;font-size:16px}.mc-sum .ok{color:var(--mct)}.mc-sum .warn{color:#f59e0b}.mc-sum .bad{color:#ef4444}.mc-next{min-height:48px;border:0;border-radius:999px;background:var(--mca);color:#042f2a;font:inherit;font-weight:800;cursor:pointer}.mc-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mc-line{border-left:4px solid var(--lc);padding:8px 0 8px 12px;display:grid;gap:6px}.mc-line .mut{font-size:12.5px}";
+  /* stations near me: asks for the location only when pressed (or when already allowed); it stays on this device */
+  const metres = (a, b, c, d) => Math.hypot((d - b) * 111320 * Math.cos((a + c) * Math.PI / 360), (c - a) * 110574);
+  function nearMe() {
+    if (!navigator.geolocation || !window.mrtGeo) { STATE.nearMsg = 'This browser cannot share your location.'; return mrtClassic(); }
+    STATE.nearMsg = 'Finding you…'; mrtClassic();
+    navigator.geolocation.getCurrentPosition(p => {
+      const { latitude: la, longitude: ln } = p.coords;
+      STATE.near = [...ST_MAP.values()].map(s => { const g = s.codes.map(window.mrtGeo).find(Boolean); return g ? { id: s.id, m: metres(la, ln, g[0], g[1]) } : null; }).filter(Boolean).sort((x, y) => x.m - y.m).slice(0, 3);
+      STATE.nearMsg = ''; if (STATE.view === 'pick') { mrtClassic(); const el = host.querySelector('#mc-q'); if (el && !small()) el.focus(); }
+    }, e => { STATE.nearMsg = e.code === 1 ? 'Location is blocked. Allow it for this site in your browser settings.' : 'Could not find you. Check that Location is on, then press again.'; mrtClassic(); }, { timeout: 10000, maximumAge: 120000 });
+  }
+  function autoNear() { if (STATE.near || STATE.nearMsg) return; navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && STATE.view === 'pick') nearMe(); }).catch(() => { }); }
   let host = null;
   const small = () => host.clientWidth < 700;
   const centre = (x, y) => { STATE.panX = 700 - x * STATE.zoom; STATE.panY = 450 - y * STATE.zoom; };
@@ -377,52 +391,67 @@
     const activeLineForBanner = route?.legs?.[0]?.line || STATE.filterLine || 'NSL';
     const bannerSch = lineSchedule(activeLineForBanner, sgt);
 
-    const stOpts = '<option value="">Choose station…</option>' + [...ST_MAP.values()].sort((a, b) => a.name.localeCompare(b.name))
-      .map(s => `<option value="${s.id}">${esc(s.name)} (${s.codes.join('/')})</option>`).join('');
+    /* ---------- the panel: Go to, pick a station, routes, my journey (like a phone MRT app) ---------- */
+    const SV = (d, w = 20) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const IC = { back: SV('<path d="M15 5l-7 7 7 7"/>'), x: SV('<path d="M6 6l12 12M18 6L6 18"/>'), pen: SV('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 18), swap: SV('<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>'), find: SV('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 18), walk: SV('<circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 3 1 2 3M11 8l-3 5"/>', 15), pin: SV('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', 18), go: SV('<path d="M4 12l16-8-6 16-2-6z"/>', 18), eye: SV('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 15), down: SV('<path d="M6 9l6 6 6-6"/>', 16) };
+    const BADGE = { NS: '#d42e12', EW: '#009645', CG: '#009645', NE: '#9900aa', CC: '#fa9e0d', CE: '#fa9e0d', DT: '#005ec4', TE: '#9d5b25' };
+    const badge = c => `<span class="mc-bd" style="background:${BADGE[c.replace(/\d+$/, '')] || '#748477'}">${esc(c)}</span>`;
+    const codeOn = (st, line) => st.codes.find(c => c.startsWith(LINES[line].short)) || st.codes[0];
+    const stName = id => ST_MAP.get(id)?.name || '';
+    const nowMin = sgt.getHours() * 60 + sgt.getMinutes();
+    const leave = STATE.leave ?? nowMin;
+    const at = m => fmtHM(Math.floor(m / 60), Math.round(m) % 60);
+    const towards = leg => { for (const seg of PATHS[leg.line]) { const i = seg.indexOf(leg.stations[0]), j = seg.indexOf(leg.stations[1]); if (i >= 0 && j >= 0) return stName(j > i ? seg.at(-1) : seg[0]); } return ''; };
+    const wait = route ? (STATE.leave == null ? lineSchedule(route.legs[0].line, sgt).nextIn || 5 : Math.ceil(lineSchedule(route.legs[0].line, sgt).headway / 2)) : 0;
+    const view = STATE.view === 'pick' ? 'pick' : STATE.view === 'station' && selSt ? 'station' : route ? (STATE.view === 'journey' ? 'journey' : 'routes') : 'go';
+    const field = (k, label) => { const st = ST_MAP.get(STATE[k]); return `<div class="mc-lab">${label}</div><button type="button" class="mc-field" data-mc="pick" data-v="${k}">${st ? `${badge(st.codes[0])}<b>${esc(st.name)}</b><span class="mc-pen">${IC.pen}</span>` : `${IC.find}<span class="mut">Search for a station…</span>`}</button>`; };
+    const allSt = [...ST_MAP.values()].sort((a, b) => a.name.localeCompare(b.name));
+    let panel = '';
+    if (view === 'pick') {
+      const q = STATE.pq.trim().toLowerCase(), list = q ? allSt.filter(s => s.name.toLowerCase().includes(q) || s.codes.some(c => c.toLowerCase() === q)) : allSt;
+      const groups = new Map(); for (const s of list) { const L = s.name[0].toUpperCase(); if (!groups.has(L)) groups.set(L, []); groups.get(L).push(s); }
+      const mark = n => { const i = q ? n.toLowerCase().indexOf(q) : -1; return i < 0 ? esc(n) : esc(n.slice(0, i)) + `<u>${esc(n.slice(i, i + q.length))}</u>` + esc(n.slice(i + q.length)); };
+      const near = !q ? `<h3 class="mc-h">Nearby</h3>${STATE.near ? `<div class="mc-near">${STATE.near.map(n => { const s = ST_MAP.get(n.id); return `<button type="button" data-mc="st" data-v="${s.id}">${badge(s.codes[0])}<b>${esc(s.name)}</b><span class="mut">${IC.walk} ${Math.max(1, Math.round(n.m * 1.3 / 80))} min</span></button>`; }).join('')}</div>` : `<button type="button" class="mc-field" data-mc="near">${IC.pin}<span>${esc(STATE.nearMsg || 'Show stations near me')}</span></button><p class="mut mc-small">Your location stays on this device.</p>`}` : '';
+      panel = `<div class="mc-ph">${STATE.pickFor === 'browse' && !STATE.from && !STATE.to ? '' : ''}<button type="button" class="mc-ib" data-mc="back" aria-label="Back">${IC.back}</button><h3>Select station</h3></div>
+        <label class="mc-q">${IC.find}<input id="mc-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Search for a station…" aria-label="Search for a station" value="${esc(STATE.pq)}"></label>
+        <div class="mc-pickwrap"><div>${near}${list.length ? [...groups].map(([L, ss]) => `<h3 class="mc-h" id="mc-L-${L}">${L}</h3>${ss.map(s => `<button type="button" class="mc-row" data-mc="st" data-v="${s.id}"><span>${mark(s.name)}</span><span class="mc-bds">${s.codes.map(badge).join('')}</span></button>`).join('')}`).join('') : '<p class="mut">No station has that name.</p>'}</div>
+        ${q ? '' : `<nav class="mc-idx" aria-label="Jump to letter">${[...groups.keys()].map(L => `<button type="button" data-mc="jump" data-v="${L}">${L}</button>`).join('')}</nav>`}</div>`;
+    } else if (view === 'station') {
+      panel = `<div class="mc-ph"><button type="button" class="mc-ib" data-mc="close" aria-label="Close">${IC.back}</button><h3>${esc(selSt.name)}</h3><span class="mc-bds">${selSt.codes.map(badge).join('')}</span></div>
+        <div class="mc-two"><button type="button" class="btn alt" data-mc="set" data-v="from">Go from here</button><button type="button" class="btn" data-mc="set" data-v="to">Go here</button></div>
+        ${selSt.lines.map(lk => { const ln = LINES[lk], sch = lineSchedule(lk, sgt); return `<div class="mc-line" style="--lc:${ln.color}"><b>${esc(ln.name)}</b><span class="mut">${esc(ln.ends[0])} ↔ ${esc(ln.ends[1])}</span><div class="mc-sum"><div><span class="mc-lab">Next train</span><b class="${!sch.operating ? 'bad' : sch.nearLast ? 'warn' : 'ok'}">${sch.operating ? `~${sch.nextIn} min` : 'Ended'}</b></div><div><span class="mc-lab">First</span><b>~${sch.firstStr}</b></div><div><span class="mc-lab">Last</span><b class="${sch.nearLast || !sch.operating ? 'bad' : ''}">~${sch.lastStr}</b></div></div></div>`; }).join('')}`;
+    } else if (view === 'go') {
+      panel = `<div class="mc-ph"><h3>Go to</h3>${STATE.from || STATE.to ? `<button type="button" class="mc-ib" data-mc="clear" aria-label="Clear">${IC.x}</button>` : ''}</div>
+        <div class="mc-go"><div>${field('from', 'Travelling from')}${field('to', 'Travelling to')}</div><button type="button" class="mc-ib" data-mc="swap" aria-label="Swap start and destination">${IC.swap}</button></div>
+        <div class="mc-chips" role="group" aria-label="Show one line"><button type="button" class="chip${!STATE.filterLine ? ' on' : ''}" data-mc="line" data-v="">All lines</button>${Object.entries(LINES).map(([k, v]) => `<button type="button" class="chip${STATE.filterLine === k ? ' on' : ''}" data-mc="line" data-v="${k}"><i style="background:${v.color}"></i>${k}</button>`).join('')}</div>`;
+    } else {
+      const head = `<div class="mc-lab">Go to</div><div class="mc-sumbar"><button type="button" class="mc-field" data-mc="edit">${badge(codeOn(ST_MAP.get(STATE.from), route.legs[0].line))}<span class="mc-ell">${esc(stName(STATE.from))}</span><span aria-hidden="true">→</span>${badge(codeOn(ST_MAP.get(STATE.to), route.legs.at(-1).line))}<span class="mc-ell">${esc(stName(STATE.to))}</span><span class="mc-pen">${IC.pen}</span></button><button type="button" class="mc-ib" data-mc="clear" aria-label="Close route">${IC.x}</button></div>`;
+      const depart = leave + wait, arrive = depart + route.minutes;
+      if (view === 'routes') {
+        const opts = [[-1, 'Leave now'], [15, 'In 15 min'], [30, 'In 30 min'], [60, 'In 1 hour'], [120, 'In 2 hours']];
+        panel = `${head}<div class="mc-ph"><h3>Routes</h3><label class="mc-leave">Leave at ${at(leave)} ${IC.down}<select id="mc-leave" aria-label="When do you leave?">${opts.map(([v, l]) => `<option value="${v}"${(STATE.leaveOff ?? -1) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+          <div class="mc-route"><div class="mc-rt"><div><b class="mc-big">${at(arrive)}</b><span class="mut">${route.minutes + wait} mins · ${route.transfers} transfer${route.transfers === 1 ? '' : 's'}</span></div><button type="button" class="mc-gobtn" data-mc="journey">GO</button></div>
+          <div class="mc-legs">${[route.legs[0].stations[0], ...route.legs.map(l => l.stations.at(-1))].map((id, i, a) => `<span style="border-color:${LINES[(route.legs[i] || route.legs[i - 1]).line].color}">${esc(stName(id))}</span>${i < a.length - 1 ? '<em aria-hidden="true">→</em>' : ''}`).join('')}</div></div>
+          <p class="mut mc-small">Times are estimates from LTA's usual train hours and gaps between trains, not live times.</p>`;
+      } else {
+        const k = Math.min(STATE.step, route.legs.length - 1), leg = route.legs[k], ln = LINES[leg.line];
+        let tl = '';
+        route.legs.forEach((l, i) => {
+          const c = LINES[l.line].color, mid = l.stations.slice(1, -1), open = STATE.showAll.has(i);
+          tl += `<div class="s big${i === k ? ' now' : ''}" style="--lc:${c}"><i></i><span class="mc-lab">${i ? 'Transfer to ' : 'Board at '}${esc(LINES[l.line].name)}</span><b>${esc(stName(l.stations[0]))}</b></div>`;
+          if (mid.length) tl += open ? mid.map(id => `<div class="s" style="--lc:${c}"><i></i>${esc(stName(id))}</div>`).join('') + `<button type="button" class="mc-all" data-mc="all" data-v="${i}">${IC.down} Hide stations</button>` : `<button type="button" class="mc-all" data-mc="all" data-v="${i}">${IC.down} Show ${mid.length > 1 ? "all " + mid.length + " stations" : "1 station"} ${IC.eye}</button>`;
+        });
+        tl += `<div class="s big" style="--lc:${LINES[route.legs.at(-1).line].color}"><i></i><span class="mc-lab">Arrive at</span><b>${esc(stName(STATE.to))}</b></div>`;
+        const last = k === route.legs.length - 1, legMin = (leg.stations.length - 1) * 2;
+        panel = `<div class="mc-ph"><button type="button" class="mc-ib" data-mc="routes" aria-label="Back to routes">${IC.back}</button><h3>My journey</h3></div>
+          <div class="mc-tl">${tl}</div>
+          <div class="mc-dir" style="--lc:${ln.color}"><span class="mut">Step ${k + 1} of ${route.legs.length}:</span> take the ${esc(ln.name)} towards <b>${esc(towards(leg))}</b><i></i></div>
+          <div class="mc-sum"><div><span class="mc-lab">Duration</span><b class="ok">${route.minutes} mins</b></div><div><span class="mc-lab">Transfers</span><b class="ok">${route.transfers}</b></div><div><span class="mc-lab">${last ? 'Arrive at' : 'Arrive at ' + esc(stName(leg.stations.at(-1)))}</span><b class="ok">${at(last ? arrive : depart + route.legs.slice(0, k + 1).reduce((s, l, i) => s + (l.stations.length - 1) * 2 + (i ? 5 : 0), 0))}</b></div></div>
+          <button type="button" class="mc-next" data-mc="next">${last ? 'Done' : 'Next'}</button>`;
+      }
+    }
 
-    const stationTimingsHTML = st => {
-      if (!st) return '';
-      return `<div style="display:grid;gap:8px;width:100%;margin-top:10px">
-        ${st.lines.map(lk => {
-          const ln = LINES[lk], sch = lineSchedule(lk, sgt);
-          return `<div style="padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-left:4px solid ${ln.color};background:var(--bg);display:grid;gap:8px">
-            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <div style="font-size:13.5px"><b><span style="color:${ln.color}">${lk}</span></b> · <span class="mut">${ln.ends[0]} ↔ ${ln.ends[1]}</span></div>
-              <span class="mut" style="font-size:11.5px">${sch.dayLabel} schedule</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
-              <div style="padding:7px 9px;border-radius:9px;background:color-mix(in srgb,${!sch.operating ? '#ef4444' : sch.nearLast ? '#fbbf24' : '#22c55e'} 12%,var(--card));border:1px solid var(--line)">
-                <div class="mut" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">Next Train</div>
-                <div style="font-size:13.5px;font-weight:800;color:${!sch.operating ? '#ef4444' : sch.nearLast ? '#fbbf24' : '#22c55e'}">${sch.operating ? `In ~${sch.nextIn} min` : 'Service ended'}</div>
-                ${sch.operating ? `<div class="mut" style="font-size:11px">Following: ~${sch.next2In} min</div>` : ''}
-              </div>
-              <div style="padding:7px 9px;border-radius:9px;background:var(--card);border:1px solid var(--line)">
-                <div class="mut" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">First Train</div>
-                <div style="font-size:13.5px;font-weight:800">~${sch.firstStr}</div>
-              </div>
-              <div style="padding:7px 9px;border-radius:9px;background:var(--card);border:1px solid var(--line)">
-                <div class="mut" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">Last Train</div>
-                <div style="font-size:13.5px;font-weight:800;color:${sch.nearLast || !sch.operating ? '#f87171' : 'var(--ink)'}">~${sch.lastStr}</div>
-              </div>
-            </div>
-          </div>`;
-        }).join('')}
-      </div>`;
-    };
-
-    root.innerHTML = `<div class="mc">
-      <div class="mc-pick">
-        <select id="mrt-from" aria-label="From station">${stOpts.replace('Choose station…', 'From station')}</select>
-        <button type="button" class="mc-b" id="mrt-swap" aria-label="Swap stations">⇄</button>
-        <select id="mrt-to" aria-label="To station">${stOpts.replace('Choose station…', 'To station')}</select>
-        <input id="mrt-q" type="search" aria-label="Find a station" placeholder="Find a station" value="${esc(STATE.search)}">
-      </div>
-        ${matches.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${matches.map(m => `<button type="button" class="chip" data-mrt-pick="${m[0]}" style="font-size:12px;min-height:30px;padding:3px 10px">${esc(m[1])} <span class="mut">${m[4].join('/')}</span></button>`).join('')}</div>` : ''}
-        <div class="mc-lines">
-          <button type="button" class="chip${!STATE.filterLine ? ' on' : ''}" data-mrt-line="" style="min-height:30px;padding:3px 10px;font-size:12px">All Lines</button>
-          ${Object.entries(LINES).map(([k, v]) => `<button type="button" class="chip${STATE.filterLine === k ? ' on' : ''}" data-mrt-line="${k}" style="min-height:30px;padding:3px 9px;font-size:12px;border-color:${v.color}"><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${v.color};margin-right:4px"></span>${k}</button>`).join('')}
-        </div>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px">
+    root.innerHTML = `<div class="mc mc2${view === 'pick' ? ' mc-picking' : ''}">
         <div id="mrt-stage" class="mc-stage">
           <svg id="mrt-svg" viewBox="0 0 1400 900" style="width:100%;height:100%;display:block;color:var(--ink)">
             <g id="mrt-vp" transform="translate(${STATE.panX} ${STATE.panY}) scale(${STATE.zoom})">
@@ -430,86 +459,47 @@
               ${stationsSVG}
             </g>
           </svg>
+          <button type="button" class="mc-search" data-mc="pick" data-v="browse">${IC.find}<span>Search for a station…</span></button>
           <div class="dm-fl t">
             <button type="button" id="mrt-zi" aria-label="Zoom in">＋</button>
             <button type="button" id="mrt-zo" aria-label="Zoom out">－</button>
             <button type="button" id="mrt-zr" aria-label="Show whole map" title="Show whole map">⤢</button>
           </div>
+          ${view === 'go' && !STATE.to ? `<button type="button" class="mc-gofab" data-mc="pick" data-v="to">${IC.go}<span>Go to</span></button>` : ''}
         </div>
-
-        ${selSt ? `<section class="card mc-st" style="padding:14px">
-          <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <h3 style="margin:0;font-size:17px">${esc(selSt.name)}</h3>
-              <span class="chip" style="min-height:24px;padding:2px 8px;font-size:11.5px;pointer-events:none">${selSt.codes.join(' · ')}</span>
-            </div>
-            <div class="row" style="gap:6px;flex-wrap:wrap">
-              <button type="button" class="btn alt" id="mrt-set-from" style="min-height:32px;padding:4px 12px;font-size:12.5px">Set as Start</button>
-              <button type="button" class="btn" id="mrt-set-to" style="min-height:32px;padding:4px 12px;font-size:12.5px">Set as Destination</button>
-              <button type="button" class="btn alt" id="mrt-clr-sel" style="min-height:32px;padding:4px 10px;font-size:12.5px" title="Close">✕</button>
-            </div>
-          </div>
-          ${stationTimingsHTML(selSt)}
-        </section>` : ''}
-
-        ${route ? `<section class="card" style="padding:14px">
-          <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-            <div><b style="font-size:15px">${esc(ST_MAP.get(STATE.from).name)} → ${esc(ST_MAP.get(STATE.to).name)}</b>
-            <div class="mut" style="font-size:12.5px">~${route.minutes} min · ${route.stops} stop${route.stops === 1 ? '' : 's'} · ${route.transfers} transfer${route.transfers === 1 ? '' : 's'}</div></div>
-            <button type="button" class="chip" id="mrt-clear-route" style="min-height:30px;padding:3px 10px;font-size:12px">Clear route</button>
-          </div>
-          <div style="display:grid;gap:8px">
-            ${route.legs.map((leg, idx) => {
-              const ln = LINES[leg.line], sch = lineSchedule(leg.line, sgt);
-              const first = ST_MAP.get(leg.stations[0]), last = ST_MAP.get(leg.stations[leg.stations.length - 1]);
-              return `<div style="padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-left:4px solid ${ln.color};background:var(--bg)">
-                <div class="row" style="justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
-                  <b><span style="color:${ln.color}">${leg.line}</span> · ${esc(first.name)} → ${esc(last.name)}</b>
-                  <span style="font-size:12px;font-weight:700;color:${!sch.operating ? '#ef4444' : sch.nearLast ? '#fbbf24' : '#22c55e'}">${sch.operating ? `Next train ~${sch.nextIn} min` : 'Service ended'}</span>
-                </div>
-                <div class="mut" style="font-size:11.5px;margin-top:3px">First: <b>~${sch.firstStr}</b> · Last: <b style="color:${sch.nearLast || !sch.operating ? '#f87171' : 'var(--ink)'}">~${sch.lastStr}</b> (${sch.dayLabel}) · ${leg.stations.length - 1} stop${leg.stations.length - 1 === 1 ? '' : 's'}</div>
-                <div class="mut" style="font-size:12px;margin-top:4px">${leg.stations.map(id => esc(ST_MAP.get(id).name)).join(' → ')}</div>
-                ${idx < route.legs.length - 1 ? `<div style="font-size:12px;margin-top:5px;color:var(--co)">↻ Transfer at <b>${esc(last.name)}</b> to ${route.legs[idx + 1].line}</div>` : ''}
-              </div>`;
-            }).join('')}
-          </div>
-          <p class="mut" style="font-size:11px;margin:10px 0 0">Timings are offline estimates based on standard LTA operating hours &amp; headways (actual first/last train may vary ±5 min by station direction).</p>
-        </section>` : ''}
-        <div class="mc-foot"><span>${!bannerSch.operating ? 'Service ended · first train about ' + bannerSch.firstStr : bannerSch.nearLast ? 'Last train in about ' + bannerSch.minsToLast + ' min' : 'Trains running, about every ' + (bannerSch.isPeak ? 3 : bannerSch.headway) + ' min'}</span><button type="button" class="mc-b" id="mrt-fmt-toggle" aria-label="Switch between 12-hour and 24-hour clock">${use12h ? '12h' : '24h'}</button></div>
-      </div>
+        <section class="mc-panel" aria-live="polite">${panel}
+          <div class="mc-foot"><span>${!bannerSch.operating ? 'Service ended · first train about ' + bannerSch.firstStr : bannerSch.nearLast ? 'Last train in about ' + bannerSch.minsToLast + ' min' : 'Trains running, about every ' + bannerSch.headway + ' min'}</span><button type="button" class="mc-b" data-mc="fmt" aria-label="Switch between 12-hour and 24-hour clock">${use12h ? '12h' : '24h'}</button></div>
+        </section>
     </div>`;
-    root.querySelector('.mc-lines').scrollLeft = line;
 
-    const fromSel = root.querySelector('#mrt-from');
-    const toSel = root.querySelector('#mrt-to');
-    if (fromSel) { fromSel.value = STATE.from || ''; fromSel.onchange = () => { STATE.from = fromSel.value; mrtClassic(); }; }
-    if (toSel) { toSel.value = STATE.to || ''; toSel.onchange = () => { STATE.to = toSel.value; mrtClassic(); }; }
-    root.querySelector('#mrt-fmt-toggle')?.addEventListener('click', () => {
-      use12h = !use12h;
-      try { localStorage.setItem('amlq-mrt-12h', use12h ? '1' : '0'); } catch {}
+    if (!document.getElementById('mc2-css')) { const s = document.createElement('style'); s.id = 'mc2-css'; s.textContent = MC2_CSS; document.head.append(s); }
+    const focusQ = () => { const el = root.querySelector('#mc-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+    const show = id => { const st = ST_MAP.get(id); if (st) { STATE.zoom = Math.max(STATE.zoom, small() ? 3 : 1.75); centre(st.x, st.y); } };
+    const after = () => { STATE.view = STATE.from && STATE.to ? 'routes' : 'go'; STATE.step = 0; STATE.showAll = new Set(); const r = findRoute(STATE.from, STATE.to); if (r) { const ps = r.steps.flatMap(x => [ST_MAP.get(x.from), ST_MAP.get(x.to)]), xs = ps.map(p => p.x), ys = ps.map(p => p.y), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys); STATE.zoom = Math.min(small() ? 5 : 4, Math.max(0.8, Math.min(1400 / (w + 260), 900 / (h + 220)))); centre((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2); } };
+    root.onclick = e => {
+      const b = e.target.closest('[data-mc]'); if (!b || !root.contains(b)) return;
+      const a = b.dataset.mc, v = b.dataset.v;
+      if (a === 'pick') { STATE.view = 'pick'; STATE.pickFor = v; STATE.pq = ''; mrtClassic(); if (!small()) focusQ(); autoNear(); return; }
+      if (a === 'st') { if (STATE.pickFor === 'browse') { STATE.selected = v; STATE.view = 'station'; show(v); } else { STATE[STATE.pickFor] = v; if (STATE.from === STATE.to) STATE[STATE.pickFor === 'from' ? 'to' : 'from'] = ''; after(); if (!STATE.from && STATE.pickFor === 'to') { STATE.view = 'pick'; STATE.pickFor = 'from'; STATE.pq = ''; autoNear(); } } }
+      else if (a === 'back') STATE.view = STATE.selected ? 'station' : STATE.from && STATE.to ? 'routes' : 'go';
+      else if (a === 'close') { STATE.selected = null; STATE.view = 'go'; }
+      else if (a === 'set') { STATE[v] = STATE.selected; if (STATE.from === STATE.to) STATE[v === 'from' ? 'to' : 'from'] = ''; STATE.selected = null; after(); }
+      else if (a === 'swap') { [STATE.from, STATE.to] = [STATE.to, STATE.from]; after(); }
+      else if (a === 'clear') { STATE.from = ''; STATE.to = ''; STATE.view = 'go'; }
+      else if (a === 'edit') STATE.view = 'go';
+      else if (a === 'line') STATE.filterLine = v;
+      else if (a === 'journey') { STATE.view = 'journey'; STATE.step = 0; STATE.showAll = new Set(); if (route) show(route.legs[0].stations[0]); }
+      else if (a === 'routes') STATE.view = 'routes';
+      else if (a === 'next') { if (route && STATE.step < route.legs.length - 1) { STATE.step++; show(route.legs[STATE.step].stations[0]); } else STATE.view = 'routes'; }
+      else if (a === 'all') { const i = +v; STATE.showAll.has(i) ? STATE.showAll.delete(i) : STATE.showAll.add(i); }
+      else if (a === 'near') { nearMe(); return; }
+      else if (a === 'jump') { root.querySelector('#mc-L-' + v)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+      else if (a === 'fmt') { use12h = !use12h; try { localStorage.setItem('amlq-mrt-12h', use12h ? '1' : '0'); } catch {} }
       mrtClassic();
-    });
-    root.querySelector('#mrt-swap')?.addEventListener('click', () => { [STATE.from, STATE.to] = [STATE.to, STATE.from]; mrtClassic(); });
-    root.querySelector('#mrt-clear-route')?.addEventListener('click', () => { STATE.from = ''; STATE.to = ''; mrtClassic(); });
-
-    const qIn = root.querySelector('#mrt-q');
-    qIn?.addEventListener('input', () => { STATE.search = qIn.value; mrtClassic(); const el = document.getElementById('mrt-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
-
-    root.querySelectorAll('[data-mrt-pick]').forEach(b => b.addEventListener('click', () => {
-      const id = b.dataset.mrtPick; STATE.selected = id; STATE.search = '';
-      const st = ST_MAP.get(id);
-      if (st) { STATE.zoom = Math.max(STATE.zoom, small() ? 3 : 1.75); centre(st.x, st.y); }
-      mrtClassic();
-    }));
-
-    root.querySelectorAll('[data-mrt-line]').forEach(b => b.addEventListener('click', () => {
-      STATE.filterLine = b.dataset.mrtLine; mrtClassic();
-    }));
-
-
-    root.querySelector('#mrt-set-from')?.addEventListener('click', () => { STATE.from = STATE.selected; STATE.selected = null; mrtClassic(); });
-    root.querySelector('#mrt-set-to')?.addEventListener('click', () => { STATE.to = STATE.selected; STATE.selected = null; mrtClassic(); });
-    root.querySelector('#mrt-clr-sel')?.addEventListener('click', () => { STATE.selected = null; mrtClassic(); });
+      if (STATE.view !== 'pick' && small() && a !== 'all') root.querySelector('.mc-panel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    root.oninput = e => { if (e.target.id === 'mc-q') { STATE.pq = e.target.value; mrtClassic(); focusQ(); } };
+    root.onchange = e => { if (e.target.id === 'mc-leave') { const v = +e.target.value; STATE.leaveOff = v; STATE.leave = v < 0 ? null : (getSGT().getHours() * 60 + getSGT().getMinutes() + v); mrtClassic(); } };
 
     const vp = root.querySelector('#mrt-vp'), svg = root.querySelector('#mrt-svg');
     const unit = () => Math.max(1400 / svg.clientWidth, 900 / svg.clientHeight);
@@ -541,7 +531,7 @@
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
     svg.addEventListener('pointerleave', e => { if (!svg.hasPointerCapture(e.pointerId)) up(e); });
     svg.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); applyTransform(); }, { passive: false });
-    svg.addEventListener('click', e => { if (moved > 6) return; const g = e.target.closest('.mrt-st'); if (g) { STATE.selected = g.dataset.st; mrtClassic(); if (small()) root.querySelector('.mc-st')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
+    svg.addEventListener('click', e => { if (moved > 6) return; const g = e.target.closest('.mrt-st'); if (g) { STATE.selected = g.dataset.st; STATE.pickFor = 'browse'; STATE.view = 'station'; mrtClassic(); if (small()) root.querySelector('.mc-panel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
   };
   /* the whole map as a picture, in the colours on screen */
   window.mrtClassicSVG = () => {

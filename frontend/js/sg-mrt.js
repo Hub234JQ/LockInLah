@@ -21,6 +21,7 @@
   const ST = RAIL.map(([code, name, lat, lng]) => ({ id: code, codes: code.split('-').filter(c => /\d/.test(c)), name, lat, lng }));
   const byCode = new Map();
   ST.forEach(s => s.codes.forEach(c => byCode.set(c, s)));
+  window.mrtGeo = c => { const s = byCode.get(c); return s ? [s.lat, s.lng] : null; }; // for the Classic map's Nearby list
   const run = (p, a, b) => { const out = []; for (let i = a; a <= b ? i <= b : i >= b; i += a <= b ? 1 : -1) { const s = byCode.get(p + i); if (s) out.push(s); } return out; };
   const SK = byCode.get('NE16'), PG = byCode.get('NE17'), BPJ = byCode.get('DT1');
   const RAIL_SEQ = [
