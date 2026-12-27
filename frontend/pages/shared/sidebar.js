@@ -2,12 +2,12 @@
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
-  ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
+  ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],['video-shrink','Make smaller','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['board-games','Board Games','users'],['sports','Sports','zap'],['story','AI Story','book'],['courts','Court Finder','map'],['weather','Weather','map'],['cooking','Cooking Guide','list'],['read','Bible','book'],['news','News','list'],['learn','Learn Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Languages','book'],['analytics','Analytics','search'],['guitar','Guitar','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
-  const base=NAV_ADDABLE_PAGES.filter(([page])=>page!=='watch-folder'||bonusQuizOwner()).map(p=>NEW_DESIGN&&p[1]==='Project'?['overview','Overview','folder']:NEW_DESIGN&&p[1]==='Note'?['note','Notes','file']:p);
+  const base=NAV_ADDABLE_PAGES.filter(([page])=>!['watch-folder','video-shrink'].includes(page)||bonusQuizOwner()).map(p=>NEW_DESIGN&&p[1]==='Project'?['overview','Overview','folder']:NEW_DESIGN&&p[1]==='Note'?['note','Notes','file']:p);
   if(areasOn()){ // the parts have pages of their own now, and Rhythm is a tab of K Sing
     for(const p of ['fun','rhythm'])base.splice(base.findIndex(x=>x[0]===p),1);
     base.push(['proj','Projects','folder'],['daily-quiz','Daily Quiz','zap'],['cool','Cool stuff','star'],['study','All study pages','list'],['all','All pages','list']);

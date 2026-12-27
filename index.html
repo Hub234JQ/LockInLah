@@ -8039,6 +8039,12 @@ function navParts(){
     parts.cool=group(parts.cool);
     parts.musicGrouped=true;
   }
+  // Offer the new tool once on existing Home layouts. Respect later moves and removals.
+  if(Array.isArray(parts.home)&&parts.home.length&&!parts.shrinkOffered&&bonusQuizOwner()){
+    const present=Object.values(parts).some(list=>Array.isArray(list)&&list.some(x=>x.page==='video-shrink'||x.items?.some(it=>it.page==='video-shrink')));
+    if(!present)parts.home.push({id:'ar-video-shrink',type:'page',page:'video-shrink',label:'Make smaller',icon:'film'});
+    parts.shrinkOffered=true;
+  }
   return parts;
 }
 /* pages that are gone, switched off or not for this person stay saved but are not drawn */
@@ -8075,7 +8081,7 @@ function navEditSave(){
   if(!NAV_ED.part){
     const hasAdm=NAV_ED.draft.some(x=>x.page==='admin'||(x.items||[]).some(c=>c.page==='admin'));ls.set('amlq-nav-admin-hidden',!hasAdm);ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);return;
   }
-  ls.set(NAV_PARTS,{...navParts(),...(NAV_ED.part==='cool'?{musicGrouped:true}:{}),[NAV_ED.part]:JSON.stringify(NAV_ED.draft)===JSON.stringify(navEditFresh())?'default':NAV_ED.draft});
+  ls.set(NAV_PARTS,{...navParts(),...(NAV_ED.part==='home'&&bonusQuizOwner()?{shrinkOffered:true}:{}),...(NAV_ED.part==='cool'?{musicGrouped:true}:{}),[NAV_ED.part]:JSON.stringify(NAV_ED.draft)===JSON.stringify(navEditFresh())?'default':NAV_ED.draft});
 }
 /* open or close a folder of a menu the student changed. false: that menu was never changed */
 function navPartToggle(id){
@@ -8647,7 +8653,7 @@ function areaNav(phone,fresh,area=AREA){
   if(visible?.length&&!phone)return visible;
   /* The menu follows what was pressed. Home, Profile, Settings and the like: Home, All, Analytics and Profile.
      Inside a part: only the pages of that part (the back arrow on its first page goes Home) */
-  if(!area)return [areaItem('start'),areaItem('all',phone?'All':''),phone?null:areaItem('analytics'),areaItem('profile')||{id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}].filter(Boolean);
+  if(!area)return [areaItem('start'),areaItem('all',phone?'All':''),phone?null:areaItem('analytics'),phone?null:areaItem('video-shrink'),areaItem('profile')||{id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}].filter(Boolean);
   if(phone){
     /* the owner's choice (26 Dec 2026): three for Study, the first four cards for the others */
     const mine=visible?listFlat(visible,area).filter(x=>!x.url).map(x=>x.page):[],list=mine.length?area==='study'?mine.filter(p=>p!=='study').slice(0,3):mine.slice(0,4):{study:['overview','home','timetable'],games:['anime-play','chess','tcg','puzzles'],cool:['jutsu','booth','fun-folder:music','karaoke'],ent:['manga','anime-watch','anime-list','watch-folder']}[area];
@@ -8783,7 +8789,7 @@ function areaPage(area){
   if(area==='all')return allPage();
   if(NAV_ED.on&&NAV_ED.part===area)listDraw();else app.innerHTML=listHTML(area); // edit-list.js
 }
-const AREA_SAY={'fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
+const AREA_SAY={'video-shrink':'Compress videos on this device','fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings',cooking:'Ingredients and steps from a cooking video','ice-breaker':'Quick games for a new class or group','board-games':'Board and card games for 2 to 4 players',sports:'Bowling, Pool, Table Tennis and Soccer'};
 /*@file frontend/pages/new-design/look-settings.js*/
 /* ---------- NEW DESIGN: Settings, Look ----------
@@ -33830,8 +33836,8 @@ function smartWatchPage(){
   const playing=run?.bonusOwner===owner;
   const canWatch=!!AW.videoInput;
   if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
-  const title='<h2 class="aw-page-title">Smart Watch Folder</h2>';
-  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['shrink','Make smaller'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
+  const title=watchPageHeading('Smart Watch Folder');
+  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
   if(!playing&&SWF_TAB==='link'){
     if(!AW_BROWSE_SOURCES.some(([key])=>key===AW.browseSource))AW.browseSource=AW_BROWSE_SOURCES[0][0];
     const source=AW.browseSource,provider=AW_WATCH_PROVIDERS[source];
@@ -33900,9 +33906,6 @@ function smartWatchPage(){
     const epornerWatch=AW.videoInput.startsWith(AW_EPORNER)?awOfficialEmbed(awWebUrl(AW.videoInput))?.watch:'';
     const cloud=awCloudVideoUrl(AW.videoInput);
     const frame=awFrameLink(awWebUrl(AW.videoInput));
-    const original=frame&&awBrowseSelection()?.page;
-    const playerLink=frame&&(awFrameLink(awWebUrl(original))?.src===frame.src?original:frame.watch);
-    const external=frame&&['p2','p3'].includes(frame.source)&&AW.streamMode==='embed';
     const downloadSource=frame?'':cloud?awCloudMediaUrl(AW.streamUrl,cloud):epornerWatch||awDownloadUrl(AW.providerWatch||AW.videoInput);
     const inlineExport=!!(downloadSource&&(cloud||epornerWatch));
     const fromLibrary=AW.browseSelection?.source==='library';
@@ -33914,11 +33917,7 @@ function smartWatchPage(){
           ${AW.streamUrl&&['embed','yt'].includes(AW.streamMode)?awCinemaButton():''}
         </div>
         <section class="zone aw-watch-stage">
-          ${external?`<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:14px">
-            <a class="btn" id="aw-original" href="${esc(playerLink)}" target="_blank" rel="noopener noreferrer">Open video on site ↗</a>
-            <button type="button" class="chip" id="aw-try-embed">Try embedded player</button></div>
-            <div id="aw-optional-player"><p class="mut">If playback stalls at 0:00, open the original page above.</p></div>`:
-            awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
+          ${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
           <div class="aw-watch-meta">
             ${awPlaybackStatusHTML()}
             ${awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
@@ -33928,7 +33927,6 @@ function smartWatchPage(){
                 <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
               </div>`:''}
               ${awFavoriteButton()}
-              ${frame&&!external?`<a class="chip" href="${esc(playerLink)}" target="_blank" rel="noopener noreferrer">Open player ↗</a>`:''}
               ${inlineExport?`<button type="button" class="btn" id="aw-export" aria-expanded="false" aria-controls="aw-link-download">Export video</button>`:''}
               ${epornerWatch?`<button type="button" class="chip" data-a="aw-copy-download">Copy download link</button>`:''}
               ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
@@ -33943,12 +33941,6 @@ function smartWatchPage(){
         ${mediaLoadingBadge('Loading video…',{hidden:!awWatchIsLoading(),playback:true})}
       </div>
     </div>`;
-    const retry=document.getElementById('aw-try-embed');
-    if(retry)retry.onclick=()=>{
-      document.getElementById('aw-optional-player').innerHTML=awPlayerHTML();
-      retry.textContent='Reload player';
-      awLayoutCinema();
-    };
     awLayoutCinema();
     document.getElementById('aw-cinema')?.addEventListener('click',()=>{
       awCinemaOverride=document.getElementById('aw-watch-view').dataset.cinema!=='true';
@@ -33971,18 +33963,6 @@ function smartWatchPage(){
     app.innerHTML=`${title}${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
     awBindFavoriteLibrary();
     if(AW.smartLibraryTab!=='history')void awFillFavoriteImages();
-    return;
-  }
-  if(!playing&&SWF_TAB==='shrink'){
-    app.innerHTML=`${title}${tabs}<div id="video-shrink"><p class="mut">Loading…</p></div>`;
-    const mount=()=>{const el=document.getElementById('video-shrink');if(el&&bonusQuizOwner())window.shrinkMount(el)};
-    if(window.shrinkMount)mount();
-    else{
-      const script=document.createElement('script');script.src='./frontend/js/video-shrink.js?v=2'; // only downloaded when this tab opens
-      script.onload=mount;
-      script.onerror=()=>{script.remove();const el=document.getElementById('video-shrink');if(el)el.innerHTML='<p class="mut">This could not load. Check your internet and open the tab again.</p>'};
-      document.head.append(script);
-    }
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
@@ -34037,6 +34017,29 @@ function smartWatchPage(){
     });
     refreshBonusPlay();
   }
+}
+
+function watchPageHeading(name){
+  return `<div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
+    <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back">${ic('chevl')}</button>
+    <h2 class="aw-page-title" style="margin:0">${esc(name)}</h2></div>`;
+}
+function videoShrinkPage(){
+  if(!bonusQuizOwner())return;
+  VIEW='video-shrink';
+  app.innerHTML=watchPageHeading('Make smaller')+'<div id="video-shrink"><p class="mut" role="status">Loading…</p></div>';
+  const el=document.getElementById('video-shrink');
+  const mount=()=>{if(el.isConnected&&VIEW==='video-shrink'&&bonusQuizOwner())window.shrinkMount(el)};
+  if(window.shrinkMount){mount();return}
+  const script=document.createElement('script');
+  script.src='./frontend/js/video-shrink.js?v=2';
+  script.onload=mount;
+  script.onerror=()=>{
+    script.remove();
+    el.innerHTML='<p class="mut">Could not load the video tool.</p><button class="chip" type="button">Retry</button>';
+    el.querySelector('button').onclick=videoShrinkPage;
+  };
+  document.head.append(script);
 }
 /*@file frontend/pages/games/anime-answers.js*/
 const animeAnswerKey=text=>text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
@@ -34250,7 +34253,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=568; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=569; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47642,12 +47645,12 @@ function updateNavigation(){
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
-  ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
+  ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],['video-shrink','Make smaller','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['board-games','Board Games','users'],['sports','Sports','zap'],['story','AI Story','book'],['courts','Court Finder','map'],['weather','Weather','map'],['cooking','Cooking Guide','list'],['read','Bible','book'],['news','News','list'],['learn','Learn Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Languages','book'],['analytics','Analytics','search'],['guitar','Guitar','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
-  const base=NAV_ADDABLE_PAGES.filter(([page])=>page!=='watch-folder'||bonusQuizOwner()).map(p=>NEW_DESIGN&&p[1]==='Project'?['overview','Overview','folder']:NEW_DESIGN&&p[1]==='Note'?['note','Notes','file']:p);
+  const base=NAV_ADDABLE_PAGES.filter(([page])=>!['watch-folder','video-shrink'].includes(page)||bonusQuizOwner()).map(p=>NEW_DESIGN&&p[1]==='Project'?['overview','Overview','folder']:NEW_DESIGN&&p[1]==='Note'?['note','Notes','file']:p);
   if(areasOn()){ // the parts have pages of their own now, and Rhythm is a tab of K Sing
     for(const p of ['fun','rhythm'])base.splice(base.findIndex(x=>x[0]===p),1);
     base.push(['proj','Projects','folder'],['daily-quiz','Daily Quiz','zap'],['cool','Cool stuff','star'],['study','All study pages','list'],['all','All pages','list']);
@@ -48203,6 +48206,7 @@ function openNavPage(page){
   else if(page==='rhythm'){arcOpen('rhythm')}
   else if(page==='friends'){FR.rows=null;FR.msg='';FR.chat=null;friendsPage();window.scrollTo(0,0)}
   else if(page==='leaderboard'){leaderboard();window.scrollTo(0,0)}
+  else if(page==='video-shrink'){videoShrinkPage();window.scrollTo(0,0)}
   else if(page==='watch-folder'&&bonusQuizOwner()){openUnlimitedQuiz(true);window.scrollTo(0,0)}
   else if(page==='admin'&&ISADMIN){if(ADM.rows)adminPage();else void adminLoad();window.scrollTo(0,0)}
   else if(page==='settings')settings();
@@ -48664,7 +48668,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(awFolderTab!==next){awFolderTab=next;bonusQuiz.error='';smartWatchPage()}
   }
   else if(a==='swf-tab'){
-    const next=['downloads','link','library','watch','shrink'].includes(b.dataset.v)?b.dataset.v:'folder';
+    const next=['downloads','link','library','watch'].includes(b.dataset.v)?b.dataset.v:'folder';
     if(next===SWF_TAB)return;
     const returningToBrowse=next==='link'&&awLinkPageActive();
     awRememberBrowsePosition();
@@ -50866,10 +50870,12 @@ function restoreTabView(){
     case 'restricted-anime':
       if(!canOpenUnlimitedQuiz())return false;
       openUnlimitedQuiz();break;
+    case 'video-shrink':if(!bonusQuizOwner())return false;videoShrinkPage();break;
     case 'bonus-quiz': {
       if(!bonusQuizOwner()){pendingSmartWatchRestore=true;return false}
       const saved=state.smartWatch;
-      SWF_TAB=['library','folder','shrink','downloads'].includes(saved?.tab)?saved.tab:'link';
+      if(saved?.tab==='shrink'){videoShrinkPage();break}
+      SWF_TAB=['library','folder','downloads'].includes(saved?.tab)?saved.tab:'link';
       awFolderTab=saved?.folderTab==='saved'?'saved':'choose';
       if(AW_BROWSE_SOURCES.some(([key])=>key===saved?.source))AW.browseSource=saved.source;
       if(saved?.source==='eporner'){
@@ -53395,7 +53401,8 @@ const ND_PICS=(()=>{
   const friends=sv4('#c9566b','<rect y="204" width="320" height="36" fill="#9e3d50"/><path d="M56 204c2-36 24-50 52-50s50 14 52 50z" fill="#2d5fa8"/><circle cx="108" cy="122" r="24" fill="#f0c8a4"/><path d="M84 120c0-16 10-24 24-24s24 8 24 24c-10-2-18-5-24-11-6 6-14 9-24 11z" fill="#2b2320"/><path d="M160 204c2-36 24-50 52-50s50 14 52 50z" fill="#2f6b4f"/><circle cx="212" cy="122" r="24" fill="#f0c8a4"/><path d="M188 120c0-16 10-24 24-24s24 8 24 24c-10-2-18-5-24-11-6 6-14 9-24 11z" fill="#4a3122"/><rect x="114" y="34" width="92" height="52" rx="12" fill="#fff"/><path d="M148 86l-10 14 22-14z" fill="#fff"/><g fill="#e2ad27"><circle cx="140" cy="60" r="6"/><circle cx="160" cy="60" r="6"/><circle cx="180" cy="60" r="6"/></g>');
   const board=sv4('#8a5a2b','<rect y="204" width="320" height="36" fill="#6b441f"/><rect x="66" y="132" width="60" height="72" rx="4" fill="#d9dce3"/><rect x="130" y="96" width="60" height="108" rx="4" fill="#e2ad27"/><rect x="194" y="148" width="60" height="56" rx="4" fill="#c9512f"/><path d="M142 40h36v18a18 18 0 0 1-36 0z" fill="#fff"/><path d="M142 46h-10a8 8 0 0 0 10 12M178 46h10a8 8 0 0 1-10 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="155" y="74" width="10" height="14" fill="#fff"/><rect x="145" y="86" width="30" height="7" rx="3" fill="#fff"/><g font-family="Space Grotesk,sans-serif" font-weight="700" text-anchor="middle" font-size="24"><text x="96" y="168" fill="#171717">2</text><text x="160" y="142" fill="#171717">1</text><text x="224" y="182" fill="#fff">3</text></g>');
   const music=sv('#433b80','<circle cx="88" cy="101" r="65" fill="#19182e"/><g stroke="#514a72" fill="none"><circle cx="88" cy="101" r="56"/><circle cx="88" cy="101" r="49"/><circle cx="88" cy="101" r="41"/></g><circle cx="88" cy="101" r="26" fill="#e9ac31"/><circle cx="88" cy="101" r="6" fill="#fff"/><path fill="#fff" d="M181 59l87-23v91h-12V67l-63 17v64h-12z"/><g fill="#65d9cc" transform="rotate(-14 210 138)"><ellipse cx="170" cy="140" rx="23" ry="16"/><ellipse cx="248" cy="139" rx="23" ry="16"/></g>');
-  return {'fun-folder:music':music,'nav:fun-folder:music':music,'nav:piano':keys,'nav:learn':fresh,piano:keys,learn:fresh,'nav:fun-folder:tools':toolbox,'fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,dance,'nav:dance':dance,courts:court,'nav:courts':court,'sports':sv4('#14532d','<rect x="20" y="150" width="280" height="90" fill="#16a34a"/><path d="M20 150h280" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="95" cy="110" r="42" fill="#fff"/><path d="M95 68l14 24-14 18-14-18zM60 100l21 10-4 26M130 100l-21 10 4 26M80 146l15-16 15 16" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/><circle cx="215" cy="120" r="34" fill="#111"/><circle cx="206" cy="108" r="5" fill="#64748b"/><circle cx="224" cy="110" r="5" fill="#64748b"/><circle cx="214" cy="126" r="5" fill="#64748b"/><circle cx="268" cy="72" r="14" fill="#fb923c"/>'),'board-games':sv4('#2f5bd8','<rect y="204" width="320" height="36" fill="#1e3f9e"/><rect x="70" y="50" width="180" height="150" rx="14" fill="#3b6cf0"/>'+[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<circle cx="${100+c*30}" cy="${78+r*32}" r="11" fill="${['#ef4444','#facc15','#14b8a6','#a855f7'][(r*5+c)%7]||'#16204a'}"/>`).join('')).join('')),'ice-breaker':talk,'nav:ice-breaker':talk,read,'nav:read':read,news:paper,'nav:news':paper,'anime-list':animeList,'nav:anime-list':animeList,'arc-karaoke':sing,karaoke:sing,ksing:sing,rhythm:sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,'watch-folder':clips,analytics:scan,noema:revi,files,note,notes:note,timetable,tracker,proj,home:quiz,overview,'daily-quiz':dailyQuiz,friends,leaderboard:board};
+  const shrink=sv('#423b7c','<rect y="166" width="320" height="34" fill="#302a60"/><rect x="77" y="45" width="166" height="110" rx="16" fill="#fff5de"/><rect x="88" y="56" width="144" height="88" rx="9" fill="#276963"/><path fill="#ffc342" d="M144 73v54l44-27z"/><path d="M25 45l32 32M30 77h27V50m238 105-32-32m27 0h-27v27" fill="none" stroke="#ffc342" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>');
+  return {'video-shrink':shrink,'nav:video-shrink':shrink,'fun-folder:music':music,'nav:fun-folder:music':music,'nav:piano':keys,'nav:learn':fresh,piano:keys,learn:fresh,'nav:fun-folder:tools':toolbox,'fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,dance,'nav:dance':dance,courts:court,'nav:courts':court,'sports':sv4('#14532d','<rect x="20" y="150" width="280" height="90" fill="#16a34a"/><path d="M20 150h280" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="95" cy="110" r="42" fill="#fff"/><path d="M95 68l14 24-14 18-14-18zM60 100l21 10-4 26M130 100l-21 10 4 26M80 146l15-16 15 16" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/><circle cx="215" cy="120" r="34" fill="#111"/><circle cx="206" cy="108" r="5" fill="#64748b"/><circle cx="224" cy="110" r="5" fill="#64748b"/><circle cx="214" cy="126" r="5" fill="#64748b"/><circle cx="268" cy="72" r="14" fill="#fb923c"/>'),'board-games':sv4('#2f5bd8','<rect y="204" width="320" height="36" fill="#1e3f9e"/><rect x="70" y="50" width="180" height="150" rx="14" fill="#3b6cf0"/>'+[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<circle cx="${100+c*30}" cy="${78+r*32}" r="11" fill="${['#ef4444','#facc15','#14b8a6','#a855f7'][(r*5+c)%7]||'#16204a'}"/>`).join('')).join('')),'ice-breaker':talk,'nav:ice-breaker':talk,read,'nav:read':read,news:paper,'nav:news':paper,'anime-list':animeList,'nav:anime-list':animeList,'arc-karaoke':sing,karaoke:sing,ksing:sing,rhythm:sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,'watch-folder':clips,analytics:scan,noema:revi,files,note,notes:note,timetable,tracker,proj,home:quiz,overview,'daily-quiz':dailyQuiz,friends,leaderboard:board};
 })();
 const ndPicture=key=>{const k=String(key||'').replace(/^nav:/,'');return ND_PICS[key]||ND_PICS[k]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[k]]||(/^arc-(sudoku|mines|blocks)/.test(k)?ND_PICS.puzzles:k==='arc-rhythm'?ND_PICS['arc-karaoke']:'')};
 /*@file frontend/pages/new-design/menu.js*/

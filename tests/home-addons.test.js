@@ -37,7 +37,7 @@ test('Automatic sidebar folder groups loose pages without changing saved layout'
 const folderSource=readFileSync(new URL('../frontend/pages/fun/fun-pages.js',import.meta.url),'utf8');
 const menuSource=readFileSync(new URL('../frontend/pages/new-design/edit-menu.js',import.meta.url),'utf8');
 function menus(data){
-  const ctx={NEW_DESIGN:true,FEAT:{},areasOn:()=>true,FUN_FOLDERS_KEY:'folders',
+  const ctx={bonusQuizOwner:()=>false,NEW_DESIGN:true,FEAT:{},areasOn:()=>true,FUN_FOLDERS_KEY:'folders',
     ls:{get:(k,d)=>structuredClone(data[k]??d),set:(k,v)=>data[k]=structuredClone(v)}};
   runInNewContext(folderSource.slice(folderSource.indexOf('const MUSIC_PAGES'),folderSource.indexOf('function openFunPagePicker'))+
     menuSource.slice(menuSource.indexOf('const NAV_PARTS'),menuSource.indexOf('const ndEditLocked')),ctx);
@@ -61,4 +61,16 @@ test('Saved menus use Bible and Music while keeping personal names and positions
   const parts=m.navParts();
   assert.equal(parts.home[0].label,'Bible');
   assert.equal(parts.cool.map(x=>x.label).join(','),'Music,Devotions');
+});
+
+test('compression shortcut respects permissions, custom placement and removal',()=>{
+  const saved={home:[{page:'news'}]};
+  const m=menus({'amlq-nav-parts':saved});
+  assert.equal(m.navParts().home.length,1);
+  m.bonusQuizOwner=()=>true;
+  assert.equal(m.navParts().home[1].page,'video-shrink');
+  saved.cool=[{type:'section',items:[{page:'video-shrink'}]}];
+  assert.equal(m.navParts().home.length,1);
+  saved.cool=[];saved.shrinkOffered=true;
+  assert.equal(m.navParts().home.length,1);
 });

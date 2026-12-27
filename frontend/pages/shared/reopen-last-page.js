@@ -141,10 +141,12 @@ function restoreTabView(){
     case 'restricted-anime':
       if(!canOpenUnlimitedQuiz())return false;
       openUnlimitedQuiz();break;
+    case 'video-shrink':if(!bonusQuizOwner())return false;videoShrinkPage();break;
     case 'bonus-quiz': {
       if(!bonusQuizOwner()){pendingSmartWatchRestore=true;return false}
       const saved=state.smartWatch;
-      SWF_TAB=['library','folder','shrink','downloads'].includes(saved?.tab)?saved.tab:'link';
+      if(saved?.tab==='shrink'){videoShrinkPage();break}
+      SWF_TAB=['library','folder','downloads'].includes(saved?.tab)?saved.tab:'link';
       awFolderTab=saved?.folderTab==='saved'?'saved':'choose';
       if(AW_BROWSE_SOURCES.some(([key])=>key===saved?.source))AW.browseSource=saved.source;
       if(saved?.source==='eporner'){

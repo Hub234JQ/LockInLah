@@ -46,8 +46,8 @@ function smartWatchPage(){
   const playing=run?.bonusOwner===owner;
   const canWatch=!!AW.videoInput;
   if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
-  const title='<h2 class="aw-page-title">Smart Watch Folder</h2>';
-  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['shrink','Make smaller'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
+  const title=watchPageHeading('Smart Watch Folder');
+  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
   if(!playing&&SWF_TAB==='link'){
     if(!AW_BROWSE_SOURCES.some(([key])=>key===AW.browseSource))AW.browseSource=AW_BROWSE_SOURCES[0][0];
     const source=AW.browseSource,provider=AW_WATCH_PROVIDERS[source];
@@ -116,9 +116,6 @@ function smartWatchPage(){
     const epornerWatch=AW.videoInput.startsWith(AW_EPORNER)?awOfficialEmbed(awWebUrl(AW.videoInput))?.watch:'';
     const cloud=awCloudVideoUrl(AW.videoInput);
     const frame=awFrameLink(awWebUrl(AW.videoInput));
-    const original=frame&&awBrowseSelection()?.page;
-    const playerLink=frame&&(awFrameLink(awWebUrl(original))?.src===frame.src?original:frame.watch);
-    const external=frame&&['p2','p3'].includes(frame.source)&&AW.streamMode==='embed';
     const downloadSource=frame?'':cloud?awCloudMediaUrl(AW.streamUrl,cloud):epornerWatch||awDownloadUrl(AW.providerWatch||AW.videoInput);
     const inlineExport=!!(downloadSource&&(cloud||epornerWatch));
     const fromLibrary=AW.browseSelection?.source==='library';
@@ -130,11 +127,7 @@ function smartWatchPage(){
           ${AW.streamUrl&&['embed','yt'].includes(AW.streamMode)?awCinemaButton():''}
         </div>
         <section class="zone aw-watch-stage">
-          ${external?`<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:14px">
-            <a class="btn" id="aw-original" href="${esc(playerLink)}" target="_blank" rel="noopener noreferrer">Open video on site ↗</a>
-            <button type="button" class="chip" id="aw-try-embed">Try embedded player</button></div>
-            <div id="aw-optional-player"><p class="mut">If playback stalls at 0:00, open the original page above.</p></div>`:
-            awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
+          ${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
           <div class="aw-watch-meta">
             ${awPlaybackStatusHTML()}
             ${awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
@@ -144,7 +137,6 @@ function smartWatchPage(){
                 <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
               </div>`:''}
               ${awFavoriteButton()}
-              ${frame&&!external?`<a class="chip" href="${esc(playerLink)}" target="_blank" rel="noopener noreferrer">Open player ↗</a>`:''}
               ${inlineExport?`<button type="button" class="btn" id="aw-export" aria-expanded="false" aria-controls="aw-link-download">Export video</button>`:''}
               ${epornerWatch?`<button type="button" class="chip" data-a="aw-copy-download">Copy download link</button>`:''}
               ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
@@ -159,12 +151,6 @@ function smartWatchPage(){
         ${mediaLoadingBadge('Loading video…',{hidden:!awWatchIsLoading(),playback:true})}
       </div>
     </div>`;
-    const retry=document.getElementById('aw-try-embed');
-    if(retry)retry.onclick=()=>{
-      document.getElementById('aw-optional-player').innerHTML=awPlayerHTML();
-      retry.textContent='Reload player';
-      awLayoutCinema();
-    };
     awLayoutCinema();
     document.getElementById('aw-cinema')?.addEventListener('click',()=>{
       awCinemaOverride=document.getElementById('aw-watch-view').dataset.cinema!=='true';
@@ -187,18 +173,6 @@ function smartWatchPage(){
     app.innerHTML=`${title}${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
     awBindFavoriteLibrary();
     if(AW.smartLibraryTab!=='history')void awFillFavoriteImages();
-    return;
-  }
-  if(!playing&&SWF_TAB==='shrink'){
-    app.innerHTML=`${title}${tabs}<div id="video-shrink"><p class="mut">Loading…</p></div>`;
-    const mount=()=>{const el=document.getElementById('video-shrink');if(el&&bonusQuizOwner())window.shrinkMount(el)};
-    if(window.shrinkMount)mount();
-    else{
-      const script=document.createElement('script');script.src='./frontend/js/video-shrink.js?v=2'; // only downloaded when this tab opens
-      script.onload=mount;
-      script.onerror=()=>{script.remove();const el=document.getElementById('video-shrink');if(el)el.innerHTML='<p class="mut">This could not load. Check your internet and open the tab again.</p>'};
-      document.head.append(script);
-    }
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
@@ -253,4 +227,27 @@ function smartWatchPage(){
     });
     refreshBonusPlay();
   }
+}
+
+function watchPageHeading(name){
+  return `<div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
+    <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back">${ic('chevl')}</button>
+    <h2 class="aw-page-title" style="margin:0">${esc(name)}</h2></div>`;
+}
+function videoShrinkPage(){
+  if(!bonusQuizOwner())return;
+  VIEW='video-shrink';
+  app.innerHTML=watchPageHeading('Make smaller')+'<div id="video-shrink"><p class="mut" role="status">Loading…</p></div>';
+  const el=document.getElementById('video-shrink');
+  const mount=()=>{if(el.isConnected&&VIEW==='video-shrink'&&bonusQuizOwner())window.shrinkMount(el)};
+  if(window.shrinkMount){mount();return}
+  const script=document.createElement('script');
+  script.src='./frontend/js/video-shrink.js?v=2';
+  script.onload=mount;
+  script.onerror=()=>{
+    script.remove();
+    el.innerHTML='<p class="mut">Could not load the video tool.</p><button class="chip" type="button">Retry</button>';
+    el.querySelector('button').onclick=videoShrinkPage;
+  };
+  document.head.append(script);
 }

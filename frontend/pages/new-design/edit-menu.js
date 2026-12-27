@@ -26,6 +26,12 @@ function navParts(){
     parts.cool=group(parts.cool);
     parts.musicGrouped=true;
   }
+  // Offer the new tool once on existing Home layouts. Respect later moves and removals.
+  if(Array.isArray(parts.home)&&parts.home.length&&!parts.shrinkOffered&&bonusQuizOwner()){
+    const present=Object.values(parts).some(list=>Array.isArray(list)&&list.some(x=>x.page==='video-shrink'||x.items?.some(it=>it.page==='video-shrink')));
+    if(!present)parts.home.push({id:'ar-video-shrink',type:'page',page:'video-shrink',label:'Make smaller',icon:'film'});
+    parts.shrinkOffered=true;
+  }
   return parts;
 }
 /* pages that are gone, switched off or not for this person stay saved but are not drawn */
@@ -62,7 +68,7 @@ function navEditSave(){
   if(!NAV_ED.part){
     const hasAdm=NAV_ED.draft.some(x=>x.page==='admin'||(x.items||[]).some(c=>c.page==='admin'));ls.set('amlq-nav-admin-hidden',!hasAdm);ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);return;
   }
-  ls.set(NAV_PARTS,{...navParts(),...(NAV_ED.part==='cool'?{musicGrouped:true}:{}),[NAV_ED.part]:JSON.stringify(NAV_ED.draft)===JSON.stringify(navEditFresh())?'default':NAV_ED.draft});
+  ls.set(NAV_PARTS,{...navParts(),...(NAV_ED.part==='home'&&bonusQuizOwner()?{shrinkOffered:true}:{}),...(NAV_ED.part==='cool'?{musicGrouped:true}:{}),[NAV_ED.part]:JSON.stringify(NAV_ED.draft)===JSON.stringify(navEditFresh())?'default':NAV_ED.draft});
 }
 /* open or close a folder of a menu the student changed. false: that menu was never changed */
 function navPartToggle(id){

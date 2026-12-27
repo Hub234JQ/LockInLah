@@ -51,6 +51,7 @@ function openNavPage(page){
   else if(page==='rhythm'){arcOpen('rhythm')}
   else if(page==='friends'){FR.rows=null;FR.msg='';FR.chat=null;friendsPage();window.scrollTo(0,0)}
   else if(page==='leaderboard'){leaderboard();window.scrollTo(0,0)}
+  else if(page==='video-shrink'){videoShrinkPage();window.scrollTo(0,0)}
   else if(page==='watch-folder'&&bonusQuizOwner()){openUnlimitedQuiz(true);window.scrollTo(0,0)}
   else if(page==='admin'&&ISADMIN){if(ADM.rows)adminPage();else void adminLoad();window.scrollTo(0,0)}
   else if(page==='settings')settings();
@@ -512,7 +513,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(awFolderTab!==next){awFolderTab=next;bonusQuiz.error='';smartWatchPage()}
   }
   else if(a==='swf-tab'){
-    const next=['downloads','link','library','watch','shrink'].includes(b.dataset.v)?b.dataset.v:'folder';
+    const next=['downloads','link','library','watch'].includes(b.dataset.v)?b.dataset.v:'folder';
     if(next===SWF_TAB)return;
     const returningToBrowse=next==='link'&&awLinkPageActive();
     awRememberBrowsePosition();
