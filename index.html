@@ -8508,7 +8508,7 @@ function listHTML(area,folder,inside=null){
     return `<section class="el-g" aria-label="${esc(g.sec?.label||title)}">${head(g)}
       <div class="${rows?'ar-rows':'gm-grid d2-games'}"${on?` data-el-list="${esc(inside?.id||g.sec?.id||'')}"`:''}>${cards||`<p class="el-empty">${empty}</p>`}</div></section>`;
   };
-  const back=inside||folder?`<button type="button" class="backbtn ar-back" data-a="${inside?'lst-back':'nav:cool'}" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:'';
+  const back=inside||folder?`<button type="button" class="backbtn ar-back" data-a="${inside?'lst-back':'nav:'+((typeof AREA_HOME==='object'&&typeof AREA==='string'&&AREA_HOME[AREA])||'cool')}" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:'';
   const header=home?'':`<div class="dashboard-head">${back}<h2>${!inside&&folder&&on?`<button type="button" class="el-name" data-a="lst-title" title="Rename folder">${esc(title)}</button>`:esc(!inside&&area==='study'?'Study pages':title)}</h2>${!inside&&area==='games'&&!on?`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`:''}${on?'':`<button type="button" class="el-edit" data-a="lst-edit" title="Move, add or remove pages">${LIST_PEN}<span>Edit</span></button>`}</div>`;
   return `${header}
     ${on?editBarHTML(title,inside?'Drag to move. Press a name to rename it.':folder?'Drag to move. Press a name or the title to rename it.':'Drag to move. Press a name to rename it. The menu changes too.','data-a="lst-cancel"','data-a="lst-save"'):''}
@@ -34718,7 +34718,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=588; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=589; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46616,6 +46616,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:589,d:'2026-12-28',items:[
+    ['fix','menu','Menu','Back from the Music folder goes to Games when you opened it from Games (it always went to Cool stuff)','Games → Music → Back','Games','games']
+  ]},
   {n:588,d:'2026-12-28',items:[
     ['fix','menu','Menu','Back from a page you added to another menu (like Music in Games) now goes back to that menu, not to the page\'s usual section','Back button','Home','start']
   ]},
