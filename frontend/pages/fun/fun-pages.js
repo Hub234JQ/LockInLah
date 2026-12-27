@@ -10,7 +10,7 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
 }
 const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
 let FUN_EDIT=false,FUN_CUR_FOLDER='';
-const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','weather','read','news','learn','lang','guitar','mrt','analytics'];
+const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','dance','ice-breaker','board-games','piano','courts','weather','read','news','learn','lang','guitar','mrt','analytics'];
 function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
@@ -29,6 +29,7 @@ function funAllCatalog(){
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
     {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
     {id:'dance',a:'nav:dance',ic:'music',name:'Dance',desc:'Copy the moves and the camera scores you',color:'#b5a4e8',cat:'Game'},
+    {id:'board-games',a:'nav:board-games',ic:'users',name:'Board Games',desc:'Connect 4 and Tic-tac-toe for 2 to 4 players',color:'#2f5bd8',cat:'Game'},
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
     {id:'weather',a:'nav:weather',ic:'map',name:'Weather',desc:'3D Singapore map with live weather and pretend disasters',color:'#7cc4ff',cat:'Tool'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
@@ -64,7 +65,7 @@ const MUSIC_PAGES=['guitar','dance','piano'];
 const musicFolder=()=>({id:'music',name:'Music',ic:'music',items:[...MUSIC_PAGES]});
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','ice-breaker','story']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','board-games','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
     musicFolder(),
     {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather']}

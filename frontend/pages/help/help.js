@@ -202,6 +202,7 @@ const HELP_CARDS=[
   ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'fun'],
   ['chess','Chess','Games → Chess → Start game','Chess',0,'fun'],
   ['aistory','AI Story: make a comic','Games → AI Story → type an idea → Start','AI Story',1,'fun'],
+  ['boardgames','Board Games','Games → Board Games → pick a game and players','Board Games',1,'fun'],
   ['icebreaker','Ice Breaker','Games → Ice Breaker → pick a game','Ice Breaker',1,'fun'],
   ['sudoku','Sudoku','Games → Puzzles → Sudoku','Sudoku',0,'fun'],
   ['mines','Mines','Games → Puzzles → Mines','Mines',0,'fun'],
@@ -262,11 +263,14 @@ const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]
 /* Classic, and Home turned off, have no Study and Cool stuff */
 const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Cool stuff|Entertainment) → /,'Games → '):entOn()?path:path.replace('Entertainment → ','Cool stuff → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
 /* a guest (not signed in) only sees help for what a guest can open */
-const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',weather:'weather',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
+const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',boardgames:'puzzles',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',weather:'weather',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:562,d:'2026-12-27',items:[
+    ['new','users','Board Games','Connect 4 and Tic-tac-toe for 2, 3 or 4 players on one phone or laptop. Each seat can be a person or the computer, and Undo takes back your last move','Games → Board Games','Board Games','']
+  ]},
   {n:561,d:'2026-12-27',items:[
     ['better','map','MRT Map','The Classic MRT map works like a phone train app: press Go to, pick stations from a list with Nearby and A to Z, see the route with its arrival time, then press GO for each step and which way to board','Direction Map → MRT Map','Direction Map','']
   ]},
@@ -445,7 +449,7 @@ const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_N
 function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
 /* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
 const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
-const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Bible','News','Languages','Files','Piano','Learn something new'],games:['Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Weather','Direction Map','Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Bible','News','Languages','Files','Piano','Learn something new'],games:['Board Games','Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Weather','Direction Map','Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
 const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
 let NEW_OPEN=new Set();
 function helpNews(){

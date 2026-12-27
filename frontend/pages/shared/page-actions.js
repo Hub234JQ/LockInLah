@@ -34,6 +34,7 @@ function openNavPage(page){
   else if(page==='courts')courtsPage();
   else if(page==='weather')weatherPage();
   else if(page==='ice-breaker')iceBreakerPage();
+  else if(page==='board-games')boardGamesPage();
   else if(page==='story')storySelect();
   else if(page==='anime-list')animeListPage();
   else if(page==='booth'&&typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}
