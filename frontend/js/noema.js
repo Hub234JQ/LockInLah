@@ -2607,7 +2607,7 @@ body.noe-on #lil-global-top{display:none!important}
     const ranked = api.rankVoices(rawVoices);
     const curAvatar = cur.avatarMode || CFG.display || 'anime';
     const cast = window.reviAnime?.cast || [['sori', 'Sori'], ['nukoruku', 'Nukoruku'], ['lana', 'LanA']];
-    return `<h4>Custom character</h4><div class="noe-persona" id="noe-persona">
+    return `<h4>Character</h4><div class="noe-persona" id="noe-persona">
       <div class="noe-p-chips" role="group" aria-label="Character profiles">
         ${st.profiles.map(p => `<button type="button" class="noe-p-chip${p.id === cur.id ? ' on' : ''}" data-noe="persona-pick" data-pid="${esc(p.id)}" aria-pressed="${p.id === cur.id}">${esc(p.name)}</button>`).join('')}
         ${st.profiles.length < 12 ? '<button type="button" class="noe-p-chip sub" data-noe="persona-new">+ New</button>' : ''}
@@ -2617,19 +2617,14 @@ body.noe-on #lil-global-top{display:none!important}
       <div class="noe-p-field"><label for="noe-p-name">Name</label><input type="text" id="noe-p-name" maxlength="28" autocomplete="off" value="${esc(cur.name)}" placeholder="Character name"></div>
       <div class="noe-p-field"><label for="noe-p-preset">Personality preset</label><select id="noe-p-preset">${api.PRESETS.map(pr => `<option value="${pr.id}"${cur.preset === pr.id ? ' selected' : ''}>${esc(pr.label)}</option>`).join('')}</select></div>
       <div class="noe-p-field"><label for="noe-p-prompt">Personality prompt</label><textarea id="noe-p-prompt" rows="3" maxlength="600" placeholder="Describe how this character speaks and helps…">${esc(cur.prompt)}</textarea></div>
-      <div class="noe-p-field"><label for="noe-p-voice">Voice (browser)</label><select id="noe-p-voice"><option value="">Default (auto)</option>${ranked.map(v => `<option value="${esc(v.name)}"${cur.voice === v.name ? ' selected' : ''}>${esc(v.name)}${v.lang ? ` (${esc(v.lang)})` : ''}</option>`).join('')}</select></div>
-      <div class="noe-p-grid">
-        <div class="noe-p-field"><label for="noe-p-pitch">Pitch <i id="noe-p-pitch-v">${cur.pitch.toFixed(2)}</i></label><input type="range" id="noe-p-pitch" min="0.7" max="1.4" step="0.05" value="${cur.pitch}"></div>
-        <div class="noe-p-field"><label for="noe-p-rate">Speed <i id="noe-p-rate-v">${cur.rate.toFixed(2)}×</i></label><input type="range" id="noe-p-rate" min="0.8" max="1.3" step="0.05" value="${cur.rate}"></div>
-      </div>
-      <div class="noe-p-row"><button type="button" class="noe-chip" data-noe="persona-test">Test voice</button><small id="noe-p-status" class="noe-note" role="status"></small></div>
-      <div class="noe-p-field"><label for="noe-p-avatar">Avatar</label><select id="noe-p-avatar">
+      <div class="noe-p-field"><label for="noe-p-pitch">Voice pitch <i id="noe-p-pitch-v">${cur.pitch.toFixed(2)}</i></label><input type="range" id="noe-p-pitch" min="0.7" max="1.4" step="0.05" value="${cur.pitch}"></div>
+      <div class="noe-p-field"><label for="noe-p-avatar">Look</label><select id="noe-p-avatar">
         <option value="anime"${curAvatar === 'anime' ? ' selected' : ''}>Anime 2D</option>
         <option value="vrm"${['vrm','vrm2d'].includes(curAvatar) ? ' selected' : ''}>Waifu (.vrm)</option>
         <option value="cinematic"${curAvatar === 'cinematic' ? ' selected' : ''}>Cinematic</option>
         <option value="classic"${curAvatar === 'classic' ? ' selected' : ''}>Crystal</option>
       </select></div>
-      ${curAvatar === 'anime' ? `<div class="noe-p-field"><label for="noe-p-cast">Anime 2D character</label><select id="noe-p-cast">${cast.map(([id, name]) => `<option value="${id}"${cur.animeCast === id ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></div>` : ''}
+      ${curAvatar === 'anime' ? `<div class="noe-p-field"><label for="noe-p-cast">Anime character${window.reviAnime ? `<small id="noe-girl-by">${girlBy()}</small>` : ''}</label><select id="noe-p-cast">${cast.map(([id, name]) => `<option value="${id}"${(window.reviAnime ? reviAnime.pick(CFG.animeGirl) : cur.animeCast) === id ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></div>` : ''}
       ${['vrm','vrm2d'].includes(curAvatar) || isVrm() ? (() => {
         const savedList = window.reviVrm?.listAvatars?.() || [];
         const sc = window.reviVrm?.getScene?.() || { bg: 'studio', blur: true };
@@ -2660,7 +2655,6 @@ body.noe-on #lil-global-top{display:none!important}
         + '<h4>Chats</h4>'
         + `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it. Rankings and previews still go online.</p>`
         + '<h4>On the page</h4>'
-        + (CFG.display === 'anime' && window.reviAnime ? `<div class="noe-opt"><label for="noe-girl">Character<small id="noe-girl-by">${girlBy()}</small></label><select id="noe-girl">${reviAnime.cast.map(([id, name]) => `<option value="${id}"${reviAnime.pick(CFG.animeGirl) === id ? ' selected' : ''}>${name}</option>`).join('')}</select></div>` : '')
         + sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it'));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
@@ -3034,7 +3028,7 @@ body.noe-on #lil-global-top{display:none!important}
       }
       if (id === 'noe-p-cast') {
         window.reviLive?.persona?.update({ animeCast: value });
-        CFG.animeGirl = value; saveCfg(); displayMode();
+        CFG.animeGirl = value; saveCfg(); displayMode(); const by = $('#noe-girl-by'); if (by) by.innerHTML = girlBy();
         return;
       }
       if (id === 'noe-upload') { selectImage(e.target.files); e.target.value = ''; }
@@ -3052,7 +3046,7 @@ body.noe-on #lil-global-top{display:none!important}
           CFG.voxDefault ??= v;
           voxStatus='Connected · '+new Set(voxList.map(v=>v.credit)).size+' speakers';
         } else if (usingEnglish()) CFG[englishKey()]=value;
-        else CFG[voiceKey()] = value;
+        else { CFG[voiceKey()] = value; if (id === 'noe-voice') window.reviLive?.persona?.update({ voice: '' }); }
         if (!usingEnglish()) window.reviVox?.closeEnglish();
         saveCfg(); if (syncedVoice()) saveVoicePreferences(); voiceNotice(''); refreshVoices(); $('#' + id)?.focus();
         if (usingVox() && !voxList.length && (id==='noe-engine' || id==='noe-language')) return connectVox();
@@ -3061,7 +3055,7 @@ body.noe-on #lil-global-top{display:none!important}
       }
       if (id === 'noe-sound') { CFG.sfx = value !== 'off'; CFG.hum = value === 'full'; CFG.effectsLevel = value === 'soft' ? .25 : .5; saveCfg(); mixEffects(); CFG.hum ? humOn() : humOff(); SFX.listen(); muteIcon(); }
       if (id === 'noe-when') { CFG.talk = value === 'reply'; CFG.ear = value === 'name'; saveCfg(); $('#noe-name').hidden = !CFG.ear; E.tries = E.quiet = 0; E.stop = E.checked = false; E.asked = true; if (CFG.ear) earOn(); else { earOff(); voiceNotice(''); setState(); } }
-      if (id === 'noe-rate') { CFG.rate = +value; saveCfg(); if (syncedVoice()) saveVoicePreferences(); }
+      if (id === 'noe-rate') { CFG.rate = +value; window.reviLive?.persona?.update({ rate: +value }); saveCfg(); if (syncedVoice()) saveVoicePreferences(); }
       if (id === 'noe-ear') { CFG.earName = value.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'Revi'; e.target.value = CFG.earName; saveCfg(); earOff(); earSoon(); }
     });
     root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; window.reviAnime?.look(V.px, V.py); window.reviVrm?.look(V.px, V.py); });

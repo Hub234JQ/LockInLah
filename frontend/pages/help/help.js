@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:585,d:'2026-12-28',items:[
+    ['fix','settings','Revi','Revi settings are simpler: one Character section (name, personality, look and anime character), one voice picker, one Speed and one Test voice','Revi → Settings','Revi','noema']
+  ]},
   {n:583,d:'2026-12-28',items:[
     ['new','zap','Sports','Bowling, Table Tennis and Soccer are now 3D. Soccer is real table football with rods you slide and swing','Games → Sports','Sports','sports'],
     ['new','zap','Sports','New game: Air Hockey (the old soccer game, now with mallets and a puck in 3D)','Games → Sports → Air Hockey','Sports','sports']
