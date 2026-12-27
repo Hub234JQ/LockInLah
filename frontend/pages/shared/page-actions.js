@@ -72,10 +72,10 @@ document.addEventListener('click',e=>{
   if(b?.dataset.a==='page-home'){e.preventDefault();e.stopImmediatePropagation();goToAppHome();return}
   /* Home → section → page: Back goes page → section → Home. Pages opened from Home (Add-ons) go back Home */
   if(b&&areasOn()&&['nav:start','home','games','anime-hub','overview','fun-overview','trail-back'].includes(b.dataset.a)){
-    const cur=currentTrailKey(),part=areaOf(cur),homes=Object.values(AREA_HOME),prev=PAGE_TRAIL[PAGE_TRAIL.length-1];
+    const cur=currentTrailKey(),own=areaOf(cur),kept=typeof AREA==='string'&&AREA&&AREA!==own&&areaKeeps(AREA,cur),part=kept?AREA:own,homes=Object.values(AREA_HOME),prev=PAGE_TRAIL[PAGE_TRAIL.length-1];
     const inner=TRAIL_STEPS.has(cur)&&prev&&prev!=='start'&&prev!==cur&&!homes.includes(prev); /* a step inside a page, like a quiz and its results */
     if(cur!=='start'&&!inner){
-      const to=homes.includes(cur)?'start':part&&BACK_AREA===part?AREA_HOME[part]:prev==='start'||!part?'start':AREA_HOME[part];
+      const to=homes.includes(cur)?'start':kept&&AREA_HOME[part]?AREA_HOME[part]:part&&BACK_AREA===part?AREA_HOME[part]:prev==='start'||!part?'start':AREA_HOME[part];
       e.preventDefault();e.stopImmediatePropagation();PAGE_TRAIL.length=0;openNavPage(to);window.scrollTo(0,0);return;
     }
   }
