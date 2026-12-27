@@ -567,20 +567,50 @@ function awCreditLabel(value,names={}){
   const english=Object.hasOwn(names,key)&&names[key];
   return english&&english!==native?english+' ('+native+')':native;
 }
-const awStaffCache=new Map();
-async function awStaffNames(included){
-  const id=Number(included?.find(x=>x.type==='mappings'&&x.attributes.externalSite==='anilist/anime')?.attributes.externalId);
-  if(!Number.isSafeInteger(id)||id<=0)return {};
-  if(awStaffCache.has(id))return awStaffCache.get(id);
-  const result=await awGql('query($id:Int!){Media(id:$id,type:ANIME){staff(perPage:25){nodes{name{full native}}}}}',{id});
-  const names=Object.create(null);
-  for(const {name} of result.Media.staff.nodes){
-    if(!name?.native||!name.full||!/[a-z]/i.test(name.full))continue;
-    names[name.native.replace(/\s/g,'')]=name.full;
+function awStaffRoles(entries){
+  const names=Object.create(null),creator=new Set(),director=new Set();
+  for(const {role,name} of entries){
+    const full=name?.full?.trim(),native=name?.native?.trim();
+    if(!full&&!native)continue;
+    if(native&&full&&/[a-z]/i.test(full))names[native.replace(/\s/g,'')]=full;
+    for(const part of String(role).split(/,\s*/)){
+      const label=part.trim();
+      if(/^(original (creator|story|work)|creator|原作)$/i.test(label))creator.add(native||full);
+      if(/^(series director|director|导演|監督)$/i.test(label))director.add(native||full);
+    }
   }
-  if(awStaffCache.size>=60)awStaffCache.delete(awStaffCache.keys().next().value);
-  awStaffCache.set(id,names);
-  return names;
+  return {creator:[...creator].join(', '),director:[...director].join(', '),names};
+}
+const awStaffCache=new Map();
+async function awExtraStaff(included,signal,apply,missing){
+  const mapping=site=>Number(included?.find(x=>x.type==='mappings'&&x.attributes.externalSite===site)?.attributes.externalId);
+  const id=mapping('anilist/anime'),mal=mapping('myanimelist/anime');
+  async function lookup(key,read){
+    let credits=awStaffCache.get(key);
+    if(!credits){
+      credits=awStaffRoles(await read());
+      if(awStaffCache.size>=60)awStaffCache.delete(awStaffCache.keys().next().value);
+      awStaffCache.set(key,credits);
+    }
+    if(!signal.aborted)apply(credits);
+  }
+  let failed=false;
+  if(Number.isSafeInteger(id)&&id>0){
+    await lookup('al'+id,async()=>{
+      const result=await awGql('query($id:Int!){Media(id:$id,type:ANIME){staff(perPage:50){edges{role node{name{full native}}}}}}',{id});
+      return result.Media.staff.edges.map(edge=>({role:edge.role,name:edge.node.name}));
+    }).catch(()=>{failed=true});
+  }
+  if(!signal.aborted&&missing()&&Number.isSafeInteger(mal)&&mal>0){
+    await lookup('mal'+mal,async()=>{
+      const r=await fetch('https://api.jikan.moe/v4/anime/'+mal+'/staff',{
+        signal:AbortSignal.any([signal,AbortSignal.timeout(6500)]),credentials:'omit',referrerPolicy:'no-referrer'
+      });
+      if(!r.ok)throw Error();
+      return (await r.json()).data.flatMap(x=>x.positions.map(role=>({role,name:{full:x.person.name}})));
+    }).catch(()=>{failed=true});
+  }
+  if(failed&&missing())throw Error();
 }
 function awListFacts(a,included=[]){
   const people=new Map(included.filter(x=>x.type==='people').map(x=>[x.id,x.attributes.name]));
@@ -641,14 +671,14 @@ function awBindAnimeList(){
       if(data.subjectId)links.push(['Bangumi','https://bgm.tv/subject/'+data.subjectId]);
       const genres=String(facts.get('Genres')||'').split(' · ').filter(Boolean);
       const release=['Premiere','Season','Total episodes','Format'];
-      const credits=['Original creator','Director'];
+      const credits=['Original creator','Director'].filter(key=>facts.get(key));
       const rows=keys=>keys.map(key=>`<div><dt>${key}</dt><dd>${esc(String(facts.get(key)||'Not listed'))}</dd></div>`).join('');
       for(const key of credits)facts.set(key,awCreditLabel(facts.get(key),names));
       detail.querySelector('.aw-facts').innerHTML=`
         ${genres.length?`<ul aria-label="Genres" class="aw-genres">${genres.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
         <dl class="aw-release">${rows(release)}</dl>
         <h3>About</h3><p>${esc(data.synopsis||data.description||'No synopsis available yet.')}</p>
-        <dl class="aw-credits">${rows(credits)}</dl>
+        ${credits.length?`<dl class="aw-credits">${rows(credits)}</dl>`:''}
         <nav aria-label="Sources" class="aw-detail-links">${links.map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`).join('')}</nav>`;
     }
     async function read(){
@@ -660,22 +690,30 @@ function awBindAnimeList(){
         const data=awReleaseAttributes(id,{...a,...result.data.attributes});
         show(data,result.included);
         const facts=Object.fromEntries(awListFacts(data,result.included));
-        let current=data;
-        if(['Original creator','Director','Total episodes','Premiere'].some(key=>!facts[key])){
-          const subject=await awOtherSubject(data);
-          if(!notice.isConnected||req.signal.aborted)return;
-          const extra=awSupplement(data,subject);
-          if(facts['Original creator'])extra.creator=facts['Original creator'];
-          if(facts.Director)extra.director=facts.Director;
-          current=extra;
-          show(current,result.included);
+        const current={...data,creator:facts['Original creator'],director:facts.Director};
+        const names=Object.create(null);
+        const active=()=>notice.isConnected&&!req.signal.aborted;
+        const missing=()=>!current.creator||!current.director;
+        const jobs=[];
+        if(missing()||!current.episodeCount||!current.startDate){
+          jobs.push(awOtherSubject(data).then(subject=>{
+            if(!active())return;
+            Object.assign(current,awSupplement(current,subject));
+            show(current,result.included,names);
+          }));
         }
-        const values=Object.fromEntries(awListFacts(current,result.included));
-        if(['Original creator','Director'].some(k=>/^[^a-z]*[\u3040-\u9fff]/i.test(values[k]||''))){
-          const names=await awStaffNames(result.included).catch(()=>({}));
-          if(!notice.isConnected||req.signal.aborted)return;
-          show(current,result.included,names);
+        if(missing()||[current.creator,current.director].some(x=>/^[^a-z]*[\u3040-\u9fff]/i.test(x))){
+          jobs.push(awExtraStaff(result.included,req.signal,credits=>{
+            if(!active())return;
+            Object.assign(names,credits.names);
+            current.creator||=credits.creator;
+            current.director||=credits.director;
+            show(current,result.included,names);
+          },missing));
         }
+        const outcomes=await Promise.allSettled(jobs);
+        if(!active())return;
+        if(missing()&&outcomes.some(x=>x.status==='rejected'))throw Error();
         notice.replaceChildren();
       }catch{
         if(req.signal.aborted||!notice.isConnected)return;

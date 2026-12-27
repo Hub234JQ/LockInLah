@@ -234,3 +234,16 @@ test('credit labels preserve native spellings and use only matching romanization
   assert.equal(label('Naruki (なるき)'),'Naruki (なるき)');
   assert.equal(getFunction('page.js','awReleaseDate',{})('2027-04'),'April 2027');
 });
+
+test('missing staff can be recovered by role without promoting episode or sound directors',()=>{
+  const roles=getFunction('page.js','awStaffRoles',{});
+  const staff=roles([
+    {role:'Sound Director',name:{full:'Audio'}},
+    {role:'Episode Director',name:{full:'Episode'}},
+    {role:'Original Creator',name:{full:'Writer'}},
+    {role:'Director, Script',name:{native:'星野真',full:'Makoto Hoshino'}}
+  ]);
+  assert.equal(staff.creator,'Writer');
+  assert.equal(staff.director,'星野真');
+  assert.equal(staff.names['星野真'],'Makoto Hoshino');
+});
