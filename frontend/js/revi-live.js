@@ -64,7 +64,10 @@
   }
   const term = (n, v) => (n < 0 ? ' − ' : ' + ') + (Math.abs(n) === 1 && v ? '' : num(Math.abs(n))) + v;
   function equation(t) {
-    const m = t.match(/^(?:solve (?:for )?(?:([a-z])[:,]? (?:in |if |where )?)?(?:the equation )?)?([-+.\d a-z*^²−()/]+)=([-+.\d a-z*^²−()/]+)$/); if (!m) return null; const v = m[1] || (m[2] + m[3]).match(/[a-z]/)?.[0]; if (!v || /[a-z]{2}/.test(m[2] + m[3])) return null;
+    /* "x/2" and "3x/4" are fractions of x: read them as 1/2x and 3/4x */
+    t = t.replace(/(\d*\.?\d*)([a-z])\s*\/\s*(\d+\.?\d*)/g, (_, k, x, d) => `${k || 1}/${d}${x}`);
+    /* "solve x + 2 = 5": the x belongs to the equation unless a word or colon says it is the unknown */
+    const m = t.match(/^(?:solve (?:for ([a-z])[:,]? (?:in |if |where )?|([a-z])(?:[:,] | (?:in|if|where) ))?(?:the equation )?)?([-+.\d a-z*^²−()/]+)=([-+.\d a-z*^²−()/]+)$/); if (!m) return null; m.splice(1, 2, m[1] || m[2]); const v = m[1] || (m[2] + m[3]).match(/[a-z]/)?.[0]; if (!v || /[a-z]{2}/.test(m[2] + m[3])) return null;
     const l = side(m[2], v), r = side(m[3], v); if (!l || !r) return null; const [a, b, c] = l.map((n, i) => n - r[i]);
     if (!a && !b) return null;
     if (!a) return `**${v} = ${num(-c / b)}**\n\nWorking:\n- Put the ${v} terms on one side: ${b === 1 ? '' : b === -1 ? '−' : num(b)}${v} = ${num(-c)}${b === 1 ? '' : `\n- Divide both sides by ${num(b)}: ${v} = ${num(-c / b)}`}`;
@@ -305,9 +308,13 @@
   /* everyday venting, short follow-ups and "write a poem" in Chinese, which the big patterns above miss */
   const FEEL2 = /\b(?:(?:had|having|what) (?:a |such a )?(?:bad|rough|long|terrible|horrible|awful|crappy|good|great) (?:day|week|night)|left me on (?:read|seen|delivered)|ghost(?:ed|ing) me|never (?:does|do|did) (?:any|their|his|her) (?:work|part)|(?:groupmates?|teammates?|classmates?|lecturer|tutor|boss|crush|bestie|roommate)\b.*\b(?:never|ignor\w*|annoy\w*|hates? me|ghost\w*|left me|blam\w*|not replying|doesn'?t reply))|^(?:\w+ ){0,3}(?:sian|siao|stressed|tired|bored|sad|lonely)(?: \w+){0,2}$/i;
   const SHORT2 = /^(?:wdym|what do u mean|huh|meaning|bullet(?:s| points?)|in (?:bullet )?points|as a table|table form|tl;?dr|another (?:one|example))(?: pls| please| lah)?\W*$/i;
+  const CHAT_ZH = /(?:讲|講|说|說|来|來)个?(?:笑话|笑話)|陪我聊|聊聊天|^(?:你好|嗨|哈喽|谢谢|謝謝|早安|晚安|再见|再見)/;
+  /* Singlish openers and endings around ordinary chat: "eh bro sian lah so tired", "eh coffee or tea better ah" */
+  const bare = t => t.replace(/^(?:(?:eh|ehh|oi|yo|bro|sis|walao|wah|aiyo|alamak|hey)[,!.]?\s+)+/i, '').replace(/\s+(?:ah|lah|leh|lor|sia|hor|meh|anot|or not)\W*$/i, '').trim();
   const MAKE_ZH = /^(?:请|請|帮我|幫我)?(?:写|寫|画|畫|作|编|編)(?:一|个|個|篇|首|封|段)/;
   function kind(q, before = []) {
-    const t = String(q).trim(), n = t.split(/\s+/).length; if (HURT.test(t)) return 'care'; const last = before.at?.(-1);
+    const t = String(q).trim(), n = t.split(/\s+/).length; if (HURT.test(t)) return 'care';
+    const b = bare(t); if (b !== t && /\s/.test(b)) return /^\w+ or \w+(?: (?:better|nicer|best))?\W*$/i.test(b) ? 'chat' : kind(b, before); const last = before.at?.(-1);
     if (last && (SHORT.test(t) || SHORT2.test(t))) return 'follow'; if (last && n <= 3 && /^(?:yes|yeah|yup|sure|ok|okay|please|no|nope|nah|both|the (?:first|second|last)(?: one)?|[a-d1-4])\b/i.test(t)) return 'follow';
     if (last && n < 10 && /\b(?:it|that|they|them|those|these)\b/i.test(t) && !FRESH.test(t) && !CODE.test(t) && !/\b(?:who|when|where|how (?:much|many|old|long)|cost|buy)\b/i.test(t) && !WET.test(t)) return 'follow'; // "how do i fix it"
     if (TALK.test(t)) return 'chat'; if (ACTION.test(t)) return 'action'; if (MAKE.test(t) || MAKE_ZH.test(t) || n > 120 || CODE_ERR.test(t) || (CODE.test(t) && !EXPLAIN.test(t))) return 'make'; if (CHATTY.test(t)) return 'chat';
@@ -315,6 +322,7 @@
     if (ADVICE.test(t) && THING.test(t)) return 'know';
     if ((FEEL.test(t) || FEEL2.test(t)) && !/^(?:what|when|where|who|which|define)\b/i.test(t)) return 'chat'; if (THINK.test(t) && !FRESH.test(t)) return 'think'; if (ADVICE.test(t) && !FRESH.test(t) && n < 40) return 'chat';
     if (/^(?:which|what)(?:'s| is| are)? (?:is )?better\b.{0,60}$/i.test(t) && !/\b(?:phone|laptop|model|algorithm|language|framework|accuracy|plan)\b/i.test(t)) return 'chat';
+    if (CHAT_ZH.test(t)) return 'chat';
     return 'know';
   }
   const WHO = 'You are Revi, the AI buddy on LockInLah, a revision website for polytechnic students in Singapore. You help with studies and you also answer any other question, like a smart, warm friend would. Never say “As an AI” or “as a language model”. ';
@@ -450,7 +458,7 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     return '\n\n' + parts.join('\n').slice(0, maxChars);
   }
 
-  const WORK_ASK = /\b(?:my|our)\s+(?:\w+\s+){0,2}?(?:projects?|modules?|subjects?|courses?|notes?|reminders?|to-?dos?|tasks?|files?|slides?|pdfs?|lectures?|vault|timetable|schedule|classes?|lessons?|deadlines?|tests?|exams?|assessments?|tracker|steps?|quiz(?:zes)?|results?|scores?|mistakes?|wrong(?:\s+answers?)?|weak(?:est|ness\w*)?|progress|saved\s+work|homework|hw|assignments?)\b|\b(?:all\s+(?:my|saved)\s+(?:projects?|notes?|files?|tasks?|deadlines?|quizzes?)|what(?:'s| is)\s+(?:due|coming up|next|on\s+today|left\s+to\s+do)|what\s+should\s+i\s+(?:revise|study|do\s+next)|am\s+i\s+free|across\s+(?:all\s+)?(?:my\s+)?projects?|saved\s+work|(?:wat|what)\s+time\s+(?:is\s+)?(?:my\s+|our\s+)?(?:next\s+)?(?:class|lesson|lecture|tutorial|lab)|(?:next|upcoming|coming)\s+(?:class|lesson|lecture|tutorial|lab|test|exam|quiz|deadline|assignment)s?|\boverdue\b|anything\s+(?:due|overdue|left)|(?:any|got)\s+(?:\w+\s+)?(?:class|lesson|test|exam|quiz)(?:es)?\s+(?:tmr|tmrw|tomorrow|today|tdy|later|this\s+week)|(?:got|have)\s+(?:any\s+)?(?:homework|hw|assignments?|deadlines?|tests?|exams?|quizzes?|tasks?|classes?|lessons?)(?:\s+(?:due|coming\s+up|today|tomorrow|this\s+week|next\s+week))?)\b/i;
+  const WORK_ASK = /\b(?:my|our)\s+(?:\w+\s+){0,2}?(?:projects?|modules?|subjects?|courses?|notes?|reminders?|to-?dos?|tasks?|files?|slides?|pdfs?|lectures?|vault|timetable|schedule|classes?|lessons?|deadlines?|tests?|exams?|assessments?|tracker|steps?|quiz(?:zes)?|results?|scores?|mistakes?|wrong(?:\s+answers?)?|weak(?:est|ness\w*)?|progress|saved\s+work|homework|hw|assignments?)\b|\b(?:all\s+(?:my|saved)\s+(?:projects?|notes?|files?|tasks?|deadlines?|quizzes?)|what(?:'s| is)\s+(?:due|coming up|next|on\s+today|left\s+to\s+do)|what\s+should\s+i\s+(?:revise|study|do\s+next)|am\s+i\s+free|across\s+(?:all\s+)?(?:my\s+)?projects?|saved\s+work|(?:wat|what)\s+time\s+(?:is\s+)?(?:my\s+|our\s+)?(?:next\s+)?(?:class|lesson|lecture|tutorial|lab)|(?:next|upcoming|coming)\s+(?:class|lesson|lecture|tutorial|lab|test|exam|quiz|deadline|assignment)s?|\boverdue\b|\b(?:any|got)\s+(?:\w+\s+)?(?:tests?|exams?|quiz(?:zes)?|deadlines?|assignments?|homework|projects?)\s+(?:coming\s+up|soon|this\s+week|next\s+week)|anything\s+(?:due|overdue|left|coming\s+up)|(?:any|got)\s+(?:\w+\s+)?(?:class|lesson|test|exam|quiz)(?:es)?\s+(?:tmr|tmrw|tomorrow|today|tdy|later|this\s+week)|(?:got|have)\s+(?:any\s+)?(?:homework|hw|assignments?|deadlines?|tests?|exams?|quizzes?|tasks?|classes?|lessons?)(?:\s+(?:due|coming\s+up|today|tomorrow|this\s+week|next\s+week))?)\b/i;
   const WORK_ASK_ZH = /(?:我的|我)(?:考试|测验|作业|功课|课|课程|项目|笔记|时间表|截止)|(?:考试|作业|功课)(?:什么时候|几时)|(?:明天|今天|下周)(?:有)?(?:什么)?(?:课|考试)|ujian saya|kerja rumah saya|kelas saya|jadual saya|私の(?:テスト|試験|宿題|授業)/;
   function isUserWorkQuestion(q, projectNames = []) {
     const s = String(q || '').trim();

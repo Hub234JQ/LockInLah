@@ -146,6 +146,16 @@
     }
 
     // 2. PROJECTS: rename / add topic / remove topic
+    // the kind of thing named first: "rename project ML to AI", "delete task lab 4", "delete event gym"
+    if ((m = /^rename\s+(?:my\s+|the\s+)?project\s+(.+?)\s+to\s+(.+)$/i.exec(q))) {
+      return { domain: 'projects', op: 'rename', query: stripQuotes(m[1]), data: { name: stripQuotes(m[2]) } };
+    }
+    if ((m = /^(?:delete|remove)\s+(?:my\s+|the\s+)?(?:task|to-?do)\s+(?!all\b)(.+)$/i.exec(q))) {
+      return { domain: 'tracker', op: 'removeTask', query: stripQuotes(m[1]) };
+    }
+    if ((m = /^(?:delete|remove|cancel)\s+(?:my\s+|the\s+)?(?:event|class|lesson|test|exam)\s+(?!all\b)(.+)$/i.exec(q))) {
+      return { domain: 'timetable', op: 'removeEvent', query: stripQuotes(m[1]) };
+    }
     if ((m = /^rename\s+(?:my\s+|the\s+)?(?:(.+?)\s+)?project\s+to\s+(.+)$/i.exec(q))) {
       return { domain: 'projects', op: 'rename', query: stripQuotes(m[1] || ''), data: { name: stripQuotes(m[2]) } };
     }

@@ -128,3 +128,22 @@ test('T1: Revi helpers load after the page is up, with the same versions as sw.j
   for (const f of list) { assert.ok(sw.includes('frontend/js/' + f), f + ' in sw.js'); assert.ok(!end.includes(f.split('?')[0]), f + ' not loaded at start'); }
   assert.match(read('noema.js'), /window\.noemaPage = function noemaPage\(\) \{\s+if \(window\.reviExtras && !window\.reviExtrasReady\?\.\(\)\)/);
 });
+test('Round 2: Singlish and Chinese chat, task/event/project commands, solve, search, work and prompt', () => {
+  for (const q of ['eh bro sian lah so tired', 'eh coffee or tea better ah', '讲个笑话给我听', 'hey thanks so much']) assert.equal(live.kind(q, []), 'chat', q);
+  for (const q of ['eh what is overfitting ah', 'yo explain recursion lah', '笑话的历史是什么']) assert.equal(live.kind(q, []), 'know', q);
+  assert.equal(live.kind('eh bro i want to kill myself', []), 'care');
+  const a = {}; runInNewContext(read('revi-actions.js'), { window: a, localStorage: { getItem: () => null, setItem() {} }, document: { addEventListener() {}, querySelector: () => null }, console, setTimeout, Date, Intl });
+  const P = q => JSON.parse(JSON.stringify(a.reviActions.parseCommand(q)));
+  assert.deepEqual([P('delete task lab 4').op, P('delete task lab 4').query], ['removeTask', 'lab 4']);
+  assert.deepEqual([P('delete event gym').op, P('delete event gym').query], ['removeEvent', 'gym']);
+  assert.deepEqual([P('rename project ML to AI').query, P('rename project ML to AI').data.name], ['ML', 'AI']);
+  assert.match(live.exact('solve x + 2 = 5'), /x = 3/);
+  assert.match(live.exact('solve x/2 = 3'), /x = 6/);
+  assert.match(live.exact('solve 3x/4 = 6'), /x = 8/);
+  assert.match(live.exact('solve for x: 2x + 3 = 11'), /x = 4/);
+  const w = {}; runInNewContext(read('revi-search.js'), { window: w, fetch: async () => ({ ok: false }), AbortSignal, URLSearchParams, console, setTimeout, Date, Intl, localStorage: { getItem: () => null } });
+  for (const x of [null, undefined, 'word '.repeat(100)]) assert.doesNotThrow(() => w.reviSearch.pieces(x));
+  assert.deepEqual([...w.reviSearch.words('postgres database')], ['postgres', 'database']);
+  for (const q of ['any test coming up?', 'any exams this week', 'anything coming up']) assert.equal(live.isUserWorkQuestion(q), true, q);
+  assert.match(read('revi-answers.js'), /Never say "As an AI"/);
+});

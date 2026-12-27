@@ -6,7 +6,7 @@
   'use strict';
   const STOP = new Set('a an the is are was were be been do does did what whats who whos whom when where which why how many much of in on at to for from by with and or not it its this that these those there about tell me give explain describe define mean means meaning simply simple words please pls can could you i my we our should would will ah lah leh lor meh hor eh sia bro example examples between difference vs versus than then into as if so but also have has had get got anyone know knows actually basically kinda sorta wanna want wat wats huh hey hi hello yo thanks thx anot revi search google look lookup find'.split(' '));
   /* names that only look like plurals keep their ending, so "pandas" is not looked up as "panda" */
-  const KEEP = new Set('pandas kubernetes redis series species express status bias axis basis analysis canvas atlas numpy windows macos news physics mathematics economics statistics graphics electronics robotics genetics ethics linux corpus virus campus bonus thesis process access address business class glass'.split(' '));
+  const KEEP = new Set('postgres postgresql aws mongoose sass pandas kubernetes redis series species express status bias axis basis analysis canvas atlas numpy windows macos news physics mathematics economics statistics graphics electronics robotics genetics ethics linux corpus virus campus bonus thesis process access address business class glass'.split(' '));
   const stem = w => w.length > 4 && !KEEP.has(w) && !/(?:ss|us|is|ics)$/.test(w) ? w.replace(/(?:ies|ing|ed|es|s)$/, '') : w;
   const tokens = t => String(t || '').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}+#]*/gu) || [];
   const words = t => [...new Set(tokens(t).filter(w => (w.length > 1 || /\p{Lo}/u.test(w)) && !STOP.has(w)).map(stem))];
@@ -98,6 +98,7 @@
   /* ---------- the useful parts of a long text ---------- */
   const HINT = [[/^\W*(?:who|whos|who's)\b/i, /\b(?:incumbent|current(?:ly)?|founded by|created by|since \d{4}|took office)\b/i], [/\bwhen\b|\bhow (?:many|much|long|old|far|tall|big)\b/i, /\d/], [/\bwhy\b/i, /\b(?:because|due to|caused?|reasons?|result(?:s|ing)? (?:of|from)|so that|therefore)\b/i], [/\bhow (?:do|does|to|can)\b/i, /\b(?:by|first|then|step|uses?|works?)\b/i], [/\b(?:difference|vs|versus|compare)\b/i, /\b(?:while|whereas|unlike|instead|both|than)\b/i]];
   function pieces(text, w, room, q = '') {
+    text = String(text ?? ''); w = Array.isArray(w) ? w : core(q || text); room = Number(room) > 0 ? +room : 1500; q = String(q ?? '');
     const hint = HINT.filter(h => h[0].test(q)).map(h => h[1]);
     const parts = text.split(/\n\s*\n|\n(?=#)/).map(p => p.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^[#>*\-\s]+/, '').replace(/[*_`|]{1,3}/g, '').replace(/\s+/g, ' ').trim()).filter(p => p.length > 45 && !/^(?:cookie|sign in|log in|subscribe|share|menu|skip to|copyright|©|related)/i.test(p));
     const list = parts.map((p, i) => { const t = new Set(tokens(p).map(stem)), hit = w.filter(x => t.has(x)); return { i, p: p.slice(0, 700), hit, s: hit.length + (hit.length && /\d|\bis\b|\bare\b|\bmeans?\b/.test(p) ? .3 : 0) + (hint.some(h => h.test(p)) ? .7 : 0) - (p.length < 90 ? .4 : 0) - i * .01 }; }).filter(x => x.hit.length);
