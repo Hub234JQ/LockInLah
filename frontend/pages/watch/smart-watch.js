@@ -52,7 +52,7 @@ function smartWatchPage(){
     if(!AW_BROWSE_SOURCES.some(([key])=>key===AW.browseSource))AW.browseSource=AW_BROWSE_SOURCES[0][0];
     const source=AW.browseSource,provider=AW_WATCH_PROVIDERS[source];
     const searchForm=provider.form,query=provider.query()||'';
-    const placeholder=source==='imported'?'Search added links…':awFrameSources[source]?'Search this list…':'Search videos…';
+    const placeholder=source==='imported'?'Search added links…':source!=='p4'&&awFrameSources[source]?'Search this list…':'Search videos…';
     app.innerHTML=`<div class="aw-shell aw-browse-layout">
       ${title}<div class="aw-tabs-bar">${tabs}<div class="aw-tabs-search">
         <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="${placeholder}" aria-label="Search by title">

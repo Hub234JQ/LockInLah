@@ -4,6 +4,7 @@ const awFrameSources={
   openFr:{host:'framatube.org',images:'framatube.org',api:true,label:'FramaTube'},
   openIt:{host:'video.linux.it',images:'video.linux.it',api:true,label:'Linux Italia'},
   openMap:{host:'peertube.openstreetmap.fr',images:'peertube.openstreetmap.fr',api:true,label:'OpenStreetMap France'},
+  p4:{host:'www.youjizz.com',images:'cdne-pics.youjizz.com'},
   p2:{host:'www.whoreshub.com',images:'wh.cdntrex.com',path:'videos'},
   p3:{host:'www.porntrex.com',images:'ptx.cdntrex.com',path:'video'}
 };
@@ -11,6 +12,11 @@ function awFrameLink(url){
   if(!url||url.protocol!=='https:'||url.port||url.username||url.password)return null;
   for(const [key,source] of Object.entries(awFrameSources)){
     if(url.hostname!==source.host)continue;
+    if(key==='p4'){
+      if(!/^\/videos\/[\w%-]+-\d+\.html$/.test(url.pathname))return null;
+      const src=url.origin+url.pathname;
+      return {src,watch:src,source:key};
+    }
     if(source.api){
       const id=url.pathname.match(/^\/videos\/(?:embed|watch)\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\/?$/i)?.[1];
       if(!id)return null;
@@ -30,6 +36,12 @@ function awFrameImage(value,key){
 }
 function awFrameItems(page,key){
   const spec=awFrameSources[key],items=new Map();
+  const thumbnails=new Map();
+  if(key==='p4'){
+    for(const img of page.querySelectorAll('a[href] img[data-original]')){
+      thumbnails.set(img.closest('a').getAttribute('href'),img.getAttribute('data-original'));
+    }
+  }
   for(const link of page.querySelectorAll('a[href]')){
     let address;
     try{address=new URL(link.getAttribute('href'),'https://'+spec.host)}catch{continue}
@@ -38,12 +50,73 @@ function awFrameItems(page,key){
     const img=link.querySelector('img');
     const title=(link.title||img?.alt||link.textContent||'').replace(/\s+/g,' ').trim();
     if(!title)continue;
-    const raw=img?.getAttribute('data-src')||img?.getAttribute('src')||'';
+    const raw=thumbnails.get(link.getAttribute('href'))||img?.getAttribute('data-src')||img?.getAttribute('src')||'';
     items.set(embed.src,{url:embed.src,source:key,title:title.slice(0,160),
       image:awFrameImage(raw.startsWith('//')?'https:'+raw:raw,key),page:address.origin+address.pathname});
     if(items.size===100)break;
   }
   return [...items.values()];
+}
+function awP4Path(query,page=1){
+  const slug=query.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
+  if(query&&!slug)throw Error();
+  return slug?'/search/'+encodeURIComponent(slug)+'-'+page+'.html':page===1?'/':'/most-popular/'+page+'.html';
+}
+function awP4Catalog(){
+  let owner,task,rows=[],query='',error='',page=0,more=true;
+  const form='aw-p4-search';
+  const active=()=>awBrowsePageActive()&&AW.browseSource==='p4'&&owner===bonusQuizOwner();
+  function reset(value){
+    task?.abort();task=null;owner=bonusQuizOwner();query=value;rows=[];error='';page=0;more=true;
+  }
+  function render(){
+    if(owner!==bonusQuizOwner())reset('');
+    return awProviderCatalogHTML({form,id:'aw-frame-list',query,cards:rows,busy:!!task,error,
+      count:task?'Loading…':awCatalogCount(rows.length),
+      shuffle:'<button type="button" class="chip" data-refresh-list>Refresh</button>',
+      more:task&&page?'Loading more…':!task&&more&&(page||error)?'<button class="chip" data-next-page>'+(error?'Retry':'Load more')+'</button>':''});
+  }
+  function paint(){
+    const panel=document.getElementById('aw-browse-panel');
+    if(active()&&panel){panel.innerHTML=render();bind()}
+  }
+  async function load(){
+    if(!active()||!owner||task||!more)return;
+    const request=task=new AbortController();
+    error='';paint();
+    try{
+      const response=await fetch('https://'+awFrameSources.p4.host+awP4Path(query,page+1),{
+        signal:AbortSignal.any([request.signal,AbortSignal.timeout(12000)]),
+        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'
+      });
+      if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||''))throw Error();
+      const doc=await awReadBrowserPage(response),items=awFrameItems(doc,'p4');
+      if(task!==request||owner!==bonusQuizOwner())return;
+      const seen=new Set(rows.map(row=>row.url));
+      rows.push(...items.filter(row=>!seen.has(row.url)));
+      page++;
+      const nextPath=awP4Path(query,page+1);
+      more=rows.length>seen.size&&Array.from(doc.querySelectorAll('a[href]')).some(
+        link=>link.getAttribute('href').split('?')[0]===nextPath);
+    }catch{
+      if(task===request)error='Could not load videos. Please retry.';
+    }finally{
+      if(task===request){task=null;paint()}
+    }
+  }
+  function bind(){
+    document.getElementById(form).onsubmit=event=>{
+      event.preventDefault();reset(event.currentTarget.elements.query.value.trim());void load();
+    };
+    document.querySelector('#aw-frame-list [data-refresh-list]').onclick=()=>{reset(query);void load()};
+    const next=document.querySelector('#aw-frame-list [data-next-page]');
+    if(next){
+      next.onclick=load;
+      if(!error)loadWhenNear(next,load);
+    }
+  }
+  return {label:'p4',form,render,bind,items:()=>rows,queue:()=>rows,card:i=>rows[i],
+    query:()=>owner===bonusQuizOwner()?query:'',load:()=>{if(!page&&!error)void load()}};
 }
 function awFrameCatalog(key){
   let owner,request,rows=[],query='',error='';
@@ -114,7 +187,7 @@ async function awCombinedRows(key,q,signal){
         image:awEpornerImage(v.default_thumb?.src),duration:v.length_sec>0?awFmt(v.length_sec):''}));
   }
   const slug=q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
-  const path=slug?'/search/'+encodeURIComponent(slug)+'/':'/';
+  const path=key==='p4'?awP4Path(q):slug?'/search/'+encodeURIComponent(slug)+'/':'/';
   const r=await fetch('https://'+awFrameSources[key].host+path,options);
   if(!r.ok)throw Error();
   const items=awFrameItems(await awReadBrowserPage(r),key);
@@ -207,6 +280,7 @@ const AW_WATCH_PROVIDERS={
     items:awCloudVisibleItems,queue:awCloudVisibleItems,card:index=>awCloudVisibleItems()[index],
     load:()=>{if(awCloudCatalog.items===null&&!awCloudCatalog.error&&!awCloudCatalog.request)void awLoadCloudCatalog()}
   },
+  p4:awP4Catalog(),
   p2:awFrameCatalog('p2'),
   p3:awFrameCatalog('p3'),
   combined:awCombinedCatalog(),

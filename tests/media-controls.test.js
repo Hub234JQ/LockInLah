@@ -247,3 +247,21 @@ test('missing staff can be recovered by role without promoting episode or sound 
   assert.equal(staff.director,'星野真');
   assert.equal(staff.names['星野真'],'Makoto Hoshino');
 });
+
+test('p4 sorts native files and rejects untrusted or malformed sources',()=>{
+  const parse=getFunction('find-episodes.js','awP4Sources',{URL});
+  const host='cdne-mobile.youjizz.com';
+  const list=['//'+host+'/videos/a.mp4?x=1','https://'+host+'/videos/b.mp4',
+    '//'+host+'.example.org/videos/c.mp4','http://'+host+'/videos/d.mp4',
+    '//user@'+host+'/videos/e.mp4','//'+host+'/videos/f.m3u8'];
+  const files=parse(JSON.stringify(list.map((filename,i)=>({quality:i?'720':'240',filename}))));
+  assert.deepEqual(Array.from(files,f=>f.url),[list[1],'https:'+list[0]]);
+  assert.equal(parse('[{"quality":"720","filename":bad}]').length,0);
+});
+
+test('p4 uses paginated search and browse paths',()=>{
+  const path=getFunction('sources.js','awP4Path',{});
+  assert.equal(path(''),'/');
+  assert.equal(path('',2),'/most-popular/2.html');
+  assert.equal(path('Test & Video',3),'/search/test-video-3.html');
+});
