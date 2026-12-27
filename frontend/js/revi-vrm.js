@@ -646,8 +646,11 @@
     const B = n => h?.getNormalizedBoneNode?.(n), now = performance.now(), t = ST.t;
     const hips = B('hips'), spine = B('spine'), lUp = B('leftUpperArm'), rUp = B('rightUpperArm'), lLo = B('leftLowerArm'), rLo = B('rightLowerArm'), lHand = B('leftHand'), rHand = B('rightHand');
     // pick the next move: often while talking, now and then while idle
+    // walking: ST.walkDir is -1 (to her right on screen... left), 0 (stand) or 1; ST.walkW fades the walk in and out
+    const wDir = ST.walkDir || 0; ST.walkW = (ST.walkW || 0) + ((wDir ? 1 : 0) - (ST.walkW || 0)) * Math.min(1, dt * 5); const W = ST.walkW > .01 ? ST.walkW : 0;
+    if (W) { ST.walkPh = (ST.walkPh || 0) + dt * Math.PI * 2 * 1.6; ST.gest = null; ST.nextMove = now + 2500; }
     const G = ST.gest;
-    if (!G || now - G.at > G.dur * 1000) {
+    if (!W && (!G || now - G.at > G.dur * 1000)) {
       ST.nextMove ??= now + 2500;
       if (speaking && (!G || !G.talk)) ST.nextMove = Math.min(ST.nextMove, now + 300);
       if (now >= ST.nextMove && !ST.wave) {
@@ -674,6 +677,13 @@
     if (k === 'point') { rz -= .55 * e; rx += .9 * e; rb += .35 * e; }
     if (k === 'heart') { lx += .55 * e; rx += .55 * e; lb += 1.35 * e; rb += 1.35 * e; lz -= .2 * e; rz -= .2 * e; }
     if (thinking) { const m = .9; rx += .7 * m; rb += 1.9 * m; rz -= .25 * m; }
+    // walk cycle: legs step, knees bend, arms swing against the legs, body bobs and faces where she is going
+    const lUL = B('leftUpperLeg'), rUL = B('rightUpperLeg'), lLL = B('leftLowerLeg'), rLL = B('rightLowerLeg'), ph = ST.walkPh || 0, sw = Math.sin(ph), T = ST.legTune || 1;
+    if (lUL) lUL.rotation.x = -sw * .5 * W * T; if (rUL) rUL.rotation.x = sw * .5 * W * T;
+    if (lLL) lLL.rotation.x = Math.max(0, Math.sin(ph + 1.6)) * .75 * W * T; if (rLL) rLL.rotation.x = Math.max(0, Math.sin(ph + 1.6 + Math.PI)) * .75 * W * T;
+    lx += sw * .45 * W; rx -= sw * .45 * W; lz -= .08 * W; rz -= .08 * W;
+    if (hips && W) hips.position.y = (ST.hipY0 ??= hips.position.y) + (Math.abs(Math.cos(ph)) - .6) * .025 * W; else if (hips && ST.hipY0 != null) hips.position.y = ST.hipY0;
+    if (ST.vrm?.scene) { const sc = ST.vrm.scene; ST.yaw0 ??= sc.rotation.y; const want = ST.yaw0 + (wDir ? wDir * 1.15 : 0); sc.rotation.y += (want - sc.rotation.y) * Math.min(1, dt * 6); }
     const blend = Math.min(1, dt * 7), mix = (b, ax, v) => { if (b) b.rotation[ax] += (v - b.rotation[ax]) * blend; };
     mix(lUp, 'z', s * lz); mix(rUp, 'z', -s * rz); mix(lUp, 'x', s * lx); mix(rUp, 'x', s * rx);
     // elbows bend forward and arms swing forward (signs follow the model's facing, ST.armSign)
@@ -1064,6 +1074,7 @@
   const api = {
     on,
     hit,
+    walk: d => { ST.walkDir = d > 0 ? 1 : d < 0 ? -1 : 0; },
     off,
     loadFile,
     pick: () => ST.fileInput?.click(),

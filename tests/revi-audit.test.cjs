@@ -121,3 +121,10 @@ test('Misc: art verbs, site words, tiny sums on the quick model, voice list guar
   assert.match(read('table-games.js'), /if \(cs\.length === 6\) \{ for \(let i = 0; i < 6; i\+\+\) keep\(ev5\(cs\.filter\(\(_, k\) => k !== i\)\)\)/);
   assert.doesNotMatch(read('daily-read.js'), /addEventListener\('pagehide', quiet\); setInterval/);
 });
+test('T1: Revi helpers load after the page is up, with the same versions as sw.js', () => {
+  const nav = readFileSync(join(__dirname, '../frontend/pages/shared/navigation.js'), 'utf8'), sw = readFileSync(join(__dirname, '../sw.js'), 'utf8'), end = readFileSync(join(__dirname, '../frontend/pages/whole-page/end.html'), 'utf8');
+  const list = /const REVI_EXTRAS=\[([^\]]+)\]/.exec(nav)[1].match(/'([^']+)'/g).map(x => x.slice(1, -1));
+  assert.equal(list.length, 6);
+  for (const f of list) { assert.ok(sw.includes('frontend/js/' + f), f + ' in sw.js'); assert.ok(!end.includes(f.split('?')[0]), f + ' not loaded at start'); }
+  assert.match(read('noema.js'), /window\.noemaPage = function noemaPage\(\) \{\s+if \(window\.reviExtras && !window\.reviExtrasReady\?\.\(\)\)/);
+});

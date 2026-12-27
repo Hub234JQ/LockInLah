@@ -238,7 +238,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
 function syncChatSideBtn(on){const sb=document.getElementById('chside');if(sb){sb.setAttribute('aria-pressed',String(!!on));sb.textContent='Side avatar · '+(on?'On':'Off');}}
-function closeChatSideAvatar(){const sa=document.getElementById('rv-side-avatar');if(sa){if(!sa.hidden&&sa.querySelector('.noe-vrm-stage')&&VIEW!=='noema')window.reviVrm?.off?.();sa.hidden=true}syncChatSideBtn(false);}
+function closeChatSideAvatar(){try{cancelAnimationFrame(ROAM.raf);ROAM.to=null}catch{}const sa=document.getElementById('rv-side-avatar');if(sa){if(!sa.hidden&&sa.querySelector('.noe-vrm-stage')&&VIEW!=='noema')window.reviVrm?.off?.();sa.hidden=true}syncChatSideBtn(false);}
 window.closeChatSideAvatar=closeChatSideAvatar;
 function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();closeChatSideAvatar();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* Sideview Waifu avatar pane beside Quick Chat */
@@ -247,7 +247,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=13';
+    s.src='./frontend/js/revi-vrm.js?v=14';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -258,11 +258,13 @@ async function toggleChatSideAvatar(btn){
   if(!pane){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
     pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
-    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><span style="display:flex;gap:4px;align-items:center"><button type="button" data-size style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" title="Make her bigger or smaller">Size</button><button type="button" data-talk style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Read answers aloud">Talk</button><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></span></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
+    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><span style="display:flex;gap:4px;align-items:center"><button type="button" data-size style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" title="Make her bigger or smaller">Size</button><button type="button" data-talk style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Read answers aloud">Talk</button><button type="button" data-roam style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Let her walk around the page by herself">Roam</button><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></span></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
     pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();closeChatSideAvatar();};
     const tb=pane.querySelector('[data-talk]'),tdraw=()=>{const on=ls.get('rq-side-avatar-talk',true);tb.setAttribute('aria-pressed',on);tb.textContent=on?'Talk':'Quiet';tb.style.opacity=on?1:.6};tdraw();
     pane.querySelector('[data-size]').onclick=e=>{e.stopPropagation();const n=(ls.get('rq-side-avatar-size',0)+1)%3;ls.set('rq-side-avatar-size',n);chSideSize(pane,true)};
     tb.onclick=e=>{e.stopPropagation();ls.set('rq-side-avatar-talk',!ls.get('rq-side-avatar-talk',true));if(!ls.get('rq-side-avatar-talk',true))window.reviSpeech?.stop?.();tdraw()};
+    const rb=pane.querySelector('[data-roam]'),rdraw=()=>{const on=ls.get('rq-side-avatar-roam',true);rb.setAttribute('aria-pressed',on);rb.textContent=on?'Roam':'Stay';rb.style.opacity=on?1:.6};rdraw();
+    rb.onclick=e=>{e.stopPropagation();ls.set('rq-side-avatar-roam',!ls.get('rq-side-avatar-roam',true));rdraw();chRoam(pane)};
     document.body.appendChild(pane);
     chSideDrag(pane);
     /* she reacts to the chat: thinks while Revi works, talks while it reads out, smiles at a new answer */
@@ -299,7 +301,7 @@ async function toggleChatSideAvatar(btn){
     const gl=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}})();
     if(rec&&rec.buffer&&gl&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&VIEW!=='noema'){
       const vrmApi=await loadReviVrmForSide().catch(()=>null);
-      if(vrmApi?.on&&!pane.hidden){stage.innerHTML='';pane.classList.add('bare');chSideSize(pane);await vrmApi.on(stage,{full:true});if(stage.querySelector('canvas')){vrmApi.feel?.('wave');return}pane.classList.remove('bare');pane.style.width='260px';pane.style.height='360px'}
+      if(vrmApi?.on&&!pane.hidden){stage.innerHTML='';pane.classList.add('bare');chSideSize(pane);await vrmApi.on(stage,{full:true});if(stage.querySelector('canvas')){vrmApi.feel?.('wave');chRoam(pane);return}pane.classList.remove('bare');pane.style.width='260px';pane.style.height='360px'}
       stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Loading avatar…</span>';
     }
     let blob=rec&&rec.portrait2d&&rec.portraitVer>=2?rec.portrait2d:null;
@@ -335,7 +337,7 @@ function chSideDrag(pane){
   /* she can go anywhere, even partly off the screen; at least 60 px of her stays in view */
   const place=(e)=>{const r=pane.getBoundingClientRect(),x=Math.min(Math.max(60-r.width,e.clientX-start.x),innerWidth-60),y=Math.min(Math.max(60-r.height,e.clientY-start.y),innerHeight-60);pane.style.left=x+'px';pane.style.top=y+'px';start.moved=start.moved||Math.abs(e.clientX-start.cx)+Math.abs(e.clientY-start.cy)>4};
   head.addEventListener('pointermove',e=>{if(start)place(e)});
-  const end=()=>{if(!start)return;start=null;head.style.cursor='grab';pane.classList.remove('dragging');ls.set('rq-side-avatar-pos',{x:parseInt(pane.style.left)||0,y:parseInt(pane.style.top)||0})};
+  const end=()=>{if(!start)return;start=null;ROAM.held=performance.now()+20000;head.style.cursor='grab';pane.classList.remove('dragging');ls.set('rq-side-avatar-pos',{x:parseInt(pane.style.left)||0,y:parseInt(pane.style.top)||0})};
   head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
   /* in the see-through look, grab her body to move her (mouse or finger); the empty space around her still clicks through to the page */
   const over=e=>{if(start||pane.hidden||!pane.classList.contains('bare')||e.pointerType!=='mouse')return;const on=!!window.reviVrm?.hit?.(e.clientX,e.clientY);if(on!==pane.classList.contains('grab'))pane.classList.toggle('grab',on)};
@@ -346,6 +348,32 @@ function chSideDrag(pane){
   document.addEventListener('pointerup',drop,true);document.addEventListener('pointercancel',drop,true);
   /* when the window changes size (phone turned, laptop window resized), resize her and keep at least half of her in view */
   let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(pane.hidden||!pane.classList.contains('bare'))return;chSideSize(pane,true);const r=pane.getBoundingClientRect();if(r.left<-r.width/2||r.right>innerWidth+r.width/2)pane.style.left=Math.max(0,Math.min(innerWidth-r.width,r.left))+'px';if(r.top<-r.height/2||r.bottom>innerHeight+r.height/2)pane.style.top=Math.max(0,Math.min(innerHeight-r.height,r.top))+'px'},200)});
+}
+/* she walks around the page by herself like a desktop pet: picks a spot, walks there facing that way, stands a while.
+   She stays still while you drag her, point at her, while Revi is thinking or talking, and for 20 s after you move her */
+const ROAM={raf:0,to:null,wait:0,last:0,held:0};
+function chRoam(pane){
+  cancelAnimationFrame(ROAM.raf);ROAM.to=null;window.reviVrm?.walk?.(0);
+  if(!ls.get('rq-side-avatar-roam',true)||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  ROAM.wait=performance.now()+4000;ROAM.last=performance.now();
+  const step=now=>{
+    ROAM.raf=requestAnimationFrame(step);
+    const dt=Math.min(.1,(now-ROAM.last)/1000);ROAM.last=now;
+    if(pane.hidden||!pane.classList.contains('bare')||!pane.querySelector('canvas')){window.reviVrm?.walk?.(0);return}
+    const busy=document.hidden||pane.classList.contains('dragging')||pane.classList.contains('grab')||ASKING||CHV.talking||now<ROAM.held;
+    if(busy){if(ROAM.to){ROAM.to=null;window.reviVrm?.walk?.(0)}ROAM.wait=Math.max(ROAM.wait,now+3000);return}
+    const r=pane.getBoundingClientRect();
+    if(!ROAM.to){
+      if(now<ROAM.wait)return;
+      const max=Math.max(0,innerWidth-r.width),x=Math.round(Math.random()*max);
+      if(Math.abs(x-r.left)<80){ROAM.wait=now+2000;return}
+      ROAM.to={x,y:Math.max(0,Math.min(innerHeight-r.height,r.top))};window.reviVrm?.walk?.(x<r.left?-1:1);return;
+    }
+    const dx=ROAM.to.x-r.left,dy=ROAM.to.y-r.top,speed=Math.max(70,r.height*.28),move=Math.sign(dx)*Math.min(Math.abs(dx),speed*dt);
+    pane.style.left=(r.left+move)+'px';if(Math.abs(dy)>1)pane.style.top=(r.top+Math.sign(dy)*Math.min(Math.abs(dy),speed*1.5*dt))+'px';
+    if(Math.abs(dx)<2&&Math.abs(dy)<2){ROAM.to=null;window.reviVrm?.walk?.(0);ROAM.wait=now+7000+Math.random()*11000;ls.set('rq-side-avatar-pos',{x:Math.round(r.left+move),y:Math.round(r.top)})}
+  };
+  ROAM.raf=requestAnimationFrame(step);
 }
 window.toggleChatSideAvatar=toggleChatSideAvatar;window.chAttAdd=(...a)=>chAttAdd(...a);
 /* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */

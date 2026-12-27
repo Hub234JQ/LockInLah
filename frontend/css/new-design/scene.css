@@ -30,8 +30,14 @@
   .sc-tile i[data-scene-art=off]{background:var(--bg);border:1px dashed var(--line)}
   .sc-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-art)}
   .sc-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-art)}
+  .sc-tile i[data-scene-art=town]{background:url(assets/scenes/town-s.webp) center/cover}
+  .sc-tile i[data-scene-art=sakura]{background:url(assets/scenes/sakura-s.webp) center/cover}
   .sc-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-art)}
   .sc-tile b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600}
   .sc-tile .svi{width:15px;height:15px;margin:0}
 }
 @media(max-width:600px){:root[data-design=new] .sc-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}:root[data-design=new] .sc-tile b{font-size:12px}}
+/* anime pictures (made with ForgeGUI, 28 Dec 2026): they replace the drawn mountain */
+:root[data-design=new][data-scene=town]{--bl-art:url(assets/scenes/town.webp)}
+:root[data-design=new][data-scene=sakura]{--bl-art:url(assets/scenes/sakura.webp)}
+:root[data-design=new]:is([data-scene=town],[data-scene=sakura])::before{background:linear-gradient(#ffffff40,#fff0 40%),var(--bl-art) center/cover no-repeat,#f3d9c4}
