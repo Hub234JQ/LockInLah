@@ -33,7 +33,7 @@ function bend(x, y) {
   gl.uniform2f(at('k'), x, -y); gl.uniform2f(at('m'), spot.x * 2 - 1, 1 - (spot.chin - spot.h * .55) * 2); gl.uniform2f(at('h'), spot.w * 1.75, spot.h * 2.1); gl.drawArrays(gl.TRIANGLES, 0, 3); return c;
 }
 let name0 = '', player = null, box = null, turn = 0;
-const tell = (t, more) => parent.postMessage({ from: 'revi-anime', t, ...more }, '*');
+const tell = (t, more) => parent.postMessage({ from: 'revi-anime', t, ...more }, (location.origin === 'null' ? '*' : location.origin));
 
 /* head and shoulders fill the frame, whatever its shape */
 function frame() {

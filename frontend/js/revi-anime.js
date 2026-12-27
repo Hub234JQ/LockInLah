@@ -36,7 +36,7 @@
     } catch { /* retain the small preview when files are unavailable */ }
   }
   let box = null, ready = false, id = 'sori', mode = 'sleep', timer = 0, gone = null, flags = '';
-  const tell = (t, more) => { try { box?.contentWindow?.postMessage({ t, ...more }, '*'); } catch {} };
+  const tell = (t, more) => { try { box?.contentWindow?.postMessage({ t, ...more }, (location.origin === 'null' ? '*' : location.origin)); } catch {} };
   const pick = v => CAST.some(c => c[0] === v) ? v : 'sori';
 
   addEventListener('message', e => {
@@ -69,7 +69,7 @@
     box = document.createElement('iframe');
     box.className = 'noe-girl'; box.title = 'Revi'; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true');
     box.setAttribute('sandbox', 'allow-scripts'); box.referrerPolicy = 'no-referrer';
-    box.src = './frontend/companion/index.html?v=5';
+    box.src = './frontend/companion/index.html?v=6';
     root.prepend(box);
     clearTimeout(timer); timer = setTimeout(function late() { if (ready) return; if (document.hidden) timer = setTimeout(late, 30000); else lost(); }, 30000);
   }

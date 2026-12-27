@@ -29,14 +29,14 @@
     const id = idFor(n); let h = heads[n];
     if (!h) {
       const box = document.createElement('iframe'); box.className = 'cam-puppet'; box.title = ''; box.tabIndex = -1; box.setAttribute('aria-hidden', 'true');
-      box.setAttribute('sandbox', 'allow-scripts'); box.referrerPolicy = 'no-referrer'; box.src = './frontend/companion/index.html?v=5';
+      box.setAttribute('sandbox', 'allow-scripts'); box.referrerPolicy = 'no-referrer'; box.src = './frontend/companion/index.html?v=6';
       const cssPx = Math.ceil(puppetSize() / (window.devicePixelRatio || 1)) + 16;
       box.style.width = box.style.height = Math.max(560, cssPx) + 'px';
       h = heads[n] = { box, id, img: null, spot: null, ready: false, sent: 0, last: 0, on: 0, m: null }; document.body.append(box);
     } else if (h.id !== id) { h.id = id; h.ready = false; h.sent = 0; tell(h, 'show', { id }); }
     return h;
   }
-  const tell = (h, t, more) => { try { h.box.contentWindow?.postMessage({ t, ...more }, '*'); } catch {} };
+  const tell = (h, t, more) => { try { h.box.contentWindow?.postMessage({ t, ...more }, (location.origin === 'null' ? '*' : location.origin)); } catch {} };
   addEventListener('message', e => {
     if (e.data?.from !== 'revi-anime') return; const h = heads.find(x => x && x.box.contentWindow === e.source); if (!h) return;
     if (e.data.t === 'hello') tell(h, 'copy', { id: h.id, size: puppetSize() });

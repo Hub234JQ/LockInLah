@@ -17,7 +17,8 @@ const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/se
 
 function corsHeaders(req) {
   const origin = req.headers.get('Origin') || '';
-  const allow = (origin === ALLOWED_ORIGIN || origin.startsWith('http://localhost')) ? origin : ALLOWED_ORIGIN;
+  let local = false; try { const u = new URL(origin); local = u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'); } catch {}
+  const allow = (origin === ALLOWED_ORIGIN || local) ? origin : ALLOWED_ORIGIN;
   return {
     'Access-Control-Allow-Origin': allow,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
