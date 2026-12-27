@@ -282,7 +282,7 @@
 #noe .noe-vrm-tools select{min-height:30px;height:30px;padding:2px 24px 2px 9px;margin:0;width:auto;max-width:130px;border:1px solid #ffffff2e;border-radius:8px;background-color:#111527d9;color:#f4f0ff;font-size:12.5px;font-weight:600;cursor:pointer;color-scheme:dark}
 #noe .noe-vrm-tools select:hover{border-color:#ffffff66}
 `).replace(/#noe (?=\.noe-vrm|\[aria-label)/g, ':is(#noe,#rv-side-avatar) ')
-+ `#rv-side-avatar .noe-vrm-stage{grid-row:auto;min-height:0;border:0;background:transparent}#rv-side-avatar .noe-vrm-tools{display:none!important}#rv-side-avatar .rv-sa-stage:has(.noe-vrm-stage){display:block;padding:0}`;
++ `#rv-side-avatar .noe-vrm-stage{grid-row:auto;min-height:0;height:100%;border:0;background:transparent}#rv-side-avatar .noe-vrm-bg{display:none}#rv-side-avatar .noe-vrm-tools{display:none!important}#rv-side-avatar .rv-sa-stage:has(.noe-vrm-stage){display:block;padding:0}`;
     document.head.append(s);
   }
 
@@ -383,6 +383,12 @@
     const headroom = (size.y - focusY + 0.04) / (0.9 * Math.tan(Math.PI / 12));
     const dist = Math.max(0.95, Math.min(2.8, Math.max((size.y || 1.6) * 0.82, headroom)));
     ST.defaultCam = { pos: [0, focusY + 0.05, dist], target: [0, focusY - 0.04, 0] };
+    if (ST.full) {
+      // whole body, head to feet, for the see-through Waifu window
+      const r = ST.stage?.getBoundingClientRect(), aspect = r && r.height ? r.width / r.height : .6, tan = Math.tan(Math.PI / 12);
+      const h = (size.y || 1.6) + .3, w = Math.max(.5, size.x * .75), d = Math.max(h / 2 / tan, w / 2 / (tan * aspect)) * 1.04;
+      ST.defaultCam = { pos: [0, h / 2 - .06, d], target: [0, h / 2 - .1, 0] };
+    }
     resetCamera();
   }
 
@@ -395,6 +401,7 @@
 
   function resizeRenderer() {
     if (!ST.stage || !ST.renderer || !ST.camera) return;
+    if (ST.full && ST.vrm && ST.libs) { const r0 = ST.stage.getBoundingClientRect(), a = Math.round(r0.width / Math.max(1, r0.height) * 100); if (a !== ST.fullAspect) { ST.fullAspect = a; requestAnimationFrame(() => { try { frameAvatar(ST.vrm, ST.libs.THREE); } catch {} }); } }
     const r = ST.stage.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
     ST.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -784,6 +791,7 @@
     ST.active = true;
     ST.host = host;
     ST.portrait = !!opts.portrait;
+    ST.full = !!opts.full;
     ST.onNotice = opts.onNotice || null;
     ST.onChange = opts.onChange || null;
 
