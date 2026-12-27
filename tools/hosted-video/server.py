@@ -37,7 +37,7 @@ TIMEOUT = 15
 PAGE_BYTES = 2 * 1024 ** 2
 METADATA_BYTES = 512 * 1024
 MP4_TYPES = {'mp4', 'mov', 'm4v'}
-LOOKUP_ENDPOINTS = {'/probe', '/details', '/site-page', '/library-clip'}
+LOOKUP_ENDPOINTS = {'/probe', '/details', '/site-page', '/library-clip', '/convert-audio'}
 TICKET_SECONDS = 600
 MAX_TICKETS = 48
 IPV6_TRANSLATION = tuple(map(ipaddress.ip_network, ('64:ff9b::/96', '64:ff9b:1::/48')))
@@ -375,6 +375,31 @@ def inspect_resolution(file, policy, ffprobe):
         return {}
 
 
+def prepare_audio(service, file, fmt, folder):
+    if fmt not in ('mp3', 'm4a') or not file or file['extension'] not in MP4_TYPES:
+        raise SourceError('Check the video again to get a fresh audio track.')
+    if not service.ffmpeg:
+        raise SourceError('Audio conversion needs FFmpeg on the downloader.')
+    source = folder / 'source.mp4'
+    output = folder / ('audio.' + fmt)
+    stage_track(file.get('audio_track') or file, source, service.policy,
+                {'video/mp4', 'audio/mp4', 'audio/x-m4a', 'application/octet-stream'},
+                MERGE_BYTES, time.monotonic() + MERGE_SECONDS)
+    codec = ['libmp3lame', '-q:a', '2'] if fmt == 'mp3' else ['aac', '-b:a', '192k']
+    limit = 128 * 1024 * 1024
+    try:
+        subprocess.run([service.ffmpeg, '-nostdin', '-v', 'error', '-f', 'mov',
+                        '-protocol_whitelist', 'file', '-enable_drefs', '0', '-i', str(source),
+                        '-map', '0:a:0', '-vn', '-map_metadata', '-1', '-c:a', *codec,
+                        '-fs', str(limit + 65536), str(output)],
+                       check=True, timeout=MERGE_SECONDS, stderr=subprocess.DEVNULL)
+    except (subprocess.SubprocessError, OSError) as exc:
+        raise SourceError('Could not convert this audio track.') from exc
+    if not 0 < output.stat().st_size <= limit:
+        raise SourceError('Choose a shorter video. Audio files must fit within 128 MB.')
+    return output
+
+
 def stage_track(track, target, policy, allowed_types, limit, deadline):
     connection, response = open_file(track, policy)
     try:
@@ -703,7 +728,7 @@ class DownloadApi(QuietHandler):
                 or not hmac.compare_digest(authorization, self.server.authorization)):
             self.send_json(403, {'error': 'Check the hosted downloader access key.'})
             return
-        slots = self.server.clip_slots if self.path == '/library-clip' else self.server.probes
+        slots = self.server.clip_slots if self.path in ('/library-clip', '/convert-audio') else self.server.probes
         if not slots.acquire(blocking=False):
             self.send_json(429, {'error': 'The downloader is busy. Try again shortly.'})
             return
@@ -712,12 +737,20 @@ class DownloadApi(QuietHandler):
             if not 0 < size <= 8192:
                 raise ValueError
             payload = json.loads(self.rfile.read(size))
-            if self.path == '/library-clip':
+            if self.path in ('/library-clip', '/convert-audio'):
                 with tempfile.TemporaryDirectory() as folder:
-                    output = prepare_library_clip(self.server, payload['url'], payload['seconds'], Path(folder))
+                    mime = 'video/mp4'
+                    if self.path == '/convert-audio':
+                        ticket = payload['ticket']
+                        if not isinstance(ticket, str):
+                            raise ValueError
+                        output = prepare_audio(self.server, self.server.redeem(ticket), payload['format'], Path(folder))
+                        mime = 'audio/mpeg' if output.suffix == '.mp3' else 'audio/mp4'
+                    else:
+                        output = prepare_library_clip(self.server, payload['url'], payload['seconds'], Path(folder))
                     self.send_response(200)
                     self.cors()
-                    self.send_header('Content-Type', 'video/mp4')
+                    self.send_header('Content-Type', mime)
                     self.send_header('X-Content-Type-Options', 'nosniff')
                     self.send_header('Cache-Control', 'no-store')
                     self.send_header('Content-Length', str(output.stat().st_size))

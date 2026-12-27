@@ -150,3 +150,24 @@ test('saved video records keep only a matching source page',()=>{
   assert.equal(record(item).page,item.page);
   assert.equal(record({...item,page:'https://example.org/video/124/demo/'}).page,undefined);
 });
+
+test('player keeps only same-origin media paths and tries higher resolution first',()=>{
+  const parse=getFunction('find-episodes.js','awDeclaredSources',{awWebUrl:value=>new URL(value)});
+  const files=parse(`
+    video_url:'https://example.org/get_file/a',video_url_text:'480p',
+    video_alt_url:'https://example.org/get_file/b',video_alt_url_text:'1080p',
+    video_alt_url2:'https://another.example/get_file/c',
+    video_alt_url3:'https://example.org/other/d',
+    video_alt_url4:'https://user@example.org/get_file/e'
+  `,'https://example.org');
+  assert.deepEqual(Array.from(files,file=>file.height),[1080,480]);
+});
+
+test('converter accepts a single video from common URL forms and rejects playlist-only links',()=>{
+  const parse=getFunction('basics.js','awYouTube',{awWebUrl:value=>new URL(value)});
+  for(const prefix of ['https://www.youtube.com/watch?v=','https://youtu.be/','https://youtube.com/shorts/']){
+    assert.equal(parse(prefix+'abcdefghijk')?.id,'abcdefghijk');
+  }
+  assert.ok(!parse('https://www.youtube.com/playlist?list=abcdefghijk')?.id);
+  assert.equal(parse('https://example.org/watch?v=abcdefghijk'),null);
+});

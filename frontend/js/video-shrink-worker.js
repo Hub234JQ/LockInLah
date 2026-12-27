@@ -31,7 +31,12 @@ function next() {
     if (pool.length >= Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2)))) return;
     w = { at: new Worker(helper), now: null }; pool.push(w);
     const end = (error, value) => { const now = w.now; w.now = null; if (now) error ? now.fail(Error(error)) : now.done(value); next(); };
-    w.at.onmessage = e => end(e.data.error, e.data.score); w.at.onerror = e => { e.preventDefault(); end('The quality check could not load.'); };
+    w.at.onmessage = e => end(e.data.error, e.data.score); w.at.onerror = e => {
+      e.preventDefault();
+      w.at.terminate();
+      pool.splice(pool.indexOf(w), 1);
+      end('The quality check could not load.');
+    };
   }
   w.now = line.shift(); w.at.postMessage(w.now.job, w.now.job.pairs.flat().map(p => p.buffer)); next();
 }
@@ -207,7 +212,7 @@ async function check(info, enc, file, fps) {
 }
 
 /* ---------- the whole job ---------- */
-async function shrink({ file, want, name }) {
+async function shrink({ file, name }) {
   tell('step', { text: 'Reading the video', part: 0 });
   const info = await look(file); info.warnings = [];
   const facts = { width: info.showWidth, height: info.showHeight, from: NAMES[info.codec] || info.codec || 'Unknown', before: file.size };
@@ -222,13 +227,26 @@ async function shrink({ file, want, name }) {
     const span = info.times.at(-1)[0] + info.times.at(-1)[2] - info.times[0][0], fps = info.times.length / span; Object.assign(facts, { fps, seconds: span }); tell('facts', facts);
     info.audio = []; for (const track of await info.input.getAudioTracks()) info.audio.push({ track, codec: await track.getCodec(), list: await packets(track) });
     const soundBytes = info.audio.reduce((n, a) => n + a.list.reduce((s, p) => s + p[1], 0), 0);
-    const enc = await pickEncoder(want, info, fps); if ((info.width % 2 || info.height % 2) && want !== 'av1') throw new Keep('review', `${enc.name} cannot keep this exact size (${info.width} × ${info.height}). Try AV1.`);
-    const type = /webm/i.test(info.format) && want === 'av1' ? 'webm' : 'mp4', allowed = (type === 'webm' ? new WebMOutputFormat() : new Mp4OutputFormat()).getSupportedAudioCodecs();
-    if (info.audio.some(a => !allowed.includes(a.codec))) throw new Keep('review', 'The sound in this file cannot be copied without changing it.');
     if (await hasSubtitles(file, info.format)) info.warnings.push('This file has subtitles or chapters inside. They are not in the smaller copy, so keep the original if you need them.');
     const room = await navigator.storage.estimate(); if (room.quota - room.usage < file.size) throw new Keep('review', 'There is not enough free space on this device.');
-    const every = Math.max(24, Math.round(fps * 5)), { best } = await findQuality(info, enc, every, file.size - soundBytes), larger = 'A copy that looks the same would not be smaller, so the original was kept.';
-    if (!best || best.bytes + soundBytes >= file.size * .995) throw new Keep('larger', larger);
+    const every = Math.max(24, Math.round(fps * 5)), candidates = [];
+    const type = /webm/i.test(info.format) ? 'webm' : 'mp4';
+    const allowed = (type === 'webm' ? new WebMOutputFormat() : new Mp4OutputFormat()).getSupportedAudioCodecs();
+    if (info.audio.some(a => !allowed.includes(a.codec))) throw new Keep('review', 'Audio cannot be copied without changing it.');
+    let tested = false;
+    for (const key of type === 'webm' || info.width % 2 || info.height % 2 ? ['av1'] : ['av1','hevc','avc']) {
+      await wait();
+      try {
+        const enc = await pickEncoder(key, info, fps);
+        const { best } = await findQuality(info, enc, every, file.size - soundBytes);
+        tested = true;
+        if (best && best.bytes + soundBytes < file.size * .995) candidates.push({enc,best});
+      } catch (e) { if (stopped || e.name === 'AbortError') throw e; }
+    }
+    const larger = 'No smaller copy passed the visual quality target. Your original was kept.';
+    if (!tested) throw new Keep('review', 'This browser could not complete a quality check. Your original was kept.');
+    if (!candidates.length) throw new Keep('larger', larger);
+    const {enc,best} = candidates.sort((a,b)=>a.best.bytes-b.best.bytes)[0];
     let q = best.q, made, result;
     for (let round = 0; round < 2; round++) {
       made = await write(info, enc, q, every, name, type);

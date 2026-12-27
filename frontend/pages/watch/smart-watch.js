@@ -237,12 +237,37 @@ function watchPageHeading(name){
 function videoShrinkPage(){
   if(!bonusQuizOwner())return;
   VIEW='video-shrink';
-  app.innerHTML=watchPageHeading('Make smaller')+'<div id="video-shrink"><p class="mut" role="status">Loading…</p></div>';
+  app.innerHTML=watchPageHeading('Make smaller')+`
+    <div class="set-tabs" role="group" aria-label="Video tools">
+      <button type="button" id="shrink-tab" aria-pressed="true" class="chip on">Make smaller</button>
+      <button type="button" id="convert-tab" aria-pressed="false" class="chip">YouTube</button>
+    </div>
+    <div id="video-shrink"><p class="mut" role="status">Loading…</p></div>
+    <form id="yt-convert" hidden>
+      <h3>Convert a YouTube video</h3>
+      <p class="mut">Use videos you own or have permission to convert. The link goes to your connected downloader.</p>
+      <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
+        <label style="flex:1 1 18rem;min-width:0">YouTube link
+          <input name="link" required style="width:100%" placeholder="https://www.youtube.com/watch?v=…" inputmode="url"></label>
+        <label>Format<select name="format" style="display:block"><option value="mp4">MP4 · Video</option><option value="mp3">MP3 · Audio</option><option value="m4a">M4A · Audio</option></select></label>
+        <button type="submit" class="btn primary">Convert &amp; download</button>
+        <button type="button" class="chip" hidden>Cancel</button>
+      </div>
+      <p role="status" class="mut"></p>
+    </form>`;
+  const form=document.getElementById('yt-convert');
+  const tabs=['shrink-tab','convert-tab'].map(id=>document.getElementById(id));
+  tabs.forEach((tab,index)=>tab.onclick=()=>{
+    el.hidden=!!index;form.hidden=!index;
+    tabs.forEach(item=>{item.classList.toggle('on',item===tab);item.setAttribute('aria-pressed',String(item===tab))});
+  });
+  form.onsubmit=event=>{event.preventDefault();awConvertVideo(form)};
+
   const el=document.getElementById('video-shrink');
   const mount=()=>{if(el.isConnected&&VIEW==='video-shrink'&&bonusQuizOwner())window.shrinkMount(el)};
   if(window.shrinkMount){mount();return}
   const script=document.createElement('script');
-  script.src='./frontend/js/video-shrink.js?v=2';
+  script.src='./frontend/js/video-shrink.js?v=3';
   script.onload=mount;
   script.onerror=()=>{
     script.remove();
@@ -250,4 +275,54 @@ function videoShrinkPage(){
     el.querySelector('button').onclick=videoShrinkPage;
   };
   document.head.append(script);
+}
+async function awConvertVideo(form){
+  const status=form.querySelector('[role=status]'),submit=form.querySelector('[type=submit]'),cancel=form.querySelector('[type=button]');
+  if(submit.disabled)return;
+  const id=awYouTube(form.elements.link.value.trim())?.id,format=form.elements.format.value;
+  if(!id){status.textContent='Paste a link to one YouTube video.';return}
+  const owner=bonusQuizOwner(),controller=new AbortController();
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(250000)]);
+  cancel.onclick=()=>controller.abort();
+  cancel.hidden=false;
+  submit.disabled=form.elements.link.disabled=form.elements.format.disabled=true;
+  status.textContent='Checking video…';
+  const active=()=>form.isConnected&&owner&&owner===bonusQuizOwner()&&!signal.aborted;
+  try{
+    const config=await awHostedConfigReady();
+    if(!active())return;
+    if(!config)throw new Error('Connect your downloader in Settings → Connections.');
+    const {title,files}=await awFindHostedVideos('https://www.youtube.com/watch?v='+id,config,signal);
+    if(!active())return;
+    const file=files.find(f=>/\.mp4$/i.test(f.filename));
+    if(!file)throw new Error('No compatible MP4 stream was available for this video.');
+    if(format==='mp4'){
+      const frame=document.createElement('iframe');
+      frame.setAttribute('sandbox','allow-downloads');
+      frame.referrerPolicy='no-referrer';frame.hidden=true;frame.src=file.hosted;
+      document.body.appendChild(frame);
+      setTimeout(()=>frame.remove(),600000);
+    }else{
+      status.textContent='Preparing audio…';
+      const response=await fetch(config.endpoint+'/convert-audio',{method:'POST',signal,
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.token},
+        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',body:JSON.stringify({ticket:file.ticket,format})});
+      if(response.status===404)throw new Error('Update your connected downloader to enable audio conversion.');
+      const type=format==='mp3'?'audio/mpeg':'audio/mp4';
+      if(!response.ok||!response.headers.get('content-type')?.startsWith(type))throw new Error('Audio conversion failed. Check that your downloader supports audio or try a shorter video.');
+      const audio=new Blob(await awReadLimited(response,128*1024*1024,'Audio exceeds 128 MB.'),{type});
+      if(!audio.size)throw new Error('No audio received.');
+      if(!active())return;
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(audio);
+      a.download=(title||id).replace(/[^\p{L}\p{N}._() -]/gu,'_').slice(0,110)+'.'+format;
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    }
+    status.textContent='Download requested. Check your browser downloads for progress.';
+  }catch(error){status.textContent=error.message||'Conversion failed.'}
+  finally{
+    if(signal.aborted)status.textContent=controller.signal.aborted?'Cancelled.':'Conversion timed out.';
+    cancel.hidden=true;
+    submit.disabled=form.elements.link.disabled=form.elements.format.disabled=false;
+  }
 }

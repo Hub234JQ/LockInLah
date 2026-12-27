@@ -31,13 +31,10 @@
   if (typeof module !== 'undefined') { module.exports = { read, label, safe }; return; }
 
   /* ---------- state: kept while you look at other pages ---------- */
-  const KEY = 'rq-shrink', FORMATS = { avc: ['Plays everywhere', 'H.264. Works on almost any phone, computer and chat app.'], hevc: ['Sharper on newer phones', 'HEVC. Plays on iPhones and most phones and TVs from 2017 on. Not in every browser.'], av1: ['Sharpest for its size', 'AV1. Plays in Chrome, Edge, Firefox, VLC and most phones from 2022 on.'] };
-  const HOW = { half: ['Half the size', 'Quick. Usually still looks good on a phone or laptop.', { kind: 'share', share: 0.5 }], quarter: ['A quarter of the size', 'Quick. The picture gets smaller too when that keeps it clearer.', { kind: 'share', share: 0.25 }],
-    mb25: ['Under 25 MB', 'Quick. Fits most email limits.', { kind: 'under', bytes: 25e6 }], mb10: ['Under 10 MB', 'Quick. For chats and forms with a small limit.', { kind: 'under', bytes: 10e6 }],
-    same: ['Looks the same', 'Slow. Checks the quality of every scene, and keeps the original if it cannot get smaller.', null] };
-  const S = { list: [], want: 'avc', how: 'half', sort: false, folder: null, now: null, worker: null, paused: false, note: '', el: null, awake: null, looking: null };
-  try { const k = JSON.parse(localStorage.getItem(KEY)) || {}; if (FORMATS[k.want] && k.how) S.want = k.want; if (HOW[k.how]) S.how = k.how; S.sort = !!k.sort; } catch {}
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ want: S.want, how: S.how, sort: S.sort })); } catch {} };
+  const KEY = 'rq-shrink';
+  const S = { list: [], sort: false, folder: null, now: null, worker: null, paused: false, note: '', el: null, awake: null, looking: null };
+  try { S.sort = !!JSON.parse(localStorage.getItem(KEY))?.sort; } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({sort:S.sort})); } catch {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mb = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e8 ? Math.round(n / 1e6) + ' MB' : (n / 1e6).toFixed(1) + ' MB';
   const span = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : s >= 90 ? Math.round(s / 60) + ' min' : Math.max(1, Math.round(s)) + ' s';
@@ -45,9 +42,7 @@
   const able = () => 'VideoEncoder' in window && !!navigator.storage?.getDirectory && 'WebAssembly' in window;
   const isVideo = n => /\.(mp4|webm|m4v|mov|mkv)$/i.test(n);
   const LABEL = { done: 'Smaller', fine: 'Already small enough', larger: 'Kept original - output was larger', review: 'Needs review', failed: 'Needs review', cancelled: 'Cancelled', wait: 'Waiting' };
-  const newWorker = () => new Worker('./frontend/js/video-shrink-worker.js?v=1', { type: 'module' });
-  const newFitter = () => new Worker('./frontend/js/video-fit-worker.js?v=1', { type: 'module' });
-  const guess = x => { const g = HOW[S.how][2]; return !g ? 0 : g.kind === 'share' ? x.file.size * g.share : Math.min(x.file.size, g.bytes); };
+  const newWorker = () => new Worker('./frontend/js/video-shrink-worker.js?v=2', { type: 'module' });
   let count = 0;
 
   async function add(files) {
@@ -81,10 +76,7 @@
     if (S.now) return; const x = S.list.find(i => i.state === 'wait'); if (!x) { S.awake?.release?.().catch(() => {}); S.awake = null; draw(); return; }
     if (!S.awake) navigator.wakeLock?.request('screen').then(l => { S.awake = l; }, () => {});
     S.now = x; Object.assign(x, { state: 'run', text: 'Starting', part: 0, left: null, result: null, saved: '', problem: '' }); label(S.list);
-    const rule = HOW[S.how][2];
-    if (rule?.kind === 'under' && x.file.size <= rule.bytes) return finish(x, { state: 'fine', problem: `This one is already ${HOW[S.how][0].toLowerCase().replace('mb', 'MB')}.` });
-    if (rule) hire(x, newFitter()).postMessage({ cmd: 'fit', name: x.id, clips: [{ file: x.file }], rule, want: S.want });
-    else hire(x, newWorker()).postMessage({ cmd: 'shrink', file: x.file, want: S.want, name: x.id });
+    hire(x, newWorker()).postMessage({cmd:'shrink',file:x.file,name:x.id});
     draw();
   }
   function hire(x, w) {
@@ -156,10 +148,10 @@
   }
   const act = (a, id, text, cls = 'chip') => `<button type="button" class="${cls}" data-shr="${a}" data-id="${id}">${text}</button>`;
   function row(x) {
-    const run = S.now === x, r = x.result, ended = !run && x.state !== 'wait', ext = r?.type || (S.how === 'same' && /\.webm$/i.test(x.file.name) && S.want === 'av1' ? 'webm' : 'mp4');
+    const run = S.now === x, r = x.result, ended = !run && x.state !== 'wait', ext = r?.type || (/\.webm$/i.test(x.file.name) ? 'webm' : 'mp4');
     return `<li class="shr-row" data-row="${x.id}"><div class="shr-name"><input type="text" data-shr-name="${x.id}" value="${esc(x.name)}" maxlength="150" aria-label="New file name"${run || x.saved ? ' disabled' : ''}><span class="mut">.${ext}</span></div>
       <div class="shr-act">${run ? act('pause', x.id, S.paused ? 'Resume' : 'Pause') + act('cancel', x.id, 'Cancel') : (r?.made && (!S.folder || x.problem) ? act('save', x.id, x.saved ? 'Save again' : 'Save copy', 'btn') : '') + (r?.made ? act('compare', x.id, 'Compare') : '') + (ended && !['done', 'fine'].includes(x.state) ? act('retry', x.id, 'Retry') : '') + act('drop', x.id, 'Remove')}</div>
-      <small class="mut shr-wide">${esc(x.file.name)} · ${mb(x.file.size)}${x.width ? ` · ${x.width} × ${x.tall}` : ''}${x.codec ? ' · ' + esc(x.codec) : ''}${x.seconds ? ' · ' + clock(x.seconds) : ''}${x.state === 'wait' && guess(x) && guess(x) < x.file.size ? ` · <b>about ${mb(guess(x))} after</b>` : ''}</small>
+      <small class="mut shr-wide">${esc(x.file.name)} · ${mb(x.file.size)}${x.width ? ` · ${x.width} × ${x.tall}` : ''}${x.codec ? ' · ' + esc(x.codec) : ''}${x.seconds ? ' · ' + clock(x.seconds) : ''}</small>
       ${run ? `<div class="shr-wide"><p class="mut" role="status" data-shr-text></p><div class="shr-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>` : ''}
       ${ended ? `<div class="shr-wide"><span class="shr-tag ${x.state}">${LABEL[x.state]}</span>${x.saved ? ` <small class="mut">Saved to ${esc(x.saved)}</small>` : ''}</div>` : ''}
       ${ended && (r?.reason || x.problem) ? `<p class="shr-wide">${esc(x.problem || r.reason)}</p>` : ''}
@@ -176,10 +168,9 @@
     const el = S.el; if (!el?.isConnected) return; const focus = document.activeElement?.dataset?.shrName || '', open = new Set([...el.querySelectorAll('details[open]')].map(d => d.closest('[data-row]')?.dataset.row));
     const picker = typeof window.showDirectoryPicker === 'function', groups = new Map(); for (const x of S.list) { const k = x.title; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
     const waiting = S.list.filter(x => x.state === 'wait').length, loose = S.list.filter(x => x.result?.made && !x.saved), made = S.list.filter(x => x.result?.after), before = made.reduce((a, x) => a + x.result.before, 0), after = made.reduce((a, x) => a + x.result.after, 0);
-    el.innerHTML = `<section class="zone shr"><div><h3 style="margin:0 0 6px">Make videos smaller</h3><p class="mut">Makes a smaller copy of each video. Nothing is uploaded, and your originals are never changed or deleted.</p></div>
+    el.innerHTML = `<section class="zone shr"><div><h3 style="margin:0 0 6px">Make videos smaller</h3><p class="mut">Automatically compares formats and checks visual quality. Keeps the original resolution and audio. Only smaller copies are saved. Your originals stay on this device.</p></div>
       ${able() ? `<div class="shr-pick"><button type="button" class="btn" data-shr="files">Choose videos</button>${picker ? '<button type="button" class="btn alt" data-shr="folder">Choose a folder</button>' : ''}<input type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.m4v,.mov,.mkv" multiple hidden></div>
-      <div class="shr-set"><label class="field">How small<select data-shr-how${S.now ? ' disabled' : ''}>${Object.entries(HOW).map(([k, v]) => `<option value="${k}"${k === S.how ? ' selected' : ''}>${v[0]}</option>`).join('')}</select><small class="mut">${HOW[S.how][1]}</small></label>
-        <label class="field">Format<select data-shr-want${S.now ? ' disabled' : ''}>${Object.entries(FORMATS).map(([k, v]) => `<option value="${k}"${k === S.want ? ' selected' : ''}>${v[0]}</option>`).join('')}</select><small class="mut">${FORMATS[S.want][1]}</small></label>
+      <div class="shr-set">
         ${picker ? `<div class="field"><span>Save copies in</span><div class="shr-pick"><button type="button" class="btn alt" data-shr="to"${S.now ? ' disabled' : ''}>${S.folder ? 'Change folder' : 'Choose where to save'}</button></div><small class="mut">${S.folder ? 'Saving to ' + esc(S.folder.name) : 'No folder yet. You can also save each copy when it is ready.'}</small></div>
         ${S.folder ? `<label class="shr-check"><input type="checkbox" data-shr-sort${S.sort ? ' checked' : ''}${S.now ? ' disabled' : ''}><span>Sort into two folders<br><small class="mut">Smaller copies go in “done”. For the rest, a copy of the original goes in “haven't done”.</small></span></label>` : ''}` : ''}</div>` : '<p>This browser cannot do this. Use Chrome or Edge on a laptop.</p>'}
       ${S.note ? `<p class="mut" role="status">${esc(S.note)}</p>` : ''}
@@ -206,8 +197,6 @@
   function change(e) {
     const t = e.target;
     if (t.type === 'file') { const l = [...t.files].map(file => ({ file, folder: '' })); t.value = ''; add(l); }
-    else if (t.dataset.shrWant !== undefined) { S.want = t.value; keep(); draw(); S.el.querySelector('[data-shr-want]')?.focus(); }
-    else if (t.dataset.shrHow !== undefined) { S.how = t.value; keep(); draw(); S.el.querySelector('[data-shr-how]')?.focus(); }
     else if (t.dataset.shrSort !== undefined) { S.sort = t.checked; keep(); }
     else if (t.dataset.shrName) { const x = S.list.find(i => i.id === t.dataset.shrName); x.custom = t.value.trim() ? safe(t.value) : ''; label(S.list); draw(); }
     else if (t.dataset.shrTitle !== undefined) { const v = safe(t.value || t.dataset.shrTitle); for (const x of S.list) if (x.title === t.dataset.shrTitle && x !== S.now && !x.saved) { x.title = v; x.custom = ''; } label(S.list); draw(); }

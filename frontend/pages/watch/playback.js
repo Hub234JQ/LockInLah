@@ -158,7 +158,7 @@ function awRenderEpisodePlayer(){
         awRedrawPlayback();
         return;
       }
-      if(embed?.src.startsWith(AW_EPORNER+'embed/')){
+      if(embed?.src.startsWith(AW_EPORNER+'embed/')||['p2','p3'].includes(embed?.source)){
         awStopEpisodePlayer();
         awUseEpornerEmbed(embed);
         awRedrawPlayback();

@@ -315,6 +315,33 @@ async function awPlayEpornerVideo(embed){
   }
   if(awLinkPageActive())awRedrawPlayback();
 }
+function awDeclaredSources(html,origin){
+  const files=new Map();
+  for(const match of html.matchAll(/\b(video_(?:alt_)?url\d*)\s*:\s*['"]([^'"]+)['"]/gi)){
+    const url=awWebUrl(match[2]);
+    if(!url||url.origin!==origin||url.username||url.password||!url.pathname.startsWith('/get_file/'))continue;
+    const label=new RegExp('\\b'+match[1]+'_text\\s*:\\s*[\'"](\\d{3,4})p','i').exec(html);
+    files.set(url.href,{url:url.href,height:Number(label?.[1])||0});
+    if(files.size===5)break;
+  }
+  return [...files.values()].sort((a,b)=>b.height-a.height);
+}
+async function awPlayCatalogVideo(embed){
+  const request=AW.playRequest,owner=bonusQuizOwner();
+  AW.streamMode='episode';AW.playErr='Loading video…';awRedrawPlayback();
+  let files=[];
+  try{
+    const response=await fetch(embed.src,{signal:AbortSignal.timeout(6000),referrerPolicy:'no-referrer',credentials:'omit',redirect:'error'});
+    if(response.ok&&/^text\/html/i.test(response.headers.get('content-type')||'')){
+      const html=await new Blob(await awReadLimited(response,512*1024,'Player page too large')).text();
+      files=awDeclaredSources(html,new URL(embed.src).origin);
+    }
+  }catch{/* The provider player can still work when metadata is unavailable. */}
+  if(AW.playRequest!==request||owner!==bonusQuizOwner())return;
+  if(files.length){AW.sources=files;AW.streamUrl=files[0].url;AW.playErr=''}
+  else awUseEpornerEmbed(embed);
+  if(awLinkPageActive())awRedrawPlayback();
+}
 function awPlayVideoInput(value,resume=null){
   if(awLinkPageActive()){
     awClearParkedEpisode();
@@ -331,6 +358,7 @@ function awPlayVideoInput(value,resume=null){
   if(awLinkPageActive()&&bonusQuizOwner()&&awCloudVideoUrl(value))return void awPlayCloudVideo(awCloudVideoUrl(value),resume);
   if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/'))return void awPlayHentaiCity(embed,resume);
   if(awLinkPageActive()&&bonusQuizOwner()&&embed?.src.startsWith(AW_EPORNER+'embed/'))return void awPlayEpornerVideo(embed);
+  if(awLinkPageActive()&&bonusQuizOwner()&&['p2','p3'].includes(embed?.source))return void awPlayCatalogVideo(embed);
   if(yt){
     AW.ytId=yt.id;AW.ytList=yt.playlist;AW.streamMode='yt';
   }else if(embed){
