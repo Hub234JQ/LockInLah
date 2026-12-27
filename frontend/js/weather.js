@@ -19,7 +19,7 @@
   const SKY = { morning: ['#f6c99a', '#a9d6ff', 0.9], afternoon: ['#8cc8ff', '#cfe9ff', 1.15], evening: ['#ff9466', '#4a3d78', 0.75], night: ['#07102a', '#141f45', 0.22] };
   const TOOLS = [['meteor', 'Meteor', 'Tap the map where it should land'], ['tornado', 'Tornado', 'Tap the map to start the tornado'], ['storm', 'Lightning', 'Tap the map to start the storm'], ['wave', 'Giant wave', ''], ['quake', 'Earthquake', ''], ['volcano', 'Volcano', 'Tap the map to raise a volcano']];
 
-  let S = { clouds: true, phase: 'live', areas: [], temps: [], at: '', err: '', armed: '', sel: '', down: 0, sound: true };
+  let S = { rain: [], strikes: [], wind: null, me: null, watch: 0, clouds: true, phase: 'live', areas: [], temps: [], at: '', err: '', armed: '', sel: '', down: 0, sound: true };
   let G = null, loadTimer = 0;
 
   const sgHour = () => { const d = new Date(Date.now() + 8 * 3600e3); return d.getUTCHours() + d.getUTCMinutes() / 60; };
@@ -33,7 +33,13 @@
 
   async function load() {
     try {
-      const [fc, tp] = await Promise.all([fetch(API + 'two-hr-forecast').then(r => r.json()), fetch(API + 'air-temperature').then(r => r.json()).catch(() => null)]);
+      const j = u => fetch(u).then(r => r.json()).catch(() => null);
+      const [fc, tp, rf, lt, wd, ws] = await Promise.all([fetch(API + 'two-hr-forecast').then(r => r.json()), j(API + 'air-temperature'), j(API + 'rainfall'), j(API + 'weather?api=lightning'), j(API + 'wind-direction'), j(API + 'wind-speed')]);
+      const stn = x => { const m = new Map((x?.data?.stations || []).map(s => [s.id, s])); return (x?.data?.readings?.[0]?.data || []).map(r => ({ s: m.get(r.stationId), v: r.value })).filter(r => r.s); };
+      S.rain = stn(rf).map(r => ({ lon: r.s.location.longitude, lat: r.s.location.latitude, name: /^S\d+$/.test(r.s.name || '') ? '' : r.s.name, v: r.v }));
+      S.strikes = (lt?.data?.records?.[0]?.item?.readings || []).map(r => { const l = r.location || r; return { lon: +(l.longitude ?? l.lon), lat: +(l.latitude ?? l.lat), type: r.type || '' }; }).filter(r => r.lon && r.lat);
+      const dirs = stn(wd).map(r => r.v), spd = stn(ws).map(r => r.v);
+      if (dirs.length) { let sx = 0, sy = 0; for (const d of dirs) { sx += Math.sin(d * Math.PI / 180); sy += Math.cos(d * Math.PI / 180); } const deg = (Math.atan2(sx, sy) * 180 / Math.PI + 360) % 360; S.wind = { deg, kn: spd.length ? spd.reduce((a, b) => a + b, 0) / spd.length : 0 }; }
       const d = fc.data, item = d.items[0], meta = new Map(d.area_metadata.map(a => [a.name, a.label_location]));
       S.temps = [];
       if (tp?.data) { const st = new Map(tp.data.stations.map(s => [s.id, s.location])); for (const r of tp.data.readings?.[0]?.data || []) { const l = st.get(r.stationId); if (l) S.temps.push({ lon: l.longitude, lat: l.latitude, v: r.value }); } }
@@ -42,7 +48,7 @@
       S.at = item.update_timestamp || item.timestamp; S.err = '';
     } catch { S.err = 'Could not get the forecast. Check your internet; the map still works.'; }
     if (!$('weather')) return;
-    drawPanels(); G?.setWeather();
+    drawPanels(); drawNow(); G?.setWeather();
   }
 
   /* ---------- page ---------- */
@@ -61,25 +67,27 @@
 .wx-regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:6px}
 .wx-reg{display:grid;gap:2px;padding:12px;border-radius:14px;border:1px solid var(--line,#8883);background:var(--card,transparent);text-align:left;cursor:pointer;font:inherit;color:inherit}
 .wx-reg b{font-size:15px}.wx-reg .wx-ic{font-size:26px}.wx-reg small{opacity:.75}.wx-src{font-size:12.5px;margin:12px 0 0}
+.wx-time{font-size:15px}.wx-now{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.wx-now span{padding:6px 11px;border-radius:999px;border:1px solid var(--line,#8883);font-size:13px}
+.wx-ctl{position:absolute;left:12px;top:12px;display:grid;gap:6px;z-index:2}.wx-ctl button{width:40px;height:40px;border-radius:12px;border:0;background:rgba(10,14,30,.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(6px)}.wx-ctl button[aria-pressed="true"]{background:#2563eb}.wx-ctl svg{width:20px;height:20px}
+.wx-osm{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(10,14,30,.68);color:#fff;font-size:12px;pointer-events:none;white-space:nowrap}.wx-osm:empty{display:none}
 .wx-msg{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:20px;text-align:center}
-@media(max-width:700px){.wx-stage{height:62vh;border-radius:12px}.wx-card{top:auto;bottom:12px;right:12px}.wx-lab{font-size:11px;padding:4px 7px}}`;
+@media(max-width:700px){.wx-osm{bottom:auto;top:12px;left:auto;right:12px;transform:none}.wx-stats{bottom:64px}.wx-stage{height:62vh;border-radius:12px}.wx-card{top:auto;bottom:12px;right:12px}.wx-lab{font-size:11px;padding:4px 7px}}`;
     document.head.append(s);
   }
 
   function page() {
     css();
-    const phase = phaseNow();
     document.getElementById('app').innerHTML = `<div class="gm-page wx-page" id="weather"><header class="dashboard-head gm-head"><h2>Weather</h2></header>
-      <div class="wx-top"><div class="set-tabs" role="tablist" aria-label="Time of day">${[['live', 'Now'], ...Object.entries(PHASES).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<button type="button" class="chip${S.phase === k ? ' on' : ''}" role="tab" aria-selected="${S.phase === k}" data-wx="phase" data-v="${k}">${l}</button>`).join('')}</div>
-      <span class="mut" id="wx-upd" style="font-size:13px"></span></div>
+      <div class="wx-top"><b id="wx-time" class="wx-time"></b><span class="mut" id="wx-upd" style="font-size:13px"></span></div>
+      <div class="wx-now" id="wx-now"></div>
       <div class="wx-stage" id="wx-stage"><canvas id="wx-cv" aria-label="3D map of Singapore with the weather in each area"></canvas><div class="wx-labels" id="wx-labels"></div>
-        <div class="wx-hint" id="wx-hint"></div><div class="wx-stats" id="wx-stats"></div><div class="wx-card" id="wx-card" hidden></div><div class="wx-msg" id="wx-msg">Loading the 3D map…</div></div>
+        <div class="wx-ctl" role="group" aria-label="Map controls"><button type="button" data-wx="me" title="Where am I" aria-label="Where am I" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button><button type="button" data-wx="zin" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-wx="zout" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-wx="home" title="Whole island" aria-label="Show the whole island">⌂</button></div><div class="wx-osm" id="wx-osm"></div><div class="wx-hint" id="wx-hint"></div><div class="wx-stats" id="wx-stats"></div><div class="wx-card" id="wx-card" hidden></div><div class="wx-msg" id="wx-msg">Loading the 3D map…</div></div>
       <div class="wx-tools" role="group" aria-label="Pretend disasters">${TOOLS.map(([k, l]) => `<button type="button" class="chip" data-wx="tool" data-v="${k}">${l}</button>`).join('')}
         <button type="button" class="chip" data-wx="rebuild">Rebuild</button><button type="button" class="chip" data-wx="clouds" aria-pressed="${S.clouds}">${S.clouds ? 'Clouds on' : 'Clouds off'}</button><button type="button" class="chip" data-wx="sound" aria-pressed="${S.sound}">${S.sound ? 'Sound on' : 'Sound off'}</button></div>
       <div class="wx-regions" id="wx-regions"></div>
-      <p class="mut wx-src">Forecast for the next 2 hours from NEA (data.gov.sg), with the nearest temperature station. It is ${PHASES[phase][0].toLowerCase()} in Singapore now${S.phase === 'live' ? '' : ' on the map'}. The map is simplified and the disasters are pretend.</p></div>`;
+      <p class="mut wx-src">Weather from NEA (data.gov.sg): 2-hour forecast, rain gauges, lightning and wind, updated every 5 minutes. The sky follows the time in Singapore. Zoom in to see real buildings from OpenStreetMap (© OpenStreetMap contributors). Your location stays on this device. The disasters are pretend.</p></div>`;
     $('weather').addEventListener('click', tap);
-    drawPanels();
+    drawPanels(); drawNow(); clock();
   }
 
   function drawPanels() {
@@ -97,11 +105,27 @@
     const u = $('wx-upd'); if (u && S.at) u.textContent = 'Updated ' + new Date(S.at).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' });
   }
 
+  function clock() {
+    const el = $('wx-time'); if (!el) return;
+    const p = phaseNow(); el.textContent = new Date().toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' }) + ' · ' + PHASES[p][0] + ' in Singapore';
+  }
+  const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  function drawNow() {
+    const el = $('wx-now'); if (!el) return;
+    const wet = S.rain.filter(r => r.v > 0).sort((a, b) => b.v - a.v), out = [];
+    if (S.rain.length) out.push(wet.length ? `🌧️ Raining now at ${wet.length} of ${S.rain.length} rain gauges · heaviest ${wet[0].name ? esc(wet[0].name) + ' ' : ''}(${wet[0].v} mm in 5 min)` : '☀️ No rain at any rain gauge right now');
+    out.push(S.strikes.length ? `⚡ ${S.strikes.length} lightning strike${S.strikes.length > 1 ? 's' : ''} in the last 5 minutes` : '⚡ No lightning right now');
+    if (S.wind) out.push(`💨 Wind ${Math.round(S.wind.kn * 1.852)} km/h from the ${COMPASS[Math.round(S.wind.deg / 45) % 8]}`);
+    const ts = S.temps.map(t => t.v); if (ts.length) out.push(`🌡️ ${Math.min(...ts).toFixed(0)}–${Math.max(...ts).toFixed(0)}°C`);
+    el.innerHTML = out.map(t => `<span>${t}</span>`).join('');
+  }
+  const nearest = (list, lon, lat) => { let b = null, d = 1e9; for (const x of list) { const e = Math.hypot(x.lon - lon, x.lat - lat); if (e < d) { d = e; b = x; } } return b ? { ...b, km: d * 111 } : null; };
+  const areaNear = (lon, lat) => nearest(S.areas, lon, lat);
   function showCard(a) {
     const c = $('wx-card'); if (!c) return;
     if (!a) { c.hidden = true; S.sel = ''; return; }
     S.sel = a.name; c.hidden = false;
-    c.innerHTML = `<button type="button" data-wx="close" aria-label="Close">×</button><h3>${esc(a.name)}</h3><div class="wx-big" aria-hidden="true">${icon(a.k)}</div><p>${esc(a.text)}${a.t != null ? ` · ${a.t.toFixed(1)}°C` : ''}</p><p style="opacity:.7;margin-top:4px">${REGIONS[a.reg]} · next 2 hours</p>`;
+    c.innerHTML = `<button type="button" data-wx="close" aria-label="Close">×</button><h3>${esc(a.name)}</h3><div class="wx-big" aria-hidden="true">${icon(a.k)}</div><p>${esc(a.text)}${a.t != null ? ` · ${a.t.toFixed(1)}°C` : ''}</p>${a.extra ? `<p style="margin-top:6px">${a.extra}</p>` : ''}<p style="opacity:.7;margin-top:4px">${REGIONS[a.reg]} · forecast for the next 2 hours</p>`;
   }
 
   function hint(t) { const h = $('wx-hint'); if (h) h.textContent = t || ''; }
@@ -121,11 +145,33 @@
     else if (a === 'sound') { S.sound = !S.sound; b.setAttribute('aria-pressed', S.sound); b.textContent = S.sound ? 'Sound on' : 'Sound off'; }
     else if (a === 'region') { const list = S.areas.filter(x => x.reg === v); if (!list.length) return; const lon = list.reduce((s, x) => s + x.lon, 0) / list.length, lat = list.reduce((s, x) => s + x.lat, 0) / list.length; G?.fly(P(lon, lat), 30); $('wx-stage')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (a === 'close') showCard(null);
+    else if (a === 'zin' || a === 'zout') G?.zoom(a === 'zin' ? 0.55 : 1.8);
+    else if (a === 'home') G?.fly([0, 0], 62, true);
+    else if (a === 'me') locate(b);
   }
   function armUI() {
     for (const c of document.querySelectorAll('[data-wx="tool"]')) c.classList.toggle('on', c.dataset.v === S.armed);
     $('wx-stage')?.classList.toggle('armed', !!S.armed);
     hint(S.armed ? TOOLS.find(x => x[0] === S.armed)[2] : '');
+  }
+
+  /* ---------- where am I (stays on this device) ---------- */
+  function locate(b) {
+    if (S.watch) { navigator.geolocation.clearWatch(S.watch); S.watch = 0; S.me = null; b.setAttribute('aria-pressed', 'false'); G?.me(null); hint(''); return; }
+    if (!navigator.geolocation) return hint('This browser cannot share your location.');
+    b.setAttribute('aria-pressed', 'true'); hint('Finding you…'); let first = true;
+    S.watch = navigator.geolocation.watchPosition(pos => {
+      const { longitude: lon, latitude: lat, accuracy } = pos.coords;
+      if (lon < 103.58 || lon > 104.1 || lat < 1.16 || lat > 1.48) { hint('You are outside Singapore, so you are not on this map.'); return; }
+      S.me = { lon, lat, acc: accuracy }; G?.me(S.me, first);
+      if (first) { first = false; hint(''); meCard(); }
+    }, err => { S.watch = 0; b.setAttribute('aria-pressed', 'false'); hint(err.code === 1 ? 'Location is blocked. Allow it for this site in your browser settings, then try again.' : 'Could not find your location. Try again outside or near a window.'); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  }
+  function meCard() {
+    if (!S.me) return; const { lon, lat } = S.me, a = areaNear(lon, lat); if (!a) return;
+    const g = nearest(S.rain, lon, lat), st = S.strikes.filter(x => Math.hypot(x.lon - lon, x.lat - lat) * 111 < 8).length;
+    const bits = [g ? (g.v > 0 ? `Raining now at the nearest rain gauge (${g.name ? esc(g.name) + ', ' : ''}${g.km.toFixed(1)} km away): ${g.v} mm in 5 min.` : `Dry at the nearest rain gauge (${g.name ? esc(g.name) + ', ' : ''}${g.km.toFixed(1)} km away).`) : '', st ? `⚡ ${st} lightning strike${st > 1 ? 's' : ''} within 8 km. Stay indoors.` : ''].filter(Boolean);
+    showCard({ ...a, name: 'You are here · ' + a.name, extra: bits.join('<br>') });
   }
 
   /* ---------- sound (made on the device, no files) ---------- */
@@ -153,7 +199,7 @@
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.1, 600);
     scene.fog = new T.Fog('#8cc8ff', 90, 230);
     cam.position.set(0, 42, 52);
-    const ctl = new Orbit(cam, cv); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 10; ctl.maxDistance = 120; ctl.maxPolarAngle = 1.36; ctl.target.set(0, 0, 0);
+    const ctl = new Orbit(cam, cv); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 1.6; ctl.maxDistance = 120; ctl.maxPolarAngle = 1.36; ctl.target.set(0, 0, 0);
     const hemi = new T.HemisphereLight('#cfe9ff', '#3a5a3a', 0.9); scene.add(hemi);
     const sun = new T.DirectionalLight('#fff4e0', 1.6); sun.castShadow = !PHONE; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, near: 1, far: 200 }); scene.add(sun, sun.target);
@@ -199,7 +245,7 @@
     for (let n = 0, g = 0; n < 170 * K && g < 6000; g++) { const [cx, cz, r] = pick(INDUSTRY), a = Math.random() * 6.28, d = Math.random() * r, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (zone(x, z) !== 'industry') continue; list.push([x, z, rnd(0.45, 0.9), rnd(0.35, 0.7), rnd(0.18, 0.42), Math.round(Math.random()) * 1.57, pick(IND)]); n++; }
     for (let n = 0, g = 0; n < 280 * K && g < 8000; g++) { const x = rnd(-24, 26), z = rnd(-14, 12); if (zone(x, z) !== 'low') continue; list.push([x, z, rnd(0.14, 0.22), rnd(0.14, 0.22), rnd(0.1, 0.24), 0, pick(LOW)]); n++; }
     const NB = list.length, N = NB;
-    const B = { x: new Float32Array(N), z: new Float32Array(N), w: new Float32Array(N), d: new Float32Array(N), h: new Float32Array(N), ry: new Float32Array(N), y: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N), rx: new Float32Array(N), rz: new Float32Array(N), sx: new Float32Array(N), sz: new Float32Array(N), st: new Uint8Array(N), burn: new Float32Array(N), base: [] };
+    const B = { x: new Float32Array(N), z: new Float32Array(N), w: new Float32Array(N), d: new Float32Array(N), h: new Float32Array(N), ry: new Float32Array(N), y: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N), rx: new Float32Array(N), rz: new Float32Array(N), sx: new Float32Array(N), sz: new Float32Array(N), st: new Uint8Array(N), hid: new Uint8Array(N), burn: new Float32Array(N), base: [] };
     list.forEach(([x, z, w, d, h, ry], i) => { B.x[i] = x; B.z[i] = z; B.w[i] = w; B.d[i] = d; B.h[i] = h; B.ry[i] = ry; B.y[i] = TOP; });
     const boxG = new T.BoxGeometry(1, 1, 1); boxG.translate(0, 0.5, 0);
     const bMat = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.2, emissive: '#ffcf7a', emissiveIntensity: 0 });
@@ -208,7 +254,7 @@
     list.forEach((b, i) => { B.base[i] = new T.Color(b[6]); bld.setColorAt(i, B.base[i]); });
     const setB = i => {
       const flat = B.st[i] === 2;
-      eu.set(B.rx[i], B.ry[i], B.rz[i]); q.setFromEuler(eu); v3.set(B.x[i], B.y[i], B.z[i]); sc.set(B.w[i], flat ? Math.min(B.h[i], 0.12) : B.h[i], B.d[i]);
+      eu.set(B.rx[i], B.ry[i], B.rz[i]); q.setFromEuler(eu); v3.set(B.x[i], B.y[i], B.z[i]); if (B.hid[i]) sc.set(1e-4, 1e-4, 1e-4); else sc.set(B.w[i], flat ? Math.min(B.h[i], 0.12) : B.h[i], B.d[i]);
       m4.compose(v3, q, sc); bld.setMatrixAt(i, m4);
     };
     for (let i = 0; i < NB; i++) setB(i);
@@ -230,7 +276,8 @@
       [[103.772, 1.338], [103.772, 1.380], [103.770, 1.430], [103.768, 1.445]],
       [[103.745, 1.395], [103.80, 1.412], [103.86, 1.402], [103.90, 1.386], [103.96, 1.372]],
       [[103.742, 1.340], [103.738, 1.385]], [[103.89, 1.300], [103.892, 1.350], [103.905, 1.400]]];
-    for (const r of ROADS) { const c = new T.CatmullRomCurve3(r.map(([lo, la]) => { const [x, z] = P(lo, la); return new T.Vector3(x, TOP + 0.03, z); })); const g = new T.TubeGeometry(c, r.length * 8, 0.07, 3, false); g.scale(1, 0.25, 1); const m = new T.Mesh(g, roadMat); m.position.y = TOP * 0.75 + 0.02; scene.add(m); }
+    const roadsArr = [];
+    for (const r of ROADS) { const c = new T.CatmullRomCurve3(r.map(([lo, la]) => { const [x, z] = P(lo, la); return new T.Vector3(x, TOP + 0.03, z); })); const g = new T.TubeGeometry(c, r.length * 8, 0.07, 3, false); g.scale(1, 0.25, 1); const m = new T.Mesh(g, roadMat); m.position.y = TOP * 0.75 + 0.02; scene.add(m); roadsArr.push(m); }
 
     /* trees in the forest, Sentosa and Pulau Ubin */
     const treeG = new T.ConeGeometry(0.16, 0.5, 6); treeG.translate(0, 0.25, 0);
@@ -251,6 +298,98 @@
     for (let i = 0; i < (PHONE ? 14 : 26); i++) { const lo = rnd(103.675, 103.722), la = rnd(1.258, 1.284); if (!inPoly(CHEM, ...P(lo, la))) { i--; continue; } const g = new T.Group(), r = rnd(0.12, 0.22), t = new T.Mesh(new T.CylinderGeometry(r, r, rnd(0.2, 0.35), 14), mat(Math.random() < 0.7 ? '#e7e9ec' : '#c9cfd6')); t.position.y = 0.15; g.add(t); if (Math.random() < 0.2) { const ch = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 1.1, 6), mat('#c5534a')); ch.position.set(r + 0.05, 0.55, 0); g.add(ch); } addL(g, lo, la, 'Jurong Island'); }
     for (let i = 0; i < (PHONE ? 10 : 22); i++) { const g = new T.Group(), hull = new T.Mesh(new T.BoxGeometry(0.9, 0.16, 0.24), mat(pick(['#7a2b25', '#1f2c3a', '#2f4f6b', '#3a3a3a']))); hull.position.y = 0.04; const deck = new T.Mesh(new T.BoxGeometry(0.2, 0.18, 0.2), mat('#f2f2f2')); deck.position.set(-0.3, 0.2, 0); g.add(hull, deck); if (Math.random() < 0.6) { const box = new T.Mesh(new T.BoxGeometry(0.5, 0.1, 0.2), mat(pick(['#d9822b', '#3a7ab8', '#c23b3b', '#3b9b5a']))); box.position.set(0.1, 0.16, 0); g.add(box); } const south = Math.random() < 0.75; addL(g, south ? rnd(103.62, 104.05) : rnd(104.05, 104.12), south ? rnd(1.205, 1.245) : rnd(1.27, 1.38), 'Ship', true); }
     const NL = L.length;
+    /* real buildings from OpenStreetMap, loaded for the area on screen when zoomed in */
+    const OSM = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+    const TILE = 0.008, VX = 2 / 1000, tiles = new Map(), real = new T.Group(); scene.add(real);
+    const realMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.12, emissive: '#ffcf7a', emissiveIntensity: 0 });
+    let osmBusy = 0, osmFail = 0, merge = null, osmTurn = 0;
+    const TYPE = { apartments: ['Flats', '#f1ece2'], residential: ['Flats', '#f1ece2'], house: ['House', '#e3c6aa'], detached: ['House', '#e3c6aa'], terrace: ['Terrace houses', '#e3c6aa'], commercial: ['Offices', '#cfd8e2'], office: ['Offices', '#cfd8e2'], retail: ['Shops', '#e6d6c8'], industrial: ['Factory', '#b9bdc2'], warehouse: ['Warehouse', '#b9bdc2'], school: ['School', '#efd9a7'], university: ['University', '#efd9a7'], hospital: ['Hospital', '#f2f2f2'], hotel: ['Hotel', '#d7cbe8'], church: ['Church', '#efe3cf'], mosque: ['Mosque', '#efe3cf'], temple: ['Temple', '#e8c9a0'], train_station: ['Station', '#cfd3d8'], parking: ['Car park', '#c7c9cc'], garage: ['Car park', '#c7c9cc'] };
+    const ORDER = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+    function wantTiles(camD) {
+      const o = $('wx-osm'); if (!o) return;
+      if (camD > 16) { o.textContent = camD < 40 ? 'Zoom in more to see real buildings' : ''; return; }
+      const lon = ctl.target.x / 111 + 103.82, lat = -ctl.target.z / 111 + 1.355, ci = Math.floor(lon / TILE), cj = Math.floor(lat / TILE);
+      if (osmFail > 3) { o.textContent = 'Real buildings are not loading now. Try later.'; return; }
+      for (const [di, dj] of ORDER) {
+        const i = ci + di, j = cj + dj, k = i + ',' + j; if (tiles.has(k)) continue;
+        const [x0, z0] = P(i * TILE, (j + 1) * TILE), [x1, z1] = P((i + 1) * TILE, j * TILE);
+        if (![[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]].some(([x, z]) => inside(x, z) || inPoly(CHEM, x, z))) { tiles.set(k, { list: [] }); continue; }
+        if (osmBusy >= 2) { o.textContent = 'Loading real buildings…'; return; }
+        void loadTile(i, j, k, [x0, z0, x1, z1]); o.textContent = 'Loading real buildings…'; if (osmBusy >= 2) return;
+      }
+      o.textContent = osmBusy ? 'Loading real buildings…' : '';
+    }
+    async function loadTile(i, j, k, box) {
+      osmBusy++; const first = osmTurn++ % OSM.length; tiles.set(k, { list: [], box, loading: true });
+      try {
+        merge ||= (await import(THREE_URL + '/examples/jsm/utils/BufferGeometryUtils.js')).mergeGeometries;
+        const s0 = j * TILE, w0 = i * TILE, q = `[out:json][timeout:25];way["building"](${s0.toFixed(4)},${w0.toFixed(4)},${(s0 + TILE).toFixed(4)},${(w0 + TILE).toFixed(4)});out geom tags 4000;`;
+        let data = null;
+        for (const u of [OSM[first], ...OSM.filter((_, n) => n !== first)]) { try { const res = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); if (res.ok) { data = await res.json(); break; } } catch { } }
+        if (!data) throw new Error('osm');
+        const list = [];
+        for (const e of data.elements || []) {
+          const g = e.geometry, tg = e.tags || {}; if (!g || g.length < 4) continue;
+          const pts = g.map(p => P(p.lon, p.lat)); let cx = 0, cz = 0; for (const [x, z] of pts) { cx += x; cz += z; } cx /= pts.length; cz /= pts.length;
+          const lv = parseInt(tg['building:levels']) || 0, ty = TYPE[tg.building] || null;
+          let m = parseFloat(tg.height) || (lv ? lv * 3.3 : 0) || (tg.building === 'house' || tg.building === 'detached' || tg.building === 'terrace' ? 8 : tg.building === 'apartments' || tg.building === 'residential' ? 36 : 10);
+          m = Math.max(3, Math.min(m, 320));
+          const label = ty ? ty[0] : m > 60 ? 'Tower' : 'Building', color = m > 90 && !ty ? '#a9c4dc' : m > 90 && ty?.[0] === 'Offices' ? '#a9c4dc' : ty ? ty[1] : '#e4e0d8';
+          list.push({ pts, x: cx, z: cz, m, lv, name: tg.name || tg['addr:housename'] || '', label, color, alive: true, r: Math.max(...pts.map(([x, z]) => Math.hypot(x - cx, z - cz))) });
+        }
+        const t = tiles.get(k); t.list = list; t.loading = false;
+        const [x0, z0, x1, z1] = box;
+        if (list.length) {
+          for (let n = 0; n < NB; n++) if (B.x[n] >= x0 && B.x[n] <= x1 && B.z[n] >= z0 && B.z[n] <= z1) { B.hid[n] = 1; setB(n); }
+          bld.instanceMatrix.needsUpdate = true;
+          for (const l of L) if (!l.ship && !l.fixed && l.x >= x0 && l.x <= x1 && l.z >= z0 && l.z <= z1) { l.hid = true; l.g.visible = false; }
+          flattenTrees((x0 + x1) / 2, (z0 + z1) / 2, 0);
+        }
+        drawTile(t); osmFail = 0;
+      } catch { tiles.delete(k); osmFail++; }
+      osmBusy--;
+    }
+    const cTmp = new T.Color();
+    function drawTile(t) {
+      if (t.mesh) { real.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh = null; }
+      const geos = [];
+      for (const b of t.list) {
+        if (!b.alive) continue;
+        if (!b.geo) {
+          const sh = new T.Shape(); b.pts.forEach(([x, z], n) => n ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
+          const g = new T.ExtrudeGeometry(sh, { depth: b.m * VX, bevelEnabled: false, curveSegments: 1 }); g.deleteAttribute('uv');
+          const c = new Float32Array(g.attributes.position.count * 3); cTmp.set(b.color).offsetHSL(0, 0, (Math.random() - 0.5) * 0.06);
+          for (let n = 0; n < c.length; n += 3) { c[n] = cTmp.r; c[n + 1] = cTmp.g; c[n + 2] = cTmp.b; }
+          g.setAttribute('color', new T.BufferAttribute(c, 3)); b.geo = g.index ? g.toNonIndexed() : g;
+        }
+        geos.push(b.geo);
+      }
+      if (!geos.length || !merge) return;
+      const g = merge(geos, false); if (!g) return; g.rotateX(-Math.PI / 2); g.computeBoundingSphere();
+      const m = new T.Mesh(g, realMat); m.position.y = TOP; m.castShadow = m.receiveShadow = !PHONE; real.add(m); t.mesh = m;
+    }
+    function realHit(x, z, r) {
+      for (const t of tiles.values()) {
+        if (!t.list.length) continue; let hit = 0;
+        for (const b of t.list) if (b.alive && Math.hypot(b.x - x, b.z - z) < r + b.r * 0.5) { b.alive = false; hit++; S.down++; spark(b.x, TOP + b.m * VX, b.z, 10, 2.2, Math.random() < 0.5 ? 1 : 0); }
+        if (hit) drawTile(t);
+      }
+    }
+    function realReset() { for (const t of tiles.values()) { let any = false; for (const b of t.list) if (!b.alive) { b.alive = true; any = true; } if (any) drawTile(t); } }
+    function realAt(x, z) {
+      let best = null, d = 1e9;
+      for (const t of tiles.values()) for (const b of t.list) { if (!b.alive) continue; const e = Math.hypot(b.x - x, b.z - z); if (e > b.r + 0.05) continue; if (inPoly(b.pts, x, z)) return b; if (e < d) { d = e; best = b; } }
+      return best;
+    }
+
+    /* you-are-here marker */
+    const meG = new T.Group(); meG.visible = false; scene.add(meG);
+    const meDot = new T.Mesh(new T.SphereGeometry(0.06, 16, 12), new T.MeshBasicMaterial({ color: '#2563eb' })); meDot.position.y = 0.06;
+    const meBeam = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 3, 6), new T.MeshBasicMaterial({ color: '#60a5fa', transparent: true, opacity: 0.55 })); meBeam.position.y = 1.5;
+    const flat = (r0, r1, c, o) => { const m = new T.Mesh(new T.RingGeometry(r0, r1, 40), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; return m; };
+    const meRing = flat(0.07, 0.09, '#60a5fa', 0.7), meAcc = flat(0, 1, '#3b82f6', 0.15);
+    meG.add(meDot, meBeam, meRing, meAcc);
+
     const X = i => i < NB ? B.x[i] : L[i - NB].x, Z = i => i < NB ? B.z[i] : L[i - NB].z, HH = i => i < NB ? B.h[i] : L[i - NB].h;
 
     /* stars, clouds, rain, sprites */
@@ -278,9 +417,16 @@
         const s = new T.Sprite(new T.SpriteMaterial({ map: tex(icon(a.k)), depthWrite: false, fog: false })); s.position.set(x, 7.6, z); s.scale.setScalar(PHONE ? 1.5 : 1.15); s.userData = { a, bob: Math.random() * 6 }; sprites.add(s);
         const puffN = a.k === 'cloud' || a.k === 'storm' ? 4 : a.k === 'rain' ? 3 : a.k === 'part' ? 2 : a.k === 'haze' ? 2 : 0;
         for (let i = 0; i < puffN && cloudList.length < MAXP; i++) cloudList.push({ cx: x, cz: z, ox: (Math.random() - 0.5) * 3.2, oz: (Math.random() - 0.5) * 2.4, y: 5.6 + Math.random() * 0.7, r: 0.45 + Math.random() * 0.5, ph: Math.random() * 6, dark: a.k === 'storm' ? 0.45 : a.k === 'rain' ? 0.7 : a.k === 'haze' ? 0.85 : 1 });
-        if (a.k === 'rain' || a.k === 'storm') { const n = a.k === 'storm' ? 140 : 100; for (let i = 0; i < n && drops.length < RMAX; i++) drops.push({ cx: x, cz: z, x: x + (Math.random() - 0.5) * 3.4, z: z + (Math.random() - 0.5) * 2.6, y: TOP + Math.random() * 5.2, v: 9 + Math.random() * 4 }); }
-        if (a.k === 'storm') storms.push({ x, z, next: Math.random() * 3 });
+        if ((a.k === 'rain' || a.k === 'storm') && !S.rain.length) { const n = a.k === 'storm' ? 140 : 100; for (let i = 0; i < n && drops.length < RMAX; i++) drops.push({ cx: x, cz: z, x: x + (Math.random() - 0.5) * 3.4, z: z + (Math.random() - 0.5) * 2.6, y: TOP + Math.random() * 5.2, v: 9 + Math.random() * 4, wide: 1 }); }
+        if (a.k === 'storm' && !S.strikes.length) storms.push({ x, z, next: 3 + Math.random() * 8 });
       }
+      /* rain falling right now at NEA rain gauges, and real lightning */
+      for (const g of S.rain) {
+        if (!(g.v > 0)) continue; const [x, z] = P(g.lon, g.lat), heavy = Math.min(1, g.v / 2);
+        for (let i = 0; i < 2 + heavy * 3 && cloudList.length < MAXP; i++) cloudList.push({ cx: x, cz: z, ox: (Math.random() - 0.5) * 1.8, oz: (Math.random() - 0.5) * 1.6, y: 4.6 + Math.random() * 0.6, r: 0.5 + Math.random() * 0.4, ph: Math.random() * 6, dark: 0.55 - heavy * 0.2 });
+        for (let i = 0; i < 40 + heavy * 120 && drops.length < RMAX; i++) drops.push({ cx: x, cz: z, x: x + (Math.random() - 0.5) * 2, z: z + (Math.random() - 0.5) * 2, y: TOP + Math.random() * 4.4, v: 9 + Math.random() * 4 });
+      }
+      for (const st of S.strikes) { const [x, z] = P(st.lon, st.lat); storms.push({ x, z, next: Math.random() * 4, real: true }); }
       puffs.count = cloudList.length;
       cloudList.forEach((c, i) => puffs.setColorAt(i, col.setScalar(c.dark)));
       if (puffs.instanceColor) puffs.instanceColor.needsUpdate = true;
@@ -314,7 +460,7 @@
       sun.color.set(env.target === 'evening' || env.target === 'morning' ? '#ffc08a' : env.target === 'night' ? '#9fb4ff' : '#fff4e0');
       hemi.intensity = (0.35 + env.light * 0.6) * darkK; hemi.color.copy(env.hor);
       const night = env.target === 'night' ? 1 : env.target === 'evening' ? 0.35 : 0;
-      bMat.emissiveIntensity += (night * 0.11 - bMat.emissiveIntensity) * k; roadMat.emissiveIntensity = night * 0.9; for (const l of L) if (l.g.userData.glow) l.g.userData.glow.material.emissiveIntensity = night * 1.2; stars.material.opacity += (night - stars.material.opacity) * k;
+      bMat.emissiveIntensity += (night * 0.11 - bMat.emissiveIntensity) * k; roadMat.emissiveIntensity = night * 0.9; realMat.emissiveIntensity = night * 0.16; for (const l of L) if (l.g.userData.glow) l.g.userData.glow.material.emissiveIntensity = night * 1.2; stars.material.opacity += (night - stars.material.opacity) * k;
       seaMat.color.set(env.target === 'night' ? '#0d2a4a' : env.target === 'evening' ? '#2b4f7a' : '#1f6fa8');
       landTop.color.set(env.target === 'night' ? '#33453a' : '#8fae80'); forestMesh.material.color.set(env.target === 'night' ? '#1f3a22' : '#3f7a3a');
     }
@@ -333,7 +479,7 @@
     const flashLight = new T.PointLight('#ffd7a0', 0, 60); scene.add(flashLight);
 
     const fling = (i, vx, vy, vz) => { if (i >= NB) { const l = L[i - NB]; if (l.st === 2 || l.fixed) return; if (l.st === 0) S.down++; l.st = 1; l.vx = vx; l.vy = vy; l.vz = vz; l.sx = (Math.random() - 0.5) * 6; l.sz = (Math.random() - 0.5) * 6; moving.add(i); return; } if (B.st[i] === 2) return; if (B.st[i] === 0) { S.down++; bld.setColorAt(i, col.copy(B.base[i]).multiplyScalar(0.45)); bld.instanceColor.needsUpdate = true; } B.st[i] = 1; B.vx[i] = vx; B.vy[i] = vy; B.vz[i] = vz; B.sx[i] = (Math.random() - 0.5) * 8; B.sz[i] = (Math.random() - 0.5) * 8; moving.add(i); };
-    const near = (x, z, r, f, bOnly) => { for (let i = 0; i < NB; i++) { if (B.st[i] === 2) continue; const d = Math.hypot(B.x[i] - x, B.z[i] - z); if (d < r) f(i, d); } if (!bOnly) for (let k = 0; k < NL; k++) { const l = L[k]; if (l.st === 2 || l.fixed) continue; const d = Math.hypot(l.x - x, l.z - z); if (d < r) f(NB + k, d); } };
+    const near = (x, z, r, f, bOnly) => { for (let i = 0; i < NB; i++) { if (B.st[i] === 2 || B.hid[i]) continue; const d = Math.hypot(B.x[i] - x, B.z[i] - z); if (d < r) f(i, d); } if (!bOnly && r <= 6) realHit(x, z, r); if (!bOnly) for (let k = 0; k < NL; k++) { const l = L[k]; if (l.st === 2 || l.fixed || l.hid) continue; const d = Math.hypot(l.x - x, l.z - z); if (d < r) f(NB + k, d); } };
     const groundAt = (x, z) => inside(x, z) ? TOP : SEA;
 
     function blast(x, z, r, power) {
@@ -421,13 +567,13 @@
       bld.instanceMatrix.needsUpdate = true; bld.instanceColor.needsUpdate = true; moving.clear();
       for (const c of [...craters.children]) { scene.remove(c); craters.remove(c); c.geometry.dispose(); }
       for (const l of L) { l.st = 0; [l.x, l.y, l.z] = l.home; l.g.position.set(l.x, l.y, l.z); l.g.rotation.set(0, l.home[3], 0); }
-      regrowTrees(); S.down = 0; env.dark = 0; stats();
+      realReset(); regrowTrees(); S.down = 0; env.dark = 0; stats();
     }
     function stats() { const s = $('wx-stats'); if (s) s.innerHTML = S.down ? `Buildings down <b>${S.down}</b> of ${NB + NL} · pretend damage S$${(S.down * 0.42).toFixed(1)} billion` : ''; }
 
     /* camera fly-to */
     let flyTo = null;
-    function fly([x, z], dist = 30) { flyTo = { t: new T.Vector3(x, 0, z), d: dist }; }
+    function fly([x, z], dist = 30) { flyTo = { t: new T.Vector3(x, TOP, z), d: dist }; }
 
     /* picking */
     const ray = new T.Raycaster(), ndc = new T.Vector2(), plane = new T.Plane(new T.Vector3(0, 1, 0), -TOP);
@@ -439,6 +585,7 @@
       const hit = ray.intersectObject(island, false)[0]?.point || ray.ray.intersectPlane(plane, new T.Vector3());
       if (!hit) return;
       if (S.armed) { audio(); TOOLS3[S.armed](hit.x, hit.z); return; }
+      const rb = ray.intersectObjects(real.children, false)[0]; if (rb) { const b = realAt(rb.point.x, rb.point.z); if (b) { const lon = b.x / 111 + 103.82, lat = -b.z / 111 + 1.355, a = areaNear(lon, lat); if (a) return showCard({ ...a, name: b.name || b.label, extra: `${b.name ? b.label + ' · ' : ''}about ${Math.round(b.m)} m tall${b.lv ? ` · ${b.lv} floors` : ''}` }); } }
       const lm = ray.intersectObjects(L.filter(l => !l.ship).map(l => l.g), true)[0]; if (lm) { let o = lm.object; while (o.parent && !L.some(l => l.g === o)) o = o.parent; const l = L.find(x => x.g === o); if (l) { const near1 = S.areas.reduce((b, a) => { const [ax, az] = P(a.lon, a.lat), d = Math.hypot(ax - l.x, az - l.z); return d < b[0] ? [d, a] : b; }, [1e9, null])[1]; if (near1) return showCard({ ...near1, name: l.name + ' · ' + near1.name }); } }
       const sh = ray.intersectObjects(sprites.children, false)[0]?.object?.userData?.a;
       let a = sh, d = 3.2; if (!a) for (const x of S.areas) { const [ax, az] = P(x.lon, x.lat), e2 = Math.hypot(ax - hit.x, az - hit.z); if (e2 < d) { d = e2; a = x; } }
@@ -452,7 +599,7 @@
     const ro = new ResizeObserver(fit); ro.observe(stage); fit();
 
     /* loop */
-    let last = performance.now(), frame = 0, raf = 0;
+    let last = performance.now(), frame = 0, raf = 0, tileAt = 0, wasFar = true;
     function loop(now) {
       if (!$('weather') || $('wx-cv') !== cv) { ro.disconnect(); R.dispose(); G = null; return; }
       raf = requestAnimationFrame(loop);
@@ -481,13 +628,14 @@
       flash = Math.max(0, flash - dt * 4); flashLight.intensity = flash * 80;
       /* clouds, rain, lightning in thundery areas */
       cloudList.forEach((c, i) => { const dx = Math.sin(t * 0.12 + c.ph) * 0.8; v3.set(c.cx + c.ox + dx, c.y + Math.sin(t * 0.5 + c.ph) * 0.08, c.cz + c.oz); sc.set(c.r * 1.5, c.r * 0.8, c.r); m4.compose(v3, q.identity(), sc); puffs.setMatrixAt(i, m4); });
-      const camD = cam.position.distanceTo(ctl.target); puffMat.opacity = S.clouds ? Math.max(0, Math.min(0.7, (camD - 14) / 40)) : 0; puffs.visible = puffMat.opacity > 0.02; puffs.instanceMatrix.needsUpdate = true; puffMat.color.set(env.target === 'night' ? '#6b7590' : env.target === 'evening' ? '#ffd2b8' : '#ffffff');
-      drops.forEach((d, i) => { d.y -= d.v * dt; if (d.y < TOP) { d.y = TOP + 5 + Math.random(); d.x = d.cx + (Math.random() - 0.5) * 3.4; d.z = d.cz + (Math.random() - 0.5) * 2.6; } rainP[i * 3] = d.x; rainP[i * 3 + 1] = d.y; rainP[i * 3 + 2] = d.z; });
+      const camD = cam.position.distanceTo(ctl.target); puffMat.opacity = S.clouds ? Math.max(0, Math.min(0.7, (camD - 12) / 30)) : 0; rain.visible = camD > 3; const far = camD > 14 || !real.children.length; if (far !== wasFar) { wasFar = far; bld.visible = far; trees.visible = far; for (const m of roadsArr) m.visible = far; for (const l of L) l.g.visible = far && !l.hid; } puffs.visible = puffMat.opacity > 0.02; puffs.instanceMatrix.needsUpdate = true; puffMat.color.set(env.target === 'night' ? '#6b7590' : env.target === 'evening' ? '#ffd2b8' : '#ffffff');
+      const wx = S.wind ? Math.sin((S.wind.deg + 180) * Math.PI / 180) * S.wind.kn * 0.08 : 0, wz = S.wind ? -Math.cos((S.wind.deg + 180) * Math.PI / 180) * S.wind.kn * 0.08 : 0;
+      drops.forEach((d, i) => { d.y -= d.v * dt; d.x += wx * dt; d.z += wz * dt; if (d.y < TOP) { const sp = d.wide ? 1 : 0.6; d.y = TOP + 4.4 + Math.random(); d.x = d.cx + (Math.random() - 0.5) * 3.4 * sp; d.z = d.cz + (Math.random() - 0.5) * 2.6 * sp; } rainP[i * 3] = d.x; rainP[i * 3 + 1] = d.y; rainP[i * 3 + 2] = d.z; });
       if (drops.length) rainG.attributes.position.needsUpdate = true;
-      for (const s of storms) { s.next -= dt; if (s.next <= 0) { s.next = 2.5 + Math.random() * 5; if (!CALM) bolt(s.x + (Math.random() - 0.5) * 2, TOP, s.z + (Math.random() - 0.5) * 2); } }
+      for (const s of storms) { s.next -= dt; if (s.next <= 0) { s.next = s.real ? 6 + Math.random() * 6 : 6 + Math.random() * 10; if (!CALM) bolt(s.x + (Math.random() - 0.5) * 2, TOP, s.z + (Math.random() - 0.5) * 2); } }
       sprites.children.forEach(s => { s.position.y = 7.6 + Math.sin(t * 1.4 + s.userData.bob) * 0.15; });
       /* camera */
-      if (flyTo) { ctl.target.lerp(flyTo.t, Math.min(1, dt * 3)); const want = v3.copy(cam.position).sub(ctl.target).setLength(flyTo.d); cam.position.lerp(want.add(ctl.target), Math.min(1, dt * 3)); if (ctl.target.distanceTo(flyTo.t) < 0.05) flyTo = null; }
+      if (flyTo) { ctl.target.lerp(flyTo.t, Math.min(1, dt * 3)); const want = v3.copy(cam.position).sub(ctl.target).setLength(flyTo.d); cam.position.lerp(want.add(ctl.target), Math.min(1, dt * 3)); if (ctl.target.distanceTo(flyTo.t) < 0.02 && Math.abs(cam.position.distanceTo(ctl.target) - flyTo.d) < 0.05) flyTo = null; }
       ctl.target.x = Math.max(-35, Math.min(35, ctl.target.x)); ctl.target.z = Math.max(-25, Math.min(25, ctl.target.z));
       ctl.update();
       if (shake > 0 && !CALM) { cam.position.x += (Math.random() - 0.5) * shake * 0.5; cam.position.y += (Math.random() - 0.5) * shake * 0.5; }
@@ -495,10 +643,19 @@
       R.render(scene, cam);
       if (frame % 2 === 0) { const w = stage.clientWidth, h = stage.clientHeight; for (const l of labEls) { v3.copy(l.p).project(cam); const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1; l.el.style.display = vis ? '' : 'none'; if (vis) l.el.style.transform = `translate(${(v3.x + 1) / 2 * w}px,${(1 - v3.y) / 2 * h}px) translate(-50%,-100%)`; } }
       if (frame % 15 === 0) stats();
-      if (S.phase === 'live' && frame % 600 === 0) { const p = livePhase(sgHour()); if (p !== env.target) setWeather(); }
+      if (frame % 600 === 0) { clock(); const p = livePhase(sgHour()); if (p !== env.target) { drawPanels(); setWeather(); } }
+      if (now - tileAt > 400) { tileAt = now; wantTiles(camD); }
+      if (meG.visible) { const k = 1 + (t * 0.8 % 1) * 2.5; meRing.scale.set(k, k, 1); meRing.material.opacity = 0.7 * (1 - (t * 0.8 % 1)); }
     }
     raf = requestAnimationFrame(loop);
-    G = { setWeather, fire: fireAt, rebuild, fly };
+    function zoom(f) { const d = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, cam.position.distanceTo(ctl.target) * f)); flyTo = { t: ctl.target.clone(), d }; }
+    function meSet(m, go) {
+      if (!m) { meG.visible = false; return; }
+      const [x, z] = P(m.lon, m.lat); meG.position.set(x, TOP, z); meG.visible = true;
+      const a = Math.max(0.03, Math.min(0.6, (m.acc || 30) / 1000)); meAcc.scale.set(a, a, 1);
+      if (go) fly([x, z], 2.6);
+    }
+    G = { setWeather, fire: fireAt, rebuild, fly, zoom, me: meSet };
     if (S.areas.length) setWeather();
   }
 
