@@ -22,6 +22,7 @@
   const modOf = g => SPORT.includes(g) ? 'sportGames' : 'tableGames', TGo = () => window[G?.mod || modOf(S.game)], N = () => TWO.includes(S.game) ? 2 : S.n;
   const tgLoad = {};
   const loadTG = m => tgLoad[m] || (tgLoad[m] = new Promise((ok, no) => { if (window[m]) return ok(); const s = document.createElement('script'); s.src = `./frontend/js/${m === 'sportGames' ? 'sport-games.js?v=1' : 'table-games.js?v=1'}`; s.onload = ok; s.onerror = () => { delete tgLoad[m]; no(); }; document.head.appendChild(s); }));
+  const onView = () => ['board-games', 'sports'].includes(window.VIEW), sportsMode = () => window.VIEW === 'sports';
   const tgStop = () => { window.tableGames?.stop(); window.sportGames?.stop(); };
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const S = Object.assign({ game: 'c4', n: 2, cpu: [false, true, true, true], names: ['', '', '', ''], wins: {} }, read());
@@ -36,7 +37,7 @@
       const mod = modOf(S.game);
       return loadTG(mod).then(() => {
         G = { tg: true, mod, hist: [], won: -1, full: false, first, cells: [] };
-        window[mod].start(S.game, { n: N(), cpu: S.cpu.slice(0, N()), first, who, redraw: draw, visible: () => window.VIEW === 'board-games' && !setup, win: i => { const id = who(i); S.wins[id] = (S.wins[id] || 0) + 1; keep(); } });
+        window[mod].start(S.game, { n: N(), cpu: S.cpu.slice(0, N()), first, who, redraw: draw, visible: () => onView() && !setup, win: i => { const id = who(i); S.wins[id] = (S.wins[id] || 0) + 1; keep(); } });
       }).catch(() => { setup = true; draw(); });
     }
     const [w, h, k] = SIZE[S.game][S.n];
@@ -122,7 +123,7 @@
   }
   function next() {
     clearTimeout(timer);
-    if (G && G.won < 0 && !G.full && S.cpu[G.turn]) timer = setTimeout(() => { if (window.VIEW === 'board-games' && G) play(cpuMove()); }, 450);
+    if (G && G.won < 0 && !G.full && S.cpu[G.turn]) timer = setTimeout(() => { if (onView() && G) play(cpuMove()); }, 450);
   }
 
   const chip = (a, v, on, t) => `<button type="button" class="chip${on ? ' on' : ''}" data-bg="${a}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
@@ -143,13 +144,13 @@
   const face = i => S.cpu[i] ? '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M10 16h4"/></svg>' : esc(who(i).slice(0, 1).toUpperCase());
   const seat = (i, done) => `<div class="bg-pl${!done && G.turn === i ? ' now' : ''}${G.won === i ? ' won' : ''}" style="--pc:${COL[i]}"><span class="bg-av">${face(i)}<i>${S.game === 'c4' ? '' : MARK[i]}</i></span><span class="bg-pn"><b>${esc(who(i))}</b><small>${S.wins[who(i)] || 0} won</small></span></div>`;
   function setupHTML() {
-    const seats = [...Array(N()).keys()].map(i => `<div class="bg-seat" style="--pc:${COL[i]}"><span class="bg-dot">${S.game === 'c4' ? '' : MARK[i]}</span>
+    const seats = [...Array(N()).keys()].map(i => `<div class="bg-seat" style="--pc:${COL[i]}"><span class="bg-dot">${S.game === 'ttt' ? MARK[i] : ''}</span>
       <input maxlength="16" value="${esc(S.names[i])}" placeholder="${esc(S.cpu[i] ? 'Computer ' + (i + 1) : DEF[i])}" data-bg="name" data-v="${i}" aria-label="Player ${i + 1} name">
       <button type="button" class="chip${S.cpu[i] ? ' on' : ''}" data-bg="cpu" data-v="${i}" aria-pressed="${S.cpu[i]}">${S.cpu[i] ? 'Computer' : 'Person'}</button></div>`).join('');
     const [w, h, k] = SIZE[S.game]?.[S.n] || [];
     const live = G?.tg ? !TGo()?.over() : G?.hist.length && G.won < 0 && !G.full;
-    return `<header class="dashboard-head gm-head"><button type="button" class="backbtn" data-bg="close" title="Back to Games" aria-label="Back to Games">${svg('back')}</button><h2>Board Games</h2></header>
-      <div class="bg-setup">${GROUPS.map(([l, gs]) => `<div class="bg-grp"><span class="mut">${l}</span><div class="set-tabs" role="group" aria-label="${l} games">${gs.map(g => chip('game', g, S.game === g, NAME[g])).join('')}</div></div>`).join('')}
+    return `<header class="dashboard-head gm-head"><button type="button" class="backbtn" data-bg="close" title="Back to Games" aria-label="Back to Games">${svg('back')}</button><h2>${sportsMode() ? 'Sports' : 'Board Games'}</h2></header>
+      <div class="bg-setup">${GROUPS.filter(([l]) => (l === 'Sports') === sportsMode()).map(([l, gs]) => `<div class="bg-grp"><span class="mut">${l}</span><div class="set-tabs" role="group" aria-label="${l} games">${gs.map(g => chip('game', g, S.game === g, NAME[g])).join('')}</div></div>`).join('')}
       <div class="bg-row"><span class="mut">Players</span>${TWO.includes(S.game) ? '<b>2</b>' : `<div class="set-tabs" role="group" aria-label="Number of players">${[2, 3, 4].map(n => chip('n', n, S.n === n, n)).join('')}</div>`}</div>
       <div class="bg-seats">${seats}</div>
       <p class="mut bg-rule">${isTG(S.game) ? RULE[S.game] : `${k} in a row wins on a ${w} × ${h} board.`} Tap the button on a seat to switch between a person and the computer.${isTG(S.game) && !SPORT.includes(S.game) && S.cpu.slice(0, S.n).filter(c => !c).length > 1 ? ' With 2 or more people, pass the device when the game asks.' : ''}</p>
@@ -178,7 +179,7 @@
       <div class="bg-bot">${seat(mine, done)}</div>`;
   }
   function draw() {
-    root = document.getElementById('app'); if (!root || window.VIEW !== 'board-games') return;
+    root = document.getElementById('app'); if (!root || !onView()) return;
     root.innerHTML = `<div class="gm-page bg-page${setup ? '' : ' playing'}" id="board-games"><style>${CSS}${G?.tg && TGo() ? TGo().CSS : ''}</style>${setup || !G ? setupHTML() : playHTML()}</div>`;
   }
   const CSS = `.bg-setup{display:flex;flex-direction:column;gap:12px;max-width:520px}.bg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -220,7 +221,7 @@
   @media(prefers-reduced-motion:reduce){.bg-disc,.bg-mark{animation:none!important}}`;
 
   document.addEventListener('click', e => {
-    const b = e.target.closest?.('[data-bg]'); if (!b || window.VIEW !== 'board-games') return;
+    const b = e.target.closest?.('[data-bg]'); if (!b || !onView()) return;
     const a = b.dataset.bg, v = b.dataset.v;
     if (a === 'close') { clearTimeout(timer); tgStop(); return window.openNavPage ? openNavPage('games') : document.querySelector('[data-page="games"]')?.click(); }
     if (a === 'setup') { clearTimeout(timer); tgStop(); setup = true; return draw(); }
@@ -228,7 +229,7 @@
     if (a === 'play') { setup = false; if (!G || G.won >= 0 || G.full || !G.hist.length) return start(); draw(); return next(); }
     if (a === 'undo') return undo();
     if (a === 'move') { if (G && !G.tg && !S.cpu[G.turn]) play(+v); return; }
-    if (a === 'game') { S.game = v; keep(); tgStop(); G = null; return draw0(); }
+    if (a === 'game') { S.game = v; S[SPORT.includes(v) ? 'lastSport' : 'lastBoard'] = v; keep(); tgStop(); G = null; return draw0(); }
     if (a === 'n') { S.n = +v; keep(); tgStop(); G = null; return draw0(); }
     if (a === 'cpu') { const i = +v; S.cpu[i] = !S.cpu[i]; keep(); return draw(); }
     if (a === 'new') { setup = false; return start(); }
@@ -239,10 +240,15 @@
     S.names[+b.dataset.v] = b.value.trim().slice(0, 16); keep(); draw();
   });
   document.addEventListener('pointermove', e => {
-    if (window.VIEW !== 'board-games' || setup || S.game !== 'c4' || !G || G.tg) return;
+    if (!onView() || setup || S.game !== 'c4' || !G || G.tg) return;
     const c = e.target.closest?.('.bg-cell'), x = c ? +c.dataset.v : -1;
     if (x !== hover) { hover = x; const d = document.querySelector('.bg-hover .bg-disc'); if (d && x >= 0 && !S.cpu[G.turn]) d.style.left = `calc((${x} + .5) * 100% / ${G.w})`; }
   });
   const draw0 = () => { G = null; draw(); };
-  window.boardGamesMount = () => { clearTimeout(timer); tgStop(); setup = true; hover = -1; draw(); };
+  window.boardGamesMount = () => {
+    clearTimeout(timer); tgStop(); setup = true; hover = -1;
+    const sp = sportsMode(); // Sports and Board Games share this file; each keeps its own last game
+    if (sp !== SPORT.includes(S.game)) { S.game = sp ? (S.lastSport || 'bowling') : (S.lastBoard || 'c4'); G = null; }
+    draw();
+  };
 })();

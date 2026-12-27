@@ -193,8 +193,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'weather': case 'cooking': case 'ice-breaker': case 'board-games': case 'read': case 'news': case 'learn': case 'piano': case 'anime-list': case 'noema': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage','board-games':'boardGamesPage',cooking:'cookingPage',read:'dailyReadPage',news:'newsPage',learn:'learnPage',piano:'pianoPage','anime-list':'animeListPage',noema:'noemaPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'weather': case 'cooking': case 'ice-breaker': case 'board-games': case 'sports': case 'read': case 'news': case 'learn': case 'piano': case 'anime-list': case 'noema': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage','board-games':'boardGamesPage',sports:'sportsPage',cooking:'cookingPage',read:'dailyReadPage',news:'newsPage',learn:'learnPage',piano:'pianoPage','anime-list':'animeListPage',noema:'noemaPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}

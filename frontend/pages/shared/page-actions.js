@@ -36,6 +36,7 @@ function openNavPage(page){
   else if(page==='cooking')cookingPage();
   else if(page==='ice-breaker')iceBreakerPage();
   else if(page==='board-games')boardGamesPage();
+  else if(page==='sports')sportsPage();
   else if(page==='story')storySelect();
   else if(page==='anime-list')animeListPage();
   else if(page==='booth'&&typeof photoBoothPage==='function'){VIEW='booth';photoBoothPage();window.scrollTo(0,0)}

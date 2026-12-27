@@ -117,7 +117,7 @@
     jutsu: 'jutsu',
     fog: 'fog',
     booth: 'booth', dance: 'dance', 'ice-breaker': 'icebreaker',
-    puzzles: 'puzzles', 'board-games': 'puzzles',
+    puzzles: 'puzzles', 'board-games': 'puzzles', sports: 'puzzles',
     lang: 'lang', guitar: 'guitar', piano: 'piano', mrt: 'map',
     courts: 'courts', read: 'read', news: 'news', learn: 'learn',
     analytics: 'analytics',
