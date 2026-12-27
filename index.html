@@ -10575,7 +10575,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
 function syncChatSideBtn(on){const sb=document.getElementById('chside');if(sb){sb.setAttribute('aria-pressed',String(!!on));sb.textContent='Side avatar · '+(on?'On':'Off');}}
-function closeChatSideAvatar(){const sa=document.getElementById('rv-side-avatar');if(sa)sa.hidden=true;syncChatSideBtn(false);}
+function closeChatSideAvatar(){const sa=document.getElementById('rv-side-avatar');if(sa){if(!sa.hidden&&sa.querySelector('.noe-vrm-stage')&&VIEW!=='noema')window.reviVrm?.off?.();sa.hidden=true}syncChatSideBtn(false);}
 window.closeChatSideAvatar=closeChatSideAvatar;
 function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();closeChatSideAvatar();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 /* Sideview Waifu avatar pane beside Quick Chat */
@@ -10584,7 +10584,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=9';
+    s.src='./frontend/js/revi-vrm.js?v=10';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -10595,13 +10595,15 @@ async function toggleChatSideAvatar(btn){
   if(!pane){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
     pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
-    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
-    pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();pane.hidden=true;syncChatSideBtn(false);};
+    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><span style="display:flex;gap:4px;align-items:center"><button type="button" data-talk style="background:none;border:1px solid #ffffff2e;border-radius:8px;color:inherit;cursor:pointer;font-size:12px;padding:2px 8px" aria-pressed="true" title="Read answers aloud">Talk</button><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></span></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
+    pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();closeChatSideAvatar();};
+    const tb=pane.querySelector('[data-talk]'),tdraw=()=>{const on=ls.get('rq-side-avatar-talk',true);tb.setAttribute('aria-pressed',on);tb.textContent=on?'Talk':'Quiet';tb.style.opacity=on?1:.6};tdraw();
+    tb.onclick=e=>{e.stopPropagation();ls.set('rq-side-avatar-talk',!ls.get('rq-side-avatar-talk',true));if(!ls.get('rq-side-avatar-talk',true))window.reviSpeech?.stop?.();tdraw()};
     document.body.appendChild(pane);
     chSideDrag(pane);
     /* she reacts to the chat: thinks while Revi works, talks while it reads out, smiles at a new answer */
     let was='idle';
-    tickWhile(()=>{const st=CHV.talking?'talk':ASKING?'think':'idle';if(st!==was){let md=st;if(was!=='idle'&&st==='idle')md=window.reviCompanion?.mood?.([...document.querySelectorAll('#chatpanel .msg-answer')].pop()?.textContent||'')||'happy';pane.dataset.mood=md;if(!/^(think|talk|idle)$/.test(md)){const m=md;setTimeout(()=>{if(pane.dataset.mood===m)pane.dataset.mood='idle'},m==='sad'?2600:1800)}was=st}},250,()=>!pane.hidden&&CHATOPEN);
+    tickWhile(()=>{const st=CHV.talking?'talk':ASKING?'think':'idle';if(st!==was){let md=st;const live=pane.querySelector('.noe-vrm-stage')&&window.reviVrm;if(live)window.reviVrm.mode(st==='talk'?'speak':st==='think'?'think':'idle');if(was==='think'&&st==='idle'){const ans=[...document.querySelectorAll('#chatpanel .msg-answer')].pop()?.textContent||'';md=window.reviCompanion?.mood?.(ans)||'happy';if(live)window.reviVrm.feel(md);if(ans&&!CHV.voiceAsk&&!CHV.talking&&window.reviSpeech?.enabled?.()&&ls.get('rq-side-avatar-talk',true)){CHV.talking=true;window.reviSpeech.read(ans).catch(()=>{}).finally(()=>{CHV.talking=false})}}pane.dataset.mood=md;if(!/^(think|talk|idle)$/.test(md)){const m=md;setTimeout(()=>{if(pane.dataset.mood===m)pane.dataset.mood='idle'},m==='sad'?2600:1800)}was=st}},250,()=>!pane.hidden&&CHATOPEN);
     pane.addEventListener('click',e=>{if(e.target.closest('.rv-sa-stage img')){pane.dataset.mood='poke';setTimeout(()=>{if(pane.dataset.mood==='poke')pane.dataset.mood='idle'},700)}});
   }
   const show=pane.hidden;
@@ -10629,6 +10631,13 @@ async function toggleChatSideAvatar(btn){
     const all=await new Promise((ok,no)=>{const tx=db.transaction('avatars','readonly');const req=tx.objectStore('avatars').getAll();tx.oncomplete=()=>ok(req.result||[]);tx.onerror=()=>no(tx.error)});
     const actId=localStorage.getItem('rq-revi-vrm-active')||'';
     const rec=all.find(x=>x&&x.id===actId)||all.find(x=>x&&x.buffer);
+    /* a live 3D model that talks, blinks, smiles and follows the mouse; the still picture is the fallback */
+    const gl=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch{return false}})();
+    if(rec&&rec.buffer&&gl&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&VIEW!=='noema'){
+      const vrmApi=await loadReviVrmForSide().catch(()=>null);
+      if(vrmApi?.on&&!pane.hidden){stage.innerHTML='';await vrmApi.on(stage);if(stage.querySelector('canvas')){vrmApi.feel?.('wave');return}}
+      stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Loading avatar…</span>';
+    }
     let blob=rec&&rec.portrait2d&&rec.portraitVer>=2?rec.portrait2d:null;
     if(!blob&&rec&&rec.buffer){
       stage.innerHTML='<span style="align-self:center;color:#c7c1de;font-size:13px">Updating portrait…</span>';
@@ -11671,7 +11680,7 @@ function chatVoice(cont){cont=cont===true;
 }
 async function chvAsk(text,turn){
   chvShow('wait','Thinking…');const n=CHAT.m.at(-1)?.time;
-  const answer=await ask(text);if(CHV.turn!==turn)return;
+  CHV.voiceAsk=true;let answer;try{answer=await ask(text)}finally{setTimeout(()=>{CHV.voiceAsk=false},800)}if(CHV.turn!==turn)return;
   const last=CHAT.m.at(-1),said=typeof answer==='string'?answer:last&&last.role==='assistant'&&last.time!==n&&!last.err&&!last.pending?last.content:'';
   if(!said){
     if(VIEW==='noema'||!CHATOPEN){chvShow();return}
@@ -35044,7 +35053,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=599; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=600; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46946,6 +46955,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:600,d:'2026-12-28',items:[
+    ['better','spark','Waifu window','Your .vrm is now live in 3D: she reads answers out loud, her mouth follows the real sound, she smiles, looks sad or surprised at Revi\'s answers, waves hello and her eyes follow your mouse. Talk / Quiet on the window','Quick Chat','',''],
+    ['new','spark','Revi voice','Cute anime pitch for Kokoro voices (on by default). For an anime girl voice choose Voice engine: Kokoro, then Heart or Bella','Revi → Settings → Voice','Home','noema'],
+    ['fix','spark','Revi voice','Speech no longer stops or skips part of an answer: the next two sentences are made while one plays, and a sentence that fails is tried again','Revi','Home','noema'],
+    ['better','spark','Revi voice','Kokoro uses your laptop graphics card when it has one, many times faster (downloads about 310 MB once)','Revi → Settings → Voice','Home','noema']
+  ]},
   {n:599,d:'2026-12-28',items:[
     ['new','palette','Settings','Bloom is now a design of its own, next to New and Classic: a soft planner with a mountain scene, a big greeting on Home and today\'s to-dos as coloured cards you can tick','Settings → Look → Design','Home','settings'],
     ['new','palette','Settings','Bloom scenes: Dawn, Day, Dusk and Night, or Auto to follow the time of day','Settings → Look → Scene, or the buttons on Home','Home','settings']]},
@@ -55405,8 +55420,8 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-plan.js?v=2" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>
 <script src="./frontend/js/revi-files.js?v=7" defer></script>
-<script src="./frontend/js/revi-vox.js?v=9" defer></script>
-<script src="./frontend/js/noema.js?v=75" defer></script>
+<script src="./frontend/js/revi-vox.js?v=10" defer></script>
+<script src="./frontend/js/noema.js?v=76" defer></script>
 <script src="./frontend/js/revi-search.js?v=6" defer></script>
 <script src="./frontend/js/revi-answers.js?v=13" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>

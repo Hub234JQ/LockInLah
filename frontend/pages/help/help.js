@@ -274,6 +274,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:600,d:'2026-12-28',items:[
+    ['better','spark','Waifu window','Your .vrm is now live in 3D: she reads answers out loud, her mouth follows the real sound, she smiles, looks sad or surprised at Revi\'s answers, waves hello and her eyes follow your mouse. Talk / Quiet on the window','Quick Chat','',''],
+    ['new','spark','Revi voice','Cute anime pitch for Kokoro voices (on by default). For an anime girl voice choose Voice engine: Kokoro, then Heart or Bella','Revi → Settings → Voice','Home','noema'],
+    ['fix','spark','Revi voice','Speech no longer stops or skips part of an answer: the next two sentences are made while one plays, and a sentence that fails is tried again','Revi','Home','noema'],
+    ['better','spark','Revi voice','Kokoro uses your laptop graphics card when it has one, many times faster (downloads about 310 MB once)','Revi → Settings → Voice','Home','noema']
+  ]},
   {n:599,d:'2026-12-28',items:[
     ['new','palette','Settings','Bloom is now a design of its own, next to New and Classic: a soft planner with a mountain scene, a big greeting on Home and today\'s to-dos as coloured cards you can tick','Settings → Look → Design','Home','settings'],
     ['new','palette','Settings','Bloom scenes: Dawn, Day, Dusk and Night, or Auto to follow the time of day','Settings → Look → Scene, or the buttons on Home','Home','settings']]},

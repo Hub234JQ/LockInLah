@@ -40,7 +40,7 @@ function chatVoice(cont){cont=cont===true;
 }
 async function chvAsk(text,turn){
   chvShow('wait','Thinking…');const n=CHAT.m.at(-1)?.time;
-  const answer=await ask(text);if(CHV.turn!==turn)return;
+  CHV.voiceAsk=true;let answer;try{answer=await ask(text)}finally{setTimeout(()=>{CHV.voiceAsk=false},800)}if(CHV.turn!==turn)return;
   const last=CHAT.m.at(-1),said=typeof answer==='string'?answer:last&&last.role==='assistant'&&last.time!==n&&!last.err&&!last.pending?last.content:'';
   if(!said){
     if(VIEW==='noema'||!CHATOPEN){chvShow();return}

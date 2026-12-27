@@ -11,7 +11,7 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CFG_KEY = 'rq-noema-settings';
   const chatKey = () => 'rq-noema-chat:' + (B().uid?.() || 'local');
-  const CFG = Object.assign({ panel_todo:true, panel_next:true, panel_day:true, panel_quiz:true, voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, nudge: true, display: 'classic', online: true, ear: false, earName: 'Revi' }, load(CFG_KEY, {}));
+  const CFG = Object.assign({ panel_todo:true, panel_next:true, panel_day:true, panel_quiz:true, voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, nudge: true, cute: true, display: 'classic', online: true, ear: false, earName: 'Revi' }, load(CFG_KEY, {}));
   const saveCfg = () => store(CFG_KEY, CFG);
 
   const S = { mode: 'idle', turn: 0, retry: '', utter: null, release: null, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, drawer: '', lit: '', ask: null, byVoice: false, clock: 0 };
@@ -416,6 +416,7 @@
       S.utter = controller;
       S.release = () => controller.abort();
       try {
+        window.reviVox.setCute?.(CFG.cute === false ? 1 : 1.1);
         await window.reviVox.playParts(parts,voice,rate,preset.pitch,
           controller.signal,(part,duration)=>{
             if (controller.signal.aborted) return;
@@ -545,7 +546,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=9';
+      s.src = './frontend/js/revi-vrm.js?v=10';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -1385,7 +1386,7 @@ body.noe-on #lil-global-top{display:none!important}
     const consume = (raw, final = false) => {
       if (!active()) return;
       const line = String(raw || '').replace(/<think>[\s\S]*?(?:<\/think>|$)/gi,'').trim().replace(/^\[JA\]\s*/i,'');
-      if (!line.startsWith(sent)) return;
+      if (!line.startsWith(sent)) { if (!final || line.length <= sent.length) return; sent = line.slice(0, sent.length); }
       const end = final ? line.length : Math.max(line.lastIndexOf('。'),line.lastIndexOf('！'),line.lastIndexOf('？')) + 1;
       const part = line.slice(sent.length,end).trim();
       if (!part || !/[ぁ-んァ-ヶ]/.test(line.slice(0,end))) return;
@@ -1496,6 +1497,7 @@ body.noe-on #lil-global-top{display:none!important}
   function showAnswer(q, text, plain, seen) {
     const box = $('.noe-words'); if (!box) return;
     S.lastCopy = String(text || '').trim();
+    if (q && S.lastCopy) window.reviVrm?.feel?.(window.reviCompanion?.mood?.(S.lastCopy, q) || 'happy');
     /* a few short points become cards; code and long lists stay as normal text */
     const dot = /^\s*[-*•]\s+(?=\S)/, lines = String(text).split('\n'), at = lines.flatMap((l, i) => dot.test(l) ? [i] : []), from = at[0], to = at.at(-1) + 1, mid = lines.slice(from, to).filter(l => l.trim());
     const cards = !plain && at.length > 1 && at.length < 7 && mid.every(l => dot.test(l) && l.length < 190) && !text.includes('\x60\x60\x60'), md = S.session ? esc : B().md || esc;
@@ -2573,7 +2575,7 @@ body.noe-on #lil-global-top{display:none!important}
     const speakerReady=vox ? !!selected : !!mine;
     box.innerHTML = `<div class="noe-opt"><label for="noe-language">Language</label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
       + (!japanese() ? '' : `<div class="noe-opt"><label for="noe-style">Voice preset</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${key==='warm'?'Warm':key==='bright'?'Bright':v.label}</option>`).join('')}</select></div>`)
-      + (!japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="kokoro"${usingEnglish()?' selected':''}>Kokoro (local)</option></select></div>` : '')
+      + (!japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="kokoro"${usingEnglish()?' selected':''}>Kokoro · anime-style girl voices (local)</option></select></div>` + (usingEnglish() ? sw('cute', 'Cute anime pitch', 'A little higher and brighter. Try Heart or Bella') : '') : '')
       + (japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="vox"${vox?' selected':''}>VOICEVOX (local)</option></select></div>` : '')
       + (vox ? `<div class="noe-connection noe-wide">
           <small role="status" class="noe-note">${esc(voxStatus || 'Start the engine to load speakers.')}</small>

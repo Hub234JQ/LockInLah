@@ -229,7 +229,7 @@
     raf: 0, clockLast: 0, t: 0,
     mode: 'idle', lookX: 0, lookY: 0,
     blinkTimer: 2.8, blinkPhase: 0,
-    speech: null, wordBump: 0, audioLevel: 0,
+    speech: null, wordBump: 0, audioLevel: 0, levelAt: 0, feel: null, wave: 0, follow: null,
     mouth: { aa: 0, ih: 0, ou: 0 },
     defaultCam: { pos: [0, 1.38, 1.35], target: [0, 1.28, 0] },
     armSign: -1,
@@ -240,7 +240,7 @@
     if (document.getElementById('revi-vrm-css')) return;
     const s = document.createElement('style');
     s.id = 'revi-vrm-css';
-    s.textContent = `
+    s.textContent = (`
 #noe.vrm :is(.noe-bg,.noe-fg,.noe-spot){display:none!important}
 #noe.vrm{background:#181c2e;grid-template-rows:auto minmax(210px,1fr) minmax(0,auto) auto}
 #noe.vrm .noe-words{max-height:30dvh;min-height:0;padding-top:10px;position:relative;z-index:2}
@@ -281,7 +281,8 @@
 #noe .noe-vrm-tools button[aria-pressed="true"]{border-color:#5cebc4;color:#a1f8de;background:#132b36e6}
 #noe .noe-vrm-tools select{min-height:30px;height:30px;padding:2px 24px 2px 9px;margin:0;width:auto;max-width:130px;border:1px solid #ffffff2e;border-radius:8px;background-color:#111527d9;color:#f4f0ff;font-size:12.5px;font-weight:600;cursor:pointer;color-scheme:dark}
 #noe .noe-vrm-tools select:hover{border-color:#ffffff66}
-`;
+`).replace(/#noe (?=\.noe-vrm|\[aria-label)/g, ':is(#noe,#rv-side-avatar) ')
++ `#rv-side-avatar .noe-vrm-stage{grid-row:auto;min-height:0;border:0;background:transparent}#rv-side-avatar .noe-vrm-tools{display:none!important}#rv-side-avatar .rv-sa-stage:has(.noe-vrm-stage){display:block;padding:0}`;
     document.head.append(s);
   }
 
@@ -708,7 +709,8 @@
           const cps = Math.max(5, 8.5 * (ST.speech.rate || 1));
           const idx = Math.floor(elapsed * cps) % seq.length;
           const v = seq[idx];
-          const env = Math.max(0.18, 0.52 + 0.35 * Math.sin(elapsed * cps * Math.PI) + ST.wordBump * 0.25 + ST.audioLevel * 0.35);
+          const fed = now - ST.levelAt < 160;
+          const env = fed ? Math.min(1, ST.audioLevel * 1.05) : Math.max(0.18, 0.52 + 0.35 * Math.sin(elapsed * cps * Math.PI) + ST.wordBump * 0.25 + ST.audioLevel * 0.35);
           if (v === 'aa') tAa = Math.min(0.88, env);
           else if (v === 'ih') tIh = Math.min(0.75, env * 0.82);
           else if (v === 'ou') tOu = Math.min(0.78, env * 0.85);
@@ -725,7 +727,26 @@
       setExpr(em, 'aa', ST.mouth.aa);
       setExpr(em, 'ih', ST.mouth.ih);
       setExpr(em, 'ou', ST.mouth.ou);
+
+      // Feelings: a face that fades in, holds, then fades out (happy, sad, surprised; a wave smiles too)
+      const F = ST.feel, face = { happy: 0, sad: 0, surprised: 0, relaxed: 0 };
+      if (F) {
+        const age = (now - F.at) / 1000, w = age < .3 ? age / .3 : age > F.hold ? 1 - (age - F.hold) / .7 : 1;
+        if (w <= 0 && age > F.hold) ST.feel = null; else face[F.face] = Math.max(0, w) * F.amount;
+      } else if (!thinking && !listening) face.relaxed = .18; // a soft resting smile
+      ST.face ??= { happy: 0, sad: 0, surprised: 0, relaxed: 0 };
+      for (const k of Object.keys(face)) { ST.face[k] += (face[k] - ST.face[k]) * Math.min(1, dt * 8); setExpr(em, k, ST.face[k]); }
+      if (ST.face.happy > .4) setExpr(em, 'blink', 0); // most models already close the eyes when smiling
     }
+    // Wave hello with the right arm
+    if (ST.wave > 0 && !quiet) {
+      ST.wave = Math.max(0, ST.wave - dt);
+      const rLow = h?.getNormalizedBoneNode?.('rightLowerArm'), up = Math.min(1, ST.wave / .3, (1.8 - ST.wave) / .3 + 1);
+      if (rUp) rUp.rotation.z = -s * 1.18 + (s * 1.25 - -s * 1.18) * Math.max(0, Math.min(1, up));
+      if (rLow) rLow.rotation.z = up > .5 ? s * (.35 + .35 * Math.sin(t * 11)) : 0;
+    }
+    // Eyes follow the mouse
+    try { if (vrm.lookAt) { vrm.lookAt.autoUpdate = false; vrm.lookAt.yaw = ST.lookX * 22; vrm.lookAt.pitch = -ST.lookY * 14; vrm.lookAt.update?.(dt); } } catch {}
 
     vrm.update(dt);
   }
@@ -821,6 +842,14 @@
       if (f) { e.preventDefault(); e.stopPropagation(); void loadFile(f); }
     });
 
+    if (!ST.follow) {
+      ST.follow = e => {
+        const r = ST.stage?.getBoundingClientRect(); if (!r || !r.width) return;
+        ST.lookX = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)));
+        ST.lookY = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height * .25)) / (innerHeight / 2)));
+      };
+      addEventListener('pointermove', ST.follow, { passive: true });
+    }
     const ticket = ++requestId;
     const saved = await loadSavedAvatar();
     if (!ST.active || ST.stage !== stage || ticket !== requestId) return;
@@ -892,7 +921,8 @@
     releaseScene();
     ST.stage?.remove();
     ST.stage = ST.bgEl = ST.overlay = ST.toolbar = ST.fileInput = ST.host = null;
-    ST.speech = null; ST.audioLevel = 0;
+    ST.speech = null; ST.audioLevel = 0; ST.feel = null; ST.wave = 0;
+    if (ST.follow) { removeEventListener('pointermove', ST.follow); ST.follow = null; }
   }
 
   async function ensurePortrait2d(preferredId) {
@@ -968,7 +998,14 @@
       ST.wordBump = 0.9;
     },
     word: () => { ST.wordBump = 1; },
-    level: amp => { ST.audioLevel = Math.max(0, Math.min(1, amp || 0)); },
+    level: amp => { ST.audioLevel = Math.max(0, Math.min(1, amp || 0)); ST.levelAt = amp ? performance.now() : 0; },
+    /* a feeling from a reply: happy, sad, surprised, or wave (waves and smiles) */
+    feel: mood => {
+      const face = { happy: 'happy', sad: 'sad', surprised: 'surprised', wave: 'happy' }[mood];
+      if (!face) return;
+      ST.feel = { face, amount: face === 'happy' ? .85 : .7, hold: mood === 'sad' ? 2.6 : 2, at: performance.now() };
+      if (mood === 'wave') ST.wave = 1.8;
+    },
     hush: () => { ST.speech = null; ST.audioLevel = 0; ST.wordBump = 0; },
     place: (_, opts = {}) => { if (typeof opts.talk === 'number') ST.audioLevel = opts.talk; },
     hasAvatar: () => !!ST.vrm || (ST.portrait && !!ST.record),
