@@ -1429,7 +1429,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-opt-label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .ch-opt-label small{font-size:12px;font-weight:400}
 .ch-reset-memory{border:0;background:none;color:var(--co);padding:0 3px;min-height:32px;font-size:12px;text-decoration:underline;border-radius:4px}
-.ch-seg{display:grid;grid-template-columns:repeat(var(--ch-options),minmax(0,1fr));gap:3px;padding:2px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.ch-seg{display:grid;grid-template-columns:repeat(var(--ch-options,2),minmax(0,1fr));gap:3px;padding:2px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .ch-seg button{display:grid;place-items:center;min-height:38px;padding:4px 3px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;text-align:center;font-size:13px;font-weight:600;line-height:1.25}
 .ch-seg button:hover{background:var(--zone);color:var(--ink)}
 .ch-seg button[aria-pressed=true]{border-color:var(--co);background:color-mix(in srgb,var(--bg) 84%,var(--co));color:var(--ink)}
@@ -2356,6 +2356,7 @@ body:has(dialog[open]) #lil-global-top{display:none}
 .ct-form{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;max-width:660px}.ct-form h3,.ct-form .wide{grid-column:1/-1}.ct-form label{display:grid;gap:6px;align-content:start;margin:0;font-size:15px;font-weight:600}.ct-form label small{font-size:14px;font-weight:400;color:var(--mut)}.ct-form :is(input,select,textarea){width:100%;min-height:48px;margin:0;font-size:16px}.ct-form .row{gap:10px}.ct-err{margin:0;font-size:15px;color:light-dark(#b3261e,#ff9d92)}.ct-err:empty{display:none}
 @media(max-width:700px){.ct-page section{margin-top:16px}.ct-page .ct-go{width:100%}.ct-page .ct-pa{width:100%;margin:10px 0 0}.ct-halls li{gap:4px}.ct-halls a.btn{padding-inline:12px}.ct-book{gap:14px}.ct-form{gap:14px 10px}}
 [data-look=glass] :is(.ct-days,.ct-sports) [aria-pressed=true]{background:#f2f3f5;border-color:#f2f3f5;color:#141414}
+.ct-find:focus-within{outline:2px solid var(--co,currentColor);outline-offset:1px}
 /*@file frontend/css/games/ice-breaker.css*/
 /* Ice Breaker (frontend/js/ice-breaker.js) */
 .ib-page{max-width:1056px;width:100%;margin:0}.ib-page .btn{margin:0;min-height:46px}.ib-page .gm-head{justify-content:flex-start;gap:12px}
@@ -2593,6 +2594,7 @@ body:has(:is(.dr-nav,.ll-path)) #lil-global-top#lil-global-top{display:none!impo
 .pn-foot{display:flex;align-items:center;gap:16px;margin-top:14px}.pn-move{display:flex;gap:8px;flex:none}.pn-move .btn{display:grid;place-items:center;width:46px;padding:0}.pn-move svg{width:20px;height:20px}.pn-hint{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;font-size:15px;line-height:1.5;color:var(--mut)}.pn-hint b{padding:1px 7px;border:1px solid var(--line);border-radius:5px;color:var(--ink);font-size:14px}
 @media(max-width:700px){.pn-song{flex:1 1 100%}.pn-bar{gap:8px}.pn-go{flex:1}.pn-go .btn{flex:1}#pn-fall{height:clamp(110px,22vh,190px)}.pn-w small{font-size:13px}}
 @media(max-height:520px){#pn-fall{height:90px}.pn-keys{height:150px}}
+.pn-keys:focus-visible{outline:2px solid var(--co,currentColor);outline-offset:2px}
 /*@file frontend/css/fun/learn-new.css*/
 /* Learn Something New (frontend/js/learn-new.js) */
 .ln-page{max-width:1080px;width:100%;margin:0 auto}.ln-page .gm-head{justify-content:flex-start;gap:12px}.ln-page .btn{margin:0;min-height:46px}
@@ -4188,6 +4190,7 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .mfs-item svg{flex:none}
 .mfs-item>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.mfs-sheet,.mfs-item{animation-duration:.01ms!important;transition:none!important}}
+.cmd-top:focus-within{box-shadow:inset 0 -2px 0 var(--co,currentColor)}
 /*@file frontend/css/settings/phone-preview.css*/
 /* ---------- Settings: Live Mobile Preview Mockup ---------- */
 .mob-set-grid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:24px;align-items:center}
@@ -5159,6 +5162,7 @@ select.ka-control{padding-inline-end:28px}
 #ggg-web-search #ggg-web-status:not(:empty){font-weight:600;color:var(--ink)}
 @media(min-width:681px){.ggg-web-fields{grid-template-columns:minmax(10rem,1fr) minmax(8rem,11rem) 8rem auto}}
 @media(max-width:860px){.ggg-web-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ggg-web-fields :is(.ggg-web-query,button){grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.sd-grid button.bad,.mn-grid button.open{animation:none}}
 /*@file frontend/css/karaoke/full-screen.css*/
 /* K Sing full screen. Hidden in the normal page. */
 .kk-tv{display:none}
@@ -5547,7 +5551,7 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   :is(.lk-look,.lk-wall):hover i{transform:translateY(-3px)}:is(.lk-look,.lk-wall).on i{box-shadow:0 0 0 2px var(--bgs,var(--pop)),0 0 0 5px var(--co)}
   .lk-walls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:16px}.lk-add{display:grid!important;place-items:center;border:1px dashed var(--mut);box-shadow:none!important}.lk-add .svi{margin:0;width:22px;height:22px}
   :is(.lk,.hp) label input:is([type=file],[type=color]){position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}:is(.lk-wall,.lk-col,.lk-two label):focus-within{outline:2px solid var(--ink);outline-offset:4px;border-radius:10px}
-  .lk-cols{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:14px 8px}.lk-col i{justify-self:center;width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--b) 50%,var(--a) 0);box-shadow:0 0 0 1px var(--line);transition:transform .18s}.lk-col:hover i{transform:scale(1.08)}.lk-col.on i{box-shadow:0 0 0 3px var(--pop),0 0 0 6px var(--co)}.lk-col b{font-size:14px}
+  .lk-cols{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:14px 8px}.lk-col i{justify-self:center;width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--b,#888) 50%,var(--a) 0);box-shadow:0 0 0 1px var(--line);transition:transform .18s}.lk-col:hover i{transform:scale(1.08)}.lk-col.on i{box-shadow:0 0 0 3px var(--pop),0 0 0 6px var(--co)}.lk-col b{font-size:14px}
   .lk-rows{display:grid;gap:0 44px}.lk-rows.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.lk-walls+.lk-rows{margin-top:16px}
   .lk-row{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:68px;padding:10px 0;border-bottom:1px solid var(--line)}.lk-row>div:first-child{min-width:0}.lk-row p{margin:2px 0 0;color:var(--mut);font-size:14px;line-height:1.4}
   .lk-blur{display:flex;flex:0 1 420px;align-items:center;gap:12px;color:var(--mut);font-size:14px}.lk-blur input{flex:1;min-width:0;accent-color:var(--co)}
@@ -6085,12 +6089,12 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .ht-add:hover{background:#ffffff33;box-shadow:none;opacity:1}.ht-add .svi{width:15px;height:15px;margin:0}
   .ht-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
   .ht-card{position:relative;display:flex;min-height:96px;border:1px solid #ffffff4d;border-radius:18px;background:#ffffffd9;color:#1d2040;box-shadow:0 8px 24px #0000002e;transition:transform .2s,opacity .2s}
-  .ht-card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:4px;border-radius:0 0 4px 4px;background:var(--hue)}
+  .ht-card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:4px;border-radius:0 0 4px 4px;background:var(--hue,#a9cdf2)}
   .ht-card:hover{transform:translateY(-2px)}
   .ht-card.done{opacity:.62}.ht-card.done b{text-decoration:line-through;text-decoration-thickness:1.5px}
   .ht-open{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;padding:14px 48px 14px 14px;border:0;border-radius:18px;background:none;color:inherit;text-align:left;cursor:pointer}
   .ht-open:hover{box-shadow:none;opacity:1}
-  .ht-ic{display:grid;place-items:center;width:30px;height:30px;margin-bottom:6px;border-radius:9px;background:var(--hue)}.ht-ic .svi{width:16px;height:16px;margin:0}
+  .ht-ic{display:grid;place-items:center;width:30px;height:30px;margin-bottom:6px;border-radius:9px;background:var(--hue,#a9cdf2)}.ht-ic .svi{width:16px;height:16px;margin:0}
   .ht-open b{font-size:15px;line-height:1.25;color:#1d2040;overflow-wrap:break-word}
   .ht-open small{font-size:12.5px;color:#1d2040a6}
   .ht-tick{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid #1d204040;border-radius:50%;background:#fff;color:#1d2040;font-size:14px;font-weight:700;cursor:pointer}
@@ -6218,7 +6222,7 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 <noscript><div style="max-width:640px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;color:#dde3ff"><h1>LockInLah</h1><p>Free revision quiz for polytechnic students: practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, keep a timeline of tests and deadlines, and play study games.</p><p>Please turn on JavaScript to use the app.</p></div></noscript>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-resize" title="Drag to resize · double-click to reset" aria-hidden="true"></div><div class="nav-inner">
   <div class="nav-brand"><button type="button" class="nav-brand-id" aria-label="LockInLah home" title="Go to Home"><img src="./icons/icon-64.png" alt="" width="28" height="28"><span class="nav-brand-name">LockInLah</span></button><span class="nav-brand-acts"><span class="nav-pill"><button type="button" class="inst-btn nav-collapse-btn" id="nav-collapse" data-nav-collapse title="Hide sidebar" aria-label="Hide sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><button type="button" class="inst-btn" id="nav-edit-ico" data-nav-ed="start" title="Edit sidebar" aria-label="Edit sidebar" style="display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></span></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><div class="nav-grp" id="nav-fun-grp"><button type="button" data-page="fun"><span class="nav-ic" aria-hidden="true">🎉</span>Fun</button><button type="button" class="nav-caret" data-funtoggle aria-expanded="true" aria-controls="nav-fun-sub" title="Show or hide Fun pages" aria-label="Show or hide Fun pages"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-fun-sub"><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="manga"><span class="nav-ic" aria-hidden="true">📖</span>Manga</button><button type="button" data-page="watch-folder" hidden><span class="nav-ic" aria-hidden="true">🎬</span>Smart Watch Folder</button></div><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">👤</span>Sign in</button></div>
-  <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
+  <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music" aria-label="Open Music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
 <div class="study-layout" id="study-layout"><div class="wrap" id="app">Loading…</div><aside class="chat-dock" id="chat-dock" aria-label="AI chat" hidden></aside></div>
@@ -11989,7 +11993,7 @@ async function chatDraw(typed,prompt,voice,box,key){
 function chpicCard(m){
   const f=document.createElement('figure');f.className='chpic'+(m.picHidden?' off':'');
   if(m.drawing){f.innerHTML='<div class="chpic-wait"><i></i><span>Drawing…</span><button type="button" class="chip">Stop</button></div>';f.querySelector('button').onclick=e=>{e.stopPropagation();CHPIC.stop?.abort()};return f}
-  const p=m.pic;f.innerHTML='<button type="button" class="chpic-img" aria-label="See the picture bigger"><img alt=""></button><figcaption><span></span><button type="button" class="chip" data-x="hide"></button><a class="chip" data-x="dl">Download</a></figcaption>';
+  const p=m.pic;f.innerHTML='<button type="button" class="chpic-img" aria-label="See the picture bigger"><img alt=""></button><figcaption><span></span><button type="button" class="chip" data-x="hide" aria-label="Hide picture" title="Hide picture"></button><a class="chip" data-x="dl">Download</a></figcaption>';
   const img=f.querySelector('img'),dl=f.querySelector('a');img.alt=p.prompt;f.querySelector('span').textContent=p.prompt;
   f.querySelector('[data-x=hide]').textContent=m.picHidden?'Show':'Hide';
   chpicURL(p.id).then(u=>{if(!u){f.classList.add('gone');f.querySelector('.chpic-img').replaceChildren(Object.assign(document.createElement('p'),{textContent:'This picture is kept on the device that drew it.'}));dl.remove();return}img.src=u;dl.href=u;dl.download='Revi-'+p.id+'.'+(p.type||'image/png').split('/')[1]});
@@ -22813,22 +22817,24 @@ async function mgStoreChapter(m,ch,batch=false){
   try{
     const {pages,altPages}=await mgFetchChPages(ch);
     if(!pages.length)throw new Error('No pages found.');
-    const blobs=[];let size=0;
-    for(let i=0;i<pages.length;i++){
-      MG_DL_BUSY[k]=`${i+1}/${pages.length}`;
-      redraw();
-      if(!mgOtherItemAllowed(m))throw new Error('Sign in as the owner to download this chapter.');
-      const privateTitle=ch.src==='other';
-      const fetchPage=url=>fetch(url,privateTitle?{credentials:'omit',referrerPolicy:'no-referrer'}:undefined).catch(()=>null);
-      let r=await fetchPage(pages[i]);
-      if(!privateTitle&&(!r||!r.ok)&&mgProxy()&&/^https?:\/\//i.test(pages[i])&&!pages[i].startsWith(mgProxy()))r=await fetchPage(mgImgProxy(pages[i]));
-      if((!r||!r.ok)&&altPages?.[i])r=await fetchPage(altPages[i]);
-      if(!privateTitle&&(!r||!r.ok)&&altPages?.[i]&&mgProxy()&&/^https?:\/\//i.test(altPages[i])&&!altPages[i].startsWith(mgProxy()))r=await fetchPage(mgImgProxy(altPages[i]));
-      const b=r?.ok?await r.blob():privateTitle&&['primary','serial'].includes(ch.format)?
-        await mgOtherFetch(mgOtherConfig(ch.owner),{op:'image',format:ch.format,title:ch.titleSlug,chapter:ch.slug,image:pages[i]}):null;
-      if(!b?.size||privateTitle&&!b.type.startsWith('image/'))throw new Error(`Page ${i+1} failed to download.`);
-      blobs.push(b);size+=b.size;
-    }
+    /* 4 pages at a time, each with 15 seconds to arrive, so a stuck page cannot hang the whole chapter */
+    const blobs=new Array(pages.length);let size=0,done=0,next=0,failed=false;
+    const privateTitle=ch.src==='other';
+    const fetchPage=url=>fetch(url,{...(privateTitle?{credentials:'omit',referrerPolicy:'no-referrer'}:{}),signal:AbortSignal.timeout?.(15000)}).catch(()=>null);
+    const one=async i=>{
+        if(!mgOtherItemAllowed(m))throw new Error('Sign in as the owner to download this chapter.');
+        let r=await fetchPage(pages[i]);
+        if(!privateTitle&&(!r||!r.ok)&&mgProxy()&&/^https?:\/\//i.test(pages[i])&&!pages[i].startsWith(mgProxy()))r=await fetchPage(mgImgProxy(pages[i]));
+        if((!r||!r.ok)&&altPages?.[i])r=await fetchPage(altPages[i]);
+        if(!privateTitle&&(!r||!r.ok)&&altPages?.[i]&&mgProxy()&&/^https?:\/\//i.test(altPages[i])&&!altPages[i].startsWith(mgProxy()))r=await fetchPage(mgImgProxy(altPages[i]));
+        const b=r?.ok?await r.blob().catch(()=>null):privateTitle&&['primary','serial'].includes(ch.format)?
+          await mgOtherFetch(mgOtherConfig(ch.owner),{op:'image',format:ch.format,title:ch.titleSlug,chapter:ch.slug,image:pages[i]}):null;
+        if(!b?.size||privateTitle&&!b.type.startsWith('image/'))throw new Error(`Page ${i+1} failed to download.`);
+        blobs[i]=b;size+=b.size;MG_DL_BUSY[k]=`${++done}/${pages.length}`;redraw();
+    };
+    const worker=async()=>{while(!failed&&next<pages.length){const i=next++;try{await one(i)}catch(e){failed=true;throw e}}};
+    MG_DL_BUSY[k]=`0/${pages.length}`;redraw();
+    await Promise.all(Array.from({length:Math.min(4,pages.length)},worker));
     const chLabel=ch.ch?`Ch. ${ch.ch}${ch.title?' · '+ch.title:''}`:(ch.title||'Chapter');
     if(!mgOtherItemAllowed(m))throw new Error('Sign in as the owner to download this chapter.');
     await mgDlPut({key:k,mangaId:m.id,chId:ch.id,manga:m.src==='other'?{...m}: {id:m.id,title:m.title,cover:m.cover||'',src:m.src||'',wcId:m.wcId||null,mdId:m.mdId||null,mpPath:m.mpPath||null},ch,blobs,pages:blobs.length,size,at:Date.now()});
@@ -46263,7 +46269,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
     todo.push(f)}
   const total=todo.length;TK.ownMsg=total?`Reading owner lines: 0 of ${total}…`:'Reading owner lines…';
   const raw=async f=>{const tok=tkGitTok(g),hd={Accept:g.gh?'application/vnd.github.raw':'text/plain'};if(tok)hd[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
-    const r=await fetch(g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+encodeURIComponent(ref),{headers:hd});
+    const r=await fetch(g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+encodeURIComponent(ref),{headers:hd,signal:AbortSignal.timeout?.(15000)});
     if(r.status===401||r.status===404)throw {git:'nf'};if(!r.ok)throw {git:'http'};return (await r.text()).slice(0,8000)};
   const one=async f=>{try{const t=await raw(f),m=/(?:^[ \t]*"?[ \t]*(?:#|\/\/|--|>|\*|<!--)?|·)[ \t]*\**owner:?\**[ \t]*[:=]?[ \t]*(?<=[:=]|:\**[ \t]*)(.+)$/im.exec(t),o=m?m[1].replace(/\\n.*$|",?\s*$/,'').replace(/\*+|-->/g,'').trim():'';
       const cm=/^[ \t]*"?[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**co-?owners?:?\**[ \t]*[:=]?[ \t]*(?<=[:=]|:\**[ \t]*)(.+)$/im.exec(t),co=cm?tkCut(cm[1].replace(/\\n.*$|",?\s*$/,'').replace(/\*+|-->/g,'').trim(),90):'';
@@ -46281,7 +46287,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
   if(VIEW==='tracker')trackerPage()}
 async function tkGitGet(g,url){
   const tok=tkGitTok(g),h={Accept:g.gh?'application/vnd.github+json':'application/json'};if(tok)h[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
-  const r=await fetch(url,{headers:h});
+  const r=await fetch(url,{headers:h,signal:AbortSignal.timeout?.(15000)});
   if(r.status===401||r.status===404)throw {git:'nf'};
   if(r.status===403||r.status===429)throw {git:'limit'};
   if(!r.ok)throw {git:'http',detail:r.status};
@@ -51962,13 +51968,13 @@ function gate(){
   const needUsername=AUTH_SCREEN.mode==='register'&&!!AUTH_SCREEN.user;
   const googleName=firstName(AUTH_SCREEN.user?.displayName).slice(0,40)||'Player';
   const action=AUTH_SCREEN.checking?''
-    :AUTH_SCREEN.retry?'<button class="btn" data-a="auth-retry">Retry sign-in check</button> <button class="chip" data-a="syncin-switch">Choose another account</button>'
+    :AUTH_SCREEN.retry?'<button type="button" class="btn" data-a="auth-retry">Retry sign-in check</button> <button type="button" class="chip" data-a="syncin-switch">Choose another account</button>'
     :needUsername?`<form id="app-registration">
       <div class="field"><label for="auth-username">Username (optional)</label>
         <input id="auth-username" name="username" maxlength="40" autocomplete="nickname" placeholder="${esc(googleName)}" aria-describedby="auth-username-hint">
         <span class="mut" id="auth-username-hint">Leave blank to use ${esc(googleName)}.</span></div>
       <div class="auth-form-actions"><button class="btn" type="submit" ${AUTH_SCREEN.saving?'disabled':''}>Continue</button><button class="chip" type="button" data-a="syncin-switch">Choose another Google account</button></div>
-    </form>`:`${agreeBoxes()}<button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Continue with Google'}</button><button type="button" class="agree-link agree-young" data-a="agree-young">I’m under 13</button>`;
+    </form>`:`${agreeBoxes()}<button type="button" class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Continue with Google'}</button><button type="button" class="agree-link agree-young" data-a="agree-young">I’m under 13</button>`;
   app.innerHTML=`<div class="auth-layout">
     <section class="zone auth-card" aria-labelledby="auth-title">
       <div class="auth-body">
@@ -54489,6 +54495,8 @@ window.addEventListener('pagehide',event=>{
 });
 
 /*@file frontend/pages/games/photo-copy.js*/
+/* the last photo strip's picture link: released when the next one is made */
+let PHG_URL='';
 /* ---------- Photo Booth: a friend scans a QR code and gets the picture ----------
    The picture goes straight from this device to the friend's (WebRTC). The pairing uses the same short-lived rooms as Phone Mic, so nothing is uploaded or kept. */
 const PHC={attempt:0,pc:null,unsub:null,ref:null,timer:0},PHC_GET={attempt:0,pc:null,unsub:null,ref:null,timer:0};
@@ -54550,7 +54558,7 @@ async function photoGetPage(code){
       if(!active())return;if(typeof m.data==='string'){head=JSON.parse(m.data);return}if(!head)return;
       parts.push(m.data);got+=m.data.byteLength;say(`Getting your picture… ${Math.min(99,Math.floor(got/head.size*100))}%`);if(got<head.size)return;
       clearTimeout(PHC_GET.timer);line.send('got');
-      const type=head.type==='image/png'?'image/png':'image/jpeg',file=new File(parts,type==='image/png'?'photo-booth.png':'photo-booth.jpg',{type}),url=URL.createObjectURL(file);
+      const type=head.type==='image/png'?'image/png':'image/jpeg',file=new File(parts,type==='image/png'?'photo-booth.png':'photo-booth.jpg',{type}),url=(PHG_URL&&URL.revokeObjectURL(PHG_URL),PHG_URL=URL.createObjectURL(file));
       let share=false;try{share=!!navigator.canShare?.({files:[file]})}catch{}
       document.getElementById('phg-pic').innerHTML=`<img src="${url}" alt="Your photo booth picture">`;say('Here is your copy. Save it before you close this page.');
       go.innerHTML=`<a class="btn" href="${url}" download="${file.name}">Save picture</a>${share?'<button type="button" class="btn alt" id="phg-share">Share</button>':''}${open}`;

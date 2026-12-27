@@ -1,3 +1,5 @@
+/* the last photo strip's picture link: released when the next one is made */
+let PHG_URL='';
 /* ---------- Photo Booth: a friend scans a QR code and gets the picture ----------
    The picture goes straight from this device to the friend's (WebRTC). The pairing uses the same short-lived rooms as Phone Mic, so nothing is uploaded or kept. */
 const PHC={attempt:0,pc:null,unsub:null,ref:null,timer:0},PHC_GET={attempt:0,pc:null,unsub:null,ref:null,timer:0};
@@ -59,7 +61,7 @@ async function photoGetPage(code){
       if(!active())return;if(typeof m.data==='string'){head=JSON.parse(m.data);return}if(!head)return;
       parts.push(m.data);got+=m.data.byteLength;say(`Getting your picture… ${Math.min(99,Math.floor(got/head.size*100))}%`);if(got<head.size)return;
       clearTimeout(PHC_GET.timer);line.send('got');
-      const type=head.type==='image/png'?'image/png':'image/jpeg',file=new File(parts,type==='image/png'?'photo-booth.png':'photo-booth.jpg',{type}),url=URL.createObjectURL(file);
+      const type=head.type==='image/png'?'image/png':'image/jpeg',file=new File(parts,type==='image/png'?'photo-booth.png':'photo-booth.jpg',{type}),url=(PHG_URL&&URL.revokeObjectURL(PHG_URL),PHG_URL=URL.createObjectURL(file));
       let share=false;try{share=!!navigator.canShare?.({files:[file]})}catch{}
       document.getElementById('phg-pic').innerHTML=`<img src="${url}" alt="Your photo booth picture">`;say('Here is your copy. Save it before you close this page.');
       go.innerHTML=`<a class="btn" href="${url}" download="${file.name}">Save picture</a>${share?'<button type="button" class="btn alt" id="phg-share">Share</button>':''}${open}`;

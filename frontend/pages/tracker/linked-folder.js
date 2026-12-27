@@ -270,7 +270,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
     todo.push(f)}
   const total=todo.length;TK.ownMsg=total?`Reading owner lines: 0 of ${total}…`:'Reading owner lines…';
   const raw=async f=>{const tok=tkGitTok(g),hd={Accept:g.gh?'application/vnd.github.raw':'text/plain'};if(tok)hd[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
-    const r=await fetch(g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+encodeURIComponent(ref),{headers:hd});
+    const r=await fetch(g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+encodeURIComponent(ref),{headers:hd,signal:AbortSignal.timeout?.(15000)});
     if(r.status===401||r.status===404)throw {git:'nf'};if(!r.ok)throw {git:'http'};return (await r.text()).slice(0,8000)};
   const one=async f=>{try{const t=await raw(f),m=/(?:^[ \t]*"?[ \t]*(?:#|\/\/|--|>|\*|<!--)?|·)[ \t]*\**owner:?\**[ \t]*[:=]?[ \t]*(?<=[:=]|:\**[ \t]*)(.+)$/im.exec(t),o=m?m[1].replace(/\\n.*$|",?\s*$/,'').replace(/\*+|-->/g,'').trim():'';
       const cm=/^[ \t]*"?[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**co-?owners?:?\**[ \t]*[:=]?[ \t]*(?<=[:=]|:\**[ \t]*)(.+)$/im.exec(t),co=cm?tkCut(cm[1].replace(/\\n.*$|",?\s*$/,'').replace(/\*+|-->/g,'').trim(),90):'';
@@ -288,7 +288,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
   if(VIEW==='tracker')trackerPage()}
 async function tkGitGet(g,url){
   const tok=tkGitTok(g),h={Accept:g.gh?'application/vnd.github+json':'application/json'};if(tok)h[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
-  const r=await fetch(url,{headers:h});
+  const r=await fetch(url,{headers:h,signal:AbortSignal.timeout?.(15000)});
   if(r.status===401||r.status===404)throw {git:'nf'};
   if(r.status===403||r.status===429)throw {git:'limit'};
   if(!r.ok)throw {git:'http',detail:r.status};

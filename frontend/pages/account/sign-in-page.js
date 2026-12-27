@@ -23,13 +23,13 @@ function gate(){
   const needUsername=AUTH_SCREEN.mode==='register'&&!!AUTH_SCREEN.user;
   const googleName=firstName(AUTH_SCREEN.user?.displayName).slice(0,40)||'Player';
   const action=AUTH_SCREEN.checking?''
-    :AUTH_SCREEN.retry?'<button class="btn" data-a="auth-retry">Retry sign-in check</button> <button class="chip" data-a="syncin-switch">Choose another account</button>'
+    :AUTH_SCREEN.retry?'<button type="button" class="btn" data-a="auth-retry">Retry sign-in check</button> <button type="button" class="chip" data-a="syncin-switch">Choose another account</button>'
     :needUsername?`<form id="app-registration">
       <div class="field"><label for="auth-username">Username (optional)</label>
         <input id="auth-username" name="username" maxlength="40" autocomplete="nickname" placeholder="${esc(googleName)}" aria-describedby="auth-username-hint">
         <span class="mut" id="auth-username-hint">Leave blank to use ${esc(googleName)}.</span></div>
       <div class="auth-form-actions"><button class="btn" type="submit" ${AUTH_SCREEN.saving?'disabled':''}>Continue</button><button class="chip" type="button" data-a="syncin-switch">Choose another Google account</button></div>
-    </form>`:`${agreeBoxes()}<button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Continue with Google'}</button><button type="button" class="agree-link agree-young" data-a="agree-young">I’m under 13</button>`;
+    </form>`:`${agreeBoxes()}<button type="button" class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Continue with Google'}</button><button type="button" class="agree-link agree-young" data-a="agree-young">I’m under 13</button>`;
   app.innerHTML=`<div class="auth-layout">
     <section class="zone auth-card" aria-labelledby="auth-title">
       <div class="auth-body">

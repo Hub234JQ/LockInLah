@@ -15,3 +15,4 @@ backend/api/.wrangler/
 
 # Local speech engine and model files
 /[Vv][Oo][Ii][Cc][Ee][Vv][Oo][Xx]/
+Microsoft/

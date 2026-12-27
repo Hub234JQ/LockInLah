@@ -12,3 +12,4 @@
 .pn-foot{display:flex;align-items:center;gap:16px;margin-top:14px}.pn-move{display:flex;gap:8px;flex:none}.pn-move .btn{display:grid;place-items:center;width:46px;padding:0}.pn-move svg{width:20px;height:20px}.pn-hint{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;font-size:15px;line-height:1.5;color:var(--mut)}.pn-hint b{padding:1px 7px;border:1px solid var(--line);border-radius:5px;color:var(--ink);font-size:14px}
 @media(max-width:700px){.pn-song{flex:1 1 100%}.pn-bar{gap:8px}.pn-go{flex:1}.pn-go .btn{flex:1}#pn-fall{height:clamp(110px,22vh,190px)}.pn-w small{font-size:13px}}
 @media(max-height:520px){#pn-fall{height:90px}.pn-keys{height:150px}}
+.pn-keys:focus-visible{outline:2px solid var(--co,currentColor);outline-offset:2px}

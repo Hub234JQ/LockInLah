@@ -43,7 +43,7 @@ async function chatDraw(typed,prompt,voice,box,key){
 function chpicCard(m){
   const f=document.createElement('figure');f.className='chpic'+(m.picHidden?' off':'');
   if(m.drawing){f.innerHTML='<div class="chpic-wait"><i></i><span>Drawing…</span><button type="button" class="chip">Stop</button></div>';f.querySelector('button').onclick=e=>{e.stopPropagation();CHPIC.stop?.abort()};return f}
-  const p=m.pic;f.innerHTML='<button type="button" class="chpic-img" aria-label="See the picture bigger"><img alt=""></button><figcaption><span></span><button type="button" class="chip" data-x="hide"></button><a class="chip" data-x="dl">Download</a></figcaption>';
+  const p=m.pic;f.innerHTML='<button type="button" class="chpic-img" aria-label="See the picture bigger"><img alt=""></button><figcaption><span></span><button type="button" class="chip" data-x="hide" aria-label="Hide picture" title="Hide picture"></button><a class="chip" data-x="dl">Download</a></figcaption>';
   const img=f.querySelector('img'),dl=f.querySelector('a');img.alt=p.prompt;f.querySelector('span').textContent=p.prompt;
   f.querySelector('[data-x=hide]').textContent=m.picHidden?'Show':'Hide';
   chpicURL(p.id).then(u=>{if(!u){f.classList.add('gone');f.querySelector('.chpic-img').replaceChildren(Object.assign(document.createElement('p'),{textContent:'This picture is kept on the device that drew it.'}));dl.remove();return}img.src=u;dl.href=u;dl.download='Revi-'+p.id+'.'+(p.type||'image/png').split('/')[1]});

@@ -78,22 +78,24 @@ async function mgStoreChapter(m,ch,batch=false){
   try{
     const {pages,altPages}=await mgFetchChPages(ch);
     if(!pages.length)throw new Error('No pages found.');
-    const blobs=[];let size=0;
-    for(let i=0;i<pages.length;i++){
-      MG_DL_BUSY[k]=`${i+1}/${pages.length}`;
-      redraw();
-      if(!mgOtherItemAllowed(m))throw new Error('Sign in as the owner to download this chapter.');
-      const privateTitle=ch.src==='other';
-      const fetchPage=url=>fetch(url,privateTitle?{credentials:'omit',referrerPolicy:'no-referrer'}:undefined).catch(()=>null);
-      let r=await fetchPage(pages[i]);
-      if(!privateTitle&&(!r||!r.ok)&&mgProxy()&&/^https?:\/\//i.test(pages[i])&&!pages[i].startsWith(mgProxy()))r=await fetchPage(mgImgProxy(pages[i]));
-      if((!r||!r.ok)&&altPages?.[i])r=await fetchPage(altPages[i]);
-      if(!privateTitle&&(!r||!r.ok)&&altPages?.[i]&&mgProxy()&&/^https?:\/\//i.test(altPages[i])&&!altPages[i].startsWith(mgProxy()))r=await fetchPage(mgImgProxy(altPages[i]));
-      const b=r?.ok?await r.blob():privateTitle&&['primary','serial'].includes(ch.format)?
-        await mgOtherFetch(mgOtherConfig(ch.owner),{op:'image',format:ch.format,title:ch.titleSlug,chapter:ch.slug,image:pages[i]}):null;
-      if(!b?.size||privateTitle&&!b.type.startsWith('image/'))throw new Error(`Page ${i+1} failed to download.`);
-      blobs.push(b);size+=b.size;
-    }
+    /* 4 pages at a time, each with 15 seconds to arrive, so a stuck page cannot hang the whole chapter */
+    const blobs=new Array(pages.length);let size=0,done=0,next=0,failed=false;
+    const privateTitle=ch.src==='other';
+    const fetchPage=url=>fetch(url,{...(privateTitle?{credentials:'omit',referrerPolicy:'no-referrer'}:{}),signal:AbortSignal.timeout?.(15000)}).catch(()=>null);
+    const one=async i=>{
+        if(!mgOtherItemAllowed(m))throw new Error('Sign in as the owner to download this chapter.');
+        let r=await fetchPage(pages[i]);
+        if(!privateTitle&&(!r||!r.ok)&&mgProxy()&&/^https?:\/\//i.test(pages[i])&&!pages[i].startsWith(mgProxy()))r=await fetchPage(mgImgProxy(pages[i]));
+        if((!r||!r.ok)&&altPages?.[i])r=await fetchPage(altPages[i]);
+        if(!privateTitle&&(!r||!r.ok)&&altPages?.[i]&&mgProxy()&&/^https?:\/\//i.test(altPages[i])&&!altPages[i].startsWith(mgProxy()))r=await fetchPage(mgImgProxy(altPages[i]));
+        const b=r?.ok?await r.blob().catch(()=>null):privateTitle&&['primary','serial'].includes(ch.format)?
+          await mgOtherFetch(mgOtherConfig(ch.owner),{op:'image',format:ch.format,title:ch.titleSlug,chapter:ch.slug,image:pages[i]}):null;
+        if(!b?.size||privateTitle&&!b.type.startsWith('image/'))throw new Error(`Page ${i+1} failed to download.`);
+        blobs[i]=b;size+=b.size;MG_DL_BUSY[k]=`${++done}/${pages.length}`;redraw();
+    };
+    const worker=async()=>{while(!failed&&next<pages.length){const i=next++;try{await one(i)}catch(e){failed=true;throw e}}};
+    MG_DL_BUSY[k]=`0/${pages.length}`;redraw();
+    await Promise.all(Array.from({length:Math.min(4,pages.length)},worker));
     const chLabel=ch.ch?`Ch. ${ch.ch}${ch.title?' · '+ch.title:''}`:(ch.title||'Chapter');
     if(!mgOtherItemAllowed(m))throw new Error('Sign in as the owner to download this chapter.');
     await mgDlPut({key:k,mangaId:m.id,chId:ch.id,manga:m.src==='other'?{...m}: {id:m.id,title:m.title,cover:m.cover||'',src:m.src||'',wcId:m.wcId||null,mdId:m.mdId||null,mpPath:m.mpPath||null},ch,blobs,pages:blobs.length,size,at:Date.now()});

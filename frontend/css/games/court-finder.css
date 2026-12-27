@@ -19,3 +19,4 @@
 .ct-form{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;max-width:660px}.ct-form h3,.ct-form .wide{grid-column:1/-1}.ct-form label{display:grid;gap:6px;align-content:start;margin:0;font-size:15px;font-weight:600}.ct-form label small{font-size:14px;font-weight:400;color:var(--mut)}.ct-form :is(input,select,textarea){width:100%;min-height:48px;margin:0;font-size:16px}.ct-form .row{gap:10px}.ct-err{margin:0;font-size:15px;color:light-dark(#b3261e,#ff9d92)}.ct-err:empty{display:none}
 @media(max-width:700px){.ct-page section{margin-top:16px}.ct-page .ct-go{width:100%}.ct-page .ct-pa{width:100%;margin:10px 0 0}.ct-halls li{gap:4px}.ct-halls a.btn{padding-inline:12px}.ct-book{gap:14px}.ct-form{gap:14px 10px}}
 [data-look=glass] :is(.ct-days,.ct-sports) [aria-pressed=true]{background:#f2f3f5;border-color:#f2f3f5;color:#141414}
+.ct-find:focus-within{outline:2px solid var(--co,currentColor);outline-offset:1px}
