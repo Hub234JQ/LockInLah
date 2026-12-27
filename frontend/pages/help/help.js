@@ -263,7 +263,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:548,d:'2026-12-27',items:[
+  {n:549,d:'2026-12-27',items:[
     ['new','bell','Routines','Revi does things by itself at a set time: a Morning brief every day, This week every Sunday, or your own question','Alerts → Routines','',''],
     ['better','zap','Faster start','Direction Map, Pocket TCG, Anime Cam, Analytics and the 3D chess board now load when you open them, and timers stop when nothing needs them','All pages','','']
   ]},

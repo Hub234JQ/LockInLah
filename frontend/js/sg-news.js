@@ -26,9 +26,50 @@
     try {
       const x = new URL(u);
       if (x.protocol !== 'https:' || x.username || x.password || x.port) return '';
-      return x.hostname === 'dam.mediacorp.sg' || safe(u) ? x.href : '';
+      const stImage = x.hostname === 'cassette.sphdigital.com.sg' && x.pathname.startsWith('/image/straitstimes/');
+      return stImage || x.hostname === 'dam.mediacorp.sg' || safe(u) ? x.href : '';
     } catch { return ''; }
   };
+  // The ST feed omits photos. Read only the public metadata near the start
+  // of the page, without sending cookies or loading resources from its HTML.
+  const pendingPhotos = new Map();
+  async function articlePhoto(url) {
+    const r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal: AbortSignal.timeout(8000) });
+    if (!r.ok || !r.body) return '';
+    const reader = r.body.getReader(), decoder = new TextDecoder();
+    let head = '';
+    try {
+      while (head.length < 65536) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        head += decoder.decode(value, { stream: true }).slice(0, 65536 - head.length);
+        for (const [tag] of head.matchAll(/<meta\s+[^>]*>/gi)) {
+          if (!/\b(?:property|name)\s*=\s*["'](?:og:image|twitter:image)["']/i.test(tag)) continue;
+          const image = photo(tag.match(/\bcontent\s*=\s*(["'])(.*?)\1/i)?.[2]?.replace(/&amp;/gi, '&'));
+          if (image) return image;
+        }
+        if (/<\/head>/i.test(head)) break;
+      }
+      return '';
+    } finally { reader.cancel().catch(() => {}); }
+  }
+  function resolvePhoto(url) {
+    if (!/^https:\/\/www\.straitstimes\.com\/singapore\//.test(safe(url))) return Promise.resolve('');
+    if (!pendingPhotos.has(url)) {
+      const task = articlePhoto(url).then(image => {
+        if (image) {
+          const data = store(), row = data.l.find(x => x.u === url);
+          if (row) {
+            row.image = image;
+            try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
+          }
+        }
+        return image;
+      }).catch(() => '').finally(() => pendingPhotos.delete(url));
+      pendingPhotos.set(url, task);
+    }
+    return pendingPhotos.get(url);
+  }
   const item = (title, url, about, when, from, image) => { const t = plain(title).slice(0, 220), at = +new Date(when); return t && safe(url) && at ? { t, u: safe(url), s: plain(about).slice(0, 260), at: Math.min(at, Date.now()), from, image: photo(image), k: kind(t) } : null; };
 
   async function cna() {
@@ -39,7 +80,7 @@
   }
   async function st() {
     const r = await fetch(ST, { credentials: 'omit', signal: AbortSignal.timeout(12000) }), j = await r.json(); if (j.status !== 'ok') throw Error('ST');
-    return (j.items || []).map(n => item(n.title, n.link, n.description, String(n.pubDate).replace(' ', 'T') + 'Z', 'The Straits Times', n.thumbnail || n.enclosure?.link));
+    return (j.items || []).map(n => item(n.title, n.link, n.description, String(n.pubDate).replace(' ', 'T') + 'Z', 'The Straits Times', [n.thumbnail, n.enclosure?.link].find(photo)));
   }
   function store() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.l)) return o; } catch {} return { at: 0, l: [] }; }
   const saved = () => store().l.filter(x => x && x.t && safe(x.u)).map(x => ({ ...x, image: photo(x.image), k: kind(x.t) }));
@@ -50,7 +91,9 @@
       const got = (await Promise.allSettled([cna(), st()])).flatMap(r => r.status === 'fulfilled' ? r.value.filter(Boolean) : []);
       if (!got.length) { if (o.l.length) return saved(); throw Error('No news'); }
       /* keep the last week, so yesterday's news is still there */
-      const seen = new Set(), l = [...got, ...saved()].filter(x => { const k = x.t.toLowerCase().slice(0, 60); if (seen.has(k) || seen.has(x.u) || Date.now() - x.at > KEEP) return false; seen.add(k); seen.add(x.u); return true; }).sort((a, b) => b.at - a.at).slice(0, 160);
+      const previous = saved(), images = new Map(previous.map(x => [x.u, x.image]));
+      for (const x of got) x.image ||= images.get(x.u) || '';
+      const seen = new Set(), l = [...got, ...previous].filter(x => { const k = x.t.toLowerCase().slice(0, 60); if (seen.has(k) || seen.has(x.u) || Date.now() - x.at > KEEP) return false; seen.add(k); seen.add(x.u); return true; }).sort((a, b) => b.at - a.at).slice(0, 160);
       try { localStorage.setItem(KEY, JSON.stringify({ version: 2, at: Date.now(), l })); } catch {}
       return l;
     })().finally(() => { busy = null; });
@@ -70,7 +113,7 @@
     const [b, when] = pick(l); if (!b.length) return { text: 'Good news: I found nothing bad in the Singapore headlines.', list: [] };
     return { text: `Bad news in Singapore ${when}:\n` + b.slice(0, 5).map(x => `- **${x.k}:** ${x.t} (${x.from})`).join('\n'), list: b.slice(0, 5) };
   }
-  window.sgNews = { get, saved, bad, today, day, asks, pick, answer, at: () => store().at, kinds: KINDS.map(k => k[0]) };
+  window.sgNews = { resolvePhoto, get, saved, bad, today, day, asks, pick, answer, at: () => store().at, kinds: KINDS.map(k => k[0]) };
   /* once a day, quietly, so Revi has it ready in the morning */
   setTimeout(() => { if (navigator.onLine && !navigator.connection?.saveData && window.SY?.user && !window.SY.user.isAnonymous && Date.now() - store().at > 6 * 3600000) get().catch(() => {}); }, 15000);
 })();
