@@ -21,12 +21,14 @@ function ndNav(){
   /* your name, with Settings, Help and Admin as small buttons beside it */
   for(const p of ['admin','settings','help'])top(p)?.remove();
   const tools=['settings','help','admin'].map(p=>{const b=ndEl('button','d2-tb',ic({settings:'gear',help:'help',admin:'shield'}[p])),t={settings:'Settings',help:'Help',admin:'Admin'}[p];b.type='button';b.dataset.page=p;b.title=t;b.setAttribute('aria-label',t);if(p==='admin')b.hidden=!navIsAdmin();return b}),foot=ndEl('div','d2-foot','');
-  /* switch design (New / Classic) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
-  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop',`<b>Design</b>${DESIGN_TILES.map(([k,t])=>`<button type="button" role="menuitemradio" data-design-tile="${k}" aria-checked="${k===designTile()}">${designArt(k)}<span>${t}</span>${k===designTile()?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`);
-  sw.type='button';sw.title='Switch design';sw.setAttribute('aria-label','Switch design');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
+  /* switch Look (Same as device / Light / Dark / Glass) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
+  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop','');
+  const swDraw=()=>{const on=sceneNow()?'':ndLook(),w=ndWallSet();pop.innerHTML=`<b>Look</b>${LOOKS.map(([k,t])=>`<button type="button" role="menuitemradio" data-nd-look-pick="${k}" aria-checked="${k===on}"><i class="d2-sw-art"${k==='glass'?` data-look-glass ${w.k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(w.k==='own'?'evening':w.k,14,.3))}`:''}>${lookArt(k)}</i><span>${t}</span>${k===on?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`};
+  sw.type='button';sw.title='Change look';sw.setAttribute('aria-label','Change look');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
   const swShow=on=>{pop.hidden=!on;sw.setAttribute('aria-expanded',String(on))};
-  sw.addEventListener('click',e=>{e.stopPropagation();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});
+  sw.addEventListener('click',e=>{e.stopPropagation();if(pop.hidden)swDraw();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});
   document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target))swShow(false)});
+  pop.addEventListener('click',e=>{if(e.target.closest('[data-nd-look-pick]'))setTimeout(()=>{swShow(false);if(VIEW==='start')startPage()},0)});
   pop.addEventListener('keydown',e=>{if(e.key==='Escape'){swShow(false);sw.focus()}});
   tools.splice(1,0,sw);
   foot.append(...[me].filter(Boolean),...tools,pop);dest.append(ndEl('span','d2-gap'),foot);

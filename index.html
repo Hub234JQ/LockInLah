@@ -5464,7 +5464,8 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .lk-dart[data-design-art=v1] s:nth-child(1){right:0;bottom:auto;width:auto;height:16%;background:#4f5bd5;border:0}
   .lk-dart[data-design-art=v1] s:nth-child(2){left:8%;top:26%;width:50%;height:10%;background:#3a3f6b}
   .lk-dart[data-design-art=v1] s:nth-child(3){left:8%;top:44%;right:8%;bottom:12%;background:repeating-linear-gradient(90deg,#fff 0 30%,transparent 30% 35%)}
-  .d2-sw-pop .lk-dart{width:44px;flex:none;border-radius:7px}
+  .d2-sw-pop .d2-sw-art{display:block;width:48px;aspect-ratio:16/10;flex:none;border-radius:7px;overflow:hidden;background-size:cover;border:1px solid var(--line)}
+  .d2-sw-pop .d2-sw-art svg{display:block;width:100%;height:100%}
   .nav-destinations .d2-sw-pop button{justify-content:flex-start;gap:10px}
   .nav-destinations .d2-sw-pop button .d2-sw-on{margin-left:auto}
 }
@@ -35177,7 +35178,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=612; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=614; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -44031,7 +44032,7 @@ function connectionsSettingsHTML(){
   const pushUrl=typeof ntPushUrl==='function'?ntPushUrl():'';
   const mgOnline=String(ls.get(MG_PROXY_KEY,MG_DEFAULT_PROXY)||'').trim();
   const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
-  return `<div class="gap"></div><section id="ggg-connection-settings" class="zone ggg-connection" hidden></section><div class="gap"></div><section class="zone" style="display:grid;gap:12px">
+  return `<div class="gap"></div><section class="zone" style="display:grid;gap:12px">
     <div>
       <h3 style="margin:0 0 2px">Connected services</h3>
       <p class="mut" style="margin:0;font-size:12.5px">The free servers behind this app. A green dot means it works.</p>
@@ -44044,7 +44045,8 @@ function connectionsSettingsHTML(){
       <div id="ggg-connection-card" hidden></div>
       ${bonusQuizOwner()?awDownloaderSettingsHTML():''}
     </div>
-  </section>`;
+    <div id="ggg-connection-settings" class="ggg-connection" hidden></div>
+  </section>`; /* the Serper key opens from the key button on the Web Search card (owner, 28 Dec 2026): never as its own box at the top */
 }
 function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSettingsHTML():designSettingsHTML()+appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while. Keep means until you delete them.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div><div class="row" style="margin-top:12px"><button type="button" class="btn alt" data-a="revi-mem">What Revi remembers</button></div></section>`;const chatHist=h;h='';g.account=syncHTML();
@@ -44118,7 +44120,7 @@ function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSetting
   const connection=app.querySelector('#ggg-connection-settings');
   if(connection)void loadScriptOnce(MEDIA_JS).catch(()=>{}).then(()=>connection.isConnected&&window.initMediaAnalytics?.(true)?.mountConnection(connection, app.querySelector('#ggg-connection-card'), connected=>
     connectionServiceCard('search','Web Search','Site discovery',
-      'Uses your Serper connection to find sites in Analytics.','https://google.serper.dev/search','',connected)));
+      'Uses your Serper connection to find sites in Analytics.','https://google.serper.dev/search',`<button type="button" class="chip nt-ic" data-a="conn-search-key" title="Serper API key" aria-label="Serper API key">${ic('key')}</button>`,connected))).then(ok=>{if(ok&&connection.isConnected){connection.hidden=true;const d=connection.querySelector('details');if(d)d.open=true;}});
 }
 /*@file frontend/pages/settings/backup.js*/
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
@@ -47079,6 +47081,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:614,d:'2026-12-28',items:[
+    ['fix','link','Settings','The web search key is back inside Connected services: press the key button on the Web Search card','Connections','Settings','settings']
+  ]},
+  {n:613,d:'2026-12-28',items:[
+    ['better','palette','Change look','The palette button at the bottom of the sidebar now picks the look: Same as device, Light, Dark or Glass. Design (New or Classic) stays in Settings > Look','Settings','','']
+  ]},
   {n:612,d:'2026-12-28',items:[
     ['fix','spark','Revi','Revi no longer remembers passwords, keys, one-time codes, PINs, NRIC or card numbers when you ask it to remember something','Revi','Home','noema'],
     ['better','spark','Revi','Replies sound more like a friend: no "As an AI" or "Great question", answers any topic, keeps code blocks with a custom character, and gives full answers when you ask for detail or a plan','Revi','Home','noema'],
@@ -49830,6 +49838,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
   else if(a==='conn-settings'){SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0)}
   else if(a==='conn-copy'){const u=b.dataset.v||'';if(u){navigator.clipboard?.writeText(u).catch(()=>{});const prev=b.textContent;b.textContent='Copied ✓';setTimeout(()=>{if(b.isConnected)b.textContent=prev},1500)}}
+  else if(a==='conn-search-key'){const s=document.getElementById('ggg-connection-settings');if(s){s.hidden=!s.hidden;const d=s.querySelector('details');if(d)d.open=true;if(!s.hidden)s.querySelector('input')?.focus();}}
   else if(a==='conn-push-sync'){if(typeof ntSyncBackgroundPush==='function'){ntSyncBackgroundPush(true).then(r=>fileResult('Background Push',r?.ok?`Connected! Synced ${r.count} reminder${r.count===1?'':'s'}.`:'Could not sync push right now.'))}}
   else if(a==='privacy-policy')openPrivacyPolicy();
   else if(a==='rules-open')openPrivacyPolicy('#privacy-rules');
@@ -54514,12 +54523,14 @@ function ndNav(){
   /* your name, with Settings, Help and Admin as small buttons beside it */
   for(const p of ['admin','settings','help'])top(p)?.remove();
   const tools=['settings','help','admin'].map(p=>{const b=ndEl('button','d2-tb',ic({settings:'gear',help:'help',admin:'shield'}[p])),t={settings:'Settings',help:'Help',admin:'Admin'}[p];b.type='button';b.dataset.page=p;b.title=t;b.setAttribute('aria-label',t);if(p==='admin')b.hidden=!navIsAdmin();return b}),foot=ndEl('div','d2-foot','');
-  /* switch design (New / Classic) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
-  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop',`<b>Design</b>${DESIGN_TILES.map(([k,t])=>`<button type="button" role="menuitemradio" data-design-tile="${k}" aria-checked="${k===designTile()}">${designArt(k)}<span>${t}</span>${k===designTile()?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`);
-  sw.type='button';sw.title='Switch design';sw.setAttribute('aria-label','Switch design');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
+  /* switch Look (Same as device / Light / Dark / Glass) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
+  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop','');
+  const swDraw=()=>{const on=sceneNow()?'':ndLook(),w=ndWallSet();pop.innerHTML=`<b>Look</b>${LOOKS.map(([k,t])=>`<button type="button" role="menuitemradio" data-nd-look-pick="${k}" aria-checked="${k===on}"><i class="d2-sw-art"${k==='glass'?` data-look-glass ${w.k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(w.k==='own'?'evening':w.k,14,.3))}`:''}>${lookArt(k)}</i><span>${t}</span>${k===on?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`};
+  sw.type='button';sw.title='Change look';sw.setAttribute('aria-label','Change look');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
   const swShow=on=>{pop.hidden=!on;sw.setAttribute('aria-expanded',String(on))};
-  sw.addEventListener('click',e=>{e.stopPropagation();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});
+  sw.addEventListener('click',e=>{e.stopPropagation();if(pop.hidden)swDraw();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});
   document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target))swShow(false)});
+  pop.addEventListener('click',e=>{if(e.target.closest('[data-nd-look-pick]'))setTimeout(()=>{swShow(false);if(VIEW==='start')startPage()},0)});
   pop.addEventListener('keydown',e=>{if(e.key==='Escape'){swShow(false);sw.focus()}});
   tools.splice(1,0,sw);
   foot.append(...[me].filter(Boolean),...tools,pop);dest.append(ndEl('span','d2-gap'),foot);

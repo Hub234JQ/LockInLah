@@ -274,6 +274,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:614,d:'2026-12-28',items:[
+    ['fix','link','Settings','The web search key is back inside Connected services: press the key button on the Web Search card','Connections','Settings','settings']
+  ]},
+  {n:613,d:'2026-12-28',items:[
+    ['better','palette','Change look','The palette button at the bottom of the sidebar now picks the look: Same as device, Light, Dark or Glass. Design (New or Classic) stays in Settings > Look','Settings','','']
+  ]},
   {n:612,d:'2026-12-28',items:[
     ['fix','spark','Revi','Revi no longer remembers passwords, keys, one-time codes, PINs, NRIC or card numbers when you ask it to remember something','Revi','Home','noema'],
     ['better','spark','Revi','Replies sound more like a friend: no "As an AI" or "Great question", answers any topic, keeps code blocks with a custom character, and gives full answers when you ask for detail or a plan','Revi','Home','noema'],
