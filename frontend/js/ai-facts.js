@@ -38,7 +38,7 @@
   }
   /* an exact answer the app can work out, or null */
   /* casual and Singlish texting to plain words, so "eh wat time rn" is read like "what time now" */
-  const SHORTS = { wat: 'what', wats: 'whats', wut: 'what', tmr: 'tomorrow', tmrw: 'tomorrow', tml: 'tomorrow', tdy: 'today', wk: 'week', abt: 'about', avg: 'average', u: 'you', ur: 'your', r: 'are', rn: 'now', pls: 'please', plz: 'please', thx: 'thanks', b4: 'before', hw: 'homework' };
+  const SHORTS = { wat: 'what', wats: 'whats', wut: 'what', tmr: 'tomorrow', tmrw: 'tomorrow', tml: 'tomorrow', tdy: 'today', wk: 'week', abt: 'about', avg: 'average', ur: 'your', rn: 'now', pls: 'please', plz: 'please', thx: 'thanks', b4: 'before', hw: 'homework' };
   function casual(q) {
     let t = String(q ?? '').toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
     t = t.replace(/[a-z0-9']+/g, w => Object.hasOwn(SHORTS, w) ? SHORTS[w] : w);

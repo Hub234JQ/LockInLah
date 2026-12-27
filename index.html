@@ -35178,7 +35178,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=614; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=615; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47081,6 +47081,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:615,d:'2026-12-28',items:[
+    ['better','spark','Revi','Understands casual texting like "wat time rn", "any test tmr anot" and "200 + 10%", and works out more sums itself','Revi','Home','noema'],
+    ['better','spark','Revi','"Remind me to …", "tick off buy milk", "delete note …" and "rename reminder … to …" now work, with or without quotes','Revi','Home','noema'],
+    ['fix','spark','Revi','Coding and AI questions like "train a model" or "route traffic to node" no longer turn into bus and train directions','Revi','Home','noema'],
+  ]},
   {n:614,d:'2026-12-28',items:[
     ['fix','link','Settings','The web search key is back inside Connected services: press the key button on the Web Search card','Connections','Settings','settings']
   ]},
@@ -55597,9 +55602,9 @@ if(!GATE)enterApp();
 <script src="./frontend/js/study-helpers.js?v=6" defer></script>
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
-<script src="./frontend/js/ai-facts.js?v=4" defer></script>
-<script src="./frontend/js/revi-live.js?v=14" defer></script>
-<script src="./frontend/js/revi-actions.js?v=1" defer></script>
+<script src="./frontend/js/ai-facts.js?v=5" defer></script>
+<script src="./frontend/js/revi-live.js?v=15" defer></script>
+<script src="./frontend/js/revi-actions.js?v=2" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=14" defer></script>

@@ -8,8 +8,9 @@
   const num = (n, d = 6) => Math.abs(n) >= 1e15 || n && Math.abs(n) < 1e-6 ? n.toExponential(4).replace('e+', ' × 10^').replace('e-', ' × 10^-') : (+n.toPrecision(12)).toLocaleString('en-US', { maximumFractionDigits: d });
   const val = s => +String(s).replace(/,/g, '');
   const tidy = q => {
-    const base = (window.aiFacts?.casual?.(q) ?? String(q)).trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/[?!.\s]+$/, '');
-    const stripped = base.replace(/^(?:hey |hi |ok |eh |oi |yo )?(?:revi(?:,? |\s*$))?(?:please |pls |can (?:you|u) |could you |help me )*(?:tell me |calculate |work out |find )?/, '').replace(/ (?:ah|please|pls|lah|leh|sia|bro)$/, '');
+    const base = String(q).trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/[?!.\s]+$/, '');
+    const easy = (window.aiFacts?.casual?.(q) ?? base).replace(/[?!.\s]+$/, '');
+    const stripped = easy.replace(/^(?:hey |hi |ok |eh |oi |yo )?(?:revi(?:,? |\s*$))?(?:please |pls |can (?:you|u) |could you |help me )*(?:tell me |calculate |work out |find )?/, '').replace(/ (?:ah|please|pls|lah|leh|sia|bro)$/, '');
     return stripped || base;
   };
   const what = "(?:what(?:'s| is|s|s the| are)? )?(?:the )?";
