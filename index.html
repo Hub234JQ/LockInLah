@@ -8048,6 +8048,19 @@ function navParts(){
     if(!present)parts.home.push({id:'ar-video-shrink',type:'page',page:'video-shrink',label:'Make smaller',icon:'film'});
     parts.shrinkOffered=true;
   }
+  // Put Anime Quiz, Anime Cam and Fog Mirror into the one Anime folder in customised menus, at the first one's place.
+  if(!parts.animeGrouped){
+    let placed=false;
+    const group=items=>items.flatMap(it=>{
+      if(it.type==='section')return [{...it,items:group(it.items||[])}];
+      if(!ANIME_PAGES.includes(it.page))return [it];
+      if(placed)return [];
+      placed=true;
+      return [{id:'ar-fun-folder:anime',type:'page',page:'fun-folder:anime',label:'Anime',icon:'sparkles'}];
+    });
+    for(const k of Object.keys(parts))if(Array.isArray(parts[k])){const l=parts[k];placed=l.some(x=>x.page==='fun-folder:anime'||x.items?.some(it=>it.page==='fun-folder:anime'));parts[k]=group(l)}
+    parts.animeGrouped=true;
+  }
   return parts;
 }
 /* pages that are gone, switched off or not for this person stay saved but are not drawn */
@@ -8616,7 +8629,7 @@ const AREA_KEY='rq-area',AREA_HOME={study:'overview',games:'games',cool:'cool',e
 let AREA=(a=>Object.hasOwn(AREA_HOME,a)?a:'')(ls.get(AREA_KEY,''));
 const AREA_VIEWS={
   study:['study','overview','home','quiz','result','review','edit','proj','tracker','tracker-locked','timetable','ov-detail','note','files','obsidian','daily-quiz','lang','read','news','learn','mrt'],
-  games:['games','chess','chess3d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker','board-games','sports'],
+  games:['games','fun-folder:anime','chess','chess3d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker','board-games','sports'],
   cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','piano','courts','weather','cooking','fun'],
   ent:['ent','manga','anime-watch','anime-list','watch-folder','bonus-quiz','entertainment','fun-folder:entertainment']
 };
@@ -8638,17 +8651,17 @@ function areaFollow(){
 }
 
 /* ---------- the menu ---------- */
-const AREA_OWN={proj:['Projects','folder'],fog:['Fog Mirror','sparkles'],'daily-quiz':['Daily Quiz','zap'],'fun-folder:tools':['Offline Tools','map'],start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],ent:['All entertainment','film'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],learn:['Learn Something New','sparkles'],piano:['Piano','music'],read:['Bible','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
+const AREA_OWN={proj:['Projects','folder'],'fun-folder:anime':['Anime','sparkles'],fog:['Fog Mirror','sparkles'],'daily-quiz':['Daily Quiz','zap'],'fun-folder:tools':['Offline Tools','map'],start:['Home','home'],all:['All pages','list'],overview:['Overview','book'],study:['All study pages','list'],games:['All games','gamepad'],cool:['All cool stuff','star'],ent:['All entertainment','film'],note:['Notes','file'],'anime-list':['My List','list'],lang:['Languages','book'],learn:['Learn Something New','sparkles'],piano:['Piano','music'],read:['Bible','book'],mrt:['Direction Map','map'],guitar:['Guitar','music'],analytics:['Analytics','search']};
 function areaItem(page,label){
   const m=AREA_OWN[page]||navAddablePages().find(x=>x[0]===page)?.slice(1);
   return m&&fabPageAvailable(page)&&window.canAccessView?.(page)!==false?{id:'ar-'+page,type:'page',page,label:label||m[0],icon:m[1]}:null;
 }
 /* the pages each part comes with, in the order of their cards */
 function areaPages(area){
-  if(area==='games')return ['anime-play','chess','tcg','puzzles','board-games','sports','ice-breaker','story'];
+  if(area==='games')return ['fun-folder:anime','chess','tcg','puzzles','board-games','sports','ice-breaker','story'];
   if(area==='ent')return ['manga','anime-watch','anime-list','watch-folder'];
-  const folders=funLoadFolders().filter(f=>f?.id&&!['games','entertainment'].includes(f.id)&&(f.items?.length||f.layout)).sort((a,b)=>(b.id==='tools')-(a.id==='tools')).map(f=>'fun-folder:'+f.id);
-  return ['jutsu',...(window.canAccessView?.('jutsu')===false?['fog']:[]),'booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts','weather','cooking',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
+  const folders=funLoadFolders().filter(f=>f?.id&&!['games','entertainment','anime'].includes(f.id)&&(f.items?.length||f.layout)).sort((a,b)=>(b.id==='tools')-(a.id==='tools')).map(f=>'fun-folder:'+f.id);
+  return ['booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts','weather','cooking',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
 }
 function areaNav(phone,fresh,area=AREA){
   const kept=fresh?null:navParts()[area||'home'],own=Array.isArray(kept)&&kept.length?navPartFit(kept):null; // changed with the pencil (edit-menu.js) or on the page itself (edit-list.js)
@@ -8659,7 +8672,7 @@ function areaNav(phone,fresh,area=AREA){
   if(!area)return [areaItem('start'),areaItem('all',phone?'All':''),phone?null:areaItem('analytics'),phone?null:areaItem('video-shrink'),areaItem('profile')||{id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}].filter(Boolean);
   if(phone){
     /* the owner's choice (26 Dec 2026): three for Study, the first four cards for the others */
-    const mine=visible?listFlat(visible,area).filter(x=>!x.url).map(x=>x.page):[],list=mine.length?area==='study'?mine.filter(p=>p!=='study').slice(0,3):mine.slice(0,4):{study:['overview','home','timetable'],games:['anime-play','chess','tcg','puzzles'],cool:['jutsu','booth','fun-folder:music','karaoke'],ent:['manga','anime-watch','anime-list','watch-folder']}[area];
+    const mine=visible?listFlat(visible,area).filter(x=>!x.url).map(x=>x.page):[],list=mine.length?area==='study'?mine.filter(p=>p!=='study').slice(0,3):mine.slice(0,4):{study:['overview','home','timetable'],games:['fun-folder:anime','chess','tcg','puzzles'],cool:['booth','fun-folder:music','karaoke','dance'],ent:['manga','anime-watch','anime-list','watch-folder']}[area];
     const bar=list.map(p=>areaItem(p,({booth:'Booth'})[p])).filter(Boolean);
     return bar.length?bar:areaNav(phone,fresh,''); // a guest has none of these: Home, All and Profile instead
   }
@@ -8782,7 +8795,7 @@ function areaRights(){
 /* ---------- every page of one part, for All pages ---------- */
 function areaTiles(area){
   const all=new Map(funAllCatalog().map(x=>[x.id,x]));
-  const ids=area==='games'?['anime-play','chess','tcg','puzzles','board-games','sports','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts','weather','cooking',...(entOn()?[]:['anime-list'])];
+  const ids=area==='games'?['fun-folder:anime','chess','tcg','puzzles','board-games','sports','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts','weather','cooking',...(entOn()?[]:['anime-list'])];
   return ids.map(id=>all.get(id)).filter(x=>x&&(x.id!=='noema'||FEAT.ai)&&(x.id!=='tracker'||trackerUser())&&(!['manga','anime-watch'].includes(x.id)||fabPageAvailable(x.id)));
 }
 function areaPage(area){
@@ -8792,7 +8805,7 @@ function areaPage(area){
   if(area==='all')return allPage();
   if(NAV_ED.on&&NAV_ED.part===area)listDraw();else app.innerHTML=listHTML(area); // edit-list.js
 }
-const AREA_SAY={'video-shrink':'Compress videos on this device','fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
+const AREA_SAY={'fun-folder:anime':'Anime Quiz, Anime Cam and Fog Mirror','video-shrink':'Compress videos on this device','fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings',cooking:'Ingredients and steps from a cooking video','ice-breaker':'Quick games for a new class or group','board-games':'Board and card games for 2 to 4 players',sports:'Bowling, Pool, Table Tennis and Soccer'};
 /*@file frontend/pages/new-design/look-settings.js*/
 /* ---------- NEW DESIGN: Settings, Look ----------
@@ -18706,9 +18719,13 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 const MUSIC_PAGES=['guitar','dance','piano'];
 const musicFolder=()=>({id:'music',name:'Music',ic:'music',items:[...MUSIC_PAGES]});
+/* Anime Quiz and Anime Cam (with Fog Mirror) share one Anime folder (owner asked, 28 Dec 2026) */
+const ANIME_PAGES=['anime-play','jutsu','fog'];
+const animeFolder=()=>({id:'anime',name:'Anime',ic:'sparkles',items:[...ANIME_PAGES]});
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','board-games','sports','ice-breaker','story']},
+    animeFolder(),
+    {id:'games',name:'Games',ic:'game',items:['ksing','chess','tcg','booth','puzzles','board-games','sports','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
     musicFolder(),
     {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather','cooking']}
@@ -18797,6 +18814,11 @@ function funLoadFolders(){
     funSaveFolders(list);
   }
   if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home
+  if(saved&&!list.some(f=>f.id==='anime')&&!ls.get('amlq-fun-seed-anime',false)){ // move Anime Quiz and Anime Cam into one Anime folder once
+    for(const f of list)f.items=f.items.filter(id=>!ANIME_PAGES.includes(id));
+    list.unshift(animeFolder());
+    ls.set('amlq-fun-seed-anime',true);funSaveFolders(list);
+  }
   if(saved&&!ls.get('amlq-fun-seed-sports',false)){ // add the new Sports tile next to Board Games once
     if(!seen.has('sports')){const f=list.find(x=>x.items.includes('board-games'))||list.find(x=>x.id==='games')||list[0];if(f){const i=f.items.indexOf('board-games');f.items.splice(i<0?f.items.length:i+1,0,'sports');seen.add('sports')}}
     ls.set('amlq-fun-seed-sports',true);funSaveFolders(list);
@@ -34256,7 +34278,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=570; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=571; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46150,6 +46172,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:571,d:'2026-12-28',items:[
+    ['better','sparkles','Anime','Anime Quiz and Anime Cam are now together in one Anime folder in Games','Games → Anime','Anime','fun-folder:anime'],
+    ['new','search','Admin','Search box on the Permissions page','Admin → Permissions','Admin','admin']
+  ]},
   {n:570,d:'2026-12-28',items:[
     ['fixed','refresh','Start-up','Fixed the app getting stuck on Loading after the last update','Every page','Start','start'],
     ['better','sparkles','Revi','The suggestions under Revi now follow what you ask most and what is due','Revi','Revi','noema'],
@@ -53420,7 +53446,7 @@ const ND_PICS=(()=>{
   const board=sv4('#8a5a2b','<rect y="204" width="320" height="36" fill="#6b441f"/><rect x="66" y="132" width="60" height="72" rx="4" fill="#d9dce3"/><rect x="130" y="96" width="60" height="108" rx="4" fill="#e2ad27"/><rect x="194" y="148" width="60" height="56" rx="4" fill="#c9512f"/><path d="M142 40h36v18a18 18 0 0 1-36 0z" fill="#fff"/><path d="M142 46h-10a8 8 0 0 0 10 12M178 46h10a8 8 0 0 1-10 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="155" y="74" width="10" height="14" fill="#fff"/><rect x="145" y="86" width="30" height="7" rx="3" fill="#fff"/><g font-family="Space Grotesk,sans-serif" font-weight="700" text-anchor="middle" font-size="24"><text x="96" y="168" fill="#171717">2</text><text x="160" y="142" fill="#171717">1</text><text x="224" y="182" fill="#fff">3</text></g>');
   const music=sv('#433b80','<circle cx="88" cy="101" r="65" fill="#19182e"/><g stroke="#514a72" fill="none"><circle cx="88" cy="101" r="56"/><circle cx="88" cy="101" r="49"/><circle cx="88" cy="101" r="41"/></g><circle cx="88" cy="101" r="26" fill="#e9ac31"/><circle cx="88" cy="101" r="6" fill="#fff"/><path fill="#fff" d="M181 59l87-23v91h-12V67l-63 17v64h-12z"/><g fill="#65d9cc" transform="rotate(-14 210 138)"><ellipse cx="170" cy="140" rx="23" ry="16"/><ellipse cx="248" cy="139" rx="23" ry="16"/></g>');
   const shrink=sv('#423b7c','<rect y="166" width="320" height="34" fill="#302a60"/><rect x="77" y="45" width="166" height="110" rx="16" fill="#fff5de"/><rect x="88" y="56" width="144" height="88" rx="9" fill="#276963"/><path fill="#ffc342" d="M144 73v54l44-27z"/><path d="M25 45l32 32M30 77h27V50m238 105-32-32m27 0h-27v27" fill="none" stroke="#ffc342" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>');
-  return {'video-shrink':shrink,'nav:video-shrink':shrink,'fun-folder:music':music,'nav:fun-folder:music':music,'nav:piano':keys,'nav:learn':fresh,piano:keys,learn:fresh,'nav:fun-folder:tools':toolbox,'fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,booth,dance,'nav:dance':dance,courts:court,'nav:courts':court,'sports':sv4('#14532d','<rect x="20" y="150" width="280" height="90" fill="#16a34a"/><path d="M20 150h280" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="95" cy="110" r="42" fill="#fff"/><path d="M95 68l14 24-14 18-14-18zM60 100l21 10-4 26M130 100l-21 10 4 26M80 146l15-16 15 16" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/><circle cx="215" cy="120" r="34" fill="#111"/><circle cx="206" cy="108" r="5" fill="#64748b"/><circle cx="224" cy="110" r="5" fill="#64748b"/><circle cx="214" cy="126" r="5" fill="#64748b"/><circle cx="268" cy="72" r="14" fill="#fb923c"/>'),'board-games':sv4('#2f5bd8','<rect y="204" width="320" height="36" fill="#1e3f9e"/><rect x="70" y="50" width="180" height="150" rx="14" fill="#3b6cf0"/>'+[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<circle cx="${100+c*30}" cy="${78+r*32}" r="11" fill="${['#ef4444','#facc15','#14b8a6','#a855f7'][(r*5+c)%7]||'#16204a'}"/>`).join('')).join('')),'ice-breaker':talk,'nav:ice-breaker':talk,read,'nav:read':read,news:paper,'nav:news':paper,'anime-list':animeList,'nav:anime-list':animeList,'arc-karaoke':sing,karaoke:sing,ksing:sing,rhythm:sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,'watch-folder':clips,analytics:scan,noema:revi,files,note,notes:note,timetable,tracker,proj,home:quiz,overview,'daily-quiz':dailyQuiz,friends,leaderboard:board};
+  return {'video-shrink':shrink,'nav:video-shrink':shrink,'fun-folder:music':music,'nav:fun-folder:music':music,'nav:piano':keys,'nav:learn':fresh,piano:keys,learn:fresh,'nav:fun-folder:tools':toolbox,'fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,'fun-folder:anime':ani,'nav:fun-folder:anime':ani,booth,dance,'nav:dance':dance,courts:court,'nav:courts':court,'sports':sv4('#14532d','<rect x="20" y="150" width="280" height="90" fill="#16a34a"/><path d="M20 150h280" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="95" cy="110" r="42" fill="#fff"/><path d="M95 68l14 24-14 18-14-18zM60 100l21 10-4 26M130 100l-21 10 4 26M80 146l15-16 15 16" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/><circle cx="215" cy="120" r="34" fill="#111"/><circle cx="206" cy="108" r="5" fill="#64748b"/><circle cx="224" cy="110" r="5" fill="#64748b"/><circle cx="214" cy="126" r="5" fill="#64748b"/><circle cx="268" cy="72" r="14" fill="#fb923c"/>'),'board-games':sv4('#2f5bd8','<rect y="204" width="320" height="36" fill="#1e3f9e"/><rect x="70" y="50" width="180" height="150" rx="14" fill="#3b6cf0"/>'+[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<circle cx="${100+c*30}" cy="${78+r*32}" r="11" fill="${['#ef4444','#facc15','#14b8a6','#a855f7'][(r*5+c)%7]||'#16204a'}"/>`).join('')).join('')),'ice-breaker':talk,'nav:ice-breaker':talk,read,'nav:read':read,news:paper,'nav:news':paper,'anime-list':animeList,'nav:anime-list':animeList,'arc-karaoke':sing,karaoke:sing,ksing:sing,rhythm:sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,'watch-folder':clips,analytics:scan,noema:revi,files,note,notes:note,timetable,tracker,proj,home:quiz,overview,'daily-quiz':dailyQuiz,friends,leaderboard:board};
 })();
 const ndPicture=key=>{const k=String(key||'').replace(/^nav:/,'');return ND_PICS[key]||ND_PICS[k]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[k]]||(/^arc-(sudoku|mines|blocks)/.test(k)?ND_PICS.puzzles:k==='arc-rhythm'?ND_PICS['arc-karaoke']:'')};
 /*@file frontend/pages/new-design/menu.js*/
@@ -54512,7 +54538,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/video-analyzer.js?v=20" defer></script>
 <script src="./frontend/js/study-helpers.js?v=6" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=18" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=19" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=4" defer></script>
 <script src="./frontend/js/revi-live.js?v=13" defer></script>

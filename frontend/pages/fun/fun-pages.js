@@ -65,9 +65,13 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 const MUSIC_PAGES=['guitar','dance','piano'];
 const musicFolder=()=>({id:'music',name:'Music',ic:'music',items:[...MUSIC_PAGES]});
+/* Anime Quiz and Anime Cam (with Fog Mirror) share one Anime folder (owner asked, 28 Dec 2026) */
+const ANIME_PAGES=['anime-play','jutsu','fog'];
+const animeFolder=()=>({id:'anime',name:'Anime',ic:'sparkles',items:[...ANIME_PAGES]});
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','board-games','sports','ice-breaker','story']},
+    animeFolder(),
+    {id:'games',name:'Games',ic:'game',items:['ksing','chess','tcg','booth','puzzles','board-games','sports','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
     musicFolder(),
     {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather','cooking']}
@@ -156,6 +160,11 @@ function funLoadFolders(){
     funSaveFolders(list);
   }
   if(NEW_DESIGN&&areasOn())for(const f of list)if(f.id==='tools')f.items=f.items.filter(id=>id!=='analytics'); // Analytics is on Home
+  if(saved&&!list.some(f=>f.id==='anime')&&!ls.get('amlq-fun-seed-anime',false)){ // move Anime Quiz and Anime Cam into one Anime folder once
+    for(const f of list)f.items=f.items.filter(id=>!ANIME_PAGES.includes(id));
+    list.unshift(animeFolder());
+    ls.set('amlq-fun-seed-anime',true);funSaveFolders(list);
+  }
   if(saved&&!ls.get('amlq-fun-seed-sports',false)){ // add the new Sports tile next to Board Games once
     if(!seen.has('sports')){const f=list.find(x=>x.items.includes('board-games'))||list.find(x=>x.id==='games')||list[0];if(f){const i=f.items.indexOf('board-games');f.items.splice(i<0?f.items.length:i+1,0,'sports');seen.add('sports')}}
     ls.set('amlq-fun-seed-sports',true);funSaveFolders(list);

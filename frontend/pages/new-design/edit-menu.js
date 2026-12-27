@@ -32,6 +32,19 @@ function navParts(){
     if(!present)parts.home.push({id:'ar-video-shrink',type:'page',page:'video-shrink',label:'Make smaller',icon:'film'});
     parts.shrinkOffered=true;
   }
+  // Put Anime Quiz, Anime Cam and Fog Mirror into the one Anime folder in customised menus, at the first one's place.
+  if(!parts.animeGrouped){
+    let placed=false;
+    const group=items=>items.flatMap(it=>{
+      if(it.type==='section')return [{...it,items:group(it.items||[])}];
+      if(!ANIME_PAGES.includes(it.page))return [it];
+      if(placed)return [];
+      placed=true;
+      return [{id:'ar-fun-folder:anime',type:'page',page:'fun-folder:anime',label:'Anime',icon:'sparkles'}];
+    });
+    for(const k of Object.keys(parts))if(Array.isArray(parts[k])){const l=parts[k];placed=l.some(x=>x.page==='fun-folder:anime'||x.items?.some(it=>it.page==='fun-folder:anime'));parts[k]=group(l)}
+    parts.animeGrouped=true;
+  }
   return parts;
 }
 /* pages that are gone, switched off or not for this person stay saved but are not drawn */

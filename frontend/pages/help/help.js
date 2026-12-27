@@ -270,6 +270,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:571,d:'2026-12-28',items:[
+    ['better','sparkles','Anime','Anime Quiz and Anime Cam are now together in one Anime folder in Games','Games → Anime','Anime','fun-folder:anime'],
+    ['new','search','Admin','Search box on the Permissions page','Admin → Permissions','Admin','admin']
+  ]},
   {n:570,d:'2026-12-28',items:[
     ['fixed','refresh','Start-up','Fixed the app getting stuck on Loading after the last update','Every page','Start','start'],
     ['better','sparkles','Revi','The suggestions under Revi now follow what you ask most and what is due','Revi','Revi','noema'],

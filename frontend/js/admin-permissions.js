@@ -483,6 +483,8 @@
       </div>
 
       <p class="mut" style="margin:-4px 0 0;font-size:12px">${esc(roleNote)}</p>
+      ${(UI.tab !== 'specific' || selUser) ? `<label class="row" style="gap:8px;align-items:center;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);max-width:420px"><span aria-hidden="true" style="display:inline-flex;color:var(--mut)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><input id="perm-q" type="search" placeholder="Search features" aria-label="Search features" autocomplete="off" value="${esc(UI.q || '')}" style="flex:1;border:0;background:transparent;min-height:30px;padding:0;outline:none"></label>
+      <p class="mut" id="perm-none" hidden style="margin:0;font-size:12.5px">No feature matches.</p>` : ''}
 
       ${UI.err ? `<div style="padding:9px 12px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#f87171;font-size:12.5px">${esc(UI.err)}</div>` : ''}
       ${UI.msg ? `<div style="padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok);font-size:12.5px">${esc(UI.msg)}</div>` : ''}
@@ -506,7 +508,7 @@
       </div>` : ''}
 
       ${(UI.tab !== 'specific' || selUser) ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px;align-items:start;opacity:${UI.tab === 'specific' && UI.draft.suspended ? '.45' : '1'}">
-        ${PERM_GROUPS.map(g => UI.tab === 'guest' ? { ...g, items: g.items.filter(i => i.guest) } : UI.tab === 'user' ? { ...g, items: g.items.filter(i => !i.media) } : g).filter(g => g.items.length).map(grp => `<div style="padding:11px 12px;border-radius:13px;border:1px solid var(--line);background:var(--bg);display:grid;gap:6px">
+        ${PERM_GROUPS.map(g => UI.tab === 'guest' ? { ...g, items: g.items.filter(i => i.guest) } : UI.tab === 'user' ? { ...g, items: g.items.filter(i => !i.media) } : g).filter(g => g.items.length).map(grp => `<div data-perm-grp style="padding:11px 12px;border-radius:13px;border:1px solid var(--line);background:var(--bg);display:grid;gap:6px">
           <div class="row" style="justify-content:space-between;align-items:center;gap:6px;padding-bottom:5px;border-bottom:1px solid var(--line)">
             <b style="font-size:13px">${esc(grp.title)}</b>
             ${grp.server ? `<span class="tag" style="font-size:10px;border-color:#4ade80;color:#4ade80">🔒 Server</span>` : `<span class="tag" style="font-size:10px;color:var(--mut)">App</span>`}
@@ -517,7 +519,7 @@
                             const noHub = GAME_KEYS.includes(it.key) && !UI.draft.games && !inheritedFrom(UI.tab, 'games', selIsAdmin);
               const on = inh ? true : !noHub && !!UI.draft[it.key];
               const dis = !!inh || noHub || (UI.tab === 'specific' && UI.draft.suspended);
-              return `<div class="row" style="justify-content:space-between;align-items:center;gap:6px;padding:3px 2px" title="${esc(inh ? `Inherited from ${inh} — cannot restrict below ${inh}` : noHub ? 'Turn on Games Hub first' : it.media ? it.desc + '. The account also needs Media access in Members.' : it.desc)}">
+              return `<div class="row" data-perm-row="${esc((it.label + ' ' + (it.desc || '') + ' ' + grp.title).toLowerCase())}" style="justify-content:space-between;align-items:center;gap:6px;padding:3px 2px" title="${esc(inh ? `Inherited from ${inh} — cannot restrict below ${inh}` : noHub ? 'Turn on Games Hub first' : it.media ? it.desc + '. The account also needs Media access in Members.' : it.desc)}">
                 <div class="row" style="gap:6px;align-items:center;min-width:0;flex-wrap:wrap">
                   <span style="font-size:12.5px;font-weight:600">${esc(it.label)}</span>
                   ${inh ? `<span class="tag" style="font-size:9.5px;padding:1px 6px;color:var(--mut)">From ${inh}</span>` : ''}
@@ -531,6 +533,20 @@
       </div>` : ''}
     </div>`;
 
+    /* search filters the rows in place, so typing keeps the focus */
+    const permFilter = () => {
+      const q = String(UI.q || '').trim().toLowerCase(); let any = false;
+      el.querySelectorAll('[data-perm-grp]').forEach(g => {
+        const head = g.querySelector('b')?.textContent.toLowerCase() || '';
+        let shown = 0;
+        g.querySelectorAll('[data-perm-row]').forEach(r => { const ok = !q || head.includes(q) || r.dataset.permRow.includes(q); r.hidden = !ok; if (ok) shown++; });
+        g.hidden = !shown; if (shown) any = true;
+      });
+      const none = el.querySelector('#perm-none'); if (none) none.hidden = any || !q;
+    };
+    const qIn = el.querySelector('#perm-q');
+    if (qIn) qIn.addEventListener('input', () => { UI.q = qIn.value; permFilter(); });
+    permFilter();
     el.querySelector('#perm-reload')?.addEventListener('click', () => { UI.loaded = false; void loadAllPermissions(); });
     el.querySelectorAll('[data-perm-tab]').forEach(b => b.addEventListener('click', () => {
       UI.tab = b.dataset.permTab;
