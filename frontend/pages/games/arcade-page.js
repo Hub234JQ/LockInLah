@@ -251,7 +251,7 @@ app.addEventListener('click',e=>{
   if(a==='kk-lyrics-file'){document.getElementById('kk-lyrics-file')?.click();return}
   if(a==='kk-pasteuse'&&KK.track&&KK.paste.trim())return kkUseLyrics(KK.paste);
   if(a==='kk-lv'){KK.lv=KK_LV[v]?v:'normal';KK.result=null;return arcPage()}
-  if(a==='bd-start'){bdNew();BD.started=true;arcPage();return}
+  if(a==='bd-start'){if(!BD||BD.started||BD.over)bdNew();BD.started=true;arcPage();return}
   if(a==='bd-key'){bdAct(v);if(v==='pause'&&BD)bdDraw();return}
   if(a==='rh-search')return rhSearch();
   if(a==='rh-quick'){RH.q=v||'';return rhSearch()}

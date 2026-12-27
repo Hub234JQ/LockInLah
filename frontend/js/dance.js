@@ -15,7 +15,7 @@
   for (const [k, n] of [['disco', 'Disco, other side'], ['wave', 'Wave, other side'], ['lunge', 'Step, other side'], ['dab', 'Dab, other side'], ['reach', 'Reach, other side']]) M[k + '2'] = flip(M[k], n);
   const SONGS = {
     easy: ['Easy', 92, 4, 'up hips tee hips cactus robot cactus up reach hips reach2 hips'],
-    pop: ['Pop', 108, 4, 'tee cactus up star hips reach hips reach2 robot cactus robot up disco disco2 wave wave2 star hips'],
+    pop: ['Normal', 108, 4, 'tee cactus up star hips reach hips reach2 robot cactus robot up disco disco2 wave wave2 star hips'],
     fast: ['Fast', 124, 2, 'disco disco2 disco disco2 tee cactus up star lunge hips lunge2 hips dab up dab2 up wave wave2 wave wave2 roof tee robot star']
   };
   const plan = k => { const [, bpm, hold, seq] = SONGS[k], step = 60 / bpm * hold, l = seq.split(' '); return { bpm, step, moves: [...l, ...l].slice(0, Math.max(l.length, Math.ceil(44 / step))).map((n, i) => ({ ...M[n], at: 60 / bpm * 8 + i * step })) }; };

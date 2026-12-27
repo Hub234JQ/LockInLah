@@ -62,6 +62,8 @@ function openNavPage(page){
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');
+  /* a guest (not signed in) goes back to Games, never out to the sign-in page */
+  if(b&&signedOutVisitor()&&['page-home','nav:start','home','overview','games'].includes(b.dataset.a)){e.preventDefault();e.stopImmediatePropagation();if(VIEW==='games')gate();else gamesPage();window.scrollTo(0,0);return}
   if(b?.dataset.a==='page-home'){e.preventDefault();e.stopImmediatePropagation();goToAppHome();return}
   /* Home → section → page: Back goes page → section → Home. Pages opened from Home (Add-ons) go back Home */
   if(b&&areasOn()&&['nav:start','home','games','anime-hub','overview','fun-overview','trail-back'].includes(b.dataset.a)){
@@ -594,6 +596,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='timeline-reminders')setTimelineReminders(!(ls.get(REMINDERS,false)&&Notification.permission==='granted'));
   else if(a==='see-login'){AUTH_SCREEN.mode='login';gate();window.scrollTo(0,0)}
   else if(a==='syncin'){
+    if(VIEW!=='gate'&&signedOutVisitor()){sessionStorage.removeItem('rq-guest');gate();window.scrollTo(0,0);return} /* the sign-in page asks the age and rules question first */
     const box=document.querySelector('.auth-actions');
     if(box?.querySelector('[data-agree]')&&!agreeSave(box)){syncStatus('Tick the first box to continue.');box.querySelector('[data-agree]').focus();return}
     syncSignIn()}

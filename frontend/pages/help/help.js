@@ -259,7 +259,9 @@ function helpClipsStart(){
 const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0];return ink[0]*1+ink[1]*1+ink[2]*1>384};
 /* Classic, and Home turned off, have no Study and Cool stuff */
 const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Cool stuff|Entertainment) → /,'Games → '):entOn()?path:path.replace('Entertainment → ','Cool stuff → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
-const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
+/* a guest (not signed in) only sees help for what a guest can open */
+const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
+const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[

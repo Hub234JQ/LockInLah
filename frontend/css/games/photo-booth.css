@@ -1,5 +1,5 @@
 /* Photo Booth page (frontend/js/photo-booth.js) */
-.bo-page{max-width:1040px;width:100%;margin:0 auto}
+.bo-page{max-width:1056px;width:100%;margin:0}
 .bo-page [hidden]{display:none!important}
 .bo-cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,38%,340px);gap:16px;align-items:start}
 .bo-main{position:sticky;top:12px;min-width:0}

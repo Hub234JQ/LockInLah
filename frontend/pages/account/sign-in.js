@@ -45,7 +45,7 @@ function handleGoogleSession(user){
   }
   ytmDisconnect();
   AUTH_SCREEN.mode='login';
-  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&VIEW!=='mic-remote'&&(!signedOutVisitor()||!guestMayOpen(VIEW)))gate()}
+  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&VIEW!=='mic-remote'&&(!signedOutVisitor()||!guestMayOpen(VIEW))){if(signedOutVisitor()&&sessionStorage.getItem('rq-guest')==='1'&&['boot','gate',''].includes(VIEW||''))gamesPage();else gate()}}
   else{syncStatus('');if(VIEW==='settings')settings()}
 }
 function requireAppRegistration(){

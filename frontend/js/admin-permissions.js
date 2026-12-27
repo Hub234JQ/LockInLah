@@ -131,7 +131,8 @@
   const LIVE = {
     uid: '',
     userDoc: null,
-    roles: { guest: null, user: null, admin: null },
+    /* the last guest settings seen on this device, so guest pages do not change while the live ones load */
+    roles: { guest: (() => { try { return JSON.parse(localStorage.getItem('rq-guest-perms')) || null; } catch { return null; } })(), user: null, admin: null },
     waiting: 0, // role and account settings still loading
     unsubs: []
   };
@@ -222,6 +223,7 @@
         if (v === 'games' && typeof gamesPage === 'function') gamesPage();
         else if (v === 'fun' && typeof funOverviewPage === 'function') funOverviewPage();
         else if (v === 'entertainment' && typeof funFolderPage === 'function') funFolderPage();
+        else if (v === 'gate' && typeof gateTiles === 'function') { const g = document.querySelector('.auth-game-grid'); if (g) g.innerHTML = gateTiles(); }
       }
     } catch {}
     window.enforceCurrentViewPerm();
@@ -243,6 +245,7 @@
         const u = window.SY.fs.onSnapshot(window.SY.fs.doc(window.SY.db, 'rolePermissions', r), snap => {
           done();
           LIVE.roles[r] = snap.exists() ? snap.data() : null;
+          if (r === 'guest') try { localStorage.setItem('rq-guest-perms', JSON.stringify(Object.fromEntries(Object.entries(LIVE.roles.guest || {}).filter(([, v]) => typeof v === 'boolean')))); } catch {}
           permsChanged();
         }, done);
         LIVE.unsubs.push(u);

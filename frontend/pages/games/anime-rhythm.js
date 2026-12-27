@@ -71,7 +71,8 @@ async function rhFindTracks(q,{alternateRecordings=false,country='',themes=true}
   return out;
 }
 async function rhSearch(){
-  const q=RH.q.trim();if(!q||RH.searching||RH.loading)return;
+  const q=RH.q.trim();if(!q&&!RH.searching){RH.msg='Type a song or artist first.';arcPage();document.getElementById('rh-q')?.focus();return}
+  if(!q||RH.searching||RH.loading)return;
   RH.searching=true;RH.msg='';RH.result=null;arcPage();
   try{
     RH.results=(await rhFindTracks(q)).slice(0,14);

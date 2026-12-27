@@ -28,7 +28,7 @@ function openPrivacyPolicy(topic){
   MODAL=dialog;
   dialog.className='privacy-dialog';
   dialog.setAttribute('aria-labelledby','privacy-dialog-title');
-  dialog.innerHTML=`<header class="privacy-dialog-head"><h2 id="privacy-dialog-title" tabindex="-1" autofocus>Privacy Policy</h2><button type="button" class="chip">Close</button></header>
+  dialog.innerHTML=`<header class="privacy-dialog-head"><h2 id="privacy-dialog-title" tabindex="-1" autofocus>${topic==='#privacy-rules'?'Rules':'Privacy Policy'}</h2><button type="button" class="chip">Close</button></header>
     <div class="privacy-dialog-body" tabindex="0" aria-label="Policy text"></div>`;
   const body=dialog.querySelector('.privacy-dialog-body');
   body.append(document.getElementById('privacy-policy-content').content.cloneNode(true));

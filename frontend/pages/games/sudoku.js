@@ -20,8 +20,9 @@ function arcPage(){
     :'';
   const singing=g==='karaoke'&&(KK.run||KK.result?.complete);
   const playing=g==='rhythm'&&(RH.run||RH.result||RH.loading);
-  const backAction=singing?'data-arc="kk-stop"':playing?'data-arc="rh-stop"':'data-a="games"';
-  const backLabel=singing||playing?'Back to songs':'Back';
+  const side=mus&&(g==='rhythm'||KK.tab==='list'); /* Playlist and Rhythm go back to the K Sing tab first */
+  const backAction=singing?'data-arc="kk-stop"':playing?'data-arc="rh-stop"':side?'data-arc="open" data-v="karaoke"':'data-a="games"';
+  const backLabel=singing||playing?'Back to songs':side?'Back to K Sing':'Back to Games';
   const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():bdHTML();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" ${backAction} title="${backLabel}" aria-label="${backLabel}">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' K Sing':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);

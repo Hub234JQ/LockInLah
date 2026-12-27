@@ -1510,6 +1510,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 @keyframes rvsa-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
 @keyframes rvsa-poke{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(.98)}60%{transform:rotate(3deg)}}
 @media(prefers-reduced-motion:reduce){#rv-side-avatar .rv-sa-stage img{animation:none!important}}
+
+/* phones: whose turn shows above the board */
+@media(max-width:760px){.ch-wrap .ch-side{display:contents}.ch-wrap .ch-status-card{order:-1}}
 /*@file frontend/css/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
@@ -1520,12 +1523,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 /* arcade: Sudoku, Mines, Block Drop */
 .arc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 /* the help line under a game: keys for a laptop, taps for a phone */
-.by-touch{display:none}@media(pointer:coarse){.by-keys{display:none}.by-touch{display:inline}}
+.by-touch{display:none}@media(pointer:coarse),(max-width:600px){.by-keys{display:none}.by-touch{display:inline}}
+body:has(dialog[open]) #lil-global-top{display:none}
 .su-tools{justify-content:center}
 @media(max-width:600px){.arc-bar.su-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-right:66px}.su-tools .chip{justify-content:center;width:auto;min-height:44px;padding:6px 2px;white-space:nowrap}.mi-stats::before{content:"";order:1;flex:0 0 100%;height:0}.mi-stats .chip{order:2;flex:1 1 0;justify-content:center;white-space:nowrap}}
 .arc-stats{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--mut)}.arc-stats b{color:var(--ink);font-variant-numeric:tabular-nums}
 .arc-msg{margin:10px 0 0;font-weight:600}.arc-msg.win{color:var(--ok)}.arc-msg.lose{color:var(--no)}
-.su-grid{display:grid;grid-template-columns:repeat(9,1fr);width:min(100%,460px);aspect-ratio:1;margin:0 auto;border:2px solid var(--ink);border-radius:8px;overflow:hidden;container-type:inline-size;background:var(--bg)}
+.su-grid{display:grid;grid-template-columns:repeat(9,1fr);width:min(100%,460px,max(260px,100svh - 380px));aspect-ratio:1;margin:0 auto;border:2px solid var(--ink);border-radius:8px;overflow:hidden;container-type:inline-size;background:var(--bg)}
 .su-c{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;margin:0;background:var(--bg);color:var(--co);font:600 7cqi Inter,sans-serif;display:grid;place-items:center;cursor:pointer;min-width:0;min-height:0;position:relative}
 .su-c:nth-child(9n+3),.su-c:nth-child(9n+6){border-right:2px solid var(--ink)}.su-c:nth-child(n+19):nth-child(-n+27),.su-c:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--ink)}
 .su-c.g{color:var(--ink);font-weight:700}.su-c.peer{background:var(--zone)}.su-c.same{background:color-mix(in srgb,var(--co) 22%,var(--bg))}.su-c.sel{background:color-mix(in srgb,var(--co) 38%,var(--bg))}.su-c.bad{color:var(--no)}
@@ -1684,11 +1688,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .auth-footer a:hover,.auth-footer .linkbtn:hover{color:var(--ink)}
 .auth-help-btn{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 13px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .auth-help-btn:hover{border-color:color-mix(in srgb,var(--co) 50%,var(--line));background:color-mix(in srgb,var(--co) 10%,var(--bg))}
-.auth-games{display:flex;flex-direction:column;gap:14px}
+.auth-games{display:flex;flex-direction:column;gap:14px;align-self:start}
 .auth-games-top{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
 .auth-games h3{margin:0 0 2px;font-size:18px;line-height:1.25}
 .auth-games .auth-copy{margin:0;font-size:13.5px}
-.auth-games .btn{justify-content:center;width:100%;border-radius:10px;margin-top:auto}
+.auth-games .btn{justify-content:center;width:100%;border-radius:10px}
 .auth-games-icon{display:grid;place-items:center;width:38px;aspect-ratio:1;border-radius:10px;background:color-mix(in srgb,var(--co) 14%,transparent);color:var(--co)}
 .auth-games-icon .svi{margin:0}
 .auth-game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -1798,7 +1802,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cam-start p{margin:0 0 8px;font-size:14px;line-height:1.5;color:#dfe3f2}
 .cam-start .btn{min-height:46px;padding:8px 26px;text-shadow:none}
 :root[data-design=new] .cam-start .btn:not(.alt){background:#fff;color:#14141c;border-color:#fff}
-.cam-start small{min-height:1.5em;font-size:13px;color:#c9cfe4}
+.cam-start small{min-height:1.5em;font-size:13px;color:#fff;font-weight:600}
+:root[data-design=new] .cam-start .btn:not(.alt):disabled{background:#fff;color:#14141c;border-color:#fff;opacity:.65}
 .cam-hint{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:8px 14px;border-radius:12px;background:rgba(10,12,24,.7);color:#fff;font-size:14px;line-height:1.35;text-align:center;pointer-events:none}
 .cam-dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:calc(100% - 16px);padding:6px;border-radius:16px;background:rgba(10,12,24,.66);backdrop-filter:blur(10px);overflow-x:auto;scrollbar-width:none}
 .cam-dock::-webkit-scrollbar,.cam-tabs::-webkit-scrollbar{display:none}
@@ -1829,7 +1834,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cam-puppet{position:fixed;left:0;bottom:0;width:560px;height:560px;max-width:100vw;border:0;opacity:0;pointer-events:none;z-index:-1}
 .cam-faces{display:flex;flex-wrap:wrap;gap:10px 18px}.cam-face{display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.cam-face img{display:block;width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--card);outline:2px solid transparent;outline-offset:3px}.cam-face:hover{color:var(--ink)}.cam-face:hover img{outline-color:var(--line)}.cam-face.on{color:var(--ink)}.cam-face.on img{outline-color:var(--ink)}
 .cam-cast .cam-seg{background:var(--card);border:1px solid var(--line)}.cam-cast .cam-seg .chip{min-height:42px;margin:0;border-color:transparent}
-.cam-stage[data-tab="face"] .cam-start{place-items:center end;padding-inline-end:6%}
+.cam-stage[data-tab="face"] .cam-start{place-items:center}
 .cam-stage[data-tab="face"] .cam-start>div{max-width:290px;padding:18px 20px;border-radius:14px;background:rgba(12,14,28,.78);text-shadow:none}
 @media(max-width:680px){.cam-stage[data-tab="face"] .cam-start{place-items:end center;padding-inline-end:16px}.cam-game-page{gap:10px}.cam-head h2{flex-basis:auto}.cam-tabs{width:100%}.cam-tabs .chip{flex:1 1 auto;padding-inline:8px}.cam-stage{aspect-ratio:auto;height:calc(100dvh - 330px);min-height:400px;max-height:none;border-radius:16px}.cam-stage[data-tab="fog"]{height:calc(100dvh - 290px);max-height:none}.cam-stage[data-tab="face"]{height:calc(100dvh - 400px);min-height:380px}.cam-stage[data-tab="face"] .cam-hint{bottom:114px}.cam-stage[data-tab="face"] .cam-start{place-items:end center;padding:0 0 112px}.cam-stage[data-tab="face"] .cam-start>div{padding:0;background:none}.cam-stage[data-tab="face"] .cam-start>div>:not(button,[role]){display:none}.cam-dock{left:8px;right:8px;transform:none;max-width:none;justify-content:center;flex-wrap:wrap;overflow:visible}.cam-dock .chip{padding-inline:10px;font-size:13px}.cam-stage[data-tab="face"] .cam-dock{gap:4px 6px;padding:5px}.cam-stage[data-tab="face"] .cam-dock .chip{min-height:38px}.cam-stage[data-tab="face"] #cam-flip{order:1}.cam-stage[data-tab="face"] .cam-seg~.cam-seg{order:2}.cam-stage[data-tab="face"] #cam-stop{order:3}.cam-cast .project-strip{padding-inline-end:64px}.cam-spells{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.cam-spell{flex:0 0 auto}}
 
@@ -2163,7 +2168,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:767px){.aq-say~#guess-keys{display:none}body:has(.aq-round .aq-say) #chatfab{display:none}}
 /*@file frontend/css/games/photo-booth.css*/
 /* Photo Booth page (frontend/js/photo-booth.js) */
-.bo-page{max-width:1040px;width:100%;margin:0 auto}
+.bo-page{max-width:1056px;width:100%;margin:0}
 .bo-page [hidden]{display:none!important}
 .bo-cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,38%,340px);gap:16px;align-items:start}
 .bo-main{position:sticky;top:12px;min-width:0}
@@ -2254,7 +2259,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(prefers-reduced-motion:reduce){.bo-count.go,.bo-flash.go,.print canvas{animation:none}}
 /*@file frontend/css/games/dance.css*/
 /* Dance Tracker (frontend/js/dance.js) */
-.dn-page{max-width:1040px;width:100%;margin:0 auto}
+.dn-page{max-width:1056px;width:100%;margin:0}
 .dn-page>.project-strip{margin:0 0 16px}
 .dn-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px 40px;align-items:center}
 .dn-hello{display:grid;justify-items:center;gap:8px;padding:28px 16px;border-radius:14px;background:var(--zone);text-align:center}
@@ -2321,7 +2326,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 [data-look=glass] :is(.ct-days,.ct-sports) [aria-pressed=true]{background:#f2f3f5;border-color:#f2f3f5;color:#141414}
 /*@file frontend/css/games/ice-breaker.css*/
 /* Ice Breaker (frontend/js/ice-breaker.js) */
-.ib-page{max-width:920px;width:100%;margin:0 auto}.ib-page .btn{margin:0;min-height:46px}.ib-page .gm-head{justify-content:flex-start;gap:12px}
+.ib-page{max-width:1056px;width:100%;margin:0}.ib-page .btn{margin:0;min-height:46px}.ib-page .gm-head{justify-content:flex-start;gap:12px}
 .ib-hint{margin:14px 0;font-size:16px;line-height:1.5;color:var(--mut)}.ib-hint b{color:var(--ink)}
 .ib-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
 .ib-games button{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-height:132px;padding:16px;border:0;border-radius:8px;text-align:left;cursor:pointer;transition:transform .2s}.ib-games button:hover{transform:translateY(-4px)}
@@ -2680,7 +2685,7 @@ html body:has(#app .fr-chat) :is(#app,#study-layout){padding-bottom:0!important}
 .gm-go{color:var(--gm-accent);font-size:17px;line-height:1}
 .gm-tile b{font-size:15px;line-height:1.2}
 .gm-desc{font-size:13px;line-height:1.35;color:var(--mut)}
-.gm-badge{justify-self:start;font-size:11px;font-weight:700;color:var(--gm-accent);padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--tc) 14%,transparent)}
+.gm-badge{justify-self:start;align-self:start;width:max-content;max-width:100%;font-size:11px;font-weight:700;color:var(--gm-accent);padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--tc) 14%,transparent)}
 @media(max-width:560px){.gm-page{gap:12px}.gm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gm-tile{padding:12px}.gm-grid .gm-tile:last-child:nth-child(odd){grid-column:1/-1;min-height:auto}}
 /*@file frontend/css/shared/cards-and-panels.css*/
 /* accent cards: same colour language as the Games tiles (tinted icon, soft corner glow, coloured numbers) */
@@ -12968,7 +12973,7 @@ const SCENE_LEVELS={
   hard:{label:'Hard',tiles:[1,3,7,20],clip:[1,3,6,30],zoom:[6,4,2.6,1]}
 };
 const ANIME_MEDIA_MODES={mix:'All',scene:'Scene',char:'Character',song:'Opening'};
-const ANIME_MEDIA_SUB={mix:'Every type mixed',scene:'Name the anime',char:'Name the character',song:'Name the anime'};
+const ANIME_MEDIA_SUB={mix:'Every type mixed',scene:'Name the anime from a scene',char:'Name the character',song:'Name the anime from its song'};
 /* "Clues" is the quiz where you type a title from its type, year and episodes (restrictedAnimePage plays it). It is one more question type on the same page */
 let AQ_CLUE=false;
 const aqClueOk=()=>canOpenUnlimitedQuiz()&&!signedOutVisitor(),aqClueOn=()=>AQ_CLUE&&aqClueOk();
@@ -14315,7 +14320,7 @@ async function chOnlineEnd(sure){
   chessPage();
 }
 function chOnlineSetup(){
-  if(!signedUser())return '<p class="mut" style="margin:6px 0 0">Sign in with Google to play online.</p>';
+  if(!signedUser())return '<p class="mut" style="margin:6px 0 8px">Sign in with Google to play online.</p><button type="button" class="btn" data-a="syncin">Sign in</button>';
   if(FR.rows==null&&!FR.busy)friendsLoad();
   const fr=FR.rows==null?'<p class="mut" style="margin:0">Loading friends…</p>':FR.rows.length?`<div class="ch-friends">${FR.rows.map(r=>`<button class="chip" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}">♟️ ${esc(r.name||'Friend')}</button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:13px">No friends yet.</p>';
   return `<div class="ch-opt"><p>Challenge a friend</p>${fr}<button class="chip" data-a="friends" style="margin-top:8px">👥 Manage friends</button></div>
@@ -14375,8 +14380,9 @@ function arcPage(){
     :'';
   const singing=g==='karaoke'&&(KK.run||KK.result?.complete);
   const playing=g==='rhythm'&&(RH.run||RH.result||RH.loading);
-  const backAction=singing?'data-arc="kk-stop"':playing?'data-arc="rh-stop"':'data-a="games"';
-  const backLabel=singing||playing?'Back to songs':'Back';
+  const side=mus&&(g==='rhythm'||KK.tab==='list'); /* Playlist and Rhythm go back to the K Sing tab first */
+  const backAction=singing?'data-arc="kk-stop"':playing?'data-arc="rh-stop"':side?'data-arc="open" data-v="karaoke"':'data-a="games"';
+  const backLabel=singing||playing?'Back to songs':side?'Back to K Sing':'Back to Games';
   const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():bdHTML();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" ${backAction} title="${backLabel}" aria-label="${backLabel}">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' K Sing':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
@@ -17138,7 +17144,7 @@ function kkTrackPills(){
   const pill=(cls,txt)=>`<span class="kk-pill ${cls}">${txt}</span>`;
   const mel=t?.kind==='chart'?pill('ok','Pitch chart'):full?pill('ok',t.isAudio?'Local audio':'Full video'):!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
   const ly=KK.lyrBusy?pill('wait','⏳ Finding lyrics'):!L?'':L.none?pill('bad',L.err?'⚠ Lyrics site offline':'No lyrics found'):kkTimed()?pill('ok','📝 Timed lyrics'):pill('ok',L.timingMismatch?'Lyrics · timing differs for this recording':'📝 Lyrics (not timed)');
-  const tr=!L||L.none||!KK.trOn?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.err?pill('bad','🌐 No translation'):'';
+  const tr=!L||L.none||!KK.trOn?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.err?pill('bad','🌐 Could not translate'):'';
   const romaji=L?.romajiJob?'':L?.romajiPending?pill('wait','Reading romaji…'):
     L?.romajiFailed?pill('bad',Object.keys(L.romaji||{}).length?'Partial romaji':'Romaji unavailable'):L?.romaji?pill('ok','Romaji'):'';
   return `${mel}${ly}${romaji}${tr}`;
@@ -17730,7 +17736,7 @@ app.addEventListener('click',e=>{
   if(a==='kk-lyrics-file'){document.getElementById('kk-lyrics-file')?.click();return}
   if(a==='kk-pasteuse'&&KK.track&&KK.paste.trim())return kkUseLyrics(KK.paste);
   if(a==='kk-lv'){KK.lv=KK_LV[v]?v:'normal';KK.result=null;return arcPage()}
-  if(a==='bd-start'){bdNew();BD.started=true;arcPage();return}
+  if(a==='bd-start'){if(!BD||BD.started||BD.over)bdNew();BD.started=true;arcPage();return}
   if(a==='bd-key'){bdAct(v);if(v==='pause'&&BD)bdDraw();return}
   if(a==='rh-search')return rhSearch();
   if(a==='rh-quick'){RH.q=v||'';return rhSearch()}
@@ -17852,7 +17858,8 @@ async function rhFindTracks(q,{alternateRecordings=false,country='',themes=true}
   return out;
 }
 async function rhSearch(){
-  const q=RH.q.trim();if(!q||RH.searching||RH.loading)return;
+  const q=RH.q.trim();if(!q&&!RH.searching){RH.msg='Type a song or artist first.';arcPage();document.getElementById('rh-q')?.focus();return}
+  if(!q||RH.searching||RH.loading)return;
   RH.searching=true;RH.msg='';RH.result=null;arcPage();
   try{
     RH.results=(await rhFindTracks(q)).slice(0,14);
@@ -18514,7 +18521,7 @@ function rhHTML(){
   const listHTML=RH.results.length?`<ul class="kk-results" style="margin-top:10px">${RH.results.map((x,i)=>{const bs=bests['rhythm:'+x.key+':'+RH.diff];return `<li><button type="button" data-arc="rh-pick" data-v="${i}">${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}${Number.isFinite(bs)?' · Best '+bs.toLocaleString():''}</small></span><span class="kk-sel">▶</span></button></li>`}).join('')}</ul>`:'';
   return `${resHTML}<section class="kk-card rh-setup">
     <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Search a song, then tap the note when it hits the line. Hold long notes to the end.<span class="has-keys"> Keys <b>D F J K</b>.</span> Anime songs play full; others are short clips.</p></div></div>
-    <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search songs or artists" value="${esc(RH.q)}" aria-label="Search songs or artists"><button type="button" class="btn alt" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'Searching…':'Search'}</button></div>
+    <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search songs or artists" value="${esc(RH.q)}" aria-label="Search songs or artists"><button type="button" class="btn" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'Searching…':'Search'}</button></div>
     <div class="row"><span class="mut">Mode</span><div class="aq-levels" role="group" aria-label="Game mode">
       <button type="button" class="chip${RH.mode==='lanes'?' on':''}" data-arc="rh-mode" data-v="lanes" aria-pressed="${RH.mode==='lanes'}">⬇ Lanes</button>
       <button type="button" class="chip${RH.mode==='circles'?' on':''}" data-arc="rh-mode" data-v="circles" aria-pressed="${RH.mode==='circles'}">◎ Circles</button>
@@ -19003,7 +19010,7 @@ function gamesPage(){
       <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">${games.length+tools.length} item${games.length+tools.length===1?'':'s'} available</p></div></header>
       <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
       ${toolTiles?`<h3 style="margin:18px 0 10px;font-size:16px">Tools</h3><section class="gm-grid" aria-label="Tools">${toolTiles}</section>`:''}
-      <aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>
+      <aside class="guest-games"><p class="mut">Sign in (in the menu) to unlock projects, quizzes, and host games.</p></aside>
     </div>`;
     app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
     return;
@@ -33965,7 +33972,7 @@ function markUpdateSeen(){
     const winCan=document.documentElement.scrollHeight>window.innerHeight+40&&window.scrollY>350;
     const elCan=!!(lastScroller&&lastScroller!==document.documentElement&&lastScroller.isConnected&&lastScroller.clientHeight>240&&lastScroller.scrollHeight>lastScroller.clientHeight+40&&lastScroller.scrollTop>350);
     if(!elCan&&lastScroller&&lastScroller!==document.documentElement&&!lastScroller.isConnected)lastScroller=null;
-    topBtn.classList.toggle('show',winCan||elCan);
+    topBtn.classList.toggle('show',(winCan||elCan)&&VIEW!=='gate'&&!document.querySelector('dialog[open]'));
   };
   const showProgress=target=>{
     let ratio=0,isWin=(!target||target===document||target===document.documentElement||target===document.body);
@@ -43078,7 +43085,7 @@ function openPrivacyPolicy(topic){
   MODAL=dialog;
   dialog.className='privacy-dialog';
   dialog.setAttribute('aria-labelledby','privacy-dialog-title');
-  dialog.innerHTML=`<header class="privacy-dialog-head"><h2 id="privacy-dialog-title" tabindex="-1" autofocus>Privacy Policy</h2><button type="button" class="chip">Close</button></header>
+  dialog.innerHTML=`<header class="privacy-dialog-head"><h2 id="privacy-dialog-title" tabindex="-1" autofocus>${topic==='#privacy-rules'?'Rules':'Privacy Policy'}</h2><button type="button" class="chip">Close</button></header>
     <div class="privacy-dialog-body" tabindex="0" aria-label="Policy text"></div>`;
   const body=dialog.querySelector('.privacy-dialog-body');
   body.append(document.getElementById('privacy-policy-content').content.cloneNode(true));
@@ -45666,7 +45673,9 @@ function helpClipsStart(){
 const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]+/g)||[0,0,0];return ink[0]*1+ink[1]*1+ink[2]*1>384};
 /* Classic, and Home turned off, have no Study and Cool stuff */
 const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Cool stuff|Entertainment) → /,'Games → '):entOn()?path:path.replace('Entertainment → ','Cool stuff → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
-const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return HELP_CARDS.filter(c=>!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
+/* a guest (not signed in) only sees help for what a guest can open */
+const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
+const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
@@ -45973,11 +45982,12 @@ function goToAppHome(){
 function ensureContextualBackBtn(){
   if(VIEW==='start'||VIEW==='boot'||VIEW==='gate'||VIEW==='signin'||areaBack()||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
+  const guest=signedOutVisitor();if(guest&&VIEW==='games')return; /* Games is a guest's home */
   const hd=app.querySelector('.dashboard-head,.top');
   if(!hd)return;
   const btn=document.createElement('button');
   btn.type='button';btn.className='backbtn';btn.dataset.a='page-home';
-  btn.title='Back to Home';btn.setAttribute('aria-label','Back to Home');
+  btn.title=guest?'Back to Games':'Back to Home';btn.setAttribute('aria-label',btn.title);
   btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const first=hd.firstElementChild;
   if(first&&first.tagName==='DIV'&&!first.classList.contains('row')){
@@ -47686,6 +47696,8 @@ function openNavPage(page){
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');
+  /* a guest (not signed in) goes back to Games, never out to the sign-in page */
+  if(b&&signedOutVisitor()&&['page-home','nav:start','home','overview','games'].includes(b.dataset.a)){e.preventDefault();e.stopImmediatePropagation();if(VIEW==='games')gate();else gamesPage();window.scrollTo(0,0);return}
   if(b?.dataset.a==='page-home'){e.preventDefault();e.stopImmediatePropagation();goToAppHome();return}
   /* Home → section → page: Back goes page → section → Home. Pages opened from Home (Add-ons) go back Home */
   if(b&&areasOn()&&['nav:start','home','games','anime-hub','overview','fun-overview','trail-back'].includes(b.dataset.a)){
@@ -48218,6 +48230,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='timeline-reminders')setTimelineReminders(!(ls.get(REMINDERS,false)&&Notification.permission==='granted'));
   else if(a==='see-login'){AUTH_SCREEN.mode='login';gate();window.scrollTo(0,0)}
   else if(a==='syncin'){
+    if(VIEW!=='gate'&&signedOutVisitor()){sessionStorage.removeItem('rq-guest');gate();window.scrollTo(0,0);return} /* the sign-in page asks the age and rules question first */
     const box=document.querySelector('.auth-actions');
     if(box?.querySelector('[data-agree]')&&!agreeSave(box)){syncStatus('Tick the first box to continue.');box.querySelector('[data-agree]').focus();return}
     syncSignIn()}
@@ -49177,7 +49190,7 @@ function handleGoogleSession(user){
   }
   ytmDisconnect();
   AUTH_SCREEN.mode='login';
-  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&VIEW!=='mic-remote'&&(!signedOutVisitor()||!guestMayOpen(VIEW)))gate()}
+  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&VIEW!=='mic-remote'&&(!signedOutVisitor()||!guestMayOpen(VIEW))){if(signedOutVisitor()&&sessionStorage.getItem('rq-guest')==='1'&&['boot','gate',''].includes(VIEW||''))gamesPage();else gate()}}
   else{syncStatus('');if(VIEW==='settings')settings()}
 }
 function requireAppRegistration(){
@@ -50135,6 +50148,16 @@ function syncHTML(){
 /* The website requires Firebase sign-in. The Claude artifact uses its own account. */
 const GATE=!!FIREBASE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
 let ENTERED=false;
+/* the guest games on the sign-in page, only the ones guests may open */
+function gateTiles(){
+  const ok=k=>window.hasPerm?.(k)!==false;
+  return [
+    ok('animequiz')&&`<button type="button" class="auth-game-tile" data-a="anime-play"><span class="ag-ic ag-pink" aria-hidden="true">${ic('tv')}</span><span class="ag-txt"><b>Anime Quiz</b><span>Scenes &amp; OPs</span></span></button>`,
+    ok('ksing')&&`<button type="button" class="auth-game-tile" data-a="arc-karaoke"><span class="ag-ic ag-gold" aria-hidden="true">${ic('music')}</span><span class="ag-txt"><b>K Sing</b><span>Lyrics &amp; Rhythm</span></span></button>`,
+    ok('chess')&&`<button type="button" class="auth-game-tile" data-a="chess"><span class="ag-ic ag-indigo" aria-hidden="true">${ic('chess')}</span><span class="ag-txt"><b>Chess</b><span>Solo or 2P</span></span></button>`,
+    ok('puzzles')&&`<button type="button" class="auth-game-tile" data-a="arc-${arcPuzLast()}"><span class="ag-ic ag-teal" aria-hidden="true">${ic('puzzle')}</span><span class="ag-txt"><b>Puzzles</b><span>Sudoku &amp; Mines</span></span></button>`
+  ].filter(Boolean).join('');
+}
 function gate(){
   if(PENDING_VIEW&&tkViewOpen())return;
   if(GUEST&&CH?.online){VIEW='chess';return chessPage()}
@@ -50168,18 +50191,15 @@ function gate(){
     <section class="zone auth-games" aria-labelledby="auth-games-title">
       <div class="auth-games-top">
         <span class="auth-games-icon" aria-hidden="true">${ic('gamepad')}</span>
-        <div><h3 id="auth-games-title">Play without an account</h3><p class="mut auth-copy">Pick a game below or browse all guest games.</p></div>
+        <div><h3 id="auth-games-title">Play without an account</h3><p class="mut auth-copy">Pick a game below, or press Play as guest to see them all.</p></div>
       </div>
-      <div class="auth-game-grid" aria-label="Guest games">
-        <button type="button" class="auth-game-tile" data-a="anime-play"><span class="ag-ic ag-pink" aria-hidden="true">${ic('tv')}</span><span class="ag-txt"><b>Anime Quiz</b><span>Scenes &amp; OPs</span></span></button>
-        <button type="button" class="auth-game-tile" data-a="arc-karaoke"><span class="ag-ic ag-gold" aria-hidden="true">${ic('music')}</span><span class="ag-txt"><b>K Sing</b><span>Lyrics &amp; Rhythm</span></span></button>
-        <button type="button" class="auth-game-tile" data-a="chess"><span class="ag-ic ag-indigo" aria-hidden="true">${ic('chess')}</span><span class="ag-txt"><b>Chess</b><span>Solo or 2P</span></span></button>
-        <button type="button" class="auth-game-tile" data-a="arc-${arcPuzLast()}"><span class="ag-ic ag-teal" aria-hidden="true">${ic('puzzle')}</span><span class="ag-txt"><b>Puzzles</b><span>Sudoku &amp; Mines</span></span></button>
-      </div>
+      <div class="auth-game-grid" aria-label="Guest games">${gateTiles()}</div>
       <button type="button" class="btn alt" data-a="games">Play as guest</button>
     </section>
   </div>`;
 }
+/* remember for this tab that the visitor chose to play as a guest, so a reload keeps them in Games */
+document.addEventListener('click',e=>{if(VIEW!=='gate')return;if(e.target.closest?.('.auth-games [data-a]'))sessionStorage.setItem('rq-guest','1');else if(e.target.closest?.('[data-a="syncin"]'))sessionStorage.removeItem('rq-guest')},true);
 /*@file frontend/pages/shared/reopen-last-page.js*/
 function saveTabView(){
   if(VIEW==='gate'||!app.firstElementChild)return;
@@ -53939,7 +53959,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/video-analyzer.js?v=20" defer></script>
 <script src="./frontend/js/study-helpers.js?v=6" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=15" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=16" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=4" defer></script>
 <script src="./frontend/js/revi-live.js?v=13" defer></script>

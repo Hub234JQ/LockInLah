@@ -1,6 +1,16 @@
 /* The website requires Firebase sign-in. The Claude artifact uses its own account. */
 const GATE=!!FIREBASE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
 let ENTERED=false;
+/* the guest games on the sign-in page, only the ones guests may open */
+function gateTiles(){
+  const ok=k=>window.hasPerm?.(k)!==false;
+  return [
+    ok('animequiz')&&`<button type="button" class="auth-game-tile" data-a="anime-play"><span class="ag-ic ag-pink" aria-hidden="true">${ic('tv')}</span><span class="ag-txt"><b>Anime Quiz</b><span>Scenes &amp; OPs</span></span></button>`,
+    ok('ksing')&&`<button type="button" class="auth-game-tile" data-a="arc-karaoke"><span class="ag-ic ag-gold" aria-hidden="true">${ic('music')}</span><span class="ag-txt"><b>K Sing</b><span>Lyrics &amp; Rhythm</span></span></button>`,
+    ok('chess')&&`<button type="button" class="auth-game-tile" data-a="chess"><span class="ag-ic ag-indigo" aria-hidden="true">${ic('chess')}</span><span class="ag-txt"><b>Chess</b><span>Solo or 2P</span></span></button>`,
+    ok('puzzles')&&`<button type="button" class="auth-game-tile" data-a="arc-${arcPuzLast()}"><span class="ag-ic ag-teal" aria-hidden="true">${ic('puzzle')}</span><span class="ag-txt"><b>Puzzles</b><span>Sudoku &amp; Mines</span></span></button>`
+  ].filter(Boolean).join('');
+}
 function gate(){
   if(PENDING_VIEW&&tkViewOpen())return;
   if(GUEST&&CH?.online){VIEW='chess';return chessPage()}
@@ -34,15 +44,12 @@ function gate(){
     <section class="zone auth-games" aria-labelledby="auth-games-title">
       <div class="auth-games-top">
         <span class="auth-games-icon" aria-hidden="true">${ic('gamepad')}</span>
-        <div><h3 id="auth-games-title">Play without an account</h3><p class="mut auth-copy">Pick a game below or browse all guest games.</p></div>
+        <div><h3 id="auth-games-title">Play without an account</h3><p class="mut auth-copy">Pick a game below, or press Play as guest to see them all.</p></div>
       </div>
-      <div class="auth-game-grid" aria-label="Guest games">
-        <button type="button" class="auth-game-tile" data-a="anime-play"><span class="ag-ic ag-pink" aria-hidden="true">${ic('tv')}</span><span class="ag-txt"><b>Anime Quiz</b><span>Scenes &amp; OPs</span></span></button>
-        <button type="button" class="auth-game-tile" data-a="arc-karaoke"><span class="ag-ic ag-gold" aria-hidden="true">${ic('music')}</span><span class="ag-txt"><b>K Sing</b><span>Lyrics &amp; Rhythm</span></span></button>
-        <button type="button" class="auth-game-tile" data-a="chess"><span class="ag-ic ag-indigo" aria-hidden="true">${ic('chess')}</span><span class="ag-txt"><b>Chess</b><span>Solo or 2P</span></span></button>
-        <button type="button" class="auth-game-tile" data-a="arc-${arcPuzLast()}"><span class="ag-ic ag-teal" aria-hidden="true">${ic('puzzle')}</span><span class="ag-txt"><b>Puzzles</b><span>Sudoku &amp; Mines</span></span></button>
-      </div>
+      <div class="auth-game-grid" aria-label="Guest games">${gateTiles()}</div>
       <button type="button" class="btn alt" data-a="games">Play as guest</button>
     </section>
   </div>`;
 }
+/* remember for this tab that the visitor chose to play as a guest, so a reload keeps them in Games */
+document.addEventListener('click',e=>{if(VIEW!=='gate')return;if(e.target.closest?.('.auth-games [data-a]'))sessionStorage.setItem('rq-guest','1');else if(e.target.closest?.('[data-a="syncin"]'))sessionStorage.removeItem('rq-guest')},true);

@@ -201,3 +201,6 @@
 @keyframes rvsa-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
 @keyframes rvsa-poke{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(.98)}60%{transform:rotate(3deg)}}
 @media(prefers-reduced-motion:reduce){#rv-side-avatar .rv-sa-stage img{animation:none!important}}
+
+/* phones: whose turn shows above the board */
+@media(max-width:760px){.ch-wrap .ch-side{display:contents}.ch-wrap .ch-status-card{order:-1}}

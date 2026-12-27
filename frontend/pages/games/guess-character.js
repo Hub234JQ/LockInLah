@@ -13,7 +13,7 @@ const SCENE_LEVELS={
   hard:{label:'Hard',tiles:[1,3,7,20],clip:[1,3,6,30],zoom:[6,4,2.6,1]}
 };
 const ANIME_MEDIA_MODES={mix:'All',scene:'Scene',char:'Character',song:'Opening'};
-const ANIME_MEDIA_SUB={mix:'Every type mixed',scene:'Name the anime',char:'Name the character',song:'Name the anime'};
+const ANIME_MEDIA_SUB={mix:'Every type mixed',scene:'Name the anime from a scene',char:'Name the character',song:'Name the anime from its song'};
 /* "Clues" is the quiz where you type a title from its type, year and episodes (restrictedAnimePage plays it). It is one more question type on the same page */
 let AQ_CLUE=false;
 const aqClueOk=()=>canOpenUnlimitedQuiz()&&!signedOutVisitor(),aqClueOn=()=>AQ_CLUE&&aqClueOk();

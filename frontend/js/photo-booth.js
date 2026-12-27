@@ -356,7 +356,7 @@
   }
   function side() {
     const e = $('booth-side'); if (!e) return; $('booth').dataset.tab = phase === 'done' ? tab : ''; if (typeof photoCopyStop === 'function') photoCopyStop();
-    e.innerHTML = panel() + `<p class="bo-say" id="booth-say" role="status"></p>${err ? `<p class="cam-err" role="alert">${esc(err)}</p>` : ''}`; err = ''; small(); tools();
+    e.innerHTML = panel() + `<p class="bo-say" id="booth-say" role="status"></p>${err ? `<p class="cam-err" role="alert">${esc(err)}</p>` : ''}`; const shown = !!err; err = ''; small(); tools(); if (shown) e.querySelector('.cam-err')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     if (phase === 'done' && tab === 'friend') friendCode();
   }
   function draw() {

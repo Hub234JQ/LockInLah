@@ -35,7 +35,7 @@ function kkTrackPills(){
   const pill=(cls,txt)=>`<span class="kk-pill ${cls}">${txt}</span>`;
   const mel=t?.kind==='chart'?pill('ok','Pitch chart'):full?pill('ok',t.isAudio?'Local audio':'Full video'):!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
   const ly=KK.lyrBusy?pill('wait','⏳ Finding lyrics'):!L?'':L.none?pill('bad',L.err?'⚠ Lyrics site offline':'No lyrics found'):kkTimed()?pill('ok','📝 Timed lyrics'):pill('ok',L.timingMismatch?'Lyrics · timing differs for this recording':'📝 Lyrics (not timed)');
-  const tr=!L||L.none||!KK.trOn?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.err?pill('bad','🌐 No translation'):'';
+  const tr=!L||L.none||!KK.trOn?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.err?pill('bad','🌐 Could not translate'):'';
   const romaji=L?.romajiJob?'':L?.romajiPending?pill('wait','Reading romaji…'):
     L?.romajiFailed?pill('bad',Object.keys(L.romaji||{}).length?'Partial romaji':'Romaji unavailable'):L?.romaji?pill('ok','Romaji'):'';
   return `${mel}${ly}${romaji}${tr}`;

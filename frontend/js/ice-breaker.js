@@ -47,7 +47,7 @@
 
   /* ---------- the games ---------- */
   const VIEW = {
-    ask: () => { card ??= deal('ask-' + S.topic, ASK[S.topic][1]); return chips('topic', S.topic, Object.entries(ASK).map(([k, v]) => [k, v[0]])) + big(card, who() && who() + ', your turn') + `<div class="ib-go">${btn('next', 'Next question')}${btn('skip', 'Skip', 1)}</div>`; },
+    ask: () => { card ??= deal('ask-' + S.topic, ASK[S.topic][1]); return chips('topic', S.topic, Object.entries(ASK).map(([k, v]) => [k, v[0]])) + big(card, who() && who() + ', your turn') + `<div class="ib-go">${btn('next', S.names.length ? 'Next person' : 'Next question')}${btn('skip', S.names.length ? 'Swap question' : 'Skip', 1)}</div>`; },
     rather: () => {
       card ??= deal('rather', RATHER); const n = votes[0] + votes[1], pc = i => n ? Math.round(votes[i] / n * 100) : 0;
       return `<p class="ib-hint">Would you rather… Each person taps one.</p><div class="ib-two">${card.map((t, i) => `<button type="button" data-ib="vote" data-v="${i}" style="background:${i ? '#26395f' : '#c9512f'}"><b>${esc(t)}</b><span>${n ? `${votes[i]} vote${votes[i] === 1 ? '' : 's'}, ${pc(i)}%` : 'Tap to vote'}</span><i style="width:${pc(i)}%"></i></button>`).join('')}</div><div class="ib-go">${btn('next', 'Next one')}${n ? btn('clear', 'Clear votes', 1) : ''}</div>`;

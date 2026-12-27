@@ -464,7 +464,7 @@ function gamesPage(){
       <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">${games.length+tools.length} item${games.length+tools.length===1?'':'s'} available</p></div></header>
       <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
       ${toolTiles?`<h3 style="margin:18px 0 10px;font-size:16px">Tools</h3><section class="gm-grid" aria-label="Tools">${toolTiles}</section>`:''}
-      <aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>
+      <aside class="guest-games"><p class="mut">Sign in (in the menu) to unlock projects, quizzes, and host games.</p></aside>
     </div>`;
     app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
     return;

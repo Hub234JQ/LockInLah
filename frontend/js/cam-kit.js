@@ -32,6 +32,7 @@
     if (typeof setAppView === 'function') setAppView(def.view); else if (typeof window.VIEW !== 'undefined') window.VIEW = def.view;
     const root = $('app'); if (!root) return;
     const before = CAM.def; if (before && before !== def) before.stop?.();
+    if (CAM.def !== def) CAM.err = ''; /* a message from another tab does not follow */
     CAM.def = def; shape = ''; try { localStorage.setItem('amlq-cam-tab', def.tab); } catch {}
     if (!$('cam-stage')) {
       root.innerHTML = `<div class="gm-page cam-game-page" id="cam-page">
@@ -88,7 +89,7 @@
   }
 
   function hud() {
-    const h = $('cam-hud'), def = CAM.def, w = $('cam-wait'); if (w) w.textContent = AI.loading ? 'Getting ready. The first time takes a few seconds.' : ''; if (!h || !def) return;
+    const h = $('cam-hud'), def = CAM.def, w = $('cam-wait'); if (w) w.textContent = AI.loading && CAM.starting ? 'Getting ready. The first time takes a few seconds.' : ''; if (!h || !def) return;
     h.hidden = !CAM.on;
     const load = AI.loading ? 'getting ready…' : AI.err ? 'hand finding off' : '';
     h.textContent = [def.status?.() || '', load, CAM.fps + ' FPS'].filter(Boolean).join('  ');

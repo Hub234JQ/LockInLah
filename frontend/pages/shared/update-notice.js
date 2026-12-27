@@ -176,7 +176,7 @@ function markUpdateSeen(){
     const winCan=document.documentElement.scrollHeight>window.innerHeight+40&&window.scrollY>350;
     const elCan=!!(lastScroller&&lastScroller!==document.documentElement&&lastScroller.isConnected&&lastScroller.clientHeight>240&&lastScroller.scrollHeight>lastScroller.clientHeight+40&&lastScroller.scrollTop>350);
     if(!elCan&&lastScroller&&lastScroller!==document.documentElement&&!lastScroller.isConnected)lastScroller=null;
-    topBtn.classList.toggle('show',winCan||elCan);
+    topBtn.classList.toggle('show',(winCan||elCan)&&VIEW!=='gate'&&!document.querySelector('dialog[open]'));
   };
   const showProgress=target=>{
     let ratio=0,isWin=(!target||target===document||target===document.documentElement||target===document.body);

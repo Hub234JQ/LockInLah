@@ -12,11 +12,12 @@ function goToAppHome(){
 function ensureContextualBackBtn(){
   if(VIEW==='start'||VIEW==='boot'||VIEW==='gate'||VIEW==='signin'||areaBack()||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
+  const guest=signedOutVisitor();if(guest&&VIEW==='games')return; /* Games is a guest's home */
   const hd=app.querySelector('.dashboard-head,.top');
   if(!hd)return;
   const btn=document.createElement('button');
   btn.type='button';btn.className='backbtn';btn.dataset.a='page-home';
-  btn.title='Back to Home';btn.setAttribute('aria-label','Back to Home');
+  btn.title=guest?'Back to Games':'Back to Home';btn.setAttribute('aria-label',btn.title);
   btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const first=hd.firstElementChild;
   if(first&&first.tagName==='DIV'&&!first.classList.contains('row')){
