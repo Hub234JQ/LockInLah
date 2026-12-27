@@ -99,6 +99,19 @@
   const QUICK = ['Beginner', 'K-pop', 'TikTok dances', 'Hip hop', 'Anime songs', 'Warm up'], canShare = () => !!navigator.mediaDevices?.getDisplayMedia && matchMedia('(hover:hover) and (pointer:fine)').matches;
   let list = null, asked = '', finding = false, pickd = null, share = null, yt = { at: 0, len: 0, state: -1 };
   const okId = id => /^[\w-]{11}$/.test(id);
+  /* rows of videos that show straight away, like K Sing. Kept on this device for a day */
+  const ROWS = [['Popular K-pop', 'kpop dance practice'], ['TikTok dances', 'tiktok dance tutorial'], ['Easy for beginners', 'easy dance tutorial for beginners'], ['Anime songs', 'anime song dance cover']], ROW_KEY = 'rq-dn-rows';
+  let rows = (() => { try { const o = JSON.parse(localStorage.getItem(ROW_KEY)); return o?.day === new Date().toDateString() ? o.data : null; } catch { return null; } })(), rowsBusy = false;
+  async function loadRows() {
+    if (rows || rowsBusy) return; rowsBusy = true;
+    const base = window.mgProxy?.() || 'https://lockinlah-manga.qiqi-kjqkjq.workers.dev', got = {};
+    await Promise.all(ROWS.map(async ([name, q]) => { try { const r = await fetch(base + '/?yt=' + encodeURIComponent(q), { credentials: 'omit', signal: AbortSignal.timeout(12000) }); if (r.ok) { const l = await r.json(); got[name] = (Array.isArray(l) ? l : []).filter(x => okId(x.id)).slice(0, 12).map(ofList); } } catch {} }));
+    rowsBusy = false; rows = got;
+    if (Object.values(got).some(l => l.length)) try { localStorage.setItem(ROW_KEY, JSON.stringify({ day: new Date().toDateString(), data: got })); } catch {}
+    if (here() && phase === 'ready' && S.mode === 'video' && !file && !pickd && !list && !finding) draw();
+  }
+  const rowsHTML = () => { if (!rows) { void loadRows(); return ROWS.map(([n]) => `<h3 class="dn-h">${esc(n)}</h3><ul class="dn-row" aria-busy="true">${'<li><span class="dn-wait"></span></li>'.repeat(4)}</ul>`).join(''); }
+    return ROWS.filter(([n]) => rows[n]?.length).map(([n]) => `<h3 class="dn-h">${esc(n)}</h3><ul class="dn-row">${rows[n].map(card).join('')}</ul>`).join(''); };
   async function search(q) {
     q = String(q || '').trim().slice(0, 80); if (!q) return; asked = q; finding = true; err = ''; draw(); const mine = asked;
     try {
@@ -118,7 +131,7 @@
     const old = [], ids = new Set(); for (const x of S.log) if (x.v && okId(x.v.id) && !ids.has(x.v.id)) { ids.add(x.v.id); old.push({ id: x.v.id, t: x.v.t, a: (b => b ? `Your best: ${b}%` : '')(Math.max(0, ...S.log.filter(y => y.v?.id === x.v.id && !y.f).map(y => y.p || 0))) }); }
     return `<form class="dn-find" role="search"><input type="search" name="q" placeholder="Song or dance, like Dynamite" aria-label="Find a dance video" value="${esc(asked)}" autocomplete="off" enterkeyhint="search"><button type="submit" class="btn">Search</button></form>
       <div class="dn-quick" role="group" aria-label="Quick picks">${QUICK.map(t => `<button type="button" class="chip${asked === t ? ' on' : ''}" data-dn="quick" data-v="${t}">${t}</button>`).join('')}</div>${err ? `<p class="dn-err" role="alert">${esc(err)}</p>` : ''}
-      ${finding ? `<ul class="dn-grid" aria-busy="true">${'<li><span class="dn-wait"></span></li>'.repeat(8)}</ul>` : list ? list.length ? `<ul class="dn-grid">${list.map(x => card(ofList(x))).join('')}</ul>` : '<p class="mut">Nothing found. Try the name of a song.</p>' : old.length ? `<h3 class="dn-h">Dance again</h3><ul class="dn-grid">${old.slice(0, 8).map(card).join('')}</ul>` : `<div class="dn-hello"><div class="dn-pics">${['tee', 'dab', 'up'].map(k => figure(M[k])).join('')}</div><h3>Find a dance and follow it</h3><p class="mut">Search a song, pick a video, then dance next to it.</p></div>`}
+      ${finding ? `<ul class="dn-grid" aria-busy="true">${'<li><span class="dn-wait"></span></li>'.repeat(8)}</ul>` : list ? list.length ? `<ul class="dn-grid">${list.map(x => card(ofList(x))).join('')}</ul>` : '<p class="mut">Nothing found. Try the name of a song.</p>' : (old.length ? `<h3 class="dn-h">Dance again</h3><ul class="dn-row">${old.slice(0, 8).map(card).join('')}</ul>` : '') + (rowsHTML() || (old.length ? '' : `<div class="dn-hello"><div class="dn-pics">${['tee', 'dab', 'up'].map(k => figure(M[k])).join('')}</div><h3>Find a dance and follow it</h3><p class="mut">Search a song, pick a video, then dance next to it.</p></div>`))}
       <p class="dn-own"><button type="button" class="chip" data-dn="pick">Use a video from this device</button></p>`;
   }
   const ready = () => `<div class="dn-cols"><div class="dn-pickd"><img src="https://i.ytimg.com/vi/${esc(pickd.id)}/hqdefault.jpg" alt="" referrerpolicy="no-referrer"></div>
@@ -283,7 +296,7 @@
     if (k === 'mode') { S.mode = v; keep(); phase = 'ready'; err = ''; draw(); document.querySelector('#dance [role=tab][aria-selected=true]')?.focus({ preventScroll: true }); }
     else if (k === 'song') { S.song = v; keep(); draw(); document.querySelector(`#dance [data-dn=song][data-v=${v}]`)?.focus({ preventScroll: true }); }
     else if (k === 'speed') { S.speed = +v; keep(); draw(); document.querySelector(`#dance [data-dn=speed][data-v="${v}"]`)?.focus({ preventScroll: true }); }
-    else if (k === 'quick') void search(v); else if (k === 'vid') { const x = (list || []).map(ofList).find(y => y.id === v) || S.log.find(y => y.v?.id === v)?.v; if (x) void choose({ a: '', ...x }); }
+    else if (k === 'quick') void search(v); else if (k === 'vid') { const x = (list || []).map(ofList).find(y => y.id === v) || Object.values(rows || {}).flat().find(y => y.id === v) || S.log.find(y => y.v?.id === v)?.v; if (x) void choose({ a: '', ...x }); }
     else if (k === 'other') { if (file) URL.revokeObjectURL(file); file = ''; pickd = null; phase = 'ready'; draw(); } else if (k === 'back10') tell('seekTo', Math.max(0, yt.at - 10), true);
     else if (k === 'rate') { const l = [.5, .75, 1]; S.speed = l[(l.indexOf(+S.speed || 1) + 1) % 3]; keep(); tell('setPlaybackRate', S.speed); b.textContent = `${S.speed}×`; b.setAttribute('aria-label', `Speed ${S.speed}`); }
     else if (k === 'start') void start(); else if (k === 'back') { phase = 'ready'; draw(); } else if (k === 'pick') $('dn-file').click(); else if (k === 'music') { if (window.aiBridge?.find) aiBridge.find('music')?.go(); }

@@ -1035,7 +1035,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 @media(max-width:600px){.hn-row>summary{gap:12px}.hn-v{width:62px}.hn-row em{display:none}.hn-more{padding-left:0}}
 .help-find{display:flex;gap:10px;margin:0 0 4px}.help-find .help-q{flex:1 1 auto;min-width:0;margin:0}.help-find select{flex:none;width:184px;min-height:46px;margin:0}
 .help-group{margin-top:26px}.help-group>h3{margin:0 0 4px;font-size:18px}.help-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:0 40px;align-items:start}
-.help-row{min-width:0;border-bottom:1px solid var(--line)}.help-row[hidden],.help-group[hidden]{display:none}.help-row summary{display:flex;align-items:center;gap:14px;min-height:74px;padding:8px 0;cursor:pointer;list-style:none;font-size:16px}.help-row summary::-webkit-details-marker{display:none}.help-row summary img{flex:none;width:86px;height:56px;object-fit:cover;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.help-row summary b{flex:1;min-width:0;line-height:1.3}
+.help-row{min-width:0;border-bottom:1px solid var(--line)}.help-row[hidden],.help-group[hidden]{display:none}.help-row summary{display:flex;align-items:center;gap:14px;min-height:74px;padding:8px 0;cursor:pointer;list-style:none;font-size:16px}.help-row summary::-webkit-details-marker{display:none}.help-row summary :is(img,.help-art){flex:none;width:86px;height:56px;object-fit:cover;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.help-row summary b{flex:1;min-width:0;line-height:1.3}
 .help-row summary::after{content:'';flex:none;width:9px;height:9px;margin:0 6px 5px 0;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);rotate:45deg;transition:rotate .15s}.help-row[open] summary::after{rotate:225deg;margin-bottom:-5px}.help-row[open] summary img{display:none}.help-row[open] summary{min-height:52px;padding-bottom:0}.help-row[open]{padding-bottom:18px}.help-row .help-go{margin:0}
 .help-new{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f0883e;color:#111;text-transform:uppercase;letter-spacing:.4px}
 .upd-btn[hidden]{display:none}.upd-btn:hover{background:var(--co);color:var(--bg)}.upd-btn .svi{margin:0}
@@ -1049,6 +1049,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 @media(max-width:600px){.upd-pop{left:12px;right:12px;width:auto;max-width:none;flex-wrap:wrap;gap:12px;bottom:calc(84px + env(safe-area-inset-bottom))}}
 @keyframes updIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.upd-pop{animation:none}}.nav-ic{margin-right:6px}
+.help-art{display:block;overflow:hidden}.help-art svg{display:block;width:100%;height:100%}
 /*@file frontend/css/shared/sidebar.css*/
 /* tablet/laptop/desktop: navigation is a left sidebar (phones keep the bottom bar) */
 @media(min-width:601px){
@@ -2302,6 +2303,8 @@ body:has(dialog[open]) #lil-global-top{display:none}
 .dn-duo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:center;min-height:0}.dn-tube{position:relative;aspect-ratio:16/9;max-height:100%;border-radius:12px;overflow:hidden;background:#000}.dn-tube iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.dn-duo .dn-stage{aspect-ratio:auto;max-height:none;height:100%;min-height:0}.dn-go{flex-wrap:wrap;gap:8px}.dn-go .btn{white-space:nowrap}
 @media(max-width:820px) and (orientation:portrait){.dn-duo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.dn-go .btn{flex:1;min-width:0;padding-inline:8px}}
 @media(max-width:600px){body:has(.dn-pickd,#dance[data-phase=done]) :is(#menufab,#chatfab){display:none!important}.dn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.dn-card b{font-size:14.5px}.dn-quick{flex-wrap:nowrap;margin-inline:-14px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}}
+.dn-row{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 54px)/4);gap:18px;margin:0 0 8px;padding:0 0 8px;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}.dn-row>li{scroll-snap-align:start;min-width:0}.dn-row .dn-wait{display:block;aspect-ratio:16/9;border-radius:10px}
+@media(max-width:900px){.dn-row{grid-auto-columns:calc((100% - 18px)/2.2)}}@media(max-width:600px){.dn-row{grid-auto-columns:72%;gap:12px}}
 /*@file frontend/css/games/court-finder.css*/
 /* Court Finder (frontend/js/courts.js) */
 .ct-page{max-width:920px;width:100%;margin:0 auto}.ct-page .btn{margin:0;min-height:46px}.ct-page h3{margin:0;font-size:19px}
@@ -34381,7 +34384,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=572; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=573; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46241,7 +46244,11 @@ const HELP_CARDS=[
   ['connections','Settings: connections','Settings → Connections','Settings — Connections',0,'app'],
   ['account','Settings: backups','Settings → Account','Settings — Account',0,'app']
 ];
+/* pages with no recorded clip yet: show the page's picture instead of a broken image */
+const HELP_NO_CLIP={boardgames:'board-games',sports:'sports',weather:'weather',cooking:'cooking'};
+const helpThumb=(clip,end)=>Object.hasOwn(HELP_NO_CLIP,clip)?`<span class="help-art" aria-hidden="true">${typeof ndPicture==='function'&&ndPicture(HELP_NO_CLIP[clip])||''}</span>`:`<img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async">`;
 function helpClip(name,label){
+  if(Object.hasOwn(HELP_NO_CLIP,name))return '';
   const file='assets/help/'+name+(helpDark()?'-dark':'-light');
   return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(label)}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button></figure>`;
 }
@@ -46275,6 +46282,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:573,d:'2026-12-28',items:[
+    ['new','film','Dance','Copy a video now shows rows of dance videos straight away: K-pop, TikTok, beginner and anime','Cool stuff → Dance → Copy a video','Dance','dance'],
+    ['new','film','Cooking Guide','Rows of cooking videos to pick from, and LM Studio can now make a guide from a video link','Cool stuff → Cooking Guide','Cooking Guide','cooking'],
+    ['fixed','help','Help','Board Games, Sports, Weather and Cooking no longer show a broken picture','Help','Help','help']
+  ]},
   {n:571,d:'2026-12-28',items:[
     ['better','sparkles','Anime','Anime Quiz and Anime Cam are now together in one Anime folder in Games','Games → Anime','Anime','fun-folder:anime'],
     ['new','search','Admin','Search box on the Permissions page','Admin → Permissions','Admin','admin']
@@ -46504,7 +46516,7 @@ function helpRows(){
   return `<div class="help-find"><input id="help-q" class="help-q" type="search" placeholder="Search" aria-label="Search the guide" autocomplete="off">
     <select id="help-group" aria-label="Show"><option value="all">All pages</option>${HELP_GROUPS.map(([k,l])=>{const n=list.filter(c=>c[5]===k).length;return n?`<option value="${k}"${HELP_GROUP===k?' selected':''}>${l}</option>`:''}).join('')}</select></div>
     <p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>
-    ${HELP_GROUPS.filter(([k])=>list.some(c=>c[5]===k)).map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary><img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async"><b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
+    ${HELP_GROUPS.filter(([k])=>list.some(c=>c[5]===k)).map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary>${helpThumb(clip,end)}<b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
 }
 const helpSeen=()=>newSeen()>=WHATS_NEW[0].n;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!!(typeof ISADMIN!=='undefined'&&ISADMIN)&&!helpSeen())}
@@ -46836,10 +46848,10 @@ window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',7,'guitarPage',win
 window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',3,'photoBoothPage',window.photoBoothPage)};
 window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
-window.dancePage=()=>{VIEW='dance';lazyPage('dance',4,'danceMount')};
+window.dancePage=()=>{VIEW='dance';lazyPage('dance',5,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.weatherPage=()=>{VIEW='weather';lazyPage('weather',12,'weatherMount')};
-window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',1,'cookingMount')};
+window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',2,'cookingMount')};
 window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',4,'boardGamesMount')};
 window.sportsPage=()=>{VIEW='sports';lazyPage('board-games',4,'boardGamesMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
@@ -46944,6 +46956,7 @@ window.aiBridge={
   /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
   askLocal:(messages,o)=>{if(lapPal())throw {detail:'Private things such as email are only read by the AI on your own laptop, not on a friend’s.'};return makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o})},
   /* a file goes only to the AI the student has chosen, never to another one as a backup */
+  aiNow:()=>{try{return FEAT.ai&&SAMPLE?provNow()||'':''}catch{return ''}},
   /* Gemini only: it can watch a public YouTube video from its link. Uses the student's own Gemini key */
   videoAsk:(prompt,o)=>{if(!FEAT.ai||!ls.get(PROVS.gemini.key,''))throw Error('no-gemini');return makeProv('gemini').json(prompt,{best:true,...o})},
   fileAsk:(messages,o)=>{const p=provNow();if(!FEAT.ai||!SAMPLE||!p)throw Error('no-ai');const m=p==='lmstudio'?makeLocalFirst(true):p==='claudeai'?SAMPLE:makeProv(p);return m.json(messages,{cache:false,modelTier:'default',...o})},

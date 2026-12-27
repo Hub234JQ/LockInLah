@@ -236,7 +236,11 @@ const HELP_CARDS=[
   ['connections','Settings: connections','Settings → Connections','Settings — Connections',0,'app'],
   ['account','Settings: backups','Settings → Account','Settings — Account',0,'app']
 ];
+/* pages with no recorded clip yet: show the page's picture instead of a broken image */
+const HELP_NO_CLIP={boardgames:'board-games',sports:'sports',weather:'weather',cooking:'cooking'};
+const helpThumb=(clip,end)=>Object.hasOwn(HELP_NO_CLIP,clip)?`<span class="help-art" aria-hidden="true">${typeof ndPicture==='function'&&ndPicture(HELP_NO_CLIP[clip])||''}</span>`:`<img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async">`;
 function helpClip(name,label){
+  if(Object.hasOwn(HELP_NO_CLIP,name))return '';
   const file='assets/help/'+name+(helpDark()?'-dark':'-light');
   return `<figure class="help-clip"><video muted loop playsinline preload="none" poster="${file}.webp" data-src="${file}.mp4" width="860" height="560" aria-label="${esc(label)}"></video><button type="button" class="help-clip-b" data-help-clip aria-label="Play">${HELP_PLAY}</button></figure>`;
 }
@@ -270,6 +274,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:573,d:'2026-12-28',items:[
+    ['new','film','Dance','Copy a video now shows rows of dance videos straight away: K-pop, TikTok, beginner and anime','Cool stuff → Dance → Copy a video','Dance','dance'],
+    ['new','film','Cooking Guide','Rows of cooking videos to pick from, and LM Studio can now make a guide from a video link','Cool stuff → Cooking Guide','Cooking Guide','cooking'],
+    ['fixed','help','Help','Board Games, Sports, Weather and Cooking no longer show a broken picture','Help','Help','help']
+  ]},
   {n:571,d:'2026-12-28',items:[
     ['better','sparkles','Anime','Anime Quiz and Anime Cam are now together in one Anime folder in Games','Games → Anime','Anime','fun-folder:anime'],
     ['new','search','Admin','Search box on the Permissions page','Admin → Permissions','Admin','admin']
@@ -499,7 +508,7 @@ function helpRows(){
   return `<div class="help-find"><input id="help-q" class="help-q" type="search" placeholder="Search" aria-label="Search the guide" autocomplete="off">
     <select id="help-group" aria-label="Show"><option value="all">All pages</option>${HELP_GROUPS.map(([k,l])=>{const n=list.filter(c=>c[5]===k).length;return n?`<option value="${k}"${HELP_GROUP===k?' selected':''}>${l}</option>`:''}).join('')}</select></div>
     <p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>
-    ${HELP_GROUPS.filter(([k])=>list.some(c=>c[5]===k)).map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary><img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async"><b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
+    ${HELP_GROUPS.filter(([k])=>list.some(c=>c[5]===k)).map(([k,l])=>`<section class="help-group" data-group="${k}"><h3>${l}</h3><div class="help-rows">${list.filter(c=>c[5]===k).map(([clip,name,where,page])=>`<details class="help-row" name="help-row"><summary>${helpThumb(clip,end)}<b>${esc(name)}</b></summary>${helpWhere(where,page)}${helpClip(clip,name)}</details>`).join('')}</div></section>`).join('')}`;
 }
 const helpSeen=()=>newSeen()>=WHATS_NEW[0].n;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!!(typeof ISADMIN!=='undefined'&&ISADMIN)&&!helpSeen())}

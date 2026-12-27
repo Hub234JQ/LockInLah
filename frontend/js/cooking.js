@@ -44,13 +44,27 @@ if it is not a recipe, return {"error":"why"}.`;
       tips: (r.tips || []).slice(0, 8).map(str).filter(Boolean), done: {}
     };
   }
+  /* the video's public page as text (title, description, chapters) through the free Jina Reader, for an AI that cannot watch videos such as LM Studio */
+  async function pageText(id) {
+    const r = await fetch('https://r.jina.ai/https://www.youtube.com/watch?v=' + id, { signal: AbortSignal.timeout(30000), credentials: 'omit' });
+    if (!r.ok) throw Error('page');
+    const t = (await r.text()).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\n{3,}/g, '\n\n');
+    const title = (t.match(/^Title:\s*(.+)$/m) || [])[1] || '';
+    return ('Video title: ' + title.replace(/\s*-\s*YouTube\s*$/, '') + '\n\n' + t.slice(-9000)).trim();
+  }
   async function make() {
     const id = ytId(link), text = paste.trim(), B = window.aiBridge; err = '';
     if (!id && !text) { err = 'Paste a YouTube link or the recipe text first.'; return draw(); }
     busy = id ? 'Watching the video… this can take up to a minute.' : 'Reading the recipe…'; draw();
     let r = null;
     try {
-      if (id) {
+      const local = B.aiNow?.() === 'lmstudio';
+      if (id && local) {
+        busy = 'Reading the video page with LM Studio…'; draw();
+        let page = '';
+        try { page = await pageText(id); } catch { if (!text) throw Error('Could not open the video page. Paste the recipe text (from the description or captions) in the box below.'); }
+        if (page) r = await B.fileAsk(PROMPT + '\nThis is the text of the video page: the title, the description, the chapters and some viewer comments. Use the title, description and chapters, and ignore the comments. If it has no recipe, give your best simple guide for the dish in the title.\n' + page + (text ? '\nExtra notes from the student:\n' + text.slice(0, 3000) : ''));
+      } else if (id) {
         try { r = await B.videoAsk(PROMPT + (text ? '\nExtra notes from the student:\n' + text.slice(0, 4000) : ''), { media: [{ uri: 'https://www.youtube.com/watch?v=' + id }] }); }
         catch (e) {
           if (!text) throw e.message === 'no-gemini' ? Error('To read a video, add a free Gemini key in Settings → AI. Or paste the recipe text (from the video description or captions) in the box below.') : e;
@@ -100,10 +114,31 @@ if it is not a recipe, return {"error":"why"}.`;
         <details${paste ? ' open' : ''}><summary>Or paste the recipe text</summary><textarea id="ck-text" rows="5" data-ck="text" placeholder="Paste the video description, captions or any recipe">${esc(paste)}</textarea></details>
         <button type="button" class="btn" data-ck="make"${busy ? ' disabled' : ''}>${busy ? 'Working…' : 'Make my guide'}</button>
         ${busy ? `<p class="mut" role="status">${esc(busy)}</p>` : ''}${err ? `<p class="ck-err" role="alert">${esc(err)}</p>` : ''}
-        <p class="mut ck-small">${ai ? 'Video links are read by Gemini with your own key (Settings → AI). Recipes are saved on this device.' : 'Turn on an AI in Settings → AI to read videos. Without AI, paste the recipe text and it will be split into ingredients and steps.'}</p></section>
+        <p class="mut ck-small">${ai ? 'Video links are read by Gemini with your own key, or by LM Studio from the video title, description and chapters when LM Studio is your AI (Settings → AI). Recipes are saved on this device.' : 'Turn on an AI in Settings → AI to read videos. Without AI, paste the recipe text and it will be split into ingredients and steps.'}</p></section>
       ${list.length ? `<h3 class="ck-h">My recipes</h3><div class="ck-list">${list.map(r => { const n = r.steps.length, d = r.steps.filter((_, i) => r.done['s' + i]).length; return `<button type="button" class="ck-item card" data-ck="open" data-v="${r.id}">${r.vid ? `<img src="https://i.ytimg.com/vi/${r.vid}/mqdefault.jpg" alt="" loading="lazy">` : '<span class="ck-ph">🍳</span>'}<span><b>${esc(r.title)}</b><small>${r.ingredients.length} ingredients · ${d}/${n} steps</small></span></button>`; }).join('')}</div>` : ''}`;
   }
-  const CSS = `.ck-page{max-width:880px}.ck-new{display:flex;flex-direction:column;gap:10px;padding:14px}.ck-lab{font-weight:700}
+  /* rows of cooking videos that show straight away (like K Sing). Kept on this device for a day */
+  const ROWS = [['Quick meals', 'quick easy dinner recipe 15 minutes'], ['Student budget', 'cheap student meals recipe'], ['Asian home cooking', 'easy asian home cooking recipe'], ['Easy desserts', 'easy dessert recipe no oven']], ROW_KEY = 'rq-ck-rows';
+  let rows = (() => { try { const o = JSON.parse(localStorage.getItem(ROW_KEY)); return o?.day === new Date().toDateString() ? o.data : null; } catch { return null; } })(), rowsBusy = false;
+  async function loadRows() {
+    if (rows || rowsBusy) return; rowsBusy = true;
+    const base = window.mgProxy?.() || 'https://lockinlah-manga.qiqi-kjqkjq.workers.dev', got = {};
+    await Promise.all(ROWS.map(async ([n, q]) => { try { const r = await fetch(base + '/?yt=' + encodeURIComponent(q), { credentials: 'omit', signal: AbortSignal.timeout(12000) }); if (r.ok) { const l = await r.json(); got[n] = (Array.isArray(l) ? l : []).filter(x => /^[\w-]{11}$/.test(x.id)).slice(0, 12).map(x => ({ id: x.id, t: String(x.title || '').slice(0, 110), a: String(x.ch || '').slice(0, 50), s: /^[\d:]+$/.test(x.len || '') ? x.len : '' })); } } catch {} }));
+    rowsBusy = false; rows = got;
+    if (Object.values(got).some(l => l.length)) try { localStorage.setItem(ROW_KEY, JSON.stringify({ day: new Date().toDateString(), data: got })); } catch {}
+    if (!cur()) draw();
+  }
+  const vcard = v => `<li><button type="button" class="ck-vcard" data-ck="pickvid" data-v="${esc(v.id)}"${busy ? ' disabled' : ''}><span><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">${v.s ? `<i>${esc(v.s)}</i>` : ''}</span><b>${esc(v.t)}</b><small>${esc(v.a)}</small></button></li>`;
+  function rowsHTML() {
+    if (!rows) { void loadRows(); return ROWS.map(([n]) => `<h3 class="ck-h">${esc(n)}</h3><ul class="ck-row" aria-busy="true">${'<li><span class="ck-wait"></span></li>'.repeat(4)}</ul>`).join(''); }
+    return ROWS.filter(([n]) => rows[n]?.length).map(([n]) => `<h3 class="ck-h">${esc(n)}</h3><ul class="ck-row">${rows[n].map(vcard).join('')}</ul>`).join('');
+  }
+  const CSS = `.ck-page{max-width:1100px}
+  .ck-row{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 42px)/4);gap:14px;margin:0 0 6px;padding:0 0 8px;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}.ck-row>li{scroll-snap-align:start;min-width:0}
+  .ck-vcard{display:grid;gap:4px;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ck-vcard span{position:relative;display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--bg)}
+  .ck-vcard img{width:100%;height:100%;object-fit:cover;display:block}.ck-vcard i{position:absolute;right:6px;bottom:6px;padding:1px 6px;border-radius:5px;background:#000c;color:#fff;font-style:normal;font-size:12px}
+  .ck-vcard b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ck-vcard small{color:var(--mut)}.ck-wait{display:block;aspect-ratio:16/9;border-radius:10px;background:var(--bg);opacity:.6}
+  @media(max-width:900px){.ck-row{grid-auto-columns:calc((100% - 14px)/2.2)}}@media(max-width:600px){.ck-row{grid-auto-columns:72%;gap:12px}}.ck-new{display:flex;flex-direction:column;gap:10px;padding:14px}.ck-lab{font-weight:700}
   .ck-new input,.ck-new textarea{width:100%;box-sizing:border-box}.ck-new .btn{align-self:flex-start}.ck-err{color:#ef4444;margin:0}.ck-small{font-size:.85em;margin:0}
   .ck-h{margin:18px 0 8px}.ck-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
   .ck-item{display:flex;gap:10px;align-items:center;text-align:left;padding:8px;cursor:pointer;color:var(--ink);border:1px solid var(--line)}
@@ -123,7 +158,7 @@ if it is not a recipe, return {"error":"why"}.`;
   function draw() {
     const root = document.getElementById('app'); if (!root || window.VIEW !== 'cooking') return;
     const r = cur();
-    root.innerHTML = `<div class="gm-page ck-page" id="cooking"><style>${CSS}</style>${r ? guideHTML(r) : listHTML()}</div>`;
+    root.innerHTML = `<div class="gm-page ck-page" id="cooking"><style>${CSS}</style>${r ? guideHTML(r) : listHTML() + rowsHTML()}</div>`;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest?.('[data-ck]'); if (!b || window.VIEW !== 'cooking') return;
@@ -131,6 +166,7 @@ if it is not a recipe, return {"error":"why"}.`;
     if (a === 'close') return window.openNavPage ? openNavPage('fun') : history.back();
     if (a === 'list') { open = null; window.scrollTo(0, 0); return draw(); }
     if (a === 'open') { open = v; window.scrollTo(0, 0); return draw(); }
+    if (a === 'pickvid') { if (busy) return; link = 'https://www.youtube.com/watch?v=' + v; paste = ''; window.scrollTo(0, 0); return make(); }
     if (a === 'make') { link = document.getElementById('ck-link')?.value || ''; paste = document.getElementById('ck-text')?.value || ''; return make(); }
     if (!r) return;
     if (a === 'reset') { r.done = {}; keep(); draw(); }
