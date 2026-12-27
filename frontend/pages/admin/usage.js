@@ -277,7 +277,7 @@ function adminRetentionPanel(){
 const PAGE_GROUPS={
   Study:['overview','home','daily-quiz','proj','tracker','timetable','note','files','noema','lang','read','news','learn','mrt'],
   Games:['anime-play','chess','tcg','puzzles','ice-breaker','story'],
-  'Cool stuff':['jutsu','fog','booth','dance','karaoke','rhythm','piano','guitar','courts'],
+  'Cool stuff':['jutsu','fog','booth','dance','karaoke','rhythm','piano','guitar','courts','weather'],
   Entertainment:['manga','anime-watch','anime-list','watch-folder'],
   Account:['analytics','profile','friends','leaderboard','settings','help']
 };

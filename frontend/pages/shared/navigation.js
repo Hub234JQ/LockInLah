@@ -1,5 +1,5 @@
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','read','news','learn','lang','guitar','mrt','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','weather','read','news','learn','lang','guitar','mrt','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false,BACK_AREA='';
@@ -214,6 +214,7 @@ window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
+window.weatherPage=()=>{VIEW='weather';lazyPage('weather',3,'weatherMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
 /* a booked court is also a note with a date, so the bell and the to-do list show it. Without a note it is taken away */
 window.courtReminder=(id,note)=>{

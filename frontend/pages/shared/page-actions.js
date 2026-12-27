@@ -32,6 +32,7 @@ function openNavPage(page){
   else if(page==='learn')learnPage();
   else if(page==='dance')dancePage();
   else if(page==='courts')courtsPage();
+  else if(page==='weather')weatherPage();
   else if(page==='ice-breaker')iceBreakerPage();
   else if(page==='story')storySelect();
   else if(page==='anime-list')animeListPage();

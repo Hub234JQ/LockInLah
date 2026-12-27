@@ -23,6 +23,7 @@ const CHANGES=[
     ['Files: formulas such as $x^2$ are drawn, notebooks show their results, and code has a copy button','files'],
     'Changes made on your phone and laptop at the same time are now both kept',
     'Back after a quiz or Retry missed now takes one press',
+    ['New: Weather in Cool stuff. A 3D map of Singapore with the live 2-hour forecast for each area, the sky follows the time of day, and pretend disasters to play with','weather'],
     ['New: Court Finder in Cool stuff. Pick a sport and a day to see every free ActiveSG court, find halls near you, and keep your bookings with a reminder','courts'],
     ['New: Ice Breaker in Games. Seven quick games for a new class or group, and it can pick a person or make groups','icebreaker'],
     ['All pages has a search box, your five most used pages and the pages you opened last','all'],
@@ -211,6 +212,7 @@ const HELP_CARDS=[
   ['booth','Photo Booth','Cool stuff → Photo Booth','Photo Booth',1,'anime'],
   ['dance','Dance','Cool stuff → Dance → Copy a video → search','Dance',1,'anime'],
   ['courts','Court Finder','Cool stuff → Court Finder → pick a day','Court Finder',1,'anime'],
+  ['weather','Weather','Cool stuff → Weather → tap an area or try a disaster','Weather',1,'anime'],
   ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
@@ -260,11 +262,12 @@ const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]
 /* Classic, and Home turned off, have no Study and Cool stuff */
 const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Cool stuff|Entertainment) → /,'Games → '):entOn()?path:path.replace('Entertainment → ','Cool stuff → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
 /* a guest (not signed in) only sees help for what a guest can open */
-const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
+const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',weather:'weather',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:555,d:'2026-12-27',items:['New: Weather in Cool stuff. A 3D map of Singapore shows the live 2-hour forecast and temperature for each area, with rain, clouds and thunder on the map','Weather: the sky follows Singapore time, or pick Morning, Afternoon, Evening or Night','Weather: drop a meteor, start a tornado, lightning storm, giant wave, earthquake or volcano, then press Rebuild']},
   {n:554,d:'2026-12-27',items:['Games (guest): Back stays in Games instead of the sign-in page, and a reload keeps you playing as a guest','Sign in: always asks the age and rules question first, and the guest game list no longer changes between visits','Anime Cam: a camera message from one tab no longer shows on another, and the start card is centred','Chess on phones: whose turn shows above the board; Sudoku buttons fit on short screens','K Sing: Back from Playlist or Rhythm goes to K Sing; Rhythm says when the search box is empty','Ice Breaker, Photo Booth, Dance: line up with other pages; clearer button names']},
   {n:552,d:'2026-12-27',items:[
     ['better','back','Back follows Home','Back now goes from a page to its part (Study, Games, Cool stuff, Entertainment) and then Home. Add-ons pages go back Home','All pages','',''],
