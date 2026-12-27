@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:628,d:'2026-12-28',items:[
+    ['better','palette','Scene','Pick the picture first (Mountain, Town or Sakura), then the time of day (Auto, Dawn, Day, Dusk, Night). Every picture works at every time; Night turns dark','Settings','','']
+  ]},
   {n:627,d:'2026-12-28',items:[
     ['fix','palette','Scenes','With a Dawn, Day, Dusk or Night scene, the picture behind pages is softer, so card names and lines like on the Games page are easy to read','Settings','','']
   ]},

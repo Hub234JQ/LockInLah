@@ -5,7 +5,7 @@
   .ht-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:22px;min-height:560px;padding:22px 24px 24px;margin:0 0 26px;border-radius:30px;overflow:hidden;color:#fff;--ink:#fff;--mut:#ffffffc2;
     background:linear-gradient(180deg,#0b1030eb 0%,#0b1030a6 42%,#0b103033 66%,#0b103080 100%),var(--bl-art) center 85%/cover no-repeat,#2a2f6e;box-shadow:0 18px 50px #00000040}
   .ht-hero::before{content:"";position:absolute;inset:-20% -10% auto auto;width:70%;height:90%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,var(--glow,#ffb86b) ,#0000);opacity:.55;mix-blend-mode:screen}
-  .ht-hero[data-glow=dawn]{--glow:#ff9fb0}.ht-hero[data-glow=day]{--glow:#ffe7a6}.ht-hero[data-glow=dusk]{--glow:#ff8a4c}.ht-hero[data-glow=night]{--glow:#7d8cff}.ht-hero[data-glow=town]{--glow:#ff9a52}.ht-hero[data-glow=sakura]{--glow:#ffb3d1}
+  .ht-hero[data-glow=dawn]{--glow:#ff9fb0}.ht-hero[data-glow=day]{--glow:#ffe7a6}.ht-hero[data-glow=dusk]{--glow:#ff8a4c}.ht-hero[data-glow=night]{--glow:#7d8cff}
   .ht-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .ht-top-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .ht-status,.ht-pill{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border:1px solid #ffffff38;border-radius:999px;background:#ffffff24;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-size:13px;font-weight:600}
@@ -19,6 +19,7 @@
   .ht-sc button.on{background:#fff;color:#1c2050}
   .ht-sc button:focus-visible{box-shadow:0 0 0 2px #fff}
   .ht-sc .svi{width:17px;height:17px;margin:0}
+  .ht-sc-gap{width:1px;margin:6px 3px;background:currentColor;opacity:.25}
   .ht-mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;padding:6px 6px 0}
   .ht-date{margin:0;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
   .ht-big{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
@@ -54,9 +55,9 @@
   .ht-empty{grid-column:1/-1;margin:0;padding:16px;border:1px dashed #ffffff59;border-radius:14px;color:#ffffffd0}
 }
 /* light looks and light scenes: a bright morning window, dark text */
-:root[data-design=new]:is([data-theme-mode=light],[data-scene=dawn],[data-scene=day],[data-scene=dusk],[data-scene=town],[data-scene=sakura]) .ht-hero{color:#1d2040;--ink:#1d2040;--mut:#1d2040a6;
+:root[data-design=new]:is([data-theme-mode=light],[data-scene=dawn],[data-scene=day],[data-scene=dusk]) .ht-hero{color:#1d2040;--ink:#1d2040;--mut:#1d2040a6;
   background:linear-gradient(180deg,#ffffffd9 0%,#ffffff80 34%,#fff0 60%,#ffffff59 100%),var(--bl-art) center 85%/cover no-repeat,#e9e0f8;box-shadow:0 18px 50px #4a3a8a26}
-:root[data-design=new]:is([data-theme-mode=light],[data-scene=dawn],[data-scene=day],[data-scene=dusk],[data-scene=town],[data-scene=sakura]){
+:root[data-design=new]:is([data-theme-mode=light],[data-scene=dawn],[data-scene=day],[data-scene=dusk]){
   .ht-hero::before{mix-blend-mode:normal;opacity:.45}
   .ht-status,.ht-pill,.ht-sc,.ht-glass{background:#ffffff8c;border-color:#ffffffb3;color:#1d2040}
   .ht-sc button{color:#1d2040a6}.ht-sc button:hover{color:#1d2040;background:#1d204014}.ht-sc button.on{background:#1d2040;color:#fff}.ht-sc button:focus-visible{box-shadow:0 0 0 2px #1d2040}
@@ -91,4 +92,4 @@
   .ht-tick{top:50%;right:12px;transform:translateY(-50%)}
 }}
 @media(prefers-reduced-motion:reduce){:root[data-design=new] .ht-card{transition:none}:root[data-design=new] .ht-card:hover{transform:none}}
-:root[data-design=new]:is([data-scene=town],[data-scene=sakura]) .ht-hero{background:linear-gradient(180deg,#fffffff2 0%,#ffffffd1 48%,#ffffff66 72%,#ffffff40 100%),var(--bl-art) center 70%/cover no-repeat,#f3d9c4}
+:root[data-design=new]:is([data-pic=town],[data-pic=sakura]):not([data-scene=night]) .ht-hero{background:linear-gradient(180deg,#fffffff2 0%,#ffffffd1 48%,#ffffff66 72%,#ffffff40 100%),var(--bl-art) center 70%/cover no-repeat,#f3d9c4}

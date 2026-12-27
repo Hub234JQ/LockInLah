@@ -33,12 +33,12 @@ function homeToday(name){
   const head=app.querySelector('.dashboard-head');if(!head)return;
   const now=new Date(),h=now.getHours(),hi=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night';
   const {cards}=homeTodayCards(),done=cards.filter(c=>c.done).length,left=cards.length-done,late=cards.filter(c=>!c.done&&c.s==='Late').length,c=coins(),big=homeTodayBig();
-  const date=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}),sc=scenePick(),glow=sceneNow()||(h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night');
+  const date=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'}),glow=sceneNow()||(h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night');
   const st=late?['late',`${late} late`]:left?['due',`${left} to do today`]:cards.length?['ok','All done today']:['ok','On track'];
   const hero=document.createElement('section');hero.className='ht-hero';hero.dataset.glow=glow;hero.setAttribute('aria-label','Today');
   hero.innerHTML=`<div class="ht-top"><span class="ht-status ${st[0]}"><i aria-hidden="true"></i>${st[1]}</span>
       <div class="ht-top-r">${c?`<button type="button" class="ht-pill" data-a="nav:games"><span class="ht-coin" aria-hidden="true"></span>${c.toLocaleString()}</button>`:''}
-      <span class="ht-sc" role="group" aria-label="Scene">${SCENES.map(([k,t])=>`<button type="button" class="${k===sc?'on':''}" data-scene-pick="${k}" aria-pressed="${k===sc}" title="${k==='off'?'No scene':t+' scene'}" aria-label="${k==='off'?'No scene':t+' scene'}">${sceneIco(k)}</button>`).join('')}</span></div></div>
+      ${sceneBarHTML()}</div></div>
     <div class="ht-mid"><p class="ht-date">${esc(date)}${big?` · ${hi}${name?`, ${esc(name)}`:''}`:''}</p>
       ${big?`<button type="button" class="ht-big" data-a="${big.a}"><span class="ht-num">${big.n.map(([v,u])=>`${esc(String(v))}<small>${esc(u)}</small>`).join(' ')}</span><span class="ht-say">${esc(big.say)}</span></button>`
         :`<h2 class="ht-big ht-hi">${hi}${name?`, ${esc(name)}`:''}</h2><p class="ht-say">One small step at a time. <i>Lock in.</i></p>`}</div>

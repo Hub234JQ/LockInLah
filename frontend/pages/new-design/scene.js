@@ -1,6 +1,10 @@
-/* ---------- Scene: a mountain picture behind every page (Settings > Look > Scene). Off by default ----------
-   start.html reads amlq-bloom-scene and sets <html data-scene> before drawing. Auto follows the time of day. Styles: css/new-design/scene.css */
-const SCENE_KEY='amlq-bloom-scene',SCENES=[['off','Off'],['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night'],['town','Town'],['sakura','Sakura']];
+/* ---------- Scene: a picture behind every page (Settings > Look > Scene, and the buttons on Home). Off by default ----------
+   Two choices: the picture (drawn mountain, anime town, cherry blossom path) and the time of day (Auto, Dawn, Day, Dusk, Night).
+   start.html reads amlq-bloom-scene (time, or 'off') and amlq-scene-pic, and sets <html data-scene data-pic> before drawing.
+   Night turns dark; the other times are light. Styles: css/new-design/scene.css */
+const SCENE_KEY='amlq-bloom-scene',SCENE_PIC_KEY='amlq-scene-pic';
+const SCENES=[['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']],SCENE_PICS=[['off','Off'],['mtn','Mountain'],['town','Town'],['sakura','Sakura']];
+{const v=ls.get(SCENE_KEY,'off');if(v==='town'||v==='sakura'){ls.set(SCENE_PIC_KEY,v);ls.set(SCENE_KEY,'auto')}} // v622 kept town and sakura as times
 const SCENE_ICON={
   dawn:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5 9l1.5 1.5M19 9l-1.5 1.5"/>',
   day:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
@@ -9,19 +13,31 @@ const SCENE_ICON={
   off:'<path d="M5 5l14 14M4 12a8 8 0 0 1 13-6.2M20 12a8 8 0 0 1-13 6.2"/>',
   town:'<path d="M3 20h18M5 20v-7l4-3 4 3v7M13 20v-9l3-2 3 2v9M8 15h2M15 13h2"/>',
   sakura:'<circle cx="12" cy="12" r="1.6"/><path d="M12 10.4C10 7 11 4.5 12 4c1 .5 2 3 0 6.4ZM13.5 11.5c3.6-1 5.8.6 6 1.7-.4 1-3 1.9-6-.2ZM13 13.5c2.2 3 1.7 5.7.9 6.4-1.1.1-3-1.9-1.8-5.6ZM11 13.5c-1.2 3.7-3.4 4.6-4.5 4.4-.6-.9.1-3.6 3.8-5ZM10.5 11.5C7.3 9.6 6.8 7 7.3 6c1.1-.2 3.2 1.6 3.4 5.4Z"/>',
+  mtn:'<path d="M3 19l6-9 4 5 3-4 5 8Z"/><circle cx="17" cy="6" r="1.6"/>',
   auto:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'};
 const sceneIco=k=>`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SCENE_ICON[k]||''}</svg>`;
 const scenePick=()=>{const v=ls.get(SCENE_KEY,'off');return SCENES.some(([k])=>k===v)?v:'off'};
+const scenePic=()=>{const v=ls.get(SCENE_PIC_KEY,'mtn');return SCENE_PICS.some(([k])=>k===v)&&v!=='off'?v:'mtn'};
+const scenePicNow=()=>scenePick()==='off'?'off':scenePic();
 function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night'}
 function sceneNow(){const v=scenePick();return v==='off'?'':v==='auto'?sceneAuto():v}
-function sceneApply(){const r=document.documentElement,s=sceneNow();if(s)r.dataset.scene=s;else delete r.dataset.scene;applyTheme()}
-function sceneHTML(){
-  const on=scenePick();
-  return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page: a drawn mountain by time of day, or an anime town or cherry blossom path. Auto follows the time of day. A scene picks light or dark by itself.</p><div class="sc-tiles" role="group" aria-label="Scene">${SCENES.map(([k,t])=>`<button type="button" class="sc-tile${k===on?' on':''}" data-scene-pick="${k}" aria-pressed="${k===on}"><i data-scene-art="${k==='auto'?sceneAuto():k}"></i><b>${sceneIco(k)}${t}</b></button>`).join('')}</div></section>`;
+function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme()}
+/* the small switch on Home: pictures, then times */
+function sceneBarHTML(){
+  const p=scenePicNow(),t=scenePick(),b=(attr,k,label,on)=>`<button type="button" class="${on?'on':''}" ${attr}="${k}" aria-pressed="${on}" title="${label}" aria-label="${label}">${sceneIco(k==='auto'||attr==='data-scene-pick'?k:k)}</button>`;
+  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
 }
+function sceneHTML(){
+  const p=scenePicNow(),t=scenePick();
+  return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page. Pick the picture, then the time of day. Auto follows the clock, and Night turns dark.</p>
+    <div class="sc-tiles" role="group" aria-label="Picture">${SCENE_PICS.map(([k,n])=>`<button type="button" class="sc-tile${k===p?' on':''}" data-scene-pic="${k}" aria-pressed="${k===p}"><i data-scene-art="${k}"></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>
+    ${p==='off'?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
+}
+function sceneRedraw(sel){if(VIEW==='start'){startPage();app.querySelector(sel)?.focus({preventScroll:true})}else lookRedraw(sel)}
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
-  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();if(VIEW==='start'){startPage();if(!e.detail)app.querySelector(`[data-scene-pick="${s.dataset.scenePick}"]`)?.focus()}else lookRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);return}
+  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();sceneRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);if(e.detail)document.activeElement?.blur();return}
+  const p=e.target.closest?.('[data-scene-pic]');if(p){const k=p.dataset.scenePic;if(k==='off')ls.set(SCENE_KEY,'off');else{ls.set(SCENE_PIC_KEY,k);if(scenePick()==='off')ls.set(SCENE_KEY,'auto')}sceneApply();sceneRedraw(`[data-scene-pic="${k}"]`);if(e.detail)document.activeElement?.blur();return}
   if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off'){ls.set(SCENE_KEY,'off');sceneApply()} // picking a Look turns the scene off
 },true);
 if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneAuto())sceneApply()},60000);
