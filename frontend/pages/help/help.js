@@ -274,10 +274,13 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:629,d:'2026-12-28',items:[
+  {n:630,d:'2026-12-28',items:[
     ['better','spark','Revi','Chats back to "eh bro sian lah so tired", "eh coffee or tea better ah" and "讲个笑话给我听" instead of looking them up','Revi','Home','noema'],
     ['better','spark','Revi','"delete task lab 4", "delete event gym" and "rename project ML to AI" now work, and "any test coming up?" checks your own timetable','Revi','Home','noema'],
     ['fix','spark','Revi','Solves "solve x + 2 = 5" and "x/2 = 3" itself, and web search keeps "postgres" whole','Revi','Home','noema'],
+  ]},
+  {n:629,d:'2026-12-28',items:[
+    ['better','spark','Quick Chat','Faster answers from the laptop AI: everyday questions and small talk now start answering in under a second (about 4 times sooner). Study, quiz and file questions are unchanged','Quick Chat','','']
   ]},
   {n:628,d:'2026-12-28',items:[
     ['better','palette','Scene','Pick the picture first (Mountain, Town or Sakura), then the time of day (Auto, Dawn, Day, Dusk, Night). Every picture works at every time; Night turns dark','Settings','','']
