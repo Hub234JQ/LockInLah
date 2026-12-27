@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:586,d:'2026-12-28',items:[
+    ['new','mic','Revi','VOICEVOX speakers are grouped into Recommended, Girl voices, Boy voices and Other voices','Revi → Settings → Speaker','Revi','noema']
+  ]},
   {n:585,d:'2026-12-28',items:[
     ['fix','settings','Revi','Revi settings are simpler: one Character section (name, personality, look and anime character), one voice picker, one Speed and one Test voice','Revi → Settings','Revi','noema']
   ]},

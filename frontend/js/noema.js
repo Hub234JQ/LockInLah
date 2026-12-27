@@ -2579,7 +2579,7 @@ body.noe-on #lil-global-top{display:none!important}
         </div>
         ${vs.length ? `<div class="noe-opt noe-wide"><label for="noe-speaker">Speaker</label><select id="noe-speaker">
           ${!selected?'<option disabled selected>Choose a speaker</option>':''}
-          ${speakers.map(([key,name])=>`<option value="${esc(key)}"${key===current?.credit?' selected':''}>${esc(name)}</option>`).join('')}
+          ${(window.reviVox.groups ? window.reviVox.groups(vs) : [['', speakers]]).map(([label, list]) => (label ? `<optgroup label="${esc(label)}">` : '') + list.map(([key,name])=>`<option value="${esc(key)}"${key===current?.credit?' selected':''}>${esc(name)}</option>`).join('') + (label ? '</optgroup>' : '')).join('')}
         </select></div>
         ${selected ? `<div class="noe-opt"><label for="noe-voice">Expression</label><select id="noe-voice">
           ${options.map(v=>`<option value="${v.id}"${v.id===current.id?' selected':''}>${esc(v.expression)}</option>`).join('')}

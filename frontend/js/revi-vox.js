@@ -133,9 +133,20 @@ window.reviVox = (() => {
     "読み聞かせ": "Storytelling",
     "鬼ver.": "Ogre"
   };
+  // How each voice sounds (for the speaker list), and the ones most people like best. Unknown packs go under Other.
+  const BOY = new Set(['Kurono Takehiro','Shirakami Kotaro','Aoyama Ryusei','Kenzaki Mesuo','Chibishiki Jii','Holy Knight Benizakura','Wakamatsu Akashi','Kigashima Sorin','Kurita Maron','Memanbetsu Hanamaru','Chubu Tsurugi']);
+  const GIRL = new Set(['Shikoku Metan','Zundamon','Kasukabe Tsumugi','Amehare Hau','Meimei Himari','Kyushu Sora','Mochiko-san','WhiteCUL','Goki','No.7','Ouka Miko','Sayo','Nurse Robot Type T','Haruka Nana','Nekotsuka Al','Nekotsuka Bee','Chugoku Usagi','Ieltan','Kotoyomi Nia','Voidoll','Zonko']);
+  const TOP = ['Shikoku Metan','Zundamon','Kasukabe Tsumugi','Meimei Himari','Kurono Takehiro','Aoyama Ryusei','Shirakami Kotaro'];
   function describe(voice) {
-    const [credit, tone] = voice.name.split(' · ');
-    return {...voice, speaker:names[credit] || credit, expression:expressions[tone] || tone || 'Default'};
+    const [credit, tone] = voice.name.split(' · '), speaker = names[credit] || credit;
+    return {...voice, speaker, expression:expressions[tone] || tone || 'Default', kind:BOY.has(speaker) ? 'boy' : GIRL.has(speaker) ? 'girl' : 'other', top:TOP.indexOf(speaker)};
+  }
+  // [label, [[credit, speaker], ...]] for an <optgroup> list: recommended first, then girl, boy and other voices.
+  function groups(list) {
+    const seen = new Map(); for (const v of list) if (!seen.has(v.credit)) seen.set(v.credit, v);
+    const all = [...seen.values()], pick = f => all.filter(f).map(v => [v.credit, v.speaker]);
+    return [['Recommended', all.filter(v => v.top >= 0).sort((a, b) => a.top - b.top).map(v => [v.credit, v.speaker + (v.kind === 'boy' ? ' (boy)' : ' (girl)')])],
+      ['Girl voices', pick(v => v.top < 0 && v.kind === 'girl')], ['Boy voices', pick(v => v.top < 0 && v.kind === 'boy')], ['Other voices', pick(v => v.top < 0 && v.kind === 'other')]].filter(g => g[1].length);
   }
   async function speakers(signal) {
     const list = await (await request('/speakers', {}, signal)).json();
@@ -336,5 +347,5 @@ window.reviVox = (() => {
       audio.onplaying=null; audio.pause(); audio.removeAttribute('src'); URL.revokeObjectURL(url);
     }
   }
-  return {englishVoices,warmEnglish,closeEnglish,describe,speakers,render,playParts,warmGreeting,clearSample:()=>{sample=null;clips.clear()},version,failure};
+  return {englishVoices,warmEnglish,closeEnglish,describe,groups,speakers,render,playParts,warmGreeting,clearSample:()=>{sample=null;clips.clear()},version,failure};
 })();
