@@ -265,3 +265,15 @@ test('p4 uses paginated search and browse paths',()=>{
   assert.equal(path('',2),'/most-popular/2.html');
   assert.equal(path('Test & Video',3),'/search/test-video-3.html');
 });
+
+test('direct quality shows the active resolution and resets for adaptive playback',()=>{
+  const set=getFunction('playback.js','awSetStreamQualities',{});
+  const state={},files=[{height:360},{height:720},{height:360},{height:0}];
+  set(state,files,()=>{},files[0]);
+  assert.equal(state.selectedQuality,360);
+  assert.equal(state.directQuality,true);
+  assert.deepEqual(Array.from(state.qualities,v=>v.height),[720,360]);
+  set(state,files,()=>{});
+  assert.equal(state.directQuality,false);
+  assert.equal(state.selectedQuality,'');
+});

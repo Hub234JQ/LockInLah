@@ -25223,13 +25223,13 @@ function awSetPlaybackStatus(message,retry=false){
   if(badge)badge.hidden=!!retry||!AW_WATCH_LOADING_MESSAGES.has(message);
   if(awLinkPageActive())awRememberWatch();
 }
-function awSetStreamQualities(state,variants,change){
+function awSetStreamQualities(state,variants,change,current=null){
   const byHeight=new Map();
   for(const variant of variants){
     if(variant.height>0&&!byHeight.has(variant.height))byHeight.set(variant.height,variant);
   }
   state.qualities=[...byHeight.values()].sort((a,b)=>b.height-a.height);
-  state.selectedQuality='';
+  state.directQuality=!!current;state.selectedQuality=current?.height||'';
   state.changeQuality=change;
   state.paintQuality?.();
 }
@@ -25440,6 +25440,19 @@ function awRenderEpisodePlayer(){
       state.startTimer=setTimeout(fail,18000);
       if(engine==='native'){
         node.src=source.url;
+        if(!hls&&state.paintQuality&&source.height>0){
+          const files=options.filter(file=>!file.hls&&!/\.m3u8(?:[?#]|$)/i.test(file.url));
+          awSetStreamQualities(state,files,variant=>{
+            if(!variant||failed||awEpisodePlayer!==state||state.index!==index)return;
+            resume=state.seekTarget||resume||{time:node.currentTime,paused:node.paused};
+            failed=true;
+            // Try the chosen file first, then the other files if it fails.
+            options.splice(options.indexOf(variant),1);
+            options.unshift(variant);
+            state.index=-1;
+            void next();
+          },source);
+        }
         if(hls&&state.paintQuality&&awHentaiCityMediaUrl(source.url)){
           void awFindHentaiCityDownloads(source.url,AbortSignal.timeout(10000)).then(variants=>{
             if(failed||awEpisodePlayer!==state||state.index!==index)return;
@@ -29156,9 +29169,12 @@ function awBindLinkPlayer(state){
   const quality=control('quality');
   state.paintQuality=()=>{
     const variants=state.qualities||[];
-    quality.replaceChildren(new Option('Auto',''),...variants.map(variant=>new Option(variant.height+'p',variant.height)));
+    const direct=state.directQuality;
+    quality.replaceChildren(...(direct?[]:[new Option('Auto','')]),...variants.map(variant=>new Option(variant.height+'p',variant.height)));
     quality.value=state.selectedQuality||'';
     quality.hidden=!variants.length;
+    quality.disabled=direct&&variants.length===1;
+    quality.title=quality.disabled?'Only this resolution is available':'Playback quality';
   };
   quality.onchange=()=>{
     state.selectedQuality=quality.value;
@@ -34809,7 +34825,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=594; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=595; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};

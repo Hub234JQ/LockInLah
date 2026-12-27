@@ -23,13 +23,13 @@ function awSetPlaybackStatus(message,retry=false){
   if(badge)badge.hidden=!!retry||!AW_WATCH_LOADING_MESSAGES.has(message);
   if(awLinkPageActive())awRememberWatch();
 }
-function awSetStreamQualities(state,variants,change){
+function awSetStreamQualities(state,variants,change,current=null){
   const byHeight=new Map();
   for(const variant of variants){
     if(variant.height>0&&!byHeight.has(variant.height))byHeight.set(variant.height,variant);
   }
   state.qualities=[...byHeight.values()].sort((a,b)=>b.height-a.height);
-  state.selectedQuality='';
+  state.directQuality=!!current;state.selectedQuality=current?.height||'';
   state.changeQuality=change;
   state.paintQuality?.();
 }
@@ -240,6 +240,19 @@ function awRenderEpisodePlayer(){
       state.startTimer=setTimeout(fail,18000);
       if(engine==='native'){
         node.src=source.url;
+        if(!hls&&state.paintQuality&&source.height>0){
+          const files=options.filter(file=>!file.hls&&!/\.m3u8(?:[?#]|$)/i.test(file.url));
+          awSetStreamQualities(state,files,variant=>{
+            if(!variant||failed||awEpisodePlayer!==state||state.index!==index)return;
+            resume=state.seekTarget||resume||{time:node.currentTime,paused:node.paused};
+            failed=true;
+            // Try the chosen file first, then the other files if it fails.
+            options.splice(options.indexOf(variant),1);
+            options.unshift(variant);
+            state.index=-1;
+            void next();
+          },source);
+        }
         if(hls&&state.paintQuality&&awHentaiCityMediaUrl(source.url)){
           void awFindHentaiCityDownloads(source.url,AbortSignal.timeout(10000)).then(variants=>{
             if(failed||awEpisodePlayer!==state||state.index!==index)return;

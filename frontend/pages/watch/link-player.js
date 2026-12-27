@@ -123,9 +123,12 @@ function awBindLinkPlayer(state){
   const quality=control('quality');
   state.paintQuality=()=>{
     const variants=state.qualities||[];
-    quality.replaceChildren(new Option('Auto',''),...variants.map(variant=>new Option(variant.height+'p',variant.height)));
+    const direct=state.directQuality;
+    quality.replaceChildren(...(direct?[]:[new Option('Auto','')]),...variants.map(variant=>new Option(variant.height+'p',variant.height)));
     quality.value=state.selectedQuality||'';
     quality.hidden=!variants.length;
+    quality.disabled=direct&&variants.length===1;
+    quality.title=quality.disabled?'Only this resolution is available':'Playback quality';
   };
   quality.onchange=()=>{
     state.selectedQuality=quality.value;
