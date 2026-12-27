@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:610,d:'2026-12-28',items:[
+    ['better','palette','Home today','The top of Home is a big rounded card with the mountain picture, the time, your next test, coins, how much is done and quick scene buttons','Home','','']
+  ]},
   {n:609,d:'2026-12-28',items:[
     ['better','palette','Curved boxes','Every page section sits in one rounded box, and the laptop sidebar floats with round corners','Settings','',''],
     ['new','palette','Home today','Home starts with a greeting, how many of today\'s things are done, and coloured cards for today\'s classes and to-dos. Tick a card to mark it done','Home','',''],

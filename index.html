@@ -6039,43 +6039,73 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .rv-news:last-child{border-bottom:0}.rv-news:hover span{text-decoration:underline}.rv-news small{font-size:13px}
 }
 /*@file frontend/css/new-design/home-today.css*/
-/* Home: greeting, done ring and today's cards (frontend/pages/new-design/home-today.js). Uses the New design's own colours, so it fits every look */
+/* Home: greeting, done ring and today's cards (frontend/pages/new-design/home-today.js). A big rounded card with the mountain picture, as the owner asked */
 :root[data-design=new]{
-  .ht-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin:4px 0 22px}
-  .ht-hero-l{flex:1 1 320px;min-width:0}
-  .ht-date{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
-  .ht-hero h2{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em}
-  .ht-word{margin:8px 0 0;color:var(--mut)}
-  .ht-hero-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
-  .ht-hero-r .chip{display:inline-flex;align-items:center;gap:7px}.ht-hero-r .svi{width:15px;height:15px}
-  .ht-coin{width:12px;height:12px;border-radius:50%;background:#f2b630;box-shadow:inset 0 0 0 2px #d79a12}
-  .ht-done{display:inline-flex;align-items:center;gap:8px;padding:3px 12px 3px 4px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
-  .ht-ring{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 74%,#0000 76%),conic-gradient(var(--co) calc(var(--p)*360deg),var(--line) 0)}
-  .ht-ring b{font-size:12px}
+  --ht-serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+  .ht-hero{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:18px 24px;min-height:300px;padding:30px 30px 26px;margin:0 0 18px;border-radius:28px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 30px #0000001a;
+    background:linear-gradient(90deg,#ffffffc7,#ffffff59 55%,#fff0),var(--bl-art) center 78%/cover no-repeat,#eadff8;color:#2b2540;--ink:#2b2540;--mut:#5f5873}
+  .ht-hero-l{flex:1 1 300px;min-width:0}
+  .ht-date{margin:0 0 10px;font-size:11px;font-weight:600;line-height:1.3;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);white-space:pre}
+  .ht-hero h2{margin:0;font-family:var(--ht-serif);font-size:clamp(38px,5vw,62px);line-height:1.02;font-weight:500;letter-spacing:-.02em;color:var(--ink)}
+  .ht-word{margin:12px 0 0;font-size:14px;color:var(--mut)}.ht-word i{font-family:var(--ht-serif);font-size:16px;color:var(--ink)}
+  .ht-hero-r{display:flex;flex-direction:column;align-items:flex-end;gap:12px;margin-left:auto}
+  .ht-pills{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+  .ht-pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 14px;border:1px solid #ffffff99;border-radius:999px;background:#ffffffa6;backdrop-filter:blur(14px);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+  .ht-pill .svi{width:15px;height:15px;margin:0}
+  .ht-coin{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe58a,#e0a91f)}
+  .ht-bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 8px;border:1px solid #ffffff99;border-radius:999px;background:#ffffffa6;backdrop-filter:blur(14px);box-shadow:0 6px 18px #0000001a}
+  .ht-ring{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(closest-side,#fff 76%,#0000 78%),conic-gradient(#e7a43b calc(var(--p)*360deg),#2b254026 0)}
+  .ht-ring b{font-size:13px;font-weight:700;color:var(--ink)}
+  .ht-of{margin:0 8px 0 2px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .ht-sc{display:flex;gap:2px}
+  .ht-sc button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer}
+  .ht-sc button:hover{color:var(--ink);background:#2b254014;box-shadow:none;opacity:1}
+  .ht-sc button.on{background:#2b2540;color:#fff}
+  .ht-sc .svi{width:18px;height:18px;margin:0}
   .ht-today{margin:0 0 24px}
   .ht-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
-  .ht-head h3{margin:0;font-size:20px}
-  .ht-tabs{margin:0}
-  .ht-add{margin-left:auto;display:inline-flex;align-items:center;gap:6px}.ht-add .svi{width:15px;height:15px}
+  .ht-head h3{margin:0;font-family:var(--ht-serif);font-size:24px;font-weight:600}
+  .ht-tabs{display:flex;gap:2px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+  .ht-tabs button{min-height:30px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer}
+  .ht-tabs button:hover{color:var(--ink);box-shadow:none;opacity:1}
+  .ht-tabs button.on{background:var(--ink);color:var(--bg,#fff)}
+  .ht-say{margin-left:auto;font-size:13px;color:var(--mut)}
+  .ht-add{display:inline-flex;align-items:center;gap:6px}.ht-add .svi{width:15px;height:15px}
   .ht-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-  .ht-card{position:relative;display:flex;min-height:96px;border-radius:16px;background:var(--hue);color:#2b2540;transition:transform .2s,opacity .2s}
+  .ht-card{position:relative;display:flex;min-height:110px;border-radius:18px;background:var(--hue);color:#2b2540;box-shadow:0 6px 18px #0000001a;transition:transform .2s,opacity .2s}
   .ht-card:hover{transform:translateY(-2px)}
   .ht-card.done{opacity:.6}.ht-card.done b{text-decoration:line-through;text-decoration-thickness:1.5px}
-  .ht-open{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:14px 48px 14px 14px;border:0;border-radius:16px;background:none;color:inherit;text-align:left;cursor:pointer}
+  .ht-open{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:14px 50px 14px 14px;border:0;border-radius:18px;background:none;color:inherit;text-align:left;cursor:pointer}
   .ht-open:hover{box-shadow:none;opacity:1}
   .ht-ic{display:grid;place-items:center;width:30px;height:30px;margin-bottom:8px;border-radius:9px;background:#ffffff8c}.ht-ic .svi{width:16px;height:16px;margin:0}
-  .ht-open b{font-size:16px;line-height:1.25;color:#2b2540}
+  .ht-open b{font-size:16px;line-height:1.25;color:#2b2540;overflow-wrap:anywhere}
   .ht-open small{font-size:13px;color:#2b2540b3}
-  .ht-tick{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid #2b254059;border-radius:50%;background:#ffffff8c;color:#2b2540;font-size:15px;font-weight:700;cursor:pointer}
+  .ht-tick{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:30px;height:30px;padding:0;border:2px solid #2b254059;border-radius:50%;background:#ffffff8c;color:#2b2540;font-size:15px;font-weight:700;cursor:pointer}
   .ht-tick:hover{box-shadow:none;opacity:1;border-color:#2b2540}
   .ht-tick[aria-pressed=true],.ht-card.done .ht-tick{background:#2b2540;border-color:#2b2540;color:#fff}
   .ht-tick.still{cursor:default}
   .ht-empty{margin:0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
 }
+/* dark looks and the night scene: a navy night sky in the card */
+:root[data-design=new]:is([data-theme-mode=dark],[data-look=dark],[data-look=glass]) .ht-hero{
+  background:linear-gradient(90deg,#141a48cc,#141a4859 55%,#0000),linear-gradient(#0e1440d9,#24306e99),var(--bl-art) center 78%/cover no-repeat,#171c48;border-color:#ffffff26;color:#eef0ff;--ink:#eef0ff;--mut:#bcc0e4}
+:root[data-design=new]:is([data-theme-mode=dark],[data-look=dark],[data-look=glass]){
+  .ht-pill,.ht-bar{background:#232b66a6;border-color:#ffffff2e}
+  .ht-ring{background:radial-gradient(closest-side,#202860 76%,#0000 78%),conic-gradient(#ffd27a calc(var(--p)*360deg),#ffffff2e 0)}
+  .ht-sc button:hover{background:#ffffff1a}
+  .ht-sc button.on{background:#eef0ff;color:#171c48}
+}
+:root[data-design=new][data-scene=dawn] .ht-hero{background:linear-gradient(90deg,#fff4efcc,#ffe2d859 55%,#fff0),linear-gradient(#ffc9b44d,#fff0),var(--bl-art) center 78%/cover no-repeat,#fbe3ec}
+:root[data-design=new][data-scene=dusk] .ht-hero{background:linear-gradient(90deg,#fff1e8c7,#ffd9c459 55%,#fff0),linear-gradient(#f59a7a59,#b48ad04d),var(--bl-art) center 78%/cover no-repeat,#f3d3d8}
 @media(max-width:600px){:root[data-design=new]{
-  .ht-hero{margin-bottom:16px}.ht-hero-r{justify-content:flex-start}
+  .ht-hero{min-height:0;padding:22px 18px 18px;border-radius:24px}
+  .ht-hero-r{align-items:stretch;margin-left:0;width:100%}
+  .ht-pills{justify-content:flex-start}
+  .ht-bar{justify-content:space-between}.ht-of{display:none}
+  .ht-sc button{width:32px;height:32px}
+  .ht-say{display:none}
+  .ht-add{margin-left:auto}
   .ht-cards{grid-template-columns:1fr 1fr;gap:10px}
-  .ht-add{margin-left:0}
 }}
 @media(prefers-reduced-motion:reduce){:root[data-design=new] .ht-card{transition:none}:root[data-design=new] .ht-card:hover{transform:none}}
 /*@file frontend/css/new-design/curves.css*/
@@ -9468,13 +9498,14 @@ function homeToday(name){
   const head=app.querySelector('.dashboard-head');if(!head)return;
   const now=new Date(),h=now.getHours(),hi=h<5?'Good night':h<12?'Good morning':h<17?'Good afternoon':h<21?'Good evening':'Good night';
   const {cards,next}=homeTodayCards(),done=cards.filter(c=>c.done).length,pct=cards.length?done/cards.length:0,c=coins();
-  const date=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'});
+  const date=now.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long'})+'  |  '+now.toLocaleTimeString('en-SG',{hour:'2-digit',minute:'2-digit',hour12:false}),sc=scenePick();
   const hero=document.createElement('section');hero.className='ht-hero';hero.setAttribute('aria-label','Today');
-  hero.innerHTML=`<div class="ht-hero-l"><p class="ht-date">${esc(date)}</p><h2>${hi}${name?`, ${esc(name)}`:''}</h2><p class="ht-word">One small step at a time. Lock in.</p></div>
-    <div class="ht-hero-r">${next?`<button type="button" class="chip" data-a="nav:overview">${ic('calendar')}${esc(next.title.slice(0,24))} · ${next.days?`${next.days} day${next.days>1?'s':''}`:'today'}</button>`:''}${c?`<button type="button" class="chip" data-a="nav:games"><span class="ht-coin" aria-hidden="true"></span>${c.toLocaleString()} coins</button>`:''}
-      ${cards.length?`<span class="ht-done"><span class="ht-ring" style="--p:${pct}" aria-hidden="true"><b>${done}</b></span>${done} of ${cards.length} done</span>`:''}</div>`;
+  hero.innerHTML=`<div class="ht-hero-l"><p class="ht-date">${esc(date)}</p><h2>${hi}${name?`,<br>${esc(name)}`:''}</h2><p class="ht-word">One small step at a time. <i>Lock in.</i></p></div>
+    <div class="ht-hero-r"><div class="ht-pills">${next?`<button type="button" class="ht-pill" data-a="nav:overview">${ic('calendar')}${esc(next.title.slice(0,24))} · ${next.days?`${next.days} day${next.days>1?'s':''}`:'today'}</button>`:''}${c?`<button type="button" class="ht-pill" data-a="nav:games"><span class="ht-coin" aria-hidden="true"></span>${c.toLocaleString()} coins</button>`:''}</div>
+    <div class="ht-bar"><span class="ht-ring" style="--p:${pct}" aria-hidden="true"><b>${done}</b></span><span class="ht-of">${done} of ${cards.length} done</span>
+      <span class="ht-sc" role="group" aria-label="Scene">${SCENES.map(([k,t])=>`<button type="button" class="${k===sc?'on':''}" data-scene-pick="${k}" aria-pressed="${k===sc}" title="${k==='off'?'No scene':t+' scene'}" aria-label="${k==='off'?'No scene':t+' scene'}">${sceneIco(k)}</button>`).join('')}</span></div></div>`;
   const today=document.createElement('section');today.className='ht-today';today.setAttribute('aria-label',"Today's plan");
-  today.innerHTML=`<div class="ht-head"><h3>Today</h3><div class="set-tabs ht-tabs" role="group" aria-label="Show">${[['all','All'],['todo','To do'],['done','Done']].map(([k,t])=>`<button type="button" class="chip${k===HT_TAB?' on':''}" data-ht-tab="${k}" aria-pressed="${k===HT_TAB}">${t}</button>`).join('')}</div><button type="button" class="chip ht-add" data-a="nav:note">${ic('plus')}To-do</button></div><div class="ht-cards">${homeTodayCardsHTML(cards)}</div>`;
+  today.innerHTML=`<div class="ht-head"><h3>Today</h3><div class="ht-tabs" role="group" aria-label="Show">${[['all','All'],['todo','To do'],['done','Done']].map(([k,t])=>`<button type="button" class="${k===HT_TAB?'on':''}" data-ht-tab="${k}" aria-pressed="${k===HT_TAB}">${t}</button>`).join('')}</div><span class="ht-say">${cards.length?`${done} of ${cards.length} done`:''}</span><button type="button" class="chip ht-add" data-a="nav:note">${ic('plus')}To-do</button></div><div class="ht-cards">${homeTodayCardsHTML(cards)}</div>`;
   head.replaceWith(hero);hero.after(today);
 }
 document.addEventListener('click',e=>{
@@ -9504,7 +9535,7 @@ function sceneHTML(){
 }
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
-  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();lookRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);return}
+  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();if(VIEW==='start'){startPage();app.querySelector(`[data-scene-pick="${s.dataset.scenePick}"]`)?.focus()}else lookRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);return}
   if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off'){ls.set(SCENE_KEY,'off');sceneApply()} // picking a Look turns the scene off
 },true);
 if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneAuto())sceneApply()},60000);
@@ -35129,7 +35160,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=609; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=610; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47031,6 +47062,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:610,d:'2026-12-28',items:[
+    ['better','palette','Home today','The top of Home is a big rounded card with the mountain picture, the time, your next test, coins, how much is done and quick scene buttons','Home','','']
+  ]},
   {n:609,d:'2026-12-28',items:[
     ['better','palette','Curved boxes','Every page section sits in one rounded box, and the laptop sidebar floats with round corners','Settings','',''],
     ['new','palette','Home today','Home starts with a greeting, how many of today\'s things are done, and coloured cards for today\'s classes and to-dos. Tick a card to mark it done','Home','',''],
