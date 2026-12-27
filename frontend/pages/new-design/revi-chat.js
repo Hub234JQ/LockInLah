@@ -4,7 +4,7 @@
 /* false until everything in this folder is loaded, because the pages start drawing before that */
 function rvOn(){return window.rvReady===true&&NEW_DESIGN&&FEAT.ai}
 const RVC={open:.04,glow:.55,t:0,last:0,raf:0,until:0};
-const RV_I={wave:ndIcon('<path d="M4 10v4M8 7v10M12 4v16M16 7.500v9M20 10v4"/>'),web:ndIcon('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.500 3.600 5.300 3.600 8.500s-1 6-3.600 8.500c-2.600-2.500-3.600-5.300-3.600-8.500s1-6 3.600-8.500z"/>'),more:ndIcon('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'),up:ndIcon('<path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/>'),mic:ndIcon('<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>'),clip:ndIcon('<path d="m19 11-7.500 7.500a4.500 4.500 0 0 1-6.400-6.400l8-8a3 3 0 0 1 4.300 4.300l-8 8a1.500 1.500 0 0 1-2.100-2.100L14 7.500"/>')};
+const RV_I={face:ndIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>'),wave:ndIcon('<path d="M4 10v4M8 7v10M12 4v16M16 7.500v9M20 10v4"/>'),web:ndIcon('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.500 3.600 5.300 3.600 8.500s-1 6-3.600 8.500c-2.600-2.500-3.600-5.300-3.600-8.500s1-6 3.600-8.500z"/>'),more:ndIcon('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'),up:ndIcon('<path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/>'),mic:ndIcon('<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>'),clip:ndIcon('<path d="m19 11-7.500 7.500a4.500 4.500 0 0 1-6.400-6.400l8-8a3 3 0 0 1 4.300 4.300l-8 8a1.500 1.500 0 0 1-2.100-2.100L14 7.500"/>')};
 
 /* ---------- the crystal: 20 triangles that drift apart while Revi thinks ---------- */
 const RV_FACES=(()=>{
@@ -90,17 +90,17 @@ function rvPanel(pan){
   const menu=ndEl('div','rv-menu'),row=(b,label)=>{b.className='rv-mi';b.innerHTML=label;return b};menu.id='rvmenu';menu.hidden=true;
   $('#chsplit').className='rv-mi';
   const model=$('#chmod');model.classList.add('rv-model');
-  const read=ndEl('button','rv-mi');read.type='button';
-  const readLabel=()=>{read.textContent='Read replies aloud · '+(chvAuto()?'On':'Off');read.setAttribute('aria-pressed',String(chvAuto()))};
-  readLabel();
-  read.onclick=()=>{
-    ls.set('revi-quick-read',!chvAuto());readLabel();
-    if(!chvAuto())chatVoiceStop();
-    else if(!window.reviSpeech?.enabled())chvShow('note','Enable Read replies aloud in Revi settings for automatic speech.');
+  /* one button beside the name: her avatar on the page and reading replies aloud go on and off together */
+  const side=ndEl('button','rv-av',RV_I.face);side.id='chside';side.type='button';side.setAttribute('aria-pressed','false');side.title=side.ariaLabel='Avatar and voice · Off';
+  side.onclick=e=>{
+    e.stopPropagation();const on=!(document.getElementById('rv-side-avatar')?.hidden===false);
+    ls.set('revi-quick-read',on);if(!on)chatVoiceStop();
+    else if(!window.reviSpeech?.enabled())chvShow('note','Turn on Read replies aloud in Revi settings so she can speak.');
+    window.toggleChatSideAvatar?.(side);
   };
-  const side=ndEl('button','rv-mi','Side avatar · Off');side.id='chside';side.type='button';side.setAttribute('aria-pressed','false');
-  side.onclick=()=>window.toggleChatSideAvatar?.(side);
-  menu.append(read,side,row($('#chstyb'),'How Revi answers'),$('#chsplit'),row($('#chclr'),'Clear chats'),model);
+  $('.cht b').after(side);
+  const clr=row($('#chclr'),'Clear chats');clr.classList.add('rv-mi-end');
+  menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),model,clr);
   head.after(menu);
   more.onclick=()=>rvMenu();
   menu.addEventListener('click',e=>{if(e.target.closest('button'))rvMenu(false)});
@@ -123,7 +123,12 @@ function rvPanel(pan){
 function rvStyle(box){
   const on=ansLen(),opt=(k,t,s)=>`<button type="button" role="radio" aria-checked="${k===on}" class="${k===on?'on':''}" data-len="${k}"><b>${t}</b><small>${s}</small></button>`;
   box.innerHTML=`<h3>How Revi answers</h3><div class="rv-len" role="radiogroup" aria-label="Length of answers">${opt('','Short','Only what you asked')}${opt('steps','Step by step','One small step at a time')}${opt('full','Full','Reasons and an example')}</div><label for="ansown">Anything else?</label><textarea id="ansown" rows="3" maxlength="600" placeholder="Use small numbers when you trace code">${esc(ansGet())}</textarea><button type="button" class="btn" data-len-done>Done</button>`;
+  /* the chat tools from Revi's page, so they are one tap away here too */
+  box.querySelector('.rv-chats')?.remove();
+  box.querySelector('[data-len-done]')?.insertAdjacentHTML('beforebegin','<div class="rv-chats"><b>Chats</b><div><button type="button" data-rv-noe="log">Read this chat</button><button type="button" data-rv-noe="memory">Memory</button><button type="button" data-rv-noe="temporary">Private chat</button></div><small>A private chat uses LM Studio only and stays on this device until you end it.</small></div>');
   box.onclick=e=>{
+    const n=e.target.closest('[data-rv-noe]')?.dataset.rvNoe;
+    if(n){box.hidden=true;openReviPage(false,'',false);let k=0;const t=setInterval(()=>{const root=document.getElementById('noe');if(!root&&++k<40)return;clearInterval(t);if(!root)return;const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.noe=n;root.append(b);b.click();b.remove()},100);return}
     const b=e.target.closest('[data-len]');if(b){ansSave({len:b.dataset.len});rvStyle(box);box.querySelector('.rv-len .on').focus();return}
     if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
   };

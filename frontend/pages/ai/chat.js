@@ -237,7 +237,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function syncChatSideBtn(on){const sb=document.getElementById('chside');if(sb){sb.setAttribute('aria-pressed',String(!!on));sb.textContent='Side avatar · '+(on?'On':'Off');}}
+function syncChatSideBtn(on){const sb=document.getElementById('chside');if(sb){sb.setAttribute('aria-pressed',String(!!on));const t='Avatar and voice · '+(on?'On':'Off');if(sb.classList.contains('rv-av')){sb.title=t;sb.setAttribute('aria-label',t)}else sb.textContent='Side avatar · '+(on?'On':'Off');}}
 function closeChatSideAvatar(){try{cancelAnimationFrame(ROAM.raf);ROAM.to=null}catch{}const sa=document.getElementById('rv-side-avatar');if(sa){if(!sa.hidden&&sa.querySelector('.noe-vrm-stage')&&VIEW!=='noema')window.reviVrm?.off?.();sa.hidden=true}syncChatSideBtn(false);}
 window.closeChatSideAvatar=closeChatSideAvatar;
 function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();closeChatSideAvatar();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
@@ -1357,7 +1357,7 @@ async function chatAnswer(spokenText){
   catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&!PROVS[model.prov]?.local&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
   if(done)a.foot=done.src?.length?'Live from '+done.by:done.kind==='chat'?'':'Worked out by the app';
-  else if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from Wikipedia: ':'from your notes: ')+fact.title:'');
+  else if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from '+(fact.site||'Wikipedia')+': ':'from your notes: ')+fact.title:'');
   if(SY.user?.uid!==userId)return;
   chatSave(chat,projectKey);
   if(KEY===projectKey&&CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};

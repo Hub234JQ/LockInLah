@@ -6046,6 +6046,19 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .rv-news{display:grid;gap:1px;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;font-size:15px;line-height:1.4;text-decoration:none}
   .rv-news:last-child{border-bottom:0}.rv-news:hover span{text-decoration:underline}.rv-news small{font-size:13px}
 }
+
+/* avatar and voice: one round button beside Revi's name */
+.chatpanel .cht{align-items:center}
+.chatpanel .cht #chside{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;display:inline-grid;place-items:center;border:1px solid var(--line,#ffffff2a);background:transparent;color:inherit;opacity:.7;flex:none}
+.chatpanel .cht #chside svg{width:17px;height:17px}
+.chatpanel .cht #chside[aria-pressed=true]{opacity:1;background:var(--accent,#8b7cf6);border-color:transparent;color:#fff}
+.chatpanel .cht #chside:hover{opacity:1}
+.rv-menu .rv-mi-end{border-top:1px solid var(--line,#ffffff1f);margin-top:4px;color:var(--bad,#ff8a8a)}
+.rv-chats{display:grid;gap:8px;margin:6px 0 14px}
+.rv-chats>div{display:flex;flex-wrap:wrap;gap:8px}
+.rv-chats button{min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#ffffff2a);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.rv-chats button:hover{background:#ffffff12}
+.rv-chats small{opacity:.7;line-height:1.4}
 /*@file frontend/css/new-design/home-today.css*/
 /* Home: one cinematic card (frontend/pages/new-design/home-today.js), like a window seat: the drawn scene fills it,
    one big number on top, a status pill, and today's cards on frosted glass. Ambient glow follows the time of day (data-glow). */
@@ -10751,7 +10764,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function syncChatSideBtn(on){const sb=document.getElementById('chside');if(sb){sb.setAttribute('aria-pressed',String(!!on));sb.textContent='Side avatar · '+(on?'On':'Off');}}
+function syncChatSideBtn(on){const sb=document.getElementById('chside');if(sb){sb.setAttribute('aria-pressed',String(!!on));const t='Avatar and voice · '+(on?'On':'Off');if(sb.classList.contains('rv-av')){sb.title=t;sb.setAttribute('aria-label',t)}else sb.textContent='Side avatar · '+(on?'On':'Off');}}
 function closeChatSideAvatar(){try{cancelAnimationFrame(ROAM.raf);ROAM.to=null}catch{}const sa=document.getElementById('rv-side-avatar');if(sa){if(!sa.hidden&&sa.querySelector('.noe-vrm-stage')&&VIEW!=='noema')window.reviVrm?.off?.();sa.hidden=true}syncChatSideBtn(false);}
 window.closeChatSideAvatar=closeChatSideAvatar;
 function chatClose(pop){window.reviFiles?.closeMenu?.();endMiniSession();closeChatSideAvatar();if(!CHATOPEN)return;CHATOPEN=false;chatVoiceStop();if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
@@ -11871,7 +11884,7 @@ async function chatAnswer(spokenText){
   catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&!PROVS[model.prov]?.local&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
   if(done)a.foot=done.src?.length?'Live from '+done.by:done.kind==='chat'?'':'Worked out by the app';
-  else if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from Wikipedia: ':'from your notes: ')+fact.title:'');
+  else if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from '+(fact.site||'Wikipedia')+': ':'from your notes: ')+fact.title:'');
   if(SY.user?.uid!==userId)return;
   chatSave(chat,projectKey);
   if(KEY===projectKey&&CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
@@ -35297,7 +35310,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=633; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=634; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47200,6 +47213,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:634,d:'2026-12-28',items:[
+    ['better','spark','Quick Chat','One button beside Revi’s name turns her avatar and reading aloud on or off together. Clear chats moved to the bottom of the ⋯ menu','Quick Chat','',''],
+    ['better','spark','Quick Chat','How Revi answers now also has Read this chat, Memory and Private chat','Quick Chat','',''],
+    ['better','spark','Revi','Look up facts searches Google first when you have a Web Search key (Settings > Connections), then Wikipedia. Side panels, briefing and nudges are now under Extras','Revi','','noema']
+  ]},
   {n:633,d:'2026-12-28',items:[
     ['fix','sparkles','Games','Anime Quiz and Anime Cam always sit inside the one Anime tile on Games','Games','Games','games']
   ]},
@@ -55077,7 +55095,7 @@ if(NEW_DESIGN){new MutationObserver(ndArrange).observe(app,{childList:true});ndA
 /* false until everything in this folder is loaded, because the pages start drawing before that */
 function rvOn(){return window.rvReady===true&&NEW_DESIGN&&FEAT.ai}
 const RVC={open:.04,glow:.55,t:0,last:0,raf:0,until:0};
-const RV_I={wave:ndIcon('<path d="M4 10v4M8 7v10M12 4v16M16 7.500v9M20 10v4"/>'),web:ndIcon('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.500 3.600 5.300 3.600 8.500s-1 6-3.600 8.500c-2.600-2.500-3.600-5.300-3.600-8.500s1-6 3.600-8.500z"/>'),more:ndIcon('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'),up:ndIcon('<path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/>'),mic:ndIcon('<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>'),clip:ndIcon('<path d="m19 11-7.500 7.500a4.500 4.500 0 0 1-6.400-6.400l8-8a3 3 0 0 1 4.300 4.300l-8 8a1.500 1.500 0 0 1-2.100-2.100L14 7.500"/>')};
+const RV_I={face:ndIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>'),wave:ndIcon('<path d="M4 10v4M8 7v10M12 4v16M16 7.500v9M20 10v4"/>'),web:ndIcon('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.500 3.600 5.300 3.600 8.500s-1 6-3.600 8.500c-2.600-2.500-3.600-5.300-3.600-8.500s1-6 3.600-8.500z"/>'),more:ndIcon('<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'),up:ndIcon('<path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/>'),mic:ndIcon('<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>'),clip:ndIcon('<path d="m19 11-7.500 7.500a4.500 4.500 0 0 1-6.400-6.400l8-8a3 3 0 0 1 4.300 4.300l-8 8a1.500 1.500 0 0 1-2.100-2.100L14 7.500"/>')};
 
 /* ---------- the crystal: 20 triangles that drift apart while Revi thinks ---------- */
 const RV_FACES=(()=>{
@@ -55163,17 +55181,17 @@ function rvPanel(pan){
   const menu=ndEl('div','rv-menu'),row=(b,label)=>{b.className='rv-mi';b.innerHTML=label;return b};menu.id='rvmenu';menu.hidden=true;
   $('#chsplit').className='rv-mi';
   const model=$('#chmod');model.classList.add('rv-model');
-  const read=ndEl('button','rv-mi');read.type='button';
-  const readLabel=()=>{read.textContent='Read replies aloud · '+(chvAuto()?'On':'Off');read.setAttribute('aria-pressed',String(chvAuto()))};
-  readLabel();
-  read.onclick=()=>{
-    ls.set('revi-quick-read',!chvAuto());readLabel();
-    if(!chvAuto())chatVoiceStop();
-    else if(!window.reviSpeech?.enabled())chvShow('note','Enable Read replies aloud in Revi settings for automatic speech.');
+  /* one button beside the name: her avatar on the page and reading replies aloud go on and off together */
+  const side=ndEl('button','rv-av',RV_I.face);side.id='chside';side.type='button';side.setAttribute('aria-pressed','false');side.title=side.ariaLabel='Avatar and voice · Off';
+  side.onclick=e=>{
+    e.stopPropagation();const on=!(document.getElementById('rv-side-avatar')?.hidden===false);
+    ls.set('revi-quick-read',on);if(!on)chatVoiceStop();
+    else if(!window.reviSpeech?.enabled())chvShow('note','Turn on Read replies aloud in Revi settings so she can speak.');
+    window.toggleChatSideAvatar?.(side);
   };
-  const side=ndEl('button','rv-mi','Side avatar · Off');side.id='chside';side.type='button';side.setAttribute('aria-pressed','false');
-  side.onclick=()=>window.toggleChatSideAvatar?.(side);
-  menu.append(read,side,row($('#chstyb'),'How Revi answers'),$('#chsplit'),row($('#chclr'),'Clear chats'),model);
+  $('.cht b').after(side);
+  const clr=row($('#chclr'),'Clear chats');clr.classList.add('rv-mi-end');
+  menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),model,clr);
   head.after(menu);
   more.onclick=()=>rvMenu();
   menu.addEventListener('click',e=>{if(e.target.closest('button'))rvMenu(false)});
@@ -55196,7 +55214,12 @@ function rvPanel(pan){
 function rvStyle(box){
   const on=ansLen(),opt=(k,t,s)=>`<button type="button" role="radio" aria-checked="${k===on}" class="${k===on?'on':''}" data-len="${k}"><b>${t}</b><small>${s}</small></button>`;
   box.innerHTML=`<h3>How Revi answers</h3><div class="rv-len" role="radiogroup" aria-label="Length of answers">${opt('','Short','Only what you asked')}${opt('steps','Step by step','One small step at a time')}${opt('full','Full','Reasons and an example')}</div><label for="ansown">Anything else?</label><textarea id="ansown" rows="3" maxlength="600" placeholder="Use small numbers when you trace code">${esc(ansGet())}</textarea><button type="button" class="btn" data-len-done>Done</button>`;
+  /* the chat tools from Revi's page, so they are one tap away here too */
+  box.querySelector('.rv-chats')?.remove();
+  box.querySelector('[data-len-done]')?.insertAdjacentHTML('beforebegin','<div class="rv-chats"><b>Chats</b><div><button type="button" data-rv-noe="log">Read this chat</button><button type="button" data-rv-noe="memory">Memory</button><button type="button" data-rv-noe="temporary">Private chat</button></div><small>A private chat uses LM Studio only and stays on this device until you end it.</small></div>');
   box.onclick=e=>{
+    const n=e.target.closest('[data-rv-noe]')?.dataset.rvNoe;
+    if(n){box.hidden=true;openReviPage(false,'',false);let k=0;const t=setInterval(()=>{const root=document.getElementById('noe');if(!root&&++k<40)return;clearInterval(t);if(!root)return;const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.noe=n;root.append(b);b.click();b.remove()},100);return}
     const b=e.target.closest('[data-len]');if(b){ansSave({len:b.dataset.len});rvStyle(box);box.querySelector('.rv-len .on').focus();return}
     if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
   };
@@ -55789,7 +55812,7 @@ if(!GATE)enterApp();
 </template>
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
-<script src="./frontend/js/ai-facts.js?v=5" defer></script>
+<script src="./frontend/js/ai-facts.js?v=6" defer></script>
 <script src="./frontend/js/revi-live.js?v=17" defer></script>
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
@@ -55798,7 +55821,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-models.js?v=4" defer></script>
 <script src="./frontend/js/revi-memory.js?v=2" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>
-<script src="./frontend/js/noema.js?v=83" defer></script>
+<script src="./frontend/js/noema.js?v=84" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>

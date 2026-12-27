@@ -143,3 +143,16 @@
   .rv-news{display:grid;gap:1px;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;font-size:15px;line-height:1.4;text-decoration:none}
   .rv-news:last-child{border-bottom:0}.rv-news:hover span{text-decoration:underline}.rv-news small{font-size:13px}
 }
+
+/* avatar and voice: one round button beside Revi's name */
+.chatpanel .cht{align-items:center}
+.chatpanel .cht #chside{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;display:inline-grid;place-items:center;border:1px solid var(--line,#ffffff2a);background:transparent;color:inherit;opacity:.7;flex:none}
+.chatpanel .cht #chside svg{width:17px;height:17px}
+.chatpanel .cht #chside[aria-pressed=true]{opacity:1;background:var(--accent,#8b7cf6);border-color:transparent;color:#fff}
+.chatpanel .cht #chside:hover{opacity:1}
+.rv-menu .rv-mi-end{border-top:1px solid var(--line,#ffffff1f);margin-top:4px;color:var(--bad,#ff8a8a)}
+.rv-chats{display:grid;gap:8px;margin:6px 0 14px}
+.rv-chats>div{display:flex;flex-wrap:wrap;gap:8px}
+.rv-chats button{min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#ffffff2a);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.rv-chats button:hover{background:#ffffff12}
+.rv-chats small{opacity:.7;line-height:1.4}

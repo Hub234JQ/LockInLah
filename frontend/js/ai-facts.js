@@ -124,12 +124,26 @@
     const pages = list.slice(0, 3); if (!pages.includes(main)) pages[2] = main;
     return { from: 'wiki', pages: pages.map(p => ({ title: p.title, text: p.text, url: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')) })) };
   }
+  /* Google, through the Web Search key saved in Settings > Connections (Serper). Only the cleaned key words are sent */
+  const serperKey = () => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('lil-media-web-search:')) { const v = localStorage.getItem(k) || ''; if (/^[A-Za-z0-9_-]{16,256}$/.test(v)) return v; } } } catch {} return ''; };
+  let gRest = 0;
+  async function google(q, signal) {
+    const key = serperKey(); if (!key || Date.now() < gRest) return null;
+    const find = q.replace(/[^\p{L}\p{N}+#.'? -]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 160); if (!find) return null;
+    const wait = AbortSignal.timeout(3500), r = await fetch('https://google.serper.dev/search', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-API-KEY': key }, body: JSON.stringify({ q: find, num: 5 }), signal: signal && AbortSignal.any ? AbortSignal.any([wait, signal]) : wait });
+    if (r.status === 429 || r.status === 403) gRest = Date.now() + 3e5; if (!r.ok) return null;
+    const d = await r.json(), pages = [], site = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+    const ab = d.answerBox; if (ab && (ab.answer || ab.snippet)) pages.push({ title: ab.title || find, text: clean([ab.answer, ab.snippet].filter(Boolean).join('. ')).slice(0, 500), url: ab.link || '', site: site(ab.link) || 'Google' });
+    const kg = d.knowledgeGraph; if (kg && kg.description) pages.push({ title: kg.title || find, text: clean(kg.description).slice(0, 500), url: kg.descriptionLink || kg.website || '', site: site(kg.descriptionLink || kg.website) || 'Google' });
+    for (const o of d.organic || []) { if (pages.length >= 4) break; if (o.snippet) pages.push({ title: o.title, text: clean(o.snippet).slice(0, 400), url: o.link, site: site(o.link) }); }
+    return pages.length ? { from: 'web', pages } : null;
+  }
   /* the page the answer was taken from, to show under it */
   function source(f, answer) {
     if (!f || f.from === 'none') return null; if (f.from === 'notes') return f;
     const a = words(String(answer).trim().split(/[.!?](?=\s)|\n/)[0]); let best = null, top = 1;
     for (const p of f.pages) { const t = words(p.title + ' ' + p.text), n = a.filter(x => t.includes(x)).length + a.filter(x => /\d/.test(x) && t.includes(x)).length + words(p.title).filter(x => a.includes(x)).length / 2; if (n > top) { top = n; best = p; } }
-    return best && { from: 'wiki', title: best.title, url: best.url };
+    return best && { from: f.from, title: best.title, url: best.url, site: f.from === 'web' ? best.site || 'Google' : 'Wikipedia' };
   }
   /* files: { name: text } of the open project. Gives passages, { from: 'none' } when a fact could not be checked, or null when no facts are needed. Never throws */
   /* Revi's settings can turn off look-ups, so no words from a question leave this device */
@@ -138,8 +152,8 @@
     q = String(q || ''); const n = notes(q, files); if (n) return n;
     if (!worldly(q)) return null;
     if (!online()) return { from: 'off' };
-    try { return await wiki(q, signal) || { from: 'none' }; } catch { return { from: 'none' }; }
+    try { return await google(q, signal).catch(() => null) || await wiki(q, signal) || { from: 'none' }; } catch { return { from: 'none' }; }
   }
   const tell = f => !f || f.from === 'off' ? '' : f.from === 'none' ? '\n\n(This could not be looked up just now. If it is about a recent event, a current holder, a score or an exact number, reply only "I could not check this just now, so I do not want to guess." and nothing else.)' : `\n\nFacts to answer from (${f.from === 'notes' ? `the student’s own notes, “${f.title}”` : 'Wikipedia'}). They are newer and more reliable than your memory. Use only the part that answers the question, and never mix up two people or things. If they do not answer it, say you are not sure.\n${f.from === 'notes' ? f.text : f.pages.map(p => `- ${p.title}: ${p.text}`).join('\n')}`;
-  window.aiFacts = { casual, sum, online, look, tell, source, notes, worldly };
+  window.aiFacts = { casual, sum, online, look, tell, source, notes, worldly, google: () => !!serperKey() };
 })();

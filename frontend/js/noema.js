@@ -2142,7 +2142,7 @@ body.noe-on #lil-global-top{display:none!important}
   /* where the facts came from */
   function sourceLine(f) {
     const box = $('.noe-words'); if (!f || !box) return;
-    box.insertAdjacentHTML('beforeend', `<p class="noe-src">${f.url ? `Source: <a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.title)}, Wikipedia</a>` : `From your notes: ${esc(f.title)}`}</p>`);
+    box.insertAdjacentHTML('beforeend', `<p class="noe-src">${f.url ? `Source: <a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.title)}, ${esc(f.site || 'Wikipedia')}</a>` : `From your notes: ${esc(f.title)}`}</p>`);
   }
   function halt(failed) {
     releaseReply(); // stop whatever is going on, quietly
@@ -2690,10 +2690,10 @@ body.noe-on #lil-global-top{display:none!important}
         + `<div class="noe-opt" id="noe-name"${CFG.ear && SR() ? '' : ' hidden'}><label for="noe-ear">Wake word<small>Say “Hi ${esc(CFG.earName)}”</small></label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>`
         + `<div class="noe-opt"><label for="noe-sound">Sound effects</label><select id="noe-sound">${[['off', 'Off'], ['soft', 'Soft'], ['full', 'Normal']].map(([v, t]) => `<option value="${v}"${soundWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`, ' noe-mic')
         ) + personaHTML() + sec('ai', 'AI', `<div class="noe-opt"><span>${esc(B().ready?.() ? B().name() : 'None connected')}<small>The AI that answers</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`
-        + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia')
+        + sw('online', 'Look up facts on the web', window.aiFacts?.google?.() ? 'Searches Google with your Web Search key, then Wikipedia. Sends only a few keywords' : 'Searches Wikipedia. Add a Web Search key in Settings > Connections to search Google too')
         + (window.reviArt?.setup() || ''))
         + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
-        + sec('page', 'On the page', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos')));
+        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos')));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
