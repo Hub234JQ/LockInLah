@@ -38,13 +38,12 @@ function lookShortcuts(){
 function lookSettingsHTML(){
   const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
   const dot=(l,k)=>`<i style="--a:${l};--b:${k}"></i>`,pick=(a,x)=>`<button type="button" class="lk-pick" data-a="${a}">${ic(x[2])}<span>${esc(x[1])}</span>${ic('down')}</button>`;
-  return `<div class="lk"><section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>
+  return `<div class="lk">${designTilesHTML()}<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>
     ${BLOOM?bloomSceneHTML():''}
     ${look==='glass'?wallHTML():''}
     <section class="lk-s"><h3>Colour</h3><div class="lk-cols" role="group" aria-label="Colour">${Object.entries(SCHEMES).map(([k,[t,l,n]])=>`<button type="button" class="lk-col${k===scheme?' on':''}" data-nd-scheme="${k}" aria-pressed="${k===scheme}">${dot(l,n)}<b>${t}</b></button>`).join('')}<label class="lk-col${scheme==='own'?' on':''}">${dot(...own)}<b>My own</b><input type="color" id="nd-own" value="${ndOwn()}" aria-label="Pick my own colour"></label></div></section>
     ${areasOn()?`<section class="lk-s"><h3>First page</h3><div class="lk-rows two">${lookRow('home','On a laptop','What opens first',pick('mob-pick-desk',desk))}${lookRow('phone','On a phone','What opens first',pick('mob-pick-mob',mob||['','Same as laptop','link']))}</div></section>`:appearance()}
-    ${lookShortcuts()}
-    <section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic']],designNow(),'data-design-pick'))}</div></section></div>`;
+    ${lookShortcuts()}</div>`;
 }
 /* draw Settings again at the same place, and keep the keyboard where it was */
 function lookRedraw(focus){if(VIEW!=='settings')return;const y=scrollY;settings();scrollTo(0,y);focus&&app.querySelector(focus)?.focus({preventScroll:true})}

@@ -106,3 +106,25 @@
 :root[data-design=new] .nav-destinations .d2-sw-pop button:hover,:root[data-design=new] .nav-destinations .d2-sw-pop button:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 :root[data-design=new] .d2-sw-on{width:8px;height:8px;border-radius:50%;background:var(--co)}
 body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width:170px;margin-left:8px}
+
+/* Design picture tiles (Settings > Look, sidebar palette menu) */
+:root[data-design=new]{
+  .lk-dsay{margin:-4px 0 12px}
+  .lk-designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;max-width:640px}
+  .lk-design{display:flex;flex-direction:column;gap:8px;padding:6px 6px 10px;border:2px solid transparent;border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);cursor:pointer}
+  .lk-design.on{border-color:var(--ink)}
+  .lk-design b{font-size:14px;font-weight:600;text-align:center}
+  .lk-dart{position:relative;display:block;aspect-ratio:16/10;border-radius:13px;overflow:hidden;background:#f6f6f4}
+  .lk-dart s{position:absolute;display:block;border-radius:4px;text-decoration:none}
+  .lk-dart s:nth-child(1){left:0;top:0;bottom:0;width:24%;background:#fff;border-right:1px solid #0000001a;border-radius:0}
+  .lk-dart s:nth-child(2){left:32%;top:18%;width:40%;height:12%;background:#1b1b1b}
+  .lk-dart s:nth-child(3){left:32%;top:42%;right:8%;bottom:14%;background:repeating-linear-gradient(90deg,#d9d9d4 0 30%,transparent 30% 35%)}
+  .lk-dart[data-design-art=v1]{background:linear-gradient(135deg,#eef2ff,#dfe7ff)}
+  .lk-dart[data-design-art=v1] s:nth-child(1){right:0;bottom:auto;width:auto;height:16%;background:#4f5bd5;border:0}
+  .lk-dart[data-design-art=v1] s:nth-child(2){left:8%;top:26%;width:50%;height:10%;background:#3a3f6b}
+  .lk-dart[data-design-art=v1] s:nth-child(3){left:8%;top:44%;right:8%;bottom:12%;background:repeating-linear-gradient(90deg,#fff 0 30%,transparent 30% 35%)}
+  .d2-sw-pop .lk-dart{width:44px;flex:none;border-radius:7px}
+  .nav-destinations .d2-sw-pop button{justify-content:flex-start;gap:10px}
+  .nav-destinations .d2-sw-pop button .d2-sw-on{margin-left:auto}
+}
+@media(max-width:600px){:root[data-design=new] .lk-designs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}:root[data-design=new] .lk-design b{font-size:12px}}

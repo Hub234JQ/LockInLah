@@ -5462,6 +5462,28 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 :root[data-design=new] .nav-destinations .d2-sw-pop button:hover,:root[data-design=new] .nav-destinations .d2-sw-pop button:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 :root[data-design=new] .d2-sw-on{width:8px;height:8px;border-radius:50%;background:var(--co)}
 body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width:170px;margin-left:8px}
+
+/* Design picture tiles (Settings > Look, sidebar palette menu) */
+:root[data-design=new]{
+  .lk-dsay{margin:-4px 0 12px}
+  .lk-designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;max-width:640px}
+  .lk-design{display:flex;flex-direction:column;gap:8px;padding:6px 6px 10px;border:2px solid transparent;border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);cursor:pointer}
+  .lk-design.on{border-color:var(--ink)}
+  .lk-design b{font-size:14px;font-weight:600;text-align:center}
+  .lk-dart{position:relative;display:block;aspect-ratio:16/10;border-radius:13px;overflow:hidden;background:#f6f6f4}
+  .lk-dart s{position:absolute;display:block;border-radius:4px;text-decoration:none}
+  .lk-dart s:nth-child(1){left:0;top:0;bottom:0;width:24%;background:#fff;border-right:1px solid #0000001a;border-radius:0}
+  .lk-dart s:nth-child(2){left:32%;top:18%;width:40%;height:12%;background:#1b1b1b}
+  .lk-dart s:nth-child(3){left:32%;top:42%;right:8%;bottom:14%;background:repeating-linear-gradient(90deg,#d9d9d4 0 30%,transparent 30% 35%)}
+  .lk-dart[data-design-art=v1]{background:linear-gradient(135deg,#eef2ff,#dfe7ff)}
+  .lk-dart[data-design-art=v1] s:nth-child(1){right:0;bottom:auto;width:auto;height:16%;background:#4f5bd5;border:0}
+  .lk-dart[data-design-art=v1] s:nth-child(2){left:8%;top:26%;width:50%;height:10%;background:#3a3f6b}
+  .lk-dart[data-design-art=v1] s:nth-child(3){left:8%;top:44%;right:8%;bottom:12%;background:repeating-linear-gradient(90deg,#fff 0 30%,transparent 30% 35%)}
+  .d2-sw-pop .lk-dart{width:44px;flex:none;border-radius:7px}
+  .nav-destinations .d2-sw-pop button{justify-content:flex-start;gap:10px}
+  .nav-destinations .d2-sw-pop button .d2-sw-on{margin-left:auto}
+}
+@media(max-width:600px){:root[data-design=new] .lk-designs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}:root[data-design=new] .lk-design b{font-size:12px}}
 /*@file frontend/css/new-design/edit-menu.css*/
 /* ---------- NEW DESIGN: editing the menu. Same rows, same place as in menu.css, with a bin and a grip on the right ---------- */
 @media(min-width:601px) and (min-height:501px){:root[data-design=new] .nav-ed2{
@@ -6187,6 +6209,8 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 }
 @media(prefers-reduced-motion:reduce){:root[data-bloom] #app :is(.gm-tile,.ar-card):hover{transform:none!important}}
 @media(max-width:600px){:root[data-bloom] .bl-scenes{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}:root[data-bloom] .bl-scene-tile b{font-size:12px}}
+
+:root[data-bloom][data-design=new][data-look=bloom] .lk-design{background:var(--bl-glass)}
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -7890,6 +7914,16 @@ const NEW_DESIGN=document.documentElement.dataset.design==='new';
 /* Bloom: a look of New with its own layer (frontend/pages/bloom/): scene, frosted cards, Home greeting. start.html sets data-bloom */
 const BLOOM=NEW_DESIGN&&'bloom' in document.documentElement.dataset;
 const designNow=()=>NEW_DESIGN?'new':'v1';
+/* the two designs as picture tiles: Settings > Look, the sidebar palette button and Classic's settings (Bloom is a Look inside New) */
+const DESIGN_TILES=[['new','New'],['v1','Classic']];
+const designTile=designNow;
+const designArt=k=>`<i class="lk-dart" data-design-art="${k}" aria-hidden="true"><s></s><s></s><s></s></i>`;
+function designTilesHTML(){const on=designTile();return `<section class="lk-s"><h3>Design</h3><p class="mut lk-dsay">How the whole app looks. The page reloads.</p><div class="lk-designs" role="group" aria-label="Design">${DESIGN_TILES.map(([k,t])=>`<button type="button" class="lk-design${k===on?' on':''}" data-design-tile="${k}" aria-pressed="${k===on}">${designArt(k)}<b>${t}</b></button>`).join('')}</div></section>`}
+function designGo(k){
+  if(k===designTile())return;
+  ls.set(DESIGN_KEY,k==='v1'?'v1':'new');
+  location.reload();
+}
 const ndLook=()=>{if(BLOOM)return 'bloom';const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
@@ -7904,7 +7938,7 @@ function ndApplyLook(root){
 }
 /* Settings, Look in Classic: the way to the new design. The new design has its own page (look-settings.js) */
 function designSettingsHTML(){
-  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3><div class="theme-seg" role="group" aria-label="Design">${[['new','New'],['v1','Classic (v1)']].map(([k,t])=>`<button type="button" class="chip${k==='v1'?' on':''}" data-design-pick="${k}" aria-pressed="${k==='v1'}">${t}</button>`).join('')}</div></div><p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module. Bloom is a soft planner with a mountain scene.</p></section>`;
+  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3><div class="theme-seg" role="group" aria-label="Design">${[['new','New'],['v1','Classic (v1)']].map(([k,t])=>`<button type="button" class="chip${k==='v1'?' on':''}" data-design-tile="${k}" aria-pressed="${k==='v1'}">${t}</button>`).join('')}</div></div><p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module. Bloom is a soft planner with a mountain scene.</p></section>`;
 }
 document.addEventListener('input',e=>{ // the page changes while you drag; it is saved when you let go
   if(e.target.id!=='nd-own')return;
@@ -7917,6 +7951,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   const c=e.target.closest?.('[data-nd-scheme]');
   if(c){ls.set(SCHEME_KEY,c.dataset.ndScheme);applyTheme();lookRedraw(`[data-nd-scheme="${c.dataset.ndScheme}"]`);return}
+  const dt=e.target.closest?.('[data-design-tile]');if(dt){designGo(dt.dataset.designTile);return}
   const b=e.target.closest?.('[data-design-pick],[data-nd-look-pick]');if(!b)return;
   if(b.dataset.ndLookPick&&(b.dataset.ndLookPick==='bloom')!==BLOOM){ls.set(LOOK_KEY,b.dataset.ndLookPick);location.reload();return} // Bloom adds its own layer, so going in or out of it reloads
   if(b.dataset.ndLookPick){ls.set(LOOK_KEY,b.dataset.ndLookPick);applyTheme();lookRedraw(`[data-nd-look-pick="${b.dataset.ndLookPick}"]`);return}
@@ -9194,13 +9229,12 @@ function lookShortcuts(){
 function lookSettingsHTML(){
   const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
   const dot=(l,k)=>`<i style="--a:${l};--b:${k}"></i>`,pick=(a,x)=>`<button type="button" class="lk-pick" data-a="${a}">${ic(x[2])}<span>${esc(x[1])}</span>${ic('down')}</button>`;
-  return `<div class="lk"><section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>
+  return `<div class="lk">${designTilesHTML()}<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>
     ${BLOOM?bloomSceneHTML():''}
     ${look==='glass'?wallHTML():''}
     <section class="lk-s"><h3>Colour</h3><div class="lk-cols" role="group" aria-label="Colour">${Object.entries(SCHEMES).map(([k,[t,l,n]])=>`<button type="button" class="lk-col${k===scheme?' on':''}" data-nd-scheme="${k}" aria-pressed="${k===scheme}">${dot(l,n)}<b>${t}</b></button>`).join('')}<label class="lk-col${scheme==='own'?' on':''}">${dot(...own)}<b>My own</b><input type="color" id="nd-own" value="${ndOwn()}" aria-label="Pick my own colour"></label></div></section>
     ${areasOn()?`<section class="lk-s"><h3>First page</h3><div class="lk-rows two">${lookRow('home','On a laptop','What opens first',pick('mob-pick-desk',desk))}${lookRow('phone','On a phone','What opens first',pick('mob-pick-mob',mob||['','Same as laptop','link']))}</div></section>`:appearance()}
-    ${lookShortcuts()}
-    <section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic']],designNow(),'data-design-pick'))}</div></section></div>`;
+    ${lookShortcuts()}</div>`;
 }
 /* draw Settings again at the same place, and keep the keyboard where it was */
 function lookRedraw(focus){if(VIEW!=='settings')return;const y=scrollY;settings();scrollTo(0,y);focus&&app.querySelector(focus)?.focus({preventScroll:true})}
@@ -35180,7 +35214,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=607; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=608; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47082,6 +47116,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:608,d:'2026-12-28',items:[
+    ['better','palette','Design tiles','Settings > Look starts with New and Classic as picture tiles; the sidebar palette button shows the same pictures','Settings','','']
+  ]},
   {n:607,d:'2026-12-28',items:[
     ['better','set','Revi','Crystal and Cinematic are one look now. The ⇄ button next to it swaps between them, and Revi remembers your pick (Cinematic first)','Revi → look menu','Home','noema']
   ]},
@@ -54497,7 +54534,7 @@ function ndNav(){
   for(const p of ['admin','settings','help'])top(p)?.remove();
   const tools=['settings','help','admin'].map(p=>{const b=ndEl('button','d2-tb',ic({settings:'gear',help:'help',admin:'shield'}[p])),t={settings:'Settings',help:'Help',admin:'Admin'}[p];b.type='button';b.dataset.page=p;b.title=t;b.setAttribute('aria-label',t);if(p==='admin')b.hidden=!navIsAdmin();return b}),foot=ndEl('div','d2-foot','');
   /* switch design (New / Classic) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
-  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop',`<b>Design</b>${[['new','New'],['v1','Classic']].map(([k,t])=>`<button type="button" role="menuitemradio" data-design-pick="${k}" aria-checked="${k===designNow()}">${t}${k===designNow()?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`);
+  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop',`<b>Design</b>${DESIGN_TILES.map(([k,t])=>`<button type="button" role="menuitemradio" data-design-tile="${k}" aria-checked="${k===designTile()}">${designArt(k)}<span>${t}</span>${k===designTile()?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`);
   sw.type='button';sw.title='Switch design';sw.setAttribute('aria-label','Switch design');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
   const swShow=on=>{pop.hidden=!on;sw.setAttribute('aria-expanded',String(on))};
   sw.addEventListener('click',e=>{e.stopPropagation();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});

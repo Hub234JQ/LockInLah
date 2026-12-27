@@ -15,6 +15,16 @@ const NEW_DESIGN=document.documentElement.dataset.design==='new';
 /* Bloom: a look of New with its own layer (frontend/pages/bloom/): scene, frosted cards, Home greeting. start.html sets data-bloom */
 const BLOOM=NEW_DESIGN&&'bloom' in document.documentElement.dataset;
 const designNow=()=>NEW_DESIGN?'new':'v1';
+/* the two designs as picture tiles: Settings > Look, the sidebar palette button and Classic's settings (Bloom is a Look inside New) */
+const DESIGN_TILES=[['new','New'],['v1','Classic']];
+const designTile=designNow;
+const designArt=k=>`<i class="lk-dart" data-design-art="${k}" aria-hidden="true"><s></s><s></s><s></s></i>`;
+function designTilesHTML(){const on=designTile();return `<section class="lk-s"><h3>Design</h3><p class="mut lk-dsay">How the whole app looks. The page reloads.</p><div class="lk-designs" role="group" aria-label="Design">${DESIGN_TILES.map(([k,t])=>`<button type="button" class="lk-design${k===on?' on':''}" data-design-tile="${k}" aria-pressed="${k===on}">${designArt(k)}<b>${t}</b></button>`).join('')}</div></section>`}
+function designGo(k){
+  if(k===designTile())return;
+  ls.set(DESIGN_KEY,k==='v1'?'v1':'new');
+  location.reload();
+}
 const ndLook=()=>{if(BLOOM)return 'bloom';const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
@@ -29,7 +39,7 @@ function ndApplyLook(root){
 }
 /* Settings, Look in Classic: the way to the new design. The new design has its own page (look-settings.js) */
 function designSettingsHTML(){
-  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3><div class="theme-seg" role="group" aria-label="Design">${[['new','New'],['v1','Classic (v1)']].map(([k,t])=>`<button type="button" class="chip${k==='v1'?' on':''}" data-design-pick="${k}" aria-pressed="${k==='v1'}">${t}</button>`).join('')}</div></div><p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module. Bloom is a soft planner with a mountain scene.</p></section>`;
+  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3><div class="theme-seg" role="group" aria-label="Design">${[['new','New'],['v1','Classic (v1)']].map(([k,t])=>`<button type="button" class="chip${k==='v1'?' on':''}" data-design-tile="${k}" aria-pressed="${k==='v1'}">${t}</button>`).join('')}</div></div><p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module. Bloom is a soft planner with a mountain scene.</p></section>`;
 }
 document.addEventListener('input',e=>{ // the page changes while you drag; it is saved when you let go
   if(e.target.id!=='nd-own')return;
@@ -42,6 +52,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   const c=e.target.closest?.('[data-nd-scheme]');
   if(c){ls.set(SCHEME_KEY,c.dataset.ndScheme);applyTheme();lookRedraw(`[data-nd-scheme="${c.dataset.ndScheme}"]`);return}
+  const dt=e.target.closest?.('[data-design-tile]');if(dt){designGo(dt.dataset.designTile);return}
   const b=e.target.closest?.('[data-design-pick],[data-nd-look-pick]');if(!b)return;
   if(b.dataset.ndLookPick&&(b.dataset.ndLookPick==='bloom')!==BLOOM){ls.set(LOOK_KEY,b.dataset.ndLookPick);location.reload();return} // Bloom adds its own layer, so going in or out of it reloads
   if(b.dataset.ndLookPick){ls.set(LOOK_KEY,b.dataset.ndLookPick);applyTheme();lookRedraw(`[data-nd-look-pick="${b.dataset.ndLookPick}"]`);return}

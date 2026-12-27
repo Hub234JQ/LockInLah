@@ -22,7 +22,7 @@ function ndNav(){
   for(const p of ['admin','settings','help'])top(p)?.remove();
   const tools=['settings','help','admin'].map(p=>{const b=ndEl('button','d2-tb',ic({settings:'gear',help:'help',admin:'shield'}[p])),t={settings:'Settings',help:'Help',admin:'Admin'}[p];b.type='button';b.dataset.page=p;b.title=t;b.setAttribute('aria-label',t);if(p==='admin')b.hidden=!navIsAdmin();return b}),foot=ndEl('div','d2-foot','');
   /* switch design (New / Classic) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
-  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop',`<b>Design</b>${[['new','New'],['v1','Classic']].map(([k,t])=>`<button type="button" role="menuitemradio" data-design-pick="${k}" aria-checked="${k===designNow()}">${t}${k===designNow()?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`);
+  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop',`<b>Design</b>${DESIGN_TILES.map(([k,t])=>`<button type="button" role="menuitemradio" data-design-tile="${k}" aria-checked="${k===designTile()}">${designArt(k)}<span>${t}</span>${k===designTile()?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`);
   sw.type='button';sw.title='Switch design';sw.setAttribute('aria-label','Switch design');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
   const swShow=on=>{pop.hidden=!on;sw.setAttribute('aria-expanded',String(on))};
   sw.addEventListener('click',e=>{e.stopPropagation();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});
