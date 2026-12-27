@@ -356,10 +356,10 @@
       if (Math.abs(lx) > 0.001) sign = lx > 0 ? -1 : 1;
     }
     ST.armSign = sign;
-    if (lUp) { lUp.rotation.z = sign * 1.18; lUp.rotation.x = 0.06; }
-    if (rUp) { rUp.rotation.z = -sign * 1.18; rUp.rotation.x = 0.06; }
-    if (lLo) { lLo.rotation.z = sign * 0.14; lLo.rotation.y = -sign * 0.12; }
-    if (rLo) { rLo.rotation.z = -sign * 0.14; rLo.rotation.y = sign * 0.12; }
+    if (lUp) { lUp.rotation.z = sign * 1.18; lUp.rotation.x = sign * 0.06; }
+    if (rUp) { rUp.rotation.z = -sign * 1.18; rUp.rotation.x = sign * 0.06; }
+    if (lLo) { lLo.rotation.z = 0; lLo.rotation.y = sign * 0.12; }
+    if (rLo) { rLo.rotation.z = 0; rLo.rotation.y = -sign * 0.12; }
     if (lHand) lHand.rotation.z = sign * 0.05;
     if (rHand) rHand.rotation.z = -sign * 0.05;
   }
@@ -636,6 +636,59 @@
     try { em.setValue(name, Math.max(0, Math.min(1, val))); } catch {}
   }
 
+  /* ---------- Body life: weight shift, relaxed arms, small idle moves and hand gestures while talking ---------- */
+  const IDLE_MOVES = ['look', 'tilt', 'hair', 'hip', 'stretch', 'look', 'tilt', 'sway'];
+  const TALK_MOVES = ['explain', 'open', 'explain', 'point', 'open', 'heart'];
+  const ramp = (g, now) => { const a = (now - g.at) / 1000; return a < 0 || a > g.dur ? 0 : Math.min(1, a / .45, (g.dur - a) / .55); };
+  const smooth = x => x * x * (3 - 2 * x);
+  function bodyLife(dt, h, s, breath, speaking, listening, thinking) {
+    const B = n => h?.getNormalizedBoneNode?.(n), now = performance.now(), t = ST.t;
+    const hips = B('hips'), spine = B('spine'), lUp = B('leftUpperArm'), rUp = B('rightUpperArm'), lLo = B('leftLowerArm'), rLo = B('rightLowerArm'), lHand = B('leftHand'), rHand = B('rightHand');
+    // pick the next move: often while talking, now and then while idle
+    const G = ST.gest;
+    if (!G || now - G.at > G.dur * 1000) {
+      ST.nextMove ??= now + 2500;
+      if (speaking && (!G || !G.talk)) ST.nextMove = Math.min(ST.nextMove, now + 300);
+      if (now >= ST.nextMove && !ST.wave) {
+        const talk = speaking && !thinking, list = talk ? TALK_MOVES : IDLE_MOVES;
+        let kind = list[Math.floor(Math.random() * list.length)];
+        if (kind === ST.lastMove) kind = list[(list.indexOf(kind) + 1) % list.length];
+        ST.lastMove = kind;
+        ST.gest = { kind, talk, at: now, dur: talk ? 1.6 + Math.random() * 1.2 : 2.4 + Math.random() * 1.6, side: Math.random() < .5 ? 1 : -1 };
+        ST.nextMove = now + (talk ? 1800 + Math.random() * 1400 : 5000 + Math.random() * 7000);
+      } else if (G && !speaking && G.talk) ST.gest = null;
+    }
+    const g = ST.gest, e = g ? smooth(ramp(g, now)) : 0, k = g?.kind, lvl = ST.audioLevel || 0;
+    // weight shift from foot to foot, a slow rock of the hips
+    const shift = Math.sin(t * .55), rock = Math.sin(t * .55 + .8);
+    if (hips) { hips.rotation.z = shift * .035 + (k === 'sway' ? Math.sin(t * 1.6) * .05 * e : 0); hips.rotation.y = rock * .04; hips.position.x = (ST.hipX0 ??= hips.position.x) + shift * .012; }
+    if (spine) { spine.rotation.z = -shift * .04; spine.rotation.y = -rock * .03 + (k === 'look' ? g.side * .12 * e : 0); spine.rotation.x += (k === 'stretch' ? -.12 * e : 0) + (speaking ? lvl * .03 : 0); }
+    // arms: relaxed, a little forward, elbows soft, swinging with the weight shift
+    let lz = 1.2 + breath * .02 + shift * .03, rz = 1.2 + breath * .02 - shift * .03, lx = .1 + rock * .03, rx = .1 - rock * .03, lb = .32, rb = .32, lt = 0, rt = 0;
+    if (k === 'hair') { rz -= 1.55 * e; rx += .55 * e; rb += 1.75 * e; rt = .4 * e; }
+    if (k === 'hip') { lz -= .35 * e; lx -= .35 * e; lb += 1.25 * e; }
+    if (k === 'stretch') { lz -= 1.9 * e; rz -= 1.9 * e; lb += .5 * e; rb += .5 * e; }
+    if (k === 'explain') { const m = e * (.7 + lvl * .6); (g.side > 0 ? (rz -= .35 * m, rx += .65 * m, rb += 1.2 * m + Math.sin(t * 5) * .15 * m) : (lz -= .35 * m, lx += .65 * m, lb += 1.2 * m + Math.sin(t * 5) * .15 * m)); }
+    if (k === 'open') { const m = e * (.8 + lvl * .4); lz -= .3 * m; rz -= .3 * m; lx += .55 * m; rx += .55 * m; lb += .9 * m; rb += .9 * m; lt = -.6 * m; rt = -.6 * m; }
+    if (k === 'point') { rz -= .55 * e; rx += .9 * e; rb += .35 * e; }
+    if (k === 'heart') { lx += .55 * e; rx += .55 * e; lb += 1.35 * e; rb += 1.35 * e; lz -= .2 * e; rz -= .2 * e; }
+    if (thinking) { const m = .9; rx += .7 * m; rb += 1.9 * m; rz -= .25 * m; }
+    const blend = Math.min(1, dt * 7), mix = (b, ax, v) => { if (b) b.rotation[ax] += (v - b.rotation[ax]) * blend; };
+    mix(lUp, 'z', s * lz); mix(rUp, 'z', -s * rz); mix(lUp, 'x', s * lx); mix(rUp, 'x', s * rx);
+    // elbows bend forward and arms swing forward (signs follow the model's facing, ST.armSign)
+    mix(lLo, 'y', s * lb); mix(rLo, 'y', -s * rb); mix(lLo, 'z', 0); mix(rLo, 'z', 0);
+    mix(lHand, 'x', lt); mix(rHand, 'x', rt); mix(lHand, 'z', s * (.08 + Math.sin(t * .9) * .04)); mix(rHand, 'z', -s * (.08 + Math.sin(t * .9 + 1) * .04));
+    // head: nods with the voice, glances and tilts when idle
+    let hx = speaking ? -lvl * .09 : 0, hy = 0, hz = 0;
+    if (k === 'look') hy += g.side * .35 * e;
+    if (k === 'tilt') { hz += g.side * .14 * e; hx += .04 * e; }
+    if (k === 'hair') { hz -= .1 * e; hy -= .08 * e; }
+    if (k === 'stretch') hx -= .15 * e;
+    if (k === 'point' || k === 'explain') hy += (g.side > 0 ? -.06 : .06) * e;
+    if (listening) hx += Math.max(0, Math.sin(t * 2.2)) * .05;
+    return { hx, hy, hz };
+  }
+
   function stepAnimation(dt) {
     const vrm = ST.vrm;
     if (!vrm) return;
@@ -665,12 +718,15 @@
     if (chest) {
       chest.rotation.x = breath * 0.022;
     }
-    if (lUp) lUp.rotation.z = s * (1.18 + breath * 0.025);
-    if (rUp) rUp.rotation.z = -s * (1.18 + breath * 0.025);
+    const life = quiet ? { hx: 0, hy: 0, hz: 0 } : bodyLife(dt, h, s, breath, speaking, listening, thinking);
+    if (quiet) {
+      if (lUp) lUp.rotation.z = s * 1.18;
+      if (rUp) rUp.rotation.z = -s * 1.18;
+    }
 
-    const targetHeadY = (thinking ? 0.14 : ST.lookX * 0.18) + (speaking && !quiet ? Math.sin(t * 2.6) * 0.04 : sway * 0.03);
-    const targetHeadX = (thinking ? -0.08 : listening ? 0.05 : -ST.lookY * 0.11) + (speaking && !quiet ? Math.sin(t * 3.8) * 0.03 : breath * 0.015);
-    const targetHeadZ = listening ? 0.07 : thinking ? -0.05 : sway * 0.025;
+    const targetHeadY = (thinking ? 0.14 : ST.lookX * 0.18) + (speaking && !quiet ? Math.sin(t * 2.6) * 0.04 : sway * 0.03) + life.hy;
+    const targetHeadX = (thinking ? -0.08 : listening ? 0.05 : -ST.lookY * 0.11) + (speaking && !quiet ? Math.sin(t * 3.8) * 0.03 : breath * 0.015) + life.hx;
+    const targetHeadZ = (listening ? 0.07 : thinking ? -0.05 : sway * 0.025) + life.hz;
     if (head) {
       head.rotation.y += (targetHeadY - head.rotation.y) * Math.min(1, dt * 5);
       head.rotation.x += (targetHeadX - head.rotation.x) * Math.min(1, dt * 5);
