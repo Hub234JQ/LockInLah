@@ -17,12 +17,19 @@
   /* page titles: serif, with today's date in small capitals above */
   #app :is(h1,h2,h3,h4){font-family:var(--bl-serif);font-weight:600;letter-spacing:-.005em}
   #app .dashboard-head :is(h2,h1),#app .top.d2-head h2{font-size:34px;line-height:1.08}
-  #app .dashboard-head h2::before,#app .top.d2-head h2::before{content:var(--bl-date,'');display:block;margin-bottom:6px;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;color:var(--mut)}
+  /* the date sits above the title even when the title is a row (name + pencil) */
+  #app .dashboard-head h2,#app .top.d2-head h2{position:relative;margin-top:20px!important}
+  #app .dashboard-head h2::before,#app .top.d2-head h2::before{content:var(--bl-date,'');position:absolute;left:0;bottom:calc(100% + 6px);white-space:nowrap;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;color:var(--mut);pointer-events:none}
   /* frosted cards with round corners */
   #app :is(.card,.zone,.ar-card,.ov-card){border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
   #app .ar-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
   #app .ar-card:hover{transform:translateY(-3px);box-shadow:0 16px 40px #4a3a8a2e}
-  #app .ar-card .ar-pic{border-radius:16px;overflow:hidden}
+  #app .ar-card .ar-pic{border-radius:15px;overflow:hidden}
+  /* picture and words sit inside the card, not on its edge */
+  #app .ar-card{padding:10px;gap:12px}
+  #app .ar-card .ar-t{padding:0 8px 8px}
+  #app .ar-card:hover .ar-t b{text-decoration:none}
+  #app .ar-card:hover .ar-pic{transform:none}
   #app .ar-card .ar-t b{font-family:var(--bl-serif);font-size:19px;font-weight:600}
   .btn,.chip,.d2-find,.set-tabs{border-radius:999px!important}
   .modal>.card{border-radius:var(--bl-r)}
@@ -117,6 +124,45 @@
   .bl-scene-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-art,none)}
   .bl-scene-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-art,none)}
   .bl-scene-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-art,none)}
+  /* Design tiles: a tiny sketch of each design */
+  .bl-scene-tile i[data-design-art]{position:relative;overflow:hidden;background:#f6f6f4}
+  .bl-scene-tile i[data-design-art] s{position:absolute;display:block;border-radius:4px;text-decoration:none}
+  .bl-scene-tile i[data-design-art] s:nth-child(1){left:0;top:0;bottom:0;width:24%;background:#fff;border-right:1px solid #0000001a}
+  .bl-scene-tile i[data-design-art] s:nth-child(2){left:32%;top:18%;width:40%;height:12%;background:#1b1b1b}
+  .bl-scene-tile i[data-design-art] s:nth-child(3){left:32%;top:42%;right:8%;bottom:14%;background:repeating-linear-gradient(90deg,#d9d9d4 0 30%,transparent 30% 35%)}
+  .bl-scene-tile i[data-design-art=v1]{background:linear-gradient(135deg,#eef2ff,#dfe7ff)}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(1){left:0;right:0;top:0;bottom:auto;width:auto;height:16%;background:#4f5bd5;border:0;border-radius:0}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(2){left:8%;top:26%;width:50%;height:10%;background:#3a3f6b}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(3){left:8%;top:44%;right:8%;bottom:12%;background:repeating-linear-gradient(90deg,#fff 0 30%,transparent 30% 35%);box-shadow:0 2px 6px #4f5bd526}
+  .bl-scene-tile i[data-design-art=bloom]{background:var(--bl-art,none) center 85%/cover no-repeat,#eadff8}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(1){left:6%;top:8%;bottom:8%;width:20%;background:#ffffffb3;border:0;border-radius:6px}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(2){left:32%;top:14%;width:44%;height:11%;background:#2c2140;border-radius:4px}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(3){left:32%;top:36%;right:6%;height:28%;bottom:auto;background:#ffffffb3;border-radius:6px}
   .bl-scene-tile b{display:flex;align-items:center;justify-content:center;gap:6px;font:600 13px/1 Inter,system-ui,sans-serif}
   .bl-scene-tile .bl-i{width:15px;height:15px}
 }
+
+/* One look for every page (owner, 28 Dec 2026): every box is the same frosted panel with the same corners and padding,
+   every picture tile is the same card. New lays sections flat with strong rules, so these use a stronger selector. */
+:root[data-bloom][data-design=new][data-look=bloom] #app{
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all):not(:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.modal,dialog) *){
+    padding:20px 22px!important;border-radius:var(--bl-r)!important;background:var(--bl-glass)!important;border:1px solid var(--bl-glass-b)!important;box-shadow:var(--bl-shadow)!important;
+    backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all) :is(.card,.zone){background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none;padding:0!important}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all)+:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,details){margin-top:18px!important}
+  :is(.d2-sect,.lk-s,.help-group){margin-top:18px}
+  /* anything else placed straight on the page (a list, a bar, an empty state) gets the same panel, so no words sit on the scene */
+  >:not(.dashboard-head,.d2-head,.top,.gap,.set-tabs,.chips,.d2-tabrow,.project-strip,.ov-sw-bar,.d2-shelf,.bl-hero,.bl-today,.ar-pick,.ar-addons,.bl-sec,.nt-add,.ap-find,.ap-you,.help-tabs,.help-find,.lk,.gm-page,.fx-head,.card,.zone,.d2-sect,.d2-next,.d2-folds,.ar-all,.lf-bar,script,style,[hidden]):has(p,ul,ol,li,input,textarea,table){
+    padding:20px 22px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);margin-top:18px}
+  >.lf-bar{padding:12px 16px 12px 22px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px)}
+  /* picture tiles: Games, Cool stuff, Entertainment, Home and Add-ons */
+  :is(.d2-games .gm-tile,.ar-card){padding:10px 10px 14px!important;border-radius:var(--bl-r)!important;background:var(--bl-glass)!important;border:1px solid var(--bl-glass-b)!important;box-shadow:var(--bl-shadow)!important;
+    backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);transition:transform .25s cubic-bezier(.2,.8,.2,1)!important}
+  :is(.d2-games .gm-tile,.ar-card):hover{transform:translateY(-3px)!important;opacity:1}
+  :is(.d2-pic,.ar-pic){border-radius:15px!important;overflow:hidden}
+  .gm-tile:hover>.d2-pic{transform:none}
+  .d2-games .gm-tile>:not(.d2-pic){padding-inline:8px}
+  .d2-games .gm-tile b{font-family:var(--bl-serif);font-size:18px;font-weight:600}
+}
+@media(prefers-reduced-motion:reduce){:root[data-bloom] #app :is(.gm-tile,.ar-card):hover{transform:none!important}}
+@media(max-width:600px){:root[data-bloom] .bl-scenes{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}:root[data-bloom] .bl-scene-tile b{font-size:12px}}

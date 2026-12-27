@@ -58,6 +58,7 @@ frontend/pages/shared/flat-hover.js
 frontend/pages/new-design/edit-menu.js
 frontend/pages/new-design/edit-list.js
 frontend/pages/new-design/areas.js
+frontend/pages/new-design/get-started.js
 frontend/pages/new-design/look-settings.js
 frontend/pages/new-design/all-pages.js
 frontend/pages/quiz/question-bank.js

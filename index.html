@@ -5857,6 +5857,22 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 @media(min-width:601px) and (min-height:501px){:root[data-design=new] body:not(.nav-collapsed) .pf-side{display:none}}
 .d2-order{display:flex;justify-content:flex-end;gap:6px;margin:18px 0 -14px;position:relative;z-index:2}.d2-order .chip{font-size:13px;padding:5px 12px}
 @media(max-width:600px){.d2-order{justify-content:flex-start;margin:10px 0 -6px}}
+/* (owner asked, 28 Dec 2026) no square hover box: the shared tint is an inset shadow, which shows as a square behind round cards and pills. New and Bloom fade the button a little instead */
+:where(:root[data-design=new]) :where(button,summary,[role=button],a.btn,a.chip,label.btn,label.chip):where(:not(:disabled,[aria-disabled=true],[data-nohover],.pm-tap,.aw-hit,.fm-item,.ar-card)):where(:hover){box-shadow:none;opacity:.86}
+/* Get started card on Home (frontend/pages/new-design/get-started.js) */
+.gs-card{margin:4px 0 22px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--zone)}
+.gs-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gs-head h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}.gs-head small{font-weight:500;color:var(--mut);font-size:13px}
+.gs-bar{height:6px;border-radius:6px;background:var(--line);margin:12px 0 6px;overflow:hidden}.gs-bar i{display:block;height:100%;background:var(--co);border-radius:6px;transition:width .3s}
+.gs-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.gs-list button{width:100%;display:flex;align-items:flex-start;gap:10px;text-align:left;padding:10px;border:1px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;min-height:44px}
+.gs-list .next button{border-color:var(--co)}
+.gs-dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:2px solid var(--line)}
+.gs-list .on .gs-dot{background:var(--co);border-color:var(--co);color:#fff}.gs-list .on .gs-dot svg{width:14px;height:14px}
+.gs-list .on b{color:var(--mut);text-decoration:line-through;font-weight:500}
+.gs-t{display:flex;flex-direction:column;gap:2px}.gs-t span{font-size:13px;color:var(--mut)}
+.gs-all p{margin:8px 0 0;color:var(--mut)}
+@media(max-width:600px){.gs-card{padding:14px}.gs-list{grid-template-columns:1fr;gap:2px}.gs-list button{padding:7px 8px}.gs-list li:not(.next) .gs-t span{display:none}}
 /*@file frontend/css/new-design/revi.css*/
 /* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
 :root[data-design=new]{
@@ -6023,12 +6039,19 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   /* page titles: serif, with today's date in small capitals above */
   #app :is(h1,h2,h3,h4){font-family:var(--bl-serif);font-weight:600;letter-spacing:-.005em}
   #app .dashboard-head :is(h2,h1),#app .top.d2-head h2{font-size:34px;line-height:1.08}
-  #app .dashboard-head h2::before,#app .top.d2-head h2::before{content:var(--bl-date,'');display:block;margin-bottom:6px;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;color:var(--mut)}
+  /* the date sits above the title even when the title is a row (name + pencil) */
+  #app .dashboard-head h2,#app .top.d2-head h2{position:relative;margin-top:20px!important}
+  #app .dashboard-head h2::before,#app .top.d2-head h2::before{content:var(--bl-date,'');position:absolute;left:0;bottom:calc(100% + 6px);white-space:nowrap;font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;color:var(--mut);pointer-events:none}
   /* frosted cards with round corners */
   #app :is(.card,.zone,.ar-card,.ov-card){border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
   #app .ar-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
   #app .ar-card:hover{transform:translateY(-3px);box-shadow:0 16px 40px #4a3a8a2e}
-  #app .ar-card .ar-pic{border-radius:16px;overflow:hidden}
+  #app .ar-card .ar-pic{border-radius:15px;overflow:hidden}
+  /* picture and words sit inside the card, not on its edge */
+  #app .ar-card{padding:10px;gap:12px}
+  #app .ar-card .ar-t{padding:0 8px 8px}
+  #app .ar-card:hover .ar-t b{text-decoration:none}
+  #app .ar-card:hover .ar-pic{transform:none}
   #app .ar-card .ar-t b{font-family:var(--bl-serif);font-size:19px;font-weight:600}
   .btn,.chip,.d2-find,.set-tabs{border-radius:999px!important}
   .modal>.card{border-radius:var(--bl-r)}
@@ -6123,9 +6146,48 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .bl-scene-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-art,none)}
   .bl-scene-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-art,none)}
   .bl-scene-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-art,none)}
+  /* Design tiles: a tiny sketch of each design */
+  .bl-scene-tile i[data-design-art]{position:relative;overflow:hidden;background:#f6f6f4}
+  .bl-scene-tile i[data-design-art] s{position:absolute;display:block;border-radius:4px;text-decoration:none}
+  .bl-scene-tile i[data-design-art] s:nth-child(1){left:0;top:0;bottom:0;width:24%;background:#fff;border-right:1px solid #0000001a}
+  .bl-scene-tile i[data-design-art] s:nth-child(2){left:32%;top:18%;width:40%;height:12%;background:#1b1b1b}
+  .bl-scene-tile i[data-design-art] s:nth-child(3){left:32%;top:42%;right:8%;bottom:14%;background:repeating-linear-gradient(90deg,#d9d9d4 0 30%,transparent 30% 35%)}
+  .bl-scene-tile i[data-design-art=v1]{background:linear-gradient(135deg,#eef2ff,#dfe7ff)}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(1){left:0;right:0;top:0;bottom:auto;width:auto;height:16%;background:#4f5bd5;border:0;border-radius:0}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(2){left:8%;top:26%;width:50%;height:10%;background:#3a3f6b}
+  .bl-scene-tile i[data-design-art=v1] s:nth-child(3){left:8%;top:44%;right:8%;bottom:12%;background:repeating-linear-gradient(90deg,#fff 0 30%,transparent 30% 35%);box-shadow:0 2px 6px #4f5bd526}
+  .bl-scene-tile i[data-design-art=bloom]{background:var(--bl-art,none) center 85%/cover no-repeat,#eadff8}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(1){left:6%;top:8%;bottom:8%;width:20%;background:#ffffffb3;border:0;border-radius:6px}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(2){left:32%;top:14%;width:44%;height:11%;background:#2c2140;border-radius:4px}
+  .bl-scene-tile i[data-design-art=bloom] s:nth-child(3){left:32%;top:36%;right:6%;height:28%;bottom:auto;background:#ffffffb3;border-radius:6px}
   .bl-scene-tile b{display:flex;align-items:center;justify-content:center;gap:6px;font:600 13px/1 Inter,system-ui,sans-serif}
   .bl-scene-tile .bl-i{width:15px;height:15px}
 }
+
+/* One look for every page (owner, 28 Dec 2026): every box is the same frosted panel with the same corners and padding,
+   every picture tile is the same card. New lays sections flat with strong rules, so these use a stronger selector. */
+:root[data-bloom][data-design=new][data-look=bloom] #app{
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all):not(:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,.modal,dialog) *){
+    padding:20px 22px!important;border-radius:var(--bl-r)!important;background:var(--bl-glass)!important;border:1px solid var(--bl-glass-b)!important;box-shadow:var(--bl-shadow)!important;
+    backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all) :is(.card,.zone){background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none;padding:0!important}
+  :is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all)+:is(.card,.zone,.d2-sect,.d2-next,.lk-s,.help-group,.d2-folds,.ar-all,details){margin-top:18px!important}
+  :is(.d2-sect,.lk-s,.help-group){margin-top:18px}
+  /* anything else placed straight on the page (a list, a bar, an empty state) gets the same panel, so no words sit on the scene */
+  >:not(.dashboard-head,.d2-head,.top,.gap,.set-tabs,.chips,.d2-tabrow,.project-strip,.ov-sw-bar,.d2-shelf,.bl-hero,.bl-today,.ar-pick,.ar-addons,.bl-sec,.nt-add,.ap-find,.ap-you,.help-tabs,.help-find,.lk,.gm-page,.fx-head,.card,.zone,.d2-sect,.d2-next,.d2-folds,.ar-all,.lf-bar,script,style,[hidden]):has(p,ul,ol,li,input,textarea,table){
+    padding:20px 22px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);margin-top:18px}
+  >.lf-bar{padding:12px 16px 12px 22px;border-radius:var(--bl-r);background:var(--bl-glass);border:1px solid var(--bl-glass-b);box-shadow:var(--bl-shadow);backdrop-filter:blur(18px)}
+  /* picture tiles: Games, Cool stuff, Entertainment, Home and Add-ons */
+  :is(.d2-games .gm-tile,.ar-card){padding:10px 10px 14px!important;border-radius:var(--bl-r)!important;background:var(--bl-glass)!important;border:1px solid var(--bl-glass-b)!important;box-shadow:var(--bl-shadow)!important;
+    backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);transition:transform .25s cubic-bezier(.2,.8,.2,1)!important}
+  :is(.d2-games .gm-tile,.ar-card):hover{transform:translateY(-3px)!important;opacity:1}
+  :is(.d2-pic,.ar-pic){border-radius:15px!important;overflow:hidden}
+  .gm-tile:hover>.d2-pic{transform:none}
+  .d2-games .gm-tile>:not(.d2-pic){padding-inline:8px}
+  .d2-games .gm-tile b{font-family:var(--bl-serif);font-size:18px;font-weight:600}
+}
+@media(prefers-reduced-motion:reduce){:root[data-bloom] #app :is(.gm-tile,.ar-card):hover{transform:none!important}}
+@media(max-width:600px){:root[data-bloom] .bl-scenes{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}:root[data-bloom] .bl-scene-tile b{font-size:12px}}
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -8985,6 +9047,7 @@ function startPage(){
     <section class="ar-pick${show.length===1?' one':show.length===2?' two':show.length===4?' four':''}" aria-label="Pick one">${show.map(a=>card(a,homeArt(a),...line[a])).join('')}</section>
     <section class="ar-addons" aria-label="Add-ons"></section>`;
   if(BLOOM)bloomHome(name); // frontend/pages/bloom/bloom.js: the scene, greeting and today's cards on top
+  drawGetStarted(); // frontend/pages/new-design/get-started.js
   drawHomeAddons();
 }
 function homeExcludedPages(){
@@ -9047,6 +9110,49 @@ function areaPage(area){
 }
 const AREA_SAY={'fun-folder:anime':'Anime Quiz, Anime Cam and Fog Mirror','video-shrink':'Compress videos on this device','fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings',cooking:'Ingredients and steps from a cooking video','ice-breaker':'Quick games for a new class or group','board-games':'Board and card games for 2 to 4 players',sports:'Bowling, Pool, Table Tennis and Soccer'};
+/*@file frontend/pages/new-design/get-started.js*/
+/* Get started: five first steps on Home for a new student. Each one ticks itself when the student has done it.
+   New and Bloom designs only (Classic has no Home page). Hide keeps it away on every device ('amlq-' keys sync). */
+const GS_KEY='amlq-get-started';
+const gsKeys=re=>{const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&re.test(k))out.push(k)}return out};
+const gsAnswered=()=>gsKeys(/^amlq-.*:p$/).reduce((n,k)=>{const p=ls.get(k,{});return n+(p&&typeof p==='object'?Object.keys(p).length:0)},0);
+const GS_STEPS=[
+  {id:'quiz',t:'Make a quiz from your notes',d:'Upload slides or notes and the AI writes the questions.',
+    done:()=>PROJS.length>0,go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=true;MAN=null;NPMSG='';DELP=null;projects()}},
+  {id:'date',t:'Set your test date',d:'You get a countdown and a short quiz each day until then.',
+    done:()=>gsKeys(/:test-date$/).some(k=>ls.get(k,null)?.date),go:()=>openNavPage('home')},
+  {id:'try',t:'Answer 5 questions',d:'The ones you get wrong come back for review.',
+    done:()=>gsAnswered()>=5,go:()=>openNavPage('home')},
+  {id:'class',t:'Add your class timetable',d:'Snap a picture of it and get a reminder before each class.',
+    done:()=>(ls.get('amlq-weekly-classes',[])||[]).length>0,go:()=>openNavPage('timetable')},
+  {id:'revi',t:'Ask Revi about a question',d:'Revi explains it in simple words, with hints first.',
+    done:()=>(ls.get('rq-revi-asked',[])||[]).length>0||gsKeys(/:chat-log:/).length>0,go:()=>openNavPage('noema')}
+];
+function getStartedHTML(){
+  const s=ls.get(GS_KEY,{})||{};
+  if(s.off||GUEST||!SY?.user)return '';
+  const done=GS_STEPS.map(x=>{try{return !!x.done()}catch{return false}}),n=done.filter(Boolean).length;
+  if(n===GS_STEPS.length){
+    // all done: say so for the rest of the day, then go
+    const today=new Date().toDateString();
+    if(!s.allAt)ls.set(GS_KEY,{...s,allAt:today});else if(s.allAt!==today)return '';
+    return `<section class="gs-card gs-all" aria-label="Get started"><div class="gs-head"><h3>${ic('check')} You're all set</h3><button type="button" class="chip" data-gs-off>Hide</button></div>
+      <p>Come back tomorrow: your daily quiz will be ready, with the questions you got wrong today.</p></section>`;
+  }
+  const next=done.indexOf(false);
+  return `<section class="gs-card" aria-label="Get started"><div class="gs-head"><h3>Get started <small>${n} of ${GS_STEPS.length} done</small></h3><button type="button" class="chip" data-gs-off>Hide</button></div>
+    <div class="gs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${GS_STEPS.length}" aria-valuenow="${n}"><i style="width:${n/GS_STEPS.length*100}%"></i></div>
+    <ol class="gs-list">${GS_STEPS.map((x,i)=>`<li class="${done[i]?'on':''}${i===next?' next':''}"><button type="button" data-gs="${x.id}"${done[i]?' aria-label="'+esc(x.t)+', done"':''}><span class="gs-dot" aria-hidden="true">${done[i]?ic('check'):i+1}</span><span class="gs-t"><b>${esc(x.t)}</b>${done[i]?'':`<span>${esc(x.d)}</span>`}</span></button></li>`).join('')}</ol></section>`;
+}
+function drawGetStarted(){
+  const at=app.querySelector('.dashboard-head');if(!at)return;
+  app.querySelector('.gs-card')?.remove();
+  const html=getStartedHTML();if(!html)return;
+  at.insertAdjacentHTML('afterend',html);
+  const card=app.querySelector('.gs-card');
+  card.querySelector('[data-gs-off]').onclick=()=>{ls.set(GS_KEY,{...(ls.get(GS_KEY,{})||{}),off:true});card.remove()};
+  card.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{GS_STEPS.find(x=>x.id===b.dataset.gs)?.go();window.scrollTo(0,0)});
+}
 /*@file frontend/pages/new-design/look-settings.js*/
 /* ---------- NEW DESIGN: Settings, Look ----------
    Pictures of each look, what is behind Glass, the colour, the first page, the round button and its shortcuts, and New or Classic. Every choice is saved at once. Classic keeps its own page (switch.js, basics.js, bubble-menu.js). */
@@ -9087,12 +9193,12 @@ function lookShortcuts(){
 function lookSettingsHTML(){
   const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
   const dot=(l,k)=>`<i style="--a:${l};--b:${k}"></i>`,pick=(a,x)=>`<button type="button" class="lk-pick" data-a="${a}">${ic(x[2])}<span>${esc(x[1])}</span>${ic('down')}</button>`;
-  return `<div class="lk">${BLOOM?bloomSceneHTML():`<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>`}
+  return `<div class="lk">${BLOOM?bloomDesignHTML()+bloomSceneHTML():`<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>`}
     ${look==='glass'?wallHTML():''}
     <section class="lk-s"><h3>Colour</h3><div class="lk-cols" role="group" aria-label="Colour">${Object.entries(SCHEMES).map(([k,[t,l,n]])=>`<button type="button" class="lk-col${k===scheme?' on':''}" data-nd-scheme="${k}" aria-pressed="${k===scheme}">${dot(l,n)}<b>${t}</b></button>`).join('')}<label class="lk-col${scheme==='own'?' on':''}">${dot(...own)}<b>My own</b><input type="color" id="nd-own" value="${ndOwn()}" aria-label="Pick my own colour"></label></div></section>
     ${areasOn()?`<section class="lk-s"><h3>First page</h3><div class="lk-rows two">${lookRow('home','On a laptop','What opens first',pick('mob-pick-desk',desk))}${lookRow('phone','On a phone','What opens first',pick('mob-pick-mob',mob||['','Same as laptop','link']))}</div></section>`:appearance()}
     ${lookShortcuts()}
-    <section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Bloom is a soft planner with a mountain scene. Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic'],['bloom','Bloom']],designNow(),'data-design-pick'))}</div></section></div>`;
+    ${BLOOM?'':`<section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Bloom is a soft planner with a mountain scene. Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic'],['bloom','Bloom']],designNow(),'data-design-pick'))}</div></section>`}</div>`;
 }
 /* draw Settings again at the same place, and keep the keyboard where it was */
 function lookRedraw(focus){if(VIEW!=='settings')return;const y=scrollY;settings();scrollTo(0,y);focus&&app.querySelector(focus)?.focus({preventScroll:true})}
@@ -9400,6 +9506,11 @@ function bloomSetScene(v){
   if(VIEW==='start')startPage();else lookRedraw(`[data-bloom-scene="${v}"]`);
 }
 /* Settings → Look in Bloom: the scene takes the place of the Looks */
+/* Settings > Look in Bloom: the three designs as picture tiles at the top, the same style as Scene (owner asked, 28 Dec 2026) */
+function bloomDesignHTML(){
+  const on=designNow();
+  return `<section class="lk-s"><h3>Design</h3><p class="mut" style="margin:-4px 0 10px">How the whole app looks. The page reloads.</p><div class="bl-scenes" role="group" aria-label="Design">${[['new','New'],['v1','Classic'],['bloom','Bloom']].map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-design-pick="${k}" aria-pressed="${k===on}"><i data-design-art="${k}"><s></s><s></s><s></s></i><b>${t}</b></button>`).join('')}</div></section>`;
+}
 function bloomSceneHTML(){
   const on=bloomPick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">The mountain picture behind every page. Auto follows the time of day.</p><div class="bl-scenes" role="group" aria-label="Scene">${BLOOM_SCENES.map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-bloom-scene="${k}" aria-pressed="${k===on}"><i data-scene-art="${k==='auto'?bloomAutoScene():k}"></i><b>${bloomIco(k)}${t}</b></button>`).join('')}</div></section>`;
@@ -35073,7 +35184,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=602; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=604; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46975,6 +47086,13 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:604,d:'2026-12-28',items:[
+    ['new','check','Home','Get started card for new students: make a quiz from your notes, set your test date, answer 5 questions, add your timetable and ask Revi. Each step ticks itself; Hide removes it','Home','Home','start'],
+  ]},
+  {n:603,d:'2026-12-28',items:[
+    ['better','palette','Bloom pages','Every page in Bloom now uses the same frosted cards with round corners, so no words sit straight on the mountain picture. Buttons no longer show a square box when you point at them','Settings','',''],
+    ['better','palette','Design picker','Settings > Look in Bloom shows New, Classic and Bloom as picture tiles at the top, next to Scene','Settings','','']
+  ]},
   {n:602,d:'2026-12-28',items:[
     ['better','spark','Waifu window','No box any more: just her, head to toe, on top of the page (clicks go through around her). Size: small, tall or full screen height. The bar shows when you point at her','Quick Chat','','']
   ]},

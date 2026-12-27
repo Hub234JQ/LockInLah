@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'../frontend/pages',f),'utf8');
 const part=(f,from,to)=>{const s=read(f),a=s.indexOf(from),b=s.indexOf(to,a);if(a<0||b<0)throw Error('not found in '+f+': '+from);return s.slice(a,b)};
 const copy=x=>JSON.parse(JSON.stringify(x));
-const tick=(ms=0)=>new Promise(r=>setTimeout(r,ms));
+const tick=(ms=0)=>new Promise(r=>ms?setTimeout(r,ms):setImmediate(r)); // setImmediate: a 0 ms timer waits about 15 ms on Windows
 
 /* The database: one list of documents all devices share */
 function cloud(){
@@ -30,7 +30,7 @@ function firestore(db,net){
     onSnapshot:(q,a,b,c)=>{const f=typeof a==='function'?a:b,onErr=typeof a==='function'?b:c;if(!q.where){return ()=>{}}
       const seen=new Map(),run=()=>{if(net.snapErr){const err=Object.assign(Error(net.snapErr),{code:net.snapErr});net.snapErr='';db.watchers.delete(later);onErr?.(err);return}if(!net.on)return;const s=list(q,false),ch=s.docs.filter(d=>seen.get(d.id)!==JSON.stringify(d.data())).map(doc=>({type:'modified',doc}));
         s.docs.forEach(d=>seen.set(d.id,JSON.stringify(d.data())));if(ch.length)f({...s,docChanges:()=>ch})};
-      const later=()=>setTimeout(run);db.watchers.add(later);later();return ()=>db.watchers.delete(later)}};
+      const later=()=>setImmediate(run);db.watchers.add(later);later();return ()=>db.watchers.delete(later)}};
   return F;
 }
 class Storage{#m=new Map();quotaFull=false;get length(){return this.#m.size}key(i){return [...this.#m.keys()][i]??null}getItem(k){return this.#m.has(k)?this.#m.get(k):null}setItem(k,v){if(this.quotaFull){const e=new Error('QuotaExceededError');e.name='QuotaExceededError';e.code=22;throw e}this.#m.set(String(k),String(v))}removeItem(k){this.#m.delete(k)}}
@@ -40,7 +40,7 @@ function device(db,{store,name='tab'}={}){
   class PageStorage extends Storage{}
   const localStorage=new PageStorage(),events={},page={reloads:0,modals:[],status:[],tells:[]},net={on:true,fail:'',fromCache:false,snapErr:''};
   if(store)for(const [k,v] of Object.entries(store))localStorage.setItem(k,v);
-  const nothing=()=>{},g={console,setTimeout,clearTimeout,setInterval:()=>0,queueMicrotask,structuredClone,JSON,Math,Date,Promise,Object,TextEncoder,CustomEvent:class{constructor(t,o){this.type=t;this.detail=o?.detail}},
+  const nothing=()=>{},g={console,setTimeout:(f,ms,...a)=>{const t=setTimeout(f,ms,...a);t.unref?.();return t},clearTimeout,setInterval:()=>0,queueMicrotask,structuredClone,JSON,Math,Date,Promise,Object,TextEncoder,CustomEvent:class{constructor(t,o){this.type=t;this.detail=o?.detail}},
     Storage:PageStorage,localStorage,sessionStorage:new Storage(),navigator:{get onLine(){return net.on}},location:{reload(){page.reloads++}},
     document:{hidden:false,activeElement:null,addEventListener:nothing,getElementById:()=>null,querySelector:()=>null},
     addEventListener:(t,f)=>(events[t]??=[]).push(f),dispatchEvent:nothing,scrollTo:nothing,scrollY:0,app:{contains:()=>false,querySelector:()=>null}};
