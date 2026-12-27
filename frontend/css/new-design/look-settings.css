@@ -1,7 +1,7 @@
 /* ---------- NEW DESIGN: Settings, Look (new-design/look-settings.js), the switch used on Settings pages, and the Home window ---------- */
 :root[data-design=new]{
   .lk{display:grid;gap:38px;margin-top:4px}.lk-s h3{margin:0 0 14px;font-size:20px}.lk-s h4{display:flex;align-items:center;gap:9px;margin:0;font-size:16px;line-height:1.3}.lk-s h4 .svi{flex:none;margin:0!important;width:18px;height:18px}
-  .lk-looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .lk-looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
   :is(.lk-look,.lk-wall,.lk-col){position:relative;display:grid;gap:9px;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:center;cursor:pointer}:is(.lk-look,.lk-wall,.lk-col) b{font-size:15px;font-weight:500;line-height:1.25}:is(.lk-look,.lk-wall,.lk-col).on b{font-weight:700}
   :is(.lk-look,.lk-wall) i{position:relative;display:block;aspect-ratio:8/5;border-radius:10px;overflow:hidden;background:var(--zone) center/cover;box-shadow:0 0 0 1px var(--line);transition:transform .18s cubic-bezier(.2,.8,.2,1)}.lk-look svg{display:block;width:100%;height:100%}
   :is(.lk-look,.lk-wall):hover i{transform:translateY(-3px)}:is(.lk-look,.lk-wall).on i{box-shadow:0 0 0 2px var(--bgs,var(--pop)),0 0 0 5px var(--co)}

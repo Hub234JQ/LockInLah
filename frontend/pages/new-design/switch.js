@@ -1,6 +1,6 @@
 /* ---------- NEW DESIGN: the switch between New and Classic (v1), and the Light / Dark / Glass look ----------
    frontend/pages/whole-page/start.html puts data-design on <html> before anything is drawn. Changing it reloads the page, so Classic never runs any new-design code. */
-const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass']];
+const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass'],['bloom','Bloom']];
 /* Colour: [name, colour on light pages, colour on dark pages]. The page, lines and buttons are all mixed from it in look.css. 'own' is the student's pick. */
 const SCHEME_KEY='amlq-scheme',SCHEME_OWN='amlq-scheme-own',SCHEMES={mono:['Black & white','#171717','#f1f1ee'],blue:['Blue','#1f55c4','#a9c6ff'],teal:['Teal','#0b6a66','#7fd8cf'],green:['Green','#256b3a','#9ad9a8'],purple:['Purple','#6a3fb5','#d0b8ff'],pink:['Pink','#a5316b','#ffb0d0'],orange:['Orange','#a14410','#ffb98a'],brown:['Brown','#75502f','#e0bd98']};
 const ndScheme=()=>{const k=ls.get(SCHEME_KEY,'mono');return k==='own'||Object.hasOwn(SCHEMES,k)?k:'mono'};
@@ -16,7 +16,7 @@ const ndLook=()=>{const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
   const look=ndLook();
-  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
+  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look==='bloom'?'light':look;
   for(const k of ['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'])root.style.removeProperty(k);
   const scheme=ndScheme();
   if(scheme==='mono')delete root.dataset.scheme;else root.dataset.scheme=scheme;

@@ -43,7 +43,7 @@
   var get=function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},look;
   if(get('amlq-design')==='v1'||!CSS.supports('color','light-dark(red,red)')){d.dataset.design='v1';return}
   d.dataset.design='new';
-  look=get('amlq-look')||get('amlq-theme-mode')||'system';d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
+  look=get('amlq-look')||get('amlq-theme-mode')||'system';d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look==='bloom'?'light':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
   document.getElementById('font-v1').remove();
@@ -5286,6 +5286,21 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   &::before{content:"";position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:-1;background:var(--wt) var(--wall) var(--wallp,center)/var(--walls,cover) no-repeat}
   :is(.app-nav,.chd,.fx-side){backdrop-filter:none}
 }
+/* Bloom (owner asked, 28 Dec 2026): a soft pastel planner look. Pastel sky with mountains behind the page, frosted white panels, serif headings */
+:root[data-design=new][data-look=bloom][data-look=bloom]{color-scheme:light;
+  --wt:#f3ecf8;--bg:#ffffffb8;--bgs:#fffffff0;--zone:#ffffff8a;--line:#2b254026;--ink:#2b2540;--mut:#625b72;--co:#2b2540;--coi:#fff;--ok:#2f7a4b;--okz:#e1f3e4cc;--no:#b3341f;--noz:#fbe9e5cc;--un:#2b254033;
+  --side:#ffffff80;--pop:#fffffff5;--link:#5a46a8;--card:#ffffffb8;background:var(--wt)}
+:root[data-design=new][data-look=bloom][data-look=bloom][data-scheme]{--co:var(--tl);--link:var(--tl)}
+:root[data-design=new][data-look=bloom]{
+  body{background:none}
+  &::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#ffffff66,#ffffff1a 55%,#fff0),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMax slice'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fbe3ec'/><stop offset='.45' stop-color='%23eadff8'/><stop offset='1' stop-color='%23d7e9f6'/></linearGradient><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23d4ebc6'/><stop offset='1' stop-color='%23b9dcae'/></linearGradient><g id='t' fill='%234f8a6b'><path d='M0-46L-13-14h7L-17 6h12v10h10V6h12L6-14h7z'/></g></defs><rect width='1600' height='1000' fill='url(%23s)'/><circle cx='1180' cy='250' r='105' fill='%23fff7e6' opacity='.55'/><path d='M0 640L170 470 300 560 470 360 640 540 800 420 960 560 1120 380 1290 520 1440 430 1600 560V1000H0z' fill='%23e4dbf4'/><path d='M0 700L220 520 380 640 560 430 760 650 930 470 1110 650 1300 460 1480 620 1600 560V1000H0z' fill='%23d0c5ee'/><path d='M560 430l-52 58 24-6 28 22 22-30 30 18zM930 470l-46 52 22-4 26 20 20-26 28 14zM1300 460l-50 56 24-4 26 22 22-28 28 16zM220 520l-44 48 22-4 22 18 20-24 24 12z' fill='%23fbfaff'/><path d='M0 790Q400 720 800 770T1600 760V1000H0z' fill='url(%23g)'/><path d='M0 870Q500 820 900 860T1600 850V1000H0z' fill='%23a9d29d' opacity='.7'/><use href='%23t' x='90' y='800' transform='scale(1)'/><use href='%23t' x='150' y='815' transform='scale(1)'/><use href='%23t' x='230' y='795' transform='scale(1)'/><use href='%23t' x='330' y='820' transform='scale(1)'/><use href='%23t' x='420' y='805' transform='scale(1)'/><use href='%23t' x='1180' y='800' transform='scale(1)'/><use href='%23t' x='1250' y='820' transform='scale(1)'/><use href='%23t' x='1330' y='795' transform='scale(1)'/><use href='%23t' x='1420' y='812' transform='scale(1)'/><use href='%23t' x='1510' y='800' transform='scale(1)'/><use href='%23t' x='560' y='840' transform='scale(1)'/><use href='%23t' x='1040' y='838' transform='scale(1)'/><g transform='translate(1000 790)'><path d='M0 30V8l22-18 22 18v22z' fill='%23f4e8d8'/><path d='M-6 10L22-14 50 10' fill='none' stroke='%23b0705a' stroke-width='7' stroke-linejoin='round'/><rect x='17' y='16' width='10' height='14' fill='%23b0705a'/></g></svg>") center bottom/cover no-repeat,#eadff8}
+  .app-nav{background:#ffffff73!important;backdrop-filter:blur(22px) saturate(1.3);border-color:#ffffff99!important;box-shadow:0 10px 40px #5a46a81f}
+  :is(.card,.zone,.ib-on-box,.d2-pop,.ov-card){backdrop-filter:blur(16px) saturate(1.2);border-color:#ffffffb3}
+  #app :is(h1,h2){font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:600;letter-spacing:-.01em}
+  #app h3{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-weight:600}
+  .btn:not(.alt){border-radius:999px}
+  .chip{border-radius:999px}
+}
 @media(max-width:600px){:root[data-design=new]{
   .wrap{padding:12px 16px 132px}
   #app>.gap{height:20px}
@@ -5457,7 +5472,7 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
 /* ---------- NEW DESIGN: Settings, Look (new-design/look-settings.js), the switch used on Settings pages, and the Home window ---------- */
 :root[data-design=new]{
   .lk{display:grid;gap:38px;margin-top:4px}.lk-s h3{margin:0 0 14px;font-size:20px}.lk-s h4{display:flex;align-items:center;gap:9px;margin:0;font-size:16px;line-height:1.3}.lk-s h4 .svi{flex:none;margin:0!important;width:18px;height:18px}
-  .lk-looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .lk-looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
   :is(.lk-look,.lk-wall,.lk-col){position:relative;display:grid;gap:9px;min-width:0;margin:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:center;cursor:pointer}:is(.lk-look,.lk-wall,.lk-col) b{font-size:15px;font-weight:500;line-height:1.25}:is(.lk-look,.lk-wall,.lk-col).on b{font-weight:700}
   :is(.lk-look,.lk-wall) i{position:relative;display:block;aspect-ratio:8/5;border-radius:10px;overflow:hidden;background:var(--zone) center/cover;box-shadow:0 0 0 1px var(--line);transition:transform .18s cubic-bezier(.2,.8,.2,1)}.lk-look svg{display:block;width:100%;height:100%}
   :is(.lk-look,.lk-wall):hover i{transform:translateY(-3px)}:is(.lk-look,.lk-wall).on i{box-shadow:0 0 0 2px var(--bgs,var(--pop)),0 0 0 5px var(--co)}
@@ -7630,7 +7645,7 @@ list(map(lambda x: x*2, ns))`,a:`The result is [2, 4, 6, 8]. map() applies the l
 /*@file frontend/pages/new-design/switch.js*/
 /* ---------- NEW DESIGN: the switch between New and Classic (v1), and the Light / Dark / Glass look ----------
    frontend/pages/whole-page/start.html puts data-design on <html> before anything is drawn. Changing it reloads the page, so Classic never runs any new-design code. */
-const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass']];
+const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass'],['bloom','Bloom']];
 /* Colour: [name, colour on light pages, colour on dark pages]. The page, lines and buttons are all mixed from it in look.css. 'own' is the student's pick. */
 const SCHEME_KEY='amlq-scheme',SCHEME_OWN='amlq-scheme-own',SCHEMES={mono:['Black & white','#171717','#f1f1ee'],blue:['Blue','#1f55c4','#a9c6ff'],teal:['Teal','#0b6a66','#7fd8cf'],green:['Green','#256b3a','#9ad9a8'],purple:['Purple','#6a3fb5','#d0b8ff'],pink:['Pink','#a5316b','#ffb0d0'],orange:['Orange','#a14410','#ffb98a'],brown:['Brown','#75502f','#e0bd98']};
 const ndScheme=()=>{const k=ls.get(SCHEME_KEY,'mono');return k==='own'||Object.hasOwn(SCHEMES,k)?k:'mono'};
@@ -7646,7 +7661,7 @@ const ndLook=()=>{const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
   const look=ndLook();
-  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
+  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look==='bloom'?'light':look;
   for(const k of ['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'])root.style.removeProperty(k);
   const scheme=ndScheme();
   if(scheme==='mono')delete root.dataset.scheme;else root.dataset.scheme=scheme;
@@ -8867,6 +8882,7 @@ const lookArt=k=>{
   const C=['#256b3a','#e2ad27','#75384f'],light=page('#fff','#f1f1ee','#171717','#d5d5d0',C),dark=page('#181818','#101010','#f1f1ee','#454542',C),svg=d=>`<svg viewBox="0 0 200 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${d}</svg>`;
   if(k==='light')return svg(light);if(k==='dark')return svg(dark);
   if(k==='system')return svg(light+`<clipPath id="lk-half"><path d="M200 0v125H62L138 0z"/></clipPath><g clip-path="url(#lk-half)">${dark}</g>`);
+  if(k==='bloom')return svg(`<defs><linearGradient id="lk-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3ec"/><stop offset=".5" stop-color="#eadff8"/><stop offset="1" stop-color="#d7e9f6"/></linearGradient></defs><rect width="200" height="125" fill="url(#lk-bl)"/><path d="M40 80l22-26 14 12 22-28 22 30 16-14 22 26 42-12v57H40z" fill="#c6b9e8"/><path d="M40 100q60-12 160-4v29H40z" fill="#b9dcae"/>`+page('#fff0','#ffffff99','#2b2540','#2b254033',['#f5a3a3cc','#f6d36bcc','#9ed6a8cc']).replace('<rect width="200" height="125" fill="#fff0"/>',''));
   return svg(page('#fff0','#0000004d','#fff','#ffffff66',['#ffffff47','#ffffff47','#ffffff47']));
 };
 const lookBg=url=>`style="background-image:${esc(url)}"`;
@@ -34602,7 +34618,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=580; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=581; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46500,6 +46516,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:580,d:'2026-12-28',items:[
+    ['new','sparkles','Settings','New look: Bloom. A soft pastel sky with mountains behind the page, frosted panels and serif headings','Settings → Look → Bloom','Settings','settings']
+  ]},
   {n:579,d:'2026-12-28',items:[
     ['better','book','Quiz','The quiz page header is plain again, without the coloured band','Study → Quiz','Quiz','home'],
     ['better','book','Manga','The page header with Back, Search and alerts stays at the top while you scroll Browse','Manga → Browse','Manga','manga']
