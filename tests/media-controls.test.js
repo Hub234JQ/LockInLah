@@ -171,3 +171,30 @@ test('converter accepts a single video from common URL forms and rejects playlis
   assert.ok(!parse('https://www.youtube.com/playlist?list=abcdefghijk')?.id);
   assert.equal(parse('https://example.org/watch?v=abcdefghijk'),null);
 });
+
+test('release details distinguish original creator from director and leave unknown totals empty',()=>{
+  const facts=getFunction('page.js','awListFacts',{});
+  const person=(id,name)=>({type:'people',id,attributes:{name}});
+  const role=(id,role)=>({type:'mediaStaff',attributes:{role},relationships:{person:{data:{id}}}});
+  const values=Object.fromEntries(facts({startDate:'2027-04-03'},[
+    person('1','A'),person('2','B'),role('1','Original Creator'),role('2','Director, Script'),role('1','Sound Director')
+  ]));
+  assert.equal(values['Original creator'],'A');
+  assert.equal(values.Director,'B');
+  assert.equal(values.Season,'Spring 2027');
+  assert.equal(values['Total episodes'],undefined);
+  assert.equal(Object.fromEntries(facts({})).Season,'');
+});
+
+test('cover failures use alternate sizes and retain a readable placeholder',()=>{
+  const cover=getFunction('page.js','awListCover',{Image:class {}});
+  const holder={append(img){this.img=img;img.remove=()=>{this.img=null}}};
+  const base='https://media.kitsu.app/anime/';
+  cover(holder,{posterImage:{small:base+'a',medium:base+'b',large:'https://example.org/c'}},false);
+  assert.equal(holder.img.loading,'lazy');
+  holder.img.onerror();
+  assert.equal(holder.img.src,base+'b');
+  holder.img.onerror();
+  assert.equal(holder.img,null);
+  assert.equal(holder.textContent,'Cover unavailable');
+});

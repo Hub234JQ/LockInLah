@@ -113,7 +113,7 @@ function ownerLinksPanel(){
       <input type="file" id="own-import-file" accept=".json,application/json" hidden>
     </div>
     ${syncBar}
-    ${OWNL.loading?'<p class="mut" style="padding:12px 0">Loading private links from Firestore…</p>':OWNL.err?`<div class="card" style="padding:12px 14px;border-color:rgba(239,68,68,.45);margin-bottom:10px"><b style="color:#f87171">Could not read Firestore</b><p class="mut" style="margin:4px 0 0;font-size:12.5px">${esc(OWNL.err)}</p></div>`:''}
+    ${OWNL.loading?pageLoader('Loading private links from Firestore…'):OWNL.err?`<div class="card" style="padding:12px 14px;border-color:rgba(239,68,68,.45);margin-bottom:10px"><b style="color:#f87171">Could not read Firestore</b><p class="mut" style="margin:4px 0 0;font-size:12.5px">${esc(OWNL.err)}</p></div>`:''}
     ${OWNER_LINKS.length?`<div class="row own-cats" role="group" aria-label="Filter by group">${chip('all','All',total)}${OWNER_LINKS.map(g=>chip(g.k,esc(g.ic)+' '+esc(g.t),g.items.length)).join('')}</div>
     <div class="own-grid" id="own-grid">${groups}</div>`:(!OWNL.loading&&!OWNL.err?'<div class="card" style="padding:16px;text-align:center"><p class="mut" style="margin:0">No private links stored in Firestore yet. Click the folder icon above to link <code>docs/owner-links-backup.json</code>.</p></div>':'')}
     <p class="mut own-none" id="own-none" hidden>No links match.</p><p class="mut" role="status" id="own-msg">${esc(OWNL.msg)}</p>`;

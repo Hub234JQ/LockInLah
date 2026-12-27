@@ -4,8 +4,6 @@ const AW_WATCH_LOADING_MESSAGES=new Set([
   'Reconnecting at the last position…','Reconnecting at the requested position…','Switching playback quality…'
 ]);
 const awWatchIsLoading=()=>awLinkPageActive()&&!AW.playRetry&&AW_WATCH_LOADING_MESSAGES.has(AW.playErr);
-const mediaLoadingBadge=(message,{hidden=false,playback=false}={})=>`<div class="media-loading-badge" role="status"${playback?' data-media-playback-loading':''}${hidden?' hidden':''}>
-  <span class="aw-watch-loading-icon" aria-hidden="true"></span><span class="sr-only">${esc(message)}</span></div>`;
 function awWatchLoadingHTML(placeholder=false){
   return `<div id="aw-watch-loading" class="aw-watch-loading${placeholder?' aw-player':''}" role="status"${awWatchIsLoading()?'':' hidden'}>
     <span class="aw-watch-loading-icon" aria-hidden="true"></span><span>Loading video…</span></div>`;

@@ -1043,7 +1043,7 @@ async function mgDoSearch(q,append=false){
   MG.catalogStarted=true;
   const request=++mgSearchRequest,source=MG.source,active=MG.activeSrc,mode=MG.browseMode,filters=mgCatalogFilters();
   const current=()=>request===mgSearchRequest&&VIEW==='manga'&&MG.activeSrc===active&&MG.source===source&&MG.tab==='browse'&&!MG.cur;
-  if(!append){MG.q=q;MG.offset=0;MG.results=[];MG.hasMore=false;MG.combinedPages=null;if(q)mgAddRecent(q)}
+  if(!append){MG.manualMore=false;MG.q=q;MG.offset=0;MG.results=[];MG.hasMore=false;MG.combinedPages=null;if(q)mgAddRecent(q)}
   MG.err='';MG.busy=!append;MG.moreBusy=append;
   mangaPage();
   try{
@@ -1073,6 +1073,7 @@ async function mgDoSearch(q,append=false){
     if(!current())return;
     const byId=new Map(MG.results.map(item=>[item.id,item]));
     for(const item of batch)if(!byId.has(item.id))byId.set(item.id,item);
+    MG.manualMore=append&&byId.size===MG.results.length;
     MG.results=[...byId.values()];
     MG.offset=batch.nextOffset??(MG.offset+batch.length);
     MG.combinedPages=pages;

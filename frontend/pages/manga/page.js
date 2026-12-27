@@ -311,7 +311,7 @@ function mangaPage(){
     <h2>${esc(headTitle)}</h2>
   </div>
   ${body}
-  ${MG.tab==='browse'&&(MG.busy||MG.moreBusy)?mediaLoadingBadge(MG.q?'Searching manga…':'Loading manga…'):''}
+  ${MG.tab==='browse'&&MG.busy?pageLoader(MG.q?'Searching manga…':'Loading manga…'):''}
   ${bnav(MG.tab)}`;
 
   bindMediaDirectory();

@@ -3150,6 +3150,7 @@ details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details
 .btn.bad{background:var(--no);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .aw-tabs-bar.is-pinned::before{background:var(--bar-fill);backdrop-filter:blur(18px)}
+.page-loader{display:flex;align-items:center;justify-content:center;width:100%;padding:12px 0;text-align:center}
 /*@file frontend/css/shared/buttons.css*/
 /* every button reacts to the mouse. :where() keeps this weakest, so a button with its own hover look keeps it */
 :where(summary:focus-visible){outline:2px solid var(--co);outline-offset:2px;border-radius:8px}
@@ -4093,6 +4094,19 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 #aw-title-grid small{color:var(--mut)}
 #aw-title-grid button:hover b{color:var(--co)}
 #aw-list-status{text-align:center;margin:18px auto}
+#aw-list[hidden],#aw-list-detail[hidden]{display:none}
+#aw-filters{flex-wrap:wrap;margin-bottom:18px;gap:8px}
+#aw-filters select{width:auto;max-width:100%;flex:0 1 auto}
+#aw-title-grid .aw-poster,.aw-poster{position:relative;display:grid;place-items:center;aspect-ratio:2/3;background:var(--bg);border-radius:12px;overflow:hidden;font-size:13px;color:var(--mut)}
+.aw-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#aw-list-detail{scroll-margin-top:110px}
+.aw-info{display:grid;grid-template-columns:minmax(130px,24%) minmax(0,1fr);align-items:start;gap:24px;margin:20px 0;overflow-wrap:anywhere}
+.aw-info h2{margin:0 0 14px}
+.aw-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:16px;padding:18px 0;border-block:1px solid var(--line)}
+.aw-facts dt{color:var(--mut);font-size:14px}
+.aw-facts dd{margin:4px 0 0;font-weight:600}
+.aw-facts p{white-space:pre-line;max-width:75ch;line-height:1.65}
+@media(max-width:570px){.aw-info{grid-template-columns:1fr;gap:16px}.aw-info .aw-poster{width:42%;max-width:180px}#aw-filters select{flex:1 1 40%;min-width:0}}
 /*@file frontend/css/shared/quick-search.css*/
 /* ---------- Global Quick-Search Spotlight (Ctrl+F / Mobile pull-down) ---------- */
 .cmd-bd{position:fixed;inset:0;z-index:94;background:rgba(5,8,20,.55);backdrop-filter:blur(4px);animation:cmdFade .15s ease}
@@ -8009,6 +8023,25 @@ function appearance(){
   </section>`;
 }
 applyTheme();
+
+const mediaLoadingBadge=(message,{hidden=false,playback=false}={})=>`<div class="media-loading-badge" role="status"${playback?' data-media-playback-loading':''}${hidden?' hidden':''}>
+  <span class="aw-watch-loading-icon" aria-hidden="true"></span><span class="sr-only">${esc(message)}</span></div>`;
+
+function pageLoader(message='Loading…'){
+  return `<div class="page-loader mut"><span aria-hidden="true">${esc(message)}</span>${mediaLoadingBadge(message)}</div>`;
+}
+// Observe one footer per request. Error and retry controls stay manual.
+function loadWhenNear(el,load){
+  if(!el||el.disabled||!('IntersectionObserver' in window))return;
+  const observer=new IntersectionObserver(entries=>{
+    if(!el.isConnected){observer.disconnect();return}
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    observer.disconnect();
+    if(!el.disabled)load();
+  },{rootMargin:'0px 0px 650px'});
+  observer.observe(el);
+  return observer;
+}
 /*@file frontend/pages/shared/flat-hover.js*/
 /* ---------- The colour block under the mouse ----------
    Buttons get a light tint under the mouse (frontend/css/shared/buttons.css). A button without a box of its own, whose words or
@@ -13317,7 +13350,7 @@ function guessPage(){
   let body;
   const active=guessRunning(g),total=guessRoundCount(g);
   if(g.loading||(active&&!r)){
-    body=`<section class="zone"><p class="mut" role="status">Loading the next question…</p></section>`;
+    body=`<section class="zone">${pageLoader('Loading the next question…')}</section>`;
   }else if(!active&&g.mode==='scene'&&aqClueOn()){
     body=aqCluePage(g.busy?'disabled':'');
   }else if(!active&&g.mode==='scene'){
@@ -13345,7 +13378,7 @@ function guessPage(){
       <details><summary>How scoring works</summary><p class="mut">Each correct answer starts at 100 points. Revealing more of the scene or hearing a longer opening clip reduces the points. Each mode and question count has a separate best score. Ten-question Normal Scene and Opening games count toward their leaderboards.</p></details>
     </section>`;
   }else if(!active&&g.busy){
-    body=`<section class="zone"><p class="mut" role="status">Loading characters from ${esc(g.series)}…</p></section>`;
+    body=`<section class="zone">${pageLoader('Loading characters from '+g.series+'…')}</section>`;
   }else if(!active){
     /* the old Character tab setup now lives in Scene & Opening → Character (an error from loading the anime is shown there) */
     const m=g.msg;g.msg='';guess=guessRuns.scene;if(!guessRunning(guess)&&!guess.busy){guess.mediaType='char';if(m)guess.msg=m}return guessPage();
@@ -14079,7 +14112,7 @@ function friendsPage(){
     if(FR.del===r.uid)return `<div class="fr-row fr-confirm" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>Remove ${esc(n)}?</b><span class="mut">You can add them again with their code.</span></div><div class="adm-act"><button class="chip fr-danger" data-a="fr-remove-yes" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Remove</button><button class="chip" data-a="fr-remove-no">Cancel</button></div></div>`;
     return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(frInviteOf(unread)?'Invited you to play '+frInviteOf(unread).name:String(unread).slice(0,70)):esc(frScoreLine(r.uid)||since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button>${FEAT.games?`<details class="sem-filter fr-menu"><summary class="chip">${ic('gamepad')} Play</summary><div>${FR_GAMES.map(g=>playBtn(r,g)).join('')}</div></details>`:''}<details class="sem-filter fr-menu"><summary class="chip fr-ico" title="More" aria-label="More for ${esc(n)}">⋯</summary><div><button class="chip" data-a="fr-nudge" data-uid="${esc(r.uid)}" data-name="${esc(n)}">${ic('bell')} Nudge</button><button class="chip fr-x2" data-a="fr-report" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Report</button><button class="chip fr-x2" data-a="fr-block" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Block</button><button class="chip fr-x2" data-a="fr-remove" data-uid="${esc(r.uid)}">${ic('trash')} Remove</button></div></details></div></div>`};
   const list=FR.bad&&!FR.rows?.length?`<div class="fr-empty"><p style="margin:0 0 12px" role="alert">${esc(FR.bad)}</p><button class="btn" data-a="fr-refresh">Try again</button></div>`
-    :FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
+    :FR.rows==null?pageLoader('Loading…')
     :FR.rows.length?`<div class="fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
     :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0">Share your invite link below. When they open it and sign in, you're friends.</p></div>`;
   app.innerHTML=head+`${FR.msg?`<p class="fr-msg" role="status">${esc(FR.msg)}</p>`:''}${inv}
@@ -14415,7 +14448,7 @@ async function chOnlineEnd(sure){
 function chOnlineSetup(){
   if(!signedUser())return '<p class="mut" style="margin:6px 0 8px">Sign in with Google to play online.</p><button type="button" class="btn" data-a="syncin">Sign in</button>';
   if(FR.rows==null&&!FR.busy)friendsLoad();
-  const fr=FR.rows==null?'<p class="mut" style="margin:0">Loading friends…</p>':FR.rows.length?`<div class="ch-friends">${FR.rows.map(r=>`<button class="chip" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}">♟️ ${esc(r.name||'Friend')}</button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:13px">No friends yet.</p>';
+  const fr=FR.rows==null?pageLoader('Loading friends…'):FR.rows.length?`<div class="ch-friends">${FR.rows.map(r=>`<button class="chip" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}">♟️ ${esc(r.name||'Friend')}</button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:13px">No friends yet.</p>';
   return `<div class="ch-opt"><p>Challenge a friend</p>${fr}<button class="chip" data-a="friends" style="margin-top:8px">👥 Manage friends</button></div>
     <div class="ch-opt"><p>Or anyone with a link</p><button class="btn" data-a="ch-online-link">🔗 Create game link</button><p class="mut" style="font-size:12px;margin:6px 0 0">Works even if they have no account. You play White.</p></div>`;
 }
@@ -15123,7 +15156,7 @@ function kkChartLibrary(dis){
     <input id="kk-chart-files" type="file" accept=".txt,.mp3,.ogg,.opus,.wav,.m4a,.aac,.mp4,.webm" hidden multiple>
     <ul class="kk-results">${KK_CHART_SONGS.map((song,index)=>`<li><button data-arc="kk-chart-song" data-v="${index}" ${KK.track?.key===song.key?'aria-current="true"':''}${dis}>
       <img src="${esc(song.art)}" alt="" width="44" height="44" loading="lazy"><span class="kk-rt"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></span></button></li>`).join('')}</ul>
-    ${KK.chartLoad||KK.chartMessage?`<p class="mut kk-note" role="status">${KK.chartLoad?'Loading karaoke chart…':esc(KK.chartMessage)}</p>`:''}
+    ${KK.chartLoad?pageLoader('Loading karaoke chart…'):KK.chartMessage?`<p class="mut kk-note" role="status">${esc(KK.chartMessage)}</p>`:''}
     <div class="row mut kk-chart-links"><a href="https://github.com/UltraStar-Deluxe/songs" target="_blank" rel="noopener noreferrer">UltraStar open catalog</a>
     <a href="https://usdb.animux.de/" target="_blank" rel="noopener noreferrer">UltraStar Song Database</a></div></section>`;
 }
@@ -19142,7 +19175,7 @@ function gamesPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
   if(guest){
-    if(window.guestPermsReady&&!guestPermsReady()){app.innerHTML=`<div class="gm-page"><header class="dashboard-head gm-head"><h2 style="margin:0">Games</h2></header><p class="mut" role="status">Loading games…</p></div>`;return}
+    if(window.guestPermsReady&&!guestPermsReady()){app.innerHTML=`<div class="gm-page"><header class="dashboard-head gm-head"><h2 style="margin:0">Games</h2></header>${pageLoader('Loading games…')}</div>`;return}
     const allGuest=funAllCatalog(),games=allGuest.filter(x=>x.cat==='Game'),tools=allGuest.filter(x=>x.cat==='Tool');
     const tiles=games.map(x=>gameTileHTML(x.a,x.ic,x.name,x.id==='chess'?'Solo or two on this device.':x.desc,x.id==='puzzles'?'puz':x.a,last)).join('');
     const toolTiles=tools.map(x=>gameTileHTML(x.a,x.ic,x.name,x.desc,x.a,last)).join('');
@@ -21666,7 +21699,7 @@ async function mgDoSearch(q,append=false){
   MG.catalogStarted=true;
   const request=++mgSearchRequest,source=MG.source,active=MG.activeSrc,mode=MG.browseMode,filters=mgCatalogFilters();
   const current=()=>request===mgSearchRequest&&VIEW==='manga'&&MG.activeSrc===active&&MG.source===source&&MG.tab==='browse'&&!MG.cur;
-  if(!append){MG.q=q;MG.offset=0;MG.results=[];MG.hasMore=false;MG.combinedPages=null;if(q)mgAddRecent(q)}
+  if(!append){MG.manualMore=false;MG.q=q;MG.offset=0;MG.results=[];MG.hasMore=false;MG.combinedPages=null;if(q)mgAddRecent(q)}
   MG.err='';MG.busy=!append;MG.moreBusy=append;
   mangaPage();
   try{
@@ -21696,6 +21729,7 @@ async function mgDoSearch(q,append=false){
     if(!current())return;
     const byId=new Map(MG.results.map(item=>[item.id,item]));
     for(const item of batch)if(!byId.has(item.id))byId.set(item.id,item);
+    MG.manualMore=append&&byId.size===MG.results.length;
     MG.results=[...byId.values()];
     MG.offset=batch.nextOffset??(MG.offset+batch.length);
     MG.combinedPages=pages;
@@ -23261,9 +23295,8 @@ function mgCoverHTML(m){
   return `<img class="mg-cov" src="${esc(url)}" alt="${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=mg-cov-ph><span>'+this.alt.replace(/</g,'&lt;')+'</span></span>'">`;
 }
 /* source browse: spotlight + Top 10 row for Popular, then the full grid that keeps loading as you scroll */
-const MG_AUTO_MAX=240;
 const mgAutoMore=()=>('IntersectionObserver' in window)&&
-  (MG.activeSrc==='other'?!MG.err&&!MG.otherSearchNotice:MG.results.length<MG_AUTO_MAX);
+  !MG.err&&(MG.activeSrc==='other'?!MG.otherSearchNotice:!MG.manualMore);
 const mgSkelCards=n=>'<div class="mg-card mg-skel" aria-hidden="true"></div>'.repeat(n);
 function mgBrowseHTML(src){
   const mixed=MG.source==='all';
@@ -23287,7 +23320,7 @@ function mgBrowseHTML(src){
     <div class="mg-sec-h"><h3> ${MG.q?'Results':mixed&&MG.browseMode==='popular'?'Popular manga':ranked?'All popular titles':'Latest updates'}</h3><span class="mut" role="status">${list.length} loaded${MG.hasMore?'':galleryLatest||(!MG.q&&MG.source==='mangapill')?' · search for more titles':' · end of list'}</span></div>
     <div class="mg-grid">${list.map((m,i)=>mangaCardHTML(m,i,false,ranked?i+1:0)).join('')}${MG.moreBusy?mgSkelCards(6):''}</div>
     ${MG.hasMore?`<div class="mg-more-foot"><div id="mg-sentinel" aria-hidden="true"></div>
-      ${!mgAutoMore()?`<button type="button" class="btn alt" data-a="mg-more" ${MG.moreBusy?'disabled':''}>${MG.moreBusy?'Loading more…':'Load more manga'}</button>`:`<span class="mut">${MG.moreBusy?'Loading more…':'Scroll for more'}</span>`}</div>`:''}`;
+      ${MG.moreBusy?pageLoader('Loading more…'):!mgAutoMore()?'<button type="button" class="btn alt" data-a="mg-more">Load more manga</button>':''}</div>`:''}`;
 }
 /* Load the next page when the results footer approaches the viewport. */
 var mgMoreObs=null;
@@ -23296,14 +23329,13 @@ function mgWatchMore(){
   mgMoreObs?.disconnect();mgMoreObs=null;
   const el=document.getElementById('mg-sentinel');
   if(!el||!MG.hasMore||!mgAutoMore())return;
-  const observer=new IntersectionObserver(entries=>{
+  const observer=loadWhenNear(el,()=>{
     if(observer!==mgMoreObs||!el.isConnected||VIEW!=='manga'||MG.cur||MG.reader||
-       MG.moreBusy||MG.busy||!MG.hasMore||!mgAutoMore()||!entries.some(entry=>entry.isIntersecting))return;
+       MG.moreBusy||MG.busy||!MG.hasMore||!mgAutoMore())return;
     observer.disconnect();
     mgDoSearch(MG.q,true);
-  },{rootMargin:MG.activeSrc==='other'?'0px 0px 240px':'900px 0px'});
+  });
   mgMoreObs=observer;
-  observer.observe(el);
 }
 function mangaCardHTML(m,idx,fromLib,rank){
   const pr=fromLib?(m.src==='other'?mgOtherProgress(m.owner):mgProg())[m.id]:null;
@@ -23438,7 +23470,8 @@ async function mgLoadLinkFeed(catalog,url){
     }
     const next=Array.isArray(data.links)?data.links.find(link=>[link?.rel].flat().includes('next')):null;
     const nextUrl=mgFeedUrl(next?.href,url);
-    catalog.next=nextUrl?.origin===catalog.url.origin&&nextUrl.href!==url.href?nextUrl:null;
+    (catalog.visited??=new Set()).add(url.href);
+    catalog.next=!catalog.visited.has(nextUrl?.href)&&nextUrl?.origin===catalog.url.origin&&nextUrl.href!==url.href?nextUrl:null;
   }catch{
     if(!request.signal.aborted){catalog.error=failure;catalog.failedUrl=url}
   }finally{
@@ -23458,7 +23491,7 @@ function mgRenderLinkCatalog(nav){
       ${titles.length>1?`<div class="chips">${[['catalog',catalog.item.feed?'Catalog':'Saved titles'],['latest',catalog.item.feed?'Latest':'Recently saved']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>`:''}
       <button type="button" class="chip" data-a="mg-catalog-add">Add title link</button>
     </div>
-    ${catalog.busy?'<p class="mut" role="status">Loading catalog…</p>':catalog.error?`<section class="zone mg-link-actions">
+    ${catalog.busy&&!titles.length?pageLoader('Loading catalog…'):catalog.error?`<section class="zone mg-link-actions">
       <h3>Catalog unavailable</h3>
       <p class="mut" role="status">${esc(catalog.error)}</p>
       <div class="row"><button type="button" class="btn alt" data-a="mg-link-website">Use as website link</button>
@@ -23475,8 +23508,11 @@ function mgRenderLinkCatalog(nav){
         <div class="mg-card-grad"><h3 class="mg-card-title">${esc(item.name)}</h3></div>
       </button></article>`;
     }).join('')}</div>
-    ${catalog.next&&!catalog.error?`<div class="gap"></div><button type="button" class="chip" data-a="mg-link-more" ${catalog.busy?'disabled':''}>Load more</button>`:''}
+    ${catalog.busy&&titles.length?pageLoader('Loading more…'):catalog.next&&!catalog.error?`<div class="gap"></div><button type="button" class="chip" data-a="mg-link-more" ${catalog.busy?'disabled':''}>Load more</button>`:''}
   </div>${nav}`;
+  loadWhenNear(app.querySelector('[data-a="mg-link-more"]'),()=>{
+    if(MG.linkCatalog===catalog&&catalog.next&&!catalog.busy)mgLoadLinkFeed(catalog,catalog.next);
+  });
   const search=document.getElementById('mg-link-search');
   if(search)search.onsubmit=event=>{
     event.preventDefault();
@@ -24023,7 +24059,7 @@ function mangaPage(){
     <h2>${esc(headTitle)}</h2>
   </div>
   ${body}
-  ${MG.tab==='browse'&&(MG.busy||MG.moreBusy)?mediaLoadingBadge(MG.q?'Searching manga…':'Loading manga…'):''}
+  ${MG.tab==='browse'&&MG.busy?pageLoader(MG.q?'Searching manga…':'Loading manga…'):''}
   ${bnav(MG.tab)}`;
 
   bindMediaDirectory();
@@ -25127,8 +25163,6 @@ const AW_WATCH_LOADING_MESSAGES=new Set([
   'Reconnecting at the last position…','Reconnecting at the requested position…','Switching playback quality…'
 ]);
 const awWatchIsLoading=()=>awLinkPageActive()&&!AW.playRetry&&AW_WATCH_LOADING_MESSAGES.has(AW.playErr);
-const mediaLoadingBadge=(message,{hidden=false,playback=false}={})=>`<div class="media-loading-badge" role="status"${playback?' data-media-playback-loading':''}${hidden?' hidden':''}>
-  <span class="aw-watch-loading-icon" aria-hidden="true"></span><span class="sr-only">${esc(message)}</span></div>`;
 function awWatchLoadingHTML(placeholder=false){
   return `<div id="aw-watch-loading" class="aw-watch-loading${placeholder?' aw-player':''}" role="status"${awWatchIsLoading()?'':' hidden'}>
     <span class="aw-watch-loading-icon" aria-hidden="true"></span><span>Loading video…</span></div>`;
@@ -25808,13 +25842,13 @@ function awProviderCatalogHTML({id,form,query,filters='',shuffle='',note='',card
     <div class="mg-sec-h aw-source-results">
       <h3>${query?`Results for “${esc(query)}”`:'Videos'}</h3>
       ${query?'<button type="button" class="chip" data-clear-query>Clear search</button>':''}
-      <span class="mut" role="status">${esc(busy?(count?count+' · Loading more…':'Loading videos…'):count)}</span>
+      <span class="mut" role="status">${esc(count)}</span>
     </div>
     <div id="aw-catalog-save-status" class="mut" role="status"></div>
     ${awCatalogCardsHTML(cards,AW.videoInput,action,disabled)}
     ${error||(!cards.length&&!busy)?`<p class="mut" role="status">${esc(error||empty)}</p>`:''}
     ${more?`<div class="aw-source-more">${more}</div>`:''}
-    ${busy?mediaLoadingBadge(query?'Searching videos…':'Loading videos…'):''}
+    ${busy?pageLoader(cards.length?'Loading more…':query?'Searching videos…':'Loading videos…'):''}
   </section>`;
 }
 function awEpornerCatalogHTML(){
@@ -26289,6 +26323,7 @@ function awBindCloudCatalog(){
   };
   const more=panel.querySelector('#aw-cloud-more');
   if(more)more.onclick=()=>{void awLoadCloudCatalog(true)};
+  if(!awCloudCatalog.error&&!awCloudCatalog.manualMore)loadWhenNear(more,()=>awLoadCloudCatalog());
   const shuffle=panel.querySelector('#aw-cloud-shuffle');
   if(shuffle)shuffle.onclick=()=>{
     awShuffleCatalog(awCloudCatalog.items);
@@ -26311,6 +26346,7 @@ async function awLoadCloudCatalog(focusResults=false){
     const items=new Map((state.items||[]).map(item=>[item.url,item]));
     for(const item of awCloudItems(page))if(!items.has(item.url))items.set(item.url,item);
     state.items=[...items.values()];
+    state.manualMore=state.items.length===previous;
     state.next=awCloudNextPage(page,url,number);
   }catch{
     if(current()&&!request.signal.aborted)state.error=previous
@@ -29585,8 +29621,8 @@ function animeWatchPage(){
       ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':imported?'Imported videos':movies?'Movies':latest?'Episodes':all?'All anime':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
       <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(video=>imported?`<div class="aw-favorite-card">${awCatalogCard(video)}<button type="button" class="chip" data-a="aw-remove-import" data-v="${esc(video.id)}" aria-label="Remove ${esc(video.name)}">Remove</button></div>`:awCatalogCard(video)).join('')}</div>
       ${!shown.length?`<p class="mut">${imported?'No imported videos match.':busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
-      ${busyNow||AW.moreBusy?mediaLoadingBadge(fqq?'Searching anime…':'Loading videos…'):''}
-      ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':!shown.length&&!busyNow&&(movies?AW.movieErr:AW.faErr)?'Try again':'Load more'}</button></div>`:''}`;
+      ${AW.moreBusy?pageLoader('Loading more…'):busyNow?mediaLoadingBadge(fqq?'Searching anime…':'Loading videos…'):''}
+      ${canExtend&&!AW.moreBusy?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${!shown.length&&!busyNow&&(movies?AW.movieErr:AW.faErr)?'Try again':'Load more'}</button></div>`:''}`;
 
   }else if(AW.tab==='library'&&AW.libraryTab==='history'){
     const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};
@@ -29913,19 +29949,103 @@ function awAnimeListParams(mode,q,offset){
   if(offset)params.set('page[offset]',offset);
   return params;
 }
+const awListCache=new Map();
+async function awListRead(path,signal){
+  const hit=awListCache.get(path);
+  if(hit?.until>Date.now())return hit.json;
+  const r=await fetch('https://kitsu.app/api/edge/anime'+path,{
+    signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),credentials:'omit',referrerPolicy:'no-referrer'
+  });
+  if(!r.ok)throw Error();
+  const json=await r.json();
+  if(!json.data)throw Error();
+  if(awListCache.size>=32)awListCache.delete(awListCache.keys().next().value);
+  awListCache.set(path,{json,until:Date.now()+300000});
+  return json;
+}
+function awListCover(holder,a,eager){
+  const p=a.posterImage||{};
+  const urls=[...new Set([p.small,p.medium,p.large,p.tiny,p.original])].filter(u=>typeof u==='string'&&u.startsWith('https://media.kitsu.app/anime/'));
+  holder.textContent='Cover unavailable';
+  if(!urls.length)return;
+  const img=new Image();
+  img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
+  img.loading=eager?'eager':'lazy';
+  img.onerror=()=>{if(urls.length)img.src=urls.shift();else img.remove()};
+  holder.append(img);
+  img.src=urls.shift();
+}
+function awListFacts(a,included=[]){
+  const people=new Map(included.filter(x=>x.type==='people').map(x=>[x.id,x.attributes.name]));
+  const staff=included.filter(x=>x.type==='mediaStaff');
+  const credit=re=>[...new Set(staff.filter(x=>re.test(x.attributes.role)).map(x=>people.get(x.relationships?.person?.data?.id)).filter(Boolean))].join(', ');
+  const genres=included.filter(x=>x.type==='genres').map(x=>x.attributes.name).join(' · ');
+  const date=a.startDate?new Date(a.startDate):null;
+  const season=date&&Number.isFinite(+date)?['Winter','Spring','Summer','Fall'][Math.floor(date.getUTCMonth()/3)]+' '+date.getUTCFullYear():'';
+  return [['Original creator',credit(/original (creator|story|work)|^creator$/i)],['Director',credit(/(^|, )director(,|$)/i)],
+    ['Premiere',a.startDate],['Season',season],['Total episodes',a.episodeCount],['Format',a.subtype],['Genres',genres]];
+}
 function awAnimeListHTML(){
-  return `<section class="zone"><div class="aw-list-tools">
+  const filter=(name,label,items)=>`<select aria-label="${label}" name="${name}"><option value="">All ${label}</option>${items.map(x=>`<option value="${x}">${x}</option>`).join('')}</select>`;
+  return `<section class="zone" id="aw-list"><div class="aw-list-tools">
     <div class="row" role="group" aria-label="Anime releases">${[['upcoming','Upcoming'],['new','New'],['all','All anime']].map(([key,label])=>`<button type="button" class="chip" data-release="${key}">${label}</button>`).join('')}</div>
     <form id="aw-title-search"><input type="search" aria-label="Anime title" placeholder="Search anime…" maxlength="100"><button class="btn">Search</button></form>
-    </div><div id="aw-title-grid"></div><div id="aw-list-status" role="status"></div></section>`;
+    </div><div id="aw-filters" class="row">
+      ${filter('categories','genres',['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mystery','Romance','Sci-Fi','Slice of Life','Sports','Thriller'])}
+      ${filter('subtype','formats',['TV','Movie','OVA','ONA','Special'])}
+      ${filter('season','seasons',['Winter','Spring','Summer','Fall'])}
+      ${filter('seasonYear','years',Array.from({length:new Date().getFullYear()-1913},(_,i)=>new Date().getFullYear()+3-i))}
+      <button class="chip" type="button">Reset</button>
+    </div><div id="aw-title-grid"></div><div id="aw-list-status" role="status"></div></section><section id="aw-list-detail" hidden></section>`;
 }
 function awBindAnimeList(){
   const form=document.getElementById('aw-title-search'),grid=document.getElementById('aw-title-grid'),status=document.getElementById('aw-list-status');
-  const input=form.querySelector('input'),buttons=form.parentElement.querySelectorAll('[data-release]');
-  let mode='upcoming',term='',task,offset=0;
+  const list=document.getElementById('aw-list'),detail=document.getElementById('aw-list-detail');
+  const filters=document.getElementById('aw-filters'),input=form.querySelector('input'),buttons=form.parentElement.querySelectorAll('[data-release]');
+  let mode='upcoming',term='',task,offset=0,details,observer;
   const seen=new Set();
+  function openDetail(card,id,title,a){
+    const y=window.scrollY;
+    list.hidden=true;detail.hidden=false;
+    detail.innerHTML=`<button class="chip" type="button">← Back to anime list</button>
+      <article class="aw-info"><div class="aw-poster" aria-hidden="true"></div><div>
+      <h2>${esc(title)}</h2><button class="btn" type="button">Find in Browse</button>
+      <div class="aw-facts"></div><div role="status"></div></div></article>`;
+    awListCover(detail.querySelector('.aw-poster'),a,true);
+    const back=detail.querySelector('.chip'),notice=detail.querySelector('[role=status]');
+    back.onclick=()=>{
+      details?.abort();detail.replaceChildren();detail.hidden=true;list.hidden=false;
+      card.focus({preventScroll:true});window.scrollTo(0,y);
+    };
+    detail.querySelector('.btn').onclick=()=>{
+      details?.abort();task?.abort();
+      AW.tab='catalog';AW.faView='';AW.faQ=title;AW.faSeasonFilter=null;animeWatchPage();
+      awAction('aw-fa-search',form);
+    };
+    back.focus({preventScroll:true});detail.scrollIntoView({block:'start'});
+    function show(data,credits){
+      const facts=awListFacts(data,credits);
+      detail.querySelector('.aw-facts').innerHTML=`<dl>${facts.map(([key,value])=>`<div><dt>${key}</dt><dd>${esc(String(value||'Not listed'))}</dd></div>`).join('')}</dl>
+        <h3>About</h3><p>${esc(data.synopsis||data.description||'No synopsis available yet.')}</p>`;
+    }
+    async function read(){
+      const req=details=new AbortController();
+      notice.innerHTML=pageLoader('Loading details…');
+      try{
+        const result=await awListRead('/'+id+'?include=staff.person,genres&fields%5Bpeople%5D=name&fields%5Bgenres%5D=name',req.signal);
+        if(!notice.isConnected||req.signal.aborted)return;
+        show({...a,...result.data.attributes},result.included);
+        notice.replaceChildren();
+      }catch{
+        if(req.signal.aborted||!notice.isConnected)return;
+        notice.innerHTML='Some details could not load. <button class="chip">Retry</button>';
+        notice.querySelector('button').onclick=read;
+      }
+    }
+    show(a);void read();
+  }
   async function load(reset){
-    task?.abort();
+    observer?.disconnect();task?.abort();
     const request=task=new AbortController();
     if(reset){
       term=input.value.trim();offset=0;seen.clear();grid.replaceChildren();
@@ -29934,40 +30054,49 @@ function awBindAnimeList(){
         b.classList.toggle('on',selected);b.setAttribute('aria-pressed',selected);
       }
     }
-    status.textContent='Loading anime…';
+    status.innerHTML=pageLoader(offset?'Loading more…':'Loading anime…');
     try{
-      const url='https://kitsu.app/api/edge/anime?'+awAnimeListParams(mode,term,offset);
-      const r=await fetch(url,{signal:AbortSignal.any([request.signal,AbortSignal.timeout(12000)]),credentials:'omit',referrerPolicy:'no-referrer'});
-      if(!r.ok)throw Error();
-      const page=await r.json();
+      const params=awAnimeListParams(mode,term,offset);
+      for(const f of filters.querySelectorAll('select')){
+        if(f.value)params.set('filter['+f.name+']',f.value==='Sci-Fi'?'science-fiction':f.value.toLowerCase().replaceAll(' ','-'));
+      }
+      params.set('fields[anime]','titles,canonicalTitle,posterImage,nsfw,ageRating,startDate,episodeCount,subtype');
+      const page=await awListRead('?'+params,request.signal);
       if(task!==request||!grid.isConnected)return;
+      const before=seen.size;
       for(const {attributes:a,id} of page.data){
         if(!a||a.nsfw||a.ageRating==='R18'||seen.has(id)||!/^\d+$/.test(id))continue;
-        const title=a.titles?.en||a.canonicalTitle,cover=a.posterImage?.small||'';
+        const title=a.titles?.en||a.canonicalTitle||a.titles?.en_jp||a.titles?.ja_jp;
         if(!title)continue;
         seen.add(id);
         const date=a.startDate?new Date(a.startDate):null;
         const when=date&&Number.isFinite(+date)?date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date TBA';
         const card=document.createElement('button');
-        card.type='button';card.title='Find in Browse · '+title;
-        card.innerHTML=`<span>${cover.startsWith('https://media.kitsu.app/anime/')?`<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(cover)}">`:''}</span>
-          <b>${esc(title)}</b><small>${esc(when)}${a.episodeCount?' · '+esc(String(a.episodeCount))+' ep':''}</small>`;
-        card.onclick=()=>{
-          AW.tab='catalog';AW.faView='';AW.faQ=title;AW.faSeasonFilter=null;animeWatchPage();
-          awAction('aw-fa-search',form);
-        };
+        card.type='button';card.title=title;
+        card.innerHTML=`<span class="aw-poster" aria-hidden="true"></span><b>${esc(title)}</b><small>${esc(when)}${a.episodeCount?' · '+esc(String(a.episodeCount))+' ep':''}</small>`;
+        awListCover(card.firstElementChild,a,seen.size<=6);
+        card.onclick=()=>openDetail(card,id,title,a);
         grid.append(card);
       }
       offset+=page.data.length;
       status.textContent=seen.size?'':'No titles found. Try another filter. ';
-      if(page.links?.next&&page.data.length)status.innerHTML+='<button class="chip">Load more</button>';
+      if(page.links?.next&&page.data.length){
+        const more=document.createElement('button');
+        more.className='chip';more.textContent='Load more';more.onclick=()=>load(false);
+        status.append(more);
+        if(seen.size>before)observer=loadWhenNear(more,()=>load(false));
+      }
     }catch{
       if(task!==request||!grid.isConnected)return;
       status.innerHTML='Could not load anime. <button class="chip">Retry</button>';
+      status.querySelector('button').onclick=()=>load(false);
     }
-    const more=status.querySelector('button');
-    if(more)more.onclick=()=>load(false);
   }
+  filters.onchange=()=>load(true);
+  filters.querySelector('button').onclick=()=>{
+    for(const f of filters.querySelectorAll('select'))f.value='';
+    input.value='';void load(true);
+  };
   for(const button of buttons)button.onclick=()=>{mode=button.dataset.release;void load(true)};
   form.onsubmit=e=>{e.preventDefault();void load(true)};
   input.onsearch=()=>{if(!input.value&&term)void load(true)};
@@ -34099,7 +34228,7 @@ function videoShrinkPage(){
       <button type="button" id="shrink-tab" aria-pressed="true" class="chip on">Make smaller</button>
       <button type="button" id="convert-tab" aria-pressed="false" class="chip">YouTube</button>
     </div>
-    <div id="video-shrink"><p class="mut" role="status">Loading…</p></div>
+    <div id="video-shrink">${pageLoader()}</div>
     <form id="yt-convert" hidden>
       <h3>Convert a YouTube video</h3>
       <p class="mut">Use videos you own or have permission to convert. The link goes to your connected downloader.</p>
@@ -34271,7 +34400,7 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
       <ul id="uq-title-options" class="uq-title-options" role="listbox" aria-label="Matching anime titles" hidden></ul></div>
       <button class="btn" type="submit">Check answer</button></form>`:
       `<p role="status">${run.picked?'Correct!':'Answer: '+esc(r.title)}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
-  else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
+  else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center">${pageLoader("Loading quiz…")}${cancel}</div>`;
   app.innerHTML=`<div class="dashboard-head"><h2>Anime Quiz</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   if(run)mountAnimeTitleInput(run);
   unlimitedCoverFeedback();
@@ -34395,7 +34524,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=577; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=578; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -42811,7 +42940,7 @@ function ytmHTML(){
   if(!ytmState.token){
     return `<div class="ytm-hd"><b>▶ YouTube Music</b></div>
       <button type="button" class="btn alt" data-music="ytm-connect" style="width:100%;border-radius:10px" ${ytmState.busy?'disabled':''}>${ytmState.busy?'Connecting…':'Connect YouTube Music'}</button>
-      ${ytmState.message?`<p class="mut msrc-help" role="status" style="margin:0">${esc(ytmState.message)}</p>`:''}`;
+      ${ytmState.busy&&ytmState.message?pageLoader(ytmState.message):ytmState.message?`<p class="mut msrc-help" role="status" style="margin:0">${esc(ytmState.message)}</p>`:''}`;
   }
   return `<div class="ytm-hd">
       <b>▶ YouTube Music</b>
@@ -42820,7 +42949,7 @@ function ytmHTML(){
         <button type="button" class="chip" data-music="ytm-disconnect" ${ytmState.busy?'disabled':''}>Disconnect</button>
       </div>
     </div>
-    ${ytmState.message?`<p class="mut msrc-help" role="status" style="margin:0">${esc(ytmState.message)}${ytmState.needEnableApi?` <a href="${apiLink}" target="_blank" rel="noopener noreferrer" style="color:var(--co);text-decoration:underline">Enable YouTube Data API v3</a>`:''}</p>`:''}
+    ${ytmState.busy&&ytmState.message?pageLoader(ytmState.message):ytmState.message?`<p class="mut msrc-help" role="status" style="margin:0">${esc(ytmState.message)}${ytmState.needEnableApi?` <a href="${apiLink}" target="_blank" rel="noopener noreferrer" style="color:var(--co);text-decoration:underline">Enable YouTube Data API v3</a>`:''}</p>`:''}
     ${ytmState.playlists.length?`<div class="ytm-list">${ytmState.playlists.map(pl=>`<button type="button" class="ytm-pl" data-music="ytm-play-pl" data-pl="${esc(pl.id)}" data-pl-title="${esc(pl.title)}" ${music.busy||ytmState.busy?'disabled':''}>
       ${pl.thumb?`<img src="${esc(pl.thumb)}" alt="" loading="lazy">`:'<span class="ytm-ico" aria-hidden="true">♪</span>'}
       <span><b>${esc(pl.title)}</b><small>${esc(pl.sub||'YouTube Music')}</small></span>
@@ -45038,7 +45167,7 @@ function tkViewPage(){
   VIEW='tkview';RV=null;try{applyTheme()}catch(e){}
   const D=TKV.data,ppl=tkArr(D?.people);
   let h=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;justify-content:space-between"><h2>📋 ${esc(D?.name||'Tracker')}</h2><button class="chip" data-tkv="close">${(()=>{try{return signedUser()?ic('chevl')+'<span>Back to my site</span>':'LockInLah home'}catch(e){return 'Close'}})()}</button></div><p class="mut" style="margin-top:6px">👁 View only · shared from LockInLah${D?.at?.toDate?' · updated '+esc(tkWhen(D.at.toDate().getTime())):''}</p></div>`;
-  if(!D){app.innerHTML=h+`<div class="gap"></div><section class="zone"><p class="mut" role="status">${esc(TKV.err||'Loading…')}</p></section>`;return}
+  if(!D){app.innerHTML=h+`<div class="gap"></div><section class="zone">${TKV.err?`<p class="mut" role="status">${esc(TKV.err)}</p>`:pageLoader()}</section>`;return}
   if(!ppl.some(x=>x.id===TKV.sel))TKV.sel=ppl[0]?.id||'';
   const p=ppl.find(x=>x.id===TKV.sel);if(!p){app.innerHTML=h;return}
   if(ppl.length>1)h+=`<div class="gap"></div><div class="tk-chips" role="tablist" aria-label="Whose tracker">${ppl.map((x,i)=>`<button class="chip${x.id===p.id?' on':''}" role="tab" aria-selected="${x.id===p.id}" data-tkv="sel" data-v="${esc(x.id)}">${i?'👤 '+esc(tkShort(x.name)):'📁 '+esc(x.name)}</button>`).join('')}</div>`;
@@ -46625,8 +46754,8 @@ async function fbAdminLoad(){
   FBA.busy=false;if(VIEW==='admin')adminPage();
 }
 function fbAdminPanel(){
-  if(FBA.rows==null&&!FBA.busy){fbAdminLoad();return '<p class="mut">Loading feedback…</p>'}
-  if(FBA.busy)return '<p class="mut">Loading feedback…</p>';
+  if(FBA.rows==null&&!FBA.busy){fbAdminLoad();return pageLoader('Loading feedback…')}
+  if(FBA.busy)return pageLoader('Loading feedback…');
   const R=FBA.rows||[],openB=R.filter(r=>r.kind==='bug'&&fbOpen(r)).length,openI=R.filter(r=>r.kind!=='bug'&&fbOpen(r)).length,fixed=R.filter(r=>r.status==='fixed').length,doing=R.filter(r=>r.status==='doing').length;
   const rows=R.filter(r=>(FBA.filter==='all'||(FBA.filter==='open'?fbOpen(r):r.status===FBA.filter))&&(FBA.kind==='all'||(FBA.kind==='bug'?r.kind==='bug':r.kind!=='bug')));
   const chip=(a,v,cur,l)=>`<button class="chip${cur===v?' on':''}" aria-pressed="${cur===v}" data-a="${a}" data-v="${v}">${l}</button>`;
@@ -50258,7 +50387,7 @@ function ownerLinksPanel(){
       <input type="file" id="own-import-file" accept=".json,application/json" hidden>
     </div>
     ${syncBar}
-    ${OWNL.loading?'<p class="mut" style="padding:12px 0">Loading private links from Firestore…</p>':OWNL.err?`<div class="card" style="padding:12px 14px;border-color:rgba(239,68,68,.45);margin-bottom:10px"><b style="color:#f87171">Could not read Firestore</b><p class="mut" style="margin:4px 0 0;font-size:12.5px">${esc(OWNL.err)}</p></div>`:''}
+    ${OWNL.loading?pageLoader('Loading private links from Firestore…'):OWNL.err?`<div class="card" style="padding:12px 14px;border-color:rgba(239,68,68,.45);margin-bottom:10px"><b style="color:#f87171">Could not read Firestore</b><p class="mut" style="margin:4px 0 0;font-size:12.5px">${esc(OWNL.err)}</p></div>`:''}
     ${OWNER_LINKS.length?`<div class="row own-cats" role="group" aria-label="Filter by group">${chip('all','All',total)}${OWNER_LINKS.map(g=>chip(g.k,esc(g.ic)+' '+esc(g.t),g.items.length)).join('')}</div>
     <div class="own-grid" id="own-grid">${groups}</div>`:(!OWNL.loading&&!OWNL.err?'<div class="card" style="padding:16px;text-align:center"><p class="mut" style="margin:0">No private links stored in Firestore yet. Click the folder icon above to link <code>docs/owner-links-backup.json</code>.</p></div>':'')}
     <p class="mut own-none" id="own-none" hidden>No links match.</p><p class="mut" role="status" id="own-msg">${esc(OWNL.msg)}</p>`;
@@ -50724,7 +50853,7 @@ function adminPage(){
       <div class="adm-directory-head"><div><h3>${directoryTitle}</h3>${tab==='online'?'<p class="mut">Active in the last 5 minutes</p>':''}</div>
         ${directory.length?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts" value="${esc(ADM.accountQuery||'')}">`:''}</div>
       <div id="adm-directory-results" tabindex="-1"></div>`;
-  const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<div class="adm-shell"><nav class="adm-side" aria-label="Admin sections">
+  const body=ADM.busy?pageLoader('Loading admin data…'):`<div class="adm-shell"><nav class="adm-side" aria-label="Admin sections">
       ${side('dash','chart','Dashboard')}${side('online','users','Accounts',['online','users','admins'].includes(tab))}${isOwner?side('permissions','lock','Permissions'):''}${side('feedback','chat','Feedback',tab==='feedback',fbOpenN)}
       ${side('pages','folder','Pages')}${isOwner?side('links','lock','Links'):''}${canManageVideos?side('bonus-videos','film','Watch Folder'):''}
       ${side('features','gear','Add-ons')}${isOwner?side('retention','calendar','Retention'):''}

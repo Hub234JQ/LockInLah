@@ -446,3 +446,4 @@ details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details
 .btn.bad{background:var(--no);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .aw-tabs-bar.is-pinned::before{background:var(--bar-fill);backdrop-filter:blur(18px)}
+.page-loader{display:flex;align-items:center;justify-content:center;width:100%;padding:12px 0;text-align:center}

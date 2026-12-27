@@ -9,7 +9,7 @@ function ytmHTML(){
   if(!ytmState.token){
     return `<div class="ytm-hd"><b>▶ YouTube Music</b></div>
       <button type="button" class="btn alt" data-music="ytm-connect" style="width:100%;border-radius:10px" ${ytmState.busy?'disabled':''}>${ytmState.busy?'Connecting…':'Connect YouTube Music'}</button>
-      ${ytmState.message?`<p class="mut msrc-help" role="status" style="margin:0">${esc(ytmState.message)}</p>`:''}`;
+      ${ytmState.busy&&ytmState.message?pageLoader(ytmState.message):ytmState.message?`<p class="mut msrc-help" role="status" style="margin:0">${esc(ytmState.message)}</p>`:''}`;
   }
   return `<div class="ytm-hd">
       <b>▶ YouTube Music</b>
@@ -18,7 +18,7 @@ function ytmHTML(){
         <button type="button" class="chip" data-music="ytm-disconnect" ${ytmState.busy?'disabled':''}>Disconnect</button>
       </div>
     </div>
-    ${ytmState.message?`<p class="mut msrc-help" role="status" style="margin:0">${esc(ytmState.message)}${ytmState.needEnableApi?` <a href="${apiLink}" target="_blank" rel="noopener noreferrer" style="color:var(--co);text-decoration:underline">Enable YouTube Data API v3</a>`:''}</p>`:''}
+    ${ytmState.busy&&ytmState.message?pageLoader(ytmState.message):ytmState.message?`<p class="mut msrc-help" role="status" style="margin:0">${esc(ytmState.message)}${ytmState.needEnableApi?` <a href="${apiLink}" target="_blank" rel="noopener noreferrer" style="color:var(--co);text-decoration:underline">Enable YouTube Data API v3</a>`:''}</p>`:''}
     ${ytmState.playlists.length?`<div class="ytm-list">${ytmState.playlists.map(pl=>`<button type="button" class="ytm-pl" data-music="ytm-play-pl" data-pl="${esc(pl.id)}" data-pl-title="${esc(pl.title)}" ${music.busy||ytmState.busy?'disabled':''}>
       ${pl.thumb?`<img src="${esc(pl.thumb)}" alt="" loading="lazy">`:'<span class="ytm-ico" aria-hidden="true">♪</span>'}
       <span><b>${esc(pl.title)}</b><small>${esc(pl.sub||'YouTube Music')}</small></span>

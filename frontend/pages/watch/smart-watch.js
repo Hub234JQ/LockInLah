@@ -242,7 +242,7 @@ function videoShrinkPage(){
       <button type="button" id="shrink-tab" aria-pressed="true" class="chip on">Make smaller</button>
       <button type="button" id="convert-tab" aria-pressed="false" class="chip">YouTube</button>
     </div>
-    <div id="video-shrink"><p class="mut" role="status">Loading…</p></div>
+    <div id="video-shrink">${pageLoader()}</div>
     <form id="yt-convert" hidden>
       <h3>Convert a YouTube video</h3>
       <p class="mut">Use videos you own or have permission to convert. The link goes to your connected downloader.</p>

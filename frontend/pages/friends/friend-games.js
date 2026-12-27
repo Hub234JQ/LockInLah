@@ -318,7 +318,7 @@ async function chOnlineEnd(sure){
 function chOnlineSetup(){
   if(!signedUser())return '<p class="mut" style="margin:6px 0 8px">Sign in with Google to play online.</p><button type="button" class="btn" data-a="syncin">Sign in</button>';
   if(FR.rows==null&&!FR.busy)friendsLoad();
-  const fr=FR.rows==null?'<p class="mut" style="margin:0">Loading friends…</p>':FR.rows.length?`<div class="ch-friends">${FR.rows.map(r=>`<button class="chip" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}">♟️ ${esc(r.name||'Friend')}</button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:13px">No friends yet.</p>';
+  const fr=FR.rows==null?pageLoader('Loading friends…'):FR.rows.length?`<div class="ch-friends">${FR.rows.map(r=>`<button class="chip" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}">♟️ ${esc(r.name||'Friend')}</button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:13px">No friends yet.</p>';
   return `<div class="ch-opt"><p>Challenge a friend</p>${fr}<button class="chip" data-a="friends" style="margin-top:8px">👥 Manage friends</button></div>
     <div class="ch-opt"><p>Or anyone with a link</p><button class="btn" data-a="ch-online-link">🔗 Create game link</button><p class="mut" style="font-size:12px;margin:6px 0 0">Works even if they have no account. You play White.</p></div>`;
 }

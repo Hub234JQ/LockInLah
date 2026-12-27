@@ -114,7 +114,8 @@ async function mgLoadLinkFeed(catalog,url){
     }
     const next=Array.isArray(data.links)?data.links.find(link=>[link?.rel].flat().includes('next')):null;
     const nextUrl=mgFeedUrl(next?.href,url);
-    catalog.next=nextUrl?.origin===catalog.url.origin&&nextUrl.href!==url.href?nextUrl:null;
+    (catalog.visited??=new Set()).add(url.href);
+    catalog.next=!catalog.visited.has(nextUrl?.href)&&nextUrl?.origin===catalog.url.origin&&nextUrl.href!==url.href?nextUrl:null;
   }catch{
     if(!request.signal.aborted){catalog.error=failure;catalog.failedUrl=url}
   }finally{
@@ -134,7 +135,7 @@ function mgRenderLinkCatalog(nav){
       ${titles.length>1?`<div class="chips">${[['catalog',catalog.item.feed?'Catalog':'Saved titles'],['latest',catalog.item.feed?'Latest':'Recently saved']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>`:''}
       <button type="button" class="chip" data-a="mg-catalog-add">Add title link</button>
     </div>
-    ${catalog.busy?'<p class="mut" role="status">Loading catalog…</p>':catalog.error?`<section class="zone mg-link-actions">
+    ${catalog.busy&&!titles.length?pageLoader('Loading catalog…'):catalog.error?`<section class="zone mg-link-actions">
       <h3>Catalog unavailable</h3>
       <p class="mut" role="status">${esc(catalog.error)}</p>
       <div class="row"><button type="button" class="btn alt" data-a="mg-link-website">Use as website link</button>
@@ -151,8 +152,11 @@ function mgRenderLinkCatalog(nav){
         <div class="mg-card-grad"><h3 class="mg-card-title">${esc(item.name)}</h3></div>
       </button></article>`;
     }).join('')}</div>
-    ${catalog.next&&!catalog.error?`<div class="gap"></div><button type="button" class="chip" data-a="mg-link-more" ${catalog.busy?'disabled':''}>Load more</button>`:''}
+    ${catalog.busy&&titles.length?pageLoader('Loading more…'):catalog.next&&!catalog.error?`<div class="gap"></div><button type="button" class="chip" data-a="mg-link-more" ${catalog.busy?'disabled':''}>Load more</button>`:''}
   </div>${nav}`;
+  loadWhenNear(app.querySelector('[data-a="mg-link-more"]'),()=>{
+    if(MG.linkCatalog===catalog&&catalog.next&&!catalog.busy)mgLoadLinkFeed(catalog,catalog.next);
+  });
   const search=document.getElementById('mg-link-search');
   if(search)search.onsubmit=event=>{
     event.preventDefault();

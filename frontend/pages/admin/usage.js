@@ -383,7 +383,7 @@ function adminPage(){
       <div class="adm-directory-head"><div><h3>${directoryTitle}</h3>${tab==='online'?'<p class="mut">Active in the last 5 minutes</p>':''}</div>
         ${directory.length?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts" value="${esc(ADM.accountQuery||'')}">`:''}</div>
       <div id="adm-directory-results" tabindex="-1"></div>`;
-  const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<div class="adm-shell"><nav class="adm-side" aria-label="Admin sections">
+  const body=ADM.busy?pageLoader('Loading admin data…'):`<div class="adm-shell"><nav class="adm-side" aria-label="Admin sections">
       ${side('dash','chart','Dashboard')}${side('online','users','Accounts',['online','users','admins'].includes(tab))}${isOwner?side('permissions','lock','Permissions'):''}${side('feedback','chat','Feedback',tab==='feedback',fbOpenN)}
       ${side('pages','folder','Pages')}${isOwner?side('links','lock','Links'):''}${canManageVideos?side('bonus-videos','film','Watch Folder'):''}
       ${side('features','gear','Add-ons')}${isOwner?side('retention','calendar','Retention'):''}

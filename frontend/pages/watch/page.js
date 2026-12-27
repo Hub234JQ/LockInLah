@@ -147,8 +147,8 @@ function animeWatchPage(){
       ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':imported?'Imported videos':movies?'Movies':latest?'Episodes':all?'All anime':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
       <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(video=>imported?`<div class="aw-favorite-card">${awCatalogCard(video)}<button type="button" class="chip" data-a="aw-remove-import" data-v="${esc(video.id)}" aria-label="Remove ${esc(video.name)}">Remove</button></div>`:awCatalogCard(video)).join('')}</div>
       ${!shown.length?`<p class="mut">${imported?'No imported videos match.':busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh||AW.faYear?'No matching anime found for this filter.':(movies?AW.movieErr||'No matching movies found.':AW.faErr||'No matching anime found.'))}</p>`:''}
-      ${busyNow||AW.moreBusy?mediaLoadingBadge(fqq?'Searching anime…':'Loading videos…'):''}
-      ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':!shown.length&&!busyNow&&(movies?AW.movieErr:AW.faErr)?'Try again':'Load more'}</button></div>`:''}`;
+      ${AW.moreBusy?pageLoader('Loading more…'):busyNow?mediaLoadingBadge(fqq?'Searching anime…':'Loading videos…'):''}
+      ${canExtend&&!AW.moreBusy?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${!shown.length&&!busyNow&&(movies?AW.movieErr:AW.faErr)?'Try again':'Load more'}</button></div>`:''}`;
 
   }else if(AW.tab==='library'&&AW.libraryTab==='history'){
     const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};
@@ -475,19 +475,103 @@ function awAnimeListParams(mode,q,offset){
   if(offset)params.set('page[offset]',offset);
   return params;
 }
+const awListCache=new Map();
+async function awListRead(path,signal){
+  const hit=awListCache.get(path);
+  if(hit?.until>Date.now())return hit.json;
+  const r=await fetch('https://kitsu.app/api/edge/anime'+path,{
+    signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),credentials:'omit',referrerPolicy:'no-referrer'
+  });
+  if(!r.ok)throw Error();
+  const json=await r.json();
+  if(!json.data)throw Error();
+  if(awListCache.size>=32)awListCache.delete(awListCache.keys().next().value);
+  awListCache.set(path,{json,until:Date.now()+300000});
+  return json;
+}
+function awListCover(holder,a,eager){
+  const p=a.posterImage||{};
+  const urls=[...new Set([p.small,p.medium,p.large,p.tiny,p.original])].filter(u=>typeof u==='string'&&u.startsWith('https://media.kitsu.app/anime/'));
+  holder.textContent='Cover unavailable';
+  if(!urls.length)return;
+  const img=new Image();
+  img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
+  img.loading=eager?'eager':'lazy';
+  img.onerror=()=>{if(urls.length)img.src=urls.shift();else img.remove()};
+  holder.append(img);
+  img.src=urls.shift();
+}
+function awListFacts(a,included=[]){
+  const people=new Map(included.filter(x=>x.type==='people').map(x=>[x.id,x.attributes.name]));
+  const staff=included.filter(x=>x.type==='mediaStaff');
+  const credit=re=>[...new Set(staff.filter(x=>re.test(x.attributes.role)).map(x=>people.get(x.relationships?.person?.data?.id)).filter(Boolean))].join(', ');
+  const genres=included.filter(x=>x.type==='genres').map(x=>x.attributes.name).join(' · ');
+  const date=a.startDate?new Date(a.startDate):null;
+  const season=date&&Number.isFinite(+date)?['Winter','Spring','Summer','Fall'][Math.floor(date.getUTCMonth()/3)]+' '+date.getUTCFullYear():'';
+  return [['Original creator',credit(/original (creator|story|work)|^creator$/i)],['Director',credit(/(^|, )director(,|$)/i)],
+    ['Premiere',a.startDate],['Season',season],['Total episodes',a.episodeCount],['Format',a.subtype],['Genres',genres]];
+}
 function awAnimeListHTML(){
-  return `<section class="zone"><div class="aw-list-tools">
+  const filter=(name,label,items)=>`<select aria-label="${label}" name="${name}"><option value="">All ${label}</option>${items.map(x=>`<option value="${x}">${x}</option>`).join('')}</select>`;
+  return `<section class="zone" id="aw-list"><div class="aw-list-tools">
     <div class="row" role="group" aria-label="Anime releases">${[['upcoming','Upcoming'],['new','New'],['all','All anime']].map(([key,label])=>`<button type="button" class="chip" data-release="${key}">${label}</button>`).join('')}</div>
     <form id="aw-title-search"><input type="search" aria-label="Anime title" placeholder="Search anime…" maxlength="100"><button class="btn">Search</button></form>
-    </div><div id="aw-title-grid"></div><div id="aw-list-status" role="status"></div></section>`;
+    </div><div id="aw-filters" class="row">
+      ${filter('categories','genres',['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mystery','Romance','Sci-Fi','Slice of Life','Sports','Thriller'])}
+      ${filter('subtype','formats',['TV','Movie','OVA','ONA','Special'])}
+      ${filter('season','seasons',['Winter','Spring','Summer','Fall'])}
+      ${filter('seasonYear','years',Array.from({length:new Date().getFullYear()-1913},(_,i)=>new Date().getFullYear()+3-i))}
+      <button class="chip" type="button">Reset</button>
+    </div><div id="aw-title-grid"></div><div id="aw-list-status" role="status"></div></section><section id="aw-list-detail" hidden></section>`;
 }
 function awBindAnimeList(){
   const form=document.getElementById('aw-title-search'),grid=document.getElementById('aw-title-grid'),status=document.getElementById('aw-list-status');
-  const input=form.querySelector('input'),buttons=form.parentElement.querySelectorAll('[data-release]');
-  let mode='upcoming',term='',task,offset=0;
+  const list=document.getElementById('aw-list'),detail=document.getElementById('aw-list-detail');
+  const filters=document.getElementById('aw-filters'),input=form.querySelector('input'),buttons=form.parentElement.querySelectorAll('[data-release]');
+  let mode='upcoming',term='',task,offset=0,details,observer;
   const seen=new Set();
+  function openDetail(card,id,title,a){
+    const y=window.scrollY;
+    list.hidden=true;detail.hidden=false;
+    detail.innerHTML=`<button class="chip" type="button">← Back to anime list</button>
+      <article class="aw-info"><div class="aw-poster" aria-hidden="true"></div><div>
+      <h2>${esc(title)}</h2><button class="btn" type="button">Find in Browse</button>
+      <div class="aw-facts"></div><div role="status"></div></div></article>`;
+    awListCover(detail.querySelector('.aw-poster'),a,true);
+    const back=detail.querySelector('.chip'),notice=detail.querySelector('[role=status]');
+    back.onclick=()=>{
+      details?.abort();detail.replaceChildren();detail.hidden=true;list.hidden=false;
+      card.focus({preventScroll:true});window.scrollTo(0,y);
+    };
+    detail.querySelector('.btn').onclick=()=>{
+      details?.abort();task?.abort();
+      AW.tab='catalog';AW.faView='';AW.faQ=title;AW.faSeasonFilter=null;animeWatchPage();
+      awAction('aw-fa-search',form);
+    };
+    back.focus({preventScroll:true});detail.scrollIntoView({block:'start'});
+    function show(data,credits){
+      const facts=awListFacts(data,credits);
+      detail.querySelector('.aw-facts').innerHTML=`<dl>${facts.map(([key,value])=>`<div><dt>${key}</dt><dd>${esc(String(value||'Not listed'))}</dd></div>`).join('')}</dl>
+        <h3>About</h3><p>${esc(data.synopsis||data.description||'No synopsis available yet.')}</p>`;
+    }
+    async function read(){
+      const req=details=new AbortController();
+      notice.innerHTML=pageLoader('Loading details…');
+      try{
+        const result=await awListRead('/'+id+'?include=staff.person,genres&fields%5Bpeople%5D=name&fields%5Bgenres%5D=name',req.signal);
+        if(!notice.isConnected||req.signal.aborted)return;
+        show({...a,...result.data.attributes},result.included);
+        notice.replaceChildren();
+      }catch{
+        if(req.signal.aborted||!notice.isConnected)return;
+        notice.innerHTML='Some details could not load. <button class="chip">Retry</button>';
+        notice.querySelector('button').onclick=read;
+      }
+    }
+    show(a);void read();
+  }
   async function load(reset){
-    task?.abort();
+    observer?.disconnect();task?.abort();
     const request=task=new AbortController();
     if(reset){
       term=input.value.trim();offset=0;seen.clear();grid.replaceChildren();
@@ -496,40 +580,49 @@ function awBindAnimeList(){
         b.classList.toggle('on',selected);b.setAttribute('aria-pressed',selected);
       }
     }
-    status.textContent='Loading anime…';
+    status.innerHTML=pageLoader(offset?'Loading more…':'Loading anime…');
     try{
-      const url='https://kitsu.app/api/edge/anime?'+awAnimeListParams(mode,term,offset);
-      const r=await fetch(url,{signal:AbortSignal.any([request.signal,AbortSignal.timeout(12000)]),credentials:'omit',referrerPolicy:'no-referrer'});
-      if(!r.ok)throw Error();
-      const page=await r.json();
+      const params=awAnimeListParams(mode,term,offset);
+      for(const f of filters.querySelectorAll('select')){
+        if(f.value)params.set('filter['+f.name+']',f.value==='Sci-Fi'?'science-fiction':f.value.toLowerCase().replaceAll(' ','-'));
+      }
+      params.set('fields[anime]','titles,canonicalTitle,posterImage,nsfw,ageRating,startDate,episodeCount,subtype');
+      const page=await awListRead('?'+params,request.signal);
       if(task!==request||!grid.isConnected)return;
+      const before=seen.size;
       for(const {attributes:a,id} of page.data){
         if(!a||a.nsfw||a.ageRating==='R18'||seen.has(id)||!/^\d+$/.test(id))continue;
-        const title=a.titles?.en||a.canonicalTitle,cover=a.posterImage?.small||'';
+        const title=a.titles?.en||a.canonicalTitle||a.titles?.en_jp||a.titles?.ja_jp;
         if(!title)continue;
         seen.add(id);
         const date=a.startDate?new Date(a.startDate):null;
         const when=date&&Number.isFinite(+date)?date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'Date TBA';
         const card=document.createElement('button');
-        card.type='button';card.title='Find in Browse · '+title;
-        card.innerHTML=`<span>${cover.startsWith('https://media.kitsu.app/anime/')?`<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(cover)}">`:''}</span>
-          <b>${esc(title)}</b><small>${esc(when)}${a.episodeCount?' · '+esc(String(a.episodeCount))+' ep':''}</small>`;
-        card.onclick=()=>{
-          AW.tab='catalog';AW.faView='';AW.faQ=title;AW.faSeasonFilter=null;animeWatchPage();
-          awAction('aw-fa-search',form);
-        };
+        card.type='button';card.title=title;
+        card.innerHTML=`<span class="aw-poster" aria-hidden="true"></span><b>${esc(title)}</b><small>${esc(when)}${a.episodeCount?' · '+esc(String(a.episodeCount))+' ep':''}</small>`;
+        awListCover(card.firstElementChild,a,seen.size<=6);
+        card.onclick=()=>openDetail(card,id,title,a);
         grid.append(card);
       }
       offset+=page.data.length;
       status.textContent=seen.size?'':'No titles found. Try another filter. ';
-      if(page.links?.next&&page.data.length)status.innerHTML+='<button class="chip">Load more</button>';
+      if(page.links?.next&&page.data.length){
+        const more=document.createElement('button');
+        more.className='chip';more.textContent='Load more';more.onclick=()=>load(false);
+        status.append(more);
+        if(seen.size>before)observer=loadWhenNear(more,()=>load(false));
+      }
     }catch{
       if(task!==request||!grid.isConnected)return;
       status.innerHTML='Could not load anime. <button class="chip">Retry</button>';
+      status.querySelector('button').onclick=()=>load(false);
     }
-    const more=status.querySelector('button');
-    if(more)more.onclick=()=>load(false);
   }
+  filters.onchange=()=>load(true);
+  filters.querySelector('button').onclick=()=>{
+    for(const f of filters.querySelectorAll('select'))f.value='';
+    input.value='';void load(true);
+  };
   for(const button of buttons)button.onclick=()=>{mode=button.dataset.release;void load(true)};
   form.onsubmit=e=>{e.preventDefault();void load(true)};
   input.onsearch=()=>{if(!input.value&&term)void load(true)};

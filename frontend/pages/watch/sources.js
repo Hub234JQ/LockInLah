@@ -393,13 +393,13 @@ function awProviderCatalogHTML({id,form,query,filters='',shuffle='',note='',card
     <div class="mg-sec-h aw-source-results">
       <h3>${query?`Results for “${esc(query)}”`:'Videos'}</h3>
       ${query?'<button type="button" class="chip" data-clear-query>Clear search</button>':''}
-      <span class="mut" role="status">${esc(busy?(count?count+' · Loading more…':'Loading videos…'):count)}</span>
+      <span class="mut" role="status">${esc(count)}</span>
     </div>
     <div id="aw-catalog-save-status" class="mut" role="status"></div>
     ${awCatalogCardsHTML(cards,AW.videoInput,action,disabled)}
     ${error||(!cards.length&&!busy)?`<p class="mut" role="status">${esc(error||empty)}</p>`:''}
     ${more?`<div class="aw-source-more">${more}</div>`:''}
-    ${busy?mediaLoadingBadge(query?'Searching videos…':'Loading videos…'):''}
+    ${busy?pageLoader(cards.length?'Loading more…':query?'Searching videos…':'Loading videos…'):''}
   </section>`;
 }
 function awEpornerCatalogHTML(){
@@ -874,6 +874,7 @@ function awBindCloudCatalog(){
   };
   const more=panel.querySelector('#aw-cloud-more');
   if(more)more.onclick=()=>{void awLoadCloudCatalog(true)};
+  if(!awCloudCatalog.error&&!awCloudCatalog.manualMore)loadWhenNear(more,()=>awLoadCloudCatalog());
   const shuffle=panel.querySelector('#aw-cloud-shuffle');
   if(shuffle)shuffle.onclick=()=>{
     awShuffleCatalog(awCloudCatalog.items);
@@ -896,6 +897,7 @@ async function awLoadCloudCatalog(focusResults=false){
     const items=new Map((state.items||[]).map(item=>[item.url,item]));
     for(const item of awCloudItems(page))if(!items.has(item.url))items.set(item.url,item);
     state.items=[...items.values()];
+    state.manualMore=state.items.length===previous;
     state.next=awCloudNextPage(page,url,number);
   }catch{
     if(current()&&!request.signal.aborted)state.error=previous

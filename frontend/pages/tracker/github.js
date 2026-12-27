@@ -95,7 +95,7 @@ function tkViewPage(){
   VIEW='tkview';RV=null;try{applyTheme()}catch(e){}
   const D=TKV.data,ppl=tkArr(D?.people);
   let h=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;justify-content:space-between"><h2>📋 ${esc(D?.name||'Tracker')}</h2><button class="chip" data-tkv="close">${(()=>{try{return signedUser()?ic('chevl')+'<span>Back to my site</span>':'LockInLah home'}catch(e){return 'Close'}})()}</button></div><p class="mut" style="margin-top:6px">👁 View only · shared from LockInLah${D?.at?.toDate?' · updated '+esc(tkWhen(D.at.toDate().getTime())):''}</p></div>`;
-  if(!D){app.innerHTML=h+`<div class="gap"></div><section class="zone"><p class="mut" role="status">${esc(TKV.err||'Loading…')}</p></section>`;return}
+  if(!D){app.innerHTML=h+`<div class="gap"></div><section class="zone">${TKV.err?`<p class="mut" role="status">${esc(TKV.err)}</p>`:pageLoader()}</section>`;return}
   if(!ppl.some(x=>x.id===TKV.sel))TKV.sel=ppl[0]?.id||'';
   const p=ppl.find(x=>x.id===TKV.sel);if(!p){app.innerHTML=h;return}
   if(ppl.length>1)h+=`<div class="gap"></div><div class="tk-chips" role="tablist" aria-label="Whose tracker">${ppl.map((x,i)=>`<button class="chip${x.id===p.id?' on':''}" role="tab" aria-selected="${x.id===p.id}" data-tkv="sel" data-v="${esc(x.id)}">${i?'👤 '+esc(tkShort(x.name)):'📁 '+esc(x.name)}</button>`).join('')}</div>`;

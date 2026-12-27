@@ -606,8 +606,8 @@ async function fbAdminLoad(){
   FBA.busy=false;if(VIEW==='admin')adminPage();
 }
 function fbAdminPanel(){
-  if(FBA.rows==null&&!FBA.busy){fbAdminLoad();return '<p class="mut">Loading feedback…</p>'}
-  if(FBA.busy)return '<p class="mut">Loading feedback…</p>';
+  if(FBA.rows==null&&!FBA.busy){fbAdminLoad();return pageLoader('Loading feedback…')}
+  if(FBA.busy)return pageLoader('Loading feedback…');
   const R=FBA.rows||[],openB=R.filter(r=>r.kind==='bug'&&fbOpen(r)).length,openI=R.filter(r=>r.kind!=='bug'&&fbOpen(r)).length,fixed=R.filter(r=>r.status==='fixed').length,doing=R.filter(r=>r.status==='doing').length;
   const rows=R.filter(r=>(FBA.filter==='all'||(FBA.filter==='open'?fbOpen(r):r.status===FBA.filter))&&(FBA.kind==='all'||(FBA.kind==='bug'?r.kind==='bug':r.kind!=='bug')));
   const chip=(a,v,cur,l)=>`<button class="chip${cur===v?' on':''}" aria-pressed="${cur===v}" data-a="${a}" data-v="${v}">${l}</button>`;

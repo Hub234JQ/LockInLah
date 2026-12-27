@@ -255,3 +255,22 @@ function appearance(){
   </section>`;
 }
 applyTheme();
+
+const mediaLoadingBadge=(message,{hidden=false,playback=false}={})=>`<div class="media-loading-badge" role="status"${playback?' data-media-playback-loading':''}${hidden?' hidden':''}>
+  <span class="aw-watch-loading-icon" aria-hidden="true"></span><span class="sr-only">${esc(message)}</span></div>`;
+
+function pageLoader(message='Loading…'){
+  return `<div class="page-loader mut"><span aria-hidden="true">${esc(message)}</span>${mediaLoadingBadge(message)}</div>`;
+}
+// Observe one footer per request. Error and retry controls stay manual.
+function loadWhenNear(el,load){
+  if(!el||el.disabled||!('IntersectionObserver' in window))return;
+  const observer=new IntersectionObserver(entries=>{
+    if(!el.isConnected){observer.disconnect();return}
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    observer.disconnect();
+    if(!el.disabled)load();
+  },{rootMargin:'0px 0px 650px'});
+  observer.observe(el);
+  return observer;
+}

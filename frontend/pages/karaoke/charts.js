@@ -98,7 +98,7 @@ function kkChartLibrary(dis){
     <input id="kk-chart-files" type="file" accept=".txt,.mp3,.ogg,.opus,.wav,.m4a,.aac,.mp4,.webm" hidden multiple>
     <ul class="kk-results">${KK_CHART_SONGS.map((song,index)=>`<li><button data-arc="kk-chart-song" data-v="${index}" ${KK.track?.key===song.key?'aria-current="true"':''}${dis}>
       <img src="${esc(song.art)}" alt="" width="44" height="44" loading="lazy"><span class="kk-rt"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></span></button></li>`).join('')}</ul>
-    ${KK.chartLoad||KK.chartMessage?`<p class="mut kk-note" role="status">${KK.chartLoad?'Loading karaoke chart…':esc(KK.chartMessage)}</p>`:''}
+    ${KK.chartLoad?pageLoader('Loading karaoke chart…'):KK.chartMessage?`<p class="mut kk-note" role="status">${esc(KK.chartMessage)}</p>`:''}
     <div class="row mut kk-chart-links"><a href="https://github.com/UltraStar-Deluxe/songs" target="_blank" rel="noopener noreferrer">UltraStar open catalog</a>
     <a href="https://usdb.animux.de/" target="_blank" rel="noopener noreferrer">UltraStar Song Database</a></div></section>`;
 }

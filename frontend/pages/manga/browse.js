@@ -46,9 +46,8 @@ function mgCoverHTML(m){
   return `<img class="mg-cov" src="${esc(url)}" alt="${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=mg-cov-ph><span>'+this.alt.replace(/</g,'&lt;')+'</span></span>'">`;
 }
 /* source browse: spotlight + Top 10 row for Popular, then the full grid that keeps loading as you scroll */
-const MG_AUTO_MAX=240;
 const mgAutoMore=()=>('IntersectionObserver' in window)&&
-  (MG.activeSrc==='other'?!MG.err&&!MG.otherSearchNotice:MG.results.length<MG_AUTO_MAX);
+  !MG.err&&(MG.activeSrc==='other'?!MG.otherSearchNotice:!MG.manualMore);
 const mgSkelCards=n=>'<div class="mg-card mg-skel" aria-hidden="true"></div>'.repeat(n);
 function mgBrowseHTML(src){
   const mixed=MG.source==='all';
@@ -72,7 +71,7 @@ function mgBrowseHTML(src){
     <div class="mg-sec-h"><h3> ${MG.q?'Results':mixed&&MG.browseMode==='popular'?'Popular manga':ranked?'All popular titles':'Latest updates'}</h3><span class="mut" role="status">${list.length} loaded${MG.hasMore?'':galleryLatest||(!MG.q&&MG.source==='mangapill')?' · search for more titles':' · end of list'}</span></div>
     <div class="mg-grid">${list.map((m,i)=>mangaCardHTML(m,i,false,ranked?i+1:0)).join('')}${MG.moreBusy?mgSkelCards(6):''}</div>
     ${MG.hasMore?`<div class="mg-more-foot"><div id="mg-sentinel" aria-hidden="true"></div>
-      ${!mgAutoMore()?`<button type="button" class="btn alt" data-a="mg-more" ${MG.moreBusy?'disabled':''}>${MG.moreBusy?'Loading more…':'Load more manga'}</button>`:`<span class="mut">${MG.moreBusy?'Loading more…':'Scroll for more'}</span>`}</div>`:''}`;
+      ${MG.moreBusy?pageLoader('Loading more…'):!mgAutoMore()?'<button type="button" class="btn alt" data-a="mg-more">Load more manga</button>':''}</div>`:''}`;
 }
 /* Load the next page when the results footer approaches the viewport. */
 var mgMoreObs=null;
@@ -81,14 +80,13 @@ function mgWatchMore(){
   mgMoreObs?.disconnect();mgMoreObs=null;
   const el=document.getElementById('mg-sentinel');
   if(!el||!MG.hasMore||!mgAutoMore())return;
-  const observer=new IntersectionObserver(entries=>{
+  const observer=loadWhenNear(el,()=>{
     if(observer!==mgMoreObs||!el.isConnected||VIEW!=='manga'||MG.cur||MG.reader||
-       MG.moreBusy||MG.busy||!MG.hasMore||!mgAutoMore()||!entries.some(entry=>entry.isIntersecting))return;
+       MG.moreBusy||MG.busy||!MG.hasMore||!mgAutoMore())return;
     observer.disconnect();
     mgDoSearch(MG.q,true);
-  },{rootMargin:MG.activeSrc==='other'?'0px 0px 240px':'900px 0px'});
+  });
   mgMoreObs=observer;
-  observer.observe(el);
 }
 function mangaCardHTML(m,idx,fromLib,rank){
   const pr=fromLib?(m.src==='other'?mgOtherProgress(m.owner):mgProg())[m.id]:null;

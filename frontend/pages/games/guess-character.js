@@ -264,7 +264,7 @@ function guessPage(){
   let body;
   const active=guessRunning(g),total=guessRoundCount(g);
   if(g.loading||(active&&!r)){
-    body=`<section class="zone"><p class="mut" role="status">Loading the next question…</p></section>`;
+    body=`<section class="zone">${pageLoader('Loading the next question…')}</section>`;
   }else if(!active&&g.mode==='scene'&&aqClueOn()){
     body=aqCluePage(g.busy?'disabled':'');
   }else if(!active&&g.mode==='scene'){
@@ -292,7 +292,7 @@ function guessPage(){
       <details><summary>How scoring works</summary><p class="mut">Each correct answer starts at 100 points. Revealing more of the scene or hearing a longer opening clip reduces the points. Each mode and question count has a separate best score. Ten-question Normal Scene and Opening games count toward their leaderboards.</p></details>
     </section>`;
   }else if(!active&&g.busy){
-    body=`<section class="zone"><p class="mut" role="status">Loading characters from ${esc(g.series)}…</p></section>`;
+    body=`<section class="zone">${pageLoader('Loading characters from '+g.series+'…')}</section>`;
   }else if(!active){
     /* the old Character tab setup now lives in Scene & Opening → Character (an error from loading the anime is shown there) */
     const m=g.msg;g.msg='';guess=guessRuns.scene;if(!guessRunning(guess)&&!guess.busy){guess.mediaType='char';if(m)guess.msg=m}return guessPage();
