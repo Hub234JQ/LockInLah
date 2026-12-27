@@ -23,7 +23,7 @@ function areaFollow(){
   if(['boot','gate','signin','mic-remote'].includes(VIEW))return;
   const page=currentTrailKey(),a=areaOf(page);
   ndTry(()=>seenPage(page));
-  if(!page||a===AREA||AREA&&areaKeeps(AREA,page))return;
+  if(!page||a===AREA||AREA&&(areaKeeps(AREA,page)||!a&&!['start','all'].includes(page)))return; // pages of every part (Settings, Profile, Revi, Help) keep the menu you came from
   AREA=a;ls.set(AREA_KEY,a);if(!NAV_ED.on)navRender();
 }
 

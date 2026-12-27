@@ -8732,7 +8732,7 @@ function areaFollow(){
   if(['boot','gate','signin','mic-remote'].includes(VIEW))return;
   const page=currentTrailKey(),a=areaOf(page);
   ndTry(()=>seenPage(page));
-  if(!page||a===AREA||AREA&&areaKeeps(AREA,page))return;
+  if(!page||a===AREA||AREA&&(areaKeeps(AREA,page)||!a&&!['start','all'].includes(page)))return; // pages of every part (Settings, Profile, Revi, Help) keep the menu you came from
   AREA=a;ls.set(AREA_KEY,a);if(!NAV_ED.on)navRender();
 }
 
@@ -34718,7 +34718,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=586; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=587; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46616,6 +46616,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:587,d:'2026-12-28',items:[
+    ['fix','menu','Menu','Opening Settings, Profile, Revi or Help from the Games, Cool stuff or Study menu keeps that menu instead of jumping to Home','Sidebar','Home','start']
+  ]},
   {n:586,d:'2026-12-28',items:[
     ['new','mic','Revi','VOICEVOX speakers are grouped into Recommended, Girl voices, Boy voices and Other voices','Revi → Settings → Speaker','Revi','noema']
   ]},
