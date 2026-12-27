@@ -33,6 +33,7 @@ function openNavPage(page){
   else if(page==='dance')dancePage();
   else if(page==='courts')courtsPage();
   else if(page==='weather')weatherPage();
+  else if(page==='cooking')cookingPage();
   else if(page==='ice-breaker')iceBreakerPage();
   else if(page==='board-games')boardGamesPage();
   else if(page==='story')storySelect();

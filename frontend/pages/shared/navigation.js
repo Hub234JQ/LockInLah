@@ -215,7 +215,8 @@ window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.weatherPage=()=>{VIEW='weather';lazyPage('weather',12,'weatherMount')};
-window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',2,'boardGamesMount')};
+window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',1,'cookingMount')};
+window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',3,'boardGamesMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
 /* a booked court is also a note with a date, so the bell and the to-do list show it. Without a note it is taken away */
 window.courtReminder=(id,note)=>{
@@ -318,6 +319,8 @@ window.aiBridge={
   /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
   askLocal:(messages,o)=>{if(lapPal())throw {detail:'Private things such as email are only read by the AI on your own laptop, not on a friend’s.'};return makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o})},
   /* a file goes only to the AI the student has chosen, never to another one as a backup */
+  /* Gemini only: it can watch a public YouTube video from its link. Uses the student's own Gemini key */
+  videoAsk:(prompt,o)=>{if(!FEAT.ai||!ls.get(PROVS.gemini.key,''))throw Error('no-gemini');return makeProv('gemini').json(prompt,{best:true,...o})},
   fileAsk:(messages,o)=>{const p=provNow();if(!FEAT.ai||!SAMPLE||!p)throw Error('no-ai');const m=p==='lmstudio'?makeLocalFirst(true):p==='claudeai'?SAMPLE:makeProv(p);return m.json(messages,{cache:false,modelTier:'default',...o})},
   ask:(messages,o)=>{
     // Full-screen image attachments stay on this device, even on connection failure.

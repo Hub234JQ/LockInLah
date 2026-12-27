@@ -29,9 +29,10 @@ function funAllCatalog(){
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
     {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
     {id:'dance',a:'nav:dance',ic:'music',name:'Dance',desc:'Copy the moves and the camera scores you',color:'#b5a4e8',cat:'Game'},
-    {id:'board-games',a:'nav:board-games',ic:'users',name:'Board Games',desc:'Connect 4 and Tic-tac-toe for 2 to 4 players',color:'#2f5bd8',cat:'Game'},
+    {id:'board-games',a:'nav:board-games',ic:'users',name:'Board Games',desc:'Board, card and sport games: Connect 4, Poker, Island Tycoon, Mystery Manor, Bowling, Pool and more',color:'#2f5bd8',cat:'Game'},
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
     {id:'weather',a:'nav:weather',ic:'map',name:'Weather',desc:'3D Singapore map with live weather and pretend disasters',color:'#7cc4ff',cat:'Tool'},
+    {id:'cooking',a:'nav:cooking',ic:'list',name:'Cooking Guide',desc:'Turn a cooking video into ingredients and steps to tick off',color:'#f59e0b',cat:'Tool'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
     {id:'read',a:'nav:read',ic:'book',name:'Bible',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
@@ -68,7 +69,7 @@ function funDefaultFolders(){
     {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','board-games','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
     musicFolder(),
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather','cooking']}
   ];
 }
 function funLoadFolders(){

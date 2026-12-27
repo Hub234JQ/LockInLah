@@ -102,10 +102,12 @@ function makeGemini(key){
     }
     const er=new Error('no model '+(last&&last.status));er.code=busy?(last&&last.status===429?'rate_limited':'busy'):'error';throw er;
   }
+  /* a media item is a file sent with the question, or {uri} for a public YouTube video that Gemini watches itself */
+  const gemPart=m=>m.uri?{file_data:{file_uri:m.uri}}:{inline_data:{mime_type:m.mime,data:m.data}};
   const toContents=x=>typeof x==='string'?[{role:'user',parts:[{text:x}]}]:x.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:String(m.content)}]}));
-  const s=async(x,o={})=>{const c=toContents(x);if(o.media?.length)c[c.length-1].parts.unshift(...o.media.map(m=>({inline_data:{mime_type:m.mime,data:m.data}})));const text=await call(c,false);if(o.onText)o.onText({text});return{text}};
+  const s=async(x,o={})=>{const c=toContents(x);if(o.media?.length)c[c.length-1].parts.unshift(...o.media.map(gemPart));const text=await call(c,false);if(o.onText)o.onText({text});return{text}};
   /* o.media: [{mime,data(base64)}] PDFs or pictures, so Gemini reads the pages themselves (diagrams, tables, scans, photos), not just the text */
-  s.json=async(x,o={})=>{const c=toContents(x);if(o.media&&o.media.length&&typeof x==='string')c[0].parts.unshift(...o.media.map(m=>({inline_data:{mime_type:m.mime,data:m.data}})));
+  s.json=async(x,o={})=>{const c=toContents(x);if(o.media&&o.media.length&&typeof x==='string')c[0].parts.unshift(...o.media.map(gemPart));
     const t=await call(c,true,o.best?GMODELS[0]:'',o.signal);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }

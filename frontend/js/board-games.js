@@ -5,15 +5,40 @@
   const COL = ['#ef4444', '#facc15', '#14b8a6', '#a855f7'], MARK = ['✕', '◯', '△', '□'], DEF = ['Red', 'Yellow', 'Teal', 'Purple'];
   /* board size and how many in a row win, by game and number of players */
   const SIZE = { c4: { 2: [7, 6, 4], 3: [9, 7, 4], 4: [10, 8, 4] }, ttt: { 2: [3, 3, 3], 3: [5, 5, 3], 4: [6, 6, 3] } };
-  const NAME = { c4: 'Connect 4', ttt: 'Tic-tac-toe' };
+  const NAME = { c4: 'Connect 4', ttt: 'Tic-tac-toe', cc: 'Colour Clash', poker: 'Poker', tycoon: 'Island Tycoon', mystery: 'Mystery Manor', bowling: 'Bowling', pool: 'Pool', tt: 'Table Tennis', soccer: 'Soccer' };
+  const GROUPS = [['Board', ['c4', 'ttt', 'tycoon', 'mystery']], ['Cards', ['cc', 'poker']], ['Sports', ['bowling', 'pool', 'tt', 'soccer']]];
+  const TGS = ['cc', 'poker', 'tycoon', 'mystery', 'bowling', 'pool', 'tt', 'soccer'], isTG = g => TGS.includes(g);
+  const RULE = {
+    cc: 'Match the top card by colour or number. Skip, Reverse and +2 change the turn, Wild cards pick a new colour. First to play all their cards wins.',
+    poker: "Texas Hold'em. Everyone starts with 1000 chips. Make the best 5-card hand from your 2 cards and the 5 shared cards. Blinds go up every 8 hands. The last player with chips wins.",
+    tycoon: 'Roll, move round Singapore, buy places and collect rent. Own every place of one colour to build houses. The last player with money wins, or end early and the richest wins.',
+    mystery: 'Someone did it, with something, somewhere. On your turn ask about a person, a thing and a place, and another player secretly shows you one card. Accuse when you are sure: a wrong guess puts you out.',
+    bowling: 'Ten frames each. Press on the lane where you want the ball, then swipe up. Strikes and spares score bonus points.',
+    pool: '8-ball for 2 players. Pull back from the white ball and let go. Pot all your solids or stripes, then the black 8. Potting the white gives the other player the ball.',
+    tt: 'For 2 players. Move your bat left and right (drag, or the arrow keys; the top player uses A and D). First to 11, win by 2.',
+    soccer: 'For 2 players. Move your player in your half to push the ball into the other goal (drag, or the arrow keys; the top player uses W A S D). First to 5 goals.'
+  };
+  const SPORT = ['bowling', 'pool', 'tt', 'soccer'], TWO = ['pool', 'tt', 'soccer'];
+  const modOf = g => SPORT.includes(g) ? 'sportGames' : 'tableGames', TGo = () => window[G?.mod || modOf(S.game)], N = () => TWO.includes(S.game) ? 2 : S.n;
+  const tgLoad = {};
+  const loadTG = m => tgLoad[m] || (tgLoad[m] = new Promise((ok, no) => { if (window[m]) return ok(); const s = document.createElement('script'); s.src = `./frontend/js/${m === 'sportGames' ? 'sport-games.js?v=1' : 'table-games.js?v=1'}`; s.onload = ok; s.onerror = () => { delete tgLoad[m]; no(); }; document.head.appendChild(s); }));
+  const tgStop = () => { window.tableGames?.stop(); window.sportGames?.stop(); };
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const S = Object.assign({ game: 'c4', n: 2, cpu: [false, true, true, true], names: ['', '', '', ''], wins: {} }, read());
-  if (!SIZE[S.game]) S.game = 'c4'; if (![2, 3, 4].includes(S.n)) S.n = 2;
+  if (!SIZE[S.game] && !isTG(S.game)) S.game = 'c4'; if (![2, 3, 4].includes(S.n)) S.n = 2;
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   let G = null, timer = 0, root = null, setup = true, hover = -1;
   const who = i => S.names[i]?.trim() || (S.cpu[i] ? 'Computer ' + (i + 1) : DEF[i]);
 
   function start() {
+    if (isTG(S.game)) {
+      clearTimeout(timer); tgStop(); const first = (G?.first ?? -1) + 1;
+      const mod = modOf(S.game);
+      return loadTG(mod).then(() => {
+        G = { tg: true, mod, hist: [], won: -1, full: false, first, cells: [] };
+        window[mod].start(S.game, { n: N(), cpu: S.cpu.slice(0, N()), first, who, redraw: draw, visible: () => window.VIEW === 'board-games' && !setup, win: i => { const id = who(i); S.wins[id] = (S.wins[id] || 0) + 1; keep(); } });
+      }).catch(() => { setup = true; draw(); });
+    }
     const [w, h, k] = SIZE[S.game][S.n];
     clearTimeout(timer);
     G = { w, h, k, cells: Array(w * h).fill(-1), turn: 0, last: -1, won: -1, line: [], full: false, hist: [], first: (G?.first ?? -1) + 1 };
@@ -118,18 +143,28 @@
   const face = i => S.cpu[i] ? '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M10 16h4"/></svg>' : esc(who(i).slice(0, 1).toUpperCase());
   const seat = (i, done) => `<div class="bg-pl${!done && G.turn === i ? ' now' : ''}${G.won === i ? ' won' : ''}" style="--pc:${COL[i]}"><span class="bg-av">${face(i)}<i>${S.game === 'c4' ? '' : MARK[i]}</i></span><span class="bg-pn"><b>${esc(who(i))}</b><small>${S.wins[who(i)] || 0} won</small></span></div>`;
   function setupHTML() {
-    const seats = [...Array(S.n).keys()].map(i => `<div class="bg-seat" style="--pc:${COL[i]}"><span class="bg-dot">${S.game === 'c4' ? '' : MARK[i]}</span>
+    const seats = [...Array(N()).keys()].map(i => `<div class="bg-seat" style="--pc:${COL[i]}"><span class="bg-dot">${S.game === 'c4' ? '' : MARK[i]}</span>
       <input maxlength="16" value="${esc(S.names[i])}" placeholder="${esc(S.cpu[i] ? 'Computer ' + (i + 1) : DEF[i])}" data-bg="name" data-v="${i}" aria-label="Player ${i + 1} name">
       <button type="button" class="chip${S.cpu[i] ? ' on' : ''}" data-bg="cpu" data-v="${i}" aria-pressed="${S.cpu[i]}">${S.cpu[i] ? 'Computer' : 'Person'}</button></div>`).join('');
-    const [w, h, k] = SIZE[S.game][S.n];
+    const [w, h, k] = SIZE[S.game]?.[S.n] || [];
+    const live = G?.tg ? !TGo()?.over() : G?.hist.length && G.won < 0 && !G.full;
     return `<header class="dashboard-head gm-head"><button type="button" class="backbtn" data-bg="close" title="Back to Games" aria-label="Back to Games">${svg('back')}</button><h2>Board Games</h2></header>
-      <div class="bg-setup"><div class="set-tabs" role="group" aria-label="Game">${chip('game', 'c4', S.game === 'c4', 'Connect 4')}${chip('game', 'ttt', S.game === 'ttt', 'Tic-tac-toe')}</div>
-      <div class="bg-row"><span class="mut">Players</span><div class="set-tabs" role="group" aria-label="Number of players">${[2, 3, 4].map(n => chip('n', n, S.n === n, n)).join('')}</div></div>
+      <div class="bg-setup">${GROUPS.map(([l, gs]) => `<div class="bg-grp"><span class="mut">${l}</span><div class="set-tabs" role="group" aria-label="${l} games">${gs.map(g => chip('game', g, S.game === g, NAME[g])).join('')}</div></div>`).join('')}
+      <div class="bg-row"><span class="mut">Players</span>${TWO.includes(S.game) ? '<b>2</b>' : `<div class="set-tabs" role="group" aria-label="Number of players">${[2, 3, 4].map(n => chip('n', n, S.n === n, n)).join('')}</div>`}</div>
       <div class="bg-seats">${seats}</div>
-      <p class="mut bg-rule">${k} in a row wins on a ${w} × ${h} board. Tap a seat to switch between a person and the computer.</p>
-      <div class="bg-row"><button type="button" class="btn" data-bg="play">${G?.hist.length && G.won < 0 && !G.full ? 'Back to game' : 'Start game'}</button>${G?.hist.length ? '<button type="button" class="btn alt" data-bg="new">New game</button>' : ''}${Object.keys(S.wins).length ? '<button type="button" class="btn alt" data-bg="reset">Clear wins</button>' : ''}</div></div>`;
+      <p class="mut bg-rule">${isTG(S.game) ? RULE[S.game] : `${k} in a row wins on a ${w} × ${h} board.`} Tap the button on a seat to switch between a person and the computer.${isTG(S.game) && !SPORT.includes(S.game) && S.cpu.slice(0, S.n).filter(c => !c).length > 1 ? ' With 2 or more people, pass the device when the game asks.' : ''}</p>
+      <div class="bg-row"><button type="button" class="btn" data-bg="play">${live ? 'Back to game' : 'Start game'}</button>${G?.hist.length || G?.tg ? '<button type="button" class="btn alt" data-bg="new">New game</button>' : ''}${Object.keys(S.wins).length ? '<button type="button" class="btn alt" data-bg="reset">Clear wins</button>' : ''}</div></div>`;
+  }
+  function tgPlayHTML() {
+    const T = TGo(), n = T.count ? T.count() : S.n, t = T.turn(); let mine = T.viewer();
+    if (mine < 0) { const h = S.cpu.slice(0, n).indexOf(false); mine = h < 0 ? 0 : h; }
+    const ts = i => `<div class="bg-pl${t === i ? ' now' : ''}" style="--pc:${COL[i]}"><span class="bg-av">${face(i)}<i></i></span><span class="bg-pn"><b>${esc(who(i))}</b><small>${esc(T.info(i))}</small></span></div>`;
+    return `<div class="bg-top"><div class="bg-pls">${[...Array(n).keys()].filter(i => i !== mine).map(ts).join('')}</div>
+        <div class="bg-tools"><button type="button" class="bg-ib" data-bg="setup" title="Game settings" aria-label="Game settings">${svg('gear')}</button><button type="button" class="bg-ib x" data-bg="close" title="Close" aria-label="Close and go back to Games">${svg('x')}</button></div></div>
+      <div class="bg-mid">${T.html()}</div><div class="bg-bot">${ts(mine)}</div>`;
   }
   function playHTML() {
+    if (G.tg) return tgPlayHTML();
     const done = G.won >= 0 || G.full, me = S.cpu.slice(0, S.n).indexOf(false), mine = me < 0 ? 0 : me;
     const top = [...Array(S.n).keys()].filter(i => i !== mine);
     const msg = G.won >= 0 ? `<b style="color:${COL[G.won]}">${esc(who(G.won))}</b> wins!` : G.full ? 'Draw. The board is full.' : `<b>${esc(who(G.turn))}</b>${S.cpu[G.turn] ? ' is thinking…' : '’s turn'}`;
@@ -144,14 +179,14 @@
   }
   function draw() {
     root = document.getElementById('app'); if (!root || window.VIEW !== 'board-games') return;
-    root.innerHTML = `<div class="gm-page bg-page${setup ? '' : ' playing'}" id="board-games"><style>${CSS}</style>${setup || !G ? setupHTML() : playHTML()}</div>`;
+    root.innerHTML = `<div class="gm-page bg-page${setup ? '' : ' playing'}" id="board-games"><style>${CSS}${G?.tg && TGo() ? TGo().CSS : ''}</style>${setup || !G ? setupHTML() : playHTML()}</div>`;
   }
   const CSS = `.bg-setup{display:flex;flex-direction:column;gap:12px;max-width:520px}.bg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .bg-seats{display:flex;flex-direction:column;gap:6px}
   .bg-seat{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
   .bg-seat input{min-width:0;padding:6px 8px}
   .bg-dot{width:20px;height:20px;border-radius:50%;background:var(--pc);display:grid;place-items:center;font-size:12px;color:#111;font-weight:700}
-  .bg-rule{margin:0;font-size:.9em}
+  .bg-rule{margin:0;font-size:.9em}.bg-setup .set-tabs{flex-wrap:wrap}.bg-grp{display:flex;flex-direction:column;gap:4px}.bg-grp>.mut{font-size:.8em;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
   .bg-page.playing{display:flex;flex-direction:column;min-height:calc(100dvh - 120px);max-width:640px;margin:0 auto}
   .bg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:0 0 22px 22px;background:var(--card);border:1px solid var(--line);border-top:0}
   .bg-pls{display:flex;flex-wrap:wrap;gap:8px 14px;min-width:0}
@@ -187,13 +222,14 @@
   document.addEventListener('click', e => {
     const b = e.target.closest?.('[data-bg]'); if (!b || window.VIEW !== 'board-games') return;
     const a = b.dataset.bg, v = b.dataset.v;
-    if (a === 'close') { clearTimeout(timer); return window.openNavPage ? openNavPage('games') : document.querySelector('[data-page="games"]')?.click(); }
-    if (a === 'setup') { clearTimeout(timer); setup = true; return draw(); }
+    if (a === 'close') { clearTimeout(timer); tgStop(); return window.openNavPage ? openNavPage('games') : document.querySelector('[data-page="games"]')?.click(); }
+    if (a === 'setup') { clearTimeout(timer); tgStop(); setup = true; return draw(); }
+    if (a === 'play' && G?.tg) { setup = false; if (TGo().over()) return start(); draw(); return TGo().resume(); }
     if (a === 'play') { setup = false; if (!G || G.won >= 0 || G.full || !G.hist.length) return start(); draw(); return next(); }
     if (a === 'undo') return undo();
-    if (a === 'move') { if (!S.cpu[G.turn]) play(+v); return; }
-    if (a === 'game') { S.game = v; keep(); G = null; return draw0(); }
-    if (a === 'n') { S.n = +v; keep(); G = null; return draw0(); }
+    if (a === 'move') { if (G && !G.tg && !S.cpu[G.turn]) play(+v); return; }
+    if (a === 'game') { S.game = v; keep(); tgStop(); G = null; return draw0(); }
+    if (a === 'n') { S.n = +v; keep(); tgStop(); G = null; return draw0(); }
     if (a === 'cpu') { const i = +v; S.cpu[i] = !S.cpu[i]; keep(); return draw(); }
     if (a === 'new') { setup = false; return start(); }
     if (a === 'reset') { S.wins = {}; keep(); draw(); }
@@ -203,10 +239,10 @@
     S.names[+b.dataset.v] = b.value.trim().slice(0, 16); keep(); draw();
   });
   document.addEventListener('pointermove', e => {
-    if (window.VIEW !== 'board-games' || setup || S.game !== 'c4' || !G) return;
+    if (window.VIEW !== 'board-games' || setup || S.game !== 'c4' || !G || G.tg) return;
     const c = e.target.closest?.('.bg-cell'), x = c ? +c.dataset.v : -1;
     if (x !== hover) { hover = x; const d = document.querySelector('.bg-hover .bg-disc'); if (d && x >= 0 && !S.cpu[G.turn]) d.style.left = `calc((${x} + .5) * 100% / ${G.w})`; }
   });
-  const draw0 = () => { const [w, h, k] = SIZE[S.game][S.n]; G = null; draw(); };
-  window.boardGamesMount = () => { clearTimeout(timer); setup = true; hover = -1; draw(); };
+  const draw0 = () => { G = null; draw(); };
+  window.boardGamesMount = () => { clearTimeout(timer); tgStop(); setup = true; hover = -1; draw(); };
 })();

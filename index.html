@@ -8596,7 +8596,7 @@ let AREA=(a=>Object.hasOwn(AREA_HOME,a)?a:'')(ls.get(AREA_KEY,''));
 const AREA_VIEWS={
   study:['study','overview','home','quiz','result','review','edit','proj','tracker','tracker-locked','timetable','ov-detail','note','files','obsidian','daily-quiz','lang','read','news','learn','mrt'],
   games:['games','chess','chess3d','puzzles','tcg','restricted-anime','anime-play','guess','webquiz','story','ice-breaker','board-games'],
-  cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','piano','courts','weather','fun'],
+  cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','piano','courts','weather','cooking','fun'],
   ent:['ent','manga','anime-watch','anime-list','watch-folder','bonus-quiz','entertainment','fun-folder:entertainment']
 };
 const areasOn=()=>NEW_DESIGN&&FEAT.areas&&FEAT.games&&!signedOutVisitor();
@@ -8627,7 +8627,7 @@ function areaPages(area){
   if(area==='games')return ['anime-play','chess','tcg','puzzles','board-games','ice-breaker','story'];
   if(area==='ent')return ['manga','anime-watch','anime-list','watch-folder'];
   const folders=funLoadFolders().filter(f=>f?.id&&!['games','entertainment'].includes(f.id)&&(f.items?.length||f.layout)).sort((a,b)=>(b.id==='tools')-(a.id==='tools')).map(f=>'fun-folder:'+f.id);
-  return ['jutsu',...(window.canAccessView?.('jutsu')===false?['fog']:[]),'booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts','weather',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
+  return ['jutsu',...(window.canAccessView?.('jutsu')===false?['fog']:[]),'booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts','weather','cooking',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
 }
 function areaNav(phone,fresh,area=AREA){
   const kept=fresh?null:navParts()[area||'home'],own=Array.isArray(kept)&&kept.length?navPartFit(kept):null; // changed with the pencil (edit-menu.js) or on the page itself (edit-list.js)
@@ -8761,7 +8761,7 @@ function areaRights(){
 /* ---------- every page of one part, for All pages ---------- */
 function areaTiles(area){
   const all=new Map(funAllCatalog().map(x=>[x.id,x]));
-  const ids=area==='games'?['anime-play','chess','tcg','puzzles','board-games','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts','weather',...(entOn()?[]:['anime-list'])];
+  const ids=area==='games'?['anime-play','chess','tcg','puzzles','board-games','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts','weather','cooking',...(entOn()?[]:['anime-list'])];
   return ids.map(id=>all.get(id)).filter(x=>x&&(x.id!=='noema'||FEAT.ai)&&(x.id!=='tracker'||trackerUser())&&(!['manga','anime-watch'].includes(x.id)||fabPageAvailable(x.id)));
 }
 function areaPage(area){
@@ -8772,7 +8772,7 @@ function areaPage(area){
   if(NAV_ED.on&&NAV_ED.part===area)listDraw();else app.innerHTML=listHTML(area); // edit-list.js
 }
 const AREA_SAY={'fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
-  jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings','ice-breaker':'Quick games for a new class or group','board-games':'Connect 4 and Tic-tac-toe, up to 4 players'};
+  jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings',cooking:'Ingredients and steps from a cooking video','ice-breaker':'Quick games for a new class or group','board-games':'Board, card and sport games for 2 to 4 players'};
 /*@file frontend/pages/new-design/look-settings.js*/
 /* ---------- NEW DESIGN: Settings, Look ----------
    Pictures of each look, what is behind Glass, the colour, the first page, the round button and its shortcuts, and New or Classic. Every choice is saved at once. Classic keeps its own page (switch.js, basics.js, bubble-menu.js). */
@@ -8999,7 +8999,7 @@ const areaIcon=x=>AREA_IC[x.id]?`<svg class="svi" viewBox="0 0 24 24" fill="none
 const areaLabel=x=>x.title||(x.id==='note'?'Notes':x.name);
 const areaRows=l=>`<div class="ar-rows">${l.map(x=>`<button type="button" class="ar-row"${x.a?` data-a="${esc(x.a)}"`:''}${!x.a&&x.go?` data-all-cmd="${esc(x.id)}"`:''} data-find="${esc([areaLabel(x),x.desc,AREA_SAY[x.id]||'',ALL_WORDS[x.id]||'',x.k||''].join(' ').toLowerCase())}"><span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><span><b>${esc(areaLabel(x))}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
 /* other words a student may type */
-const ALL_WORDS={overview:'dashboard next deadline',home:'questions practice revise test exam daily','daily-quiz':'daily quiz 5 min streak practice revise',proj:'module subject new import',tracker:'tasks steps',timetable:'calendar schedule class exam date',note:'reminder to do',files:'obsidian pdf markdown slides',noema:'ai chat voice',lang:'japanese korean spanish words',read:'bible news',mrt:'bus train map route','anime-play':'guess',chess:'board',tcg:'pokemon cards battle',puzzles:'sudoku mines blocks tetris',jutsu:'camera filter face fog',fog:'fog mirror steam glass camera',booth:'camera picture photo',ksing:'karaoke song sing rhythm music',rhythm:'beat tapper music rhythm',guitar:'chords tuner',piano:'keyboard song record',learn:'daily fact random general knowledge','anime-list':'anime manga tracker',courts:'badminton activesg sport hall book court',settings:'theme colour dark ai backup',friends:'chat',help:'guide feedback new',admin:'admin dashboard users permissions feedback','ice-breaker':'group questions party friends class','board-games':'connect 4 tic tac toe noughts crosses 4 players',story:'make comic manga write novel character lm studio book'};
+const ALL_WORDS={overview:'dashboard next deadline',home:'questions practice revise test exam daily','daily-quiz':'daily quiz 5 min streak practice revise',proj:'module subject new import',tracker:'tasks steps',timetable:'calendar schedule class exam date',note:'reminder to do',files:'obsidian pdf markdown slides',noema:'ai chat voice',lang:'japanese korean spanish words',read:'bible news',mrt:'bus train map route','anime-play':'guess',chess:'board',tcg:'pokemon cards battle',puzzles:'sudoku mines blocks tetris',jutsu:'camera filter face fog',fog:'fog mirror steam glass camera',booth:'camera picture photo',ksing:'karaoke song sing rhythm music',rhythm:'beat tapper music rhythm',guitar:'chords tuner',piano:'keyboard song record',learn:'daily fact random general knowledge','anime-list':'anime manga tracker',courts:'badminton activesg sport hall book court',cooking:'cook recipe food video ingredients steps kitchen meal',settings:'theme colour dark ai backup',friends:'chat',help:'guide feedback new',admin:'admin dashboard users permissions feedback','ice-breaker':'group questions party friends class','board-games':'connect 4 tic tac toe noughts crosses 4 players',story:'make comic manga write novel character lm studio book'};
 function allPage(){
   const pages=allPages(),seen=Object.entries(seenRead()).filter(([p,v])=>pages.has(p)&&!SEEN_SKIP.has(p)&&Array.isArray(v)),now=Date.now(),
     top=[...seen].sort((a,b)=>seenScore(b[1],now)-seenScore(a[1],now)).slice(0,5).map(([p])=>pages.get(p)),
@@ -9209,10 +9209,12 @@ function makeGemini(key){
     }
     const er=new Error('no model '+(last&&last.status));er.code=busy?(last&&last.status===429?'rate_limited':'busy'):'error';throw er;
   }
+  /* a media item is a file sent with the question, or {uri} for a public YouTube video that Gemini watches itself */
+  const gemPart=m=>m.uri?{file_data:{file_uri:m.uri}}:{inline_data:{mime_type:m.mime,data:m.data}};
   const toContents=x=>typeof x==='string'?[{role:'user',parts:[{text:x}]}]:x.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:String(m.content)}]}));
-  const s=async(x,o={})=>{const c=toContents(x);if(o.media?.length)c[c.length-1].parts.unshift(...o.media.map(m=>({inline_data:{mime_type:m.mime,data:m.data}})));const text=await call(c,false);if(o.onText)o.onText({text});return{text}};
+  const s=async(x,o={})=>{const c=toContents(x);if(o.media?.length)c[c.length-1].parts.unshift(...o.media.map(gemPart));const text=await call(c,false);if(o.onText)o.onText({text});return{text}};
   /* o.media: [{mime,data(base64)}] PDFs or pictures, so Gemini reads the pages themselves (diagrams, tables, scans, photos), not just the text */
-  s.json=async(x,o={})=>{const c=toContents(x);if(o.media&&o.media.length&&typeof x==='string')c[0].parts.unshift(...o.media.map(m=>({inline_data:{mime_type:m.mime,data:m.data}})));
+  s.json=async(x,o={})=>{const c=toContents(x);if(o.media&&o.media.length&&typeof x==='string')c[0].parts.unshift(...o.media.map(gemPart));
     const t=await call(c,true,o.best?GMODELS[0]:'',o.signal);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }
@@ -18618,9 +18620,10 @@ function funAllCatalog(){
     ...(window.canAccessView?.('jutsu')===false?[{id:'fog',a:'fog',ic:'sparkles',name:'Fog Mirror',desc:'Pinch to draw on steamy glass · Palm wipe · Breathe to fog',color:'#7dd3fc',cat:'Game'}]:[]),
     {id:'booth',a:'booth',ic:'film',name:'Photo Booth',desc:'Take a photo strip, add a frame & save it',color:'#f6c9d4',cat:'Game'},
     {id:'dance',a:'nav:dance',ic:'music',name:'Dance',desc:'Copy the moves and the camera scores you',color:'#b5a4e8',cat:'Game'},
-    {id:'board-games',a:'nav:board-games',ic:'users',name:'Board Games',desc:'Connect 4 and Tic-tac-toe for 2 to 4 players',color:'#2f5bd8',cat:'Game'},
+    {id:'board-games',a:'nav:board-games',ic:'users',name:'Board Games',desc:'Board, card and sport games: Connect 4, Poker, Island Tycoon, Mystery Manor, Bowling, Pool and more',color:'#2f5bd8',cat:'Game'},
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
     {id:'weather',a:'nav:weather',ic:'map',name:'Weather',desc:'3D Singapore map with live weather and pretend disasters',color:'#7cc4ff',cat:'Tool'},
+    {id:'cooking',a:'nav:cooking',ic:'list',name:'Cooking Guide',desc:'Turn a cooking video into ingredients and steps to tick off',color:'#f59e0b',cat:'Tool'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
     {id:'read',a:'nav:read',ic:'book',name:'Bible',desc:'Five minutes of the Bible a day, with plans',color:'#8fb7a3',cat:'Tool'},
@@ -18657,7 +18660,7 @@ function funDefaultFolders(){
     {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','jutsu','fog','booth','puzzles','board-games','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
     musicFolder(),
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather','cooking']}
   ];
 }
 function funLoadFolders(){
@@ -34133,7 +34136,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=562; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=563; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -45954,7 +45957,7 @@ const HELP_CARDS=[
   ['animequiz','Anime Quiz','Games → Anime Quiz → Start','Anime Quiz',0,'fun'],
   ['chess','Chess','Games → Chess → Start game','Chess',0,'fun'],
   ['aistory','AI Story: make a comic','Games → AI Story → type an idea → Start','AI Story',1,'fun'],
-  ['boardgames','Board Games','Games → Board Games → pick a game and players','Board Games',1,'fun'],
+  ['boardgames','Board Games','Games → Board Games → pick a board, card or sport game','Board Games',1,'fun'],
   ['icebreaker','Ice Breaker','Games → Ice Breaker → pick a game','Ice Breaker',1,'fun'],
   ['sudoku','Sudoku','Games → Puzzles → Sudoku','Sudoku',0,'fun'],
   ['mines','Mines','Games → Puzzles → Mines','Mines',0,'fun'],
@@ -45966,6 +45969,7 @@ const HELP_CARDS=[
   ['dance','Dance','Cool stuff → Dance → Copy a video → search','Dance',1,'anime'],
   ['courts','Court Finder','Cool stuff → Court Finder → pick a day','Court Finder',1,'anime'],
   ['weather','Weather','Cool stuff → Weather → tap an area or try a disaster','Weather',1,'anime'],
+  ['cooking','Cooking Guide','Cool stuff → Cooking Guide → paste a video link','Cooking Guide',1,'anime'],
   ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
   ['music','Music panel','Round button → Music','Music panel',0,'anime'],
@@ -46020,6 +46024,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:563,d:'2026-12-27',items:[
+    ['new','users','Board Games','Card games: Colour Clash (match colours and numbers) and Texas Hold\'em Poker with chips and blinds','Games → Board Games','Board Games',''],
+    ['new','users','Board Games','Island Tycoon (buy Singapore places, collect rent, build houses) and Mystery Manor (find who did it, with what and where)','Games → Board Games','Board Games',''],
+    ['new','users','Board Games','Sports: Bowling for up to 4 players, 8-ball Pool, Table Tennis and Soccer against the computer or a friend','Games → Board Games','Board Games',''],
+    ['new','list','Cooking Guide','Paste a cooking video link to get the ingredients to prepare and the steps, each with a tick box and a timer','Cool stuff → Cooking Guide','Cooking Guide','']
+  ]},
   {n:562,d:'2026-12-27',items:[
     ['new','users','Board Games','Connect 4 and Tic-tac-toe for 2, 3 or 4 players on one phone or laptop. Each seat can be a person or the computer, and Undo takes back your last move','Games → Board Games','Board Games','']
   ]},
@@ -46201,7 +46211,7 @@ const helpNewList=()=>{const on=new Set(cmdCatalog().map(x=>x.t));return WHATS_N
 function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(y,m-1,a))/864e5);return n<=0?'Today':n===1?'Yesterday':new Date(y,m-1,a).toLocaleDateString('en-SG',{day:'numeric',month:'short',...(y!==t.getFullYear()?{year:'numeric'}:{})})}
 /* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
 const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
-const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Bible','News','Languages','Files','Piano','Learn something new'],games:['Board Games','Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Weather','Direction Map','Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Bible','News','Languages','Files','Piano','Learn something new'],games:['Board Games','Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Cooking Guide','Weather','Direction Map','Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
 const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
 let NEW_OPEN=new Set();
 function helpNews(){
@@ -46552,7 +46562,8 @@ window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',3,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',2,'courtsMount')};
 window.weatherPage=()=>{VIEW='weather';lazyPage('weather',12,'weatherMount')};
-window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',2,'boardGamesMount')};
+window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',1,'cookingMount')};
+window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',3,'boardGamesMount')};
 window.iceBreakerPage=()=>{VIEW='ice-breaker';lazyPage('ice-breaker',1,'iceBreakerMount')};
 /* a booked court is also a note with a date, so the bell and the to-do list show it. Without a note it is taken away */
 window.courtReminder=(id,note)=>{
@@ -46655,6 +46666,8 @@ window.aiBridge={
   /* LM Studio on this laptop and nothing else, not even as a backup. For private things such as email. */
   askLocal:(messages,o)=>{if(lapPal())throw {detail:'Private things such as email are only read by the AI on your own laptop, not on a friend’s.'};return makeLocalFirst(true)(messages,{cache:false,modelTier:'quick',...o})},
   /* a file goes only to the AI the student has chosen, never to another one as a backup */
+  /* Gemini only: it can watch a public YouTube video from its link. Uses the student's own Gemini key */
+  videoAsk:(prompt,o)=>{if(!FEAT.ai||!ls.get(PROVS.gemini.key,''))throw Error('no-gemini');return makeProv('gemini').json(prompt,{best:true,...o})},
   fileAsk:(messages,o)=>{const p=provNow();if(!FEAT.ai||!SAMPLE||!p)throw Error('no-ai');const m=p==='lmstudio'?makeLocalFirst(true):p==='claudeai'?SAMPLE:makeProv(p);return m.json(messages,{cache:false,modelTier:'default',...o})},
   ask:(messages,o)=>{
     // Full-screen image attachments stay on this device, even on connection failure.
@@ -47188,10 +47201,11 @@ function cmdCatalog(){
     {t:'Photo Booth',k:'photobooth camera picture strip selfie frame',cat:'Game',ic:'film',v:'booth'},
     ...funLoadFolders().filter(f=>f.id==='music').map(f=>({t:f.name,k:'music guitar dance piano',cat:'Folder',ic:'music',v:'fun-folder:music'})),
     {t:'Dance',k:'dance tracker moves camera body pose music exercise',cat:'Game',ic:'music',v:'dance'},
-    {t:'Board Games',k:'connect 4 four tic tac toe noughts crosses 2 3 4 players party computer',cat:'Game',ic:'users',v:'board-games'},
+    {t:'Board Games',k:'bowling pool billiards snooker table tennis ping pong soccer football sports connect 4 four tic tac toe noughts crosses colour color clash card game poker texas holdem island tycoon property mystery manor murder detective whodunnit 2 3 4 players party computer',cat:'Game',ic:'users',v:'board-games'},
     {t:'Ice Breaker',k:'group game questions would you rather two truths bingo teams random name class party',cat:'Game',ic:'users',v:'ice-breaker'},
     ...(fabPageAvailable('story')?[{t:'AI Story',k:'write make anime comic manga story novel character lm studio comfyui ai book',cat:'Game',ic:'book',v:'story'}]:[]),
     {t:'Weather',k:'weather rain forecast singapore map 3d temperature thunder storm disaster meteor tornado tsunami earthquake volcano',cat:'Tool',ic:'map',v:'weather'},
+    {t:'Cooking Guide',k:'cook cooking recipe food video youtube ingredients steps kitchen meal timer',cat:'Tool',ic:'list',v:'cooking'},
     {t:'Court Finder',k:'badminton court activesg book booking hall sport tennis basketball pickleball squash volleyball table tennis',cat:'Tool',ic:'map',v:'courts'},
     {t:'Bible',k:'daily read bible verse devotion 5 minutes reading plan',cat:'Tool',ic:'book',v:'read'},
     {t:'News',k:'singapore news bad news headlines today',cat:'Tool',ic:'list',v:'news'},
@@ -47450,7 +47464,7 @@ function updateNavigation(){
   if(adminButton)adminButton.hidden=!navIsAdmin();
   else if(!areasOn()&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','weather','ice-breaker','board-games','read','news','learn','piano','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','weather','cooking','ice-breaker','board-games','read','news','learn','piano','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz'];
@@ -47476,7 +47490,7 @@ function updateNavigation(){
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active=areasOn()&&page!=='home'?'':'overview'; // Notes is not the Overview page
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','weather','ice-breaker','board-games','read','news','learn','piano','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','weather','cooking','ice-breaker','board-games','read','news','learn','piano','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   if(areasOn()&&!hasNav(active)){const a=areaOf(currentTrailKey());if(a)active=a==='study'&&mobileNav.matches?'study':AREA_HOME[a]}
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
@@ -47497,7 +47511,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['board-games','Board Games','users'],['story','AI Story','book'],['courts','Court Finder','map'],['weather','Weather','map'],['read','Bible','book'],['news','News','list'],['learn','Learn Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Languages','book'],['analytics','Analytics','search'],['guitar','Guitar','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['board-games','Board Games','users'],['story','AI Story','book'],['courts','Court Finder','map'],['weather','Weather','map'],['cooking','Cooking Guide','list'],['read','Bible','book'],['news','News','list'],['learn','Learn Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Languages','book'],['analytics','Analytics','search'],['guitar','Guitar','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -48039,6 +48053,7 @@ function openNavPage(page){
   else if(page==='dance')dancePage();
   else if(page==='courts')courtsPage();
   else if(page==='weather')weatherPage();
+  else if(page==='cooking')cookingPage();
   else if(page==='ice-breaker')iceBreakerPage();
   else if(page==='board-games')boardGamesPage();
   else if(page==='story')storySelect();
@@ -50283,7 +50298,7 @@ function adminRetentionPanel(){
 const PAGE_GROUPS={
   Study:['overview','home','daily-quiz','proj','tracker','timetable','note','files','noema','lang','read','news','learn','mrt'],
   Games:['anime-play','chess','tcg','puzzles','board-games','ice-breaker','story'],
-  'Cool stuff':['jutsu','fog','booth','dance','karaoke','rhythm','piano','guitar','courts','weather'],
+  'Cool stuff':['jutsu','fog','booth','dance','karaoke','rhythm','piano','guitar','courts','weather','cooking'],
   Entertainment:['manga','anime-watch','anime-list','watch-folder'],
   Account:['analytics','profile','friends','leaderboard','settings','help']
 };
@@ -50770,8 +50785,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'weather': case 'ice-breaker': case 'board-games': case 'read': case 'news': case 'learn': case 'piano': case 'anime-list': case 'noema': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage','board-games':'boardGamesPage',read:'dailyReadPage',news:'newsPage',learn:'learnPage',piano:'pianoPage','anime-list':'animeListPage',noema:'noemaPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'weather': case 'cooking': case 'ice-breaker': case 'board-games': case 'read': case 'news': case 'learn': case 'piano': case 'anime-list': case 'noema': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage','board-games':'boardGamesPage',cooking:'cookingPage',read:'dailyReadPage',news:'newsPage',learn:'learnPage',piano:'pianoPage','anime-list':'animeListPage',noema:'noemaPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
