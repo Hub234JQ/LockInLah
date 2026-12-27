@@ -387,3 +387,8 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
   .mg-fab{display:inline-flex}
 }
 @media(max-width:430px){.mg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-more-row{padding:12px}}
+/* the page header (back, title, search, bell) stays at the top while scrolling, with the Sources/Search/Local bar pinned under it */
+#app>.mg-head{position:sticky;top:0;z-index:16;padding-block:6px;margin-top:-6px;container-type:scroll-state}#app>.mg-head::before{content:"";position:absolute;inset:0 -8px;z-index:-1;pointer-events:none;border-radius:0 0 8px 8px}
+@container scroll-state(stuck:top){#app>.mg-head::before{background:color-mix(in srgb,var(--wt,var(--bg)) 85%,transparent);backdrop-filter:blur(18px)}}
+#app.mg-pinned>.mg-head::before{background:color-mix(in srgb,var(--wt,var(--bg)) 85%,transparent);backdrop-filter:blur(18px)}
+#app:has(>.mg-head) .aw-tabs-bar{top:var(--mg-head-h,62px)}

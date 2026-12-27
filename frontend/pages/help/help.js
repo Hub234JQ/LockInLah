@@ -274,6 +274,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:579,d:'2026-12-28',items:[
+    ['better','book','Quiz','The quiz page header is plain again, without the coloured band','Study → Quiz','Quiz','home'],
+    ['better','book','Manga','The page header with Back, Search and alerts stays at the top while you scroll Browse','Manga → Browse','Manga','manga']
+  ]},
   {n:577,d:'2026-12-28',items:[
     ['fixed','music','Analytics','K Sing scan: a big scan (like 200) now finds enough new songs by searching iTunes after the charts run out, and only adds songs that match your genre and year filters','Analytics → Music & videos → K Sing','Analytics','analytics']
   ]},

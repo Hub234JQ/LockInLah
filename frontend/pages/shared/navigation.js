@@ -832,7 +832,8 @@ if(typeof CSS!=='undefined'&&!CSS.supports('container-type: scroll-state')){
     barFrame=requestAnimationFrame(()=>{
       barFrame=0;
       const bar=document.querySelector('.aw-tabs-bar');
-      if(bar)bar.classList.toggle('is-pinned',window.scrollY>0&&bar.getBoundingClientRect().top<=0);
+      if(bar)bar.classList.toggle('is-pinned',window.scrollY>0&&bar.getBoundingClientRect().top<=(parseFloat(getComputedStyle(bar).top)||0)+1);
+      const mh=document.querySelector('#app>.mg-head');if(mh)app.classList.toggle('mg-pinned',window.scrollY>0&&mh.getBoundingClientRect().top<=1);
     });
   },{passive:true});
 }

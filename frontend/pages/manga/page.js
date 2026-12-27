@@ -313,6 +313,7 @@ function mangaPage(){
   ${body}
   ${MG.tab==='browse'&&MG.busy?pageLoader(MG.q?'Searching manga…':'Loading manga…'):''}
   ${bnav(MG.tab)}`;
+  {const mh=app.querySelector(':scope>.mg-head');if(mh)requestAnimationFrame(()=>app.style.setProperty('--mg-head-h',mh.offsetHeight-6+'px'));} // the search bar pins right under the header
 
   bindMediaDirectory();
   const connectionFile=document.getElementById('mg-other-connection-file');
