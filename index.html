@@ -4100,13 +4100,32 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 #aw-title-grid .aw-poster,.aw-poster{position:relative;display:grid;place-items:center;aspect-ratio:2/3;background:var(--bg);border-radius:12px;overflow:hidden;font-size:13px;color:var(--mut)}
 .aw-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #aw-list-detail{scroll-margin-top:110px}
-.aw-info{display:grid;grid-template-columns:minmax(130px,24%) minmax(0,1fr);align-items:start;gap:24px;margin:20px 0;overflow-wrap:anywhere}
-.aw-info h2{margin:0 0 14px}
-.aw-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:16px;padding:18px 0;border-block:1px solid var(--line)}
+.aw-info{display:grid;grid-template-columns:clamp(165px,23%,285px) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:14px clamp(18px,3vw,40px);margin:18px 0;overflow-wrap:anywhere}
+.aw-info .aw-poster{grid-area:1/1/3/2;align-self:start;width:100%}
+.aw-info header{grid-area:1/2}
+.aw-info h2{margin:0 0 6px;line-height:1.22;text-wrap:balance;font-size:clamp(22px,2.5vw,34px)}
+.aw-info h2:focus{outline:none}
+.aw-info .btn{grid-area:2/2;justify-self:start}
+.aw-info>div[role=status]{grid-column:1/-1}
+.aw-facts{grid-area:3/1/4/-1}
+.aw-genres,.aw-detail-links{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}
+.aw-genres li{border:1px solid var(--line);background:color-mix(in srgb,var(--co) 10%,transparent);padding:5px 12px;border-radius:30px;font-size:14px;font-weight:550}
+.aw-facts dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0;padding:16px 0;border-block:1px solid var(--line)}
 .aw-facts dt{color:var(--mut);font-size:14px}
 .aw-facts dd{margin:4px 0 0;font-weight:600}
-.aw-facts p{white-space:pre-line;max-width:75ch;line-height:1.65}
-@media(max-width:570px){.aw-info{grid-template-columns:1fr;gap:16px}.aw-info .aw-poster{width:42%;max-width:180px}#aw-filters select{flex:1 1 40%;min-width:0}}
+.aw-facts h3{margin:0}
+.aw-facts p{white-space:pre-line;max-width:76ch;line-height:1.65;margin:8px 0 0}
+.aw-detail-links{gap:18px;font-size:14px}
+.aw-detail-links a{color:inherit;text-underline-offset:4px}
+@media(min-width:761px){
+ .aw-info{grid-template-rows:auto auto 1fr}
+ .aw-info .aw-poster{grid-area:1/1/4/2}
+ .aw-info header{grid-area:1/2}
+ .aw-info .btn{grid-area:2/2}
+ .aw-facts{grid-area:3/2}
+ .aw-facts .aw-release{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:570px){.aw-info{grid-template-columns:32% minmax(0,1fr);gap:12px}.aw-info h2{font-size:19px}.aw-info header .mut{font-size:13px}.aw-info .btn{padding:9px 12px;font-size:14px}#aw-filters select{flex:1 1 40%;min-width:0}}
 /*@file frontend/css/shared/quick-search.css*/
 /* ---------- Global Quick-Search Spotlight (Ctrl+F / Mobile pull-down) ---------- */
 .cmd-bd{position:fixed;inset:0;z-index:94;background:rgba(5,8,20,.55);backdrop-filter:blur(4px);animation:cmdFade .15s ease}
@@ -29986,12 +30005,16 @@ async function awListRead(path,signal){
   return json;
 }
 function awReleaseDate(value){
+  if(/^\d{4}-(0[1-9]|1[0-2])$/.test(value))return new Date(value+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
   const date=value?new Date(value):null;
   return date&&Number.isFinite(+date)?date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';
 }
 // Verified against https://arafo-kenja.com/ and /staffcast/index.html.
 // Kitsu currently lists a year-end placeholder for this premiere.
 function awReleaseAttributes(id,a){
+  // Month and staff confirmed at https://otasukebu.com/
+  if(id==='50681')return {...a,official:'https://otasukebu.com/',creator:'Naruki (なるき)',director:'Makoto Hoshino (星野真)',
+    startDate:a.startDate?.startsWith('2027-04-')?a.startDate:'2027-04'};
   return id==='50682'?{...a,startDate:'2027-01-04',creator:'Yasukiyo Kotobuki',director:'Takayuki Inagaki',
     official:'https://arafo-kenja.com/',episodeCount:a.episodeCount||13}:a;
 }
@@ -30053,6 +30076,27 @@ function awListCover(holder,a,eager){
   holder.append(img);
   img.src=urls.shift();
 }
+function awCreditLabel(value,names={}){
+  const native=String(value||'').replace(/\s*[（(][^()（）]*(?:連載|刊行|出版)[^()（）]*[）)]\s*$/u,'').trim();
+  const key=native.replace(/\s/g,'');
+  const english=Object.hasOwn(names,key)&&names[key];
+  return english&&english!==native?english+' ('+native+')':native;
+}
+const awStaffCache=new Map();
+async function awStaffNames(included){
+  const id=Number(included?.find(x=>x.type==='mappings'&&x.attributes.externalSite==='anilist/anime')?.attributes.externalId);
+  if(!Number.isSafeInteger(id)||id<=0)return {};
+  if(awStaffCache.has(id))return awStaffCache.get(id);
+  const result=await awGql('query($id:Int!){Media(id:$id,type:ANIME){staff(perPage:25){nodes{name{full native}}}}}',{id});
+  const names=Object.create(null);
+  for(const {name} of result.Media.staff.nodes){
+    if(!name?.native||!name.full||!/[a-z]/i.test(name.full))continue;
+    names[name.native.replace(/\s/g,'')]=name.full;
+  }
+  if(awStaffCache.size>=60)awStaffCache.delete(awStaffCache.keys().next().value);
+  awStaffCache.set(id,names);
+  return names;
+}
 function awListFacts(a,included=[]){
   const people=new Map(included.filter(x=>x.type==='people').map(x=>[x.id,x.attributes.name]));
   const staff=included.filter(x=>x.type==='mediaStaff');
@@ -30086,9 +30130,12 @@ function awBindAnimeList(){
     const y=window.scrollY;
     list.hidden=true;detail.hidden=false;
     detail.innerHTML=`<button class="chip" type="button">← Back to anime list</button>
-      <article class="aw-info"><div class="aw-poster" aria-hidden="true"></div><div>
-      <h2>${esc(title)}</h2><button class="btn" type="button">Find in Browse</button>
-      <div class="aw-facts"></div><div role="status"></div></div></article>`;
+      <article class="aw-info">
+        <div class="aw-poster" aria-hidden="true"></div>
+        <header><h2 tabindex="-1">${esc(title)}</h2>
+          ${a.titles?.ja_jp&&a.titles.ja_jp!==title?`<div class="mut" lang="ja">${esc(a.titles.ja_jp)}</div>`:''}</header>
+        <button class="btn" type="button">Find in Browse</button>
+        <div class="aw-facts"></div><div role="status"></div></article>`;
     awListCover(detail.querySelector('.aw-poster'),a,true);
     const back=detail.querySelector('.chip'),notice=detail.querySelector('[role=status]');
     back.onclick=()=>{
@@ -30100,34 +30147,49 @@ function awBindAnimeList(){
       AW.tab='catalog';AW.faView='';AW.faQ=title;AW.faSeasonFilter=null;animeWatchPage();
       awAction('aw-fa-search',form);
     };
-    back.focus({preventScroll:true});detail.scrollIntoView({block:'start'});
-    function show(data,credits){
-      const facts=awListFacts(data,credits);
-      const premiere=facts.find(row=>row[0]==='Premiere');
-      premiere[1]=awReleaseDate(data.startDate);
+    detail.querySelector('h2').focus({preventScroll:true});detail.scrollIntoView({block:'start'});
+    function show(data,included,names={}){
+      const facts=new Map(awListFacts(data,included));
+      facts.set('Premiere',awReleaseDate(data.startDate));
       const links=[['Kitsu','https://kitsu.app/anime/'+id]];
       if(data.official)links.push(['Official site',data.official]);
       if(data.subjectId)links.push(['Bangumi','https://bgm.tv/subject/'+data.subjectId]);
-      detail.querySelector('.aw-facts').innerHTML=`<dl>${facts.map(([key,value])=>`<div><dt>${key}</dt><dd>${esc(String(value||'Not listed'))}</dd></div>`).join('')}</dl>
+      const genres=String(facts.get('Genres')||'').split(' · ').filter(Boolean);
+      const release=['Premiere','Season','Total episodes','Format'];
+      const credits=['Original creator','Director'];
+      const rows=keys=>keys.map(key=>`<div><dt>${key}</dt><dd>${esc(String(facts.get(key)||'Not listed'))}</dd></div>`).join('');
+      for(const key of credits)facts.set(key,awCreditLabel(facts.get(key),names));
+      detail.querySelector('.aw-facts').innerHTML=`
+        ${genres.length?`<ul aria-label="Genres" class="aw-genres">${genres.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
+        <dl class="aw-release">${rows(release)}</dl>
         <h3>About</h3><p>${esc(data.synopsis||data.description||'No synopsis available yet.')}</p>
-        <div class="row">${links.map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`).join('')}</div>`;
+        <dl class="aw-credits">${rows(credits)}</dl>
+        <nav aria-label="Sources" class="aw-detail-links">${links.map(([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`).join('')}</nav>`;
     }
     async function read(){
       const req=details=new AbortController();
       notice.innerHTML=pageLoader('Loading details…');
       try{
-        const result=await awListRead('/'+id+'?include=staff.person,genres,categories&fields%5Bcategories%5D=title&fields%5Bpeople%5D=name&fields%5Bgenres%5D=name',req.signal);
+        const result=await awListRead('/'+id+'?include=staff.person,genres,categories,mappings&fields%5Bcategories%5D=title&fields%5Bpeople%5D=name&fields%5Bgenres%5D=name',req.signal);
         if(!notice.isConnected||req.signal.aborted)return;
         const data=awReleaseAttributes(id,{...a,...result.data.attributes});
         show(data,result.included);
         const facts=Object.fromEntries(awListFacts(data,result.included));
+        let current=data;
         if(['Original creator','Director','Total episodes','Premiere'].some(key=>!facts[key])){
           const subject=await awOtherSubject(data);
           if(!notice.isConnected||req.signal.aborted)return;
           const extra=awSupplement(data,subject);
           if(facts['Original creator'])extra.creator=facts['Original creator'];
           if(facts.Director)extra.director=facts.Director;
-          show(extra,result.included);
+          current=extra;
+          show(current,result.included);
+        }
+        const values=Object.fromEntries(awListFacts(current,result.included));
+        if(['Original creator','Director'].some(k=>/^[^a-z]*[\u3040-\u9fff]/i.test(values[k]||''))){
+          const names=await awStaffNames(result.included).catch(()=>({}));
+          if(!notice.isConnected||req.signal.aborted)return;
+          show(current,result.included,names);
         }
         notice.replaceChildren();
       }catch{
@@ -34618,7 +34680,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=581; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=582; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};

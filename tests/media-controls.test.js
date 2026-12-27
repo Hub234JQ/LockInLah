@@ -225,3 +225,12 @@ test('original-only catalog posters accept the exact media host',()=>{
   cover(invalid,{posterImage:{original:url.replace('.com/','.com.example.org/')}},false);
   assert.equal(invalid.img,undefined);
 });
+
+test('credit labels preserve native spellings and use only matching romanizations',()=>{
+  const label=getFunction('page.js','awCreditLabel',{});
+  assert.equal(label('なるき（講談社「別冊フレンド」連載）',{なるき:'Naruki'}),'Naruki (なるき)');
+  assert.equal(label('星野 真',{星野真:'Makoto Hoshino'}),'Makoto Hoshino (星野 真)');
+  assert.equal(label('星野真'),'星野真');
+  assert.equal(label('Naruki (なるき)'),'Naruki (なるき)');
+  assert.equal(getFunction('page.js','awReleaseDate',{})('2027-04'),'April 2027');
+});
