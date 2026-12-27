@@ -257,7 +257,7 @@ function awPlayerHTML(m){
   }
   if(AW.streamMode==='embed'){
     const embed=awOfficialEmbed(awWebUrl(AW.streamUrl));
-    return embed?`<div class="aw-player"${awLinkPageActive()?' id="aw-link-player"':''}><iframe src="${esc(embed.src)}" width="100%" height="100%" title="Embedded video"
+    return embed?`<div class="aw-player"${awLinkPageActive()?' id="aw-link-player"':''}><iframe src="${esc(embed.src)}" width="100%" height="100%" title="Embedded video"${embed.source?' referrerpolicy="no-referrer"':''}
       sandbox="allow-scripts allow-same-origin allow-forms" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>${awLinkPageActive()?awFloatToolsHTML():''}</div>
       ${awLinkPageActive()?'':`<p><a href="${esc(embed.watch)}" target="_blank" rel="noopener noreferrer">Open on provider site</a></p>`}`:'';
   }
@@ -332,8 +332,8 @@ async function awResolvePastedVideo(url,smart,signal){
     await response.body?.cancel();return '';
   }
   const page=await awReadBrowserPage(response);
-  for(const node of page.querySelectorAll('video[src],video source[src],meta[property="og:video:secure_url"],meta[property="og:video:url"],iframe[src]')){
-    const media=awPastedURL(node.getAttribute('src')||node.getAttribute('content'),url.href);
+  for(const node of page.querySelectorAll('video[src],video[data-src],video source[src],video source[data-src],meta[property="og:video"],meta[property="og:video:secure_url"],meta[property="og:video:url"],iframe[src]')){
+    const media=awPastedURL(node.getAttribute('data-src')||node.getAttribute('src')||node.getAttribute('content'),url.href);
     if(!media)continue;
     if(node.tagName!=='IFRAME'&&awDirectVideoPath(media))return media.href;
     if(awYouTube(media.href)&&(node.tagName!=='IFRAME'||media.pathname.startsWith('/embed/')))return media.href;
@@ -423,7 +423,12 @@ function awImportedWatchHTML(){
       <select id="aw-link-collection"><option value="">All collections</option>${AW_LINK_COLLECTIONS.map(([id,label])=>
         `<option value="${id}"${AW.linkCollection===id?' selected':''}>${label}</option>`).join('')}</select></label>
       <button type="button" class="chip" data-a="swf-tab" data-v="downloads">Add a video link</button></div>
-    <p class="mut" role="status">${esc(AW.importedStatus||(!rows.length?'No links in this collection.':''))}</p>
+    <div class="mg-sec-h aw-source-results">
+      <h3>${AW.importedSearch?`Results for “${esc(AW.importedSearch)}”`:'Added links'}</h3>
+      ${AW.importedSearch?'<button type="button" class="chip" data-clear-query>Clear search</button>':''}
+      <span class="mut">${rows.length} ${rows.length===1?'link':'links'}</span>
+    </div>
+    <p class="mut" role="status">${esc(AW.importedStatus||(!rows.length?(AW.importedSearch?'No matches. Try another title or collection.':'No links here yet. Add a link to get started.') :''))}</p>
     <div class="aw-fa-grid">${rows.map((item,index)=>`<div class="aw-favorite-card">
       ${awCardHTML('aw-browse-play',index,item.image,item.title,new URL(item.url).hostname,'')}
       <label>Move to <select data-aw-move-link="${esc(item.url)}" aria-label="Move ${esc(item.title)} to collection">${AW_LINK_COLLECTIONS.map(([id,label])=>
@@ -433,10 +438,10 @@ function awImportedWatchHTML(){
 }
 function awBindImportedWatch(){
   document.getElementById('aw-imported-search').onsubmit=event=>{
-    event.preventDefault();AW.importedSearch=String(new FormData(event.target).get('query')||'').trim();smartWatchPage();
+    event.preventDefault();AW.importedStatus='';AW.importedSearch=String(new FormData(event.target).get('query')||'').trim();smartWatchPage();
   };
   document.getElementById('aw-link-collection').onchange=event=>{
-    AW.linkCollection=event.target.value;AW.importedStatus='';smartWatchPage();
+    AW.linkCollection=event.target.value;AW.importedStatus='';awBrowsePositions.delete('imported');smartWatchPage();
     document.getElementById('aw-link-collection')?.focus({preventScroll:true});
   };
   app.querySelectorAll('[data-aw-move-link]').forEach(select=>select.onchange=()=>{

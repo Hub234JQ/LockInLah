@@ -115,3 +115,13 @@ select.ka-control{padding-inline-end:28px}
 @media(max-width:600px),(pointer:coarse){
   .ggg-source-actions :is(.chip,.btn),.ggg-saved-controls :is(.chip,select){min-height:44px}
 }
+#ggg-progress{width:100%;height:7px;accent-color:var(--co);display:block}
+#ggg-web-search .ggg-web-fields :is(input,select,button){min-height:42px;height:auto;font-size:.95rem}
+#ggg-web-search .ggg-web-fields label{font-size:.88rem;gap:6px}
+#ggg-web-search .ggg-search-options label{font-size:.9rem}
+#ggg-web-search .ggg-search-options input{height:1rem;width:1rem}
+#ggg-web-search .ggg-search-options button{margin-inline-start:auto;min-height:36px}
+#ggg-web-search #ggg-search-hint{font-size:.85rem;line-height:1.45}
+#ggg-web-search #ggg-web-status:not(:empty){font-weight:600;color:var(--ink)}
+@media(min-width:681px){.ggg-web-fields{grid-template-columns:minmax(10rem,1fr) minmax(8rem,11rem) 8rem auto}}
+@media(max-width:860px){.ggg-web-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ggg-web-fields :is(.ggg-web-query,button){grid-column:1/-1}}

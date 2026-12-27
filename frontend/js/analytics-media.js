@@ -272,7 +272,7 @@ window.createMediaAnalytics = ({
 
   function candidateSource(candidate, category) {
     return sourceRecord({
-      origin: candidate.origin, url: candidate.url.href, title: candidate.title,
+      origin: candidate.origin, url: candidate.result?.sample || candidate.url.href, title: candidate.title,
       category, status: candidate.result?.status
     });
   }
@@ -378,7 +378,7 @@ window.createMediaAnalytics = ({
     }
 
     const selector = kind === 'video'
-      ? 'video[src],video source[src],meta[property="og:video:secure_url"],meta[property="og:video:url"]'
+      ? 'video[src],video[data-src],video source[src],video source[data-src],meta[property="og:video"],meta[property="og:video:secure_url"],meta[property="og:video:url"]'
       : '.chapter-content img,.reading-content img,#reader img,.chapter-reader img,[data-chapter-pages] img';
     const sources = new Map();
     for (const element of page.querySelectorAll(selector)) {
@@ -397,14 +397,19 @@ window.createMediaAnalytics = ({
       return {status: 'partial', message: 'The page lists media, but the browser could not verify the sample.'};
     }
     if (follow) {
-      const pathPattern = anime ? /\/(?:video|watch|episode)(?:\/|[-_])[^/]+/i :
-        kind === 'video' ? /^\/(?:video|watch)\/.+/i : /^\/(?:chapter|read)\/.+/i;
+      const pathPattern = anime ? /\/(?:videos?|watch|episodes?)(?:\/|[-_])[^/]+/i :
+        kind === 'video' ? /^\/(?:videos?|watch)\/.+/i : /^\/(?:chapter|read)\/.+/i;
+      const visited = new Set();
       for (const link of page.querySelectorAll('a[href]')) {
         const detail = sameSiteURL(link.getAttribute('href'), url);
         if (!detail || detail.pathname === url.pathname || !pathPattern.test(detail.pathname)) continue;
-        const result = await checkLink(detail, '', kind, signal, false);
-        if (result.status === 'verified') return result;
-        break;
+        if (visited.has(detail.pathname)) continue;
+        visited.add(detail.pathname);
+        try {
+          const result = await checkLink(detail, '', kind, signal, false);
+          if (result.status === 'verified') return {...result, sample: detail.href};
+        } catch { signal.throwIfAborted(); }
+        if (visited.size >= 2) break;
       }
     }
     return {status: 'partial', message: kind === 'video'
@@ -522,19 +527,26 @@ window.createMediaAnalytics = ({
   const sameSearch = (left, right) => searchIdentity(left) === searchIdentity(right) &&
     left.until === right.until && (left.until || left.limit === right.limit);
 
+  function directAddress(query) {
+    if (!/^https:\/\//i.test(query) && !/^[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/i.test(query)) return null;
+    return publicURL(/^https:/i.test(query) ? query : 'https://' + query);
+  }
+
   async function runSearch(state, options) {
     const {key, query, type, host, limit, until} = options;
+    const direct = directAddress(query);
     const resume = state.resume && sameSearch(state.resume.options, options) ? state.resume : null;
     const request = state.search = new AbortController();
     const current = () => workspace === state && allowed() && state.uid === currentUser()?.uid && state.search === request;
     const publish = (message, refresh = false) => {
       if (!current()) return;
+      state.checked = checked;
       state.webStatus = message;
       if (refresh) panel?.render();
       else panel?.syncSearch();
     };
     const searchId = searchIdentity(options);
-    const exclusions = catalogExclusions(state, type);
+    const exclusions = catalogExclusions(state, type, !direct);
     const previousResults = state.resultsSearchId === searchId ?
       state.candidates.filter(candidate => !exclusions.has(candidate.url, candidate.publisher)) : [];
     state.resultsSearchId = searchId;
@@ -543,13 +555,16 @@ window.createMediaAnalytics = ({
       state.candidates = [];
       state.storageMessage = '';
     }
-    publish(resume ? 'Resuming search…' : 'Checking search access…', true);
-    const history = state.searches.get(searchId) || {page: 1, seen: new Set(), pending: [], signatures: new Set()};
-    state.searches.set(searchId, history);
+
+    const history = direct
+      ? {pending: [{url: direct, origin: direct.origin, title: direct.hostname}]}
+      : state.searches.get(searchId) || {page: 1, seen: new Set(), pending: [], signatures: new Set()};
+    if (!direct) state.searches.set(searchId, history);
     const displayed = new Set(state.candidates.map(candidate => exclusions.key(candidate.url)));
     const endpoint = request.signal;
     let checked = resume?.checked ?? state.candidates.length;
     let verified = state.candidates.filter(candidate => candidate.result?.status === 'verified').length;
+    publish(resume ? 'Resuming search…' : 'Checking search access…', true);
     let saved = resume?.saved || 0, skipped = resume?.skipped || 0, end = '';
     try {
       if (!await confirmAccess(endpoint)) {
@@ -557,6 +572,7 @@ window.createMediaAnalytics = ({
         return;
       }
       while (current() && !endpoint.aborted && (until ? verified === 0 : checked < limit)) {
+        if (direct && !history.pending.length) break;
         if (!history.pending.length) {
           publish(`${checked} checked. Searching Serper page ${history.page}…`);
           const fetchPage = () => searchWebPage(query, type, host, key, history.page,
@@ -595,10 +611,10 @@ window.createMediaAnalytics = ({
         const batch = history.pending.slice(0, until ? 1 : Math.min(type === 'youtube' ? 2 : 8, limit - checked));
         publish(`${checked} checked. Verifying ${batch.length} ${batch.length===1?'result':'results'}…`);
         await Promise.all(batch.map(async candidate => {
-          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(type === 'youtube' ? 12000 : anime ? 6500 : 2800)]);
+          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(type === 'youtube' ? 12000 : 7500)]);
           try { candidate.result = await inspectCandidate(candidate, type, signal, false); }
           catch {
-            if (anime && !endpoint.aborted) candidate.result = {status: 'partial', message: 'The browser did not finish checking this sample. Select it to retry.'};
+            if (!endpoint.aborted) candidate.result = {status: 'partial', message: 'The browser did not finish checking this sample. Select it to retry.'};
           }
         }));
         if (!current() || endpoint.aborted) break;
@@ -609,7 +625,7 @@ window.createMediaAnalytics = ({
             skipped++;
             return false;
           }
-          if (type === 'youtube' && !channelURL(candidate.url)) return false;
+          if (!direct && type === 'youtube' && !channelURL(candidate.url)) return false;
           displayed.add(id);
           return true;
         });
@@ -631,11 +647,14 @@ window.createMediaAnalytics = ({
     } finally {
       if (current()) {
         state.search = null;
+        if (endpoint.aborted && !direct && (until ? !verified : checked < limit)) {
+          state.resume = {options: {query, type, host, limit, until}, saved, checked, skipped};
+        }
         if (endpoint.aborted || end || checked || skipped) {
           const noun = host || type === 'youtube' ? 'result' : 'site';
           const count = `${checked} ${noun}${checked === 1 ? '' : 's'} checked · ${verified} verified.`;
           const savedNotice = saved ? ` ${saved} saved under ${categoryLabel(type)}.` : '';
-          const summary = endpoint.aborted ? 'Search stopped.' : until && verified ? 'Found a verified result.' : end;
+          const summary = endpoint.aborted ? (state.resume ? 'Paused. Resume to continue this search.' : 'Search stopped.') : until && verified ? 'Found a verified result.' : end;
           const skippedNotice = skipped ? `${skipped} already known or duplicate ${skipped===1?'result':'results'} skipped.` : '';
           state.webStatus = [checked ? count + savedNotice : '', skippedNotice, summary].filter(Boolean).join(' ');
         }
@@ -669,7 +688,7 @@ window.createMediaAnalytics = ({
               <h3>${anime ? 'Find anime sites' : 'Find new sites'}</h3>
               <div class="ggg-web-fields">
                 <label class="ggg-web-query">Keywords or domain
-                  <input type="search" name="q" maxlength="150" placeholder="Optional">
+                  <input type="search" name="q" maxlength="150" placeholder="Keywords or https://…">
                 </label>
                 <label><span id="ggg-search-category-label">Category</span>
                   <select name="kind" aria-labelledby="ggg-search-category-label">${categoryOptions}</select>
@@ -681,8 +700,9 @@ window.createMediaAnalytics = ({
               </div>
               <div class="ggg-search-options">
                 <label><input name="until" type="checkbox"> Keep searching until one verifies</label>
-                <button id="ggg-stop-search" type="button" class="chip" hidden>Stop search</button>
+                <button id="ggg-stop-search" type="button" class="chip" hidden>Pause search</button>
               </div>
+              <progress id="ggg-progress" aria-label="Sites checked" hidden></progress>
               <p class="mut ggg-message" id="ggg-search-hint" hidden>Continues until a sample passes, there are no more results, or you stop.</p>
               <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
             </form>
@@ -763,13 +783,24 @@ window.createMediaAnalytics = ({
       if (!active()) return;
       const busy = !!state.search;
       const fields = webForm.elements;
-      fields.kind.disabled = fields.q.disabled = fields.until.disabled = busy;
-      fields.limit.disabled = busy || fields.until.checked;
+      const direct = directAddress(fields.q.value.trim());
+      fields.kind.disabled = fields.q.disabled = busy;
+      fields.until.disabled = busy || !!direct;
+      fields.limit.disabled = busy || !!direct || fields.until.checked;
+      const progress = get('progress');
+      progress.hidden = !busy;
+      progress.max = direct ? 1 : Number(fields.limit.value) || 1;
+      if (!direct && fields.until.checked) progress.removeAttribute('value');
+      else progress.value = state.checked || 0;
       const submit = webForm.querySelector('button[type="submit"]');
       submit.disabled = busy;
-      submit.textContent = state.resume && sameSearch(state.resume.options, searchOptions()) ? 'Resume search' : 'Search sites';
+      submit.textContent = busy ? 'Checking…' : direct ? 'Check site' : state.resume && sameSearch(state.resume.options, searchOptions()) ? 'Resume search' : 'Search sites';
       get('stop-search').hidden = !busy;
-      get('search-hint').hidden = !fields.until.checked;
+      get('stop-search').textContent = direct ? 'Cancel' : 'Pause search';
+      get('search-hint').hidden = busy && !fields.until.checked;
+      get('search-hint').textContent = direct ? 'Checks this address directly without a web search.' :
+        fields.until.checked ? 'Continues until a sample passes, results run out or you pause. Uses search credits.' :
+        'Paste a site address to check it directly. Keyword searches use Serper credits.';
       webStatus.textContent = state.webStatus || '';
       get('discovery-status').textContent = state.storageMessage || '';
     };
@@ -902,7 +933,7 @@ window.createMediaAnalytics = ({
         note.className = 'mut ggg-message';
         note.textContent = description;
         info.append(note);
-        row.append(info, sourceActions(info, candidate.url.href, type));
+        row.append(info, sourceActions(info, candidate.result?.sample || candidate.url.href, type));
         (discoveryRank(candidate, type) ? list : unverified).append(row);
       }
       const count = unverified.childElementCount;
@@ -977,9 +1008,10 @@ window.createMediaAnalytics = ({
           changed = true;
           return [];
         }
-        if (source.status === result.status) return [source];
+        const updated = sourceRecord({...source, url: result.sample || source.url, status: result.status});
+        if (!updated || (source.status === updated.status && source.url === updated.url)) return [source];
         changed = true;
-        return [{...source, status: result.status}];
+        return [updated];
       });
       if (changed && storeSites(state, sites)) {
         if (removed) get('saved-status').textContent = `Removed ${removed} unavailable ${removed === 1 ? 'site' : 'sites'}.`;
@@ -1103,24 +1135,37 @@ window.createMediaAnalytics = ({
       if (!active() || state.search) return;
       const options = searchOptions();
       const {query, type, host, limit, until} = options;
-      if (!Object.hasOwn(discoveryTypes, type) || (!until && (!Number.isInteger(limit) || limit < 1 || limit > 1000))) return;
+      if (!Object.hasOwn(discoveryTypes, type) || (!directAddress(query) && !until && (!Number.isInteger(limit) || limit < 1 || limit > 1000))) return;
       state.discoveryHost = '';
       get('other-sites').open = false;
-      state.discoveryType = type;
       state.discoveryQuery = query;
       if (Number.isInteger(limit) && limit > 0 && limit <= 1000) state.resultLimit = limit;
       state.untilVerified = until;
       const key = readSearchKey(state.uid);
       view.candidateChecks?.forEach(request => request.abort());
-      if (!key) {
-        state.resume = null;
-        state.resultsSearchId = null;
-        state.candidates = [];
+      const direct = directAddress(query);
+      if (!direct && /^[a-z][a-z0-9+.-]*:\/\//i.test(query)) {
+        state.webStatus = 'Enter a public HTTPS address without credentials.';
+        view.syncSearch();
+        return;
+      }
+      if (direct && catalogExclusions(state, type, false).has(direct)) {
+        state.webStatus = 'This source is already in your catalog.';
+        view.syncSearch();
+        return;
+      }
+      if (direct && ((type === 'youtube') !== youtubeHost(direct) || (anime && outsideAnimeScope(direct, '')))) {
+        state.webStatus = 'This address does not match the selected category.';
+        view.syncSearch();
+        return;
+      }
+      if (!key && !direct) {
         state.webStatus = 'To search the web, set up Serper in Settings → Connections.';
         render();
         return;
       }
-      void runSearch(state, {key, ...options});
+      state.discoveryType = type;
+      void runSearch(state, {key, ...options, ...(direct ? {limit: 1, until: false} : {})});
     };
 
     view.render = render;

@@ -265,6 +265,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:554,d:'2026-12-27',items:['Games (guest): Back stays in Games instead of the sign-in page, and a reload keeps you playing as a guest','Sign in: always asks the age and rules question first, and the guest game list no longer changes between visits','Anime Cam: a camera message from one tab no longer shows on another, and the start card is centred','Chess on phones: whose turn shows above the board; Sudoku buttons fit on short screens','K Sing: Back from Playlist or Rhythm goes to K Sing; Rhythm says when the search box is empty','Ice Breaker, Photo Booth, Dance: line up with other pages; clearer button names']},
   {n:552,d:'2026-12-27',items:[
     ['better','back','Back follows Home','Back now goes from a page to its part (Study, Games, Cool stuff, Entertainment) and then Home. Add-ons pages go back Home','All pages','',''],
     ['fixed','spark','Waifu window','The ✕ now closes it, you can drag it by its top bar, and she reacts while Revi thinks, talks and answers','Quick Chat','','']

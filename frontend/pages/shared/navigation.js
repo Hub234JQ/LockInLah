@@ -139,7 +139,8 @@ window.initMediaAnalytics=(anime=false)=>{
         };
       }
       const watched=bonusQuizOwner()?[...awImportedWatchRows(false),...awFavorites()]:[];
-      return {urls:[...watched.flatMap(video=>[video.url,video.channelUrl]),
+      return {urls:[...Object.values(awFrameSources).map(source=>'https://'+source.host+'/'),
+        ...watched.flatMap(video=>[video.url,video.channelUrl]),
         ...mgPrivateSourceLinks().map(source=>source.url)],channels:watched.map(video=>video.ch)};
     },
     discoveryDestination:category=>discoveryDestination(anime,category)?.[1]||'',

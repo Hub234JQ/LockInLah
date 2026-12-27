@@ -1,4 +1,97 @@
+// Only the catalog is read here. The provider player loads on an explicit selection.
+const awFrameSources={
+  p2:{host:'www.whoreshub.com',images:'wh.cdntrex.com',path:'videos'},
+  p3:{host:'www.porntrex.com',images:'ptx.cdntrex.com',path:'video'}
+};
+function awFrameLink(url){
+  if(!url||url.protocol!=='https:'||url.port||url.username||url.password)return null;
+  for(const [key,source] of Object.entries(awFrameSources)){
+    if(url.hostname!==source.host)continue;
+    const match=url.pathname.match(/^\/(embed|videos?)\/([1-9]\d{0,11})(?:\/([^/]+))?\/?$/);
+    if(!match||!(match[1]===source.path||match[1]==='embed'&&!match[3]))return null;
+    const src=url.origin+'/embed/'+match[2];
+    return {src,watch:url.href,source:key};
+  }
+  return null;
+}
+function awFrameImage(value,key){
+  const url=awWebUrl(value);
+  if(!url||url.protocol!=='https:'||url.port||!url.pathname.match(/\.(jpe?g|webp|png)$/i))return '';
+  return Object.entries(awFrameSources).some(([id,source])=>(!key||id===key)&&url.hostname===source.images)?url.href:'';
+}
+function awFrameItems(page,key){
+  const spec=awFrameSources[key],items=new Map();
+  for(const link of page.querySelectorAll('a[href]')){
+    let address;
+    try{address=new URL(link.getAttribute('href'),'https://'+spec.host)}catch{continue}
+    const embed=awFrameLink(address);
+    if(embed?.source!==key||items.has(embed.src))continue;
+    const img=link.querySelector('img');
+    const title=(link.title||img?.alt||link.textContent||'').replace(/\s+/g,' ').trim();
+    if(!title)continue;
+    const raw=img?.getAttribute('data-src')||img?.getAttribute('src')||'';
+    items.set(embed.src,{url:embed.src,source:key,title:title.slice(0,160),
+      image:awFrameImage(raw.startsWith('//')?'https:'+raw:raw,key),page:address.origin+address.pathname});
+    if(items.size===100)break;
+  }
+  return [...items.values()];
+}
+function awFrameCatalog(key){
+  let owner,request,rows=[],query='',error='';
+  const visible=()=>query?rows.filter(item=>item.title.toLowerCase().includes(query.toLowerCase())):rows;
+  const form='aw-'+key+'-search';
+  const active=()=>awBrowsePageActive()&&AW.browseSource===key&&owner===bonusQuizOwner();
+  function render(){
+    if(owner!==bonusQuizOwner()){
+      request?.abort();request=null;rows=[];query=error='';owner=bonusQuizOwner();
+    }
+    const cards=visible();
+    return awProviderCatalogHTML({
+      id:'aw-frame-list',form,query,cards,busy:!!request,error,
+      count:rows.length?awCatalogCount(cards.length):'',
+      empty:'No matches in the current list.',
+      shuffle:`<button type="button" class="chip" data-refresh-list${request?' disabled':''}>${error?'Retry':'Refresh'}</button>`,
+      note:'Search this list. Videos open in the provider’s player.'
+    });
+  }
+  function paint(){
+    if(!active())return;
+    const panel=document.getElementById('aw-browse-panel');
+    if(panel){panel.innerHTML=render();bind()}
+  }
+  async function refresh(){
+    if(!active()||!owner||request)return;
+    const task=request=new AbortController();
+    error='';paint();
+    try{
+      const response=await fetch('https://'+awFrameSources[key].host+'/',{
+        signal:AbortSignal.any([task.signal,AbortSignal.timeout(12000)]),
+        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'
+      });
+      if(!response.ok||!/^text\/html\b/i.test(response.headers.get('content-type')||'')){
+        await response.body?.cancel();throw Error();
+      }
+      const result=awFrameItems(await awReadBrowserPage(response),key);
+      if(!result.length)throw Error();
+      if(request===task&&owner===bonusQuizOwner())rows=result;
+    }catch{
+      if(request===task)error=rows.length?'Could not refresh. Showing the previous list.':'Could not load this source. Retry or choose another source.';
+    }finally{
+      if(request===task){request=null;paint()}
+    }
+  }
+  function bind(){
+    document.getElementById(form).onsubmit=event=>{
+      event.preventDefault();query=event.currentTarget.elements.query.value.trim();paint();
+    };
+    document.querySelector('#aw-frame-list [data-refresh-list]').onclick=refresh;
+  }
+  return {label:key,form,render,bind,items:visible,queue:visible,card:index=>visible()[index],
+    query:()=>owner===bonusQuizOwner()?query:'',load:()=>{if(!rows.length&&!error)void refresh()}};
+}
 function awOfficialEmbed(url){
+  const frame=awFrameLink(url);
+  if(frame)return frame;
   if(url?.protocol!=='https:'||url.port)return null;
   if(['hentaicity.com','www.hentaicity.com'].includes(url.hostname)){
     const id=url.pathname.match(/^\/embed\/([a-z0-9]{5,64})\/?$/i)?.[1];
@@ -43,6 +136,8 @@ const AW_WATCH_PROVIDERS={
     items:awCloudVisibleItems,queue:awCloudVisibleItems,card:index=>awCloudVisibleItems()[index],
     load:()=>{if(awCloudCatalog.items===null&&!awCloudCatalog.error&&!awCloudCatalog.request)void awLoadCloudCatalog()}
   },
+  p2:awFrameCatalog('p2'),
+  p3:awFrameCatalog('p3'),
   imported:{
     label:'Added links',form:'aw-imported-search',query:()=>AW.importedSearch||'',
     render:awImportedWatchHTML,bind:awBindImportedWatch,
@@ -224,7 +319,8 @@ function awProviderCatalogHTML({id,form,query,filters='',shuffle='',note='',card
     ${note?`<p class="mut aw-source-note">${esc(note)}</p>`:''}
     ${awCatalogFeaturedHTML(featured,action(0),disabled)}
     <div class="mg-sec-h aw-source-results">
-      <h3>${query?'Search results':'Videos'}</h3>
+      <h3>${query?`Results for “${esc(query)}”`:'Videos'}</h3>
+      ${query?'<button type="button" class="chip" data-clear-query>Clear search</button>':''}
       <span class="mut" role="status">${esc(busy?(count?count+' · Loading more…':'Loading videos…'):count)}</span>
     </div>
     <div id="aw-catalog-save-status" class="mut" role="status"></div>

@@ -157,7 +157,7 @@ test('account transaction must complete and the Library search must see the save
     }
   }};
   const prefix=html.match(/const AW_EPORNER='[^']+';/)[0];
-  const source=prefix+'let awFavoriteSync;'+['awOfficialEmbed','awFavoriteRows','awFavoriteSource','awFavoriteRecord','awFavorites','awWatchFavoriteSync','awVisibleLibraryRows'].map(fn).join('\n')+'\nasync '+fn('reviSaveVideo')+';({reviSaveVideo,awFavorites,awVisibleLibraryRows})';
+  const source=prefix+'let awFavoriteSync;const awFrameLink=()=>null;'+['awOfficialEmbed','awFavoriteRows','awFavoriteSource','awFavoriteRecord','awFavorites','awWatchFavoriteSync','awVisibleLibraryRows'].map(fn).join('\n')+'\nasync '+fn('reviSaveVideo')+';({reviSaveVideo,awFavorites,awVisibleLibraryRows})';
   const api=runInNewContext(source,{SY,AW_HENTAICITY_HOME:'https://example.org/',bonusQuizOwner:()=>SY.user.uid,awWebUrl:x=>new URL(x),
     awCloudVideoUrl:()=>'',awFavoriteImage:()=>'',awStopFavoriteSync:()=>{},awRefreshFavorites:()=>{},
     awLibraryFolders:()=>new Map(),awApplyFolderChange:()=>null,awAnimeLibraryTree:()=>{},

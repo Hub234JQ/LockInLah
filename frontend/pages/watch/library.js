@@ -100,15 +100,23 @@ const awLibraryFolderCache=owner=>ls.get(awFavoriteKey(owner)+':cloud',{});
 let awFavoriteSync;
 const awFavoriteImages=new Map();
 function awFavoriteRows(rows){
-  return Array.isArray(rows)?rows.filter(row=>typeof row?.title==='string'&&typeof row.url==='string'&&
-    (awCloudVideoUrl(row.url)===row.url&&!!row.url||
-    awOfficialEmbed(awWebUrl(row.url))?.src===row.url&&(row.url.startsWith(AW_HENTAICITY_HOME+'embed/')||row.url.startsWith(AW_EPORNER+'embed/')))):[];
+  if(!Array.isArray(rows))return [];
+  return rows.filter(row=>{
+    if(typeof row?.title!=='string'||typeof row.url!=='string'||!row.url)return false;
+    if(awCloudVideoUrl(row.url)===row.url)return true;
+    const embed=awOfficialEmbed(awWebUrl(row.url));
+    return embed?.src===row.url&&(!!embed.source||row.url.startsWith(AW_HENTAICITY_HOME+'embed/')||row.url.startsWith(AW_EPORNER+'embed/'));
+  });
 }
 function awFavoriteImage(value){
+  const frame=awFrameImage(value);
+  if(frame)return frame;
   const url=awWebUrl(value);
   return url?.protocol==='https:'&&!url.port&&/^cdn\d+\.images\.hentaicity\.com$/.test(url.hostname)?url.href:awEpornerImage(value);
 }
 function awFavoriteSource(item){
+  const frame=awOfficialEmbed(awWebUrl(item.url))?.source;
+  if(frame)return frame;
   if(awCloudVideoUrl(item.url))return 'cloud';
   if(item.url.startsWith(AW_EPORNER))return item.source==='jav'?'jav':'eporner';
   return 'hentaicity';

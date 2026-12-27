@@ -52,18 +52,39 @@ function smartWatchPage(){
     if(!AW_BROWSE_SOURCES.some(([key])=>key===AW.browseSource))AW.browseSource=AW_BROWSE_SOURCES[0][0];
     const source=AW.browseSource,provider=AW_WATCH_PROVIDERS[source];
     const searchForm=provider.form,query=provider.query()||'';
-    app.innerHTML=`<div class="aw-shell">
+    const placeholder=source==='imported'?'Search added links…':awFrameSources[source]?'Search this list…':'Search videos…';
+    app.innerHTML=`<div class="aw-shell aw-browse-layout">
       ${title}<div class="aw-tabs-bar">${tabs}<div class="aw-tabs-search">
-        <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="Search videos…" aria-label="Search by title">
+        <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="${placeholder}" aria-label="Search by title">
         <button type="submit" class="btn" form="${searchForm}">Search</button>
       </div></div>
-      <div id="aw-browse-source" class="set-tabs" role="tablist" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
+      <div class="aw-source-line"><div id="aw-browse-source" class="aw-source-tabs" role="tablist" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
         `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
           aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${esc(sourceDisplayLabel("watch",owner,key,label))}</button>`).join('')}</div>
+      ${source==='imported'?'':'<button type="button" data-a="swf-tab" data-v="downloads" class="chip aw-add-link">+ Add link</button>'}</div>
       <div id="aw-browse-panel" role="tabpanel" aria-labelledby="aw-browse-source-${source}">
         ${provider.render()}
       </div></div>`;
     const sourceTabs=document.getElementById('aw-browse-source');
+    const field=app.querySelector('.aw-tabs-search input');
+    field.addEventListener('search',()=>{
+      if(!field.value&&provider.query())field.form?.requestSubmit();
+    });
+    app.querySelector('#aw-browse-panel').addEventListener('click',event=>{
+      if(!event.target.closest('[data-clear-query]'))return;
+      field.value='';
+      field.form?.requestSubmit();
+      app.querySelector('.aw-tabs-search input')?.focus({preventScroll:true});
+    });
+    app.querySelector('.aw-browse-layout').addEventListener('submit',event=>{
+      if(event.target.id!==searchForm)return;
+      awBrowsePositions.delete(source);
+      window.scrollTo(0,0);
+    },true);
+    const selected=sourceTabs.querySelector('[aria-selected=true]');
+    if(selected.offsetLeft+selected.offsetWidth>sourceTabs.clientWidth){
+      sourceTabs.scrollLeft=selected.offsetLeft-sourceTabs.offsetLeft-(sourceTabs.clientWidth-selected.offsetWidth)/2;
+    }
     const changeSource=next=>{
       if(next===source)return;
       awRememberBrowsePosition();
@@ -94,7 +115,10 @@ function smartWatchPage(){
     awRememberWatch();
     const epornerWatch=AW.videoInput.startsWith(AW_EPORNER)?awOfficialEmbed(awWebUrl(AW.videoInput))?.watch:'';
     const cloud=awCloudVideoUrl(AW.videoInput);
-    const downloadSource=cloud?awCloudMediaUrl(AW.streamUrl,cloud):epornerWatch||awDownloadUrl(AW.providerWatch||AW.videoInput);
+    const frame=awFrameLink(awWebUrl(AW.videoInput));
+    const original=frame&&awBrowseSelection()?.page;
+    const playerLink=frame&&(awFrameLink(awWebUrl(original))?.src===frame.src?original:frame.src);
+    const downloadSource=frame?'':cloud?awCloudMediaUrl(AW.streamUrl,cloud):epornerWatch||awDownloadUrl(AW.providerWatch||AW.videoInput);
     const inlineExport=!!(downloadSource&&(cloud||epornerWatch));
     const fromLibrary=AW.browseSelection?.source==='library';
     app.innerHTML=`<div id="aw-watch-view" data-cinema="false">
@@ -115,6 +139,7 @@ function smartWatchPage(){
                 <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
               </div>`:''}
               ${awFavoriteButton()}
+              ${frame?`<a class="chip" href="${esc(playerLink)}" target="_blank" rel="noopener noreferrer">Open player ↗</a>`:''}
               ${inlineExport?`<button type="button" class="btn" id="aw-export" aria-expanded="false" aria-controls="aw-link-download">Export video</button>`:''}
               ${epornerWatch?`<button type="button" class="chip" data-a="aw-copy-download">Copy download link</button>`:''}
               ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
