@@ -479,7 +479,7 @@ async function awCheckSmartLink(url,signal){
   return [{url:media.href,title:label.slice(0,160),image:'',collection:awLinkCollection({url:url.href,title:label})}];
 }
 function awPasteVideoHTML(smart=false){
-  return `<section class="zone">${smart?'<h3>Add a video link</h3><p class="mut">Check and save a link to a collection, or play it once without saving.</p>':''}<form id="aw-paste-video" class="aw-video-form">
+  return `<section class="zone">${smart?'<h3>Add a video link</h3><p class="mut">Choose a collection to save the link, or play it once.</p>':''}<form id="aw-paste-video" class="aw-video-form">
     <input name="url" type="url" aria-label="Video URL" value="${esc(discoveryLinkValue(smart?'watch':'anime'))}" placeholder="${smart?'Paste a video or YouTube channel URL…':'Paste a YouTube video or channel URL…'}" required>
     ${smart?`<select name="collection" aria-label="Save to collection"><option value="">Detect collection</option>
       ${AW_LINK_COLLECTIONS.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select>`:''}

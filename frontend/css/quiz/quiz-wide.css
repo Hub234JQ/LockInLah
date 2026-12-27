@@ -158,7 +158,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .privacy-dialog-head .chip{flex:none;min-height:44px}
 .privacy-dialog-body{overflow:auto;overscroll-behavior:contain;padding:16px clamp(14px,4vw,24px) 24px}
 body:has(.privacy-dialog[open]){overflow:hidden}
-.aw-library-compilation-dialog{max-width:38rem}
+dialog.aw-library-compilation-dialog{max-width:min(38rem,94vw);background:var(--pop,var(--zone));box-shadow:0 16px 64px #0005}
+dialog.aw-library-compilation-dialog::backdrop{background:#080c16aa}
+.aw-library-compilation-dialog .unit-input input:focus-visible{outline:none}
 .aw-library-compilation-dialog .compilation-settings input{min-height:44px}
 .aw-library-compilation-dialog form>.mut{margin:8px 0 0}
 .aw-library-compilation-dialog form>.row{flex-wrap:wrap}

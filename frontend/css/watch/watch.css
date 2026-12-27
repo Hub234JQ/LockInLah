@@ -159,3 +159,20 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .aw-eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:8px}
 .aw-eps button{min-height:36px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer}
 .aw-eps button.on,.aw-eps button:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 18%,var(--bg));color:var(--co)}
+
+.aw-preferences{max-width:54rem;margin:12px auto 0;gap:20px}
+.aw-preferences .zone h3{margin:0 0 6px}
+.aw-preferences .aw-video-form{margin-top:14px;gap:10px}
+.aw-preferences .aw-video-form input{flex-basis:100%;width:100%}
+.aw-preferences .aw-video-form select{flex:1 1 12rem;min-width:0}
+.aw-preferences .aw-video-form button{flex:1 0 auto}
+.aw-source-labels summary{cursor:pointer;font-weight:700;padding:12px 0}
+.aw-source-labels .aw-settings-fields{gap:16px}
+.aw-source-labels .aw-settings-fields label{gap:6px;font-weight:600;font-size:.92rem}
+.aw-source-labels .aw-settings-fields input{font-weight:400}
+.aw-preferences .aw-source-labels{border-top:1px solid var(--line);padding-top:8px}
+@media(max-width:600px){.aw-source-labels .aw-settings-fields{grid-template-columns:1fr}.aw-preferences .aw-video-form select{flex-basis:100%}}
+.aw-groups{margin-block:12px}
+.aw-groups summary{cursor:pointer;font-weight:600}
+.aw-groups form{gap:8px}
+.aw-groups input{flex:1;min-width:0}

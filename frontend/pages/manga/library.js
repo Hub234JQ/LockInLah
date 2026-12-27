@@ -264,12 +264,12 @@ function sourceDisplayLabel(area,owner,key,fallback){
 }
 function sourceLabelSettingsHTML(area,owner,rows){
   return `<section class="zone mg-other-providers aw-source-labels">
-    <h3>Rename sources</h3>
-    <p class="mut">These names appear in Browse on this device. Clear a field and save to use the default name again.</p>
-    <div class="aw-settings-fields">${rows.map(([key,label])=>`<label><span>${esc(label)} <small class="mut">Default name</small></span>
-      <input type="text" maxlength="32" name="${esc(key)}" value="${esc(sourceDisplayLabel(area,owner,key,''))}" placeholder="Optional custom name"></label>`).join('')}</div>
-    <div class="row"><button type="button" class="btn" data-a="${area==='manga'?'mg':'aw'}-source-labels">Save labels</button>
-    <p class="mut" role="status"></p></div>
+    <details><summary>Rename sources</summary>
+    <p class="mut">Names stay on this device. Leave a field blank to restore its original name.</p>
+    <div class="aw-settings-fields">${rows.map(([key,label])=>`<label><span>${esc(label)}</span>
+      <input type="text" maxlength="32" name="${esc(key)}" value="${esc(sourceDisplayLabel(area,owner,key,''))}" placeholder="Custom name"></label>`).join('')}</div>
+    <div class="row"><button type="button" class="btn" data-a="${area==='manga'?'mg':'aw'}-source-labels">Save names</button>
+    <p class="mut" role="status"></p></div></details>
   </section>`;
 }
 function saveSourceLabels(area,owner,button){

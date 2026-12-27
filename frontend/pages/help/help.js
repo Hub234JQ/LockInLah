@@ -263,7 +263,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:551,d:'2026-12-27',items:[
+  {n:552,d:'2026-12-27',items:[
     ['better','back','Back follows Home','Back now goes from a page to its part (Study, Games, Cool stuff, Entertainment) and then Home. Add-ons pages go back Home','All pages','',''],
     ['fixed','spark','Waifu window','The ✕ now closes it, you can drag it by its top bar, and she reacts while Revi thinks, talks and answers','Quick Chat','','']
   ]},

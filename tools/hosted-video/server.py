@@ -424,8 +424,9 @@ def merge_tracks(file, folder, policy, ffmpeg):
     return output
 
 
-CLIP_INPUT_BYTES = 48 * 1024 ** 2
-CLIP_OUTPUT_BYTES = 14 * 1024 ** 2
+CLIP_MAX_SECONDS = 300
+CLIP_INPUT_BYTES = 192 * 1024 ** 2
+CLIP_OUTPUT_BYTES = 112 * 1024 ** 2
 CLIP_TARGET_HEIGHT = 720
 CLIP_PAGE_HOSTS = {'www.eporner.com', 'hentaicity.com', 'www.hentaicity.com'}
 CLIP_HLS_HOST = 'hls.hentaicity.com'
@@ -619,10 +620,10 @@ def prepare_library_clip(service, url, seconds, folder):
     host = service.policy.address(url).hostname
     if host not in CLIP_PAGE_HOSTS or not service.ffmpeg:
         raise SourceError('This source is unavailable for hosted clips.')
-    if type(seconds) is not int or not 5 <= seconds <= 30:
+    if type(seconds) is not int or not 5 <= seconds <= CLIP_MAX_SECONDS:
         raise ValueError
     output = folder / 'clip.mp4'
-    deadline = time.monotonic() + 50
+    deadline = time.monotonic() + (150 if seconds > 30 else 50)
     if host != 'www.eporner.com':
         stream = folder / 'source.ts'
         start = stage_hls_clip(url, service.policy, stream, seconds, deadline)
@@ -815,7 +816,7 @@ class DownloadApi(QuietHandler):
         if self.path == '/health':
             self.send_json(200, {'ready': True, 'liveWatchRelay': True, 'phoneAudioRelay': True, 'libraryClips': bool(self.server.ffmpeg),
                                  'libraryClipCdn': True, 'p1HttpsLookup': True,
-                                 'libraryClipMaxHeight': CLIP_TARGET_HEIGHT})
+                                 'libraryClipMaxSeconds': CLIP_MAX_SECONDS, 'libraryClipMaxHeight': CLIP_TARGET_HEIGHT})
             return
         path, _, query = self.path.partition('?')
         if stream_route(path):
