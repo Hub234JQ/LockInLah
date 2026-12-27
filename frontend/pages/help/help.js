@@ -274,6 +274,9 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:602,d:'2026-12-28',items:[
+    ['better','spark','Waifu window','No box any more: just her, head to toe, on top of the page (clicks go through around her). Size: small, tall or full screen height. The bar shows when you point at her','Quick Chat','','']
+  ]},
   {n:601,d:'2026-12-28',items:[
     ['better','spark','Whole app','Opens faster: Analytics, the video scanner and the PowerPoint viewer now load only when you use them, and installing the app downloads about 2 MB less','Home','',''],
   ]},
