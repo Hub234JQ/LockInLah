@@ -232,7 +232,7 @@ const trackMedia=(kind,item,num)=>loadListCode().then(()=>window.mediaTrack(kind
 function openMyList(kind,link){window.MEDIA_KIND=kind;window.MEDIA_LINK=!!link;openNavPage('anime-list')}
 window.setAppView=v=>{if(v==='noema'&&VIEW!=='noema')REVI_FROM={view:VIEW,key:KEY};VIEW=v};
 /* The files in frontend/js/ cannot see this page's own const and let names, so the few they read are shared here (read only). */
-for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER,APP_SHELL_VERSION:()=>APP_SHELL_VERSION}))
+for(const [name,read] of Object.entries({VIEW:()=>VIEW,KK:()=>KK,ls:()=>ls,mgProxy:()=>mgProxy,APP_VER:()=>APP_VER,APP_SHELL_VERSION:()=>APP_SHELL_VERSION,CHATOPEN:()=>CHATOPEN}))
   Object.defineProperty(window,name,{configurable:true,get(){try{return read()}catch{return undefined}}}); // undefined until that part of the page has loaded
 /* what frontend/js/admin-permissions.js needs to know about the open page */
 /* what frontend/js/noema.js uses: the chosen AI, and small bits of the student's own data when a question needs them */

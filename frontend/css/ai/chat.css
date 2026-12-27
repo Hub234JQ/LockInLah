@@ -196,6 +196,19 @@
 #rv-side-avatar[data-mood=talk] .rv-sa-stage img{animation:rvsa-talk .45s ease-in-out infinite}
 #rv-side-avatar[data-mood=happy] .rv-sa-stage img{animation:rvsa-hop .5s ease-out 2}
 #rv-side-avatar[data-mood=poke] .rv-sa-stage img{animation:rvsa-poke .6s ease-out}
+#rv-side-avatar[data-mood=sad] .rv-sa-stage img{animation:rvsa-sad 2.4s ease-in-out}
+#rv-side-avatar[data-mood=surprised] .rv-sa-stage img{animation:rvsa-jump .45s cubic-bezier(.2,1.6,.4,1)}
+#rv-side-avatar[data-mood=wave] .rv-sa-stage img{animation:rvsa-wave .6s ease-in-out 3}
+#rv-side-avatar::after{content:'';position:absolute;top:44px;right:14px;display:grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:#fff;color:#2a2340;font:700 16px/1 system-ui;box-shadow:0 4px 12px #0005;opacity:0;transform:scale(.6);transition:.2s;pointer-events:none}
+#rv-side-avatar[data-mood=happy]::after{content:'\266A';opacity:1;transform:none}
+#rv-side-avatar[data-mood=sad]::after{content:'\2026';opacity:1;transform:none}
+#rv-side-avatar[data-mood=surprised]::after{content:'!';opacity:1;transform:none;color:#d9467a}
+#rv-side-avatar[data-mood=wave]::after{content:'Hi!';font-size:13px;opacity:1;transform:none}
+#rv-side-avatar[data-mood=think]::after{content:'?';opacity:.9;transform:none}
+@keyframes rvsa-sad{0%,100%{transform:none}25%,75%{transform:translateY(6px) scaleY(.98) rotate(-1deg)}}
+@keyframes rvsa-jump{0%{transform:none}50%{transform:translateY(-14px) scale(1.03)}100%{transform:none}}
+@keyframes rvsa-wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){#rv-side-avatar .rv-sa-stage img{animation:none!important}}
 @keyframes rvsa-think{0%,100%{transform:rotate(0)}30%{transform:rotate(-2.5deg)}70%{transform:rotate(2.5deg)}}
 @keyframes rvsa-talk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.015) translateY(-2px)}}
 @keyframes rvsa-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}

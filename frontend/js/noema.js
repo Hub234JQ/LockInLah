@@ -11,7 +11,7 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CFG_KEY = 'rq-noema-settings';
   const chatKey = () => 'rq-noema-chat:' + (B().uid?.() || 'local');
-  const CFG = Object.assign({ panel_todo:true, panel_next:true, panel_day:true, panel_quiz:true, voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, display: 'classic', online: true, ear: false, earName: 'Revi' }, load(CFG_KEY, {}));
+  const CFG = Object.assign({ panel_todo:true, panel_next:true, panel_day:true, panel_quiz:true, voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, nudge: true, display: 'classic', online: true, ear: false, earName: 'Revi' }, load(CFG_KEY, {}));
   const saveCfg = () => store(CFG_KEY, CFG);
 
   const S = { mode: 'idle', turn: 0, retry: '', utter: null, release: null, chat: [], key: '', rec: null, abort: null, tick: 0, woke: false, drawer: '', lit: '', ask: null, byVoice: false, clock: 0 };
@@ -2659,7 +2659,7 @@ body.noe-on #lil-global-top{display:none!important}
         + sw('online', 'Look up facts', 'Sends a few keywords to Wikipedia')
         + (window.reviArt?.setup() || ''))
         + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
-        + sec('page', 'On the page', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it')));
+        + sec('page', 'On the page', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos')));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
@@ -2869,6 +2869,7 @@ body.noe-on #lil-global-top{display:none!important}
           scope: S.key,
           align: 'left',
           onUpload: () => $('#noe-upload')?.click(),
+          onScreen: () => void window.reviCompanion?.screen(fs => selectImage(fs), inp, msg => voiceNotice(msg)),
           onFolder: () => void pickNoeFolder(),
           onBrowseFolder: () => openNoeFolder(),
           onPaste: () => void window.reviFiles.pasteClipboard({ host: V.root, input: inp, onFiles: selectImage, onText: () => { if (inp) grow(inp); }, onStatus: msg => { if (msg) voiceNotice(msg); } })

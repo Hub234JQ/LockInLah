@@ -274,6 +274,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:598,d:'2026-12-28',items:[
+    ['new','spark','Revi','Revi nudges you now and then while you study: a break after 50 minutes, a test today or tomorrow, a late to-do. Turn it off in Revi settings → On the page','Any page','Home','noema'],
+    ['new','spark','Revi','Look at my screen: share a window once and Revi gets one picture of it to help you (attach menu, or Alt+S)','Revi → attach','Home','noema'],
+    ['new','spark','Revi','Keys: Alt+R opens or closes Revi, Alt+V opens Revi and listens','Any page','Home','noema'],
+    ['better','spark','Waifu window','She reacts to what Revi says: happy, sad, surprised, or waves hello','Quick Chat','','']
+  ]},
   {n:597,d:'2026-12-28',items:[
     ['fix','user','Menu','Your profile stays at the bottom of the sidebar in Games, Cool stuff and Entertainment too','Sidebar','Home','start']
   ]},

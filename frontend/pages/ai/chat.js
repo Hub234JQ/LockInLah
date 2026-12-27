@@ -126,6 +126,7 @@ function chatUI(){
           scope:rfScope(),
           align:'left',
           onUpload:()=>pan.querySelector('#chfile').click(),
+          onScreen:()=>void window.reviCompanion?.screen(fs=>chAttAdd(fs),input,msg=>{CH_ATT_MSG=msg;chAttDraw();setTimeout(()=>{if(CH_ATT_MSG===msg){CH_ATT_MSG='';chAttDraw()}},2800)}),
           onFolder:()=>void chLinkFolder(),
           onBrowseFolder:()=>chBrowseFolder(),
           onPaste:()=>void window.reviFiles.pasteClipboard({
@@ -263,7 +264,7 @@ async function toggleChatSideAvatar(btn){
     chSideDrag(pane);
     /* she reacts to the chat: thinks while Revi works, talks while it reads out, smiles at a new answer */
     let was='idle';
-    tickWhile(()=>{const st=CHV.talking?'talk':ASKING?'think':'idle';if(st!==was){pane.dataset.mood=was!=='idle'&&st==='idle'?'happy':st;if(pane.dataset.mood==='happy')setTimeout(()=>{if(pane.dataset.mood==='happy')pane.dataset.mood='idle'},1600);was=st}},250,()=>!pane.hidden&&CHATOPEN);
+    tickWhile(()=>{const st=CHV.talking?'talk':ASKING?'think':'idle';if(st!==was){let md=st;if(was!=='idle'&&st==='idle')md=window.reviCompanion?.mood?.([...document.querySelectorAll('#chatpanel .msg-answer')].pop()?.textContent||'')||'happy';pane.dataset.mood=md;if(!/^(think|talk|idle)$/.test(md)){const m=md;setTimeout(()=>{if(pane.dataset.mood===m)pane.dataset.mood='idle'},m==='sad'?2600:1800)}was=st}},250,()=>!pane.hidden&&CHATOPEN);
     pane.addEventListener('click',e=>{if(e.target.closest('.rv-sa-stage img')){pane.dataset.mood='poke';setTimeout(()=>{if(pane.dataset.mood==='poke')pane.dataset.mood='idle'},700)}});
   }
   const show=pane.hidden;
@@ -316,7 +317,7 @@ function chSideDrag(pane){
   const end=()=>{if(!start)return;start=null;head.style.cursor='grab';ls.set('rq-side-avatar-pos',{x:parseInt(pane.style.left)||0,y:parseInt(pane.style.top)||0})};
   head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
 }
-window.toggleChatSideAvatar=toggleChatSideAvatar;
+window.toggleChatSideAvatar=toggleChatSideAvatar;window.chAttAdd=(...a)=>chAttAdd(...a);
 /* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */
 function openReviMode(mode,question){
   closeChatSideAvatar();

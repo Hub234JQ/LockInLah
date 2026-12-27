@@ -506,6 +506,7 @@ QUESTION\n${t.q}`;
           scope: fileScope(),
           align: 'left',
           onUpload: () => root?.querySelector('#ra-upload')?.click(),
+          onScreen: () => void window.reviCompanion?.screen(addFiles, input, say),
           onFolder: () => void pickLinkedFolder(),
           onBrowseFolder: () => openFolderView(),
           onPaste: () => void window.reviFiles.pasteClipboard({ input, onFiles: addFiles, onText: () => { if (!live && input) wait = input.value; }, onStatus: say })

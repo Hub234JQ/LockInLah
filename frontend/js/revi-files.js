@@ -532,6 +532,7 @@
       { label: folder ? `Linked folder: ${folder.name}` : 'Link folder (check & edit)', desc: folder ? `${folder.entries.length} files · Browse or replace` : 'Inspect & edit local files in a folder', run: () => folder && o.onBrowseFolder ? o.onBrowseFolder(folder) : o.onFolder?.() },
       { label: 'Paste from clipboard', desc: 'Paste copied text or image', run: () => o.onPaste?.() }
     ];
+    if (o.onScreen && root.reviCompanion?.canScreen?.()) items.splice(1, 0, { label: 'Look at my screen', desc: 'Share a window once; Revi sees one picture of it (Alt+S)', run: () => o.onScreen() });
     if (folder && o.onBrowseFolder) items.splice(2, 0, { label: 'Link a different folder', desc: 'Switch the linked local folder', run: () => o.onFolder?.() });
     return openMenu(anchor, items, { place: 'above', align: o.align || 'left', label: 'Attach or link' });
   }
