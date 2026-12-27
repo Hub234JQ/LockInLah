@@ -47,7 +47,8 @@
   if(look==='bloom')look='system'; // Bloom was removed (28 Dec 2026)
   /* Scene (frontend/pages/new-design/scene.js): a mountain picture behind the page; it sets light or dark by itself */
   var sc=get('amlq-bloom-scene'),hr=new Date().getHours();if(sc==='auto')sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night';
-  if(/^(dawn|day|dusk|night|town|sakura)$/.test(sc||'')){d.dataset.scene=sc;look=sc==='night'?'dark':'light'}
+  var pic=get('amlq-scene-pic');if(sc==='town'||sc==='sakura'){pic=sc;sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night'}
+  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura)$/.test(pic||'')?pic:'mtn';look=sc==='night'?'dark':'light'}
   d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
