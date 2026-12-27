@@ -274,6 +274,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:628,d:'2026-12-28',items:[
+    ['better','palette','Scene','Pick the picture first (Mountain, Town or Sakura), then the time of day (Auto, Dawn, Day, Dusk, Night). Every picture works at every time; Night turns dark','Settings','','']
+  ]},
+  {n:627,d:'2026-12-28',items:[
+    ['fix','palette','Scenes','With a Dawn, Day, Dusk or Night scene, the picture behind pages is softer, so card names and lines like on the Games page are easy to read','Settings','','']
+  ]},
   {n:626,d:'2026-12-28',items:[
     ['better','spark','Quick Chat','No more Reading the answer bar while Revi speaks (tap the mic to stop her). After a typed question the mic no longer turns on by itself; it only keeps listening when you asked by voice','Quick Chat','',''],
     ['fix','spark','Waifu','She no longer walks behind the open chat window, and steps out if it covers her','Quick Chat','','']
