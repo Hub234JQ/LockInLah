@@ -274,7 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:617,d:'2026-12-28',items:[
+  {n:618,d:'2026-12-28',items:[
     ['better','spark','Revi Waifu','No more classroom behind her: she stands on a soft glow with small see-through cards. On a laptop, the Side by side button puts her on the left and the chat on the right (Centre puts her back)','Revi → Waifu','Home','noema']
   ]},
   {n:616,d:'2026-12-28',items:[
