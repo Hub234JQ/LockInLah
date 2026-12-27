@@ -198,3 +198,11 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
   .aw-source-line #aw-browse-source{flex:1 1 100%}
   #aw-browse-source [role=tab]{flex:1 0 auto}
 }
+
+#aw-providers{display:flex;gap:8px;flex-wrap:wrap}
+#aw-providers input{min-width:0;flex:1 1 150px}
+#aw-services{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:12px}
+#aw-services article{display:flex;align-items:center;gap:14px}
+#aw-services img{width:clamp(52px,15vw,86px);aspect-ratio:2/3;object-fit:cover;border-radius:6px}
+#aw-services article>div{min-width:0;display:grid;gap:6px}
+#aw-services .row{flex-wrap:wrap;align-items:center;gap:8px;font-size:.9rem}

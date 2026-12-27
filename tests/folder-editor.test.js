@@ -163,3 +163,19 @@ test('All pages follows visible Home links, folder order and shortcuts after mov
   parts.off=[];
   assert.deepEqual(groups(),{Books:['read'],Games:['chess'],Shortcuts:['lang'],'Not in a folder':['analytics','story','news','piano']});
 });
+
+test('clear cover descriptions and named artwork work without a local model',async()=>{
+  const c=fixture('music'),sec={id:'s',label:'Other'};
+  let calls=0,answer;
+  c.window.aiBridge={askLocal:async()=>{calls++}};
+  c.app.querySelectorAll=()=>[];
+  c.askText=(title,label,value,ok,reply)=>{answer=reply};
+  await c.paintFolder(sec);
+  assert.equal(typeof answer,'function');
+  answer('Please draw me a picture of a cat!');
+  assert.match(c.folderPic(sec),/🐈/);
+  assert.equal(sec.label,'Other');
+  await c.paintFolder(sec,'anime boy');
+  assert.match(c.folderPic(sec),/data-subject="anime-boy"/);
+  assert.equal(calls,0);
+});

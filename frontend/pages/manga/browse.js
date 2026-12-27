@@ -52,7 +52,7 @@ const mgAutoMore=()=>('IntersectionObserver' in window)&&
 const mgSkelCards=n=>'<div class="mg-card mg-skel" aria-hidden="true"></div>'.repeat(n);
 function mgBrowseHTML(src){
   const mixed=MG.source==='all';
-  const ranked=!MG.q&&!mixed&&MG.browseMode==='popular'&&!['anilist','mangapill'].includes(MG.source)&&
+  const ranked=!MG.q&&!mixed&&MG.browseMode==='popular'&&!['anilist','kitsu','mangapill'].includes(MG.source)&&
     !(MG.activeSrc==='other'&&MG.browseTab==='search');
   const galleryLatest=!MG.q&&MG.browseTab!=='search'&&MG.activeSrc==='other'&&(MG.otherFormat==='gallery'||MG.otherFormat==='fc'||mgOtherRecentReader(mgOtherConfig(),MG.otherFormat));
   const list=MG.results,top=ranked||galleryLatest?list.slice(0,10):[],spot=ranked||galleryLatest?list[0]:null;

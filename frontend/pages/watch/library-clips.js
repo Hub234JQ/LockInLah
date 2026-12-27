@@ -263,7 +263,8 @@ function awOpenLibraryCompilation(previous){
 // Temporary view only. No rules or categories are written to library records.
 let awGrouping=null;
 function awGroupLabel(row,rules){
-  const group=['cloud','hentaicity'].includes(awFavoriteSource(row))?'H':'P';
+  const source=awFavoriteSource(row);
+  const group=source==='openVideo'?'Open video':['cloud','hentaicity'].includes(source)?'H':'P';
   const title=' '+row.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')+' ';
   const index=rules.findIndex(words=>words.some(word=>title.includes(' '+word+' ')));
   return group+(rules.length?index<0?' · Other':' · '+(index+1):'');

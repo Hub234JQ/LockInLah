@@ -86,11 +86,12 @@ function animeWatchPage(){
     return;
   }
   const canWatch=!!AW.watch&&!!AW.ytId;
-  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library & History'],['streams','Settings']];
+  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library & History'],['providers','Where to watch'],['streams','Settings']];
   if(AW.tab==='link')AW.tab='streams'; // the link box moved into Settings
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='catalog';
   let body='';
-  if(AW.tab==='streams'){
+  if(AW.tab==='providers')body=awProvidersHTML();
+  else if(AW.tab==='streams'){
     body=awPasteVideoHTML()+(AW.pastedVideo&&AW.videoInput===AW.pastedVideo?
       `<section class="zone">${awPlaybackStatusHTML()}${awPlayerHTML()}</section>`:'')+`<section class="zone"><h3 style="margin:0 0 6px">Watch history</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Saved on this device only. ${awHist().length} item${awHist().length===1?'':'s'} now.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="mut" for="aw-hist-keep">Auto-delete after</label><select id="aw-hist-keep">${[['0','Never'],['7','7 days'],['30','30 days'],['90','90 days'],['365','1 year']].map(([v,l])=>`<option value="${v}"${(localStorage.getItem('amlq-aw-hist-keep')||'0')===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="chip" data-a="aw-hist-clear"${awHist().length?'':' disabled'}>Clear history now</button></div></section>`;
   }else if(AW.tab==='full'&&AW.watch){
@@ -167,6 +168,7 @@ function animeWatchPage(){
     ${body}
   </div>`;
   bindMediaDirectory();
+  if(AW.tab==='providers')awBindProviders();
   awBindPasteVideo(false);
   awBindVideoForm();
   awBindCtl();
@@ -461,4 +463,62 @@ function awAction(a,b){
   if(a==='aw-clip'){const th=AW.themes[+v];if(th){awResetPlayback();AW.streamMode='clip';AW.streamUrl=th.link;animeWatchPage()}return}
   if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,{user:u});awSyncAniList();return}
 
+}
+
+function awProviderLink(value){
+  let u;
+  try{u=new URL(value)}catch{return null}
+  if(!['http:','https:'].includes(u.protocol)||u.port||u.username||u.password)return null;
+  const name={'www.netflix.com':'Netflix','www.crunchyroll.com':'Crunchyroll','www.hulu.com':'Hulu','tubitv.com':'Tubi'}[u.hostname];
+  if(!name||!/^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/?$/i.test(u.pathname))return null;
+  if(name==='Netflix'&&!/^\/title\/\d+$/.test(u.pathname))return null;
+  return [name,'https://'+u.hostname+u.pathname];
+}
+function awProvidersHTML(){
+  return `<section class="zone">
+    <form id="aw-providers"><input type="search" aria-label="Find anime by title" placeholder="Find anime by title…" maxlength="100" value="${esc(AW.faQ||'')}"><button class="btn" type="submit">Search</button></form>
+    <p class="mut">Links from Kitsu vary by region and subscription. Hulu and Tubi may redirect to a regional homepage.</p>
+    <details><summary>Browse streaming services</summary><div class="media-directory-grid">
+      ${[['Crunchyroll','www.crunchyroll.com/videos/popular'],['HIDIVE','www.hidive.com/'],['Netflix','www.netflix.com/browse/genre/7424'],['iQIYI','www.iq.com/anime'],['RetroCrush','www.retrocrush.tv/'],['Aniplus Asia','www.aniplus-asia.com/'],['VIZ','www.viz.com/anime']].map(([name,url])=>`<a class="media-directory-link" href="https://${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join('')}
+    </div></details>
+    <div id="aw-services" aria-live="polite"></div></section>`;
+}
+function awBindProviders(){
+  const form=document.getElementById('aw-providers'),out=document.getElementById('aw-services');
+  let request;
+  async function search(){
+    request?.abort();
+    const task=request=new AbortController(),q=form.querySelector('input').value.trim();
+    const params=new URLSearchParams(q?{'filter[text]':q}:{sort:'-userCount'});
+    params.set('include','streamingLinks');
+    out.textContent='Looking up titles…';
+    try{
+      const response=await fetch('https://kitsu.app/api/edge/anime?'+params,{
+        signal:AbortSignal.any([task.signal,AbortSignal.timeout(12000)]),credentials:'omit',referrerPolicy:'no-referrer'
+      });
+      if(!response.ok)throw Error();
+      const page=await response.json();
+      if(!out.isConnected||request!==task)return;
+      const links=new Map((page.included||[]).filter(row=>row.type==='streamingLinks').map(row=>[row.id,awProviderLink(row.attributes.url)]));
+      out.innerHTML=page.data.map(row=>{
+        const a=row.attributes;
+        if(!/^\d+$/.test(row.id)||a.nsfw||a.ageRating==='R18')return '';
+        const providers=new Map((row.relationships?.streamingLinks?.data||[]).map(x=>links.get(x.id)).filter(Boolean)
+          .sort(([a],[b])=>Number(['Hulu','Tubi'].includes(a))-Number(['Hulu','Tubi'].includes(b))));
+        const cover=a.posterImage?.small||'',year=a.startDate?.slice(0,4);
+        const title=a.titles?.en||a.canonicalTitle||'Untitled';
+        return `<article class="media-directory-link">${cover.startsWith('https://media.kitsu.app/anime/')?`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(cover)}" alt="">`:''}
+          <div><b>${esc(title)}</b><small>${esc([year,a.episodeCount?a.episodeCount+' episodes':''].filter(Boolean).join(' · '))}</small>
+          <div class="row">${providers.size?[...providers].map(([name,url])=>`<a class="chip" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join(''):'<small>No provider listed</small>'}
+          <a href="https://kitsu.app/anime/${row.id}" target="_blank" rel="noopener noreferrer">Details ↗</a></div></div></article>`;
+      }).join('')||'No titles found. Try a shorter title.';
+    }catch{
+      if(out.isConnected&&request===task){
+        out.innerHTML='<span>Title lookup unavailable. Try the services above.</span><button type="button" class="chip">Retry</button>';
+        out.querySelector('button').onclick=search;
+      }
+    }
+  }
+  form.onsubmit=e=>{e.preventDefault();void search()};
+  void search();
 }
