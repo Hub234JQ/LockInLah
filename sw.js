@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v600';
+const CACHE = 'revision-quiz-app-shell-v601';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
@@ -12,7 +12,15 @@ const assets = new Set(files.map(path => new URL(path, app).href).concat(sdk));
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll([index, privacy, ...files.map(path => new URL(path, app).href)]);
+    await cache.addAll([index, privacy]);
+    // Download now only what the first page needs. Other pages are saved the first time they open,
+    // or copied from the last version when that same file was already saved (same ?v=, same file).
+    const page = await (await cache.match(index))?.text() || '';
+    const start = new Set([...page.matchAll(/<script src="\.\/(frontend\/js\/[^"]+)"/g)].map(m => m[1]));
+    const now = [], later = [];
+    for (const path of files) (path.startsWith('frontend/js/') && !start.has(path) ? later : now).push(new URL(path, app).href);
+    await cache.addAll(now);
+    await Promise.allSettled(later.map(async url => { const old = await caches.match(url); if (old) await cache.put(url, old); }));
     await Promise.allSettled(sdk.map(url => cache.add(url)));
     await self.skipWaiting();
   })());
