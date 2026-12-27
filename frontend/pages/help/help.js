@@ -274,9 +274,12 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-  {n:610,d:'2026-12-28',items:[
+  {n:611,d:'2026-12-28',items:[
     ['better','spark','Waifu','Grab her body to move her anywhere on the screen, even partly off the edge. The empty space around her still lets you click the page. A quick tap makes her smile','Quick Chat','',''],
     ['fix','spark','Quick Chat','You can send a message while Revi is still answering. It is sent as soon as she finishes','Quick Chat','','']
+  ]},
+  {n:610,d:'2026-12-28',items:[
+    ['better','palette','Home today','The top of Home is a big rounded card with the mountain picture, the time, your next test, coins, how much is done and quick scene buttons','Home','','']
   ]},
   {n:609,d:'2026-12-28',items:[
     ['better','palette','Curved boxes','Every page section sits in one rounded box, and the laptop sidebar floats with round corners','Settings','',''],
