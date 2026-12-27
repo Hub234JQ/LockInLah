@@ -274,6 +274,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:574,d:'2026-12-28',items:[
+    ['new','camera','Photo Booth','New Collage layout: two tilted photo strips on red fabric with a gold frame and sweets, sized for a phone story','Cool stuff → Photo Booth → Layout','Photo Booth','booth'],
+    ['new','shield','Permissions','Admins can hide single tabs inside a page for guests, users or one person','Settings → Admin → Permissions','Permissions','admin']
+  ]},
   {n:573,d:'2026-12-28',items:[
     ['new','film','Dance','Copy a video now shows rows of dance videos straight away: K-pop, TikTok, beginner and anime','Cool stuff → Dance → Copy a video','Dance','dance'],
     ['new','film','Cooking Guide','Rows of cooking videos to pick from, and LM Studio can now make a guide from a video link','Cool stuff → Cooking Guide','Cooking Guide','cooking'],

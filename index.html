@@ -34384,7 +34384,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=573; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=574; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -46282,6 +46282,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:574,d:'2026-12-28',items:[
+    ['new','camera','Photo Booth','New Collage layout: two tilted photo strips on red fabric with a gold frame and sweets, sized for a phone story','Cool stuff → Photo Booth → Layout','Photo Booth','booth'],
+    ['new','shield','Permissions','Admins can hide single tabs inside a page for guests, users or one person','Settings → Admin → Permissions','Permissions','admin']
+  ]},
   {n:573,d:'2026-12-28',items:[
     ['new','film','Dance','Copy a video now shows rows of dance videos straight away: K-pop, TikTok, beginner and anime','Cool stuff → Dance → Copy a video','Dance','dance'],
     ['new','film','Cooking Guide','Rows of cooking videos to pick from, and LM Studio can now make a guide from a video link','Cool stuff → Cooking Guide','Cooking Guide','cooking'],
@@ -46845,7 +46849,7 @@ window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',9,'dailyReadMount')}
 window.newsPage=()=>{VIEW='news';lazyPage('daily-read',9,'dailyNewsMount')};
 window.langPage=()=>{VIEW='lang';lazyPage('lang-learn',9,'langPage',window.langPage)};
 window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',7,'guitarPage',window.guitarPage)};
-window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',3,'photoBoothPage',window.photoBoothPage)};
+window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',5,'photoBoothPage',window.photoBoothPage)};
 window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',5,'danceMount')};
@@ -54654,7 +54658,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/video-analyzer.js?v=20" defer></script>
 <script src="./frontend/js/study-helpers.js?v=6" defer></script>
 <script src="./frontend/js/office-view.js?v=1" defer></script>
-<script src="./frontend/js/admin-permissions.js?v=19" defer></script>
+<script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=4" defer></script>
 <script src="./frontend/js/revi-live.js?v=13" defer></script>

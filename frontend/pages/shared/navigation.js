@@ -209,7 +209,7 @@ window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',9,'dailyReadMount')}
 window.newsPage=()=>{VIEW='news';lazyPage('daily-read',9,'dailyNewsMount')};
 window.langPage=()=>{VIEW='lang';lazyPage('lang-learn',9,'langPage',window.langPage)};
 window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',7,'guitarPage',window.guitarPage)};
-window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',3,'photoBoothPage',window.photoBoothPage)};
+window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',5,'photoBoothPage',window.photoBoothPage)};
 window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',5,'danceMount')};

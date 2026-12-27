@@ -132,7 +132,7 @@
 "frontend/pages/games/anime-answers.js":"5dc1650f6355",
 "frontend/pages/watch/clip-page.js":"3fba3e619a0b",
 "frontend/pages/shared/icons.js":"b3e042633e33",
-"frontend/pages/shared/update-notice.js":"1aa738c3c7b1",
+"frontend/pages/shared/update-notice.js":"65b250ec5fb5",
 "frontend/pages/ai/web-quiz.js":"b9f23f7c09d4",
 "frontend/pages/ai/make-quiz.js":"296d931f9b59",
 "frontend/pages/projects/linked-folders.js":"392e1729501e",
@@ -174,8 +174,8 @@
 "frontend/pages/tracker/github.js":"7e12afd08445",
 "frontend/pages/tracker/linked-folder.js":"0487bb7b308b",
 "frontend/pages/tracker/checklist-import.js":"4d5ae809642f",
-"frontend/pages/help/help.js":"d5fc35e6c237",
-"frontend/pages/shared/navigation.js":"97c21de35d25",
+"frontend/pages/help/help.js":"e796e8fbc6d8",
+"frontend/pages/shared/navigation.js":"69bb7a4e7a4e",
 "frontend/pages/shared/quick-search.js":"bead097173ab",
 "frontend/pages/shared/sidebar.js":"98a9ce932e52",
 "frontend/pages/shared/phone-menu.js":"1a6152c7f8db",
@@ -205,4 +205,4 @@
 "frontend/pages/new-design/revi-chat.js":"df7e257bf442",
 "frontend/pages/new-design/revi-cards.js":"4534cac17470",
 "frontend/pages/shared/first-visit.js":"6594fd1a37ea",
-"frontend/pages/whole-page/end.html":"a49cffa043b7"}
+"frontend/pages/whole-page/end.html":"90c85c934126"}

@@ -187,6 +187,47 @@
     return key ? window.hasPerm(key) : true;
   };
 
+  /* ---------- Tabs inside a page (owner asked, 28 Dec 2026) ----------
+     Each tab is named page/tab-name. A tab is hidden when the person's account setting, or else their role, says false.
+     The super admin always sees every tab, and opening a page lists its tabs for the Permissions page (this device only). */
+  const TAB_SEEN = 'rq-perm-tabs';
+  const TAB_SEED = { analytics: { n: 'Analytics', t: { 'music-videos': 'Music & videos', ai: 'AI', 'ideas-safety': 'Ideas & safety', 'storage-health': 'Storage & health' } } };
+  const tabSlug = s => String(s || '').replace(/\s+\d[\d,.]*\s*$/, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const tabLabel = b => String(b.textContent || '').replace(/\s+/g, ' ').replace(/\s+\d[\d,.]*\s*$/, '').trim().slice(0, 40);
+  const tabPage = () => { try { const s = window.permState(); return s.view === 'arcade' ? s.arcade : s.view; } catch { return ''; } };
+  function tabOff(key) {
+    if (isSuper()) return false;
+    const u = LIVE.userDoc?.tabs; if (u && typeof u[key] === 'boolean') return !u[key];
+    const role = isGuestNow() ? 'guest' : isAdminRole() ? 'admin' : 'user';
+    return LIVE.roles[role]?.tabs?.[key] === false;
+  }
+  window.tabAllowed = key => !tabOff(key);
+  function seenTabs() { try { return JSON.parse(localStorage.getItem(TAB_SEEN)) || {}; } catch { return {}; } }
+  function guardTabs() {
+    const page = tabPage(); if (!page || ['admin', 'gate', 'boot', 'entertainment'].includes(page)) return;
+    const bars = document.querySelectorAll('#app .set-tabs, #app [role=tablist]'); if (!bars.length) return;
+    const record = isSuper(), seen = record ? seenTabs() : null; let changed = false;
+    for (const bar of bars) {
+      if (bar.closest('#adm-perm-host')) continue;
+      const btns = [...bar.children].filter(b => b.matches('button,[role=tab],a'));
+      let fix = null;
+      for (const b of btns) {
+        const label = tabLabel(b), slug = tabSlug(label); if (!slug) continue;
+        const key = page + '/' + slug;
+        if (record) { const pg = seen[page] || (seen[page] = { n: (document.querySelector('#app h2')?.textContent || page).trim().slice(0, 40), t: {} }); if (pg.t[slug] !== label) { pg.t[slug] = label; changed = true; } }
+        const off = tabOff(key);
+        if (off !== !!b.dataset.permHid) { if (off) { b.dataset.permHid = '1'; b.style.setProperty('display', 'none', 'important'); } else { delete b.dataset.permHid; b.style.removeProperty('display'); } }
+        if (off && (b.classList.contains('on') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true')) fix = bar;
+      }
+      if (fix) { const first = btns.find(b => !b.dataset.permHid); if (first && !first.dataset.permClicked) { first.dataset.permClicked = '1'; setTimeout(() => first.click(), 0); } }
+    }
+    if (changed) try { localStorage.setItem(TAB_SEEN, JSON.stringify(seen)); } catch {}
+  }
+  let tabQueued = false;
+  const queueTabs = () => { if (tabQueued) return; tabQueued = true; requestAnimationFrame(() => { tabQueued = false; try { guardTabs(); } catch {} }); };
+  const startTabWatch = () => { const app = document.getElementById('app'); if (!app) return setTimeout(startTabWatch, 500); new MutationObserver(queueTabs).observe(app, { childList: true, subtree: true }); queueTabs(); };
+  startTabWatch();
+
   window.renderPermBlocked = function renderPermBlocked() {
     const root = document.getElementById('app');
     if (!root) return;
@@ -232,6 +273,7 @@
       }
     } catch {}
     window.enforceCurrentViewPerm();
+    queueTabs();
   }
 
   /* Counts one setting still loading; the returned function counts it as arrived, once. */
@@ -251,7 +293,7 @@
           done();
           LIVE.roles[r] = snap.exists() ? snap.data() : null;
           if (r === 'guest') LIVE.guestSeen = true;
-          if (r === 'guest') try { localStorage.setItem('rq-guest-perms', JSON.stringify(Object.fromEntries(Object.entries(LIVE.roles.guest || {}).filter(([, v]) => typeof v === 'boolean')))); } catch {}
+          if (r === 'guest') try { localStorage.setItem('rq-guest-perms', JSON.stringify({ ...Object.fromEntries(Object.entries(LIVE.roles.guest || {}).filter(([, v]) => typeof v === 'boolean')), ...(LIVE.roles.guest?.tabs ? { tabs: LIVE.roles.guest.tabs } : {}) })); } catch {}
           permsChanged();
         }, done);
         LIVE.unsubs.push(u);
@@ -319,11 +361,11 @@
 
   function buildDraftForTab() {
     if (UI.tab === 'guest' || UI.tab === 'user' || UI.tab === 'admin') {
-      return getEffectiveRoleMap(UI.tab);
+      return { ...getEffectiveRoleMap(UI.tab), tabs: { ...(UI.roles[UI.tab]?.tabs || {}) } };
     }
     const raw = UI.byUid[UI.selUid];
     const base = getEffectiveRoleMap('user');
-    const d = { suspended: raw?.suspended === true };
+    const d = { suspended: raw?.suspended === true, tabs: { ...(raw?.tabs || {}) } };
     for (const k of ALL_KEYS) {
       d[k] = saved(raw, k) ?? (MEDIA_KEYS.includes(k) ? !!window.ADM?.viewers?.has(UI.selUid) : base[k]);
     }
@@ -364,6 +406,11 @@
     try { await window.SY.fs.setDoc(ref, payload); return payload; }
     catch (e) {
       if (e?.code !== 'permission-denied') throw e;
+      if ('tabs' in payload) {
+        const { tabs, ...rest } = payload;
+        try { await window.SY.fs.setDoc(ref, rest); UI.err = 'Saved, except the tab switches. Those need the updated firestore.rules published in Firebase.'; return rest; }
+        catch (e1) { if (e1?.code !== 'permission-denied') throw e1; payload = rest; }
+      }
       const withoutNew = Object.fromEntries(Object.entries(payload).filter(([k]) => !NEW_PERM_KEYS.includes(k)));
       try {
         await window.SY.fs.setDoc(ref, withoutNew);
@@ -389,6 +436,8 @@
         const inh = inheritedFrom(UI.tab, k, selIsAdmin);
         payload[k] = UI.tab === 'guest' && !GUEST_KEYS.includes(k) ? false : inh ? true : !!UI.draft[k];
       }
+      const tabs = Object.fromEntries(Object.entries(UI.draft.tabs || {}).filter(([k, v]) => typeof v === 'boolean' && (UI.tab === 'specific' || v === false) && /^[a-z0-9-]{1,30}\/[a-z0-9-]{1,40}$/.test(k)).slice(0, 300));
+      if (Object.keys(tabs).length) payload.tabs = tabs;
       payload.tools = payload.lang || payload.guitar || payload.piano || payload.map || payload.courts || payload.read || payload.news || payload.learn;
       if (UI.tab === 'specific') {
         if (!UI.selUid) return;
@@ -530,7 +579,16 @@
             }).join('')}
           </div>
         </div>`).join('')}
-      </div>` : ''}
+      </div>
+      ${(() => {
+        const reg = { ...TAB_SEED, ...seenTabs() }, pages = Object.entries(reg).filter(([, v]) => v && v.t && Object.keys(v.t).length).sort((a, b) => a[1].n.localeCompare(b[1].n));
+        const roleTabs = UI.tab === 'specific' ? (UI.roles[window.ADM?.admins?.has(UI.selUid) ? 'admin' : 'user']?.tabs || {}) : {};
+        return `<div data-perm-grp style="padding:11px 12px;border-radius:13px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:6px;padding-bottom:5px;border-bottom:1px solid var(--line)"><b style="font-size:13px">Tabs inside pages</b><span class="tag" style="font-size:10px;color:var(--mut)">App</span></div>
+          <p class="mut" style="margin:0;font-size:11.5px">Tap a tab to hide or show it. Open a page once on this device to list its tabs here.</p>
+          ${pages.map(([pg, v]) => `<div data-perm-row="${esc((v.n + ' ' + Object.values(v.t).join(' ')).toLowerCase())}" style="display:grid;gap:5px;padding:4px 0;border-top:1px solid var(--line)"><span style="font-size:12.5px;font-weight:700">${esc(v.n)}</span><div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(v.t).map(([slug, label]) => { const k = pg + '/' + slug, d = UI.draft.tabs?.[k], on = typeof d === 'boolean' ? d : roleTabs[k] !== false; return `<button type="button" class="chip${on ? ' on' : ''}" data-perm-tabtog="${esc(k)}" aria-pressed="${on}" style="min-height:28px;padding:2px 10px;font-size:12px"${UI.tab === 'specific' && UI.draft.suspended ? ' disabled' : ''}>${on ? '' : '<s>'}${esc(label)}${on ? '' : '</s>'}</button>`; }).join('')}</div></div>`).join('') || '<p class="mut" style="margin:0;font-size:12px">No pages with tabs seen yet.</p>'}
+        </div>`;
+      })()}` : ''}
     </div>`;
 
     /* search filters the rows in place, so typing keeps the focus */
@@ -568,6 +626,12 @@
       UI.draft[k] = !UI.draft[k];
       UI.msg = '';
       rerender();
+    }));
+    el.querySelectorAll('[data-perm-tabtog]').forEach(b => b.addEventListener('click', () => {
+      if (b.disabled || !UI.draft) return;
+      const k = b.dataset.permTabtog; UI.draft.tabs = UI.draft.tabs || {};
+      UI.draft.tabs[k] = b.getAttribute('aria-pressed') !== 'true';
+      UI.msg = ''; rerender();
     }));
     el.querySelector('#perm-save')?.addEventListener('click', () => void saveCurrentTab());
     el.querySelector('#perm-reset')?.addEventListener('click', () => {

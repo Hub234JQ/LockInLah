@@ -25,6 +25,11 @@ service cloud.firestore {
       return !(key in d) || d[key] is bool;
     }
 
+    // Tabs inside pages, named page/tab: true shows, false hides. Only the super admin writes them.
+    function validTabs(d) {
+      return !('tabs' in d) || (d.tabs is map && d.tabs.size() <= 300);
+    }
+
     function validFeaturePerms(d) {
       return validOptBool(d, 'study')
         && validOptBool(d, 'tracker')
@@ -101,10 +106,11 @@ service cloud.firestore {
             'fog', 'puzzles', 'tools', 'analytics', 'friends', 'multiplayer',
             'leaderboard', 'feedback', 'animequiz', 'rhythm', 'lang', 'guitar', 'map',
             'booth', 'dance', 'icebreaker', 'piano', 'courts', 'read', 'news', 'learn',
-            'updatedAt', 'by'
+            'tabs', 'updatedAt', 'by'
           ])
           && validOptBool(d, 'suspended')
-          && validFeaturePerms(d);
+          && validFeaturePerms(d)
+          && validTabs(d);
       }
 
       allow get: if (googleAccount() && request.auth.uid == uid) || isSuperAdmin();
@@ -123,9 +129,10 @@ service cloud.firestore {
             'fog', 'puzzles', 'tools', 'analytics', 'friends', 'multiplayer',
             'leaderboard', 'feedback', 'animequiz', 'rhythm', 'lang', 'guitar', 'map',
             'booth', 'dance', 'icebreaker', 'piano', 'courts', 'read', 'news', 'learn',
-            'updatedAt', 'by'
+            'tabs', 'updatedAt', 'by'
           ])
-          && validFeaturePerms(d);
+          && validFeaturePerms(d)
+          && validTabs(d);
       }
 
       allow get: if role in ['guest', 'user', 'admin'];

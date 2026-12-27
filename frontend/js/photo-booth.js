@@ -6,13 +6,17 @@
   /* name, photos, columns, the photo shape that suits it. "big" is one large photo with three small ones, "card" has the words beside the photo */
   const LAYOUTS = {
     strip: ['Strip', 4, 1, PHONE ? 'square' : 'wide'], short: ['Short strip', 3, 1, PHONE ? 'square' : 'wide'], across: ['Long strip', 4, 4, 'tall'], three: ['Three across', 3, 3, 'tall'], pair: ['Side by side', 2, 2, 'tall'],
-    grid: ['Grid', 4, 2, PHONE ? 'square' : 'wide'], six: ['Six', 6, 3, 'square'], big: ['Big and small', 4, 0, 'square'], card: ['Postcard', 1, -1, PHONE ? 'square' : 'wide'], one: ['One photo', 1, 1, PHONE ? 'tall' : 'wide']
+    grid: ['Grid', 4, 2, PHONE ? 'square' : 'wide'], six: ['Six', 6, 3, 'square'], big: ['Big and small', 4, 0, 'square'], card: ['Postcard', 1, -1, PHONE ? 'square' : 'wide'], one: ['One photo', 1, 1, PHONE ? 'tall' : 'wide'],
+    collage: ['Collage', 6, -2, 'square'] // two tilted strips on fabric with an old gold frame and sweets, sized for a phone story
   };
+  /* the collage: a 1080 x 1920 story. Each strip holds three photos; [centre x, centre y, turn] */
+  const CW = 1080, CH = 1920, CS = 300, CG = 18, CB = 24, CSTRIPS = [[400, 860, -.06], [690, 1000, .07]];
   const P = 40, G = 26; // the edge around the photos and the space between them
   const shape = () => S.shape || LAYOUTS[S.layout][3], ratio = () => SHAPES[shape()][1] / SHAPES[shape()][2];
   /* where each photo goes: [x, y, width, height], and the size of the photo part */
   function places(k = S.layout, sh = S.shape || LAYOUTS[k][3]) {
     const [, n, cols] = LAYOUTS[k]; let [, w, h] = SHAPES[sh];
+    if (cols === -2) { const cells = []; for (const [cx, cy] of CSTRIPS) for (let i = 0; i < 3; i++) cells.push([cx - CS / 2, cy - (CS * 3 + CG * 2) / 2 + i * (CS + CG), CS, CS]); return { cells, w: CW - P * 2, h: CH - P - 130, side: 0, collage: true }; }
     if (cols === -1) { const f = 1.5; w = Math.round(w * f); h = Math.round(h * f); return { cells: [[P, P, w, h]], w, h, side: 560 }; }
     if (!cols) { const sw = 460, s = Math.round(sw * h / w), bh = s * 3 + G * 2, bw = Math.round(bh * w / h); return { cells: [[P, P, bw, bh], ...[0, 1, 2].map(i => [P + bw + G, P + i * (s + G), sw, s])], w: bw + G + sw, h: bh, side: 0 }; }
     const rows = Math.ceil(n / cols);
@@ -23,7 +27,7 @@
   /* name, paper, ink, pattern colour */
   const FRAMES = {
     white: ['White', '#ffffff', '#171717'], black: ['Black', '#171717', '#ffffff'], cream: ['Cream', '#f4ecdc', '#3b2f1c'], pink: ['Pink', '#f6c9d4', '#5a2333'], blue: ['Blue', '#bcd6ee', '#1d3550'], green: ['Green', '#c4dcc0', '#24402a'], lilac: ['Lilac', '#d9cdf0', '#3a2563'], red: ['Red', '#b3261e', '#ffffff'],
-    lock: ['LockInLah', '#f5efff', '#4d0f8f', '#dcc8f7'], checks: ['Checks', '#ffffff', '#171717', '#f2a7b8'], dots: ['Dots', '#fbeecb', '#4a3a12', '#e2ad27'], stripes: ['Stripes', '#ffffff', '#7a1712', '#e8807a'], hearts: ['Hearts', '#fde3ea', '#7c1f3a', '#e8718f'], stars: ['Night sky', '#1d2a4d', '#ffffff', '#f5cf5b'], snow: ['Snow', '#1f5b46', '#ffffff', '#ffffff'], paper: ['Notebook', '#fcfbf5', '#22406b', '#b9d2ea'], reel: ['Film', '#171717', '#ffffff', '#ffffff']
+    lock: ['LockInLah', '#f5efff', '#4d0f8f', '#dcc8f7'], fabric: ['Red fabric', '#a8231c', '#ffffff', '#8c1a14'], checks: ['Checks', '#ffffff', '#171717', '#f2a7b8'], dots: ['Dots', '#fbeecb', '#4a3a12', '#e2ad27'], stripes: ['Stripes', '#ffffff', '#7a1712', '#e8807a'], hearts: ['Hearts', '#fde3ea', '#7c1f3a', '#e8718f'], stars: ['Night sky', '#1d2a4d', '#ffffff', '#f5cf5b'], snow: ['Snow', '#1f5b46', '#ffffff', '#ffffff'], paper: ['Notebook', '#fcfbf5', '#22406b', '#b9d2ea'], reel: ['Film', '#171717', '#ffffff', '#ffffff']
   };
   const STYLES = { plain: 'Plain', round: 'Round', line: 'Outline', scrap: 'Scrapbook' };
   const LOGO = 'data:image/png;base64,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';
@@ -137,6 +141,7 @@
     else if (k === 'stars') each(x, w, h, 58, (c, i, j) => stamp('star', (i * 7 + j * 5) % 3 ? 13 : 25, .3)(c, i, j));
     else if (k === 'snow') each(x, w, h, 60, (c, i, j) => stamp('flake', (i * 5 + j * 3) % 3 ? 17 : 30, .3)(c, i, j));
     else if (k === 'lock') each(x, w, h, 66, stamp('cap', 34, .2));
+    else if (k === 'fabric') { x.globalAlpha = .35; for (let y = 0; y < h; y += 6) x.fillRect(0, y, w, 2); x.fillStyle = '#c8352b'; for (let i = 0; i < w; i += 6) x.fillRect(i, 0, 2, h); x.globalAlpha = 1; }
   }
   /* a small round sample of a frame for its button, drawn with the same code */
   const samples = {};
@@ -160,8 +165,48 @@
     } else { x.drawImage(c, l, t); if (S.style === 'line') { x.strokeStyle = ink; x.lineWidth = 8; x.strokeRect(l + 4, t + 4, w - 8, h - 8); } }
     x.restore();
   }
+  /* ---------- the collage ---------- */
+  function oldFrame(x, cx, cy, rx, ry) {
+    x.save(); x.translate(cx, cy);
+    const g = x.createLinearGradient(-rx, -ry, rx, ry); g.addColorStop(0, '#5a4524'); g.addColorStop(.3, '#c9a35a'); g.addColorStop(.5, '#7a5f31'); g.addColorStop(.75, '#d8b86e'); g.addColorStop(1, '#4a381c');
+    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 30; x.shadowOffsetY = 12;
+    x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, 7); x.fill(); x.shadowColor = 'transparent';
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 14) { x.beginPath(); x.ellipse(Math.cos(a) * rx * .93, Math.sin(a) * ry * .9, 22, 16, a, 0, 7); x.fillStyle = a % (Math.PI / 7) < .01 ? '#e6c98a' : '#8a6a35'; x.fill(); }
+    x.fillStyle = '#3b2c15'; x.beginPath(); x.ellipse(0, 0, rx * .78, ry * .7, 0, 0, 7); x.fill();
+    x.strokeStyle = '#e6c98a'; x.lineWidth = 6; x.beginPath(); x.ellipse(0, 0, rx * .74, ry * .66, 0, 0, 7); x.stroke();
+    x.fillStyle = '#2a1f0f'; x.beginPath(); x.ellipse(0, 0, rx * .7, ry * .62, 0, 0, 7); x.fill(); x.restore();
+  }
+  /* sweets and a flower, drawn as simple shapes: [what, x, y, size, turn] */
+  const TREATS = [['cookie', 300, 330, 120, -.3], ['flower', 850, 380, 150, .4], ['choc', 230, 940, 150, -.35], ['bar', 600, 520, 110, .5], ['berry', 860, 1280, 95, .3], ['box', 290, 1500, 150, -.15], ['cake', 760, 1600, 190, 0]];
+  function treat(x, [k, cx, cy, s, r]) {
+    x.save(); x.translate(cx, cy); x.rotate(r); x.scale(s / 100, s / 100); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 14; x.shadowOffsetY = 6;
+    const dot = (a, b, rr, c) => { x.fillStyle = c; x.beginPath(); x.arc(a, b, rr, 0, 7); x.fill(); };
+    if (k === 'cookie') { for (const [a, b] of [[-14, 6], [18, -4]]) { dot(a, b, 38, '#c9894a'); x.shadowColor = 'transparent'; for (let i = 0; i < 6; i++) dot(a + Math.cos(i * 2.3) * 20, b + Math.sin(i * 1.7) * 20, 5, '#4a2a14'); } }
+    else if (k === 'flower') { x.fillStyle = '#f08fb0'; for (let i = 0; i < 6; i++) { x.save(); x.rotate(i * Math.PI / 3); x.beginPath(); x.ellipse(0, -30, 14, 34, 0, 0, 7); x.fill(); x.restore(); } x.shadowColor = 'transparent'; dot(0, 0, 10, '#f5d36b'); for (let i = 0; i < 6; i++) dot(Math.cos(i) * 16, Math.sin(i) * 16, 3, '#a3401f'); }
+    else if (k === 'choc') { x.fillStyle = '#c9ccd1'; x.fillRect(-50, -40, 100, 80); x.shadowColor = 'transparent'; x.fillStyle = '#5a3220'; x.fillRect(-40, -32, 80, 64); x.strokeStyle = '#3a1e12'; x.lineWidth = 3; for (let i = -20; i <= 20; i += 20) { x.beginPath(); x.moveTo(i, -32); x.lineTo(i, 32); x.stroke(); } x.beginPath(); x.moveTo(-40, 0); x.lineTo(40, 0); x.stroke(); }
+    else if (k === 'bar') { x.fillStyle = '#4a2a18'; x.fillRect(-50, -20, 100, 40); x.shadowColor = 'transparent'; for (let i = -36; i <= 36; i += 18) { x.fillStyle = '#c9965a'; x.beginPath(); x.ellipse(i, 0, 8, 13, .4, 0, 7); x.fill(); } }
+    else if (k === 'berry') { x.fillStyle = '#d42b35'; x.beginPath(); x.moveTo(0, 45); x.bezierCurveTo(-45, 10, -35, -35, 0, -30); x.bezierCurveTo(35, -35, 45, 10, 0, 45); x.fill(); x.shadowColor = 'transparent'; x.fillStyle = '#3d1d12'; x.beginPath(); x.moveTo(0, 46); x.bezierCurveTo(-30, 20, -34, 0, -32, -4); x.lineTo(32, -4); x.bezierCurveTo(34, 0, 30, 20, 0, 46); x.fill(); x.fillStyle = '#3f8f3a'; x.beginPath(); x.moveTo(-20, -30); x.lineTo(0, -46); x.lineTo(20, -30); x.fill(); }
+    else if (k === 'box') { x.fillStyle = '#c4161c'; x.beginPath(); x.moveTo(0, 46); x.bezierCurveTo(-60, 10, -50, -46, 0, -24); x.bezierCurveTo(50, -46, 60, 10, 0, 46); x.fill(); x.shadowColor = 'transparent'; x.fillStyle = '#3a1a10'; x.beginPath(); x.moveTo(0, 36); x.bezierCurveTo(-48, 8, -40, -36, 0, -16); x.bezierCurveTo(40, -36, 48, 8, 0, 36); x.fill(); for (const [a, b, c] of [[-18, -8, '#7a4a2a'], [14, -8, '#f2e6d0'], [-6, 14, '#5a3220'], [20, 12, '#7a4a2a']]) dot(a, b, 11, c); }
+    else if (k === 'cake') { x.fillStyle = '#f6efe2'; x.beginPath(); x.ellipse(0, 20, 52, 18, 0, 0, 7); x.fill(); x.fillRect(-52, -14, 104, 34); x.shadowColor = 'transparent'; x.fillStyle = '#fffaf0'; x.beginPath(); x.ellipse(0, -14, 52, 18, 0, 0, 7); x.fill(); for (let i = 0; i < 7; i++) dot(Math.cos(i * .9) * 34, -14 + Math.sin(i * .9) * 10, 8, '#d42b35'); }
+    x.restore();
+  }
+  function collage(c) {
+    c.width = CW; c.height = CH; const x = c.getContext('2d'), ink = FRAMES[S.frame][2];
+    paper(x, CW, CH, S.frame); oldFrame(x, 540, 920, 500, 330);
+    CSTRIPS.forEach(([cx, cy, r], s) => {
+      const sw = CS + CB * 2, sh = CS * 3 + CG * 2 + CB * 2; x.save(); x.translate(cx, cy); x.rotate(r);
+      x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 24; x.shadowOffsetY = 10; x.fillStyle = '#fbfaf6'; x.fillRect(-sw / 2, -sh / 2, sw, sh); x.shadowColor = 'transparent';
+      for (let i = 0; i < 3; i++) { const shot = shotAt(s * 3 + i), t = -sh / 2 + CB + i * (CS + CG); if (shot) x.drawImage(looked(shot, CS, CS), -CS / 2, t, CS, CS); else { x.fillStyle = '#e6e2d8'; x.fillRect(-CS / 2, t, CS, CS); } }
+      x.restore();
+    });
+    TREATS.forEach(t => treat(x, t));
+    const words = S.words.trim() || (S.date ? day() : '');
+    if (words) { x.save(); x.font = `italic 700 46px ${type()}`; x.textAlign = 'right'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.35)'; x.strokeText(words, CW - 70, CH - 190); x.fillStyle = ink; x.fillText(words, CW - 70, CH - 190); x.restore(); }
+    if (S.brand) brand(x, CW / 2, CH - 80, 54, ink, true);
+  }
   let area = null; // size of the photo part last time, so stickers move with it when the layout changes
   function base(c) {
+    if (S.layout === 'collage') { area = null; return collage(c); }
     const g = places(), [, bg, ink, mark] = FRAMES[S.frame], words = S.words.trim(), date = S.date ? day() : '', texts = !!(words || date), flat = g.w > 1300; // on a wide picture the words and the logo share one line
     if (area && marks.length && (area[0] !== g.w || area[1] !== g.h)) { const a = g.w / area[0], b = g.h / area[1]; for (const m of marks) { if (m.line) m.line = m.line.map(([x, y]) => [P + (x - P) * a, P + (y - P) * b]); else { m.x = P + (m.x - P) * a; m.y = P + (m.y - P) * b; } } } area = [g.w, g.h];
     const high = words && date ? 104 : 60, foot = g.side || !texts && !S.brand ? P : flat ? 60 + (texts ? high : 64) + (texts && !(words && date) ? 14 : 0) : 48 + (texts ? high : 0) + (S.brand ? 60 : 0) + (texts && S.brand ? 8 : 0);
@@ -399,7 +444,7 @@
     else if (k === 'stick') addSticker(v); else if (k === 'tab') { tab = v; if (v !== 'stickers') sel = null; redraw(); side(); $('booth-side').querySelector('[role=tab][aria-selected=true],[data-v=friend]')?.focus({ preventScroll: true }); }
     else if (k === 'ink') { ink = v; $('booth').querySelectorAll('[data-bo=ink]').forEach(o => o.setAttribute('aria-pressed', o === b)); }
     else {
-      S[k] = k === 'wait' ? +v : v; if (k === 'layout') S.shape = ''; keep(); $('booth').querySelectorAll(`[data-bo="${k}"]`).forEach(o => { const on = o === b; o.classList.toggle('on', on && k !== 'frame'); o.setAttribute('aria-pressed', on); });
+      S[k] = k === 'wait' ? +v : v; if (k === 'layout') { S.shape = ''; if (v === 'collage' && S.frame === 'white') S.frame = 'fabric'; } keep(); $('booth').querySelectorAll(`[data-bo="${k}"]`).forEach(o => { const on = o === b; o.classList.toggle('on', on && k !== 'frame'); o.setAttribute('aria-pressed', on); });
       if (k === 'layout' || k === 'shape') { $('booth').style.setProperty('--r', ratio()); $('booth').querySelectorAll('[data-bo=shape]').forEach(o => { const on = o.dataset.v === shape(); o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); }); }
       if (phase === 'done') { changed = true; fresh(); if (k !== 'frame' && k !== 'style') small(); }
       else if (k === 'layout' || k === 'shape') { $('booth-mini').innerHTML = `<div aria-hidden="true">${drawn(S.layout, shape())}</div>`; $('booth').querySelector('.bo-hello b').textContent = ready(); }
