@@ -177,8 +177,8 @@ function lazyPage(file,ver,mount,stub){
   s.onerror=()=>{s.remove();settle(false)};
   document.head.append(s);
 }
-window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',7,'dailyReadMount')};
-window.newsPage=()=>{VIEW='news';lazyPage('daily-read',7,'dailyNewsMount')};
+window.dailyReadPage=()=>{VIEW='read';lazyPage('daily-read',8,'dailyReadMount')};
+window.newsPage=()=>{VIEW='news';lazyPage('daily-read',8,'dailyNewsMount')};
 window.langPage=()=>{VIEW='lang';lazyPage('lang-learn',9,'langPage',window.langPage)};
 window.guitarPage=()=>{VIEW='guitar';lazyPage('guitar-chords',7,'guitarPage',window.guitarPage)};
 window.photoBoothPage=()=>{VIEW='booth';lazyPage('photo-booth',3,'photoBoothPage',window.photoBoothPage)};

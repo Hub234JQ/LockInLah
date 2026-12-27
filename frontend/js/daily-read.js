@@ -245,7 +245,39 @@
 
   /* ---------- Singapore news tab ---------- */
   const ago = at => { const m = Math.max(1, Math.round((Date.now() - at) / 60000)); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(at).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' }); };
-  let newsVisible = [];
+  let newsVisible = [], photoObserver;
+  function loadPhotos(container) {
+    photoObserver?.disconnect();
+    const queue = [];
+    let running = 0;
+    function pump() {
+      while (queue.length && running < 3) {
+        const slot = queue.shift();
+        if (!slot.isConnected) continue;
+        running++;
+        sgNews.resolvePhoto(slot.closest('a').href).then(url => {
+          if (!url || !slot.isConnected) return;
+          const img = new Image();
+          img.alt = '';
+          img.referrerPolicy = 'no-referrer';
+          img.decoding = 'async';
+          img.onerror = () => img.remove();
+          img.src = url;
+          slot.append(img);
+        }).finally(() => { running--; pump(); });
+      }
+    }
+    const slots = container.querySelectorAll('.dr-photo:empty');
+    if (!window.IntersectionObserver) { queue.push(...slots); pump(); return; }
+    photoObserver = new IntersectionObserver((entries, observer) => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        observer.unobserve(entry.target);
+        queue.push(entry.target);
+      }
+      pump();
+    }, {rootMargin:'240px'});
+    slots.forEach(slot => photoObserver.observe(slot));
+  }
   function story(x, lead) {
     const img = x.image ? `<img src="${esc(x.image)}" loading="${lead ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer" alt="">` : '';
     return `<li${lead ? ' class="dr-lead"' : ''}><a class="dr-story" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">
@@ -275,6 +307,7 @@
       img.onerror = () => img.remove();
       if (img.complete && !img.naturalWidth) img.remove();
     });
+    loadPhotos($('dr-body'));
   }
   async function sumUp(b) {
     const mine = run, box = $('dr-sum'), l = newsVisible.slice(0, 10); if (!box || !l.length) return; b.disabled = true; box.hidden = false; box.textContent = 'Reading the headlines…';
