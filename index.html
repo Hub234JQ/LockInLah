@@ -1499,6 +1499,17 @@ body.chat-open #menufab:not(.open){z-index:40}
 .rv-mini-tools .aw-download-choice{display:grid;gap:6px}
 @container(max-width: 450px){.rv-mini-tools .noe-gallery{grid-template-columns:minmax(0,1fr)}}
 #ra-inline article{scroll-margin-top:90px} #ra-inline{padding-bottom:100px;min-width:0}
+#rv-side-avatar[hidden]{display:none!important}
+#rv-side-avatar .rv-sa-stage img{transform-origin:50% 100%;cursor:pointer;transition:transform .3s}
+#rv-side-avatar[data-mood=think] .rv-sa-stage img{animation:rvsa-think 2.4s ease-in-out infinite}
+#rv-side-avatar[data-mood=talk] .rv-sa-stage img{animation:rvsa-talk .45s ease-in-out infinite}
+#rv-side-avatar[data-mood=happy] .rv-sa-stage img{animation:rvsa-hop .5s ease-out 2}
+#rv-side-avatar[data-mood=poke] .rv-sa-stage img{animation:rvsa-poke .6s ease-out}
+@keyframes rvsa-think{0%,100%{transform:rotate(0)}30%{transform:rotate(-2.5deg)}70%{transform:rotate(2.5deg)}}
+@keyframes rvsa-talk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.015) translateY(-2px)}}
+@keyframes rvsa-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+@keyframes rvsa-poke{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(.98)}60%{transform:rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){#rv-side-avatar .rv-sa-stage img{animation:none!important}}
 /*@file frontend/css/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
@@ -10169,16 +10180,23 @@ async function toggleChatSideAvatar(btn){
   if(!pane){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
     pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
-    pane.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
-    pane.querySelector('[data-close]').onclick=()=>{pane.hidden=true;syncChatSideBtn(false);};
+    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
+    pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();pane.hidden=true;syncChatSideBtn(false);};
     document.body.appendChild(pane);
+    chSideDrag(pane);
+    /* she reacts to the chat: thinks while Revi works, talks while it reads out, smiles at a new answer */
+    let was='idle';
+    tickWhile(()=>{const st=CHV.talking?'talk':ASKING?'think':'idle';if(st!==was){pane.dataset.mood=was!=='idle'&&st==='idle'?'happy':st;if(pane.dataset.mood==='happy')setTimeout(()=>{if(pane.dataset.mood==='happy')pane.dataset.mood='idle'},1600);was=st}},250,()=>!pane.hidden&&CHATOPEN);
+    pane.addEventListener('click',e=>{if(e.target.closest('.rv-sa-stage img')){pane.dataset.mood='poke';setTimeout(()=>{if(pane.dataset.mood==='poke')pane.dataset.mood='idle'},700)}});
   }
   const show=pane.hidden;
   pane.hidden=!show;
   syncChatSideBtn(show);
   if(!show)return;
   const pan=document.getElementById('chatpanel');
-  if(pan){
+  const spot=ls.get('rq-side-avatar-pos',null);
+  if(spot&&window.innerWidth>680){pane.style.width='260px';pane.style.height='360px';pane.style.left=Math.min(Math.max(0,spot.x),innerWidth-120)+'px';pane.style.top=Math.min(Math.max(0,spot.y),innerHeight-60)+'px'}
+  else if(pan){
     const r=pan.getBoundingClientRect();
     if(window.innerWidth>680&&r.left>270){
       const w=260,h=Math.min(368,Math.max(300,Math.round(r.height*0.72)),window.innerHeight-32);
@@ -10212,6 +10230,14 @@ async function toggleChatSideAvatar(btn){
   }catch{}
   stage.innerHTML='<div style="align-self:center;text-align:center;padding:12px;display:grid;gap:8px;justify-items:center"><span style="font-size:13px;color:#c7c1de">No Waifu .vrm saved yet. Open Voice → Waifu to load your .vrm.</span><button type="button" style="min-height:32px;padding:4px 10px;border:1px solid #5cebc4;border-radius:8px;background:transparent;color:#5cebc4;font-size:13px;font-weight:600;cursor:pointer" data-open-waifu>Open Waifu</button></div>';
   stage.querySelector('[data-open-waifu]')?.addEventListener('click',()=>{closeChatSideAvatar();openReviMode('vrm','');});
+}
+/* drag the Waifu window by its top bar; the place is remembered on this device */
+function chSideDrag(pane){
+  const head=pane.querySelector('.rv-sa-head');let start=null;
+  head.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=pane.getBoundingClientRect();start={x:e.clientX-r.left,y:e.clientY-r.top};head.setPointerCapture(e.pointerId);head.style.cursor='grabbing'});
+  head.addEventListener('pointermove',e=>{if(!start)return;const x=Math.min(Math.max(0,e.clientX-start.x),innerWidth-120),y=Math.min(Math.max(0,e.clientY-start.y),innerHeight-48);pane.style.left=x+'px';pane.style.top=y+'px'});
+  const end=()=>{if(!start)return;start=null;head.style.cursor='grab';ls.set('rq-side-avatar-pos',{x:parseInt(pane.style.left)||0,y:parseInt(pane.style.top)||0})};
+  head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
 }
 window.toggleChatSideAvatar=toggleChatSideAvatar;
 /* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */
@@ -33658,7 +33684,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=550; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=551; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -45540,6 +45566,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x]));return H
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:551,d:'2026-12-27',items:[
+    ['better','back','Back follows Home','Back now goes from a page to its part (Study, Games, Cool stuff, Entertainment) and then Home. Add-ons pages go back Home','All pages','',''],
+    ['fixed','spark','Waifu window','The ✕ now closes it, you can drag it by its top bar, and she reacts while Revi thinks, talks and answers','Quick Chat','','']
+  ]},
   {n:550,d:'2026-12-27',items:[
     ['new','image','Pictures in Quick Chat','Ask Revi to draw something and the picture shows right in the chat. Tap it to see it big, Hide it, Download it, or say “make it brighter” to change it. Pictures stay when you come back','Quick Chat','',''],
     ['better','mic','Voice keeps going','After Revi answers out loud, it listens again so you can keep talking. Stay quiet or tap Stop to end','Quick Chat','',''],
@@ -45829,7 +45859,7 @@ const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','read','news','learn','lang','guitar','mrt','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
-const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
+const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false,BACK_AREA='';
 /* steps inside a page: Back never stops on them, it goes to the page they were opened from */
 const TRAIL_STEPS=new Set(['quiz','result','review','live','webquiz','tkview','restricted-anime']),TRAIL_PAGE={guess:'anime-play','bonus-quiz':'watch-folder','tracker-locked':'tracker'};
 function goToAppHome(){
@@ -46441,6 +46471,8 @@ function updateAppView(){
     }
     LAST_NAV_VIA_SIDEBAR=false;
     PAGE_CUR=curKey;
+    /* the section (Study, Games…) the user went through, so Back returns there and then Home */
+    if(typeof AREA_HOME==='object'){if(Object.values(AREA_HOME).includes(curKey))BACK_AREA=areaOf(curKey);else if(curKey==='start')BACK_AREA=''}
     PREV_VIEW_FOR_BACK=VIEW;
   }else if(VIEW!==PREV_VIEW_FOR_BACK){
     LAST_NAV_VIA_SIDEBAR=false;
@@ -47538,6 +47570,15 @@ new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView(
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');
   if(b?.dataset.a==='page-home'){e.preventDefault();e.stopImmediatePropagation();goToAppHome();return}
+  /* Home → section → page: Back goes page → section → Home. Pages opened from Home (Add-ons) go back Home */
+  if(b&&areasOn()&&['nav:start','home','games','anime-hub','overview','fun-overview','trail-back'].includes(b.dataset.a)){
+    const cur=currentTrailKey(),part=areaOf(cur),homes=Object.values(AREA_HOME),prev=PAGE_TRAIL[PAGE_TRAIL.length-1];
+    const inner=TRAIL_STEPS.has(cur)&&prev&&prev!=='start'&&prev!==cur&&!homes.includes(prev); /* a step inside a page, like a quiz and its results */
+    if(cur!=='start'&&!inner){
+      const to=homes.includes(cur)?'start':part&&BACK_AREA===part?AREA_HOME[part]:prev==='start'||!part?'start':AREA_HOME[part];
+      e.preventDefault();e.stopImmediatePropagation();PAGE_TRAIL.length=0;openNavPage(to);window.scrollTo(0,0);return;
+    }
+  }
   if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
   else{

@@ -257,16 +257,23 @@ async function toggleChatSideAvatar(btn){
   if(!pane){
     pane=document.createElement('aside');pane.id='rv-side-avatar';pane.setAttribute('aria-label','Waifu avatar sideview');pane.hidden=true;
     pane.style.cssText='position:fixed;z-index:40;width:260px;height:360px;border:1px solid var(--line,#8884);border-radius:14px;background:#181c2e;color:#f4f0ff;overflow:hidden;display:grid;grid-template-rows:auto 1fr;box-shadow:0 12px 30px rgba(0,0,0,.28)';
-    pane.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
-    pane.querySelector('[data-close]').onclick=()=>{pane.hidden=true;syncChatSideBtn(false);};
+    pane.innerHTML='<div class="rv-sa-head" title="Drag to move" style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff1c;font-size:13px;font-weight:600;cursor:grab;touch-action:none"><span>Waifu</span><button type="button" data-close style="background:none;border:0;color:inherit;cursor:pointer;font-size:15px;padding:2px 6px" aria-label="Close avatar sideview">✕</button></div><div class="rv-sa-stage" style="display:grid;place-items:end center;overflow:hidden;padding:4px 4px 0;min-height:0"></div>';
+    pane.querySelector('[data-close]').onclick=e=>{e.stopPropagation();pane.hidden=true;syncChatSideBtn(false);};
     document.body.appendChild(pane);
+    chSideDrag(pane);
+    /* she reacts to the chat: thinks while Revi works, talks while it reads out, smiles at a new answer */
+    let was='idle';
+    tickWhile(()=>{const st=CHV.talking?'talk':ASKING?'think':'idle';if(st!==was){pane.dataset.mood=was!=='idle'&&st==='idle'?'happy':st;if(pane.dataset.mood==='happy')setTimeout(()=>{if(pane.dataset.mood==='happy')pane.dataset.mood='idle'},1600);was=st}},250,()=>!pane.hidden&&CHATOPEN);
+    pane.addEventListener('click',e=>{if(e.target.closest('.rv-sa-stage img')){pane.dataset.mood='poke';setTimeout(()=>{if(pane.dataset.mood==='poke')pane.dataset.mood='idle'},700)}});
   }
   const show=pane.hidden;
   pane.hidden=!show;
   syncChatSideBtn(show);
   if(!show)return;
   const pan=document.getElementById('chatpanel');
-  if(pan){
+  const spot=ls.get('rq-side-avatar-pos',null);
+  if(spot&&window.innerWidth>680){pane.style.width='260px';pane.style.height='360px';pane.style.left=Math.min(Math.max(0,spot.x),innerWidth-120)+'px';pane.style.top=Math.min(Math.max(0,spot.y),innerHeight-60)+'px'}
+  else if(pan){
     const r=pan.getBoundingClientRect();
     if(window.innerWidth>680&&r.left>270){
       const w=260,h=Math.min(368,Math.max(300,Math.round(r.height*0.72)),window.innerHeight-32);
@@ -300,6 +307,14 @@ async function toggleChatSideAvatar(btn){
   }catch{}
   stage.innerHTML='<div style="align-self:center;text-align:center;padding:12px;display:grid;gap:8px;justify-items:center"><span style="font-size:13px;color:#c7c1de">No Waifu .vrm saved yet. Open Voice → Waifu to load your .vrm.</span><button type="button" style="min-height:32px;padding:4px 10px;border:1px solid #5cebc4;border-radius:8px;background:transparent;color:#5cebc4;font-size:13px;font-weight:600;cursor:pointer" data-open-waifu>Open Waifu</button></div>';
   stage.querySelector('[data-open-waifu]')?.addEventListener('click',()=>{closeChatSideAvatar();openReviMode('vrm','');});
+}
+/* drag the Waifu window by its top bar; the place is remembered on this device */
+function chSideDrag(pane){
+  const head=pane.querySelector('.rv-sa-head');let start=null;
+  head.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=pane.getBoundingClientRect();start={x:e.clientX-r.left,y:e.clientY-r.top};head.setPointerCapture(e.pointerId);head.style.cursor='grabbing'});
+  head.addEventListener('pointermove',e=>{if(!start)return;const x=Math.min(Math.max(0,e.clientX-start.x),innerWidth-120),y=Math.min(Math.max(0,e.clientY-start.y),innerHeight-48);pane.style.left=x+'px';pane.style.top=y+'px'});
+  const end=()=>{if(!start)return;start=null;head.style.cursor='grab';ls.set('rq-side-avatar-pos',{x:parseInt(pane.style.left)||0,y:parseInt(pane.style.top)||0})};
+  head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);
 }
 window.toggleChatSideAvatar=toggleChatSideAvatar;
 /* switch from Quick chat to any full-page Revi mode: Ask, Cinematic, Anime, or Crystal */

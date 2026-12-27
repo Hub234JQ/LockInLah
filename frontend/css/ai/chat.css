@@ -190,3 +190,14 @@
 .rv-mini-tools .aw-download-choice{display:grid;gap:6px}
 @container(max-width: 450px){.rv-mini-tools .noe-gallery{grid-template-columns:minmax(0,1fr)}}
 #ra-inline article{scroll-margin-top:90px} #ra-inline{padding-bottom:100px;min-width:0}
+#rv-side-avatar[hidden]{display:none!important}
+#rv-side-avatar .rv-sa-stage img{transform-origin:50% 100%;cursor:pointer;transition:transform .3s}
+#rv-side-avatar[data-mood=think] .rv-sa-stage img{animation:rvsa-think 2.4s ease-in-out infinite}
+#rv-side-avatar[data-mood=talk] .rv-sa-stage img{animation:rvsa-talk .45s ease-in-out infinite}
+#rv-side-avatar[data-mood=happy] .rv-sa-stage img{animation:rvsa-hop .5s ease-out 2}
+#rv-side-avatar[data-mood=poke] .rv-sa-stage img{animation:rvsa-poke .6s ease-out}
+@keyframes rvsa-think{0%,100%{transform:rotate(0)}30%{transform:rotate(-2.5deg)}70%{transform:rotate(2.5deg)}}
+@keyframes rvsa-talk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.015) translateY(-2px)}}
+@keyframes rvsa-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+@keyframes rvsa-poke{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(.98)}60%{transform:rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){#rv-side-avatar .rv-sa-stage img{animation:none!important}}

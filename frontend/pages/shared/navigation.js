@@ -2,7 +2,7 @@
 const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','read','news','learn','lang','guitar','mrt','analytics','chess3d'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
-const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
+const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false,BACK_AREA='';
 /* steps inside a page: Back never stops on them, it goes to the page they were opened from */
 const TRAIL_STEPS=new Set(['quiz','result','review','live','webquiz','tkview','restricted-anime']),TRAIL_PAGE={guess:'anime-play','bonus-quiz':'watch-folder','tracker-locked':'tracker'};
 function goToAppHome(){
@@ -614,6 +614,8 @@ function updateAppView(){
     }
     LAST_NAV_VIA_SIDEBAR=false;
     PAGE_CUR=curKey;
+    /* the section (Study, Games…) the user went through, so Back returns there and then Home */
+    if(typeof AREA_HOME==='object'){if(Object.values(AREA_HOME).includes(curKey))BACK_AREA=areaOf(curKey);else if(curKey==='start')BACK_AREA=''}
     PREV_VIEW_FOR_BACK=VIEW;
   }else if(VIEW!==PREV_VIEW_FOR_BACK){
     LAST_NAV_VIA_SIDEBAR=false;
