@@ -11068,7 +11068,7 @@ function ansFmt(reveal){
   const own=ansGet().trim();
   return [
     ANS_LEN[ansLen()]||'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
-    'For a specific yes/no question, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
+    'For a specific yes/no question about the quiz question on screen, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
     'When the student asks where a value came from or why an output is right, trace the relevant operation using the actual values shown (for example, 4 × 4 → 16). Keep a focused trace short.',
     'Expand only when asked for detail, steps, or a walkthrough. In a code walkthrough, go line by line. Use short action bullets, show what gets kept, skipped or changed, and write the resulting value. For an array slice, identify the selected row and column indices, then pull the selected values from each row and show the final array in a code block if the answer is revealed. Skip basic programming terms that do not help explain the result.',
     'Use short bullets if the student seems confused or several actions need to be followed. Avoid filler, forced sections and extra exercises.',
@@ -11547,7 +11547,7 @@ async function miniReply(question,attachment,host){
     }
     const msg={role:'user',content:question},provider=reviSessionProvider();
     if(!provider)throw Error();
-    const reply=await provider.ask([{role:'system',content:'Answer directly. Ask one short question if unclear. Never claim to perform app actions.'},...session.messages.slice(-6),msg],signal,window.reviModels?.task(question));
+    const reply=await provider.ask([{role:'system',content:'You are Revi, a warm, smart friend. Answer any question directly in everyday words. Never say “As an AI”. Ask one short question if it is unclear. Never claim to perform app actions.'},...session.messages.slice(-6),msg],signal,window.reviModels?.task(question));
     if(!active())return;
     if(!reply?.text)throw Error();
     say(reply.text);session.messages.push(msg,{role:'assistant',content:reply.text});
@@ -11673,7 +11673,7 @@ async function chatAnswer(spokenText){
     for(const w of kw){const p=low.indexOf(w);if(p>400)return raw.slice(Math.max(0,p-1200),p+3300)}
     return raw.slice(0,4500);
   })();
-  const intro=codeCtx?codeCtx.text:tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
+  const intro=codeCtx?codeCtx.text:tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are Revi, a friendly helper on LockInLah. You help with '+COURSE+' ('+TOPICS+') and you also answer any other question like a smart, warm friend. Never say “As an AI”. Answer directly.'+(lab?' Lab: '+where+'.':'');
   const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
   /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
   /* a joke, a feeling, a poem or a sum in the general chat: talk like a person, not like a tutor */
@@ -11688,7 +11688,7 @@ async function chatAnswer(spokenText){
   const arr=history.map((m,i)=>{
     const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
     const c=(m.extra?m.extra+'\n\nQuestion: ':'')+rawContent+(ATT_MEM.get(m.time)||'');
-    return {role:m.role,content:(i===0?ctx+'\n\n':'')+(i===history.length-1&&now?now.trim()+'\n\n':'')+(i===0||i===history.length-1?'Student asks: ':'')+c}});
+    return {role:m.role,content:(i===0?ctx+'\n\n':'')+(i===history.length-1&&now?now.trim()+'\n\n':'')+(q&&(i===0||i===history.length-1)?'Student asks: ':'')+c}});
   const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;CHAT_FOLLOW=true;drawChat();chatFollow();
   const links=[...new Set(typed.match(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g)||[])].slice(0,3);
   if(links.length){const pages=await Promise.all(links.map(readLink));
@@ -35129,7 +35129,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=609; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=610; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47031,6 +47031,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:610,d:'2026-12-28',items:[
+    ['fix','spark','Revi','Revi no longer remembers passwords, keys, one-time codes, PINs, NRIC or card numbers when you ask it to remember something','Revi','Home','noema'],
+    ['better','spark','Revi','Replies sound more like a friend: no "As an AI" or "Great question", answers any topic, keeps code blocks with a custom character, and gives full answers when you ask for detail or a plan','Revi','Home','noema'],
+    ['fix','spark','Revi','Reads worrying messages better ("ending my life") and no longer worries about "cut myself a slice of cake"','Revi','Home','noema'],
+  ]},
   {n:609,d:'2026-12-28',items:[
     ['better','palette','Curved boxes','Every page section sits in one rounded box, and the laptop sidebar floats with round corners','Settings','',''],
     ['new','palette','Home today','Home starts with a greeting, how many of today\'s things are done, and coloured cards for today\'s classes and to-dos. Tick a card to mark it done','Home','',''],
@@ -55527,7 +55532,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=4" defer></script>
-<script src="./frontend/js/revi-live.js?v=13" defer></script>
+<script src="./frontend/js/revi-live.js?v=14" defer></script>
 <script src="./frontend/js/revi-actions.js?v=1" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
@@ -55535,14 +55540,14 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-models.js?v=3" defer></script>
 <script src="./frontend/js/revi-anime.js?v=8" defer></script>
 <script src="./frontend/js/revi-art.js?v=5" defer></script>
-<script src="./frontend/js/revi-memory.js?v=1" defer></script>
+<script src="./frontend/js/revi-memory.js?v=2" defer></script>
 <script src="./frontend/js/revi-plan.js?v=2" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>
 <script src="./frontend/js/revi-files.js?v=7" defer></script>
 <script src="./frontend/js/revi-vox.js?v=10" defer></script>
 <script src="./frontend/js/noema.js?v=77" defer></script>
 <script src="./frontend/js/revi-search.js?v=6" defer></script>
-<script src="./frontend/js/revi-answers.js?v=13" defer></script>
+<script src="./frontend/js/revi-answers.js?v=14" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
 <script src="./frontend/js/site-debug.js?v=12" defer></script>

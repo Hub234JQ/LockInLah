@@ -666,7 +666,7 @@ function ansFmt(reveal){
   const own=ansGet().trim();
   return [
     ANS_LEN[ansLen()]||'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
-    'For a specific yes/no question, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
+    'For a specific yes/no question about the quiz question on screen, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
     'When the student asks where a value came from or why an output is right, trace the relevant operation using the actual values shown (for example, 4 × 4 → 16). Keep a focused trace short.',
     'Expand only when asked for detail, steps, or a walkthrough. In a code walkthrough, go line by line. Use short action bullets, show what gets kept, skipped or changed, and write the resulting value. For an array slice, identify the selected row and column indices, then pull the selected values from each row and show the final array in a code block if the answer is revealed. Skip basic programming terms that do not help explain the result.',
     'Use short bullets if the student seems confused or several actions need to be followed. Avoid filler, forced sections and extra exercises.',
@@ -1145,7 +1145,7 @@ async function miniReply(question,attachment,host){
     }
     const msg={role:'user',content:question},provider=reviSessionProvider();
     if(!provider)throw Error();
-    const reply=await provider.ask([{role:'system',content:'Answer directly. Ask one short question if unclear. Never claim to perform app actions.'},...session.messages.slice(-6),msg],signal,window.reviModels?.task(question));
+    const reply=await provider.ask([{role:'system',content:'You are Revi, a warm, smart friend. Answer any question directly in everyday words. Never say “As an AI”. Ask one short question if it is unclear. Never claim to perform app actions.'},...session.messages.slice(-6),msg],signal,window.reviModels?.task(question));
     if(!active())return;
     if(!reply?.text)throw Error();
     say(reply.text);session.messages.push(msg,{role:'assistant',content:reply.text});
@@ -1271,7 +1271,7 @@ async function chatAnswer(spokenText){
     for(const w of kw){const p=low.indexOf(w);if(p>400)return raw.slice(Math.max(0,p-1200),p+3300)}
     return raw.slice(0,4500);
   })();
-  const intro=codeCtx?codeCtx.text:tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
+  const intro=codeCtx?codeCtx.text:tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are Revi, a friendly helper on LockInLah. You help with '+COURSE+' ('+TOPICS+') and you also answer any other question like a smart, warm friend. Never say “As an AI”. Answer directly.'+(lab?' Lab: '+where+'.':'');
   const fxCtx=(VIEW==='files'&&typeof fxGetChatContext==='function')?await fxGetChatContext().catch(()=>''):'';
   /* the part that stays the same goes first and what changes goes last, because a laptop AI keeps what it has already read */
   /* a joke, a feeling, a poem or a sum in the general chat: talk like a person, not like a tutor */
@@ -1286,7 +1286,7 @@ async function chatAnswer(spokenText){
   const arr=history.map((m,i)=>{
     const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
     const c=(m.extra?m.extra+'\n\nQuestion: ':'')+rawContent+(ATT_MEM.get(m.time)||'');
-    return {role:m.role,content:(i===0?ctx+'\n\n':'')+(i===history.length-1&&now?now.trim()+'\n\n':'')+(i===0||i===history.length-1?'Student asks: ':'')+c}});
+    return {role:m.role,content:(i===0?ctx+'\n\n':'')+(i===history.length-1&&now?now.trim()+'\n\n':'')+(q&&(i===0||i===history.length-1)?'Student asks: ':'')+c}});
   const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;CHAT_FOLLOW=true;drawChat();chatFollow();
   const links=[...new Set(typed.match(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g)||[])].slice(0,3);
   if(links.length){const pages=await Promise.all(links.map(readLink));

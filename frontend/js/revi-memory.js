@@ -27,15 +27,19 @@
   /* ---------- facts about you ---------- */
   const facts = () => { const l = get(FACTS, []); return (Array.isArray(l) ? l : []).filter(f => f && typeof f.t === 'string' && f.id); };
   const same = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  /* never keep secrets: these facts sync to every device and go to the AI. Passwords, keys, tokens, NRIC, one-time codes, PINs, card numbers */
+  const SECRET = /\b(?:pass(?:word|wd|code|phrase)s?|pwd|api[\s_-]?keys?|private key|secret key|client secret|otp|one[\s-]?time (?:code|password)|cvv|cvc|security code|nric|bearer)\b|\b(?:token|pin(?:\s*(?:no|number|code))?|login|card(?:\s*(?:no|number))?)\s*(?:is|was|:|=)\s*\S*\d|\bpin\s*\d{4,6}\b/i;
+  const SECRET_SHAPE = /\bsk-[\w-]{8,}|\bAIza[\w-]{10,}|\bgh[pousr]_[A-Za-z0-9]{10,}|\bxox[abp]-[\w-]{8,}|\beyJ[\w-]{10,}\.|\b[STFGM]\d{7}[A-Z]\b|\b(?:\d[ -]?){13,19}\b|\b\d{6}\b.*\b(?:code|otp)\b/i;
+  const secret = t => SECRET.test(t) || SECRET_SHAPE.test(t);
   function learn(t, by = 'me') {
-    t = short(t, 160).replace(/^[-*•\s]+/, '').replace(/[.\s]+$/, ''); if (t.length < 4 || window.reviSession?.explicit.test(t)) return false;
+    t = short(t, 160).replace(/^[-*•\s]+/, '').replace(/[.\s]+$/, ''); if (t.length < 4 || window.reviSession?.explicit.test(t)) return false; if (secret(t)) return false;
     const l = facts(); if (l.some(f => same(f.t) === same(t))) return true;
     l.unshift({ id: id(), t: t[0].toUpperCase() + t.slice(1), at: Date.now(), by }); while (l.length > 80) l.splice(l.findLastIndex(f => f.by === 'ai') >= 0 ? l.findLastIndex(f => f.by === 'ai') : l.length - 1, 1); return put(FACTS, l);
   }
   /* "remember that I ...", "what do you know about me", "forget that ...": answered here, without an AI */
   function told(q) {
     q = String(q || '').trim(); let m = q.match(/^(?:(?:please|hey|hi|revi|can you|could you)[, ]+)*(?:remember|keep in mind|don['’]?t forget)(?:\s+(?:that|this)\b)?\s*[:,]?\s+(?!to\b|when\b|how\b|what\b|the time\b|last\b|me\b)(\S.{2,})$/is);
-    if (m && !/\?$/.test(q)) { const t = m[1].replace(/\s+/g, ' '); return learn(t) ? `Okay, I will remember this: ${short(t, 160)}` : 'I cannot keep that.'; }
+    if (m && !/\?$/.test(q)) { const t = m[1].replace(/\s+/g, ' '); return secret(t) ? 'I will not keep passwords, keys, codes or card numbers. Keep them in a password manager.' : learn(t) ? `Okay, I will remember this: ${short(t, 160)}` : 'I cannot keep that.'; }
     if (/^(?:what|tell me what) (?:do|did|can) you (?:know|remember|keep) (?:about|of) me\W*$/i.test(q)) { const l = facts(); return l.length ? 'This is what I know about you:\n' + l.slice(0, 40).map(f => '- ' + f.t).join('\n') + '\n\nPress the ring at the top to delete one.' : 'Nothing yet. Tell me with “remember that …”, for example your course or a goal.'; }
     if (m = q.match(/^(?:please )?forget (?:that |about )?(\S.{2,})$/i)) { const w = words(m[1]), f = facts().find(x => w.length && w.filter(v => words(x.t).includes(v)).length >= Math.max(1, w.length * .6)); if (f) { forget(f.id); return `Forgotten: ${f.t}`; } }
     return '';
@@ -168,5 +172,5 @@
   const markdown = l => '# Chats with Revi\n\n' + l.map(t => `## ${short(t.t || t.turns[0].q, 120)}\n\n${new Date(t.at).toLocaleString('en-SG')}\n\n` + t.turns.map(x => `### ${short(x.q, 300)}\n\n${x.a}${x.src?.some(s => s.u) ? '\n\n' + x.src.map((s, i) => s.u ? `${i + 1}. [${s.t.replace(/[[\]]/g, '')}](${s.u})` : `${i + 1}. ${s.t}`).join('\n') : ''}`).join('\n\n')).join('\n\n---\n\n') + '\n';
 
   addEventListener('lil-sync', e => { if (e.detail?.some?.(x => x === GONE || x === DAYS)) cache = null; });
-  window.reviMemory = { tokens, limit, facts, learn, told, forget, about, all, fresh, erase, save, gather, drop, recall, earlier, compact, later, wait, said, voiceNotes, voiceEnd: () => { voice = null; }, voiceId: () => voice?.id || '', voiceTalk: () => voice, voiceUse: () => { const l = voice?.turns.slice(LIMIT?.local === false ? -6 : -2) || []; return { rules: 420, you: tokens(about(voice?.turns.at(-1)?.q || '')), sum: tokens(voice?.sum), chat: tokens(l.map(t => line(t, 900)).join('')), room: LIMIT?.local === false ? 4000 : 2000 }; }, ring, share, pct, panel, markdown, get size() { return LIMIT?.size || 8192; } };
+  window.reviMemory = { secret, tokens, limit, facts, learn, told, forget, about, all, fresh, erase, save, gather, drop, recall, earlier, compact, later, wait, said, voiceNotes, voiceEnd: () => { voice = null; }, voiceId: () => voice?.id || '', voiceTalk: () => voice, voiceUse: () => { const l = voice?.turns.slice(LIMIT?.local === false ? -6 : -2) || []; return { rules: 420, you: tokens(about(voice?.turns.at(-1)?.q || '')), sum: tokens(voice?.sum), chat: tokens(l.map(t => line(t, 900)).join('')), room: LIMIT?.local === false ? 4000 : 2000 }; }, ring, share, pct, panel, markdown, get size() { return LIMIT?.size || 8192; } };
 })();

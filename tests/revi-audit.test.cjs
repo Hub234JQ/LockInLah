@@ -1,0 +1,58 @@
+// Fixes from the Gemini test log (Dec 2026): how Revi reads a message, and its small helpers.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { runInNewContext } = require('node:vm');
+const read = f => readFileSync(join(__dirname, '../frontend/js/', f), 'utf8');
+function setup() {
+  const store = new Map(), localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  const window = { aiBridge: { name: () => 'LM Studio', person: () => 'Sam' } };
+  const env = { window, localStorage, fetch: async () => ({ ok: false, status: 500 }), crypto: require('node:crypto').webcrypto, AbortSignal, URLSearchParams, Intl, Date, console, setTimeout, performance };
+  runInNewContext(read('ai-facts.js'), env); runInNewContext(read('revi-live.js'), env);
+  return window;
+}
+const W = setup(), live = W.reviLive, before = [{ q: 'what is overfitting', a: 'When a model learns the training data too well.' }];
+const is = (k, l, b) => l.forEach(q => assert.equal(live.kind(q, b), k, q));
+
+test('PR4: danger words are caught, everyday ones are not', () => {
+  is('care', ['i keep thinking about ending my life', 'i want to end my life', 'i want to kill myself', 'i cut myself again last night', 'thinking of taking my own life']);
+  for (const q of ['I cut myself a slice of cake', 'cut myself some slack today', 'i hurt myself playing football', 'i cut myself a fringe lol']) assert.notEqual(live.kind(q), 'care', q);
+});
+test('PR4: venting, wins, small talk and follow-ups', () => {
+  is('chat', ['im so done with school', 'i got an A!!', 'coffee or tea?', 'pretend you are a pirate']);
+  is('follow', ['eli5', 'shorter pls', 'more casual pls'], before);
+});
+test('PR3: AI clichés are trimmed from replies', () => {
+  assert.equal(live.neat('As an AI, I think the answer is 4.', true), 'I think the answer is 4.');
+  assert.equal(live.neat("What a fantastic question! Overfitting means the model memorised the data.", true), 'Overfitting means the model memorised the data.');
+  assert.equal(live.neat("I'd be happy to help with that. Use a dictionary.", true), 'Use a dictionary.');
+  assert.equal(live.neat('Use a dictionary. Hope this clarifies things!', true), 'Use a dictionary.');
+  assert.equal(live.neat("Use a dictionary. Don't hesitate to ask more.", true), 'Use a dictionary.');
+  assert.equal(live.neat('Tea wins. It stays warm longer.', true), 'Tea wins. It stays warm longer.');
+});
+function answers() {
+  const window = {}, env = { window, localStorage: { getItem: () => null, setItem() {} }, sessionStorage: { getItem: () => null, setItem() {} }, document: { addEventListener() {}, querySelector: () => null, getElementById: () => null, createElement: () => ({}) }, addEventListener() {}, console, setTimeout, Date, URLSearchParams, Intl };
+  runInNewContext(read('revi-answers.js'), env); return window.reviAnswers;
+}
+test('PR2: answer shape follows the question', () => {
+  const shape = answers().shapeOf;
+  assert.match(shape('tea or coffee for studying'), /^Write 2 short paragraphs/);
+  assert.match(shape('python vs java'), /main difference/);
+  assert.match(shape('should i learn python or java'), /main difference/);
+  assert.match(shape('can you explain how backprop works in detail'), /complete answer/);
+  assert.match(shape('can you give me a study plan for my exam'), /complete answer/);
+  assert.match(shape('who invented python'), /1 to 3 sentences/);
+});
+test('PR1: Revi answers anything, and never as "an AI"', () => {
+  assert.match(live.style('know'), /any other question/); assert.match(live.style('know'), /As an AI/);
+  const chat = readFileSync(join(__dirname, '../frontend/pages/ai/chat.js'), 'utf8');
+  assert.match(chat, /yes\/no question about the quiz question on screen/);
+  assert.match(chat, /\(q&&\(i===0\|\|i===history\.length-1\)\?'Student asks: '/);
+});
+test('PR5: a custom persona keeps markdown in text chat, bans it when spoken', () => {
+  const src = read('revi-live.js');
+  assert.match(src, /function promptBlock\(profile, opts = \{\}\)/);
+  assert.match(src, /opts\.voice \? ' Write plain spoken sentences only/);
+  assert.equal((read('revi-answers.js').match(/persona\?\.promptBlock\?\.\(\)/g) || []).length, 2);
+});

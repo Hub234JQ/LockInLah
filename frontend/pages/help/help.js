@@ -274,6 +274,11 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:610,d:'2026-12-28',items:[
+    ['fix','spark','Revi','Revi no longer remembers passwords, keys, one-time codes, PINs, NRIC or card numbers when you ask it to remember something','Revi','Home','noema'],
+    ['better','spark','Revi','Replies sound more like a friend: no "As an AI" or "Great question", answers any topic, keeps code blocks with a custom character, and gives full answers when you ask for detail or a plan','Revi','Home','noema'],
+    ['fix','spark','Revi','Reads worrying messages better ("ending my life") and no longer worries about "cut myself a slice of cake"','Revi','Home','noema'],
+  ]},
   {n:609,d:'2026-12-28',items:[
     ['better','palette','Curved boxes','Every page section sits in one rounded box, and the laptop sidebar floats with round corners','Settings','',''],
     ['new','palette','Home today','Home starts with a greeting, how many of today\'s things are done, and coloured cards for today\'s classes and to-dos. Tick a card to mark it done','Home','',''],
