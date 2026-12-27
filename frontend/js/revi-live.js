@@ -9,7 +9,8 @@
   const val = s => +String(s).replace(/,/g, '');
   const tidy = q => {
     const base = String(q).trim().toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ').replace(/[?!.\s]+$/, '');
-    const stripped = base.replace(/^(?:hey |hi |ok |eh |oi |yo )?(?:revi(?:,? |\s*$))?(?:please |pls |can (?:you|u) |could you |help me )*(?:tell me |calculate |work out |find )?/, '').replace(/ (?:ah|please|pls|lah|leh|sia|bro)$/, '');
+    const easy = (window.aiFacts?.casual?.(q) ?? base).replace(/[?!.\s]+$/, '');
+    const stripped = easy.replace(/^(?:hey |hi |ok |eh |oi |yo )?(?:revi(?:,? |\s*$))?(?:please |pls |can (?:you|u) |could you |help me )*(?:tell me |calculate |work out |find )?/, '').replace(/ (?:ah|please|pls|lah|leh|sia|bro)$/, '');
     return stripped || base;
   };
   const what = "(?:what(?:'s| is|s|s the| are)? )?(?:the )?";
@@ -260,7 +261,9 @@
   /* before = this chat so far, as [{q, a}] */
   /* getting around Singapore: worked out by the site's own Direction Map */
   const END = /(?:\s+(?:by (?:the )?(?:mrt|bus|train|public transport)|please|pls|now|today|tonight|in singapore|using (?:the )?(?:mrt|bus)|with (?:the )?(?:mrt|bus)|right now|from here))+$/;
+  const NOT_TRIP = /\btrain(?:ing)? (?:a|an|the|my|your|our|this|that|test|model|it|on|with|from scratch)\b|\b(?:route|routing) (?:traffic|requests?|packets?|calls?|messages?)\b|\b(?:neural|network|model|dataset|nginx|node(?:\.?js)?|server|api|endpoint|epochs?|gpu|pytorch|tensorflow|django|flask|express|react|docker|kubernetes|router|url|http)\b/;
   function tripOf(q, before = []) {
+    if (NOT_TRIP.test(String(q).toLowerCase())) return null;
     const t = String(q).toLowerCase().replace(/[?!.]+$/, '').trim(), last = before.at(-1), c = s => s.replace(END, '').replace(/^(?:the|my|to)\s+/, '').trim();
     const back = /^(?:i'?m |i am )?(?:at|from|in|starting (?:at|from)) (.{3,40})$/.exec(t), open = back && last && tripOf(last.q); if (open && !open.from) return { from: c(back[1]), to: open.to };
     if (!/\b(?:how|way|route|directions?|get|go|going|travel|bus(?:es)?|mrt|train|take me|bring me)\b/.test(t) || t.length > 110 || /km\/h|\b(?:flights?|fly|speed|drive|driving|grab|taxi|level\s*\d+|lvl\s*\d+|xp|exp|rank|elo|mmr|bronze|silver|gold|platinum|plat|diamond|master|grandmaster|challenger|radiant|immortal|ascendant|iron|beginner|novice|noob|intermediate|advanced|pro|expert|elden ring|valorant|league of legends|chess|ranked|grind\w*)\b/.test(t)) return null;
@@ -443,11 +446,13 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     return '\n\n' + parts.join('\n').slice(0, maxChars);
   }
 
-  const WORK_ASK = /\b(?:my|our)\s+(?:\w+\s+){0,2}?(?:projects?|modules?|subjects?|courses?|notes?|reminders?|to-?dos?|tasks?|files?|slides?|pdfs?|lectures?|vault|timetable|schedule|classes?|lessons?|deadlines?|tests?|exams?|assessments?|tracker|steps?|quiz(?:zes)?|results?|scores?|mistakes?|wrong(?:\s+answers?)?|weak(?:est|ness\w*)?|progress|saved\s+work|homework|hw|assignments?)\b|\b(?:all\s+(?:my|saved)\s+(?:projects?|notes?|files?|tasks?|deadlines?|quizzes?)|what(?:'s| is)\s+(?:due|coming up|next|on\s+today|left\s+to\s+do)|what\s+should\s+i\s+(?:revise|study|do\s+next)|am\s+i\s+free|across\s+(?:all\s+)?(?:my\s+)?projects?|saved\s+work|(?:wat|what)\s+time\s+(?:is\s+)?(?:my\s+|our\s+)?(?:next\s+)?(?:class|lesson|lecture|tutorial|lab)|(?:got|have)\s+(?:any\s+)?(?:homework|hw|assignments?|deadlines?|tests?|exams?|quizzes?|tasks?|classes?|lessons?)(?:\s+(?:due|coming\s+up|today|tomorrow|this\s+week|next\s+week))?)\b/i;
+  const WORK_ASK = /\b(?:my|our)\s+(?:\w+\s+){0,2}?(?:projects?|modules?|subjects?|courses?|notes?|reminders?|to-?dos?|tasks?|files?|slides?|pdfs?|lectures?|vault|timetable|schedule|classes?|lessons?|deadlines?|tests?|exams?|assessments?|tracker|steps?|quiz(?:zes)?|results?|scores?|mistakes?|wrong(?:\s+answers?)?|weak(?:est|ness\w*)?|progress|saved\s+work|homework|hw|assignments?)\b|\b(?:all\s+(?:my|saved)\s+(?:projects?|notes?|files?|tasks?|deadlines?|quizzes?)|what(?:'s| is)\s+(?:due|coming up|next|on\s+today|left\s+to\s+do)|what\s+should\s+i\s+(?:revise|study|do\s+next)|am\s+i\s+free|across\s+(?:all\s+)?(?:my\s+)?projects?|saved\s+work|(?:wat|what)\s+time\s+(?:is\s+)?(?:my\s+|our\s+)?(?:next\s+)?(?:class|lesson|lecture|tutorial|lab)|(?:next|upcoming|coming)\s+(?:class|lesson|lecture|tutorial|lab|test|exam|quiz|deadline|assignment)s?|\boverdue\b|anything\s+(?:due|overdue|left)|(?:any|got)\s+(?:\w+\s+)?(?:class|lesson|test|exam|quiz)(?:es)?\s+(?:tmr|tmrw|tomorrow|today|tdy|later|this\s+week)|(?:got|have)\s+(?:any\s+)?(?:homework|hw|assignments?|deadlines?|tests?|exams?|quizzes?|tasks?|classes?|lessons?)(?:\s+(?:due|coming\s+up|today|tomorrow|this\s+week|next\s+week))?)\b/i;
+  const WORK_ASK_ZH = /(?:我的|我)(?:考试|测验|作业|功课|课|课程|项目|笔记|时间表|截止)|(?:考试|作业|功课)(?:什么时候|几时)|(?:明天|今天|下周)(?:有)?(?:什么)?(?:课|考试)|ujian saya|kerja rumah saya|kelas saya|jadual saya|私の(?:テスト|試験|宿題|授業)/;
   function isUserWorkQuestion(q, projectNames = []) {
     const s = String(q || '').trim();
     if (!s) return false;
-    if (WORK_ASK.test(s)) return true;
+    const c = window.aiFacts?.casual?.(s) || s;
+    if (WORK_ASK.test(s) || WORK_ASK_ZH.test(s) || WORK_ASK.test(c) || /\bwhat (?:class(?:es)?|lessons?|tests?|exams?)\b.*\b(?:i|we) (?:got|have)\b/.test(c)) return true;
     if (!Array.isArray(projectNames) || !projectNames.length) return false;
     const low = ' ' + s.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
     for (const raw of projectNames) {
@@ -474,12 +479,12 @@ You: You're not. Stupid people don't worry about whether they understood somethi
   }
   function userWorkContext(q, snap = {}, opts = {}) {
     const maxChars = opts.maxChars || 5500, w = siteWords(q), lowQ = String(q || '').toLowerCase();
-    const projects = Array.isArray(snap.projects) ? snap.projects : [];
-    const notes = Array.isArray(snap.notes) ? snap.notes : [];
-    const timetable = Array.isArray(snap.timetable) ? snap.timetable : [];
-    const classes = Array.isArray(snap.classes) ? snap.classes : [];
-    const trackers = Array.isArray(snap.trackers) ? snap.trackers : [];
-    const studyFiles = Array.isArray(snap.studyFiles) ? snap.studyFiles : [];
+    const projects = Array.isArray(snap.projects) ? snap.projects.filter(x => x && typeof x === 'object') : [];
+    const notes = Array.isArray(snap.notes) ? snap.notes.filter(x => x && typeof x === 'object') : [];
+    const timetable = Array.isArray(snap.timetable) ? snap.timetable.filter(x => x && typeof x === 'object') : [];
+    const classes = Array.isArray(snap.classes) ? snap.classes.filter(x => x && typeof x === 'object') : [];
+    const trackers = Array.isArray(snap.trackers) ? snap.trackers.filter(x => x && typeof x === 'object') : [];
+    const studyFiles = Array.isArray(snap.studyFiles) ? snap.studyFiles.filter(x => x && typeof x === 'object') : [];
     const matchedProjs = new Set();
     for (const p of projects) {
       const pn = String(p.name || '').toLowerCase(), code = pn.split(/[\s·:(\-]+/)[0];

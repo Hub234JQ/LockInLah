@@ -274,6 +274,18 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:617,d:'2026-12-28',items:[
+    ['better','spark','Revi Waifu','No more classroom behind her: she stands on a soft glow with small see-through cards. On a laptop, the Side by side button puts her on the left and the chat on the right (Centre puts her back)','Revi → Waifu','Home','noema']
+  ]},
+  {n:616,d:'2026-12-28',items:[
+    ['better','spark','Revi','Understands casual texting like "wat time rn", "any test tmr anot" and "200 + 10%", and works out more sums itself','Revi','Home','noema'],
+    ['better','spark','Revi','"Remind me to …", "tick off buy milk", "delete note …" and "rename reminder … to …" now work, with or without quotes','Revi','Home','noema'],
+    ['fix','spark','Revi','Coding and AI questions like "train a model" or "route traffic to node" no longer turn into bus and train directions','Revi','Home','noema'],
+  ]},
+  {n:615,d:'2026-12-28',items:[
+    ['better','check','Project page','The To do list left the Project page; your to-dos are on Home in the Today cards','Project','',''],
+    ['better','palette','Home today','On a dark device the top card of Home is a night sky, and the scene buttons are a neat switch like the Today tabs','Home','','']
+  ]},
   {n:614,d:'2026-12-28',items:[
     ['fix','link','Settings','The web search key is back inside Connected services: press the key button on the Web Search card','Connections','Settings','settings']
   ]},

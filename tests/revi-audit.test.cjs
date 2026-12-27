@@ -56,3 +56,38 @@ test('PR5: a custom persona keeps markdown in text chat, bans it when spoken', (
   assert.match(src, /opts\.voice \? ' Write plain spoken sentences only/);
   assert.equal((read('revi-answers.js').match(/persona\?\.promptBlock\?\.\(\)/g) || []).length, 2);
 });
+test('HT1/E1: casual texting and everyday sums are worked out', () => {
+  const F = W.aiFacts, d = new Date('2026-12-26T06:00:00Z');
+  assert.equal(F.casual('eh wat time rn lah'), 'what time now');
+  assert.match(F.sum('eh whats 10 * 5 pls', d), /= 50/);
+  assert.match(F.sum('wat time rn', d), /^It is /);
+  assert.match(F.sum('yo bro wat is 15% of 80 lah', d), /is 12\./);
+  assert.match(F.sum('100 - 37', d), /= 63/);
+  assert.match(F.sum('200 + 10%', d), /= 220/);
+  assert.match(F.sum('80 - 25%', d), /= 60/);
+  assert.match(F.sum('what day of the week is it', d), /^Today is \w+day\.$/);
+  assert.equal(F.sum('what time is the movie', d), null);
+  assert.match(live.exact('eh solve 2x + 3 = 11 pls', d), /x = 4/);
+});
+test('W1/W2: own-work questions are spotted; a broken saved item does not crash', () => {
+  for (const q of ['wat class i got tmr', 'any test tmr anot', 'when is my next exam', 'whats overdue', '我的考试什么时候']) assert.equal(live.isUserWorkQuestion(q), true, q);
+  for (const q of ['what is a class in python', 'explain overfitting']) assert.equal(live.isUserWorkQuestion(q), false, q);
+  assert.doesNotThrow(() => live.userWorkContext('what is due', { projects: [null, { id: 1, name: 'MAD' }], notes: [null], timetable: [undefined], classes: [null], trackers: [null], studyFiles: [null] }));
+});
+test('MRT1: coding and ML questions are not bus or train trips', () => {
+  assert.equal(live.tripOf('train a neural network from scratch'), null);
+  assert.equal(live.tripOf('route traffic from nginx to node'), null);
+  assert.equal(live.tripOf('how to train my model on the gpu'), null);
+  assert.deepEqual({ ...live.tripOf('how to get to orchard from amk') }, { from: 'amk', to: 'orchard' });
+});
+test('CR1/CR2: note commands, quoted or not, and no empty titles', () => {
+  const w = {}; runInNewContext(read('revi-actions.js'), { window: w, localStorage: { getItem: () => null, setItem() {} }, document: { addEventListener() {}, querySelector: () => null }, console, setTimeout, Date, Intl });
+  const A = w.reviActions, n = new Date('2026-12-26T06:00:00'), P = q => JSON.parse(JSON.stringify(A.parseCommand(q, n)));
+  assert.equal(P('remind me to call mum tomorrow').data.date, '2026-12-27');
+  for (const q of ['mark the reminder "buy milk" done', 'mark "buy milk" as done', 'tick off buy milk', 'mark buy milk note as done']) assert.deepEqual([P(q).op, P(q).query], ['toggle', 'buy milk'], q);
+  for (const q of ['delete note buy milk', 'delete "buy milk"', 'delete the buy milk note']) assert.deepEqual([P(q).op, P(q).query], ['remove', 'buy milk'], q);
+  assert.deepEqual(P('rename reminder buy milk to buy oat milk').patch, { title: 'buy oat milk' });
+  assert.equal(A.validatePlan({ domain: 'notes', op: 'add', data: { title: '  ' } }).ok, false);
+  assert.equal(A.validatePlan({ domain: 'tracker', op: 'addTask', data: {} }).ok, false);
+  assert.equal(A.validatePlan({ domain: 'notes', op: 'add', data: { title: 'x' } }).ok, true);
+});

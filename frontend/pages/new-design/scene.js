@@ -19,7 +19,7 @@ function sceneHTML(){
 }
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
-  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();if(VIEW==='start'){startPage();app.querySelector(`[data-scene-pick="${s.dataset.scenePick}"]`)?.focus()}else lookRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);return}
+  const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();if(VIEW==='start'){startPage();if(!e.detail)app.querySelector(`[data-scene-pick="${s.dataset.scenePick}"]`)?.focus()}else lookRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);return}
   if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off'){ls.set(SCENE_KEY,'off');sceneApply()} // picking a Look turns the scene off
 },true);
 if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneAuto())sceneApply()},60000);

@@ -228,6 +228,26 @@
       if (dt.error) return { error: dt.error };
       return { domain: 'notes', op: 'add', data: { title: stripQuotes(dt.text), date: dt.date, time: dt.time, desc: '' } };
     }
+    // "remind me to call mum tomorrow 3pm" is a new reminder
+    if ((m = /^remind\s+me\s+(?:to\s+|about\s+|that\s+)?(.+)$/i.exec(q))) {
+      const qm = /^["'“]([^"'”]+)["'”](.*)$/.exec(m[1].trim()), dt = extractDateTime(qm ? qm[2] : m[1], now);
+      if (dt.error) return { error: dt.error };
+      const title = qm ? qm[1].trim() : stripQuotes(dt.text);
+      return title ? { domain: 'notes', op: 'add', data: { title, date: dt.date, time: dt.time, desc: '' } } : { error: 'What should I remind you about?' };
+    }
+    // the note named after the word: "mark the reminder "buy milk" done", "tick off buy milk", "delete note buy milk", "rename reminder a to b"
+    const NAMED = '(?:(?:my|the)\\s+)?(?:note|reminder|to-?do)\\s+';
+    if ((m = new RegExp(`^(?:mark|set|tick|check)(?:\\s+off)?\\s+${NAMED}(.+?)(?:\\s+(?:as\\s+)?(done|complete(?:d)?|undone|not done))?$`, 'i').exec(q)) ||
+        (m = /^(?:mark|set|tick|check)(?:\s+off)?\s+(["“'][^"”']+["”'])(?:\s+(?:as\s+)?(done|complete(?:d)?|undone|not done))?$/i.exec(q)) ||
+        (m = /^tick\s+off\s+(?!all\b)(.+?)()$/i.exec(q))) {
+      return { domain: 'notes', op: 'toggle', query: stripQuotes(m[1]), data: { done: !/^(?:undone|not done)$/i.test(m[2] || '') } };
+    }
+    if ((m = new RegExp(`^(?:delete|remove)\\s+${NAMED}(.+)$`, 'i').exec(q)) || (m = /^(?:delete|remove)\s+(["“'][^"”']+["”'])$/i.exec(q))) {
+      return { domain: 'notes', op: 'remove', query: stripQuotes(m[1]) };
+    }
+    if ((m = new RegExp(`^(?:rename|change|update|edit)\\s+${NAMED}(.+?)\\s+to\\s+(.+)$`, 'i').exec(q))) {
+      return { domain: 'notes', op: 'update', query: stripQuotes(m[1]), patch: { title: stripQuotes(m[2]) } };
+    }
     if ((m = /^(?:mark|set|tick|check)\s+all\s+(?:my\s+|the\s+)?(?:notes?|reminders?)\s+(?:as\s+)?(done|complete(?:d)?|undone|not done)$/i.exec(q))) {
       return { domain: 'notes', op: 'toggle', query: '', bulk: true, data: { done: !/^(?:undone|not done)$/i.test(m[1]) } };
     }
@@ -275,6 +295,9 @@
     if (payload.date && !validateDate(payload.date)) return { ok: false, error: `Invalid date "${payload.date}".` };
     if (payload.due && !validateDate(payload.due)) return { ok: false, error: `Invalid due date "${payload.due}".` };
     if (payload.time && !validateTime(payload.time)) return { ok: false, error: `Invalid time "${payload.time}".` };
+    if (op === 'add' && domain === 'notes' && !String(payload.title || '').trim()) return { ok: false, error: 'A note needs a title.' };
+    if (op === 'addTask' && !String(payload.title || payload.name || '').trim()) return { ok: false, error: 'A task needs a title.' };
+    if (op === 'addEvent' && !String(payload.title || payload.name || '').trim()) return { ok: false, error: 'An event needs a name.' };
     const needsId = ['update', 'toggle', 'remove', 'updateEvent', 'removeEvent', 'updateTask', 'toggleTask', 'removeTask', 'rename', 'removeTopic'].includes(op);
     if (needsId && plan.id !== undefined) {
       const list = Array.isArray(state[domain]) ? state[domain] : [];
