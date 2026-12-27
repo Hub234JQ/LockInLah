@@ -131,7 +131,7 @@ function settings(){VIEW='settings';RV=null;const g={look:NEW_DESIGN?lookSetting
   const hosted=app.querySelector('#aw-downloader-settings');
   if(hosted)awBindHostedSettings(hosted);
   const connection=app.querySelector('#ggg-connection-settings');
-  if(connection)void window.initMediaAnalytics?.(true)?.mountConnection(connection, app.querySelector('#ggg-connection-card'), connected=>
+  if(connection)void loadScriptOnce(MEDIA_JS).catch(()=>{}).then(()=>connection.isConnected&&window.initMediaAnalytics?.(true)?.mountConnection(connection, app.querySelector('#ggg-connection-card'), connected=>
     connectionServiceCard('search','Web Search','Site discovery',
-      'Uses your Serper connection to find sites in Analytics.','https://google.serper.dev/search','',connected));
+      'Uses your Serper connection to find sites in Analytics.','https://google.serper.dev/search','',connected)));
 }

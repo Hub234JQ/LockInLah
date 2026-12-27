@@ -180,12 +180,18 @@ function lazyPage(file,ver,mount,stub){
   document.head.append(s);
 }
 /* Bigger feature files that only some pages need. They download the first time one of those pages opens, so the first visit is faster */
-const JS_GROUPS={map:[['sg-mrt-classic',3],['sg-mrt',18]],tcg:[['tcg-rules',4],['tcg-battle',8],['poke-tcg',35]],analytics:[['ai-diagnostics',1],['ksing-analyzer',50],['storage-analyzer',13]],cam:[['cam-kit',7],['anime-jutsu',7],['anime-face',6],['fog-mirror',6]],chess3d:[['chess-3d-view',7]]};
+const JS_GROUPS={map:[['sg-mrt-classic',3],['sg-mrt',18]],tcg:[['tcg-rules',4],['tcg-battle',8],['poke-tcg',35]],analytics:[['analytics-media',29],['video-analyzer',20],['ai-diagnostics',1],['ksing-analyzer',50],['storage-analyzer',13]],cam:[['cam-kit',7],['anime-jutsu',7],['anime-face',6],['fog-mirror',6]],chess3d:[['chess-3d-view',7]]};
 const jsOnce=new Map();
 function loadScriptOnce(src){
   if(jsOnce.has(src))return jsOnce.get(src);
   const p=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();jsOnce.delete(src);no(Error('Could not load '+src))};document.head.append(s)});
   jsOnce.set(src,p);return p;
+}
+/* only some pages need these, so they load the first time one is used */
+const MEDIA_JS='./frontend/js/analytics-media.js?v=29',VIDEO_JS='./frontend/js/video-analyzer.js?v=20',OFFICE_JS='./frontend/js/office-view.js?v=1';
+if(!window.OFFICE){const stub=window.OFFICE={},real=()=>loadScriptOnce(OFFICE_JS).then(()=>{if(window.OFFICE===stub)throw Error('PowerPoint viewer did not load');return window.OFFICE});
+  for(const k of ['slidesHTML','readParts','saveEdit'])stub[k]=async(...a)=>(await real())[k](...a);
+  for(const k of ['startEdit','setText','pieces'])stub[k]=(...a)=>{if(window.OFFICE===stub)throw Error('PowerPoint viewer is still loading');return window.OFFICE[k](...a)};
 }
 const loadGroup=g=>JS_GROUPS[g].reduce((p,[f,v])=>p.then(()=>loadScriptOnce(`./frontend/js/${f}.js?v=${v}`)),Promise.resolve());
 /* a page whose file is not here yet: show Opening…, load it, then open the real page (its file replaces this stand-in) */

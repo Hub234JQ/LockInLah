@@ -351,6 +351,7 @@ function awYouTubeChannel(url){
   return /^\/@[\w.-]{3,30}$|^\/channel\/UC[\w-]{22}$/.test(path)?path:'';
 }
 async function awVerifyImportedVideo(id,video,channel,signal){
+  await loadScriptOnce(VIDEO_JS).catch(()=>{});
   const metadata=await window.videoAnalyzerEmbedMetadata?.(id,signal);
   const title=typeof metadata?.title==='string'?metadata.title.trim().slice(0,200):'';
   const frame=typeof metadata?.html==='string'?awParsePage(metadata.html).querySelector('iframe[src]'):null;
