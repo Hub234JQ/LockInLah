@@ -274,6 +274,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:606,d:'2026-12-28',items:[
+    ['better','palette','Bloom is a look again','Bloom is back under Settings > Look next to Light, Dark and Glass, with its scene, greeting and Today cards. Design is New or Classic','Settings','',''],
+    ['new','palette','Switch design','A palette button next to Settings at the bottom of the sidebar switches between New and Classic','Settings','','']
+  ]},
   {n:605,d:'2026-12-28',items:[
     ['better','spark','Waifu','She moves like a person: shifts her weight, breathes, arms hang relaxed with soft elbows, looks around, tilts her head, touches her hair, stretches, and uses her hands and nods while she talks','Quick Chat','','']
   ]},

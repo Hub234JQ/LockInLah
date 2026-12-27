@@ -44,9 +44,10 @@
   if(get('amlq-design')==='v1'||!CSS.supports('color','light-dark(red,red)')){d.dataset.design='v1';return}
   d.dataset.design='new';
   look=get('amlq-look')||get('amlq-theme-mode')||'system';
-  /* Bloom is the New design with its own layer on top (frontend/pages/bloom/). Its scene follows the time of day unless one is picked */
-  if(get('amlq-design')==='bloom'||!get('amlq-design')&&look==='bloom'){look='bloom';d.dataset.bloom='';var sc=get('amlq-bloom-scene'),h=new Date().getHours();if(!/^(dawn|day|dusk|night)$/.test(sc||''))sc=h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night';d.dataset.scene=sc}
-  else if(look==='bloom')look='light';
+  /* Bloom is a look of the New design with its own layer on top (frontend/pages/bloom/). Its scene follows the time of day unless one is picked.
+     People who picked the old Bloom design (amlq-design=bloom) get New with the Bloom look */
+  if(get('amlq-design')==='bloom')look='bloom';
+  if(look==='bloom'){d.dataset.bloom='';var sc=get('amlq-bloom-scene'),h=new Date().getHours();if(!/^(dawn|day|dusk|night)$/.test(sc||''))sc=h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night';d.dataset.scene=sc}
   d.dataset.look=look;d.dataset.themeMode=look==='glass'||d.dataset.scene==='night'?'dark':look==='bloom'?'light':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
@@ -5449,6 +5450,18 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .app-nav{background:var(--side)}
 }
 @media(max-width:600px),(max-width:960px) and (max-height:500px){:root[data-design=new][data-look=glass] .app-nav{background:var(--wt)}}
+
+/* sidebar design switch (palette button beside Settings) */
+:root[data-design=new] .d2-foot{position:relative}
+:root[data-design=new] .nav-destinations .d2-foot button.d2-sw{display:grid;place-items:center;flex:none;width:32px;min-height:38px;padding:0;color:var(--mut);background:none;border:0}
+:root[data-design=new] .nav-destinations .d2-foot button.d2-sw:hover,:root[data-design=new] .d2-sw[aria-expanded=true]{color:var(--ink)}
+:root[data-design=new] .d2-sw-pop{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:grid;gap:2px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--wt,#fff);box-shadow:0 12px 32px #0003}
+:root[data-design=new] .d2-sw-pop[hidden]{display:none}
+:root[data-design=new] .d2-sw-pop>b{padding:4px 10px 6px;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em}
+:root[data-design=new] .nav-destinations .d2-sw-pop button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:14px;text-align:left}
+:root[data-design=new] .nav-destinations .d2-sw-pop button:hover,:root[data-design=new] .nav-destinations .d2-sw-pop button:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+:root[data-design=new] .d2-sw-on{width:8px;height:8px;border-radius:50%;background:var(--co)}
+body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width:170px;margin-left:8px}
 /*@file frontend/css/new-design/edit-menu.css*/
 /* ---------- NEW DESIGN: editing the menu. Same rows, same place as in menu.css, with a bin and a grip on the right ---------- */
 @media(min-width:601px) and (min-height:501px){:root[data-design=new] .nav-ed2{
@@ -6146,20 +6159,6 @@ body.kk-quiet .kk-tv-top{opacity:0}body.kk-quiet .kk-tv-bar{pointer-events:none}
   .bl-scene-tile i[data-scene-art=dawn]{background-image:linear-gradient(#ffc9b466,#fff0),var(--bl-art,none)}
   .bl-scene-tile i[data-scene-art=dusk]{background-image:linear-gradient(#f59a7a80,#b48ad066),var(--bl-art,none)}
   .bl-scene-tile i[data-scene-art=night]{background-image:linear-gradient(#0e1440e0,#24306ec7),var(--bl-art,none)}
-  /* Design tiles: a tiny sketch of each design */
-  .bl-scene-tile i[data-design-art]{position:relative;overflow:hidden;background:#f6f6f4}
-  .bl-scene-tile i[data-design-art] s{position:absolute;display:block;border-radius:4px;text-decoration:none}
-  .bl-scene-tile i[data-design-art] s:nth-child(1){left:0;top:0;bottom:0;width:24%;background:#fff;border-right:1px solid #0000001a}
-  .bl-scene-tile i[data-design-art] s:nth-child(2){left:32%;top:18%;width:40%;height:12%;background:#1b1b1b}
-  .bl-scene-tile i[data-design-art] s:nth-child(3){left:32%;top:42%;right:8%;bottom:14%;background:repeating-linear-gradient(90deg,#d9d9d4 0 30%,transparent 30% 35%)}
-  .bl-scene-tile i[data-design-art=v1]{background:linear-gradient(135deg,#eef2ff,#dfe7ff)}
-  .bl-scene-tile i[data-design-art=v1] s:nth-child(1){left:0;right:0;top:0;bottom:auto;width:auto;height:16%;background:#4f5bd5;border:0;border-radius:0}
-  .bl-scene-tile i[data-design-art=v1] s:nth-child(2){left:8%;top:26%;width:50%;height:10%;background:#3a3f6b}
-  .bl-scene-tile i[data-design-art=v1] s:nth-child(3){left:8%;top:44%;right:8%;bottom:12%;background:repeating-linear-gradient(90deg,#fff 0 30%,transparent 30% 35%);box-shadow:0 2px 6px #4f5bd526}
-  .bl-scene-tile i[data-design-art=bloom]{background:var(--bl-art,none) center 85%/cover no-repeat,#eadff8}
-  .bl-scene-tile i[data-design-art=bloom] s:nth-child(1){left:6%;top:8%;bottom:8%;width:20%;background:#ffffffb3;border:0;border-radius:6px}
-  .bl-scene-tile i[data-design-art=bloom] s:nth-child(2){left:32%;top:14%;width:44%;height:11%;background:#2c2140;border-radius:4px}
-  .bl-scene-tile i[data-design-art=bloom] s:nth-child(3){left:32%;top:36%;right:6%;height:28%;bottom:auto;background:#ffffffb3;border-radius:6px}
   .bl-scene-tile b{display:flex;align-items:center;justify-content:center;gap:6px;font:600 13px/1 Inter,system-ui,sans-serif}
   .bl-scene-tile .bl-i{width:15px;height:15px}
 }
@@ -7876,7 +7875,7 @@ list(map(lambda x: x*2, ns))`,a:`The result is [2, 4, 6, 8]. map() applies the l
 /*@file frontend/pages/new-design/switch.js*/
 /* ---------- NEW DESIGN: the switch between New and Classic (v1), and the Light / Dark / Glass look ----------
    frontend/pages/whole-page/start.html puts data-design on <html> before anything is drawn. Changing it reloads the page, so Classic never runs any new-design code. */
-const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass']];
+const DESIGN_KEY='amlq-design',LOOK_KEY='amlq-look',LOOKS=[['system','Same as device'],['light','Light'],['dark','Dark'],['glass','Glass'],['bloom','Bloom']];
 /* Colour: [name, colour on light pages, colour on dark pages]. The page, lines and buttons are all mixed from it in look.css. 'own' is the student's pick. */
 const SCHEME_KEY='amlq-scheme',SCHEME_OWN='amlq-scheme-own',SCHEMES={mono:['Black & white','#171717','#f1f1ee'],blue:['Blue','#1f55c4','#a9c6ff'],teal:['Teal','#0b6a66','#7fd8cf'],green:['Green','#256b3a','#9ad9a8'],purple:['Purple','#6a3fb5','#d0b8ff'],pink:['Pink','#a5316b','#ffb0d0'],orange:['Orange','#a14410','#ffb98a'],brown:['Brown','#75502f','#e0bd98']};
 const ndScheme=()=>{const k=ls.get(SCHEME_KEY,'mono');return k==='own'||Object.hasOwn(SCHEMES,k)?k:'mono'};
@@ -7888,9 +7887,9 @@ function ndTones(hex){
   return [to(0,l=>1.05/(l+.05)>=5.6),to(255,l=>(l+.05)/.058>=8)];
 }
 const NEW_DESIGN=document.documentElement.dataset.design==='new';
-/* Bloom: the third design. It runs on top of New (NEW_DESIGN stays true), so every page works; frontend/pages/bloom/ adds its own layout */
+/* Bloom: a look of New with its own layer (frontend/pages/bloom/): scene, frosted cards, Home greeting. start.html sets data-bloom */
 const BLOOM=NEW_DESIGN&&'bloom' in document.documentElement.dataset;
-const designNow=()=>BLOOM?'bloom':NEW_DESIGN?'new':'v1';
+const designNow=()=>NEW_DESIGN?'new':'v1';
 const ndLook=()=>{if(BLOOM)return 'bloom';const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
@@ -7905,7 +7904,7 @@ function ndApplyLook(root){
 }
 /* Settings, Look in Classic: the way to the new design. The new design has its own page (look-settings.js) */
 function designSettingsHTML(){
-  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3><div class="theme-seg" role="group" aria-label="Design">${[['new','New'],['bloom','Bloom'],['v1','Classic (v1)']].map(([k,t])=>`<button type="button" class="chip${k==='v1'?' on':''}" data-design-pick="${k}" aria-pressed="${k==='v1'}">${t}</button>`).join('')}</div></div><p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module. Bloom is a soft planner with a mountain scene.</p></section>`;
+  return `<section class="zone nd-set"><div class="theme-hd"><h3>Design</h3><div class="theme-seg" role="group" aria-label="Design">${[['new','New'],['v1','Classic (v1)']].map(([k,t])=>`<button type="button" class="chip${k==='v1'?' on':''}" data-design-pick="${k}" aria-pressed="${k==='v1'}">${t}</button>`).join('')}</div></div><p class="mut" style="margin:8px 0 0">Classic keeps the colours below. New is cleaner: one colour for each module. Bloom is a soft planner with a mountain scene.</p></section>`;
 }
 document.addEventListener('input',e=>{ // the page changes while you drag; it is saved when you let go
   if(e.target.id!=='nd-own')return;
@@ -7919,6 +7918,7 @@ document.addEventListener('click',e=>{
   const c=e.target.closest?.('[data-nd-scheme]');
   if(c){ls.set(SCHEME_KEY,c.dataset.ndScheme);applyTheme();lookRedraw(`[data-nd-scheme="${c.dataset.ndScheme}"]`);return}
   const b=e.target.closest?.('[data-design-pick],[data-nd-look-pick]');if(!b)return;
+  if(b.dataset.ndLookPick&&(b.dataset.ndLookPick==='bloom')!==BLOOM){ls.set(LOOK_KEY,b.dataset.ndLookPick);location.reload();return} // Bloom adds its own layer, so going in or out of it reloads
   if(b.dataset.ndLookPick){ls.set(LOOK_KEY,b.dataset.ndLookPick);applyTheme();lookRedraw(`[data-nd-look-pick="${b.dataset.ndLookPick}"]`);return}
   if(b.dataset.designPick===designNow())return;
   ls.set(DESIGN_KEY,b.dataset.designPick);location.reload();
@@ -9159,6 +9159,7 @@ function drawGetStarted(){
 const lookArt=k=>{
   const page=(bg,side,ink,soft,cards)=>`<rect width="200" height="125" fill="${bg}"/><rect width="46" height="125" fill="${side}"/><rect x="9" y="12" width="26" height="6" rx="3" fill="${ink}"/>${[34,48,62].map((y,i)=>`<rect x="9" y="${y}" width="${[22,28,18][i]}" height="5" rx="2.500" fill="${soft}"/>`).join('')}<rect x="60" y="14" width="62" height="9" rx="4" fill="${ink}"/>${cards.map((c,i)=>`<rect x="${60+i*43}" y="38" width="36" height="48" rx="5" fill="${c}"/>`).join('')}<rect x="60" y="98" width="110" height="5" rx="2.500" fill="${soft}"/><rect x="60" y="110" width="74" height="5" rx="2.500" fill="${soft}"/>`;
   const C=['#256b3a','#e2ad27','#75384f'],light=page('#fff','#f1f1ee','#171717','#d5d5d0',C),dark=page('#181818','#101010','#f1f1ee','#454542',C),svg=d=>`<svg viewBox="0 0 200 125" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${d}</svg>`;
+  if(k==='bloom')return svg(`<defs><linearGradient id="lk-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3ec"/><stop offset=".5" stop-color="#eadff8"/><stop offset="1" stop-color="#d7e9f6"/></linearGradient></defs><rect width="200" height="125" fill="url(#lk-bl)"/><path d="M40 80l22-26 14 12 22-28 22 30 16-14 22 26 42-12v57H40z" fill="#c6b9e8"/><path d="M40 100q60-12 160-4v29H40z" fill="#b9dcae"/>`+page('#fff0','#ffffff99','#2b2540','#2b254033',['#f5a3a3cc','#f6d36bcc','#9ed6a8cc']).replace('<rect width="200" height="125" fill="#fff0"/>',''));
   if(k==='light')return svg(light);if(k==='dark')return svg(dark);
   if(k==='system')return svg(light+`<clipPath id="lk-half"><path d="M200 0v125H62L138 0z"/></clipPath><g clip-path="url(#lk-half)">${dark}</g>`);
   return svg(page('#fff0','#0000004d','#fff','#ffffff66',['#ffffff47','#ffffff47','#ffffff47']));
@@ -9193,12 +9194,13 @@ function lookShortcuts(){
 function lookSettingsHTML(){
   const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
   const dot=(l,k)=>`<i style="--a:${l};--b:${k}"></i>`,pick=(a,x)=>`<button type="button" class="lk-pick" data-a="${a}">${ic(x[2])}<span>${esc(x[1])}</span>${ic('down')}</button>`;
-  return `<div class="lk">${BLOOM?bloomDesignHTML()+bloomSceneHTML():`<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>`}
+  return `<div class="lk"><section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>
+    ${BLOOM?bloomSceneHTML():''}
     ${look==='glass'?wallHTML():''}
     <section class="lk-s"><h3>Colour</h3><div class="lk-cols" role="group" aria-label="Colour">${Object.entries(SCHEMES).map(([k,[t,l,n]])=>`<button type="button" class="lk-col${k===scheme?' on':''}" data-nd-scheme="${k}" aria-pressed="${k===scheme}">${dot(l,n)}<b>${t}</b></button>`).join('')}<label class="lk-col${scheme==='own'?' on':''}">${dot(...own)}<b>My own</b><input type="color" id="nd-own" value="${ndOwn()}" aria-label="Pick my own colour"></label></div></section>
     ${areasOn()?`<section class="lk-s"><h3>First page</h3><div class="lk-rows two">${lookRow('home','On a laptop','What opens first',pick('mob-pick-desk',desk))}${lookRow('phone','On a phone','What opens first',pick('mob-pick-mob',mob||['','Same as laptop','link']))}</div></section>`:appearance()}
     ${lookShortcuts()}
-    ${BLOOM?'':`<section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Bloom is a soft planner with a mountain scene. Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic'],['bloom','Bloom']],designNow(),'data-design-pick'))}</div></section>`}</div>`;
+    <section class="lk-s"><h3>Design</h3><div class="lk-rows">${lookRow('palette','Design','Classic (v1) is the old design. The page reloads.',lookSeg('Design',[['new','New'],['v1','Classic']],designNow(),'data-design-pick'))}</div></section></div>`;
 }
 /* draw Settings again at the same place, and keep the keyboard where it was */
 function lookRedraw(focus){if(VIEW!=='settings')return;const y=scrollY;settings();scrollTo(0,y);focus&&app.querySelector(focus)?.focus({preventScroll:true})}
@@ -9485,11 +9487,10 @@ try{tabView=JSON.parse(sessionStorage.getItem(TAB_VIEW_KEY)||'null')}catch{}
 let SAMPLE=null,ASKQ=null,CHAT_SCREEN={},CHAT_VIEW='',CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
 let NPSEL=[],NP_METHOD='',SETP='',EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPBUSY=false,NPMSG='',DELP=null;
 /*@file frontend/pages/bloom/bloom.js*/
-/* ---------- BLOOM: the third design (Settings → Look → Design). A soft planner: mountain scene, serif greeting, today's cards ----------
+/* ---------- BLOOM: a look of the New design (Settings → Look). A soft planner: mountain scene, serif greeting, today's cards ----------
    Bloom runs on top of the New design (NEW_DESIGN is true too), so every page keeps working. start.html puts data-bloom and data-scene on <html>.
    This file only adds: the scene (dawn, day, dusk, night), Home's top part, and the date over page titles. New and Classic never run it. */
-if(BLOOM&&!ls.get(DESIGN_KEY,''))ls.set(DESIGN_KEY,'bloom'); // people who used the old Bloom look keep Bloom
-if(!BLOOM&&ls.get(LOOK_KEY,'')==='bloom')ls.set(LOOK_KEY,'light');
+if(ls.get(DESIGN_KEY,'')==='bloom'){ls.set(DESIGN_KEY,'new');ls.set(LOOK_KEY,'bloom')} // v599-v603 had Bloom as its own design
 const BLOOM_SCENE_KEY='amlq-bloom-scene',BLOOM_SCENES=[['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']];
 const BLOOM_SCENE_ICON={
   dawn:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5 9l1.5 1.5M19 9l-1.5 1.5"/>',
@@ -9506,11 +9507,6 @@ function bloomSetScene(v){
   if(VIEW==='start')startPage();else lookRedraw(`[data-bloom-scene="${v}"]`);
 }
 /* Settings → Look in Bloom: the scene takes the place of the Looks */
-/* Settings > Look in Bloom: the three designs as picture tiles at the top, the same style as Scene (owner asked, 28 Dec 2026) */
-function bloomDesignHTML(){
-  const on=designNow();
-  return `<section class="lk-s"><h3>Design</h3><p class="mut" style="margin:-4px 0 10px">How the whole app looks. The page reloads.</p><div class="bl-scenes" role="group" aria-label="Design">${[['new','New'],['v1','Classic'],['bloom','Bloom']].map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-design-pick="${k}" aria-pressed="${k===on}"><i data-design-art="${k}"><s></s><s></s><s></s></i><b>${t}</b></button>`).join('')}</div></section>`;
-}
 function bloomSceneHTML(){
   const on=bloomPick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">The mountain picture behind every page. Auto follows the time of day.</p><div class="bl-scenes" role="group" aria-label="Scene">${BLOOM_SCENES.map(([k,t])=>`<button type="button" class="bl-scene-tile${k===on?' on':''}" data-bloom-scene="${k}" aria-pressed="${k===on}"><i data-scene-art="${k==='auto'?bloomAutoScene():k}"></i><b>${bloomIco(k)}${t}</b></button>`).join('')}</div></section>`;
@@ -35184,7 +35180,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=605; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=606; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47086,6 +47082,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:606,d:'2026-12-28',items:[
+    ['better','palette','Bloom is a look again','Bloom is back under Settings > Look next to Light, Dark and Glass, with its scene, greeting and Today cards. Design is New or Classic','Settings','',''],
+    ['new','palette','Switch design','A palette button next to Settings at the bottom of the sidebar switches between New and Classic','Settings','','']
+  ]},
   {n:605,d:'2026-12-28',items:[
     ['better','spark','Waifu','She moves like a person: shifts her weight, breathes, arms hang relaxed with soft elbows, looks around, tilts her head, touches her hair, stretches, and uses her hands and nods while she talks','Quick Chat','','']
   ]},
@@ -54493,7 +54493,15 @@ function ndNav(){
   /* your name, with Settings, Help and Admin as small buttons beside it */
   for(const p of ['admin','settings','help'])top(p)?.remove();
   const tools=['settings','help','admin'].map(p=>{const b=ndEl('button','d2-tb',ic({settings:'gear',help:'help',admin:'shield'}[p])),t={settings:'Settings',help:'Help',admin:'Admin'}[p];b.type='button';b.dataset.page=p;b.title=t;b.setAttribute('aria-label',t);if(p==='admin')b.hidden=!navIsAdmin();return b}),foot=ndEl('div','d2-foot','');
-  foot.append(...[me].filter(Boolean),...tools);dest.append(ndEl('span','d2-gap'),foot);
+  /* switch design (New / Classic) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
+  const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop',`<b>Design</b>${[['new','New'],['v1','Classic']].map(([k,t])=>`<button type="button" role="menuitemradio" data-design-pick="${k}" aria-checked="${k===designNow()}">${t}${k===designNow()?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`);
+  sw.type='button';sw.title='Switch design';sw.setAttribute('aria-label','Switch design');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
+  const swShow=on=>{pop.hidden=!on;sw.setAttribute('aria-expanded',String(on))};
+  sw.addEventListener('click',e=>{e.stopPropagation();swShow(pop.hidden);if(!pop.hidden)pop.querySelector('[aria-checked=true]')?.focus()});
+  document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target))swShow(false)});
+  pop.addEventListener('keydown',e=>{if(e.key==='Escape'){swShow(false);sw.focus()}});
+  tools.splice(1,0,sw);
+  foot.append(...[me].filter(Boolean),...tools,pop);dest.append(ndEl('span','d2-gap'),foot);
   if(me){const n=(profileDetails().name||firstName(SY.user?.displayName)||'').trim();if(n){const t=[...me.childNodes].find(x=>x.nodeType===3);me.querySelector('.nav-ic').replaceWith(ndEl('span','d2-face',esc([...n][0].toUpperCase())));t?.replaceWith(ndEl('span','d2-me',esc(n)));me.setAttribute('aria-label','Profile, '+n);ndFace()}}
   ndNavCount();updateNavigation();
 }
