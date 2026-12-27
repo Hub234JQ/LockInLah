@@ -812,3 +812,16 @@ window.addEventListener('popstate',()=>{
   try{history.pushState({lilGuard:1,act:1,v:VIEW},'')}catch{}
   showModal('Leave LockInLah?','No more pages to go back to. Do you want to leave the app?','Leave',()=>{try{history.go(-4)}catch{}},true,undefined,'Stay');
 });
+
+// Older browsers cannot query the sticky state in CSS.
+if(typeof CSS!=='undefined'&&!CSS.supports('container-type: scroll-state')){
+  let barFrame=0;
+  window.addEventListener('scroll',()=>{
+    if(barFrame)return;
+    barFrame=requestAnimationFrame(()=>{
+      barFrame=0;
+      const bar=document.querySelector('.aw-tabs-bar');
+      if(bar)bar.classList.toggle('is-pinned',window.scrollY>0&&bar.getBoundingClientRect().top<=0);
+    });
+  },{passive:true});
+}

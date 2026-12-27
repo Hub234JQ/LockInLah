@@ -49,7 +49,7 @@ function smartWatchPage(){
   const title='<h2 class="aw-page-title">Smart Watch Folder</h2>';
   const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['shrink','Make smaller'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
   if(!playing&&SWF_TAB==='link'){
-    if(!Object.hasOwn(AW_WATCH_PROVIDERS,AW.browseSource))AW.browseSource=AW_BROWSE_SOURCES[0][0];
+    if(!AW_BROWSE_SOURCES.some(([key])=>key===AW.browseSource))AW.browseSource=AW_BROWSE_SOURCES[0][0];
     const source=AW.browseSource,provider=AW_WATCH_PROVIDERS[source];
     const searchForm=provider.form,query=provider.query()||'';
     app.innerHTML=`<div class="aw-shell">
@@ -95,6 +95,7 @@ function smartWatchPage(){
     const epornerWatch=AW.videoInput.startsWith(AW_EPORNER)?awOfficialEmbed(awWebUrl(AW.videoInput))?.watch:'';
     const cloud=awCloudVideoUrl(AW.videoInput);
     const downloadSource=cloud?awCloudMediaUrl(AW.streamUrl,cloud):epornerWatch||awDownloadUrl(AW.providerWatch||AW.videoInput);
+    const inlineExport=!!(downloadSource&&(cloud||epornerWatch));
     const fromLibrary=AW.browseSelection?.source==='library';
     app.innerHTML=`<div id="aw-watch-view" data-cinema="false">
       <div class="aw-watch-chrome">${title}${tabs}</div>
@@ -114,14 +115,14 @@ function smartWatchPage(){
                 <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
               </div>`:''}
               ${awFavoriteButton()}
-              ${cloud&&downloadSource?`<button type="button" class="btn" data-a="aw-cloud-export">Export video</button>`:''}
+              ${inlineExport?`<button type="button" class="btn" id="aw-export" aria-expanded="false" aria-controls="aw-link-download">Export video</button>`:''}
               ${epornerWatch?`<button type="button" class="chip" data-a="aw-copy-download">Copy download link</button>`:''}
               ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
             </div>
             ${epornerWatch?`<input id="aw-copy-download-url" aria-label="Download page link" value="${esc(epornerWatch)}" readonly hidden>
               <div id="aw-copy-download-status" class="mut" role="status"></div>`:''}
-            ${cloud&&downloadSource?'<p id="aw-cloud-export-status" class="mut" role="status"></p>':''}
-            ${!cloud&&downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Export video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
+            ${inlineExport?`<div id="aw-link-download" hidden>${awDownloadFormHTML(downloadSource)}</div>`:
+              downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Export video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
           </div>
         </section>
         <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
@@ -138,7 +139,11 @@ function smartWatchPage(){
     awBindWatchFloating();
     awUpdateWatchQueueButtons();
     const downloadForm=document.getElementById('aw-download-form');
-    if(downloadForm)awBindDownloadForm(downloadForm,{hosted:!cloud});
+    if(downloadForm)awBindDownloadForm(downloadForm,{
+      hosted:!cloud,trigger:document.getElementById('aw-export'),
+      playerFiles:inlineExport?()=>awPlayerDownloads(cloud):null,
+      allowed:()=>awLinkPageActive()&&bonusQuizOwner()===owner
+    });
     if(AW.videoInput)void awFindWatchEpisodes();
     return;
   }
@@ -161,7 +166,7 @@ function smartWatchPage(){
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
-    app.innerHTML=`${title}${tabs}<div class="aw-shell">${awPasteVideoHTML(true)}${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}</div>`;
+    app.innerHTML=`${title}${tabs}<div class="aw-shell aw-preferences">${awPasteVideoHTML(true)}${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}</div>`;
     awBindPasteVideo(true);
     return;
   }

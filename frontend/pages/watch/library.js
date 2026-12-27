@@ -157,6 +157,7 @@ function awRefreshFavorites(){
   if(VIEW!=='bonus-quiz')return;
   const library=document.getElementById('aw-favorites');
   if(library){
+    if(document.activeElement?.matches(".aw-groups input"))return;
     const focused=document.activeElement?.id==='aw-library-search';
     const start=focused?document.activeElement.selectionStart:null;
     const end=focused?document.activeElement.selectionEnd:null;

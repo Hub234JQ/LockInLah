@@ -50,8 +50,9 @@ const AW_WATCH_PROVIDERS={
     load:()=>{}
   }
 };
-const AW_BROWSE_SOURCES=Object.entries(AW_WATCH_PROVIDERS).map(([key,{label}])=>[key,label]);
-const AW_LIBRARY_SOURCES=AW_BROWSE_SOURCES.filter(([key])=>key!=='imported');
+const AW_ALL_SOURCES=Object.entries(AW_WATCH_PROVIDERS).map(([key,{label}])=>[key,label]);
+const AW_BROWSE_SOURCES=AW_ALL_SOURCES.filter(([key])=>key!=='hentaicity');
+const AW_LIBRARY_SOURCES=AW_ALL_SOURCES.filter(([key])=>key!=='imported');
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
   ['all','All categories',''],['hentai','ggg-h','hentai'],['race','Race','']

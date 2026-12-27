@@ -524,7 +524,22 @@ async function awFindHostedVideos(url,config,signal){
   });
   return {title:typeof result?.title==='string'?result.title.slice(0,240):'',files};
 }
-function awBindDownloadForm(form,{signal:lifetime,allowed,hosted=true,currentStream=true,resolveStream}={}){
+function awPlayerDownloads(cloud){
+  const title=awBrowseSelection()?.title||'video';
+  const filename=(title.replace(/[^\p{L}\p{N}._() -]/gu,'_').slice(0,110)||'video')+'.mp4';
+  const files=new Map();
+  for(const source of AW.sources||[]){
+    const url=cloud?awCloudMediaUrl(source.url):awDownloadUrl(source.url);
+    if(!url||(!cloud&&!/\.mp4$/i.test(source.filename)))continue;
+    files.set(url,{url,filename,height:source.height,width:source.width,size:source.size});
+  }
+  if(cloud){
+    const url=awCloudMediaUrl(AW.streamUrl);
+    if(url&&!files.has(url))files.set(url,{url,filename});
+  }
+  return files.size?{title,files:[...files.values()]}:null;
+}
+function awBindDownloadForm(form,{signal:lifetime,allowed,hosted=true,currentStream=true,resolveStream,trigger,playerFiles}={}){
   const field=form.querySelector('#aw-download-url');
   const status=form.querySelector('#aw-download-status');
   const result=form.querySelector('#aw-browser-result');
@@ -534,12 +549,24 @@ function awBindDownloadForm(form,{signal:lifetime,allowed,hosted=true,currentStr
   const find=form.querySelector('button[type="submit"]');
   const save=form.querySelector('#aw-browser-save');
   let files=[],pageTitle='',check,availabilityCheck;
+  if(trigger){
+    const panel=form.parentElement;
+    find.hidden=true;
+    trigger.onclick=()=>{
+      if(find.disabled)return;
+      const open=panel.hidden||result.hidden;
+      panel.hidden=!open;
+      trigger.setAttribute('aria-expanded',String(open));
+      if(open&&result.hidden)form.requestSubmit();
+      if(open)panel.scrollIntoView({block:'nearest'});
+    };
+  }
   lifetime?.addEventListener('abort',()=>{check?.abort();availabilityCheck?.abort()},{once:true});
   function show(message){status.textContent=message;status.hidden=!message}
   function showSelection(){
     const file=files[Number(options.value)];
     if(!file)return;
-    save.disabled=!!file.used||(file.hls&&file.available!==true);
+    save.disabled=options.disabled||!!file.used||(file.hls&&file.available!==true);
     title.textContent=pageTitle||file.filename;
     details.textContent=[file.width&&file.height?`${file.width} × ${file.height}`:'',file.duration>0?musicTime(file.duration):'',file.size>0?npSize(file.size):''].filter(Boolean).join(' · ');
     details.hidden=!details.textContent;
@@ -623,19 +650,22 @@ function awBindDownloadForm(form,{signal:lifetime,allowed,hosted=true,currentStr
     try{
       if(allowed&&!await allowed()){show('Could not verify media access.');return}
       if(request.signal.aborted||!form.isConnected)return;
-      const config=hosted?await awHostedConfigReady():null;
-      const quickFallback=config&&currentStream&&new URL(url).origin!==location.origin;
-      const providerStream=resolveStream?await resolveStream().catch(()=>null):currentStream?AW.streamUrl:null;
-      if(request.signal.aborted||!form.isConnected)return;
-      const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(quickFallback?3000:15000)]);
-      const stream=providerStream?awHentaiCityMediaUrl(providerStream):null;
-      let found=stream?.pathname.endsWith('.m3u8')
-        ?{title:'Provider stream · MP4',files:await awFindHentaiCityDownloads(stream.href,browserSignal).catch(()=>[])}
-        :{title:'',files:[]};
-      if(!found.files.length)found=await awFindBrowserVideos(url,browserSignal).catch(error=>{
-        if(request.signal.aborted||!config)throw error;
-        return {title:'',files:[]};
-      });
+      let found=playerFiles?.(),config=null;
+      if(!found){
+        config=hosted?await awHostedConfigReady():null;
+        const quickFallback=config&&currentStream&&new URL(url).origin!==location.origin;
+        const providerStream=resolveStream?await resolveStream().catch(()=>null):currentStream?AW.streamUrl:null;
+        if(request.signal.aborted||!form.isConnected)return;
+        const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(quickFallback?3000:15000)]);
+        const stream=providerStream?awHentaiCityMediaUrl(providerStream):null;
+        found=stream?.pathname.endsWith('.m3u8')
+          ?{title:'Provider stream · MP4',files:await awFindHentaiCityDownloads(stream.href,browserSignal).catch(()=>[])}
+          :{title:'',files:[]};
+        if(!found.files.length)found=await awFindBrowserVideos(url,browserSignal).catch(error=>{
+          if(request.signal.aborted||!config)throw error;
+          return {title:'',files:[]};
+        });
+      }
       if(request.signal.aborted||!form.isConnected)return;
       found.files=found.files.filter(file=>file.hls||/\.mp4$/i.test(file.filename));
       if(!found.files.length&&config){
@@ -652,6 +682,7 @@ function awBindDownloadForm(form,{signal:lifetime,allowed,hosted=true,currentStr
       files=found.files.sort((a,b)=>awVideoPixels(b)-awVideoPixels(a));
       showOptions();
       result.hidden=false;
+      if(trigger){options.focus({preventScroll:true});result.scrollIntoView({block:'nearest'})}
       show('');
       files.filter((file,index)=>!file.hosted||index===0).forEach(file=>checkQuality(file,request,config));
       void checkAvailability(files[Number(options.value)]);
@@ -661,6 +692,7 @@ function awBindDownloadForm(form,{signal:lifetime,allowed,hosted=true,currentStr
   };
   save.onclick=async()=>{
     const file=files[Number(options.value)];
+    if(trigger&&(!awLinkPageActive()||!bonusQuizOwner()||!form.isConnected||!allowed?.()))return;
     if(lifetime?.aborted||!file||file.used||(file.hls&&file.available!==true))return;
     if(file.hosted){
       const frame=document.createElement('iframe');

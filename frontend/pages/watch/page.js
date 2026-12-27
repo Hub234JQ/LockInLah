@@ -197,19 +197,6 @@ function awAction(a,b){
     saveSourceLabels('watch',bonusQuizOwner(),b);
     return;
   }
-  if(a==='aw-cloud-export'&&awLinkPageActive()&&bonusQuizOwner()){
-    const url=awCloudMediaUrl(awEpisodePlayer?.node.currentSrc)||awCloudMediaUrl(AW.streamUrl);
-    const status=document.getElementById('aw-cloud-export-status');
-    if(!url||!status)return;
-    const title=awBrowseSelection()?.title||'video';
-    const filename=(title.replace(/[^\p{L}\p{N}._() -]/gu,'_').slice(0,110)||'video')+'.mp4';
-    b.disabled=true;
-    status.textContent='Preparing download…';
-    const progress=message=>{status.textContent=message};
-    void awSaveBrowserVideo({url,filename},progress).then(progress,error=>progress(error.name==='AbortError'?'Save cancelled.':error.message||'Could not download this video.'))
-      .finally(()=>{b.disabled=false});
-    return;
-  }
   if(a==='aw-copy-download'&&awLinkPageActive()){
     const link=document.getElementById('aw-copy-download-url');
     const status=document.getElementById('aw-copy-download-status');
@@ -247,7 +234,9 @@ function awAction(a,b){
     SWF_TAB='watch';
     smartWatchPage();
     const panel=document.getElementById('aw-link-download');
-    if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'})}
+    const trigger=document.getElementById('aw-export');
+    if(trigger)trigger.click();
+    else if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'})}
     return;
   }
   if(a==='aw-hc-shuffle'&&awBrowsePageActive()&&AW.hentaiCity?.items.length>1){
@@ -365,6 +354,20 @@ function awAction(a,b){
   if(a==='aw-cat'){AW.cat=v;AW.q='';awLoadBrowse();return}
   if(a==='aw-search'){awLoadBrowse();return}
   if(a==='aw-open'){const it=AW.items[+v];if(it)awOpenDetail(it);return}
+  if(a==='aw-remove-lib'&&VIEW==='anime-watch'&&document.getElementById('aw-anime-library')){
+    const owner=awLibraryOwner();
+    if(!Object.hasOwn(awLib(),v))return;
+    showModal('Remove from Library?','Your watch history will stay available.','Remove',()=>{
+      if(owner!==awLibraryOwner())return;
+      const lib=awLib();
+      if(!Object.hasOwn(lib,v))return;
+      delete lib[v];
+      awSaveLib(lib);
+      AW.animeLibrarySel?.delete(v);
+      animeWatchPage();
+    },true);
+    return;
+  }
   if(a==='aw-open-lib'){const it=awLib()[v];if(!it)return;if(it.yt){AW.tab='full';awWatch({id:it.yt,title:it.title,name:it.title,ch:it.ch||'',ep:it.ep||0,movie:it.movie},it.full!==false&&!it.ep)}else awOpenDetail(it);return}
   if(a==='aw-back'){awResetPlayback();AW.streamMode='clips';AW.sel=null;animeWatchPage();return}
   if(a==='aw-toggle-lib'&&AW.sel){
