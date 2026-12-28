@@ -138,7 +138,7 @@
 "frontend/pages/games/anime-answers.js":"5dc1650f6355",
 "frontend/pages/watch/clip-page.js":"c21db333ec79",
 "frontend/pages/shared/icons.js":"b3e042633e33",
-"frontend/pages/shared/update-notice.js":"9e7b23fcff98",
+"frontend/pages/shared/update-notice.js":"ec987f380d7e",
 "frontend/pages/ai/web-quiz.js":"b9f23f7c09d4",
 "frontend/pages/ai/make-quiz.js":"296d931f9b59",
 "frontend/pages/projects/linked-folders.js":"392e1729501e",
@@ -211,4 +211,4 @@
 "frontend/pages/new-design/revi-chat.js":"dcf7c1018f52",
 "frontend/pages/new-design/revi-cards.js":"4534cac17470",
 "frontend/pages/shared/first-visit.js":"6594fd1a37ea",
-"frontend/pages/whole-page/end.html":"93cec55d3269"}
+"frontend/pages/whole-page/end.html":"9cb9cd8df780"}

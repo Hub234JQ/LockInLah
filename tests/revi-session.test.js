@@ -490,3 +490,27 @@ test('broad topic prompts can be refined or confirmed without repeated questions
   assert.equal(clarifySearch('Night Sky',null,title.pending).search.terms,'Night Sky');
   assert.equal(clarifySearch('Search adult videos for Night Sky').search.terms,'Night Sky');
 });
+
+test('explicit quantities override earlier choices and use the full result pool',async()=>{
+  const videos=Array.from({length:65},(_,i)=>({id:'item'+i,title:'Example '+i}));
+  const env={window:{},URL,URLSearchParams,AbortSignal,fetch:async url=>{
+    assert.ok(Number(url.searchParams.get('per_page'))>=50);
+    return {ok:true,json:async()=>({videos,total_pages:1})};
+  }};
+  runInNewContext(read('frontend/js/revi-session.js'),env);
+  const api=env.window.reviSession;
+  const full=await api.ranking('general',new AbortController().signal,{base:'https://example.org/',image:()=>''});
+  const chart=api.firstPage(full,'general');
+  const one=api.clarifyCount('show video number 50',chart).action.result;
+  assert.equal(one.items.length,1);
+  assert.equal(one.items[0].title,'Example 49');
+  for(const q of ['i said i want 50 video shown not just 1','show me 50 videos','50 results','please list 50 clips']){
+    const result=api.clarifyCount(q,one,100).action.result;
+    assert.equal(result.items.length,50);
+    assert.equal(result.items[0].title,'Example 0');
+    assert.equal(api.browse('show more',result).result.items[0].title,'Example 50');
+  }
+  assert.equal(api.clarifyCount('show 100 videos',chart).action.result.items.length,65);
+  assert.ok(api.clarifyCount('50 videos',null).clarification);
+  assert.equal(api.clarifyCount('play video 2',chart),null);
+});

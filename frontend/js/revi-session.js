@@ -54,7 +54,7 @@
     if(terms)external.searchParams.set('search',terms);
     const items=[],seen=new Set();
     const add=(key,title,thumb)=>{
-      if(typeof key!=='string'||!/^[a-z0-9]{5,64}$/i.test(key)||typeof title!=='string'||!title.trim()||seen.has(key)||items.length>=20)return;
+      if(typeof key!=='string'||!/^[a-z0-9]{5,64}$/i.test(key)||typeof title!=='string'||!title.trim()||seen.has(key)||items.length>=videoLimit)return;
       let image='';
       try{const t=new URL(thumb);if(t.protocol==='https:'&&t.hostname.endsWith('.phncdn.com')&&!t.username&&!t.password&&!t.port)image=t.href}catch{}
       seen.add(key);items.push(siteItem(key,title.trim().slice(0,120),image));
@@ -99,10 +99,15 @@
     const animated=explicit.test(q)?/hentai|ggg-h|anime|animat/i.test(q):previous.kind==='videos'||previous.kind==='weekly';
     return {terms,kind:animated?'videos':'general'};
   }
+  const videoLimit=100;
   function clarifyCount(q,chart,pending){
     const input=q.trim().toLowerCase().replace(/[.!?]+$/,'');
+    const request=input.replace(/\s+/g,' ').replace(/^(?:(?:please|i said|i meant|can you|could you)[, ]+)+/,'')
+      .replace(/^(?:show(?: me)?|give me|list|display|i want|i need|i'd like) (?:the first |a list of )?/,'');
+    const quantity=request.match(/^([1-9]\d{0,5}) (?:videos?|clips?|results?|items?)(?: shown| displayed)?(?:,? not (?:just |only )?(?:one|1))?(?: please)?$/);
+    const ordinal=request.match(/^(?:video|clip|result|item) (?:number |#)?([1-9]\d{0,5})$/);
     const match=input.match(/^(?:please )?show(?: me)? ([1-9]\d{0,5})$/);
-    const count=match?Number(match[1]):pending;
+    const count=Number(quantity?.[1]||ordinal?.[1]||match?.[1]||pending);
     if(!count)return null;
     const all=count+' results',single='Result #'+count;
     const list=chart?.pool||chart?.items||[];
@@ -110,8 +115,9 @@
       if(!list.length)return {clarification:{question:'What would you like me to show '+count+' of?',choices:[]}};
       return {count,clarification:{question:'Do you mean '+all+' or result number '+count+'?',choices:[all,single]}};
     }
-    const many=input===all||/^(?:1|first|the first one|results|all)$/.test(input);
-    if(!many&&input!==single.toLowerCase()&&!/^(?:2|second|the second one|one result)$/.test(input))return null;
+    if(!list.length&&(quantity||ordinal))return {clarification:{question:'Which list or topic should I use?',choices:[]}};
+    const many=!!quantity||input===all||/^(?:1|first|the first one|results|all)$/.test(input);
+    if(!many&&!ordinal&&input!==single.toLowerCase()&&!/^(?:2|second|the second one|one result)$/.test(input))return null;
     if(!list.length||(!many&&count>list.length))return {clarification:{
       question:'There are only '+list.length+' results in this list. Which number would you like?',choices:[]}};
     const items=many?list.slice(0,count):[list[count-1]];
@@ -404,9 +410,9 @@
     }
     const weekly=kind.endsWith('weekly'), animated=!kind.startsWith('general');
     const items=[],seen=new Set(), timeout=AbortSignal.any([signal,AbortSignal.timeout(15000)]);
-    for(let page=1;page<=(animated?3:1)&&items.length<20;page++){
+    for(let page=1;page<=(animated?3:1)&&items.length<videoLimit;page++){
       const url=new URL('api/v2/video/search/',base);
-      url.search=new URLSearchParams({query:terms?(animated?'hentai ':'')+terms:animated?(page===1?'hentai anime':'hentai'):'all',page:animated&&!terms?Math.max(1,page-1):page,per_page:animated?100:20,order:weekly?'top-weekly':'most-popular',format:'json'});
+      url.search=new URLSearchParams({query:terms?(animated?'hentai ':'')+terms:animated?(page===1?'hentai anime':'hentai'):'all',page:animated&&!terms?Math.max(1,page-1):page,per_page:videoLimit,order:weekly?'top-weekly':'most-popular',format:'json'});
       let data;
       try {
         const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:timeout});
@@ -429,7 +435,7 @@
         const seconds = Number(v.length_sec) > 0 ? Number(v.length_sec) : undefined;
         const duration = seconds ? ' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
         items.push({title:label,seconds,views,image:source.image(v.default_thumb?.src),label:label+duration+(Number.isFinite(views)?' · '+views.toLocaleString('en-US')+' total views':''),embed:base+'embed/'+v.id+'/'});
-        if(items.length===20)break;
+        if(items.length===videoLimit)break;
       }
       if(terms&&page>=Number(data.total_pages))break;
       if(page>1 && (!data.videos.length || page-1>=Number(data.total_pages)))break;
