@@ -809,7 +809,7 @@
       x.beginPath(); x.arc(0, 0, radius * r, start, end);
       x.lineWidth = width; x.strokeStyle = color; x.stroke();
     };
-    if (S.mode === 'think') scan(x, radius, t);
+    // owner: no scan box (corner brackets and moving band) while thinking
     /* Ultron-style outer ring: fine dots turning slowly, a bright arc racing round while thinking */
     x.save(); x.rotate(t * .07); x.setLineDash([1, radius * .075]); x.lineCap = 'round';
     x.beginPath(); x.arc(0, 0, radius * 1.3, 0, tau); x.lineWidth = 3; x.strokeStyle = hue + (S.mode === 'think' ? 'cc' : '66'); x.stroke(); x.restore();
