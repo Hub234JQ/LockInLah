@@ -458,8 +458,10 @@
     ST.armSign = sign;
     if (lUp) { lUp.rotation.z = sign * 1.18; lUp.rotation.x = sign * 0.06; }
     if (rUp) { rUp.rotation.z = -sign * 1.18; rUp.rotation.x = sign * 0.06; }
-    if (lLo) { lLo.rotation.z = 0; lLo.rotation.y = sign * 0.12; }
-    if (rLo) { rLo.rotation.z = 0; rLo.rotation.y = -sign * 0.12; }
+    // the elbow bends forward with a negative turn on the left and a positive one on the right, for VRM 0.x and 1.0 alike
+    // (the arm-lowering sign flips between them, the elbow one does not; using it bent VRM 0.x elbows backwards)
+    if (lLo) { lLo.rotation.z = 0; lLo.rotation.y = -0.12; }
+    if (rLo) { rLo.rotation.z = 0; rLo.rotation.y = 0.12; }
     if (lHand) lHand.rotation.z = sign * 0.05;
     if (rHand) rHand.rotation.z = -sign * 0.05;
   }
@@ -770,7 +772,7 @@
       const hand = h?.getNormalizedBoneNode?.(side+'Hand');
       mix(upper,'z',direction * drop);
       mix(upper,'x',sign * forward);
-      mix(lower,'y',direction * bend);
+      mix(lower,'y',(i ? 1 : -1) * bend);
       mix(lower,'z',0);
       mix(hand,'x',wrist);
       mix(hand,'z',direction * .05);
@@ -829,7 +831,7 @@
       const blend = Math.min(1, dt * 7), mix = (b, ax, v) => { if (b) b.rotation[ax] += (v - b.rotation[ax]) * blend; };
       mix(lUp, 'z', s * lz); mix(rUp, 'z', -s * rz); mix(lUp, 'x', s * lx); mix(rUp, 'x', s * rx);
       // elbows bend forward and arms swing forward (signs follow the model's facing, ST.armSign)
-      mix(lLo, 'y', s * lb); mix(rLo, 'y', -s * rb); mix(lLo, 'z', 0); mix(rLo, 'z', 0);
+      mix(lLo, 'y', -lb); mix(rLo, 'y', rb); mix(lLo, 'z', 0); mix(rLo, 'z', 0);
       mix(lHand, 'x', lt); mix(rHand, 'x', rt); mix(lHand, 'z', s * (.08 + Math.sin(t * .9) * .04)); mix(rHand, 'z', -s * (.08 + Math.sin(t * .9 + 1) * .04));
     }
     // head: nods with the voice, glances and tilts when idle
