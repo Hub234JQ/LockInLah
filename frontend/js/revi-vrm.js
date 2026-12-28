@@ -738,7 +738,7 @@
   }
 
   /* ---------- Body life: weight shift, relaxed arms, small idle moves and hand gestures while talking ---------- */
-  const IDLE_MOVES = ['look', 'tilt', 'hair', 'hip', 'stretch', 'look', 'tilt', 'sway'];
+  const IDLE_MOVES = ['look', 'tilt', 'hip', 'stretch', 'look', 'tilt', 'sway']; // 'hair' left out: the forearm got stuck across the chest on models with big sleeves
   const TALK_MOVES = ['explain', 'open', 'explain', 'point', 'open', 'heart'];
   const ramp = (g, now) => { const a = (now - g.at) / 1000; return a < 0 || a > g.dur ? 0 : Math.min(1, a / .45, (g.dur - a) / .55); };
   const smooth = x => x * x * (3 - 2 * x);
@@ -782,7 +782,7 @@
     // pick the next move: often while talking, now and then while idle
     // walking: ST.walkDir is -1 (to her right on screen... left), 0 (stand) or 1; ST.walkW fades the walk in and out
     const wDir = ST.walkDir || 0; ST.walkW = (ST.walkW || 0) + ((wDir ? 1 : 0) - (ST.walkW || 0)) * Math.min(1, dt * 5); const W = ST.walkW > .01 ? ST.walkW : 0;
-    if (W) { ST.walkPh = (ST.walkPh || 0) + dt * Math.PI * 2 * 1.6; ST.gest = null; ST.nextMove = now + 2500; }
+    if (W) { ST.walkPh = (ST.walkPh || 0) + dt * Math.PI * 2 * .95; /* about two steps a second, like an easy stroll */ ST.gest = null; ST.nextMove = now + 2500; }
     const G = ST.gest;
     if (!ST.position && !W && (!G || now - G.at > G.dur * 1000)) {
       ST.nextMove ??= now + 2500;
@@ -810,14 +810,20 @@
     if (k === 'open') { const m = e * (.8 + lvl * .4); lz -= .3 * m; rz -= .3 * m; lx += .55 * m; rx += .55 * m; lb += .9 * m; rb += .9 * m; lt = -.6 * m; rt = -.6 * m; }
     if (k === 'point') { rz -= .55 * e; rx += .9 * e; rb += .35 * e; }
     if (k === 'heart') { lx += .55 * e; rx += .55 * e; lb += 1.35 * e; rb += 1.35 * e; lz -= .2 * e; rz -= .2 * e; }
-    if (thinking) { const m = .9; rx += .7 * m; rb += 1.9 * m; rz -= .25 * m; }
+    if (thinking) { rx += .35; rb += 1.05; rz -= .12; } // a hand lifted a little, not across the chest
     // walk cycle: legs step, knees bend, arms swing against the legs, body bobs and faces where she is going
     const lUL = B('leftUpperLeg'), rUL = B('rightUpperLeg'), lLL = B('leftLowerLeg'), rLL = B('rightLowerLeg'), ph = ST.walkPh || 0, sw = Math.sin(ph), T = ST.legTune || 1;
-    if (lUL) lUL.rotation.x = -sw * .5 * W * T; if (rUL) rUL.rotation.x = sw * .5 * W * T;
-    if (lLL) lLL.rotation.x = Math.max(0, Math.sin(ph + 1.6)) * .75 * W * T; if (rLL) rLL.rotation.x = Math.max(0, Math.sin(ph + 1.6 + Math.PI)) * .75 * W * T;
-    lx += sw * .45 * W; rx -= sw * .45 * W; lz -= .08 * W; rz -= .08 * W;
-    if (hips && W) hips.position.y = (ST.hipY0 ??= hips.position.y) + (Math.abs(Math.cos(ph)) - .6) * .025 * W; else if (hips && ST.hipY0 != null) hips.position.y = ST.hipY0;
-    if (ST.vrm?.scene) { const sc = ST.vrm.scene; ST.yaw0 ??= sc.rotation.y; const want = ST.yaw0 + (wDir ? wDir * 1.15 : 0); sc.rotation.y += (want - sc.rotation.y) * Math.min(1, dt * 6); }
+    // thighs swing forward and back; the knee bends while the leg swings through and stays soft when it carries her weight
+    if (lUL) lUL.rotation.x = -sw * .36 * W * T; if (rUL) rUL.rotation.x = sw * .36 * W * T;
+    const knee = p => (Math.max(0, Math.sin(p)) ** 1.5 * .7 + .08) * W * T;
+    if (lLL) lLL.rotation.x = knee(ph + 1.3); if (rLL) rLL.rotation.x = knee(ph + 1.3 + Math.PI);
+    const lFt = B('leftFoot'), rFt = B('rightFoot'); if (lFt) lFt.rotation.x = -(lLL?.rotation.x || 0) * .35; if (rFt) rFt.rotation.x = -(rLL?.rotation.x || 0) * .35;
+    // arms swing gently against the legs with the elbows a bit bent; hips and chest twist against each other and lean slightly forward
+    lx += sw * .26 * W; rx -= sw * .26 * W; lz -= .05 * W; rz -= .05 * W; lb += .2 * W; rb += .2 * W;
+    if (W && hips) { hips.rotation.y += sw * .07 * W; hips.rotation.z += Math.cos(ph) * .03 * W; }
+    if (W && spine) { spine.rotation.y -= sw * .09 * W; spine.rotation.x += .05 * W; }
+    if (hips && W) hips.position.y = (ST.hipY0 ??= hips.position.y) + (Math.abs(Math.cos(ph)) - .6) * .018 * W; else if (hips && ST.hipY0 != null) hips.position.y = ST.hipY0;
+    if (ST.vrm?.scene) { const sc = ST.vrm.scene; ST.yaw0 ??= sc.rotation.y; const want = ST.yaw0 + (wDir ? wDir * 1.05 : 0); sc.rotation.y += (want - sc.rotation.y) * Math.min(1, dt * 3.5); }
     if (ST.position && !W) applyPosition(h,s,dt,false);
     else {
       const blend = Math.min(1, dt * 7), mix = (b, ax, v) => { if (b) b.rotation[ax] += (v - b.rotation[ax]) * blend; };

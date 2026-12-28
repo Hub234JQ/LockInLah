@@ -247,7 +247,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=17';
+    s.src='./frontend/js/revi-vrm.js?v=19';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -380,9 +380,9 @@ function chRoam(pane){
       if(Math.abs(x-r.left)<80&&!covered){ROAM.wait=now+2000;return}
       ROAM.to={x,y:Math.max(0,Math.min(innerHeight-r.height,r.top))};window.reviVrm?.walk?.(x<r.left?-1:1);return;
     }
-    const dx=ROAM.to.x-r.left,dy=ROAM.to.y-r.top,speed=Math.max(70,r.height*.28),move=Math.sign(dx)*Math.min(Math.abs(dx),speed*dt);
+    ROAM.go??=now;const dx=ROAM.to.x-r.left,dy=ROAM.to.y-r.top,ease=Math.min(1,(now-ROAM.go)/600,.35+Math.abs(dx)/120),speed=Math.max(50,r.height*.24)*ease,move=Math.sign(dx)*Math.min(Math.abs(dx),speed*dt);
     pane.style.left=(r.left+move)+'px';if(Math.abs(dy)>1)pane.style.top=(r.top+Math.sign(dy)*Math.min(Math.abs(dy),speed*1.5*dt))+'px';
-    if(Math.abs(dx)<2&&Math.abs(dy)<2){ROAM.to=null;window.reviVrm?.walk?.(0);ROAM.wait=now+7000+Math.random()*11000;ls.set('rq-side-avatar-pos',{x:Math.round(r.left+move),y:Math.round(r.top)})}
+    if(Math.abs(dx)<2&&Math.abs(dy)<2){ROAM.to=null;ROAM.go=null;window.reviVrm?.walk?.(0);ROAM.wait=now+7000+Math.random()*11000;ls.set('rq-side-avatar-pos',{x:Math.round(r.left+move),y:Math.round(r.top)})}
   };
   ROAM.raf=requestAnimationFrame(step);
 }
