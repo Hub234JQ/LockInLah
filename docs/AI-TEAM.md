@@ -1,6 +1,6 @@
 # LockInLah AI team
 
-Several AIs work on this repo at the same time: Claude Code, ChatGPT/Codex, Antigravity (Gemini), Kiro, and others. They all push to `main`. This page is the one rulebook for all of them. Each tool's own instruction file (`CLAUDE.md`, `GEMINI.md`, `.kiro/steering/`, `.cursor/rules/` and the rest) only points here.
+Several AIs work on this repo at the same time: Claude Code, ChatGPT/Codex, Antigravity, Gemini CLI, Kiro, and others. They all push to `main`. This page is the one rulebook for all of them. Each tool's own instruction file (`CLAUDE.md`, `GEMINI.md` for Gemini CLI and Antigravity, `.kiro/steering/`, `.cursor/rules/` and the rest) only points here.
 
 The goal: nobody overwrites, reverts or breaks what another AI built.
 
@@ -19,9 +19,20 @@ The goal: nobody overwrites, reverts or breaks what another AI built.
    - Then `git fetch origin && git merge origin/main` one more time and push. Push once per request, not once per fix.
 6. **After the push,** run `node tools/team.mjs done "<area>" --by <your AI name>`.
 
+## The team page (for the owner)
+
+Run `node tools/team-site.mjs`, or double-click `tools/ai-team.cmd` (or `.git/lil-team/AI Team.cmd`, which works even in an old checkout). It opens http://127.0.0.1:4317 on this laptop only. On the page you can:
+
+- **Give a task:** type it, pick the AI and optionally the files. The page makes the AI's own folder and claim, then gives a prompt to paste into that AI.
+- **Working now:** see every claim and how long it has left. End a claim early.
+- **AI folders:** see each folder's state (behind GitHub, unsaved, not pushed). Open it, run the push checks, or remove it once its work is on GitHub.
+- **Recent pushes:** the latest pushes, grouped by AI. Name an unknown commit author once, and the page remembers.
+
+The `commit-msg` hook adds an `AI: <name>` line to each commit when it can tell which tool made it, so the page can group pushes. If your tool isn't detected, set `LIL_AGENT=<name>` in its terminal, or add the `AI:` line yourself.
+
 ## What the push guard checks (automatic)
 
-`node tools/team.mjs install` puts a `pre-push` hook in `.git/hooks`. It covers every worktree and every AI on this laptop. A push to `main` is stopped when:
+`node tools/team.mjs install` puts a `pre-push` hook (and the `commit-msg` hook above) in `.git/hooks`. It covers every worktree and every AI on this laptop. A push to `main` is stopped when:
 
 - you are behind `origin/main` (someone pushed first: merge, raise the version again, push)
 - the version is not exactly origin + 1 when site files changed (`index.html`, `sw.js`, `frontend/`, `assets/`, `icons/`, `projects/`, `manifest.webmanifest`, `privacy.html`), or `update-notice.js` and `sw.js` disagree

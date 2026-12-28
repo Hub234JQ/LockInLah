@@ -66,3 +66,23 @@ test('code downloads strip fences and infer the language',()=>{
   assert.equal(doc.ext,'py');
   assert.equal(doc.text,'print(2)\n');
 });
+
+test('titled slides and corrections stay on the requested presentation',()=>{
+  const history=[{role:'assistant',content:'Welcome back'}];
+  const prompts=['create a slide for me. title ocean life','no actual pptx','give me download option','wrong, i mean the ocean life generate me a pptx slide and download it'];
+  for(const q of prompts){
+    const doc=markdownRequest(q,history);
+    assert.equal(doc.ext,'pptx');
+    assert.equal(doc.name,'Ocean-Life.pptx');
+    assert.equal(doc.text,'# Ocean Life\n');
+    history.push({role:'user',content:q},{role:'assistant',content:'Unrelated notes'});
+  }
+  history.push({role:'user',content:'Tell me a joke'},{role:'assistant',content:'Another topic'});
+  assert.ok(markdownRequest('give me download option',history).message);
+  for(const q of ['What did I get wrong?','no pptx','explain how to make slides','wrong, I mean the quiz'])assert.equal(markdownRequest(q,history),null);
+});
+test('recover a matching outline without including later answers',()=>{
+  const history=[{role:'user',content:'Create a slide titled Ocean Life'},{role:'assistant',content:'Slide Title: Ocean Life\nText:\n* Coral reefs\n* Sea grass'},{role:'user',content:'no actual pptx'},{role:'assistant',content:'Other answer'}];
+  assert.equal(markdownRequest('give me download option',history).text,'# Ocean Life\n- Coral reefs\n- Sea grass\n');
+  assert.equal(markdownRequest('wrong, I mean the forest life generate me a pptx slide and download it',history).text,'# Forest Life\n');
+});

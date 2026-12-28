@@ -35502,7 +35502,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=686; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=689; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47416,6 +47416,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:689,d:'2026-12-29',items:[['better','spark','Revi','The HUD rings are back, with the particle cloud as their heart and particles across the screen','Revi','','noema'],['better','spark','Revi','One mic: tap to talk, hold it to turn hands-free on or off','Revi','','noema'],['better','spark','Revi','Vision has an eye icon and a small menu above it; Pilot has its own icon','Revi','','noema']]},
 {n:686,d:'2026-12-29',items:[['better','spark','Revi','The whole Revi screen is now warm moving particles, with no rings or frames','Revi','','noema'],['better','spark','Revi','Revi\'s words show while it talks, then fade away like a conversation','Revi','','noema'],['better','spark','Revi','Hands-free, Vision, Pilot and Flow sit inside the message box on wide screens','Revi','','noema'],['better','spark','Revi','Attached pictures and a linked folder show as separate chips; the folder chip says Open','Revi','','noema'],['better','spark','Revi','Answers from the laptop AI are short by default, so they arrive much sooner; ask for steps or detail to get more','Revi','','noema'],['new','spark','Revi','Revi\'s memory has Delete all chats (tap twice to confirm)','Revi','','noema']]},
 {n:681,d:'2026-12-29',items:[['better','spark','Revi','The HUD core is now a cloud of moving particles instead of a solid gem','Revi','','noema'],['better','spark','Revi','The steps (Understood, AI thinking, Reply) sit around the core on wide screens and show at the character\'s feet in Waifu view','Revi','','noema'],['better','spark','Revi','Answers show short first; tap the answer or More to see all of it','Revi','','noema'],['better','spark','Revi','The mic hands over to Revi sooner after you stop talking','Revi','','noema']]},
 {n:679,d:'2026-12-29',items:[['fix','spark','Profile','Your name now lines up under the role badge','Profile','','profile']]},
@@ -56069,7 +56070,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=7" defer></script>
-<script src="./frontend/js/revi-live.js?v=21" defer></script>
+<script src="./frontend/js/revi-live.js?v=22" defer></script>
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
