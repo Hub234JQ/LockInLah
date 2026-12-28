@@ -1328,6 +1328,27 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-bar:focus-within{border-color:#73deff}
 #noe.cinematic{grid-template-rows:auto minmax(64px,1fr) minmax(0,auto) auto}
 .cinematic .noe-words{max-height:38dvh;min-height:0}
+/* HUD look (owner picked, 28 Dec): Ultron-warm colours everywhere; on phones the Focus layout: huge core, the reply as one big line, small round buttons */
+#noe.cinematic{background:radial-gradient(130% 55% at 50% 105%,#4a140a 0,#140505 50%,#050101 100%);--user-ink:#ffb18a;--revi-ink:#ffb18a;--user-bg:#2a0d0bcc;--reply-bg:#1c0807cc}
+#noe.cinematic .noe-fg{filter:hue-rotate(168deg) saturate(1.35) brightness(1.05)}
+#noe.cinematic .rfl{filter:hue-rotate(168deg) saturate(1.2)}
+#noe.cinematic :is(.noe-top .noe-ic,.noe-top .rf-mode-btn,.noe-mode,.noe-ideas button,.noe-copy){background:#2a0d0b99;border-color:#ff8a6a40;color:#ffe7e0}
+#noe.cinematic .noe-mode[aria-pressed=true]{background:#5a1a10cc;border-color:#ff9a5a;color:#fff}
+#noe.cinematic :is(.noe-reply,.noe-you){background:#2a0d0bb3;border-color:#ff8a6a40}#noe.cinematic .noe-reply{border-left:3px solid #ff8a5a}#noe.cinematic .noe-who{color:#ffb18a}
+#noe.cinematic .noe-bar{border-radius:30px;background:#2a0d0bcc;border-color:#ff8a6a55;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#noe.cinematic .noe-bar button{border-radius:50%}#noe.cinematic .noe-bar .noe-send{background:linear-gradient(150deg,#ff9a5a,#c2321c)!important;color:#fff!important;border-color:transparent!important}
+#noe.cinematic .noe-top .rf-mode-btn{background:#4a160ecc!important;border-color:#ff8a6a77!important;color:#ffe7e0!important}#noe.cinematic .noe-progress{color:#ffc2a8}
+/* thinking and speaking are already warm, so they keep their own colours */
+#noe.cinematic:is([data-phase=think],[data-phase=speak]) .noe-fg{filter:none}
+@media(max-width:640px){
+#noe.cinematic{grid-template-rows:auto minmax(220px,1fr) minmax(0,auto) auto}
+#noe.cinematic :is(.noe-ideas,.noe-stat){display:none!important}
+#noe.cinematic .noe-modes{gap:10px;padding:0 0 8px}#noe.cinematic .noe-mode{width:40px;height:40px;padding:0!important;border-radius:50%!important;justify-content:center}#noe.cinematic .noe-mode span{display:none}
+#noe.cinematic .noe-words{max-height:30dvh;text-align:center}
+#noe.cinematic .noe-you{background:none;border:0;box-shadow:none;margin:0 auto 4px;padding:0;opacity:.6;font-size:13px;justify-self:center;text-align:center}#noe.cinematic .noe-you .noe-who{display:none}
+#noe.cinematic .noe-reply{background:none;border:0;box-shadow:none;padding:2px 10px;margin:0 auto;width:100%;max-width:100%}#noe.cinematic .noe-reply-head{display:none}
+#noe.cinematic .noe-say,#noe.cinematic .noe-say p{font-size:18px;font-weight:300;line-height:1.4;color:#fff3f0;text-align:center;text-wrap:balance}
+#noe.cinematic .noe-bar [data-noe=send]{width:50px;height:50px}}
 @media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}
 /* Waifu layouts: Centre (soft glow, small cards) and Side by side (her on the left, chat on the right). No room picture behind her */
 #noe.vrm:is(.wl-soft,.wl-side){background:radial-gradient(70% 90% at 50% 55%,#4b3a8a 0%,#24214c 50%,#121229 100%)}
@@ -1698,6 +1719,20 @@ body.noe-on #lil-global-top{display:none!important}
     }
     return { out, todo };
   }
+  /* "What is due today?": late and due notes, classes left and the next event, read on this device */
+  function dueToday() {
+    const d = facts(), s = sums(d), m = nowMin(), out = [];
+    const list = a => a.slice(0, 3).map(n => cutTo(n.text, 60)).join('; ') + (a.length > 3 ? ` and ${a.length - 3} more` : '');
+    if (s.due.length) out.push(`Due today: ${list(s.due)}.`);
+    if (s.late.length) out.push(`${s.late.length === 1 ? 'One note is' : s.late.length + ' notes are'} late: ${list(s.late)}.`);
+    if (!s.due.length && !s.late.length) out.push('Nothing is due today.');
+    const next = s.left.find(c => c.s > m), on = s.left.find(c => c.s != null && c.s <= m);
+    if (on) out.push(`You are in ${on.name} now.`);
+    if (next) out.push(`Next class: ${next.name} at ${next.at || next.time}${next.room ? ', room ' + next.room : ''}.`);
+    else if (d.classes.length && !on) out.push('No more classes today.');
+    const soon = d.next[0]; if (soon) out.push(`Coming up: ${cutTo(soon.title, 60)}, ${inDays(soon.days)}.`);
+    return out.join(' ');
+  }
   async function brief() {
     halt(); const turn = S.turn; S.ask = null; wake(true); store(BRIEF_KEY(), isoOf(new Date())); hud();
     const { out, todo } = briefing(); SFX.answer(); burst(1); $('.noe-ideas')?.replaceChildren();
@@ -1798,6 +1833,7 @@ body.noe-on #lil-global-top{display:none!important}
     const estimate = projection(q);
     const sure = estimate?.text || window.aiFacts?.sum(q) || daysTo(t); // sums and dates are worked out here, because AI often gets them wrong
     if (sure) { S.chat.push({ role: 'user', content: q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: sure }); S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); window.reviMemory?.said(q, sure, 'Worked out by LockInLah'); say(sure, nextQuestions(q), estimate?.ja || '計算しました。答えは画面に表示しています。'); return true; }
+    if (/^(?:what s|what is|whats|anything|is anything|is there anything) (?:due|on|happening)(?: for me)?(?: today| now)?$|^what (?:do|have) i (?:got |have )?(?:due |on )?today$|^what s on my plate(?: today)?$/.test(t)) { say(dueToday(), ['Open notes', 'Open timetable', 'Brief me'], ''); return true; } // answered from the device, no AI
     if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(t)) {
       halt(); S.subject = ''; S.newTopic = true; window.reviMemory?.voiceEnd(); window.reviFiles?.leave(S.key); clearImage();
       say('What would you like to talk about?', ['How do auroras form?', 'Compare solar and wind energy'], '次は何について話しましょうか。');
@@ -2978,7 +3014,7 @@ body.noe-on #lil-global-top{display:none!important}
     const brain = S.brain || (B().ready?.() ? (B().local?.() ? 'LM Studio' : B().name?.()) : 'No AI');
     const local = /lm studio|ollama|laptop/i.test(brain || '');
     const mic = CFG.textOnly ? 'Mic off' : S.micState === 'denied' ? 'Mic blocked' : S.micState === 'granted' ? 'Mic ready' : 'Mic not asked yet';
-    const bits = [`Brain: ${brain}`, local ? 'on this laptop' : 'online', mic];
+    const bits = [`Brain: ${brain}`, local ? (window.laptopLink?.on ? 'via your laptop' : 'on this laptop') : 'online', mic];
     if (CFG.ear && !CFG.textOnly) bits.push(`Hands-free: say “${CFG.earName}”`);
     if (S.firstMs) bits.push(`${(S.firstMs / 1000).toFixed(1)} s to first word`);
     el.textContent = bits.join(' · ');

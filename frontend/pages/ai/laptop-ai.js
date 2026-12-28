@@ -156,10 +156,10 @@ function makeLocalFirst(localOnly=false){
     let online=true,ids=[];
     if(id||target){
       try{
-        const signal=requestSignal(AbortSignal.timeout(lapOn()?20000:3000),o.signal),[r,up]=await Promise.all([lmsModels(signal),lmsReady(signal)]);ready=up;
+        const signal=requestSignal(AbortSignal.timeout(lapOn()?8000:3000),o.signal),[r,up]=await Promise.all([lmsModels(signal),lmsReady(signal)]);ready=up;
         online=r.ok;
         if(online&&target)ids=(await r.json()).data?.map(m=>m.id)||[];
-      }catch{online=false}
+      }catch{online=false;if(lapOn()&&!o.signal?.aborted){LAP.down=Date.now()+120000;LAP.why=lapAsleep()}} // the laptop did not answer: skip it for 2 minutes instead of waiting on every question
       o.signal?.throwIfAborted();
     }
     if(online||!id){

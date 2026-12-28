@@ -18,7 +18,7 @@
 
   function svg() {
     const box = ([id, label, x, y, w]) => `<g class="rfl-n" data-n="${id}"><rect x="${x}" y="${y}" width="${w}" height="${H}" rx="4"/><text x="${x + w / 2}" y="${y + 18}" text-anchor="middle">${label}</text><text class="rfl-ms" x="${x + w / 2}" y="${y + H + 12}" text-anchor="middle"></text></g>`;
-    const mid = y => y + H / 2, link = (a, b, extra = '') => `<path class="rfl-l" data-l="${a}-${b}" d="${extra}"/>`;
+    const mid = y => y + H / 2, link = (a, b, d = '') => `<path class="rfl-b" d="${d}"/><path class="rfl-l" data-l="${a}-${b}" pathLength="1" d="${d}"/><path class="rfl-f" data-f="${a}-${b}" pathLength="1" d="${d}"/>`; // dim track, a glow that draws itself along, and dots that keep flowing
     const u = node('understood'), r = node('reply'), m = node('mic'), h = node('heard'), v = node('voice');
     let lines = link('mic', 'heard', `M${m[2] + m[4]} ${mid(m[3])}H${h[2]}`) + link('heard', 'understood', `M${h[2] + h[4]} ${mid(h[3])}H${u[2]}`) + link('reply', 'voice', `M${r[2] + r[4]} ${mid(r[3])}H${v[2]}`);
     for (const b of BRANCH) { const n = node(b); lines += link('understood', b, `M${u[2] + u[4]} ${mid(u[3])}H${u[2] + u[4] + 21}V${mid(n[3])}H${n[2]}`) + link(b, 'reply', `M${n[2] + n[4]} ${mid(n[3])}H${n[2] + n[4] + 27}V${mid(r[3])}H${r[2]}`); }
@@ -28,15 +28,26 @@
   function mount(root) {
     root = root || $('#noe'); if (!root) return;
     css(); let p = root.querySelector('.rfl');
-    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b><svg class="rfl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></header>${svg()}`; root.append(p);
+    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b><i class="rfl-bar"></i><svg class="rfl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></header>${svg()}`; root.append(p);
       /* a small bar so the core stays the centrepiece; tap it to see every step */
-      p.querySelector('header').addEventListener('click', () => { const big = p.classList.toggle('min') ? '0' : '1'; try { localStorage.setItem(KEY + '-big', big); } catch {} });
+      p.querySelector('header').addEventListener('click', () => { const big = p.classList.toggle('min') ? '0' : '1'; try { localStorage.setItem(KEY + '-big2', big); } catch {} place(); });
+      if (window.ResizeObserver) { const ro = new ResizeObserver(() => place()); ro.observe(root); const sp = root.querySelector('.noe-spot'); if (sp) ro.observe(sp); }
       p.querySelector('header').setAttribute('title', 'Show or hide every step'); }
-    let big = '0'; try { big = localStorage.getItem(KEY + '-big') || '0'; } catch {} p.classList.toggle('min', big !== '1');
+    let big = '1'; try { big = localStorage.getItem(KEY + '-big2') || '1'; } catch {} // the whole chart by default, under the core (owner picked option 5) p.classList.toggle('min', big !== '1');
     p.hidden = !F.on; root.classList.toggle('rfl-on', F.on); place(); paint();
   }
   /* just under the top bar, which is taller on a phone */
-  function place() { const p = el(), root = p?.parentElement, top = root?.querySelector('.noe-top'); if (!p || !top || p.hidden) return; p.style.top = Math.round(top.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 8) + 'px'; }
+  function place() {
+    const p = el(), root = p?.parentElement, top = root?.querySelector('.noe-top'); if (!p || !top) return;
+    const under = !p.hidden && !p.classList.contains('min') && !root.classList.contains('vrm'), spot = root.querySelector('.noe-spot');
+    root.classList.toggle('rfl-big', under);
+    if (p.hidden) return;
+    const r0 = root.getBoundingClientRect().top;
+    if (under && spot) { /* the whole chart sits under the core, which keeps the space above it */
+      const h = Math.round(p.offsetHeight + 14); if (root.style.getPropertyValue('--rfl-h') !== h + 'px') root.style.setProperty('--rfl-h', h + 'px');
+      p.style.top = Math.round(spot.getBoundingClientRect().bottom - r0 + 6) + 'px';
+    } else p.style.top = Math.round(top.getBoundingClientRect().bottom - r0 + 8) + 'px';
+  }
   addEventListener('resize', () => place());
   function show(on) { F.on = on ?? !F.on; try { localStorage.setItem(KEY, F.on ? '1' : '0'); } catch {} mount(); return F.on; }
   function paint() {
@@ -47,7 +58,10 @@
       g.dataset.s = a?.done ? 'done' : a ? 'on' : skip ? 'skip' : '';
       g.querySelector('.rfl-ms').textContent = a?.done && a.ms != null ? ms(a.ms) : '';
     }
-    p.querySelectorAll('.rfl-l').forEach(l => { const [a, b] = l.dataset.l.split('-'); l.classList.toggle('hot', !!(F.at[a]?.done && F.at[b])); });
+    p.querySelectorAll('.rfl-l,.rfl-f').forEach(l => { const [a, b] = (l.dataset.l || l.dataset.f).split('-'); l.classList.toggle('hot', !!(F.at[a]?.done && F.at[b])); });
+    p.classList.toggle('run', F.run);
+    const path = ['mic', 'heard', 'understood', F.route || 'ai', 'reply', 'voice'].filter(id => !(F.how === 'text' && (id === 'mic' || id === 'heard'))), got = path.filter(id => F.at[id]).length;
+    p.style.setProperty('--rfl-p', F.run || F.t0 ? Math.max(.04, (got - (F.run ? .5 : 0)) / path.length) : 0);
     p.querySelector('.rfl-st').textContent = F.state || 'Ready';
     p.querySelector('.rfl-route').textContent = F.route ? '· ' + node(F.route)[1].toLowerCase() : '';
   }
@@ -90,7 +104,19 @@
 #noe .rfl .rfl-n[data-s=on] rect{stroke:#7be7ff;stroke-width:1.6;fill:#0a2e48;filter:drop-shadow(0 0 6px #3fd4ff)}#noe .rfl .rfl-n[data-s=on] text{fill:#fff}
 #noe .rfl .rfl-n[data-s=done] rect{stroke:#4fc7f0;fill:#0a2338}#noe .rfl .rfl-n[data-s=done] text{fill:#d8f6ff}
 #noe .rfl .rfl-n[data-s=skip]{opacity:.28}
-#noe .rfl .rfl-l{fill:none;stroke:#2b5670;stroke-width:1}#noe .rfl .rfl-l.hot{stroke:#7be7ff;stroke-width:1.6;filter:drop-shadow(0 0 3px #3fd4ff)}
+#noe .rfl .rfl-b{fill:none;stroke:#2b5670;stroke-width:1}
+#noe .rfl .rfl-l{fill:none;stroke:#7be7ff;stroke-width:1.8;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 3px #3fd4ff);transition:stroke-dashoffset .55s cubic-bezier(.3,.7,.2,1)}#noe .rfl .rfl-l.hot{stroke-dashoffset:0}
+#noe .rfl .rfl-f{fill:none;stroke:#e9fbff;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:.001 .09;opacity:0;transition:opacity .4s}#noe .rfl.run .rfl-f.hot{opacity:.95;animation:rfl-flow 1.1s linear infinite}
+#noe .rfl .rfl-n rect,#noe .rfl .rfl-n text{transition:fill .35s,stroke .35s,opacity .35s}#noe .rfl .rfl-n{transition:opacity .4s}#noe .rfl .rfl-n rect{transform-box:fill-box;transform-origin:center}
+#noe .rfl .rfl-n[data-s=on] rect{animation:rfl-pulse 1s ease-in-out infinite}#noe .rfl .rfl-n[data-s=done] rect{animation:rfl-pop .4s cubic-bezier(.2,.9,.3,1.4)}#noe .rfl .rfl-ms{animation:rfl-up .35s ease-out}
+#noe .rfl .rfl-bar{display:none;position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;background:#ffffff14;overflow:hidden}#noe .rfl.min .rfl-bar{display:block}
+#noe .rfl .rfl-bar::before{content:'';position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--rfl-p,0));background:linear-gradient(90deg,#3fd4ff,#e9fbff);transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+#noe .rfl.run .rfl-bar::after{content:'';position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,#ffffffaa,transparent);animation:rfl-shine 1.2s linear infinite}
+#noe .rfl.min{position:absolute}#noe.rfl-big .noe-spot{margin-bottom:var(--rfl-h,0px)!important}#noe.rfl-big .rfl{transition:top .25s ease}
+@media(min-width:641px){#noe.rfl-big .rfl:not(.min){width:min(420px,calc(100% - 32px))}#noe.rfl-big.cinematic{grid-template-rows:auto minmax(calc(var(--rfl-h,0px) + 200px),1fr) minmax(0,auto) auto}#noe.rfl-big.cinematic .noe-words{max-height:19dvh}}@media(min-width:641px) and (max-height:880px){#noe.rfl-big.cinematic :is(.noe-ideas,.noe-stat){display:none!important}}
+@media(max-width:640px){#noe .rfl:not(.min){width:calc(100% - 24px);padding:8px 8px 2px}#noe.rfl-big.cinematic{grid-template-rows:auto minmax(calc(var(--rfl-h,0px) + 200px),1fr) minmax(0,auto) auto}}#noe .rfl.run .rfl-t{text-shadow:0 0 10px #3fd4ff}
+@keyframes rfl-flow{to{stroke-dashoffset:-.09}}@keyframes rfl-pulse{50%{stroke:#e9fbff;filter:drop-shadow(0 0 10px #3fd4ff)}}@keyframes rfl-pop{40%{transform:scale(1.12)}}@keyframes rfl-up{from{opacity:0;transform:translateY(3px)}}@keyframes rfl-shine{from{left:-30%}to{left:100%}}
+@media(prefers-reduced-motion:reduce){#noe .rfl *{animation:none!important;transition:none!important}}
 @media(min-width:900px){#noe .rfl{width:min(720px,calc(100% - 470px))}}
 #noe .rfl header{cursor:pointer}#noe .rfl .rfl-more{flex:none;width:14px;height:14px;opacity:.7;transition:transform .2s}#noe .rfl:not(.min) .rfl-more{transform:rotate(180deg)}
 #noe .rfl.min{width:auto;min-width:220px;max-width:calc(100% - 32px);padding:6px 12px;border-radius:999px}#noe .rfl.min svg{display:none}#noe .rfl.min .rfl-t{font-size:15px}
