@@ -573,7 +573,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=21';
+      s.src = './frontend/js/revi-vrm.js?v=23';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -1340,6 +1340,40 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-top .rf-mode-btn{background:#4a160ecc!important;border-color:#ff8a6a77!important;color:#ffe7e0!important}#noe.cinematic .noe-progress{color:#ffc2a8}
 /* thinking and speaking are already warm, so they keep their own colours */
 #noe.cinematic:is([data-phase=think],[data-phase=speak]) .noe-fg{filter:none}
+/* Messages, the same in every look (only the accent colour changes): your line is a small bubble; Revi's reply is one clean panel, list points are rows with a small diamond, not boxes in a box */
+#noe{--acc:var(--revi-ink)}#noe.cinematic{--acc:#ff8a5a}
+#noe .noe-you{padding:8px 14px;border-radius:14px 14px 4px 14px;border-color:#ffffff1a;font-size:14px}#noe .noe-you>.noe-who{display:none}
+#noe .noe-reply{width:min(100%,660px);max-width:100%;padding:12px 18px 12px;border:1px solid #ffffff14;border-left:2px solid var(--acc);border-radius:4px 16px 16px 16px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#noe.cinematic .noe-reply{border-radius:4px 16px 16px 16px;border-left:2px solid var(--acc);background:linear-gradient(180deg,#2a0d0bd9,#16050499)}
+#noe .noe-reply-head{display:flex;align-items:center;justify-content:space-between;min-height:24px;margin-bottom:4px}
+#noe .noe-reply .noe-who{display:inline-flex;align-items:center;gap:7px;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.22em;color:var(--acc)}
+#noe .noe-reply .noe-who::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);animation:noe-dot 2.4s ease-in-out infinite}
+#noe .noe-copy{width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:8px;background:transparent!important;border:1px solid transparent!important;opacity:.55;transition:opacity .2s,border-color .2s}#noe .noe-copy:hover{opacity:1;border-color:#ffffff2e!important}#noe .noe-copy span{display:none}
+#noe .noe-reply .noe-say{font-size:15.5px;line-height:1.55;color:#f4eeec}
+#noe .noe-cards{margin:6px 0 0;padding:0;border:0;background:none;gap:0}
+#noe .noe-card,#noe.cinematic .noe-card{position:relative;padding:7px 0 7px 20px;background:none;border:0;border-radius:0;font-size:14.5px;line-height:1.5;color:#ece4e2}
+#noe .noe-card+.noe-card,#noe.cinematic .noe-card+.noe-card{border-top:1px solid #ffffff10}
+#noe .noe-card::before,#noe.cinematic .noe-card::before{content:'';position:absolute;left:3px;top:15px;width:6px;height:6px;transform:rotate(45deg);background:var(--acc);box-shadow:0 0 6px var(--acc);opacity:.9}
+@keyframes noe-dot{50%{opacity:.35}}
+#noe .noe-vis-pop{width:fit-content;max-width:calc(100% - 24px);margin:2px auto 6px;padding:4px;gap:4px;border:1px solid #ffffff1c;border-radius:999px;background:#00000059;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);flex-wrap:nowrap}
+#noe .noe-vis-pop .noe-chip{min-height:30px;padding:4px 12px;border:0!important;border-radius:999px!important;background:#ffffff0f!important;font-size:12.5px}#noe .noe-vis-pop .noe-chip:hover{background:color-mix(in srgb,var(--acc) 26%,transparent)!important}
+#noe .noe-vis-pop small{width:auto;padding:0 8px 0 4px;font-size:11.5px;white-space:nowrap}
+#noe .noe-voice-note{font-size:12.5px;line-height:1.4;margin:2px auto 4px;max-width:560px}
+/* Hands-free / Vision / Pilot / Flow: one slim glass toolbar; idea chips and the status line smaller; long replies fade out at the bottom instead of being cut */
+#noe .noe-modes{display:flex;width:fit-content;max-width:calc(100% - 24px);margin:8px auto 2px;padding:3px;gap:2px;border:1px solid #ffffff1c;border-radius:999px;background:#00000059;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);flex-wrap:nowrap}
+#noe .noe-mode,#noe.cinematic .noe-mode{height:34px;padding:0 14px;gap:6px;border:0!important;border-radius:999px!important;background:transparent!important;font-size:13px;color:#e9e2f2;transition:background .2s,color .2s}
+#noe .noe-mode:hover{background:#ffffff14!important}#noe .noe-mode svg{width:15px;height:15px}
+#noe .noe-mode[aria-pressed=true],#noe.cinematic .noe-mode[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 26%,transparent)!important;color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 60%,transparent)}
+#noe .noe-stat{font-size:11.5px;opacity:.7;margin-top:4px}
+#noe .noe-ideas{gap:6px}#noe .noe-ideas button{min-height:32px;padding:5px 12px;font-size:13px;border-radius:999px}
+#noe .noe-words{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:20px}
+/* HUD side panels in the same warm colours */
+#noe.cinematic .noe-pan{background:#1c0807d9;border-color:#ff8a6a33;box-shadow:inset 0 0 24px #ff6a3a0c}#noe.cinematic .noe-pan em{color:#ffb18a}#noe.cinematic .noe-pan::before{background:var(--acc)}
+#noe.cinematic :is(.noe-pan:hover,.noe-pan.lit){border-color:#ff9a5a;background:#2a0d0b}
+#noe.cinematic .noe-state{color:#ffb18a}
+/* the core keeps its size when a long reply comes in: the words scroll instead */
+@media(min-width:641px){#noe.cinematic:not(.rfl-big){grid-template-rows:auto minmax(38dvh,1fr) minmax(0,auto) auto}#noe.cinematic .noe-words{max-height:30dvh}}
+@media(min-width:641px) and (max-height:820px){#noe.cinematic:not(.rfl-big){grid-template-rows:auto minmax(27dvh,1fr) minmax(0,auto) auto}#noe.cinematic .noe-words{max-height:36dvh}#noe.cinematic .noe-ideas{display:none}}
 @media(max-width:640px){
 #noe.cinematic{grid-template-rows:auto minmax(220px,1fr) minmax(0,auto) auto}
 #noe.cinematic :is(.noe-ideas,.noe-stat){display:none!important}

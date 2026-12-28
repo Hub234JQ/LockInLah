@@ -24,13 +24,16 @@
     for (const b of BRANCH) { const n = node(b); lines += link('understood', b, `M${u[2] + u[4]} ${mid(u[3])}H${u[2] + u[4] + 21}V${mid(n[3])}H${n[2]}`) + link(b, 'reply', `M${n[2] + n[4]} ${mid(n[3])}H${n[2] + n[4] + 27}V${mid(r[3])}H${r[2]}`); }
     return `<svg viewBox="0 0 720 230" role="img" aria-label="How Revi handled your last message">${lines}${NODES.map(box).join('')}</svg>`;
   }
+  const SAY = { mic: 'Mic on', heard: 'Heard you', understood: 'Understood', device: 'On this device', web: 'Web lookup', ai: 'AI thinking', picture: 'Picture', research: 'Research', reply: 'Reply', voice: 'Voice' };
+  /* the same steps as a clear list, for the corner: one row each, a line joining them, the time on the right */
+  function list() { return `<ol class="rfl-list">${NODES.map(([id]) => `<li data-n="${id}"${BRANCH.includes(id) ? ' class="br"' : ''}><i></i><span>${SAY[id]}</span><em class="rfl-ms"></em></li>`).join('')}</ol>`; }
   function el() { return $('#noe .rfl'); }
   function mount(root) {
     root = root || $('#noe'); if (!root) return;
     css(); let p = root.querySelector('.rfl');
-    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b><i class="rfl-bar"></i><svg class="rfl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></header>${svg()}`; root.append(p);
+    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b><i class="rfl-bar"></i><svg class="rfl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></header>${svg()}${list()}`; root.append(p);
       /* a small bar so the core stays the centrepiece; tap it to see every step */
-      p.querySelector('header').addEventListener('click', () => { const big = p.classList.toggle('min') ? '0' : '1'; try { localStorage.setItem(KEY + '-big2', big); } catch {} place(); });
+      p.querySelector('header').addEventListener('click', () => { delete p.dataset.auto; const big = p.classList.toggle('min') ? '0' : '1'; try { localStorage.setItem(KEY + '-big2', big); } catch {} place(); });
       if (window.ResizeObserver) { const ro = new ResizeObserver(() => place()); ro.observe(root); const sp = root.querySelector('.noe-spot'); if (sp) ro.observe(sp); }
       p.querySelector('header').setAttribute('title', 'Show or hide every step'); }
     let big = '1'; try { big = localStorage.getItem(KEY + '-big2') || '1'; } catch {} // the whole chart by default, under the core (owner picked option 5) p.classList.toggle('min', big !== '1');
@@ -38,11 +41,27 @@
   }
   /* just under the top bar, which is taller on a phone */
   function place() {
-    const p = el(), root = p?.parentElement, top = root?.querySelector('.noe-top'); if (!p || !top) return;
-    const under = !p.hidden && !p.classList.contains('min') && !root.classList.contains('vrm'), spot = root.querySelector('.noe-spot');
+    const p = el(), root = document.getElementById('noe'), top = root?.querySelector('.noe-top'); if (!p || !top) return;
+    const vrm = root.classList.contains('vrm'), spot = root.querySelector('.noe-spot'), rr = root.getBoundingClientRect(), words = root.querySelector('.noe-words')?.getBoundingClientRect(), hud = root.querySelector('.noe-hud.r'), hr = hud?.getBoundingClientRect();
+    /* a wide screen: the chart lives in the right-hand corner, under Coming up, so the core and the reply keep the middle */
+    const corner = !vrm && rr.width >= 900 && (!words || !words.width || rr.right - words.right >= 230);
+    p.classList.toggle('corner', corner);
+    const under = !p.hidden && !p.classList.contains('min') && !vrm && !corner;
     root.classList.toggle('rfl-big', under);
-    if (p.hidden) return;
-    const r0 = root.getBoundingClientRect().top;
+    /* with the character, the chart sits in the chat column just above the buttons, so it never covers a reply */
+    const foot = root.querySelector('.noe-foot'), host = vrm && foot ? foot : root;
+    if (p.parentElement !== host) { if (host === foot) foot.prepend(p); else root.append(p); }
+    p.classList.toggle('in-foot', host === foot);
+    if (p.hidden || host === foot) { if (host === foot) p.style.top = ''; return; }
+    const r0 = rr.top;
+    if (corner) {
+      const w = Math.round(Math.max(230, Math.min(300, pans0(hud) || 280)));
+      p.style.width = w + 'px';
+      const pans = hud ? [...hud.querySelectorAll('.noe-pan')].map(x => x.getBoundingClientRect()).filter(x => x.height) : [], below = pans.length ? Math.max(...pans.map(x => x.bottom)) : top.getBoundingClientRect().bottom;
+      p.style.top = Math.round(below - r0 + 10) + 'px';
+      return;
+    }
+    p.style.width = '';
     if (under && spot) { /* the whole chart sits under the core, which keeps the space above it */
       const h = Math.round(p.offsetHeight + 14); if (root.style.getPropertyValue('--rfl-h') !== h + 'px') root.style.setProperty('--rfl-h', h + 'px');
       p.style.top = Math.round(spot.getBoundingClientRect().bottom - r0 + 6) + 'px';
@@ -53,10 +72,8 @@
   function paint() {
     const p = el(); if (!p) return;
     for (const [id] of NODES) {
-      const g = p.querySelector(`[data-n="${id}"]`); if (!g) continue;
       const a = F.at[id], skip = F.run || F.t0 ? (BRANCH.includes(id) ? F.route && F.route !== id : (F.how === 'text' && (id === 'mic' || id === 'heard'))) : false;
-      g.dataset.s = a?.done ? 'done' : a ? 'on' : skip ? 'skip' : '';
-      g.querySelector('.rfl-ms').textContent = a?.done && a.ms != null ? ms(a.ms) : '';
+      for (const g of p.querySelectorAll(`[data-n="${id}"]`)) { g.dataset.s = a?.done ? 'done' : a ? 'on' : skip ? 'skip' : ''; g.querySelector('.rfl-ms').textContent = a?.done && a.ms != null ? ms(a.ms) : ''; }
     }
     p.querySelectorAll('.rfl-l,.rfl-f').forEach(l => { const [a, b] = (l.dataset.l || l.dataset.f).split('-'); l.classList.toggle('hot', !!(F.at[a]?.done && F.at[b])); });
     p.classList.toggle('run', F.run);
@@ -82,6 +99,7 @@
   }
   function begin(how) {
     F.how = how; F.t0 = now(); F.run = true; F.end = 0; F.at = {}; F.route = '';
+    const p0 = el(); if (p0?.dataset.auto) { delete p0.dataset.auto; p0.classList.remove('min'); place(); }
     if (how === 'voice') at('mic'); else { F.at = {}; paint(); }
   }
   /* a message is being answered: start (typed) or move on (spoken) */
@@ -91,7 +109,10 @@
     if (!F.run) return; const t = now();
     for (const a of Object.values(F.at)) if (!a.done) { a.done = true; a.ms = t - a.t; }
     F.run = false; F.end = t; F.state = failed ? 'Stopped' : 'Done'; paint(); tick();
+    /* under the core the chart folds to its slim bar once the answer is in, so the reply has room (tap to open it again) */
+    clearTimeout(F.fold); F.fold = setTimeout(() => { const p = el(); if (!p || F.run || p.classList.contains('min') || p.classList.contains('corner')) return; p.dataset.auto = '1'; p.classList.add('min'); place(); }, 1400);
   }
+  function pans0(hud) { const r = hud?.querySelector('.noe-pan')?.getBoundingClientRect(); return r && r.width ? r.width : 0; }
   function css() {
     if (document.getElementById('rfl-css')) return;
     const s = document.createElement('style'); s.id = 'rfl-css';
@@ -112,9 +133,9 @@
 #noe .rfl .rfl-bar{display:none;position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;background:#ffffff14;overflow:hidden}#noe .rfl.min .rfl-bar{display:block}
 #noe .rfl .rfl-bar::before{content:'';position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--rfl-p,0));background:linear-gradient(90deg,#3fd4ff,#e9fbff);transition:transform .5s cubic-bezier(.3,.7,.2,1)}
 #noe .rfl.run .rfl-bar::after{content:'';position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,#ffffffaa,transparent);animation:rfl-shine 1.2s linear infinite}
-#noe .rfl.min{position:absolute}#noe.rfl-big .noe-spot{margin-bottom:var(--rfl-h,0px)!important}#noe.rfl-big .rfl{transition:top .25s ease}
-@media(min-width:641px){#noe.rfl-big .rfl:not(.min){width:min(420px,calc(100% - 32px))}#noe.rfl-big.cinematic{grid-template-rows:auto minmax(calc(var(--rfl-h,0px) + 200px),1fr) minmax(0,auto) auto}#noe.rfl-big.cinematic .noe-words{max-height:19dvh}}@media(min-width:641px) and (max-height:880px){#noe.rfl-big.cinematic :is(.noe-ideas,.noe-stat){display:none!important}}
-@media(max-width:640px){#noe .rfl:not(.min){width:calc(100% - 24px);padding:8px 8px 2px}#noe.rfl-big.cinematic{grid-template-rows:auto minmax(calc(var(--rfl-h,0px) + 200px),1fr) minmax(0,auto) auto}}#noe .rfl.run .rfl-t{text-shadow:0 0 10px #3fd4ff}
+#noe .rfl.min{position:absolute}#noe.rfl-big .noe-spot{margin-bottom:var(--rfl-h,0px)!important}#noe .rfl.in-foot{position:relative;top:auto;left:auto;transform:none;width:auto;max-width:560px;margin:0 auto 6px;animation:none}#noe .rfl.in-foot:not(.min){padding:8px 10px 2px}#noe.rfl-big .rfl{transition:top .25s ease}
+@media(min-width:641px){#noe.rfl-big .rfl:not(.min){width:min(420px,calc(100% - 32px))}#noe.rfl-big.cinematic{grid-template-rows:auto minmax(calc(var(--rfl-h,0px) + 150px),1fr) minmax(110px,auto) auto}#noe.rfl-big.cinematic .noe-words{max-height:19dvh}}@media(min-width:641px) and (max-height:880px){#noe.rfl-big.cinematic :is(.noe-ideas,.noe-stat){display:none!important}}
+@media(max-width:640px){#noe .rfl:not(.min){width:calc(100% - 24px);padding:8px 8px 2px}#noe.rfl-big.cinematic{grid-template-rows:auto minmax(calc(var(--rfl-h,0px) + 150px),1fr) minmax(110px,auto) auto}}#noe .rfl.run .rfl-t{text-shadow:0 0 10px #3fd4ff}
 @keyframes rfl-flow{to{stroke-dashoffset:-.09}}@keyframes rfl-pulse{50%{stroke:#e9fbff;filter:drop-shadow(0 0 10px #3fd4ff)}}@keyframes rfl-pop{40%{transform:scale(1.12)}}@keyframes rfl-up{from{opacity:0;transform:translateY(3px)}}@keyframes rfl-shine{from{left:-30%}to{left:100%}}
 @media(prefers-reduced-motion:reduce){#noe .rfl *{animation:none!important;transition:none!important}}
 @media(min-width:900px){#noe .rfl{width:min(720px,calc(100% - 470px))}}
@@ -124,6 +145,19 @@
 @media(max-width:700px){#noe .rfl{padding:8px 8px 2px}#noe .rfl .rfl-t{font-size:17px}}
 @media(max-width:430px){#noe .noe-modes{gap:5px!important;flex-wrap:nowrap!important}#noe .noe-mode{padding:6px 8px!important;gap:4px!important;font-size:12px!important}#noe.ring .noe-mode{font-size:10.5px!important;letter-spacing:.02em!important}#noe .noe-mode svg{width:14px;height:14px}}
 @keyframes rfl-in{from{opacity:0;transform:translate(-50%,-6px)}}
+#noe .rfl-list{display:none;list-style:none;margin:8px 0 4px;padding:0}
+#noe .rfl.corner{left:auto;right:16px;transform:none;padding:12px 14px 8px;border-radius:14px;animation:none;transition:top .25s ease}
+#noe .rfl:not(.min) svg{display:none!important}#noe .rfl:not(.min) .rfl-list{display:block}#noe .rfl:not(.corner):not(.min){width:min(340px,calc(100% - 24px))!important;padding:10px 14px 6px;border-radius:14px}
+#noe .rfl.corner .rfl-t{font-size:20px}#noe .rfl.corner.min{width:auto!important;min-width:0}
+#noe .rfl-list li{position:relative;display:flex;align-items:center;gap:10px;min-height:30px;padding-left:2px;font:500 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:0;color:#ffffff59;transition:color .3s,opacity .3s}
+#noe .rfl-list li i{position:relative;flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor;transition:background .3s,box-shadow .3s}
+#noe .rfl-list li+li i::before{content:'';position:absolute;left:50%;bottom:100%;width:1.5px;height:20px;transform:translateX(-50%);background:currentColor;opacity:.45}
+#noe .rfl-list li span{flex:1}#noe .rfl-list li em{font:600 11.5px/1 ui-monospace,Consolas,monospace;font-style:normal;color:inherit;opacity:.9}
+#noe .rfl-list li[data-s=skip],#noe .rfl-list li.br:not([data-s=on]):not([data-s=done]){display:none}
+#noe .rfl-list li[data-s=done]{color:#c8f2ff}#noe .rfl-list li[data-s=done] i{background:#3fd4ff;border-color:#3fd4ff}
+#noe .rfl-list li[data-s=on]{color:#fff}#noe .rfl-list li[data-s=on] i{border-color:#e9fbff;box-shadow:0 0 0 4px #7be7ff33,0 0 12px #3fd4ff;animation:rfl-dot 1s ease-in-out infinite}
+#noe .rfl-list li.br[data-s]{font-weight:700}
+@keyframes rfl-dot{50%{box-shadow:0 0 0 7px #7be7ff11,0 0 16px #3fd4ff}}
 @media(prefers-reduced-motion:reduce){#noe .rfl{animation:none}}
 
 /* Ring orb */

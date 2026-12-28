@@ -356,6 +356,7 @@
 @media(prefers-reduced-motion:reduce){#noe [aria-label="2D Waifu portrait"] .noe-vrm-preview{animation:none!important}}
 #noe .noe-vrm-stage.drop{outline:2px dashed #5cebc4;outline-offset:-6px}
 #noe .noe-vrm-stage canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:1!important;pointer-events:auto!important;display:block}
+#noe .noe-vrm-say{position:absolute;z-index:3;transform:translate(-50%,-100%);padding:7px 13px;border-radius:14px 14px 14px 4px;background:#fffffff0;color:#2a1730;font:600 13.5px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 6px 20px #0006;animation:noe-vrm-say 2.2s ease forwards}@keyframes noe-vrm-say{0%{opacity:0;transform:translate(-50%,-80%) scale(.9)}10%,80%{opacity:1;transform:translate(-50%,-100%) scale(1)}100%{opacity:0;transform:translate(-50%,-120%)}}@media(prefers-reduced-motion:reduce){#noe .noe-vrm-say{animation:none}}
 #noe .noe-vrm-over{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:16px;text-align:center;pointer-events:none}
 #noe .noe-vrm-preview{position:relative;z-index:1;width:100%;height:100%;min-height:0;object-fit:contain;display:block}
 #noe .noe-vrm-stage:has(.noe-vrm-preview){display:grid;grid-template-rows:minmax(0,1fr) auto}
@@ -1037,6 +1038,13 @@
     const words = host.querySelector('.noe-words');
     if (words) words.before(stage); else host.append(stage);
 
+    /* tap her and she reacts: head pat, cheek, hand, body. A drag still turns the camera */
+    stage.addEventListener('pointerdown', e => { if (e.target === ST.canvas) ST.tap = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    stage.addEventListener('pointerup', e => {
+      const t = ST.tap; ST.tap = null;
+      if (!t || e.target !== ST.canvas || performance.now() - t.t > 450 || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return;
+      touch(e.clientX, e.clientY);
+    });
     stage.addEventListener('click', e => {
       const b = e.target.closest('[data-vrm]');
       if (!b) return;
@@ -1230,9 +1238,44 @@
     ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1), ST.camera);
     return ray.intersectObject(ST.vrm.scene, true).length > 0;
   }
+  /* which part of her was tapped: the nearest bone to the point the tap hit */
+  const TOUCH = {
+    head: [['happy', 'Ehehe~ head pats!'], ['relaxed', 'Mm… that feels nice.'], ['happy', 'Hehe, thank you~']],
+    face: [['surprised', 'Eh? Is something on my face?'], ['happy', 'Hey, that’s my cheek!'], ['surprised', 'Boop!']],
+    hand: [['happy', 'Hi there!'], ['happy', 'High five!'], ['happy', 'Hehe, hello~']],
+    body: [['surprised', 'Hey! That tickles!'], ['surprised', 'Hm? Need something?'], ['happy', 'Hehe, I’m here.']],
+    legs: [['surprised', 'Eep! Up here, please.'], ['surprised', 'Hm? I’m up here~']]
+  };
+  function touch(x, y) {
+    if (!ST.vrm || !ST.camera || !ST.canvas || !ST.libs || ST.portrait) return;
+    const r = ST.canvas.getBoundingClientRect(), { THREE } = ST.libs;
+    ray = ray || new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1), ST.camera);
+    const got = ray.intersectObject(ST.vrm.scene, true)[0]; if (!got) return;
+    const h = ST.vrm.humanoid, pos = new THREE.Vector3(), bone = n => { const b = h?.getRawBoneNode?.(n) || h?.getBoneNode?.(n); return b ? b.getWorldPosition(pos.clone()) : null; };
+    const parts = { head: ['head'], hand: ['leftHand', 'rightHand', 'leftLowerArm', 'rightLowerArm'], body: ['chest', 'upperChest', 'spine', 'hips'], legs: ['leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'] };
+    let part = 'body', best = Infinity;
+    for (const [k, names] of Object.entries(parts)) for (const n of names) { const b = bone(n); if (b) { const d = b.distanceTo(got.point); if (d < best) { best = d; part = k; } } }
+    const head = bone('head');
+    if (part === 'head' && head && got.point.y < head.y + .11) part = 'face'; // the head bone sits at the bottom of the head: low taps are her face, high ones a head pat
+    const pick = TOUCH[part], i = (ST.touchN = (ST.touchN || 0) + 1) % pick.length, [face, line] = pick[i];
+    ST.feel = { face, amount: .9, hold: 1.8, at: performance.now() };
+    if (part === 'head') ST.nod = 1; else ST.tilt = 1;
+    if (part === 'hand' && !ST.position) ST.wave = 1.8;
+    bubble(line, x - r.left, y - r.top);
+    try { window.dispatchEvent(new CustomEvent('revi-touch', { detail: { part, line } })); } catch {}
+  }
+  function bubble(text, x, y) {
+    const stage = ST.stage; if (!stage) return;
+    stage.querySelector('.noe-vrm-say')?.remove();
+    const b = document.createElement('div'); b.className = 'noe-vrm-say'; b.textContent = text;
+    b.style.left = Math.max(70, Math.min(stage.clientWidth - 70, x)) + 'px'; b.style.top = Math.max(40, y - 18) + 'px';
+    stage.append(b); setTimeout(() => b.remove(), 2200);
+  }
   const api = {
     on,
     hit,
+    touch,
     walk: d => { ST.walkDir = d > 0 ? 1 : d < 0 ? -1 : 0; },
     off,
     loadFile,
