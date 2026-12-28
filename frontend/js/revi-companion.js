@@ -78,19 +78,19 @@
     if (h < 8 || h >= 23) return null;
     if (studied >= 50 && !breakSaid) return { id: '', text: `You have been at it for ${studied} minutes. Stand up, drink some water, then come back in 5.`, ok: 'OK, break', run: () => { studied = 0; breakSaid = false; } };
     let d = null; try { d = window.aiBridge?.today?.(); } catch {}
-    if (!d) return null;
+    if (!d) { try { return window.reviRoutines?.pick?.() || null; } catch { return null; } }
     const soon = (d.next || []).find(e => e.days <= 1 && !said('n:' + e.title));
     if (soon) return { id: 'n:' + soon.title, text: `${cut(soon.title, 70)} is ${soon.days === 0 ? 'today' : 'tomorrow'}. Want to practise for it?`, ok: 'Ask Revi', run: () => openChat(() => { const i = document.getElementById('askin'); if (i) { i.value = `Help me get ready for ${cut(soon.title, 80)}`; i.focus(); } }) };
     const late = (d.notes || []).find(n => n.day && n.day < day() && !said('t:' + n.text));
     if (late) return { id: 't:' + late.text, text: `This to-do is late: ${cut(late.text, 70)}.`, ok: 'Open to-dos', run: () => window.openNavPage?.('overview') };
-    return null;
+    try { return window.reviRoutines?.pick?.() || null; } catch { return null; }
   }
   function show(n) {
     const b = document.createElement('div'); b.id = 'rv-nudge'; b.setAttribute('role', 'status');
-    b.innerHTML = `<b class="rvn-who">Revi</b><p>${esc(n.text)}</p><div class="rvn-acts"><button type="button" class="btn" data-k="ok">${esc(n.ok)}</button><button type="button" class="btn" data-k="later">Later</button><button type="button" class="rvn-off" data-k="off">Turn off nudges</button></div>`;
+    b.innerHTML = `<b class="rvn-who">Revi</b><p>${esc(n.text)}</p><div class="rvn-acts"><button type="button" class="btn" data-k="ok">${esc(n.ok)}</button><button type="button" class="btn" data-k="later">Later</button><button type="button" class="rvn-off" data-k="off">${esc(n.offLabel || 'Turn off nudges')}</button></div>`;
     const done = () => { b.classList.add('out'); setTimeout(() => b.remove(), 220); };
-    b.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; if (k === 'ok') n.run?.(); if (k === 'off') put(SET, { ...get(SET, {}), nudge: false }); done(); });
-    document.body.append(b); setTimeout(() => b.isConnected && done(), 45000);
+    b.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; if (k === 'ok') n.run?.(); if (k === 'later') n.later?.(); if (k === 'off') { if (n.off) n.off(); else put(SET, { ...get(SET, {}), nudge: false }); } done(); });
+    document.body.append(b); setTimeout(() => { if (b.isConnected) { n.later?.(); done(); } }, 45000); // left alone counts as waved away
     const side = document.getElementById('rv-side-avatar'); if (side && !side.hidden) { side.dataset.mood = 'wave'; setTimeout(() => { if (side.dataset.mood === 'wave') side.dataset.mood = 'idle'; }, 1800); }
   }
   function tick() {

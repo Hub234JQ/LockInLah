@@ -277,6 +277,7 @@ function rvToLast(){
 /* the questions to tap, from what this student really has */
 function rvAsks(){
   const out=[],s=rvTry(rvScore,{all:0,weak:[]}),asked=rvPlain(CHAT.m.findLast?.(m=>m.role==='user')?.content||'');
+  try{(window.reviRoutines?.chips?.(2)||[]).forEach(q=>out.push(q))}catch{}
   if(rvTests().length)out.push('What’s due soon?');
   if(rvHasTimetable())out.push(rvClasses(0).length?'What classes do I have today?':'What classes do I have this week?');
   if(s.all)out.push('How am I doing?','Quiz me');

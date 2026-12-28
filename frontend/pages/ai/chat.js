@@ -1222,6 +1222,7 @@ async function ask(spokenText){
 async function chatAnswer(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  if(typed&&!att.length)try{window.reviRoutines?.asked?.(typed)}catch{}
   if(miniSession&&(!miniSession.box.isConnected||miniSession.user!==userId))endMiniSession();
   if(typed&&!ASKING&&ASKQ&&!window.reviSession?.animeRequest?.(typed)&&(miniSession||window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.())){
     if(t&&!voice&&!att.length)t.value='';

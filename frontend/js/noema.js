@@ -2054,8 +2054,9 @@ body.noe-on #lil-global-top{display:none!important}
     setMode('idle');
     if (!S.retry && CFG.talk && (speechEnabled() || S.byVoice) && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
   }
+  window.reviRoutinesAsk = q => askNoema(q);
   async function askNoema(q) {
-    q = String(q || '').trim(); if (!q && !S.files?.length) return; noteAsked(q);
+    q = String(q || '').trim(); if (!q && !S.files?.length) return; noteAsked(q); try { window.reviRoutines?.asked?.(q); } catch {}
     S.waitQ = ''; closePicture(); wake(true);
     if (/^end (?:the |this )?(?:private |temporary )?chat$/.test(plain(q)) && S.session) q = 'New topic';
     if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { if (S.session) endPrivate(); closeDraft(); window.reviFiles?.leave(S.key); clearImage(); }
@@ -2827,7 +2828,7 @@ body.noe-on #lil-global-top{display:none!important}
         + sw('online', 'Look up facts on the web', window.aiFacts?.google?.() ? 'Searches Google with your Web Search key, then Wikipedia. Sends only a few keywords' : 'Searches Wikipedia. Add a Web Search key in Settings > Connections to search Google too')
         + (window.reviArt?.setup() || ''))
         + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
-        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos')));
+        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B()); window.reviMemory?.limit?.().then(() => { const m = $('#noe-meter'); if (m) m.innerHTML = window.reviMemory.meter(window.reviMemory.voiceUse()); }).catch(() => {});}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
@@ -3115,6 +3116,7 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function smartIdeas() {
     const out = [], add = t => { if (t && out.length < 3 && !out.some(x => plain(x) === plain(t))) out.push(t); };
+    try { (window.reviRoutines?.chips?.(1) || []).forEach(add); } catch {}
     try { const d = facts(), s = sums(d); if (s.late?.length || s.due?.length) add('What is due today?'); if (s.weak?.[0]) add(`Quiz me on ${cutTo(s.weak[0].name, 28)}`); } catch {}
     try { const now = Date.now(), l = JSON.parse(localStorage.getItem(ASKED) || '[]') || [];
       l.map(x => ({ q: x.q, w: x.n / (1 + (now - x.t) / 864e5 / 3) })).sort((a, b) => b.w - a.w).forEach(x => add(x.q)); } catch {}
