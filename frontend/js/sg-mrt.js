@@ -330,7 +330,7 @@
     });
   }
   function draw() {
-    root.classList.toggle('dm-rail', S.tab === 'rail'); root.classList.toggle('dm-classic', S.tab === 'rail' && style() === 'classic');
+    root.classList.toggle('dm-rail', S.tab === 'rail'); root.classList.toggle('dm-classic', S.tab === 'rail' && !!window.mrtClassic);
     root.querySelectorAll('.dm-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === S.tab));
     drawTop(); drawList(); void drawMap();
   }
@@ -345,7 +345,7 @@
       top.innerHTML = `<div class="dm-find">${ic('search')}<input data-find type="search" autocomplete="off" aria-label="Search buses and bus stops" placeholder="Search buses and bus stops" value="${esc(S.find)}"><button type="button" class="dm-ib" data-dm="locate" aria-label="Stops near me">${ic('gps')}</button></div>`;
     } else if (S.tab === 'rail') {
       const lta = style() === 'lta';
-      top.innerHTML = `<div class="dm-railbar"><div class="dm-seg" role="group" aria-label="Map style">${[['classic', 'Classic'], ['lta', 'LTA style']].map(([k, l]) => `<button type="button" data-dm="style" data-v="${k}" aria-pressed="${style() === k}">${l}</button>`).join('')}</div>${lta ? `<div class="dm-find">${ic('search')}<input data-find type="search" list="dm-stations" autocomplete="off" aria-label="Find a station" placeholder="Find a station"><datalist id="dm-stations">${ST.map(s => `<option value="${esc(s.name)}">${s.codes.join(' ')}</option>`).join('')}</datalist><span></span></div><button type="button" class="dm-chip" data-dm="theme" aria-label="Switch light or dark map">${ic('sun')}</button>` : ''}<button type="button" class="dm-chip" data-dm="png" aria-label="Download image">${ic('down')}<span>Download</span></button></div>`;
+      top.innerHTML = `<div class="dm-railbar"><div class="dm-seg" role="group" aria-label="Map style">${[['classic', 'Classic'], ['lta', 'LTA style']].map(([k, l]) => `<button type="button" data-dm="style" data-v="${k}" aria-pressed="${style() === k}">${l}</button>`).join('')}</div>${lta && !window.mrtClassic ? `<div class="dm-find">${ic('search')}<input data-find type="search" list="dm-stations" autocomplete="off" aria-label="Find a station" placeholder="Find a station"><datalist id="dm-stations">${ST.map(s => `<option value="${esc(s.name)}">${s.codes.join(' ')}</option>`).join('')}</datalist><span></span></div><button type="button" class="dm-chip" data-dm="theme" aria-label="Switch light or dark map">${ic('sun')}</button>` : ''}<button type="button" class="dm-chip" data-dm="png" aria-label="Download image">${ic('down')}<span>Download</span></button></div>`;
     } else top.innerHTML = '';
   }
   const hitRow = (p, i) => `<button type="button" class="dm-row" data-dm="hit" data-v="${i}">${ic(p.kind === 'mrt' ? 'train' : p.kind === 'stop' ? 'bus' : p.kind === 'me' ? 'gps' : 'pin')}<span><b>${esc(p.name)}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span><span></span></button>`;
@@ -519,7 +519,7 @@
   }
   async function drawMap() {
     const box = $('.dm-map');
-    if (S.tab === 'rail') { if (map) { map.remove(); map = null; } stopLive(); if (style() === 'classic' && window.mrtClassic) window.mrtClassic(box); else drawRail(box); return; }
+    if (S.tab === 'rail') { if (map) { map.remove(); map = null; } stopLive(); if (window.mrtClassic) window.mrtClassic(box); else drawRail(box); return; }
     if (map && box.querySelector('.dm-lf')) { setTimeout(() => map?.invalidateSize(), 30); showPath(); showStops(); hint(); return; }
     box.innerHTML = '<div class="dm-lf"></div>';
     try { await leaflet(); } catch { box.innerHTML = '<p class="dm-note" style="padding:16px">The map needs an internet connection. Routes still work below.</p>'; return; }
@@ -687,6 +687,14 @@
       ${lines}${st}${names}
       ${key.map(([k, n], i) => `<rect x="${50 + i * 240}" y="1150" width="34" height="18" rx="5" fill="${col(k)}"/><text x="${67 + i * 240}" y="1163" text-anchor="middle" font-size="11" font-weight="700" fill="${k === 'CC' ? '#241600' : '#fff'}">${k === 'BP' ? 'LRT' : k}</text><text x="${92 + i * 240}" y="1164.5" font-size="15" fill="${c.ink}">${n}${k === 'BP' ? '' : ' Line'}</text>`).join('')}</g></svg>`;
   }
+  /* the LTA drawing for the Classic panel: same search, zoom and Go to, only the map changes (owner: keep the layout the same) */
+  window.mrtLta = {
+    on: () => style() === 'lta',
+    VB,
+    map(dark) { const v = railSVG(dark); return { land: dark ? '#12161d' : '#ffffff', g: v.slice(v.indexOf('<g class="v"'), v.lastIndexOf('</svg>')).replace('<g class="v"', '<g class="lta"') }; },
+    nameOf: id => ST.find(s => s.id === id)?.name || '',
+    posOf(name) { const n = String(name).toLowerCase(), s = ST.find(x => x.name.toLowerCase() === n); return s ? layout().pos.get(s.id) : null; }
+  };
   const railDark = () => (S.theme ||= isDark() ? 'dark' : 'light') === 'dark';
   function drawRail(box) {
     box.innerHTML = railSVG(railDark()) + `<div class="dm-fl t"><button type="button" data-dm="zin" aria-label="Zoom in">${ic('plus')}</button><button type="button" data-dm="zout" aria-label="Zoom out">${ic('minus')}</button><button type="button" data-dm="zfit" aria-label="Show whole map">${ic('fit')}</button></div>`;

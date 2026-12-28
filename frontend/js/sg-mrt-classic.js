@@ -330,6 +330,15 @@
   const small = () => host.clientWidth < 700;
   const centre = (x, y) => { STATE.panX = 700 - x * STATE.zoom; STATE.panY = 450 - y * STATE.zoom; };
   const resetView = () => { STATE.zoom = small() ? 2.4 : 1; centre(700, 450); };
+  /* LTA style: the same panel and controls, with the LTA drawing fitted into this 1400 x 900 map */
+  const dark = () => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return d[0] * .3 + d[1] * .59 + d[2] * .11 < 128; };
+  function ltaMap() {
+    const L = window.mrtLta; if (!L?.on()) return '';
+    const [x0, y0, w, h] = L.VB, k = Math.min(1400 / w, 900 / h), tx = (1400 - w * k) / 2 - x0 * k, ty = (900 - h * k) / 2 - y0 * k, m = L.map(dark());
+    const ring = (id, col) => { const st = id && ST_MAP.get(id), p = st && L.posOf(st.name); return p ? `<circle cx="${p.x}" cy="${p.y}" r="22" fill="${col}" opacity=".28"/><circle cx="${p.x}" cy="${p.y}" r="13" fill="none" stroke="${col}" stroke-width="4"/>` : ''; };
+    return `<rect x="-4000" y="-4000" width="9400" height="8900" fill="${m.land}"/><g transform="translate(${tx} ${ty}) scale(${k})">${m.g}${ring(STATE.selected !== STATE.from && STATE.selected !== STATE.to ? STATE.selected : '', '#2dd4bf')}${ring(STATE.from, '#22c55e')}${ring(STATE.to, '#ef4444')}</g>`;
+  }
+  const ltaToClassic = id => { const n = (window.mrtLta?.nameOf(id) || '').toLowerCase(); return n ? [...ST_MAP.values()].find(s => s.name.toLowerCase() === n)?.id : null; };
   window.mrtClassic = function mrtClassic(box) {
     if (box) host = box;
     const root = host;
@@ -455,8 +464,7 @@
         <div id="mrt-stage" class="mc-stage">
           <svg id="mrt-svg" viewBox="0 0 1400 900" style="width:100%;height:100%;display:block;color:var(--ink)">
             <g id="mrt-vp" transform="translate(${STATE.panX} ${STATE.panY}) scale(${STATE.zoom})">
-              ${linesSVG}
-              ${stationsSVG}
+              ${ltaMap() || linesSVG + stationsSVG}
             </g>
           </svg>
           <button type="button" class="mc-search" data-mc="pick" data-v="browse">${IC.find}<span>Search for a station…</span></button>
@@ -531,7 +539,7 @@
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
     svg.addEventListener('pointerleave', e => { if (!svg.hasPointerCapture(e.pointerId)) up(e); });
     svg.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); applyTransform(); }, { passive: false });
-    svg.addEventListener('click', e => { if (moved > 6) return; const g = e.target.closest('.mrt-st'); if (g) { STATE.selected = g.dataset.st; STATE.pickFor = 'browse'; STATE.view = 'station'; mrtClassic(); if (small()) root.querySelector('.mc-panel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
+    svg.addEventListener('click', e => { if (moved > 6) return; const g = e.target.closest('.mrt-st,.lta .s'), id = g && (g.classList.contains('mrt-st') ? g.dataset.st : ltaToClassic(g.dataset.st)); if (id) { STATE.selected = id; STATE.pickFor = 'browse'; STATE.view = 'station'; mrtClassic(); if (small()) root.querySelector('.mc-panel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
   };
   /* the whole map as a picture, in the colours on screen */
   window.mrtClassicSVG = () => {

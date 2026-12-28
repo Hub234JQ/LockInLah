@@ -180,7 +180,7 @@ function lazyPage(file,ver,mount,stub){
   document.head.append(s);
 }
 /* Bigger feature files that only some pages need. They download the first time one of those pages opens, so the first visit is faster */
-const JS_GROUPS={map:[['sg-mrt-classic',3],['sg-mrt',18]],tcg:[['tcg-rules',4],['tcg-battle',8],['poke-tcg',35]],analytics:[['analytics-media',29],['video-analyzer',20],['ai-diagnostics',1],['ksing-analyzer',50],['storage-analyzer',15]],cam:[['cam-kit',7],['anime-jutsu',7],['anime-face',6],['fog-mirror',6]],chess3d:[['chess-3d-view',7]]};
+const JS_GROUPS={map:[['sg-mrt-classic',4],['sg-mrt',19]],tcg:[['tcg-rules',4],['tcg-battle',8],['poke-tcg',35]],analytics:[['analytics-media',29],['video-analyzer',20],['ai-diagnostics',1],['ksing-analyzer',50],['storage-analyzer',15]],cam:[['cam-kit',7],['anime-jutsu',7],['anime-face',6],['fog-mirror',6]],chess3d:[['chess-3d-view',7]]};
 const jsOnce=new Map();
 function loadScriptOnce(src){
   if(jsOnce.has(src))return jsOnce.get(src);
