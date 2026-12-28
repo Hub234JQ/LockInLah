@@ -124,6 +124,15 @@ test('format changes keep local edits through thanks and stop at topic changes',
   const request=()=>markdownRequest('give me a PDF version',history);
   assert.equal(request().ext,'pdf');
   assert.equal(request().text,'Revised');
+  for(const q of ['No, I meant PDF','Wrong, make it a PDF','Actually, give me a PDF instead',
+    'Turn this into a PDF','Please send it as a PDF','Can I have a downloadable PDF file?']){
+    const converted=markdownRequest(q,history);
+    assert.equal(converted.ext,'pdf',q);
+    assert.equal(converted.text,'Revised',q);
+  }
+  for(const q of ['no PDF','turn Java','send text','wrong, explain PDF']){
+    assert.notEqual(markdownRequest(q,history)?.text,'Revised',q);
+  }
   ack.newTopic=true;
   assert.notEqual(request()?.text,'Revised');
   ack.newTopic=false;

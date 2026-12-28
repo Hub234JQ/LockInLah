@@ -381,8 +381,8 @@
     }
   }
   const formatFollow=new RegExp(
-    '^(?:give me|send me|can i (?:get|have)|make|convert|save|export|download|change|switch|i (?:mean|meant|want|need)|actually,?) '+
-    '(?:(?:this|that|it|the file) )?(?:(?:as|in|to|into) )?(?:(?:a|an|the) )?(?:actual |real )?\\.?('+
+    '^(?:(?:no|wrong|actually),? )?(?:give me|send me|send(?= (?:this|that|it|the file) as )|turn(?= (?:this|that|it|the file) into )|can i (?:get|have)|make|convert|save|export|download|change|switch|i (?:mean|meant|want|need)|actually,?) '+
+    '(?:(?:this|that|it|the file) )?(?:(?:as|in|to|into) )?(?:(?:a|an|the) )?(?:actual |real |downloadable )?\\.?('+
     Object.values(formats).join('|')+'|md|markdown)(?: file| version| format| copy)?(?: instead)?(?: please| pls)?[?!.]*$','i');
   function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
     if(typeof q!=='string')return null;
