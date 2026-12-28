@@ -277,10 +277,17 @@
     return q.trim().replace(/^(?:(?:(?:hey |hi |yo )?revi,?|please|pls|plz|(?:can|could|would) (?:you|u)|help me)\s+)+/i,'').replace(/^gimme\s+/i,'give me ');
   }
   function analysisRequest(q){
-    const m=typeof q==='string'&&commandText(q).match(/^(?:(?:do|run|show me|open|start) )?(?:(?:a|an|the) )?(?:linear )?(prediction|predict|regression|classification|classify)(?: analysis| tool| panel)?[?.!]?$/i);
-    if(!m)return null;
-    const mode=m[1].toLowerCase();
-    return {analysis:mode.startsWith('pred')?'prediction':mode.startsWith('class')?'classification':'regression',name:'analysis.md'};
+    if(typeof q!=='string')return null;
+    const request=commandText(q.replace(/\s+/g,' ')).toLowerCase()
+      .replace(/[?.!]+$/,'').replace(/(?: please| pls| plz)$/,'').replace(/ for me$/,'')
+      .replace(/^i (?:want|need|would like) to /,'')
+      .replace(/^(?:do|run|perform|show me|open|start|launch) /,'')
+      .replace(/^(?:a|an|the) /,'').replace(/ (?:analysis|tool|panel)$/,'');
+    let analysis;
+    if(/^(?:linear )?regression$/.test(request))analysis='regression';
+    else if(/^(?:classification|classify)$/.test(request))analysis='classification';
+    else if(/^(?:(?:linear )?trend |linear )?(?:prediction|predict)$/.test(request))analysis='prediction';
+    return analysis?{analysis,name:'analysis.md'}:null;
   }
   function analysisForm(panel,field,mode,download,remember){
     const form=document.createElement('form');

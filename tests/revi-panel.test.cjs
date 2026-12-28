@@ -162,3 +162,16 @@ test('decimal neighbours tied at the cutoff all vote',()=>{
   assert.match(analyse('classification',data,0.3),/Undecided/);
   assert.match(analyse('classification',data,0.300001),/— B/);
 });
+
+test('analysis shortcuts handle casual commands and leave questions in chat',()=>{
+  for(const [q,expected] of [
+    ['Revi, I want to run regression analysis please!','regression'],
+    ['can u perform classification for me pls?','classification'],
+    ['plz open the trend prediction tool','prediction'],
+    ['launch   a linear regression panel','regression']
+  ])assert.equal(analysisRequest(q)?.analysis,expected,q);
+  for(const q of ['do not run regression','stop prediction','explain classification',
+    'what is regression analysis?','run logistic regression','linear classification','predict the weather']){
+    assert.equal(analysisRequest(q),null,q);
+  }
+});
