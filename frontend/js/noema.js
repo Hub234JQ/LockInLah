@@ -572,7 +572,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=16';
+      s.src = './frontend/js/revi-vrm.js?v=17';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -589,7 +589,7 @@
     if (dim) { dim.hidden = !on; dim.querySelector('span').textContent = CFG.display === 'vrm2d' ? '2D' : '3D'; dim.setAttribute('aria-pressed', CFG.display === 'vrm2d' ? 'true' : 'false'); }
     if (swap) { swap.hidden = !on; swap.querySelector('span').textContent = CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'; }
     const wl = $('#noe-waifu-look');
-    if (wl) { wl.hidden = !on; const side = CFG.waifuLook === 'side'; wl.querySelector('span').textContent = side ? 'Centre' : 'Side by side'; wl.title = side ? 'Put her in the middle' : 'Put her on the left and the chat on the right'; }
+    if (wl) { wl.hidden = true; const side = CFG.waifuLook === 'side'; wl.querySelector('span').textContent = side ? 'Centre' : 'Side by side'; wl.title = side ? 'Put her in the middle' : 'Put her on the left and the chat on the right'; }
     /* Crystal and Cinematic are one menu item; this button swaps between them */
     const orb = $('#noe-orb-swap'), orbOn = CFG.display === 'classic' || CFG.display === 'cinematic';
     if (orb) { orb.hidden = !orbOn; orb.querySelector('span').textContent = '⇄ ' + (CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'); orb.title = 'Switch to ' + (CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'); }
@@ -634,8 +634,9 @@
     V.root.classList.toggle('cinematic', cinema);
     V.root.classList.toggle('anime', girl);
     V.root.classList.toggle('vrm', vrm);
-    V.root.classList.toggle('wl-side', vrm && CFG.waifuLook === 'side');
-    V.root.classList.toggle('wl-soft', vrm && CFG.waifuLook !== 'side' && CFG.waifuLook !== 'room');
+    const wide = matchMedia('(min-width:1100px)').matches; // always side by side on a laptop (Centre was removed, owner asked); phones stack
+    V.root.classList.toggle('wl-side', vrm && wide);
+    V.root.classList.toggle('wl-soft', vrm && !wide);
     syncModeBtn();
     if (!girl && !cinema && !vrm && !V.gl) {
       const root = V.root;
@@ -1304,16 +1305,7 @@ body.noe-on #lil-global-top{display:none!important}
 @media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}
 /* Waifu layouts: Centre (soft glow, small cards) and Side by side (her on the left, chat on the right). No room picture behind her */
 #noe.vrm:is(.wl-soft,.wl-side){background:radial-gradient(70% 90% at 50% 55%,#4b3a8a 0%,#24214c 50%,#121229 100%)}
-#noe.vrm:is(.wl-soft,.wl-side) .noe-vrm-bg{display:none!important}
-#noe.vrm:is(.wl-soft,.wl-side) .noe-vrm-stage{background:transparent!important;border:0!important}
-#noe.vrm:is(.wl-soft,.wl-side) .noe-pan{background:#ffffff12;border-color:#ffffff1f;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#noe.vrm:is(.wl-soft,.wl-side) .noe-pan:hover{background:#ffffff1f}
-#noe.vrm:is(.wl-soft,.wl-side) .noe-pan strong{font-size:18px}
-#noe.vrm.wl-soft .noe-hud .noe-li:nth-of-type(n+3){display:none}
-#noe .noe-hud.row{display:none}
-@media (max-width:1099px){#noe-waifu-look{display:none!important}}
-/* the page itself is the container, so its own grid needs a screen-width rule */
-@media (min-width:1100px){
+#noe.vrm:is(.wl-side,.wl-soft) .noe-vrm-bg{position:fixed;inset:0;z-index:0}#noe.vrm:is(.wl-side,.wl-soft) .noe-vrm-bg[data-scene="glow"]{display:none!important}
 #noe.vrm.wl-side{grid-template-columns:minmax(0,1fr) minmax(340px,46%)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;background:radial-gradient(45% 70% at 26% 55%,#45367f 0%,#1f1c42 55%,#111127 100%)}
 #noe.vrm.wl-side .noe-top{grid-column:1/-1;width:auto!important;max-width:none!important;justify-self:stretch!important}
 #noe.vrm.wl-side .noe-vrm-stage{grid-column:1;grid-row:2/-1}
@@ -1325,6 +1317,15 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.vrm.wl-side .noe-foot{grid-column:2;grid-row:4;padding-right:18px}
 #noe.vrm.wl-side .noe-bar{width:100%!important;max-width:none!important;box-sizing:border-box}#noe.vrm.wl-side .noe-ideas{width:auto!important;max-width:none!important}
 #noe.vrm.wl-side .noe-ideas{justify-content:flex-start}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-vrm-stage{background:transparent!important;border:0!important}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-pan{background:#ffffff12;border-color:#ffffff1f;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-pan:hover{background:#ffffff1f}
+#noe.vrm:is(.wl-soft,.wl-side) .noe-pan strong{font-size:18px}
+#noe.vrm.wl-soft .noe-hud .noe-li:nth-of-type(n+3){display:none}
+#noe .noe-hud.row{display:none}
+@media (max-width:1099px){#noe-waifu-look{display:none!important}}
+/* the page itself is the container, so its own grid needs a screen-width rule */
+@media (min-width:1100px){
 }`;
     document.head.append(st);
   }
@@ -2148,6 +2149,10 @@ body.noe-on #lil-global-top{display:none!important}
     if (turn !== S.turn) return;
     const known = (window.reviMemory?.about(q) || '') + (window.reviMemory?.voiceNotes() || '') + (before?.text || '') + (fileText?.text || '') + (folderText?.text || '');
     const last = past.length - 1, msgs = past.map((m, i) => ({ role: m.role, content: (i ? '' : prompt(kind) + format + '\n\nQuestion: ') + (i < last ? m.content.slice(0, small ? kind === 'follow' ? 900 : 360 : 1500) : m.content + known + context(q) + (window.aiFacts?.tell(fact) || '') + (pic ? `\n\nThe app is looking for an image of ${pic}. Explain the subject without claiming to see the image.` : '')) }));
+    if (window.reviMemory) { // what this question really sends, for the meter in Settings
+      const T = window.reviMemory.tokens, all = T(msgs.map(m => m.content).join('\n')), rules = T(prompt(kind) + format), you = T(window.reviMemory.about(q)), sum = T(window.reviMemory.voiceNotes()), old = T(before?.text), src = T((fileText?.text || '') + (folderText?.text || '') + (window.aiFacts?.tell(fact) || ''));
+      window.reviMemory.lastUse = { rules, you, sum, old, src, chat: Math.max(0, all - rules - you - sum - old - src), room: small ? 2000 : 4000 };
+    }
     let text, pairs, answeredBy; const read = reader(turn, paired);
     const onText = r => {
       if (turn !== S.turn || !r.text) return;
@@ -2756,17 +2761,19 @@ body.noe-on #lil-global-top{display:none!important}
       ['Rizu',22,'5252013486357714902','3154968284293824979']
     ];
     return `<details open><summary>Find avatars on VRoid Hub</summary>
-      <p class="noe-note">Check the creator’s terms, download the file, then choose + Add .vrm. Avatars stay on this device.</p>
+      <p class="noe-note">Check the creator’s terms, download the file, then choose + Add .vrm.</p>
       <div class="noe-models">${models.map(([name,age,character,model]) =>
         `<a target="_blank" rel="noopener noreferrer" href="https://hub.vroid.com/en/characters/${character}/models/${model}">${name} · ${age} ↗</a>`).join('')}</div></details>`;
   }
   function vrmHTML() {
-        const savedList = window.reviVrm?.listAvatars?.() || [];
+        const savedList = window.reviVrm?.listAvatars?.() || [], cloudList = window.reviVrm?.cloudAvatars?.() || [];
         const sc = window.reviVrm?.getScene?.() || { bg: 'studio', blur: true };
-        return `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">+ Add .vrm</button><button type="button" class="noe-chip" data-noe="waifu-dim">${CFG.display === 'vrm2d' ? 'Mode: 2D' : 'Mode: 3D'}</button>${CFG.display === 'vrm' ? '<button type="button" class="noe-chip" data-noe="vrm-reset">Reset view</button>' : ''}</div>`
-          + (CFG.display === 'vrm' ? vrmPositions() : '')
-          + `<div class="noe-p-grid"><div class="noe-p-field"><label for="noe-vrm-bg">Scene</label><select id="noe-vrm-bg"><option value="studio"${sc.bg === 'studio' ? ' selected' : ''}>Studio</option><option value="classroom"${sc.bg === 'classroom' ? ' selected' : ''}>Classroom</option><option value="sunset"${sc.bg === 'sunset' ? ' selected' : ''}>Sunset</option><option value="night"${sc.bg === 'night' ? ' selected' : ''}>Night study</option></select></div><div class="noe-p-field"><label>Blur</label><button type="button" class="noe-chip" data-noe="vrm-blur" aria-pressed="${sc.blur ? 'true' : 'false'}">${sc.blur ? 'Blur: On' : 'Blur: Off'}</button></div></div>`
+        return `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">+ Add .vrm</button><button type="button" class="noe-chip" data-noe="vrm-folder">+ Add a folder</button><button type="button" class="noe-chip" data-noe="waifu-dim">${CFG.display === 'vrm2d' ? 'Mode: 2D' : 'Mode: 3D'}</button>${CFG.display === 'vrm' ? '<button type="button" class="noe-chip" data-noe="vrm-reset">Reset view</button>' : ''}</div>`
+          + (CFG.display === "vrm" ? vrmPositions() : "")
+          + `<div class="noe-p-grid"><div class="noe-p-field"><label for="noe-vrm-bg">Scene</label><select id="noe-vrm-bg"><option value="glow"${sc.bg === 'glow' ? ' selected' : ''}>Soft glow</option><option value="studio"${sc.bg === 'studio' ? ' selected' : ''}>Studio</option><option value="classroom"${sc.bg === 'classroom' ? ' selected' : ''}>Classroom</option><option value="sunset"${sc.bg === 'sunset' ? ' selected' : ''}>Sunset</option><option value="night"${sc.bg === 'night' ? ' selected' : ''}>Night study</option></select></div><div class="noe-p-field"><label>Blur</label><button type="button" class="noe-chip" data-noe="vrm-blur" aria-pressed="${sc.blur ? 'true' : 'false'}">${sc.blur ? 'Blur: On' : 'Blur: Off'}</button></div></div>`
           + (savedList.length ? `<div class="noe-vrm-list">${savedList.map(av => `<div class="noe-vrm-item${av.active ? ' on' : ''}"><span title="${esc(av.name)}">${esc(av.name)}</span>${av.active ? '<small class="noe-note">Active</small>' : `<button type="button" class="noe-chip" data-noe="vrm-use" data-vid="${esc(av.id)}">Use</button>`}<button type="button" class="noe-chip" data-noe="vrm-del" data-vid="${esc(av.id)}">Remove</button></div>`).join('')}</div>` : `<small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Add a .vrm file')}</small>`)
+          + (cloudList.length ? `<div class="noe-vrm-list"><small class="noe-note">In your account</small>${cloudList.map(av => `<div class="noe-vrm-item"><span title="${esc(av.name)}">${esc(av.name)}</span><small class="noe-note">${Math.round(av.size / 1e5) / 10} MB</small><button type="button" class="noe-chip" data-noe="vrm-cloud" data-vid="${esc(av.id)}">Use</button></div>`).join('')}</div>` : '')
+          + `<p class="noe-note">Pick several .vrm files or a whole folder at once. Tap Use to swap. Signed in, your models are kept in your account so every device can use them.</p>`
           + vrmDirectory();
   }
   /* the settings drawer is folded into sections; the open ones stay open while you change things */
@@ -2787,7 +2794,7 @@ body.noe-on #lil-global-top{display:none!important}
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.session ? '<button type="button" class="noe-chip" data-noe="temporary">End private chat</button>' : S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
-      : (sw('voice', 'Read replies aloud', canSpeak() ? '' : 'Not available in this browser')
+      : ((window.reviMemory?.meter ? `<div id="noe-meter">${window.reviMemory.meter(window.reviMemory.voiceUse())}</div>` : '')
         + sec('voice', 'Voice', '<div id="noe-voices"></div>')
         + sec('mic', 'Microphone and sounds', `<div class="noe-opt"><label for="noe-when">Listen</label><select id="noe-when">${[['tap', 'On tap'], ['reply', 'After each reply'], ...(SR() ? [['name', 'Wake word']] : [])].map(([v, t]) => `<option value="${v}"${listenWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
         + `<div class="noe-opt" id="noe-name"${CFG.ear && SR() ? '' : ' hidden'}><label for="noe-ear">Wake word<small>Say “Hi ${esc(CFG.earName)}”</small></label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>`
@@ -2797,7 +2804,7 @@ body.noe-on #lil-global-top{display:none!important}
         + (window.reviArt?.setup() || ''))
         + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
         + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos')));
-    if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B());}
+    if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B()); window.reviMemory?.limit?.().then(() => { const m = $('#noe-meter'); if (m) m.innerHTML = window.reviMemory.meter(window.reviMemory.voiceUse()); }).catch(() => {});}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
   }
@@ -2916,6 +2923,8 @@ body.noe-on #lil-global-top{display:none!important}
       return;
     }
     if (a === 'vrm-pick') { loadVrm().then(api => api?.pick?.()).catch(() => {}); return; }
+    if (a === 'vrm-folder') { loadVrm().then(api => api?.pickFolder?.()).catch(() => {}); return; }
+    if (a === 'vrm-cloud') { b.disabled = true; b.textContent = 'Getting…'; loadVrm().then(api => api?.useCloud?.(b.dataset.vid)).then(() => redraw()).catch(() => redraw()); return; }
     if (a === 'vrm-reset') { window.reviVrm?.resetCamera?.(); return; }
     if (a === 'vrm-blur') {
       const cur = window.reviVrm?.getScene?.() || { blur: true };
