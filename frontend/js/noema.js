@@ -2057,6 +2057,7 @@ body.noe-on #lil-global-top{display:none!important}
   window.reviRoutinesAsk = q => askNoema(q);
   async function askNoema(q) {
     q = String(q || '').trim(); if (!q && !S.files?.length) return; noteAsked(q); try { window.reviRoutines?.asked?.(q); } catch {}
+    if (q && !S.files?.length && !S.draft?.open && pilotTry(q)) return;
     S.waitQ = ''; closePicture(); wake(true);
     if (/^end (?:the |this )?(?:private |temporary )?chat$/.test(plain(q)) && S.session) q = 'New topic';
     if (/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) { if (S.session) endPrivate(); closeDraft(); window.reviFiles?.leave(S.key); clearImage(); }
@@ -2156,7 +2157,7 @@ body.noe-on #lil-global-top{display:none!important}
       $('.noe-words').insertAdjacentHTML('beforeend', aiServer.slot()); return;
     }
     if (turn !== S.turn) return;
-    S.busy = turn; S.part = '';
+    S.busy = turn; S.part = ''; S.t0 = performance.now(); S.firstMs = 0;
     const followUp = /^(?:explain (?:it|the last part)|give me an example|what could change that|compare two scenarios|show the trade-offs|make it a checklist|summarise each answer|what comes first|why|how so)\b/i.test(q);
     const kind = image || fileText || folderText ? 'know' : window.reviLive?.kind(q, past.slice(0, -1)) || 'know';
     const isSite = !!window.reviKnowledge?.isSite?.(q);
@@ -2177,7 +2178,7 @@ body.noe-on #lil-global-top{display:none!important}
       if (turn !== S.turn || !r.text) return;
       const reply = paired || /[\[［]\s*(?:日|JA)/i.test(r.text) ? splitReply(r.text, false) : r;
       const text = paired ? reply.text : window.reviLive?.neat(reply.text) ?? reply.text; if (!text) return;
-      if (!S.part) { SFX.answer(); burst(1); setMode('speak', 'Answering'); }
+      if (!S.part) { SFX.answer(); burst(1); setMode('speak', 'Answering'); S.firstMs = performance.now() - (S.t0 || performance.now()); }
       S.part = text; showLive(q, text); read(text, false, reply.pairs);
     };
     try {
@@ -2193,11 +2194,12 @@ body.noe-on #lil-global-top{display:none!important}
       } if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
     catch (e) {
       if (turn !== S.turn) return;
-      halt(true); S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true);
+      halt(true); S.chat.pop(); SFX.error(); setMode('error'); showAnswer(q, B().err?.(e) || 'Could not get a reply. Try again.', true); errCard(q, e);
       const inp = $('.noe-bar textarea'); if (inp && !inp.value) { inp.value = q; grow(inp); }
       return;
     } finally { if (S.busy === turn) S.busy = 0; }
     if (turn !== S.turn) return;
+    if (!S.firstMs && S.t0) S.firstMs = performance.now() - S.t0; S.brain = answeredBy ? 'LM Studio' : B().name?.() || ''; status();
     if (image) clearImage();
     const seen = !!S.part; S.part = '';
     S.newTopic = false;
@@ -2899,8 +2901,134 @@ body.noe-on #lil-global-top{display:none!important}
     if(S.drawer==='set'){S.drawer='';openDrawer('set');}
     muteIcon();
   }
+  /* ---------- Status line, Hands-free / Vision / Pilot, error card (ideas from OpenUltron, Apache-2.0, our own code) ---------- */
+  function status() {
+    const el = $('.noe-stat'); if (!el) return;
+    const brain = S.brain || (B().ready?.() ? (B().local?.() ? 'LM Studio' : B().name?.()) : 'No AI');
+    const local = /lm studio|ollama|laptop/i.test(brain || '');
+    const mic = CFG.textOnly ? 'Mic off' : S.micState === 'denied' ? 'Mic blocked' : S.micState === 'granted' ? 'Mic ready' : 'Mic not asked yet';
+    const bits = [`Brain: ${brain}`, local ? 'on this laptop' : 'online', mic];
+    if (CFG.ear && !CFG.textOnly) bits.push(`Hands-free: say “${CFG.earName}”`);
+    if (S.firstMs) bits.push(`${(S.firstMs / 1000).toFixed(1)} s to first word`);
+    el.textContent = bits.join(' · ');
+    const m = $('.noe-modes'); if (m) { m.querySelector('[data-noe="hf"]')?.setAttribute('aria-pressed', String(!!CFG.ear && !CFG.textOnly)); m.querySelector('[data-noe="pilot"]')?.setAttribute('aria-pressed', String(!!S.pilot)); }
+  }
+  function micWatch() {
+    navigator.permissions?.query({ name: 'microphone' }).then(p => { S.micState = p.state; p.onchange = () => { S.micState = p.state; status(); }; status(); }).catch(() => {});
+  }
+  function errCard(q, e) {
+    const box = $('.noe-words'); if (!box) return;
+    const said = B().err?.(e) || 'Could not get a reply.';
+    const why = e?.name === 'AbortError' ? 'The question was stopped or took too long.' : /429|limit|quota/i.test(String(e?.status || e?.message || e?.detail || said)) ? 'The AI has reached its limit for now.' : /fetch|network|offline|failed to fetch/i.test(String(e?.message || '')) ? 'The AI could not be reached. Check the internet, or start LM Studio.' : /key|401|403/i.test(String(e?.status || e?.message || '')) ? 'The AI key was not accepted.' : 'The AI sent an error back.';
+    S.errQ = q;
+    S.errInfo = [`Revi error · ${new Date().toLocaleString()}`, `Brain: ${S.brain || B().name?.() || 'none'}`, `What happened: ${why}`, `Message: ${said}`, e?.status ? `Status: ${e.status}` : '', e?.message && e.message !== said ? `Detail: ${String(e.message).slice(0, 300)}` : '', e?.detail && e.detail !== said ? `Detail: ${String(e.detail).slice(0, 300)}` : '', `Page: Revi · ${navigator.onLine ? 'online' : 'offline'}`].filter(Boolean).join('\n');
+    const host = [...box.querySelectorAll('.noe-reply')].at(-1) || box;
+    host.insertAdjacentHTML('beforeend', `<div class="noe-err" role="alert"><p><b>Why:</b> ${esc(why)}</p><div class="noe-err-acts"><button type="button" class="noe-chip" data-noe="err-retry">Try again</button><button type="button" class="noe-chip" data-noe="err-copy">Copy details</button></div></div>`);
+    box.scrollTop = box.scrollHeight;
+  }
+  /* Vision: one picture of the screen or the camera goes with the next question */
+  function visionPop() {
+    const old = $('.noe-vis-pop'); if (old) { old.remove(); return; }
+    $('.noe-modes')?.insertAdjacentHTML('afterend', `<div class="noe-vis-pop" role="menu"><button type="button" class="noe-chip" role="menuitem" data-noe="vis-screen">Share my screen</button><button type="button" class="noe-chip" role="menuitem" data-noe="vis-cam">Use the camera</button><small>The picture goes with your next question.</small></div>`);
+  }
+  async function visionCam() {
+    $('.noe-vis-pop')?.remove();
+    if (!navigator.mediaDevices?.getUserMedia) return voiceNotice('This browser cannot use a camera.');
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); } catch { return voiceNotice('Camera not allowed. Allow it next to the address bar, then try again.'); }
+    const wrap = document.createElement('div'); wrap.className = 'noe-cam';
+    wrap.innerHTML = `<video playsinline muted autoplay></video><div><button type="button" class="noe-chip" data-cam="take">Take picture</button><button type="button" class="noe-chip" data-cam="x">Cancel</button></div>`;
+    const v = wrap.querySelector('video'); v.srcObject = stream; $('.noe-foot')?.prepend(wrap);
+    const end = () => { stream.getTracks().forEach(t => t.stop()); wrap.remove(); };
+    wrap.addEventListener('click', e => {
+      const k = e.target.closest('[data-cam]')?.dataset.cam; if (!k) return; e.stopPropagation();
+      if (k === 'x') return end();
+      const c = document.createElement('canvas'), w = v.videoWidth || 1280, h = v.videoHeight || 720, s = Math.min(1, 1280 / w); c.width = w * s; c.height = h * s;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(b => { end(); if (b) { selectImage([new File([b], 'camera.jpg', { type: 'image/jpeg' })]); $('.noe-bar textarea')?.focus(); } }, 'image/jpeg', .85);
+    });
+  }
+  /* Pilot: several steps in a row inside LockInLah, shown one by one. Nothing that deletes, sends or posts. */
+  const PILOT_MAX = 8, PILOT_SPLIT = /\s*(?:;|,\s*(?:and\s+)?then\b|,\s*after that\b|\band then\b|\bthen\b|\bafter that\b|,(?=\s*(?:open|go|start|add|remind|play|show|take|make|create|set)\b)|\band\b(?=\s+(?:open|go to|start|add|remind me|play|show|take me|make|create)\b))\s*/i;
+  function pilotStep(c) {
+    const t = plain(c); let m;
+    if (!t) return null;
+    if (/\b(?:delete|remove|clear|erase|send|email|e-mail|post|publish|share|message|text|pay|buy|sign out|log out)\b/.test(t)) return { kind: 'stop', label: cutTo(c, 60), why: 'Skipped: ask me this on its own so I can check with you first' };
+    if (m = c.trim().match(/^(?:please |can you |could you )?(?:remind me (?:to |about |that )?|(?:add|make|create|set) (?:a |an )?(?:new )?(?:note|reminder|task|to-?do|event)(?: (?:to|that|for|about))?[:,]? )(\S.*)$/i)) {
+      const n = when(m[1]); if (!n.text) return null;
+      return { kind: 'add', label: `Add “${cutTo(n.text, 50)}”${sayWhen(n)}`, run: () => !!B().addNote?.(n) };
+    }
+    if (/^(?:start|do|begin|open) (?:a |my |the |todays )?daily quiz$/.test(t)) return { kind: 'go', label: 'Open the daily quiz', page: 'daily-quiz' };
+    if (/^(?:start|do|begin|take) (?:a |my |the )?quiz\b/.test(t)) return { kind: 'go', label: 'Open your quiz', page: 'home' };
+    if (m = t.match(/^(?:open|go to|show me|show|take me to|bring up|launch)\s+(.+)$/)) {
+      const p = findPage(m[1]); if (p) return { kind: 'go', label: 'Open ' + p[1], page: p[0] };
+      const f = B().find?.(m[1]); if (f) return { kind: 'go', label: 'Open ' + f.name, go: f.go };
+    }
+    if (/^play (?:some |my |the )?(?:music|songs?)$/.test(t)) { const f = B().find?.('music'); if (f) return { kind: 'go', label: 'Open ' + f.name, go: f.go }; }
+    return null;
+  }
+  function pilotTry(q) {
+    const said = String(q || '').replace(/^pilot[:,]?\s*/i, '');
+    const parts = said.split(PILOT_SPLIT).map(s => s.trim()).filter(Boolean);
+    if (!S.pilot && !/^pilot\b/i.test(q) && parts.length < 2) return false;
+    const steps = parts.slice(0, PILOT_MAX).map(c => pilotStep(c) || { kind: 'no', label: cutTo(c, 60), why: 'Skipped: I can’t do this one by myself yet' });
+    if (!steps.some(s => s.kind === 'add' || s.kind === 'go')) return false; // nothing to do: let the AI answer
+    if (!S.pilot && steps.some(s => s.kind === 'no')) return false; // not clearly a list of tasks
+    void pilotRun(said, steps, parts.length > PILOT_MAX);
+    return true;
+  }
+  async function pilotRun(q, steps, cut) {
+    halt(); const turn = S.turn; SFX.send(); burst(.5); setMode('think', 'Pilot working'); $('.noe-ideas')?.replaceChildren();
+    const gos = steps.filter(s => s.kind === 'go'), go = gos.at(-1);
+    gos.slice(0, -1).forEach(s => { s.kind = 'no'; s.why = 'Skipped: only one page can be open, so I open the last one'; });
+    const box = $('.noe-words'); if (!box) return;
+    box.innerHTML = requestHTML(q) + `<div class="noe-pilot" role="list" aria-label="Pilot steps"><b>Pilot · ${steps.length} step${steps.length > 1 ? 's' : ''}</b>${steps.map((s, i) => `<div role="listitem" class="noe-ps" data-i="${i}"><span class="noe-pd" aria-hidden="true">${i + 1}</span><span>${esc(s.label)}<small></small></span></div>`).join('')}${cut ? `<p class="noe-src">Only the first ${PILOT_MAX} steps were done.</p>` : ''}</div>`;
+    let done = 0;
+    for (const [i, s] of steps.entries()) {
+      if (turn !== S.turn) return;
+      const row = box.querySelector(`.noe-ps[data-i="${i}"]`); row?.classList.add('now');
+      await new Promise(r => setTimeout(r, 380));
+      let ok = false, note = s.why || '';
+      if (s.kind === 'add') { try { ok = s.run(); } catch {} note = ok ? 'Done' : 'Could not save it'; if (ok) { hud(); light('todo'); } }
+      else if (s.kind === 'go') { ok = true; note = 'Opening at the end'; }
+      if (ok) done++;
+      row?.classList.remove('now'); row?.classList.add(ok ? 'ok' : 'skip'); const sm = row?.querySelector('small'); if (sm) sm.textContent = note;
+      const d = row?.querySelector('.noe-pd'); if (d) d.textContent = ok ? '✓' : '–';
+    }
+    setTimeout(() => light(''), 2600);
+    const summary = `Done ${done} of ${steps.length} step${steps.length > 1 ? 's' : ''}.` + (go ? ` ${go.label.replace(/^Open/, 'Opening')}.` : '');
+    S.chat.push({ role: 'user', content: q.slice(0, 6000) }, { role: 'assistant', content: summary + '\n' + steps.map(s => `- ${s.label}: ${s.why || 'done'}`).join('\n') }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
+    SFX.answer(); setMode('speak'); await speak(summary, turn);
+    if (turn !== S.turn || !$('.noe-words')) return;
+    setMode('idle');
+    if (go) setTimeout(() => { if (turn === S.turn && $('.noe-words')) go.go ? go.go() : B().go(go.page); }, 700);
+  }
+  function ultraCss() {
+    if (document.getElementById('noe-ultra-css')) return;
+    const st = document.createElement('style'); st.id = 'noe-ultra-css';
+    st.textContent = `#noe .noe-stat{font-size:12px;line-height:1.35;color:#b9b2d6;opacity:.85;text-align:center;padding:0 4px 4px;overflow-wrap:anywhere}
+#noe .noe-modes{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:2px 0 6px}
+#noe .noe-mode{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid #ffffff2b;border-radius:12px;background:#ffffff0d;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+#noe .noe-mode svg{width:17px;height:17px}#noe .noe-mode[aria-pressed=true]{border-color:#7be0ff;background:#7be0ff22;color:#bff1ff}
+#noe .noe-vis-pop{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 8px}#noe .noe-vis-pop small{width:100%;text-align:center;font-size:12px;opacity:.75}
+#noe .noe-cam{display:grid;gap:8px;justify-items:center;padding:6px 0}#noe .noe-cam video{width:min(360px,100%);border-radius:12px;background:#000}#noe .noe-cam div{display:flex;gap:8px}
+#noe .noe-err{margin:8px 0 0;padding:8px 10px;border:1px solid #ff8a8a55;border-radius:10px;background:#3a121a66}#noe .noe-err p{margin:0 0 8px;font-size:14px}#noe .noe-err-acts{display:flex;gap:8px;flex-wrap:wrap}
+#noe .noe-pilot{display:grid;gap:6px;margin:6px 0;padding:10px 12px;border:1px solid #7be0ff44;border-radius:12px;background:#06203299}
+#noe .noe-ps{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;font-size:15px;opacity:.7}#noe .noe-ps small{display:block;font-size:12px;opacity:.8}
+#noe .noe-pd{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid #ffffff40;font-size:12px}
+#noe .noe-ps.now{opacity:1}#noe .noe-ps.now .noe-pd{border-color:#7be0ff;animation:noePs 1s infinite}#noe .noe-ps.ok{opacity:1}#noe .noe-ps.ok .noe-pd{background:#5cebc4;color:#062;border-color:#5cebc4}
+@keyframes noePs{50%{box-shadow:0 0 0 4px #7be0ff33}}@media(prefers-reduced-motion:reduce){#noe .noe-ps.now .noe-pd{animation:none}}
+@container(max-width:440px){#noe .noe-mode{padding:6px 10px;font-size:13px}}`;
+    document.head.append(st);
+  }
   function act(b) {
     const a = b.dataset.noe;
+    if (a === 'hf') { CFG.ear = !CFG.ear; if (CFG.ear && CFG.textOnly) switchInputMode(false); saveCfg(); E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon(200) : earOff(); status(); setState(); return; }
+    if (a === 'vision') { visionPop(); return; }
+    if (a === 'vis-screen') { $('.noe-vis-pop')?.remove(); void window.reviCompanion?.screen(fs => selectImage(fs), $('.noe-bar textarea'), msg => voiceNotice(msg)); return; }
+    if (a === 'vis-cam') { void visionCam(); return; }
+    if (a === 'pilot') { S.pilot = !S.pilot; const ta = $('.noe-bar textarea'); if (ta) ta.placeholder = S.pilot ? 'Give Revi a few steps, e.g. add task revise chapter 3 tomorrow, then open quiz' : 'Ask Revi…'; status(); if (S.pilot) voiceNotice('Pilot is on: tell me a few steps in a row. I won’t delete, send or post anything.'); else voiceNotice(''); return; }
+    if (a === 'err-copy') { const t = S.errInfo || ''; void (window.reviFiles?.copyText ? window.reviFiles.copyText(t) : navigator.clipboard?.writeText?.(t)); b.textContent = 'Copied'; return; }
+    if (a === 'err-retry') { const q = S.errQ; if (q) { const ta = $('.noe-bar textarea'); if (ta) ta.value = ''; askNoema(q); } return; }
     if (a==='sync-voice') {
       if (!voiceAccount()) return;
       if (syncedVoice()) { try { localStorage.removeItem(VOICE_PREFS); } catch {} }
@@ -3172,17 +3300,19 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'Transcript')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div><div class="noe-hud row"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
       <div class="noe-words" tabindex="0" role="region" aria-label="Conversation" aria-live="polite"></div>
-      <div class="noe-foot"><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
+      <div class="noe-foot"><div class="noe-modes" role="group" aria-label="Revi modes"><button type="button" class="noe-mode" data-noe="hf" aria-pressed="false" title="Hands-free: say Revi, no tapping">${icon('mic')}<span>Hands-free</span></button><button type="button" class="noe-mode" data-noe="vision" aria-pressed="false" title="Vision: show Revi your screen or camera">${icon('look')}<span>Vision</span></button><button type="button" class="noe-mode" data-noe="pilot" aria-pressed="false" title="Pilot: do a few steps in the app">${icon('send')}<span>Pilot</span></button></div><div class="noe-stat" aria-live="off"></div><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
         <section class="noe-draft" aria-label="Live draft" hidden><div class="noe-draft-head"><span class="noe-draft-title"><span class="noe-draft-label">Live draft</span><span class="noe-draft-st"></span></span><button type="button" data-noe="draft-copy">Copy</button><button type="button" data-noe="draft-save">Save to Notes</button><button type="button" data-noe="draft-close" aria-label="Close draft">Close</button></div><textarea class="noe-draft-ta" rows="4" aria-label="Live draft text" placeholder="Your draft will appear here…"></textarea><p class="noe-draft-hint">Edit directly, or say/type changes like “make it shorter”, “more polite”, or “add …”.</p></section>
         <div class="noe-file" hidden><img alt="Selected image"><span></span><button type="button" class="noe-file-btn" data-noe="browse-folder" hidden>Browse</button>${btn('remove-file', 'x', 'Remove')}</div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea');
+    ultraCss(); S.pilot = false; micWatch(); status();
+    if (!window.__noeSpace) { window.__noeSpace = 1; document.addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !document.getElementById('noe') || e.target.closest?.('input,textarea,select,button,a,[contenteditable],[role=menu],.noe-draw')) return; if (CFG.textOnly || (S.mode !== 'idle' && S.mode !== 'error')) return; e.preventDefault(); listen(); }); } // Space = start listening
     S.audioStarted=releaseReply;
     paintInputMode();
     displayMode();
