@@ -1,5 +1,5 @@
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=653; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=654; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -23,10 +23,12 @@ function updateBlocker(){
 }
 const UPD_FROM_KEY='rq-updated-from';
 async function doUpdateReload(automatic=false){
+  /* a click while an automatic try is still running used to be ignored, and the automatic try then gave up because the click counted as activity */
+  if(!automatic){UPD.manual=true;const b=document.querySelector('.upd-pop [data-upd]');if(b){b.disabled=true;b.textContent='Updating…'}}
   if(UPD.reloading)return;UPD.reloading=true;stopUpdateAuto();
   const lastActivity=UPD.idleAt;
   try{await fetch(location.pathname,{cache:'reload',credentials:'same-origin',signal:AbortSignal.timeout(8000)})}catch{}
-  if(automatic&&(!updAutoOn()||UPD.later>Date.now()||updateBlocker()||UPD.idleAt!==lastActivity)){
+  if(automatic&&!UPD.manual&&(!updAutoOn()||UPD.later>Date.now()||updateBlocker()||UPD.idleAt!==lastActivity)){
     UPD.reloading=false;
     if(updAutoOn()&&!(UPD.later>Date.now()))startUpdateAuto();
     return;
@@ -116,7 +118,15 @@ if(/[?&]upd=\d+/.test(location.search))history.replaceState(history.state,'',loc
 /* after the page reloaded for an update: say how many were added. It waits for you to come back, then goes 8 seconds after your first move */
 function showUpdated(){
   let from=0;try{from=Number(sessionStorage.getItem(UPD_FROM_KEY)||0);sessionStorage.removeItem(UPD_FROM_KEY)}catch{}
-  const n=from?APP_SHELL_VERSION-from:0;if(n<1)return;
+  const n=from?APP_SHELL_VERSION-from:0;
+  /* the reload still gave the old page (a stale saved copy): clear the saved copies and try once more */
+  if(from&&n<1){let tried=false;try{tried=sessionStorage.getItem('rq-upd-retry')==='1';sessionStorage.setItem('rq-upd-retry','1')}catch{}
+    if(!tried){(async()=>{try{for(const k of await caches.keys())await caches.delete(k)}catch{}
+      try{sessionStorage.setItem(UPD_FROM_KEY,String(from))}catch{}
+      location.replace(location.pathname+(location.search?location.search+'&':'?')+'upd='+Date.now()+location.hash)})()}
+    return}
+  try{sessionStorage.removeItem('rq-upd-retry')}catch{}
+  if(n<1)return;
   const p=document.createElement('div');p.className='upd-pop upd-done';p.setAttribute('role','status');
   p.innerHTML=`<span class="upd-tx"><b>${n===1?'1 update added':n+' updates added'}</b>${typeof ISADMIN!=='undefined'&&ISADMIN?'<button type="button" class="upd-new">See what’s new</button>':''}</span><span class="upd-acts"><button type="button" class="btn">OK</button></span>`;
   p.querySelector('.btn').onclick=()=>p.remove();
