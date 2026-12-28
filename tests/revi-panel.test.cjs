@@ -149,3 +149,16 @@ test('questions and cancellations do not become slide titles or markdown downloa
   assert.equal(markdownRequest('plz create a slide titled Never Stop').ext,'pptx');
   assert.equal(markdownRequest('gimme a PDF file').ext,'pdf');
 });
+
+test('spreadsheet input preserves empty edge cells and supports a trend header',()=>{
+  assert.match(analyse('prediction','Value\r\n1\r\n2\r\n3',''),/— 4\n/);
+  for(const data of ['\t1\n2\n3','1\n2\n3\t','1\n\t\n2\n3','x,y\n1\n2\n3']){
+    assert.throws(()=>analyse('prediction',data,''));
+  }
+  assert.throws(()=>analyse('regression','1,2\n2,3\n3,4\t',4));
+});
+test('decimal neighbours tied at the cutoff all vote',()=>{
+  const data='0.1,A\n0.2,A\n0.4,B\n0.5,B';
+  assert.match(analyse('classification',data,0.3),/Undecided/);
+  assert.match(analyse('classification',data,0.300001),/— B/);
+});
