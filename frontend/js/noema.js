@@ -2248,8 +2248,9 @@ body.noe-on #lil-global-top{display:none!important}
     if(!S.session&&!S.ask&&!S.files?.length&&!S.image){
       const doc=window.reviLive?.analysisRequest?.(q)||window.reviLive?.markdownRequest?.(q,S.newTopic?[]:S.chat);
       if(doc){
-        const content=window.reviLive.markdownPanel(doc,V.root);
-        S.chat.push({role:'user',content:q,...(S.newTopic?{newTopic:true}:{})},{role:'assistant',content});
+        const reply={role:'assistant'};
+        const content=reply.content=window.reviLive.markdownPanel(doc,V.root,reply);
+        S.chat.push({role:'user',content:q,...(S.newTopic?{newTopic:true}:{})},reply);
         S.newTopic=false;S.chat=S.chat.slice(-40);store(S.key,S.chat);drawLog();
         return say(content);
       }

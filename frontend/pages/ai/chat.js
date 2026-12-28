@@ -1305,9 +1305,9 @@ async function chatAnswer(spokenText){
   if(!att.length&&!ASKING&&ASKQ&&!ASKQ.q&&!ASKQ.tk&&!CH_ATT.length){
     const doc=window.reviLive?.analysisRequest?.(typed)||window.reviLive?.markdownRequest?.(typed,CHAT.m);
     if(doc){
-      const content=window.reviLive.markdownPanel(doc,document.getElementById('chatpanel'));
-      const time=Date.now();
-      CHAT.m.push({role:'user',content:typed,time},{role:'assistant',content,time:time+1});
+      const time=Date.now(),reply={role:'assistant',time:time+1};
+      reply.content=window.reviLive.markdownPanel(doc,document.getElementById('chatpanel'),reply);
+      CHAT.m.push({role:'user',content:typed,time},reply);
       if(t&&!voice)t.value='';
       chatSave();drawChat();return;
     }

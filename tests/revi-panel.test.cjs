@@ -98,3 +98,12 @@ test('polite export follow-ups preserve the original content and respect topic c
   assert.equal(analysisRequest('Hi Revi, open the classification panel').analysis,'classification');
   assert.equal(markdownRequest('do not download it',messages),null);
 });
+
+test('new topics isolate previous exports and explicit download retries keep their format',()=>{
+  const first=[{role:'assistant',content:'Private draft'},{role:'user',content:'save this as Word'},{role:'assistant',content:'Preview ready.'}];
+  assert.equal(markdownRequest('download it again',first).ext,'docx');
+  const fresh=[...first,{role:'user',newTopic:true,content:'save this as Word'}];
+  assert.equal(markdownRequest('download it again',fresh).text,'');
+  assert.equal(markdownRequest('export this as CSV',fresh).text.includes('Private draft'),false);
+  assert.equal(markdownRequest('do not download it again',first),null);
+});

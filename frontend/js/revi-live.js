@@ -279,14 +279,14 @@
     const mode=m[1].toLowerCase();
     return {analysis:mode.startsWith('pred')?'prediction':mode.startsWith('class')?'classification':'regression',name:'analysis.md'};
   }
-  function analysisForm(panel,field,mode,download){
+  function analysisForm(panel,field,mode,download,remember){
     const form=document.createElement('form');
     form.innerHTML='<select aria-label="Method"><option value="prediction">Predict a trend</option><option value="regression">Linear regression</option><option value="classification">Classify by neighbours</option></select><p></p><textarea aria-label="Data rows" required></textarea><input aria-label="Target x" placeholder="Target x" type="text"><button type="submit">Calculate</button><p role="status"></p>';
     panel.querySelector('p').replaceWith(form);
     const select=form.querySelector('select'),data=form.querySelector('textarea'),target=form.querySelector('input'),status=form.querySelector('[role=status]');
     select.value=mode;
     function reset(){
-      field.hidden=download.hidden=true;field.value='';status.textContent='';
+      field.hidden=download.hidden=true;field.value='';remember();status.textContent='';
       const trend=select.value==='prediction',classes=select.value==='classification';
       form.querySelector('p').textContent=trend?'One value per line, equally spaced. Leave x blank for the next step.':'Paste one pair per line, separated by commas or tabs. '+(classes?'Use x and a class label.':'Use numeric x and y.');
       data.placeholder=classes?'1,A\n2,A\n5,B\n6,B':trend?'10\n12\n14':'1,10\n2,12\n3,14';
@@ -294,7 +294,7 @@
     form.oninput=reset;reset();
     form.onsubmit=e=>{
       e.preventDefault();reset();
-      try{field.value=analyse(select.value,data.value,target.value);field.hidden=download.hidden=false;status.textContent='Calculated locally. Review the report below.';field.scrollIntoView({block:'nearest'});}
+      try{field.value=analyse(select.value,data.value,target.value);field.hidden=download.hidden=false;remember();status.textContent='Calculated locally. Review the report below.';field.scrollIntoView({block:'nearest'});}
       catch(err){status.textContent=err.message}
     };
   }
@@ -303,7 +303,9 @@
     xlsx:'excel(?: sheet)?|spreadsheet|xlsx?',csv:'csv',pdf:'pdf',txt:'text|plain text|txt',
     py:'python|py',js:'javascript|js',ts:'typescript|ts',html:'html',css:'css',json:'json',sql:'sql',java:'java',cpp:'cpp|c\\+\\+',code:'code|source code'
   };
-  const downloadFollow=/^(?!no (?:pptx?|power ?point|download)\b)(?:(?:no|wrong)[, ]+)?(?:i mean(?:t)? |i (?:want|need) |(?:give|show|send|let) me |can i |where(?:'s| is) )?(?:an? |the |my )?(?:(?:actual|real) )?(pptx?|power ?point|download(?: option| link| button| it| again)?|file)(?: file)?(?: please| pls)?[.!?]*$/i;
+  // Keep edits tied to the actual chat message. Never serialize them into chat history.
+  const previews=new WeakMap();
+  const downloadFollow=/^(?!no (?:pptx?|power ?point|download)\b)(?:(?:no|wrong)[, ]+)?(?:i mean(?:t)? |i (?:want|need) |(?:give|show|send|let) me |can i |where(?:'s| is) )?(?:an? |the |my )?(?:(?:actual|real) )?(pptx?|power ?point|download(?: option| link| button| it(?: again)?| again)?|file)(?: file)?(?: please| pls)?[.!?]*$/i;
   function slideTitle(raw){
     const text=raw.replace(/^(?:(?:hey |hi )?revi[, ]+|please |pls |can you |could you |(?:wrong|no)[, ]+|i mean )+/i,'')
       .replace(/\s+/g,' ').replace(/(?: and download it| for (?:me to )?download| please| pls)?[.!?]*$/i,'');
@@ -370,6 +372,14 @@
   function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
     if(typeof q!=='string')return null;
     const raw=commandText(q);
+    const boundary=history.findLastIndex(m=>m.newTopic);
+    if(boundary>0)history=history.slice(boundary);
+    const previous=previews.get(history.at(-1));
+    if(previous){
+      const follow=raw.match(downloadFollow);
+      if(follow&&!/^file[.!?]*$/i.test(raw)&&(!/^(pptx?|power ?point)$/i.test(follow[1])||previous.ext==='pptx'))return {...previous};
+      if(/^(?:save|convert|export|download)\b/i.test(raw))history=[{role:'assistant',content:previous.text}];
+    }
     const file=presentationRequest(raw,history)||exportRequest(raw,history);
     if(file)return file;
     const [command,...body]=raw.split(/:\s*|\n/);
@@ -399,7 +409,7 @@
     if(!text)return {message:'What should I put in the file? Try “Save as Markdown: Meeting notes” or “Export my tasks as Markdown”.'};
     return {name:'notes.md',text:text.trimEnd()+'\n'};
   }
-  function markdownPanel(doc,host){
+  function markdownPanel(doc,host,reply){
     if(doc.message)return doc.message;
     const panel=document.createElement('dialog');
     panel.className='rv-markdown';
@@ -418,6 +428,14 @@
         /^(docx|pdf)$/.test(ext)?'Edit the text or Markdown before downloading.':'Review the file before downloading. Code is never run here.';
     }
     field.value=doc.text||'';
+    const remember=()=>{
+      if(!reply)return;
+      if(doc.analysis&&field.hidden){previews.delete(reply);return}
+      const source=doc.analysis?{name:doc.name}:doc;
+      previews.set(reply,{...source,text:field.value});
+    };
+    remember();
+    field.addEventListener('input',remember);
     if(doc.tasks){
       const list=document.createElement('div');
       list.className='rv-export-tasks';
@@ -441,7 +459,7 @@
             check.checked=match[1]!==' ';
             check.onchange=()=>{
               lines[i]=(check.checked?'- [x] ':'- [ ] ')+match[2];
-              field.value=lines.join('\n');
+              field.value=lines.join('\n');remember();
             };
             label.append(check,match[2].replace(/\\([\\`*_<>[\]])/g,'$1'));
           }else label.textContent=line.replace(/^# /,'');
@@ -453,7 +471,7 @@
     }
     if(doc.analysis){
       panel.setAttribute('aria-label','Data analysis');
-      analysisForm(panel,field,doc.analysis,panel.querySelector('footer button'));
+      analysisForm(panel,field,doc.analysis,download,remember);
     }
     panel.querySelector('header button').onclick=()=>panel.close();
     const error=document.createElement('p');
@@ -462,6 +480,7 @@
       download.disabled=true;download.textContent='Preparing…';error.hidden=true;
       try{
         const text=field.value;
+        remember();
         let blob;
         if(/^(pptx|docx|xlsx|csv|pdf)$/.test(ext)){
           if(!window.reviFiles?.exportBlob)await window.reviExtras?.();

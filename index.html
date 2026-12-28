@@ -11931,9 +11931,9 @@ async function chatAnswer(spokenText){
   if(!att.length&&!ASKING&&ASKQ&&!ASKQ.q&&!ASKQ.tk&&!CH_ATT.length){
     const doc=window.reviLive?.analysisRequest?.(typed)||window.reviLive?.markdownRequest?.(typed,CHAT.m);
     if(doc){
-      const content=window.reviLive.markdownPanel(doc,document.getElementById('chatpanel'));
-      const time=Date.now();
-      CHAT.m.push({role:'user',content:typed,time},{role:'assistant',content,time:time+1});
+      const time=Date.now(),reply={role:'assistant',time:time+1};
+      reply.content=window.reviLive.markdownPanel(doc,document.getElementById('chatpanel'),reply);
+      CHAT.m.push({role:'user',content:typed,time},reply);
       if(t&&!voice)t.value='';
       chatSave();drawChat();return;
     }
@@ -35502,7 +35502,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=691; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=692; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -56070,7 +56070,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=7" defer></script>
-<script src="./frontend/js/revi-live.js?v=23" defer></script>
+<script src="./frontend/js/revi-live.js?v=24" defer></script>
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
@@ -56081,7 +56081,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-flow.js?v=25" defer></script>
 <script src="./frontend/js/revi-research.js?v=6" defer></script>
 <script src="./frontend/js/revi-companion.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=129" defer></script>
+<script src="./frontend/js/noema.js?v=130" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
