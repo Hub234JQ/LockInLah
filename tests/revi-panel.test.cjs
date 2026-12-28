@@ -38,3 +38,13 @@ test('invalid inputs never yield invented estimates',()=>{
   assert.equal(analysisRequest('explain regression'),null);
   assert.equal(analysisRequest('please run linear regression').analysis,'regression');
 });
+
+test('plain download requests open an editable Markdown file locally',()=>{
+  for(const q of ['create a markdown for me to download','Can you make me a downloadable Markdown file?', 'give me a .md to download','create a markdown']){
+    assert.equal(markdownRequest(q).name,'notes.md');
+    assert.equal(markdownRequest(q,[{role:'assistant',content:'Plan'}]).text,'Plan\n');
+  }
+  assert.equal(markdownRequest('create a blank markdown file',[{role:'assistant',content:'Plan'}]).text,'');
+  assert.equal(markdownRequest('create a markdown: Outline').text,'Outline\n');
+  assert.equal(markdownRequest('create a markdown tutorial'),null);
+});

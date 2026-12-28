@@ -303,7 +303,9 @@
     const todo=/\b(?:my )?(?:to[- ]?do(?: list|s)?|task(?:s| list)?)(?:\s|$|[?.!])/i.test(command);
     const side=/\b(?:beside|side(?:bar)?|side[- ]by[- ]side|next to|panel)\b/i.test(command);
     if(!/^(?:log|save|write|export|download|create|make|give|show|display|open|put|turn|convert|record)\b/i.test(command)||(!format&&!(todo&&side)))return null;
-    if(!todo&&!body.length&&!/\b(?:this|that|it|last|previous|answer|response|reply|log|file|give me|as|into)\b/i.test(command))return null;
+    const newFile=/^(?:create|make|write|give|download|open)(?: me)? (?:an? )?(?:new |blank |downloadable )?(?:markdown|\.?md)(?: file| document)?(?: for me)?(?: to download| that i can download)?(?: please| pls)?[.!?]*$/i.test(command);
+    if(newFile&&!body.length&&/\b(?:blank|new)\b/i.test(command))return {name:'notes.md',text:''};
+    if(!newFile&&!todo&&!body.length&&!/\b(?:this|that|it|last|previous|answer|response|reply|log|file|give me|as|into)\b/i.test(command))return null;
     if(/\b(?:tutorial|syntax|guide|example|about|explain)\b/i.test(command)&&!body.length)return null;
     const inline=body.length?raw.slice(command.length+1).trim():'';
     if(todo&&!inline){
@@ -319,6 +321,7 @@
     }
     if(!format)return null;
     const text=inline||history.findLast(m=>m.role==='assistant'&&!m.content?.startsWith?.('Preview ready. Choose Download .md')&&!m.err&&!m.pending&&typeof m.content==='string'&&m.content.trim())?.content;
+    if(!text&&newFile)return {name:'notes.md',text:'# Notes\n\n'};
     if(!text)return {message:'What should I put in the file? Try “Save as Markdown: Meeting notes” or “Export my tasks as Markdown”.'};
     return {name:'notes.md',text:text.trimEnd()+'\n'};
   }
