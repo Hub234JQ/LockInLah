@@ -295,9 +295,34 @@
       catch(err){status.textContent=err.message}
     };
   }
+  const formats={
+    pptx:'slide|slides|slide deck|presentation|power ?point|pptx?',docx:'word(?: document)?|docx?|document',
+    xlsx:'excel(?: sheet)?|spreadsheet|xlsx?',csv:'csv',pdf:'pdf',txt:'text|plain text|txt',
+    py:'python|py',js:'javascript|js',ts:'typescript|ts',html:'html',css:'css',json:'json',sql:'sql',java:'java',cpp:'cpp|c\\+\\+',code:'code|source code'
+  };
+  function exportRequest(raw,history){
+    const match=raw.match(/^(?:create|make|write|export|download|save|give|convert)(?: me)?(?: (?:this|that|it|the (?:last )?(?:answer|response|code)))?(?: as| to| into)? (?:an? )?(?:(blank|new|downloadable) )?\.?([a-z+ ]+?)(?: code)?(?: file)?(?: for me)?(?: to download| that i can download)?(?: please| pls)?[.!?]*(?:[:\n]\s*([\s\S]+))?$/i);
+    if(!match)return null;
+    const type=Object.keys(formats).find(k=>new RegExp('^(?:'+formats[k]+')$','i').test(match[2]));
+    if(!type)return null;
+    const prior=history.findLast(m=>m.role==='assistant'&&!m.err&&!m.pending&&typeof m.content==='string'&&!m.content.startsWith('Preview ready.'));
+    const source=match[3]??(/^(blank|new)$/i.test(match[1])?'':prior?.content||'');
+    const fences=[...source.matchAll(/^```([^\s`]*)[^\n]*\n([\s\S]*?)^```\s*$/gm)];
+    const language=f=>Object.keys(formats).find(k=>new RegExp('^(?:'+formats[k]+')$','i').test(f[1]));
+    const block=fences.find(f=>language(f)===type)||fences.find(f=>!f[1])||fences[0];
+    let ext=type;
+    if(type==='code')ext=block&&language(block)||'txt';
+    if(ext==='code'||['pptx','xlsx','docx','pdf'].includes(ext)&&type==='code')ext='txt';
+    const grid=ext==='xlsx'||ext==='csv';
+    const text=/^(pptx|pdf|docx|txt)$/.test(type)?source:block?.[2]??source;
+    const template=grid?'Column A,Column B\n':ext==='pptx'?'# Presentation\n\n## First slide\n- Main point\n':'';
+    return {name:(type==='code'?'code':grid?'table':ext==='pptx'?'slides':'document')+'.'+ext,ext,text:text||template};
+  }
   function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
     if(typeof q!=='string')return null;
     const raw=q.trim().replace(/^(?:(?:please|pls|revi,?|can you|could you|help me)\s+)+/i,'');
+    const file=exportRequest(raw,history);
+    if(file)return file;
     const [command,...body]=raw.split(/:\s*|\n/);
     const format=/(?:\bmarkdown\b|\bmd\b)/i.test(command);
     const todo=/\b(?:my )?(?:to[- ]?do(?: list|s)?|task(?:s| list)?)(?:\s|$|[?.!])/i.test(command);
@@ -333,6 +358,16 @@
     panel.innerHTML='<header><strong></strong><button type="button">Close</button></header><p>Edits here only change the downloaded copy.</p><textarea aria-label="Markdown text" spellcheck="false"></textarea><footer><button type="button">Download .md</button></footer>';
     panel.querySelector('strong').textContent=doc.name;
     const field=panel.querySelector('textarea');
+    const download=panel.querySelector('footer button');
+    const ext=doc.ext||'md',label='Download .'+ext;
+    download.textContent=label;
+    if(doc.ext){
+      panel.setAttribute('aria-label','File preview');
+      field.setAttribute('aria-label','File contents');
+      panel.querySelector('p').textContent=ext==='pptx'?'Start each slide with a heading such as ## Overview.':
+        /^(csv|xlsx)$/.test(ext)?'Use comma-separated rows or paste a Markdown table.':
+        /^(docx|pdf)$/.test(ext)?'Edit the text or Markdown before downloading.':'Review the file before downloading. Code is never run here.';
+    }
     field.value=doc.text||'';
     if(doc.tasks){
       const list=document.createElement('div');
@@ -372,17 +407,30 @@
       analysisForm(panel,field,doc.analysis,panel.querySelector('footer button'));
     }
     panel.querySelector('header button').onclick=()=>panel.close();
-    panel.querySelector('footer button').onclick=()=>{
-      const link=document.createElement('a');
-      const url=URL.createObjectURL(new Blob([field.value],{type:'text/markdown;charset=utf-8'}));
-      link.href=url;link.download=doc.name;panel.append(link);link.click();link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    const error=document.createElement('p');
+    error.setAttribute('role','alert');error.hidden=true;panel.append(error);
+    download.onclick=async()=>{
+      download.disabled=true;download.textContent='Preparing…';error.hidden=true;
+      try{
+        const text=field.value;
+        let blob;
+        if(/^(pptx|docx|xlsx|csv|pdf)$/.test(ext)){
+          if(!window.reviFiles?.exportBlob)await window.reviExtras?.();
+          if(!window.reviFiles?.exportBlob)throw Error('File tools unavailable. Refresh and try again.');
+          blob=await window.reviFiles.exportBlob(ext,text);
+        }else blob=new Blob([text],{type:ext==='md'?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'});
+        if(!panel.open)return;
+        const link=document.createElement('a'),url=URL.createObjectURL(blob);
+        link.href=url;link.download=doc.name;panel.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      }catch(e){error.textContent=e.message||'Could not create the file.';error.hidden=false}
+      finally{download.disabled=false;download.textContent=label}
     };
     panel.onclose=()=>panel.remove();
     (host||document.body).append(panel);
     panel.showModal();
     if(doc.analysis)return 'Paste your data and choose Calculate. The report stays on this device.';
-    return 'Preview ready. Choose Download .md to keep '+doc.name+'.';
+    return 'Preview ready. Choose '+label+' to keep '+doc.name+'.';
   }
   function capabilities(q) {
     if(typeof q!=='string'||q.length>180)return null;

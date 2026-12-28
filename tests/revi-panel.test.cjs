@@ -48,3 +48,21 @@ test('plain download requests open an editable Markdown file locally',()=>{
   assert.equal(markdownRequest('create a markdown: Outline').text,'Outline\n');
   assert.equal(markdownRequest('create a markdown tutorial'),null);
 });
+
+test('plain file downloads reuse the answer without intercepting requests for new content',()=>{
+  const messages=[{role:'assistant',content:'Summary'}];
+  for(const [type,ext] of Object.entries({slide:'pptx',slides:'pptx','PowerPoint':'pptx',csv:'csv',Excel:'xlsx',doc:'docx',Word:'docx',pdf:'pdf',text:'txt',Python:'py',JavaScript:'js',HTML:'html','C++':'cpp'})){
+    const doc=markdownRequest('create a '+type+' for me to download',messages);
+    assert.equal(doc.ext,ext,type);
+    assert.equal(doc.text,'Summary');
+  }
+  assert.equal(markdownRequest('create slides about clouds',messages),null);
+  assert.equal(markdownRequest('write python code to sort a list',messages),null);
+  assert.equal(markdownRequest('save this as a CSV: a,b\n1,2').text,'a,b\n1,2');
+});
+
+test('code downloads strip fences and infer the language',()=>{
+  const doc=markdownRequest('create a code file for me to download',[{role:'assistant',content:'Here it is\n```python\nprint(2)\n```'}]);
+  assert.equal(doc.ext,'py');
+  assert.equal(doc.text,'print(2)\n');
+});

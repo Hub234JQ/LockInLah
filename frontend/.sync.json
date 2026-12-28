@@ -138,7 +138,7 @@
 "frontend/pages/games/anime-answers.js":"5dc1650f6355",
 "frontend/pages/watch/clip-page.js":"e87cd7970392",
 "frontend/pages/shared/icons.js":"b3e042633e33",
-"frontend/pages/shared/update-notice.js":"1fb6fd91ee44",
+"frontend/pages/shared/update-notice.js":"8d623db23e44",
 "frontend/pages/ai/web-quiz.js":"b9f23f7c09d4",
 "frontend/pages/ai/make-quiz.js":"296d931f9b59",
 "frontend/pages/projects/linked-folders.js":"392e1729501e",
@@ -181,7 +181,7 @@
 "frontend/pages/tracker/linked-folder.js":"afe838f8cb31",
 "frontend/pages/tracker/checklist-import.js":"4d5ae809642f",
 "frontend/pages/help/help.js":"789b9339e5e1",
-"frontend/pages/shared/navigation.js":"4ef06fc76f2d",
+"frontend/pages/shared/navigation.js":"4ab334ea408f",
 "frontend/pages/shared/quick-search.js":"d19b505188b4",
 "frontend/pages/shared/sidebar.js":"c76e3d536145",
 "frontend/pages/shared/phone-menu.js":"1a6152c7f8db",
@@ -211,4 +211,4 @@
 "frontend/pages/new-design/revi-chat.js":"dcf7c1018f52",
 "frontend/pages/new-design/revi-cards.js":"48c101fb344a",
 "frontend/pages/shared/first-visit.js":"6594fd1a37ea",
-"frontend/pages/whole-page/end.html":"0f395b25242f"}
+"frontend/pages/whole-page/end.html":"2fd8966646b2"}
