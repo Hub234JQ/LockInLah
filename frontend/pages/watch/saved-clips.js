@@ -184,7 +184,7 @@ function watchPlayerHTML(run){
   const library=run.libraryCompilation;
   return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?`Compilation <span class="mut">· ${musicTime(run.duration)}</span>`:'Video playlist'}</h3>
       <div class="row">${run.compilation?`<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button>${library?'':'<button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>'}`:''}
-      <button class="chip" data-a="restricted-anime-setup">${library?'Back to Library':'Back to setup'}</button></div></div>
+      <button type="button" class="chip" data-a="restricted-anime-setup">${library?'Back to Library':'Back to setup'}</button></div></div>
     ${library?.skipped?`<details class="mut aw-library-compilation-skips"><summary>${library.skipped} ${library.skipped===1?'source skipped':'sources skipped'}</summary>
       <ul>${library.details.map(reason=>`<li>${esc(reason)}</li>`).join('')}</ul></details>`:''}
     <p class="mut" id="bonus-save-status" role="status"></p>

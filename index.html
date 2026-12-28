@@ -29191,7 +29191,7 @@ function awFavoriteLibraryHTML(favorites){
     ${history?'':awLibraryToolbarHTML(folder,rows.length>0,selMode,selSet.size,rows.length,compileButton)+awLibraryFolderTiles(folders,folder,'aw-library-open-folder',countLabel)}
     ${grouping?`<details class="aw-groups"><summary>Subgroups · ${grouping.rules.length} rules</summary>
       <p class="mut">Group visible titles by keyword. Separate groups with commas and alternatives with |. Rules last until you undo or reload.</p>
-      <form class="row" autocomplete="off"><input type="password" aria-label="Private keywords" maxlength="512" placeholder="Keywords" autocomplete="off"><button class="chip">Apply</button></form></details>`:''}
+      <form class="row" autocomplete="off"><input type="password" aria-label="Private keywords" maxlength="512" placeholder="Keywords" autocomplete="off"><button type="button" class="chip">Apply</button></form></details>`:''}
     ${secTitle||rows.length?`<div class="mg-sec-h">${secTitle?`<h3>${secTitle}</h3>`:'<span></span>'}
       <span class="mut">${rows.length} ${rows.length===1?'video':'videos'}</span></div>`:''}
     ${rows.length?`<div class="aw-hc-grid">${rows.map((row,index)=>{
@@ -29228,7 +29228,9 @@ function awBindFavoriteLibrary(){
     awGrouping=awGrouping?.owner===owner?null:{owner,rules:[]};
     awRefreshFavorites();
   });
-  panel.querySelector('.aw-groups form')?.addEventListener('submit',event=>{
+  const groupForm=panel.querySelector('.aw-groups form');
+  groupForm?.querySelector('button')?.addEventListener('click',()=>groupForm.requestSubmit());
+  groupForm?.addEventListener('submit',event=>{
     event.preventDefault();
     if(!awGrouping||awGrouping.owner!==bonusQuizOwner())return;
     awGrouping.rules=event.target.querySelector('input').value.toLowerCase().split(',')
@@ -33263,7 +33265,7 @@ function bonusQuizSetup(){
       </div>
     </div>
     <div class="aq-group folder-quiz-start">
-      <button class="btn" data-a="restricted-anime-bonus" disabled>${bonusQuiz.mode==='compile'?'Compile':'Play videos'}</button>
+      <button type="button" class="btn" data-a="restricted-anime-bonus" disabled>${bonusQuiz.mode==='compile'?'Compile':'Play videos'}</button>
       <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
     </div>
   </section>`;
@@ -34239,7 +34241,7 @@ function watchPlayerHTML(run){
   const library=run.libraryCompilation;
   return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?`Compilation <span class="mut">· ${musicTime(run.duration)}</span>`:'Video playlist'}</h3>
       <div class="row">${run.compilation?`<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button>${library?'':'<button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>'}`:''}
-      <button class="chip" data-a="restricted-anime-setup">${library?'Back to Library':'Back to setup'}</button></div></div>
+      <button type="button" class="chip" data-a="restricted-anime-setup">${library?'Back to Library':'Back to setup'}</button></div></div>
     ${library?.skipped?`<details class="mut aw-library-compilation-skips"><summary>${library.skipped} ${library.skipped===1?'source skipped':'sources skipped'}</summary>
       <ul>${library.details.map(reason=>`<li>${esc(reason)}</li>`).join('')}</ul></details>`:''}
     <p class="mut" id="bonus-save-status" role="status"></p>
@@ -35186,23 +35188,23 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   const {run,pending,error}=restrictedAnime,r=run?.rounds[run.index],finished=run&&run.index===run.rounds.length;
   const gallery=app.querySelector('.uq-cover-gallery');
   if(run&&gallery)run.coverGalleryOpen=gallery.open;
-  const cancel='<button class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
+  const cancel='<button type="button" class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
   let body;
   if(finished){const pct=Math.round(run.score/run.rounds.length*100);
     body=`<div class="uq-result"><p class="mut" style="margin:0">Your score</p><p class="big">${run.score} / ${run.rounds.length}</p><p class="mut" role="status">${pct===100?'Perfect run! 🎉':pct>=70?'Great job!':pct>=40?'Not bad. Play again to beat it.':'Tough one. Try again or pick another genre.'}</p>
-      <div class="row"><button class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button class="btn alt" data-a="restricted-anime-setup">Pick another genre</button></div></div>`}
+      <div class="row"><button type="button" class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button type="button" class="btn alt" data-a="restricted-anime-setup">Pick another genre</button></div></div>`}
   else if(r)body=`<div class="uq-top"><span class="mut">Question ${run.index+1} of ${run.rounds.length}</span><span class="tag">Score ${run.score}</span>${cancel}</div>
     <div class="uq-bar" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${run.rounds.length}" aria-valuenow="${run.index}"><i style="width:${Math.round(run.index/run.rounds.length*100)}%"></i></div>
     <p class="uq-ask">Which anime is this?</p><div class="uq-clue" aria-label="Clue">${r.clue.split(' · ').map(x=>`<span>${esc(x)}</span>`).join('')}</div>
     ${r.media?.cover?`<img class="uq-cover" src="${esc(r.media.cover)}" alt="Anime cover clue" referrerpolicy="no-referrer">`:''}
-    ${r.media?.trailer?`<div class="uq-trailer"><button class="chip" data-a="restricted-anime-trailer">Show trailer</button></div>`:''}
-    ${r.initials.length?`<div class="row" style="align-items:center;margin-top:12px"><button class="chip" data-a="restricted-anime-hint">${window.speechSynthesis&&window.SpeechSynthesisUtterance?'Hear title initials':'Show title initials'}</button>
+    ${r.media?.trailer?`<div class="uq-trailer"><button type="button" class="chip" data-a="restricted-anime-trailer">Show trailer</button></div>`:''}
+    ${r.initials.length?`<div class="row" style="align-items:center;margin-top:12px"><button type="button" class="chip" data-a="restricted-anime-hint">${window.speechSynthesis&&window.SpeechSynthesisUtterance?'Hear title initials':'Show title initials'}</button>
       ${r.hintShown?`<span class="mut" role="status">Title initials: ${esc(r.initials.join(' · '))}</span>`:''}</div>`:''}
     ${run.picked===null?`<form id="uq-title-form" class="uq-link-row uq-title-form">
       <div class="uq-title-input"><label class="field">Anime title<input id="uq-answer" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="uq-title-options" maxlength="160" autocomplete="off" required value="${esc(run.typed||'')}"></label>
       <ul id="uq-title-options" class="uq-title-options" role="listbox" aria-label="Matching anime titles" hidden></ul></div>
       <button class="btn" type="submit">Check answer</button></form>`:
-      `<p role="status">${run.picked?'Correct!':'Answer: '+esc(r.title)}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
+      `<p role="status">${run.picked?'Correct!':'Answer: '+esc(r.title)}</p><button type="button" class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
   else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center">${pageLoader("Loading quiz…")}${cancel}</div>`;
   app.innerHTML=`<div class="dashboard-head"><h2>Anime Quiz</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   if(run)mountAnimeTitleInput(run);
@@ -35327,7 +35329,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=648; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=649; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47975,7 +47977,7 @@ function loadScriptOnce(src){
 }
 /* Revi helpers (files, plans, voices, pictures, study helpers) are not needed for the first paint: they load once the page is up,
    or straight away when the Revi page opens first. Callers check window.reviFiles, window.STUDY and so on before using them. */
-const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=7','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=13'].map(f=>'./frontend/js/'+f);
+const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=8','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=13'].map(f=>'./frontend/js/'+f);
 let reviExtrasP=null;
 window.reviExtrasReady=()=>!!window.reviExtrasDone;
 window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadScriptOnce(src).catch(()=>{})),Promise.resolve()).then(()=>{window.reviExtrasDone=true});
@@ -55843,7 +55845,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
-<script src="./frontend/js/revi-session.js?v=18" defer></script>
+<script src="./frontend/js/revi-session.js?v=19" defer></script>
 <script src="./frontend/js/revi-models.js?v=4" defer></script>
 <script src="./frontend/js/revi-memory.js?v=3" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>

@@ -12,6 +12,7 @@ window.reviArt = (() => {
   function request(input) {
     if(typeof input!=='string')return null;
     const q = input.trim().replace(/^(?:(?:hey )?revi[, ]+|please |(?:can|could|would) you )+/i,'');
+    if (/^(?:draw\s+(?:up|out|back)|sketch\s+out|paint\s+(?:over|a\s+rosy\s+picture))\b/i.test(q)) return null;
     if (/^draw\s+(?:an?\s+|the\s+|your\s+|my\s+)?(?:conclusions?|inferences?|lines?|comparisons?|distinctions?|parallels?|blanks?|cards?|lots?|breaths?|attention|interest|salar(?:y|ies)|blood|curtains?|water)\b/i.test(q)) return null;
     if (/^(?:illustrate|sketch)\s+(?:the |this |that |my |your |an? )?(?:point|idea|concept|argument|difference|process|example|theory|plan|outline|how|why|what)\b/i.test(q)) return null;
     if (/^paint\s+(?:an?\s+)?picture\s+of\s+(?:the\s+)?(?:economic|political|social|financial|market|current|overall|global|historical|situation|state)\b/i.test(q)) return null;

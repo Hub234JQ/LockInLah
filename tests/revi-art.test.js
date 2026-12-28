@@ -33,3 +33,9 @@ test('illustration requests accept style before the noun',()=>{
   assert.equal(window.reviArt.request('Make an adult manga illustration of a pilot'),'adult manga illustration of a pilot');
   assert.equal(window.reviArt.request('Find adult videos'),null);
 });
+
+test('common idioms do not trigger image generation',()=>{
+  for(const text of ['draw up a contract','draw out a discussion','draw back the curtain','sketch out a plan','paint over a stain','paint a rosy picture of sales']){
+    assert.equal(window.reviArt.request(text),null,text);
+  }
+});

@@ -5,7 +5,7 @@
   function animeRequest(input) {
     const raw=String(input).trim();
     if (!/\banime\b/i.test(raw)) return null;
-    const clean=raw.replace(/\b(?:not|no|without|instead of|rather than|do not want|don['’]?t want)\s+(?:any\s+)?(?:hentai|nsfw|porn(?:ography)?|adult(?: content)?|18\+)(?:\s*\/\s*(?:hentai|nsfw|porn))*(?=\W|$)/gi,' ')
+    const clean=raw.replace(/\b(?:not|no|without|instead of|rather than|do not want|dun want|don['’]?t want)\s+(?:any\s+)?(?:hentai|nsfw|porn(?:ography)?|adult(?: content)?|18\+)(?:\s*\/\s*(?:hentai|nsfw|porn|18\+))*(?=\W|$)/gi,' ')
       .replace(/\s+/g,' ').replace(/^[, .!-]+|[, .!?-]+$/g,'').trim();
     if (explicit.test(clean) || /\b(?:not|no|without) anime\b/i.test(clean)) return null;
     const simple=/^(?:(?:please|can you|could you|revi|i want|i mean|i meant|i want to see|show|show me|give me|find|find me|display|an?|some|another|normal|regular|just|only|safe|pictures?|images?|photos?|pics?|of|for)\s+)*anime(?:\s+(?:pictures?|images?|pics?|art|illustrations?|wallpapers?|photos?|please|instead|only))*$/i.test(clean);
@@ -37,7 +37,15 @@
       .replace(/\s+/g,' ').trim().replace(/^(?:(?:on|from|in|for|some|a|an)\b\s*)+/i,'').replace(/\s+(?:in|from|on)$/i,'').replace(/[?.!]+$/,'').trim();
     return {kind:'site',terms:terms.slice(0,120)};
   }
+  function httpsUrl(value){
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' ? url.href : '';
+    } catch { return ''; }
+  }
   function siteLink(box,href){
+    href=httpsUrl(href);
+    if(!href)return;
     const a=document.createElement('a');
     a.className='noe-chip chip';a.href=href;a.target='_blank';a.rel='noopener noreferrer';
     a.textContent='Open search on '+siteName;box.append(a);
@@ -89,6 +97,7 @@
     q=q.trim().replace(/^(?:(?:eh|yo|hey|bro|pls|please|can u|can you|could you|revi)[,\s]+)+/i,'')
       .replace(/(?:[,\s]+(?:pls|please|lah))+[?.!]*$/i,'');
     if (animeRequest(q)) return null;
+    q=q.replace(/^got\s+(.+?)\s+bo[?.!]*$/i,'show $1');
     const site=requestedSite(q,previous);
     if(site)return site;
     if(/^(?:hentai|porn|adult anime|adult) (?:videos?|clips?|movies?)[?.!]*$/i.test(q.trim()))q='show '+q;
@@ -165,23 +174,27 @@
     return {item:only?chart.items[0]:selected?.item};
   }
   function plan(q, previous, lastQuestion, catalogue) {
+    if (typeof q !== 'string') q = '';
     if (animeRequest(q)) catalogue=false;
     const {kind, previews, position} = catalogue ? lookup(q, previous) : {kind:'', previews:false, position:null};
     const toggle = /^(?:hide (?:images|previews|pictures)|text[- ]only|no images)[.!?]?$/i.test(q);
     const rank = kind || ((previews || toggle) && previous ? 'previous' : '');
-    const explain = advice.test(q) || /\b(?:what (?:is|are)|who (?:is|are)|how does)\b/i.test(q);
+    const explain = advice.test(q) || /\b(?:what (?:is|are)|who (?:is|are)|how do(?:es)?)\b/i.test(q);
     const size = explain ? 12 : window.reviModels?.task(q);
     const general = previous?.kind?.startsWith('general') && !explicit.test(q) && !/animated|animation/i.test(q);
     const route = general && kind === 'weekly' ? 'general-weekly' : general && kind === 'videos' ? 'general' : kind;
     return {kind:route, previews, position, rank:route || rank, useModel:!rank || explain, size};
   }
+  function infoQuestion(q) {
+    return /^(?:why|how|what\s+(?:is|are|does)|who\s+(?:is|are)|is|are|can|should|explain|describe|compare|tell me about)\b/i.test(q.trim()) &&
+        !/\b(?:show|list|find|play|open|browse|search)\b/i.test(q);
+  }
   function rankIntent(q) {
-    if (/^(?:why|how|what\s+(?:is|are|does)|who\s+(?:is|are)|is|are|can|should|explain|describe|compare|tell me about)\b/i.test(q.trim()) &&
-        !/\b(?:show|list|find|play|open|browse|search)\b/i.test(q)) return '';
     if (/^animated videos?[.!?]*$/i.test(q)) return 'videos';
     if (/^general videos?[.!?]*$/i.test(q)) return 'general';
+    if (/^got\s+hentai\s+videos?\s+bo[?.!]*$/i.test(q.trim())) return 'videos';
     const direct = /^(?:(?:can|could|would) you |please |revi )*(?:show|find|get|give|play|list)(?: me)?\b/i.test(q) &&
-      /\b(?:videos?|clips?|movies?|films?)\b/i.test(q) && explicit.test(q);
+      /\b(?:videos?|clips?|movies?|films?|porn\s*stars?)\b/i.test(q) && explicit.test(q);
 
     if (/\b(?:weekly|this week)\b/i.test(q) && !/performer|actress|star/i.test(q)) return /\bporn\b|adult videos?/i.test(q) && !/hentai/i.test(q) ? 'general-weekly' : 'weekly';
     if (!direct && !/\b(top|best|most|popular|trending|recommend\w*|ranking\w*|everyone|watch|watched|suggest\w*|weekly|hot|this week)\b/i.test(q)) return '';
@@ -193,6 +206,8 @@
   }
 
   function lookup(q, previous) {
+    if (typeof q !== 'string') q = '';
+    if (infoQuestion(q)) return {kind:'', previews:false, position:null};
     const which = previous && !/\btop\s+[1-9]\d{0,2}\b/i.test(q) ? q.match(/\b(first|second|third|fourth|fifth|[1-9]\d{0,2})\b/i) : null;
     const previews = /\b(?:images?|photos?|pictures?|pics?|thumbnails?|previews?|covers?)\b/i.test(q) &&
       !/\b(?:without|no|hide|skip|don't|do not)\b/i.test(q) || !!(previous && which && /\bshow\b/i.test(q));
@@ -326,7 +341,8 @@
         a.href = '#noe'; a.setAttribute('aria-haspopup','dialog');
         a.onclick = e => { e.preventDefault(); play(item); };
       } else {
-        a.href = item.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        const href = httpsUrl(item.href);
+        if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
       }
       if (!previews) {
         a.textContent = item.label;

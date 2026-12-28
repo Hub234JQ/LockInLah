@@ -62,7 +62,7 @@ function bonusQuizSetup(){
       </div>
     </div>
     <div class="aq-group folder-quiz-start">
-      <button class="btn" data-a="restricted-anime-bonus" disabled>${bonusQuiz.mode==='compile'?'Compile':'Play videos'}</button>
+      <button type="button" class="btn" data-a="restricted-anime-bonus" disabled>${bonusQuiz.mode==='compile'?'Compile':'Play videos'}</button>
       <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
     </div>
   </section>`;

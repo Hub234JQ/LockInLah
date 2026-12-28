@@ -300,7 +300,7 @@ function awFavoriteLibraryHTML(favorites){
     ${history?'':awLibraryToolbarHTML(folder,rows.length>0,selMode,selSet.size,rows.length,compileButton)+awLibraryFolderTiles(folders,folder,'aw-library-open-folder',countLabel)}
     ${grouping?`<details class="aw-groups"><summary>Subgroups · ${grouping.rules.length} rules</summary>
       <p class="mut">Group visible titles by keyword. Separate groups with commas and alternatives with |. Rules last until you undo or reload.</p>
-      <form class="row" autocomplete="off"><input type="password" aria-label="Private keywords" maxlength="512" placeholder="Keywords" autocomplete="off"><button class="chip">Apply</button></form></details>`:''}
+      <form class="row" autocomplete="off"><input type="password" aria-label="Private keywords" maxlength="512" placeholder="Keywords" autocomplete="off"><button type="button" class="chip">Apply</button></form></details>`:''}
     ${secTitle||rows.length?`<div class="mg-sec-h">${secTitle?`<h3>${secTitle}</h3>`:'<span></span>'}
       <span class="mut">${rows.length} ${rows.length===1?'video':'videos'}</span></div>`:''}
     ${rows.length?`<div class="aw-hc-grid">${rows.map((row,index)=>{
@@ -337,7 +337,9 @@ function awBindFavoriteLibrary(){
     awGrouping=awGrouping?.owner===owner?null:{owner,rules:[]};
     awRefreshFavorites();
   });
-  panel.querySelector('.aw-groups form')?.addEventListener('submit',event=>{
+  const groupForm=panel.querySelector('.aw-groups form');
+  groupForm?.querySelector('button')?.addEventListener('click',()=>groupForm.requestSubmit());
+  groupForm?.addEventListener('submit',event=>{
     event.preventDefault();
     if(!awGrouping||awGrouping.owner!==bonusQuizOwner())return;
     awGrouping.rules=event.target.querySelector('input').value.toLowerCase().split(',')

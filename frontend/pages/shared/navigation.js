@@ -189,7 +189,7 @@ function loadScriptOnce(src){
 }
 /* Revi helpers (files, plans, voices, pictures, study helpers) are not needed for the first paint: they load once the page is up,
    or straight away when the Revi page opens first. Callers check window.reviFiles, window.STUDY and so on before using them. */
-const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=7','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=13'].map(f=>'./frontend/js/'+f);
+const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=8','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=13'].map(f=>'./frontend/js/'+f);
 let reviExtrasP=null;
 window.reviExtrasReady=()=>!!window.reviExtrasDone;
 window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadScriptOnce(src).catch(()=>{})),Promise.resolve()).then(()=>{window.reviExtrasDone=true});

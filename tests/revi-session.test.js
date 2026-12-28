@@ -557,3 +557,27 @@ test('prompt parsers ignore non-text inputs and recognise drawing synonyms',()=>
   }
   for(const verb of ['sketch','illustrate','doodle'])assert.equal(request(verb+' an adult illustration'),'adult illustration');
 });
+
+test('external links require HTTPS in both renderers',()=>{
+  const node=()=>({children:[],append(...items){this.children.push(...items);}});
+  const ctx={window:{},URL,document:{createElement:node}};
+  runInNewContext(read('frontend/js/revi-session.js'),ctx);
+  const {siteLink,renderList}=ctx.window.reviSession;
+  for(const href of ['javascript:void(0)','data:text/plain,example','http://example.org/','invalid','https://example.org/']){
+    const box=node(),valid=href.startsWith('https:');
+    siteLink(box,href);
+    assert.equal(box.children[0]?.href,valid?href:undefined);
+    renderList(box,{items:[{href,label:'Example'}]},false);
+    assert.equal(box.children.at(-1).children[0].children[0].href,valid?href:undefined);
+  }
+});
+
+test('information questions and malformed inputs do not select previous results',()=>{
+  const prev={kind:'general'};
+  for(const input of [null,undefined,42,{},'How do filters detect images?']){
+    const result=plan(input,prev,'',true);
+    assert.equal(result.rank,'');
+    assert.equal(result.useModel,true);
+    assert.equal(window.reviSession.lookup(input,prev).kind,'');
+  }
+});

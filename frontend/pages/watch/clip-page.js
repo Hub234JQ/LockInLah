@@ -8,23 +8,23 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   const {run,pending,error}=restrictedAnime,r=run?.rounds[run.index],finished=run&&run.index===run.rounds.length;
   const gallery=app.querySelector('.uq-cover-gallery');
   if(run&&gallery)run.coverGalleryOpen=gallery.open;
-  const cancel='<button class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
+  const cancel='<button type="button" class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
   let body;
   if(finished){const pct=Math.round(run.score/run.rounds.length*100);
     body=`<div class="uq-result"><p class="mut" style="margin:0">Your score</p><p class="big">${run.score} / ${run.rounds.length}</p><p class="mut" role="status">${pct===100?'Perfect run! 🎉':pct>=70?'Great job!':pct>=40?'Not bad. Play again to beat it.':'Tough one. Try again or pick another genre.'}</p>
-      <div class="row"><button class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button class="btn alt" data-a="restricted-anime-setup">Pick another genre</button></div></div>`}
+      <div class="row"><button type="button" class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button type="button" class="btn alt" data-a="restricted-anime-setup">Pick another genre</button></div></div>`}
   else if(r)body=`<div class="uq-top"><span class="mut">Question ${run.index+1} of ${run.rounds.length}</span><span class="tag">Score ${run.score}</span>${cancel}</div>
     <div class="uq-bar" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${run.rounds.length}" aria-valuenow="${run.index}"><i style="width:${Math.round(run.index/run.rounds.length*100)}%"></i></div>
     <p class="uq-ask">Which anime is this?</p><div class="uq-clue" aria-label="Clue">${r.clue.split(' · ').map(x=>`<span>${esc(x)}</span>`).join('')}</div>
     ${r.media?.cover?`<img class="uq-cover" src="${esc(r.media.cover)}" alt="Anime cover clue" referrerpolicy="no-referrer">`:''}
-    ${r.media?.trailer?`<div class="uq-trailer"><button class="chip" data-a="restricted-anime-trailer">Show trailer</button></div>`:''}
-    ${r.initials.length?`<div class="row" style="align-items:center;margin-top:12px"><button class="chip" data-a="restricted-anime-hint">${window.speechSynthesis&&window.SpeechSynthesisUtterance?'Hear title initials':'Show title initials'}</button>
+    ${r.media?.trailer?`<div class="uq-trailer"><button type="button" class="chip" data-a="restricted-anime-trailer">Show trailer</button></div>`:''}
+    ${r.initials.length?`<div class="row" style="align-items:center;margin-top:12px"><button type="button" class="chip" data-a="restricted-anime-hint">${window.speechSynthesis&&window.SpeechSynthesisUtterance?'Hear title initials':'Show title initials'}</button>
       ${r.hintShown?`<span class="mut" role="status">Title initials: ${esc(r.initials.join(' · '))}</span>`:''}</div>`:''}
     ${run.picked===null?`<form id="uq-title-form" class="uq-link-row uq-title-form">
       <div class="uq-title-input"><label class="field">Anime title<input id="uq-answer" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="uq-title-options" maxlength="160" autocomplete="off" required value="${esc(run.typed||'')}"></label>
       <ul id="uq-title-options" class="uq-title-options" role="listbox" aria-label="Matching anime titles" hidden></ul></div>
       <button class="btn" type="submit">Check answer</button></form>`:
-      `<p role="status">${run.picked?'Correct!':'Answer: '+esc(r.title)}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
+      `<p role="status">${run.picked?'Correct!':'Answer: '+esc(r.title)}</p><button type="button" class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
   else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center">${pageLoader("Loading quiz…")}${cancel}</div>`;
   app.innerHTML=`<div class="dashboard-head"><h2>Anime Quiz</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   if(run)mountAnimeTitleInput(run);
