@@ -1305,7 +1305,7 @@ body.noe-on #lil-global-top{display:none!important}
 @media(prefers-reduced-motion:reduce){.noe-w,.noe-pan,.noe-yn button,.noe-card{animation-duration:.01s;animation-delay:0s!important}.noe-mic.on,.noe-draw{animation:none}}
 /* Waifu layouts: Centre (soft glow, small cards) and Side by side (her on the left, chat on the right). No room picture behind her */
 #noe.vrm:is(.wl-soft,.wl-side){background:radial-gradient(70% 90% at 50% 55%,#4b3a8a 0%,#24214c 50%,#121229 100%)}
-#noe.vrm:is(.wl-side,.wl-soft) .noe-vrm-bg{position:fixed;inset:0;z-index:0}#noe.vrm:is(.wl-side,.wl-soft) .noe-vrm-bg[data-scene="glow"]{display:none!important}
+#noe.vrm:is(.wl-side,.wl-soft){isolation:isolate}#noe.vrm:is(.wl-side,.wl-soft) .noe-vrm-bg{position:fixed;inset:0;z-index:-1}#noe.vrm:is(.wl-side,.wl-soft) .noe-vrm-bg[data-scene="glow"]{display:none!important}
 #noe.vrm.wl-side{grid-template-columns:minmax(0,1fr) minmax(340px,46%)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;background:radial-gradient(45% 70% at 26% 55%,#45367f 0%,#1f1c42 55%,#111127 100%)}
 #noe.vrm.wl-side .noe-top{grid-column:1/-1;width:auto!important;max-width:none!important;justify-self:stretch!important}
 #noe.vrm.wl-side .noe-vrm-stage{grid-column:1;grid-row:2/-1}
