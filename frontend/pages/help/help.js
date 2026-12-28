@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:714,d:'2026-12-29',items:[['better','spark','Revi','No scan box around the core while Revi thinks','Revi','','noema']]},
 {n:711,d:'2026-12-29',items:[['better','spark','Revi','Flow is back, only as the ring of steps around the core','Revi','','noema']]},
 {n:708,d:'2026-12-29',items:[['better','spark','Revi','New chat button in the top bar; long replies beside the core are shown in full; the step card under the core is gone','Revi','','noema']]},
 {n:706,d:'2026-12-29',items:[['better','spark','Revi','The chat button in the top bar says Public or Private, and tapping it switches between them','Revi','','noema']]},
