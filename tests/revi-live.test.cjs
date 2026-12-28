@@ -259,3 +259,18 @@ test('spoken arithmetic and explicit compact subtraction stay local',()=>{
   assert.match(sum('calculate 18-25'),/= -7$/);
   assert.equal(sum('2026-12-31'),null);
 });
+
+test('recall distinguishes speakers, previous turns and topic boundaries',()=>{
+  const source=read('noema.js');
+  const pairs=runInNewContext(source.slice(source.indexOf('const pairsOf ='),source.indexOf('function prompt(kind'))+';pairsOf');
+  const log=[{role:'user',content:'First'},{role:'assistant',content:'One'},
+    {role:'user',content:'Correction'},{role:'assistant',content:'Two'},
+    {role:'user',content:'Unfinished'},{role:'assistant',content:'Thinking',pending:true}];
+  assert.match(live.self('what did I say?',pairs(log)).a,/Correction/);
+  assert.match(live.self('repeat your last reply',pairs(log)).a,/Two/);
+  assert.match(live.self('what did I ask before that?',pairs(log)).a,/First/);
+  log[2].newTopic=true;
+  assert.match(live.self('what did I ask before that?',pairs(log)).a,/no earlier/);
+  assert.match(live.self('what did you say?',pairs(log,true)).a,/no earlier/);
+  assert.equal(live.self('what did you say about gravity?',pairs(log)),null);
+});

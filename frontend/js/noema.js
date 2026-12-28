@@ -2020,7 +2020,15 @@ body.noe-on #lil-global-top{display:none!important}
     if (multiple(q)) return ['Summarise each answer', 'Explain the last part'];
     return ['Give me an example', 'Explain it more simply'];
   }
-  const pairsOf = l => l.slice(-6).flatMap((m, i, a) => m.role === 'user' && a[i + 1]?.role === 'assistant' ? [{ q: m.content, a: a[i + 1].content }] : []);
+  const pairsOf = (log,fresh=false) => {
+    if(fresh)return [];
+    const recent=log.slice(-6);
+    return recent.slice(Math.max(0,recent.findLastIndex(m=>m.newTopic))).flatMap((m,i,turns)=>{
+      const reply=turns[i+1];
+      return m.role==='user'&&!m.err&&reply?.role==='assistant'&&!reply.err&&!reply.pending&&reply.content
+        ? [{q:m.content,a:reply.content}] : [];
+    });
+  };
   function prompt(kind = 'know') {
     const b = B(), L = window.reviLive, pBlock = L?.persona?.promptBlock?.() || '';
     const tone = 'Match the speaker’s tone. When they share good news or a difficulty, respond to the specific detail in one natural phrase before offering advice. Avoid canned reactions. ';
@@ -2350,7 +2358,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (!image && !fileText && !folderText && window.sgNews?.asks(q)) return showNews(q);
     const pic = want?.topic || '';
     if (!image && !fileText && !folderText && !pic && window.reviLive) { // weather, money, times, word meanings and facts: looked up, not guessed
-      const at = S.turn, slow = setTimeout(() => { if (at !== S.turn) return; setMode('think', 'Looking it up'); const w = $('.noe-words'); if (w) w.innerHTML = requestHTML(q); }, 250), hit = await reviLive.find(q, pairsOf(S.chat), AbortSignal.timeout(9000)).catch(() => null); clearTimeout(slow); if (at !== S.turn) return;
+      const at = S.turn, slow = setTimeout(() => { if (at !== S.turn) return; setMode('think', 'Looking it up'); const w = $('.noe-words'); if (w) w.innerHTML = requestHTML(q); }, 250), hit = await reviLive.find(q, pairsOf(S.chat,S.newTopic), AbortSignal.timeout(9000)).catch(() => null); clearTimeout(slow); if (at !== S.turn) return;
       if (hit) { window.reviFlow?.route('web'); S.chat.push({ role: 'user', content: hit.q || q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: hit.a }); S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); window.reviMemory?.said(q, hit.a, hit.src.length ? 'Live from ' + hit.by : 'Revi'); say(hit.a, hit.next, hit.ja); return; }
     }
     if (!B().ready?.()) { if (pic) showRequestedPicture(q, pic); else needAI(); return; }
