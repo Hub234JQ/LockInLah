@@ -51,7 +51,7 @@
     /* everywhere but the corner it is one slim horizontal row of steps. With the character beside the chat it sits at her feet, off the chat */
     /* Orbit (owner picked): with room around the core, the steps sit on a ring around it and light up in turn */
     const cr = parseFloat(getComputedStyle(root).getPropertyValue('--core-r')) || 0, sp = spot?.getBoundingClientRect();
-    const orbit = !vrm && !p.hidden && !p.classList.contains('min') && cr > 0 && sp && rr.width >= 2 * (cr * 1.95 + 120);
+    const orbit = !vrm && !p.hidden && !p.classList.contains('min') && cr > 0 && sp && rr.width >= 2 * (((parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0) * 1.3 + 40 || cr * 1.95) + 120);
     p.classList.toggle('orbit', orbit);
     if (orbit) {
       root.classList.remove('rfl-big'); p.classList.remove('flat', 'side', 'in-foot'); if (p.parentElement !== root) root.append(p);
@@ -137,7 +137,7 @@
   function orbitLay() {
     const p = el(), root = document.getElementById('noe'); if (!p || !p.classList.contains('orbit')) return;
     const sp = root.querySelector('.noe-spot')?.getBoundingClientRect(), rb = root.getBoundingClientRect(); if (!sp) return;
-    const cr = Math.max(30, Math.min(sp.height * .34, sp.width * .2, rb.width * .2, 172)), cy = sp.top - rb.top + sp.height / 2, cx = root.clientWidth / 2, R = cr * 1.95; // the same centre and size the core is drawn with
+    const cr = Math.max(30, Math.min(sp.height * .34, sp.width * .2, rb.width * .2, 172)), cy = sp.top - rb.top + sp.height / 2, cx = root.clientWidth / 2, ring = parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0, R = ring ? ring * 1.3 + 40 : cr * 1.95; // just outside the HUD rings
     const items = [...p.querySelectorAll('.rfl-list li')].filter(li => getComputedStyle(li).display !== 'none'), n = items.length;
     /* first half up the left side (8 to 11 o'clock), the rest down the right (1 to 4 o'clock): never on top of the core or the reply */
     const nl = Math.ceil(n / 2), nr = n - nl, ang = i => i < nl ? -125 + (nl > 1 ? 75 * i / (nl - 1) : 37) : 50 + (nr > 1 ? 75 * (i - nl) / (nr - 1) : 37);

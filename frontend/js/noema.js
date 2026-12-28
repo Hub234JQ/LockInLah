@@ -911,8 +911,21 @@
     if (!$('.noe-picture').hidden) { V.wave.length = 0; V.cx = null; return; } // a picture is in the crystal's place
     if (cinema) {
       const radius = Math.max(1, Math.min(V.stageHeight * .335, V.w * .33, V.w >= 940 && S.woke ? (V.w - 540) * .38 : 240, 240));
-      x.save(); V.wave.length = 0;
-      field(x, quiet ? 0 : talk, quiet); // owner: the whole screen is particles, no rings or frames
+      V.wave.length = 0; if (V.ringR !== Math.round(radius)) { V.ringR = Math.round(radius); V.root.style.setProperty('--ring-r', V.ringR + 'px'); window.reviFlow?.place?.(); } // the Flow steps sit just outside the rings
+      field(x, quiet ? 0 : talk, quiet); // particles over the whole screen
+      x.save(); x.beginPath(); x.rect(0, V.ty - V.stageHeight / 2, V.w, V.stageHeight); x.clip();
+      if ('filter' in x) x.filter = 'hue-rotate(168deg) saturate(1.35) brightness(1.05)'; // the HUD rings keep their warm Ultron colours
+      instrument(x, V.tx, V.ty, radius, quiet, quiet ? 0 : talk);
+      x.save(); x.translate(V.tx, V.ty);
+      if (V.w > radius * 3.1) tracks(x, radius, quiet ? 0 : V.ry, S.mode === 'speak' ? '#ffdc91' : '#98faff', true, quiet ? 0 : V.burst);
+      const phase = (V.t - V.phaseStart) / .85;
+      if (!quiet && S.woke && phase >= 0 && phase < 1 && S.mode !== 'idle') {
+        x.globalAlpha = .62 * (1 - phase);
+        x.strokeStyle = S.mode === 'think' ? '#ff947c' : S.mode === 'listen' ? '#69ffe3' : '#ffde9c';
+        x.lineWidth = 1 + 3 * (1 - phase);
+        x.beginPath(); x.arc(0, 0, radius * (.4 + .8 * Math.sqrt(phase)), 0, Math.PI * 2); x.stroke();
+      }
+      x.restore(); if ('filter' in x) x.filter = 'none';
       const angle = quiet ? .6 : V.ry, c = Math.cos(angle), s = Math.sin(angle);
       const tilt = quiet ? .28 : .28 + .16 * Math.sin(V.t * .54);
       const turn = ([a,b,z]) => {
@@ -920,7 +933,7 @@
         return [a*c + z*s, b*Math.cos(tilt) - depth*Math.sin(tilt), b*Math.sin(tilt) + depth*Math.cos(tilt)];
       };
       const flat = ([a,b,z]) => {
-        const k = radius * .42 / (1 - z * .095);
+        const k = radius * .14 / (1 - z * .095); // the particle heart sits inside the rings
         return [V.tx + a*k, V.ty - b*k];
       };
       swarm(x, turn, flat, quiet ? 0 : talk, quiet); // owner: no solid centrepiece, a big cloud of particles
@@ -1347,7 +1360,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-words{padding-inline:0}
 #noe.cinematic .noe-top{background:#051321e6}
 #noe.cinematic .noe-bar{border-radius:16px;border-color:#73deff70}
-#noe.cinematic .noe-bar:focus-within{border-color:#73deff}
+#noe.cinematic .noe-bar:focus-within{border-color:#ff9a6a99;background:#2a0d0bcc;box-shadow:0 0 0 3px #ff8a5a1f}
 #noe.cinematic{grid-template-rows:auto minmax(64px,1fr) minmax(0,auto) auto}
 .cinematic .noe-words{max-height:38dvh;min-height:0}
 /* HUD look (owner picked, 28 Dec): Ultron-warm colours everywhere; on phones the Focus layout: huge core, the reply as one big line, small round buttons */
@@ -1390,6 +1403,9 @@ body.noe-on #lil-global-top{display:none!important}
 }
 #noe .noe-hud{transition:opacity .5s ease}#noe:has(.noe-words .noe-reply) .noe-hud:not(:hover){opacity:.38}
 #noe .noe-stat{opacity:.5}
+#noe .noe-mode[data-noe=hf]{display:none!important}
+#noe .noe-mic.ear{box-shadow:0 0 0 2px #ff9a6a,0 0 14px #ff8a5a66!important}#noe .noe-mic.ear::after{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#7dffb0}#noe .noe-mic{position:relative}
+@media(min-width:641px){#noe .noe-bar>.noe-vis-pop{position:absolute;bottom:calc(100% + 10px);right:56px;z-index:5;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;width:max-content;max-width:300px;margin:0;padding:8px;border:1px solid #ff8a6a33;border-radius:14px;background:#1c0807f2;box-shadow:0 12px 30px #0009}#noe .noe-bar>.noe-vis-pop small{width:100%;padding:2px 4px 0;text-align:right;white-space:normal}}
 #noe .noe-words{transition:opacity .9s ease,filter .9s ease}#noe .noe-words.gone{opacity:0;filter:blur(3px);pointer-events:none}
 #noe .noe-src{display:none}
 #noe .noe-file{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 auto 8px}#noe .noe-file[hidden],#noe .noe-fchip[hidden]{display:none!important}
@@ -1466,7 +1482,7 @@ body.noe-on #lil-global-top{display:none!important}
 }`;
     document.head.append(st);
   }
-  const I = { clip: '<path d="m20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700L9.200 17.200a1.700 1.700 0 0 1-2.400-2.400L14.500 7"/>', look: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>', image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/>', back: '<path d="M19 12H5m6-7-7 7 7 7"/>',
+  const I = { eye: '<path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>', clip: '<path d="m20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700L9.200 17.200a1.700 1.700 0 0 1-2.400-2.400L14.500 7"/>', look: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>', image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/>', back: '<path d="M19 12H5m6-7-7 7 7 7"/>',
     log: '<path d="M4 6h16M4 12h16M4 18h10"/>', set: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     send: '<path d="M12 19V5M6 11l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', new: '<path d="M12 5v14M5 12h14"/>',
@@ -3136,7 +3152,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (CFG.ear && !CFG.textOnly) bits.push(`Hands-free: say “${CFG.earName}”`);
     if (S.firstMs) bits.push(`${(S.firstMs / 1000).toFixed(1)} s to first word`);
     el.textContent = bits.join(' · '); $('.noe-bar')?.setAttribute('title', el.textContent);
-    const m = $('.noe-modes'); if (m) { m.querySelector('[data-noe="flow"]')?.setAttribute('aria-pressed', String(!!window.reviFlow?.isOn())); m.querySelector('[data-noe="hf"]')?.setAttribute('aria-pressed', String(!!CFG.ear && !CFG.textOnly)); m.querySelector('[data-noe="pilot"]')?.setAttribute('aria-pressed', String(!!S.pilot)); }
+    const m = $('.noe-modes'); if (m) { m.querySelector('[data-noe="flow"]')?.setAttribute('aria-pressed', String(!!window.reviFlow?.isOn())); m.querySelector('[data-noe="hf"]')?.setAttribute('aria-pressed', String(!!CFG.ear && !CFG.textOnly)); $('.noe-mic')?.classList.toggle('ear', !!CFG.ear && !CFG.textOnly); m.querySelector('[data-noe="pilot"]')?.setAttribute('aria-pressed', String(!!S.pilot)); }
   }
   function micWatch() {
     navigator.permissions?.query({ name: 'microphone' }).then(p => { S.micState = p.state; p.onchange = () => { S.micState = p.state; status(); }; status(); }).catch(() => {});
@@ -3154,7 +3170,7 @@ body.noe-on #lil-global-top{display:none!important}
   /* Vision: one picture of the screen or the camera goes with the next question */
   function visionPop() {
     const old = $('.noe-vis-pop'); if (old) { old.remove(); return; }
-    ($('.noe-bar .noe-modes') ? $('.noe-bar') : $('.noe-modes'))?.insertAdjacentHTML($('.noe-bar .noe-modes') ? 'beforebegin' : 'afterend', `<div class="noe-vis-pop" role="menu"><button type="button" class="noe-chip" role="menuitem" data-noe="vis-screen">Share my screen</button><button type="button" class="noe-chip" role="menuitem" data-noe="vis-cam">Use the camera</button><small>The picture goes with your next question.</small></div>`);
+    ($('.noe-bar .noe-modes') ? $('.noe-bar') : $('.noe-modes'))?.insertAdjacentHTML($('.noe-bar .noe-modes') ? 'afterbegin' : 'afterend', `<div class="noe-vis-pop" role="menu"><button type="button" class="noe-chip" role="menuitem" data-noe="vis-screen">Share my screen</button><button type="button" class="noe-chip" role="menuitem" data-noe="vis-cam">Use the camera</button><small>The picture goes with your next question.</small></div>`);
   }
   async function visionCam() {
     $('.noe-vis-pop')?.remove();
@@ -3263,7 +3279,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (a === 'vis-screen') { $('.noe-vis-pop')?.remove(); void window.reviCompanion?.screen(fs => selectImage(fs), $('.noe-bar textarea'), msg => voiceNotice(msg)); return; }
     if (a === 'vis-cam') { void visionCam(); return; }
     if (a === 'flow') { window.reviFlow?.show(); status(); return; }
-    if (a === 'pilot') { S.pilot = !S.pilot; const ta = $('.noe-bar textarea'); if (ta) ta.placeholder = S.pilot ? 'Give Revi a few steps, e.g. add task revise chapter 3 tomorrow, then open quiz' : 'Ask Revi…'; status(); if (S.pilot) voiceNotice('Pilot is on: tell me a few steps in a row. I won’t delete, send or post anything.'); else voiceNotice(''); return; }
+    if (a === 'pilot') { S.pilot = !S.pilot; const ta = $('.noe-bar textarea'); if (ta) ta.placeholder = S.pilot ? 'Steps for Revi, e.g. add task, then open quiz' : 'Ask Revi…'; status(); if (S.pilot) voiceNotice('Pilot is on: tell me a few steps in a row. I won’t delete, send or post anything.'); else voiceNotice(''); return; }
     if (a === 'err-copy') { const t = S.errInfo || ''; void (window.reviFiles?.copyText ? window.reviFiles.copyText(t) : navigator.clipboard?.writeText?.(t)); b.textContent = 'Copied'; return; }
     if (a === 'err-retry') { const q = S.errQ; if (q) { const ta = $('.noe-bar textarea'); if (ta) ta.value = ''; askNoema(q); } return; }
     if (a==='sync-voice') {
@@ -3446,7 +3462,7 @@ body.noe-on #lil-global-top{display:none!important}
       speak('', turn, remaining).then(() => { if (turn === S.turn) setMode('idle'); });
     }
     else if (a === 'core') { if ((S.mode === 'speak' || S.mode === 'think') && S.woke) bargeIn(true); else if (S.mode === 'listen') stop(); else if (!S.woke) { wake(); if (CFG.brief && load(BRIEF_KEY(), '') !== isoOf(new Date())) { const turn = S.turn; setTimeout(() => { if (turn === S.turn && $('.noe-words')) brief(); }, 900); } else greet(); } else listen(); }
-    else if (a === 'mic') S.mode === 'listen' ? stop() : bargeIn(true);
+    else if (a === 'mic') { if (S.held) { S.held = false; return; } S.mode === 'listen' ? stop() : bargeIn(true); }
     else if (a === 'send') sendBox(); else if (a === 'stop') stop();
     else if (a === 'idea') { S.byVoice = false; askNoema(b.textContent); }
     else if (a === 'go') { const p = (B().pages?.() || []).find(x => x[0] === b.dataset.page); openPage(b.dataset.page, p ? p[1] : 'that page'); }
@@ -3542,12 +3558,13 @@ body.noe-on #lil-global-top{display:none!important}
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
       <div class="noe-words" tabindex="0" role="region" aria-label="Conversation" aria-live="polite"></div>
-      <div class="noe-foot"><div class="noe-modes" role="group" aria-label="Revi modes"><button type="button" class="noe-mode" data-noe="hf" aria-pressed="false" title="Hands-free: say Revi, no tapping">${icon('mic')}<span>Hands-free</span></button><button type="button" class="noe-mode" data-noe="vision" aria-pressed="false" title="Vision: show Revi your screen or camera">${icon('look')}<span>Vision</span></button><button type="button" class="noe-mode" data-noe="pilot" aria-pressed="false" title="Pilot: do a few steps in the app">${icon('send')}<span>Pilot</span></button><button type="button" class="noe-mode" data-noe="flow" aria-pressed="false" title="Flow: see each step Revi takes, with its time">${icon('log')}<span>Flow</span></button></div><div class="noe-stat" aria-live="off"></div><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
+      <div class="noe-foot"><div class="noe-modes" role="group" aria-label="Revi modes"><button type="button" class="noe-mode" data-noe="hf" aria-pressed="false" title="Hands-free: say Revi, no tapping">${icon('mic')}<span>Hands-free</span></button><button type="button" class="noe-mode" data-noe="vision" aria-pressed="false" title="Vision: show Revi your screen or camera">${icon('eye')}<span>Vision</span></button><button type="button" class="noe-mode" data-noe="pilot" aria-pressed="false" title="Pilot: do a few steps in the app">${icon('zap')}<span>Pilot</span></button><button type="button" class="noe-mode" data-noe="flow" aria-pressed="false" title="Flow: see each step Revi takes, with its time">${icon('log')}<span>Flow</span></button></div><div class="noe-stat" aria-live="off"></div><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
         <section class="noe-draft" aria-label="Live draft" hidden><div class="noe-draft-head"><span class="noe-draft-title"><span class="noe-draft-label">Live draft</span><span class="noe-draft-st"></span></span><button type="button" data-noe="draft-copy">Copy</button><button type="button" data-noe="draft-save">Save to Notes</button><button type="button" data-noe="draft-close" aria-label="Close draft">Close</button></div><textarea class="noe-draft-ta" rows="4" aria-label="Live draft text" placeholder="Your draft will appear here…"></textarea><p class="noe-draft-hint">Edit directly, or say/type changes like “make it shorter”, “more polite”, or “add …”.</p></section>
         <div class="noe-file" hidden><div class="noe-fchip noe-fone"><img alt="Selected image"><span></span>${btn('remove-file', 'x', 'Remove')}</div><button type="button" class="noe-fchip noe-fdir" data-noe="browse-folder" title="Open the linked folder" hidden>${icon('log')}<span></span><em>Open</em></button></div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea');
+    { const mic = $('.noe-mic'); let hold = 0; if (mic) { mic.title = 'Tap to talk. Hold to turn hands-free on or off'; mic.addEventListener('pointerdown', () => { clearTimeout(hold); S.held = false; hold = setTimeout(() => { S.held = true; act($('[data-noe="hf"]')); voiceNotice(CFG.ear ? `Hands-free on: just say “${CFG.earName}”.` : 'Hands-free off.'); }, 600); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) mic.addEventListener(ev, () => clearTimeout(hold)); } } // one mic for both ways of talking
     { const w = $('.noe-words'); if (w && window.MutationObserver) new MutationObserver(() => fadeLater()).observe(w, { childList: true, subtree: true, characterData: true }); }
     addEventListener('revi-wiped', () => { if (!root.isConnected) return; S.chat = []; store(S.key, S.chat); drawLog(); const w = $('.noe-words'); if (w) w.innerHTML = ''; }, { once: true }); // Delete all chats in Revi's memory
     { const wide = matchMedia('(min-width:641px)'), seat = () => { const m = $('.noe-modes'), bar = $('.noe-bar'), stat = $('.noe-stat'); if (!m || !bar) return; if (wide.matches) bar.insertBefore(m, bar.querySelector('.noe-send')); else stat?.before(m); }; seat(); wide.addEventListener?.('change', seat); } // one bar: type, modes and send together
