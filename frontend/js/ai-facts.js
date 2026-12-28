@@ -47,15 +47,18 @@
   }
   function sum(q, now = new Date()) {
     q = casual(q);
+    const spoken = {'plus':'+','minus':'-','times':'×','multiplied by':'×','divided by':'÷'};
     const t = String(q).trim().toLowerCase().replace(/[’]/g, "'").replace(/[?!=\s]+$/, '').replace(/^(?:hey |hi )?(?:revi,? )?(?:please |can you |could you )?(?:tell me )?/, '').replace(/ (?:ah|please|pls|lah|leh)$/, ''); let m, d;
     const ask = "(?:what(?:'s| is|s)?|calculate|compute|work out|solve|how much is)?\\s*";
+    const expression=t.replace(/(\d) (plus|minus|times|multiplied by|divided by) (?=[-\d.])/g,
+      (_,digit,op)=>digit+' '+spoken[op]+' ').replace(/^(calculate|compute|solve|work out) (\d+)-(\d+)$/,'$1 $2 - $3');
     if (m = t.match(new RegExp(`^${ask}\\$?([\\d,]*\\.?\\d+)\\s*(?:%|percent) of (\\$?)([\\d,]*\\.?\\d+)$`))) {
       const p = +m[1].replace(/,/g, ''), of = +m[3].replace(/,/g, ''), v = p * of / 100; return `${num(p)}% of ${m[2]}${num(of)} is ${m[2]}${num(v)}.\n\nWorking: ${num(p)} ÷ 100 × ${num(of)} = ${num(v)}`;
     }
     if (m = t.match(new RegExp(`^${ask}\\$?([\\d,]*\\.?\\d+)\\s*([+-])\\s*([\\d,]*\\.?\\d+)\\s*(?:%|percent)$`))) {
       const a = +m[1].replace(/,/g, ''), p = +m[3].replace(/,/g, ''), f = 1 + (m[2] === '+' ? p : -p) / 100, v = a * f; return `${num(a)} ${m[2] === '+' ? '+' : '−'} ${num(p)}% = ${num(v)}\n\nWorking: ${num(a)} × ${num(f)} = ${num(v)}`;
     }
-    if (m = t.match(new RegExp(`^${ask}([-\\d.,()\\s+*/x×÷^−]+)$`))) {
+    if (m = expression.match(new RegExp(`^${ask}([-\\d.,()\\s+*/x×÷^−]+)$`))) {
       const s = m[1].trim(), src = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/[x×]/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
       if ((/\d\s*[-+*/^]\s*[-(.\d]|\d\s*\(/.test(src)) && !/^\d{1,4}[-/]\d{1,2}(?:[-/]\d{2,4})?$/.test(src) || /^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/.test(src)) { const v = calc(src); if (Number.isFinite(v)) return `${s.replace(/\*/g, '×')} = ${num(v)}`; if (/\/\s*0(?![\d.])/.test(src)) return 'You cannot divide by zero, so this has no answer.'; }
     }

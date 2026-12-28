@@ -250,3 +250,12 @@ test('custom persona builder persists profiles, injects safe prompt, and cleans 
   P.remove(updated.id);
   assert.equal(P.load().activeId, 'revi');
 });
+
+test('spoken arithmetic and explicit compact subtraction stay local',()=>{
+  assert.match(sum('what is 19 plus 4?'),/= 23$/);
+  assert.match(sum('12 divided by 3'),/= 4$/);
+  assert.match(sum('5 times 6'),/= 30$/);
+  assert.match(sum('8 divided by 0'),/cannot divide by zero/);
+  assert.match(sum('calculate 18-25'),/= -7$/);
+  assert.equal(sum('2026-12-31'),null);
+});

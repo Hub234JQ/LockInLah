@@ -1,0 +1,68 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {runInNewContext}=require('node:vm');
+const window={aiFacts:{sum:()=>null}};
+runInNewContext(readFileSync(require('node:path').join(__dirname,'../frontend/js/revi-live.js'),'utf8'),{window});
+const {analyse,analysisRequest,markdownRequest}=window.reviLive;
+
+test('Markdown export uses the last answer, preserving line breaks',()=>{
+  const history=[{role:'assistant',content:'# Title\n\nBody'},{role:'user',content:'next'}];
+  assert.equal(markdownRequest('log down in md file and give me',history).text,'# Title\n\nBody\n');
+  assert.equal(markdownRequest('save as .md: Check 10:30',history).text,'Check 10:30\n');
+  assert.ok(markdownRequest('log down in md file and give me').message);
+  for(const q of ['What is markdown?', 'write a Markdown tutorial','show my tasks','add a task'])assert.equal(markdownRequest(q),null);
+});
+test('side list exports only open items, including dates',()=>{
+  const rows=[{text:'Study',day:'2026-12-31',time:'16:00'},{text:'Done',done:true}];
+  for(const q of ['show in beside view my task to do list','Export my tasks as Markdown','show my to-do list beside chat']){
+    const r=markdownRequest(q,[],()=>rows);
+    assert.equal(r.name,'to-do.md');
+    assert.equal(r.text,'# To-do list\n\n- [ ] Study — 2026-12-31 16:00\n');
+  }
+  assert.ok(markdownRequest('export my tasks as Markdown',[],()=>{throw Error()}).message);
+});
+test('trend and regression use the specified data',()=>{
+  assert.match(analyse('prediction','2\n4\n6',''),/— 8\n/);
+  const result=analyse('regression','x,y\n1,3\n2,5\n3,7','4');
+  for(const part of ['— 9','slope 2','Intercept 1','R² 1','RMSE 0','outside'])assert.ok(result.includes(part));
+  assert.match(analyse('regression','1,2\n2,2\n3,2','2'),/undefined/);
+});
+test('classification counts boundary ties and abstains on tied votes',()=>{
+  assert.match(analyse('classification','1,A\n2,A\n4,B','2'),/— A/);
+  assert.match(analyse('classification','1,A\n2,A\n3,B\n4,B','2.5'),/Undecided/);
+});
+test('invalid inputs never yield invented estimates',()=>{
+  for(const data of ['1,2','1,1\n2,\n3,4','1,1\n1,3\n1,5','1,2\n2,3\n3,Infinity'])assert.throws(()=>analyse('regression',data,'2'));
+  assert.throws(()=>analyse('classification','1,A\n2,A\n3,A','2'));
+  assert.equal(analysisRequest('explain regression'),null);
+  assert.equal(analysisRequest('please run linear regression').analysis,'regression');
+});
+
+test('plain download requests open an editable Markdown file locally',()=>{
+  for(const q of ['create a markdown for me to download','Can you make me a downloadable Markdown file?', 'give me a .md to download','create a markdown']){
+    assert.equal(markdownRequest(q).name,'notes.md');
+    assert.equal(markdownRequest(q,[{role:'assistant',content:'Plan'}]).text,'Plan\n');
+  }
+  assert.equal(markdownRequest('create a blank markdown file',[{role:'assistant',content:'Plan'}]).text,'');
+  assert.equal(markdownRequest('create a markdown: Outline').text,'Outline\n');
+  assert.equal(markdownRequest('create a markdown tutorial'),null);
+});
+
+test('plain file downloads reuse the answer without intercepting requests for new content',()=>{
+  const messages=[{role:'assistant',content:'Summary'}];
+  for(const [type,ext] of Object.entries({slide:'pptx',slides:'pptx','PowerPoint':'pptx',csv:'csv',Excel:'xlsx',doc:'docx',Word:'docx',pdf:'pdf',text:'txt',Python:'py',JavaScript:'js',HTML:'html','C++':'cpp'})){
+    const doc=markdownRequest('create a '+type+' for me to download',messages);
+    assert.equal(doc.ext,ext,type);
+    assert.equal(doc.text,'Summary');
+  }
+  assert.equal(markdownRequest('create slides about clouds',messages),null);
+  assert.equal(markdownRequest('write python code to sort a list',messages),null);
+  assert.equal(markdownRequest('save this as a CSV: a,b\n1,2').text,'a,b\n1,2');
+});
+
+test('code downloads strip fences and infer the language',()=>{
+  const doc=markdownRequest('create a code file for me to download',[{role:'assistant',content:'Here it is\n```python\nprint(2)\n```'}]);
+  assert.equal(doc.ext,'py');
+  assert.equal(doc.text,'print(2)\n');
+});

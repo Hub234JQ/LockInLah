@@ -1302,6 +1302,16 @@ async function chatAnswer(spokenText){
   }
   {const again=typed&&!att.length&&!ASKING&&ASKQ&&!ASKQ.tk&&window.aiBridge?.drawImage&&chpicFollow(typed,CHAT.m);if(again)return chatDraw(typed,again,voice,t,projectKey)}
   const rfPass=RF_PASS;RF_PASS='';
+  if(!att.length&&!ASKING&&ASKQ&&!ASKQ.q&&!ASKQ.tk&&!CH_ATT.length){
+    const doc=window.reviLive?.analysisRequest?.(typed)||window.reviLive?.markdownRequest?.(typed,CHAT.m);
+    if(doc){
+      const content=window.reviLive.markdownPanel(doc,document.getElementById('chatpanel'));
+      const time=Date.now();
+      CHAT.m.push({role:'user',content:typed,time},{role:'assistant',content,time:time+1});
+      if(t&&!voice)t.value='';
+      chatSave();drawChat();return;
+    }
+  }
   const capabilityHelp=!att.length&&!ASKQ?.q&&!ASKQ?.tk&&window.reviLive?.capabilities?.(typed);
   if(capabilityHelp&&!ASKING&&ASKQ&&rvOn()&&rvAnswer(typed))return;
   const hasLinkedFolder=!capabilityHelp&&!!window.reviFiles?.getFolder?.(rfScope());

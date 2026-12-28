@@ -657,6 +657,19 @@
       return [el('pre', '', (k === 'ipynb' ? d.blocks().map(b => b.text).join('\n\n') : d.text()).slice(0, 200000))];
     }
   }
-  const api = { wants, turn, take: (scope, files) => take(scope, files, state(scope)), about, textOf, draw, forget, now: scope => { const st = active(scope); return st?.cur ? { name: st.name } : null; }, leave: scope => save(scope, null), show: id => cardText(id)?.q || '', view, state, tools: t => { tools = Promise.resolve(t); }, tidyUp, pickFolder, linkFolder, getFolder, unlinkFolder, folderContext, takeFromFolder, openFolderDialog, matchFolderFile, pasteClipboard, copyText, openAttachMenu, openModeMenu, openVisualMenu, closeMenu };
+  async function exportBlob(ext,text){
+    const E=await need();
+    if(/^(pptx|xlsx|docx)$/.test(ext)&&!E.lib.zip){
+      if(!root.JSZip)await script('../libraries/jszip/jszip.min.js?v=1');
+      E.lib.zip=root.JSZip;
+    }
+    if(!/^(xlsx|csv)$/.test(ext))return E.create(ext,text,'Document');
+    const table=E.blocksOf(text).find(b=>b.k==='table');
+    const rows=table?.rows||E.csvDoc(text,'csv').rows('Sheet');
+    if(!rows?.length)throw Error('Add at least one row.');
+    const safe=rows.map(row=>row.map(v=>/^\s*[=+@-]/.test(v)&&!Number.isFinite(Number(v))?"'"+v:v));
+    return E.create(ext,'','Table',[{name:'Sheet',rows:safe}]);
+  }
+  const api = { exportBlob, wants, turn, take: (scope, files) => take(scope, files, state(scope)), about, textOf, draw, forget, now: scope => { const st = active(scope); return st?.cur ? { name: st.name } : null; }, leave: scope => save(scope, null), show: id => cardText(id)?.q || '', view, state, tools: t => { tools = Promise.resolve(t); }, tidyUp, pickFolder, linkFolder, getFolder, unlinkFolder, folderContext, takeFromFolder, openFolderDialog, matchFolderFile, pasteClipboard, copyText, openAttachMenu, openModeMenu, openVisualMenu, closeMenu };
   root.reviFiles = api; if (typeof module !== 'undefined') module.exports = api; if (typeof document !== 'undefined') setTimeout(tidyUp, 20000);
 })(typeof window !== 'undefined' ? window : globalThis);
