@@ -300,6 +300,52 @@
     xlsx:'excel(?: sheet)?|spreadsheet|xlsx?',csv:'csv',pdf:'pdf',txt:'text|plain text|txt',
     py:'python|py',js:'javascript|js',ts:'typescript|ts',html:'html',css:'css',json:'json',sql:'sql',java:'java',cpp:'cpp|c\\+\\+',code:'code|source code'
   };
+  const downloadFollow=/^(?!no (?:pptx?|power ?point|download)\b)(?:(?:no|wrong)[, ]+)?(?:i mean |i want |give me |show me |where(?:'s| is) )?(?:an? |the )?(?:(?:actual|real) )?(pptx?|power ?point|download(?: option| link| button)?|download it)(?: file)?(?: please| pls)?[.!?]*$/i;
+  function slideTitle(raw){
+    const text=raw.replace(/^(?:(?:hey |hi )?revi[, ]+|please |pls |can you |could you |(?:wrong|no)[, ]+|i mean )+/i,'')
+      .replace(/\s+/g,' ').replace(/(?: and download it| for (?:me to )?download| please| pls)?[.!?]*$/i,'');
+    const match=text.match(/^(?:create|generate|make|give|build|prepare) (?:me )?(?:a |an |one )?(?:pptx? slides?|power ?point slides?|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)\s*[:=-]?\s+(.+)$/i)
+      ||text.match(/^(?:the )?(.{1,120}?)[,. ]+(?:generate|create|make) (?:me )?(?:a )?(?:pptx?|power ?point)(?: slides?)?$/i);
+    if(!match)return '';
+    const title=match[1].replace(/^["“]|["”]$/g,'').trim();
+    return title===title.toLowerCase()?title.replace(/\b[a-z]/g,c=>c.toUpperCase()):title;
+  }
+  function titledSlide(title,reply=''){
+    const name=title.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80)||'slides';
+    const lines=reply.split('\n');
+    const heading=lines.find(l=>/^\s*(?:slide )?title\s*:/i.test(l));
+    const points=heading?.split(':').slice(1).join(':').trim().toLowerCase()===title.toLowerCase()
+      ?lines.filter(l=>/^\s*[-*•] /.test(l)).map(l=>l.replace(/^\s*[-*•] /,'- ')):[];
+    return {ext:'pptx',name:name+'.pptx',text:['# '+title,...points,''].join('\n')};
+  }
+  function presentationRequest(raw,history){
+    const title=slideTitle(raw);
+    const follow=raw.match(downloadFollow);
+    if(!title&&!follow)return null;
+    const explicit=follow&&/^(pptx?|power ?point)$/i.test(follow[1]);
+    for(let i=history.length-1;i>=0;i--){
+      const m=history[i];
+      if(m.role!=='user')continue;
+      const prev=String(m.content||'').trim();
+      const priorTitle=slideTitle(prev);
+      if(priorTitle&&(!title||title.toLowerCase()===priorTitle.toLowerCase())){
+        const next=history[i+1];
+        return titledSlide(priorTitle,next?.role==='assistant'?String(next.content||''):'');
+      }
+      if(!downloadFollow.test(prev)){
+        if(!title&&!explicit){
+          const earlier=exportRequest(prev,history.slice(0,i));
+          if(earlier)return earlier;
+          if(/\b(?:markdown|md)\b/i.test(prev))return markdownRequest(prev,history.slice(0,i));
+        }
+        break;
+      }
+      if(m.newTopic)break;
+    }
+    if(title)return titledSlide(title);
+    if(explicit)return exportRequest('download pptx',history);
+    return {message:'Which file do you want? Try “Download PowerPoint”, “Download Word” or “Download CSV”.'};
+  }
   function exportRequest(raw,history){
     const match=raw.match(/^(?:create|make|write|export|download|save|give|convert)(?: me)?(?: (?:this|that|it|the (?:last )?(?:answer|response|code)))?(?: as| to| into)? (?:an? )?(?:(blank|new|downloadable) )?\.?([a-z+ ]+?)(?: code)?(?: file)?(?: for me)?(?: to download| that i can download)?(?: please| pls)?[.!?]*(?:[:\n]\s*([\s\S]+))?$/i);
     if(!match)return null;
@@ -321,7 +367,7 @@
   function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
     if(typeof q!=='string')return null;
     const raw=q.trim().replace(/^(?:(?:please|pls|revi,?|can you|could you|help me)\s+)+/i,'');
-    const file=exportRequest(raw,history);
+    const file=presentationRequest(raw,history)||exportRequest(raw,history);
     if(file)return file;
     const [command,...body]=raw.split(/:\s*|\n/);
     const format=/(?:\bmarkdown\b|\bmd\b)/i.test(command);
