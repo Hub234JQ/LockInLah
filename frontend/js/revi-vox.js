@@ -165,7 +165,7 @@ window.reviVox = (() => {
     try {
       const query = await (await request('/audio_query?speaker='+id+'&text='+encodeURIComponent(text), {method:'POST'},signal)).json();
       query.speedScale = Math.max(.5, Math.min(2, rate));
-      query.pitchScale = Math.max(-.15, Math.min(.15, Math.log2(pitch)*.85));
+      query.pitchScale = Math.max(-.15, Math.min(.15, Math.log2(pitch)*.65));
       query.prePhonemeLength = .035;
       query.postPhonemeLength = .06;
       stage='Speech synthesis';

@@ -193,12 +193,11 @@
     const all = voices().filter(v => !S.session || v.localService);
     if (usingVox()) {
       /* one speaker for all presets; each preset picks that speaker's own matching style (Sweet for Maid, Sultry for Ara ara…) unless you chose one */
-      const base = CFG.voxDefault, own = CFG[voxKey()];
-      if (own && (!base || own.credit === base.credit)) return voxList.length ? voxList.find(v=>v.id===own.id) || own : own;
-      if (!base) return own && (voxList.length ? voxList.find(v=>v.id===own.id) : own);
+      const base = CFG.voxDefault || CFG[voxKey()];
+      if (!base) return null;
       const mine = voxList.filter(v=>v.credit===base.credit), want = VOX_STYLE[CFG.sessionStyle || 'anime'] || [];
       for (const w of want) { const hit = mine.find(v=>window.reviVox.describe(v).expression===w); if (hit) return hit; }
-      return mine.find(v=>v.id===base.id) || base;
+      return mine.find(v=>window.reviVox.describe(v).expression==='Normal') || mine.find(v=>v.id===base.id) || base;
     }
     if (usingEnglish()) {
       const defaults={warm:'Heart',bright:'Bella',host:'Puck',neutral:'Emma',anime:'Heart'};
@@ -2684,7 +2683,7 @@ body.noe-on #lil-global-top{display:none!important}
     const options=vox && current ? vs.filter(v=>v.credit===current.credit) : [];
     const speakerReady=vox ? !!selected : !!mine;
     box.innerHTML = `<div class="noe-opt"><label for="noe-language">Language</label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
-      + (!japanese() ? '' : `<div class="noe-opt"><label for="noe-style">Voice preset</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${key==='bright'?'Bright':v.label}</option>`).join('')}</select></div>`)
+      + (!japanese() ? '' : `<div class="noe-opt"><label for="noe-style">Voice style</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${key==='bright'?'Bright':v.label}</option>`).join('')}</select></div>`)
       + (!japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="kokoro"${usingEnglish()?' selected':''}>Kokoro · anime-style girl voices (local)</option></select></div>` + (usingEnglish() ? sw('cute', 'Cute anime pitch', 'A little higher and brighter. Try Heart or Bella') : '') : '')
       + (japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="vox"${vox?' selected':''}>VOICEVOX (local)</option></select></div>` : '')
       + (vox ? `<div class="noe-connection noe-wide">
@@ -2695,9 +2694,7 @@ body.noe-on #lil-global-top{display:none!important}
           ${!selected?'<option disabled selected>Choose a speaker</option>':''}
           ${(window.reviVox.groups ? window.reviVox.groups(vs) : [['', speakers]]).map(([label, list]) => (label ? `<optgroup label="${esc(label)}">` : '') + list.map(([key,name])=>`<option value="${esc(key)}"${key===current?.credit?' selected':''}>${esc(name)}</option>`).join('') + (label ? '</optgroup>' : '')).join('')}
         </select></div>
-        ${selected ? `<div class="noe-opt"><label for="noe-voice">Expression</label><select id="noe-voice">
-          ${options.map(v=>`<option value="${v.id}"${v.id===current.id?' selected':''}>${esc(v.expression)}</option>`).join('')}
-        </select></div>` : ''}` : current ? `<small class="noe-note">Saved voice · ${esc(current.speaker)} · ${esc(current.expression)}</small>` : ''}` : '')
+        ` : current ? `<small class="noe-note">Saved voice · ${esc(current.speaker)} · ${esc(current.expression)}</small>` : ''}` : '')
       + (usingEnglish() ? `<div class="noe-opt noe-wide"><label for="noe-voice">English speaker</label><select id="noe-voice">
         ${[...new Set(vs.map(v=>v.group))].map(group=>`<optgroup label="${group}">${vs.filter(v=>v.group===group).map(v=>`<option value="${v.name}"${v.name===mine?' selected':''}>${v.name}</option>`).join('')}</optgroup>`).join('')}
         </select></div>` : '')
