@@ -587,7 +587,7 @@
     if (b) b.querySelector('span').textContent = modeName();
     const dim = $('#noe-waifu-dim'), swap = $('#noe-waifu-swap'), on = isVrm();
     if (dim) { dim.hidden = !on; dim.querySelector('span').textContent = CFG.display === 'vrm2d' ? '2D' : '3D'; dim.setAttribute('aria-pressed', CFG.display === 'vrm2d' ? 'true' : 'false'); }
-    if (swap) { swap.hidden = !on; swap.querySelector('span').textContent = CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'; }
+    if (swap) { swap.hidden = !on; swap.querySelector('span').textContent = CFG.display === 'vrm2d' ? 'Model' : 'Model'; }
     const wl = $('#noe-waifu-look');
     if (wl) { wl.hidden = true; const side = CFG.waifuLook === 'side'; wl.querySelector('span').textContent = side ? 'Centre' : 'Side by side'; wl.title = side ? 'Put her in the middle' : 'Put her on the left and the chat on the right'; }
     /* Crystal and Cinematic are one menu item; this button swaps between them */
@@ -1029,6 +1029,24 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 .noe-btns{flex:0 1 auto;min-width:0;display:flex;gap:6px;align-items:center}
 #noe .noe-waifu-btn{min-width:34px;padding:0 9px;font-size:13px;font-weight:700}
 #noe .noe-waifu-btn[hidden]{display:none}
+#noe .wf-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:min(300px,40vh);overflow:auto}
+#noe .wf-list li{display:flex;align-items:center;border-radius:10px}
+#noe .wf-list li:hover{background:#ffffff0d}
+#noe .wf-use{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+#noe .wf-use span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#noe .wf-use small{flex:none;font-size:12px;color:#b8add8}
+#noe .wf-use i{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid #ffffff55}
+#noe .wf-list li.on{background:#5cebc41f}#noe .wf-list li.on .wf-use{cursor:default;font-weight:600}#noe .wf-list li.on .wf-use i{border-color:#5cebc4;background:#5cebc4}
+#noe .wf-list li.cl .wf-use{color:#cfc6e8}#noe .wf-list li.cl .wf-use i{border-style:dashed}
+#noe .wf-x{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:none;color:#b8add8;cursor:pointer;opacity:.55}
+#noe .wf-x:hover,#noe .wf-x:focus-visible{opacity:1;color:#ff9a9a;background:#ffffff12}
+#noe .wf-add{display:flex;flex-wrap:wrap;gap:8px}
+#noe .wf-sec{display:grid;gap:8px}#noe .wf-sec>span{font-size:13px;color:#b8add8}
+#noe .wf-scenes{display:flex;flex-wrap:wrap;gap:6px}
+#noe .wf-sc{min-height:36px;padding:0 12px;border:1px solid #ffffff26;border-radius:18px;background:var(--sc);color:#fff;font:inherit;font-size:13px;cursor:pointer;text-shadow:0 1px 2px #0008}
+#noe .wf-sc[aria-checked=true]{outline:2px solid #5cebc4;outline-offset:2px}
+#noe{--sc-glow:radial-gradient(circle at 50% 60%,#4b3a8a,#121229);--sc-studio:#181c2e;--sc-classroom:linear-gradient(#d8e3ee,#8fa4b8);--sc-sunset:linear-gradient(#463356,#e0805a);--sc-night:linear-gradient(#12182b,#2b3560)}
+#noe .wf-more{border-top:1px solid #ffffff1a;padding-top:8px}#noe .wf-more>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:#cfc6e8;font-size:14px}#noe .wf-more[open]{display:grid;gap:12px}
 #noe .noe-vrm-list{display:grid;gap:6px;margin-top:6px}
 #noe .noe-vrm-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #ffffff22;border-radius:8px;background:#ffffff0a;font-size:13px}
 #noe .noe-vrm-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2766,15 +2784,21 @@ body.noe-on #lil-global-top{display:none!important}
         `<a target="_blank" rel="noopener noreferrer" href="https://hub.vroid.com/en/characters/${character}/models/${model}">${name} · ${age} ↗</a>`).join('')}</div></details>`;
   }
   function vrmHTML() {
-        const savedList = window.reviVrm?.listAvatars?.() || [], cloudList = window.reviVrm?.cloudAvatars?.() || [];
-        const sc = window.reviVrm?.getScene?.() || { bg: 'studio', blur: true };
-        return `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">+ Add .vrm</button><button type="button" class="noe-chip" data-noe="vrm-folder">+ Add a folder</button><button type="button" class="noe-chip" data-noe="waifu-dim">${CFG.display === 'vrm2d' ? 'Mode: 2D' : 'Mode: 3D'}</button>${CFG.display === 'vrm' ? '<button type="button" class="noe-chip" data-noe="vrm-reset">Reset view</button>' : ''}</div>`
-          + (CFG.display === "vrm" ? vrmPositions() : "")
-          + `<div class="noe-p-grid"><div class="noe-p-field"><label for="noe-vrm-bg">Scene</label><select id="noe-vrm-bg"><option value="glow"${sc.bg === 'glow' ? ' selected' : ''}>Soft glow</option><option value="studio"${sc.bg === 'studio' ? ' selected' : ''}>Studio</option><option value="classroom"${sc.bg === 'classroom' ? ' selected' : ''}>Classroom</option><option value="sunset"${sc.bg === 'sunset' ? ' selected' : ''}>Sunset</option><option value="night"${sc.bg === 'night' ? ' selected' : ''}>Night study</option></select></div><div class="noe-p-field"><label>Blur</label><button type="button" class="noe-chip" data-noe="vrm-blur" aria-pressed="${sc.blur ? 'true' : 'false'}">${sc.blur ? 'Blur: On' : 'Blur: Off'}</button></div></div>`
-          + (savedList.length ? `<div class="noe-vrm-list">${savedList.map(av => `<div class="noe-vrm-item${av.active ? ' on' : ''}"><span title="${esc(av.name)}">${esc(av.name)}</span>${av.active ? '<small class="noe-note">Active</small>' : `<button type="button" class="noe-chip" data-noe="vrm-use" data-vid="${esc(av.id)}">Use</button>`}<button type="button" class="noe-chip" data-noe="vrm-del" data-vid="${esc(av.id)}">Remove</button></div>`).join('')}</div>` : `<small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Add a .vrm file')}</small>`)
-          + (cloudList.length ? `<div class="noe-vrm-list"><small class="noe-note">In your account</small>${cloudList.map(av => `<div class="noe-vrm-item"><span title="${esc(av.name)}">${esc(av.name)}</span><small class="noe-note">${Math.round(av.size / 1e5) / 10} MB</small><button type="button" class="noe-chip" data-noe="vrm-cloud" data-vid="${esc(av.id)}">Use</button></div>`).join('')}</div>` : '')
-          + `<p class="noe-note">Pick several .vrm files or a whole folder at once. Tap Use to swap. Signed in, your models are kept in your account so every device can use them.</p>`
-          + vrmDirectory();
+    const saved = window.reviVrm?.listAvatars?.() || [], cloud = window.reviVrm?.cloudAvatars?.() || [];
+    const sc = window.reviVrm?.getScene?.() || { bg: 'glow', blur: false };
+    const nm = n => esc(String(n || '').replace(/\.vrm$/i, ''));
+    const X = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    const rows = saved.map(av => `<li class="${av.active ? 'on' : ''}"><button type="button" class="wf-use" data-noe="vrm-use" data-vid="${esc(av.id)}"${av.active ? ' aria-current="true" disabled' : ''}><i></i><span>${nm(av.name)}</span></button><button type="button" class="wf-x" data-noe="vrm-del" data-vid="${esc(av.id)}" aria-label="Remove ${nm(av.name)}" title="Remove">${X}</button></li>`)
+      .concat(cloud.map(av => `<li class="cl"><button type="button" class="wf-use" data-noe="vrm-cloud" data-vid="${esc(av.id)}" title="In your account: tap to get it on this device"><i></i><span>${nm(av.name)}</span><small>☁ ${Math.round(av.size / 1e5) / 10} MB</small></button></li>`)).join('');
+    const scenes = [['glow', 'Glow'], ['studio', 'Studio'], ['classroom', 'Classroom'], ['sunset', 'Sunset'], ['night', 'Night']];
+    return (rows ? `<ul class="wf-list">${rows}</ul>` : `<p class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'No models yet. Add a .vrm file to start.')}</p>`)
+      + `<div class="wf-add"><button type="button" class="noe-chip" data-noe="vrm-pick">+ Add models</button><button type="button" class="noe-chip" data-noe="vrm-folder">+ Add a folder</button></div>`
+      + `<div class="wf-sec"><span>Background</span><div class="wf-scenes" role="radiogroup" aria-label="Background">${scenes.map(([v, t]) => `<button type="button" role="radio" class="wf-sc" data-noe="vrm-scene" data-bg="${v}" aria-checked="${sc.bg === v}" style="--sc:var(--sc-${v})">${t}</button>`).join('')}</div></div>`
+      + `<details class="wf-more"><summary>More</summary>`
+      + (CFG.display === 'vrm' ? `<div class="wf-sec"><span>Pose</span>${vrmPositions()}</div>` : '')
+      + `<div class="wf-add"><button type="button" class="noe-chip" data-noe="vrm-blur" aria-pressed="${sc.blur ? 'true' : 'false'}">${sc.blur ? 'Blur background: On' : 'Blur background: Off'}</button>${CFG.display === 'vrm' ? '<button type="button" class="noe-chip" data-noe="vrm-reset">Reset view</button>' : ''}</div>`
+      + vrmDirectory().replace('<details open>', '<details>')
+      + `<p class="noe-note">Signed in, your models are kept in your account so your other devices can use them.</p></details>`;
   }
   /* the settings drawer is folded into sections; the open ones stay open while you change things */
   const SEC_OPEN = new Set(['voice']);
@@ -2925,6 +2949,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (a === 'vrm-pick') { loadVrm().then(api => api?.pick?.()).catch(() => {}); return; }
     if (a === 'vrm-folder') { loadVrm().then(api => api?.pickFolder?.()).catch(() => {}); return; }
     if (a === 'vrm-cloud') { b.disabled = true; b.textContent = 'Getting…'; loadVrm().then(api => api?.useCloud?.(b.dataset.vid)).then(() => redraw()).catch(() => redraw()); return; }
+    if (a === 'vrm-scene') { window.reviVrm?.setScene?.({ bg: b.dataset.bg }); redraw(); return; }
     if (a === 'vrm-reset') { window.reviVrm?.resetCamera?.(); return; }
     if (a === 'vrm-blur') {
       const cur = window.reviVrm?.getScene?.() || { blur: true };

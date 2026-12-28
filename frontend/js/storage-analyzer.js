@@ -583,7 +583,7 @@
     const safetyBadge = s => `<span class="tag" style="font-size:10.5px;border-color:${s.color};color:${s.color}">${esc(s.label)}</span>`;
 
     el.innerHTML = `<div style="display:grid;gap:12px">
-      <div class="card" style="padding:14px;display:grid;gap:12px">
+      <div class="card" style="padding:14px;display:grid;gap:12px;position:relative;z-index:5">
         <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div style="min-width:0">
             <h3 style="margin:0 0 2px">Storage Overview</h3>
