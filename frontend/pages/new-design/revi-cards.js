@@ -160,6 +160,8 @@ function rvTestSay(l,none){
 const rvBadNews=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),[]);return b.length?` In the news: ${b[0].t.replace(/[.\s]+$/,'')}.`:''};
 const rvNewsSay=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),[]);return b.length?`**${b.length===1?'One piece':b.length+' pieces'} of bad news in Singapore today.** The latest: ${b[0].t.replace(/[.\s]+$/,'')}.`:'Here is the latest bad news in Singapore.'};
 function rvKnow(typed){
+  const help=window.reviLive?.capabilities?.(typed);
+  if(help)return {say:help.a,from:"Revi help"};
   const t=rvPlain(typed),onQ=!!ASKQ?.q,mine='From your timetable';let m;
   if(!t||typed.length>160)return null;
   const kept=window.reviMemory?.told(typed);if(kept)return {say:kept.replace('Press the ring at the top to delete one.','You can delete one on Revi’s page: press the ring at the top.')};
@@ -276,13 +278,15 @@ function rvToLast(){
 }
 /* the questions to tap, from what this student really has */
 function rvAsks(){
+  const help=window.reviLive?.capabilities?.(CHAT.m.findLast?.(m=>m.role==='user')?.content);
+  if(help)return help.next;
   const out=[],s=rvTry(rvScore,{all:0,weak:[]}),asked=rvPlain(CHAT.m.findLast?.(m=>m.role==='user')?.content||'');
   try{(window.reviRoutines?.chips?.(2)||[]).forEach(q=>out.push(q))}catch{}
   if(rvTests().length)out.push('What’s due soon?');
   if(rvHasTimetable())out.push(rvClasses(0).length?'What classes do I have today?':'What classes do I have this week?');
   if(s.all)out.push('How am I doing?','Quiz me');
   if(SAMPLE&&s.weak[0])out.push(`Explain ${s.weak[0].name} simply`);
-  out.push('Start a 25 min timer','I need a break');
+  out.push('What can you do?', 'Start a 25 min timer','I need a break');
   return out.filter(x=>rvPlain(x)!==asked).slice(0,6);
 }
 /* ready: put it on what is already drawn */

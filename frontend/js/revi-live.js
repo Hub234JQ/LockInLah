@@ -221,7 +221,27 @@
     const i = free[pick(free.length)]; try { localStorage.setItem(k, JSON.stringify([...used, i])); } catch {} return list[i];
   }
   const own = (a, next = [], ja) => ({ a, ...(ja ? {ja} : {}), by: '', src: [], next, kind: 'chat' }), some = (...l) => l[pick(l.length)];
+  function capabilities(q) {
+    if(typeof q!=='string'||q.length>180)return null;
+    const t=q.toLowerCase().trim().replace(/\s+/g,' ').replace(/[?!.]+$/,'')
+      .replace(/^(?:(?:hey |hi |yo )?revi,? )?(?:please |pls )?/,'').replace(/ (?:please|pls|lah)$/,'')
+      .replace(/^(what can|how can|can|could) (?:u|revi) /,'$1 you ');
+    const site='What can you do on this site?', files='Can you read my files?', device='Can you control my computer?', sensors='Can you see my screen?';
+    if(/^(?:what can (?:you|i) do (?:here|(?:on|in|with) (?:this |the )?(?:site|website|app|lockinlah))|how can you help me here)$/.test(t))
+      return own('I can help you find pages, review quiz mistakes and plan around your timetable. Try “What classes do I have today?” or “Quiz me on my notes”. With edit access, you can also ask me to add a note or task. Guest access is read-only.',[files,device]);
+    if(/^(?:what can you do (?:on|with|to) my (?:system|pc|computer|laptop|device|phone)|(?:can|could|do) you (?:have access to|access|control|use|manage|run commands on|install (?:apps|software) on) my (?:system|pc|computer|laptop|device|phone))$/.test(t))
+      return own('I don’t have remote control of your device. I can explain settings and troubleshoot an error you share. I can’t install apps or run system commands for you. Tell me your operating system and what went wrong.',[files,sensors]);
+    if(/^(?:what files can you (?:read|see|access)|(?:can|could|do) you (?:have access to|read|see|access|edit|browse|open|change|delete) (?:all )?my (?:local )?(?:files?|folders?|hard drive|downloads))$/.test(t))
+      return own('I can use saved study materials, files you attach and supported files in a linked folder. I can’t browse your whole drive. Folder edits need write permission. Relevant text may go to your selected AI provider, so share only what you need.',[device,site]);
+    if(/^(?:can|could|do) you (?:(?:see|view|record|hear|use|access|watch) my (?:screen|desktop|camera|webcam|mic|microphone)|(?:see|hear) me)(?: without permission)?$/.test(t))
+      return own('I can’t see your screen by default. Attach a screenshot for help with a specific window. Voice and camera features need browser permission. Check the site settings in your browser to review or revoke access.',[device,files]);
+    if(/^(?:what (?:can|do) you do(?: for me)?|what are your (?:capabilities|features)|how can you help(?: me)?|what (?:can|could) you help (?:me )?(?:with|do))$/.test(t))
+      return own('**Study** — explain a topic or review your mistakes.\n**Plan** — check your timetable or organise tasks.\n**Create** — draft a report, translate text or work through code.\n**Look up** — check weather, news or word meanings.\nChoose a question to explore what I can access.',[site,files,device]);
+    return null;
+  }
   function self(q, before = [], now = new Date()) {
+    const help=capabilities(q);
+    if(help)return help;
     const t = tidy(q), last = before.at?.(-1), said = last?.a || ''; let m;
     if (/^(?:a |an |some |one |me a )?(?:(?:good |funny |random |another |new |more )*jokes?|make me laugh|another one|one more|again)$/.test(t) && (/joke|laugh/.test(t) || JOKES.includes(said))) return own(deal('jokes', JOKES), ['Another one']);
     if (/^(?:a |an |some |one |me a |give me a )?(?:(?:good |random |another |new |easy |hard )*riddles?)$/.test(t) || /^(?:another one|one more|again)$/.test(t) && RIDDLES.some(r => said.includes(r[1]) || said.includes(r[0]))) return own(deal('riddles', RIDDLES)[0], ['I give up', 'Another riddle']);
@@ -771,5 +791,5 @@ You: You're not. Stupid people don't worry about whether they understood somethi
   };
 
   const HEAT = { chat: .7, care: .4, make: .6, think: .1, pick: .7, follow: .5, know: .25 };
-  window.reviLive = { find, tripOf, self, neat, imageQuery, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
+  window.reviLive = { capabilities, find, tripOf, self, neat, imageQuery, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
 })();

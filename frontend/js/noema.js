@@ -2206,8 +2206,9 @@ body.noe-on #lil-global-top{display:none!important}
       if (anime.simple) return showRequestedPicture(q,'anime');
     }
     const passed = S.filePass; S.filePass = false; let fileText = null, folderText = null;
-    const hasFolder = !S.session && !!window.reviFiles?.getFolder?.(S.key);
-    if (window.reviFiles && !S.session && !window.reviSession?.explicit.test(q) && !/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) {
+    const helpOnly = !S.image && !S.files?.length && window.reviLive?.capabilities?.(q);
+    const hasFolder = !helpOnly && !S.session && !!window.reviFiles?.getFolder?.(S.key);
+    if (!helpOnly && window.reviFiles && !S.session && !window.reviSession?.explicit.test(q) && !/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) {
       if (!passed && window.reviFiles.wants(S.key, q, S.files || [])) return fileTurn(q);
       if (!passed && S.files?.length) await window.reviFiles.take(S.key, S.files).catch(() => {});
       if (!S.image) fileText = await window.reviFiles.about(S.key, q, passed || !!S.files?.length).catch(() => null);
@@ -2249,6 +2250,12 @@ body.noe-on #lil-global-top{display:none!important}
       const dm = DRAFT_START.exec(q);
       if (dm) return runDraft(q, false, draftKindLabel(dm));
       if (S.draft?.open && DRAFT_EDIT.test(q)) return runDraft(q, true, S.draft.kind);
+    }
+    if (helpOnly && !S.session && !S.ask) {
+      S.chat.push({role:'user',content:q,...(S.newTopic?{newTopic:true}:{})},{role:'assistant',content:helpOnly.a});
+      S.newTopic=false;
+      S.chat=S.chat.slice(-40);store(S.key,S.chat);drawLog();
+      return say(helpOnly.a,helpOnly.next);
     }
     if (!image && !fileText && !folderText && command(q)) return;
     if (!image && !fileText && !folderText && window.reviActions) {
