@@ -640,3 +640,16 @@ test('player navigation skips unavailable rows and preserves result numbers',()=
   prev.onclick();
   assert.equal(selected,items[0]);
 });
+
+test('range jumps preserve ordering and reopen the page around a single match',()=>{
+  const api=window.reviSession;
+  const chart=api.firstPage({items:Array.from({length:13},(_,seconds)=>({seconds}))},'videos');
+  const sorted=api.browse('Longest',chart).result;
+  const single=api.clarifyCount('Result #12',sorted).action.result;
+  const last=api.browse('Results page 3',single).result;
+  assert.equal(last.position,undefined);
+  assert.equal(last.offset,10);
+  assert.deepEqual(last.items,sorted.pool.slice(10));
+  assert.equal(api.browse('Page 4',last).result,undefined);
+  assert.equal(api.browse('Previous results',last).result.offset,5);
+});

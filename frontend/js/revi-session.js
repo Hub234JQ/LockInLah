@@ -229,7 +229,12 @@
     const match = selection.match(/^(open|play|watch|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one| result| video)?$/);
     const {pool,offset,items} = previous;
     let ordered = pool, start = 0, note = previous.note, text;
-    if (match) {
+    const page=t.match(/^(?:(?:go to|show) )?(?:results? )?page ([1-9]\d{0,5})$/);
+    if(page){
+      start=(Number(page[1])-1)*5;
+      if(start>=pool.length)return {text:'Choose a page from 1 to '+Math.ceil(pool.length/5)+'.'};
+      text='Showing results '+(start+1)+'–'+Math.min(start+5,pool.length)+' of '+pool.length+'.';
+    } else if (match) {
       const words = 'first second third fourth fifth one two three four five'.split(' ');
       const index = Number(match[2]) ? Number(match[2]) - 1 : words.indexOf(match[2]) % 5;
       const item = items.length===1 && previous.position===index ? items[0] : items[index];
@@ -359,6 +364,10 @@
       if(start)button(bar,'Previous',()=>follow('Previous results'));
       if(end<rows.length)button(bar,'Next',()=>follow('Show more'));
     }
+    if(list && rows.length && result.position!=null){
+      make(bar,'strong','Result '+(result.position+1)+' of '+rows.length);
+      button(bar,'Back to list',()=>follow('Results page '+(Math.floor(result.position/5)+1)));
+    }
     if(list?.classList.contains('noe-gallery')){
       list.classList.toggle('rv-compact',!!session.compact);
       const toggle=button(bar,session.compact?'Show previews':'Hide previews',()=>{
@@ -409,6 +418,23 @@
       const row=make(details,'div','','rv-guide-row');
       for(const [label,command] of choices)button(row,label,()=>follow(command));
     };
+    if(rows.length>5){
+      make(details,'strong','Jump to results');
+      const jump=make(details,'form','','rv-guide-search');
+      const range=make(jump,'select');
+      range.setAttribute('aria-label','Result range');
+      for(let i=0;i<rows.length;i+=5){
+        make(range,'option',(i+1)+'–'+Math.min(i+5,rows.length)).value=String(i/5+1);
+      }
+      range.value=String(Math.floor(start/5)+1);
+      const go=make(jump,'button','Go','chip noe-chip');
+      go.type='submit';
+      jump.onsubmit=event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        follow('Results page '+range.value);
+      };
+    }
     group('Browse',[['Animation','Animated videos'],['Live action','General videos'],['Performers','Popular performers']]);
     if(rows.length){
       const choices=[];
