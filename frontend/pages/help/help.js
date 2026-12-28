@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:701,d:'2026-12-29',items:[['better','spark','Revi','Lists, long answers and pictures show beside the core on wide screens; short replies stay centred at the bottom','Revi','','noema'],['better','spark','Revi','The Flow steps around the core are joined by lines with arrows that light up as Revi works','Revi','','noema']]},
 {n:697,d:'2026-12-29',items:[['better','spark','Revi','Revi\'s page runs smoothly again: the rings were drawing about 8 times slower than needed','Revi','','noema']]},
 {n:696,d:'2026-12-29',items:[['new','spark','Revi','Revi answers Singapore questions straight away without AI: GST and ++ sums, poly GPA, kopi and teh orders, public holidays, MRT lines and postal districts','Revi','','noema']]},
 

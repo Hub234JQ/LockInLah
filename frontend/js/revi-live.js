@@ -224,12 +224,13 @@
   // One numeric feature. No model calls or uploads.
   function analyse(mode,raw,query){
     const numeric=v=>/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v)&&Number.isFinite(Number(v));
-    const lines=String(raw).trim().split(/\r?\n/).filter(s=>s.trim());
+    const lines=String(raw).split(/\r\n?|\n/).filter(s=>s.trim()||s.includes('\t'));
     if(lines.length>10001)throw Error('Use at most 10,000 rows.');
     const classify=mode==='classification',trend=mode==='prediction';
     if(!classify&&!trend&&mode!=='regression')throw Error('Choose an analysis method.');
     const rows=lines.map(s=>s.split(/[,\t]/).map(v=>v.trim()));
-    if(/^(?:x|time|feature)$/i.test(rows[0]?.[0])&&rows[0].length===2&&/^(?:y|value|label|class|target)$/i.test(rows[0][1]))rows.shift();
+    if(trend&&rows[0]?.length===1&&/^(?:y|value|target)$/i.test(rows[0][0]))rows.shift();
+    else if(!trend&&/^(?:x|time|feature)$/i.test(rows[0]?.[0])&&rows[0].length===2&&/^(?:y|value|label|class|target)$/i.test(rows[0][1]))rows.shift();
     if(rows.length<3||rows.length>10000)throw Error('Use 3 to 10,000 observations.');
     if(trend&&rows.some(r=>r.length!==1))throw Error('Use one value per line, or choose regression for pairs.');
     const data=rows.map((r,i)=>{
@@ -248,8 +249,10 @@
       if(new Set(data.map(r=>r[1])).size<2)throw Error('Provide at least two classes.');
       const distances=data.map(([v,label])=>[Math.abs(v-x),label]).sort((a,b)=>a[0]-b[0]);
       const cutoff=distances[2][0];fmt(distances.at(-1)[0]);
+      // Decimal distances can round to opposite sides of the same cutoff.
+      const limit=cutoff+4*Number.EPSILON*cutoff;
       const votes=new Map();
-      for(const [d,label] of distances)if(d<=cutoff)votes.set(label,(votes.get(label)||0)+1);
+      for(const [d,label] of distances)if(d<=limit)votes.set(label,(votes.get(label)||0)+1);
       const ranked=[...votes].sort((a,b)=>b[1]-a[1]);
       const clean=s=>s.replace(/[\\`*_<>[\]]/g,'\\$&');
       out.push('**Predicted class** — '+(ranked[0][1]===ranked[1]?.[1]?'Undecided (tie)':clean(ranked[0][0])),
@@ -271,7 +274,7 @@
     return out.join('\n')+'\n';
   }
   function commandText(q){
-    return q.trim().replace(/^(?:(?:(?:hey |hi |yo )?revi,?|please|pls|(?:can|could|would) (?:you|u)|help me)\s+)+/i,'');
+    return q.trim().replace(/^(?:(?:(?:hey |hi |yo )?revi,?|please|pls|plz|(?:can|could|would) (?:you|u)|help me)\s+)+/i,'').replace(/^gimme\s+/i,'give me ');
   }
   function analysisRequest(q){
     const m=typeof q==='string'&&commandText(q).match(/^(?:(?:do|run|show me|open|start) )?(?:(?:a|an|the) )?(?:linear )?(prediction|predict|regression|classification|classify)(?: analysis| tool| panel)?[?.!]?$/i);
@@ -288,7 +291,7 @@
     function reset(){
       field.hidden=download.hidden=true;field.value='';remember();status.textContent='';
       const trend=select.value==='prediction',classes=select.value==='classification';
-      form.querySelector('p').textContent=trend?'One value per line, equally spaced. Leave x blank for the next step.':'Paste one pair per line, separated by commas or tabs. '+(classes?'Use x and a class label.':'Use numeric x and y.');
+      form.querySelector('p').textContent=trend?'One value per line, equally spaced. An optional first row can say “value”. Leave x blank for the next step.':'Paste one pair per line, separated by commas or tabs. '+(classes?'Use x and a class label.':'Use numeric x and y.');
       data.placeholder=classes?'1,A\n2,A\n5,B\n6,B':trend?'10\n12\n14':'1,10\n2,12\n3,14';
     }
     form.oninput=reset;reset();
@@ -309,9 +312,12 @@
   function slideTitle(raw){
     const text=raw.replace(/^(?:(?:hey |hi )?revi[, ]+|please |pls |can you |could you |(?:wrong|no)[, ]+|i mean )+/i,'')
       .replace(/\s+/g,' ').replace(/(?: and download it| for (?:me to )?download| please| pls)?[.!?]*$/i,'');
-    const match=text.match(/^(?:create|generate|make|give|build|prepare) (?:me )?(?:a |an |one )?(?:pptx? slides?|power ?point slides?|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)(?:\s*[:=-]\s*|\s+)(.+)$/i)
+    const named=text.match(/^(?:create|generate|make|give|build|prepare) (?:me )?(?:a |an |one )?(?:pptx? slides?|power ?point slides?|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)(?:\s*[:=-]\s*|\s+)(.+)$/i);
+    const match=named
       ||text.match(/^(?:the )?(.{1,120}?)[,. ]+(?:generate|create|make) (?:me )?(?:a )?(?:pptx?|power ?point)(?: slides?)?$/i);
     if(!match)return '';
+    // A phrase before “make a PPTX” can be a question or refusal, not a title.
+    if(!named&&/\b(?:never|not|don['’]?t|can['’]?t|stop|cancel|avoid|instead of|how (?:to|do|can|would|should)|why (?:do|would|should)|should i|can i|could i|would you|is it possible to|without|no need to)\b/i.test(match[1]))return '';
     const title=match[1].replace(/^["“]|["”]$/g,'').trim();
     return title===title.toLowerCase()?title.replace(/\b[a-z]/g,c=>c.toUpperCase()):title;
   }
@@ -413,6 +419,7 @@
     if(newFile&&!body.length&&/\b(?:blank|new)\b/i.test(command))return {name:'notes.md',text:''};
     if(!newFile&&!todo&&!body.length&&!/\b(?:this|that|it|last|previous|answer|response|reply|log|file|give me|as|into)\b/i.test(command))return null;
     if(/\b(?:tutorial|syntax|guide|example|about|explain)\b/i.test(command)&&!body.length)return null;
+    if(/^(?:give|show|display)\b.*\b(?:how to|tips?|definition|reasons?)\b/i.test(command)&&!body.length)return null;
     const inline=body.length?raw.slice(command.length+1).trim():'';
     if(todo&&!inline){
       let rows;

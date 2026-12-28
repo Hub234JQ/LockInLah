@@ -35502,7 +35502,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=698; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=701; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47416,6 +47416,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:701,d:'2026-12-29',items:[['better','spark','Revi','Lists, long answers and pictures show beside the core on wide screens; short replies stay centred at the bottom','Revi','','noema'],['better','spark','Revi','The Flow steps around the core are joined by lines with arrows that light up as Revi works','Revi','','noema']]},
 {n:697,d:'2026-12-29',items:[['better','spark','Revi','Revi\'s page runs smoothly again: the rings were drawing about 8 times slower than needed','Revi','','noema']]},
 {n:696,d:'2026-12-29',items:[['new','spark','Revi','Revi answers Singapore questions straight away without AI: GST and ++ sums, poly GPA, kopi and teh orders, public holidays, MRT lines and postal districts','Revi','','noema']]},
 
@@ -56074,7 +56075,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=7" defer></script>
-<script src="./frontend/js/revi-live.js?v=26" defer></script>
+<script src="./frontend/js/revi-live.js?v=28" defer></script>
 <script src="./frontend/js/revi-sg.js?v=1" defer></script>
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
