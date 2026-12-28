@@ -35317,7 +35317,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=637; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=638; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -35493,6 +35493,7 @@ function markUpdateSeen(){
     }
   };
   document.body.append(bar,topBtn);
+  addEventListener('resize',()=>syncTopBtn&&setTimeout(syncTopBtn,50));
   let hideT=null;
   const syncTopBtn=()=>{
     const winCan=document.documentElement.scrollHeight>window.innerHeight+40&&window.scrollY>350;
@@ -35501,7 +35502,7 @@ function markUpdateSeen(){
     const on=(winCan||elCan)&&VIEW!=='gate'&&!document.querySelector('dialog[open]');
     topBtn.classList.toggle('show',on);
     /* Sit centred above the round menu button when it is on screen */
-    const fab=on&&document.getElementById('menufab'),r=fab&&fab.offsetParent!==null&&getComputedStyle(fab).position==='fixed'?fab.getBoundingClientRect():null;
+    const fab=on&&document.getElementById('menufab'),r=fab&&fab.getClientRects().length&&getComputedStyle(fab).visibility!=='hidden'&&getComputedStyle(fab).position==='fixed'?fab.getBoundingClientRect():null;
     if(r&&r.width){const w=topBtn.offsetWidth||44;topBtn.style.right=Math.max(4,innerWidth-(r.left+r.width/2)-w/2)+'px';topBtn.style.bottom=Math.max(8,innerHeight-r.top+12)+'px';}
     else{topBtn.style.right='';topBtn.style.bottom='';}
   };
