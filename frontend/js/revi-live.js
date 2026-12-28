@@ -270,8 +270,11 @@
     if(x<lo||x>hi)out.push('','**Caution** — the target is outside the observed range.');
     return out.join('\n')+'\n';
   }
+  function commandText(q){
+    return q.trim().replace(/^(?:(?:(?:hey |hi |yo )?revi,?|please|pls|(?:can|could|would) (?:you|u)|help me)\s+)+/i,'');
+  }
   function analysisRequest(q){
-    const m=typeof q==='string'&&q.trim().match(/^(?:(?:please|can you|do|run|a|an|show me|open)\s+)*(?:linear )?(prediction|predict|regression|classification|classify)(?: analysis)?[?.!]?$/i);
+    const m=typeof q==='string'&&commandText(q).match(/^(?:(?:do|run|show me|open|start) )?(?:(?:a|an|the) )?(?:linear )?(prediction|predict|regression|classification|classify)(?: analysis| tool| panel)?[?.!]?$/i);
     if(!m)return null;
     const mode=m[1].toLowerCase();
     return {analysis:mode.startsWith('pred')?'prediction':mode.startsWith('class')?'classification':'regression',name:'analysis.md'};
@@ -300,11 +303,11 @@
     xlsx:'excel(?: sheet)?|spreadsheet|xlsx?',csv:'csv',pdf:'pdf',txt:'text|plain text|txt',
     py:'python|py',js:'javascript|js',ts:'typescript|ts',html:'html',css:'css',json:'json',sql:'sql',java:'java',cpp:'cpp|c\\+\\+',code:'code|source code'
   };
-  const downloadFollow=/^(?!no (?:pptx?|power ?point|download)\b)(?:(?:no|wrong)[, ]+)?(?:i mean |i want |give me |show me |where(?:'s| is) )?(?:an? |the )?(?:(?:actual|real) )?(pptx?|power ?point|download(?: option| link| button)?|download it)(?: file)?(?: please| pls)?[.!?]*$/i;
+  const downloadFollow=/^(?!no (?:pptx?|power ?point|download)\b)(?:(?:no|wrong)[, ]+)?(?:i mean(?:t)? |i (?:want|need) |(?:give|show|send|let) me |can i |where(?:'s| is) )?(?:an? |the |my )?(?:(?:actual|real) )?(pptx?|power ?point|download(?: option| link| button| it| again)?|file)(?: file)?(?: please| pls)?[.!?]*$/i;
   function slideTitle(raw){
     const text=raw.replace(/^(?:(?:hey |hi )?revi[, ]+|please |pls |can you |could you |(?:wrong|no)[, ]+|i mean )+/i,'')
       .replace(/\s+/g,' ').replace(/(?: and download it| for (?:me to )?download| please| pls)?[.!?]*$/i,'');
-    const match=text.match(/^(?:create|generate|make|give|build|prepare) (?:me )?(?:a |an |one )?(?:pptx? slides?|power ?point slides?|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)\s*[:=-]?\s+(.+)$/i)
+    const match=text.match(/^(?:create|generate|make|give|build|prepare) (?:me )?(?:a |an |one )?(?:pptx? slides?|power ?point slides?|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)(?:\s*[:=-]\s*|\s+)(.+)$/i)
       ||text.match(/^(?:the )?(.{1,120}?)[,. ]+(?:generate|create|make) (?:me )?(?:a )?(?:pptx?|power ?point)(?: slides?)?$/i);
     if(!match)return '';
     const title=match[1].replace(/^["“]|["”]$/g,'').trim();
@@ -321,12 +324,12 @@
   function presentationRequest(raw,history){
     const title=slideTitle(raw);
     const follow=raw.match(downloadFollow);
-    if(!title&&!follow)return null;
+    if(!title&&(!follow||/^file[.!?]*$/i.test(raw)))return null;
     const explicit=follow&&/^(pptx?|power ?point)$/i.test(follow[1]);
     for(let i=history.length-1;i>=0;i--){
       const m=history[i];
       if(m.role!=='user')continue;
-      const prev=String(m.content||'').trim();
+      const prev=commandText(String(m.content||''));
       const priorTitle=slideTitle(prev);
       if(priorTitle&&(!title||title.toLowerCase()===priorTitle.toLowerCase())){
         const next=history[i+1];
@@ -334,7 +337,7 @@
       }
       if(!downloadFollow.test(prev)){
         if(!title&&!explicit){
-          const earlier=exportRequest(prev,history.slice(0,i));
+          const earlier=exportRequest(prev,m.newTopic?[]:history.slice(0,i));
           if(earlier)return earlier;
           if(/\b(?:markdown|md)\b/i.test(prev))return markdownRequest(prev,history.slice(0,i));
         }
@@ -366,7 +369,7 @@
   }
   function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
     if(typeof q!=='string')return null;
-    const raw=q.trim().replace(/^(?:(?:please|pls|revi,?|can you|could you|help me)\s+)+/i,'');
+    const raw=commandText(q);
     const file=presentationRequest(raw,history)||exportRequest(raw,history);
     if(file)return file;
     const [command,...body]=raw.split(/:\s*|\n/);

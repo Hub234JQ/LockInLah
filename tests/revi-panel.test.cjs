@@ -86,3 +86,15 @@ test('recover a matching outline without including later answers',()=>{
   assert.equal(markdownRequest('give me download option',history).text,'# Ocean Life\n- Coral reefs\n- Sea grass\n');
   assert.equal(markdownRequest('wrong, I mean the forest life generate me a pptx slide and download it',history).text,'# Forest Life\n');
 });
+
+test('polite export follow-ups preserve the original content and respect topic changes',()=>{
+  const messages=[{role:'assistant',content:'First draft'},{role:'user',content:'Hey Revi, save this as Word'},{role:'assistant',content:'Preview ready.'}];
+  const doc=markdownRequest('Can I download it?',messages);
+  assert.equal(doc.ext,'docx');
+  assert.equal(doc.text,'First draft');
+  messages.push({role:'user',content:'Start over',newTopic:true});
+  assert.ok(markdownRequest('send me the file',messages).message);
+  assert.equal(markdownRequest('Make a slide. Title:My Science Fair').text,'# My Science Fair\n');
+  assert.equal(analysisRequest('Hi Revi, open the classification panel').analysis,'classification');
+  assert.equal(markdownRequest('do not download it',messages),null);
+});

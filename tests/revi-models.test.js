@@ -66,3 +66,8 @@ test('switching needs no cloud key and leaves unrelated requests alone',async()=
   await b.make()([],{reviSize:12});
   assert.deepEqual(b.calls,[small]);
 });
+
+test('a greeting alone is quick, a question after it is routed by its content',()=>{
+  for(const q of ['Hi Revi!', 'hello there', 'Thank you so much'])assert.equal(task(q),4);
+  for(const q of ['Hi, why GDP?', 'Hey debug SQL', 'OK prove it', 'Hi, solve x'])assert.equal(task(q),12);
+});

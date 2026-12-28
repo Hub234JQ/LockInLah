@@ -2,7 +2,7 @@
 (function () {
   const size = id => Number(/(?:^|[/_:-])gemma[-_]3[-_](4|12)b(?=$|[-_:@.])/i.exec(id)?.[1] || 0);
   /* small language jobs: the quick model is good enough. Everything else goes to the bigger one, which gets far more facts right */
-  const quick = /^(?:(?:hi|hello|hey|thanks?|thank you|ok(?:ay)?|bye)\b.{0,12}|(?:translate|spell|define)\b.{1,60}|(?:what(?:'s| is) )?[-\d.\s()+*/x×÷^]{3,30}\??)$/i;
+  const quick = /^(?:(?:hi|hello|hey|thanks?|thank you|ok(?:ay)?|bye)(?:[, ]+(?:revi|there|again|so much))?[.!? ]*|(?:translate|spell|define)\b.{1,60}|(?:what(?:'s| is) )?[-\d.\s()+*/x×÷^]{3,30}\??)$/i;
   const task = (question, attachment = false) => !attachment && quick.test(String(question ?? '').trim()) ? 4 : 12;
   // ready = the models in memory. Swapping takes LM Studio about half a minute, so the one that is ready goes first.
   function candidates(selected, ids, target, ready = []) {
