@@ -31,7 +31,7 @@
   function mount(root) {
     root = root || $('#noe'); if (!root) return;
     css(); let p = root.querySelector('.rfl');
-    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b><i class="rfl-bar"></i><svg class="rfl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></header>${svg()}${list()}`; root.append(p);
+    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b><i class="rfl-bar"></i><svg class="rfl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></header>${svg()}${list()}<svg class="rfl-arc" aria-hidden="true"><circle class="t"/><circle class="v"/></svg>`; root.append(p);
       /* a small bar so the core stays the centrepiece; tap it to see every step */
       p.querySelector('header').addEventListener('click', () => { delete p.dataset.auto; const big = p.classList.toggle('min') ? '0' : '1'; try { localStorage.setItem(KEY + '-big2', big); } catch {} place(); });
       if (window.ResizeObserver) { const ro = new ResizeObserver(() => place()); ro.observe(root); const sp = root.querySelector('.noe-spot'); if (sp) ro.observe(sp); }
@@ -44,16 +44,36 @@
     const p = el(), root = document.getElementById('noe'), top = root?.querySelector('.noe-top'); if (!p || !top) return;
     const vrm = root.classList.contains('vrm'), spot = root.querySelector('.noe-spot'), rr = root.getBoundingClientRect(), words = root.querySelector('.noe-words')?.getBoundingClientRect(), hud = root.querySelector('.noe-hud.r'), hr = hud?.getBoundingClientRect();
     /* a wide screen: the chart lives in the right-hand corner, under Coming up, so the core and the reply keep the middle */
-    const corner = !vrm && rr.width >= 900 && (!words || !words.width || rr.right - words.right >= 230);
+    const corner = false; // owner: one slim horizontal row everywhere, so it never sits beside or over the chat
     p.classList.toggle('corner', corner);
     const under = !p.hidden && !p.classList.contains('min') && !vrm && !corner;
     root.classList.toggle('rfl-big', under);
-    /* with the character, the chart sits in the chat column just above the buttons, so it never covers a reply */
-    const foot = root.querySelector('.noe-foot'), host = vrm && foot ? foot : root;
+    /* everywhere but the corner it is one slim horizontal row of steps. With the character beside the chat it sits at her feet, off the chat */
+    /* Orbit (owner picked): with room around the core, the steps sit on a ring around it and light up in turn */
+    const cr = parseFloat(getComputedStyle(root).getPropertyValue('--core-r')) || 0, sp = spot?.getBoundingClientRect();
+    const orbit = !vrm && !p.hidden && !p.classList.contains('min') && cr > 0 && sp && rr.width >= 2 * (cr * 1.95 + 120);
+    p.classList.toggle('orbit', orbit);
+    if (orbit) {
+      root.classList.remove('rfl-big'); p.classList.remove('flat', 'side', 'in-foot'); if (p.parentElement !== root) root.append(p);
+      Object.assign(p.style, { left: '0px', right: 'auto', width: rr.width + 'px', top: '0px', height: rr.height + 'px' });
+      orbitLay(); return;
+    }
+    p.style.height = ''; p.querySelectorAll('.rfl-list li').forEach(li => { li.style.left = li.style.top = ''; delete li.dataset.side; }); // back from the orbit: rows again
+    p.classList.toggle('flat', !corner);
+    const stage = vrm ? root.querySelector('.noe-vrm-stage')?.getBoundingClientRect() : null, side = !!(stage && stage.width && words && words.width && stage.left < words.left - 40 && stage.width < rr.width * .75);
+    p.classList.toggle('side', side);
+    const foot = root.querySelector('.noe-foot'), host = vrm && !side && foot ? foot : root;
     if (p.parentElement !== host) { if (host === foot) foot.prepend(p); else root.append(p); }
     p.classList.toggle('in-foot', host === foot);
-    if (p.hidden || host === foot) { if (host === foot) p.style.top = ''; return; }
+    if (p.hidden || host === foot) { if (host === foot) { p.style.top = ''; p.style.left = ''; p.style.width = ''; } return; }
     const r0 = rr.top;
+    if (side) {
+      const w = Math.round(Math.min(480, stage.width - 32));
+      p.style.width = w + 'px'; p.style.left = Math.round(stage.left - rr.left + (stage.width - w) / 2) + 'px'; p.style.right = 'auto';
+      p.style.top = Math.round(Math.min(stage.bottom, rr.bottom) - r0 - p.offsetHeight - 16) + 'px';
+      return;
+    }
+    p.style.left = ''; p.style.right = '';
     if (corner) {
       const w = Math.round(Math.max(230, Math.min(300, pans0(hud) || 280)));
       p.style.width = w + 'px';
@@ -81,6 +101,7 @@
     p.style.setProperty('--rfl-p', F.run || F.t0 ? Math.max(.04, (got - (F.run ? .5 : 0)) / path.length) : 0);
     p.querySelector('.rfl-st').textContent = F.state || 'Ready';
     p.querySelector('.rfl-route').textContent = F.route ? '· ' + node(F.route)[1].toLowerCase() : '';
+    orbitLay();
   }
   function tick() {
     cancelAnimationFrame(F.raf); const p = el(); if (!p) return;
@@ -110,7 +131,32 @@
     for (const a of Object.values(F.at)) if (!a.done) { a.done = true; a.ms = t - a.t; }
     F.run = false; F.end = t; F.state = failed ? 'Stopped' : 'Done'; paint(); tick();
     /* under the core the chart folds to its slim bar once the answer is in, so the reply has room (tap to open it again) */
-    if (typeof setTimeout !== "function") return; clearTimeout(F.fold); F.fold = setTimeout(() => { const p = el(); if (!p || F.run || p.classList.contains('min') || p.classList.contains('corner')) return; p.dataset.auto = '1'; p.classList.add('min'); place(); }, 1400);
+    if (typeof setTimeout !== "function") return; clearTimeout(F.fold); F.fold = setTimeout(() => { const p = el(); if (!p || F.run || p.classList.contains('min') || p.classList.contains('corner') || p.classList.contains('flat') || p.classList.contains('orbit')) return; p.dataset.auto = '1'; p.classList.add('min'); place(); }, 1400);
+  }
+  /* each lit step on the ring: from lower left, over the top, to lower right; the timer sits above the core */
+  function orbitLay() {
+    const p = el(), root = document.getElementById('noe'); if (!p || !p.classList.contains('orbit')) return;
+    const sp = root.querySelector('.noe-spot')?.getBoundingClientRect(), rb = root.getBoundingClientRect(); if (!sp) return;
+    const cr = Math.max(30, Math.min(sp.height * .34, sp.width * .2, rb.width * .2, 172)), cy = sp.top - rb.top + sp.height / 2, cx = root.clientWidth / 2, R = cr * 1.95; // the same centre and size the core is drawn with
+    const items = [...p.querySelectorAll('.rfl-list li')].filter(li => getComputedStyle(li).display !== 'none'), n = items.length;
+    /* first half up the left side (8 to 11 o'clock), the rest down the right (1 to 4 o'clock): never on top of the core or the reply */
+    const nl = Math.ceil(n / 2), nr = n - nl, ang = i => i < nl ? -125 + (nl > 1 ? 75 * i / (nl - 1) : 37) : 50 + (nr > 1 ? 75 * (i - nl) / (nr - 1) : 37);
+    const a0 = -125, a1 = 125;
+    let cur = -1;
+    items.forEach((li, i) => {
+      const a = ang(i) * Math.PI / 180, x = cx + R * Math.sin(a), y = cy - R * Math.cos(a);
+      li.style.left = Math.round(x) + 'px'; li.style.top = Math.round(y) + 'px';
+      li.dataset.side = Math.sin(a) < -.2 ? 'l' : Math.sin(a) > .2 ? 'r' : 'c';
+      if (li.dataset.s === 'on' || li.dataset.s === 'done') cur = i;
+    });
+    const arc = p.querySelector('.rfl-arc'); if (arc) {
+      const C = 2 * Math.PI * R, span = C * (a1 - a0) / 360, frac = cur >= 0 ? (ang(cur) - a0) / (a1 - a0) : 0;
+      arc.setAttribute('viewBox', `0 0 ${root.clientWidth} ${root.clientHeight}`);
+      for (const c of arc.querySelectorAll('circle')) { c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', R); c.setAttribute('transform', `rotate(${90 + a0} ${cx} ${cy})`); }
+      arc.querySelector('.t').setAttribute('stroke-dasharray', `${span} ${C}`);
+      arc.querySelector('.v').setAttribute('stroke-dasharray', `${span * frac} ${C}`);
+    }
+    const head = p.querySelector('header'); if (head) { head.style.left = cx + 'px'; head.style.top = Math.round(cy + cr * 1.5) + 'px'; }
   }
   function pans0(hud) { const r = hud?.querySelector('.noe-pan')?.getBoundingClientRect(); return r && r.width ? r.width : 0; }
   function css() {
@@ -147,7 +193,15 @@
 @keyframes rfl-in{from{opacity:0;transform:translate(-50%,-6px)}}
 #noe .rfl-list{display:none;list-style:none;margin:8px 0 4px;padding:0}
 #noe .rfl.corner{left:auto;right:16px;transform:none;padding:12px 14px 8px;border-radius:14px;animation:none;transition:top .25s ease}
-#noe .rfl:not(.min) svg{display:none!important}#noe .rfl:not(.min) .rfl-list{display:block}#noe .rfl:not(.corner):not(.min){width:min(340px,calc(100% - 24px))!important;padding:10px 14px 6px;border-radius:14px}
+#noe .rfl:not(.min) svg{display:none!important}#noe .rfl:not(.min) .rfl-list{display:block}#noe .rfl.flat:not(.min){width:min(520px,calc(100% - 24px));padding:8px 14px 6px;border-radius:14px}
+#noe .rfl.flat.side{transform:none;animation:none}
+#noe .rfl.flat .rfl-t{font-size:15px}#noe .rfl.flat header{font-size:10.5px}
+#noe .rfl.flat .rfl-list{display:flex;margin:6px 0 0}
+#noe .rfl.flat .rfl-list li{flex:1 1 0;min-width:0;flex-direction:column;justify-content:flex-start;gap:4px;min-height:0;padding:0;font-size:12px;text-align:center}
+#noe .rfl.flat .rfl-list li span{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#noe .rfl.flat .rfl-list li em{font-size:10.5px;min-height:11px}
+#noe .rfl.flat .rfl-list li i::before{display:none}
+#noe .rfl.flat .rfl-list li+li::before{content:'';position:absolute;top:5px;right:calc(50% + 9px);width:calc(100% - 18px);height:1.5px;background:currentColor;opacity:.4}
 #noe .rfl.corner .rfl-t{font-size:20px}#noe .rfl.corner.min{width:auto!important;min-width:0}
 #noe .rfl-list li{position:relative;display:flex;align-items:center;gap:10px;min-height:30px;padding-left:2px;font:500 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:0;color:#ffffff59;transition:color .3s,opacity .3s}
 #noe .rfl-list li i{position:relative;flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor;transition:background .3s,box-shadow .3s}
@@ -157,6 +211,21 @@
 #noe .rfl-list li[data-s=done]{color:#c8f2ff}#noe .rfl-list li[data-s=done] i{background:#3fd4ff;border-color:#3fd4ff}
 #noe .rfl-list li[data-s=on]{color:#fff}#noe .rfl-list li[data-s=on] i{border-color:#e9fbff;box-shadow:0 0 0 4px #7be7ff33,0 0 12px #3fd4ff;animation:rfl-dot 1s ease-in-out infinite}
 #noe .rfl-list li.br[data-s]{font-weight:700}
+#noe .rfl-arc{display:none}
+#noe .rfl.orbit{position:absolute;inset:0 auto auto 0;transform:none;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;z-index:2;overflow:visible}
+#noe .rfl.orbit svg:not(.rfl-arc){display:none!important}
+#noe .rfl.orbit .rfl-arc{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#noe .rfl.orbit .rfl-arc circle{fill:none;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .t{stroke:#7be7ff;stroke-opacity:.14;stroke-width:1}#noe .rfl.orbit .rfl-arc .v{stroke:#7be7ff;stroke-width:2;filter:drop-shadow(0 0 4px #3fd4ff);transition:stroke-dasharray .6s cubic-bezier(.3,.7,.2,1)}
+#noe .rfl.orbit header{position:absolute;transform:translate(-50%,0);gap:8px;align-items:baseline;white-space:nowrap;pointer-events:auto;padding:2px 10px;border-radius:999px;background:#030b1699}
+#noe .rfl.orbit .rfl-route{flex:none}#noe .rfl.orbit .rfl-t{font-size:16px}#noe .rfl.orbit .rfl-more,#noe .rfl.orbit .rfl-bar{display:none!important}
+#noe .rfl.orbit .rfl-list{display:block!important;margin:0}
+#noe .rfl.orbit .rfl-list li{position:absolute;min-height:0;gap:8px;white-space:nowrap;font-size:13px;transition:left .5s cubic-bezier(.3,.7,.2,1),top .5s cubic-bezier(.3,.7,.2,1),color .3s;animation:rfl-up .4s ease-out}
+#noe .rfl.orbit .rfl-list li span{flex:none}
+#noe .rfl.orbit .rfl-list li i::before{display:none}
+#noe .rfl.orbit .rfl-list li[data-side=l]{transform:translate(calc(-100% + 5px),-50%);flex-direction:row-reverse}
+#noe .rfl.orbit .rfl-list li[data-side=r]{transform:translate(-5px,-50%)}
+#noe .rfl.orbit .rfl-list li[data-side=c]{transform:translate(-50%,-50%)}
+#noe .rfl.orbit .rfl-list li:not([data-s]),#noe .rfl.orbit .rfl-list li[data-s='']{color:#ffffff40}
 @keyframes rfl-dot{50%{box-shadow:0 0 0 7px #7be7ff11,0 0 16px #3fd4ff}}
 @media(prefers-reduced-motion:reduce){#noe .rfl{animation:none}}
 

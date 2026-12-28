@@ -559,7 +559,8 @@
     V.tx = V.w / 2;
     V.ty = (a.top - b.top + a.height / 2) * V.h / (b.height || 1);
     V.stageHeight = a.height * V.h / (b.height || 1);
-    V.tr = Math.max(30, Math.min(a.height * (b.width < 640 ? .3 : .32), a.width * (b.width < 640 ? .28 : .22), 156)); // big, the centrepiece
+    V.tr = Math.max(30, Math.min(a.height * (b.width < 640 ? .3 : .34), a.width * (b.width < 640 ? .28 : .2), 172)); // big, the centrepiece
+    root.style.setProperty('--core-r', Math.round(V.tr) + 'px'); root.style.setProperty('--core-y', Math.round(a.top - b.top + a.height / 2) + 'px'); // the Flow orbits the core
   }
   function burst(power = 1) {
     V.burst = Math.min(1.2, power); V.wave.push({ a: 0, r: Math.random() * 6 }, { a: -.16, r: Math.random() * 6 });
@@ -923,7 +924,7 @@
         const k = radius * .36 / (1 - z * .095);
         return [V.tx + a*k, V.ty - b*k];
       };
-      crystal(x, turn, flat, quiet ? 0 : talk, quiet);
+      swarm(x, turn, flat, quiet ? 0 : talk, quiet); // owner: no solid centrepiece, a big cloud of particles
       x.translate(V.tx, V.ty);
       if (V.w > radius * 3.1) tracks(x, radius, quiet ? 0 : V.ry, S.mode === 'speak' ? '#ffdc91' : '#98faff', true, quiet ? 0 : V.burst);
       const phase = (V.t - V.phaseStart) / .85;
@@ -978,6 +979,21 @@
     crystal(x, turn, flat, talk, false);
   }
 
+  /* the heart of the HUD: about 1,600 specks in a breathing sphere with a loose halo. They swirl while thinking, ripple while listening and pulse with the voice */
+  function swarm(x, turn, flat, talk, still) {
+    if (!V.swarm) { const N = 2200, g = Math.PI * (3 - Math.sqrt(5)); V.swarm = Array.from({ length: N }, (_, i) => { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), q = g * i, halo = Math.random() < .28; return { x: Math.cos(q) * r, y, z: Math.sin(q) * r, d: halo ? 1.25 + Math.random() * 1.1 : .55 + Math.pow(Math.random(), .45) * .55, seed: Math.random() * 6.283, sz: .7 + Math.random() * 1.3, c: Math.random() }; }); }
+    const t = still ? 0 : V.t, mode = S.mode, think = mode === 'think' ? 1 : 0, listen = mode === 'listen' ? 1 : 0, big = 3.1 * (1 + talk * .22 + (still ? 0 : V.burst * .25));
+    x.globalCompositeOperation = 'lighter';
+    for (const m of V.swarm) {
+      const breathe = 1 + .06 * Math.sin(t * 1.2 + m.seed) + talk * .18 * Math.sin(t * 10 + m.seed * 3) + listen * .1 * Math.sin(t * 5 - m.y * 6);
+      const spin = think * (t * 1.6 + m.y * 2.2) * (m.d > 1.2 ? .5 : 1), cs = Math.cos(spin), sn = Math.sin(spin);
+      const r = m.d * breathe * big, px = (m.x * cs - m.z * sn) * r, pz = (m.x * sn + m.z * cs) * r;
+      const p = turn([px, m.y * r, pz]), f = flat(p), depth = (p[2] / big + 1.4) / 2.8;
+      const a = Math.max(.06, Math.min(1, depth)) * (m.d > 1.2 ? .6 : .8) * (.6 + V.glow * .4) * (.75 + .25 * Math.sin(t * 2.4 + m.seed * 5));
+      x.fillStyle = `rgba(${mix(m.c * .6 + depth * .4)},${a})`; const z = m.sz * (.9 + depth * 1.1); x.fillRect(f[0] - z / 2, f[1] - z / 2, z, z);
+    }
+    x.globalCompositeOperation = 'source-over';
+  }
   function crystal(x, turn, flat, talk, still) {
     const time = still ? 0 : V.t;
     /* the crystal: 20 folded pieces, 3 small sides each, drawn back to front */
@@ -1355,6 +1371,32 @@ body.noe-on #lil-global-top{display:none!important}
 #noe .noe-card+.noe-card,#noe.cinematic .noe-card+.noe-card{border-top:1px solid #ffffff10}
 #noe .noe-card::before,#noe.cinematic .noe-card::before{content:'';position:absolute;left:3px;top:15px;width:6px;height:6px;transform:rotate(45deg);background:var(--acc);box-shadow:0 0 6px var(--acc);opacity:.9}
 @keyframes noe-dot{50%{opacity:.35}}
+/* Orbit (owner picked, 29 Dec): the core is the scene. Your question and Revi's answer are one see-through panel under it; side panels step back while you talk */
+@media(min-width:641px){
+#noe .noe-words>.noe-you,#noe .noe-words>.noe-reply{width:min(100%,640px);max-width:100%;margin-left:auto;margin-right:auto}
+#noe .noe-words>.noe-you{margin-bottom:0;padding:12px 20px 0;border:1px solid #ffffff12;border-bottom:0;border-left:2px solid var(--acc);border-radius:4px 16px 0 0;background:color-mix(in srgb,var(--reply-bg) 70%,transparent);color:#d8c9c4;font-size:12.5px;white-space:normal;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#noe .noe-words>.noe-you::before{content:'You · ';color:var(--acc);font:700 10.5px ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+#noe .noe-words>.noe-you:last-child{padding-bottom:12px;border-bottom:1px solid #ffffff12;border-radius:4px 16px 16px 16px}
+#noe .noe-words>.noe-you+.noe-reply{border-top:0;border-radius:0 0 16px 16px;padding-top:6px}
+#noe .noe-words>.noe-reply,#noe.cinematic .noe-words>.noe-reply{background:color-mix(in srgb,var(--reply-bg) 70%,transparent)}
+#noe.cinematic .noe-words>.noe-you,#noe.cinematic .noe-words>.noe-reply{background:#1c0807a6}
+#noe .noe-words>.noe-you+.noe-reply .noe-reply-head{min-height:20px}
+}
+#noe .noe-hud{transition:opacity .5s ease}#noe:has(.noe-words .noe-reply) .noe-hud:not(:hover){opacity:.38}
+#noe .noe-stat{opacity:.5}
+/* short by default (owner): the first lines only, the list folded away; tap the answer for all of it */
+#noe .noe-words .noe-reply{cursor:pointer}
+#noe .noe-words .noe-reply:not(.open) .noe-say{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#noe .noe-words .noe-reply:not(.open) .noe-say p+*{display:none}
+#noe .noe-words .noe-reply:not(.open) .noe-cards{display:none}
+#noe .noe-words .noe-reply:not(.open):is(:has(.noe-cards),:has(.noe-say p+*))::after{content:'More ▾';display:block;margin-top:6px;font:700 10.5px ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);opacity:.85}
+#noe .noe-words .noe-reply.open::after{content:'Less ▴';display:block;margin-top:6px;font:700 10.5px ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);opacity:.6}
+#noe .noe-words .noe-reply:not(.open):not(:has(.noe-cards)):not(:has(.noe-say p+*))::after{content:none}
+@media(max-width:640px){#noe .noe-words .noe-reply::after{text-align:center}}
+#noe :is(.noe-words,.noe-reply,.noe-you,.noe-say):focus{outline:none!important}
+#noe .noe-modes{align-self:center;justify-self:center;margin-left:auto!important;margin-right:auto!important}
+#noe .noe-mode:focus-visible{outline:2px solid color-mix(in srgb,var(--acc) 70%,transparent)!important;outline-offset:1px;box-shadow:none!important}#noe .noe-mode:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
+
 #noe .noe-vis-pop{width:fit-content;max-width:calc(100% - 24px);margin:2px auto 6px;padding:4px;gap:4px;border:1px solid #ffffff1c;border-radius:999px;background:#00000059;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);flex-wrap:nowrap}
 #noe .noe-vis-pop .noe-chip{min-height:30px;padding:4px 12px;border:0!important;border-radius:999px!important;background:#ffffff0f!important;font-size:12.5px}#noe .noe-vis-pop .noe-chip:hover{background:color-mix(in srgb,var(--acc) 26%,transparent)!important}
 #noe .noe-vis-pop small{width:auto;padding:0 8px 0 4px;font-size:11.5px;white-space:nowrap}
@@ -2363,6 +2405,7 @@ body.noe-on #lil-global-top{display:none!important}
     const on = () => S.rec === rec && turn === S.turn, inp = $('.noe-bar textarea');
     rec.onspeechstart = () => { if (on()) V.kick = 1; };
     rec.onresult = e => { if (!on()) return; heard = Array.from(e.results).map(r => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim(); V.kick = 1; if (inp) { inp.value = heard; grow(inp); } if (heard) window.reviFlow?.at('heard');
+      clearTimeout(S.endT); const fin = e.results[e.results.length - 1]?.isFinal; S.endT = setTimeout(() => { if (on()) try { rec.stop(); } catch {} }, fin ? 250 : 1200); // move on as soon as you stop: the browser's own end-of-speech check can take seconds
       clearTimeout(S.fastT); const fast = quickCmd(heard); if (fast) S.fastT = setTimeout(() => { if (!on() || heard !== fast) return; S.rec = null; try { rec.abort(); } catch {} if (inp) { inp.value = ''; grow(inp); } askNoema(fast); }, 380); }; // a short command runs while you are still finishing, not after the pause
     rec.onerror = e => { bad = S.session && e.error !== 'no-speech' ? 'Check microphone access and install an on-device speech pack, or type here.' : (e.error === 'network' && window.reviMic?.net()) || (HEAR[e.error] ?? 'Listening stopped. Try again, or type your question.'); };
     rec.onend = () => {
@@ -2421,7 +2464,7 @@ body.noe-on #lil-global-top{display:none!important}
       if (E.rec !== rec && !mine()) return; E.tries = 0; rec.said = e.results; const said = hear();
       if (rest === null) { if (said === null) return; E.rec = null; E.on = false; S.rec = rec; voiceNotice(''); wake(true); humOff(); turn = S.turn; S.byVoice = true; setMode('listen'); SFX.listen(); window.reviFlow?.begin('voice'); }
       if (said !== null) rest = said; V.kick = 1; const i = inp(); if (i) { i.value = rest; grow(i); } if (rest) window.reviFlow?.at('heard');
-      clearTimeout(wait); wait = setTimeout(ask, !rest ? 7000 : quickCmd(rest) ? 380 : e.results[e.results.length - 1].isFinal ? 550 : 1800); // time to finish the question
+      clearTimeout(wait); wait = setTimeout(ask, !rest ? 7000 : quickCmd(rest) ? 380 : e.results[e.results.length - 1].isFinal ? 350 : 1200); // time to finish the question
     };
     rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'audio-capture' || e.error === 'service-not-allowed') stop = e.error; else if (e.error !== 'no-speech' && e.error !== 'aborted') E.tries++; };
     rec.onend = () => {
@@ -3469,7 +3512,7 @@ body.noe-on #lil-global-top{display:none!important}
     S.audioStarted=releaseReply;
     paintInputMode();
     displayMode();
-    root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); } });
+    root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); return; } const r = e.target.closest('.noe-words .noe-reply'); if (r && !getSelection()?.toString()) r.classList.toggle('open'); }); // the answer shows short; tap it for the rest
     root.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
     root.addEventListener('drop', e => {
       const f = [...(e.dataTransfer?.files || [])];
