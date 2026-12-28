@@ -6172,7 +6172,7 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .ht-num small{color:#1d2040b3}.ht-say{color:#1d2040cc}.ht-head h3{color:#1d2040}.ht-tabs{background:#1d204012}.ht-tabs button{color:#1d2040a6}.ht-tabs button.on{background:#1d2040;color:#fff}
   .ht-add{background:#ffffffb3;border-color:#1d204026;color:#1d2040}.ht-empty{border-color:#1d204033;color:#1d2040a6}}}
 /* dark looks (and Glass) without a light scene: a real night window, so the drawn hills turn deep blue instead of grey-purple (owner: 'fix the color', 28 Dec 2026) */
-:root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]):not([data-pic=town]):not([data-pic=sakura]) .ht-hero{background:linear-gradient(180deg,#0b1030f2 0%,#101a52a6 45%,#1620607a 70%,#0b1030d9 100%),var(--bl-art) center 85%/cover no-repeat,#141a4a}
+:root[data-design=new][data-scene]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]):not([data-pic=town]):not([data-pic=sakura]) .ht-hero{background:linear-gradient(180deg,#0b1030f2 0%,#101a52a6 45%,#1620607a 70%,#0b1030d9 100%),var(--bl-art) center 85%/cover no-repeat,#141a4a}
 :root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]) .ht-glass{background:#0b10306b;border-color:#ffffff2e}
 :root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]) .ht-hero[data-glow=day]{--glow:#8fa2ff}
 @media(max-width:1100px){:root[data-design=new] .ht-hero{min-height:500px}}
@@ -6193,6 +6193,21 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 }}
 @media(prefers-reduced-motion:reduce){:root[data-design=new] .ht-card{transition:none}:root[data-design=new] .ht-card:hover{transform:none}}
 :root[data-design=new]:is([data-pic=town],[data-pic=sakura]):not([data-scene=night]) .ht-hero{background:linear-gradient(180deg,#fffffff2 0%,#ffffffd1 48%,#ffffff66 72%,#ffffff40 100%),var(--bl-art) center 70%/cover no-repeat,#f3d9c4}
+
+/* Scene off: the card follows Settings > Look (Light, Dark, Glass) and Colour, with no picture (owner: the old Bloom colours were overriding the Look, 28 Dec 2026) */
+:root[data-design=new][data-design=new]:not([data-scene]) .ht-hero{background:radial-gradient(120% 90% at 85% 0%,color-mix(in oklab,var(--co) 22%,transparent),transparent 62%),var(--zone);border:1px solid var(--line);box-shadow:none;color:var(--ink);--ink:var(--ink);--mut:var(--mut)}
+:root[data-design=new][data-design=new]:not([data-scene]) .ht-hero::before{display:none}
+:root[data-design=new][data-design=new][data-look=glass]:not([data-scene]) .ht-hero{background:radial-gradient(120% 90% at 85% 0%,color-mix(in oklab,var(--co) 26%,transparent),transparent 62%),var(--zone);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+:root[data-design=new][data-design=new]:not([data-scene]){
+  .ht-hero .ht-num,.ht-hero .ht-say{text-shadow:none}.ht-hero .ht-num small{color:var(--mut)}.ht-hero .ht-say{color:var(--ink)}
+  .ht-hero :is(.ht-status,.ht-pill,.ht-sc){background:var(--bg);border-color:var(--line);color:var(--ink)}
+  .ht-hero .ht-sc button{color:var(--mut)}.ht-hero .ht-sc button:hover{color:var(--ink);background:var(--zone)}.ht-hero .ht-sc button.on{background:var(--co);color:var(--coi)}
+  .ht-hero .ht-glass{background:color-mix(in oklab,var(--bg) 70%,transparent);border-color:var(--line)}
+  .ht-hero .ht-head h3{color:var(--ink)}.ht-hero .ht-tabs{background:var(--zone)}.ht-hero .ht-tabs button{color:var(--mut)}.ht-hero .ht-tabs button:hover{color:var(--ink)}.ht-hero .ht-tabs button.on{background:var(--co);color:var(--coi)}
+  .ht-hero .ht-add{background:var(--bg);border-color:var(--line);color:var(--ink)}.ht-hero .ht-empty{border-color:var(--line);color:var(--mut)}
+  .ht-hero .ht-card{background:var(--pop,var(--bg));border-color:var(--line);color:var(--ink);box-shadow:none}.ht-hero .ht-open b{color:var(--ink)}.ht-hero .ht-open small{color:var(--mut)}
+  .ht-hero .ht-tick{background:var(--bg);border-color:var(--line);color:var(--ink)}.ht-hero .ht-tick[aria-pressed=true],.ht-hero .ht-card.done .ht-tick{background:var(--co);border-color:var(--co);color:var(--coi)}
+}
 /*@file frontend/css/new-design/curves.css*/
 /* Curved boxes (owner liked them from the Bloom try, 28 Dec 2026): a rounded floating sidebar on laptops, and every page section
    in one rounded panel with the same corners and padding. Uses each look's own colours. */
@@ -35425,7 +35440,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=667; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=668; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47351,6 +47366,9 @@ const WHATS_NEW=[
 {n:651,d:'2026-12-28',items:[['better','spark','Revi','Simpler Waifu card: tap a model to swap, small x to remove, background as colour pills; pose, blur and reset are under More','Revi > Model','','noema'],['fix','spark','Storage','The ... menu no longer hides behind the next card','Storage','','storage-analyzer']]},
 {n:648,d:'2026-12-28',items:[['fix','spark','Revi','The top bar and Today cards show again when a Scene is picked','Revi','','noema']]},
 {n:646,d:'2026-12-28',items:[['new','spark','Revi','Add many Waifu models or a whole folder at once and swap between them. Models in your account show on every device','Revi > Waifu','','noema'],['fix','spark','Revi','Scene now changes the picture behind her; Side by side is the only layout on a laptop','Revi > Waifu','','noema'],['better','spark','Revi','The memory meter sits at the top of Settings and shows what your last question really used','Revi > Settings','','noema']]},
+  {n:668,d:'2026-12-28',items:[
+    ['fix','home','Home','With Scene off, the Home card follows your Look (Light, Dark, Glass) and Colour instead of its own purple picture','Home','','']
+  ]},
   {n:666,d:'2026-12-28',items:[
     ['better','home','Home','The card on Home has tabs for Today, Tests & projects and Notes coming up, plus Search and the alerts bell at the top','Home','',''],
     ['better','map','MRT Map','A station shows one button: Go from here first, then Go here','Direction Map','','']
