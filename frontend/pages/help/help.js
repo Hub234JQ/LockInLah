@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:648,d:'2026-12-28',items:[['fix','spark','Revi','The top bar and Today cards show again when a Scene is picked','Revi','','noema']]},
 {n:646,d:'2026-12-28',items:[['new','spark','Revi','Add many Waifu models or a whole folder at once and swap between them. Models in your account show on every device','Revi > Waifu','','noema'],['fix','spark','Revi','Scene now changes the picture behind her; Side by side is the only layout on a laptop','Revi > Waifu','','noema'],['better','spark','Revi','The memory meter sits at the top of Settings and shows what your last question really used','Revi > Settings','','noema']]},
   {n:642,d:'2026-12-28',items:[['better','spark','Revi','Voice preset and Expression are now one list, Voice style. Each style picks its own expression of your speaker.','Revi settings','','noema']]},
   {n:636,d:'2026-12-28',items:[
