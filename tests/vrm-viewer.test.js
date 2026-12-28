@@ -107,3 +107,17 @@ test('position changes blend, mirror across rigs and reset for reduced motion',(
   applyPosition(rig,1,1/60,true);
   assert.equal(arm.rotation.z,-1.18);
 });
+
+test('pose picker tracks the active position and avatar links open externally',()=>{
+  const panel=readFileSync(new URL('../frontend/js/noema.js',import.meta.url),'utf8');
+  const ui={window:{reviVrm:{getPosition:()=>2}}};
+  runInNewContext(panel.slice(panel.indexOf('  function vrmPositions('),panel.indexOf('  function vrmHTML(')),ui);
+  const html=ui.vrmPositions();
+  assert.equal(html.match(/type="radio"/g).length,4);
+  assert.equal(html.match(/ checked/g).length,1);
+  assert.match(html,/value="2" checked/);
+  const directory=ui.vrmDirectory();
+  const links=directory.match(/https:\/\/hub\.vroid\.com\/en\/characters\/\d+\/models\/\d+/g);
+  assert.equal(new Set(links).size,6);
+  assert.doesNotMatch(directory,/src=/);
+});

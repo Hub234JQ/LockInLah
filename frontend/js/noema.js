@@ -587,7 +587,7 @@
     if (b) b.querySelector('span').textContent = modeName();
     const dim = $('#noe-waifu-dim'), swap = $('#noe-waifu-swap'), on = isVrm();
     if (dim) { dim.hidden = !on; dim.querySelector('span').textContent = CFG.display === 'vrm2d' ? '2D' : '3D'; dim.setAttribute('aria-pressed', CFG.display === 'vrm2d' ? 'true' : 'false'); }
-    if (swap) { swap.hidden = !on; }
+    if (swap) { swap.hidden = !on; swap.querySelector('span').textContent = CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'; }
     const wl = $('#noe-waifu-look');
     if (wl) { wl.hidden = !on; const side = CFG.waifuLook === 'side'; wl.querySelector('span').textContent = side ? 'Centre' : 'Side by side'; wl.title = side ? 'Put her in the middle' : 'Put her on the left and the chat on the right'; }
     /* Crystal and Cinematic are one menu item; this button swaps between them */
@@ -1078,7 +1078,15 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 .noe-bar textarea{flex:1;min-width:0;resize:none;border:0;background:none;padding:7px 6px;max-height:120px;line-height:1.4;font-size:16px!important;outline:0!important;min-height:0;box-shadow:none}.noe-bar textarea::placeholder{color:#a99fc8}
 .noe-send{background:#d9a3ff!important;color:#160b2c!important;border:0}.noe-send:hover{filter:brightness(1.12)}
 .noe-mic.on{border-color:#ff8a7c;color:#ff8a7c;animation:noe-m 1.2s infinite}@keyframes noe-m{50%{box-shadow:0 0 0 6px #ff8a7c33}}
-.noe-vrm-pop{position:absolute;top:64px;right:12px;width:min(calc(100% - 24px),340px);max-height:calc(100% - 80px);overflow:auto;z-index:4;background:#0f0b22f5;border:1px solid #ffffff2b;border-radius:14px;padding:14px;display:grid;gap:12px;align-content:start;box-shadow:0 12px 40px #0008}.noe-vrm-pop header{display:flex;justify-content:space-between;align-items:center}.noe-vrm-pop h3{margin:0;font-size:16px;color:inherit}
+#noe.vrm .noe-btns{flex-wrap:wrap;justify-content:flex-end}
+.noe-poses,.noe-models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.noe-poses label,.noe-models a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid #ffffff35;border-radius:10px;color:inherit;cursor:pointer;font-size:14px}
+.noe-poses label:has(:checked){background:#95f5df;color:#111229;font-weight:700}
+.noe-poses label:focus-within{outline:2px solid white;outline-offset:1px}
+.noe-poses input{accent-color:#403674;margin:0}
+.noe-models a{color:#d6c5ff;text-decoration:none}
+.noe-models a:hover,.noe-poses label:hover{border-color:#95f5df}
+.noe-vrm-pop{box-sizing:border-box;overscroll-behavior:contain;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;position:absolute;top:64px;right:12px;width:min(calc(100% - 24px),340px);max-height:calc(100% - 80px);overflow:auto;z-index:4;background:#0f0b22f5;border:1px solid #ffffff2b;border-radius:14px;padding:14px;display:grid;gap:12px;align-content:start;box-shadow:0 12px 40px #0008}.noe-vrm-pop header{display:flex;justify-content:space-between;align-items:center}.noe-vrm-pop h3{margin:0;font-size:16px;color:inherit}
 .noe-draw{position:absolute;inset:0 0 0 auto;width:min(100%,360px);z-index:3;background:#0f0b22f5;border-left:1px solid #ffffff2b;padding:16px;overflow:auto;display:grid;gap:12px;align-content:start;animation:noe-d .28s ease}
 .noe-draw[hidden],.noe-opt[hidden]{display:none}#noe .noe-draw,#noe .noe-more{grid-auto-rows:max-content}#noe .noe-opt{padding:2px 0 12px;line-height:1.35}#noe .noe-opt small{margin-top:2px}#noe .noe-opt:has(+.noe-more){border:0}.noe-chats{flex-wrap:wrap}.noe-chats>span+span{display:flex;gap:8px;flex-wrap:wrap}.noe-more{border-top:1px solid #ffffff1a;padding-top:4px}.noe-more[open]{display:grid;gap:12px}.noe-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}.noe-more summary::after{content:'';width:8px;height:8px;margin:-3px 0 0 auto;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.noe-more[open] summary::after{transform:rotate(-135deg);margin-top:4px}@keyframes noe-d{from{transform:translateX(40px);opacity:0}}
 .noe-draw header{display:flex;justify-content:space-between;align-items:center}.noe-draw h3{margin:0;font-size:17px;color:inherit}
@@ -2733,14 +2741,33 @@ body.noe-on #lil-global-top{display:none!important}
     </div></details>`;
   }
   /* Waifu (.vrm) settings: opened from the swap button in the top bar */
+  function vrmPositions() {
+    const active = window.reviVrm?.getPosition?.() ?? 0;
+    return `<div class="noe-poses" role="radiogroup" aria-label="Pose">${['Automatic','Position 1','Position 2','Position 3'].map((label,i) =>
+      `<label><input type="radio" name="noe-vrm-position" value="${i}"${active === i ? ' checked' : ''}>${label}</label>`).join('')}</div>`;
+  }
+  function vrmDirectory() {
+    const models = [
+      ['Rinna',25,'7324249457020862693','5352976366004384332'],
+      ['Masumi',24,'4449565043942099738','4360650732586894454'],
+      ['Yukako',24,'6773030857054942289','4871024136632385560'],
+      ['Moyu',23,'113598345487935342','8714093821949265147'],
+      ['Nona',23,'7363414032418969832','506899279255450899'],
+      ['Rizu',22,'5252013486357714902','3154968284293824979']
+    ];
+    return `<details open><summary>Find avatars on VRoid Hub</summary>
+      <p class="noe-note">Check the creator’s terms, download the file, then choose + Add .vrm. Avatars stay on this device.</p>
+      <div class="noe-models">${models.map(([name,age,character,model]) =>
+        `<a target="_blank" rel="noopener noreferrer" href="https://hub.vroid.com/en/characters/${character}/models/${model}">${name} · ${age} ↗</a>`).join('')}</div></details>`;
+  }
   function vrmHTML() {
         const savedList = window.reviVrm?.listAvatars?.() || [];
         const sc = window.reviVrm?.getScene?.() || { bg: 'studio', blur: true };
         return `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">+ Add .vrm</button><button type="button" class="noe-chip" data-noe="waifu-dim">${CFG.display === 'vrm2d' ? 'Mode: 2D' : 'Mode: 3D'}</button>${CFG.display === 'vrm' ? '<button type="button" class="noe-chip" data-noe="vrm-reset">Reset view</button>' : ''}</div>`
-          + (CFG.display === 'vrm' ? `<div class="noe-p-field"><label for="noe-vrm-position">Pose</label><select id="noe-vrm-position">${['Automatic','Position 1','Position 2','Position 3'].map((label,i)=>`<option value="${i}"${window.reviVrm?.getPosition?.()===i?' selected':''}>${label}</option>`).join('')}</select></div>` : '')
+          + (CFG.display === 'vrm' ? vrmPositions() : '')
           + `<div class="noe-p-grid"><div class="noe-p-field"><label for="noe-vrm-bg">Scene</label><select id="noe-vrm-bg"><option value="studio"${sc.bg === 'studio' ? ' selected' : ''}>Studio</option><option value="classroom"${sc.bg === 'classroom' ? ' selected' : ''}>Classroom</option><option value="sunset"${sc.bg === 'sunset' ? ' selected' : ''}>Sunset</option><option value="night"${sc.bg === 'night' ? ' selected' : ''}>Night study</option></select></div><div class="noe-p-field"><label>Blur</label><button type="button" class="noe-chip" data-noe="vrm-blur" aria-pressed="${sc.blur ? 'true' : 'false'}">${sc.blur ? 'Blur: On' : 'Blur: Off'}</button></div></div>`
           + (savedList.length ? `<div class="noe-vrm-list">${savedList.map(av => `<div class="noe-vrm-item${av.active ? ' on' : ''}"><span title="${esc(av.name)}">${esc(av.name)}</span>${av.active ? '<small class="noe-note">Active</small>' : `<button type="button" class="noe-chip" data-noe="vrm-use" data-vid="${esc(av.id)}">Use</button>`}<button type="button" class="noe-chip" data-noe="vrm-del" data-vid="${esc(av.id)}">Remove</button></div>`).join('')}</div>` : `<small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Add a .vrm file')}</small>`)
-          + `<p class="noe-note">Make a free custom .vrm avatar with VRoid Studio (vroid.com) and save multiple models locally on this device.</p>`;
+          + vrmDirectory();
   }
   /* the settings drawer is folded into sections; the open ones stay open while you change things */
   const SEC_OPEN = new Set(['voice']);
@@ -3109,7 +3136,7 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Waifu settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>⇄</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div><div class="noe-hud row"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
@@ -3156,7 +3183,10 @@ body.noe-on #lil-global-top{display:none!important}
         redraw();
         return;
       }
-      if (id === 'noe-vrm-position') { window.reviVrm?.setPosition?.(value); return; }
+      if (e.target.name === 'noe-vrm-position') {
+        loadVrm().then(viewer => viewer.setPosition(value)).catch(() => { vrmPop(true); voiceNotice('Could not load the 3D viewer.'); });
+        return;
+      }
       if (id === 'noe-vrm-bg') {
         window.reviVrm?.setScene?.({ bg: value });
         return;
@@ -3196,6 +3226,7 @@ body.noe-on #lil-global-top{display:none!important}
     });
     root.addEventListener('pointermove', e => { V.px = (e.clientX / innerWidth - .5) * 2; V.py = (e.clientY / innerHeight - .5) * 2; window.reviAnime?.look(V.px, V.py); window.reviVrm?.look(V.px, V.py); });
     root.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && $('.noe-vrm-pop')) { e.stopPropagation(); vrmPop(); $('#noe-waifu-swap')?.focus(); return; }
       if (e.key === 'Escape' && !S.drawer && !$('.noe-picture').hidden) { e.stopPropagation(); closePicture(); $('.noe-bar textarea').focus(); }
       else if (e.key === 'Escape' && S.drawer) { e.stopPropagation(); openDrawer(S.drawer); }
       else if (e.code === 'Space' && !CFG.textOnly && !S.drawer && !e.target.closest('input,textarea,select,button,a,[contenteditable]')) {
