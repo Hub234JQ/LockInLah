@@ -1,0 +1,140 @@
+/* Revi's live flowchart: Mic → Heard → Understood → (On device | Web | AI | Picture | Research) → Reply → Voice.
+   Each box lights up when Revi reaches it and shows how long that step took; the big timer is the whole turn.
+   Also the Ring orb (a glowing ring look for the voice page). Own code. */
+(() => {
+  'use strict';
+  const KEY = 'rq-revi-flow';
+  const NODES = [
+    ['mic', 'MIC', 20, 99, 74], ['heard', 'HEARD', 112, 99, 80], ['understood', 'UNDERSTOOD', 210, 99, 110],
+    ['device', 'ON DEVICE', 372, 12, 100], ['web', 'WEB LOOKUP', 372, 55, 100], ['ai', 'AI', 372, 98, 100], ['picture', 'PICTURE', 372, 141, 100], ['research', 'RESEARCH', 372, 184, 100],
+    ['reply', 'REPLY', 526, 99, 80], ['voice', 'VOICE', 626, 99, 80]
+  ];
+  const BRANCH = ['device', 'web', 'ai', 'picture', 'research'], H = 28;
+  const node = id => NODES.find(n => n[0] === id);
+  const F = { on: (() => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } })(), t0: 0, last: 0, run: false, at: {}, route: '', how: '', raf: 0, state: '' };
+  const $ = s => document.querySelector(s);
+  const now = () => performance.now();
+  const ms = v => v < 1000 ? Math.round(v) + 'ms' : (v / 1000).toFixed(v < 10000 ? 2 : 1) + 's';
+
+  function svg() {
+    const box = ([id, label, x, y, w]) => `<g class="rfl-n" data-n="${id}"><rect x="${x}" y="${y}" width="${w}" height="${H}" rx="4"/><text x="${x + w / 2}" y="${y + 18}" text-anchor="middle">${label}</text><text class="rfl-ms" x="${x + w / 2}" y="${y + H + 12}" text-anchor="middle"></text></g>`;
+    const mid = y => y + H / 2, link = (a, b, extra = '') => `<path class="rfl-l" data-l="${a}-${b}" d="${extra}"/>`;
+    const u = node('understood'), r = node('reply'), m = node('mic'), h = node('heard'), v = node('voice');
+    let lines = link('mic', 'heard', `M${m[2] + m[4]} ${mid(m[3])}H${h[2]}`) + link('heard', 'understood', `M${h[2] + h[4]} ${mid(h[3])}H${u[2]}`) + link('reply', 'voice', `M${r[2] + r[4]} ${mid(r[3])}H${v[2]}`);
+    for (const b of BRANCH) { const n = node(b); lines += link('understood', b, `M${u[2] + u[4]} ${mid(u[3])}H${u[2] + u[4] + 21}V${mid(n[3])}H${n[2]}`) + link(b, 'reply', `M${n[2] + n[4]} ${mid(n[3])}H${n[2] + n[4] + 27}V${mid(r[3])}H${r[2]}`); }
+    return `<svg viewBox="0 0 720 230" role="img" aria-label="How Revi handled your last message">${lines}${NODES.map(box).join('')}</svg>`;
+  }
+  function el() { return $('#noe .rfl'); }
+  function mount(root) {
+    root = root || $('#noe'); if (!root) return;
+    css(); let p = root.querySelector('.rfl');
+    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b></header>${svg()}`; root.append(p); }
+    p.hidden = !F.on; root.classList.toggle('rfl-on', F.on); place(); paint();
+  }
+  /* just under the top bar, which is taller on a phone */
+  function place() { const p = el(), root = p?.parentElement, top = root?.querySelector('.noe-top'); if (!p || !top || p.hidden) return; p.style.top = Math.round(top.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 8) + 'px'; }
+  addEventListener('resize', () => place());
+  function show(on) { F.on = on ?? !F.on; try { localStorage.setItem(KEY, F.on ? '1' : '0'); } catch {} mount(); return F.on; }
+  function paint() {
+    const p = el(); if (!p) return;
+    for (const [id] of NODES) {
+      const g = p.querySelector(`[data-n="${id}"]`); if (!g) continue;
+      const a = F.at[id], skip = F.run || F.t0 ? (BRANCH.includes(id) ? F.route && F.route !== id : (F.how === 'text' && (id === 'mic' || id === 'heard'))) : false;
+      g.dataset.s = a?.done ? 'done' : a ? 'on' : skip ? 'skip' : '';
+      g.querySelector('.rfl-ms').textContent = a?.done && a.ms != null ? ms(a.ms) : '';
+    }
+    p.querySelectorAll('.rfl-l').forEach(l => { const [a, b] = l.dataset.l.split('-'); l.classList.toggle('hot', !!(F.at[a]?.done && F.at[b])); });
+    p.querySelector('.rfl-st').textContent = F.state || 'Ready';
+    p.querySelector('.rfl-route').textContent = F.route ? '· ' + node(F.route)[1].toLowerCase() : '';
+  }
+  function tick() {
+    cancelAnimationFrame(F.raf); const p = el(); if (!p) return;
+    p.querySelector('.rfl-t').textContent = ms((F.run ? now() : F.end || now()) - F.t0 || 0);
+    if (F.run && !p.hidden) F.raf = requestAnimationFrame(tick);
+  }
+  /* a step was reached: the step before it is done, with its time */
+  function at(id) {
+    if (!node(id) || F.at[id]) return;
+    if (!F.run) begin('text');
+    const t = now();
+    for (const [k, a] of Object.entries(F.at)) if (!a.done) { a.done = true; a.ms = t - a.t; }
+    if (BRANCH.includes(id)) F.route = F.route || id;
+    F.at[id] = { t }; F.state = id === 'mic' ? 'Listening' : id === 'reply' || id === 'voice' ? 'Responding' : id === 'heard' ? 'Listening' : 'Thinking';
+    paint(); tick();
+  }
+  function begin(how) {
+    F.how = how; F.t0 = now(); F.run = true; F.end = 0; F.at = {}; F.route = '';
+    if (how === 'voice') at('mic'); else { F.at = {}; paint(); }
+  }
+  /* a message is being answered: start (typed) or move on (spoken) */
+  function ask(how) { if (how === 'text' || !(F.run && F.how === 'voice' && F.at.mic && !F.at.understood)) begin(how === 'voice' && !F.run ? 'voice-late' : 'text'); at('understood'); }
+  function route(id) { if (!F.route) { if (!F.at.understood) ask(); at(id); } }
+  function end(failed) {
+    if (!F.run) return; const t = now();
+    for (const a of Object.values(F.at)) if (!a.done) { a.done = true; a.ms = t - a.t; }
+    F.run = false; F.end = t; F.state = failed ? 'Stopped' : 'Done'; paint(); tick();
+  }
+  function css() {
+    if (document.getElementById('rfl-css')) return;
+    const s = document.createElement('style'); s.id = 'rfl-css';
+    s.textContent = `
+#noe .rfl{position:absolute;z-index:4;top:76px;left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 32px));padding:10px 14px 4px;border:1px solid #6fe3ff33;border-radius:10px;background:#030b16d9;backdrop-filter:blur(6px);font:600 11px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#bfefff;letter-spacing:.06em;pointer-events:none;animation:rfl-in .25s ease}
+#noe .rfl[hidden]{display:none}
+#noe .rfl header{display:flex;align-items:baseline;gap:8px;text-transform:uppercase}#noe .rfl .rfl-st{color:#fff}#noe .rfl .rfl-route{opacity:.6;flex:1}#noe .rfl .rfl-t{font-size:22px;color:#7be7ff;font-variant-numeric:tabular-nums;text-shadow:0 0 12px #3fd4ff88}
+#noe .rfl svg{display:block;width:100%;height:auto;margin-top:2px}
+#noe .rfl .rfl-n rect{fill:#06182a;stroke:#3f7fa0;stroke-width:1}#noe .rfl .rfl-n text{fill:#8fb6c8;font-size:10.5px;letter-spacing:.08em}#noe .rfl .rfl-ms{fill:#5fd2ff!important;font-size:9.5px!important}
+#noe .rfl .rfl-n[data-s=on] rect{stroke:#7be7ff;stroke-width:1.6;fill:#0a2e48;filter:drop-shadow(0 0 6px #3fd4ff)}#noe .rfl .rfl-n[data-s=on] text{fill:#fff}
+#noe .rfl .rfl-n[data-s=done] rect{stroke:#4fc7f0;fill:#0a2338}#noe .rfl .rfl-n[data-s=done] text{fill:#d8f6ff}
+#noe .rfl .rfl-n[data-s=skip]{opacity:.28}
+#noe .rfl .rfl-l{fill:none;stroke:#2b5670;stroke-width:1}#noe .rfl .rfl-l.hot{stroke:#7be7ff;stroke-width:1.6;filter:drop-shadow(0 0 3px #3fd4ff)}
+@media(min-width:900px){#noe .rfl{width:min(720px,calc(100% - 470px))}}
+#noe.rfl-on .rring{top:calc(var(--ry,40%) + 100px);width:calc(var(--rs,300px) * .52)}
+#noe.rfl-on.vrm.wl-side .rfl{left:auto;right:16px;transform:none;width:min(560px,48%)}
+@media(max-width:700px){#noe .rfl{padding:8px 8px 2px}#noe .rfl .rfl-t{font-size:17px}}
+@media(max-width:430px){#noe .noe-modes{gap:5px!important;flex-wrap:nowrap!important}#noe .noe-mode{padding:6px 8px!important;gap:4px!important;font-size:12px!important}#noe.ring .noe-mode{font-size:10.5px!important;letter-spacing:.02em!important}#noe .noe-mode svg{width:14px;height:14px}}
+@keyframes rfl-in{from{opacity:0;transform:translate(-50%,-6px)}}
+@media(prefers-reduced-motion:reduce){#noe .rfl{animation:none}}
+
+/* Ring orb */
+#noe .rring{position:absolute;left:50%;top:var(--ry,40%);width:var(--rs,300px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:1;color:#ff3d7f;--talk:0;perspective:700px}
+#noe .rring[hidden]{display:none}
+#noe .rring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#noe .rring .rr-a{animation:rr-spin 24s linear infinite;transform-origin:50% 50%}#noe .rring .rr-b{animation:rr-spin 14s linear infinite reverse;transform-origin:50% 50%}#noe .rring .rr-c{animation:rr-spin 40s linear infinite;transform-origin:50% 50%}
+#noe .rring .rr-core{filter:drop-shadow(0 0 calc(10px + var(--talk) * 40px) #ff2d78) drop-shadow(0 0 30px #ff2d7866);transform-origin:50% 50%;transform:scale(calc(1 + var(--talk) * .08))}
+#noe .rring .rr-name{font:900 italic 58px/1 Impact,'Arial Black',system-ui,sans-serif;letter-spacing:-.02em;fill:#fff;filter:drop-shadow(0 0 6px #ff2d78)}
+#noe .rring .rr-tilt{transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-origin:50% 50%}
+#noe[data-phase=think] .rring .rr-tilt{transform:rotateY(62deg) rotateX(12deg)}
+#noe[data-phase=think] .rring .rr-a{animation-duration:3s}#noe[data-phase=think] .rring .rr-b{animation-duration:2.2s}
+#noe[data-phase=listen] .rring .rr-a{animation-duration:6s}#noe[data-phase=listen] .rring .rr-name{opacity:.25}
+#noe[data-phase=think] .rring .rr-name{opacity:0}
+#noe.ring{background:radial-gradient(ellipse at 50% 40%,#0b1a2b 0,#04070d 55%,#000 100%)!important}
+#noe.ring .noe-bg{display:none}
+#noe.ring :is(.noe-top .noe-ic,.noe-top .rf-mode-btn,.noe-mode,.noe-ideas button,.noe-chip){border-radius:3px;border-color:#ffffff59;background:#00000066;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+#noe.ring .noe-ideas :is(button,.noe-chip){text-transform:none;letter-spacing:0;font-family:inherit;font-size:13px}#noe[data-phase=think] .rring .rr-sys{opacity:0}
+#noe.ring .noe-bar{border-radius:4px;border-color:#ff3d7f55}
+@keyframes rr-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#noe .rring :is(.rr-a,.rr-b,.rr-c){animation:none}}`;
+    document.head.append(s);
+  }
+  /* the Ring orb: glowing pink rings, they spin faster while listening and turn sideways while thinking */
+  function ringHTML(name) {
+    const ticks = Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, r1 = 92, r2 = i % 5 ? 96 : 100; return `<line x1="${100 + r1 * Math.cos(a)}" y1="${100 + r1 * Math.sin(a)}" x2="${100 + r2 * Math.cos(a)}" y2="${100 + r2 * Math.sin(a)}"/>`; }).join('');
+    const nm = String(name || 'REVI').toUpperCase().slice(0, 6);
+    return `<svg viewBox="0 0 200 200" aria-hidden="true"><g class="rr-tilt">
+      <g class="rr-c" stroke="#ff9fbf" stroke-opacity=".55" stroke-width=".8">${ticks}</g>
+      <g class="rr-a" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="86" stroke-width="1" stroke-dasharray="40 8 6 8" stroke-opacity=".8"/><path d="M100 14a86 86 0 0 1 60 25" stroke-width="3"/></g>
+      <g class="rr-b" fill="none" stroke="#fff" stroke-opacity=".7"><circle cx="100" cy="100" r="76" stroke-width="1.2" stroke-dasharray="2 5"/><path d="M40 150a76 76 0 0 1-12-26" stroke-width="2.5" stroke="currentColor" stroke-opacity="1"/></g>
+      <g class="rr-core" fill="none"><circle cx="100" cy="100" r="62" stroke="currentColor" stroke-width="7"/><circle cx="100" cy="100" r="62" stroke="#ffd0e0" stroke-width="1.5"/><circle cx="100" cy="100" r="52" stroke="currentColor" stroke-opacity=".5" stroke-width="1"/>
+        <path d="M100 40v12M100 148v12M40 100h12M148 100h12" stroke="#ffd0e0" stroke-width="1"/></g>
+      <text class="rr-name" x="100" y="100" text-anchor="middle" dominant-baseline="central" transform="rotate(-6 100 100)" font-size="${nm.length > 4 ? 28 : 36}">${nm}</text>
+      <text class="rr-sys" x="100" y="132" text-anchor="middle" fill="#ff9fbf" font-size="5.5" letter-spacing="2" font-family="ui-monospace,monospace">SYS // ONLINE</text></g></svg>`;
+  }
+  function ring(root, on, name) {
+    root = root || $('#noe'); if (!root) return null; css();
+    let r = root.querySelector('.rring');
+    if (on && !r) { r = document.createElement('div'); r.className = 'rring'; r.innerHTML = ringHTML(name); root.querySelector('.noe-spot')?.before(r) || root.prepend(r); }
+    if (r) r.hidden = !on; root.classList.toggle('ring', !!on); return r;
+  }
+  function ringPlace(y, size, talk) { const r = $('#noe .rring'); if (!r || r.hidden) return; r.style.setProperty('--ry', y + 'px'); r.style.setProperty('--rs', size + 'px'); r.style.setProperty('--talk', Math.max(0, Math.min(1, talk || 0)).toFixed(3)); }
+  window.reviFlow = { mount, show, isOn: () => F.on, begin, at, ask, route, end, state: () => ({ ...F }), ring, ringPlace, css };
+})();
