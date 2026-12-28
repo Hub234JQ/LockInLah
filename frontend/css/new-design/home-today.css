@@ -12,6 +12,10 @@
   .ht-pill{cursor:pointer}.ht-pill:hover{background:#ffffff38;box-shadow:none;opacity:1}
   .ht-status i{width:8px;height:8px;border-radius:50%;background:#5be38d;box-shadow:0 0 0 3px #5be38d33}
   .ht-status.due i{background:#ffc857;box-shadow:0 0 0 3px #ffc85733}.ht-status.late i{background:#ff6b6b;box-shadow:0 0 0 3px #ff6b6b33}
+  .ht-find{gap:8px;padding:0 8px 0 12px;font-weight:500}.ht-find .svi,.ht-find svg{width:16px;height:16px;margin:0}
+  .ht-find kbd{padding:1px 6px;border:1px solid currentColor;border-radius:6px;font:500 11px ui-monospace,monospace;opacity:.7}
+  .ht-bell{position:relative;width:34px;padding:0;justify-content:center}.ht-bell svg{width:17px;height:17px;margin:0}
+  .ht-bell .nt-dot{position:absolute;top:-5px;right:-5px}
   .ht-coin{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe58a,#e0a91f)}
   .ht-sc{display:flex;gap:2px;padding:3px;border:1px solid #ffffff38;border-radius:999px;background:#ffffff24;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .ht-sc button{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:#ffffffb3;cursor:pointer;outline:0}
@@ -80,7 +84,8 @@
 :root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]) .ht-glass{background:#0b10306b;border-color:#ffffff2e}
 :root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]) .ht-hero[data-glow=day]{--glow:#8fa2ff}
 @media(max-width:1100px){:root[data-design=new] .ht-hero{min-height:500px}}
-@media(max-width:600px){:root[data-design=new]{
+@media(max-width:600px){:root[data-design=new] .ht-find{width:34px;padding:0;justify-content:center}:root[data-design=new] .ht-find :is(span,kbd){display:none}
+:root[data-design=new]{
   .ht-hero{min-height:0;gap:18px;padding:16px 14px 14px;border-radius:24px}
   .ht-sc button{width:28px;height:28px}.ht-sc .svi{width:15px;height:15px}
   .ht-mid{padding:18px 4px 30px}
