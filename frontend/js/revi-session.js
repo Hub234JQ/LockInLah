@@ -232,7 +232,7 @@
     if (match) {
       const words = 'first second third fourth fifth one two three four five'.split(' ');
       const index = Number(match[2]) ? Number(match[2]) - 1 : words.indexOf(match[2]) % 5;
-      const item = items[index];
+      const item = items.length===1 && previous.position===index ? items[0] : items[index];
       if (!item) return {text:'Choose a number from the current list.'};
       if (['open','play','watch'].includes(match[1])) return {text:item.embed ? 'Playing in Revi.' : 'Use this link if the tab didn’t open.', open:item};
       const terms = row => new Set((row.title || '').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.filter(w=>!['the','and','for','with','from','video','part'].includes(w)));
@@ -326,7 +326,7 @@
     const pos = t.match(/^(?:the )?(?:video |result |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one| video| result)?$/);
     if (pos) {
       const n = Number(pos[1]) || 'first second third fourth fifth one two three four five'.split(' ').indexOf(pos[1]) % 5 + 1;
-      return {item:items[n-1]};
+      return {item:items.length===1 && chart?.position===n-1 ? items[0] : items[n-1]};
     }
     const matches = (chart?.pool || []).filter(row=>row.title && clean(row.title)===t);
     return {item:matches.length===1 ? matches[0] : undefined};
@@ -347,6 +347,7 @@
       return b;
     };
     const panel=make(box,'div','','rv-guide');
+    panel.addEventListener('click',event=>event.stopPropagation());
     const rows=result?.pool || [];
     const start=result?.offset || 0, end=start+(result?.items?.length || 0);
     const bar=make(panel,'div','','rv-guide-row');
@@ -362,10 +363,46 @@
       list.classList.toggle('rv-compact',!!session.compact);
       const toggle=button(bar,session.compact?'Show previews':'Hide previews',()=>{
         const hidden=session.compact=list.classList.toggle('rv-compact');
+        if(!hidden)for(const img of list.querySelectorAll('img[data-preview]')){
+          img.src=img.dataset.preview;
+          delete img.dataset.preview;
+        }
         toggle.textContent=hidden?'Show previews':'Hide previews';
       });
     }
     if(!bar.childElementCount)bar.remove();
+    const form=make(details,'form','','rv-guide-search');
+    form.setAttribute('role','search');
+    const category=make(form,'select');
+    category.setAttribute('aria-label','Video category');
+    for(const [value,label] of [['videos','Animation'],['general','Live action']]){
+      make(category,'option',label).value=value;
+    }
+    category.value=(result?.kind || session.guideSearch?.kind || '').startsWith('general')?'general':'videos';
+    const input=make(form,'input');
+    input.type='search';
+    input.placeholder='Title or keyword';
+    input.setAttribute('aria-label',input.placeholder);
+    input.autocomplete='off';
+    input.spellcheck=false;
+    input.maxLength=120;
+    input.required=true;
+    input.value=session.guideSearch?.terms || '';
+    input.oninput=()=>input.setCustomValidity('');
+    const submit=make(form,'button','Search','chip noe-chip');
+    submit.type='submit';
+    form.onsubmit=event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      const terms=input.value.trim().replace(/\s+/g,' ');
+      if(!terms){
+        input.setCustomValidity('Enter a title or keyword.');
+        input.reportValidity();
+        return;
+      }
+      follow('Find '+terms,{kind:category.value,terms});
+    };
+    make(details,'p','Search sends your keywords to the online catalogue.');
     const group=(title,choices)=>{
       make(details,'strong',title);
       const row=make(details,'div','','rv-guide-row');
@@ -378,10 +415,16 @@
       if(rows.some(r=>Number.isFinite(r.views)))choices.push(['Most viewed','Most viewed']);
       if(result.original?.length && rows!==result.original)choices.push(['Original order','Original order']);
       if(choices.length)group('Sort results',choices);
+      if(rows.length>5){
+        const sizes=[5,10,25,50,100].filter(n=>n<rows.length);
+        sizes.push(rows.length);
+        group('Show from the start',sizes.map(n=>[n===rows.length?'All '+n:String(n),'Show '+n+' results']));
+      }
     }
-    make(details,'p','Choose a category, then type “Find” followed by a title or keyword. Searches go to the online catalogue.');
     if(result?.items?.some(r=>r.embed)){
-      make(details,'p','Use the number on a card to ask “Play 1” or “More like 1”. Save and download options appear when available.');
+      const n=(result.position ?? 0)+1;
+      make(details,'p','Use a card number to ask “Play '+n+'” or “More like '+n+'”. Save and download options appear when available.');
+      if(rows.length>5)make(details,'p','Ask for “Result #6” to see one match.');
     }
     make(details,'p','Type “End chat” to leave this conversation.');
   }
@@ -415,7 +458,9 @@
           img.alt = ''; img.referrerPolicy = 'no-referrer'; img.loading = 'lazy';
           img.onerror = () => img.remove();
           img.onload = () => fallback.remove();
-          img.src = item.image; a.append(img);
+          if(session?.compact && follow)img.dataset.preview=item.image;
+          else img.src=item.image;
+          a.append(img);
         }
         add(a,'noe-rank',String(number));
         add(a,item.embed ? 'noe-play' : 'noe-external','');

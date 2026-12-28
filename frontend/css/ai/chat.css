@@ -246,3 +246,10 @@ html:has(#rv-side-avatar.bare.grab:not([hidden])) *{cursor:grab!important}html:h
 :is(#noe,.rv-mini-tools) .noe-gallery.rv-compact a :is(img,.noe-missing,.noe-duration){display:none}
 :is(#noe,.rv-mini-tools) .noe-gallery.rv-compact a .noe-rank{left:4px;top:50%;transform:translateY(-50%);padding:2px}
 :is(#noe,.rv-mini-tools) .noe-gallery.rv-compact a :is(.noe-play,.noe-external){left:auto;right:4px;top:50%;transform:translateY(-50%)}
+.rv-guide-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;min-width:0}
+.rv-guide-search :is(input,select,button.noe-chip){box-sizing:border-box;min-width:0;width:100%;padding:9px 11px;min-height:42px;margin:0;border:1px solid #988bca80;border-radius:10px;background:#8881;color:inherit;font:inherit}
+.rv-guide-search input{grid-column:1/-1;grid-row:1;font-size:16px}
+.rv-guide-search select option{background:Canvas;color:CanvasText}
+.rv-guide-search button.noe-chip{background:#cfb8ff;color:#211837;font-weight:650;cursor:pointer}
+.rv-guide-search button.noe-chip:hover{background:#ddceff}
+.rv-guide-search :is(input,select):focus-visible{outline:2px solid #a991ed;outline-offset:1px}
