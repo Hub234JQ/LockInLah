@@ -1115,6 +1115,18 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 #noe .noe-results{text-align:left;font-size:15px;line-height:1.45;padding-inline-start:2em;margin:8px 0}
 #noe .noe-results a{display:block;padding:8px 0;color:#bbebff;text-underline-offset:3px;overflow-wrap:anywhere}
 #noe .noe-results:not(.noe-gallery) li+li{border-top:1px solid #ffffff24}
+#noe .noe-words{box-sizing:border-box;min-width:0;min-height:0;overscroll-behavior-y:contain;scrollbar-gutter:stable;scroll-padding-block:12px}
+#noe .noe-words:focus-visible{outline:2px solid var(--revi-ink);outline-offset:-2px}
+#noe .noe-gallery li>div{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#noe .noe-gallery :is(.noe-title,.noe-views){flex-basis:100%;margin:0}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes noe-result-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  #noe .noe-gallery li{animation:noe-result-in .24s ease-out backwards;transition:border-color .18s ease}
+  #noe .noe-gallery li:nth-child(2){animation-delay:35ms}
+  #noe .noe-gallery li:nth-child(3){animation-delay:70ms}
+  #noe .noe-gallery li:nth-child(n+4){animation-delay:105ms}
+  #noe .noe-gallery li:is(:hover,:focus-within){border-color:#bda6ff}
+}
 #noe .noe-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:12px;list-style:none;padding:4px;margin:10px auto;container-type:inline-size}
 #noe .noe-gallery li{min-width:0;border-radius:14px;overflow:hidden;background:#100d23d9;border:1px solid #e1ceff35}
 #noe.cinematic .noe-gallery li{border-color:#52dbff4d;border-radius:8px;background:#04192cef}
@@ -1139,7 +1151,7 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 #noe .noe-gallery li>div{min-width:0;padding:9px 12px 11px}
 #noe .noe-gallery .noe-title{display:block;overflow-wrap:anywhere;color:#f6f7ff;font:600 14px/1.35 system-ui}
 #noe .noe-gallery .noe-views{display:block;color:#bdcce1;font-size:12px;margin-top:4px}
-@container (max-width:487px){
+@container (min-width:340px) and (max-width:487px){
   #noe .noe-gallery li{display:grid;grid-template-columns:42% 1fr;align-items:center}
   #noe .noe-gallery a{aspect-ratio:4/3}
   #noe .noe-gallery li>div{padding:7px 9px}
@@ -1171,7 +1183,7 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 #noe #aw-download-form{margin:14px auto;max-width:420px;text-align:left}
 #noe #aw-download-form :is(select,button){max-width:100%;border-radius:10px;padding:9px 12px;background:#0b2135;color:#e9fbff;border:1px solid #519bb7}
 #noe #aw-download-form .aw-download-choice{display:grid;gap:8px;margin-top:10px}
-#noe .noe-gallery .noe-save{margin:6px 5px 0 0;padding:6px 10px;min-height:34px;font-size:13px}
+#noe .noe-gallery .noe-save{margin:2px 0 0;padding:6px 9px;min-height:36px;font-size:13px}
 #noe .noe-picture[hidden],#noe .noe-spot[hidden]{display:none}
 .noe-picture{position:relative;display:grid;animation:noe-w .5s ease;grid-template-rows:minmax(0,1fr) auto;gap:6px;width:min(100% - 24px,560px);justify-self:center;min-height:0;padding:4px 0 8px}
 #noe.awake .noe-picture{max-width:calc(100% - 490px)}
@@ -1302,7 +1314,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.vrm.wl-side .noe-hud.row{display:flex;align-self:start;position:static;grid-column:2;grid-row:2;width:auto;max-width:none;gap:8px;padding:6px 18px 0 0}
 #noe.vrm.wl-side .noe-hud.row .noe-pan{flex:1;min-width:0;padding:9px 11px;gap:2px}
 #noe.vrm.wl-side .noe-hud.row .noe-pan :is(.noe-li:nth-of-type(n+2),.noe-meter,.noe-none){display:none}
-#noe.vrm.wl-side .noe-words{grid-column:2;grid-row:3;align-self:end;width:auto!important;max-width:none!important;max-height:none!important;margin:0 18px 0 0;justify-self:stretch;text-align:left}
+#noe.vrm.wl-side .noe-words{grid-column:2;grid-row:3;align-self:end;width:auto!important;max-width:none!important;max-height:100%!important;margin:0 18px 0 0;justify-self:stretch;text-align:left}
 #noe.vrm.wl-side .noe-foot{grid-column:2;grid-row:4;padding-right:18px}
 #noe.vrm.wl-side .noe-bar{width:100%!important;max-width:none!important;box-sizing:border-box}#noe.vrm.wl-side .noe-ideas{width:auto!important;max-width:none!important}
 #noe.vrm.wl-side .noe-ideas{justify-content:flex-start}
@@ -1381,7 +1393,9 @@ body.noe-on #lil-global-top{display:none!important}
   function showLive(q, text) {
     const box = $('.noe-words'); if (!box) return; let say = box.querySelector('.noe-live');
     if (!say) { box.innerHTML = requestHTML(q) + replyHTML('<div class="noe-say noe-live"></div>', false); say = box.querySelector('.noe-live'); }
-    say.innerHTML = (B().md || esc)(text); box.scrollTop = box.scrollHeight;
+    const follow=box.scrollHeight-box.clientHeight-box.scrollTop<24;
+    say.innerHTML = (B().md || esc)(text);
+    if(follow)box.scrollTop=box.scrollHeight;
   }
   // The provider sends cumulative text. Keep private speech lines out of the
   // visible answer, saved history and next prompt, even halfway through a tag.
@@ -1554,6 +1568,8 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function showAnswer(q, text, plain, seen) {
     const box = $('.noe-words'); if (!box) return;
+    const reading=box.querySelector('.noe-live')&&box.scrollHeight-box.clientHeight-box.scrollTop>=24;
+    const previousTop=reading?box.scrollTop:0;
     S.lastCopy = String(text || '').trim();
     if (q && S.lastCopy) window.reviVrm?.feel?.(window.reviCompanion?.mood?.(S.lastCopy, q) || 'happy');
     /* a few short points become cards; code and long lists stay as normal text */
@@ -1564,7 +1580,7 @@ body.noe-on #lil-global-top{display:none!important}
     box.innerHTML = q ? requestHTML(q) + replyHTML(answer, !!S.lastCopy) : answer;
     const wait = CFG.textOnly || seen || (CFG.voice && canSpeak()) ? 0 : Math.max(...[...box.querySelectorAll('.noe-say')].map(reveal));
     box.querySelectorAll('.noe-card').forEach((c, i) => { const d = Math.min(wait, 900) + i * 170; c.style.animationDelay = d + 'ms'; if (!calm()) setTimeout(() => { if (c.isConnected) SFX.card(); }, d); });
-    box.scrollTop = 0;
+    box.scrollTop = previousTop;
   }
 
 
@@ -2026,7 +2042,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (anime && !S.image && !S.files?.length) {
       // Keep the private log, but never use a previous catalogue or its titles as anime context.
       if (S.session) {
-        Object.assign(S.session,{catalogue:false,results:null,pending:null,playing:null,pickSave:false,pickDownload:false,messages:[],contextStart:S.session.log.length});
+        Object.assign(S.session,{catalogue:false,results:null,pending:null,pendingSearch:null,pendingCount:null,playing:null,pickSave:false,pickDownload:false,messages:[],contextStart:S.session.log.length});
         keepPrivate(S.session);
       }
       q=anime.clean;
@@ -2333,18 +2349,57 @@ body.noe-on #lil-global-top{display:none!important}
       return x;
     } catch { return null; }
   }
-  function openPrivate() { const x = savedPrivate(); try { sessionStorage.setItem(OPEN, '1'); } catch {} return x ? { log: x.log, messages: x.log.slice(x.contextStart || 0).slice(-6), contextStart:x.contextStart, catalogue: x.catalogue, results: x.results } : { messages: [], log: [] }; }
+  function openPrivate() { const x = savedPrivate(); try { sessionStorage.setItem(OPEN, '1'); } catch {} return x ? { log: x.log, messages: x.log.slice(x.contextStart || 0).slice(-6), contextStart:x.contextStart, catalogue: x.catalogue, cards:x.cards, results: x.results } : { messages: [], log: [] }; }
   function keepPrivate(session) {
     session.contextStart=Math.max(0,(session.contextStart || 0)-Math.max(0,session.log.length-60));
-    const x = { at: Date.now(), log: session.log = session.log.slice(-60), contextStart:session.contextStart, catalogue: session.catalogue };
-    try { const list = JSON.stringify(session.results || null); if (list.length < 150000) x.results = session.results; } catch {}
+    const x = { at: Date.now(), log: session.log = session.log.slice(-60), contextStart:session.contextStart, catalogue: session.catalogue, cards:session.cards };
+    try { const list = JSON.stringify(session.results || null); if (list.length < 150000) x.results = session.results;
+      else {
+        const compact={...session.results,pool:session.results.items,original:session.results.items,offset:0};
+        if(JSON.stringify(compact).length<150000)x.results=compact;
+      } } catch {}
     try { localStorage.setItem(PRIVATE(), JSON.stringify(x)); } catch {}
   }
   function endPrivate() { S.session = null; try { localStorage.removeItem(PRIVATE()); sessionStorage.removeItem(OPEN); } catch {} }
+  function resultActions(session,box){
+    const downloadCard=item=>{
+      if(S.session!==session||!item?.embed)return;
+      halt();setMode('idle');ideas([]);
+      const task=S.abort=new AbortController();
+      showAnswer('Download · '+item.title,'Choose a quality to download a permitted copy. Checking may send the video link to your configured downloader.',true);
+      if(!B().downloadVideo(box,item,task.signal))showAnswer('Download','This video or account is unavailable.',true);
+    };
+    const saveCard = item => {
+      if (S.session === session) sessionReply('Save to Library — '+item.title,item);
+    };
+    return {saveCard,downloadCard};
+  }
+  function resultSuffix(result){
+    return ['', ...result.items.map((row,i)=>(i+1)+'. '+row.label),result.note].join('\n');
+  }
+  async function restoreCards(session,last,question){
+    const result=session.results,box=$('.noe-words'),api=window.reviSession,turn=S.turn;
+    if(!api||!box||!Array.isArray(result?.items)||!result.items.length||
+      !result.items.every(item=>typeof item?.embed==='string'&&/^https:\/\/[^/]+\/embed\/[\w-]+\/?$/.test(item.embed)))return;
+    const suffix=resultSuffix(result);
+    if(!last.content.endsWith(suffix)||!await B().mediaAccess()||S.session!==session||
+      turn!==S.turn||!box.isConnected||session.messages.at(-1)!==last)return;
+    showAnswer(question,last.content.slice(0,-suffix.length),true,true);
+    const {saveCard,downloadCard}=resultActions(session,box);
+    api.renderList(box,result,session.cards,playResult,saveCard,downloadCard);
+    const next=api.nextStep(result);
+    if(next){
+      const prompt=document.createElement('p');
+      prompt.className='noe-next';prompt.textContent=next.question;box.append(prompt);
+      ideas(next.choices.slice(0,2));
+    }
+  }
   /* after a refresh: the same private chat, where it was */
   function resumePrivate() {
     const x = S.session = openPrivate(), last = x.messages.at(-1), asked = x.messages.at(-2); if (!last) return false;
-    showAnswer(asked?.content || '', last.content, true); ideas([]); setMode('idle'); return true;
+    showAnswer(asked?.content || '', last.content, true); ideas([]); setMode('idle');
+    void restoreCards(x,last,asked?.content||'').catch(()=>{});
+    return true;
   }
   function beginTemporary() {
     halt(); wake(true); closePicture(); clearImage(); S.ask = null; S.waitQ = '';
@@ -2417,13 +2472,7 @@ body.noe-on #lil-global-top{display:none!important}
     const pickDownload=session.pickDownload&&/^(?:the )?(?:first|second|third|fourth|fifth|[1-5])(?: one)?[.!?]?$/i.test(q);
     session.pickDownload=false;
     const download=api.downloadRequest(pickDownload?'download '+q:q,session.results,session.playing);
-    const downloadCard=item=>{
-      if(S.session!==session||!item?.embed)return;
-      halt();setMode('idle');ideas([]);
-      const task=S.abort=new AbortController();
-      showAnswer('Download · '+item.title,'Choose a quality to download a permitted copy. Checking may send the video link to your configured downloader.',true);
-      if(!B().downloadVideo(box,item,task.signal))showAnswer('Download','This video or account is unavailable.',true);
-    };
+    const {saveCard,downloadCard}=resultActions(session,box);
     if(session.catalogue||api.explicit.test(q)||selected){
       const allowed=await B().mediaAccess(controller.signal);
       if(turn!==S.turn)return;
@@ -2443,26 +2492,27 @@ body.noe-on #lil-global-top{display:none!important}
     const choice = session.pickSave && /^(?:the )?(?:first|second|third|fourth|fifth|[1-5])(?: one)?[.!?]?$/i.test(q);
     session.pickSave = false;
     const save = selected ? {item:selected} : api.libraryRequest(choice ? 'save '+q : q,session.results);
-    const saveCard = item => {
-      if (S.session === session) sessionReply('Save to Library — '+item.title,item);
-    };
     if (api.explicit.test(q)) session.catalogue = true;
     if(session.catalogue&&/^(?:help|media help|what can you do)[?.!]*$/i.test(q)){
       setMode('idle');ideas(['Animated videos','General videos']);
       showAnswer(q,'Search by title with “Search videos for …”. Pick a card to play it or say “Download video 2”. For original illustrations, say “Draw a manga portrait of …”. Searches go to the catalogue. Drawings use local ComfyUI.',true);
       return;
     }
-    const search=!save&&session.catalogue&&api.searchRequest(q,session.results);
-    let clarification = !search && session.catalogue && api.clarifyRequest(q,session.results,session.pending);
+    const countFlow=!save&&api.clarifyCount(q,session.results,session.pendingCount);
+    const flow=countFlow||(!save&&session.catalogue?api.clarifySearch(q,session.results,session.pendingSearch):{});
+    session.pendingCount=flow.count;
+    session.pendingSearch=flow.pending;
+    const search=flow.search;
+    let clarification = flow.clarification || (!flow.action && !search && session.catalogue && api.clarifyRequest(q,session.results,session.pending));
     if (clarification?.answer) {
       q = clarification.answer;
       clarification = api.clarifyRequest(q,session.results);
     }
-    session.pending = clarification?.choices;
+    session.pending = flow.pending || flow.count ? null : clarification?.choices;
     const {kind, previews, position, rank, useModel, size} = search ? {kind:search.kind,rank:search.kind,position:null,useModel:false} : api.plan(q, session.results, session.messages.at(-2)?.content, session.catalogue);
     session.cards = api.showCards(q, session.cards);
     const clarify = clarification?.question;
-    const action = !search && !save && api.browse(q, session.results);
+    const action = flow.action || (!clarify && !search && !save && api.browse(q, session.results));
     if (action?.open?.embed) return playResult(action.open);
     const provider = !save && !clarify && !action && useModel ? B().sessionProvider?.() : null;
     setMode('think'); SFX.send(); burst(.45);
@@ -2562,7 +2612,7 @@ body.noe-on #lil-global-top{display:none!important}
         ja = 'プライベートな質問には、ＡＩを有効にしてエルエムスタジオを起動してください。';
       }
       if (turn !== S.turn) return;
-      const summary = result ? [text, ...result.items.map((row,i) => (i+1)+'. '+row.label), result.note].join('\n') : text;
+      const summary = result ? text+resultSuffix(result) : text;
       const pair = [{role:'user',content:q},{role:'assistant',content:summary}];
       session.messages.push(...pair); session.log.push(...pair);
       if (session.messages.length > 6) session.messages.splice(0,2);
@@ -2573,10 +2623,10 @@ body.noe-on #lil-global-top{display:none!important}
       ja = rank ? 'ピー・ワンのランキングを確認できませんでした。もう一度お試しください。' : 'エルエムスタジオが応答しません。ローカルサーバーとモデルを確認してください。オンラインＡＩは使用していません。';
     }
     SFX.answer(); burst(1); drawLog();
-    showAnswer(request, text, true, !!partial); box.scrollTop=0;
+    showAnswer(request, text, true, !!partial);
     if(result?.external)api.siteLink(box,result.external);
     else if (result) api.renderList(box, result, session.cards, playResult, saveCard, downloadCard);
-    else if (previews) box.insertAdjacentHTML('beforeend', '<p class="noe-src">Preview unavailable</p>');
+    else if (!clarify && previews) box.insertAdjacentHTML('beforeend', '<p class="noe-src">Preview unavailable</p>');
     const next = result?.items?.length ? api.nextStep(session.results) : null;
     if (next && !save && !text.endsWith('?')) {
       const prompt = document.createElement('p');
@@ -2585,6 +2635,7 @@ body.noe-on #lil-global-top{display:none!important}
       box.append(prompt);
     }
     ideas((save ? [] : clarify ? clarification.choices : next?.choices || []).slice(0,2));
+    if(clarify){releaseReply();S.shownTurn=turn}
     setMode('speak');
     if (read && canSpeak() && japanese() && CFG.voice && !pairs?.length) setMode('speak','Preparing Japanese audio…');
     if (read && canSpeak()) {
@@ -3064,7 +3115,7 @@ body.noe-on #lil-global-top{display:none!important}
       <div class="noe-hud l"></div><div class="noe-hud r"></div><div class="noe-hud row"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
-      <div class="noe-words" aria-live="polite"></div>
+      <div class="noe-words" tabindex="0" role="region" aria-label="Conversation" aria-live="polite"></div>
       <div class="noe-foot"><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
         <section class="noe-draft" aria-label="Live draft" hidden><div class="noe-draft-head"><span class="noe-draft-title"><span class="noe-draft-label">Live draft</span><span class="noe-draft-st"></span></span><button type="button" data-noe="draft-copy">Copy</button><button type="button" data-noe="draft-save">Save to Notes</button><button type="button" data-noe="draft-close" aria-label="Close draft">Close</button></div><textarea class="noe-draft-ta" rows="4" aria-label="Live draft text" placeholder="Your draft will appear here…"></textarea><p class="noe-draft-hint">Edit directly, or say/type changes like “make it shorter”, “more polite”, or “add …”.</p></section>
         <div class="noe-file" hidden><img alt="Selected image"><span></span><button type="button" class="noe-file-btn" data-noe="browse-folder" hidden>Browse</button>${btn('remove-file', 'x', 'Remove')}</div>
