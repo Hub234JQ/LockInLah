@@ -273,7 +273,9 @@ const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',ic
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
-const WHATS_NEW=[{n:696,d:'2026-12-29',items:[['new','spark','Revi','Revi answers Singapore questions straight away without AI: GST and ++ sums, poly GPA, kopi and teh orders, public holidays, MRT lines and postal districts','Revi','','noema']]},
+const WHATS_NEW=[
+{n:697,d:'2026-12-29',items:[['better','spark','Revi','Revi\'s page runs smoothly again: the rings were drawing about 8 times slower than needed','Revi','','noema']]},
+{n:696,d:'2026-12-29',items:[['new','spark','Revi','Revi answers Singapore questions straight away without AI: GST and ++ sums, poly GPA, kopi and teh orders, public holidays, MRT lines and postal districts','Revi','','noema']]},
 
 {n:693,d:'2026-12-29',items:[['better','spark','Revi','Replies float over the screen with no box, so Revi\'s core keeps its size when you ask more','Revi','','noema']]},
 {n:689,d:'2026-12-29',items:[['better','spark','Revi','The HUD rings are back, with the particle cloud as their heart and particles across the screen','Revi','','noema'],['better','spark','Revi','One mic: tap to talk, hold it to turn hands-free on or off','Revi','','noema'],['better','spark','Revi','Vision has an eye icon and a small menu above it; Pilot has its own icon','Revi','','noema']]},
