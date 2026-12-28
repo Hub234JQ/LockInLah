@@ -604,3 +604,22 @@ test('a single result keeps its visible number for follow-up actions',()=>{
   assert.equal(api.downloadRequest('Download 50',single).item,items[49]);
   assert.equal(api.browse('Play 49',single).open,undefined);
 });
+
+test('preview changes survive immediate reload and stale controls cannot overwrite the active chat',()=>{
+  const src=read('frontend/js/noema.js'), S={};
+  let saved=null;
+  const open=runInNewContext(src.slice(src.indexOf('  function openPrivate('),src.indexOf('  function endPrivate('))+'\nopenPrivate',{
+    S, savedPrivate:()=>JSON.parse(saved), PRIVATE:()=>'chat',
+    localStorage:{setItem:(_,value)=>{saved=value}}
+  });
+  const first=S.session=open();
+  first.log.push({text:'Test'});
+  first.compact=true;
+  first.onPreviewChange();
+  const next=S.session=open();
+  assert.equal(next.compact,true);
+  next.compact=false;
+  next.onPreviewChange();
+  first.onPreviewChange();
+  assert.equal(open().compact,false);
+});

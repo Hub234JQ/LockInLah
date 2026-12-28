@@ -1073,7 +1073,7 @@ async function miniReply(question,attachment,host,guideSearch){
   copyB.onclick=e=>{e.stopPropagation();chCopy(answer.textContent,copyB)};
   log.append(turn);
   const scroll=()=>{if(host){if(active())turn.scrollIntoView({block:"start"});return}body.scrollTop+=turn.getBoundingClientRect().top-body.getBoundingClientRect().top-8};
-  const say=text=>{answer.textContent=text;copyB.hidden=!text||/^(?:Thinking|Searching|Saving|Drawing)\b/.test(text);scroll()};
+  const say=(text,reposition=true)=>{answer.textContent=text;copyB.hidden=!text||/^(?:Thinking|Searching|Saving|Drawing)\b/.test(text);if(reposition)scroll()};
   const button=(label,fn)=>{
     const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label;b.onclick=fn;tools.append(b);
   };
@@ -1101,17 +1101,35 @@ async function miniReply(question,attachment,host,guideSearch){
   session.pendingSearch=flow?.pending;
   const search=guideSearch||(flow?flow.search:api?.searchRequest(input,context));
   const kind=search?.kind||intent;
+  let gallery;
+  const rememberResults=()=>{
+    if(tools.querySelector('.noe-results'))gallery=[...tools.childNodes];
+  };
+  const backToResults=item=>{
+    if(!session.results?.items.length)return;
+    button('Back to results',()=>{
+      if(!active())return;
+      const result=session.results;
+      cards(result,gallery);
+      const link=tools.querySelectorAll('.noe-results li > a')[result.items.indexOf(item)];
+      link?.focus({preventScroll:true});
+      link?.scrollIntoView({block:'center'});
+    });
+  };
   const download=item=>{
     if(!active())return;
+    rememberResults();
     tools.replaceChildren();
+    backToResults(item);
     say('Download · '+item.title+'\nCheck available qualities for a permitted copy. Your configured downloader may receive the link.');
     if(!bridge.downloadVideo(tools,item,signal))say('This download is unavailable.');
   };
   const store=async item=>{
     if(!active())return;
-    say('Saving…');
+    const list=tools.querySelector('.noe-results');
+    say('Saving…',!list);
     const result=await bridge.saveVideo(item).catch(()=>'unknown');
-    if(active())say(result==='verified'?'Saved to Library · '+item.title:'Could not verify a save. Check your Library.');
+    if(active()&&(!list||list.isConnected))say(result==='verified'?'Saved to Library · '+item.title:'Could not verify a save. Check your Library.',!list);
   };
   const play=item=>{
     if(!active()||!item.embed)return;
@@ -1120,12 +1138,13 @@ async function miniReply(question,attachment,host,guideSearch){
     frame.title=item.title;frame.src=item.embed;frame.allowFullscreen=true;
     frame.referrerPolicy='no-referrer';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
     frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
+    rememberResults();
     tools.replaceChildren(frame);
-    button('Back to results',()=>cards(session.results));
+    backToResults(item);
     if(!item.playOnly)button('Download',()=>download(item));
     say(item.title);
   };
-  const cards=result=>{
+  const cards=(result,previousNodes)=>{
     tools.replaceChildren();
     if(result?.external){
       api.siteLink(tools,result.external);
@@ -1136,7 +1155,8 @@ async function miniReply(question,attachment,host,guideSearch){
       return say(result?.label||'Which title should I search for?');
     }
     session.results=result;session.playing=null;
-    api.renderList(tools,result,true,play,store,download,follow,session);
+    if(previousNodes)tools.replaceChildren(...previousNodes);
+    else api.renderList(tools,result,true,play,store,download,follow,session);
     const type=result.site|| (result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation');
     say(type+' · '+result.items.length+(result.items.length===1?' result':' results'));
   };

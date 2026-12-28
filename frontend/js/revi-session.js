@@ -368,6 +368,7 @@
           delete img.dataset.preview;
         }
         toggle.textContent=hidden?'Show previews':'Hide previews';
+        session.onPreviewChange?.();
       });
     }
     if(!bar.childElementCount)bar.remove();

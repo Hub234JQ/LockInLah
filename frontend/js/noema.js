@@ -2382,7 +2382,11 @@ body.noe-on #lil-global-top{display:none!important}
       return x;
     } catch { return null; }
   }
-  function openPrivate() { const x = savedPrivate(); try { sessionStorage.setItem(OPEN, '1'); } catch {} return x ? { log: x.log, messages: x.log.slice(x.contextStart || 0).slice(-6), contextStart:x.contextStart, catalogue: x.catalogue, cards:x.cards, compact:x.compact, results: x.results } : { messages: [], log: [] }; }
+  function openPrivate() { const x = savedPrivate(); try { sessionStorage.setItem(OPEN, '1'); } catch {}
+    const session = x ? { log: x.log, messages: x.log.slice(x.contextStart || 0).slice(-6), contextStart:x.contextStart, catalogue: x.catalogue, cards:x.cards, compact:x.compact, results: x.results } : { messages: [], log: [] };
+    session.onPreviewChange=()=>{ if(S.session===session)keepPrivate(session); };
+    return session;
+  }
   function keepPrivate(session) {
     session.contextStart=Math.max(0,(session.contextStart || 0)-Math.max(0,session.log.length-60));
     const x = { at: Date.now(), log: session.log = session.log.slice(-60), contextStart:session.contextStart, catalogue: session.catalogue, compact:session.compact, cards:session.cards };
