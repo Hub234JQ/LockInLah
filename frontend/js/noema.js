@@ -2952,11 +2952,11 @@ body.noe-on #lil-global-top{display:none!important}
   function pilotStep(c) {
     const t = plain(c); let m;
     if (!t) return null;
-    if (/\b(?:delete|remove|clear|erase|send|email|e-mail|post|publish|share|message|text|pay|buy|sign out|log out)\b/.test(t)) return { kind: 'stop', label: cutTo(c, 60), why: 'Skipped: ask me this on its own so I can check with you first' };
     if (m = c.trim().match(/^(?:please |can you |could you )?(?:remind me (?:to |about |that )?|(?:add|make|create|set) (?:a |an )?(?:new )?(?:note|reminder|task|to-?do|event)(?: (?:to|that|for|about))?[:,]? )(\S.*)$/i)) {
       const n = when(m[1]); if (!n.text) return null;
       return { kind: 'add', label: `Add “${cutTo(n.text, 50)}”${sayWhen(n)}`, run: () => !!B().addNote?.(n) };
     }
+    if (/\b(?:delete|remove|clear|erase|send|email|e-mail|post|publish|share|message|text|sign out|log out)\b/.test(t)) return { kind: 'stop', label: cutTo(c, 60), why: 'Skipped: ask me this on its own so I can check with you first' };
     if (/^(?:start|do|begin|open) (?:a |my |the |todays )?daily quiz$/.test(t)) return { kind: 'go', label: 'Open the daily quiz', page: 'daily-quiz' };
     if (/^(?:start|do|begin|take) (?:a |my |the )?quiz\b/.test(t)) return { kind: 'go', label: 'Open your quiz', page: 'home' };
     if (m = t.match(/^(?:open|go to|show me|show|take me to|bring up|launch)\s+(.+)$/)) {
@@ -3017,7 +3017,16 @@ body.noe-on #lil-global-top{display:none!important}
 #noe .noe-pd{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid #ffffff40;font-size:12px}
 #noe .noe-ps.now{opacity:1}#noe .noe-ps.now .noe-pd{border-color:#7be0ff;animation:noePs 1s infinite}#noe .noe-ps.ok{opacity:1}#noe .noe-ps.ok .noe-pd{background:#5cebc4;color:#062;border-color:#5cebc4}
 @keyframes noePs{50%{box-shadow:0 0 0 4px #7be0ff33}}@media(prefers-reduced-motion:reduce){#noe .noe-ps.now .noe-pd{animation:none}}
-@container(max-width:440px){#noe .noe-mode{padding:6px 10px;font-size:13px}}`;
+@container(max-width:440px){#noe .noe-mode{padding:6px 10px;font-size:13px}}
+#noe .noe-draw header{position:sticky;top:-18px;z-index:2;margin:-18px -20px 12px;padding:16px 20px 12px;background:inherit;border-bottom:1px solid #ffffff1a}
+#noe .noe-draw .noe-log{gap:14px;padding-top:2px}
+#noe .noe-draw .noe-log>div{max-width:88%;padding:10px 14px;font-size:15px;line-height:1.5}
+#noe .noe-draw .noe-log>div div,#noe .noe-draw .noe-log .noe-reply-head{padding:0;margin:0;background:none;border:0;border-radius:0}
+#noe .noe-draw .noe-log .noe-reply-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+#noe .noe-draw .noe-log .noe-copy{min-height:30px;padding:4px 8px;font-size:12px;border-radius:8px;opacity:.8}#noe .noe-draw .noe-log .noe-copy:hover{opacity:1}#noe .noe-draw .noe-log .noe-copy svg{width:14px;height:14px}
+#noe .noe-draw .noe-log .noe-who{font-size:11px;letter-spacing:.08em;margin-bottom:2px}
+#noe .noe-draw .noe-log>p{margin:0;font-size:13px;opacity:.75}
+#noe .noe-draw>.noe-chip[data-noe=new],#noe .noe-draw>.noe-chip[data-noe=temporary]{justify-self:center;width:auto;margin-top:20px;padding:8px 18px;min-height:40px}`;
     document.head.append(st);
   }
   function act(b) {
