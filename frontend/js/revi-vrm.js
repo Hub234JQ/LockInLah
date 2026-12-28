@@ -801,10 +801,11 @@
     const g = ST.gest, e = g ? smooth(ramp(g, now)) : 0, k = g?.kind, lvl = ST.audioLevel || 0;
     // weight shift from foot to foot, a slow rock of the hips
     const shift = Math.sin(t * .55), rock = Math.sin(t * .55 + .8);
-    if (hips) { hips.rotation.z = shift * .035 + (k === 'sway' ? Math.sin(t * 1.6) * .05 * e : 0); hips.rotation.y = rock * .04; hips.position.x = (ST.hipX0 ??= hips.position.x) + shift * .012; }
-    if (spine) { spine.rotation.z = -shift * .04; spine.rotation.y = -rock * .03 + (k === 'look' ? g.side * .12 * e : 0); spine.rotation.x += (k === 'stretch' ? -.12 * e : 0) + (speaking ? lvl * .03 : 0); }
+    if (hips) { hips.rotation.z = shift * .05 + (k === 'sway' ? Math.sin(t * 1.6) * .05 * e : 0); hips.rotation.y = rock * .04; hips.position.x = (ST.hipX0 ??= hips.position.x) + shift * .016; }
+    if (spine) { spine.rotation.z = -shift * .055; spine.rotation.y = -rock * .03 + (k === 'look' ? g.side * .12 * e : 0); spine.rotation.x += (k === 'stretch' ? -.12 * e : 0) + (speaking ? lvl * .03 : 0); }
     // arms: relaxed, a little forward, elbows soft, swinging with the weight shift
-    let lz = 1.2 + breath * .02 + shift * .03, rz = 1.2 + breath * .02 - shift * .03, lx = .1 + rock * .03, rx = .1 - rock * .03, lb = .32, rb = .32, lt = 0, rt = 0;
+    const AZ = ST.armTune ?? 1.4; // arms close to the body, not held out
+    let lz = AZ + breath * .02 + shift * .03, rz = AZ + breath * .02 - shift * .03, lx = .14 + rock * .03, rx = .14 - rock * .03, lb = .38, rb = .38, lt = 0, rt = 0;
     if (k === 'hair') { rz -= 1.55 * e; rx += .55 * e; rb += 1.75 * e; rt = .4 * e; }
     if (k === 'hip') { lz -= .35 * e; lx -= .35 * e; lb += 1.25 * e; }
     if (k === 'stretch') { lz -= 1.9 * e; rz -= 1.9 * e; lb += .5 * e; rb += .5 * e; }
@@ -819,7 +820,11 @@
     if (lUL) lUL.rotation.x = -sw * .36 * W * T; if (rUL) rUL.rotation.x = sw * .36 * W * T;
     const knee = p => (Math.max(0, Math.sin(p)) ** 1.5 * .7 + .08) * W * T;
     if (lLL) lLL.rotation.x = knee(ph + 1.3); if (rLL) rLL.rotation.x = knee(ph + 1.3 + Math.PI);
-    const lFt = B('leftFoot'), rFt = B('rightFoot'); if (lFt) lFt.rotation.x = -(lLL?.rotation.x || 0) * .35; if (rFt) rFt.rotation.x = -(rLL?.rotation.x || 0) * .35;
+    // standing: weight on one leg, the other knee relaxed (switches slowly with the hip sway), feet a little apart
+    const I = 1 - W, lRel = Math.max(0, -shift) * I, rRel = Math.max(0, shift) * I, LO = (ST.legOut ?? .045) * s * I;
+    if (lUL) { lUL.rotation.x -= .08 * lRel; lUL.rotation.z = -LO; } if (rUL) { rUL.rotation.x -= .08 * rRel; rUL.rotation.z = LO; }
+    if (lLL) lLL.rotation.x += .2 * lRel; if (rLL) rLL.rotation.x += .2 * rRel;
+    const lFt = B('leftFoot'), rFt = B('rightFoot'); if (lFt) { lFt.rotation.x = -(lLL?.rotation.x || 0) * .45; lFt.rotation.z = LO; } if (rFt) { rFt.rotation.x = -(rLL?.rotation.x || 0) * .45; rFt.rotation.z = -LO; }
     // arms swing gently against the legs with the elbows a bit bent; hips and chest twist against each other and lean slightly forward
     lx += sw * .26 * W; rx -= sw * .26 * W; lz -= .05 * W; rz -= .05 * W; lb += .2 * W; rb += .2 * W;
     if (W && hips) { hips.rotation.y += sw * .07 * W; hips.rotation.z += Math.cos(ph) * .03 * W; }
