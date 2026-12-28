@@ -557,7 +557,8 @@
     const spot = $('.noe-spot'), root = document.getElementById('noe'); if (!spot || !root) return;
     const a = spot.getBoundingClientRect(), b = root.getBoundingClientRect();
     // Keep the canvas in its own coordinate system during zoom and resize.
-    V.tx = V.w / 2;
+    const sd = root.classList.contains('side') ? ($('.noe-words')?.offsetWidth || 0) : 0, sq = root.classList.contains('side-pic') ? ($('.noe-picture')?.offsetWidth || 0) : 0, side = Math.max(sd, sq) ? Math.max(sd, sq) + 36 : 0, cxp = (b.width - side) / 2; // long replies and pictures sit in a panel beside the core
+    V.tx = cxp * V.w / (b.width || 1); if (V.corex !== Math.round(cxp)) { V.corex = Math.round(cxp); root.style.setProperty('--core-x', V.corex + 'px'); }
     V.ty = (a.top - b.top + a.height / 2) * V.h / (b.height || 1);
     V.stageHeight = a.height * V.h / (b.height || 1);
     V.tr = Math.max(30, Math.min(a.height * (b.width < 640 ? .3 : .34), a.width * (b.width < 640 ? .28 : .2), 172)); // big, the centrepiece
@@ -908,9 +909,9 @@
     const cinema = CFG.display === 'cinematic';
     if (!cinema && V.gl) { const { gl, u, cv } = V.gl; gl.uniform2f(u.r, cv.width, cv.height); gl.uniform1f(u.t, V.t); gl.uniform1f(u.g, V.glow + talk); gl.uniform1f(u.b, quiet ? 0 : V.burst); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     const x = V.x, { cx, cy, r: R } = V; x.clearRect(0, 0, V.w, V.h);
-    if (!$('.noe-picture').hidden) { V.wave.length = 0; V.cx = null; return; } // a picture is in the crystal's place
+    if (!$('.noe-picture').hidden && !V.root.classList.contains('side-pic')) { V.wave.length = 0; V.cx = null; return; } // a picture is in the crystal's place
     if (cinema) {
-      const radius = Math.max(1, Math.min(V.stageHeight * .335, V.w * .33, V.w >= 940 && S.woke ? (V.w - 540) * .38 : 240, 240));
+      const Wc = Math.min(V.w, 2 * V.tx), radius = Math.max(1, Math.min(V.stageHeight * .335, Wc * (Wc < V.w - 2 ? .27 : .33), Wc >= 940 && S.woke ? (Wc - 540) * .38 : 240, 240));
       V.wave.length = 0; if (V.ringR !== Math.round(radius)) { V.ringR = Math.round(radius); V.root.style.setProperty('--ring-r', V.ringR + 'px'); window.reviFlow?.place?.(); } // the Flow steps sit just outside the rings
       field(x, quiet ? 0 : talk, quiet); // particles over the whole screen
       x.save(); x.beginPath(); x.rect(0, V.ty - V.stageHeight / 2, V.w, V.stageHeight); x.clip();
@@ -1430,13 +1431,25 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-words{position:absolute;left:50%;bottom:calc(var(--foot-h,72px) + 4px);transform:translateX(-50%);z-index:3;width:min(calc(100% - 28px),680px);max-width:none;max-height:32dvh;margin:0;padding:28px 8px 6px;text-align:left;background:radial-gradient(ellipse 70% 100% at 50% 100%,#0a0201e6 30%,#0a020100 75%);-webkit-mask:linear-gradient(to bottom,transparent,#000 26px);mask:linear-gradient(to bottom,transparent,#000 26px)}
 #noe.cinematic:not(.rfl-big){grid-template-rows:auto minmax(0,1fr) auto!important}
 #noe.cinematic .noe-words>.noe-you,#noe.cinematic .noe-words>.noe-reply,#noe.cinematic .noe-words>.noe-you+.noe-reply,#noe.cinematic .noe-words>.noe-you:last-child{width:100%;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 4px}
-#noe.cinematic .noe-words>.noe-you{margin:0 0 4px;color:#e8cfc699;font-size:13px;text-align:left}
+#noe.cinematic .noe-words>.noe-you{margin:0 0 4px;color:#e8cfc699;font-size:13px}
 #noe.cinematic .noe-words>.noe-you::before{content:'› ';color:var(--acc)}
 #noe.cinematic .noe-words .noe-reply-head{display:none}
-#noe.cinematic .noe-words,#noe.cinematic .noe-words :is(.noe-say,.noe-reply){text-align:left}
+#noe.cinematic .noe-words,#noe.cinematic .noe-words :is(.noe-say,.noe-reply,.noe-you){text-align:center}
+#noe.cinematic.side .noe-words,#noe.cinematic.side .noe-words :is(.noe-say,.noe-reply,.noe-you){text-align:left}
 #noe.cinematic .noe-words .noe-say{font-size:15.5px;line-height:1.55;color:#fff4ee;text-shadow:0 1px 3px #000,0 0 14px #000c}
 #noe.cinematic .noe-words .noe-say p{margin:0 0 6px}
 @media(max-width:640px){#noe.cinematic .noe-words{width:calc(100% - 16px);max-height:30dvh}#noe.cinematic .noe-words .noe-say{font-size:15px}}
+/* owner: lists, long answers and pictures go in a panel beside the core (wide screens) */
+#noe.cinematic.side .noe-words{left:auto;right:18px;transform:none;top:calc(var(--top-h,64px) + 10px + var(--pic-h,0px));bottom:calc(var(--foot-h,72px) + 10px);width:min(440px,40%);max-height:none;padding:8px 6px;background:none;border:0;border-radius:0;-webkit-mask:linear-gradient(to bottom,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask:linear-gradient(to bottom,transparent,#000 18px,#000 calc(100% - 18px),transparent);animation:noe-side .35s ease}
+#noe.cinematic.side-pic.side .noe-words{top:calc(var(--top-h,64px) + 20px + var(--pic-h,0px))}
+#noe.cinematic.side .noe-words .noe-say{font-size:15px;text-shadow:0 1px 3px #000,0 0 12px #000}
+#noe.cinematic.side .noe-words .noe-reply{cursor:auto}
+#noe.cinematic.side .noe-words .noe-reply::after{content:none!important}
+
+#noe.cinematic.side-pic .noe-picture{position:absolute;right:18px;top:calc(var(--top-h,64px) + 10px);z-index:4;width:min(440px,40%);max-width:none;max-height:calc(100% - var(--top-h,64px) - var(--foot-h,72px) - 30px);box-sizing:border-box;justify-self:auto;padding:0;background:none;border:0;animation:noe-side .35s ease}
+#noe.cinematic.side-pic.side .noe-picture{max-height:44%}
+#noe.cinematic.side-pic .noe-picture img{max-width:100%;max-height:100%;object-fit:contain}
+@keyframes noe-side{from{opacity:0;transform:translateX(24px)}}
 #noe .noe-modes{align-self:center;justify-self:center;margin-left:auto!important;margin-right:auto!important}
 #noe .noe-mode:focus-visible{outline:2px solid color-mix(in srgb,var(--acc) 70%,transparent)!important;outline-offset:1px;box-shadow:none!important}#noe .noe-mode:focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
 
@@ -1538,7 +1551,7 @@ body.noe-on #lil-global-top{display:none!important}
   /* the words stay while Revi talks, then fade like a conversation (hover or More keeps them) */
   function fadeLater() {
     const words = $('.noe-words'); clearTimeout(S.fadeT); S.fadeT = 0; if (!words) return; words.classList.remove('gone');
-    if (S.phase !== 'idle' || !words.textContent.trim() || words.querySelector('button:not([data-noe=copy]),a,img,iframe,table,pre,input,select,textarea')) return;
+    if (S.phase !== 'idle' || V.root?.classList.contains('side') || !words.textContent.trim() || words.querySelector('button:not([data-noe=copy]),a,img,iframe,table,pre,input,select,textarea')) return;
     const voiced = CFG.voice && !CFG.textOnly && canSpeak(), wait = voiced ? 3000 : Math.min(15000, 4000 + words.textContent.length * 45);
     const go = () => { if (words.matches(':hover,:focus-within') || words.querySelector('.noe-reply.open')) { S.fadeT = setTimeout(go, 1500); return; } words.classList.add('gone'); S.fadeT = 0; };
     S.fadeT = setTimeout(go, wait);
@@ -3577,9 +3590,17 @@ body.noe-on #lil-global-top{display:none!important}
         <div class="noe-file" hidden><div class="noe-fchip noe-fone"><img alt="Selected image"><span></span>${btn('remove-file', 'x', 'Remove')}</div><button type="button" class="noe-fchip noe-fdir" data-noe="browse-folder" title="Open the linked folder" hidden>${icon('log')}<span></span><em>Open</em></button></div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
-    const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea'); { const ft = root.querySelector('.noe-foot'); const footH = V.footH = () => { if (!ft || !root.isConnected) return; const rb = root.getBoundingClientRect(); let top = ft.getBoundingClientRect().top; const fl = root.querySelector('.rfl'); if (fl && !fl.hidden && fl.offsetHeight) { const r = fl.getBoundingClientRect(); if (r.top > rb.top + rb.height * .5 && r.top < top) top = r.top; } root.style.setProperty('--foot-h', Math.max(0, Math.round(rb.bottom - top)) + 'px'); }; if (ft && window.ResizeObserver) { const ro = new ResizeObserver(footH); ro.observe(ft); ro.observe(root); const hook = () => { const fl = root.querySelector('.rfl'); if (fl && !fl.__ro) { fl.__ro = 1; ro.observe(fl); new MutationObserver(() => requestAnimationFrame(footH)).observe(fl, { attributes: true, childList: true, subtree: true }); } requestAnimationFrame(footH); }; hook(); new MutationObserver(hook).observe(root, { childList: true }); } }
+    const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea'); { const ft = root.querySelector('.noe-foot'); const footH = V.footH = () => { if (!ft || !root.isConnected) return; const rb = root.getBoundingClientRect(); let top = ft.getBoundingClientRect().top; const fl = root.querySelector('.rfl'); if (fl && !fl.hidden && fl.offsetHeight) { const r = fl.getBoundingClientRect(); if (r.top > rb.top + rb.height * .5 && r.top < top) top = r.top; } root.style.setProperty('--foot-h', Math.max(0, Math.round(rb.bottom - top)) + 'px'); const tp = root.querySelector('.noe-top'); if (tp) root.style.setProperty('--top-h', tp.offsetHeight + 'px'); }; if (ft && window.ResizeObserver) { const ro = new ResizeObserver(footH); ro.observe(ft); ro.observe(root); const hook = () => { const fl = root.querySelector('.rfl'); if (fl && !fl.__ro) { fl.__ro = 1; ro.observe(fl); new MutationObserver(() => requestAnimationFrame(footH)).observe(fl, { attributes: true, childList: true, subtree: true }); } requestAnimationFrame(footH); }; hook(); new MutationObserver(hook).observe(root, { childList: true }); } }
     { const mic = $('.noe-mic'); let hold = 0; if (mic) { mic.title = 'Tap to talk. Hold to turn hands-free on or off'; mic.addEventListener('pointerdown', () => { clearTimeout(hold); S.held = false; hold = setTimeout(() => { S.held = true; act($('[data-noe="hf"]')); voiceNotice(CFG.ear ? `Hands-free on: just say “${CFG.earName}”.` : 'Hands-free off.'); }, 600); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) mic.addEventListener(ev, () => clearTimeout(hold)); } } // one mic for both ways of talking
-    { const w = $('.noe-words'); if (w && window.MutationObserver) new MutationObserver(() => fadeLater()).observe(w, { childList: true, subtree: true, characterData: true }); }
+    { const sideCheck = V.sideCheck = () => {
+        const w = $('.noe-words'), pic = $('.noe-picture'), wide = root.classList.contains('cinematic') && !root.classList.contains('vrm') && !root.classList.contains('anime') && root.clientWidth >= 760;
+        const r = w && [...w.querySelectorAll('.noe-reply')].pop(), long = !!r && (!!r.querySelector('ol,ul,table,pre,img,video,iframe,.noe-cards') || r.textContent.length > 320 || r.querySelectorAll('.noe-say p').length > 2);
+        const sp = !!(wide && pic && !pic.hidden); root.classList.toggle('side-pic', sp); if (sp) $('.noe-spot').hidden = false;
+        if (wide && long) r.classList.add('open'); root.classList.toggle('side', !!(wide && long));
+        root.style.setProperty('--pic-h', sp ? pic.offsetHeight + 'px' : '0px');
+      };
+      const w = $('.noe-words'), pic = $('.noe-picture'); if (w && window.MutationObserver) { new MutationObserver(() => { sideCheck(); fadeLater(); }).observe(w, { childList: true, subtree: true, characterData: true }); if (pic) new MutationObserver(sideCheck).observe(pic, { attributes: true, attributeFilter: ['hidden'], childList: true }); }
+      if (pic && window.ResizeObserver) new ResizeObserver(sideCheck).observe(pic); if (window.ResizeObserver) new ResizeObserver(sideCheck).observe(root); }
     addEventListener('revi-wiped', () => { if (!root.isConnected) return; S.chat = []; store(S.key, S.chat); drawLog(); const w = $('.noe-words'); if (w) w.innerHTML = ''; }, { once: true }); // Delete all chats in Revi's memory
     { const wide = matchMedia('(min-width:641px)'), seat = () => { const m = $('.noe-modes'), bar = $('.noe-bar'), stat = $('.noe-stat'); if (!m || !bar) return; if (wide.matches) bar.insertBefore(m, bar.querySelector('.noe-send')); else stat?.before(m); }; seat(); wide.addEventListener?.('change', seat); } // one bar: type, modes and send together
     ultraCss(); S.pilot = false; window.reviFlow?.mount(root); micWatch(); status(); window.reviMemory?.limit?.().then(memRing).catch(() => {});
@@ -3587,7 +3608,7 @@ body.noe-on #lil-global-top{display:none!important}
     S.audioStarted=releaseReply;
     paintInputMode();
     displayMode();
-    root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); return; } const r = e.target.closest('.noe-words .noe-reply'); if (r && !getSelection()?.toString()) r.classList.toggle('open'); }); // the answer shows short; tap it for the rest
+    root.addEventListener('click', e => { const b = e.target.closest('[data-noe]'); if (b) { e.stopPropagation(); act(b); return; } const r = e.target.closest('.noe-words .noe-reply'); if (r && !root.classList.contains('side') && !getSelection()?.toString()) r.classList.toggle('open'); }); // the answer shows short; tap it for the rest
     root.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
     root.addEventListener('drop', e => {
       const f = [...(e.dataTransfer?.files || [])];
