@@ -572,7 +572,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=15';
+      s.src = './frontend/js/revi-vrm.js?v=16';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -2737,6 +2737,7 @@ body.noe-on #lil-global-top{display:none!important}
         const savedList = window.reviVrm?.listAvatars?.() || [];
         const sc = window.reviVrm?.getScene?.() || { bg: 'studio', blur: true };
         return `<div class="noe-p-row"><button type="button" class="noe-chip" data-noe="vrm-pick">+ Add .vrm</button><button type="button" class="noe-chip" data-noe="waifu-dim">${CFG.display === 'vrm2d' ? 'Mode: 2D' : 'Mode: 3D'}</button>${CFG.display === 'vrm' ? '<button type="button" class="noe-chip" data-noe="vrm-reset">Reset view</button>' : ''}</div>`
+          + (CFG.display === 'vrm' ? `<div class="noe-p-field"><label for="noe-vrm-position">Pose</label><select id="noe-vrm-position">${['Automatic','Position 1','Position 2','Position 3'].map((label,i)=>`<option value="${i}"${window.reviVrm?.getPosition?.()===i?' selected':''}>${label}</option>`).join('')}</select></div>` : '')
           + `<div class="noe-p-grid"><div class="noe-p-field"><label for="noe-vrm-bg">Scene</label><select id="noe-vrm-bg"><option value="studio"${sc.bg === 'studio' ? ' selected' : ''}>Studio</option><option value="classroom"${sc.bg === 'classroom' ? ' selected' : ''}>Classroom</option><option value="sunset"${sc.bg === 'sunset' ? ' selected' : ''}>Sunset</option><option value="night"${sc.bg === 'night' ? ' selected' : ''}>Night study</option></select></div><div class="noe-p-field"><label>Blur</label><button type="button" class="noe-chip" data-noe="vrm-blur" aria-pressed="${sc.blur ? 'true' : 'false'}">${sc.blur ? 'Blur: On' : 'Blur: Off'}</button></div></div>`
           + (savedList.length ? `<div class="noe-vrm-list">${savedList.map(av => `<div class="noe-vrm-item${av.active ? ' on' : ''}"><span title="${esc(av.name)}">${esc(av.name)}</span>${av.active ? '<small class="noe-note">Active</small>' : `<button type="button" class="noe-chip" data-noe="vrm-use" data-vid="${esc(av.id)}">Use</button>`}<button type="button" class="noe-chip" data-noe="vrm-del" data-vid="${esc(av.id)}">Remove</button></div>`).join('')}</div>` : `<small class="noe-note" data-vrm-label>${esc(window.reviVrm?.avatarLabel?.() || 'Add a .vrm file')}</small>`)
           + `<p class="noe-note">Make a free custom .vrm avatar with VRoid Studio (vroid.com) and save multiple models locally on this device.</p>`;
@@ -3155,6 +3156,7 @@ body.noe-on #lil-global-top{display:none!important}
         redraw();
         return;
       }
+      if (id === 'noe-vrm-position') { window.reviVrm?.setPosition?.(value); return; }
       if (id === 'noe-vrm-bg') {
         window.reviVrm?.setScene?.({ bg: value });
         return;

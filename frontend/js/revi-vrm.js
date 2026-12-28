@@ -292,7 +292,7 @@
     speech: null, wordBump: 0, audioLevel: 0, levelAt: 0, feel: null, wave: 0, follow: null,
     mouth: { aa: 0, ih: 0, ou: 0 },
     defaultCam: { pos: [0, 1.38, 1.35], target: [0, 1.28, 0] },
-    armSign: -1,
+    armSign: -1, position: 0,
     active: false, onNotice: null, ro: null
   };
 
@@ -703,6 +703,40 @@
   const TALK_MOVES = ['explain', 'open', 'explain', 'point', 'open', 'heart'];
   const ramp = (g, now) => { const a = (now - g.at) / 1000; return a < 0 || a > g.dur ? 0 : Math.min(1, a / .45, (g.dur - a) / .55); };
   const smooth = x => x * x * (3 - 2 * x);
+  // Shoulder drop, forward rotation, elbow bend and wrist rotation per side.
+  const positions = [
+    [[1.18,.06,.12,0], [1.18,.06,.12,0]],
+    [[1.2,.1,.32,0], [.65,.98,.67,0]],
+    [[.9,.65,1.22,-.6], [.9,.65,1.22,-.6]],
+    [[-.7,.1,.82,0], [-.7,.1,.82,0]]
+  ];
+  function setPosition(value) {
+    const index = Number(value);
+    if (!Number.isInteger(index) || !positions[index]) return;
+    ST.position = index;
+    ST.wave = 0;
+    ST.gest = null;
+    ST.nextMove = performance.now() + 2500;
+  }
+  function applyPosition(h, sign, dt, quiet) {
+    const blend = quiet ? 1 : 1 - Math.exp(-7 * dt);
+    const mix = (bone, axis, target) => {
+      if (bone) bone.rotation[axis] += (target - bone.rotation[axis]) * blend;
+    };
+    for (const i of [0,1]) {
+      const [drop,forward,bend,wrist] = positions[ST.position][i];
+      const side = i ? 'right' : 'left', direction = i ? -sign : sign;
+      const upper = h?.getNormalizedBoneNode?.(side+'UpperArm');
+      const lower = h?.getNormalizedBoneNode?.(side+'LowerArm');
+      const hand = h?.getNormalizedBoneNode?.(side+'Hand');
+      mix(upper,'z',direction * drop);
+      mix(upper,'x',sign * forward);
+      mix(lower,'y',direction * bend);
+      mix(lower,'z',0);
+      mix(hand,'x',wrist);
+      mix(hand,'z',direction * .05);
+    }
+  }
   function bodyLife(dt, h, s, breath, speaking, listening, thinking) {
     const B = n => h?.getNormalizedBoneNode?.(n), now = performance.now(), t = ST.t;
     const hips = B('hips'), spine = B('spine'), lUp = B('leftUpperArm'), rUp = B('rightUpperArm'), lLo = B('leftLowerArm'), rLo = B('rightLowerArm'), lHand = B('leftHand'), rHand = B('rightHand');
@@ -711,7 +745,7 @@
     const wDir = ST.walkDir || 0; ST.walkW = (ST.walkW || 0) + ((wDir ? 1 : 0) - (ST.walkW || 0)) * Math.min(1, dt * 5); const W = ST.walkW > .01 ? ST.walkW : 0;
     if (W) { ST.walkPh = (ST.walkPh || 0) + dt * Math.PI * 2 * 1.6; ST.gest = null; ST.nextMove = now + 2500; }
     const G = ST.gest;
-    if (!W && (!G || now - G.at > G.dur * 1000)) {
+    if (!ST.position && !W && (!G || now - G.at > G.dur * 1000)) {
       ST.nextMove ??= now + 2500;
       if (speaking && (!G || !G.talk)) ST.nextMove = Math.min(ST.nextMove, now + 300);
       if (now >= ST.nextMove && !ST.wave) {
@@ -745,11 +779,14 @@
     lx += sw * .45 * W; rx -= sw * .45 * W; lz -= .08 * W; rz -= .08 * W;
     if (hips && W) hips.position.y = (ST.hipY0 ??= hips.position.y) + (Math.abs(Math.cos(ph)) - .6) * .025 * W; else if (hips && ST.hipY0 != null) hips.position.y = ST.hipY0;
     if (ST.vrm?.scene) { const sc = ST.vrm.scene; ST.yaw0 ??= sc.rotation.y; const want = ST.yaw0 + (wDir ? wDir * 1.15 : 0); sc.rotation.y += (want - sc.rotation.y) * Math.min(1, dt * 6); }
-    const blend = Math.min(1, dt * 7), mix = (b, ax, v) => { if (b) b.rotation[ax] += (v - b.rotation[ax]) * blend; };
-    mix(lUp, 'z', s * lz); mix(rUp, 'z', -s * rz); mix(lUp, 'x', s * lx); mix(rUp, 'x', s * rx);
-    // elbows bend forward and arms swing forward (signs follow the model's facing, ST.armSign)
-    mix(lLo, 'y', s * lb); mix(rLo, 'y', -s * rb); mix(lLo, 'z', 0); mix(rLo, 'z', 0);
-    mix(lHand, 'x', lt); mix(rHand, 'x', rt); mix(lHand, 'z', s * (.08 + Math.sin(t * .9) * .04)); mix(rHand, 'z', -s * (.08 + Math.sin(t * .9 + 1) * .04));
+    if (ST.position && !W) applyPosition(h,s,dt,false);
+    else {
+      const blend = Math.min(1, dt * 7), mix = (b, ax, v) => { if (b) b.rotation[ax] += (v - b.rotation[ax]) * blend; };
+      mix(lUp, 'z', s * lz); mix(rUp, 'z', -s * rz); mix(lUp, 'x', s * lx); mix(rUp, 'x', s * rx);
+      // elbows bend forward and arms swing forward (signs follow the model's facing, ST.armSign)
+      mix(lLo, 'y', s * lb); mix(rLo, 'y', -s * rb); mix(lLo, 'z', 0); mix(rLo, 'z', 0);
+      mix(lHand, 'x', lt); mix(rHand, 'x', rt); mix(lHand, 'z', s * (.08 + Math.sin(t * .9) * .04)); mix(rHand, 'z', -s * (.08 + Math.sin(t * .9 + 1) * .04));
+    }
     // head: nods with the voice, glances and tilts when idle
     let hx = speaking ? -lvl * .09 : 0, hy = 0, hz = 0;
     if (k === 'look') hy += g.side * .35 * e;
@@ -791,10 +828,7 @@
       chest.rotation.x = breath * 0.022;
     }
     const life = quiet ? { hx: 0, hy: 0, hz: 0 } : bodyLife(dt, h, s, breath, speaking, listening, thinking);
-    if (quiet) {
-      if (lUp) lUp.rotation.z = s * 1.18;
-      if (rUp) rUp.rotation.z = -s * 1.18;
-    }
+    if (quiet) applyPosition(h,s,dt,true);
 
     /* where she looks: the mouse while it moves; back at you (the camera) when it rests or she talks; the chat box while you type */
     const nowMs = performance.now(), rest = nowMs - (ST.movedAt || 0) > 3500, typing = nowMs - (ST.typedAt || 0) < 1500;
@@ -1066,7 +1100,7 @@
     releaseScene();
     ST.stage?.remove();
     ST.stage = ST.bgEl = ST.overlay = ST.toolbar = ST.fileInput = ST.host = null;
-    ST.speech = null; ST.audioLevel = 0; ST.feel = null; ST.wave = 0;
+    ST.position = 0; ST.speech = null; ST.audioLevel = 0; ST.feel = null; ST.wave = 0;
     if (ST.follow) { removeEventListener('pointermove', ST.follow); ST.follow = null; }
   }
 
@@ -1166,7 +1200,7 @@
       const face = { happy: 'happy', sad: 'sad', surprised: 'surprised', wave: 'happy' }[mood];
       if (!face) return;
       ST.feel = { face, amount: face === 'happy' ? .85 : .7, hold: mood === 'sad' ? 2.6 : 2, at: performance.now() };
-      if (mood === 'wave') ST.wave = 1.8;
+      if (!ST.position && mood === 'wave') ST.wave = 1.8;
     },
     hush: () => { ST.speech = null; ST.audioLevel = 0; ST.wordBump = 0; },
     place: (_, opts = {}) => { if (typeof opts.talk === 'number') ST.audioLevel = opts.talk; },
@@ -1180,6 +1214,7 @@
     removeAvatar,
     resetCamera,
     ensurePortrait2d,
+    setPosition, getPosition: () => ST.position,
     getScene: () => ({ ...SCENE_CFG }),
     setScene
   };

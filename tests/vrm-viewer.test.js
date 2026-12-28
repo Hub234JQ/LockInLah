@@ -89,3 +89,21 @@ test('English streaming reader waits for full sentences instead of splitting mid
     'Next, divide both sides. Finally, check your answer.'
   ]);
 });
+
+test('position changes blend, mirror across rigs and reset for reduced motion',()=>{
+  const state={position:0,wave:1};
+  const {setPosition,applyPosition}=runInNewContext(source.slice(source.indexOf('  const positions = ['),source.indexOf('  function bodyLife('))+';({setPosition,applyPosition})',{ST:state,performance:{now:()=>0}});
+  const arm={rotation:{x:0,z:0}};
+  const rig={getNormalizedBoneNode:name=>name==='rightUpperArm'?arm:null};
+  setPosition('3');
+  assert.equal(state.wave,0);
+  applyPosition(rig,1,1/60,false);
+  assert.ok(arm.rotation.z>0&&arm.rotation.z<.7);
+  applyPosition(rig,-1,1/60,true);
+  assert.equal(arm.rotation.z,-.7);
+  setPosition(99);
+  assert.equal(state.position,3);
+  setPosition(0);
+  applyPosition(rig,1,1/60,true);
+  assert.equal(arm.rotation.z,-1.18);
+});
