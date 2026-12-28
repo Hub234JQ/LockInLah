@@ -51,7 +51,7 @@
     /* everywhere but the corner it is one slim horizontal row of steps. With the character beside the chat it sits at her feet, off the chat */
     /* Orbit (owner picked): with room around the core, the steps sit on a ring around it and light up in turn */
     const cr = parseFloat(getComputedStyle(root).getPropertyValue('--core-r')) || 0, sp = spot?.getBoundingClientRect();
-    const orbit = !vrm && !p.hidden && !p.classList.contains('min') && cr > 0 && sp && rr.width >= 2 * (((parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0) * 1.3 + 40 || cr * 1.95) + 120);
+    const orbit = !vrm && !p.hidden && !p.classList.contains('min') && cr > 0 && sp && 2 * (parseFloat(getComputedStyle(root).getPropertyValue('--core-x')) || rr.width / 2) >= 2 * (((parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0) * 1.3 + 40 || cr * 1.95) + 120);
     p.classList.toggle('orbit', orbit);
     if (orbit) {
       root.classList.remove('rfl-big'); p.classList.remove('flat', 'side', 'in-foot'); if (p.parentElement !== root) root.append(p);
@@ -137,7 +137,7 @@
   function orbitLay() {
     const p = el(), root = document.getElementById('noe'); if (!p || !p.classList.contains('orbit')) return;
     const sp = root.querySelector('.noe-spot')?.getBoundingClientRect(), rb = root.getBoundingClientRect(); if (!sp) return;
-    const cr = Math.max(30, Math.min(sp.height * .34, sp.width * .2, rb.width * .2, 172)), cy = sp.top - rb.top + sp.height / 2, cx = root.clientWidth / 2, ring = parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0, R = ring ? ring * 1.3 + 40 : cr * 1.95; // just outside the HUD rings
+    const cr = Math.max(30, Math.min(sp.height * .34, sp.width * .2, rb.width * .2, 172)), cy = sp.top - rb.top + sp.height / 2, cx = parseFloat(getComputedStyle(root).getPropertyValue('--core-x')) || root.clientWidth / 2, ring = parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0, R = ring ? ring * 1.3 + 40 : cr * 1.95; // just outside the HUD rings
     const items = [...p.querySelectorAll('.rfl-list li')].filter(li => getComputedStyle(li).display !== 'none'), n = items.length;
     /* first half up the left side (8 to 11 o'clock), the rest down the right (1 to 4 o'clock): never on top of the core or the reply */
     const nl = Math.ceil(n / 2), nr = n - nl, ang = i => i < nl ? -125 + (nl > 1 ? 75 * i / (nl - 1) : 37) : 50 + (nr > 1 ? 75 * (i - nl) / (nr - 1) : 37);
@@ -149,12 +149,19 @@
       li.dataset.side = Math.sin(a) < -.2 ? 'l' : Math.sin(a) > .2 ? 'r' : 'c';
       if (li.dataset.s === 'on' || li.dataset.s === 'done') cur = i;
     });
+    /* owner: lines from step to step, with an arrow, so you can see where it goes next (like the old flowchart) */
     const arc = p.querySelector('.rfl-arc'); if (arc) {
-      const C = 2 * Math.PI * R, span = C * (a1 - a0) / 360, frac = cur >= 0 ? (ang(cur) - a0) / (a1 - a0) : 0;
-      arc.setAttribute('viewBox', `0 0 ${root.clientWidth} ${root.clientHeight}`);
-      for (const c of arc.querySelectorAll('circle')) { c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', R); c.setAttribute('transform', `rotate(${90 + a0} ${cx} ${cy})`); }
-      arc.querySelector('.t').setAttribute('stroke-dasharray', `${span} ${C}`);
-      arc.querySelector('.v').setAttribute('stroke-dasharray', `${span * frac} ${C}`);
+      const W = root.clientWidth, H = root.clientHeight, pt = d => { const a = d * Math.PI / 180; return [(cx + R * Math.sin(a)).toFixed(1), (cy - R * Math.cos(a)).toFixed(1)]; };
+      let segs = '', dot = '';
+      for (let i = 0; i < n - 1; i++) {
+        const a = ang(i) + 4, b = ang(i + 1) - 4; if (b <= a) continue;
+        const [x0, y0] = pt(a), [x1, y1] = pt(b), d = `M${x0} ${y0}A${R.toFixed(1)} ${R.toFixed(1)} 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+        const nx = items[i + 1].dataset.s, st = nx === 'on' ? 'on' : nx === 'done' ? 'done' : nx === 'skip' ? 'skip' : '';
+        segs += `<path class="seg ${st}" d="${d}" marker-end="url(#rfl-ah${st === 'on' || st === 'done' ? '-hot' : ''})"/>`;
+        if (st === 'on') dot = `<circle class="dot" r="3.5"><animateMotion dur="1.1s" repeatCount="indefinite" path="${d}"/></circle>`;
+      }
+      const key = W + '|' + H + '|' + segs; if (arc.__k !== key) { arc.__k = key; arc.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        arc.innerHTML = `<defs><marker id="rfl-ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L9 5L0 9z" fill="#7be7ff" fill-opacity=".45"/></marker><marker id="rfl-ah-hot" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L9 5L0 9z" fill="#a5f0ff"/></marker></defs>${segs}${dot}`; }
     }
     const head = p.querySelector('header'); if (head) { head.style.left = cx + 'px'; head.style.top = Math.round(cy + cr * 1.5) + 'px'; }
   }
@@ -214,8 +221,8 @@
 #noe .rfl-arc{display:none}
 #noe .rfl.orbit{position:absolute;inset:0 auto auto 0;transform:none;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;z-index:2;overflow:visible}
 #noe .rfl.orbit svg:not(.rfl-arc){display:none!important}
-#noe .rfl.orbit .rfl-arc{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#noe .rfl.orbit .rfl-arc circle{fill:none;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .t{stroke:#7be7ff;stroke-opacity:.14;stroke-width:1}#noe .rfl.orbit .rfl-arc .v{stroke:#7be7ff;stroke-width:2;filter:drop-shadow(0 0 4px #3fd4ff);transition:stroke-dasharray .6s cubic-bezier(.3,.7,.2,1)}
+#noe .rfl.orbit .rfl-arc{display:block!important;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#noe .rfl.orbit .rfl-arc .seg{fill:none;stroke:#7be7ff;stroke-opacity:.35;stroke-width:1.3;stroke-dasharray:3 6;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .seg.done{stroke:#a5f0ff;stroke-opacity:.9;stroke-width:1.8;stroke-dasharray:none;filter:drop-shadow(0 0 4px #3fd4ff)}#noe .rfl.orbit .rfl-arc .seg.on{stroke:#d4f8ff;stroke-opacity:1;stroke-width:2;stroke-dasharray:7 6;animation:rfl-flow .7s linear infinite;filter:drop-shadow(0 0 5px #3fd4ff)}#noe .rfl.orbit .rfl-arc .seg.skip{stroke-opacity:.12}#noe .rfl.orbit .rfl-arc .dot{fill:#fff;filter:drop-shadow(0 0 6px #3fd4ff)}@keyframes rfl-flow{to{stroke-dashoffset:-13}}@media(prefers-reduced-motion:reduce){#noe .rfl.orbit .rfl-arc .seg.on{animation:none}#noe .rfl.orbit .rfl-arc .dot{display:none}}#noe .rfl.orbit .rfl-arc circle{fill:none;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .t{stroke:#7be7ff;stroke-opacity:.14;stroke-width:1}#noe .rfl.orbit .rfl-arc .v{stroke:#7be7ff;stroke-width:2;filter:drop-shadow(0 0 4px #3fd4ff);transition:stroke-dasharray .6s cubic-bezier(.3,.7,.2,1)}
 #noe .rfl.orbit header{display:none!important;position:absolute;transform:translate(-50%,0);gap:8px;align-items:baseline;white-space:nowrap;pointer-events:auto;padding:2px 10px;border-radius:999px;background:#030b1699}
 #noe .rfl.orbit .rfl-route{flex:none}#noe .rfl.orbit .rfl-t{font-size:16px}#noe .rfl.orbit .rfl-more,#noe .rfl.orbit .rfl-bar{display:none!important}
 #noe .rfl.orbit .rfl-list{display:block!important;margin:0}
