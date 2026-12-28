@@ -1105,13 +1105,13 @@ async function miniReply(question,attachment,host,guideSearch){
   const rememberResults=()=>{
     if(tools.querySelector('.noe-results'))gallery=[...tools.childNodes];
   };
-  const backToResults=item=>{
+  const backToResults=current=>{
     if(!session.results?.items.length)return;
     button('Back to results',()=>{
       if(!active())return;
-      const result=session.results;
+      const result=session.results, selected=current();
       cards(result,gallery);
-      const link=tools.querySelectorAll('.noe-results li > a')[result.items.indexOf(item)];
+      const link=tools.querySelectorAll('.noe-results li > a')[result.items.indexOf(selected)];
       link?.focus({preventScroll:true});
       link?.scrollIntoView({block:'center'});
     });
@@ -1120,7 +1120,7 @@ async function miniReply(question,attachment,host,guideSearch){
     if(!active())return;
     rememberResults();
     tools.replaceChildren();
-    backToResults(item);
+    backToResults(()=>item);
     say('Download · '+item.title+'\nCheck available qualities for a permitted copy. Your configured downloader may receive the link.');
     if(!bridge.downloadVideo(tools,item,signal))say('This download is unavailable.');
   };
@@ -1140,8 +1140,19 @@ async function miniReply(question,attachment,host,guideSearch){
     frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
     rememberResults();
     tools.replaceChildren(frame);
-    backToResults(item);
-    if(!item.playOnly)button('Download',()=>download(item));
+    const select=target=>{
+      session.playing=target;
+      frame.title=target.title;
+      frame.src=target.embed;
+      if(target.playOnly)get.remove();
+      else tools.append(get);
+      say(target.title,false);
+    };
+    api.playerNavigation(tools,session.results?.items,item,select,'chip');
+    backToResults(()=>session.playing);
+    button('Download',()=>{if(!session.playing.playOnly)download(session.playing)});
+    const get=tools.lastElementChild;
+    if(item.playOnly)get.remove();
     say(item.title);
   };
   const cards=(result,previousNodes)=>{

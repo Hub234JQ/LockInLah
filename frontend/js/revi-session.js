@@ -429,6 +429,43 @@
     }
     make(details,'p','Type “End chat” to leave this conversation.');
   }
+  function playerNavigation(parent,items,item,select,cls){
+    let index=items?.indexOf(item) ?? -1;
+    if(index<0)return;
+    const neighbor=step=>{
+      for(let i=index+step;i>=0&&i<items.length;i+=step){
+        if(httpsUrl(items[i]?.embed))return i;
+      }
+      return -1;
+    };
+    if(neighbor(-1)<0&&neighbor(1)<0)return;
+    const nav=document.createElement('nav'), count=document.createElement('span');
+    nav.setAttribute('aria-label','Video results');
+    count.setAttribute('role','status');
+    const control=(label,step)=>{
+      const button=document.createElement('button');
+      button.type='button';button.className=cls;button.textContent=label;
+      button.onclick=()=>{
+        const target=neighbor(step);
+        if(target<0)return;
+        index=target;
+        select(items[index]);
+        update();
+        if(button.disabled)(step===1?prev:next).focus({preventScroll:true});
+      };
+      return button;
+    };
+    const prev=control('Previous',-1),next=control('Next',1);
+    function update(){
+      prev.disabled=neighbor(-1)<0;
+      next.disabled=neighbor(1)<0;
+      count.textContent=(index+1)+' of '+items.length;
+    }
+    update();
+    nav.append(prev,count,next);
+    parent.append(nav);
+  }
+
   function renderList(box, result, previews = true, play, save, download, follow, session) {
     const list = document.createElement('ol');
     list.className = previews ? 'noe-results noe-gallery' : 'noe-results';
@@ -573,5 +610,5 @@
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { wantsGuide, mediaGuide, animeRequest, siteLink, clarifyCount, clarifySearch, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { playerNavigation, wantsGuide, mediaGuide, animeRequest, siteLink, clarifyCount, clarifySearch, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();

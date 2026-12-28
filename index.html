@@ -1569,6 +1569,12 @@ html:has(#rv-side-avatar.bare.grab:not([hidden])) *{cursor:grab!important}html:h
 .rv-guide-search button.noe-chip{background:#cfb8ff;color:#211837;font-weight:650;cursor:pointer}
 .rv-guide-search button.noe-chip:hover{background:#ddceff}
 .rv-guide-search :is(input,select):focus-visible{outline:2px solid #a991ed;outline-offset:1px}
+
+.rv-mini-tools > nav[aria-label="Video results"],#noe .noe-player > nav{
+  display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 0;
+  flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums
+}
+.rv-mini-tools > nav button:disabled,#noe .noe-player > nav button:disabled{opacity:.45;cursor:default}
 /*@file frontend/css/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
@@ -11692,13 +11698,13 @@ async function miniReply(question,attachment,host,guideSearch){
   const rememberResults=()=>{
     if(tools.querySelector('.noe-results'))gallery=[...tools.childNodes];
   };
-  const backToResults=item=>{
+  const backToResults=current=>{
     if(!session.results?.items.length)return;
     button('Back to results',()=>{
       if(!active())return;
-      const result=session.results;
+      const result=session.results, selected=current();
       cards(result,gallery);
-      const link=tools.querySelectorAll('.noe-results li > a')[result.items.indexOf(item)];
+      const link=tools.querySelectorAll('.noe-results li > a')[result.items.indexOf(selected)];
       link?.focus({preventScroll:true});
       link?.scrollIntoView({block:'center'});
     });
@@ -11707,7 +11713,7 @@ async function miniReply(question,attachment,host,guideSearch){
     if(!active())return;
     rememberResults();
     tools.replaceChildren();
-    backToResults(item);
+    backToResults(()=>item);
     say('Download · '+item.title+'\nCheck available qualities for a permitted copy. Your configured downloader may receive the link.');
     if(!bridge.downloadVideo(tools,item,signal))say('This download is unavailable.');
   };
@@ -11727,8 +11733,19 @@ async function miniReply(question,attachment,host,guideSearch){
     frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
     rememberResults();
     tools.replaceChildren(frame);
-    backToResults(item);
-    if(!item.playOnly)button('Download',()=>download(item));
+    const select=target=>{
+      session.playing=target;
+      frame.title=target.title;
+      frame.src=target.embed;
+      if(target.playOnly)get.remove();
+      else tools.append(get);
+      say(target.title,false);
+    };
+    api.playerNavigation(tools,session.results?.items,item,select,'chip');
+    backToResults(()=>session.playing);
+    button('Download',()=>{if(!session.playing.playOnly)download(session.playing)});
+    const get=tools.lastElementChild;
+    if(item.playOnly)get.remove();
     say(item.title);
   };
   const cards=(result,previousNodes)=>{
@@ -35440,7 +35457,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=668; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=669; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -55992,12 +56009,12 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
-<script src="./frontend/js/revi-session.js?v=22" defer></script>
+<script src="./frontend/js/revi-session.js?v=23" defer></script>
 <script src="./frontend/js/revi-models.js?v=4" defer></script>
 <script src="./frontend/js/revi-memory.js?v=4" defer></script>
 <script src="./frontend/js/revi-routines.js?v=1" defer></script>
 <script src="./frontend/js/revi-companion.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=102" defer></script>
+<script src="./frontend/js/noema.js?v=103" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>

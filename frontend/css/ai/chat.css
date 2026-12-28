@@ -253,3 +253,9 @@ html:has(#rv-side-avatar.bare.grab:not([hidden])) *{cursor:grab!important}html:h
 .rv-guide-search button.noe-chip{background:#cfb8ff;color:#211837;font-weight:650;cursor:pointer}
 .rv-guide-search button.noe-chip:hover{background:#ddceff}
 .rv-guide-search :is(input,select):focus-visible{outline:2px solid #a991ed;outline-offset:1px}
+
+.rv-mini-tools > nav[aria-label="Video results"],#noe .noe-player > nav{
+  display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 0;
+  flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums
+}
+.rv-mini-tools > nav button:disabled,#noe .noe-player > nav button:disabled{opacity:.45;cursor:default}

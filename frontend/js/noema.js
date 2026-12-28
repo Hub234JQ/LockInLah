@@ -2465,7 +2465,21 @@ body.noe-on #lil-global-top{display:none!important}
     const bar = document.createElement('div');
     bar.append(title,close); player.append(bar,frame);
     close.onclick = () => player.close();
-    player.onclose = () => player.remove();
+    const session=S.session, items=session?.results?.items;
+    const list=document.activeElement?.closest('.noe-results');
+    window.reviSession.playerNavigation(player,items,item,target=>{
+      if(S.session!==session)return player.close();
+      session.playing=target;
+      frame.title=title.textContent=target.title;
+      frame.src=target.embed;
+    },'noe-chip');
+    player.onclose = () => {
+      player.remove();
+      if(!list?.isConnected||!items||session!==S.session)return;
+      const link=list.children[items.indexOf(session.playing)]?.querySelector('a');
+      link?.focus({preventScroll:true});
+      link?.scrollIntoView({block:'nearest'});
+    };
     V.root.append(player); player.showModal();
   }
   function resultReply(result,kind,rank,terms,position,cards) {

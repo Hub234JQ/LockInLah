@@ -623,3 +623,20 @@ test('preview changes survive immediate reload and stale controls cannot overwri
   first.onPreviewChange();
   assert.equal(open().compact,false);
 });
+
+test('player navigation skips unavailable rows and preserves result numbers',()=>{
+  const document={createElement:()=>({setAttribute(){},append(...nodes){this.children=nodes},focus(){}})};
+  const context={document,window:{},URL};
+  runInNewContext(read('frontend/js/revi-session.js'),context);
+  const parent=document.createElement(),items=[{embed:'https://example.org/1'},{},{embed:'https://example.org/3'}];
+  let selected;
+  context.window.reviSession.playerNavigation(parent,items,items[0],item=>selected=item);
+  const [prev,count,next]=parent.children[0].children;
+  assert.equal(prev.disabled,true);
+  next.onclick();
+  assert.equal(selected,items[2]);
+  assert.equal(count.textContent,'3 of 3');
+  assert.equal(next.disabled,true);
+  prev.onclick();
+  assert.equal(selected,items[0]);
+});
