@@ -11,7 +11,7 @@
   ];
   const BRANCH = ['device', 'web', 'ai', 'picture', 'research'], H = 28;
   const node = id => NODES.find(n => n[0] === id);
-  const F = { on: (() => { try { if (!localStorage.getItem(KEY + '-gone')) { localStorage.setItem(KEY + '-gone', '1'); localStorage.setItem(KEY, '0'); } return localStorage.getItem(KEY) === '1'; } catch { return false; } })(), /* owner turned the Flow card off (v707); its button is gone */ t0: 0, last: 0, run: false, at: {}, route: '', how: '', raf: 0, state: '' };
+  const F = { on: (() => { try { if (!localStorage.getItem(KEY + '-ring')) { localStorage.setItem(KEY + '-ring', '1'); localStorage.setItem(KEY, '1'); } return localStorage.getItem(KEY) === '1'; } catch { return false; } })(), /* owner: Flow only as the ring around the core (v709), never the card */ t0: 0, last: 0, run: false, at: {}, route: '', how: '', raf: 0, state: '' };
   const $ = s => document.querySelector(s);
   const now = () => performance.now();
   const ms = v => v < 1000 ? Math.round(v) + 'ms' : (v / 1000).toFixed(v < 10000 ? 2 : 1) + 's';
@@ -53,6 +53,7 @@
     const cr = parseFloat(getComputedStyle(root).getPropertyValue('--core-r')) || 0, sp = spot?.getBoundingClientRect();
     const orbit = !vrm && !p.hidden && !p.classList.contains('min') && cr > 0 && sp && 2 * (parseFloat(getComputedStyle(root).getPropertyValue('--core-x')) || rr.width / 2) >= 2 * (((parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0) * 1.3 + 40 || cr * 1.95) + 120);
     p.classList.toggle('orbit', orbit);
+    p.classList.toggle('rfl-off', !orbit && !vrm); if (!orbit && !vrm) { root.classList.remove('rfl-big'); return; } // owner: no card under the core, only the ring
     if (orbit) {
       root.classList.remove('rfl-big'); p.classList.remove('flat', 'side', 'in-foot'); if (p.parentElement !== root) root.append(p);
       Object.assign(p.style, { left: '0px', right: 'auto', width: rr.width + 'px', top: '0px', height: rr.height + 'px' });
@@ -219,7 +220,7 @@
 #noe .rfl-list li[data-s=on]{color:#fff}#noe .rfl-list li[data-s=on] i{border-color:#e9fbff;box-shadow:0 0 0 4px #7be7ff33,0 0 12px #3fd4ff;animation:rfl-dot 1s ease-in-out infinite}
 #noe .rfl-list li.br[data-s]{font-weight:700}
 #noe .rfl-arc{display:none}
-#noe .rfl.orbit{position:absolute;inset:0 auto auto 0;transform:none;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;z-index:2;overflow:visible}
+#noe .rfl.rfl-off{display:none!important}#noe .rfl.orbit{position:absolute;inset:0 auto auto 0;transform:none;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;z-index:2;overflow:visible}
 #noe .rfl.orbit svg:not(.rfl-arc){display:none!important}
 #noe .rfl.orbit .rfl-arc{display:block!important;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #noe .rfl.orbit .rfl-arc .seg{fill:none;stroke:#7be7ff;stroke-opacity:.35;stroke-width:1.3;stroke-dasharray:3 6;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .seg.done{stroke:#a5f0ff;stroke-opacity:.9;stroke-width:1.8;stroke-dasharray:none;filter:drop-shadow(0 0 4px #3fd4ff)}#noe .rfl.orbit .rfl-arc .seg.on{stroke:#d4f8ff;stroke-opacity:1;stroke-width:2;stroke-dasharray:7 6;animation:rfl-flow .7s linear infinite;filter:drop-shadow(0 0 5px #3fd4ff)}#noe .rfl.orbit .rfl-arc .seg.skip{stroke-opacity:.12}#noe .rfl.orbit .rfl-arc .dot{fill:#fff;filter:drop-shadow(0 0 6px #3fd4ff)}@keyframes rfl-flow{to{stroke-dashoffset:-13}}@media(prefers-reduced-motion:reduce){#noe .rfl.orbit .rfl-arc .seg.on{animation:none}#noe .rfl.orbit .rfl-arc .dot{display:none}}#noe .rfl.orbit .rfl-arc circle{fill:none;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .t{stroke:#7be7ff;stroke-opacity:.14;stroke-width:1}#noe .rfl.orbit .rfl-arc .v{stroke:#7be7ff;stroke-width:2;filter:drop-shadow(0 0 4px #3fd4ff);transition:stroke-dasharray .6s cubic-bezier(.3,.7,.2,1)}
