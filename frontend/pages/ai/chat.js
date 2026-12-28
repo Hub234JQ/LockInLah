@@ -1091,7 +1091,7 @@ async function miniReply(question,attachment,host){
   const get=api?.downloadRequest(question,previous,session.playing),save=api?.libraryRequest(question,previous);
   const browse=api?.browse(question,previous);
   const kind=search?.kind||api?.plan(question,previous,'',true).kind;
-  session.catalogue ||= api?.explicit.test(question);
+  session.catalogue ||= api?.explicit.test(question)&&!api.animeRequest?.(question);
   const download=item=>{
     if(!active())return;
     tools.replaceChildren();
@@ -1223,14 +1223,15 @@ async function chatAnswer(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
   if(miniSession&&(!miniSession.box.isConnected||miniSession.user!==userId))endMiniSession();
-  if(typed&&!ASKING&&ASKQ&&(miniSession||window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.())){
+  if(typed&&!ASKING&&ASKQ&&!window.reviSession?.animeRequest?.(typed)&&(miniSession||window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.())){
     if(t&&!voice&&!att.length)t.value='';
     return miniReply(typed,!!att.length);
   }
   if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
     if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
     const art=window.reviArt.request(typed);
-    if(art&&!/^(?:18\+|adult|nsfw|hentai|porn)/i.test(art)&&window.aiBridge?.drawImage)return chatDraw(typed,art,voice,t,projectKey);
+    const restricted=/\b(?:18\+(?!\s*\d)|(?:adult|nsfw|hentai|porn(?:ographic|ography)?)\b)/i;
+    if(art&&!restricted.test(typed)&&!restricted.test(art)&&window.aiBridge?.drawImage)return chatDraw(typed,art,voice,t,projectKey);
     if(rvOn()&&!voice)return rvShow(['draw',typed]);
     if(t)t.value='';
     openReviPage(false,typed);

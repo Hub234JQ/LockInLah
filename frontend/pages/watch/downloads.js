@@ -4,10 +4,8 @@ function awWhen(sec){
   return d>0?`in ${d}d ${h}h`:`in ${h}h ${Math.floor((sec%3600)/60)}m`;
 }
 function awDownloadUrl(raw){
-  try{
-    const url=new URL(raw);
-    return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:'';
-  }catch{return ''}
+  const url=awWebUrl(raw);
+  return url&&(url.protocol==='https:'||['localhost','127.0.0.1','[::1]'].includes(url.hostname))?url.href:'';
 }
 function awDownloadSource(){
   if(AW.streamMode==='yt'&&AW.ytId)return 'https://www.youtube.com/watch?v='+AW.ytId;
@@ -141,6 +139,7 @@ function awSiteUrl(value,base){
   }catch{return ''}
 }
 function awHentaiCityMediaUrl(value,base){
+  if(typeof value!=='string'||!value.trim())return null;
   try{
     const url=new URL(value,base);
     return url.origin==='https://hls.hentaicity.com'&&!url.username&&!url.password?url:null;

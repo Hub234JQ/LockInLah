@@ -1,7 +1,7 @@
 const awEpisodeSearches=new Map();
 function awSeriesEpisode(title){
   const text=String(title||'').trim();
-  const match=text.match(/^(.*?)[\s._([–—-]+(?:episode|ep\.?)[\s.#-]*(\d{1,3})\s*[)\]]?$/i);
+  const match=text.match(/^(.*?)[\s._([–—-]+(?:episode|ep\.?)(?:-|[\s._#]*(?:-\s+)?)(\d{1,3})\s*[)\]]?$/i);
   if(!match||!match[1].trim()||Number(match[2])<1)return null;
   const name=match[1].trim();
   return {name,key:name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g,' '),number:Number(match[2])};
@@ -9,7 +9,7 @@ function awSeriesEpisode(title){
 function awWatchEpisodes(){
   const selected=awBrowseSelection(),series=awWatchEpisode(selected);
   if(!series)return [];
-  if(AW.videoInput.startsWith(AW_EPORNER)){
+  if(AW.videoInput?.startsWith(AW_EPORNER)){
     const byUrl=new Map();
     for(const item of [...(awEpornerCatalogs.eporner.items||[]),...(AW.browseSelection?.catalog||[]),
       ...(awP1EpisodeSearches.get(series.key)?.items||[]),selected]){
@@ -60,7 +60,7 @@ function awWatchNeighbor(offset){
     .filter(item=>remaining.has(item.url)).at(offset<0?-1:0);
 }
 function awWatchEpisodesHTML(){
-  const p1=AW.videoInput.startsWith(AW_EPORNER);
+  const p1=AW.videoInput?.startsWith(AW_EPORNER);
   const series=awWatchEpisode(awBrowseSelection());
   if(!series)return '';
   const episodes=awWatchEpisodes();
@@ -98,10 +98,10 @@ async function awFindP1Episodes(){
       entry.items.push({source:selected.source,seriesEpisode:true,title:video.title.slice(0,160),url:AW_EPORNER+'embed/'+video.id+'/',
         image:awEpornerImage(video.default_thumb?.src),duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
     }
-  }catch{entry.items=[]}
+  }catch{entry.items=[];awP1EpisodeSearches.delete(series.key)}
   finally{
     entry.done=true;
-    if(awLinkPageActive()&&AW.videoInput.startsWith(AW_EPORNER)&&awWatchEpisode(awBrowseSelection())?.key===series.key){
+    if(awLinkPageActive()&&AW.videoInput?.startsWith(AW_EPORNER)&&awWatchEpisode(awBrowseSelection())?.key===series.key){
       const panel=document.getElementById('aw-watch-episodes');
       if(panel)panel.innerHTML=awWatchEpisodesHTML();
       awUpdateWatchQueueButtons();
@@ -118,7 +118,7 @@ app.addEventListener('change',event=>{
 async function awFindWatchEpisodes(){
   const series=awWatchEpisode(awBrowseSelection());
   if(!series)return;
-  if(AW.videoInput.startsWith(AW_EPORNER))return awFindP1Episodes();
+  if(AW.videoInput?.startsWith(AW_EPORNER))return awFindP1Episodes();
   if(!AW.streamUrl||awEpisodeSearches.has(series.key))return;
   const entry={items:[],done:false};
   awEpisodeSearches.set(series.key,entry);
@@ -373,7 +373,11 @@ function awPlayVideoInput(value,resume=null){
   AW.failedWatchPosition=resume;
   AW.ytId='';AW.ytList='';
   if(awLinkPageActive()&&bonusQuizOwner()&&awCloudVideoUrl(value))return void awPlayCloudVideo(awCloudVideoUrl(value),resume);
-  if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/'))return void awPlayHentaiCity(embed,resume);
+  if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/')){
+    if(awLinkPageActive()&&bonusQuizOwner())return void awPlayHentaiCity(embed,resume);
+    AW.playErr='Open this video from your signed-in player.';
+    return awRedrawPlayback();
+  }
   if(awLinkPageActive()&&bonusQuizOwner()&&embed?.src.startsWith(AW_EPORNER+'embed/'))return void awPlayEpornerVideo(embed);
   if(awLinkPageActive()&&bonusQuizOwner()&&['p2','p3','p4'].includes(embed?.source))return void awPlayCatalogVideo(embed);
   if(yt){

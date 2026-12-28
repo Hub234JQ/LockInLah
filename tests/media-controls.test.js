@@ -277,3 +277,48 @@ test('direct quality shows the active resolution and resets for adaptive playbac
   assert.equal(state.directQuality,false);
   assert.equal(state.selectedQuality,'');
 });
+
+test('episode delimiters distinguish separators from negative numbers',()=>{
+  const episode=getFunction('find-episodes.js','awSeriesEpisode',{});
+  for(const title of ['Title_ep_8','Title Ep-8','Title Episode - 8'])assert.equal(episode(title).number,8);
+  assert.equal(episode('Title Episode -1'),null);
+});
+test('media links reject credentials, public downgrades and empty relative paths',()=>{
+  const ctx={URL,location:{protocol:'http:'}};
+  ctx.awWebUrl=getFunction('basics.js','awWebUrl',ctx);
+  const download=getFunction('downloads.js','awDownloadUrl',ctx);
+  assert.equal(download('http://example.org/file'),'');
+  assert.equal(download('http://localhost/file'),'http://localhost/file');
+  assert.equal(download('https://example.org/file'),'https://example.org/file');
+  const media=getFunction('downloads.js','awHentaiCityMediaUrl',ctx);
+  for(const value of ['',null,undefined,'  '])assert.equal(media(value,'https://hls.hentaicity.com/'),null);
+  const embed=getFunction('sources.js','awOfficialEmbed',{awFrameLink:()=>null,AW_EPORNER:'https://www.eporner.com/'});
+  assert.equal(embed(new URL('https://user:pass@www.eporner.com/embed/abcde')),null);
+  assert.equal(embed(new URL('https://eporner.com/embed/abcde')).src,'https://www.eporner.com/embed/abcde/');
+});
+
+test('failed episode lookups allow a retry and successful empty results stay cached',async()=>{
+  const src=readFileSync(new URL('../frontend/pages/watch/find-episodes.js',import.meta.url),'utf8');
+  let attempts=0;
+  const find=runInNewContext(src.slice(src.indexOf('const awP1EpisodeSearches='),src.indexOf("app.addEventListener('change'"))+'\nawFindP1Episodes',{
+    URL,URLSearchParams,AbortSignal,AW_EPORNER:'https://example.org/',awBrowseSelection:()=>({}),
+    awWatchEpisode:()=>({key:'test',name:'Test'}),awLinkPageActive:()=>false,
+    fetch:async()=>({ok:++attempts>1,json:async()=>({videos:[]})})
+  });
+  await find();await find();await find();
+  assert.equal(attempts,2);
+});
+
+test('restricted playback cannot fall back to an embed outside an owned player',()=>{
+  for(const active of [false,true]){
+    const AW={},home='https://example.org/';
+    const play=getFunction('find-episodes.js','awPlayVideoInput',{
+      AW,AW_HENTAICITY_HOME:home,awLinkPageActive:()=>active,bonusQuizOwner:()=>null,
+      awClearParkedEpisode(){},awBrowseSelection:()=>null,awYouTube(){},awWebUrl(){},
+      awOfficialEmbed:()=>({src:home+'embed/test'}),awResetPlayback(){},awRedrawPlayback(){}
+    });
+    play('test');
+    assert.ok(AW.playErr);
+    assert.equal(AW.streamUrl,undefined);
+  }
+});

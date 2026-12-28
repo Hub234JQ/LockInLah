@@ -93,7 +93,7 @@ function awBindLinkPlayer(state){
   const signal=(state.controls=new AbortController()).signal;
   const video=state.node;
   const controls=box.querySelector('.compilation-controls');
-  let hideTimer,pointerHeld=false,touchPinned=false;
+  let hideTimer,tapTimer,pointerHeld=false,touchPinned=false;
   function hideControls(){
     clearTimeout(hideTimer);
     touchPinned=false;
@@ -116,7 +116,7 @@ function awBindLinkPlayer(state){
     if(pointerHeld){pointerHeld=false;showControls()}
   },{signal});
   document.addEventListener('fullscreenchange',()=>{touchPinned=false;showControls()},{signal});
-  signal.addEventListener('abort',()=>clearTimeout(hideTimer),{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(hideTimer);clearTimeout(tapTimer)},{once:true});
   showControls();
   const control=id=>box.querySelector('#aw-link-'+id);
   const play=control('play'),seek=control('seek'),volume=control('volume'),mute=control('mute');
@@ -190,7 +190,7 @@ function awBindLinkPlayer(state){
     box.focus({preventScroll:true});
     toggle();
   };
-  let touchStart,lastTap,tapTimer;
+  let touchStart,lastTap;
   video.addEventListener('pointerdown',event=>{
     if(event.pointerType==='touch'&&event.isPrimary){
       lastTouch=performance.now();
@@ -218,7 +218,6 @@ function awBindLinkPlayer(state){
       else hideControls();
     },300);
   },{signal});
-  signal.addEventListener('abort',()=>clearTimeout(tapTimer),{once:true});
   control('back').onclick=()=>jump(-10);
   control('forward').onclick=()=>jump(10);
   seek.oninput=()=>{

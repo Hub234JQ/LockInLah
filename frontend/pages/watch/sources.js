@@ -236,14 +236,14 @@ function awCombinedCatalog(){
 function awOfficialEmbed(url){
   const frame=awFrameLink(url);
   if(frame)return frame;
-  if(url?.protocol!=='https:'||url.port)return null;
+  if(url?.protocol!=='https:'||url.port||url.username||url.password)return null;
   if(['hentaicity.com','www.hentaicity.com'].includes(url.hostname)){
     const id=url.pathname.match(/^\/embed\/([a-z0-9]{5,64})\/?$/i)?.[1];
     if(!id)return null;
     const src='https://www.hentaicity.com/embed/'+id;
     return {src,watch:src};
   }
-  if(url.hostname==='www.eporner.com'){
+  if(['eporner.com','www.eporner.com'].includes(url.hostname)){
     const id=url.pathname.match(/^\/embed\/([a-z0-9]{5,32})\/?$/i)?.[1];
     if(!id)return null;
     const src=AW_EPORNER+'embed/'+id+'/';

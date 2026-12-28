@@ -11619,7 +11619,7 @@ async function miniReply(question,attachment,host){
   const get=api?.downloadRequest(question,previous,session.playing),save=api?.libraryRequest(question,previous);
   const browse=api?.browse(question,previous);
   const kind=search?.kind||api?.plan(question,previous,'',true).kind;
-  session.catalogue ||= api?.explicit.test(question);
+  session.catalogue ||= api?.explicit.test(question)&&!api.animeRequest?.(question);
   const download=item=>{
     if(!active())return;
     tools.replaceChildren();
@@ -11751,14 +11751,15 @@ async function chatAnswer(spokenText){
   const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
   const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
   if(miniSession&&(!miniSession.box.isConnected||miniSession.user!==userId))endMiniSession();
-  if(typed&&!ASKING&&ASKQ&&(miniSession||window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.())){
+  if(typed&&!ASKING&&ASKQ&&!window.reviSession?.animeRequest?.(typed)&&(miniSession||window.reviSession?.explicit.test(typed)||window.reviSession?.libraryRequest(typed)||window.reviInSession?.())){
     if(t&&!voice&&!att.length)t.value='';
     return miniReply(typed,!!att.length);
   }
   if(typed&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviArt&&window.reviArt.request(typed)!==null){
     if(att.length){CH_ATT_MSG='Remove attachments before generating a picture.';chAttDraw();return}
     const art=window.reviArt.request(typed);
-    if(art&&!/^(?:18\+|adult|nsfw|hentai|porn)/i.test(art)&&window.aiBridge?.drawImage)return chatDraw(typed,art,voice,t,projectKey);
+    const restricted=/\b(?:18\+(?!\s*\d)|(?:adult|nsfw|hentai|porn(?:ographic|ography)?)\b)/i;
+    if(art&&!restricted.test(typed)&&!restricted.test(art)&&window.aiBridge?.drawImage)return chatDraw(typed,art,voice,t,projectKey);
     if(rvOn()&&!voice)return rvShow(['draw',typed]);
     if(t)t.value='';
     openReviPage(false,typed);
@@ -26235,14 +26236,14 @@ function awCombinedCatalog(){
 function awOfficialEmbed(url){
   const frame=awFrameLink(url);
   if(frame)return frame;
-  if(url?.protocol!=='https:'||url.port)return null;
+  if(url?.protocol!=='https:'||url.port||url.username||url.password)return null;
   if(['hentaicity.com','www.hentaicity.com'].includes(url.hostname)){
     const id=url.pathname.match(/^\/embed\/([a-z0-9]{5,64})\/?$/i)?.[1];
     if(!id)return null;
     const src='https://www.hentaicity.com/embed/'+id;
     return {src,watch:src};
   }
-  if(url.hostname==='www.eporner.com'){
+  if(['eporner.com','www.eporner.com'].includes(url.hostname)){
     const id=url.pathname.match(/^\/embed\/([a-z0-9]{5,32})\/?$/i)?.[1];
     if(!id)return null;
     const src=AW_EPORNER+'embed/'+id+'/';
@@ -27055,7 +27056,7 @@ async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted,{backgr
 const awEpisodeSearches=new Map();
 function awSeriesEpisode(title){
   const text=String(title||'').trim();
-  const match=text.match(/^(.*?)[\s._([–—-]+(?:episode|ep\.?)[\s.#-]*(\d{1,3})\s*[)\]]?$/i);
+  const match=text.match(/^(.*?)[\s._([–—-]+(?:episode|ep\.?)(?:-|[\s._#]*(?:-\s+)?)(\d{1,3})\s*[)\]]?$/i);
   if(!match||!match[1].trim()||Number(match[2])<1)return null;
   const name=match[1].trim();
   return {name,key:name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g,' '),number:Number(match[2])};
@@ -27063,7 +27064,7 @@ function awSeriesEpisode(title){
 function awWatchEpisodes(){
   const selected=awBrowseSelection(),series=awWatchEpisode(selected);
   if(!series)return [];
-  if(AW.videoInput.startsWith(AW_EPORNER)){
+  if(AW.videoInput?.startsWith(AW_EPORNER)){
     const byUrl=new Map();
     for(const item of [...(awEpornerCatalogs.eporner.items||[]),...(AW.browseSelection?.catalog||[]),
       ...(awP1EpisodeSearches.get(series.key)?.items||[]),selected]){
@@ -27114,7 +27115,7 @@ function awWatchNeighbor(offset){
     .filter(item=>remaining.has(item.url)).at(offset<0?-1:0);
 }
 function awWatchEpisodesHTML(){
-  const p1=AW.videoInput.startsWith(AW_EPORNER);
+  const p1=AW.videoInput?.startsWith(AW_EPORNER);
   const series=awWatchEpisode(awBrowseSelection());
   if(!series)return '';
   const episodes=awWatchEpisodes();
@@ -27152,10 +27153,10 @@ async function awFindP1Episodes(){
       entry.items.push({source:selected.source,seriesEpisode:true,title:video.title.slice(0,160),url:AW_EPORNER+'embed/'+video.id+'/',
         image:awEpornerImage(video.default_thumb?.src),duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
     }
-  }catch{entry.items=[]}
+  }catch{entry.items=[];awP1EpisodeSearches.delete(series.key)}
   finally{
     entry.done=true;
-    if(awLinkPageActive()&&AW.videoInput.startsWith(AW_EPORNER)&&awWatchEpisode(awBrowseSelection())?.key===series.key){
+    if(awLinkPageActive()&&AW.videoInput?.startsWith(AW_EPORNER)&&awWatchEpisode(awBrowseSelection())?.key===series.key){
       const panel=document.getElementById('aw-watch-episodes');
       if(panel)panel.innerHTML=awWatchEpisodesHTML();
       awUpdateWatchQueueButtons();
@@ -27172,7 +27173,7 @@ app.addEventListener('change',event=>{
 async function awFindWatchEpisodes(){
   const series=awWatchEpisode(awBrowseSelection());
   if(!series)return;
-  if(AW.videoInput.startsWith(AW_EPORNER))return awFindP1Episodes();
+  if(AW.videoInput?.startsWith(AW_EPORNER))return awFindP1Episodes();
   if(!AW.streamUrl||awEpisodeSearches.has(series.key))return;
   const entry={items:[],done:false};
   awEpisodeSearches.set(series.key,entry);
@@ -27427,7 +27428,11 @@ function awPlayVideoInput(value,resume=null){
   AW.failedWatchPosition=resume;
   AW.ytId='';AW.ytList='';
   if(awLinkPageActive()&&bonusQuizOwner()&&awCloudVideoUrl(value))return void awPlayCloudVideo(awCloudVideoUrl(value),resume);
-  if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/'))return void awPlayHentaiCity(embed,resume);
+  if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/')){
+    if(awLinkPageActive()&&bonusQuizOwner())return void awPlayHentaiCity(embed,resume);
+    AW.playErr='Open this video from your signed-in player.';
+    return awRedrawPlayback();
+  }
   if(awLinkPageActive()&&bonusQuizOwner()&&embed?.src.startsWith(AW_EPORNER+'embed/'))return void awPlayEpornerVideo(embed);
   if(awLinkPageActive()&&bonusQuizOwner()&&['p2','p3','p4'].includes(embed?.source))return void awPlayCatalogVideo(embed);
   if(yt){
@@ -27450,10 +27455,8 @@ function awWhen(sec){
   return d>0?`in ${d}d ${h}h`:`in ${h}h ${Math.floor((sec%3600)/60)}m`;
 }
 function awDownloadUrl(raw){
-  try{
-    const url=new URL(raw);
-    return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:'';
-  }catch{return ''}
+  const url=awWebUrl(raw);
+  return url&&(url.protocol==='https:'||['localhost','127.0.0.1','[::1]'].includes(url.hostname))?url.href:'';
 }
 function awDownloadSource(){
   if(AW.streamMode==='yt'&&AW.ytId)return 'https://www.youtube.com/watch?v='+AW.ytId;
@@ -27587,6 +27590,7 @@ function awSiteUrl(value,base){
   }catch{return ''}
 }
 function awHentaiCityMediaUrl(value,base){
+  if(typeof value!=='string'||!value.trim())return null;
   try{
     const url=new URL(value,base);
     return url.origin==='https://hls.hentaicity.com'&&!url.username&&!url.password?url:null;
@@ -29635,7 +29639,7 @@ function awBindLinkPlayer(state){
   const signal=(state.controls=new AbortController()).signal;
   const video=state.node;
   const controls=box.querySelector('.compilation-controls');
-  let hideTimer,pointerHeld=false,touchPinned=false;
+  let hideTimer,tapTimer,pointerHeld=false,touchPinned=false;
   function hideControls(){
     clearTimeout(hideTimer);
     touchPinned=false;
@@ -29658,7 +29662,7 @@ function awBindLinkPlayer(state){
     if(pointerHeld){pointerHeld=false;showControls()}
   },{signal});
   document.addEventListener('fullscreenchange',()=>{touchPinned=false;showControls()},{signal});
-  signal.addEventListener('abort',()=>clearTimeout(hideTimer),{once:true});
+  signal.addEventListener('abort',()=>{clearTimeout(hideTimer);clearTimeout(tapTimer)},{once:true});
   showControls();
   const control=id=>box.querySelector('#aw-link-'+id);
   const play=control('play'),seek=control('seek'),volume=control('volume'),mute=control('mute');
@@ -29732,7 +29736,7 @@ function awBindLinkPlayer(state){
     box.focus({preventScroll:true});
     toggle();
   };
-  let touchStart,lastTap,tapTimer;
+  let touchStart,lastTap;
   video.addEventListener('pointerdown',event=>{
     if(event.pointerType==='touch'&&event.isPrimary){
       lastTouch=performance.now();
@@ -29760,7 +29764,6 @@ function awBindLinkPlayer(state){
       else hideControls();
     },300);
   },{signal});
-  signal.addEventListener('abort',()=>clearTimeout(tapTimer),{once:true});
   control('back').onclick=()=>jump(-10);
   control('forward').onclick=()=>jump(10);
   seek.oninput=()=>{
@@ -34866,7 +34869,7 @@ function smartWatchPage(){
       window.scrollTo(0,0);
     },true);
     const selected=sourceTabs.querySelector('[aria-selected=true]');
-    if(selected.offsetLeft+selected.offsetWidth>sourceTabs.clientWidth){
+    if(selected&&selected.offsetLeft+selected.offsetWidth>sourceTabs.clientWidth){
       sourceTabs.scrollLeft=selected.offsetLeft-sourceTabs.offsetLeft-(sourceTabs.clientWidth-selected.offsetWidth)/2;
     }
     const changeSource=next=>{
@@ -34937,7 +34940,9 @@ function smartWatchPage(){
     </div>`;
     awLayoutCinema();
     document.getElementById('aw-cinema')?.addEventListener('click',()=>{
-      awCinemaOverride=document.getElementById('aw-watch-view').dataset.cinema!=='true';
+      const view=document.getElementById('aw-watch-view');
+      if(!view)return;
+      awCinemaOverride=view.dataset.cinema!=='true';
       awLayoutCinema();
     });
     awBindVideoForm();
@@ -34977,7 +34982,7 @@ function smartWatchPage(){
     return;
   }
   const body=playing?watchPlayerHTML(run):pending
-    ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
+    ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button type="button" class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
     :bonusQuizSetup();
   app.innerHTML=`${title}${tabs}${folderTabs}<section class="zone${playing?'':' aw-folder-shell'}">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
@@ -34987,8 +34992,8 @@ function smartWatchPage(){
   if(bonusPanel){
     bindBonusPhone(bonusPanel);
     const clipUnit=bonusPanel.querySelector('#bonus-clip-unit'),clipLength=bonusPanel.querySelector('#bonus-clip-length');
-    let previousUnit=clipUnit.value;
-    clipUnit.oninput=()=>{
+    let previousUnit=clipUnit?.value;
+    if(clipUnit&&clipLength)clipUnit.oninput=()=>{
       const seconds=Math.round(clipLength.valueAsNumber*(previousUnit==='min'?60:1));
       previousUnit=clipUnit.value;
       clipLength.step=previousUnit==='min'?'any':'1';
@@ -35322,7 +35327,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=643; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=644; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47968,7 +47973,7 @@ function loadScriptOnce(src){
 }
 /* Revi helpers (files, plans, voices, pictures, study helpers) are not needed for the first paint: they load once the page is up,
    or straight away when the Revi page opens first. Callers check window.reviFiles, window.STUDY and so on before using them. */
-const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=6','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=13'].map(f=>'./frontend/js/'+f);
+const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=7','revi-plan.js?v=2','revi-files.js?v=7','revi-vox.js?v=13'].map(f=>'./frontend/js/'+f);
 let reviExtrasP=null;
 window.reviExtrasReady=()=>!!window.reviExtrasDone;
 window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadScriptOnce(src).catch(()=>{})),Promise.resolve()).then(()=>{window.reviExtrasDone=true});
@@ -55836,7 +55841,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
-<script src="./frontend/js/revi-session.js?v=17" defer></script>
+<script src="./frontend/js/revi-session.js?v=18" defer></script>
 <script src="./frontend/js/revi-models.js?v=4" defer></script>
 <script src="./frontend/js/revi-memory.js?v=2" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>

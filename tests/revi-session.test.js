@@ -244,6 +244,7 @@ test('site questions stay separate from searches and unrelated hosts',async()=>{
   assert.equal(site.kind,'site');
   const info=await ranking('site-info',new AbortController().signal,{});
   const host=info.label.split(' ')[0];
+  assert.equal(searchRequest('whats '+host).kind,'site-info');
   assert.equal(searchRequest('what in '+host+'?').kind,'site-info');
   assert.equal(searchRequest('show me videos in '+host).terms,'');
   assert.equal(searchRequest('search for sunrise on '+host).terms,'sunrise');
@@ -530,4 +531,29 @@ test('numbered actions use the whole visible list and stay within it',()=>{
   assert.equal(api.browse('play 50',page).open,undefined);
   assert.equal(api.libraryRequest('save 50',page).item,undefined);
   assert.equal(api.downloadRequest('download 50',page).item,undefined);
+});
+
+test('routing distinguishes exclusions, information, arithmetic and search',()=>{
+  const api=window.reviSession;
+  for(const q of ['anime not nsfw','anime do not want adult content']){
+    assert.ok(api.animeRequest(q));
+    assert.equal(api.searchRequest(q),null);
+  }
+  for(const q of ['Why is adult animation popular?', 'Why do people watch adult videos?'])
+    assert.equal(plan(q,null,'',true).kind,'');
+  for(const q of ['solve 18 + x = 25','grade 18 + bonus','18+25'])assert.equal(explicit.test(q),false);
+  for(const lead of ['eh','yo','hey','bro','pls','can u']){
+    assert.equal(api.searchRequest(lead+', find adult clips for Night Sky pls lah').terms,'Night Sky');
+  }
+  assert.equal(api.searchRequest('search adult cartoons titled "star"').terms,'star');
+});
+test('prompt parsers ignore non-text inputs and recognise drawing synonyms',()=>{
+  const ctx={window:{}};
+  runInNewContext(read('frontend/js/revi-art.js'),ctx);
+  const {request}=ctx.window.reviArt;
+  const {searchRequest,downloadRequest,browse,clarifyRequest,libraryRequest}=window.reviSession;
+  for(const parse of [request,searchRequest,downloadRequest,browse,clarifyRequest,libraryRequest]){
+    for(const value of [null,undefined,{},42,[]])assert.equal(parse(value),null);
+  }
+  for(const verb of ['sketch','illustrate','doodle'])assert.equal(request(verb+' an adult illustration'),'adult illustration');
 });

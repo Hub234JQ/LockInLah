@@ -82,7 +82,7 @@ function smartWatchPage(){
       window.scrollTo(0,0);
     },true);
     const selected=sourceTabs.querySelector('[aria-selected=true]');
-    if(selected.offsetLeft+selected.offsetWidth>sourceTabs.clientWidth){
+    if(selected&&selected.offsetLeft+selected.offsetWidth>sourceTabs.clientWidth){
       sourceTabs.scrollLeft=selected.offsetLeft-sourceTabs.offsetLeft-(sourceTabs.clientWidth-selected.offsetWidth)/2;
     }
     const changeSource=next=>{
@@ -153,7 +153,9 @@ function smartWatchPage(){
     </div>`;
     awLayoutCinema();
     document.getElementById('aw-cinema')?.addEventListener('click',()=>{
-      awCinemaOverride=document.getElementById('aw-watch-view').dataset.cinema!=='true';
+      const view=document.getElementById('aw-watch-view');
+      if(!view)return;
+      awCinemaOverride=view.dataset.cinema!=='true';
       awLayoutCinema();
     });
     awBindVideoForm();
@@ -193,7 +195,7 @@ function smartWatchPage(){
     return;
   }
   const body=playing?watchPlayerHTML(run):pending
-    ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
+    ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button type="button" class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
     :bonusQuizSetup();
   app.innerHTML=`${title}${tabs}${folderTabs}<section class="zone${playing?'':' aw-folder-shell'}">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
@@ -203,8 +205,8 @@ function smartWatchPage(){
   if(bonusPanel){
     bindBonusPhone(bonusPanel);
     const clipUnit=bonusPanel.querySelector('#bonus-clip-unit'),clipLength=bonusPanel.querySelector('#bonus-clip-length');
-    let previousUnit=clipUnit.value;
-    clipUnit.oninput=()=>{
+    let previousUnit=clipUnit?.value;
+    if(clipUnit&&clipLength)clipUnit.oninput=()=>{
       const seconds=Math.round(clipLength.valueAsNumber*(previousUnit==='min'?60:1));
       previousUnit=clipUnit.value;
       clipLength.step=previousUnit==='min'?'any':'1';

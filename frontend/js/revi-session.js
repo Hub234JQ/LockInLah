@@ -1,11 +1,11 @@
 // In-memory replies are isolated from Revi's saved chat, narration and study context.
 (function () {
-  const explicit = /(?:^|\W)18\s*(?:\+(?!\s*\d)|plus\b(?!\s*\d))|\b(?:hentai|ggg-h|nsfw|erotica?|sex(?:ual|ually)?|masturb\w*|blowjobs?|adult stuff|nudes?|naked|topless|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:images?|pictures?|art|illustrations?|media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
+  const explicit = /(?:^|\W)18(?:\+|\s+plus\b)(?!\s*\d)|\b(?:hentai|ggg-h|nsfw|erotica?|sex(?:ual|ually)?|masturb\w*|blowjobs?|adult stuff|nudes?|naked|topless|porn(?:ography|ographic|stars?|hub)?|adult[- ](?:clips?|cartoons?|images?|pictures?|art|illustrations?|media|content|entertainment|animation|anime|movies?|videos?|films?|stars?|performers?|actress(?:es)?))\b/i;
   // Resolve exclusions before deciding whether prior search context applies.
   function animeRequest(input) {
     const raw=String(input).trim();
     if (!/\banime\b/i.test(raw)) return null;
-    const clean=raw.replace(/\b(?:not|no|without|instead of|rather than|don['’]?t want)\s+(?:any\s+)?(?:hentai|nsfw|porn(?:ography)?|adult(?: content)?|18\+)(?=\W|$)/gi,' ')
+    const clean=raw.replace(/\b(?:not|no|without|instead of|rather than|do not want|don['’]?t want)\s+(?:any\s+)?(?:hentai|nsfw|porn(?:ography)?|adult(?: content)?|18\+)(?:\s*\/\s*(?:hentai|nsfw|porn))*(?=\W|$)/gi,' ')
       .replace(/\s+/g,' ').replace(/^[, .!-]+|[, .!?-]+$/g,'').trim();
     if (explicit.test(clean) || /\b(?:not|no|without) anime\b/i.test(clean)) return null;
     const simple=/^(?:(?:please|can you|could you|revi|i want|i mean|i meant|i want to see|show|show me|give me|find|find me|display|an?|some|another|normal|regular|just|only|safe|pictures?|images?|photos?|pics?|of|for)\s+)*anime(?:\s+(?:pictures?|images?|pics?|art|illustrations?|wallpapers?|photos?|please|instead|only))*$/i.test(clean);
@@ -31,7 +31,7 @@
       if(url.searchParams.has('search'))return {kind:'site',terms:url.searchParams.get('search').trim().slice(0,120)};
       rest=q.replace(address[0],' ');
     }
-    if(address&&/^(?:what(?:'s| is)?(?: in| on)?|tell me about)\s*[?.!]*$/i.test(rest.trim()))
+    if(address&&/^(?:what(?:'?s| is)?(?: in| on)?|tell me about)\s*[?.!]*$/i.test(rest.trim()))
       return {kind:'site-info',site:siteName,description:siteName+' is an adult video site. You can browse videos by category or search by keyword.'};
     const terms=rest.replace(/\b(?:pornhub|can you|could you|please|show|me|find|look up|search|browse|porn|adult|videos?|clips?)\b/gi,' ')
       .replace(/\s+/g,' ').trim().replace(/^(?:(?:on|from|in|for|some|a|an)\b\s*)+/i,'').replace(/\s+(?:in|from|on)$/i,'').replace(/[?.!]+$/,'').trim();
@@ -85,22 +85,26 @@
     return {site:siteName,items,label:items.length?'Results from '+siteName:'No matching videos on '+siteName+'.',note:items.length?'Source order · Playback only':''};
   }
   function searchRequest(q,previous) {
+    if(typeof q!=='string')return null;
+    q=q.trim().replace(/^(?:(?:eh|yo|hey|bro|pls|please|can u|can you|could you|revi)[,\s]+)+/i,'')
+      .replace(/(?:[,\s]+(?:pls|please|lah))+[?.!]*$/i,'');
     if (animeRequest(q)) return null;
     const site=requestedSite(q,previous);
     if(site)return site;
     if(/^(?:hentai|porn|adult anime|adult) (?:videos?|clips?|movies?)[?.!]*$/i.test(q.trim()))q='show '+q;
-    const match=q.trim().match(/^(?:(?:please|revi|can you|could you) )*(?:search(?: for)?|look up|find|show)(?: me)?\s+(.+)/i);
+    const match=q.match(/^(?:search(?: for)?|look up|find|show)(?: me)?\s+(.+)/i);
     if(!match||(!explicit.test(q)&&!previous?.kind))return null;
     if(!explicit.test(q)&&!/^(?:search|look up|find)\b/i.test(q))return null;
-    if(/\b(?:top|weekly|popular|trending|performers?|stars?|more|similar|next|previous)\b/i.test(q))return null;
-    const terms=match[1].replace(/^(?:a|an|some|any|the)\s+(?=adult\b|hentai\b|porn\b|anime\b|videos?\b)/i,'').replace(/\b(?:hentai|ggg-h|nsfw|porn(?:ography|ographic)?|adult|anime|animated|animation|videos?|clips?|movies?|films?)\b|18\+/gi,' ')
+    if(/\b(?:top|weekly|popular|trending|performers?|(?:porn|adult)\s*stars?|more|similar|next|previous)\b/i.test(q))return null;
+    const terms=match[1].replace(/\badult-(?=clips?\b|cartoons?\b)/gi,'adult ').replace(/^(?:a|an|some|any|the)\s+(?=adult\b|hentai\b|porn\b|anime\b|videos?\b)/i,'').replace(/\b(?:hentai|ggg-h|nsfw|porn(?:ography|ographic)?|adult|anime|animated|animation|cartoons?|videos?|clips?|movies?|films?)\b|18\+/gi,' ')
       .replace(/\s+/g,' ').trim().replace(/^(?:for|about|called|titled|of|on)\s+/i,'').replace(/^["']|["'?.!]+$/g,'').trim();
     if(/\b(?:images?|pictures?|photos?|previews?)\b/i.test(terms)||terms.length>120)return null;
-    const animated=explicit.test(q)?/hentai|ggg-h|anime|animat/i.test(q):previous.kind==='videos'||previous.kind==='weekly';
+    const animated=explicit.test(q)?/hentai|ggg-h|anime|animat|cartoon/i.test(q):previous.kind==='videos'||previous.kind==='weekly';
     return {terms,kind:animated?'videos':'general'};
   }
   const videoLimit=100;
   function clarifyCount(q,chart,pending){
+    if(typeof q!=='string')return null;
     const input=q.trim().toLowerCase().replace(/[.!?]+$/,'');
     const request=input.replace(/\s+/g,' ').replace(/^(?:(?:please|i said|i meant|can you|could you)[, ]+)+/,'')
       .replace(/^(?:show(?: me)?|give me|list|display|i want|i need|i'd like) (?:the first |a list of )?/,'');
@@ -125,6 +129,7 @@
     return {action:{text,result:{...chart,items,offset:many?0:count-1,position:many?undefined:count-1}}};
   }
   function clarifySearch(q,previous,pending){
+    if(typeof q!=='string')return null;
     const input=q.trim(), reply=input.toLowerCase().replace(/[.!?]+$/,'');
     const search=searchRequest(input,previous);
     const ask=(kind,question,choices=[],terms='')=>({
@@ -151,6 +156,7 @@
     return {search};
   }
   function downloadRequest(q,chart,playing){
+    if(typeof q!=='string')return null;
     const match=q.trim().match(/^(?:(?:please|revi|can you|could you) )*download(?:\s+(.+))?$/i);
     if(!match)return null;
     if(playing?.embed&&chart?.items.includes(playing)&&/^(?:it|this|that|this video|that video|the current video)[.!?]*$/i.test(match[1]||''))return {item:playing};
@@ -170,6 +176,8 @@
     return {kind:route, previews, position, rank:route || rank, useModel:!rank || explain, size};
   }
   function rankIntent(q) {
+    if (/^(?:why|how|what\s+(?:is|are|does)|who\s+(?:is|are)|is|are|can|should|explain|describe|compare|tell me about)\b/i.test(q.trim()) &&
+        !/\b(?:show|list|find|play|open|browse|search)\b/i.test(q)) return '';
     if (/^animated videos?[.!?]*$/i.test(q)) return 'videos';
     if (/^general videos?[.!?]*$/i.test(q)) return 'general';
     const direct = /^(?:(?:can|could|would) you |please |revi )*(?:show|find|get|give|play|list)(?: me)?\b/i.test(q) &&
@@ -199,6 +207,7 @@
 
   // Keep a single chart in memory. Positions always refer to the visible page.
   function browse(q, previous) {
+    if(typeof q!=='string')return null;
     if (!previous?.pool) return null;
     const t = q.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
     const selection=t.replace(/^(play|open|watch) (?:the )?(?:video|clip|result) (?:number )?/,'$1 ').replace(/^show (?:me )?(?:videos? )?like (?:number )?/,'more like ');
@@ -244,6 +253,7 @@
   }
 
   function clarifyRequest(q, chart, pending) {
+    if(typeof q!=='string')return null;
     const t = q.toLowerCase().trim().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
     const number = /^(?:the |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one)?$/.exec(t);
     if (pending && number) {
@@ -288,6 +298,7 @@
 
   // Only act on an unambiguous entry from this conversation.
   function libraryRequest(q, chart) {
+    if(typeof q!=='string')return null;
     const clean = s => s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     let t = clean(q).replace(/^(?:(?:please|revi|can you|could you|would you) )+/,'');
     const add = /^(?:add|put)\b/.test(t) && /\blibrary\b/.test(t);
