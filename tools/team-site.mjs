@@ -260,6 +260,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const av=(a,lg)=>'<span class="av'+(lg?' lg':'')+'" style="--c:'+col(a)+'" aria-hidden="true">'+esc((a||'?')[0])+'</span>';
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 const left=t=>{const m=Math.round((t-Date.now())/6e4);return m<60?m+' min left':(Math.round(m/6)/10)+' h left'};
+const FOLDER='<span class="av lg" style="--c:var(--chip);color:var(--soft)" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>';
 const short=d=>d.split(/[\\/]/).slice(-2).join('/');
 let S=null, who=localStorage.getItem('team-who')||'Claude', filter='All', busy={};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)}
@@ -273,9 +274,8 @@ function draw(){
     '<button class="pill" id="refresh" style="cursor:pointer" title="Refresh now">↻ Refresh</button>'+
     '<button class="pill" id="stop" style="cursor:pointer" title="Stop the page server (it also stops by itself 30 min after you close this window)">⏻ Stop</button>';
   // who
-  const ais=[...S.ais,'Other'];
-  $('#t-who').innerHTML=ais.map(a=>'<button type="button" style="--c:'+col(a)+'" aria-pressed="'+(a===who||(!S.ais.includes(who)&&a==='Other'))+'" data-who="'+esc(a)+'">'+av(a)+esc(a)+'</button>').join('')+
-    (!S.ais.includes(who)?'<input type="text" id="t-other" placeholder="AI name" value="'+(who==='Other'?'':esc(who))+'" style="max-width:180px">':'');
+  if(!S.ais.includes(who))who=S.ais[0];const ais=S.ais;
+  $('#t-who').innerHTML=ais.map(a=>'<button type="button" style="--c:'+col(a)+'" aria-pressed="'+(a===who)+'" data-who="'+esc(a)+'">'+av(a)+esc(a)+'</button>').join('');
   // working now
   const cl=S.claims;$('#n-now').textContent=cl.length;
   $('#now').innerHTML=cl.length?cl.map(c=>{const a=Date.parse(c.since),b=Date.parse(c.until),p=Math.min(100,Math.max(0,(Date.now()-a)/(b-a)*100));
@@ -287,9 +287,9 @@ function draw(){
   $('#desks').innerHTML=ds.length?ds.map(d=>{const c=S.claims.find(c=>d.claims.includes(c.file));const tags=[];
     tags.push(d.behind?'<span class="tag '+(d.behind>20?'bad':'warn')+'">'+d.behind+' behind GitHub</span>':'<span class="tag ok">Up to date</span>');
     if(d.dirty)tags.push('<span class="tag warn">'+d.dirty+' unsaved</span>');if(d.ahead)tags.push('<span class="tag warn">'+d.ahead+' not pushed</span>');
-    if(d.branch)tags.push('<span class="tag">branch '+esc(d.branch)+'</span>');if(!d.mine)tags.push('<span class="tag">made by a tool</span>');
+    if(d.branch)tags.push('<span class="tag">branch '+esc(d.branch)+'</span>');if(!d.mine)tags.push('<span class="tag" title="Made by another AI or tool, so the page leaves it alone">not made here</span>');
     const canRm=d.mine&&!d.dirty&&!d.ahead, k=esc(d.dir), chk=busy['c'+d.dir];
-    return '<div class="item">'+av(c?c.by:'·',1).replace('--c:'+col('·'),'--c:'+(c?col(c.by):'var(--faint)'))+'<div class="main"><div class="t">'+esc(d.name)+'</div><div class="m" title="'+k+'">'+(c?esc(c.by)+' · '+esc(c.area):'No claim')+' · last change '+(d.when?ago(d.when):'?')+'</div><div class="tags">'+tags.join('')+'</div>'+
+    return '<div class="item">'+(c?av(c.by,1):FOLDER)+'<div class="main"><div class="t">'+esc(d.name)+'</div><div class="m" title="'+k+'">'+(c?esc(c.by)+' · '+esc(c.area):'No claim')+' · last change '+(d.when?ago(d.when):'?')+'</div><div class="tags">'+tags.join('')+'</div>'+
     (chk&&chk.out!=null?'<details class="out" '+(chk.ok?'':'open')+'><summary>'+(chk.ok?'✓ Checks pass':'✗ Checks found problems')+'</summary><pre>'+esc(chk.out)+'</pre></details>':'')+'</div>'+
     '<div class="side"><button class="btn sm" data-open="'+k+'">Open</button><button class="btn sm" data-check="'+k+'" '+(chk&&chk.run?'disabled':'')+'>'+(chk&&chk.run?'<span class="spin"></span>':'Check')+'</button>'+
     (d.mine?'<button class="btn sm danger" data-rm="'+k+'" '+(canRm?'':'disabled title="Only when nothing is unsaved or unpushed"')+'>Remove</button>':'')+'</div></div>'}).join(''):'<div class="empty">No extra folders yet. Give a task to make one.</div>';
@@ -302,7 +302,7 @@ function draw(){
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.who){who=b.dataset.who;localStorage.setItem('team-who',who);draw();if(who==='Other')$('#t-other')?.focus();return}
+  if(b.dataset.who){who=b.dataset.who;localStorage.setItem('team-who',who);draw();return}
   if(b.dataset.f){filter=b.dataset.f;draw();return}
   if(b.id==='refresh'){b.disabled=true;await load(1);toast('Up to date');return}
   if(b.id==='stop'){await post('/api/stop');document.body.innerHTML='<div class="wrap"><div class="card" style="max-width:460px;margin:80px auto;text-align:center"><h2 style="justify-content:center">AI Team page stopped</h2><p class="hint">Open it again with AI Team.cmd. You can close this window.</p></div></div>';return}
@@ -312,13 +312,12 @@ document.addEventListener('click',async e=>{
   if(b.dataset.open){const r=await post('/api/desk/open',{dir:b.dataset.open});toast(r.error||'Opened in File Explorer');return}
   if(b.dataset.check){const d=b.dataset.check;busy['c'+d]={run:1};draw();const r=await post('/api/desk/check',{dir:d});busy['c'+d]={ok:r.ok,out:r.out||r.error||''};draw();toast(r.ok?'All checks pass':'Checks found problems');return}
   if(b.dataset.rm){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sure?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Remove'},3000);return}
-    b.disabled=true;const r=await post('/api/desk/remove',{dir:b.dataset.rm});await load();toast(r.error||'Folder removed');return}
+    b.disabled=true;b.innerHTML='<span class="spin"></span> Removing';const r=await post('/api/desk/remove',{dir:b.dataset.rm});await load();toast(r.error||'Folder removed');return}
   if(b.dataset.copy!=null){const t=$('#t-prompt').textContent;try{await navigator.clipboard.writeText(t)}catch{const r=document.createRange();r.selectNodeContents($('#t-prompt'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy')}toast('Prompt copied. Paste it into '+(b.dataset.copy||'the AI'));return}
 });
 document.addEventListener('change',async e=>{const s=e.target.closest('select[data-author]');if(!s)return;await post('/api/author',{author:s.dataset.author,ai:s.value});await load();toast(s.value?s.dataset.author+' is now shown as '+s.value:'Cleared')});
-document.addEventListener('input',e=>{if(e.target.id==='t-other')who=e.target.value.trim()||'Other'});
 $('#task').addEventListener('submit',async e=>{
-  e.preventDefault();const msg=$('#t-msg'),go=$('#t-go'),by=who==='Other'?($('#t-other')?.value.trim()||''):who;
+  e.preventDefault();const msg=$('#t-msg'),go=$('#t-go'),by=who;
   msg.className='msg';if(!by){msg.className='msg bad';msg.textContent='Type the AI name.';return}
   go.disabled=true;go.innerHTML='<span class="spin"></span> Making the folder…';msg.textContent='';
   try{const r=await post('/api/task',{task:$('#t-text').value,by,files:$('#t-files').value,hours:$('#t-hours').value});

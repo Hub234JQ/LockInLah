@@ -321,7 +321,11 @@ function start(o) {
 }
 
 /* ---------- facts for the team page (tools/team-site.mjs) ---------- */
-export const AIS = ['Claude', 'Codex', 'Antigravity', 'Gemini', 'Kiro', 'Cursor', 'Copilot', 'Windsurf', 'Cline'];
+export const AIS = ['Claude', 'Codex', 'Antigravity', 'Gemini', 'Kiro', 'Copilot'];   // shown on the team page (owner's pick, 29 Dec 2026)
+/* folders the team page or `team.mjs desk` made: only these may be removed from the page */
+const MADE = join(HOME, 'desks.json');
+const madeList = () => { try { return JSON.parse(readFileSync(MADE, 'utf8')); } catch { return []; } };
+const setMade = l => { mkdirSync(HOME, { recursive: true }); writeFileSync(MADE, JSON.stringify(l, null, 1)); };
 export function status({ fetch = true } = {}) {
   const online = fetch ? fetchMain() : true, v = versionsAt('origin/main');
   const n = a => +(tryGit(a) || 0);
@@ -340,14 +344,14 @@ export function desks() {
     else if (cur && l.startsWith('branch ')) cur.branch = l.slice(7).replace('refs/heads/', '');
     else if (cur && l === 'prunable' || (cur && l.startsWith('prunable'))) cur.gone = true;
   }
-  const main = resolve(COMMON, '..'), cl = claims();
+  const main = resolve(COMMON, '..'), cl = claims(), made = madeList();
   return out.filter(d => !same(d.dir, main) && !d.gone && existsSync(d.dir)).map(d => {
     const g = a => tryGit(['-C', d.dir, ...a]);
     const dirty = (g(['status', '--porcelain']) || '').split('\n').filter(Boolean).length;
     const behind = +(g(['rev-list', '--count', 'HEAD..origin/main']) || 0), ahead = +(g(['rev-list', '--count', 'origin/main..HEAD']) || 0);
     const when = +(g(['log', '-1', '--format=%ct']) || 0) * 1000;
     const name = d.dir.split(/[\\/]/).pop();
-    return { ...d, name, dirty, behind, ahead, when, mine: d.dir.toLowerCase().startsWith(DESKS.toLowerCase()), claims: cl.filter(c => c.folder && same(c.folder, d.dir)).map(c => c.file) };
+    return { ...d, name, dirty, behind, ahead, when, mine: made.some(m => same(m, d.dir)), claims: cl.filter(c => c.folder && same(c.folder, d.dir)).map(c => c.file) };
   }).sort((a, b) => (b.mine - a.mine) || a.name.localeCompare(b.name));
 }
 /* A fresh folder at the newest origin/main for one task. */
@@ -358,6 +362,7 @@ export function makeDesk(task, by) {
   const dir = join(DESKS, name);
   mkdirSync(DESKS, { recursive: true });
   git(['worktree', 'add', '--detach', '--quiet', dir, 'origin/main']);
+  setMade([...madeList(), dir]);
   return dir;
 }
 /* Only folders under .worktrees, only when nothing is left unsaved or unpushed. */
@@ -365,11 +370,12 @@ export function removeDesk(dir) {
   dir = resolve(String(dir || ''));
   const d = desks().find(x => same(x.dir, dir));
   if (!d) return { error: 'Folder not found.' };
-  if (!d.mine) return { error: 'Only folders made by the team page or team.mjs desk can be removed here.' };
+  if (!d.mine) return { error: 'This folder was not made by the team page, so another AI may still be using it. It stays.' };
   if (d.dirty) return { error: `It still has ${d.dirty} unsaved change(s). The AI should commit or drop them first.` };
   if (d.ahead) return { error: `It has ${d.ahead} commit(s) that are not on GitHub yet. Push them first.` };
   if (tryGit(['worktree', 'remove', dir]) === null) return { error: 'Git could not remove it (a program may still have it open).' };
   for (const f of d.claims) endClaim(f);
+  setMade(madeList().filter(m => !same(m, dir)));
   return { ok: true };
 }
 /* Who made a commit: "AI:" line, then co-author lines, then words in the message. */

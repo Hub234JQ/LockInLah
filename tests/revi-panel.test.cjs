@@ -107,3 +107,26 @@ test('new topics isolate previous exports and explicit download retries keep the
   assert.equal(markdownRequest('export this as CSV',fresh).text.includes('Private draft'),false);
   assert.equal(markdownRequest('do not download it again',first),null);
 });
+
+test('format changes keep local edits through thanks and stop at topic changes',()=>{
+  const field={addEventListener(type,fn){this[type]=fn}};
+  const panel={setAttribute(){},append(){},showModal(){},querySelector:s=>s==='textarea'?field:{}};
+  const document={createElement:()=>panel,body:panel};
+  const window={aiFacts:{sum:()=>null}};
+  runInNewContext(readFileSync(require('node:path').join(__dirname,'../frontend/js/revi-live.js'),'utf8'),{window,document});
+  const {markdownPanel,markdownRequest}=window.reviLive;
+  const reply={role:'assistant',content:'Preview ready'};
+  markdownPanel({name:'notes.md',text:'Draft'},null,reply);
+  field.value='Revised';
+  field.input();
+  const ack={role:'user',content:'thanks!'};
+  const history=[reply,ack,{role:'assistant',content:'Welcome'}];
+  const request=()=>markdownRequest('give me a PDF version',history);
+  assert.equal(request().ext,'pdf');
+  assert.equal(request().text,'Revised');
+  ack.newTopic=true;
+  assert.notEqual(request()?.text,'Revised');
+  ack.newTopic=false;
+  ack.content='Tell me about trees';
+  assert.notEqual(request()?.text,'Revised');
+});

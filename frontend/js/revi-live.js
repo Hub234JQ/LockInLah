@@ -369,13 +369,35 @@
     const template=grid?'Column A,Column B\n':ext==='pptx'?'# Presentation\n\n## First slide\n- Main point\n':'';
     return {name:(type==='code'?'code':grid?'table':ext==='pptx'?'slides':'document')+'.'+ext,ext,text:text||template};
   }
+  // Skip acknowledgements only. A substantive turn ends the pending export.
+  function recentPreview(history){
+    for(let i=history.length-1;i>=0;i-=2){
+      const reply=history[i];
+      if(reply?.role!=='assistant')break;
+      const preview=previews.get(reply);
+      if(preview)return preview;
+      const asked=history[i-1];
+      if(asked?.role!=='user'||asked.newTopic||!/^(?:ok(?:ay)?|thanks?(?: a lot)?|thank you|cheers|got it)[.! ]*$/i.test(String(asked.content).trim()))break;
+    }
+  }
+  const formatFollow=new RegExp(
+    '^(?:give me|send me|can i (?:get|have)|make|convert|save|export|download|change|switch|i (?:mean|meant|want|need)|actually,?) '+
+    '(?:(?:this|that|it|the file) )?(?:(?:as|in|to|into) )?(?:(?:a|an|the) )?(?:actual |real )?\\.?('+
+    Object.values(formats).join('|')+'|md|markdown)(?: file| version| format| copy)?(?: instead)?(?: please| pls)?[?!.]*$','i');
   function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
     if(typeof q!=='string')return null;
     const raw=commandText(q);
     const boundary=history.findLastIndex(m=>m.newTopic);
     if(boundary>0)history=history.slice(boundary);
-    const previous=previews.get(history.at(-1));
+    const previous=recentPreview(history);
     if(previous){
+      const change=raw.match(formatFollow);
+      if(change){
+        const target=change[1];
+        if(/^(md|markdown)$/i.test(target))return {name:'notes.md',text:previous.text};
+        const converted=exportRequest('save as '+target,[]);
+        if(converted)return {...converted,text:previous.text};
+      }
       const follow=raw.match(downloadFollow);
       if(follow&&!/^file[.!?]*$/i.test(raw)&&(!/^(pptx?|power ?point)$/i.test(follow[1])||previous.ext==='pptx'))return {...previous};
       if(/^(?:save|convert|export|download)\b/i.test(raw))history=[{role:'assistant',content:previous.text}];
