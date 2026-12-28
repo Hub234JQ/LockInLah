@@ -247,7 +247,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=14';
+    s.src='./frontend/js/revi-vrm.js?v=15';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -1203,7 +1203,7 @@ async function miniReply(question,attachment,host){
   }catch{if(active())say(kind?'The catalogue did not respond. Try again.':'Could not get a local answer. Check LM Studio and try again.')}
 }
 /* typed while Revi is still answering: keep the message and send it as soon as the answer ends */
-let CH_NEXT=null;
+let CH_NEXT=null,CH_STREAM=null;
 function chQueue(t){const text=t.value.trim();if(!text)return;CH_NEXT=text;t.value='';t.style.height='';chatVoiceStop();chvShow('note','Sends as soon as Revi finishes: '+(text.length>40?text.slice(0,40)+'…':text));
   const iv=setInterval(()=>{if(ASKING)return;clearInterval(iv);const next=CH_NEXT;CH_NEXT=null;const box=document.getElementById('askin');if(!next||!box||!CHATOPEN)return;chvShow();box.value=next;ask()},250)}
 async function ask(spokenText){
@@ -1351,6 +1351,8 @@ async function chatAnswer(spokenText){
   if(links.length){const pages=await Promise.all(links.map(readLink));
     const add=links.map((u,i)=>pages[i]?'\n\n[Web page: '+u+']\n'+pages[i]:'\n\n[Web page: '+u+' could not be read (it may need a login or block readers).]').join('');
     ATT_MEM.set(userMessage.time,(ATT_MEM.get(userMessage.time)||'')+add);const last=arr[arr.length-1];if(last&&last.role==='user')last.content+=add}
+  /* reading answers aloud: start talking at the first full sentence instead of waiting for the whole answer */
+  const sp=(chvAuto()||CHV.voiceAsk)&&CHATOPEN?window.reviSpeech?.stream?.(()=>{CHV.talking=true;chvShow()}):null;if(sp)CH_STREAM={msg:a,sp};
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),PROVS[model.prov]?.local?180:45,curModel);drawChat();chatFollow();
   /* sums and dates come from the app, facts from the student's notes or Wikipedia, because AI often guesses them */
   let fact=null,done=null;
@@ -1358,8 +1360,8 @@ async function chatAnswer(spokenText){
     done=sure?{a:sure,by:'worked out by the app'}:await window.reviLive?.find(typed,history.flatMap((m,i)=>m.role==='user'&&history[i+1]?.role==='assistant'?[{q:m.content,a:history[i+1].content}]:[]),AbortSignal.timeout(9000)).catch(()=>null);
     fact=done||kind!=='know'||needGuide?null:await aiFacts.look(typed,window.reviKnowledge?.allStudyFiles?.()||aiBridge.notesText());if(last?.role==='user'&&fact)last.content+=aiFacts.tell(fact)}
   const reviForce=ASK_BIG,reviSize=reviForce?12:window.reviModels?.task(typed,!!(att.length||links.length||codeCtx));ASK_BIG=false;
-  try{const res=done?{text:done.a}:await model(arr,{cache:false,modelTier:'quick',reviSize,reviForce,media,temperature:window.reviLive?.heat(kind)??.3,onText:({text})=>{text=window.reviLive?.neat(text)??text;if(!text)return;a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);chatFollow();updateChatJump()}}});a.content=(done?res.text:window.reviLive?.neat(res.text,true)??res.text)||a.content;if(res.reviBigger)a.bigger=1;fact=fact&&aiFacts.source(fact,a.content);}
-  catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&!PROVS[model.prov]?.local&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
+  try{const res=done?{text:done.a}:await model(arr,{cache:false,modelTier:'quick',reviSize,reviForce,media,temperature:window.reviLive?.heat(kind)??.3,onText:({text})=>{text=window.reviLive?.neat(text)??text;if(!text)return;a.content=text;sp?.push(text);if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);chatFollow();updateChatJump()}}});a.content=(done?res.text:window.reviLive?.neat(res.text,true)??res.text)||a.content;if(res.reviBigger)a.bigger=1;fact=fact&&aiFacts.source(fact,a.content);if(sp){const st=CH_STREAM;st.text=a.content;st.done=sp.end(a.content).then(m=>{if(!st.claimed){CHV.talking=false;chvShow()}return m})}}
+  catch(e){if(sp){sp.cancel();CH_STREAM=null}a.err=1;a.content=errMsg(e)+(model.prov&&!PROVS[model.prov]?.local&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
   if(done)a.foot=done.src?.length?'Live from '+done.by:done.kind==='chat'?'':'Worked out by the app';
   else if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'')+(fact?' · '+(fact.url?'facts from '+(fact.site||'Wikipedia')+': ':'from your notes: ')+fact.title:'');

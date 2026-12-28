@@ -165,7 +165,7 @@ window.reviVox = (() => {
     try {
       const query = await (await request('/audio_query?speaker='+id+'&text='+encodeURIComponent(text), {method:'POST'},signal)).json();
       query.speedScale = Math.max(.5, Math.min(2, rate));
-      query.pitchScale = Math.max(-.15, Math.min(.15, Math.log2(pitch)*.45));
+      query.pitchScale = Math.max(-.15, Math.min(.15, Math.log2(pitch)*.85));
       query.prePhonemeLength = .035;
       query.postPhonemeLength = .06;
       stage='Speech synthesis';
@@ -352,10 +352,12 @@ window.reviVox = (() => {
     try {
       if (!window.reviVrm) return null; // only needed when an avatar is on screen
       decoder ??= new (window.AudioContext||window.webkitAudioContext)();
-      const buf=await decoder.decodeAudioData(await wav.arrayBuffer()), d=buf.getChannelData(0), step=Math.max(1,Math.round(buf.sampleRate/60)), out=new Float32Array(Math.ceil(d.length/step));
+      const buf=await decoder.decodeAudioData(await wav.arrayBuffer()), d=buf.getChannelData(0), step=Math.max(1,Math.round(buf.sampleRate/60)), out=new Float32Array(Math.ceil(d.length/step)), zc=new Float32Array(out.length);
       let peak=0;
-      for (let k=0;k<out.length;k++) { let sum=0; const end=Math.min(d.length,(k+1)*step); for (let j=k*step;j<end;j++) sum+=d[j]*d[j]; out[k]=Math.sqrt(sum/Math.max(1,end-k*step)); if (out[k]>peak) peak=out[k]; }
+      for (let k=0;k<out.length;k++) { let sum=0,cross=0; const end=Math.min(d.length,(k+1)*step); for (let j=k*step;j<end;j++) { sum+=d[j]*d[j]; if (j>k*step&&(d[j]>=0)!==(d[j-1]>=0)) cross++; } out[k]=Math.sqrt(sum/Math.max(1,end-k*step)); zc[k]=cross/Math.max(1,end-k*step)*buf.sampleRate; if (out[k]>peak) peak=out[k]; }
       if (peak>0) for (let k=0;k<out.length;k++) out[k]=Math.min(1,out[k]/peak);
+      /* mouth shape from how bright the sound is: dark = round (u), middle = open (a), bright = wide (i) */
+      out.shape=Array.from(zc,(z,k)=>out[k]<.08?null:z<900?'ou':z<2200?'aa':'ih');
       return out;
     } catch { return null; }
   }
@@ -364,7 +366,7 @@ window.reviVox = (() => {
     const url = URL.createObjectURL(wav), audio = new Audio(url), env = await loudness(wav);
     let abort, raf = 0;
     const frame = typeof requestAnimationFrame === 'function';
-    const lip = () => { if (!frame) return; raf = requestAnimationFrame(lip); if (env && !audio.paused) window.reviVrm?.level?.(env[Math.min(env.length - 1, Math.floor(audio.currentTime * 60))] || 0); };
+    const lip = () => { if (!frame) return; raf = requestAnimationFrame(lip); if (env && !audio.paused) { const k = Math.min(env.length - 1, Math.floor(audio.currentTime * 60)); window.reviVrm?.level?.(env[k] || 0, env.shape?.[k]); } };
     try {
       await new Promise((resolve,reject)=>{
         abort=()=>reject(signal.reason);

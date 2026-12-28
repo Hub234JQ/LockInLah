@@ -68,8 +68,8 @@
 "frontend/pages/ai/online-providers.js":"eb56a4557ddc",
 "frontend/pages/ai/laptop-ai.js":"01954be27430",
 "frontend/pages/ai/phone-ai.js":"c0a411a5e2d6",
-"frontend/pages/ai/chat.js":"4b14494c2f1c",
-"frontend/pages/ai/chat-voice.js":"3ae7621d3ee0",
+"frontend/pages/ai/chat.js":"5298252174eb",
+"frontend/pages/ai/chat-voice.js":"1df879a7d9f1",
 "frontend/pages/ai/chat-pictures.js":"bedc7f461814",
 "frontend/pages/shared/text-and-pictures.js":"c812a1495290",
 "frontend/pages/quiz/progress-and-coins.js":"b244f28ee1fe",
@@ -181,7 +181,7 @@
 "frontend/pages/tracker/linked-folder.js":"afe838f8cb31",
 "frontend/pages/tracker/checklist-import.js":"4d5ae809642f",
 "frontend/pages/help/help.js":"9401a2d2309c",
-"frontend/pages/shared/navigation.js":"12706e9b8dee",
+"frontend/pages/shared/navigation.js":"73c30a8c8f70",
 "frontend/pages/shared/quick-search.js":"d19b505188b4",
 "frontend/pages/shared/sidebar.js":"c76e3d536145",
 "frontend/pages/shared/phone-menu.js":"1a6152c7f8db",
@@ -211,4 +211,4 @@
 "frontend/pages/new-design/revi-chat.js":"dcf7c1018f52",
 "frontend/pages/new-design/revi-cards.js":"4534cac17470",
 "frontend/pages/shared/first-visit.js":"6594fd1a37ea",
-"frontend/pages/whole-page/end.html":"52aae04e92a1"}
+"frontend/pages/whole-page/end.html":"54f60d66cc82"}

@@ -153,10 +153,10 @@
   const japanese = () => S.session?.catalogue ? CFG.sessionLanguage !== 'en' : CFG.narration === 'ja';
   const styles = {
     anime: {label:'Anime', pitch:1.12, rate:1, tone:'expressive and clear', sample:'こんにちは、レヴィです。今日は何を探しましょうか？'},
-    host: {label:'VTuber', pitch:1.18, rate:1.08, tone:'upbeat, like a lively stream host', sample:'みなさん、こんばんは！レヴィです。さっそく始めましょう！'},
-    warm: {label:'Ara ara · Warm', pitch:.94, rate:.88, tone:'mature, warm and unhurried', sample:'あらあら、おかえりなさい。'},
+    host: {label:'Maid', pitch:1.14, rate:.98, tone:'polite, sweet and attentive, like a cafe maid (keigo, ご主人様 is fine)', sample:'おかえりなさいませ、ご主人様。今日は何をお手伝いしましょうか？'},
+    warm: {label:'Ara ara', pitch:.92, rate:.88, tone:'mature, warm and unhurried', sample:'あらあら、おかえりなさい。'},
     bright: {label:'Kawaii · Bright', pitch:1.22, rate:1.04, tone:'bright, playful and friendly', sample:'やっほー、レヴィです！今日も楽しくいきましょうね。'},
-    neutral: {label:'Natural', pitch:1, rate:1, tone:'calm and conversational', sample:'こんにちは。音声の確認です。'}
+    neutral: {label:'Mommy', pitch:.9, rate:.85, tone:'soft, gentle and caring, like a kind older woman comforting you', sample:'よしよし、今日もよく頑張ったね。少し休もうか。'}
   };
   const style = () => styles[CFG.sessionStyle] || styles.anime;
   const usingVox = () => japanese() && CFG.jaEngine === 'vox';
@@ -164,6 +164,7 @@
   const usingEnglish = () => !japanese() && CFG.enEngine==='kokoro';
   const canSpeak = () => (!CFG.textOnly || !!quickRead) && (canTalk || usingVox() || usingEnglish());
   const voxKey = () => 'vox_' + (CFG.sessionStyle || 'anime');
+  const VOX_STYLE = { anime:['Normal'], host:['Sweet','Happy','Normal'], warm:['Sultry','Gentle','Calm'], bright:['Happy','Excited','Sweet'], neutral:['Gentle','Calm','Hushed','Sweet'] };
   let voxList=[], voxRequest, voxStatus='';
   const voices = () => usingEnglish() ? window.reviVox.englishVoices : usingVox() ? voxList : canTalk ? synth.getVoices().filter(v => (japanese() ? /^ja(?:[-_]|$)/i : /^en/i).test(v.lang)) : [];
   const voiceKey = () => japanese() ? 'speaker_' + (CFG.sessionStyle || 'anime') : 'voiceName';
@@ -191,8 +192,13 @@
   function pickVoice() {
     const all = voices().filter(v => !S.session || v.localService);
     if (usingVox()) {
-      const saved = CFG[voxKey()] || CFG.voxDefault;
-      return saved && (voxList.length ? voxList.find(v=>v.id===saved.id) : saved);
+      /* one speaker for all presets; each preset picks that speaker's own matching style (Sweet for Maid, Sultry for Ara ara…) unless you chose one */
+      const base = CFG.voxDefault, own = CFG[voxKey()];
+      if (own && (!base || own.credit === base.credit)) return voxList.length ? voxList.find(v=>v.id===own.id) || own : own;
+      if (!base) return own && (voxList.length ? voxList.find(v=>v.id===own.id) : own);
+      const mine = voxList.filter(v=>v.credit===base.credit), want = VOX_STYLE[CFG.sessionStyle || 'anime'] || [];
+      for (const w of want) { const hit = mine.find(v=>window.reviVox.describe(v).expression===w); if (hit) return hit; }
+      return mine.find(v=>v.id===base.id) || base;
     }
     if (usingEnglish()) {
       const defaults={warm:'Heart',bright:'Bella',host:'Puck',neutral:'Emma',anime:'Heart'};
@@ -233,6 +239,27 @@
     .replace(/^\s*[-*•]\s+/gm, '').replace(/[*_#>~\x60|]/g, ' ').replace(/([^.!?:])\n+/g, '$1. ').replace(/\s+/g, ' ').trim();
   window.reviSpeech={
     enabled:()=>CFG.voice,
+    /* speak while the answer is still being written: each finished sentence is read as soon as it arrives.
+       push(textSoFar) as it grows, end(finalText) when done; null when this cannot stream (Japanese needs the whole answer to translate) */
+    stream(onStart){
+      if(V.root||S.session||japanese()||!CFG.voice)return null;
+      this.stop();applyVoicePreferences();
+      const job=quickRead={message:''},turn=++S.turn;let said='',q=Promise.resolve(),started=false;
+      const live=()=>quickRead===job&&turn===S.turn;
+      const go=part=>{if(!/[\p{L}\p{N}]/u.test(part))return;q=q.then(()=>{if(!live())return;if(!started){started=true;try{onStart?.()}catch{}}return speak(part,turn)}).catch(()=>{})};
+      return {
+        push(t){
+          t=String(t||'');if(!live()||!t.startsWith(said))return;
+          const rest=t.slice(said.length),ends=[...rest.matchAll(/[.!?。！？](?=\s)|\n/g)];if(!ends.length)return;
+          const last=ends.at(-1),cut=last.index+last[0].length;
+          if((t.slice(0,said.length+cut).match(/```/g)||[]).length%2)return; // wait until a code block is closed
+          if(!said&&cut<12&&!/[.!?。！？]/.test(rest.slice(0,cut)))return;
+          go(rest.slice(0,cut));said+=rest.slice(0,cut);
+        },
+        async end(t){t=String(t||'');if(live()&&t.startsWith(said))go(t.slice(said.length));await q;const message=job.message;if(quickRead===job){quickRead=null;S.abort=null}return message},
+        cancel(){if(quickRead===job){quickRead=null;halt()}}
+      };
+    },
     stop(){
       if(!quickRead)return;
       quickRead=null;
@@ -546,7 +573,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=14';
+      s.src = './frontend/js/revi-vrm.js?v=15';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -2606,7 +2633,7 @@ body.noe-on #lil-global-top{display:none!important}
     const options=vox && current ? vs.filter(v=>v.credit===current.credit) : [];
     const speakerReady=vox ? !!selected : !!mine;
     box.innerHTML = `<div class="noe-opt"><label for="noe-language">Language</label><select id="noe-language"><option value="en">English</option><option value="ja"${japanese() ? ' selected' : ''}>Japanese</option></select></div>`
-      + (!japanese() ? '' : `<div class="noe-opt"><label for="noe-style">Voice preset</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${key==='warm'?'Warm':key==='bright'?'Bright':v.label}</option>`).join('')}</select></div>`)
+      + (!japanese() ? '' : `<div class="noe-opt"><label for="noe-style">Voice preset</label><select id="noe-style">${Object.entries(styles).map(([key,v])=>`<option value="${key}"${style()===v?' selected':''}>${key==='bright'?'Bright':v.label}</option>`).join('')}</select></div>`)
       + (!japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="kokoro"${usingEnglish()?' selected':''}>Kokoro · anime-style girl voices (local)</option></select></div>` + (usingEnglish() ? sw('cute', 'Cute anime pitch', 'A little higher and brighter. Try Heart or Bella') : '') : '')
       + (japanese() ? `<div class="noe-opt noe-wide"><label for="noe-engine">Voice engine</label><select id="noe-engine"><option value="browser">Browser voices</option><option value="vox"${vox?' selected':''}>VOICEVOX (local)</option></select></div>` : '')
       + (vox ? `<div class="noe-connection noe-wide">
@@ -3100,7 +3127,8 @@ body.noe-on #lil-global-top{display:none!important}
         else if (usingVox()) {
           const v=id==='noe-speaker' ? voxList.find(v=>v.credit===value) : voxList.find(v=>v.id===Number(value));
           if (!v) return;
-          CFG[voxKey()] = v;
+          if (id==='noe-speaker') { CFG.voxDefault = v; for (const k of Object.keys(CFG)) if (k.startsWith('vox_')) delete CFG[k]; } // new speaker: every preset uses its own style of them
+          else CFG[voxKey()] = v;
           CFG.voxDefault ??= v;
           voxStatus='Connected · '+new Set(voxList.map(v=>v.credit)).size+' speakers';
         } else if (usingEnglish()) CFG[englishKey()]=value;

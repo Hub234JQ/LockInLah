@@ -53,6 +53,9 @@ async function chvSpeak(text,turn,manual=false,typed=false){
   if(!CHATOPEN||turn!==CHV.turn)return;
   const reader=window.reviSpeech;
   if(!reader){chvShow('note','Voice is still loading. Try Listen again.');return}
+  /* already being read sentence by sentence as it was written: wait for that instead of starting again */
+  const st=!manual&&CH_STREAM?.done&&CH_STREAM.text===text?CH_STREAM:null;
+  if(st){CH_STREAM=null;st.claimed=true;CHV.talking=true;chvShow();const message=await st.done.catch(()=>'');if(turn!==CHV.turn)return;CHV.talking=false;if(message)chvShow('note',message);else if(typed)chvShow();else chvAgain(turn);return}
   if(!manual&&!reader.enabled()){if(!typed)chvAgain(turn);return}
   CHV.talking=true;chvShow(); // no 'Reading the answer' bar: tap the mic to stop her
   let message;

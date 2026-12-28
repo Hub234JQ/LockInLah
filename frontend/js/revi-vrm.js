@@ -90,19 +90,79 @@
       if (hit) { hit.portrait2d = portrait2d; hit.portraitVer = PORTRAIT_VER; }
     } catch { /* ignore */ }
   }
+  /* ---------- Your Waifu on every device: a copy is kept in your own account (users/<you>/vrm), in pieces under 1 MB ---------- */
+  const PART = 900000, CLOUD_MAX = 60e6;
+  const cloud = () => { const y = root.SY; return y?.db && y.fs?.Bytes && y.user && !y.user.isAnonymous ? y : null; };
+  const cRef = (y, ...p) => y.fs.doc(y.db, 'users', y.user.uid, 'vrm', ...p);
+  function cloudNote(msg) { ST.cloudMsg = msg || ''; syncAvatarLabel(); }
+  async function cloudReady(ms = 4000) { for (let t = 0; t < ms && !cloud(); t += 250) await new Promise(r => setTimeout(r, 250)); return cloud(); }
+  async function cloudPush(rec) {
+    const y = cloud(); if (!y || !rec?.buffer || rec.size > CLOUD_MAX || ST.cloudBusy) return;
+    try {
+      await y.fs.setDoc(cRef(y, '_active'), { id: rec.id, at: Date.now() });
+      const meta = await y.fs.getDoc(cRef(y, rec.id));
+      if (meta.exists() && meta.data().size === rec.size) return;
+      ST.cloudBusy = true;
+      const u8 = new Uint8Array(rec.buffer), n = Math.ceil(u8.length / PART);
+      for (let i = 0; i < n; i++) {
+        cloudNote('Saving to your account ' + Math.round(i / n * 100) + '%');
+        await y.fs.setDoc(cRef(y, rec.id, 'parts', String(i)), { b: y.fs.Bytes.fromUint8Array(u8.subarray(i * PART, (i + 1) * PART)) });
+      }
+      await y.fs.setDoc(cRef(y, rec.id), { name: rec.name, size: rec.size, parts: n, at: Date.now() }); // written last: marks the copy complete
+      cloudNote('Saved to your account');
+      setTimeout(() => cloudNote(''), 4000);
+    } catch { cloudNote(''); } finally { ST.cloudBusy = false; }
+  }
+  /* on a device without the Waifu picked on another device: download it once and keep it here */
+  async function cloudPull(local) {
+    if (ST.cloudChecked) return null;
+    const y = local.length ? cloud() : await cloudReady(); if (!y) return null; // only wait for sign-in when there is nothing to show yet
+    ST.cloudChecked = true;
+    try {
+      const ptr = await y.fs.getDoc(cRef(y, '_active')), id = ptr.exists() && ptr.data().id;
+      if (!id || local.some(x => x.id === id)) return null;
+      const m = await y.fs.getDoc(cRef(y, id)); if (!m.exists()) return null;
+      const { name, size, parts } = m.data(), out = new Uint8Array(size);
+      let at = 0;
+      for (let i = 0; i < parts; i++) {
+        if (ST.overlay) showOverlay('Getting your Waifu', 'Downloading from your account… ' + Math.round(i / parts * 100) + '%', false);
+        const d = await y.fs.getDoc(cRef(y, id, 'parts', String(i))), b = d.data()?.b?.toUint8Array?.();
+        if (!b) return null;
+        out.set(b, at); at += b.length;
+      }
+      if (at !== size) return null;
+      const rec = { id, name, size, buffer: out.buffer, portrait2d: null, portraitVer: 0, updatedAt: Date.now() };
+      try { await idbRun('readwrite', s => s.put(rec)); } catch {}
+      setActiveId(id);
+      return rec;
+    } catch { return null; }
+  }
+  async function cloudDrop(id) {
+    const y = cloud(); if (!y || !id) return;
+    try {
+      const m = await y.fs.getDoc(cRef(y, id)), n = m.exists() ? m.data().parts || 0 : 0;
+      await y.fs.deleteDoc(cRef(y, id));
+      for (let i = 0; i < n; i++) await y.fs.deleteDoc(cRef(y, id, 'parts', String(i)));
+      const ptr = await y.fs.getDoc(cRef(y, '_active'));
+      if (ptr.exists() && ptr.data().id === id) await y.fs.deleteDoc(cRef(y, '_active'));
+    } catch {}
+  }
   async function loadSavedAvatar(preferredId) {
-    const all = await listAvatars();
+    let all = await listAvatars();
+    if (!preferredId) { const got = await cloudPull(all); if (got) { all = await listAvatars(); if (!all.some(x => x.id === got.id)) all = [got, ...all]; preferredId = got.id; } }
     ST.avatars = all;
     if (!all.length) { ST.activeId = ''; return null; }
     const want = preferredId || getActiveId();
     const picked = all.find(x => x.id === want) || all[0];
     ST.activeId = picked.id;
     setActiveId(picked.id);
+    if (ST.cloudChecked || preferredId) void cloudPush(picked);
     return picked;
   }
   async function removeSavedAvatar(id) {
     const targetId = id || ST.activeId || DB_KEY;
     try { await idbRun('readwrite', s => s.delete(targetId)); } catch { /* ignore */ }
+    void cloudDrop(targetId);
     const rest = await listAvatars();
     ST.avatars = rest;
     if (ST.activeId === targetId) {
@@ -291,6 +351,7 @@
     if (!name) return 'Choose a .vrm file';
     if (ST.portrait) return name + (ST.previewURL ? ' · 2D portrait' : ' · No portrait');
     if (ST.previewURL) return name + ' · Still preview';
+    if (ST.cloudMsg) return name + ' · ' + ST.cloudMsg;
     return ST.vrm && ST.avatarName === name ? name + ' · 3D' : name;
   }
   function syncAvatarLabel() {
@@ -622,7 +683,7 @@
       const buffer = await file.arrayBuffer();
       const loaded = await loadBuffer(buffer, file.name, ticket);
       if (ticket === requestId && (loaded || ST.record?.buffer === buffer && ST.previewURL)) {
-        const rec = await saveAvatar(file, buffer, ST.portraitBlob);
+        const rec = await saveAvatar(file, buffer, ST.portraitBlob); void cloudPush(rec);
         if (ST.record) ST.record.id = rec.id;
         syncAvatarLabel();
         ST.onChange?.();
@@ -735,9 +796,15 @@
       if (rUp) rUp.rotation.z = -s * 1.18;
     }
 
-    const targetHeadY = (thinking ? 0.14 : ST.lookX * 0.18) + (speaking && !quiet ? Math.sin(t * 2.6) * 0.04 : sway * 0.03) + life.hy;
-    const targetHeadX = (thinking ? -0.08 : listening ? 0.05 : -ST.lookY * 0.11) + (speaking && !quiet ? Math.sin(t * 3.8) * 0.03 : breath * 0.015) + life.hx;
-    const targetHeadZ = (listening ? 0.07 : thinking ? -0.05 : sway * 0.025) + life.hz;
+    /* where she looks: the mouse while it moves; back at you (the camera) when it rests or she talks; the chat box while you type */
+    const nowMs = performance.now(), rest = nowMs - (ST.movedAt || 0) > 3500, typing = nowMs - (ST.typedAt || 0) < 1500;
+    const wantX = typing ? (ST.typeX ?? .6) : rest || speaking ? 0 : ST.lookX, wantY = typing ? .35 : rest || speaking ? 0 : ST.lookY;
+    ST.eyeX = (ST.eyeX || 0) + (wantX - (ST.eyeX || 0)) * Math.min(1, dt * 6); ST.eyeY = (ST.eyeY || 0) + (wantY - (ST.eyeY || 0)) * Math.min(1, dt * 6);
+    ST.nod = Math.max(0, (ST.nod || 0) - dt * 2.2); ST.tilt = Math.max(0, (ST.tilt || 0) - dt * .45);
+    const nod = quiet ? 0 : Math.sin(Math.min(1, ST.nod) * Math.PI) * .09, tilt = quiet ? 0 : Math.sin(Math.min(1, ST.tilt) * Math.PI) * .13;
+    const targetHeadY = (thinking ? 0.14 : ST.eyeX * 0.3) + (speaking && !quiet ? Math.sin(t * 2.6) * 0.04 : sway * 0.03) + life.hy;
+    const targetHeadX = nod + (thinking ? -0.08 : listening ? 0.05 : -ST.eyeY * 0.14) + (speaking && !quiet ? Math.sin(t * 3.8) * 0.03 : breath * 0.015) + life.hx;
+    const targetHeadZ = tilt + (listening ? 0.07 : thinking ? -0.05 : sway * 0.025) + life.hz;
     if (head) {
       head.rotation.y += (targetHeadY - head.rotation.y) * Math.min(1, dt * 5);
       head.rotation.x += (targetHeadX - head.rotation.x) * Math.min(1, dt * 5);
@@ -782,8 +849,8 @@
           const seq = ST.speech.vowels;
           const cps = Math.max(5, 8.5 * (ST.speech.rate || 1));
           const idx = Math.floor(elapsed * cps) % seq.length;
-          const v = seq[idx];
           const fed = now - ST.levelAt < 160;
+          const v = fed && ST.audioShape ? ST.audioShape : seq[idx];
           const env = fed ? Math.min(1, ST.audioLevel * 1.05) : Math.max(0.18, 0.52 + 0.35 * Math.sin(elapsed * cps * Math.PI) + ST.wordBump * 0.25 + ST.audioLevel * 0.35);
           if (v === 'aa') tAa = Math.min(0.88, env);
           else if (v === 'ih') tIh = Math.min(0.75, env * 0.82);
@@ -820,7 +887,7 @@
       if (rLow) rLow.rotation.z = up > .5 ? s * (.35 + .35 * Math.sin(t * 11)) : 0;
     }
     // Eyes follow the mouse
-    try { if (vrm.lookAt) { vrm.lookAt.autoUpdate = false; vrm.lookAt.yaw = ST.lookX * 22; vrm.lookAt.pitch = -ST.lookY * 14; vrm.lookAt.update?.(dt); } } catch {}
+    try { if (vrm.lookAt) { vrm.lookAt.autoUpdate = false; vrm.lookAt.yaw = (ST.eyeX ?? ST.lookX) * 24; vrm.lookAt.pitch = -(ST.eyeY ?? ST.lookY) * 15; vrm.lookAt.update?.(dt); } } catch {}
 
     vrm.update(dt);
   }
@@ -922,8 +989,11 @@
         const r = ST.stage?.getBoundingClientRect(); if (!r || !r.width) return;
         ST.lookX = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)));
         ST.lookY = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height * .25)) / (innerHeight / 2)));
+        ST.movedAt = performance.now();
       };
       addEventListener('pointermove', ST.follow, { passive: true });
+      /* typing to Revi: she glances at the chat box */
+      addEventListener('keydown', e => { const box = e.target?.closest?.('#askin,.noe-input,textarea,input'); if (!box) return; const r = ST.stage?.getBoundingClientRect(), b = box.getBoundingClientRect(); if (!r?.width) return; ST.typeX = Math.max(-1, Math.min(1, (b.left + b.width / 2 - (r.left + r.width / 2)) / (innerWidth / 2))); ST.typedAt = performance.now(); }, true);
     }
     const ticket = ++requestId;
     const saved = await loadSavedAvatar();
@@ -1079,14 +1149,18 @@
     loadFile,
     pick: () => ST.fileInput?.click(),
     mode: m => { ST.mode = m || 'idle'; if (ST.mode !== 'speak') ST.speech = null; },
-    look: (x, y) => { ST.lookX = Math.max(-1, Math.min(1, x || 0)); ST.lookY = Math.max(-1, Math.min(1, y || 0)); },
+    look: (x, y) => { ST.lookX = Math.max(-1, Math.min(1, x || 0)); ST.lookY = Math.max(-1, Math.min(1, y || 0)); ST.movedAt = performance.now(); },
     say: (text, rate = 1, duration = 0) => {
       const est = duration || Math.max(0.6, String(text || '').length / (14 * Math.max(0.6, rate)));
       ST.speech = { vowels: extractVowels(text), rate: rate || 1, duration: est, at: performance.now() };
       ST.wordBump = 0.9;
+      /* each sentence brings its own feeling: a small nod to start, a head tilt for a question, a face for the mood */
+      const line = String(text || '').trim(), m = moodOf(line);
+      ST.nod = 1; if (/[?？]\s*$/.test(line)) ST.tilt = 1;
+      if (m) api.feel(m);
     },
     word: () => { ST.wordBump = 1; },
-    level: amp => { ST.audioLevel = Math.max(0, Math.min(1, amp || 0)); ST.levelAt = amp ? performance.now() : 0; },
+    level: (amp, shape) => { ST.audioLevel = Math.max(0, Math.min(1, amp || 0)); ST.levelAt = amp ? performance.now() : 0; ST.audioShape = shape || null; },
     /* a feeling from a reply: happy, sad, surprised, or wave (waves and smiles) */
     feel: mood => {
       const face = { happy: 'happy', sad: 'sad', surprised: 'surprised', wave: 'happy' }[mood];
@@ -1109,6 +1183,15 @@
     getScene: () => ({ ...SCENE_CFG }),
     setScene
   };
+  /* the feeling of one sentence (null = keep the resting face) */
+  function moodOf(t) {
+    const s = String(t || '').toLowerCase();
+    if (/\b(sorry|unfortunately|sadly|i (can't|cannot|couldn't)|that's (hard|tough)|oh no|miss you)\b|[😢😞😔]|ごめん|すみません|残念|できません|悲し|寂し/.test(s)) return 'sad';
+    if (/\b(wow|whoa|no way|really\?|did you know|fun fact|surprisingly|believe it or not)\b|[😮😲]|えっ|わあ|まさか|本当に[？?]|驚/.test(s)) return 'surprised';
+    if (/[!！♪]|\b(hi|hello|hey|great|awesome|nice|well done|congrat\w*|yay|haha|lol|love|amazing|perfect|good job|glad|happy|you got (it|this))\b|[😊😄🎉]|すごい|よかった|嬉し|うれし|おめでとう|頑張|がんば|素敵|楽し|こんにちは|おかえり|ありがとう|ふふ/.test(s)) return 'happy';
+    return null;
+  }
+  api.moodOf = moodOf;
   root.reviVrm = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
