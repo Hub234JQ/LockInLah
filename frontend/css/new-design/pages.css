@@ -99,7 +99,7 @@
   .pf-acts{display:flex;flex-wrap:wrap;gap:10px}.pf-acts .btn{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:15px}.pf-acts .svi{margin:0;width:18px;height:18px}.pf-out:hover{color:var(--no)}
   .pf-row>.d2-i,.pf-row>summary>.d2-i{flex:none;margin-left:4px}.pf-ri{flex:none;display:grid;place-items:center;width:24px;font-style:normal;color:var(--mut)}.pf-ri .svi{width:20px;height:20px;margin:0}.pf-row:hover .pf-ri,.pf-row>summary:hover .pf-ri{color:var(--ink)}
   #app .pf-head:has(.pf-name-edit) .pf-coins{display:none}#app .pf-name-edit{max-width:none}#app .pf-name-edit input{min-width:0;width:100%}
-  #app .pf-head{flex-wrap:nowrap}#app .pf-coins{flex:none;margin:0 0 0 auto;align-self:center;position:static}#app .pf-name{gap:4px;align-items:center}#app .pf-pen{width:34px;height:34px;margin:0;border:0;opacity:.6;transform:translateY(2px)}#app .pf-pen:hover,#app .pf-pen:focus-visible{opacity:1;border:0;background:var(--zone);box-shadow:none;outline:0}#app .pf-pen .svi{width:17px;height:17px}
+  #app .pf-head{flex-wrap:nowrap}#app .pf-coins{flex:none;margin:0 0 0 auto;align-self:center;position:static}#app .pf-name{gap:4px;align-items:center;padding-left:14px}#app .pf-pen{width:34px;height:34px;margin:0;border:0;opacity:.6;transform:translateY(2px)}#app .pf-pen:hover,#app .pf-pen:focus-visible{opacity:1;border:0;background:var(--zone);box-shadow:none;outline:0}#app .pf-pen .svi{width:17px;height:17px}
   .profile-avatar{border-color:var(--line);background:var(--zone);color:var(--ink)}.pf-kicker{font-size:14px;text-transform:none;letter-spacing:0}
 
   /* Question: one thing in the middle, one answer on each line */

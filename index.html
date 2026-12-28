@@ -5722,7 +5722,7 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .pf-acts{display:flex;flex-wrap:wrap;gap:10px}.pf-acts .btn{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:15px}.pf-acts .svi{margin:0;width:18px;height:18px}.pf-out:hover{color:var(--no)}
   .pf-row>.d2-i,.pf-row>summary>.d2-i{flex:none;margin-left:4px}.pf-ri{flex:none;display:grid;place-items:center;width:24px;font-style:normal;color:var(--mut)}.pf-ri .svi{width:20px;height:20px;margin:0}.pf-row:hover .pf-ri,.pf-row>summary:hover .pf-ri{color:var(--ink)}
   #app .pf-head:has(.pf-name-edit) .pf-coins{display:none}#app .pf-name-edit{max-width:none}#app .pf-name-edit input{min-width:0;width:100%}
-  #app .pf-head{flex-wrap:nowrap}#app .pf-coins{flex:none;margin:0 0 0 auto;align-self:center;position:static}#app .pf-name{gap:4px;align-items:center}#app .pf-pen{width:34px;height:34px;margin:0;border:0;opacity:.6;transform:translateY(2px)}#app .pf-pen:hover,#app .pf-pen:focus-visible{opacity:1;border:0;background:var(--zone);box-shadow:none;outline:0}#app .pf-pen .svi{width:17px;height:17px}
+  #app .pf-head{flex-wrap:nowrap}#app .pf-coins{flex:none;margin:0 0 0 auto;align-self:center;position:static}#app .pf-name{gap:4px;align-items:center;padding-left:14px}#app .pf-pen{width:34px;height:34px;margin:0;border:0;opacity:.6;transform:translateY(2px)}#app .pf-pen:hover,#app .pf-pen:focus-visible{opacity:1;border:0;background:var(--zone);box-shadow:none;outline:0}#app .pf-pen .svi{width:17px;height:17px}
   .profile-avatar{border-color:var(--line);background:var(--zone);color:var(--ink)}.pf-kicker{font-size:14px;text-transform:none;letter-spacing:0}
 
   /* Question: one thing in the middle, one answer on each line */
@@ -35471,7 +35471,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=678; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=679; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47384,7 +47384,8 @@ const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',ic
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
-const WHATS_NEW=[{n:678,d:'2026-12-29',items:[['fix','spark','Profile','The pencil beside your name is smaller and lines up with it, with no big circle when you point at it','Profile','','profile']]},
+const WHATS_NEW=[{n:679,d:'2026-12-29',items:[['fix','spark','Profile','Your name now lines up under the role badge','Profile','','profile']]},
+{n:678,d:'2026-12-29',items:[['fix','spark','Profile','The pencil beside your name is smaller and lines up with it, with no big circle when you point at it','Profile','','profile']]},
 {n:677,d:'2026-12-29',items:[['better','spark','Revi','Cleaner replies: one panel, list points as simple rows, smaller Copy button; Hands-free, Vision, Pilot and Flow sit in one slim bar','Revi','','noema'],['better','spark','Revi','Flow is a clear step list in the right corner on a laptop; elsewhere it folds to a slim bar once the answer is in, so the reply has room','Revi','','noema'],['new','spark','Revi','Tap your 3D character: pat her head, poke her cheek, wave at her hand and she reacts with a face and a line','Revi','','noema']]},
 {n:676,d:'2026-12-28',items:[['better','spark','Revi','New HUD look: warm Ultron red core and colours, round glass message box. On a phone: a huge core, the reply as one big line and small round buttons','Revi','','noema'],['better','spark','Revi','Flow shows the whole live chart under the core (tap its top line to make it a slim bar)','Revi','','noema'],['fixed','spark','Revi','"What is due today?" is answered at once from your notes and timetable, with no AI','Revi','','noema'],['fixed','spark','Revi','On a phone, if your laptop\'s AI does not answer within 8 seconds, Revi stops waiting and skips it for 2 minutes (it used to wait about 45 seconds)','Revi','','noema'],['better','spark','Revi','Flow moves smoothly: each line draws itself to the next step, dots flow along the path and the current step pulses','Revi','','noema']]},
 {n:675,d:'2026-12-28',items:[['better','spark','Revi','The big core is back in the middle of the HUD, larger, with an outer ring that races round while Revi listens or thinks. The earlier page look is back too','Revi','','noema'],['better','spark','Revi','Flow is now a small bar at the top showing the step and time. Tap it to see every step','Revi','','noema']]},
