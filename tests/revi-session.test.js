@@ -593,3 +593,14 @@ test('guide recognises natural questions and its shortcuts stay navigable',()=>{
   assert.equal(api.browse('Longer ones',page).result.items[0].seconds,8);
   for(const q of ['Animated videos','General videos','Popular performers'])assert.ok(api.lookup(q).kind);
 });
+
+test('a single result keeps its visible number for follow-up actions',()=>{
+  const api=window.reviSession;
+  const items=Array.from({length:60},(_,i)=>({label:String(i+1),embed:'https://example.org/'+i}));
+  const chart=api.firstPage({items,note:'Test'},'videos');
+  const single=api.clarifyCount('Result #50',chart).action.result;
+  assert.equal(api.browse('Play 50',single).open,items[49]);
+  assert.equal(api.libraryRequest('Save 50',single).item,items[49]);
+  assert.equal(api.downloadRequest('Download 50',single).item,items[49]);
+  assert.equal(api.browse('Play 49',single).open,undefined);
+});

@@ -1045,7 +1045,7 @@ function endMiniSession(){
   miniSession?.box.remove();
   miniSession=null;
 }
-async function miniReply(question,attachment,host){
+async function miniReply(question,attachment,host,guideSearch){
   const body=host||document.getElementById('chatbody'),api=window.reviSession,bridge=window.aiBridge;
   if(!body)return;
   let session=host?host.session:miniSession;
@@ -1060,7 +1060,7 @@ async function miniReply(question,attachment,host){
     else miniSession=session;
   }
   const log=session.box;
-  const follow=q=>miniReply(q,false,host);
+  const follow=(q,search)=>miniReply(q,false,host,search);
   session.request?.abort();
   const request=session.request=new AbortController(),signal=request.signal;
   const active=()=>!signal.aborted&&session.box.isConnected&&session.user===SY.user?.uid;
@@ -1085,13 +1085,22 @@ async function miniReply(question,attachment,host){
   const clarified=api?.clarifyRequest(question,previous,session.pending)?.answer;
   if(clarified)question=clarified;
   session.pending=null;
-  const art=window.reviArt?.request(question);
+  const art=guideSearch?null:window.reviArt?.request(question);
   const sameSite=session.site&&/^(?:show(?: me)?(?: some)? (?:videos?|clips?)|yes|browse|search(?: for)? .+|find .+)[?.!]*$/i.test(question);
-  const search=api?.searchRequest(sameSite&&/^yes[.!?]*$/i.test(question)?'Show videos':question,sameSite?{kind:'site'}:previous);
-  const get=api?.downloadRequest(question,previous,session.playing),save=api?.libraryRequest(question,previous);
-  const browse=api?.browse(question,previous);
-  const kind=search?.kind||api?.plan(question,previous,'',true).kind;
   session.catalogue ||= api?.explicit.test(question)&&!api.animeRequest?.(question);
+  const get=!guideSearch&&api?.downloadRequest(question,previous,session.playing),save=!guideSearch&&api?.libraryRequest(question,previous);
+  const browse=!guideSearch&&api?.browse(question,previous);
+  const help=api?.wantsGuide(question);
+  const input=sameSite&&/^yes[.!?]*$/i.test(question)?'Show videos':question;
+  const context=sameSite?{kind:'site'}:previous;
+  const intent=api?.plan(question,previous,'',true).kind;
+  const clarify=session.catalogue&&!guideSearch&&!get&&!save&&!browse&&!help&&art==null;
+  const flow=clarify && (api.clarifyCount(question,previous,session.pendingCount) ||
+    api.clarifySearch(input,context,intent?null:session.pendingSearch));
+  session.pendingCount=flow?.count;
+  session.pendingSearch=flow?.pending;
+  const search=guideSearch||(flow?flow.search:api?.searchRequest(input,context));
+  const kind=search?.kind||intent;
   const download=item=>{
     if(!active())return;
     tools.replaceChildren();
@@ -1122,7 +1131,10 @@ async function miniReply(question,attachment,host){
       api.siteLink(tools,result.external);
       return say(result.label);
     }
-    if(!result?.items.length)return say(result?.label||'Which title should I search for?');
+    if(!result?.items.length){
+      if(guideSearch)api.mediaGuide(tools,null,follow,null,session);
+      return say(result?.label||'Which title should I search for?');
+    }
     session.results=result;session.playing=null;
     api.renderList(tools,result,true,play,store,download,follow,session);
     const type=result.site|| (result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation');
@@ -1131,16 +1143,25 @@ async function miniReply(question,attachment,host){
   say('Thinking…');
   try{
     const mediaHelp=/^media help[?.!]*$/i.test(question.trim());
-    if(mediaHelp||session.catalogue||kind||get||save||art!=null){
+    if(mediaHelp||session.catalogue||kind||get||save||browse||art!=null){
       const allowed=await bridge.mediaAccess(signal);
       if(!active())return;
       if(!allowed)return say('This feature requires an authorised account.');
     }
     if(mediaHelp)session.catalogue=true;
-    if(session.catalogue && api.wantsGuide(question)){
+    if(session.catalogue && help){
       say('Choose a category or refine your current results.');
-      api.mediaGuide(tools,previous,follow);
+      api.mediaGuide(tools,previous,follow,null,session);
       return;
+    }
+    if(flow?.clarification){
+      say(flow.clarification.question);
+      for(const choice of flow.clarification.choices)button(choice,()=>follow(choice));
+      return;
+    }
+    if(flow?.action){
+      cards(flow.action.result);
+      return say(flow.action.text);
     }
     if(search?.kind==='site-info'){
       session.results=null;
@@ -1186,7 +1207,7 @@ async function miniReply(question,attachment,host){
     if(browse?.result)return cards(browse.result);
     if(browse){if(previous)cards(previous);return say(browse.text)}
     if(kind){
-      session.results=null;session.playing=null;session.site=null;
+      session.results=null;session.playing=null;session.site=null;session.guideSearch=guideSearch;
       say('Searching the online catalogue…');
       const result=await api.ranking(kind,signal,bridge.rankingSource(),search?.terms);
       if(!active())return;
@@ -1197,7 +1218,7 @@ async function miniReply(question,attachment,host){
       const next=api.clarifyRequest(question,previous);
       session.pending=next.choices;
       say(next.question);
-      for(const choice of next.choices.slice(0,2))button(choice,()=>follow(choice));
+      for(const choice of next.choices)button(choice,()=>follow(choice));
       return;
     }
     const msg={role:'user',content:question},provider=reviSessionProvider();
@@ -1206,7 +1227,11 @@ async function miniReply(question,attachment,host){
     if(!active())return;
     if(!reply?.text)throw Error();
     say(reply.text);session.messages.push(msg,{role:'assistant',content:reply.text});
-  }catch{if(active())say(kind?'The catalogue did not respond. Try again.':'Could not get a local answer. Check LM Studio and try again.')}
+  }catch{
+    if(!active())return;
+    if(guideSearch)api.mediaGuide(tools,null,follow,null,session);
+    say(kind?'The catalogue did not respond. Try again.':'Could not get a local answer. Check LM Studio and try again.');
+  }
 }
 /* typed while Revi is still answering: keep the message and send it as soon as the answer ends */
 let CH_NEXT=null,CH_STREAM=null;
