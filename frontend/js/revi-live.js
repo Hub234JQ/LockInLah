@@ -673,6 +673,7 @@
     if(/^(?:i'm|im|i am) (?:really )?not (?:doing )?(?:ok|okay|well)(?: today| right now)?$/.test(phrase))return 'comfort';
     if(/^(?:(?:can|could|may) i ask (?:you |u )?(?:something|a question)|how (?:was|is) your day(?: going)?|how's your day(?: going)?|how have you been|(?:can|could) we (?:talk|chat)(?: for a (?:bit|while|minute))?|are you there|(?:i )?(?:just )?(?:wanna|want to) (?:talk|chat)|what are you up to)$/.test(phrase))return 'chat';
     if(hasHistory){
+      if(/^(?:i (?:mean|meant)|i was asking about) (?:the )?(?:first|second|third|last|other|previous)(?: one| part| example| option| point| answer)?$/.test(phrase))return 'follow';
       const request=phrase.replace(/^(?:can|could|would) (?:you|u) /,'');
       if(SHORT.test(request)||SHORT2.test(request)||/^(?:tell me more|expand on (?:that|it)|break (?:it|that) down|in plain english|simpler|rephrase (?:it|that)|explain (?:it|that) more simply)$/.test(request))return 'follow';
     }
@@ -681,7 +682,9 @@
   function kind(q, before = []) {
     const t = String(q).trim(), n = t.split(/\s+/).length; if (HURT.test(t)) return 'care';
     if(wantsCompany(t)||continuingSupport(t,before))return 'comfort';
-    const b = bare(t); if (b !== t && /\s/.test(b)) return /^\w+ or \w+(?: (?:better|nicer|best))?\W*$/i.test(b) ? 'chat' : kind(b, before); const last = before.at?.(-1);
+    // Only normalize conversational lead-ins for routing. Keep the full message for the reply.
+    const b = bare(t).replace(/^(?:(?:ok(?:ay)?|alright|thanks?|thank you|thx|sorry|wait|actually|no)[,.!]?\s+)+(?=(?:what|why|when|where|which|who|how|can|could|would|are|is|do|does|tell|explain|define|give|say|show|make|talk|just|i|in|simpler|please)\b)/i,'');
+    if (b !== t && /\s/.test(b)) return /^\w+ or \w+(?: (?:better|nicer|best))?\W*$/i.test(b) ? 'chat' : kind(b, before); const last = before.at?.(-1);
     const everyday=everydayTurn(t,!!before?.length);
     if(everyday)return everyday;
     if (last && n <= 3 && /^(?:yes|yeah|yup|sure|ok|okay|please|no|nope|nah|both|the (?:first|second|last)(?: one)?|[a-d1-4])\b/i.test(t)) return 'follow';
@@ -718,7 +721,7 @@ You: You're not. Stupid people don't worry about whether they understood somethi
     make: WHO + 'Do the task and give only the finished result, ready to copy, with no introduction and nothing after it unless a short note is really needed. Writing must sound like a real person: natural, specific, short, not stiff. Use [brackets] for details you do not have. Messages to a lecturer are polite and under 90 words. For a translation give the one best version in bold, how to say it when it is not in Latin letters, and one more only if polite and casual really differ. For code, give complete working code in one code block, then 1 to 3 short lines on how it works. For broken code, say what is wrong in one line, then give the fixed code. For recipes, plans and lists use short clear steps.',
     pick: WHO + VOICE + 'They want a recommendation. Start with your one top pick in bold and say in a sentence or two what it is and why it is worth it. Then give two very different ones in one short sentence each. Only name real, well-known things you are sure exist, with the right title. No headings, no sources. End by asking which one sounds closest to what they like.',
     think: WHO + 'Work it out before you decide. Show short numbered steps with the actual numbers, one thing per step. Check the result another way, such as putting it back into the question, and fix it if the check fails. Watch for trick questions and for details that do not matter. Write maths in plain text such as x^2, not LaTeX. No introduction. The last line is: **Answer: …**',
-    follow: WHO + VOICE + 'They are asking about your last answer, shown below. Do exactly what they ask about that same topic: a new example, simpler words, shorter, another language, the reason, or a check. Start straight with it. Do not repeat what you already wrote. If they ask whether you are sure, work it out again from the start: say yes and why, or correct yourself. Use 1 to 6 short sentences, or a short list when that is clearer.',
+    follow: WHO + VOICE + 'They are following up on your last answer. For a correction, use the revised meaning. If the reference is ambiguous, ask one short question instead of guessing. Do exactly what they ask about that same topic: a new example, simpler words, shorter, another language, the reason, or a check. Start straight with it. Do not repeat what you already wrote. If they ask whether you are sure, work it out again from the start: say yes and why, or correct yourself. Use 1 to 6 short sentences, or a short list when that is clearer.',
     action: WHO + 'Confirm the requested app action clearly in one short sentence.',
     know: WHO + 'Explain in everyday words, like a smart friend who knows the topic well: direct, clear, no filler, no “Great question”, no “I hope this helps”. ',
   };

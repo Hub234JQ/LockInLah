@@ -206,3 +206,17 @@ test('everyday messages distinguish a check-in, a follow-up and a new question',
   assert.equal(kind('I’m not okay right now'),'comfort');
   assert.equal(kind('I’m not okay, I want to die'),'care');
 });
+
+test('polite lead-ins keep the actual question or correction in focus',()=>{
+  const {kind}=window.reviLive;
+  const h=[{role:'assistant',content:'You could take the bus or walk.'}];
+  for(const q of ['thanks, what is gravity?','okay how does rain form','no, explain photosynthesis']){
+    assert.equal(kind(q,h),'know',q);
+  }
+  for(const q of ['no, I meant the second one','sorry, I meant the other option','okay tell me more']){
+    assert.equal(kind(q,h),'follow',q);
+  }
+  assert.notEqual(kind('I meant the second one',[]),'follow');
+  assert.equal(kind('no advice please',h),'comfort');
+  assert.equal(kind('thanks, can we chat?',h),'chat');
+});
