@@ -274,6 +274,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:636,d:'2026-12-28',items:[
+    ['better','spark','Waifu','No bar over her any more. Tap her and a small pill with Size, Talk, Roam and close pops up over her head, then fades','Quick Chat','',''],
+    ['better','spark','Quick Chat','Revi always answers short. Say “step by step” or “explain more” in your message when you want more; the Short / Step by step / Full choice is gone','Quick Chat','','']
+  ]},
   {n:635,d:'2026-12-28',items:[
     ['fix','sparkles','Games','The Anime tile opens its own Anime page with the Games sidebar, not Cool stuff','Games','Games','games']
   ]},

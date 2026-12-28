@@ -156,3 +156,4 @@
 .rv-chats button{min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#ffffff2a);background:transparent;color:inherit;font:inherit;cursor:pointer}
 .rv-chats button:hover{background:#ffffff12}
 .rv-chats small{opacity:.7;line-height:1.4}
+.rv-len-note{margin:0 0 14px;opacity:.75;line-height:1.45}

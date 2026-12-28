@@ -342,9 +342,13 @@ function chSideDrag(pane){
   /* in the see-through look, grab her body to move her (mouse or finger); the empty space around her still clicks through to the page */
   const over=e=>{if(start||pane.hidden||!pane.classList.contains('bare')||e.pointerType!=='mouse')return;const on=!!window.reviVrm?.hit?.(e.clientX,e.clientY);if(on!==pane.classList.contains('grab'))pane.classList.toggle('grab',on)};
   const eat=e=>{e.preventDefault();e.stopPropagation()};
+  /* no bar on show: tap her and a small pill with her buttons pops up over her head, then fades after a few seconds */
+  let mt=0;const menu=on=>{clearTimeout(mt);pane.classList.toggle('menu',on);if(on)mt=setTimeout(()=>{if(!head.matches(':hover'))pane.classList.remove('menu')},5000)};
+  head.addEventListener('pointerleave',()=>{if(pane.classList.contains('menu')){clearTimeout(mt);mt=setTimeout(()=>pane.classList.remove('menu'),1500)}});
+  document.addEventListener('pointerdown',e=>{if(pane.classList.contains('menu')&&!e.target.closest?.('.rv-sa-head')&&!window.reviVrm?.hit?.(e.clientX,e.clientY))menu(false)},true);
   document.addEventListener('pointerdown',e=>{if(pane.hidden||!pane.classList.contains('bare')||e.button>0||e.target.closest?.('.rv-sa-head')||!window.reviVrm?.hit?.(e.clientX,e.clientY))return;eat(e);const r=pane.getBoundingClientRect();start={x:e.clientX-r.left,y:e.clientY-r.top,cx:e.clientX,cy:e.clientY,body:1};pane.classList.add('dragging')},true);
   document.addEventListener('pointermove',e=>{if(start?.body){eat(e);place(e)}else over(e)},{capture:true,passive:false});
-  const drop=e=>{if(!start?.body)return;eat(e);const tap=!start.moved;end();if(tap&&e.type==='pointerup')window.reviVrm?.feel?.('happy');document.addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',eat,true),300)};
+  const drop=e=>{if(!start?.body)return;eat(e);const tap=!start.moved;end();if(tap&&e.type==='pointerup'){window.reviVrm?.feel?.('happy');menu(true)}document.addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',eat,true),300)};
   document.addEventListener('pointerup',drop,true);document.addEventListener('pointercancel',drop,true);
   /* when the window changes size (phone turned, laptop window resized), resize her and keep at least half of her in view */
   let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(pane.hidden||!pane.classList.contains('bare'))return;chSideSize(pane,true);const r=pane.getBoundingClientRect();if(r.left<-r.width/2||r.right>innerWidth+r.width/2)pane.style.left=Math.max(0,Math.min(innerWidth-r.width,r.left))+'px';if(r.top<-r.height/2||r.bottom>innerHeight+r.height/2)pane.style.top=Math.max(0,Math.min(innerHeight-r.height,r.top))+'px'},200)});
@@ -705,13 +709,14 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
 }
 const ANSKEY='amlq-ansstyle';
 const ANS_LEN={steps:'The student chose “Step by step”: explain in short numbered steps, one small action in each, with the actual values.',full:'The student chose “Full”: give the answer first, then the reasons and one worked example. Keep the words plain.'};
-const ansLen=()=>{const l=ls.get(ANSKEY,{})?.len;return Object.hasOwn(ANS_LEN,l||'')?l:''};
+/* always short; the student's own words ask for steps or more detail (there is no length setting any more) */
+const ansLen=()=>'';
 const ansSave=part=>ls.set(ANSKEY,{own:ansGet(),len:ansLen(),...part});
 const ansGet=()=>{const own=ls.get(ANSKEY,{})?.own;return typeof own==='string'?own.slice(0,600):''};
 function ansFmt(reveal){
   const own=ansGet().trim();
   return [
-    ANS_LEN[ansLen()]||'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
+    'Keep replies brief by default. Use plain words and answer only the part the student asked about. If they ask for step by step, give short numbered steps with the actual values. If they ask you to explain more, clarify, give details or the full answer, give the answer first, then the reasons and one worked example.',
     'For a specific yes/no question about the quiz question on screen, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
     'When the student asks where a value came from or why an output is right, trace the relevant operation using the actual values shown (for example, 4 × 4 → 16). Keep a focused trace short.',
     'Expand only when asked for detail, steps, or a walkthrough. In a code walkthrough, go line by line. Use short action bullets, show what gets kept, skipped or changed, and write the resulting value. For an array slice, identify the selected row and column indices, then pull the selected values from each row and show the final array in a code block if the answer is revealed. Skip basic programming terms that do not help explain the result.',

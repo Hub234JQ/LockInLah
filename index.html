@@ -1536,13 +1536,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 
 /* see-through Waifu: just her, the bar shows on hover */
 #rv-side-avatar.bare{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important;grid-template-rows:0 1fr!important}
-#rv-side-avatar.bare .rv-sa-head{position:absolute;top:0;left:0;right:0;z-index:3;border:0!important;border-radius:12px;background:#181c2ecc;opacity:0;transition:opacity .2s}
-#rv-side-avatar.bare:hover .rv-sa-head,#rv-side-avatar.bare:focus-within .rv-sa-head{opacity:1}
+#rv-side-avatar.bare .rv-sa-head{position:absolute;top:2px;left:50%;right:auto;width:max-content;z-index:3;border:0!important;border-radius:999px;padding:5px 6px!important;gap:6px;background:#181c2ee6;backdrop-filter:blur(8px);box-shadow:0 6px 18px #0005;opacity:0;visibility:hidden;transform:translate(-50%,6px) scale(.96);transition:opacity .18s,transform .18s,visibility 0s .18s}
+#rv-side-avatar.bare .rv-sa-head>span:first-child{display:none}
+#rv-side-avatar.bare.menu .rv-sa-head,#rv-side-avatar.bare .rv-sa-head:focus-within{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);transition:opacity .18s,transform .18s}
 #rv-side-avatar.bare .rv-sa-stage{grid-row:1/-1;height:100%}
 #rv-side-avatar.bare,#rv-side-avatar.bare .rv-sa-stage *{pointer-events:none}#rv-side-avatar.bare .rv-sa-head{pointer-events:auto}
 #rv-side-avatar.bare .rv-sa-stage canvas{filter:drop-shadow(0 10px 18px #0006)}
 html:has(#rv-side-avatar.bare.grab:not([hidden])) *{cursor:grab!important}html:has(#rv-side-avatar.bare.dragging:not([hidden])) *{cursor:grabbing!important;user-select:none}
-@media(hover:none){#rv-side-avatar.bare .rv-sa-head{opacity:1}}
 /*@file frontend/css/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
@@ -6059,6 +6059,7 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 .rv-chats button{min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#ffffff2a);background:transparent;color:inherit;font:inherit;cursor:pointer}
 .rv-chats button:hover{background:#ffffff12}
 .rv-chats small{opacity:.7;line-height:1.4}
+.rv-len-note{margin:0 0 14px;opacity:.75;line-height:1.45}
 /*@file frontend/css/new-design/home-today.css*/
 /* Home: one cinematic card (frontend/pages/new-design/home-today.js), like a window seat: the drawn scene fills it,
    one big number on top, a status pill, and today's cards on frosted glass. Ambient glow follows the time of day (data-glow). */
@@ -10869,9 +10870,13 @@ function chSideDrag(pane){
   /* in the see-through look, grab her body to move her (mouse or finger); the empty space around her still clicks through to the page */
   const over=e=>{if(start||pane.hidden||!pane.classList.contains('bare')||e.pointerType!=='mouse')return;const on=!!window.reviVrm?.hit?.(e.clientX,e.clientY);if(on!==pane.classList.contains('grab'))pane.classList.toggle('grab',on)};
   const eat=e=>{e.preventDefault();e.stopPropagation()};
+  /* no bar on show: tap her and a small pill with her buttons pops up over her head, then fades after a few seconds */
+  let mt=0;const menu=on=>{clearTimeout(mt);pane.classList.toggle('menu',on);if(on)mt=setTimeout(()=>{if(!head.matches(':hover'))pane.classList.remove('menu')},5000)};
+  head.addEventListener('pointerleave',()=>{if(pane.classList.contains('menu')){clearTimeout(mt);mt=setTimeout(()=>pane.classList.remove('menu'),1500)}});
+  document.addEventListener('pointerdown',e=>{if(pane.classList.contains('menu')&&!e.target.closest?.('.rv-sa-head')&&!window.reviVrm?.hit?.(e.clientX,e.clientY))menu(false)},true);
   document.addEventListener('pointerdown',e=>{if(pane.hidden||!pane.classList.contains('bare')||e.button>0||e.target.closest?.('.rv-sa-head')||!window.reviVrm?.hit?.(e.clientX,e.clientY))return;eat(e);const r=pane.getBoundingClientRect();start={x:e.clientX-r.left,y:e.clientY-r.top,cx:e.clientX,cy:e.clientY,body:1};pane.classList.add('dragging')},true);
   document.addEventListener('pointermove',e=>{if(start?.body){eat(e);place(e)}else over(e)},{capture:true,passive:false});
-  const drop=e=>{if(!start?.body)return;eat(e);const tap=!start.moved;end();if(tap&&e.type==='pointerup')window.reviVrm?.feel?.('happy');document.addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',eat,true),300)};
+  const drop=e=>{if(!start?.body)return;eat(e);const tap=!start.moved;end();if(tap&&e.type==='pointerup'){window.reviVrm?.feel?.('happy');menu(true)}document.addEventListener('click',eat,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',eat,true),300)};
   document.addEventListener('pointerup',drop,true);document.addEventListener('pointercancel',drop,true);
   /* when the window changes size (phone turned, laptop window resized), resize her and keep at least half of her in view */
   let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(pane.hidden||!pane.classList.contains('bare'))return;chSideSize(pane,true);const r=pane.getBoundingClientRect();if(r.left<-r.width/2||r.right>innerWidth+r.width/2)pane.style.left=Math.max(0,Math.min(innerWidth-r.width,r.left))+'px';if(r.top<-r.height/2||r.bottom>innerHeight+r.height/2)pane.style.top=Math.max(0,Math.min(innerHeight-r.height,r.top))+'px'},200)});
@@ -11232,13 +11237,14 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
 }
 const ANSKEY='amlq-ansstyle';
 const ANS_LEN={steps:'The student chose “Step by step”: explain in short numbered steps, one small action in each, with the actual values.',full:'The student chose “Full”: give the answer first, then the reasons and one worked example. Keep the words plain.'};
-const ansLen=()=>{const l=ls.get(ANSKEY,{})?.len;return Object.hasOwn(ANS_LEN,l||'')?l:''};
+/* always short; the student's own words ask for steps or more detail (there is no length setting any more) */
+const ansLen=()=>'';
 const ansSave=part=>ls.set(ANSKEY,{own:ansGet(),len:ansLen(),...part});
 const ansGet=()=>{const own=ls.get(ANSKEY,{})?.own;return typeof own==='string'?own.slice(0,600):''};
 function ansFmt(reveal){
   const own=ansGet().trim();
   return [
-    ANS_LEN[ansLen()]||'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
+    'Keep replies brief by default. Use plain words and answer only the part the student asked about. If they ask for step by step, give short numbered steps with the actual values. If they ask you to explain more, clarify, give details or the full answer, give the answer first, then the reasons and one worked example.',
     'For a specific yes/no question about the quiz question on screen, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
     'When the student asks where a value came from or why an output is right, trace the relevant operation using the actual values shown (for example, 4 × 4 → 16). Keep a focused trace short.',
     'Expand only when asked for detail, steps, or a walkthrough. In a code walkthrough, go line by line. Use short action bullets, show what gets kept, skipped or changed, and write the resulting value. For an array slice, identify the selected row and column indices, then pull the selected values from each row and show the final array in a code block if the answer is revealed. Skip basic programming terms that do not help explain the result.',
@@ -35311,7 +35317,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=635; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=636; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47214,6 +47220,10 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+  {n:636,d:'2026-12-28',items:[
+    ['better','spark','Waifu','No bar over her any more. Tap her and a small pill with Size, Talk, Roam and close pops up over her head, then fades','Quick Chat','',''],
+    ['better','spark','Quick Chat','Revi always answers short. Say “step by step” or “explain more” in your message when you want more; the Short / Step by step / Full choice is gone','Quick Chat','','']
+  ]},
   {n:635,d:'2026-12-28',items:[
     ['fix','sparkles','Games','The Anime tile opens its own Anime page with the Games sidebar, not Cool stuff','Games','Games','games']
   ]},
@@ -55216,16 +55226,14 @@ function rvPanel(pan){
 }
 /* how Revi answers: takes the place of the chat until Done */
 function rvStyle(box){
-  const on=ansLen(),opt=(k,t,s)=>`<button type="button" role="radio" aria-checked="${k===on}" class="${k===on?'on':''}" data-len="${k}"><b>${t}</b><small>${s}</small></button>`;
-  box.innerHTML=`<h3>How Revi answers</h3><div class="rv-len" role="radiogroup" aria-label="Length of answers">${opt('','Short','Only what you asked')}${opt('steps','Step by step','One small step at a time')}${opt('full','Full','Reasons and an example')}</div><label for="ansown">Anything else?</label><textarea id="ansown" rows="3" maxlength="600" placeholder="Use small numbers when you trace code">${esc(ansGet())}</textarea><button type="button" class="btn" data-len-done>Done</button>`;
+  box.innerHTML=`<h3>How Revi answers</h3><p class="rv-len-note">Revi answers short. Ask for “step by step” or “explain more” when you want more.</p><label for="ansown">Anything Revi should always do?</label><textarea id="ansown" rows="3" maxlength="600" placeholder="Use small numbers when you trace code">${esc(ansGet())}</textarea><button type="button" class="btn" data-len-done>Done</button>`;
   /* the chat tools from Revi's page, so they are one tap away here too */
   box.querySelector('.rv-chats')?.remove();
   box.querySelector('[data-len-done]')?.insertAdjacentHTML('beforebegin','<div class="rv-chats"><b>Chats</b><div><button type="button" data-rv-noe="log">Read this chat</button><button type="button" data-rv-noe="memory">Memory</button><button type="button" data-rv-noe="temporary">Private chat</button></div><small>A private chat uses LM Studio only and stays on this device until you end it.</small></div>');
   box.onclick=e=>{
     const n=e.target.closest('[data-rv-noe]')?.dataset.rvNoe;
     if(n){box.hidden=true;openReviPage(false,'',false);let k=0;const t=setInterval(()=>{const root=document.getElementById('noe');if(!root&&++k<40)return;clearInterval(t);if(!root)return;const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.noe=n;root.append(b);b.click();b.remove()},100);return}
-    const b=e.target.closest('[data-len]');if(b){ansSave({len:b.dataset.len});rvStyle(box);box.querySelector('.rv-len .on').focus();return}
-    if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
+        if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
   };
   box.querySelector('#ansown').oninput=e=>ansSave({own:e.target.value});
 }

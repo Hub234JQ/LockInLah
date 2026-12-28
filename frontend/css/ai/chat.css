@@ -220,10 +220,10 @@
 
 /* see-through Waifu: just her, the bar shows on hover */
 #rv-side-avatar.bare{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible!important;grid-template-rows:0 1fr!important}
-#rv-side-avatar.bare .rv-sa-head{position:absolute;top:0;left:0;right:0;z-index:3;border:0!important;border-radius:12px;background:#181c2ecc;opacity:0;transition:opacity .2s}
-#rv-side-avatar.bare:hover .rv-sa-head,#rv-side-avatar.bare:focus-within .rv-sa-head{opacity:1}
+#rv-side-avatar.bare .rv-sa-head{position:absolute;top:2px;left:50%;right:auto;width:max-content;z-index:3;border:0!important;border-radius:999px;padding:5px 6px!important;gap:6px;background:#181c2ee6;backdrop-filter:blur(8px);box-shadow:0 6px 18px #0005;opacity:0;visibility:hidden;transform:translate(-50%,6px) scale(.96);transition:opacity .18s,transform .18s,visibility 0s .18s}
+#rv-side-avatar.bare .rv-sa-head>span:first-child{display:none}
+#rv-side-avatar.bare.menu .rv-sa-head,#rv-side-avatar.bare .rv-sa-head:focus-within{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);transition:opacity .18s,transform .18s}
 #rv-side-avatar.bare .rv-sa-stage{grid-row:1/-1;height:100%}
 #rv-side-avatar.bare,#rv-side-avatar.bare .rv-sa-stage *{pointer-events:none}#rv-side-avatar.bare .rv-sa-head{pointer-events:auto}
 #rv-side-avatar.bare .rv-sa-stage canvas{filter:drop-shadow(0 10px 18px #0006)}
 html:has(#rv-side-avatar.bare.grab:not([hidden])) *{cursor:grab!important}html:has(#rv-side-avatar.bare.dragging:not([hidden])) *{cursor:grabbing!important;user-select:none}
-@media(hover:none){#rv-side-avatar.bare .rv-sa-head{opacity:1}}

@@ -121,16 +121,14 @@ function rvPanel(pan){
 }
 /* how Revi answers: takes the place of the chat until Done */
 function rvStyle(box){
-  const on=ansLen(),opt=(k,t,s)=>`<button type="button" role="radio" aria-checked="${k===on}" class="${k===on?'on':''}" data-len="${k}"><b>${t}</b><small>${s}</small></button>`;
-  box.innerHTML=`<h3>How Revi answers</h3><div class="rv-len" role="radiogroup" aria-label="Length of answers">${opt('','Short','Only what you asked')}${opt('steps','Step by step','One small step at a time')}${opt('full','Full','Reasons and an example')}</div><label for="ansown">Anything else?</label><textarea id="ansown" rows="3" maxlength="600" placeholder="Use small numbers when you trace code">${esc(ansGet())}</textarea><button type="button" class="btn" data-len-done>Done</button>`;
+  box.innerHTML=`<h3>How Revi answers</h3><p class="rv-len-note">Revi answers short. Ask for “step by step” or “explain more” when you want more.</p><label for="ansown">Anything Revi should always do?</label><textarea id="ansown" rows="3" maxlength="600" placeholder="Use small numbers when you trace code">${esc(ansGet())}</textarea><button type="button" class="btn" data-len-done>Done</button>`;
   /* the chat tools from Revi's page, so they are one tap away here too */
   box.querySelector('.rv-chats')?.remove();
   box.querySelector('[data-len-done]')?.insertAdjacentHTML('beforebegin','<div class="rv-chats"><b>Chats</b><div><button type="button" data-rv-noe="log">Read this chat</button><button type="button" data-rv-noe="memory">Memory</button><button type="button" data-rv-noe="temporary">Private chat</button></div><small>A private chat uses LM Studio only and stays on this device until you end it.</small></div>');
   box.onclick=e=>{
     const n=e.target.closest('[data-rv-noe]')?.dataset.rvNoe;
     if(n){box.hidden=true;openReviPage(false,'',false);let k=0;const t=setInterval(()=>{const root=document.getElementById('noe');if(!root&&++k<40)return;clearInterval(t);if(!root)return;const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.noe=n;root.append(b);b.click();b.remove()},100);return}
-    const b=e.target.closest('[data-len]');if(b){ansSave({len:b.dataset.len});rvStyle(box);box.querySelector('.rv-len .on').focus();return}
-    if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
+        if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
   };
   box.querySelector('#ansown').oninput=e=>ansSave({own:e.target.value});
 }
