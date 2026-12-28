@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:656,d:'2026-12-28',items:[['better','spark','Revi','Stands more naturally: arms hang close to her sides, weight rests on one leg with the other knee relaxed, feet a little apart','Revi','','noema']]},
 {n:655,d:'2026-12-28',items:[['new','spark','Revi','Routines: when you open the same page at about the same time, go from one page to the same next page, or ask the same question on 3 different days, Revi offers it as a nudge or a one-tap chip. Learnt on this device only. Rename, turn off or delete them in Revi settings, Extras. Waved away twice, it waits a week','Revi settings → Extras → Routines','','noema']]},
 {n:654,d:'2026-12-28',items:[['fix','spark','Update','The Update button works even while the 5-second auto-update is counting, and if the page reloads still on the old version it clears the saved copy and tries once more','Update','','']]},
 {n:653,d:'2026-12-28',items:[['fix','spark','Revi','Elbows no longer bend backwards on VRoid 0.x models such as Rinna and Seele','Revi','','noema']]},
