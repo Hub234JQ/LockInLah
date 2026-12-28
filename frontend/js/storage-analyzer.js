@@ -786,7 +786,7 @@
       ` : `
         <div class="card" style="padding:16px;text-align:center;display:grid;gap:8px;justify-items:center">
           <div style="font-size:14px;font-weight:700">No storage scan loaded yet</div>
-          <p class="mut" style="margin:0;font-size:12.5px;max-width:440px">Click <b>🔗 Link Scan</b> above and select <code>Website\\StorageScanner\\storage-scan.json</code> (auto-refreshed daily on your laptop), or use <b>⋯ → Pick Files</b> on mobile.</p>
+          <p class="mut" style="margin:0;font-size:12.5px;max-width:440px">Click <b>🔗 Link Scan</b> above and select <code>Website\\lockinlah-feature\\StorageScanner\\storage-scan.json</code> (auto-refreshed daily on your laptop), or use <b>⋯ → Pick Files</b> on mobile.</p>
         </div>
       `}
     </div>`;
