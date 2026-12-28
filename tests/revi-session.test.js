@@ -653,3 +653,17 @@ test('range jumps preserve ordering and reopen the page around a single match',(
   assert.equal(api.browse('Page 4',last).result,undefined);
   assert.equal(api.browse('Previous results',last).result.offset,5);
 });
+
+test('printed ranks and page ordinals select the same visible item after sorting',()=>{
+  const api=window.reviSession;
+  const chart=api.firstPage({items:Array.from({length:13},(_,seconds)=>({seconds,embed:'https://example.org/'+seconds}))},'videos');
+  const last=api.browse('Page 3',api.browse('Longest',chart).result).result;
+  const expected=last.items[1];
+  for(const ref of ['12','the second one','2']){
+    assert.equal(api.browse('Play '+ref,last).open,expected);
+    assert.equal(api.libraryRequest('Save '+ref,last).item,expected);
+    assert.equal(api.downloadRequest('Download '+ref,last).item,expected);
+  }
+  assert.equal(api.browse('Play 10',last).open,undefined);
+  assert.equal(api.libraryRequest('Save 14',last).item,undefined);
+});

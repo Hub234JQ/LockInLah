@@ -2411,14 +2411,15 @@ body.noe-on #lil-global-top{display:none!important}
     };
     return {saveCard,downloadCard};
   }
-  function resultSuffix(result){
-    return ['', ...result.items.map((row,i)=>(i+1)+'. '+row.label),result.note].join('\n');
+  function resultSuffix(result,start=result.position ?? result.offset ?? 0){
+    return ['', ...result.items.map((row,i)=>(start+i+1)+'. '+row.label),result.note].join('\n');
   }
   async function restoreCards(session,last,question){
     const result=session.results,box=$('.noe-words'),api=window.reviSession,turn=S.turn;
     if(!api||!box||!Array.isArray(result?.items)||!result.items.length||
       !result.items.every(item=>typeof item?.embed==='string'&&/^https:\/\/[^/]+\/embed\/[\w-]+\/?$/.test(item.embed)))return;
-    const suffix=resultSuffix(result);
+    const ranked=resultSuffix(result);
+    const suffix=last.content.endsWith(ranked)?ranked:resultSuffix(result,0);
     if(!last.content.endsWith(suffix)||!await B().mediaAccess()||S.session!==session||
       turn!==S.turn||!box.isConnected||session.messages.at(-1)!==last)return;
     showAnswer(question,last.content.slice(0,-suffix.length),true,true);
@@ -2472,7 +2473,7 @@ body.noe-on #lil-global-top{display:none!important}
       session.playing=target;
       frame.title=title.textContent=target.title;
       frame.src=target.embed;
-    },'noe-chip');
+    },'noe-chip',session?.results);
     player.onclose = () => {
       player.remove();
       if(!list?.isConnected||!items||session!==S.session)return;

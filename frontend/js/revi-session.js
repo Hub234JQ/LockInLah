@@ -220,7 +220,14 @@
     return {kind, previews, position: which && previews ? (index >= 0 ? index : Number(which[1])-1) : null};
   }
 
-  // Keep a single chart in memory. Positions always refer to the visible page.
+  // Match printed ranks first. Spoken ordinals refer to the visible page.
+  function visibleItem(chart,token){
+    const items=chart?.items || [];
+    const rank=Number(token);
+    if(!rank)return items['first second third fourth fifth one two three four five'.split(' ').indexOf(token)%5];
+    const start=chart?.position ?? chart?.offset ?? 0;
+    return items[rank-1-start] ?? items[rank-1];
+  }
   function browse(q, previous) {
     if(typeof q!=='string')return null;
     if (!previous?.pool) return null;
@@ -235,9 +242,7 @@
       if(start>=pool.length)return {text:'Choose a page from 1 to '+Math.ceil(pool.length/5)+'.'};
       text='Showing results '+(start+1)+'–'+Math.min(start+5,pool.length)+' of '+pool.length+'.';
     } else if (match) {
-      const words = 'first second third fourth fifth one two three four five'.split(' ');
-      const index = Number(match[2]) ? Number(match[2]) - 1 : words.indexOf(match[2]) % 5;
-      const item = items.length===1 && previous.position===index ? items[0] : items[index];
+      const item = visibleItem(previous,match[2]);
       if (!item) return {text:'Choose a number from the current list.'};
       if (['open','play','watch'].includes(match[1])) return {text:item.embed ? 'Playing in Revi.' : 'Use this link if the tab didn’t open.', open:item};
       const terms = row => new Set((row.title || '').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.filter(w=>!['the','and','for','with','from','video','part'].includes(w)));
@@ -327,11 +332,9 @@
       return null;
     }
     t = t.replace(/^(save|add|put)\b/,'').replace(/\b(?:(?:to|in|into) )?(?:my |the )?library\b/,'').trim().replace(/^for /,'');
-    const items = chart?.items || [];
     const pos = t.match(/^(?:the )?(?:video |result |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one| video| result)?$/);
     if (pos) {
-      const n = Number(pos[1]) || 'first second third fourth fifth one two three four five'.split(' ').indexOf(pos[1]) % 5 + 1;
-      return {item:items.length===1 && chart?.position===n-1 ? items[0] : items[n-1]};
+      return {item:visibleItem(chart,pos[1])};
     }
     const matches = (chart?.pool || []).filter(row=>row.title && clean(row.title)===t);
     return {item:matches.length===1 ? matches[0] : undefined};
@@ -449,13 +452,13 @@
       }
     }
     if(result?.items?.some(r=>r.embed)){
-      const n=(result.position ?? 0)+1;
+      const n=(result.position ?? start)+1;
       make(details,'p','Use a card number to ask “Play '+n+'” or “More like '+n+'”. Save and download options appear when available.');
-      if(rows.length>5)make(details,'p','Ask for “Result #6” to see one match.');
+      if(rows.length>5)make(details,'p','Ask for “Result #'+(start+1)+'” to see one match.');
     }
     make(details,'p','Type “End chat” to leave this conversation.');
   }
-  function playerNavigation(parent,items,item,select,cls){
+  function playerNavigation(parent,items,item,select,cls,chart){
     let index=items?.indexOf(item) ?? -1;
     if(index<0)return;
     const neighbor=step=>{
@@ -485,7 +488,7 @@
     function update(){
       prev.disabled=neighbor(-1)<0;
       next.disabled=neighbor(1)<0;
-      count.textContent=(index+1)+' of '+items.length;
+      count.textContent=((chart?.offset || 0)+index+1)+' of '+(chart?.pool?.length || items.length);
     }
     update();
     nav.append(prev,count,next);
@@ -513,7 +516,7 @@
           el.className = cls; el.textContent = value; parent.append(el);
           return el;
         };
-        const number = (result.position ?? index) + 1;
+        const number = (result.position ?? ((result.offset || 0) + index)) + 1;
         a.setAttribute('aria-label', (item.embed ? 'Play ' : 'Open ') + number + '. ' + item.label + (item.embed ? ' in Revi' : ' in a new tab'));
         a.title = item.title || item.label;
         const fallback = add(a,'noe-missing','Open result');

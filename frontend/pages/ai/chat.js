@@ -1148,7 +1148,7 @@ async function miniReply(question,attachment,host,guideSearch){
       else tools.append(get);
       say(target.title,false);
     };
-    api.playerNavigation(tools,session.results?.items,item,select,'chip');
+    api.playerNavigation(tools,session.results?.items,item,select,'chip',session.results);
     backToResults(()=>session.playing);
     button('Download',()=>{if(!session.playing.playOnly)download(session.playing)});
     const get=tools.lastElementChild;
