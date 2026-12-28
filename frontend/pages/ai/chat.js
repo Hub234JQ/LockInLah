@@ -589,7 +589,7 @@ function askQuestionContext({q,reveal,order,where}){
   }
   return lines.join('\n\n');
 }
-const mdI=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+const mdI=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,!?;:)]|$)/g,'$1<i>$2</i>');
 function mdT(p){const lines=esc(p).split('\n');let out='',ul=false;
   for(const l of lines){const m=l.match(/^\s*[-*•]\s+(.*)/);
     if(m){if(!ul){out+='<ul>';ul=true}out+='<li>'+mdI(m[1])+'</li>';continue}

@@ -1434,7 +1434,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic:not(.rfl-big){grid-template-rows:auto minmax(0,1fr) auto!important}
 #noe.cinematic .noe-words>.noe-you,#noe.cinematic .noe-words>.noe-reply,#noe.cinematic .noe-words>.noe-you+.noe-reply,#noe.cinematic .noe-words>.noe-you:last-child{width:100%;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 4px}
 #noe.cinematic .noe-words>.noe-you{margin:0 0 4px;color:#e8cfc699;font-size:13px}
-#noe.cinematic .noe-words>.noe-you::before{content:'› ';color:var(--acc)}
+#noe.cinematic .noe-words>.noe-you::before{content:'› ';color:var(--acc)}#noe.cinematic .noe-words>.noe-you{font-size:17px!important;font-weight:500;opacity:1!important;color:#ffd6c8!important;margin-bottom:12px!important;line-height:1.4}#noe.cinematic.side .noe-words{padding-top:clamp(24px,16vh,180px)!important}
 #noe.cinematic .noe-words .noe-reply-head{display:none}
 #noe.cinematic .noe-words,#noe.cinematic .noe-words :is(.noe-say,.noe-reply,.noe-you){text-align:center}
 #noe.cinematic.side .noe-words,#noe.cinematic.side .noe-words :is(.noe-say,.noe-reply,.noe-you){text-align:left}
