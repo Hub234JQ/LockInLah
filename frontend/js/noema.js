@@ -1434,7 +1434,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic:not(.rfl-big){grid-template-rows:auto minmax(0,1fr) auto!important}
 #noe.cinematic .noe-words>.noe-you,#noe.cinematic .noe-words>.noe-reply,#noe.cinematic .noe-words>.noe-you+.noe-reply,#noe.cinematic .noe-words>.noe-you:last-child{width:100%;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 4px}
 #noe.cinematic .noe-words>.noe-you{margin:0 0 4px;color:#e8cfc699;font-size:13px}
-#noe.cinematic .noe-words>.noe-you::before{content:'› ';color:var(--acc)}#noe.cinematic .noe-words>.noe-you{font-size:17px!important;font-weight:500;opacity:1!important;color:#ffd6c8!important;margin-bottom:12px!important;line-height:1.4}#noe.cinematic.side .noe-words{padding-top:clamp(24px,16vh,180px)!important}
+#noe.cinematic .noe-words>.noe-you::before{content:'› ';color:var(--acc)}#noe .noe-rate{display:flex;align-items:center;gap:4px;margin-top:6px}#noe .noe-rate button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#ffe7e0;opacity:.5;cursor:pointer}#noe .noe-rate button:hover,#noe .noe-rate button:focus-visible{opacity:1;border-color:#ffffff2e}#noe .noe-rate button[aria-pressed=true]{opacity:1;color:#ff9a6a;border-color:#ff8a6a66}#noe .noe-rate-msg{font-size:12px;color:#e8cfc6b3;margin-left:4px}#noe.cinematic:not(.side) .noe-rate{justify-content:center}#noe .noe-hint{margin:4px 0 8px;font-size:12.5px;line-height:1.45;opacity:.8}#noe .noe-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}#noe .noe-check-out p{margin:4px 0}#noe .noe-check-bad{margin:4px 0 8px;padding-left:18px;font-size:12.5px}#noe.cinematic .noe-words>.noe-you{font-size:17px!important;font-weight:500;opacity:1!important;color:#ffd6c8!important;margin-bottom:12px!important;line-height:1.4}#noe.cinematic.side .noe-words{padding-top:clamp(24px,16vh,180px)!important}
 #noe.cinematic .noe-words .noe-reply-head{display:none}
 #noe.cinematic .noe-words,#noe.cinematic .noe-words :is(.noe-say,.noe-reply,.noe-you){text-align:center}
 #noe.cinematic.side .noe-words,#noe.cinematic.side .noe-words :is(.noe-say,.noe-reply,.noe-you){text-align:left}
@@ -1553,7 +1553,7 @@ body.noe-on #lil-global-top{display:none!important}
   /* the words stay while Revi talks, then fade like a conversation (hover or More keeps them) */
   function fadeLater() {
     const words = $('.noe-words'); clearTimeout(S.fadeT); S.fadeT = 0; if (!words) return; words.classList.remove('gone');
-    if (S.phase !== 'idle' || words.dataset.keep || V.root?.classList.contains('side') || !words.textContent.trim() || words.querySelector('button:not([data-noe=copy]),a,img,iframe,table,pre,input,select,textarea')) return;
+    if (S.phase !== 'idle' || words.dataset.keep || V.root?.classList.contains('side') || !words.textContent.trim() || words.querySelector('button:not([data-noe=copy]):not([data-noe=rate]),a,img,iframe,table,pre,input,select,textarea')) return;
     const voiced = CFG.voice && !CFG.textOnly && canSpeak(), wait = voiced ? 3000 : Math.min(15000, 4000 + words.textContent.length * 45);
     const go = () => { if (words.matches(':hover,:focus-within') || words.querySelector('.noe-reply.open')) { S.fadeT = setTimeout(go, 1500); return; } words.classList.add('gone'); S.fadeT = 0; };
     S.fadeT = setTimeout(go, wait);
@@ -1776,7 +1776,8 @@ body.noe-on #lil-global-top{display:none!important}
     const cards = !plain && at.length > 1 && at.length < 7 && mid.every(l => dot.test(l) && l.length < 190) && !text.includes('\x60\x60\x60'), md = B().md || esc;
     const body = cards ? lines.slice(0, from).join('\n').trim() : text, end = cards ? lines.slice(to).join('\n').trim() : '';
     const answer = `<div class="noe-say">${md(body)}</div>${cards ? `<div class="noe-cards">${mid.map(p => `<div class="noe-card">${md(p.replace(dot, ''))}</div>`).join('')}</div>` : ''}${end ? `<div class="noe-say noe-end">${md(end)}</div>` : ''}`;
-    box.innerHTML = q ? requestHTML(q) + replyHTML(answer, !!S.lastCopy) : answer;
+    S.lastQ = q || '';
+    box.innerHTML = q ? requestHTML(q) + replyHTML(answer + (S.lastCopy && !S.session && S.mode !== 'error' && !/…$/.test(S.lastCopy) ? rateHTML() : ''), !!S.lastCopy) : answer;
     const wait = CFG.textOnly || seen || (CFG.voice && canSpeak()) ? 0 : Math.max(...[...box.querySelectorAll('.noe-say')].map(reveal));
     box.querySelectorAll('.noe-card').forEach((c, i) => { const d = Math.min(wait, 900) + i * 170; c.style.animationDelay = d + 'ms'; if (!calm()) setTimeout(() => { if (c.isConnected) SFX.card(); }, d); });
     box.scrollTop = previousTop;
@@ -3080,6 +3081,17 @@ body.noe-on #lil-global-top{display:none!important}
   }
   /* the settings drawer is folded into sections; the open ones stay open while you change things */
   const SEC_OPEN = new Set(['voice']);
+  /* thumbs on each reply and the built-in self-check (owner asked): kept on this device only, copied for the AI team by hand */
+  const RATE_KEY = 'rq-revi-rate', rates = () => { try { return JSON.parse(localStorage.getItem(RATE_KEY) || '[]'); } catch { return []; } };
+  const THUMB = d => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"${d ? ' style="transform:scale(1,-1)"' : ''}><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zm0 0 4-8a2.5 2.5 0 0 1 2.5 2.5V8h5.2a2 2 0 0 1 2 2.3l-1.4 9a2 2 0 0 1-2 1.7H7"/></svg>`;
+  const rateHTML = () => `<div class="noe-rate" role="group" aria-label="Was this answer good?"><button type="button" data-noe="rate" data-v="up" aria-pressed="false" title="Good answer" aria-label="Good answer">${THUMB(false)}</button><button type="button" data-noe="rate" data-v="down" aria-pressed="false" title="Bad answer: saves it for the AI team to fix" aria-label="Bad answer">${THUMB(true)}</button><small class="noe-rate-msg" aria-live="polite"></small></div>`;
+  function checkHTML() {
+    const bad = rates().filter(r => r.v === 'down').length, last = S.check;
+    return `<p class="noe-hint">Self-check asks Revi ${window.reviSelfCheck?.CASES?.length || 'about 30'} everyday questions on this laptop, with no AI, and shows any it gets wrong.</p><div class="noe-row"><button type="button" class="noe-chip" data-noe="selfcheck">Run self-check</button></div><div class="noe-check-out">${last ? checkOut(last) : ''}</div>`
+      + `<p class="noe-hint">Thumbs down saved: <b>${bad}</b>. Copy them and paste into Claude or ChatGPT so they can fix Revi.</p><div class="noe-row"><button type="button" class="noe-chip" data-noe="rate-copy"${bad ? '' : ' disabled'}>Copy for AI</button><button type="button" class="noe-chip" data-noe="rate-clear"${rates().length ? '' : ' disabled'}>Clear</button></div>`;
+  }
+  const checkOut = r => `<p><b>${r.passed}/${r.total} passed</b></p>` + (r.passed < r.total ? `<ul class="noe-check-bad">${r.results.filter(x => !x.pass).map(x => `<li>“${esc(x.q)}”: got ${esc(x.got)}</li>`).join('')}</ul><div class="noe-row"><button type="button" class="noe-chip" data-noe="check-copy">Copy for AI</button></div>` : '<p>All good.</p>');
+  const loadCheck = () => window.reviSelfCheck ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = './frontend/js/revi-selfcheck.js?v=1'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   const sec = (id, title, body, cls = '') => `<details class="noe-more${cls}" data-sec="${id}"${SEC_OPEN.has(id) ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
   /* the Waifu settings card under the top bar */
   function vrmPop(force) {
@@ -3100,7 +3112,7 @@ body.noe-on #lil-global-top{display:none!important}
         + sec('voice', 'Voice', '<div id="noe-voices"></div>')
         ) + personaHTML()
         + (window.reviArt?.setup() || '')
-        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')));
+        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')) + sec('check', 'Self-check and feedback', checkHTML()));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B()); window.reviMemory?.limit?.().then(() => { const m = $('#noe-meter'); if (m) m.innerHTML = window.reviMemory.meter(window.reviMemory.voiceUse()); }).catch(() => {});}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
@@ -3320,6 +3332,25 @@ body.noe-on #lil-global-top{display:none!important}
     if (a === 'vis-cam') { void visionCam(); return; }
     if (a === 'flow') { window.reviFlow?.show(); status(); return; }
     if (a === 'pilot') { S.pilot = !S.pilot; const ta = $('.noe-bar textarea'); if (ta) ta.placeholder = S.pilot ? 'Steps for Revi, e.g. add task, then open quiz' : 'Ask Revi…'; status(); if (S.pilot) voiceNotice('Pilot is on: tell me a few steps in a row. I won’t delete, send or post anything.'); else voiceNotice(''); return; }
+    if (a === 'rate') {
+      const up = b.dataset.v === 'up', row = b.closest('.noe-rate'), list = rates().filter(r => !(r.q === S.lastQ && r.a === S.lastCopy.slice(0, 1500)));
+      list.push({ v: up ? 'up' : 'down', q: S.lastQ.slice(0, 500), a: S.lastCopy.slice(0, 1500), ai: B().name?.() || '', at: Date.now(), ver: typeof APP_SHELL_VERSION !== 'undefined' ? APP_SHELL_VERSION : '' });
+      try { localStorage.setItem(RATE_KEY, JSON.stringify(list.slice(-100))); } catch {}
+      row?.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const m = row?.querySelector('.noe-rate-msg'); if (m) m.textContent = up ? 'Thanks' : 'Saved. Settings › Self-check and feedback copies it for the AI team.';
+      return;
+    }
+    if (a === 'rate-copy' || a === 'check-copy') {
+      const bad = rates().filter(r => r.v === 'down');
+      const txt = a === 'check-copy' ? window.reviSelfCheck.report(S.check) : `Revi answers I marked as bad (${bad.length}). Please find why each went wrong in LockInLah's Revi (frontend/js/noema.js, revi-live.js, ai-facts.js), fix it, and add a case to frontend/js/revi-selfcheck.js.\n\n` + bad.map((r, i) => `${i + 1}. Asked: ${r.q}\n   Revi (${r.ai || 'AI'}, v${r.ver}): ${r.a.replace(/\s+/g, ' ').slice(0, 600)}`).join('\n\n');
+      void (window.reviFiles?.copyText ? window.reviFiles.copyText(txt) : navigator.clipboard?.writeText?.(txt)); b.textContent = 'Copied'; return;
+    }
+    if (a === 'rate-clear') { try { localStorage.removeItem(RATE_KEY); } catch {} const o = b.closest('details'); if (o) o.innerHTML = '<summary>Self-check and feedback</summary>' + checkHTML(); return; }
+    if (a === 'selfcheck') {
+      b.disabled = true; b.textContent = 'Checking…';
+      loadCheck().then(() => { S.check = window.reviSelfCheck.run(); const o = b.closest('details'); if (o) o.innerHTML = '<summary>Self-check and feedback</summary>' + checkHTML(); }).catch(() => { b.disabled = false; b.textContent = 'Could not load. Try again'; });
+      return;
+    }
     if (a === 'err-copy') { const t = S.errInfo || ''; void (window.reviFiles?.copyText ? window.reviFiles.copyText(t) : navigator.clipboard?.writeText?.(t)); b.textContent = 'Copied'; return; }
     if (a === 'err-retry') { const q = S.errQ; if (q) { const ta = $('.noe-bar textarea'); if (ta) ta.value = ''; askNoema(q); } return; }
     if (a==='sync-voice') {
