@@ -274,7 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-{n:658,d:'2026-12-28',items:[['better','spark','Revi','The chat transcript is tidier: the title stays at the top while you scroll, messages no longer sit under the close button, a smaller Copy button, and Start a new chat sits apart at the end. Pilot no longer skips tasks that mention buying or texting','Revi','','noema']]},
+{n:659,d:'2026-12-28',items:[['better','spark','Revi','The chat transcript is tidier: the title stays at the top while you scroll, messages no longer sit under the close button, a smaller Copy button, and Start a new chat sits apart at the end. Pilot no longer skips tasks that mention buying or texting','Revi','','noema']]},
 {n:657,d:'2026-12-28',items:[['new','spark','Revi','Three buttons under Revi: Hands-free (say Revi, no tapping), Vision (share your screen or take a camera picture for the next question) and Pilot (do a few steps in a row, like add a task then open Quiz; never deletes, sends or posts). A status line shows which AI answers, the mic and how fast the first word came. Errors show why, with Try again and Copy details. Transcript button at the top, Space starts listening','Revi','','noema']]},
 {n:656,d:'2026-12-28',items:[['better','spark','Revi','Stands more naturally: arms hang close to her sides, weight rests on one leg with the other knee relaxed, feet a little apart','Revi','','noema']]},
 {n:655,d:'2026-12-28',items:[['new','spark','Revi','Routines: when you open the same page at about the same time, go from one page to the same next page, or ask the same question on 3 different days, Revi offers it as a nudge or a one-tap chip. Learnt on this device only. Rename, turn off or delete them in Revi settings, Extras. Waved away twice, it waits a week','Revi settings → Extras → Routines','','noema']]},
@@ -284,6 +284,10 @@ const WHATS_NEW=[
 {n:651,d:'2026-12-28',items:[['better','spark','Revi','Simpler Waifu card: tap a model to swap, small x to remove, background as colour pills; pose, blur and reset are under More','Revi > Model','','noema'],['fix','spark','Storage','The ... menu no longer hides behind the next card','Storage','','storage-analyzer']]},
 {n:648,d:'2026-12-28',items:[['fix','spark','Revi','The top bar and Today cards show again when a Scene is picked','Revi','','noema']]},
 {n:646,d:'2026-12-28',items:[['new','spark','Revi','Add many Waifu models or a whole folder at once and swap between them. Models in your account show on every device','Revi > Waifu','','noema'],['fix','spark','Revi','Scene now changes the picture behind her; Side by side is the only layout on a laptop','Revi > Waifu','','noema'],['better','spark','Revi','The memory meter sits at the top of Settings and shows what your last question really used','Revi > Settings','','noema']]},
+  {n:658,d:'2026-12-28',items:[
+    ['fix','home','Home','In a dark look the Home card is a clear night blue instead of grey-purple, so its text is easy to read','Home','',''],
+    ['fix','home','Menu','The back-to-top arrow sits just above the round menu button instead of behind it','Every long page','','']
+  ]},
   {n:642,d:'2026-12-28',items:[['better','spark','Revi','Voice preset and Expression are now one list, Voice style. Each style picks its own expression of your speaker.','Revi settings','','noema']]},
   {n:636,d:'2026-12-28',items:[
     ['better','spark','Waifu','No bar over her any more. Tap her and a small pill with Size, Talk, Roam and close pops up over her head, then fades','Quick Chat','',''],

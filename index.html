@@ -6138,7 +6138,10 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .ht-sc button{color:#1d2040a6}.ht-sc button.on{background:#1d2040;color:#fff}
   .ht-num small{color:#1d2040b3}.ht-say{color:#1d2040cc}.ht-head h3{color:#1d2040}.ht-tabs{background:#1d204012}.ht-tabs button{color:#1d2040a6}.ht-tabs button.on{background:#1d2040;color:#fff}
   .ht-add{background:#ffffffb3;border-color:#1d204026;color:#1d2040}.ht-empty{border-color:#1d204033;color:#1d2040a6}}}
-:root[data-design=new][data-look=glass] .ht-hero{background:linear-gradient(180deg,#0b1030b3 0%,#0b103040 40%,#0b103000 60%,#0b103059 100%),var(--bl-art) center 85%/cover no-repeat,#2a2f6e}
+/* dark looks (and Glass) without a light scene: a real night window, so the drawn hills turn deep blue instead of grey-purple (owner: 'fix the color', 28 Dec 2026) */
+:root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]):not([data-pic=town]):not([data-pic=sakura]) .ht-hero{background:linear-gradient(180deg,#0b1030f2 0%,#101a52a6 45%,#1620607a 70%,#0b1030d9 100%),var(--bl-art) center 85%/cover no-repeat,#141a4a}
+:root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]) .ht-glass{background:#0b10306b;border-color:#ffffff2e}
+:root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]) .ht-hero[data-glow=day]{--glow:#8fa2ff}
 @media(max-width:1100px){:root[data-design=new] .ht-hero{min-height:500px}}
 @media(max-width:600px){:root[data-design=new]{
   .ht-hero{min-height:0;gap:18px;padding:16px 14px 14px;border-radius:24px}
@@ -47254,6 +47257,10 @@ const WHATS_NEW=[
 {n:651,d:'2026-12-28',items:[['better','spark','Revi','Simpler Waifu card: tap a model to swap, small x to remove, background as colour pills; pose, blur and reset are under More','Revi > Model','','noema'],['fix','spark','Storage','The ... menu no longer hides behind the next card','Storage','','storage-analyzer']]},
 {n:648,d:'2026-12-28',items:[['fix','spark','Revi','The top bar and Today cards show again when a Scene is picked','Revi','','noema']]},
 {n:646,d:'2026-12-28',items:[['new','spark','Revi','Add many Waifu models or a whole folder at once and swap between them. Models in your account show on every device','Revi > Waifu','','noema'],['fix','spark','Revi','Scene now changes the picture behind her; Side by side is the only layout on a laptop','Revi > Waifu','','noema'],['better','spark','Revi','The memory meter sits at the top of Settings and shows what your last question really used','Revi > Settings','','noema']]},
+  {n:658,d:'2026-12-28',items:[
+    ['fix','home','Home','In a dark look the Home card is a clear night blue instead of grey-purple, so its text is easy to read','Home','',''],
+    ['fix','home','Menu','The back-to-top arrow sits just above the round menu button instead of behind it','Every long page','','']
+  ]},
   {n:642,d:'2026-12-28',items:[['better','spark','Revi','Voice preset and Expression are now one list, Voice style. Each style picks its own expression of your speaker.','Revi settings','','noema']]},
   {n:636,d:'2026-12-28',items:[
     ['better','spark','Waifu','No bar over her any more. Tap her and a small pill with Size, Talk, Roam and close pops up over her head, then fades','Quick Chat','',''],
