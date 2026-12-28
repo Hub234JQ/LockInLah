@@ -45,10 +45,40 @@
     for (let i = 0; i < 3; i++) t = t.replace(/^(?:eh|ehh|oi|yo|hey|hi|bro|sis|sian|wah|aiyo|revi|please)[,!.]?\s+/, '').replace(/\s+(?:please|lah|leh|lor|sia|bro|ah|anot|or not)[?!.]*$/, '');
     return t.trim();
   }
+  function clockMinutes(text) {
+    if (text==='noon') return 720;
+    if (text==='midnight') return 0;
+    const match=text.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/);
+    if(!match)return null;
+    const hour=Number(match[1]), minute=Number(match[2]||0), period=match[3];
+    if(minute>59 || (period ? hour<1||hour>12 : !match[2]||hour>23))return null;
+    return (period ? hour%12+(period==='pm'?12:0) : hour)*60+minute;
+  }
+  function calendarAnswer(t,now){
+    const offset=t.match(/^(?:(?:what|which) (?:date|day) (?:is|was|will it be|will be) )?(\d{1,5}) (days?|weeks?) (from now|from today|after today|ago|before today)$/)
+      || t.match(/^(?:what|which) (?:date|day) (?:will it be|is it) in (\d{1,5}) (days?|weeks?)$/);
+    if(offset){
+      const target=midnight(now);
+      const days=Number(offset[1])*(offset[2].startsWith('week')?7:1);
+      target.setDate(target.getDate()+(/ago|before/.test(offset[3])?-days:days));
+      return target.toLocaleDateString('en-SG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+    }
+    const span=t.match(/^(?:(how long|how many minutes|how many hours|time difference) )?(?:from |between )?([\da-z: ]{1,12}?) (?:to|until|till|and) ([\da-z: ]{1,12})$/);
+    if(!span || (t.includes(' and ')&&!t.includes('between ')))return null;
+    const start=clockMinutes(span[2]),end=clockMinutes(span[3]);
+    if(start===null||end===null)return null;
+    const elapsed=(end-start+1440)%1440, hours=Math.floor(elapsed/60), mins=elapsed%60;
+    const minutes=n=>n+' minute'+(n===1?'':'s');
+    const duration=span[1]==='how many minutes'||!hours?minutes(elapsed):
+      hours+' hour'+(hours===1?'':'s')+(mins?' '+minutes(mins):'');
+    return duration+(end<start?' (ends the next day)':'')+'.';
+  }
   function sum(q, now = new Date()) {
     q = casual(q);
     const spoken = {'plus':'+','minus':'-','times':'×','multiplied by':'×','divided by':'÷'};
     const t = String(q).trim().toLowerCase().replace(/[’]/g, "'").replace(/[?!=\s]+$/, '').replace(/^(?:hey |hi )?(?:revi,? )?(?:please |can you |could you )?(?:tell me )?/, '').replace(/ (?:ah|please|pls|lah|leh)$/, ''); let m, d;
+    const calendar=calendarAnswer(t,now);
+    if(calendar)return calendar;
     const ask = "(?:what(?:'s| is|s)?|calculate|compute|work out|solve|how much is)?\\s*";
     const expression=t.replace(/(\d) (plus|minus|times|multiplied by|divided by) (?=[-\d.])/g,
       (_,digit,op)=>digit+' '+spoken[op]+' ').replace(/^(calculate|compute|solve|work out) (\d+)-(\d+)$/,'$1 $2 - $3');

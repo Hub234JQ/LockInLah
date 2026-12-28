@@ -274,3 +274,20 @@ test('recall distinguishes speakers, previous turns and topic boundaries',()=>{
   assert.match(live.self('what did you say?',pairs(log,true)).a,/no earlier/);
   assert.equal(live.self('what did you say about gravity?',pairs(log)),null);
 });
+
+test('everyday time spans handle noon, midnight and malformed clocks',()=>{
+  assert.equal(sum('how long from 11:45 pm to 12:15 am?'),'30 minutes (ends the next day).');
+  assert.equal(sum('midnight to noon'),'12 hours.');
+  assert.equal(sum('12pm to 13:01'),'1 hour 1 minute.');
+  assert.equal(sum('how many minutes between 09:00 and 10:30?'),'90 minutes.');
+  for(const q of ['9 to 5','25:00 to noon','13pm to 4pm','12:65 to 15:00','9am and 10am'])assert.equal(sum(q),null,q);
+});
+test('calendar arithmetic crosses leap days and year boundaries',()=>{
+  const api={};
+  runInNewContext(read('ai-facts.js'),{window:api,Date,Intl});
+  const today=new Date(2024,1,28,12);
+  assert.equal(api.aiFacts.sum('1 day from today',today),'Thursday, 29 February 2024.');
+  assert.equal(api.aiFacts.sum('what date will it be in 2 days?',today),'Friday, 1 March 2024.');
+  assert.equal(api.aiFacts.sum('1 week ago',new Date(2025,0,1,12)),'Wednesday, 25 December 2024.');
+  assert.equal(today.getDate(),28);
+});
