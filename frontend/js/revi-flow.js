@@ -110,7 +110,7 @@
     for (const a of Object.values(F.at)) if (!a.done) { a.done = true; a.ms = t - a.t; }
     F.run = false; F.end = t; F.state = failed ? 'Stopped' : 'Done'; paint(); tick();
     /* under the core the chart folds to its slim bar once the answer is in, so the reply has room (tap to open it again) */
-    clearTimeout(F.fold); F.fold = setTimeout(() => { const p = el(); if (!p || F.run || p.classList.contains('min') || p.classList.contains('corner')) return; p.dataset.auto = '1'; p.classList.add('min'); place(); }, 1400);
+    if (typeof setTimeout !== "function") return; clearTimeout(F.fold); F.fold = setTimeout(() => { const p = el(); if (!p || F.run || p.classList.contains('min') || p.classList.contains('corner')) return; p.dataset.auto = '1'; p.classList.add('min'); place(); }, 1400);
   }
   function pans0(hud) { const r = hud?.querySelector('.noe-pan')?.getBoundingClientRect(); return r && r.width ? r.width : 0; }
   function css() {
