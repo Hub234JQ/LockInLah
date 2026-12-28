@@ -559,7 +559,7 @@
     V.tx = V.w / 2;
     V.ty = (a.top - b.top + a.height / 2) * V.h / (b.height || 1);
     V.stageHeight = a.height * V.h / (b.height || 1);
-    V.tr = Math.max(30, Math.min(a.height * (b.width < 640 ? .21 : .27), a.width * .2, 128));
+    V.tr = Math.max(30, Math.min(a.height * (b.width < 640 ? .3 : .32), a.width * (b.width < 640 ? .28 : .22), 156)); // big, the centrepiece
   }
   function burst(power = 1) {
     V.burst = Math.min(1.2, power); V.wave.push({ a: 0, r: Math.random() * 6 }, { a: -.16, r: Math.random() * 6 });
@@ -633,7 +633,7 @@
     V.root.classList.toggle('cinematic', cinema);
     V.root.classList.toggle('anime', girl);
     V.root.classList.toggle('vrm', vrm);
-    window.reviFlow?.ring(V.root, cinema && !vrm, activePersona().name || 'Revi');
+    window.reviFlow?.ring(V.root, false); // the core in the middle is the HUD (owner: keep the earlier page, core as the centrepiece, like Ultron)
     const wide = matchMedia('(min-width:1100px)').matches; // always side by side on a laptop (Centre was removed, owner asked); phones stack
     V.root.classList.toggle('wl-side', vrm && wide);
     V.root.classList.toggle('wl-soft', vrm && !wide);
@@ -806,6 +806,10 @@
       x.lineWidth = width; x.strokeStyle = color; x.stroke();
     };
     if (S.mode === 'think') scan(x, radius, t);
+    /* Ultron-style outer ring: fine dots turning slowly, a bright arc racing round while thinking */
+    x.save(); x.rotate(t * .07); x.setLineDash([1, radius * .075]); x.lineCap = 'round';
+    x.beginPath(); x.arc(0, 0, radius * 1.3, 0, tau); x.lineWidth = 3; x.strokeStyle = hue + (S.mode === 'think' ? 'cc' : '66'); x.stroke(); x.restore();
+    if (S.mode === 'think' || S.mode === 'listen') { x.save(); x.rotate(t * (S.mode === 'think' ? 4.5 : 1.6)); x.beginPath(); x.arc(0, 0, radius * 1.24, 0, .55); x.lineWidth = 1.6; x.lineCap = 'round'; x.strokeStyle = '#ffc859'; x.stroke(); x.restore(); }
     if (V.w > radius * 3.1) tracks(x, radius, t, hue, false, pulse);
     corona(x, radius, t, pulse, talk, hue);
     // Rotating twelve-point lattice and gold seals around the central dial.

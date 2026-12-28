@@ -28,7 +28,11 @@
   function mount(root) {
     root = root || $('#noe'); if (!root) return;
     css(); let p = root.querySelector('.rfl');
-    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b></header>${svg()}`; root.append(p); }
+    if (!p) { p = document.createElement('section'); p.className = 'rfl'; p.setAttribute('aria-label', 'How Revi thinks'); p.innerHTML = `<header><b class="rfl-st">Ready</b><span class="rfl-route"></span><b class="rfl-t">0ms</b><svg class="rfl-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></header>${svg()}`; root.append(p);
+      /* a small bar so the core stays the centrepiece; tap it to see every step */
+      p.querySelector('header').addEventListener('click', () => { const big = p.classList.toggle('min') ? '0' : '1'; try { localStorage.setItem(KEY + '-big', big); } catch {} });
+      p.querySelector('header').setAttribute('title', 'Show or hide every step'); }
+    let big = '0'; try { big = localStorage.getItem(KEY + '-big') || '0'; } catch {} p.classList.toggle('min', big !== '1');
     p.hidden = !F.on; root.classList.toggle('rfl-on', F.on); place(); paint();
   }
   /* just under the top bar, which is taller on a phone */
@@ -88,7 +92,8 @@
 #noe .rfl .rfl-n[data-s=skip]{opacity:.28}
 #noe .rfl .rfl-l{fill:none;stroke:#2b5670;stroke-width:1}#noe .rfl .rfl-l.hot{stroke:#7be7ff;stroke-width:1.6;filter:drop-shadow(0 0 3px #3fd4ff)}
 @media(min-width:900px){#noe .rfl{width:min(720px,calc(100% - 470px))}}
-#noe.rfl-on .rring{top:calc(var(--ry,40%) + 100px);width:calc(var(--rs,300px) * .52)}
+#noe .rfl header{cursor:pointer}#noe .rfl .rfl-more{flex:none;width:14px;height:14px;opacity:.7;transition:transform .2s}#noe .rfl:not(.min) .rfl-more{transform:rotate(180deg)}
+#noe .rfl.min{width:auto;min-width:220px;max-width:calc(100% - 32px);padding:6px 12px;border-radius:999px}#noe .rfl.min svg{display:none}#noe .rfl.min .rfl-t{font-size:15px}
 #noe.rfl-on.vrm.wl-side .rfl{left:auto;right:16px;transform:none;width:min(560px,48%)}
 @media(max-width:700px){#noe .rfl{padding:8px 8px 2px}#noe .rfl .rfl-t{font-size:17px}}
 @media(max-width:430px){#noe .noe-modes{gap:5px!important;flex-wrap:nowrap!important}#noe .noe-mode{padding:6px 8px!important;gap:4px!important;font-size:12px!important}#noe.ring .noe-mode{font-size:10.5px!important;letter-spacing:.02em!important}#noe .noe-mode svg{width:14px;height:14px}}
