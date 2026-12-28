@@ -139,3 +139,13 @@ test('format changes keep local edits through thanks and stop at topic changes',
   ack.content='Tell me about trees';
   assert.notEqual(request()?.text,'Revised');
 });
+
+test('questions and cancellations do not become slide titles or markdown downloads',()=>{
+  for(const q of ["don't make a PowerPoint",'never generate a pptx','do not create a PPT',
+    'how do I make a PowerPoint?', 'tell me how to generate a PPTX','can I create a ppt?',
+    'give me tips on Markdown files','show me how to save this as Markdown','give me a definition of Markdown']){
+    assert.equal(markdownRequest(q),null,q);
+  }
+  assert.equal(markdownRequest('plz create a slide titled Never Stop').ext,'pptx');
+  assert.equal(markdownRequest('gimme a PDF file').ext,'pdf');
+});

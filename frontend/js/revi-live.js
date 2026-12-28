@@ -271,7 +271,7 @@
     return out.join('\n')+'\n';
   }
   function commandText(q){
-    return q.trim().replace(/^(?:(?:(?:hey |hi |yo )?revi,?|please|pls|(?:can|could|would) (?:you|u)|help me)\s+)+/i,'');
+    return q.trim().replace(/^(?:(?:(?:hey |hi |yo )?revi,?|please|pls|plz|(?:can|could|would) (?:you|u)|help me)\s+)+/i,'').replace(/^gimme\s+/i,'give me ');
   }
   function analysisRequest(q){
     const m=typeof q==='string'&&commandText(q).match(/^(?:(?:do|run|show me|open|start) )?(?:(?:a|an|the) )?(?:linear )?(prediction|predict|regression|classification|classify)(?: analysis| tool| panel)?[?.!]?$/i);
@@ -309,9 +309,12 @@
   function slideTitle(raw){
     const text=raw.replace(/^(?:(?:hey |hi )?revi[, ]+|please |pls |can you |could you |(?:wrong|no)[, ]+|i mean )+/i,'')
       .replace(/\s+/g,' ').replace(/(?: and download it| for (?:me to )?download| please| pls)?[.!?]*$/i,'');
-    const match=text.match(/^(?:create|generate|make|give|build|prepare) (?:me )?(?:a |an |one )?(?:pptx? slides?|power ?point slides?|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)(?:\s*[:=-]\s*|\s+)(.+)$/i)
+    const named=text.match(/^(?:create|generate|make|give|build|prepare) (?:me )?(?:a |an |one )?(?:pptx? slides?|power ?point slides?|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)(?:\s*[:=-]\s*|\s+)(.+)$/i);
+    const match=named
       ||text.match(/^(?:the )?(.{1,120}?)[,. ]+(?:generate|create|make) (?:me )?(?:a )?(?:pptx?|power ?point)(?: slides?)?$/i);
     if(!match)return '';
+    // A phrase before “make a PPTX” can be a question or refusal, not a title.
+    if(!named&&/\b(?:never|not|don['’]?t|can['’]?t|stop|cancel|avoid|instead of|how (?:to|do|can|would|should)|why (?:do|would|should)|should i|can i|could i|would you|is it possible to|without|no need to)\b/i.test(match[1]))return '';
     const title=match[1].replace(/^["“]|["”]$/g,'').trim();
     return title===title.toLowerCase()?title.replace(/\b[a-z]/g,c=>c.toUpperCase()):title;
   }
@@ -413,6 +416,7 @@
     if(newFile&&!body.length&&/\b(?:blank|new)\b/i.test(command))return {name:'notes.md',text:''};
     if(!newFile&&!todo&&!body.length&&!/\b(?:this|that|it|last|previous|answer|response|reply|log|file|give me|as|into)\b/i.test(command))return null;
     if(/\b(?:tutorial|syntax|guide|example|about|explain)\b/i.test(command)&&!body.length)return null;
+    if(/^(?:give|show|display)\b.*\b(?:how to|tips?|definition|reasons?)\b/i.test(command)&&!body.length)return null;
     const inline=body.length?raw.slice(command.length+1).trim():'';
     if(todo&&!inline){
       let rows;
