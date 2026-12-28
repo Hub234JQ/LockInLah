@@ -445,3 +445,25 @@ test('reply waits for audio once per turn and can be released on failure',()=>{
   ctx.S.turn++;ctx.holdReply();assert.equal(attrs.size,1);
   ctx.releaseReply();ctx.CFG.voice=false;ctx.S.turn++;ctx.holdReply();assert.equal(attrs.size,0);
 });
+
+test('refresh restores matching cards only while the same reply is authorised',async()=>{
+  const src=read('frontend/js/noema.js');
+  const last={content:'Answer\n1. Example\nNote'};
+  const session={messages:[last],results:{items:[{label:'Example',embed:'https://example.org/embed/1/'}],note:'Note'}};
+  const S={session,turn:1},shown=[];
+  let allowed=false;
+  const restore=runInNewContext(src.slice(src.indexOf('  function resultActions('),src.indexOf('  function resumePrivate('))+'\nrestoreCards',{
+    S,$:()=>({isConnected:true}),B:()=>({mediaAccess:async()=>allowed}),playResult(){},
+    window:{reviSession:{renderList:()=>shown.push('cards'),nextStep:()=>null}},
+    showAnswer:(_,text)=>shown.push(text)
+  });
+  await restore(session,last,'Question');
+  allowed=true;
+  await restore(session,{content:'Another reply'},'Question');
+  const pending=restore(session,last,'Question');
+  S.turn++;
+  await pending;
+  assert.deepEqual(shown,[]);
+  await restore(session,last,'Question');
+  assert.deepEqual(shown,['Answer','cards']);
+});
