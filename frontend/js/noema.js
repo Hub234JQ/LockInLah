@@ -2015,7 +2015,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (anime && !S.image && !S.files?.length) {
       // Keep the private log, but never use a previous catalogue or its titles as anime context.
       if (S.session) {
-        Object.assign(S.session,{catalogue:false,results:null,pending:null,playing:null,pickSave:false,pickDownload:false,messages:[],contextStart:S.session.log.length});
+        Object.assign(S.session,{catalogue:false,results:null,pending:null,pendingSearch:null,pendingCount:null,playing:null,pickSave:false,pickDownload:false,messages:[],contextStart:S.session.log.length});
         keepPrivate(S.session);
       }
       q=anime.clean;
@@ -2471,17 +2471,21 @@ body.noe-on #lil-global-top{display:none!important}
       showAnswer(q,'Search by title with “Search videos for …”. Pick a card to play it or say “Download video 2”. For original illustrations, say “Draw a manga portrait of …”. Searches go to the catalogue. Drawings use local ComfyUI.',true);
       return;
     }
-    const search=!save&&session.catalogue&&api.searchRequest(q,session.results);
-    let clarification = !search && session.catalogue && api.clarifyRequest(q,session.results,session.pending);
+    const countFlow=!save&&api.clarifyCount(q,session.results,session.pendingCount);
+    const flow=countFlow||(!save&&session.catalogue?api.clarifySearch(q,session.results,session.pendingSearch):{});
+    session.pendingCount=flow.count;
+    session.pendingSearch=flow.pending;
+    const search=flow.search;
+    let clarification = flow.clarification || (!flow.action && !search && session.catalogue && api.clarifyRequest(q,session.results,session.pending));
     if (clarification?.answer) {
       q = clarification.answer;
       clarification = api.clarifyRequest(q,session.results);
     }
-    session.pending = clarification?.choices;
+    session.pending = flow.pending || flow.count ? null : clarification?.choices;
     const {kind, previews, position, rank, useModel, size} = search ? {kind:search.kind,rank:search.kind,position:null,useModel:false} : api.plan(q, session.results, session.messages.at(-2)?.content, session.catalogue);
     session.cards = api.showCards(q, session.cards);
     const clarify = clarification?.question;
-    const action = !search && !save && api.browse(q, session.results);
+    const action = flow.action || (!clarify && !search && !save && api.browse(q, session.results));
     if (action?.open?.embed) return playResult(action.open);
     const provider = !save && !clarify && !action && useModel ? B().sessionProvider?.() : null;
     setMode('think'); SFX.send(); burst(.45);
@@ -2595,7 +2599,7 @@ body.noe-on #lil-global-top{display:none!important}
     showAnswer(request, text, true, !!partial);
     if(result?.external)api.siteLink(box,result.external);
     else if (result) api.renderList(box, result, session.cards, playResult, saveCard, downloadCard);
-    else if (previews) box.insertAdjacentHTML('beforeend', '<p class="noe-src">Preview unavailable</p>');
+    else if (!clarify && previews) box.insertAdjacentHTML('beforeend', '<p class="noe-src">Preview unavailable</p>');
     const next = result?.items?.length ? api.nextStep(session.results) : null;
     if (next && !save && !text.endsWith('?')) {
       const prompt = document.createElement('p');
@@ -2604,6 +2608,7 @@ body.noe-on #lil-global-top{display:none!important}
       box.append(prompt);
     }
     ideas((save ? [] : clarify ? clarification.choices : next?.choices || []).slice(0,2));
+    if(clarify){releaseReply();S.shownTurn=turn}
     setMode('speak');
     if (read && canSpeak() && japanese() && CFG.voice && !pairs?.length) setMode('speak','Preparing Japanese audio…');
     if (read && canSpeak()) {

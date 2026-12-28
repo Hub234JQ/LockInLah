@@ -99,6 +99,51 @@
     const animated=explicit.test(q)?/hentai|ggg-h|anime|animat/i.test(q):previous.kind==='videos'||previous.kind==='weekly';
     return {terms,kind:animated?'videos':'general'};
   }
+  function clarifyCount(q,chart,pending){
+    const input=q.trim().toLowerCase().replace(/[.!?]+$/,'');
+    const match=input.match(/^(?:please )?show(?: me)? ([1-9]\d{0,5})$/);
+    const count=match?Number(match[1]):pending;
+    if(!count)return null;
+    const all=count+' results',single='Result #'+count;
+    const list=chart?.pool||chart?.items||[];
+    if(match){
+      if(!list.length)return {clarification:{question:'What would you like me to show '+count+' of?',choices:[]}};
+      return {count,clarification:{question:'Do you mean '+all+' or result number '+count+'?',choices:[all,single]}};
+    }
+    const many=input===all||/^(?:1|first|the first one|results|all)$/.test(input);
+    if(!many&&input!==single.toLowerCase()&&!/^(?:2|second|the second one|one result)$/.test(input))return null;
+    if(!list.length||(!many&&count>list.length))return {clarification:{
+      question:'There are only '+list.length+' results in this list. Which number would you like?',choices:[]}};
+    const items=many?list.slice(0,count):[list[count-1]];
+    const text=many?(count>list.length?'Only '+list.length+' results are available.':'Showing '+items.length+' results.'):'Here’s result number '+count+'.';
+    return {action:{text,result:{...chart,items,offset:many?0:count-1,position:many?undefined:count-1}}};
+  }
+  function clarifySearch(q,previous,pending){
+    const input=q.trim(), reply=input.toLowerCase().replace(/[.!?]+$/,'');
+    const search=searchRequest(input,previous);
+    const ask=(kind,question,choices=[],terms='')=>({
+      clarification:{question,choices},pending:{kind,terms}
+    });
+    if(!search&&pending){
+      const {kind,terms}=pending;
+      if(/^(?:cancel|never mind|nevermind|stop)$/.test(reply))
+        return {clarification:{question:'Search cancelled.',choices:[]}};
+      if(terms&&/^(?:browse topic|browse|topic|first|one|1|the first one)$/.test(reply))
+        return {search:{kind,terms}};
+      if(terms&&/^(?:specific title|title|second|two|2|the second one)$/.test(reply))
+        return ask(kind,'What title should I look for?');
+      if(input.length<=120&&!/[?]/.test(input)&&!explicit.test(input)&&
+        !/^(?:show|search|find|play|open|save|download|help|more|next|previous|what|why|how|can|could|please|change|switch|new topic|hi|hello)\b/i.test(input))
+        return {search:{kind,terms:input}};
+    }
+    if(!search||!['videos','general'].includes(search.kind))return {search};
+    const {kind,terms}=search;
+    if(!terms||/^(?:content|stuff|something|anything|some|any)$/i.test(terms))
+      return ask(kind,'What title or topic should I look for?');
+    if(!/\s/.test(terms)&&!/(?:["“]|\b(?:search|look up|called|titled)\b)/i.test(input))
+      return ask(kind,'Do you want to browse this topic or find a specific title?',['Browse topic','Specific title'],terms);
+    return {search};
+  }
   function downloadRequest(q,chart,playing){
     const match=q.trim().match(/^(?:(?:please|revi|can you|could you) )*download(?:\s+(.+))?$/i);
     if(!match)return null;
@@ -173,7 +218,7 @@
       note = field === 'views' ? 'Sorted by lifetime views.' : 'Sorted by duration.';
       text = 'Here are the ' + (field === 'views' ? 'most viewed' : direction === 1 ? 'shortest' : 'longest') + ' results in this group.';
     } else if (/^(?:(?:show|give) (?:me )?)?(?:more|next|next page|next five|next 5|more results|more like these)$/.test(t)) {
-      start = offset + 5; text = 'Here are the next results.';
+      start = offset + (previous.items?.length || 5); text = 'Here are the next results.';
       if (start >= pool.length) return {text:'That’s the end of this group.'};
     } else if (/^(?:go back|previous|previous five|previous results)$/.test(t)) {
       start = Math.max(0, offset - 5); text = 'Here are the earlier results.';
@@ -181,7 +226,7 @@
       ordered = previous.original; note = previous.originalNote; text = 'Back to the original chart.';
     } else return null;
     if (!ordered.length) return {text:'No matching data in this group. Try another pick.'};
-    return {text, result:{...previous,pool:ordered,offset:start,items:ordered.slice(start,start+5),note}};
+    return {text, result:{...previous,position:undefined,pool:ordered,offset:start,items:ordered.slice(start,start+5),note}};
   }
   function firstPage(chart, kind) {
     return {...chart,kind,original:chart.items,originalNote:chart.note,pool:chart.items,offset:0,items:chart.items.slice(0,5)};
@@ -209,7 +254,7 @@
     }
     if (!/^(?:(?:show|give|find|suggest|recommend)(?: me)? )?(?:more stuff|some stuff|something|anything|other stuff|what else|anything else|some more|more options|more things|more videos|18\s*(?:\+|plus)|nsfw|adult (?:content|media))$/.test(t)) return null;
     if (!chart?.note) return nextStep(null);
-    const more = chart.offset + 5 < chart.pool.length;
+    const more = chart.offset + (chart.items?.length || 5) < chart.pool.length;
     const choices = [more ? 'Next page' : chart.offset ? 'Previous results' : 'Weekly picks'];
     if (chart.kind !== 'people') choices.push('Similar picks');
     choices.push('Different category');
@@ -221,7 +266,7 @@
       question:'Would you like the most watched videos, weekly picks, or popular performers?',
       choices:['Most watched','Weekly picks','Popular performers']
     };
-    const more = chart.offset + 5 < chart.pool.length;
+    const more = chart.offset + (chart.items?.length || 5) < chart.pool.length;
     const choices = more ? ['Show more'] : chart.offset ? ['Previous results'] : [];
     const sorted = chart.pool !== chart.original;
     if (sorted) choices.push('Original order');
@@ -395,5 +440,5 @@
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { animeRequest, siteLink, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { animeRequest, siteLink, clarifyCount, clarifySearch, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();

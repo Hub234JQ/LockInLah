@@ -467,3 +467,26 @@ test('refresh restores matching cards only while the same reply is authorised',a
   await restore(session,last,'Question');
   assert.deepEqual(shown,['Answer','cards']);
 });
+
+test('ambiguous counts ask before choosing a quantity or a result number',()=>{
+  const {clarifyCount}=window.reviSession;
+  const chart={pool:Array.from({length:12},(_,i)=>({label:String(i+1)}))};
+  const prompt=clarifyCount('show 100',chart);
+  assert.equal(prompt.count,100);
+  assert.equal(prompt.action,undefined);
+  assert.equal(clarifyCount(prompt.clarification.choices[0],chart,100).action.result.items.length,12);
+  assert.match(clarifyCount('second',chart,100).clarification.question,/only 12/);
+  assert.equal(clarifyCount('Result #7',chart,7).action.result.items[0].label,'7');
+  assert.match(clarifyCount('show 100',null).clarification.question,/100/);
+  assert.equal(clarifyCount('show more',chart,100),null);
+});
+
+test('broad topic prompts can be refined or confirmed without repeated questions',()=>{
+  const {clarifySearch}=window.reviSession;
+  const prompt=clarifySearch('Show me adult videos about travel');
+  assert.equal(prompt.search,undefined);
+  assert.equal(clarifySearch('Browse topic',null,prompt.pending).search.terms,'travel');
+  const title=clarifySearch('second',null,prompt.pending);
+  assert.equal(clarifySearch('Night Sky',null,title.pending).search.terms,'Night Sky');
+  assert.equal(clarifySearch('Search adult videos for Night Sky').search.terms,'Night Sky');
+});
