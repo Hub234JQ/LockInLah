@@ -10775,7 +10775,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=15';
+    s.src='./frontend/js/revi-vrm.js?v=16';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -55843,9 +55843,9 @@ if(!GATE)enterApp();
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
 <script src="./frontend/js/revi-session.js?v=18" defer></script>
 <script src="./frontend/js/revi-models.js?v=4" defer></script>
-<script src="./frontend/js/revi-memory.js?v=2" defer></script>
+<script src="./frontend/js/revi-memory.js?v=3" defer></script>
 <script src="./frontend/js/revi-companion.js?v=1" defer></script>
-<script src="./frontend/js/noema.js?v=89" defer></script>
+<script src="./frontend/js/noema.js?v=92" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>

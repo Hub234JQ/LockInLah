@@ -11,6 +11,7 @@
     ['night', 'Night study']
   ];
   const SCENE_SVG = {
+    glow: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="rg" cx="50%" cy="55%" r="70%"><stop offset="0" stop-color="#4b3a8a"/><stop offset=".5" stop-color="#24214c"/><stop offset="1" stop-color="#121229"/></radialGradient></defs><rect width="960" height="540" fill="url(#rg)"/></svg>`,
     studio: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#181c2e"/></svg>`,
     classroom: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#d8e3ee"/><rect x="0" y="0" width="960" height="44" fill="#c7d3df"/><rect x="64" y="64" width="320" height="270" rx="6" fill="#eef6ff" stroke="#8da0b4" stroke-width="8"/><line x1="224" y1="64" x2="224" y2="334" stroke="#8da0b4" stroke-width="6"/><line x1="64" y1="200" x2="384" y2="200" stroke="#8da0b4" stroke-width="6"/><circle cx="150" cy="128" r="32" fill="#fff7d6" opacity=".95"/><rect x="442" y="78" width="454" height="226" rx="6" fill="#2c5347" stroke="#9e744e" stroke-width="10"/><rect x="0" y="370" width="960" height="170" fill="#c7a57b"/><rect x="0" y="362" width="960" height="14" fill="#9e744e"/><circle cx="290" cy="150" r="22" fill="#ffffff" opacity=".45"/><circle cx="710" cy="145" r="28" fill="#ffeec2" opacity=".18"/><circle cx="540" cy="240" r="16" fill="#ffffff" opacity=".14"/></svg>`,
     sunset: `<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="540" fill="#463356"/><rect y="140" width="960" height="140" fill="#8f4c64"/><rect y="250" width="960" height="130" fill="#d47a6a"/><rect y="340" width="960" height="60" fill="#f0ae7e"/><circle cx="480" cy="318" r="76" fill="#ffe1b0" opacity=".92"/><path d="M0 398h92v-48h64v22h78v-68h84v54h90v-32h110v44h76v-76h88v42h84v-28h94v90H0z" fill="#2b213a"/><rect y="396" width="960" height="144" fill="#1e172b"/><circle cx="196" cy="164" r="34" fill="#ffd9b3" opacity=".2"/><circle cx="764" cy="184" r="42" fill="#ffb899" opacity=".18"/><circle cx="660" cy="280" r="20" fill="#fff0d4" opacity=".22"/></svg>`,
@@ -19,8 +20,8 @@
   function loadSceneCfg() {
     try {
       const o = JSON.parse(localStorage.getItem(SCENE_KEY) || '{}') || {};
-      return { bg: Object.hasOwn(SCENE_SVG, o.bg) ? o.bg : 'studio', blur: o.blur !== false };
-    } catch { return { bg: 'studio', blur: true }; }
+      return { bg: Object.hasOwn(SCENE_SVG, o.bg) ? o.bg : 'glow', blur: o.blur !== false };
+    } catch { return { bg: 'glow', blur: true }; }
   }
   function saveSceneCfg(cfg) {
     try { localStorage.setItem(SCENE_KEY, JSON.stringify(cfg)); } catch {}
@@ -96,10 +97,11 @@
   const cRef = (y, ...p) => y.fs.doc(y.db, 'users', y.user.uid, 'vrm', ...p);
   function cloudNote(msg) { ST.cloudMsg = msg || ''; syncAvatarLabel(); }
   async function cloudReady(ms = 4000) { for (let t = 0; t < ms && !cloud(); t += 250) await new Promise(r => setTimeout(r, 250)); return cloud(); }
-  async function cloudPush(rec) {
-    const y = cloud(); if (!y || !rec?.buffer || rec.size > CLOUD_MAX || ST.cloudBusy) return;
+  function cloudPush(rec, active = true) { ST.cloudQ = (ST.cloudQ || Promise.resolve()).then(() => pushOne(rec, active)); return ST.cloudQ; }
+  async function pushOne(rec, active) {
+    const y = cloud(); if (!y || !rec?.buffer || rec.size > CLOUD_MAX) return;
     try {
-      await y.fs.setDoc(cRef(y, '_active'), { id: rec.id, at: Date.now() });
+      if (active) await y.fs.setDoc(cRef(y, '_active'), { id: rec.id, at: Date.now() });
       const meta = await y.fs.getDoc(cRef(y, rec.id));
       if (meta.exists() && meta.data().size === rec.size) return;
       ST.cloudBusy = true;
@@ -109,7 +111,7 @@
         await y.fs.setDoc(cRef(y, rec.id, 'parts', String(i)), { b: y.fs.Bytes.fromUint8Array(u8.subarray(i * PART, (i + 1) * PART)) });
       }
       await y.fs.setDoc(cRef(y, rec.id), { name: rec.name, size: rec.size, parts: n, at: Date.now() }); // written last: marks the copy complete
-      cloudNote('Saved to your account');
+      cloudNote('Saved to your account'); void cloudListLoad();
       setTimeout(() => cloudNote(''), 4000);
     } catch { cloudNote(''); } finally { ST.cloudBusy = false; }
   }
@@ -137,6 +139,41 @@
       return rec;
     } catch { return null; }
   }
+  /* the models kept in your account (name and size only), so another device can swap to them */
+  async function cloudListLoad() {
+    const y = cloud(); if (!y?.fs.getDocs) return;
+    try {
+      const snap = await y.fs.getDocs(y.fs.collection(y.db, 'users', y.user.uid, 'vrm'));
+      ST.cloudList = snap.docs.filter(d => d.id !== '_active' && d.data()?.parts).map(d => ({ id: d.id, name: d.data().name, size: d.data().size }));
+      ST.onChange?.();
+    } catch {}
+  }
+  async function cloudGet(id) {
+    const y = await cloudReady(); if (!y) return null;
+    try {
+      const m = await y.fs.getDoc(cRef(y, id)); if (!m.exists()) return null;
+      const { name, size, parts } = m.data(), out = new Uint8Array(size);
+      let at = 0;
+      for (let i = 0; i < parts; i++) {
+        const d = await y.fs.getDoc(cRef(y, id, 'parts', String(i))), b = d.data()?.b?.toUint8Array?.();
+        if (!b) return null;
+        out.set(b, at); at += b.length;
+      }
+      if (at !== size) return null;
+      const rec = { id, name, size, buffer: out.buffer, portrait2d: null, portraitVer: 0, updatedAt: Date.now() };
+      try { await idbRun('readwrite', s => s.put(rec)); } catch {}
+      return rec;
+    } catch { return null; }
+  }
+  /* several files or a whole folder: keep them all, show the last one */
+  async function addMany(files) {
+    const list = [...files].filter(f => /\.vrm$/i.test(f.name || ''));
+    if (!list.length) { ST.onNotice?.('No .vrm files there.'); return; }
+    for (const f of list.slice(0, -1)) {
+      try { const buf = await f.arrayBuffer(); const prev = ST.activeId; const rec = await saveAvatar(f, buf); setActiveId(prev); ST.activeId = prev; void cloudPush(rec, false); } catch {}
+    }
+    await loadFile(list.at(-1));
+  }
   async function cloudDrop(id) {
     const y = cloud(); if (!y || !id) return;
     try {
@@ -145,6 +182,7 @@
       for (let i = 0; i < n; i++) await y.fs.deleteDoc(cRef(y, id, 'parts', String(i)));
       const ptr = await y.fs.getDoc(cRef(y, '_active'));
       if (ptr.exists() && ptr.data().id === id) await y.fs.deleteDoc(cRef(y, '_active'));
+      void cloudListLoad();
     } catch {}
   }
   async function loadSavedAvatar(preferredId) {
@@ -157,6 +195,7 @@
     ST.activeId = picked.id;
     setActiveId(picked.id);
     if (ST.cloudChecked || preferredId) void cloudPush(picked);
+    if (!ST.cloudList) void cloudListLoad();
     return picked;
   }
   async function removeSavedAvatar(id) {
@@ -941,8 +980,11 @@
     toolbar.className = 'noe-vrm-tools';
     toolbar.hidden = true;
     const input = ST.fileInput = document.createElement('input');
-    input.type = 'file'; input.accept = '.vrm,model/gltf-binary'; input.hidden = true;
-    stage.append(bgEl, overlay, toolbar, input);
+    input.type = 'file'; input.accept = '.vrm,model/gltf-binary'; input.hidden = true; input.multiple = true;
+    const folder = ST.folderInput = document.createElement('input');
+    folder.type = 'file'; folder.hidden = true; folder.webkitdirectory = true; folder.multiple = true;
+    folder.addEventListener('change', () => { void addMany(folder.files); folder.value = ''; });
+    stage.append(bgEl, overlay, toolbar, input, folder);
     paintBackdrop();
 
     const words = host.querySelector('.noe-words');
@@ -968,9 +1010,9 @@
       }
     });
     input.addEventListener('change', () => {
-      const f = input.files?.[0];
+      const fs = [...(input.files || [])];
       input.value = '';
-      if (f) void loadFile(f);
+      if (fs.length) void addMany(fs);
     });
     stage.addEventListener('dragover', e => {
       if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); stage.classList.add('drop'); }
@@ -1148,6 +1190,9 @@
     off,
     loadFile,
     pick: () => ST.fileInput?.click(),
+    pickFolder: () => ST.folderInput?.click(),
+    cloudAvatars: () => (ST.cloudList || []).filter(x => !(ST.avatars || []).some(a => a.id === x.id)),
+    useCloud: async id => { const got = await cloudGet(id); if (got) { ST.avatars = await listAvatars(); await api.selectAvatar(got.id); } },
     mode: m => { ST.mode = m || 'idle'; if (ST.mode !== 'speak') ST.speech = null; },
     look: (x, y) => { ST.lookX = Math.max(-1, Math.min(1, x || 0)); ST.lookY = Math.max(-1, Math.min(1, y || 0)); ST.movedAt = performance.now(); },
     say: (text, rate = 1, duration = 0) => {

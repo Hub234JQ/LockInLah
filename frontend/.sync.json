@@ -68,7 +68,7 @@
 "frontend/pages/ai/online-providers.js":"eb56a4557ddc",
 "frontend/pages/ai/laptop-ai.js":"01954be27430",
 "frontend/pages/ai/phone-ai.js":"c0a411a5e2d6",
-"frontend/pages/ai/chat.js":"eaddb5e49e72",
+"frontend/pages/ai/chat.js":"cb3a5bb0859f",
 "frontend/pages/ai/chat-voice.js":"1df879a7d9f1",
 "frontend/pages/ai/chat-pictures.js":"bedc7f461814",
 "frontend/pages/shared/text-and-pictures.js":"c812a1495290",
@@ -211,4 +211,4 @@
 "frontend/pages/new-design/revi-chat.js":"dcf7c1018f52",
 "frontend/pages/new-design/revi-cards.js":"4534cac17470",
 "frontend/pages/shared/first-visit.js":"6594fd1a37ea",
-"frontend/pages/whole-page/end.html":"ee4834192501"}
+"frontend/pages/whole-page/end.html":"d806b2165601"}
