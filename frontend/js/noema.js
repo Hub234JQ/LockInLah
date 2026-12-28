@@ -914,18 +914,20 @@
       V.wave.length = 0; if (V.ringR !== Math.round(radius)) { V.ringR = Math.round(radius); V.root.style.setProperty('--ring-r', V.ringR + 'px'); window.reviFlow?.place?.(); } // the Flow steps sit just outside the rings
       field(x, quiet ? 0 : talk, quiet); // particles over the whole screen
       x.save(); x.beginPath(); x.rect(0, V.ty - V.stageHeight / 2, V.w, V.stageHeight); x.clip();
-      if ('filter' in x) x.filter = 'hue-rotate(168deg) saturate(1.35) brightness(1.05)'; // the HUD rings keep their warm Ultron colours
-      instrument(x, V.tx, V.ty, radius, quiet, quiet ? 0 : talk);
-      x.save(); x.translate(V.tx, V.ty);
-      if (V.w > radius * 3.1) tracks(x, radius, quiet ? 0 : V.ry, S.mode === 'speak' ? '#ffdc91' : '#98faff', true, quiet ? 0 : V.burst);
+      /* the rings are drawn on their own layer and recoloured in ONE pass: a filter on every stroke made each frame about 8x slower */
+      const hud = V.hud && V.hud.width === x.canvas.width && V.hud.height === x.canvas.height ? V.hud : (V.hud = Object.assign(document.createElement('canvas'), { width: x.canvas.width, height: x.canvas.height }));
+      const y = hud.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, hud.width, hud.height); y.setTransform(x.getTransform());
+      instrument(y, V.tx, V.ty, radius, quiet, quiet ? 0 : talk);
+      y.save(); y.translate(V.tx, V.ty);
+      if (V.w > radius * 3.1) tracks(y, radius, quiet ? 0 : V.ry, S.mode === 'speak' ? '#ffdc91' : '#98faff', true, quiet ? 0 : V.burst);
       const phase = (V.t - V.phaseStart) / .85;
       if (!quiet && S.woke && phase >= 0 && phase < 1 && S.mode !== 'idle') {
-        x.globalAlpha = .62 * (1 - phase);
-        x.strokeStyle = S.mode === 'think' ? '#ff947c' : S.mode === 'listen' ? '#69ffe3' : '#ffde9c';
-        x.lineWidth = 1 + 3 * (1 - phase);
-        x.beginPath(); x.arc(0, 0, radius * (.4 + .8 * Math.sqrt(phase)), 0, Math.PI * 2); x.stroke();
+        y.globalAlpha = .62 * (1 - phase);
+        y.strokeStyle = S.mode === 'think' ? '#ff947c' : S.mode === 'listen' ? '#69ffe3' : '#ffde9c';
+        y.lineWidth = 1 + 3 * (1 - phase);
+        y.beginPath(); y.arc(0, 0, radius * (.4 + .8 * Math.sqrt(phase)), 0, Math.PI * 2); y.stroke();
       }
-      x.restore(); if ('filter' in x) x.filter = 'none';
+      y.restore(); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); if ('filter' in x) x.filter = 'hue-rotate(168deg) saturate(1.35) brightness(1.05)'; x.drawImage(hud, 0, 0); x.restore();
       const angle = quiet ? .6 : V.ry, c = Math.cos(angle), s = Math.sin(angle);
       const tilt = quiet ? .28 : .28 + .16 * Math.sin(V.t * .54);
       const turn = ([a,b,z]) => {
@@ -993,9 +995,9 @@
       if (think) { const a = t * .25 * (1 - Math.min(1, r / D)) * (1 + d.z); const c = Math.cos(a), sn = Math.sin(a); [dx, dy] = [dx * c - dy * sn, dx * sn + dy * c]; }
       const k = 1 - pull * .35 * (1 - Math.min(1, r / D)); px = V.tx + dx * k; py = V.ty + dy * k;
       const a = (.18 + .5 * d.z) * (.5 + .5 * Math.sin(t * 1.3 + d.p * 3)) * (.7 + V.glow * .3 + talk * .4), z = d.s * (.6 + d.z);
-      x.fillStyle = `rgba(${heat(.35 + d.c * .6)},${Math.min(1, a)})`; x.fillRect(px - z / 2, py - z / 2, z, z);
+      x.globalAlpha = Math.min(1, a); x.fillStyle = d.col || (d.col = `rgb(${heat(.35 + d.c * .6)})`); x.fillRect(px - z / 2, py - z / 2, z, z);
     }
-    x.globalCompositeOperation = 'source-over';
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   }
   /* the heart of the HUD: about 1,600 specks in a breathing sphere with a loose halo. They swirl while thinking, ripple while listening and pulse with the voice */
   function swarm(x, turn, flat, talk, still) {
@@ -1009,9 +1011,9 @@
       const r = m.d * breathe * big, px = (m.x * cs - m.z * sn) * r, pz = (m.x * sn + m.z * cs) * r;
       const p = turn([px, m.y * r, pz]), f = flat(p), depth = (p[2] / big + 1.4) / 2.8;
       const a = Math.max(.06, Math.min(1, depth)) * (m.d > 1.2 ? .7 : 1.15) * (.65 + V.glow * .35) * (.75 + .25 * Math.sin(t * 2.4 + m.seed * 5));
-      x.fillStyle = `rgba(${heat(Math.min(1, m.d / 2.2) * .85 + m.c * .15 - talk * .2)},${a})`; const z = m.sz * (.8 + depth * 1.1); x.fillRect(f[0] - z / 2, f[1] - z / 2, z, z);
+      const tk = Math.round(talk * 10); if (m.tk !== tk) { m.tk = tk; m.col = `rgb(${heat(Math.min(1, m.d / 2.2) * .85 + m.c * .15 - tk * .02)})`; } x.globalAlpha = Math.min(1, a); x.fillStyle = m.col; const z = m.sz * (.8 + depth * 1.1); x.fillRect(f[0] - z / 2, f[1] - z / 2, z, z);
     }
-    x.globalCompositeOperation = 'source-over';
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   }
   function crystal(x, turn, flat, talk, still) {
     const time = still ? 0 : V.t;
