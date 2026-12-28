@@ -2825,11 +2825,11 @@ body.noe-on #lil-global-top{display:none!important}
 
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.session ? '<button type="button" class="noe-chip" data-noe="temporary">End private chat</button>' : S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
-      : ((window.reviMemory?.meter ? `<div id="noe-meter">${window.reviMemory.meter(window.reviMemory.voiceUse())}</div>` : '')
+      : (('')
         + sec('voice', 'Voice', '<div id="noe-voices"></div>')
         ) + personaHTML()
         + (window.reviArt?.setup() || '')
-        + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
+        + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
         + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B()); window.reviMemory?.limit?.().then(() => { const m = $('#noe-meter'); if (m) m.innerHTML = window.reviMemory.meter(window.reviMemory.voiceUse()); }).catch(() => {});}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
@@ -2902,7 +2902,17 @@ body.noe-on #lil-global-top{display:none!important}
     muteIcon();
   }
   /* ---------- Status line, Hands-free / Vision / Pilot, error card (ideas from OpenUltron, Apache-2.0, our own code) ---------- */
+  /* memory ring in the top bar: how full the AI's reading space is; tap for Revi's memory */
+  function memRing() {
+    const b = $('.noe-mem'), M = window.reviMemory; if (!b || !M?.used) return;
+    const p = Math.max(0, Math.min(1, M.used(M.voiceUse()))), n = Math.round(p * 100);
+    b.querySelector('.noe-mem-arc')?.setAttribute('stroke-dasharray', `${Math.max(n ? 2 : 0, n)} 100`);
+    b.querySelector('b').textContent = (n < 1 ? '<1' : n) + '%';
+    b.dataset.level = n >= 85 ? 'hi' : n >= 60 ? 'mid' : 'lo';
+    b.title = b.ariaLabel = `Memory ${n < 1 ? 'under 1' : n}% used. Tap to see Revi’s memory`;
+  }
   function status() {
+    memRing();
     const el = $('.noe-stat'); if (!el) return;
     const brain = S.brain || (B().ready?.() ? (B().local?.() ? 'LM Studio' : B().name?.()) : 'No AI');
     const local = /lm studio|ollama|laptop/i.test(brain || '');
@@ -3018,6 +3028,8 @@ body.noe-on #lil-global-top{display:none!important}
 #noe .noe-ps.now{opacity:1}#noe .noe-ps.now .noe-pd{border-color:#7be0ff;animation:noePs 1s infinite}#noe .noe-ps.ok{opacity:1}#noe .noe-ps.ok .noe-pd{background:#5cebc4;color:#062;border-color:#5cebc4}
 @keyframes noePs{50%{box-shadow:0 0 0 4px #7be0ff33}}@media(prefers-reduced-motion:reduce){#noe .noe-ps.now .noe-pd{animation:none}}
 @container(max-width:440px){#noe .noe-mode{padding:6px 10px;font-size:13px}}
+#noe .noe-mem{position:relative;color:#7be0ff}#noe .noe-mem{border-color:transparent;background:none}#noe .noe-mem svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}#noe .noe-mem b{position:relative;font-size:10px;font-weight:700;color:currentColor;letter-spacing:-.02em}
+#noe .noe-mem[data-level=mid]{color:#ffc46b}#noe .noe-mem[data-level=hi]{color:#ff7d7d}
 #noe .noe-draw header{position:sticky;top:-18px;z-index:2;margin:-18px -20px 12px;padding:16px 20px 12px;background:inherit;border-bottom:1px solid #ffffff1a}
 #noe .noe-draw .noe-log{gap:14px;padding-top:2px}
 #noe .noe-draw .noe-log>div{max-width:88%;padding:10px 14px;font-size:15px;line-height:1.5}
@@ -3227,7 +3239,7 @@ body.noe-on #lil-global-top{display:none!important}
     else if (a === 'mute') { switchInputMode(!CFG.textOnly); }
     else if (a === 'sw' && b.dataset.k === 'panels') { const on = !panelsOn(); PANELS.forEach(p => { CFG['panel_' + p[0]] = on; }); saveCfg(); b.setAttribute('aria-checked', on); hud(); }
     else if (a === 'sw') { const k = b.dataset.k; CFG[k] = !CFG[k]; saveCfg(); b.setAttribute('aria-checked', CFG[k]); if (k.startsWith('panel_')) hud(); if (k === 'hum') CFG.hum ? humOn() : humOff(); if (k === 'ear') { E.tries = 0; E.stop = false; E.asked = true; CFG.ear ? earSoon() : earOff(); } if (k === 'sfx') SFX.listen(); if (k === 'voice' && !CFG.voice && (S.mode === 'speak' || S.utter)) stop(); muteIcon(); }
-    else if (a === 'memory') void window.reviMemory?.panel(window.reviMemory.voiceTalk(), window.reviMemory.voiceUse);
+    else if (a === 'memory') void window.reviMemory?.panel(window.reviMemory.voiceTalk(), window.reviMemory.voiceUse, memRing);
     else if (a === 'new') { window.showModal('Start a new chat?', 'This chat stays in Revi’s Library.', 'New chat', () => { window.reviMemory?.voiceEnd(); halt(); clearImage(); closePicture(); S.session = null; S.subject = ''; S.chat = []; S.newTopic = false; store(S.key, []); window.reviFiles?.leave(S.key); window.reviFiles?.unlinkFolder?.(S.key); showFile(); openDrawer(S.drawer); setMode('idle'); hello(); showFile(); }, true); }
     else if (a === 'ear') { voiceNotice(''); E.asked = true; E.stop = E.checked = false; E.tries = E.quiet = 0; earOn(); }
     else if (a === 'setup') B().setup?.();
@@ -3309,7 +3321,7 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button>${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'Transcript')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button><button type="button" class="noe-ic noe-mem" data-noe="memory" title="Memory used" aria-label="Memory used"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><circle class="noe-mem-arc" cx="18" cy="18" r="15.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg><b>0%</b></button>${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'Transcript')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div><div class="noe-hud row"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>
@@ -3320,7 +3332,7 @@ body.noe-on #lil-global-top{display:none!important}
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea');
-    ultraCss(); S.pilot = false; micWatch(); status();
+    ultraCss(); S.pilot = false; micWatch(); status(); window.reviMemory?.limit?.().then(memRing).catch(() => {});
     if (!window.__noeSpace) { window.__noeSpace = 1; document.addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !document.getElementById('noe') || e.target.closest?.('input,textarea,select,button,a,[contenteditable],[role=menu],.noe-draw')) return; if (CFG.textOnly || (S.mode !== 'idle' && S.mode !== 'error')) return; e.preventDefault(); listen(); }); } // Space = start listening
     S.audioStarted=releaseReply;
     paintInputMode();
