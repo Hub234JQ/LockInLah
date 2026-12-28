@@ -1124,17 +1124,23 @@ async function miniReply(question,attachment,host){
     }
     if(!result?.items.length)return say(result?.label||'Which title should I search for?');
     session.results=result;session.playing=null;
-    api.renderList(tools,result,true,play,store,download);
-    if(result.pool?.length>result.offset+5)button('Show more',()=>follow('Show more'));
+    api.renderList(tools,result,true,play,store,download,follow,session);
     const type=result.site|| (result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation');
     say(type+' · '+result.items.length+(result.items.length===1?' result':' results'));
   };
   say('Thinking…');
   try{
-    if(session.catalogue||kind||get||save||art!=null){
+    const mediaHelp=/^media help[?.!]*$/i.test(question.trim());
+    if(mediaHelp||session.catalogue||kind||get||save||art!=null){
       const allowed=await bridge.mediaAccess(signal);
       if(!active())return;
       if(!allowed)return say('This feature requires an authorised account.');
+    }
+    if(mediaHelp)session.catalogue=true;
+    if(session.catalogue && api.wantsGuide(question)){
+      say('Choose a category or refine your current results.');
+      api.mediaGuide(tools,previous,follow);
+      return;
     }
     if(search?.kind==='site-info'){
       session.results=null;

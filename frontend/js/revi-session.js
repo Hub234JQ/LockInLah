@@ -332,7 +332,60 @@
     return {item:matches.length===1 ? matches[0] : undefined};
   }
 
-  function renderList(box, result, previews = true, play, save, download) {
+  const wantsGuide = q => typeof q === 'string' && /^(?:help|media help|what (?:can (?:i|you|u) do|i can do)(?: here| for me)?|how can you help)[?.!]*$/i.test(q.trim());
+  function mediaGuide(box, result, follow, list, session = {}) {
+    const make=(parent,tag,text,cls)=>{
+      const el=document.createElement(tag);
+      if(cls)el.className=cls;
+      if(text)el.textContent=text;
+      parent.append(el);
+      return el;
+    };
+    const button=(parent,label,run)=>{
+      const b=make(parent,'button',label,'chip noe-chip');
+      b.type='button';b.onclick=run;
+      return b;
+    };
+    const panel=make(box,'div','','rv-guide');
+    const rows=result?.pool || [];
+    const start=result?.offset || 0, end=start+(result?.items?.length || 0);
+    const bar=make(panel,'div','','rv-guide-row');
+    const details=make(panel,'details');
+    make(details,'summary','What I can do');
+    details.open=!list;
+    if(list && rows.length && result.position==null){
+      make(bar,'strong',(start+1)+'–'+end+' of '+rows.length);
+      if(start)button(bar,'Previous',()=>follow('Previous results'));
+      if(end<rows.length)button(bar,'Next',()=>follow('Show more'));
+    }
+    if(list?.classList.contains('noe-gallery')){
+      list.classList.toggle('rv-compact',!!session.compact);
+      const toggle=button(bar,session.compact?'Show previews':'Hide previews',()=>{
+        const hidden=session.compact=list.classList.toggle('rv-compact');
+        toggle.textContent=hidden?'Show previews':'Hide previews';
+      });
+    }
+    if(!bar.childElementCount)bar.remove();
+    const group=(title,choices)=>{
+      make(details,'strong',title);
+      const row=make(details,'div','','rv-guide-row');
+      for(const [label,command] of choices)button(row,label,()=>follow(command));
+    };
+    group('Browse',[['Animation','Animated videos'],['Live action','General videos'],['Performers','Popular performers']]);
+    if(rows.length){
+      const choices=[];
+      if(rows.some(r=>r.seconds>0))choices.push(['Shortest','Shorter ones'],['Longest','Longer ones']);
+      if(rows.some(r=>Number.isFinite(r.views)))choices.push(['Most viewed','Most viewed']);
+      if(result.original?.length && rows!==result.original)choices.push(['Original order','Original order']);
+      if(choices.length)group('Sort results',choices);
+    }
+    make(details,'p','Choose a category, then type “Find” followed by a title or keyword. Searches go to the online catalogue.');
+    if(result?.items?.some(r=>r.embed)){
+      make(details,'p','Use the number on a card to ask “Play 1” or “More like 1”. Save and download options appear when available.');
+    }
+    make(details,'p','Type “End chat” to leave this conversation.');
+  }
+  function renderList(box, result, previews = true, play, save, download, follow, session) {
     const list = document.createElement('ol');
     list.className = previews ? 'noe-results noe-gallery' : 'noe-results';
     for (const [index,item] of result.items.entries()) {
@@ -389,6 +442,7 @@
       }
       list.append(li);
     }
+    if (follow && result.items.length) mediaGuide(box,result,follow,list,session);
     box.append(list);
     if (result.note) {
       const note = document.createElement('p');
@@ -473,5 +527,5 @@
     return {label:'p1 · '+(weekly?'Weekly picks':'Most popular'),items,note:'Source order. View counts cover all time.'};
   }
 
-  window.reviSession = { animeRequest, siteLink, clarifyCount, clarifySearch, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
+  window.reviSession = { wantsGuide, mediaGuide, animeRequest, siteLink, clarifyCount, clarifySearch, searchRequest, downloadRequest, explicit, libraryRequest, plan, lookup, animationMatch, clarifyRequest, showCards, nextStep, firstPage, browse, renderList, ranking: reviRanking };
 })();

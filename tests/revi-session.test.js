@@ -581,3 +581,15 @@ test('information questions and malformed inputs do not select previous results'
     assert.equal(window.reviSession.lookup(input,prev).kind,'');
   }
 });
+
+test('guide recognises natural questions and its shortcuts stay navigable',()=>{
+  const api=window.reviSession;
+  for(const q of ['What I can do','What can I do here?','what can you do?','Media help'])assert.ok(api.wantsGuide(q));
+  for(const q of ['help with homework',null,'what can I do about this?'])assert.equal(api.wantsGuide(q),false);
+  const page=api.firstPage({items:Array.from({length:8},(_,i)=>({label:String(i),seconds:i+1,views:i})),note:'Test'},'videos');
+  const next=api.browse('Show more',page).result;
+  assert.equal(next.offset,5);
+  assert.equal(api.browse('Previous results',next).result.offset,0);
+  assert.equal(api.browse('Longer ones',page).result.items[0].seconds,8);
+  for(const q of ['Animated videos','General videos','Popular performers'])assert.ok(api.lookup(q).kind);
+});

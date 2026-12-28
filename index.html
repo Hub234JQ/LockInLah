@@ -1543,6 +1543,25 @@ body.chat-open #menufab:not(.open){z-index:40}
 #rv-side-avatar.bare,#rv-side-avatar.bare .rv-sa-stage *{pointer-events:none}#rv-side-avatar.bare .rv-sa-head{pointer-events:auto}
 #rv-side-avatar.bare .rv-sa-stage canvas{filter:drop-shadow(0 10px 18px #0006)}
 html:has(#rv-side-avatar.bare.grab:not([hidden])) *{cursor:grab!important}html:has(#rv-side-avatar.bare.dragging:not([hidden])) *{cursor:grabbing!important;user-select:none}
+
+/* Shared result controls for the full and compact conversations. */
+.rv-guide{display:grid;gap:8px;margin:10px 0 14px;min-width:0;white-space:normal;font:14px/1.45 system-ui;text-align:left}
+.rv-guide details{border:1px solid #a49bce55;border-radius:14px;background:#9088cb0d;padding:0 13px}
+.rv-guide summary{cursor:pointer;font-weight:650;padding:12px 0}
+.rv-guide details>strong{display:block;margin:4px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.rv-guide-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rv-guide-row strong{font-variant-numeric:tabular-nums;margin-right:auto}
+.rv-guide details .rv-guide-row{margin-bottom:12px}
+.rv-guide p{margin:10px 0 13px;overflow-wrap:anywhere}
+.rv-guide .rv-guide-row button.noe-chip{margin:0;padding:7px 11px;min-height:38px;font:inherit;color:inherit;background:#998be41a;border:1px solid #988bca70;border-radius:10px;cursor:pointer}
+.rv-guide .rv-guide-row button.noe-chip:hover{background:#998be438}
+.rv-guide :is(summary,button):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+:is(#noe,.rv-mini-tools) .noe-gallery.rv-compact{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+:is(#noe,.rv-mini-tools) .noe-gallery.rv-compact li{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}
+:is(#noe,.rv-mini-tools) .noe-gallery.rv-compact li>a{aspect-ratio:auto;height:50px;border-radius:10px}
+:is(#noe,.rv-mini-tools) .noe-gallery.rv-compact a :is(img,.noe-missing,.noe-duration){display:none}
+:is(#noe,.rv-mini-tools) .noe-gallery.rv-compact a .noe-rank{left:4px;top:50%;transform:translateY(-50%);padding:2px}
+:is(#noe,.rv-mini-tools) .noe-gallery.rv-compact a :is(.noe-play,.noe-external){left:auto;right:4px;top:50%;transform:translateY(-50%)}
 /*@file frontend/css/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
@@ -11655,17 +11674,23 @@ async function miniReply(question,attachment,host){
     }
     if(!result?.items.length)return say(result?.label||'Which title should I search for?');
     session.results=result;session.playing=null;
-    api.renderList(tools,result,true,play,store,download);
-    if(result.pool?.length>result.offset+5)button('Show more',()=>follow('Show more'));
+    api.renderList(tools,result,true,play,store,download,follow,session);
     const type=result.site|| (result.kind==='people'?'Performers':result.kind.startsWith('general')?'Videos':'Animation');
     say(type+' · '+result.items.length+(result.items.length===1?' result':' results'));
   };
   say('Thinking…');
   try{
-    if(session.catalogue||kind||get||save||art!=null){
+    const mediaHelp=/^media help[?.!]*$/i.test(question.trim());
+    if(mediaHelp||session.catalogue||kind||get||save||art!=null){
       const allowed=await bridge.mediaAccess(signal);
       if(!active())return;
       if(!allowed)return say('This feature requires an authorised account.');
+    }
+    if(mediaHelp)session.catalogue=true;
+    if(session.catalogue && api.wantsGuide(question)){
+      say('Choose a category or refine your current results.');
+      api.mediaGuide(tools,previous,follow);
+      return;
     }
     if(search?.kind==='site-info'){
       session.results=null;
@@ -35333,7 +35358,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=659; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=660; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -55872,12 +55897,12 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
-<script src="./frontend/js/revi-session.js?v=19" defer></script>
+<script src="./frontend/js/revi-session.js?v=20" defer></script>
 <script src="./frontend/js/revi-models.js?v=4" defer></script>
 <script src="./frontend/js/revi-memory.js?v=3" defer></script>
 <script src="./frontend/js/revi-routines.js?v=1" defer></script>
 <script src="./frontend/js/revi-companion.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=98" defer></script>
+<script src="./frontend/js/noema.js?v=99" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
