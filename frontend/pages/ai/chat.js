@@ -1302,8 +1302,10 @@ async function chatAnswer(spokenText){
   }
   {const again=typed&&!att.length&&!ASKING&&ASKQ&&!ASKQ.tk&&window.aiBridge?.drawImage&&chpicFollow(typed,CHAT.m);if(again)return chatDraw(typed,again,voice,t,projectKey)}
   const rfPass=RF_PASS;RF_PASS='';
-  const hasLinkedFolder=!!window.reviFiles?.getFolder?.(rfScope());
-  if(!rfPass&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviFiles&&(typed||att.length)&&!att.some(a=>a.kind==='folder')&&(voice||!CH_ATT.some(a=>a.kind==='busy'))){
+  const capabilityHelp=!att.length&&!ASKQ?.q&&!ASKQ?.tk&&window.reviLive?.capabilities?.(typed);
+  if(capabilityHelp&&!ASKING&&ASKQ&&rvOn()&&rvAnswer(typed))return;
+  const hasLinkedFolder=!capabilityHelp&&!!window.reviFiles?.getFolder?.(rfScope());
+  if(!capabilityHelp&&!rfPass&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviFiles&&(typed||att.length)&&!att.some(a=>a.kind==='folder')&&(voice||!CH_ATT.some(a=>a.kind==='busy'))){
     const fs=att.map(a=>a.file).filter(Boolean);if(window.reviFiles.wants(rfScope(),typed,fs))return rfTurn(typed,att);
     if(fs.length)window.reviFiles.take(rfScope(),fs).then(chAttDraw).catch(()=>{}); // a later "now change..." works on these
   }

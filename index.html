@@ -11909,8 +11909,10 @@ async function chatAnswer(spokenText){
   }
   {const again=typed&&!att.length&&!ASKING&&ASKQ&&!ASKQ.tk&&window.aiBridge?.drawImage&&chpicFollow(typed,CHAT.m);if(again)return chatDraw(typed,again,voice,t,projectKey)}
   const rfPass=RF_PASS;RF_PASS='';
-  const hasLinkedFolder=!!window.reviFiles?.getFolder?.(rfScope());
-  if(!rfPass&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviFiles&&(typed||att.length)&&!att.some(a=>a.kind==='folder')&&(voice||!CH_ATT.some(a=>a.kind==='busy'))){
+  const capabilityHelp=!att.length&&!ASKQ?.q&&!ASKQ?.tk&&window.reviLive?.capabilities?.(typed);
+  if(capabilityHelp&&!ASKING&&ASKQ&&rvOn()&&rvAnswer(typed))return;
+  const hasLinkedFolder=!capabilityHelp&&!!window.reviFiles?.getFolder?.(rfScope());
+  if(!capabilityHelp&&!rfPass&&!ASKING&&ASKQ&&!ASKQ.tk&&window.reviFiles&&(typed||att.length)&&!att.some(a=>a.kind==='folder')&&(voice||!CH_ATT.some(a=>a.kind==='busy'))){
     const fs=att.map(a=>a.file).filter(Boolean);if(window.reviFiles.wants(rfScope(),typed,fs))return rfTurn(typed,att);
     if(fs.length)window.reviFiles.take(rfScope(),fs).then(chAttDraw).catch(()=>{}); // a later "now change..." works on these
   }
@@ -35471,7 +35473,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=679; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=680; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -55647,6 +55649,8 @@ function rvTestSay(l,none){
 const rvBadNews=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),[]);return b.length?` In the news: ${b[0].t.replace(/[.\s]+$/,'')}.`:''};
 const rvNewsSay=()=>{const b=rvTry(()=>sgNews.today(sgNews.bad(sgNews.saved())),[]);return b.length?`**${b.length===1?'One piece':b.length+' pieces'} of bad news in Singapore today.** The latest: ${b[0].t.replace(/[.\s]+$/,'')}.`:'Here is the latest bad news in Singapore.'};
 function rvKnow(typed){
+  const help=window.reviLive?.capabilities?.(typed);
+  if(help)return {say:help.a,from:"Revi help"};
   const t=rvPlain(typed),onQ=!!ASKQ?.q,mine='From your timetable';let m;
   if(!t||typed.length>160)return null;
   const kept=window.reviMemory?.told(typed);if(kept)return {say:kept.replace('Press the ring at the top to delete one.','You can delete one on Revi’s page: press the ring at the top.')};
@@ -55763,13 +55767,15 @@ function rvToLast(){
 }
 /* the questions to tap, from what this student really has */
 function rvAsks(){
+  const help=window.reviLive?.capabilities?.(CHAT.m.findLast?.(m=>m.role==='user')?.content);
+  if(help)return help.next;
   const out=[],s=rvTry(rvScore,{all:0,weak:[]}),asked=rvPlain(CHAT.m.findLast?.(m=>m.role==='user')?.content||'');
   try{(window.reviRoutines?.chips?.(2)||[]).forEach(q=>out.push(q))}catch{}
   if(rvTests().length)out.push('What’s due soon?');
   if(rvHasTimetable())out.push(rvClasses(0).length?'What classes do I have today?':'What classes do I have this week?');
   if(s.all)out.push('How am I doing?','Quiz me');
   if(SAMPLE&&s.weak[0])out.push(`Explain ${s.weak[0].name} simply`);
-  out.push('Start a 25 min timer','I need a break');
+  out.push('What can you do?', 'Start a 25 min timer','I need a break');
   return out.filter(x=>rvPlain(x)!==asked).slice(0,6);
 }
 /* ready: put it on what is already drawn */
@@ -56030,7 +56036,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=6" defer></script>
-<script src="./frontend/js/revi-live.js?v=17" defer></script>
+<script src="./frontend/js/revi-live.js?v=18" defer></script>
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
@@ -56041,7 +56047,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-flow.js?v=15" defer></script>
 <script src="./frontend/js/revi-research.js?v=6" defer></script>
 <script src="./frontend/js/revi-companion.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=111" defer></script>
+<script src="./frontend/js/noema.js?v=112" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
