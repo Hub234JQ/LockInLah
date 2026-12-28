@@ -35471,7 +35471,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=673; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=674; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47385,6 +47385,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:674,d:'2026-12-28',items:[['new','spark','Revi','New HUD look: a glowing ring replaces Crystal and Cinematic (Anime was removed; Waifu stays as the companion look). It spins faster while listening and turns sideways while thinking','Revi','','noema'],['new','spark','Revi','Flow button: a live chart of each step Revi takes (mic, heard, understood, on device / web / AI / picture / research, reply, voice) with how long each took','Revi','','noema'],['new','spark','Revi','Say or type "research" and a topic: cards fill the screen with an overview, Wikipedia summaries and pictures, key numbers, charts of how much people read about it, and videos. Tidy and Clear view at the top','Revi','','noema'],['better','spark','Revi','Short spoken commands like "open timetable" now run while you finish speaking, without waiting for the pause','Revi','','noema']]},
 {n:664,d:'2026-12-28',items:[['better','spark','Revi','A small ring in Revi\'s top bar shows how much of the AI\'s memory is used. Tap it to see the details and Revi\'s memory settings','Revi','','noema']]},
 {n:662,d:'2026-12-28',items:[['better','spark','Revi','Simpler Revi settings: Microphone and sounds, the AI box and Read this chat are gone. Revi listens again by itself after you speak (not after you type), Hands-free is the button under Revi, and the top bar shows which AI answers','Revi','','noema']]},
 {n:659,d:'2026-12-28',items:[['better','spark','Revi','The chat transcript is tidier: the title stays at the top while you scroll, messages no longer sit under the close button, a smaller Copy button, and Start a new chat sits apart at the end. Pilot no longer skips tasks that mention buying or texting','Revi','','noema']]},
