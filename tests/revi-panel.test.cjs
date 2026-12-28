@@ -175,3 +175,13 @@ test('analysis shortcuts handle casual commands and leave questions in chat',()=
     assert.equal(analysisRequest(q),null,q);
   }
 });
+
+test('company requests use listening guidance while immediate safety comes first',()=>{
+  const {kind,style}=window.reviLive;
+  for(const q of ['I feel lonely','Waifu, can I vent?','just listen','keep me company tonight']){
+    assert.equal(kind(q),'comfort');
+  }
+  assert.match(style('comfort'),/without advice/);
+  assert.equal(kind('I feel alone and I want to die'),'care');
+  assert.notEqual(kind('translate keep me company'),'comfort');
+});

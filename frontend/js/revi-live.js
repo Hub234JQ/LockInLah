@@ -647,8 +647,14 @@
   /* Singlish openers and endings around ordinary chat: "eh bro sian lah so tired", "eh coffee or tea better ah" */
   const bare = t => t.replace(/^(?:(?:eh|ehh|oi|yo|bro|sis|walao|wah|aiyo|alamak|hey)[,!.]?\s+)+/i, '').replace(/\s+(?:ah|lah|leh|lor|sia|hor|meh|anot|or not)\W*$/i, '').trim();
   const MAKE_ZH = /^(?:请|請|帮我|幫我)?(?:写|寫|画|畫|作|编|編)(?:一|个|個|篇|首|封|段)/;
+  function wantsCompany(text){
+    const t=text.toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ');
+    if(/^(?:explain|translate|define|write|what does|how do|recommend|search|play)\b/.test(t))return false;
+    return /\b(?:(?:i(?:'m| am|m| feel| feel so)|im|feeling) (?:really |so |very |a bit )?(?:lonely|alone|left out|isolated)|i (?:don't|dont|do not) (?:want to|wanna) be alone|i (?:need|want) (?:some |a little )?(?:company|comfort|someone to talk to|a hug)|keep me company|comfort me|just listen|sit with me|can i vent|can you stay with me|no advice please)\b/.test(t);
+  }
   function kind(q, before = []) {
     const t = String(q).trim(), n = t.split(/\s+/).length; if (HURT.test(t)) return 'care';
+    if(wantsCompany(t))return 'comfort';
     const b = bare(t); if (b !== t && /\s/.test(b)) return /^\w+ or \w+(?: (?:better|nicer|best))?\W*$/i.test(b) ? 'chat' : kind(b, before); const last = before.at?.(-1);
     if (last && (SHORT.test(t) || SHORT2.test(t))) return 'follow'; if (last && n <= 3 && /^(?:yes|yeah|yup|sure|ok|okay|please|no|nope|nah|both|the (?:first|second|last)(?: one)?|[a-d1-4])\b/i.test(t)) return 'follow';
     if (last && n < 10 && /\b(?:it|that|they|them|those|these)\b/i.test(t) && !FRESH.test(t) && !CODE.test(t) && !/\b(?:who|when|where|how (?:much|many|old|long)|cost|buy)\b/i.test(t) && !WET.test(t)) return 'follow'; // "how do i fix it"
@@ -679,6 +685,7 @@ Them: coffee or tea
 You: Tea. It forgives you for leaving it on the desk for an hour.
 Them: i think im stupid
 You: You're not. Stupid people don't worry about whether they understood something. What set this off?`,
+    comfort: WHO + ABOUT + 'Respond warmly in one to three short sentences. Acknowledge their specific feeling without assuming a cause. If they want to vent or just be heard, listen without advice or questions. Otherwise offer one gentle choice, like talking about their day or chatting about a favourite anime. Follow their lead and respect silence. Keep any character voice gentle. Never imply physical presence, exclusivity or permanent availability. Encourage trusted human support when appropriate. ',
     care: WHO + ABOUT + 'They may be in danger. Be gentle, take it seriously, do not lecture and do not joke. In 4 or 5 short sentences: say you are glad they told you and that you are sorry it hurts this much. Ask if they are safe right now. Tell them they can call SOS on 1767 at any hour or WhatsApp 9151 1767, and to call 995 if they are in danger this minute. Ask them to be with one person they trust tonight. No bullet points, no headings.',
     make: WHO + 'Do the task and give only the finished result, ready to copy, with no introduction and nothing after it unless a short note is really needed. Writing must sound like a real person: natural, specific, short, not stiff. Use [brackets] for details you do not have. Messages to a lecturer are polite and under 90 words. For a translation give the one best version in bold, how to say it when it is not in Latin letters, and one more only if polite and casual really differ. For code, give complete working code in one code block, then 1 to 3 short lines on how it works. For broken code, say what is wrong in one line, then give the fixed code. For recipes, plans and lists use short clear steps.',
     pick: WHO + VOICE + 'They want a recommendation. Start with your one top pick in bold and say in a sentence or two what it is and why it is worth it. Then give two very different ones in one short sentence each. Only name real, well-known things you are sure exist, with the right title. No headings, no sources. End by asking which one sounds closest to what they like.',

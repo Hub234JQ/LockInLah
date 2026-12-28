@@ -255,7 +255,7 @@ test('site questions stay separate from searches and unrelated hosts',async()=>{
 test('Japanese presets use installed voices and leave ordinary narration unchanged',async()=>{
   const src=read('frontend/js/noema.js'),spoken=[],notes=[];
   const voices=[{lang:'en-US',name:'Default',localService:true},{lang:'ja-JP',name:'Network',localService:false},{lang:'ja-JP',name:'Local',localService:true}];
-  const ctx={S:{turn:1,session:{catalogue:true}},CFG:{voice:true,rate:1,narration:'en',jaVoice:'Network'},
+  const ctx={S:{turn:1,session:{catalogue:true}},CFG:{voice:true,rate:1,narration:'ja',jaVoice:'Network'},
     canTalk:true,window:{},V:{},mixEffects(){},setTimeout,clearTimeout,
     SpeechSynthesisUtterance:class{constructor(text){this.text=text}},
     synth:{getVoices:()=>voices,speak:u=>{spoken.push(u);u.onend()}},
@@ -275,8 +275,12 @@ test('Japanese presets use installed voices and leave ordinary narration unchang
   assert.equal(notes.at(-1),'Install Japanese');
   assert.equal(spoken.length,5);
   ctx.CFG.sessionLanguage='en';
-  assert.equal(ctx.isJa(),false);
+  assert.equal(ctx.isJa(),true);
+  ctx.CFG.narration='en';
   ctx.CFG.sessionLanguage='ja';
+  assert.equal(ctx.isJa(),false);
+  ctx.S.session.catalogue=false;
+  assert.equal(ctx.isJa(),false);
   ctx.S.session=null;
   assert.equal(ctx.isJa(),false);
 });
@@ -341,7 +345,11 @@ test('speaker choices persist by style and private replies use installed voices'
   ctx.CFG.sessionStyle='host';
   assert.equal(ctx.pickVoice().name,'C');
   ctx.S.session={catalogue:true};
-  assert.ok(ctx.pickVoice().localService);
+  assert.equal(ctx.pickVoice(),null); // Never substitute a different speaker for a network-only selection.
+  ctx.choose("B");
+  assert.equal(ctx.pickVoice().name,"B");
+  ctx.S.session.catalogue=false;
+  assert.equal(ctx.pickVoice().name,"B");
 });
 
 test('unfinished speech tags are hidden, ordinary brackets are preserved',()=>{
