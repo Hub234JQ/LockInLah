@@ -221,6 +221,166 @@
     const i = free[pick(free.length)]; try { localStorage.setItem(k, JSON.stringify([...used, i])); } catch {} return list[i];
   }
   const own = (a, next = [], ja) => ({ a, ...(ja ? {ja} : {}), by: '', src: [], next, kind: 'chat' }), some = (...l) => l[pick(l.length)];
+  // One numeric feature. No model calls or uploads.
+  function analyse(mode,raw,query){
+    const numeric=v=>/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v)&&Number.isFinite(Number(v));
+    const lines=String(raw).trim().split(/\r?\n/).filter(s=>s.trim());
+    if(lines.length>10001)throw Error('Use at most 10,000 rows.');
+    const classify=mode==='classification',trend=mode==='prediction';
+    if(!classify&&!trend&&mode!=='regression')throw Error('Choose an analysis method.');
+    const rows=lines.map(s=>s.split(/[,\t]/).map(v=>v.trim()));
+    if(/^(?:x|time|feature)$/i.test(rows[0]?.[0])&&rows[0].length===2&&/^(?:y|value|label|class|target)$/i.test(rows[0][1]))rows.shift();
+    if(rows.length<3||rows.length>10000)throw Error('Use 3 to 10,000 observations.');
+    if(trend&&rows.some(r=>r.length!==1))throw Error('Use one value per line, or choose regression for pairs.');
+    const data=rows.map((r,i)=>{
+      if(trend&&r.length===1)r=[String(i+1),r[0]];
+      if(r.length!==2||!numeric(r[0])||!r[1]||(!classify&&!numeric(r[1])))throw Error('Check observation '+(i+1)+'. Use '+(classify?'a number and a class label.':'numeric values without missing cells.'));
+      return [Number(r[0]),classify?r[1]:Number(r[1])];
+    });
+    const xs=data.map(r=>r[0]),lo=Math.min(...xs),hi=Math.max(...xs);
+    if(!numeric(String(query).trim())&&!(trend&&String(query).trim()===''))throw Error('Enter a numeric target x.');
+    const x=trend&&String(query).trim()===''?hi+(hi-xs.at(-2)):Number(query);
+    const fmt=n=>{if(!Number.isFinite(n))throw Error('Rescale the values and try again.');return String(Number(n.toPrecision(7)))};
+    const n=data.length;
+    const out=['# '+(classify?'Classification':trend?'Linear trend prediction':'Linear regression'),'',
+      n+' observations · x = '+fmt(x)+' · observed range '+fmt(lo)+' to '+fmt(hi),''];
+    if(classify){
+      if(new Set(data.map(r=>r[1])).size<2)throw Error('Provide at least two classes.');
+      const distances=data.map(([v,label])=>[Math.abs(v-x),label]).sort((a,b)=>a[0]-b[0]);
+      const cutoff=distances[2][0];fmt(distances.at(-1)[0]);
+      const votes=new Map();
+      for(const [d,label] of distances)if(d<=cutoff)votes.set(label,(votes.get(label)||0)+1);
+      const ranked=[...votes].sort((a,b)=>b[1]-a[1]);
+      const clean=s=>s.replace(/[\\`*_<>[\]]/g,'\\$&');
+      out.push('**Predicted class** — '+(ranked[0][1]===ranked[1]?.[1]?'Undecided (tie)':clean(ranked[0][0])),
+        '','Three nearest neighbours, including all ties at the cutoff. Votes are not probabilities.','',...ranked.map(([k,v])=>'- '+clean(k)+' · '+v+' votes'));
+    }else{
+      if(lo===hi)throw Error('Use at least two distinct x values.');
+      const sum=f=>data.reduce((s,[a,b])=>s+f(a,b),0);
+      const mx=sum(a=>a)/n,my=sum((a,b)=>b)/n;
+      const xx=sum(a=>(a-mx)**2);fmt(xx);
+      const slope=sum((a,b)=>(a-mx)*(b-my))/xx,intercept=my-slope*mx;
+      const predict=a=>my+slope*(a-mx);
+      const residual=sum((a,b)=>(b-predict(a))**2),total=sum((a,b)=>(b-my)**2);
+      fmt(total);
+      out.push('**Predicted y** — '+fmt(predict(x)),'','- Least squares slope '+fmt(slope),'- Intercept '+fmt(intercept),
+        '- Training R² '+(total?fmt(1-residual/total):'undefined for a constant target'),'- Training RMSE '+fmt(Math.sqrt(residual/n)),
+        '','Fit measured on the input rows. Future accuracy has not been tested.');
+    }
+    if(x<lo||x>hi)out.push('','**Caution** — the target is outside the observed range.');
+    return out.join('\n')+'\n';
+  }
+  function analysisRequest(q){
+    const m=typeof q==='string'&&q.trim().match(/^(?:(?:please|can you|do|run|a|an|show me|open)\s+)*(?:linear )?(prediction|predict|regression|classification|classify)(?: analysis)?[?.!]?$/i);
+    if(!m)return null;
+    const mode=m[1].toLowerCase();
+    return {analysis:mode.startsWith('pred')?'prediction':mode.startsWith('class')?'classification':'regression',name:'analysis.md'};
+  }
+  function analysisForm(panel,field,mode,download){
+    const form=document.createElement('form');
+    form.innerHTML='<select aria-label="Method"><option value="prediction">Predict a trend</option><option value="regression">Linear regression</option><option value="classification">Classify by neighbours</option></select><p></p><textarea aria-label="Data rows" required></textarea><input aria-label="Target x" placeholder="Target x" type="text"><button type="submit">Calculate</button><p role="status"></p>';
+    panel.querySelector('p').replaceWith(form);
+    const select=form.querySelector('select'),data=form.querySelector('textarea'),target=form.querySelector('input'),status=form.querySelector('[role=status]');
+    select.value=mode;
+    function reset(){
+      field.hidden=download.hidden=true;field.value='';status.textContent='';
+      const trend=select.value==='prediction',classes=select.value==='classification';
+      form.querySelector('p').textContent=trend?'One value per line, equally spaced. Leave x blank for the next step.':'Paste one pair per line, separated by commas or tabs. '+(classes?'Use x and a class label.':'Use numeric x and y.');
+      data.placeholder=classes?'1,A\n2,A\n5,B\n6,B':trend?'10\n12\n14':'1,10\n2,12\n3,14';
+    }
+    form.oninput=reset;reset();
+    form.onsubmit=e=>{
+      e.preventDefault();reset();
+      try{field.value=analyse(select.value,data.value,target.value);field.hidden=download.hidden=false;status.textContent='Calculated locally. Review the report below.';field.scrollIntoView({block:'nearest'});}
+      catch(err){status.textContent=err.message}
+    };
+  }
+  function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
+    if(typeof q!=='string')return null;
+    const raw=q.trim().replace(/^(?:(?:please|pls|revi,?|can you|could you|help me)\s+)+/i,'');
+    const [command,...body]=raw.split(/:\s*|\n/);
+    const format=/(?:\bmarkdown\b|\bmd\b)/i.test(command);
+    const todo=/\b(?:my )?(?:to[- ]?do(?: list|s)?|task(?:s| list)?)(?:\s|$|[?.!])/i.test(command);
+    const side=/\b(?:beside|side(?:bar)?|side[- ]by[- ]side|next to|panel)\b/i.test(command);
+    if(!/^(?:log|save|write|export|download|create|make|give|show|display|open|put|turn|convert|record)\b/i.test(command)||(!format&&!(todo&&side)))return null;
+    if(!todo&&!body.length&&!/\b(?:this|that|it|last|previous|answer|response|reply|log|file|give me|as|into)\b/i.test(command))return null;
+    if(/\b(?:tutorial|syntax|guide|example|about|explain)\b/i.test(command)&&!body.length)return null;
+    const inline=body.length?raw.slice(command.length+1).trim():'';
+    if(todo&&!inline){
+      let rows;
+      try{rows=tasks()}catch{return {message:'Your to-do list is unavailable. Try again from Notes.'}}
+      if(!Array.isArray(rows))return {message:'I couldn’t read your to-do list. Open Notes and try again.'};
+      const entries=rows.filter(n=>n&&!n.done&&typeof n.text==='string'&&n.text.trim()).map(n=>{
+        const due=[n.day,n.time].filter(Boolean).join(' ');
+        const text=n.text.trim().replace(/[\r\n]+/g,' ').replace(/[\\`*_<>[\]]/g,'\\$&');
+        return '- [ ] '+text+(due?' — '+due:'');
+      });
+      return {name:'to-do.md',text:'# To-do list\n\n'+(entries.join('\n')||'No open tasks.')+'\n',tasks:true};
+    }
+    if(!format)return null;
+    const text=inline||history.findLast(m=>m.role==='assistant'&&!m.content?.startsWith?.('Preview ready. Choose Download .md')&&!m.err&&!m.pending&&typeof m.content==='string'&&m.content.trim())?.content;
+    if(!text)return {message:'What should I put in the file? Try “Save as Markdown: Meeting notes” or “Export my tasks as Markdown”.'};
+    return {name:'notes.md',text:text.trimEnd()+'\n'};
+  }
+  function markdownPanel(doc,host){
+    if(doc.message)return doc.message;
+    const panel=document.createElement('dialog');
+    panel.className='rv-markdown';
+    panel.setAttribute('aria-label','Markdown preview');
+    panel.innerHTML='<header><strong></strong><button type="button">Close</button></header><p>Edits here only change the downloaded copy.</p><textarea aria-label="Markdown text" spellcheck="false"></textarea><footer><button type="button">Download .md</button></footer>';
+    panel.querySelector('strong').textContent=doc.name;
+    const field=panel.querySelector('textarea');
+    field.value=doc.text||'';
+    if(doc.tasks){
+      const list=document.createElement('div');
+      list.className='rv-export-tasks';
+      const toggle=document.createElement('button');
+      toggle.type='button';
+      field.before(list,toggle);
+      function view(checklist){
+        field.hidden=checklist;
+        list.hidden=!checklist;
+        toggle.textContent=checklist?'Edit Markdown':'Show checklist';
+        list.replaceChildren();
+        if(!checklist)return;
+        const lines=field.value.split('\n');
+        lines.forEach((line,i)=>{
+          if(!line)return;
+          const label=document.createElement('label');
+          const match=line.match(/^- \[([ xX])\] (.*)$/);
+          if(match){
+            const check=document.createElement('input');
+            check.type='checkbox';
+            check.checked=match[1]!==' ';
+            check.onchange=()=>{
+              lines[i]=(check.checked?'- [x] ':'- [ ] ')+match[2];
+              field.value=lines.join('\n');
+            };
+            label.append(check,match[2].replace(/\\([\\`*_<>[\]])/g,'$1'));
+          }else label.textContent=line.replace(/^# /,'');
+          list.append(label);
+        });
+      }
+      toggle.onclick=()=>view(!field.hidden);
+      view(true);
+    }
+    if(doc.analysis){
+      panel.setAttribute('aria-label','Data analysis');
+      analysisForm(panel,field,doc.analysis,panel.querySelector('footer button'));
+    }
+    panel.querySelector('header button').onclick=()=>panel.close();
+    panel.querySelector('footer button').onclick=()=>{
+      const link=document.createElement('a');
+      const url=URL.createObjectURL(new Blob([field.value],{type:'text/markdown;charset=utf-8'}));
+      link.href=url;link.download=doc.name;panel.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    };
+    panel.onclose=()=>panel.remove();
+    (host||document.body).append(panel);
+    panel.showModal();
+    if(doc.analysis)return 'Paste your data and choose Calculate. The report stays on this device.';
+    return 'Preview ready. Choose Download .md to keep '+doc.name+'.';
+  }
   function capabilities(q) {
     if(typeof q!=='string'||q.length>180)return null;
     const t=q.toLowerCase().trim().replace(/\s+/g,' ').replace(/[?!.]+$/,'')
@@ -236,7 +396,7 @@
     if(/^(?:can|could|do) you (?:(?:see|view|record|hear|use|access|watch) my (?:screen|desktop|camera|webcam|mic|microphone)|(?:see|hear) me)(?: without permission)?$/.test(t))
       return own('I can’t see your screen by default. Attach a screenshot for help with a specific window. Voice and camera features need browser permission. Check the site settings in your browser to review or revoke access.',[device,files]);
     if(/^(?:what (?:can|do) you do(?: for me)?|what are your (?:capabilities|features)|how can you help(?: me)?|what (?:can|could) you help (?:me )?(?:with|do))$/.test(t))
-      return own('**Study** — explain a topic or review your mistakes.\n**Plan** — check your timetable or organise tasks.\n**Create** — draft a report, translate text or work through code.\n**Look up** — check weather, news or word meanings.\nChoose a question to explore what I can access.',[site,files,device]);
+      return own('**Study** — explain a topic or review your mistakes.\n**Plan** — check your timetable or organise tasks.\n**Create** — draft a report, translate text or work through code.\n**Look up** — check weather, news or word meanings.\n**Analyse** — type “Prediction”, “Regression” or “Classification”.\nTry “Export my tasks as Markdown” or “Save the last answer as .md”.',[site,files,device]);
     return null;
   }
   function self(q, before = [], now = new Date()) {
@@ -791,5 +951,5 @@ You: You're not. Stupid people don't worry about whether they understood somethi
   };
 
   const HEAT = { chat: .7, care: .4, make: .6, think: .1, pick: .7, follow: .5, know: .25 };
-  window.reviLive = { capabilities, find, tripOf, self, neat, imageQuery, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
+  window.reviLive = { analyse, analysisRequest, markdownRequest, markdownPanel, capabilities, find, tripOf, self, neat, imageQuery, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
 })();

@@ -1575,6 +1575,25 @@ html:has(#rv-side-avatar.bare.grab:not([hidden])) *{cursor:grab!important}html:h
   flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums
 }
 .rv-mini-tools > nav button:disabled,#noe .noe-player > nav button:disabled{opacity:.45;cursor:default}
+
+dialog.rv-markdown{position:fixed;inset:0 auto 0 2vw;margin:auto 0;width:min(44vw,560px);max-width:92vw;box-sizing:border-box;padding:18px;border:1px solid #8277a3;border-radius:18px;background:#19172b;color:#faf8ff;box-shadow:0 16px 60px #0005;text-align:left}
+dialog.rv-markdown::backdrop{background:#08061544}
+.rv-markdown header,.rv-markdown footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rv-markdown p{font-size:14px;color:#cec9e4}
+.rv-markdown textarea{display:block;box-sizing:border-box;width:100%;height:48dvh;resize:vertical;background:#100e20;color:inherit;border:1px solid #746c92;border-radius:10px;padding:12px;font:15px/1.6 monospace}
+.rv-markdown button{min-height:42px;padding:8px 14px;border-radius:10px;background:#37334b;border:0;color:inherit;cursor:pointer}
+.rv-markdown footer button{margin:14px 0 0 auto;background:#cfb8ff;color:#201739;font-weight:650}
+@media(max-width:760px){dialog.rv-markdown{width:92vw;left:4vw}}
+.rv-markdown [hidden]{display:none!important}
+.rv-markdown form textarea{height:18dvh;margin-bottom:10px}
+.rv-markdown form~textarea{height:30dvh}
+.rv-markdown form :is(select,input){max-width:100%;box-sizing:border-box;min-height:42px;border-radius:9px;padding:7px;font-size:16px;color:#faf8ff;background:#29263c;border:1px solid #8277a3}
+.rv-markdown form input{width:48%;margin-right:8px}
+.rv-markdown form button{background:#b3f5e0;color:#14243c}
+.rv-export-tasks{max-height:47dvh;overflow:auto;margin-bottom:12px}
+.rv-export-tasks label{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 0;overflow-wrap:anywhere;border-bottom:1px solid #ffffff20}
+.rv-export-tasks input{flex:none;width:19px;height:19px;accent-color:#cfb8ff}
+.rv-export-tasks label:has(input:checked){text-decoration:line-through;color:#c6c2d5}
 /*@file frontend/css/games/anime-boards.css*/
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
 .ch-board{position:relative}
@@ -11909,6 +11928,16 @@ async function chatAnswer(spokenText){
   }
   {const again=typed&&!att.length&&!ASKING&&ASKQ&&!ASKQ.tk&&window.aiBridge?.drawImage&&chpicFollow(typed,CHAT.m);if(again)return chatDraw(typed,again,voice,t,projectKey)}
   const rfPass=RF_PASS;RF_PASS='';
+  if(!att.length&&!ASKING&&ASKQ&&!ASKQ.q&&!ASKQ.tk&&!CH_ATT.length){
+    const doc=window.reviLive?.analysisRequest?.(typed)||window.reviLive?.markdownRequest?.(typed,CHAT.m);
+    if(doc){
+      const content=window.reviLive.markdownPanel(doc,document.getElementById('chatpanel'));
+      const time=Date.now();
+      CHAT.m.push({role:'user',content:typed,time},{role:'assistant',content,time:time+1});
+      if(t&&!voice)t.value='';
+      chatSave();drawChat();return;
+    }
+  }
   const capabilityHelp=!att.length&&!ASKQ?.q&&!ASKQ?.tk&&window.reviLive?.capabilities?.(typed);
   if(capabilityHelp&&!ASKING&&ASKQ&&rvOn()&&rvAnswer(typed))return;
   const hasLinkedFolder=!capabilityHelp&&!!window.reviFiles?.getFolder?.(rfScope());
@@ -35473,7 +35502,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=681; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=682; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -48323,6 +48352,7 @@ window.aiBridge={
     const model=o?.media?.length?makeLocalFirst(true):SAMPLE;
     return model(messages,{cache:false,modelTier:'quick',...o});
   },
+  openTodos:()=>rvOpenNotes(),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
   setup:()=>{SETTAB='ai';settings();window.scrollTo(0,0)},
@@ -56038,7 +56068,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=6" defer></script>
-<script src="./frontend/js/revi-live.js?v=18" defer></script>
+<script src="./frontend/js/revi-live.js?v=19" defer></script>
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
 <script src="./frontend/js/gmail-reader.js?v=1" defer></script>
@@ -56049,7 +56079,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-flow.js?v=22" defer></script>
 <script src="./frontend/js/revi-research.js?v=6" defer></script>
 <script src="./frontend/js/revi-companion.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=120" defer></script>
+<script src="./frontend/js/noema.js?v=121" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>

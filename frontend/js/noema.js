@@ -2206,6 +2206,15 @@ body.noe-on #lil-global-top{display:none!important}
       if (anime.simple) return showRequestedPicture(q,'anime');
     }
     const passed = S.filePass; S.filePass = false; let fileText = null, folderText = null;
+    if(!S.session&&!S.ask&&!S.files?.length&&!S.image){
+      const doc=window.reviLive?.analysisRequest?.(q)||window.reviLive?.markdownRequest?.(q,S.newTopic?[]:S.chat);
+      if(doc){
+        const content=window.reviLive.markdownPanel(doc,V.root);
+        S.chat.push({role:'user',content:q,...(S.newTopic?{newTopic:true}:{})},{role:'assistant',content});
+        S.newTopic=false;S.chat=S.chat.slice(-40);store(S.key,S.chat);drawLog();
+        return say(content);
+      }
+    }
     const helpOnly = !S.image && !S.files?.length && window.reviLive?.capabilities?.(q);
     const hasFolder = !helpOnly && !S.session && !!window.reviFiles?.getFolder?.(S.key);
     if (!helpOnly && window.reviFiles && !S.session && !window.reviSession?.explicit.test(q) && !/^(?:new topic|change (?:the )?topic|switch topics)$/.test(plain(q))) {

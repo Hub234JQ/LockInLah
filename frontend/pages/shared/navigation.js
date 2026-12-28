@@ -343,6 +343,7 @@ window.aiBridge={
     const model=o?.media?.length?makeLocalFirst(true):SAMPLE;
     return model(messages,{cache:false,modelTier:'quick',...o});
   },
+  openTodos:()=>rvOpenNotes(),
   notes:()=>ntLoad().filter(n=>!n.done).slice(0,12).map(n=>'- '+String(n.text).slice(0,140)+(n.day?' ('+n.day+(n.time?' '+n.time:'')+')':'')).join('\n'),
   results:()=>{try{return aiExportText().slice(0,3500)}catch{return ''}},
   setup:()=>{SETTAB='ai';settings();window.scrollTo(0,0)},
