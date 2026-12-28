@@ -194,3 +194,15 @@ test('listening continues briefly across disclosures and respects topic boundari
   assert.notEqual(kind('what should I do?',before),'comfort');
   assert.notEqual(kind('they ignored me',[...before,{role:'user',content:'new topic',newTopic:true}]),'comfort');
 });
+
+test('everyday messages distinguish a check-in, a follow-up and a new question',()=>{
+  const {kind}=window.reviLive;
+  const history=[{role:'assistant',content:'A fraction represents part of a whole.'}];
+  for(const q of ['can we talk?', 'hey can i ask you something','how was your day?'])assert.equal(kind(q,history),'chat',q);
+  for(const q of ['tell me more','could you break it down?', 'in plain English please'])assert.equal(kind(q,history),'follow',q);
+  assert.notEqual(kind('tell me more',[]),'follow');
+  assert.equal(kind('Hi Revi, what is gravity?',history),'know');
+  assert.equal(kind('tell me more about baking',history),'know');
+  assert.equal(kind('I’m not okay right now'),'comfort');
+  assert.equal(kind('I’m not okay, I want to die'),'care');
+});

@@ -645,7 +645,7 @@
   const SHORT2 = /^(?:wdym|what do u mean|huh|meaning|bullet(?:s| points?)|in (?:bullet )?points|as a table|table form|tl;?dr|another (?:one|example))(?: pls| please| lah)?\W*$/i;
   const CHAT_ZH = /(?:讲|講|说|說|来|來)个?(?:笑话|笑話)|陪我聊|聊聊天|^(?:你好|嗨|哈喽|谢谢|謝謝|早安|晚安|再见|再見)/;
   /* Singlish openers and endings around ordinary chat: "eh bro sian lah so tired", "eh coffee or tea better ah" */
-  const bare = t => t.replace(/^(?:(?:eh|ehh|oi|yo|bro|sis|walao|wah|aiyo|alamak|hey)[,!.]?\s+)+/i, '').replace(/\s+(?:ah|lah|leh|lor|sia|hor|meh|anot|or not)\W*$/i, '').trim();
+  const bare = t => t.replace(/^(?:(?:eh|ehh|oi|yo|bro|sis|walao|wah|aiyo|alamak|hey|hi|hello|revi)[,!.]?\s+)+/i, '').replace(/\s+(?:ah|lah|leh|lor|sia|hor|meh|anot|or not)\W*$/i, '').trim();
   const MAKE_ZH = /^(?:请|請|帮我|幫我)?(?:写|寫|画|畫|作|编|編)(?:一|个|個|篇|首|封|段)/;
   function wantsCompany(text){
     const t=text.toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ');
@@ -666,11 +666,25 @@
     }
     return false;
   }
+  function everydayTurn(text,hasHistory){
+    const phrase=text.toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ').replace(/[?!.]+$/,'')
+      .replace(/^(?:please|pls) /,'')
+      .replace(/ (?:please|pls)$/,'');
+    if(/^(?:i'm|im|i am) (?:really )?not (?:doing )?(?:ok|okay|well)(?: today| right now)?$/.test(phrase))return 'comfort';
+    if(/^(?:(?:can|could|may) i ask (?:you |u )?(?:something|a question)|how (?:was|is) your day(?: going)?|how's your day(?: going)?|how have you been|(?:can|could) we (?:talk|chat)(?: for a (?:bit|while|minute))?|are you there|(?:i )?(?:just )?(?:wanna|want to) (?:talk|chat)|what are you up to)$/.test(phrase))return 'chat';
+    if(hasHistory){
+      const request=phrase.replace(/^(?:can|could|would) (?:you|u) /,'');
+      if(SHORT.test(request)||SHORT2.test(request)||/^(?:tell me more|expand on (?:that|it)|break (?:it|that) down|in plain english|simpler|rephrase (?:it|that)|explain (?:it|that) more simply)$/.test(request))return 'follow';
+    }
+    if(/^(?:how (?:are you|r u)|what's up|talk to me)$/.test(phrase))return 'chat';
+  }
   function kind(q, before = []) {
     const t = String(q).trim(), n = t.split(/\s+/).length; if (HURT.test(t)) return 'care';
     if(wantsCompany(t)||continuingSupport(t,before))return 'comfort';
     const b = bare(t); if (b !== t && /\s/.test(b)) return /^\w+ or \w+(?: (?:better|nicer|best))?\W*$/i.test(b) ? 'chat' : kind(b, before); const last = before.at?.(-1);
-    if (last && (SHORT.test(t) || SHORT2.test(t))) return 'follow'; if (last && n <= 3 && /^(?:yes|yeah|yup|sure|ok|okay|please|no|nope|nah|both|the (?:first|second|last)(?: one)?|[a-d1-4])\b/i.test(t)) return 'follow';
+    const everyday=everydayTurn(t,!!before?.length);
+    if(everyday)return everyday;
+    if (last && n <= 3 && /^(?:yes|yeah|yup|sure|ok|okay|please|no|nope|nah|both|the (?:first|second|last)(?: one)?|[a-d1-4])\b/i.test(t)) return 'follow';
     if (last && n < 10 && /\b(?:it|that|they|them|those|these)\b/i.test(t) && !FRESH.test(t) && !CODE.test(t) && !/\b(?:who|when|where|how (?:much|many|old|long)|cost|buy)\b/i.test(t) && !WET.test(t)) return 'follow'; // "how do i fix it"
     if (TALK.test(t)) return 'chat'; if (ACTION.test(t)) return 'action'; if (MAKE.test(t) || MAKE_ZH.test(t) || n > 120 || CODE_ERR.test(t) || (CODE.test(t) && !EXPLAIN.test(t))) return 'make'; if (CHATTY.test(t)) return 'chat';
     if (PICK.test(t) && !/\b(?:near|this (?:week|month|season|year)|latest|new(?:est)?|202\d)\b/i.test(t)) return 'pick'; if ((t.match(COUNT) || []).length > 1 && /\b(?:what|how|find|when|who)\b/i.test(t) && n > 6 && !/\b(?:price|cost of living|latest|202\d)\b/i.test(t)) return 'think';
