@@ -1243,7 +1243,7 @@ async function miniReply(question,attachment,host,guideSearch){
       const result=await api.ranking(kind,signal,bridge.rankingSource(),search?.terms);
       if(!active())return;
       if(!await bridge.mediaAccess(signal)){if(active())say('Access unavailable.');return}
-      if(active())return cards(api.firstPage(result,kind));
+      if(active())return cards(api.firstPage(result,kind,search?.random));
     }
     if(session.catalogue&&api.clarifyRequest(question,previous)){
       const next=api.clarifyRequest(question,previous);

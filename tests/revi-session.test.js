@@ -675,3 +675,29 @@ test('printed ranks and page ordinals select the same visible item after sorting
   assert.equal(api.browse('Play 10',last).open,undefined);
   assert.equal(api.libraryRequest('Save 14',last).item,undefined);
 });
+
+test('open choices use a single random result while explicit titles stay literal',()=>{
+  const api=window.reviSession;
+  const previous={kind:'videos'};
+  for(const q of ['anything','anything lah','surprise me','you pick','give me any one','just anything random hentai video']){
+    const {search}=api.clarifySearch(q,previous,{kind:'videos',terms:'old'});
+    assert.equal(search.random,true,q);
+    assert.equal(search.terms,'',q);
+    assert.equal(search.kind,'videos',q);
+  }
+  for(const q of ['"Anything"','titled "Anything"','search hentai titled "Anything"']){
+    const {search}=api.clarifySearch(q,previous);
+    assert.equal(search.terms,'Anything',q);
+    assert.ok(!search.random);
+  }
+  for(const q of ['cancel','not anything','anything about history','anything else?','do not pick anything']){
+    assert.ok(!api.clarifySearch(q,previous)?.search?.random,q);
+  }
+  const items=[{label:'A'},{label:'B'}];
+  const pick=api.firstPage({items},'videos',true);
+  assert.equal(pick.items.length,1);
+  assert.ok(items.includes(pick.items[0]));
+  assert.equal(pick.pool.length,1);
+  assert.equal(items.length,2);
+  assert.equal(api.firstPage({items:[]},'videos',true).items.length,0);
+});

@@ -185,3 +185,12 @@ test('company requests use listening guidance while immediate safety comes first
   assert.equal(kind('I feel alone and I want to die'),'care');
   assert.notEqual(kind('translate keep me company'),'comfort');
 });
+
+test('listening continues briefly across disclosures and respects topic boundaries',()=>{
+  const {kind}=window.reviLive;
+  const before=[{role:'user',content:'just listen'},{role:'assistant',content:'I hear you.'}];
+  assert.equal(kind('they ignored me',before),'comfort');
+  assert.equal(kind('I want to die',before),'care');
+  assert.notEqual(kind('what should I do?',before),'comfort');
+  assert.notEqual(kind('they ignored me',[...before,{role:'user',content:'new topic',newTopic:true}]),'comfort');
+});

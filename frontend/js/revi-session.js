@@ -140,6 +140,18 @@
   function clarifySearch(q,previous,pending){
     if(typeof q!=='string')return null;
     const input=q.trim(), reply=input.toLowerCase().replace(/[.!?]+$/,'');
+    const pick=reply.replace(/\s+/g,' ').replace(/^(?:(?:hey|revi|please|pls|plz|can u|can you|could you)[, ]+)+/,'')
+      .replace(/(?:[, ]+(?:please|pls|plz|lah))+$/,'');
+    const category=/\b(?:hentai|adult anime|animation|animated)\b/.test(pick)?'videos':
+      /\b(?:porn|adult)\b/.test(pick)?'general':pending?.kind||previous?.kind;
+    const choice=pick.replace(/^(?:i want|i need|i'd like|just show me|gimme) /,'').replace(/^(?:pick|choose) for me$/,'you pick').replace(/^(?:show|find|give|suggest|recommend|pick|choose|play)(?: me)? /,'')
+      .replace(/\b(?:adult anime|hentai|porn|adult|animated|animation|videos?|clips?|movies?)\b/g,' ')
+      .replace(/\s+/g,' ').trim();
+    if(/^(?:just )?(?:anything(?: random| is fine| will do| you like)?|any(?: one| random)?|something random|(?:a |one )?random(?: one)?|surprise me|you (?:pick|choose|decide)(?: for me)?|whatever|up to you)$/.test(choice)){
+      return {search:{kind:category?.startsWith('general')?'general':'videos',terms:'',random:true}};
+    }
+    const literal=input.match(/^(?:titled |called )?["“](.+?)["”][.!?]*$/i);
+    if(literal&&category)return {search:{kind:category.startsWith('general')?'general':'videos',terms:literal[1]}};
     const search=searchRequest(input,previous);
     const ask=(kind,question,choices=[],terms='')=>({
       clarification:{question,choices},pending:{kind,terms}
@@ -158,6 +170,7 @@
     }
     if(!search||!['videos','general'].includes(search.kind))return {search};
     const {kind,terms}=search;
+    if(terms&&/(?:["“]|\b(?:called|titled)\b)/i.test(input))return {search};
     if(!terms||/^(?:content|stuff|something|anything|some|any)$/i.test(terms))
       return ask(kind,'What title or topic should I look for?');
     if(!/\s/.test(terms)&&!/(?:["“]|\b(?:search|look up|called|titled)\b)/i.test(input))
@@ -268,7 +281,11 @@
     if (!ordered.length) return {text:'No matching data in this group. Try another pick.'};
     return {text, result:{...previous,position:undefined,pool:ordered,offset:start,items:ordered.slice(start,start+5),note}};
   }
-  function firstPage(chart, kind) {
+  function firstPage(chart, kind, random=false) {
+    if(random&&chart.items.length){
+      const item=chart.items[Math.floor(Math.random()*chart.items.length)];
+      chart={...chart,items:[item],label:'Random pick',note:'One random pick.',random:true};
+    }
     return {...chart,kind,original:chart.items,originalNote:chart.note,pool:chart.items,offset:0,items:chart.items.slice(0,5)};
   }
   // Presentation is independent of whether a message requested a new search.
@@ -359,9 +376,6 @@
     const rows=result?.pool || [];
     const start=result?.offset || 0, end=start+(result?.items?.length || 0);
     const bar=make(panel,'div','','rv-guide-row');
-    const details=make(panel,'details');
-    make(details,'summary','What I can do');
-    details.open=!list;
     if(list && rows.length && result.position==null){
       make(bar,'strong',(start+1)+'–'+end+' of '+rows.length);
       if(start)button(bar,'Previous',()=>follow('Previous results'));
@@ -384,6 +398,10 @@
       });
     }
     if(!bar.childElementCount)bar.remove();
+    if(list)return;
+    const details=make(panel,'details');
+    make(details,'summary','What I can do');
+    details.open=true;
     const form=make(details,'form','','rv-guide-search');
     form.setAttribute('role','search');
     const category=make(form,'select');
