@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:654,d:'2026-12-28',items:[['fix','spark','Update','The Update button works even while the 5-second auto-update is counting, and if the page reloads still on the old version it clears the saved copy and tries once more','Update','','']]},
 {n:653,d:'2026-12-28',items:[['fix','spark','Revi','Elbows no longer bend backwards on VRoid 0.x models such as Rinna and Seele','Revi','','noema']]},
 {n:652,d:'2026-12-28',items:[['better','spark','Revi','Her walk is calmer: slower, longer steps, softer arm swing, hips and chest twist, and she speeds up and slows down smoothly. Fewer odd arm poses','Revi','','noema']]},
 {n:651,d:'2026-12-28',items:[['better','spark','Revi','Simpler Waifu card: tap a model to swap, small x to remove, background as colour pills; pose, blur and reset are under More','Revi > Model','','noema'],['fix','spark','Storage','The ... menu no longer hides behind the next card','Storage','','storage-analyzer']]},
