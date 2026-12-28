@@ -507,6 +507,7 @@
 
   /* ---------- Picture ---------- */
   const COLORS = [[255, 122, 110], [186, 120, 255], [92, 235, 196]]; // coral, violet, mint
+  const WARM = [[255, 244, 230], [255, 196, 120], [255, 128, 72], [226, 58, 48], [120, 22, 30]], heat = k => { k = Math.max(0, Math.min(.9999, k)) * (WARM.length - 1); const i = Math.floor(k), f = k - i; return WARM[i].map((c, n) => Math.round(lerp(c, WARM[i + 1][n], f))).join(','); }; // white-hot to deep red: the particle look
   const mix = k => { k = Math.max(0, Math.min(.9999, k)) * 2; const i = Math.floor(k), f = k - i; return COLORS[i].map((c, n) => Math.round(lerp(c, COLORS[i + 1][n], f))); };
   const FACES = (() => { // the 20 sides of an icosahedron; each one is folded up into a small peak
     const p = (1 + Math.sqrt(5)) / 2, n = Math.hypot(1, p);
@@ -910,10 +911,8 @@
     if (!$('.noe-picture').hidden) { V.wave.length = 0; V.cx = null; return; } // a picture is in the crystal's place
     if (cinema) {
       const radius = Math.max(1, Math.min(V.stageHeight * .335, V.w * .33, V.w >= 940 && S.woke ? (V.w - 540) * .38 : 240, 240));
-      x.save();
-      x.beginPath(); x.rect(0, V.ty - V.stageHeight / 2, V.w, V.stageHeight); x.clip();
-      instrument(x, V.tx, V.ty, radius, quiet, quiet ? 0 : talk);
-      V.wave.length = 0;
+      x.save(); V.wave.length = 0;
+      field(x, quiet ? 0 : talk, quiet); // owner: the whole screen is particles, no rings or frames
       const angle = quiet ? .6 : V.ry, c = Math.cos(angle), s = Math.sin(angle);
       const tilt = quiet ? .28 : .28 + .16 * Math.sin(V.t * .54);
       const turn = ([a,b,z]) => {
@@ -921,19 +920,10 @@
         return [a*c + z*s, b*Math.cos(tilt) - depth*Math.sin(tilt), b*Math.sin(tilt) + depth*Math.cos(tilt)];
       };
       const flat = ([a,b,z]) => {
-        const k = radius * .36 / (1 - z * .095);
+        const k = radius * .42 / (1 - z * .095);
         return [V.tx + a*k, V.ty - b*k];
       };
       swarm(x, turn, flat, quiet ? 0 : talk, quiet); // owner: no solid centrepiece, a big cloud of particles
-      x.translate(V.tx, V.ty);
-      if (V.w > radius * 3.1) tracks(x, radius, quiet ? 0 : V.ry, S.mode === 'speak' ? '#ffdc91' : '#98faff', true, quiet ? 0 : V.burst);
-      const phase = (V.t - V.phaseStart) / .85;
-      if (!quiet && S.woke && phase >= 0 && phase < 1 && S.mode !== 'idle') {
-        x.globalAlpha = .62 * (1 - phase);
-        x.strokeStyle = S.mode === 'think' ? '#ff947c' : S.mode === 'listen' ? '#69ffe3' : '#ffde9c';
-        x.lineWidth = 1 + 3 * (1 - phase);
-        x.beginPath(); x.arc(0, 0, radius * (.4 + .8 * Math.sqrt(phase)), 0, Math.PI * 2); x.stroke();
-      }
       x.restore();
       return;
     }
@@ -979,18 +969,34 @@
     crystal(x, turn, flat, talk, false);
   }
 
+  /* dust over the whole screen: drifts, twinkles, swirls round the core while thinking and is drawn in while Revi talks */
+  function field(x, talk, still) {
+    if (!V.dust) V.dust = Array.from({ length: 1100 }, () => ({ u: Math.random(), v: Math.random(), s: .4 + Math.random() * 1.6, p: Math.random() * 6.283, c: Math.random(), z: Math.random() }));
+    const t = still ? 0 : V.t, think = S.mode === 'think', pull = talk * .5 + (S.mode === 'listen' ? .15 : 0), W = V.w, H = V.h, D = Math.hypot(W, H) / 2;
+    x.globalCompositeOperation = 'lighter';
+    for (const d of V.dust) {
+      let px = ((d.u + t * .004 * (d.z + .3)) % 1) * W, py = ((d.v + Math.sin(t * .1 + d.p) * .01) % 1) * H;
+      let dx = px - V.tx, dy = py - V.ty; const r = Math.hypot(dx, dy) || 1;
+      if (think) { const a = t * .25 * (1 - Math.min(1, r / D)) * (1 + d.z); const c = Math.cos(a), sn = Math.sin(a); [dx, dy] = [dx * c - dy * sn, dx * sn + dy * c]; }
+      const k = 1 - pull * .35 * (1 - Math.min(1, r / D)); px = V.tx + dx * k; py = V.ty + dy * k;
+      const a = (.18 + .5 * d.z) * (.5 + .5 * Math.sin(t * 1.3 + d.p * 3)) * (.7 + V.glow * .3 + talk * .4), z = d.s * (.6 + d.z);
+      x.fillStyle = `rgba(${heat(.35 + d.c * .6)},${Math.min(1, a)})`; x.fillRect(px - z / 2, py - z / 2, z, z);
+    }
+    x.globalCompositeOperation = 'source-over';
+  }
   /* the heart of the HUD: about 1,600 specks in a breathing sphere with a loose halo. They swirl while thinking, ripple while listening and pulse with the voice */
   function swarm(x, turn, flat, talk, still) {
-    if (!V.swarm) { const N = 2200, g = Math.PI * (3 - Math.sqrt(5)); V.swarm = Array.from({ length: N }, (_, i) => { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), q = g * i, halo = Math.random() < .28; return { x: Math.cos(q) * r, y, z: Math.sin(q) * r, d: halo ? 1.25 + Math.random() * 1.1 : .55 + Math.pow(Math.random(), .45) * .55, seed: Math.random() * 6.283, sz: .7 + Math.random() * 1.3, c: Math.random() }; }); }
+    if (!V.swarm) { const N = 2200, g = Math.PI * (3 - Math.sqrt(5)); V.swarm = Array.from({ length: N }, (_, i) => { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), q = g * i, halo = Math.random() < .28; return { x: Math.cos(q) * r, y, z: Math.sin(q) * r, d: halo ? 1.2 + Math.random() * 1.3 : .08 + Math.pow(Math.random(), .7) * .95, seed: Math.random() * 6.283, sz: .7 + Math.random() * 1.3, c: Math.random() }; }); }
     const t = still ? 0 : V.t, mode = S.mode, think = mode === 'think' ? 1 : 0, listen = mode === 'listen' ? 1 : 0, big = 3.1 * (1 + talk * .22 + (still ? 0 : V.burst * .25));
     x.globalCompositeOperation = 'lighter';
+    { const c0 = flat(turn([0, 0, 0])), gr = big * 1.25 * Math.abs(flat(turn([1, 0, 0]))[0] - c0[0]) || 60, g = x.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], gr), ga = .22 + V.glow * .2 + talk * .35 + (still ? 0 : V.burst * .3); g.addColorStop(0, `rgba(255,240,225,${Math.min(.95, ga * 1.3)})`); g.addColorStop(.18, `rgba(255,150,80,${ga * .55})`); g.addColorStop(.5, `rgba(200,50,40,${ga * .18})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(c0[0] - gr, c0[1] - gr, gr * 2, gr * 2); } // a soft light inside the cloud
     for (const m of V.swarm) {
       const breathe = 1 + .06 * Math.sin(t * 1.2 + m.seed) + talk * .18 * Math.sin(t * 10 + m.seed * 3) + listen * .1 * Math.sin(t * 5 - m.y * 6);
       const spin = think * (t * 1.6 + m.y * 2.2) * (m.d > 1.2 ? .5 : 1), cs = Math.cos(spin), sn = Math.sin(spin);
       const r = m.d * breathe * big, px = (m.x * cs - m.z * sn) * r, pz = (m.x * sn + m.z * cs) * r;
       const p = turn([px, m.y * r, pz]), f = flat(p), depth = (p[2] / big + 1.4) / 2.8;
-      const a = Math.max(.06, Math.min(1, depth)) * (m.d > 1.2 ? .6 : .8) * (.6 + V.glow * .4) * (.75 + .25 * Math.sin(t * 2.4 + m.seed * 5));
-      x.fillStyle = `rgba(${mix(m.c * .6 + depth * .4)},${a})`; const z = m.sz * (.9 + depth * 1.1); x.fillRect(f[0] - z / 2, f[1] - z / 2, z, z);
+      const a = Math.max(.06, Math.min(1, depth)) * (m.d > 1.2 ? .7 : 1.15) * (.65 + V.glow * .35) * (.75 + .25 * Math.sin(t * 2.4 + m.seed * 5));
+      x.fillStyle = `rgba(${heat(Math.min(1, m.d / 2.2) * .85 + m.c * .15 - talk * .2)},${a})`; const z = m.sz * (.8 + depth * 1.1); x.fillRect(f[0] - z / 2, f[1] - z / 2, z, z);
     }
     x.globalCompositeOperation = 'source-over';
   }
@@ -1346,7 +1352,7 @@ body.noe-on #lil-global-top{display:none!important}
 .cinematic .noe-words{max-height:38dvh;min-height:0}
 /* HUD look (owner picked, 28 Dec): Ultron-warm colours everywhere; on phones the Focus layout: huge core, the reply as one big line, small round buttons */
 #noe.cinematic{background:radial-gradient(130% 55% at 50% 105%,#4a140a 0,#140505 50%,#050101 100%);--user-ink:#ffb18a;--revi-ink:#ffb18a;--user-bg:#2a0d0bcc;--reply-bg:#1c0807cc}
-#noe.cinematic .noe-fg{filter:hue-rotate(168deg) saturate(1.35) brightness(1.05)}
+#noe.cinematic .noe-fg{filter:none}
 #noe.cinematic .rfl{filter:hue-rotate(168deg) saturate(1.2)}
 #noe.cinematic :is(.noe-top .noe-ic,.noe-top .rf-mode-btn,.noe-mode,.noe-ideas button,.noe-copy){background:#2a0d0b99;border-color:#ff8a6a40;color:#ffe7e0}
 #noe.cinematic .noe-mode[aria-pressed=true]{background:#5a1a10cc;border-color:#ff9a5a;color:#fff}
@@ -1384,6 +1390,14 @@ body.noe-on #lil-global-top{display:none!important}
 }
 #noe .noe-hud{transition:opacity .5s ease}#noe:has(.noe-words .noe-reply) .noe-hud:not(:hover){opacity:.38}
 #noe .noe-stat{opacity:.5}
+#noe .noe-words{transition:opacity .9s ease,filter .9s ease}#noe .noe-words.gone{opacity:0;filter:blur(3px);pointer-events:none}
+#noe .noe-src{display:none}
+#noe .noe-file{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 auto 8px}#noe .noe-file[hidden],#noe .noe-fchip[hidden]{display:none!important}
+#noe .noe-fchip{display:inline-flex;align-items:center;gap:8px;max-width:min(360px,90%);min-height:40px;padding:4px 6px 4px 4px;border:1px solid #ffffff24;border-radius:12px;background:#0000005c;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:inherit;font:inherit;font-size:13px}
+#noe .noe-fchip img{width:44px;height:32px;object-fit:cover;border-radius:7px}#noe .noe-fchip>span{flex:none;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#noe .noe-fchip .noe-ic{width:26px;height:26px;min-width:26px;min-height:26px;padding:0;border:0!important;background:#ffffff14!important;border-radius:50%!important}
+#noe .noe-fdir{cursor:pointer;padding:4px 12px}#noe .noe-fdir em{font-style:normal;font-weight:700;color:var(--acc,#ff9a6b)}#noe .noe-fdir:hover{border-color:#ffffff4d}
+@media(min-width:641px){#noe .noe-bar{position:relative}#noe .noe-bar .noe-modes{margin:0!important;padding:0 2px 0 0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px;flex:none;align-self:center}#noe .noe-bar .noe-mode{width:36px;height:36px;min-height:36px;padding:0!important;justify-content:center;border-radius:50%!important}#noe .noe-bar .noe-mode span{display:none}#noe:has(.noe-bar .noe-modes) .noe-stat{display:none}}
 /* short by default (owner): the first lines only, the list folded away; tap the answer for all of it */
 #noe .noe-words .noe-reply{cursor:pointer}
 #noe .noe-words .noe-reply:not(.open) .noe-say{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -1492,7 +1506,16 @@ body.noe-on #lil-global-top{display:none!important}
     const words=$('.noe-words');
     if (words) words.scrollTop=0;
   }
+  /* the words stay while Revi talks, then fade like a conversation (hover or More keeps them) */
+  function fadeLater() {
+    const words = $('.noe-words'); clearTimeout(S.fadeT); S.fadeT = 0; if (!words) return; words.classList.remove('gone');
+    if (S.phase !== 'idle' || !words.textContent.trim() || words.querySelector('button:not([data-noe=copy]),a,img,iframe,table,pre,input,select,textarea')) return;
+    const voiced = CFG.voice && !CFG.textOnly && canSpeak(), wait = voiced ? 3000 : Math.min(15000, 4000 + words.textContent.length * 45);
+    const go = () => { if (words.matches(':hover,:focus-within') || words.querySelector('.noe-reply.open')) { S.fadeT = setTimeout(go, 1500); return; } words.classList.add('gone'); S.fadeT = 0; };
+    S.fadeT = setTimeout(go, wait);
+  }
   function setMode(m, txt) {
+    S.phase = m; if (m !== 'idle') { clearTimeout(S.fadeT); S.fadeT = 0; $('.noe-words')?.classList.remove('gone'); } else if (!S.fadeT && !$('.noe-words')?.classList.contains('gone')) fadeLater(); // idle again while faded: stay faded
     if (m === 'idle') window.reviFlow?.end(); else if (m === 'error') window.reviFlow?.end(true);
     if (CFG.textOnly && m==='speak') txt='Answering';
     if (m==='speak') holdReply();
@@ -2002,11 +2025,11 @@ body.noe-on #lil-global-top{display:none!important}
     const folder = !S.session && window.reviFiles?.getFolder?.(S.key);
     const now = !S.files?.length && !S.session && window.reviFiles?.now(S.key), names = S.files?.map(f => f.name) || [];
     box.querySelector('img').hidden = !S.image;
-    const browse = box.querySelector('[data-noe="browse-folder"]');
-    if (browse) browse.hidden = !folder;
-    const label = names.length > 1 ? `${names.length} files: ${names.join(', ')}` : names[0] || (now ? 'Working on ' + now.name : folder ? `Folder: ${folder.name} (${folder.entries.length} files)` : '');
-    box.querySelector('span').textContent = label;
-    box.hidden = !label;
+    const browse = box.querySelector('[data-noe="browse-folder"]'), one = box.querySelector('.noe-fone');
+    if (browse) { browse.hidden = !folder; browse.querySelector('span').textContent = folder ? `${folder.name} · ${folder.entries.length} files` : ''; }
+    const label = names.length > 1 ? `${names.length} files: ${names.join(', ')}` : names[0] || (now ? 'Working on ' + now.name : '');
+    one.querySelector('span').textContent = label; one.hidden = !label;
+    box.hidden = !label && !folder;
   }
   async function selectImage(list) {
     const incoming = [...list || []]; if (!incoming.length) return;
@@ -2322,12 +2345,14 @@ body.noe-on #lil-global-top{display:none!important}
       const reviSize = simpleKnow ? 4 : window.reviModels?.task(q, !!image);
       const media = image ? [{mime:image.mime, data:image.data}] : undefined;
       window.reviFlow?.route('ai');
-      const result = await B().ask(msgs, { signal: S.abort.signal, onText, temperature: window.reviLive?.heat(kind) ?? .3, reviSize, media });
+      const long = /\b(?:step[- ]by[- ]step|in detail|detailed|full|fully|elaborate|explain (?:more|further|again)|walk ?through|steps|list|code|essay|example|compare|why|how (?:do|does|can|to)|markdown|write|draft|summar\w*)\b/i.test(q) || !!(image || fileText || folderText);
+      const result = await B().ask(msgs, { signal: S.abort.signal, onText, temperature: window.reviLive?.heat(kind) ?? .3, reviSize, media, ...(small && !long ? { max_tokens: kind === 'care' ? 220 : 150 } : {}) }); // the laptop writes about 12 words a second: short by default
       answeredBy = result.reviModel;
       text = String(result.text || '').trim(); if (paired) ({ text, pairs } = splitReply(text, true));
       else {
         if(/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(text))text=splitReply(text,true).text;
         text = window.reviLive?.neat(text, true) ?? text;
+        if (small && !/[.!?。！？)"”]\s*$/.test(text)) { const cut = text.search(/[.!?。！？][^.!?。！？]*$/); if (cut > 40) text = text.slice(0, cut + 1); } // cut off by the length cap: end on a full sentence
       } if (!text) throw { detail: 'The AI sent an empty reply. Try again.' }; }
     catch (e) {
       if (turn !== S.turn) return;
@@ -3101,7 +3126,7 @@ body.noe-on #lil-global-top{display:none!important}
     const bits = [`Brain: ${brain}`, local ? (window.laptopLink?.on ? 'via your laptop' : 'on this laptop') : 'online', mic];
     if (CFG.ear && !CFG.textOnly) bits.push(`Hands-free: say “${CFG.earName}”`);
     if (S.firstMs) bits.push(`${(S.firstMs / 1000).toFixed(1)} s to first word`);
-    el.textContent = bits.join(' · ');
+    el.textContent = bits.join(' · '); $('.noe-bar')?.setAttribute('title', el.textContent);
     const m = $('.noe-modes'); if (m) { m.querySelector('[data-noe="flow"]')?.setAttribute('aria-pressed', String(!!window.reviFlow?.isOn())); m.querySelector('[data-noe="hf"]')?.setAttribute('aria-pressed', String(!!CFG.ear && !CFG.textOnly)); m.querySelector('[data-noe="pilot"]')?.setAttribute('aria-pressed', String(!!S.pilot)); }
   }
   function micWatch() {
@@ -3120,7 +3145,7 @@ body.noe-on #lil-global-top{display:none!important}
   /* Vision: one picture of the screen or the camera goes with the next question */
   function visionPop() {
     const old = $('.noe-vis-pop'); if (old) { old.remove(); return; }
-    $('.noe-modes')?.insertAdjacentHTML('afterend', `<div class="noe-vis-pop" role="menu"><button type="button" class="noe-chip" role="menuitem" data-noe="vis-screen">Share my screen</button><button type="button" class="noe-chip" role="menuitem" data-noe="vis-cam">Use the camera</button><small>The picture goes with your next question.</small></div>`);
+    ($('.noe-bar .noe-modes') ? $('.noe-bar') : $('.noe-modes'))?.insertAdjacentHTML($('.noe-bar .noe-modes') ? 'beforebegin' : 'afterend', `<div class="noe-vis-pop" role="menu"><button type="button" class="noe-chip" role="menuitem" data-noe="vis-screen">Share my screen</button><button type="button" class="noe-chip" role="menuitem" data-noe="vis-cam">Use the camera</button><small>The picture goes with your next question.</small></div>`);
   }
   async function visionCam() {
     $('.noe-vis-pop')?.remove();
@@ -3510,10 +3535,13 @@ body.noe-on #lil-global-top{display:none!important}
       <div class="noe-words" tabindex="0" role="region" aria-label="Conversation" aria-live="polite"></div>
       <div class="noe-foot"><div class="noe-modes" role="group" aria-label="Revi modes"><button type="button" class="noe-mode" data-noe="hf" aria-pressed="false" title="Hands-free: say Revi, no tapping">${icon('mic')}<span>Hands-free</span></button><button type="button" class="noe-mode" data-noe="vision" aria-pressed="false" title="Vision: show Revi your screen or camera">${icon('look')}<span>Vision</span></button><button type="button" class="noe-mode" data-noe="pilot" aria-pressed="false" title="Pilot: do a few steps in the app">${icon('send')}<span>Pilot</span></button><button type="button" class="noe-mode" data-noe="flow" aria-pressed="false" title="Flow: see each step Revi takes, with its time">${icon('log')}<span>Flow</span></button></div><div class="noe-stat" aria-live="off"></div><div class="noe-progress" role="status"></div><small class="noe-voice-note" role="status" hidden></small><div class="noe-ideas"></div>
         <section class="noe-draft" aria-label="Live draft" hidden><div class="noe-draft-head"><span class="noe-draft-title"><span class="noe-draft-label">Live draft</span><span class="noe-draft-st"></span></span><button type="button" data-noe="draft-copy">Copy</button><button type="button" data-noe="draft-save">Save to Notes</button><button type="button" data-noe="draft-close" aria-label="Close draft">Close</button></div><textarea class="noe-draft-ta" rows="4" aria-label="Live draft text" placeholder="Your draft will appear here…"></textarea><p class="noe-draft-hint">Edit directly, or say/type changes like “make it shorter”, “more polite”, or “add …”.</p></section>
-        <div class="noe-file" hidden><img alt="Selected image"><span></span><button type="button" class="noe-file-btn" data-noe="browse-folder" hidden>Browse</button>${btn('remove-file', 'x', 'Remove')}</div>
+        <div class="noe-file" hidden><div class="noe-fchip noe-fone"><img alt="Selected image"><span></span>${btn('remove-file', 'x', 'Remove')}</div><button type="button" class="noe-fchip noe-fdir" data-noe="browse-folder" title="Open the linked folder" hidden>${icon('log')}<span></span><em>Open</em></button></div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
     const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea');
+    { const w = $('.noe-words'); if (w && window.MutationObserver) new MutationObserver(() => fadeLater()).observe(w, { childList: true, subtree: true, characterData: true }); }
+    addEventListener('revi-wiped', () => { if (!root.isConnected) return; S.chat = []; store(S.key, S.chat); drawLog(); const w = $('.noe-words'); if (w) w.innerHTML = ''; }, { once: true }); // Delete all chats in Revi's memory
+    { const wide = matchMedia('(min-width:641px)'), seat = () => { const m = $('.noe-modes'), bar = $('.noe-bar'), stat = $('.noe-stat'); if (!m || !bar) return; if (wide.matches) bar.insertBefore(m, bar.querySelector('.noe-send')); else stat?.before(m); }; seat(); wide.addEventListener?.('change', seat); } // one bar: type, modes and send together
     ultraCss(); S.pilot = false; window.reviFlow?.mount(root); micWatch(); status(); window.reviMemory?.limit?.().then(memRing).catch(() => {});
     if (!window.__noeSpace) { window.__noeSpace = 1; document.addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !document.getElementById('noe') || e.target.closest?.('input,textarea,select,button,a,summary,[contenteditable],[role=menu],.noe-draw')) return; if (CFG.textOnly || (S.mode !== 'idle' && S.mode !== 'error')) return; e.preventDefault(); listen(); }); } // Space = start listening
     S.audioStarted=releaseReply;

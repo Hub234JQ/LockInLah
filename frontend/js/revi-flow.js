@@ -144,7 +144,7 @@
     const a0 = -125, a1 = 125;
     let cur = -1;
     items.forEach((li, i) => {
-      const a = ang(i) * Math.PI / 180, x = cx + R * Math.sin(a), y = cy - R * Math.cos(a);
+      const a = ang(i) * Math.PI / 180, x = Math.max(150, Math.min(root.clientWidth - 150, cx + R * Math.sin(a))), y = Math.max(20, cy - R * Math.cos(a)); // never past the screen edge
       li.style.left = Math.round(x) + 'px'; li.style.top = Math.round(y) + 'px';
       li.dataset.side = Math.sin(a) < -.2 ? 'l' : Math.sin(a) > .2 ? 'r' : 'c';
       if (li.dataset.s === 'on' || li.dataset.s === 'done') cur = i;
@@ -216,7 +216,7 @@
 #noe .rfl.orbit svg:not(.rfl-arc){display:none!important}
 #noe .rfl.orbit .rfl-arc{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #noe .rfl.orbit .rfl-arc circle{fill:none;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .t{stroke:#7be7ff;stroke-opacity:.14;stroke-width:1}#noe .rfl.orbit .rfl-arc .v{stroke:#7be7ff;stroke-width:2;filter:drop-shadow(0 0 4px #3fd4ff);transition:stroke-dasharray .6s cubic-bezier(.3,.7,.2,1)}
-#noe .rfl.orbit header{position:absolute;transform:translate(-50%,0);gap:8px;align-items:baseline;white-space:nowrap;pointer-events:auto;padding:2px 10px;border-radius:999px;background:#030b1699}
+#noe .rfl.orbit header{display:none!important;position:absolute;transform:translate(-50%,0);gap:8px;align-items:baseline;white-space:nowrap;pointer-events:auto;padding:2px 10px;border-radius:999px;background:#030b1699}
 #noe .rfl.orbit .rfl-route{flex:none}#noe .rfl.orbit .rfl-t{font-size:16px}#noe .rfl.orbit .rfl-more,#noe .rfl.orbit .rfl-bar{display:none!important}
 #noe .rfl.orbit .rfl-list{display:block!important;margin:0}
 #noe .rfl.orbit .rfl-list li{position:absolute;min-height:0;gap:8px;white-space:nowrap;font-size:13px;transition:left .5s cubic-bezier(.3,.7,.2,1),top .5s cubic-bezier(.3,.7,.2,1),color .3s;animation:rfl-up .4s ease-out}
