@@ -2468,7 +2468,7 @@ body.noe-on #lil-global-top{display:none!important}
     const session = S.session, turn = S.turn, controller = S.abort = new AbortController();
     const api = window.reviSession, box = $('.noe-words');
     const request = q;
-    const pickDownload=session.pickDownload&&/^(?:the )?(?:first|second|third|fourth|fifth|[1-5])(?: one)?[.!?]?$/i.test(q);
+    const pickDownload=session.pickDownload&&/^(?:the )?(?:first|second|third|fourth|fifth|[1-9]\d{0,2})(?: one)?[.!?]?$/i.test(q);
     session.pickDownload=false;
     const download=api.downloadRequest(pickDownload?'download '+q:q,session.results,session.playing);
     const {saveCard,downloadCard}=resultActions(session,box);
@@ -2488,7 +2488,7 @@ body.noe-on #lil-global-top{display:none!important}
       }
       return;
     }
-    const choice = session.pickSave && /^(?:the )?(?:first|second|third|fourth|fifth|[1-5])(?: one)?[.!?]?$/i.test(q);
+    const choice = session.pickSave && /^(?:the )?(?:first|second|third|fourth|fifth|[1-9]\d{0,2})(?: one)?[.!?]?$/i.test(q);
     session.pickSave = false;
     const save = selected ? {item:selected} : api.libraryRequest(choice ? 'save '+q : q,session.results);
     if (api.explicit.test(q)) session.catalogue = true;

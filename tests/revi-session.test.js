@@ -514,3 +514,20 @@ test('explicit quantities override earlier choices and use the full result pool'
   assert.ok(api.clarifyCount('50 videos',null).clarification);
   assert.equal(api.clarifyCount('play video 2',chart),null);
 });
+
+test('numbered actions use the whole visible list and stay within it',()=>{
+  const api=window.reviSession;
+  const items=Array.from({length:100},(_,i)=>({title:'Item '+(i+1),embed:'https://example.org/embed/'+i}));
+  const chart={items,pool:items,offset:0,note:'List'};
+  const prompt=api.clarifyRequest('play it',chart);
+  for(const n of [6,50,100]){
+    const choice=api.clarifyRequest(String(n),chart,prompt.choices);
+    assert.equal(api.browse(choice.answer,chart).open,items[n-1]);
+    assert.equal(api.libraryRequest('save video '+n,chart).item,items[n-1]);
+    assert.equal(api.downloadRequest('download video '+n,chart).item,items[n-1]);
+  }
+  const page={...chart,items:items.slice(0,5)};
+  assert.equal(api.browse('play 50',page).open,undefined);
+  assert.equal(api.libraryRequest('save 50',page).item,undefined);
+  assert.equal(api.downloadRequest('download 50',page).item,undefined);
+});

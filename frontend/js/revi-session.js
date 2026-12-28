@@ -185,7 +185,7 @@
   }
 
   function lookup(q, previous) {
-    const which = previous && !/\btop\s+[1-5]\b/i.test(q) ? q.match(/\b(first|second|third|fourth|fifth|[1-5])\b/i) : null;
+    const which = previous && !/\btop\s+[1-9]\d{0,2}\b/i.test(q) ? q.match(/\b(first|second|third|fourth|fifth|[1-9]\d{0,2})\b/i) : null;
     const previews = /\b(?:images?|photos?|pictures?|pics?|thumbnails?|previews?|covers?)\b/i.test(q) &&
       !/\b(?:without|no|hide|skip|don't|do not)\b/i.test(q) || !!(previous && which && /\bshow\b/i.test(q));
     let kind = rankIntent(q);
@@ -202,7 +202,7 @@
     if (!previous?.pool) return null;
     const t = q.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
     const selection=t.replace(/^(play|open|watch) (?:the )?(?:video|clip|result) (?:number )?/,'$1 ').replace(/^show (?:me )?(?:videos? )?like (?:number )?/,'more like ');
-    const match = selection.match(/^(open|play|watch|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| result| video)?$/);
+    const match = selection.match(/^(open|play|watch|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one| result| video)?$/);
     const {pool,offset,items} = previous;
     let ordered = pool, start = 0, note = previous.note, text;
     if (match) {
@@ -245,7 +245,7 @@
 
   function clarifyRequest(q, chart, pending) {
     const t = q.toLowerCase().trim().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
-    const number = /^(?:the |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one)?$/.exec(t);
+    const number = /^(?:the |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one)?$/.exec(t);
     if (pending && number) {
       const n = Number(number[1]) || 1 + 'first second third fourth fifth one two three four five'.split(' ').indexOf(number[1]) % 5;
       if (pending[n-1]) return {answer:pending[n-1]};
@@ -297,7 +297,7 @@
     }
     t = t.replace(/^(save|add|put)\b/,'').replace(/\b(?:(?:to|in|into) )?(?:my |the )?library\b/,'').trim().replace(/^for /,'');
     const items = chart?.items || [];
-    const pos = t.match(/^(?:the )?(?:video |result |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-5])(?: one| video| result)?$/);
+    const pos = t.match(/^(?:the )?(?:video |result |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one| video| result)?$/);
     if (pos) {
       const n = Number(pos[1]) || 'first second third fourth fifth one two three four five'.split(' ').indexOf(pos[1]) % 5 + 1;
       return {item:items[n-1]};
