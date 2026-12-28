@@ -30,4 +30,11 @@ test('team tool: claims overlap by file or folder, versions are read from both f
   const v = team.versionsAt('x', f => f === 'sw.js' ? "const CACHE = 'revision-quiz-app-shell-v12';" : 'const APP_SHELL_VERSION=12; //');
   assert.deepStrictEqual(v, { notice: 12, sw: 12 });
   assert.ok(team.SITE_PATHS.includes('frontend/') && team.PRIVATE_PATHS.includes('AGENTS.md'));
+  assert.strictEqual(team.detectAI('x', 'v1: y\n\nAI: Kiro'), 'Kiro');
+  assert.strictEqual(team.detectAI('x', 'Co-Authored-By: Claude Opus <a@b>'), 'Claude');
+  assert.strictEqual(team.detectAI('x', 'made with Gemini CLI'), 'Gemini');
+  assert.strictEqual(team.detectAI('x', 'Antigravity agent'), 'Antigravity');
+  assert.strictEqual(team.detectAI('x', ''), 'Unknown');
+  assert.ok(team.AIS.includes('Gemini') && team.AIS.includes('Antigravity'));
+  assert.deepStrictEqual(team.splitFiles(' a.js, .\\b\\c/ \n'), ['a.js', 'b/c/']);
 });

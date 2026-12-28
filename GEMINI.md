@@ -1,4 +1,4 @@
-# LockInLah: Gemini / Antigravity
+# LockInLah: Gemini CLI and Antigravity
 
 Read docs/AI-TEAM.md first and follow it. Several AIs (Claude, ChatGPT/Codex, Antigravity, Kiro and others) push to main at the same time.
 
@@ -9,4 +9,4 @@ In short:
 4. Raise the version by exactly 1, run `node tools/site.mjs sync` and `node tools/team.mjs check`, merge origin/main, then push once. Never use --no-verify or force push.
 5. If this laptop has AGENTS.md (private), read it too.
 
-Your --by name: Antigravity
+Your --by name: Gemini (Gemini CLI) or Antigravity (Antigravity app)

@@ -9,6 +9,7 @@
      node tools/team.mjs list                      active claims
      node tools/team.mjs check                     run every push check on HEAD now (nothing is pushed)
      node tools/team.mjs install                   put the pre-push guard in .git/hooks (once per laptop)
+     node tools/team-site.mjs                      the team page in your browser (see and give tasks)
 
    Claims live in <git common dir>/lil-team/claims, one file each. Every worktree and every AI on this laptop sees
    them at once, nothing is committed, so claims never cause merge conflicts. They expire by themselves. */
@@ -42,6 +43,7 @@ export function whoAmI(argBy) {
   if (Object.keys(e).some(k => k.startsWith('CODEX_'))) return 'Codex';
   if (Object.keys(e).some(k => /^KIRO/.test(k)) || /kiro/i.test(e.TERM_PROGRAM || '')) return 'Kiro';
   if (Object.keys(e).some(k => /^ANTIGRAVITY/.test(k)) || /antigravity/i.test(e.TERM_PROGRAM || '')) return 'Antigravity';
+  if (e.GEMINI_CLI || Object.keys(e).some(k => /^GEMINI_CLI/.test(k))) return 'Gemini';
   if (/cursor/i.test(e.TERM_PROGRAM || '')) return 'Cursor';
   return '';
 }
@@ -70,17 +72,33 @@ function opts(argv) {
   return o;
 }
 
+export const splitFiles = s => String(s || '').split(/[,\n]/).map(x => x.trim().replace(/\\/g, '/').replace(/^\.\//, '')).filter(Boolean);
+/* Adds a claim. Returns { claim } or { clash: [claims of other AIs in the way] }. */
+export function addClaim({ area, by, files = [], hours = 4, note = '', folder = TOP }) {
+  area = String(area || '').trim(); by = String(by || '').trim();
+  if (!area || !by) return { error: 'Need what you will change and which AI.' };
+  hours = Math.min(12, Math.max(0.5, Number(hours) || 4));
+  const clash = claims().filter(c => c.by.toLowerCase() !== by.toLowerCase() && (slug(c.area) === slug(area) || c.files.some(f => files.some(g => overlaps(f, g)))));
+  if (clash.length) return { clash };
+  mkdirSync(CLAIMS, { recursive: true });
+  const now = new Date(), c = { area, by, files, note: String(note || ''), since: now.toISOString(), until: new Date(+now + hours * 3600e3).toISOString(), folder };
+  c.file = `${slug(by)}--${slug(area)}.json`;
+  writeFileSync(join(CLAIMS, c.file), JSON.stringify(c, null, 1));
+  return { claim: c };
+}
+export function endClaim(file) {
+  if (!/^[a-z0-9-]+\.json$/.test(String(file))) return false;
+  const p = join(CLAIMS, file); if (!existsSync(p)) return false;
+  rmSync(p, { force: true }); return true;
+}
+export const listClaims = () => claims();
+
 function claim(o) {
   const area = o._[0], by = whoAmI(o.by);
   if (!area || !by) { console.error('Use: node tools/team.mjs claim "<area>" --by <your AI name> [--files a.js,folder/] [--hours 4]'); return 1; }
-  const files = String(o.files || '').split(',').map(s => s.trim().replace(/\\/g, '/')).filter(Boolean);
-  const hours = Math.min(12, Math.max(0.5, Number(o.hours) || 4));
-  const clash = claims().filter(c => c.by.toLowerCase() !== by.toLowerCase() && (slug(c.area) === slug(area) || c.files.some(f => files.some(g => overlaps(f, g)))));
-  if (clash.length) { console.error(`Already claimed by another AI. Pick other work, or wait until it ends:\n${clash.map(showClaim).join('\n')}`); return 2; }
-  mkdirSync(CLAIMS, { recursive: true });
-  const now = new Date(), c = { area, by, files, note: o.note && o.note !== true ? String(o.note) : '', since: now.toISOString(), until: new Date(+now + hours * 3600e3).toISOString(), folder: TOP };
-  writeFileSync(join(CLAIMS, `${slug(by)}--${slug(area)}.json`), JSON.stringify(c, null, 1));
-  console.log(`Claimed for ${hours} h:\n${showClaim(c)}\nRun "node tools/team.mjs done \\"${area}\\" --by ${by}" after your push.`);
+  const r = addClaim({ area, by, files: splitFiles(o.files), hours: o.hours, note: o.note === true ? '' : o.note });
+  if (r.clash) { console.error(`Already claimed by another AI. Pick other work, or wait until it ends:\n${r.clash.map(showClaim).join('\n')}`); return 2; }
+  console.log(`Claimed:\n${showClaim(r.claim)}\nRun "node tools/team.mjs done \\"${area}\\" --by ${by}" after your push.`);
   return 0;
 }
 function done(o) {
@@ -248,53 +266,145 @@ function prePush() {
 }
 
 /* ---------- install / start ---------- */
-const HOOK = `#!/bin/sh
+const hookText = kind => `#!/bin/sh
 # LockInLah AI team guard (installed by node tools/team.mjs install). Rules: docs/AI-TEAM.md
 top=$(git rev-parse --show-toplevel)
 tool="$top/tools/team.mjs"
 [ -f "$tool" ] || tool="$(git rev-parse --git-common-dir)/lil-team/team.mjs"
-exec node "$tool" pre-push "$@"
+exec node "$tool" ${kind} "$@"
 `;
-function hookPath() { const p = tryGit(['config', 'core.hooksPath']); return join(p ? resolve(TOP, p) : join(COMMON, 'hooks'), 'pre-push'); }
+const HOOKS = ['pre-push', 'commit-msg'];
+function hookDir() { const p = tryGit(['config', 'core.hooksPath']); return p ? resolve(TOP, p) : join(COMMON, 'hooks'); }
+const hookPath = (k = 'pre-push') => join(hookDir(), k);
+const hookOn = () => HOOKS.every(k => existsSync(hookPath(k)) && readFileSync(hookPath(k), 'utf8').includes('LockInLah AI team guard'));
+/* keeps a copy of the tools in .git/lil-team, so the hooks and the page also work from an old checkout */
+function copyTools() {
+  mkdirSync(HOME, { recursive: true });
+  const here = fileURLToPath(new URL('.', import.meta.url));
+  for (const f of ['team.mjs', 'team-site.mjs']) if (existsSync(join(here, f)) && resolve(here) !== resolve(HOME)) copyFileSync(join(here, f), join(HOME, f));
+  writeFileSync(join(HOME, 'AI Team.cmd'), '@echo off\r\nnode "%~dp0team-site.mjs"\r\npause\r\n');
+}
 function install(quiet) {
-  const h = hookPath(); mkdirSync(HOME, { recursive: true });
-  copyFileSync(fileURLToPath(import.meta.url), join(HOME, 'team.mjs'));
-  if (existsSync(h) && !readFileSync(h, 'utf8').includes('LockInLah AI team guard')) writeFileSync(h + '.before-ai-team', readFileSync(h));
-  writeFileSync(h, HOOK); try { chmodSync(h, 0o755); } catch {}
-  if (!quiet) console.log(`Guard installed: ${h}\nEvery git push to main from this laptop (any AI, any worktree) now runs the checks.`);
+  mkdirSync(hookDir(), { recursive: true }); copyTools();
+  for (const k of HOOKS) {
+    const h = hookPath(k);
+    if (existsSync(h) && !readFileSync(h, 'utf8').includes('LockInLah AI team guard')) writeFileSync(h + '.before-ai-team', readFileSync(h));
+    writeFileSync(h, hookText(k)); try { chmodSync(h, 0o755); } catch {}
+  }
+  if (!quiet) console.log(`Guard installed in ${hookDir()}\nEvery git push to main from this laptop (any AI, any worktree) now runs the checks.\nTeam page: node tools/team-site.mjs  (or double-click .git/lil-team/AI Team.cmd)`);
+  return 0;
+}
+/* commit-msg hook: adds "AI: <name>" so the team page can tell who made each push */
+function commitMsg(o) {
+  const f = o._[0]; if (!f || !existsSync(f)) return 0;
+  const t = readFileSync(f, 'utf8'), me = whoAmI();
+  if (!me || /^AI: /m.test(t) || !t.replace(/^#.*$/gm, '').trim()) return 0;
+  const body = t.replace(/\s+$/, ''), cut = body.search(/^#/m);
+  const msg = cut < 0 ? body : body.slice(0, cut).replace(/\s+$/, '');
+  writeFileSync(f, `${msg}\n${/\n[\w-]+: .+$/.test(msg) ? '' : '\n'}AI: ${me}\n`);
   return 0;
 }
 function start(o) {
-  if (!existsSync(hookPath()) || !readFileSync(hookPath(), 'utf8').includes('LockInLah AI team guard')) { install(true); console.log('Installed the push guard (first time on this laptop).'); }
-  else copyFileSync(fileURLToPath(import.meta.url), join(HOME, 'team.mjs'));
-  const ok = fetchMain();
-  const behind = tryGit(['rev-list', '--count', 'HEAD..origin/main']) || '?', ahead = tryGit(['rev-list', '--count', 'origin/main..HEAD']) || '?';
-  const v = versionsAt('origin/main');
-  const dirty = (tryGit(['status', '--porcelain', '--untracked-files=no']) || '').split('\n').filter(Boolean).length;
-  console.log(`${ok ? '' : '(offline) '}This folder: ${TOP}\n  ${behind} commit(s) behind origin/main, ${ahead} ahead, ${dirty} changed file(s).` +
-    (behind !== '0' ? '\n  Get up to date before you edit: git fetch origin && git merge origin/main (or work in a fresh worktree of origin/main).' : '') +
-    `\n  origin/main is v${v.notice}. Your push must be v${v.notice + 1} (re-check just before pushing).`);
+  if (!hookOn()) { install(true); console.log('Installed the push guard (first time on this laptop).'); } else copyTools();
+  const s = status();
+  console.log(`${s.online ? '' : '(offline) '}This folder: ${TOP}\n  ${s.behind} commit(s) behind origin/main, ${s.ahead} ahead, ${s.dirty} changed file(s).` +
+    (s.behind ? '\n  Get up to date before you edit: node tools/team.mjs desk "<task>" (fresh folder), or git fetch origin && git merge origin/main.' : '') +
+    `\n  origin/main is v${s.version}. Your push must be v${s.next} (re-check just before pushing).`);
   list();
   const me = whoAmI(o.by);
-  console.log(`\nNext: node tools/team.mjs claim "<what you will change>" --by ${me || '<your AI name>'} --files <files or folders/>\nRules: docs/AI-TEAM.md`);
+  console.log(`\nNext: node tools/team.mjs desk "<task>" --by ${me || '<your AI name>'}, then claim "<what you will change>" --files <files or folders/>\nTeam page: node tools/team-site.mjs\nRules: docs/AI-TEAM.md`);
   return 0;
+}
+
+/* ---------- facts for the team page (tools/team-site.mjs) ---------- */
+export const AIS = ['Claude', 'Codex', 'Antigravity', 'Gemini', 'Kiro', 'Cursor', 'Copilot', 'Windsurf', 'Cline'];
+export function status({ fetch = true } = {}) {
+  const online = fetch ? fetchMain() : true, v = versionsAt('origin/main');
+  const n = a => +(tryGit(a) || 0);
+  return { top: TOP, online, behind: n(['rev-list', '--count', 'HEAD..origin/main']), ahead: n(['rev-list', '--count', 'origin/main..HEAD']),
+    dirty: (tryGit(['status', '--porcelain', '--untracked-files=no']) || '').split('\n').filter(Boolean).length,
+    version: v.notice, next: v.notice == null ? null : v.notice + 1, guard: hookOn(), desksAt: DESKS };
+}
+const DESKS = join(resolve(COMMON, '..', '..'), '.worktrees');
+const same = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+/* Every extra folder (git worktree) of this repo, with how it stands */
+export function desks() {
+  const out = []; let cur = null;
+  for (const l of (tryGit(['worktree', 'list', '--porcelain']) || '').split('\n')) {
+    if (l.startsWith('worktree ')) { cur = { dir: resolve(l.slice(9)) }; out.push(cur); }
+    else if (cur && l.startsWith('HEAD ')) cur.head = l.slice(5, 12);
+    else if (cur && l.startsWith('branch ')) cur.branch = l.slice(7).replace('refs/heads/', '');
+    else if (cur && l === 'prunable' || (cur && l.startsWith('prunable'))) cur.gone = true;
+  }
+  const main = resolve(COMMON, '..'), cl = claims();
+  return out.filter(d => !same(d.dir, main) && !d.gone && existsSync(d.dir)).map(d => {
+    const g = a => tryGit(['-C', d.dir, ...a]);
+    const dirty = (g(['status', '--porcelain']) || '').split('\n').filter(Boolean).length;
+    const behind = +(g(['rev-list', '--count', 'HEAD..origin/main']) || 0), ahead = +(g(['rev-list', '--count', 'origin/main..HEAD']) || 0);
+    const when = +(g(['log', '-1', '--format=%ct']) || 0) * 1000;
+    const name = d.dir.split(/[\\/]/).pop();
+    return { ...d, name, dirty, behind, ahead, when, mine: d.dir.toLowerCase().startsWith(DESKS.toLowerCase()), claims: cl.filter(c => c.folder && same(c.folder, d.dir)).map(c => c.file) };
+  }).sort((a, b) => (b.mine - a.mine) || a.name.localeCompare(b.name));
+}
+/* A fresh folder at the newest origin/main for one task. */
+export function makeDesk(task, by) {
+  fetchMain();
+  const base = slug((by || 'ai') + '-' + task).slice(0, 48);
+  let name = base, i = 2; while (existsSync(join(DESKS, name))) name = `${base}-${i++}`;
+  const dir = join(DESKS, name);
+  mkdirSync(DESKS, { recursive: true });
+  git(['worktree', 'add', '--detach', '--quiet', dir, 'origin/main']);
+  return dir;
+}
+/* Only folders under .worktrees, only when nothing is left unsaved or unpushed. */
+export function removeDesk(dir) {
+  dir = resolve(String(dir || ''));
+  const d = desks().find(x => same(x.dir, dir));
+  if (!d) return { error: 'Folder not found.' };
+  if (!d.mine) return { error: 'Only folders made by the team page or team.mjs desk can be removed here.' };
+  if (d.dirty) return { error: `It still has ${d.dirty} unsaved change(s). The AI should commit or drop them first.` };
+  if (d.ahead) return { error: `It has ${d.ahead} commit(s) that are not on GitHub yet. Push them first.` };
+  if (tryGit(['worktree', 'remove', dir]) === null) return { error: 'Git could not remove it (a program may still have it open).' };
+  for (const f of d.claims) endClaim(f);
+  return { ok: true };
+}
+/* Who made a commit: "AI:" line, then co-author lines, then words in the message. */
+export function detectAI(author, body) {
+  const t = String(body || '');
+  const tag = t.match(/^AI: *(.+)$/mi)?.[1]?.trim(); if (tag) return tag;
+  if (/^Co-Authored-By: *Claude/mi.test(t)) return 'Claude';
+  if (/codex|chatgpt|openai/i.test(t + ' ' + author)) return 'Codex';
+  if (/antigravity/i.test(t + ' ' + author)) return 'Antigravity';
+  if (/gemini/i.test(t + ' ' + author)) return 'Gemini';
+  if (/\bkiro\b/i.test(t + ' ' + author)) return 'Kiro';
+  if (/cursor/i.test(t)) return 'Cursor';
+  return 'Unknown';
+}
+/* names the owner gave to commit authors on the team page, e.g. { "Some Name": "Codex" } */
+const AUTHORS = join(HOME, 'authors.json');
+export function authors() { try { return JSON.parse(readFileSync(AUTHORS, 'utf8')); } catch { return {}; } }
+export function setAuthor(author, ai) {
+  const m = authors(); author = String(author || '').slice(0, 80); ai = String(ai || '').trim().slice(0, 30);
+  if (!author) return false; if (ai) m[author] = ai; else delete m[author];
+  mkdirSync(HOME, { recursive: true }); writeFileSync(AUTHORS, JSON.stringify(m, null, 1)); return true;
+}
+export function pushes(n = 40) {
+  const map = authors();
+  const raw = tryGit(['log', 'origin/main', `-${n}`, '--no-merges', '--format=%x1e%h%x1f%an%x1f%ct%x1f%s%x1f%b']) || '';
+  return raw.split('\x1e').filter(Boolean).map(r => { const [sha, author, ct, subject, body] = r.split('\x1f'); return { sha, author, when: +ct * 1000, subject, ai: (a => a === 'Unknown' && map[author] ? map[author] : a)(detectAI(author, body)), tagged: detectAI(author, body) !== 'Unknown', wip: /^(wip|merge)\b/i.test(subject) }; });
 }
 
 /* Each AI gets its own folder per task, so two AIs never edit the same working files at the same time. */
 function desk(o) {
   const task = o._[0]; if (!task) { console.error('Use: node tools/team.mjs desk "<task>" [--by <AI>]'); return 1; }
-  fetchMain();
-  const name = slug((whoAmI(o.by) || 'ai') + '-' + task), dir = join(resolve(COMMON, '..', '..'), '.worktrees', name);
-  if (existsSync(dir)) { console.log(`Already there: ${dir}\nGo in and run: git fetch origin && git merge origin/main`); return 0; }
-  mkdirSync(join(dir, '..'), { recursive: true });
-  git(['worktree', 'add', '--detach', '--quiet', dir, 'origin/main']);
+  const dir = makeDesk(task, whoAmI(o.by));
   console.log(`Your desk for "${task}": ${dir}\nIt starts at the newest origin/main. Work and commit there, then push with: git push origin HEAD:main\nWhen it is pushed: git worktree remove "${dir}"`);
   return 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, ...rest] = process.argv.slice(2), o = opts(rest);
-  const run = { start, desk, claim, done, list, install: () => install(false), 'pre-push': prePush,
+  const run = { start, desk, claim, done, list, install: () => install(false), 'pre-push': prePush, 'commit-msg': commitMsg,
     check: () => report(checkPush(git(['rev-parse', 'HEAD'])), 'All push checks pass for HEAD.') }[cmd];
   if (!run) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 12).join('\n').replace(/^\/\* ?|\*\/$/gm, '')); process.exit(1); }
   process.exitCode = run(o);
