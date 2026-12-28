@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:716,d:'2026-12-29',items:[['new','spark','Revi','Thumbs up or down under each reply; Settings › Self-check and feedback runs a check of everyday questions and copies bad answers for the AI team','Revi','','noema']]},
 {n:715,d:'2026-12-29',items:[['better','spark','Revi','Your message above the reply is bigger, long replies sit lower beside the core, and *words* in stars show in italics','Revi','','noema']]},
 {n:714,d:'2026-12-29',items:[['better','spark','Revi','No scan box around the core while Revi thinks','Revi','','noema']]},
 {n:711,d:'2026-12-29',items:[['better','spark','Revi','Flow is back, only as the ring of steps around the core','Revi','','noema']]},
