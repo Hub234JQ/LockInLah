@@ -558,7 +558,7 @@
     const a = spot.getBoundingClientRect(), b = root.getBoundingClientRect();
     // Keep the canvas in its own coordinate system during zoom and resize.
     const sd = root.classList.contains('side') ? ($('.noe-words')?.offsetWidth || 0) : 0, sq = root.classList.contains('side-pic') ? ($('.noe-picture')?.offsetWidth || 0) : 0, side = Math.max(sd, sq) ? Math.max(sd, sq) + 36 : 0, cxp = (b.width - side) / 2; // long replies and pictures sit in a panel beside the core
-    V.tx = cxp * V.w / (b.width || 1); if (V.corex !== Math.round(cxp)) { V.corex = Math.round(cxp); root.style.setProperty('--core-x', V.corex + 'px'); }
+    V.tx = cxp * V.w / (b.width || 1); if (V.corex !== Math.round(cxp)) { V.corex = Math.round(cxp); root.style.setProperty('--core-x', V.corex + 'px'); window.reviFlow?.place?.(); } // the Flow steps follow the core
     V.ty = (a.top - b.top + a.height / 2) * V.h / (b.height || 1);
     V.stageHeight = a.height * V.h / (b.height || 1);
     V.tr = Math.max(30, Math.min(a.height * (b.width < 640 ? .3 : .34), a.width * (b.width < 640 ? .28 : .2), 172)); // big, the centrepiece
@@ -765,7 +765,8 @@
   }
   function instrument(x, cx, cy, radius, quiet, talk) {
     const tau = Math.PI * 2, t = quiet ? 0 : V.ry, pulse = quiet ? 0 : V.burst;
-    const hue = { think: '#ff7761', speak: '#ffd384', error: '#ff697c', listen: '#58ffcf' }[S.mode] || '#55dfff';
+    /* these colours go through the warm filter (hue-rotate 168deg): blue here shows as amber/orange on screen */
+    const hue = { think: '#3fb4ff', speak: '#8fa6ff', error: '#4ff0ff', listen: '#58ffcf' }[S.mode] || '#55dfff';
     x.save();
     x.translate(cx, cy);
     x.globalCompositeOperation = 'lighter';
@@ -812,7 +813,7 @@
     /* Ultron-style outer ring: fine dots turning slowly, a bright arc racing round while thinking */
     x.save(); x.rotate(t * .07); x.setLineDash([1, radius * .075]); x.lineCap = 'round';
     x.beginPath(); x.arc(0, 0, radius * 1.3, 0, tau); x.lineWidth = 3; x.strokeStyle = hue + (S.mode === 'think' ? 'cc' : '66'); x.stroke(); x.restore();
-    if (S.mode === 'think' || S.mode === 'listen') { x.save(); x.rotate(t * (S.mode === 'think' ? 4.5 : 1.6)); x.beginPath(); x.arc(0, 0, radius * 1.24, 0, .55); x.lineWidth = 1.6; x.lineCap = 'round'; x.strokeStyle = '#ffc859'; x.stroke(); x.restore(); }
+    if (S.mode === 'think' || S.mode === 'listen') { x.save(); x.rotate(t * (S.mode === 'think' ? 4.5 : 1.6)); x.beginPath(); x.arc(0, 0, radius * 1.24, 0, .55); x.lineWidth = 1.6; x.lineCap = 'round'; x.strokeStyle = '#7f9cff'; x.stroke(); x.restore(); }
     if (V.w > radius * 3.1) tracks(x, radius, t, hue, false, pulse);
     corona(x, radius, t, pulse, talk, hue);
     // Rotating twelve-point lattice and gold seals around the central dial.
@@ -833,7 +834,7 @@
       x.beginPath();
       x.moveTo(0, -radius * 1.14); x.lineTo(radius * .032, -radius * 1.06);
       x.lineTo(0, -radius); x.lineTo(-radius * .032, -radius * 1.06);
-      x.closePath(); x.fillStyle = '#ffcd69'; x.fill();
+      x.closePath(); x.fillStyle = '#86a2ff'; x.fill();
       arc(1.07, .06, tau / 12 - .06, 1, '#ffc85caf');
     }
     x.restore();
@@ -856,7 +857,7 @@
     }
     for (let i = 0; i < 4; i++) {
       const a = i * tau / 4;
-      arc(1.03, a - .11, a + .11, 3, '#ffe1a4');
+      arc(1.03, a - .11, a + .11, 3, '#b3c2ff');
       arc(.86, a + t, a + t + .97, 3, hue + 'b5');
       arc(.85, a + t + 1.02, a + t + 1.1, 5, '#ffffff');
       arc(.71, a - t * .7, a - t * .7 + 1.32, 1, hue + '88');
@@ -869,7 +870,7 @@
     arc(.55 + talk * .13, 0, tau, 2, hue + 'ba');
     if (pulse > .02) {
       x.globalAlpha = Math.min(1, pulse);
-      arc(1.8 - pulse, 0, tau, 3, '#ffc859');
+      arc(1.8 - pulse, 0, tau, 3, '#7f9cff');
     }
     x.restore();
   }
@@ -920,7 +921,7 @@
       const y = hud.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, hud.width, hud.height); y.setTransform(x.getTransform());
       instrument(y, V.tx, V.ty, radius, quiet, quiet ? 0 : talk);
       y.save(); y.translate(V.tx, V.ty);
-      if (V.w > radius * 3.1) tracks(y, radius, quiet ? 0 : V.ry, S.mode === 'speak' ? '#ffdc91' : '#98faff', true, quiet ? 0 : V.burst);
+      if (V.w > radius * 3.1) tracks(y, radius, quiet ? 0 : V.ry, S.mode === 'speak' ? '#a6b8ff' : '#98faff', true, quiet ? 0 : V.burst);
       const phase = (V.t - V.phaseStart) / .85;
       if (!quiet && S.woke && phase >= 0 && phase < 1 && S.mode !== 'idle') {
         y.globalAlpha = .62 * (1 - phase);
@@ -1363,6 +1364,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-words{padding-inline:0}
 #noe.cinematic .noe-top{background:#051321e6}
 #noe.cinematic .noe-bar{border-radius:16px;border-color:#73deff70}
+#noe .noe-priv[aria-pressed=false]{opacity:.75}#noe .noe-priv[aria-pressed=true]{color:#fff;background:#7a2614;border-color:#ff8a5a;box-shadow:0 0 0 3px #ff8a5a22}
 #noe.cinematic .noe-bar:focus-within{border-color:#ff9a6a99;background:#2a0d0bcc;box-shadow:0 0 0 3px #ff8a5a1f}
 #noe.cinematic{grid-template-rows:auto minmax(64px,1fr) minmax(0,auto) auto}
 .cinematic .noe-words{max-height:38dvh;min-height:0}
@@ -1404,7 +1406,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic .noe-words>.noe-you,#noe.cinematic .noe-words>.noe-reply{background:#1c0807a6}
 #noe .noe-words>.noe-you+.noe-reply .noe-reply-head{min-height:20px}
 }
-#noe .noe-hud{transition:opacity .5s ease}#noe:has(.noe-words .noe-reply) .noe-hud:not(:hover){opacity:.38}
+#noe .noe-hud{transition:opacity .5s ease}#noe.side .noe-hud{opacity:0!important;pointer-events:none}#noe:has(.noe-words .noe-reply) .noe-hud:not(:hover){opacity:.38}
 #noe .noe-stat{opacity:.5}
 #noe .noe-mode[data-noe=hf]{display:none!important}
 #noe .noe-mic.ear{box-shadow:0 0 0 2px #ff9a6a,0 0 14px #ff8a5a66!important}#noe .noe-mic.ear::after{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#7dffb0}#noe .noe-mic{position:relative}
@@ -1551,13 +1553,13 @@ body.noe-on #lil-global-top{display:none!important}
   /* the words stay while Revi talks, then fade like a conversation (hover or More keeps them) */
   function fadeLater() {
     const words = $('.noe-words'); clearTimeout(S.fadeT); S.fadeT = 0; if (!words) return; words.classList.remove('gone');
-    if (S.phase !== 'idle' || V.root?.classList.contains('side') || !words.textContent.trim() || words.querySelector('button:not([data-noe=copy]),a,img,iframe,table,pre,input,select,textarea')) return;
+    if (S.phase !== 'idle' || words.dataset.keep || V.root?.classList.contains('side') || !words.textContent.trim() || words.querySelector('button:not([data-noe=copy]),a,img,iframe,table,pre,input,select,textarea')) return;
     const voiced = CFG.voice && !CFG.textOnly && canSpeak(), wait = voiced ? 3000 : Math.min(15000, 4000 + words.textContent.length * 45);
     const go = () => { if (words.matches(':hover,:focus-within') || words.querySelector('.noe-reply.open')) { S.fadeT = setTimeout(go, 1500); return; } words.classList.add('gone'); S.fadeT = 0; };
     S.fadeT = setTimeout(go, wait);
   }
   function setMode(m, txt) {
-    S.phase = m; if (m !== 'idle') { clearTimeout(S.fadeT); S.fadeT = 0; $('.noe-words')?.classList.remove('gone'); } else if (!S.fadeT && !$('.noe-words')?.classList.contains('gone')) fadeLater(); // idle again while faded: stay faded
+    S.phase = m; if (m !== 'idle') { clearTimeout(S.fadeT); S.fadeT = 0; $('.noe-words')?.classList.remove('gone'); if ($('.noe-words')) delete $('.noe-words').dataset.keep; } else if (!S.fadeT && !$('.noe-words')?.classList.contains('gone')) fadeLater(); // idle again while faded: stay faded
     if (m === 'idle') window.reviFlow?.end(); else if (m === 'error') window.reviFlow?.end(true);
     if (CFG.textOnly && m==='speak') txt='Answering';
     if (m==='speak') holdReply();
@@ -1771,7 +1773,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (q && S.lastCopy) window.reviVrm?.feel?.(window.reviCompanion?.mood?.(S.lastCopy, q) || 'happy');
     /* a few short points become cards; code and long lists stay as normal text */
     const dot = /^\s*[-*•]\s+(?=\S)/, lines = String(text).split('\n'), at = lines.flatMap((l, i) => dot.test(l) ? [i] : []), from = at[0], to = at.at(-1) + 1, mid = lines.slice(from, to).filter(l => l.trim());
-    const cards = !plain && at.length > 1 && at.length < 7 && mid.every(l => dot.test(l) && l.length < 190) && !text.includes('\x60\x60\x60'), md = S.session ? esc : B().md || esc;
+    const cards = !plain && at.length > 1 && at.length < 7 && mid.every(l => dot.test(l) && l.length < 190) && !text.includes('\x60\x60\x60'), md = B().md || esc;
     const body = cards ? lines.slice(0, from).join('\n').trim() : text, end = cards ? lines.slice(to).join('\n').trim() : '';
     const answer = `<div class="noe-say">${md(body)}</div>${cards ? `<div class="noe-cards">${mid.map(p => `<div class="noe-card">${md(p.replace(dot, ''))}</div>`).join('')}</div>` : ''}${end ? `<div class="noe-say noe-end">${md(end)}</div>` : ''}`;
     box.innerHTML = q ? requestHTML(q) + replyHTML(answer, !!S.lastCopy) : answer;
@@ -2675,7 +2677,7 @@ body.noe-on #lil-global-top{display:none!important}
     halt(); wake(true); closePicture(); clearImage(); S.ask = null; S.waitQ = '';
     if (savedPrivate() && resumePrivate()) { $('.noe-bar textarea').focus(); return; }
     S.session = openPrivate();
-    showAnswer('', 'Private chat · LM Studio only. It stays on this device until you end it, and never goes to your account. Voice input requires on-device recognition.', true);
+    showAnswer('', 'Private chat on. LM Studio only, kept on this device until you end it.', true);
     ideas(['Media help']); setMode('idle'); $('.noe-bar textarea').focus();
   }
   // Use the regular input, reply area and microphone. Keep the short context in RAM only.
@@ -3087,7 +3089,6 @@ body.noe-on #lil-global-top{display:none!important}
         + sec('voice', 'Voice', '<div id="noe-voices"></div>')
         ) + personaHTML()
         + (window.reviArt?.setup() || '')
-        + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
         + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B()); window.reviMemory?.limit?.().then(() => { const m = $('#noe-meter'); if (m) m.innerHTML = window.reviMemory.meter(window.reviMemory.voiceUse()); }).catch(() => {});}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
@@ -3171,6 +3172,7 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function status() {
     memRing();
+    { const pv = $('.noe-priv'); if (pv) { pv.setAttribute('aria-pressed', String(!!S.session)); pv.title = S.session ? 'End private chat' : 'Private chat: LM Studio only, stays on this device'; } V.root?.classList.toggle('private', !!S.session); }
     const el = $('.noe-stat'); if (!el) return;
     const brain = S.brain || (B().ready?.() ? (B().local?.() ? 'LM Studio' : B().name?.()) : 'No AI');
     const local = /lm studio|ollama|laptop/i.test(brain || '');
@@ -3454,9 +3456,10 @@ body.noe-on #lil-global-top{display:none!important}
       $('#noe-art').open=true; $('#art-find').focus();
     }
     else if (a === 'temporary') {
-      openDrawer(S.drawer);
+      if (S.drawer) openDrawer(S.drawer);
       if (S.session) { S.byVoice = false; $('.noe-bar textarea').value = ''; askNoema('New topic'); }
       else beginTemporary();
+      status();
     }
     else if (a === 'attach') {
       if (window.reviFiles?.openAttachMenu && !S.session) {
@@ -3532,7 +3535,8 @@ body.noe-on #lil-global-top{display:none!important}
     return out;
   }
   function ideas(list = IDEAS) { if (list === IDEAS) list = smartIdeas(); const i = $('.noe-ideas'); if (i) i.innerHTML = list.map(t => `<button type="button" class="noe-chip" data-noe="idea">${esc(t)}</button>`).join(''); }
-  function hello() { ideas(); const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : CFG.textOnly ? 'Type a message below to start.' : 'Tap the microphone, or type below, to start.'}</p></div>`; reveal(box); } }
+  function hello() { ideas(); { const c = S.session ? null : S.chat, a = c?.[c.length - 1], u = c?.[c.length - 2]; if (a?.role === 'assistant' && u?.role === 'user' && a.content && !S.busy) { showAnswer(u.content, a.content, false, true); const wb = $('.noe-words'); if (wb) { wb.dataset.keep = '1'; clearTimeout(S.fadeT); S.fadeT = 0; wb.classList.remove('gone'); } return; } } // owner: coming back shows your last message and Revi's reply
+    const box = $('.noe-words'); if (box) { box.innerHTML = `<div class="noe-say"><p>${S.woke ? 'What are we working on?' : CFG.textOnly ? 'Type a message below to start.' : 'Tap the microphone, or type below, to start.'}</p></div>`; reveal(box); } }
   function greet() {
     const h = new Date().getHours(), nm = activePersona().name || 'Revi', t = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}. I’m ${nm}. What are we working on?`, turn = ++S.turn;
     showAnswer('', t, true); setMode('speak'); (CFG.voice && canSpeak() ? speak(t, turn, greetingJa() + 'レヴィです。今日は何から始めましょうか。') : new Promise(r => setTimeout(r, 1200)))
@@ -3580,7 +3584,7 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button><button type="button" class="noe-ic noe-mem" data-noe="memory" title="Memory used" aria-label="Memory used"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><circle class="noe-mem-arc" cx="18" cy="18" r="15.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg><b>0%</b></button>${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'Transcript')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button><button type="button" class="rf-mode-btn noe-priv" data-noe="temporary" aria-pressed="false" title="Private chat: LM Studio only, stays on this device"><span>Private</span></button><button type="button" class="noe-ic noe-mem" data-noe="memory" title="Memory used" aria-label="Memory used"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><circle class="noe-mem-arc" cx="18" cy="18" r="15.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg><b>0%</b></button>${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'Transcript')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div><div class="noe-hud row"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>

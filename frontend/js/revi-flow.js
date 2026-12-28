@@ -277,5 +277,5 @@
     if (r) r.hidden = !on; root.classList.toggle('ring', !!on); return r;
   }
   function ringPlace(y, size, talk) { const r = $('#noe .rring'); if (!r || r.hidden) return; r.style.setProperty('--ry', y + 'px'); r.style.setProperty('--rs', size + 'px'); r.style.setProperty('--talk', Math.max(0, Math.min(1, talk || 0)).toFixed(3)); }
-  window.reviFlow = { mount, show, isOn: () => F.on, begin, at, ask, route, end, state: () => ({ ...F }), ring, ringPlace, css };
+  window.reviFlow = { mount, show, isOn: () => F.on, begin, at, ask, route, end, state: () => ({ ...F }), ring, ringPlace, place, css };
 })();
