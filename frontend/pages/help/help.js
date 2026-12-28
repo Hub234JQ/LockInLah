@@ -286,6 +286,9 @@ const WHATS_NEW=[
 {n:651,d:'2026-12-28',items:[['better','spark','Revi','Simpler Waifu card: tap a model to swap, small x to remove, background as colour pills; pose, blur and reset are under More','Revi > Model','','noema'],['fix','spark','Storage','The ... menu no longer hides behind the next card','Storage','','storage-analyzer']]},
 {n:648,d:'2026-12-28',items:[['fix','spark','Revi','The top bar and Today cards show again when a Scene is picked','Revi','','noema']]},
 {n:646,d:'2026-12-28',items:[['new','spark','Revi','Add many Waifu models or a whole folder at once and swap between them. Models in your account show on every device','Revi > Waifu','','noema'],['fix','spark','Revi','Scene now changes the picture behind her; Side by side is the only layout on a laptop','Revi > Waifu','','noema'],['better','spark','Revi','The memory meter sits at the top of Settings and shows what your last question really used','Revi > Settings','','noema']]},
+  {n:671,d:'2026-12-28',items:[
+    ['fix','home','Home','Scenes follow your Look: Dark and Glass show the night picture, Light shows the day one, Same as device follows the time','Home','','']
+  ]},
   {n:668,d:'2026-12-28',items:[
     ['fix','home','Home','With Scene off, the Home card follows your Look (Light, Dark, Glass) and Colour instead of its own purple picture','Home','','']
   ]},

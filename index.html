@@ -48,7 +48,7 @@
   /* Scene (frontend/pages/new-design/scene.js): a mountain picture behind the page; it sets light or dark by itself */
   var sc=get('amlq-bloom-scene'),hr=new Date().getHours();if(sc==='auto')sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night';
   var pic=get('amlq-scene-pic');if(sc==='town'||sc==='sakura'){pic=sc;sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night'}
-  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura)$/.test(pic||'')?pic:'mtn';look=sc==='night'?'dark':'light'}
+  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura)$/.test(pic||'')?pic:'mtn';if(look==='dark'||look==='glass'){sc='night';look='dark'}else if(look==='light'){if(sc==='night')sc='dusk'}else look=sc==='night'?'dark':'light';d.dataset.scene=sc}
   d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
@@ -8000,7 +8000,7 @@ function designGo(k){
 const ndLook=()=>{const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
-  const sc=root.dataset.scene,look=sc?(sc==='night'?'dark':'light'):ndLook(); // a Scene (scene.js) picks light or dark by itself
+  const sc=root.dataset.scene,look=sc?(sc==='night'?'dark':'light'):ndLook(); // with a Scene, sceneNow() already followed the Look (night = dark)
   root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
   for(const k of ['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'])root.style.removeProperty(k);
   const scheme=ndScheme();
@@ -9300,7 +9300,7 @@ function lookShortcuts(){
     <ol class="lk-list" data-drag="fab">${all.map((x,i)=>(i===main?'<li class="lk-cut" aria-hidden="true"><span>Scroll or swipe to see</span></li>':'')+item(x,i)).join('')}<li class="lk-new"><button type="button" data-a="fab-add">${ic('plus')}Add shortcut</button></li></ol></section>`;
 }
 function lookSettingsHTML(){
-  const look=sceneNow()?'':ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
+  const look=ndLook(),scheme=ndScheme(),own=ndTones(ndOwn()),d=mobGetDraft(),opts=MOB_START_OPTS(),name=k=>opts.find(x=>x[0]===k)||MOB_FIRST,desk=name(d.deskSp),mob=d.mobSp?name(d.mobSp):null;
   const dot=(l,k)=>`<i style="--a:${l};--b:${k}"></i>`,pick=(a,x)=>`<button type="button" class="lk-pick" data-a="${a}">${ic(x[2])}<span>${esc(x[1])}</span>${ic('down')}</button>`;
   return `<div class="lk">${designTilesHTML()}<section class="lk-s"><h3>Look</h3><div class="lk-looks" role="group" aria-label="Look">${LOOKS.map(([k,t])=>`<button type="button" class="lk-look${k===look?' on':''}" data-nd-look-pick="${k}" aria-pressed="${k===look}"><i${k==='glass'?` data-look-glass ${ndWallSet().k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(ndWallSet().k==='own'?'evening':ndWallSet().k,14,.3))}`:''}>${lookArt(k)}</i><b>${t}</b></button>`).join('')}</div></section>
     ${sceneHTML()}
@@ -9678,27 +9678,28 @@ const scenePick=()=>{const v=ls.get(SCENE_KEY,'off');return SCENES.some(([k])=>k
 const scenePic=()=>{const v=ls.get(SCENE_PIC_KEY,'mtn');return SCENE_PICS.some(([k])=>k===v)&&v!=='off'?v:'mtn'};
 const scenePicNow=()=>scenePick()==='off'?'off':scenePic();
 function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night'}
-function sceneNow(){const v=scenePick();return v==='off'?'':v==='auto'?sceneAuto():v}
+/* Light, Dark and Glass in Look decide light or dark (owner, 28 Dec 2026): Dark and Glass show the night picture, Light never does. Same as device follows the time */
+function sceneNow(){const v=scenePick();if(v==='off')return '';const t=v==='auto'?sceneAuto():v,l=typeof ndLook==='function'?ndLook():'system';return l==='dark'||l==='glass'?'night':l==='light'&&t==='night'?'dusk':t}
 function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme()}
 /* the small switch on Home: pictures, then times */
 function sceneBarHTML(){
   const p=scenePicNow(),t=scenePick(),b=(attr,k,label,on)=>`<button type="button" class="${on?'on':''}" ${attr}="${k}" aria-pressed="${on}" title="${label}" aria-label="${label}">${sceneIco(k==='auto'||attr==='data-scene-pick'?k:k)}</button>`;
-  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
+  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'||['dark','glass'].includes(ndLook())?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
 }
 function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page. Pick the picture, then the time of day. Auto follows the clock, and Night turns dark.</p>
     <div class="sc-tiles" role="group" aria-label="Picture">${SCENE_PICS.map(([k,n])=>`<button type="button" class="sc-tile${k===p?' on':''}" data-scene-pic="${k}" aria-pressed="${k===p}"><i data-scene-art="${k}"></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>
-    ${p==='off'?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
+    ${p==='off'||['dark','glass'].includes(ndLook())?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
 }
 function sceneRedraw(sel){if(VIEW==='start'){startPage();app.querySelector(sel)?.focus({preventScroll:true})}else lookRedraw(sel)}
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
   const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();sceneRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);if(e.detail)document.activeElement?.blur();return}
   const p=e.target.closest?.('[data-scene-pic]');if(p){const k=p.dataset.scenePic;if(k==='off')ls.set(SCENE_KEY,'off');else{ls.set(SCENE_PIC_KEY,k);if(scenePick()==='off')ls.set(SCENE_KEY,'auto')}sceneApply();sceneRedraw(`[data-scene-pic="${k}"]`);if(e.detail)document.activeElement?.blur();return}
-  if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off'){ls.set(SCENE_KEY,'off');sceneApply()} // picking a Look turns the scene off
+  if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off')setTimeout(sceneApply,0); // the scene follows the new Look
 },true);
-if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneAuto())sceneApply()},60000);
+if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneNow())sceneApply()},60000);
 /*@file frontend/pages/ai/online-providers.js*/
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
@@ -35457,7 +35458,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=670; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=671; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47383,6 +47384,9 @@ const WHATS_NEW=[
 {n:651,d:'2026-12-28',items:[['better','spark','Revi','Simpler Waifu card: tap a model to swap, small x to remove, background as colour pills; pose, blur and reset are under More','Revi > Model','','noema'],['fix','spark','Storage','The ... menu no longer hides behind the next card','Storage','','storage-analyzer']]},
 {n:648,d:'2026-12-28',items:[['fix','spark','Revi','The top bar and Today cards show again when a Scene is picked','Revi','','noema']]},
 {n:646,d:'2026-12-28',items:[['new','spark','Revi','Add many Waifu models or a whole folder at once and swap between them. Models in your account show on every device','Revi > Waifu','','noema'],['fix','spark','Revi','Scene now changes the picture behind her; Side by side is the only layout on a laptop','Revi > Waifu','','noema'],['better','spark','Revi','The memory meter sits at the top of Settings and shows what your last question really used','Revi > Settings','','noema']]},
+  {n:671,d:'2026-12-28',items:[
+    ['fix','home','Home','Scenes follow your Look: Dark and Glass show the night picture, Light shows the day one, Same as device follows the time','Home','','']
+  ]},
   {n:668,d:'2026-12-28',items:[
     ['fix','home','Home','With Scene off, the Home card follows your Look (Light, Dark, Glass) and Colour instead of its own purple picture','Home','','']
   ]},
@@ -54929,7 +54933,7 @@ function ndNav(){
   const tools=['settings','help','admin'].map(p=>{const b=ndEl('button','d2-tb',ic({settings:'gear',help:'help',admin:'shield'}[p])),t={settings:'Settings',help:'Help',admin:'Admin'}[p];b.type='button';b.dataset.page=p;b.title=t;b.setAttribute('aria-label',t);if(p==='admin')b.hidden=!navIsAdmin();return b}),foot=ndEl('div','d2-foot','');
   /* switch Look (Same as device / Light / Dark / Glass) from the sidebar: a palette button opens a small list (owner asked, 28 Dec 2026) */
   const sw=ndEl('button','d2-tb d2-sw',ic('palette')),pop=ndEl('div','d2-sw-pop','');
-  const swDraw=()=>{const on=sceneNow()?'':ndLook(),w=ndWallSet();pop.innerHTML=`<b>Look</b>${LOOKS.map(([k,t])=>`<button type="button" role="menuitemradio" data-nd-look-pick="${k}" aria-checked="${k===on}"><i class="d2-sw-art"${k==='glass'?` data-look-glass ${w.k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(w.k==='own'?'evening':w.k,14,.3))}`:''}>${lookArt(k)}</i><span>${t}</span>${k===on?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`};
+  const swDraw=()=>{const on=ndLook(),w=ndWallSet();pop.innerHTML=`<b>Look</b>${LOOKS.map(([k,t])=>`<button type="button" role="menuitemradio" data-nd-look-pick="${k}" aria-checked="${k===on}"><i class="d2-sw-art"${k==='glass'?` data-look-glass ${w.k==='own'&&WALL_URL?lookBg(`url("${WALL_URL}")`):lookBg(ndWall(w.k==='own'?'evening':w.k,14,.3))}`:''}>${lookArt(k)}</i><span>${t}</span>${k===on?'<i class="d2-sw-on" aria-hidden="true"></i>':''}</button>`).join('')}`};
   sw.type='button';sw.title='Change look';sw.setAttribute('aria-label','Change look');sw.setAttribute('aria-haspopup','menu');sw.setAttribute('aria-expanded','false');pop.setAttribute('role','menu');pop.hidden=true;
   const swShow=on=>{pop.hidden=!on;sw.setAttribute('aria-expanded',String(on))};
   sw.addEventListener('click',e=>{e.stopPropagation();if(pop.hidden)swDraw();swShow(pop.hidden);if(!pop.hidden&&!e.detail)pop.querySelector('[aria-checked=true]')?.focus()});

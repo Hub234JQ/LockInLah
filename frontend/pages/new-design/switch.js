@@ -26,7 +26,7 @@ function designGo(k){
 const ndLook=()=>{const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
 function ndApplyLook(root){
-  const sc=root.dataset.scene,look=sc?(sc==='night'?'dark':'light'):ndLook(); // a Scene (scene.js) picks light or dark by itself
+  const sc=root.dataset.scene,look=sc?(sc==='night'?'dark':'light'):ndLook(); // with a Scene, sceneNow() already followed the Look (night = dark)
   root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
   for(const k of ['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'])root.style.removeProperty(k);
   const scheme=ndScheme();
