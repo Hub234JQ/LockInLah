@@ -701,3 +701,24 @@ test('open choices use a single random result while explicit titles stay literal
   assert.equal(items.length,2);
   assert.equal(api.firstPage({items:[]},'videos',true).items.length,0);
 });
+
+test('another pick stays in the same category and never repeats an embed',()=>{
+  const api=window.reviSession;
+  const items=['a','b','a','c'].map(embed=>({embed}));
+  let page=api.firstPage({items},'general',true);
+  const seen=new Set([page.items[0].embed]);
+  for(const q of ['another one','please show me a different video']){
+    assert.equal(api.clarifyRequest(q,page),null);
+    assert.ok(!api.clarifySearch(q,page).search);
+    page=api.browse(q,page).result;
+    assert.equal(page.kind,'general');
+    assert.equal(page.items.length,1);
+    assert.equal(page.pool.length,1);
+    seen.add(page.items[0].embed);
+  }
+  assert.equal(seen.size,3);
+  assert.match(api.browse('reroll',page).text,/No more/);
+  assert.ok(!api.nextStep(page).choices.includes('Another one'));
+  assert.equal(api.browse('another one',api.firstPage({items},'general')),null);
+  assert.equal(api.browse('not another one',page),null);
+});

@@ -139,6 +139,7 @@
   }
   function clarifySearch(q,previous,pending){
     if(typeof q!=='string')return null;
+    if(anotherPick(q,previous))return {};
     const input=q.trim(), reply=input.toLowerCase().replace(/[.!?]+$/,'');
     const pick=reply.replace(/\s+/g,' ').replace(/^(?:(?:hey|revi|please|pls|plz|can u|can you|could you)[, ]+)+/,'')
       .replace(/(?:[, ]+(?:please|pls|plz|lah))+$/,'');
@@ -241,9 +242,23 @@
     const start=chart?.position ?? chart?.offset ?? 0;
     return items[rank-1-start] ?? items[rank-1];
   }
+  // Keep unseen candidates out of saved chat, visible rankings and model context.
+  const unseen=new WeakMap();
+  function anotherPick(q,chart){
+    if(!chart?.random)return false;
+    const t=q.trim().toLowerCase().replace(/\s+/g,' ').replace(/[.!?]+$/,'')
+      .replace(/^(?:(?:hey|revi|please|pls|can you|could you|can u)[, ]+)+/,'')
+      .replace(/(?:[, ]+(?:please|pls|lah))+$/,'');
+    return /^(?:(?:show|give|find|pick|choose)(?: me)? )?(?:another|one more|another (?:random )?(?:one|pick|video|clip)|a different (?:one|pick|video|clip)|something else|surprise me again|pick again|reroll|next one)$/.test(t);
+  }
   function browse(q, previous) {
     if(typeof q!=='string')return null;
     if (!previous?.pool) return null;
+    if(anotherPick(q,previous)){
+      const items=unseen.get(previous);
+      if(!items?.length)return {text:'No more unique picks in this batch. Start a new search for more.'};
+      return {text:'Here’s another pick.',result:firstPage({items},previous.kind,true)};
+    }
     const t = q.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
     const selection=t.replace(/^(play|open|watch) (?:the )?(?:video|clip|result) (?:number )?/,'$1 ').replace(/^show (?:me )?(?:videos? )?like (?:number )?/,'more like ');
     const match = selection.match(/^(open|play|watch|more like|show me more like|i like|similar to) (?:the |number |#)?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one| result| video)?$/);
@@ -282,11 +297,18 @@
     return {text, result:{...previous,position:undefined,pool:ordered,offset:start,items:ordered.slice(start,start+5),note}};
   }
   function firstPage(chart, kind, random=false) {
+    const candidates=chart.items;
     if(random&&chart.items.length){
       const item=chart.items[Math.floor(Math.random()*chart.items.length)];
       chart={...chart,items:[item],label:'Random pick',note:'One random pick.',random:true};
     }
-    return {...chart,kind,original:chart.items,originalNote:chart.note,pool:chart.items,offset:0,items:chart.items.slice(0,5)};
+    const page={...chart,kind,original:chart.items,originalNote:chart.note,pool:chart.items,offset:0,items:chart.items.slice(0,5)};
+    if(random&&candidates.length){
+      const key=row=>row.embed||row.href||row.id||row.title||row.label||row;
+      const selected=key(page.items[0]);
+      unseen.set(page,candidates.filter(row=>key(row)!==selected));
+    }
+    return page;
   }
   // Presentation is independent of whether a message requested a new search.
   function showCards(q, enabled = true) {
@@ -297,6 +319,7 @@
   function clarifyRequest(q, chart, pending) {
     if(typeof q!=='string')return null;
     const t = q.toLowerCase().trim().replace(/[.!?]+$/, '').replace(/^(?:please |can you )+/, '');
+    if(anotherPick(q,chart))return null;
     const number = /^(?:the |number )?(first|second|third|fourth|fifth|one|two|three|four|five|[1-9]\d{0,2})(?: one)?$/.exec(t);
     if (pending && number) {
       const n = Number(number[1]) || 1 + 'first second third fourth fifth one two three four five'.split(' ').indexOf(number[1]) % 5;
@@ -320,6 +343,9 @@
   }
 
   function nextStep(chart) {
+    if(chart?.random)return unseen.get(chart)?.length
+      ? {question:'Want another pick?',choices:['Another one','Different category']}
+      : {question:'Want to try a different category?',choices:['Different category']};
     if (!chart?.note) return {
       question:'Would you like the most watched videos, weekly picks, or popular performers?',
       choices:['Most watched','Weekly picks','Popular performers']
