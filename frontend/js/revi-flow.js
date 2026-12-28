@@ -11,7 +11,7 @@
   ];
   const BRANCH = ['device', 'web', 'ai', 'picture', 'research'], H = 28;
   const node = id => NODES.find(n => n[0] === id);
-  const F = { on: (() => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } })(), t0: 0, last: 0, run: false, at: {}, route: '', how: '', raf: 0, state: '' };
+  const F = { on: (() => { try { if (!localStorage.getItem(KEY + '-gone')) { localStorage.setItem(KEY + '-gone', '1'); localStorage.setItem(KEY, '0'); } return localStorage.getItem(KEY) === '1'; } catch { return false; } })(), /* owner turned the Flow card off (v707); its button is gone */ t0: 0, last: 0, run: false, at: {}, route: '', how: '', raf: 0, state: '' };
   const $ = s => document.querySelector(s);
   const now = () => performance.now();
   const ms = v => v < 1000 ? Math.round(v) + 'ms' : (v / 1000).toFixed(v < 10000 ? 2 : 1) + 's';
