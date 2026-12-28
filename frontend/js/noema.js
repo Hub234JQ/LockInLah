@@ -1747,7 +1747,7 @@ body.noe-on #lil-global-top{display:none!important}
     else await speak(text, turn, ja);
     if (turn !== S.turn || !$('.noe-words')) return;
     setMode('idle');
-    if (S.byVoice && CFG.talk && !S.retry && !document.hidden && !S.drawer) listen();
+    if (S.byVoice && !S.retry && !document.hidden && !S.drawer) listen();
   }
   function answerAsk(ok) { const yes = S.ask; S.ask = null; if (!yes) return; if (ok) yes(); else { SFX.stop(); say('Okay, I left it as it was.', IDEAS, '承知しました。変更はありません。'); } }
   /* "how many days until my aml test": from the student's own dates */
@@ -1762,7 +1762,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (CFG.voice && canSpeak()) await narrate(text, turn);
     if (turn !== S.turn) return;
     setMode('idle');
-    if (S.byVoice && CFG.talk && !S.retry && !document.hidden && !S.drawer) listen();
+    if (S.byVoice && !S.retry && !document.hidden && !S.drawer) listen();
   }
   // Fixed-rate scenarios are arithmetic. Do not guess growth or interest.
   function projection(q) {
@@ -1857,14 +1857,14 @@ body.noe-on #lil-global-top{display:none!important}
   }
   /* "show me a picture of a bed": no AI needed, so it answers at once */
   async function showRequestedPicture(q, topic) {
-    halt(); S.ask = null; const turn = S.turn, resume = S.byVoice && CFG.talk; $('.noe-ideas')?.replaceChildren();
+    halt(); S.ask = null; const turn = S.turn, resume = S.byVoice; $('.noe-ideas')?.replaceChildren();
     if (topic) { setMode('think', 'Finding a picture…'); $('.noe-words').innerHTML = requestHTML(q); }
     const found = topic && await showPicture(topic); if (turn !== S.turn || !$('.noe-words')) return;
     const reply = topic==='anime' && found ? 'Here’s an anime portrait.' : !topic ? 'What should I show? Try “show me a picture of an orchid”.' : found ? `Here you go: ${topic}.` : CFG.online === false ? 'Looking things up is turned off in my settings, so I cannot get pictures.' : `I could not find a picture of ${topic}. Try another word for it.`;
     showAnswer(q, reply, true); setMode('speak');
     if (topic==='anime' && found) ideas(['Show another anime picture']);
     await speak(reply, turn, !topic ? '何をお見せしましょうか。' : found ? (topic==='anime'?'こちらがアニメの画像です。':topic+'の画像です。') : '画像を取得できませんでした。別の言葉でお試しください。'); if (turn !== S.turn) return;
-    setMode('idle'); if (resume && CFG.talk && !S.retry) listen();
+    setMode('idle'); if (resume && !S.retry) listen();
   }
   function clearImage() {
     S.image = null; S.files = [];
@@ -1905,7 +1905,7 @@ body.noe-on #lil-global-top{display:none!important}
     const r = await window.reviFiles.turn(S.key, q, { files, signal: S.abort.signal, say: t => { if (turn === S.turn) setMode('think', t); } }); if (turn !== S.turn) return;
     if (r?.pass) { S.filePass = true; if (img) { S.image = img; S.files = files; } return askNoema(q || r.pass); }
     S.chat.push({ role: 'user', content: shown }, { role: 'assistant', content: r.text, ...(r.rf ? { rf: r.rf } : {}) }); S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog(); showFile();
-    showAnswer(shown, r.show, true); if (r.rf) fileCard(r.rf); SFX.answer(); setMode('speak'); const resume = S.byVoice && CFG.talk; if (CFG.voice && canSpeak()) await speak(r.show, turn, 'できました。画面をご覧ください。'); if (turn !== S.turn) return; setMode('idle'); if (resume && !S.retry) listen();
+    showAnswer(shown, r.show, true); if (r.rf) fileCard(r.rf); SFX.answer(); setMode('speak'); const resume = S.byVoice; if (CFG.voice && canSpeak()) await speak(r.show, turn, 'できました。画面をご覧ください。'); if (turn !== S.turn) return; setMode('idle'); if (resume && !S.retry) listen();
   }
   const fileCard = rf => { const w = $('.noe-words'), b = w?.querySelector('.noe-reply') || w; if (!b) return; const h = document.createElement('div'); h.className = 'rf-host'; if (rf.q) { b.querySelector('.noe-say')?.remove(); h.innerHTML = '<div class="rf-says"></div>'; } b.append(h); window.reviFiles.draw(h, rf, fileCtx()); };
   async function drawPicture(q, prompt, illustrated=false) {
@@ -2052,7 +2052,7 @@ body.noe-on #lil-global-top{display:none!important}
     }
     if (turn !== S.turn || !document.getElementById('noe')) return;
     setMode('idle');
-    if (!S.retry && CFG.talk && (speechEnabled() || S.byVoice) && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
+    if (!S.retry && S.byVoice && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
   }
   window.reviRoutinesAsk = q => askNoema(q);
   async function askNoema(q) {
@@ -2213,7 +2213,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (CFG.voice && canSpeak()) await read(text, true, pairs);
     if (turn !== S.turn || !document.getElementById('noe')) return;
     ideas(nextQuestions(q));
-    setMode('idle'); if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
+    setMode('idle'); if (!S.retry && S.byVoice && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
   }
   /* where the facts came from */
   function sourceLine(f) {
@@ -2683,7 +2683,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (S.abort === controller) S.abort = null;
     if (turn !== S.turn) return;
     setMode('idle');
-    if (!S.retry && CFG.talk && (CFG.voice || S.byVoice) && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
+    if (!S.retry && S.byVoice && !document.hidden && !S.drawer && !$('.noe-bar textarea').value) listen();
   }
   function drawLog() { if (!S.session && S.chat.length) try { sessionStorage.setItem(TALK, '1'); } catch {} const l = $('.noe-log'); if (l && S.session) {
     l.innerHTML = '<p>Private chat · Only on this device, until you end it.</p>' + S.session.log.map((m, idx) => '<div class="' + (m.role === 'user' ? 'me' : '') + '">' + (m.role === 'assistant' ? `<div class="noe-reply-head">${speaker(false)}${copyBtn('p' + idx)}</div>` : speaker(true)) + esc(m.content) + '</div>').join('');
@@ -2827,13 +2827,9 @@ body.noe-on #lil-global-top{display:none!important}
       ? `<div class="noe-log"></div>${S.session ? '<button type="button" class="noe-chip" data-noe="temporary">End private chat</button>' : S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
       : ((window.reviMemory?.meter ? `<div id="noe-meter">${window.reviMemory.meter(window.reviMemory.voiceUse())}</div>` : '')
         + sec('voice', 'Voice', '<div id="noe-voices"></div>')
-        + sec('mic', 'Microphone and sounds', `<div class="noe-opt"><label for="noe-when">Listen</label><select id="noe-when">${[['tap', 'On tap'], ['reply', 'After each reply'], ...(SR() ? [['name', 'Wake word']] : [])].map(([v, t]) => `<option value="${v}"${listenWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
-        + `<div class="noe-opt" id="noe-name"${CFG.ear && SR() ? '' : ' hidden'}><label for="noe-ear">Wake word<small>Say “Hi ${esc(CFG.earName)}”</small></label><input id="noe-ear" maxlength="20" autocomplete="off" value="${esc(CFG.earName)}"></div>`
-        + `<div class="noe-opt"><label for="noe-sound">Sound effects</label><select id="noe-sound">${[['off', 'Off'], ['soft', 'Soft'], ['full', 'Normal']].map(([v, t]) => `<option value="${v}"${soundWay() === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`, ' noe-mic')
-        ) + personaHTML() + sec('ai', 'AI', `<div class="noe-opt"><span>${esc(B().ready?.() ? B().name() : 'None connected')}<small>The AI that answers</small></span><button type="button" class="noe-chip" data-noe="setup">Change</button></div>`
-        + sw('online', 'Look up facts on the web', window.aiFacts?.google?.() ? 'Searches Google with your Web Search key, then Wikipedia. Sends only a few keywords' : 'Searches Wikipedia. Add a Web Search key in Settings > Connections to search Google too')
-        + (window.reviArt?.setup() || ''))
-        + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="log">Read this chat</button><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
+        ) + personaHTML()
+        + (window.reviArt?.setup() || '')
+        + sec('chats', 'Chats', `<div class="noe-acts"><button type="button" class="noe-chip" data-noe="memory">Memory</button><button type="button" class="noe-chip" data-noe="temporary">${S.session ? 'End private chat' : savedPrivate() ? 'Open private chat' : 'Private chat'}</button></div><p class="noe-note">A private chat uses LM Studio only and stays on this device until you end it.</p>`)
         + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B()); window.reviMemory?.limit?.().then(() => { const m = $('#noe-meter'); if (m) m.innerHTML = window.reviMemory.meter(window.reviMemory.voiceUse()); }).catch(() => {});}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
