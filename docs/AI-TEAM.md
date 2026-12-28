@@ -21,7 +21,7 @@ The goal: nobody overwrites, reverts or breaks what another AI built.
 
 ## The team page (for the owner)
 
-Run `node tools/team-site.mjs`, or double-click `tools/ai-team.cmd` (or `.git/lil-team/AI Team.cmd`, which works even in an old checkout). It opens http://127.0.0.1:4317 on this laptop only. On the page you can:
+Run `node tools/team-site.mjs`, or double-click `tools/ai-team.cmd` (or `.git/lil-team/AI Team.cmd`, which works even in an old checkout). It opens http://127.0.0.1:4317 in its own app window, on this laptop only. It runs with no console window and uses about 60 MB. Clicking it again just reopens the window. It stops by itself 30 minutes after you close the window, or straight away with **Stop**. On the page you can:
 
 - **Give a task:** type it, pick the AI and optionally the files. The page makes the AI's own folder and claim, then gives a prompt to paste into that AI.
 - **Working now:** see every claim and how long it has left. End a claim early.

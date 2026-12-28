@@ -19,12 +19,36 @@ const T = await import(pathToFileURL(join(HERE, 'team.mjs')).href);
 const PORT = Number(process.env.LIL_TEAM_PORT) || 4317;
 const TEAM_TOOL = dir => existsSync(join(dir, 'tools', 'team.mjs')) ? join(dir, 'tools', 'team.mjs') : join(HERE, 'team.mjs');
 
-let statusCache = null, statusAt = 0;
-function state() {
-  const fresh = Date.now() - statusAt > 60e3;               // ask GitHub at most once a minute
-  if (!statusCache || fresh) { statusCache = T.status({ fetch: true }); statusAt = Date.now(); }
-  else statusCache = { ...T.status({ fetch: false }), online: statusCache.online };
-  return { status: statusCache, claims: T.listClaims(), desks: T.desks(), pushes: T.pushes(60), ais: T.AIS, authors: T.authors(), now: Date.now() };
+/* Light on the laptop: GitHub at most once a minute, folders every 30 s, pushes only when GitHub moves. */
+let statusCache = null, statusAt = 0, desksCache = null, desksAt = 0, pushCache = null, pushKey = '';
+const git1 = a => { try { return execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+function state(force) {
+  const now = Date.now();
+  if (force || !statusCache || now - statusAt > 60e3) { statusCache = T.status({ fetch: true }); statusAt = now; }
+  if (force || !desksCache || now - desksAt > 30e3) { desksCache = T.desks(); desksAt = now; }
+  const key = git1(['rev-parse', 'origin/main']) + JSON.stringify(T.authors());
+  if (force || key !== pushKey) { pushCache = T.pushes(60); pushKey = key; }
+  return { status: statusCache, claims: T.listClaims(), desks: desksCache, pushes: pushCache, ais: T.AIS, authors: T.authors(), now };
+}
+const forget = () => { desksAt = 0; pushKey = ''; };
+
+/* Stops by itself 30 min after the last page window closes, so it never sits in memory forgotten. */
+let lastSeen = Date.now();
+setInterval(() => { if (Date.now() - lastSeen > 30 * 60e3) { console.log('No team page open for 30 min, stopping.'); process.exit(0); } }, 60e3).unref();
+
+/* Opens the page in its own app window (no tabs or address bar), using Chrome or Edge if found. */
+function openWindow(url) {
+  if (process.env.LIL_TEAM_NO_OPEN) return;
+  const e = process.env, list = process.platform === 'win32' ? [
+    join(e.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    join(e['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    join(e.LOCALAPPDATA || '', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    join(e['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    join(e.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+  ] : ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/microsoft-edge'];
+  const app = list.find(p => p && existsSync(p));
+  if (app) spawn(app, [`--app=${url}`, '--window-size=1280,880'], { detached: true, stdio: 'ignore' }).unref();
+  else spawn(process.platform === 'win32' ? 'cmd' : 'xdg-open', process.platform === 'win32' ? ['/c', 'start', '', url] : [url], { detached: true, stdio: 'ignore' }).unref();
 }
 
 function promptFor({ task, by, dir, area, files, hours, next }) {
@@ -93,16 +117,19 @@ const server = createServer(async (req, res) => {
     if (!HOSTS.has(req.headers.host || '')) return send(res, 403, { error: 'Open this page at http://127.0.0.1:' + PORT });
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET' && url.pathname === '/') return send(res, 200, PAGE, 'text/html; charset=utf-8');
-    if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, state());
+    lastSeen = Date.now();
+    if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, state(url.searchParams.has('fresh')));
+    if (req.method === 'GET' && url.pathname === '/api/ping') return send(res, 200, { ok: true });
     if (req.method !== 'POST' || req.headers['x-team'] !== '1' || (req.headers.origin && !HOSTS.has(req.headers.origin.replace(/^https?:\/\//, '')))) return send(res, 404, { error: 'Not found' });
     const b = await readBody(req);
     const act = {
-      '/api/task': () => giveTask(b),
+      '/api/task': () => { forget(); return giveTask(b); },
       '/api/claim/end': () => ({ ok: T.endClaim(b.file) }),
-      '/api/desk/remove': () => T.removeDesk(b.dir),
+      '/api/desk/remove': () => { forget(); return T.removeDesk(b.dir); },
       '/api/desk/open': () => openFolder(b.dir),
       '/api/desk/check': () => checkFolder(b.dir),
       '/api/author': () => ({ ok: T.setAuthor(b.author, b.ai) }),
+      '/api/stop': () => { setTimeout(() => process.exit(0), 200); return { ok: true }; },
       '/api/guard': () => { execFileSync(process.execPath, [join(HERE, 'team.mjs'), 'install'], { cwd: REPO }); statusCache = null; return { ok: true }; },
     }[url.pathname];
     if (!act) return send(res, 404, { error: 'Not found' });
@@ -237,13 +264,14 @@ const short=d=>d.split(/[\\/]/).slice(-2).join('/');
 let S=null, who=localStorage.getItem('team-who')||'Claude', filter='All', busy={};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)}
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json','x-team':'1'},body:JSON.stringify(body||{})});return r.json()}
-async function load(){try{S=await (await fetch('/api/state')).json();draw()}catch{$('#pills').innerHTML='<span class="pill"><span class="dot bad"></span>Page server stopped. Start it again.</span>'}}
+async function load(fresh){try{S=await (await fetch('/api/state'+(fresh?'?fresh=1':''))).json();draw()}catch{$('#pills').innerHTML='<span class="pill"><span class="dot bad"></span>Page server stopped. Start it again.</span>'}}
 function draw(){
   const s=S.status;
   $('#pills').innerHTML=
     (s.guard?'<span class="pill" title="Every push to main is checked first"><span class="dot ok"></span><b>Guard on</b></span>':'<button class="pill" id="guard-on" style="cursor:pointer"><span class="dot bad"></span><b>Guard off</b> · turn on</button>')+
     '<span class="pill" title="Version on GitHub and the number the next push must use"><span class="dot '+(s.online?'ok':'warn')+'"></span>GitHub <b>v'+esc(s.version)+'</b> · next push <b>v'+esc(s.next)+'</b></span>'+
-    '<button class="pill" id="refresh" style="cursor:pointer" title="Refresh now">↻ Refresh</button>';
+    '<button class="pill" id="refresh" style="cursor:pointer" title="Refresh now">↻ Refresh</button>'+
+    '<button class="pill" id="stop" style="cursor:pointer" title="Stop the page server (it also stops by itself 30 min after you close this window)">⏻ Stop</button>';
   // who
   const ais=[...S.ais,'Other'];
   $('#t-who').innerHTML=ais.map(a=>'<button type="button" style="--c:'+col(a)+'" aria-pressed="'+(a===who||(!S.ais.includes(who)&&a==='Other'))+'" data-who="'+esc(a)+'">'+av(a)+esc(a)+'</button>').join('')+
@@ -276,7 +304,8 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.who){who=b.dataset.who;localStorage.setItem('team-who',who);draw();if(who==='Other')$('#t-other')?.focus();return}
   if(b.dataset.f){filter=b.dataset.f;draw();return}
-  if(b.id==='refresh'){b.disabled=true;await load();toast('Up to date');return}
+  if(b.id==='refresh'){b.disabled=true;await load(1);toast('Up to date');return}
+  if(b.id==='stop'){await post('/api/stop');document.body.innerHTML='<div class="wrap"><div class="card" style="max-width:460px;margin:80px auto;text-align:center"><h2 style="justify-content:center">AI Team page stopped</h2><p class="hint">Open it again with AI Team.cmd. You can close this window.</p></div></div>';return}
   if(b.id==='guard-on'){await post('/api/guard');await load();toast('Push guard is on');return}
   if(b.dataset.end){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sure?';setTimeout(()=>{b.classList.remove('sure');b.textContent='End'},3000);return}
     await post('/api/claim/end',{file:b.dataset.end});await load();toast('Claim ended');return}
@@ -300,12 +329,15 @@ $('#task').addEventListener('submit',async e=>{
   }catch{msg.className='msg bad';msg.textContent='The page server did not answer.'}
   go.disabled=false;go.textContent='Create folder and claim';
 });
-load();setInterval(()=>{if(!document.hidden)load()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+load();setInterval(()=>{if(!document.hidden)load();else fetch('/api/ping').catch(()=>{})},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script></body></html>`;
 
-server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is busy. The team page may already be open: http://127.0.0.1:${PORT}` : String(e)); process.exit(1); });
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE') { console.log(`Already running. Opening the window: http://127.0.0.1:${PORT}`); openWindow(`http://127.0.0.1:${PORT}`); setTimeout(() => process.exit(0), 500); return; }
+  console.error(String(e)); process.exit(1);
+});
 server.listen(PORT, '127.0.0.1', () => {
   const url = `http://127.0.0.1:${PORT}`;
-  console.log(`AI Team page: ${url}\nKeep this window open while you use it. Press Ctrl+C to stop.`);
-  if (!process.env.LIL_TEAM_NO_OPEN) spawn(process.platform === 'win32' ? 'cmd' : 'xdg-open', process.platform === 'win32' ? ['/c', 'start', '', url] : [url], { detached: true, stdio: 'ignore' }).unref();
+  console.log(`AI Team page: ${url}\nIt stops by itself 30 min after you close the page window.`);
+  openWindow(url);
 });

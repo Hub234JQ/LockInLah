@@ -282,8 +282,12 @@ function copyTools() {
   mkdirSync(HOME, { recursive: true });
   const here = fileURLToPath(new URL('.', import.meta.url));
   for (const f of ['team.mjs', 'team-site.mjs']) if (existsSync(join(here, f)) && resolve(here) !== resolve(HOME)) copyFileSync(join(here, f), join(HOME, f));
-  writeFileSync(join(HOME, 'AI Team.cmd'), '@echo off\r\nnode "%~dp0team-site.mjs"\r\npause\r\n');
+  writeFileSync(join(HOME, 'AI Team.cmd'), LAUNCH);
 }
+/* starts the page with no console window and a small memory limit; a second click just opens the window again */
+const LAUNCH = '@echo off\r\nrem LockInLah AI Team page. Rules: docs\\AI-TEAM.md\r\n' +
+  'powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -WorkingDirectory \'%~dp0\' -FilePath node -ArgumentList \'--max-old-space-size=48\',\'--max-semi-space-size=1\',\'team-site.mjs\'"\r\n';
+export const launcherText = () => LAUNCH;
 function install(quiet) {
   mkdirSync(hookDir(), { recursive: true }); copyTools();
   for (const k of HOOKS) {
