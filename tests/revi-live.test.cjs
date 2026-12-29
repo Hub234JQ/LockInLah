@@ -401,3 +401,13 @@ test('nickname follow-ups use recent user choices without replacing profile name
   const turns=history.map(({q})=>({role:'user',content:q}));
   assert.equal(live.recall([...turns,{role:'assistant',content:'Call me Alex'},{role:'user',content:"What's my nickname?"}])[0].content,history[1].q);
 });
+
+test('listening requests respect safety, quoted phrases and changes of intent',()=>{
+  const before=[{role:'user',content:'I just want to be heard'},{role:'assistant',content:'I’m listening.'}];
+  for(const q of ['Please let me rant','I need a listening ear','I feel sad. Hear me out','Please don’t give me solutions'])assert.equal(live.kind(q),'comfort',q);
+  assert.equal(live.kind('They forgot my birthday',before),'comfort');
+  assert.notEqual(live.kind('What should I do?',before),'comfort');
+  assert.notEqual(live.kind('Translate I just want to be heard'),'comfort');
+  assert.notEqual(live.kind('Hear me out, how do I use SQL?'),'comfort');
+  assert.equal(live.kind('I want to hurt myself. Please let me vent'),'care');
+});
