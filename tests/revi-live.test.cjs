@@ -368,3 +368,15 @@ test('project filename recall resolves edits without changing messages',()=>{
   assert.equal(ask({role:'assistant',content:'Which file?'},edit),old.content);
   assert.equal(ask(u('Compare it to notes.txt')),old.content);
 });
+
+test('deadline recall accepts valid corrections and keeps questions separate',()=>{
+  const u=content=>({role:'user',content});
+  const old=u('Project Atlas is due on Monday.');
+  const ask=(...turns)=>live.recall([old,...turns,u('When is Project Atlas due?')])[0]?.content;
+  assert.equal(ask(u('Move it to next Friday'),u('Actually, make it February 29, 2028.')),'Project Atlas is due on February 29, 2028.');
+  for(const date of ['February 29, 2027','2027-02-30','April 31','Friday?','Friday or Saturday']){
+    assert.equal(ask(u('Move it to '+date)),old.content);
+  }
+  assert.equal(ask({role:'assistant',content:'When is lunch?'},u('Make it Friday')),old.content);
+  assert.equal(old.content,'Project Atlas is due on Monday.');
+});

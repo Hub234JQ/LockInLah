@@ -777,6 +777,31 @@
     return content.replace(original, () => name);
   }
 
+  // Preserve the user's wording for relative dates. Never infer a calendar date.
+  function deadlineDate(value) {
+    if (/^(?:today|tomorrow|(?:(?:this|next) )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/i.test(value)) return true;
+    const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
+    const named = value.match(/^([a-z]+) (\d{1,2})(?:,? (\d{4}))?$/i);
+    if (!named) return false;
+    const month = 'january february march april may june july august september october november december'.split(' ').indexOf(named[1].toLowerCase());
+    return month >= 0 && +named[2] > 0 && +named[2] <= new Date(Date.UTC(+(named[3] || 2000),month+1,0)).getUTCDate();
+  }
+
+  function correctedDeadline(content, later) {
+    const initial = content.match(/\b(?:deadline(?: is|:)?|due) (?:on )?([^.!?]+)([.!]?)$/i);
+    if (!initial || !deadlineDate(initial[1])) return content;
+    let date = initial[1];
+    for (const turn of later) {
+      if (turn.role === 'assistant' && !turn.content?.includes('?')) continue;
+      if (turn.role !== 'user' || turn.extra || !turn.content || turn.content.length > 100) break;
+      const edit = turn.content.trim().match(/^(?:(?:actually|please|no|sorry)[, ]+)?(?:(?:move|change|push) (?:it|that) to|reschedule it for|make it|i meant) (.+?)(?: instead)?[.!]?$/i);
+      if (!edit || !deadlineDate(edit[1])) break;
+      date = edit[1];
+    }
+    return content.slice(0,content.length-initial[1].length-initial[2].length) + date + initial[2];
+  }
+
   // Only retrieve an older turn when asked to recall it. Never revive attached context.
   function recall(messages) {
     const question = messages.at(-1)?.content || '';
@@ -796,6 +821,7 @@
       if (words.some(w => terms.has(w)) || (terms.has('filename') && /\.(?:pptx|docx|md|csv|json|xlsx|pdf|txt)\b/i.test(m.content))) {
         let content = m.content;
         if (terms.has('budget')) content = correctedBudget(content, prior.slice(i+1));
+        else if (terms.has('deadline')) content = correctedDeadline(content, prior.slice(i+1));
         else if (terms.has('filename')) content = correctedFilename(content, prior.slice(i+1));
         return [{role:'user',content}];
       }
