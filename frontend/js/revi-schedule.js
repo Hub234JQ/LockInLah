@@ -101,31 +101,41 @@
   /* what kind of job it is, so it can run by itself away from the Revi page */
   const MAILY = /\b(?:inbox|e-?mails?|gmail|mail)\b/i, BRIEF = /^(?:brief me|(?:my |the |daily )?briefing|plan my day|what'?s on today|my day)$/i, PAGEY = /^(?:open|go to|start|begin|show me (?:my|the) )\b/i;
   const kindOf = t => MAILY.test(t) ? 'mail' : BRIEF.test(t.trim()) ? 'brief' : PAGEY.test(t.trim()) ? 'page' : 'ask';
-  const show = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*•] +/gm, '• ').replace(/\n+/g, '<br>');
+  const show = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\w)/g, '$1<i>$2</i>').replace(/^\s*[-*•] +/gm, '• ').replace(/\n+/g, '<br>');
   /* the job runs by itself and its answer fills the card. Only opening a page or Google's Connect still needs a tap */
+  const OPEN = 'rq-revi-plan-open', ss = W.sessionStorage;
   function card(p, now) {
     if (!D || D.getElementById('rv-plan')) return false;
+    try { ss?.setItem(OPEN, JSON.stringify({ id: p.id, d: day(now) })); } catch {}
     const b = D.createElement('div'); b.id = 'rv-plan'; b.setAttribute('role', 'status');
     const late = mins(new Date(now)) - toMin(p.at) > 10, k = kindOf(p.task);
     b.innerHTML = `<b class="rvp-who">Revi · ${late ? 'missed ' : ''}${esc(ampm(p.at))} routine</b><p class="rvp-task">${esc(p.task)}</p><div class="rvp-out"></div><div class="rvp-acts">${k === 'page' ? '<button type="button" class="btn" data-k="go">Do it</button>' : ''}<button type="button" class="btn" data-k="revi">Open in Revi</button><button type="button" class="btn" data-k="close">Close</button></div>`;
     const out = b.querySelector('.rvp-out'), say2 = t => { if (out.isConnected) out.innerHTML = show(t); };
-    b.addEventListener('click', e => { const c = e.target.closest('[data-k]')?.dataset.k; if (!c) return; if (c === 'go' || c === 'revi') doIt(p); b.remove(); });
+    b.addEventListener('click', e => { const c = e.target.closest('[data-k]')?.dataset.k; if (!c) return; if (c === 'gm') { gmail(true); return; } if (c === 'go' || c === 'revi') doIt(p); try { ss?.removeItem(OPEN); } catch {} b.remove(); });
     D.body.append(b); mark(p, now);
+    /* Google needs one tap on Connect each hour; after that the summary starts by itself */
+    async function gmail(tap) {
+      const G = W.gmailBox;
+      if (tap) { out.innerHTML = '<p>Waiting for Google…</p>'; try { await G.connect(); } catch (e) { say2((G.nice?.(e) || 'Google did not connect.') + ' Try again.'); b.querySelector('[data-k=gm]')?.removeAttribute('hidden'); return; } }
+      if (!G.on()) { say2('Connect Gmail once (Google asks every hour), then I read it by myself.'); const g = D.createElement('button'); g.type = 'button'; g.className = 'btn'; g.dataset.k = 'gm'; g.textContent = 'Connect Gmail'; b.querySelector('.rvp-acts').prepend(g); return; }
+      b.querySelector('[data-k=gm]')?.remove(); say2('LM Studio is reading your inbox on this laptop…');
+      try { say2(await G.tell(t => say2(t)) || 'No answer. Open in Revi to try again.'); } catch (e) { say2((e?.nice || 'Could not read your inbox.') + ' Open in Revi to try again.'); }
+    }
     if (k === 'brief') say2(W.reviBriefText?.() || 'Open Revi for your briefing.');
     else if (k === 'mail') {
       const G = W.gmailBox; // email is read by the laptop AI only (gmail-reader.js uses aiBridge.askLocal)
       if (!G?.asks?.(p.task)) say2('Reading your inbox is only on for admins.');
-      else if (G.on()) { say2('LM Studio is reading your inbox on this laptop…'); G.tell(t => say2(t)).then(t => say2(t || 'No answer. Open in Revi to try again.')).catch(() => say2('Could not read your inbox. Open in Revi to try again.')); }
-      else { out.classList.add('noe-mail'); G.mount(out); } // Google needs one tap on Connect each hour
+      else gmail(false);
     }
     else if (k === 'ask') {
       const A = W.aiBridge;
       if (!A?.ready?.()) say2('Connect an AI in Settings, then I can do this by myself.');
-      else { say2('Working on it…'); Promise.resolve().then(() => A.ask([{ role: 'system', content: 'You are Revi, a friendly study buddy for a polytechnic student. Do the task. Keep it short: at most 6 short lines.' }, { role: 'user', content: p.task }], { onText: c => c?.text && say2(c.text) })).then(r => say2(String(r?.text ?? r ?? '').trim() || 'No answer.')).catch(() => say2('The AI did not answer. Open in Revi to try again.')); }
+      else { say2('Working on it…'); Promise.resolve().then(() => A.ask([{ role: 'system', content: 'You are Revi, a study buddy for a polytechnic student. Do the task straight away, no greeting and no follow-up question. Only state facts you are sure are true; if unsure, say so. Plain words, at most 6 short lines.' }, { role: 'user', content: p.task }], { onText: c => c?.text && say2(c.text) })).then(r => say2(String(r?.text ?? r ?? '').trim() || 'No answer.')).catch(() => say2('The AI did not answer. Open in Revi to try again.')); }
     }
     return true;
   }
   function tick(now = Date.now()) {
+    if (D && !D.hidden && !D.getElementById('rv-plan') && !['gate', 'live', 'boot', ''].includes(String(W.VIEW || ''))) { try { const o = JSON.parse(ss?.getItem(OPEN) || 'null'), q = o && o.d === day(now) && list().find(x => x.id === o.id); if (q) { card(q, now); return q; } if (o) ss.removeItem(OPEN); } catch {} }
     const p = due(now)[0]; if (!p || !D) return null;
     if (D.hidden) { // a quiet system alert, only if you allowed alerts; the card waits for you to come back
       if (W.Notification?.permission === 'granted' && !(get(RAN, {})['n:' + p.id] === day(now))) { try { new Notification('Revi · your routine', { body: `${ampm(p.at)}: ${p.task}`, tag: 'revi-plan-' + p.id }); } catch {} const ran = get(RAN, {}); ran['n:' + p.id] = day(now); put(RAN, ran); }

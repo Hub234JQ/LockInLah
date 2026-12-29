@@ -53,5 +53,5 @@
     const start = note => { el.innerHTML = `<p${note ? ' role="status"' : ' class="mut"'}>${esc(note || 'Revi can read your newest emails and tell you what matters. It cannot send or delete. Only LM Studio on this laptop reads them.')}</p>${btn('connect', 'Connect Gmail')}`; };
     if (on()) void list(); else start();
   }
-  window.gmailBox = { allowed, asks, on, mount, off, tell };
+  window.gmailBox = { allowed, asks, on, mount, off, tell, connect, nice };
 })();
