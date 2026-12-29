@@ -115,3 +115,31 @@
 @keyframes updIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.upd-pop{animation:none}}.nav-ic{margin-right:6px}
 .help-art{display:block;overflow:hidden}.help-art svg{display:block;width:100%;height:100%}
+
+/* update popup, redesigned (owner: 'improve the uiux and layout, same for desktop', 30 Dec 2026): a round countdown ring with a reload arrow,
+   Later as a quiet text button, Update as a solid pill. Laptop: bottom right. Phone: at the top, so it never covers the to-dos or the round button */
+.upd-pop{right:24px;bottom:24px;gap:14px;padding:12px 12px 12px 12px;border-radius:20px;border-color:var(--line);background:color-mix(in srgb,var(--pop,var(--zone)) 94%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 22px 50px -18px #000b}
+.upd-pop .upd-ic{position:relative;flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:conic-gradient(var(--co) calc(var(--p,0) * 360deg),color-mix(in srgb,var(--co) 20%,transparent) 0);transition:background .4s}
+.upd-pop .upd-ic::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--pop,var(--zone))}
+.upd-pop .upd-ic svg{position:relative;z-index:1;width:19px;height:19px;color:var(--co)}
+.upd-pop .upd-tx b{font-size:15px}.upd-pop .upd-tx small{font-size:13px}
+.upd-pop .upd-bar{display:none}
+.upd-pop .upd-acts{gap:4px}
+.upd-pop .upd-acts button{min-height:40px;border-radius:999px;padding:0 18px;font-weight:650}
+.upd-pop .upd-acts .btn.alt{background:none;border-color:transparent;color:var(--mut);padding:0 12px}
+.upd-pop .upd-acts .btn.alt:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.upd-pop [data-upd]:disabled{opacity:1;cursor:progress}
+@media(max-width:600px){
+  .upd-pop{top:calc(10px + env(safe-area-inset-top));bottom:auto;left:10px;right:10px;flex-wrap:nowrap;gap:10px;padding:10px;border-radius:18px;animation-name:updInTop}
+  .upd-pop .upd-ic{width:36px;height:36px}.upd-pop .upd-ic svg{width:16px;height:16px}
+  .upd-pop .upd-tx b{font-size:14px}.upd-pop .upd-tx small{font-size:12px}
+  .upd-pop .upd-acts button{min-height:36px;padding:0 14px;font-size:13.5px}.upd-pop .upd-acts .btn.alt{padding:0 8px}
+}
+@keyframes updInTop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+.upd-pop,:root[data-design=new] .upd-pop{right:98px;background:#1b1f3d!important;color:#fff;border-color:#ffffff24}
+.upd-pop .upd-ic::after{background:#1b1f3d}.upd-pop .upd-tx small,.upd-pop .upd-acts .btn.alt{color:#ffffffb3}.upd-pop .upd-acts .btn.alt:hover{color:#fff;background:#ffffff14}
+:root[data-tone=light] .upd-pop,:root:not([data-design=new]) .upd-pop{background:#fff!important;color:#1d2040;border-color:#1d20401f}
+:root[data-tone=light] .upd-pop .upd-ic::after,:root:not([data-design=new]) .upd-pop .upd-ic::after{background:#fff}
+:root[data-tone=light] .upd-pop :is(.upd-tx small,.upd-acts .btn.alt),:root:not([data-design=new]) .upd-pop :is(.upd-tx small,.upd-acts .btn.alt){color:#1d2040a6}
+@media(max-width:600px){.upd-pop,:root[data-design=new] .upd-pop{right:10px}}
+.upd-pop,:root[data-design=new] .upd-pop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

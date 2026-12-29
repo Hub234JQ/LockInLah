@@ -46,12 +46,12 @@ function syncUpdatePop(){
   const on=updAutoOn(),sub=p.querySelector('.upd-tx small'),bar=p.querySelector('.upd-bar i');
   if(!sub)return;
   const blocker=updateBlocker();
-  if(blocker&&!p.hidden){UPD.idleAt=Date.now();sub.textContent=blocker;if(bar)bar.style.width=on?'100%':'0%';return}
-  if(!on||p.hidden){sub.textContent='Reload for the latest version.';if(bar)bar.style.width='0%';return}
+  if(blocker&&!p.hidden){UPD.idleAt=Date.now();sub.textContent=blocker;p.style.setProperty('--p',on?1:0);if(bar)bar.style.width=on?'100%':'0%';return}
+  if(!on||p.hidden){sub.textContent='Reload for the latest version.';p.style.setProperty('--p',0);if(bar)bar.style.width='0%';return}
   const left=Math.max(0,5-Math.floor((Date.now()-UPD.idleAt)/1000));
-  if(bar)bar.style.width=(left/5*100)+'%';
+  p.style.setProperty('--p',left/5);if(bar)bar.style.width=(left/5*100)+'%';
   if(left<=0){sub.textContent='Reloading now…';doUpdateReload(true);return}
-  sub.textContent=`Auto-reloads in ${left}s if idle`;
+  sub.textContent=`Reloads by itself in ${left}s`;
 }
 for(const event of ['play','pause','ended'])document.addEventListener(event,()=>{
   if(UPD.ready){UPD.idleAt=Date.now();syncUpdatePop()}
@@ -97,7 +97,7 @@ function showUpdate(){
   UPD.shownFor=UPD.version;UPD.later=0;
   try{localStorage.setItem(UPD_SHOWN_KEY,String(Date.now()))}catch{}
   if(!p){p=document.createElement('div');p.className='upd-pop';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
-    p.innerHTML='<span class="upd-tx"><b></b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="btn alt" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
+    p.innerHTML='<span class="upd-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></span><span class="upd-tx"><b></b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="btn alt" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
     p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+12*3600000;p.hidden=true;stopUpdateAuto()};
     document.body.append(p)}
   p.querySelector('.upd-tx b').textContent=count===1?'1 update ready':count+' updates ready';
