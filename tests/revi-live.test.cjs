@@ -308,3 +308,17 @@ test('shared bills allocate leftover cents and round the tip only once',()=>{
   assert.match(sum('split $50 between 0 people'),/How many/);
   for(const q of ['split $12.345 among 2','split $100 among -3','split $20 among 2.5','do not split $5 between 2 people'])assert.equal(sum(q),null,q);
 });
+
+test('quiz context is limited to quiz questions',()=>{
+  for(const q of ['wrong, I mean generate a pptx','correct my email','give me a travel guide','show the match results','revise my slides','I feel weak today'])assert.equal(live.wantsResults(q),false,q);
+  for(const q of ['show my quiz results','what did I get wrong?','review my mistakes','show me my scores','which quiz answers were wrong?'])assert.equal(live.wantsResults(q),true,q);
+});
+test('new topics fence off old details and recall only pulls relevant user text',()=>{
+  const u=content=>({role:'user',content});
+  const msgs=[u('My budget is $75'),u('New topic. Save as guide.md'),u('My pet is Sam'),{...u('old.pdf'),extra:'attachment'},{role:'assistant',content:'wrong.csv'},u('What filename did I request?')];
+  const topic=live.recentTopic(msgs);
+  assert.equal(topic.length,5);
+  assert.equal(live.recall(topic)[0].content,msgs[1].content);
+  assert.equal(live.recall([...topic,u('What was my budget?')]).length,0);
+  assert.equal(live.recall([...topic,u('Tell me a joke')]).length,0);
+});

@@ -1392,7 +1392,7 @@ async function chatAnswer(spokenText){
   const needGuide=!codeCtx&&!!window.reviKnowledge?.isSite?.(typed);
   const needWork=!codeCtx&&!q&&!!window.reviKnowledge?.isWork?.(typed);
   /* general chat: share the quiz results (right/wrong answers) when the student asks about them, or came from "Ask AI about my mistakes" */
-  const needResults=!tk&&!q&&(MISTAKES_NEXT||/\b(wrong|mistakes?|revis\w*|results?|scores?|weak\w*|progress|answers?|correct|guide)\b/i.test(typed));MISTAKES_NEXT=false;
+  const needResults=!tk&&!q&&(MISTAKES_NEXT||window.reviLive?.wantsResults?.(typed));MISTAKES_NEXT=false;
   const needScreen=!codeCtx&&(!!q||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed));
   const topicNote=(()=>{
     const raw=q&&studyFiles[q.l]?String(studyFiles[q.l]):'';
@@ -1416,8 +1416,14 @@ async function chatAnswer(spokenText){
   const now=(voice?'\nKeep the reply short enough to read aloud.':'')+(codeCtx?codeCtx.about:'')+(needGuide?appGuideCtx(typed):'')+workCtx+(needResults&&!workCtx?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(fxCtx?'\n\n'+fxCtx:'')+(needScreen&&!fxCtx&&(kind==='know'||/\b(this|here|screen|page|see)\b/i.test(typed))?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(rvOn()&&!tk&&kind!=='chat'&&!workCtx?rvContext(typed):'')+(window.reviMemory?.about(typed)||'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
   if(attText)ATT_MEM.set(userMessage.time,attText);if(folder||linkedFolder)FOLDER_AT=userMessage.time;chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
-  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(SAMPLE?.prov==='lmstudio'?-3:-10); // the laptop's AI needs seconds to read a long history
+  const eligible=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId));
+  const topic=plain&&window.reviLive?.recentTopic?reviLive.recentTopic(eligible):eligible;
+  const history=topic.slice(model.prov==='lmstudio'?-3:-10);
   while(history[0]?.role==='assistant')history.shift();
+  if(plain&&window.reviLive?.recall){
+    const [memory]=reviLive.recall(topic);
+    if(memory&&!history.some(m=>m.content===memory.content))history.unshift(memory);
+  }
   const arr=history.map((m,i)=>{
     const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
     const c=(m.extra?m.extra+'\n\nQuestion: ':'')+rawContent+(ATT_MEM.get(m.time)||'');

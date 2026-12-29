@@ -724,6 +724,34 @@
     }
     if(/^(?:how (?:are you|r u)|what's up|talk to me)$/.test(phrase))return 'chat';
   }
+  // Keep quiz data out of ordinary corrections and unrelated requests.
+  function wantsResults(text) {
+    return /\b(?:my|our|the)\s+(?:quiz\s+)?(?:mistakes?|wrong answers?|incorrect answers?|weak (?:areas?|topics?))\b|\bwhat (?:did i|have i) (?:get|got|done|do) wrong\b|\b(?:my|our) (?:revision progress|quiz scores?|quiz results?|test scores?)\b|\b(?:quiz|quizzes|revision|mock exam)\b.{0,45}\b(?:wrong|missed|correct|mistakes?|results?|scores?|weak\w*|progress|answers?)\b|\b(?:wrong|missed|mistakes?|results?|scores?|progress|answers?)\b.{0,30}\b(?:quiz|quizzes|mock exam)\b|^(?:show |review |check )?(?:me )?(?:my )?(?:results|scores?|progress|mistakes|wrong answers)[?!. ]*$/i.test(text.trim());
+  }
+
+  function recentTopic(messages) {
+    const start = messages.findLastIndex(m => m.role === 'user' &&
+      /^(?:hey revi[, ]+)?(?:new topic|change (?:the )?subject|switch topics|unrelated question|start (?:over|fresh)|forget (?:that|the previous topic))(?=$|[.,!?:\s])/i.test(m.content.trim()));
+    return start < 0 ? messages : messages.slice(start);
+  }
+
+  // Only retrieve an older turn when asked to recall it. Never revive attached context.
+  function recall(messages) {
+    const question = messages.at(-1)?.content || '';
+    if (!/\b(?:remember|earlier|previously|what (?:did i|was|were)|(?:what|which) .+ did i)\b/i.test(question)) return [];
+    const keys = question.toLowerCase().match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|nickname|hobby|pet|favourite|favorite)\b/g);
+    if (!keys) return [];
+    const terms = new Set(keys.map(k => k.replace('file name','filename')));
+    for (const m of messages.slice(-41,-1).reverse()) {
+      if (m.role !== 'user' || m.extra || m.content.length > 400 || /\?\s*$/.test(m.content)) continue;
+      const words = m.content.toLowerCase().replace(/file name/g,'filename').split(/\W+/);
+      if (words.some(w => terms.has(w)) || (terms.has('filename') && /\.(?:pptx|docx|md|csv|json|xlsx|pdf)\b/i.test(m.content))) {
+        return [{role:'user',content:m.content}];
+      }
+    }
+    return [];
+  }
+
   function kind(q, before = []) {
     const t = String(q).trim(), n = t.split(/\s+/).length; if (HURT.test(t)) return 'care';
     if(wantsCompany(t)||continuingSupport(t,before))return 'comfort';
@@ -1189,5 +1217,5 @@ You: You're not. Stupid people don't worry about whether they understood somethi
   };
 
   const HEAT = { chat: .7, care: .4, make: .6, think: .1, pick: .7, follow: .5, know: .25 };
-  window.reviLive = { analyse, analysisRequest, markdownRequest, markdownPanel, capabilities, find, tripOf, self, neat, imageQuery, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
+  window.reviLive = { wantsResults, recentTopic, recall, analyse, analysisRequest, markdownRequest, markdownPanel, capabilities, find, tripOf, self, neat, imageQuery, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
 })();
