@@ -442,3 +442,13 @@ test('download the slides retains the requested title and slide points',()=>{
     assert.match(file.text,/Coral reefs/);
   }
 });
+
+test('Word follow-ups export the latest answer and leave questions alone',()=>{
+  const history=[{role:'assistant',content:'Earlier quiz score'},{role:'user',content:'Plan my day'},{role:'assistant',content:'# Plan\n- Read\n- Review'}];
+  for(const q of ['Turn your last reply into a Microsoft Word document','Export the previous answer as a Word doc','Put the above in a .docx file']){
+    const doc=live.markdownRequest(q,history);
+    assert.equal(doc.ext,'docx');
+    assert.equal(doc.text,history.at(-1).content);
+  }
+  for(const q of ['How do I save this as Word?', 'Do not export your answer as DOCX','What is Microsoft Word?'])assert.equal(live.markdownRequest(q,history),null);
+});

@@ -346,7 +346,7 @@
     };
   }
   const formats={
-    pptx:'slide|slides|slide deck|presentation|power ?point|pptx?',docx:'word(?: document)?|docx?|document',
+    pptx:'slide|slides|slide deck|presentation|power ?point|pptx?',docx:'(?:microsoft |ms )?word(?: document| doc)?|docx?|document',
     xlsx:'excel(?: sheet)?|spreadsheet|xlsx?',csv:'csv',pdf:'pdf',txt:'text|plain text|txt',
     py:'python|py',js:'javascript|js',ts:'typescript|ts',html:'html',css:'css',json:'json',sql:'sql',java:'java',cpp:'cpp|c\\+\\+',code:'code|source code'
   };
@@ -437,7 +437,10 @@
     Object.values(formats).join('|')+'|md|markdown)(?: file| version| format| copy)?(?: instead)?(?: please| pls)?[?!.]*$','i');
   function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
     if(typeof q!=='string')return null;
-    const raw=commandText(q).replace(/^(?:please )?download (?:the |my |these )?slides?(?: please)?[.!?]*$/i,'pptx');
+    // Resolve explicit references before looking up a preview or the last reply.
+    const raw=commandText(q)
+      .replace(/^(?:please |can you |could you )?(?:save|export|download|convert|give me|make|turn|put) (?:this|that|it|the above|(?:your|the) (?:(?:last|previous) )?(?:answer|response|reply)) (?:as|into|to|in) (?:a |an )?(?:downloadable )?(?:(?:microsoft |ms )?word(?: document| doc)?|\.?docx)(?: file)?(?: please| pls)?[.!?]*$/i,'save this as docx')
+      .replace(/^(?:please )?download (?:the |my |these )?slides?(?: please)?[.!?]*$/i,'pptx');
     const boundary=history.findLastIndex(m=>m.newTopic);
     if(boundary>0)history=history.slice(boundary);
     const previous=recentPreview(history);
