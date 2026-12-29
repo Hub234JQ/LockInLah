@@ -10118,14 +10118,23 @@ async function lmsStream(response,onText){
   for(;;){
     const {done,value}=await reader.read();rest+=done?dec.decode():dec.decode(value,{stream:true});
     const lines=rest.split('\n');rest=done?'':lines.pop();
+    // One display and voice update per network read, without waiting for a timer.
+    const start=text.length;
+    let complete=false;
     for(const line of lines){
+      if(/^data:\s*\[DONE\]$/.test(line.trim())){complete=true;break}
       const m=/^data:\s*(\{.*)$/.exec(line.trim());if(!m)continue;
       let part;try{part=JSON.parse(m[1])}catch{continue}
       if(part.error){error=part.error;continue}
       const c=part.choices?.[0];finish=c?.finish_reason||finish;
-      if(c?.delta?.content){text+=c.delta.content;const shown=text.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();if(shown)onText({text:shown})}
+      if(c?.delta?.content)text+=c.delta.content;
     }
-    if(done)return error&&!text?{error}:{choices:[{message:{content:text},finish_reason:finish}]};
+    if(complete&&!done)reader.cancel().catch(()=>{});
+    if(text.length!==start){
+      const shown=text.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();
+      if(shown)onText({text:shown});
+    }
+    if(done||complete)return error&&!text?{error}:{choices:[{message:{content:text},finish_reason:finish}]};
   }
 }
 /* load the model before the first question; it unloads by itself after an hour without use */
@@ -35629,7 +35638,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=753; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=754; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
