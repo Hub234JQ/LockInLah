@@ -392,3 +392,12 @@ test('personal preferences stay with the speaker and category',()=>{
   assert.equal(ask('Forget my favourite food','What is my favourite food?'),undefined);
   assert.equal(ask('What was your favourite food?'),undefined);
 });
+
+test('nickname follow-ups use recent user choices without replacing profile names',()=>{
+  const history=['Call me Jo','Please call me Téo instead','My friend’s nickname is Max','Call me tomorrow'].map(q=>({q,a:'OK'}));
+  assert.equal(live.self('What should you call me?',history).a,'You asked me to call you Téo.');
+  assert.match(live.self('What is my name?',history).a,/Sam/);
+  assert.match(live.self('What is my nickname?',[...history,{q:'Forget my nickname'}]).a,/would you like/);
+  const turns=history.map(({q})=>({role:'user',content:q}));
+  assert.equal(live.recall([...turns,{role:'assistant',content:'Call me Alex'},{role:'user',content:"What's my nickname?"}])[0].content,history[1].q);
+});

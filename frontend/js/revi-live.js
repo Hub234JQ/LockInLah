@@ -591,7 +591,23 @@
       return own('**Study** — explain a topic or review your mistakes.\n**Plan** — check your timetable or organise tasks.\n**Create** — draft a report, translate text or work through code.\n**Look up** — check weather, news or word meanings.\n**Analyse** — type “Prediction”, “Regression” or “Classification”.\nTry “Export my tasks as Markdown” or “Save the last answer as .md”.',[site,files,device]);
     return null;
   }
+  const asksNickname = q => /^(?:what(?:['’]s| is| was) my nickname|what (?:should you|did i ask you to|do you) call me|(?:do you )?remember my nickname)[?!. ]*$/i.test(q.trim());
+  function nickname(turns) {
+    for (const turn of turns.slice(-40).reverse()) {
+      const text = turn?.trim();
+      if (!text || text.length > 100) continue;
+      if (/^(?:please )?(?:forget my nickname|stop calling me|don['’]t call me|do not call me)\b/i.test(text)) return null;
+      const match = text.match(/^(?:(?:actually|please|just|no)[, ]+)*(?:call me|my nickname is|i go by|you can call me) ([\p{L}\p{M}'’-]+(?: [\p{L}\p{M}'’-]+){0,2}?)(?: instead| from now on)?[.!]?$/iu);
+      if (match && !/^(?:tomorrow|today|tonight|later|back|now|at|on|when|after|in|a|an|by|the|next|this|maybe|please)\b/i.test(match[1])) return {text,name:match[1]};
+    }
+    return null;
+  }
+
   function self(q, before = [], now = new Date()) {
+    if (asksNickname(String(q))) {
+      const nick = nickname(before.map(turn => turn?.q).filter(q => typeof q === 'string'));
+      return own(nick ? 'You asked me to call you ' + nick.name + '.' : 'What would you like me to call you?');
+    }
     const help=capabilities(q);
     if(help)return help;
     const t = tidy(q), last = before.at?.(-1), said = last?.a || ''; let m;
@@ -824,11 +840,15 @@
   // Only retrieve an older turn when asked to recall it. Never revive attached context.
   function recall(messages) {
     const question = messages.at(-1)?.content || '';
+    if (asksNickname(question)) {
+      const nick = nickname(messages.slice(-41,-1).filter(m => m.role === 'user' && !m.extra).map(m => m.content));
+      return nick ? [{role:'user',content:nick.text}] : [];
+    }
     const preference = preferenceTopic(question.trim());
     if (preference && /\b(?:what(?:['’]s| is| was)|remember|remind me)\b/i.test(question)) return recallPreference(messages, preference);
     if (!/\b(?:remember|remind me|earlier|previously|when (?:is|was)|what (?:did i|was|were|is my|is the)|(?:what|which) .+ did i)\b/i.test(question)) return [];
     const project = projectLabel(question.trim());
-    const keys = question.toLowerCase().replace(/\bdue\b/g,'deadline').replace(/\bname (?:the|my|that) file\b/g,'filename').match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|nickname|hobby|pet)\b/g);
+    const keys = question.toLowerCase().replace(/\bdue\b/g,'deadline').replace(/\bname (?:the|my|that) file\b/g,'filename').match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|hobby|pet)\b/g);
     if (!keys) return [];
     const terms = new Set(keys.map(k => k.replace('file name','filename')));
     // A project deadline does not answer a question about a project budget.
