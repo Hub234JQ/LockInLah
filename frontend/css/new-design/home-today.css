@@ -116,3 +116,16 @@
   .ht-hero .ht-card{background:var(--pop,var(--bg));border-color:var(--line);color:var(--ink);box-shadow:none}.ht-hero .ht-open b{color:var(--ink)}.ht-hero .ht-open small{color:var(--mut)}
   .ht-hero .ht-tick{background:var(--bg);border-color:var(--line);color:var(--ink)}.ht-hero .ht-tick[aria-pressed=true],.ht-hero .ht-card.done .ht-tick{background:var(--co);border-color:var(--co);color:var(--coi)}
 }
+/* phones (owner: 'fix the uiux on mobile', 30 Dec 2026): status and buttons share the top row, the scene switch gets its own row that scrolls sideways,
+   and the soft glow corner is hidden over the moving Aurora and Hanabi scenes, where it showed as a hard-edged box */
+@media(max-width:600px){:root[data-design=new]{
+  .ht-top{flex-wrap:wrap;gap:8px 6px}
+  .ht-top-r{display:contents}
+  .ht-status{flex:none;white-space:nowrap;margin-right:auto}
+  .ht-top-r>.ht-pill{flex:none}
+  .ht-sc{order:9;flex:1 0 100%;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+  .ht-head{flex-wrap:nowrap}.ht-tabs{min-width:0;overflow-x:auto;scrollbar-width:none}.ht-tabs button{flex:none;padding:0 9px;font-size:13px}.ht-add{flex:none;padding:0 10px}
+  .ht-sc::-webkit-scrollbar{display:none}
+  .ht-sc button{flex:none}
+}}
+:root[data-design=new]:is([data-pic=aurora],[data-pic=hanabi]) .ht-hero::before{display:none}
