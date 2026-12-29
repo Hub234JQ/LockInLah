@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:748,d:'2026-12-30',items:[['better','home','Home','The scene switch on Home shows pictures only; the time of day now follows the clock by itself','Home','','']]},
 {n:747,d:'2026-12-30',items:[['better','home','Home','On phones the top of Home is tidier: buttons on one row, scenes on their own row you can swipe, and To-do stays beside the tabs','Home','','']]},
 {n:745,d:'2026-12-30',items:[['fix','sparkle','Look','Behind the glass works with a Scene on: picking City, Plain or My picture turns the Scene off so you can see it','Settings','','']]},
 {n:742,d:'2026-12-30',items:[['new','sparkle','Look','Hanabi scene: Japanese fireworks over glowing mountains, a pagoda and a lake. Settings › Look › Scene','Settings','','']]},{n:741,d:'2026-12-30',items:[['new','spark','Revi','Revi improves itself: once a day it reviews its own answers with the laptop AI and suggests lessons you approve. Settings > Self-improvement shows them, tests them and charts your progress','Revi','','noema']]},
