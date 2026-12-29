@@ -749,7 +749,15 @@
   }
   // Keep quiz data out of ordinary corrections and unrelated requests.
   function wantsResults(text) {
-    return /\b(?:my|our|the)\s+(?:quiz\s+)?(?:mistakes?|wrong answers?|incorrect answers?|weak (?:areas?|topics?))\b|\bwhat (?:did i|have i) (?:get|got|done|do) wrong\b|\b(?:my|our) (?:revision progress|quiz scores?|quiz results?|test scores?)\b|\b(?:quiz|quizzes|revision|mock exam)\b.{0,45}\b(?:wrong|missed|correct|mistakes?|results?|scores?|weak\w*|progress|answers?)\b|\b(?:wrong|missed|mistakes?|results?|scores?|progress|answers?)\b.{0,30}\b(?:quiz|quizzes|mock exam)\b|^(?:show |review |check )?(?:me )?(?:my )?(?:results|scores?|progress|mistakes|wrong answers)[?!. ]*$/i.test(text.trim());
+    const q = typeof text === 'string' ? text.trim().replace(/’/g,"'").replace(/\s+/g,' ') : '';
+    // A new exercise can include an answer key without using saved attempts.
+    if (/\b(?:(?:do not|don't|dont|never) (?:use|show|include|read|check|mention|access|share|review|pull|bring up|look at|want)|without|ignore|exclude|skip)\b.{0,55}\b(?:quiz results?|quiz scores?|results|scores|mistakes|wrong answers?|quiz history|saved attempts?)\b/i.test(q)) return false;
+    const review = /\b(?:based on|using|from|review|analyse|analyze|check)\b.{0,35}\b(?:my|our|previous|last|saved)\b/i.test(q);
+    if (!review && /\b(?:make|create|generate|write|draft|build|give me|design)\b.{0,50}\b(?:quiz|quizzes|mock exam|practice test)\b/i.test(q)) return false;
+    if (/\b(?:questions?|answers?) (?:did i|have i|i) (?:miss(?:ed)?|get wrong|got wrong)\b.{0,45}\b(?:quiz|quizzes|mock exam|test)\b/i.test(q)) return true;
+    if (!/\b(?:quiz|quizzes|mock exam|revision|test scores?)\b/i.test(q) &&
+        /\b(?:essay|presentation|email|interview|relationship|argument|conversation|code|script|resume|report|slides?|speech|meeting|message|friend|partner|family|job|work)\b/i.test(q)) return false;
+    return /\b(?:my|our|the)\s+(?:quiz\s+)?(?:mistakes?|wrong answers?|incorrect answers?|weak (?:areas?|topics?))\b|\bwhat (?:did i|have i) (?:get|got|done|do) wrong\b|\b(?:my|our) (?:revision progress|quiz scores?|quiz results?|test scores?)\b|\b(?:quiz|quizzes|revision|mock exam)\b.{0,45}\b(?:wrong|missed|correct|mistakes?|results?|scores?|weak\w*|progress|answers?)\b|\b(?:wrong|missed|mistakes?|results?|scores?|progress|answers?)\b.{0,30}\b(?:quiz|quizzes|mock exam)\b|^(?:show |review |check )?(?:me )?(?:my )?(?:results|scores?|progress|mistakes|wrong answers)[?!. ]*$/i.test(q);
   }
 
   function recentTopic(messages) {

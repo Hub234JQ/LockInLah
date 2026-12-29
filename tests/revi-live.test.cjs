@@ -424,3 +424,13 @@ test('listening preference survives several exchanges and stops at a task change
   assert.equal(live.kind('I want to hurt myself',before),'care');
   assert.doesNotMatch(live.style('comfort',q,[...before,{role:'user',content:'New topic'}]),/They asked you to listen/);
 });
+
+test('saved attempts stay out of unrelated corrections and fresh quizzes',()=>{
+  for(const q of ['Check my mistakes in my essay','What did I do wrong at work?',
+    'Write a quiz with correct answers','Don’t use my previous quiz results',
+    'Explain gravity without my quiz scores',null])assert.equal(live.wantsResults(q),false,q);
+  for(const q of ['Which questions did I miss on my history quiz?',
+    'Create a quiz based on my wrong answers','I don’t understand my quiz results',
+    'Go through the quiz questions I got wrong. Explain each mistake simply and tell me what to revise first.'])
+    assert.equal(live.wantsResults(q),true,q);
+});
