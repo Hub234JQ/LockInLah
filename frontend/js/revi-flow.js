@@ -51,9 +51,15 @@
     /* everywhere but the corner it is one slim horizontal row of steps. With the character beside the chat it sits at her feet, off the chat */
     /* Orbit (owner picked): with room around the core, the steps sit on a ring around it and light up in turn */
     const cr = parseFloat(getComputedStyle(root).getPropertyValue('--core-r')) || 0, sp = spot?.getBoundingClientRect();
-    const orbit = !vrm && !p.hidden && !p.classList.contains('min') && cr > 0 && sp && 2 * (parseFloat(getComputedStyle(root).getPropertyValue('--core-x')) || rr.width / 2) >= 2 * (((parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0) * 1.3 + 40 || cr * 1.95) + 120);
+    /* the ring of steps sits just outside the HUD rings, pulled in when the reply is beside the core, so the labels still fit */
+    const cs = getComputedStyle(root), cxv = parseFloat(cs.getPropertyValue('--core-x')) || rr.width / 2, ringv = parseFloat(cs.getPropertyValue('--ring-r')) || 0;
+    const want = ringv ? ringv * 1.3 + 40 : cr * 1.95, fit = Math.min(want, cxv - 105, sp ? sp.height / 2 + 10 : want);
+    F.R = fit;
+    const orbit = !vrm && !p.hidden && !p.classList.contains('min') && cr > 0 && sp && fit >= (ringv ? ringv * .95 : cr * 1.4);
     p.classList.toggle('orbit', orbit);
-    p.classList.toggle('rfl-off', !orbit && !vrm); if (!orbit && !vrm) { root.classList.remove('rfl-big'); return; } // owner: no card under the core, only the ring
+    /* owner: never the card. When the ring cannot fit (a phone), the steps are one slim boxless row under the top bar */
+    const line = !orbit && !vrm && !p.hidden && !p.classList.contains('min'); p.classList.toggle('rfl-line', line); p.classList.remove('rfl-off');
+    if (line) { root.classList.remove('rfl-big'); p.classList.remove('side', 'in-foot', 'corner'); p.classList.add('flat'); if (p.parentElement !== root) root.append(p); p.querySelectorAll('.rfl-list li').forEach(li => { li.style.left = li.style.top = ''; delete li.dataset.side; }); Object.assign(p.style, { height: '', width: '', left: '', right: '', top: Math.round(top.getBoundingClientRect().bottom - rr.top + 6) + 'px' }); return; }
     if (orbit) {
       root.classList.remove('rfl-big'); p.classList.remove('flat', 'side', 'in-foot'); if (p.parentElement !== root) root.append(p);
       Object.assign(p.style, { left: '0px', right: 'auto', width: rr.width + 'px', top: '0px', height: rr.height + 'px' });
@@ -138,14 +144,14 @@
   function orbitLay() {
     const p = el(), root = document.getElementById('noe'); if (!p || !p.classList.contains('orbit')) return;
     const sp = root.querySelector('.noe-spot')?.getBoundingClientRect(), rb = root.getBoundingClientRect(); if (!sp) return;
-    const cr = Math.max(30, Math.min(sp.height * .34, sp.width * .2, rb.width * .2, 172)), cy = sp.top - rb.top + sp.height / 2, cx = parseFloat(getComputedStyle(root).getPropertyValue('--core-x')) || root.clientWidth / 2, ring = parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0, R = ring ? ring * 1.3 + 40 : cr * 1.95; // just outside the HUD rings
+    const cr = Math.max(30, Math.min(sp.height * .34, sp.width * .2, rb.width * .2, 172)), cy = sp.top - rb.top + sp.height / 2, cx = parseFloat(getComputedStyle(root).getPropertyValue('--core-x')) || root.clientWidth / 2, ring = parseFloat(getComputedStyle(root).getPropertyValue('--ring-r')) || 0, R = F.R || (ring ? ring * 1.3 + 40 : cr * 1.95); // just outside the HUD rings
     const items = [...p.querySelectorAll('.rfl-list li')].filter(li => getComputedStyle(li).display !== 'none'), n = items.length;
     /* first half up the left side (8 to 11 o'clock), the rest down the right (1 to 4 o'clock): never on top of the core or the reply */
     const nl = Math.ceil(n / 2), nr = n - nl, ang = i => i < nl ? -125 + (nl > 1 ? 75 * i / (nl - 1) : 37) : 50 + (nr > 1 ? 75 * (i - nl) / (nr - 1) : 37);
     const a0 = -125, a1 = 125;
     let cur = -1;
     items.forEach((li, i) => {
-      const a = ang(i) * Math.PI / 180, x = Math.max(150, Math.min(root.clientWidth - 150, cx + R * Math.sin(a))), y = Math.max(20, cy - R * Math.cos(a)); // never past the screen edge
+      const a = ang(i) * Math.PI / 180, x = Math.max(105, Math.min(root.clientWidth - 105, cx + R * Math.sin(a))), y = Math.max(20, cy - R * Math.cos(a)); // never past the screen edge
       li.style.left = Math.round(x) + 'px'; li.style.top = Math.round(y) + 'px';
       li.dataset.side = Math.sin(a) < -.2 ? 'l' : Math.sin(a) > .2 ? 'r' : 'c';
       if (li.dataset.s === 'on' || li.dataset.s === 'done') cur = i;
@@ -220,7 +226,7 @@
 #noe .rfl-list li[data-s=on]{color:#fff}#noe .rfl-list li[data-s=on] i{border-color:#e9fbff;box-shadow:0 0 0 4px #7be7ff33,0 0 12px #3fd4ff;animation:rfl-dot 1s ease-in-out infinite}
 #noe .rfl-list li.br[data-s]{font-weight:700}
 #noe .rfl-arc{display:none}
-#noe .rfl.rfl-off{display:none!important}#noe .rfl.orbit{position:absolute;inset:0 auto auto 0;transform:none;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;z-index:2;overflow:visible}
+#noe .rfl.rfl-off{display:none!important}#noe .rfl.rfl-line{left:50%!important;transform:translateX(-50%)!important;width:min(calc(100% - 16px),520px)!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;z-index:3}#noe .rfl.rfl-line header,#noe .rfl.rfl-line .rfl-more,#noe .rfl.rfl-line .rfl-bar{display:none!important}#noe.rfl-on .rfl.rfl-line .rfl-list li{font-size:11.5px}#noe .rfl.orbit{position:absolute;inset:0 auto auto 0;transform:none;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;z-index:2;overflow:visible}
 #noe .rfl.orbit svg:not(.rfl-arc){display:none!important}
 #noe .rfl.orbit .rfl-arc{display:block!important;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #noe .rfl.orbit .rfl-arc .seg{fill:none;stroke:#7be7ff;stroke-opacity:.35;stroke-width:1.3;stroke-dasharray:3 6;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .seg.done{stroke:#a5f0ff;stroke-opacity:.9;stroke-width:1.8;stroke-dasharray:none;filter:drop-shadow(0 0 4px #3fd4ff)}#noe .rfl.orbit .rfl-arc .seg.on{stroke:#d4f8ff;stroke-opacity:1;stroke-width:2;stroke-dasharray:7 6;animation:rfl-flow .7s linear infinite;filter:drop-shadow(0 0 5px #3fd4ff)}#noe .rfl.orbit .rfl-arc .seg.skip{stroke-opacity:.12}#noe .rfl.orbit .rfl-arc .dot{fill:#fff;filter:drop-shadow(0 0 6px #3fd4ff)}@keyframes rfl-flow{to{stroke-dashoffset:-13}}@media(prefers-reduced-motion:reduce){#noe .rfl.orbit .rfl-arc .seg.on{animation:none}#noe .rfl.orbit .rfl-arc .dot{display:none}}#noe .rfl.orbit .rfl-arc circle{fill:none;stroke-linecap:round}#noe .rfl.orbit .rfl-arc .t{stroke:#7be7ff;stroke-opacity:.14;stroke-width:1}#noe .rfl.orbit .rfl-arc .v{stroke:#7be7ff;stroke-width:2;filter:drop-shadow(0 0 4px #3fd4ff);transition:stroke-dasharray .6s cubic-bezier(.3,.7,.2,1)}

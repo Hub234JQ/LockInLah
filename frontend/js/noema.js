@@ -1069,7 +1069,7 @@ body.noe-on:has(#noe) #study-layout{padding-bottom:0!important}
 #noe:fullscreen{border-radius:0;height:100dvh}
 #noe canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 #noe button,#noe textarea,#noe select{font:inherit;color:inherit}
-#noe button:focus-visible,#noe textarea:focus-visible,#noe select:focus-visible{outline:2px solid #5cebc4;outline-offset:2px}
+#noe button:focus-visible,#noe textarea:focus-visible,#noe select:focus-visible{outline:2px solid #5cebc4;outline-offset:2px}#noe .noe-spot:focus,#noe .noe-spot:focus-visible{outline:none!important;box-shadow:none!important}
 .noe-top{width:100%;max-width:100%;box-sizing:border-box;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}
 .noe-name{flex:1 1 auto;display:flex;align-items:center;gap:9px;min-width:0}#noe .noe-back{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;flex:none;padding:0 12px 0 9px;font-size:13px}.noe-name b{flex:none;font-size:16px;letter-spacing:.02em}
 .noe-state{color:#c9bfe6;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
