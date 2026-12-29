@@ -474,3 +474,14 @@ test('PDF follow-ups preserve the latest complete answer',()=>{
   }
   for(const q of ['How do I export this as a PDF?', 'Do not save this as PDF'])assert.equal(live.markdownRequest(q,history),null);
 });
+
+test('code export matches language and asks when only another language is present',()=>{
+  const history=[{role:'assistant',content:'Example\n```js\nconsole.log(5)\n```\n\n```python\nprint(5)\n```'}];
+  const doc=live.markdownRequest('Turn your last reply into a Python file',history);
+  assert.equal(doc.ext,'py');
+  assert.equal(doc.text.trim(),'print(5)');
+  const missing=live.markdownRequest('Save the code as a C++ file',history);
+  assert.ok(missing.message);
+  assert.equal(missing.ext,undefined);
+  assert.equal(live.markdownRequest('How do I export this as Python?',history),null);
+});

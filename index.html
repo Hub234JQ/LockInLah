@@ -48,7 +48,7 @@
   /* Scene (frontend/pages/new-design/scene.js): a mountain picture behind the page; it sets light or dark by itself */
   var sc=get('amlq-bloom-scene'),hr=new Date().getHours();if(sc==='auto')sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night';
   var pic=get('amlq-scene-pic');if(sc==='town'||sc==='sakura'){pic=sc;sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night'}
-  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura|hills|sea|neon)$/.test(pic||'')?pic:'mtn';if(look==='dark'||look==='glass'){sc='night';look='dark'}else if(look==='light'){if(sc==='night')sc='dusk'}else look=sc==='night'?'dark':'light';d.dataset.scene=sc}
+  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura|hills|sea|neon|aurora)$/.test(pic||'')?pic:'mtn';if(pic==='aurora'){sc='night';if(look!=='glass')look='dark'}if(look==='dark'||look==='glass'){sc='night';look='dark'}else if(look==='light'){if(sc==='night')sc='dusk'}else look=sc==='night'?'dark':'light';d.dataset.scene=sc}
   d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
@@ -6305,6 +6305,17 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
    The Home card shows the picture at full strength on its own. */
 :root[data-design=new][data-scene]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#ffffffa8}
 :root[data-design=new][data-scene=night]::after{background:#121a4ab3}
+/* Aurora (owner asked, 30 Dec 2026): a moving picture drawn on a canvas by frontend/js/aurora-scene.js. Always night.
+   The canvas sits behind the page; the wash on top is lighter than the other scenes so the lights still glow through the panels. */
+#aurora-scene{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:-1;pointer-events:none;display:block}
+:root[data-design=new][data-pic=aurora]::before{background:#030716}
+:root[data-design=new][data-pic=aurora][data-scene]::after{background:#05091d6b}
+:root[data-design=new]{
+  .sc-tile i[data-scene-art=aurora]{background:linear-gradient(transparent 58%,#071226 58%,#030716),repeating-linear-gradient(90deg,#3cffaa00 0 6px,#3cffaa55 6px 9px,#4fd8ff33 9px 14px,#b46eff44 14px 18px,#3cffaa00 18px 24px),linear-gradient(#02040f,#0d2442 58%);position:relative;overflow:hidden}
+  .sc-tile i[data-scene-art=aurora]::after{content:"";position:absolute;inset:auto 0 42% 0;height:30%;background:linear-gradient(160deg,transparent 30%,#2a3a55 31%) left/34% 100% repeat-x,linear-gradient(200deg,transparent 30%,#2a3a55 31%) 17% 0/34% 100% repeat-x}
+}
+/* the Home card lets the moving aurora show through instead of a still picture */
+:root[data-design=new][data-pic=aurora] .ht-hero{background:linear-gradient(180deg,#05091db3 0%,#05091d40 45%,#05091d14 66%,#05091d66 100%)!important}
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -9690,7 +9701,7 @@ document.addEventListener('click',e=>{
    start.html reads amlq-bloom-scene (time, or 'off') and amlq-scene-pic, and sets <html data-scene data-pic> before drawing.
    Night turns dark; the other times are light. Styles: css/new-design/scene.css */
 const SCENE_KEY='amlq-bloom-scene',SCENE_PIC_KEY='amlq-scene-pic';
-const SCENES=[['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']],SCENE_PICS=[['off','Off'],['mtn','Mountain'],['town','Town'],['sakura','Sakura'],['hills','Hills'],['sea','Sea'],['neon','Neon']];
+const SCENES=[['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']],SCENE_PICS=[['off','Off'],['mtn','Mountain'],['town','Town'],['sakura','Sakura'],['hills','Hills'],['sea','Sea'],['neon','Neon'],['aurora','Aurora']];
 {const v=ls.get(SCENE_KEY,'off');if(v==='town'||v==='sakura'){ls.set(SCENE_PIC_KEY,v);ls.set(SCENE_KEY,'auto')}} // v622 kept town and sakura as times
 const SCENE_ICON={
   dawn:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5 9l1.5 1.5M19 9l-1.5 1.5"/>',
@@ -9704,6 +9715,7 @@ const SCENE_ICON={
   hills:'<path d="M2 18c4-6 7-6 10-2s6-4 10-1v4H2Z"/><circle cx="16" cy="7" r="2"/>',
   sea:'<path d="M3 15c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/><circle cx="12" cy="8" r="3"/>',
   neon:'<path d="M4 21V9h5v12M9 21V4h6v17M15 21v-9h5v9M3 21h18M11.5 7h1M11.5 10h1M6 12h1M17 15h1"/>',
+  aurora:'<path d="M3 20h18M4 20l5-6 3 3 3-5 5 8M5 11c2-5 4-7 7-7M9 11c1.5-4 3.5-5.5 6-5.5M13 11c1-3 3-4 5-4"/>',
   auto:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'};
 const sceneIco=k=>`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SCENE_ICON[k]||''}</svg>`;
 const scenePick=()=>{const v=ls.get(SCENE_KEY,'off');return SCENES.some(([k])=>k===v)?v:'off'};
@@ -9711,18 +9723,21 @@ const scenePic=()=>{const v=ls.get(SCENE_PIC_KEY,'mtn');return SCENE_PICS.some((
 const scenePicNow=()=>scenePick()==='off'?'off':scenePic();
 function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night'}
 /* Light, Dark and Glass in Look decide light or dark (owner, 28 Dec 2026): Dark and Glass show the night picture, Light never does. Same as device follows the time */
-function sceneNow(){const v=scenePick();if(v==='off')return '';const t=v==='auto'?sceneAuto():v,l=typeof ndLook==='function'?ndLook():'system';return l==='dark'||l==='glass'?'night':l==='light'&&t==='night'?'dusk':t}
-function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme()}
+function sceneNow(){const v=scenePick();if(v==='off')return '';if(scenePic()==='aurora')return 'night';const t=v==='auto'?sceneAuto():v,l=typeof ndLook==='function'?ndLook():'system';return l==='dark'||l==='glass'?'night':l==='light'&&t==='night'?'dusk':t}
+function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme();auroraLoad()}
+/* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
+function auroraLoad(){if(document.documentElement.dataset.pic!=='aurora'||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=1';s.defer=true;document.head.appendChild(s)}
+if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures, then times */
 function sceneBarHTML(){
   const p=scenePicNow(),t=scenePick(),b=(attr,k,label,on)=>`<button type="button" class="${on?'on':''}" ${attr}="${k}" aria-pressed="${on}" title="${label}" aria-label="${label}">${sceneIco(k==='auto'||attr==='data-scene-pick'?k:k)}</button>`;
-  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'||['dark','glass'].includes(ndLook())?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
+  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'||p==='aurora'||['dark','glass'].includes(ndLook())?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
 }
 function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page. Pick the picture, then the time of day. Auto follows the clock. Dark and Glass always show night.</p>
     <div class="sc-tiles" role="group" aria-label="Picture">${SCENE_PICS.map(([k,n])=>`<button type="button" class="sc-tile${k===p?' on':''}" data-scene-pic="${k}" aria-pressed="${k===p}"><i data-scene-art="${k}"${SCENE_DRAWN.includes(k)?` style="background:${sceneArt(k)} center bottom/cover"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>
-    ${p==='off'||['dark','glass'].includes(ndLook())?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"${SCENE_DRAWN.includes(p)?` style="--bl-mtn:${sceneArt(p)}"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
+    ${p==='off'||p==='aurora'||['dark','glass'].includes(ndLook())?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"${SCENE_DRAWN.includes(p)?` style="--bl-mtn:${sceneArt(p)}"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
 }
 function sceneRedraw(sel){if(VIEW==='start'){startPage();app.querySelector(sel)?.focus({preventScroll:true})}else lookRedraw(sel)}
 document.addEventListener('click',e=>{
@@ -35508,7 +35523,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=733; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=736; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47421,7 +47436,8 @@ const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',ic
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
-const WHATS_NEW=[
+const WHATS_NEW=[{n:736,d:'2026-12-30',items:[['fix','spark','Revi','Flow steps now show beside the reply and on phones (as a slim row), and the core has no box around it','Revi','','noema']]},
+{n:735,d:'2026-12-30',items:[['new','sparkle','Look','Aurora scene: moving northern lights over snowy mountains and a lake, with shooting stars. Settings › Look › Scene','Settings','','']]},
 {n:716,d:'2026-12-29',items:[['new','spark','Revi','Thumbs up or down under each reply; Settings › Self-check and feedback runs a check of everyday questions and copies bad answers for the AI team','Revi','','noema']]},
 {n:715,d:'2026-12-29',items:[['better','spark','Revi','Your message above the reply is bigger, long replies sit lower beside the core, and *words* in stars show in italics','Revi','','noema']]},
 {n:714,d:'2026-12-29',items:[['better','spark','Revi','No scan box around the core while Revi thinks','Revi','','noema']]},
@@ -56088,7 +56104,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/admin-permissions.js?v=20" defer></script>
 <script src="./frontend/js/ai-server.js?v=10" defer></script>
 <script src="./frontend/js/ai-facts.js?v=8" defer></script>
-<script src="./frontend/js/revi-live.js?v=51" defer></script>
+<script src="./frontend/js/revi-live.js?v=52" defer></script>
 <script src="./frontend/js/revi-sg.js?v=1" defer></script>
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>

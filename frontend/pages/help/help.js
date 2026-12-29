@@ -273,7 +273,8 @@ const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',ic
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
-const WHATS_NEW=[
+const WHATS_NEW=[{n:736,d:'2026-12-30',items:[['fix','spark','Revi','Flow steps now show beside the reply and on phones (as a slim row), and the core has no box around it','Revi','','noema']]},
+{n:735,d:'2026-12-30',items:[['new','sparkle','Look','Aurora scene: moving northern lights over snowy mountains and a lake, with shooting stars. Settings › Look › Scene','Settings','','']]},
 {n:716,d:'2026-12-29',items:[['new','spark','Revi','Thumbs up or down under each reply; Settings › Self-check and feedback runs a check of everyday questions and copies bad answers for the AI team','Revi','','noema']]},
 {n:715,d:'2026-12-29',items:[['better','spark','Revi','Your message above the reply is bigger, long replies sit lower beside the core, and *words* in stars show in italics','Revi','','noema']]},
 {n:714,d:'2026-12-29',items:[['better','spark','Revi','No scan box around the core while Revi thinks','Revi','','noema']]},
