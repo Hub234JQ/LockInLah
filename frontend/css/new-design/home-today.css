@@ -135,3 +135,5 @@
 
 :root[data-design=new] .ht-sc em{display:none}
 @media(max-width:600px){:root[data-design=new] .ht-sc em{display:block}}
+/* to-do cards fill the row when there are 3 or more (no empty gap at the end); 1 or 2 keep a normal card size */
+:root[data-design=new] .ht-cards:has(> :nth-child(3)){grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
