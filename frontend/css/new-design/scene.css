@@ -77,3 +77,14 @@
 :root[data-design=new][data-pic=hanabi] .ht-hero{background:linear-gradient(180deg,#020309b3 0%,#02030940 45%,#02030914 66%,#02030966 100%)!important}
 :root[data-design=new][data-pic=hanabi][data-tone=light] .ht-hero{background:linear-gradient(180deg,#ffffffd9 0%,#ffffff8c 40%,#ffffff33 66%,#ffffff99 100%)!important}
 :root[data-design=new] .sc-tile i[data-scene-art=hanabi]{background:radial-gradient(circle at 32% 34%,#ff78aa 0 3%,#ff78aa66 4%,#0000 22%),radial-gradient(circle at 68% 28%,#ffd28c 0 3%,#ffd28c66 4%,#0000 20%),radial-gradient(circle at 52% 48%,#78c8ff 0 2%,#78c8ff55 3%,#0000 14%),linear-gradient(transparent 70%,#090b16 70% 78%,#03040a 78%),#020309}
+
+/* Sea and City (v766): night scenes drawn live by part 4 of frontend/js/aurora-scene.js, same layers as Aurora and Hanabi */
+#night-scene{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:-2;pointer-events:none;display:block}
+:root[data-design=new]:is([data-pic=tide],[data-pic=city])::before{background:#040817}
+:root[data-design=new]:is([data-pic=tide],[data-pic=city])[data-scene]::after{background:#ffffff4d}
+:root[data-design=new]:is([data-pic=tide],[data-pic=city])[data-scene][data-tone=dark]::after{background:#05091d4d}
+:root[data-design=new]:is([data-pic=tide],[data-pic=city]) .ht-hero{background:linear-gradient(180deg,#05091db3 0%,#05091d40 45%,#05091d14 66%,#05091d66 100%)!important}
+:root[data-design=new]:is([data-pic=tide],[data-pic=city])[data-tone=light] .ht-hero{background:linear-gradient(180deg,#ffffffd9 0%,#ffffff8c 40%,#ffffff33 66%,#ffffff99 100%)!important}
+:root[data-design=new]:is([data-pic=tide],[data-pic=city]) .ht-hero::before{display:none}
+:root[data-design=new] .sc-tile i[data-scene-art=tide]{background:radial-gradient(circle at 70% 26%,#fffdf0 0 7%,#d2d7ff40 8%,#0000 26%),linear-gradient(90deg,#0000 58%,#ffefc855 62%,#0000 66%) 0 62%/100% 38% no-repeat,linear-gradient(#040817,#0d1640 40%,#463c70 60%,#18225a 60%,#03061a)}
+:root[data-design=new] .sc-tile i[data-scene-art=city]{background:linear-gradient(#0000 40%,#141033 40%) 8% 100%/14% 100% no-repeat,linear-gradient(#0000 22%,#09081c 22%) 30% 100%/16% 100% no-repeat,linear-gradient(#0000 50%,#141033 50%) 55% 100%/18% 100% no-repeat,linear-gradient(#0000 30%,#09081c 30%) 82% 100%/18% 100% no-repeat,radial-gradient(circle,#ffd98a 0 1px,#0000 1.5px) 0 0/6px 7px,linear-gradient(#05061a,#141245 45%,#3a1d5e 80%,#7b3b72)}

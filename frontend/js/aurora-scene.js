@@ -280,3 +280,108 @@
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
   if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
 })();
+
+/* Part 4: Sea and City (owner, 30 Dec 2026: "redo a few, remove the rest"). Two more night scenes drawn live like Aurora and Hanabi:
+   Sea = a moonlit sea with a moon path that shimmers, waves, a lighthouse and a sailboat drifting past.
+   City = a night skyline whose windows switch on and off, red roof lights, searchlights, a plane and a train.
+   One <canvas id="night-scene">; the still parts are drawn once per size, only the moving bits each frame. */
+(() => {
+  'use strict';
+  const root = document.documentElement, phone = () => innerWidth < 700, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const R = (a, b) => a + Math.random() * (b - a), lay = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  let cv = null, cx = null, raf = 0, last = 0, W = 0, H = 0, cur = '', S = null;
+  const grad = (c, y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
+  const makeStars = (n, maxY) => Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * maxY, r: R(.5, 1.4), f: R(.6, 2.2), o: R(0, 6) }));
+  const drawStars = (c, st, t) => { for (const s of st) { c.fillStyle = `rgba(255,255,255,${.2 + .6 * (.5 + .5 * Math.sin(t * s.f + s.o))})`; c.fillRect(s.x, s.y, s.r, s.r); } };
+  const drawClouds = (c, cl, dt, col) => { for (const k of cl) { k.x += k.v * dt; if (k.x - k.w > W) k.x = -k.w; for (let i = 0; i < 4; i++) { const x = k.x + (i - 1.5) * k.w * .28, y = k.y + Math.sin(i * 2.1) * k.w * .03, r = k.w * (.22 + .06 * Math.cos(i * 1.7)), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${k.a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } } };
+  const makeClouds = (n, y0, y1, a) => Array.from({ length: n }, () => ({ x: R(-.2, 1) * W, y: R(y0, y1) * H, w: R(.25, .45) * W, v: R(4, 10) * W / 900, a }));
+
+  function sea() {
+    const hz = Math.round(H * .6), mx = W * .7, my = H * .22, mr = Math.max(12, Math.min(W, H) * .05), [base, b] = lay(W, H);
+    b.fillStyle = grad(b, 0, hz, [[0, '#06102c'], [.5, '#15225a'], [.85, '#34407a'], [1, '#5a4e88']]); b.fillRect(0, 0, W, hz);
+    let g = b.createRadialGradient(mx, my, 0, mx, my, mr * 7); g.addColorStop(0, 'rgba(220,225,255,.32)'); g.addColorStop(1, 'rgba(210,215,255,0)'); b.fillStyle = g; b.fillRect(0, 0, W, hz);
+    g = b.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); g.addColorStop(0, '#fffdf0'); g.addColorStop(1, '#e6e1c8'); b.fillStyle = g; b.beginPath(); b.arc(mx, my, mr, 0, 7); b.fill();
+    b.fillStyle = 'rgba(120,110,90,.12)'; [[-.3, -.1, .22], [.25, .2, .16], [.1, -.35, .1]].forEach(([x, y, r]) => { b.beginPath(); b.arc(mx + x * mr, my + y * mr, r * mr, 0, 7); b.fill(); });
+    const isle = (x0, x1, h, col) => { b.fillStyle = col; b.beginPath(); b.moveTo(x0, hz); for (let x = x0; x <= x1; x += 3) { const k = (x - x0) / (x1 - x0); b.lineTo(x, hz - h * Math.sin(k * Math.PI) * (.8 + .2 * Math.sin(k * 17))); } b.lineTo(x1, hz); b.fill(); };
+    isle(-W * .05, W * .38, H * .07, '#0b1133'); isle(W * .1, W * .26, H * .035, '#080d28'); isle(W * .8, W * 1.02, H * .03, '#0b1133');
+    const lx = W * .9, ly = hz - H * .03; b.fillStyle = '#080d28'; b.fillRect(lx - 2, ly - H * .05, 4, H * .05);
+    b.fillStyle = grad(b, hz, H, [[0, '#22306e'], [.4, '#101a48'], [1, '#050a24']]); b.fillRect(0, hz, W, H - hz);
+    g = b.createLinearGradient(mx - W * .12, 0, mx + W * .12, 0); g.addColorStop(0, 'rgba(255,240,200,0)'); g.addColorStop(.5, 'rgba(255,240,200,.07)'); g.addColorStop(1, 'rgba(255,240,200,0)'); b.fillStyle = g; b.fillRect(mx - W * .12, hz, W * .24, H - hz);
+    const n = phone() ? .6 : 1, stars = makeStars(90 * n, hz * .8), clouds = makeClouds(4, .06, .38, .07);
+    const glints = Array.from({ length: 170 * n }, () => { const d = Math.random() ** 1.3; return { d, y: hz + 2 + d * (H - hz - 2), u: R(-1, 1), f: R(1, 3), o: R(0, 6) }; });
+    const waves = Array.from({ length: 60 * n }, () => { const d = Math.random(); return { d, y: hz + 3 + d * (H - hz), x: Math.random() * W, l: (8 + d * 50) * W / 900, v: R(4, 12) * W / 900 }; });
+    const boat = { x: -.1, v: 1 / 110 };
+    return (c, t, dt) => {
+      c.drawImage(base, 0, 0); drawStars(c, stars, t); drawClouds(c, clouds, dt, '150,160,215');
+      /* lighthouse: a turning beam and a blinking lamp */
+      const a = Math.cos(t * .9), ly2 = ly - H * .05; if (Math.abs(a) > .2) { c.globalCompositeOperation = 'lighter'; const dir = a > 0 ? -1 : 1, len = W * .35 * Math.abs(a); g = c.createLinearGradient(lx, 0, lx + dir * len, 0); g.addColorStop(0, `rgba(255,235,170,${.18 * Math.abs(a)})`); g.addColorStop(1, 'rgba(255,235,170,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(lx, ly2); c.lineTo(lx + dir * len, ly2 - H * .03); c.lineTo(lx + dir * len, ly2 + H * .02); c.fill(); c.globalCompositeOperation = 'source-over'; }
+      c.fillStyle = `rgba(255,235,170,${.5 + .5 * Math.abs(a)})`; c.fillRect(lx - 1.5, ly2 - 2, 3, 3);
+      c.lineWidth = 1; for (const w of waves) { w.x += w.v * dt; if (w.x > W + w.l) w.x = -w.l; c.strokeStyle = `rgba(150,175,240,${.05 + .1 * w.d})`; c.beginPath(); c.moveTo(w.x, w.y); c.lineTo(w.x + w.l, w.y); c.stroke(); }
+      /* the moon path: short bright dashes that come and go, wider nearer the shore */
+      c.globalCompositeOperation = 'lighter';
+      for (const q of glints) { const al = Math.sin(t * q.f + q.o); if (al < .1) continue; const sp = W * (.015 + .13 * q.d), x = mx + q.u * sp + Math.sin(t * .6 + q.o) * sp * .12; c.fillStyle = `rgba(255,240,205,${al * (.9 - Math.abs(q.u) * .5)})`; c.fillRect(x, q.y, 2 + q.d * 12, 1 + q.d * 1.2); }
+      c.globalCompositeOperation = 'source-over';
+      /* a sailboat drifts across, bobbing, with its reflection */
+      boat.x += boat.v * dt; if (boat.x > 1.1) boat.x = -.1; const bx = boat.x * W, by = hz + (H - hz) * .18 + Math.sin(t * 1.3) * 1.5, s = Math.max(.6, W / 900), tilt = Math.sin(t * 1.1) * .04;
+      for (const flip of [1, -1]) { c.save(); c.translate(bx, by); c.scale(s, flip * s); c.rotate(tilt * flip); c.globalAlpha = flip > 0 ? 1 : .25; c.fillStyle = '#060a20';
+        c.beginPath(); c.moveTo(-22, 0); c.lineTo(22, 0); c.lineTo(15, 7); c.lineTo(-15, 7); c.fill(); c.fillRect(-1, -46, 2, 46);
+        c.beginPath(); c.moveTo(2, -44); c.lineTo(2, -3); c.lineTo(22, -3); c.fill(); c.beginPath(); c.moveTo(-2, -38); c.lineTo(-2, -3); c.lineTo(-17, -3); c.fill(); c.restore(); }
+      c.globalAlpha = 1;
+    };
+  }
+
+  function city() {
+    const hz = Math.round(H * .9), [base, b] = lay(W, H), [win, w] = lay(W, H), cell = Math.max(2, Math.round(W / 260)), lamps = [], wins = [], beacons = [];
+    b.fillStyle = grad(b, 0, hz, [[0, '#06071f'], [.35, '#1a1650'], [.6, '#4a2470'], [.8, '#93437c'], [1, '#c2607a']]); b.fillRect(0, 0, W, hz);
+    const cx0 = W * .16, cy0 = H * .15, cr = Math.max(8, Math.min(W, H) * .03); b.fillStyle = '#fff5dc'; b.beginPath(); b.arc(cx0, cy0, cr, 0, 7); b.fill(); b.fillStyle = '#0a0a24'; b.beginPath(); b.arc(cx0 + cr * .45, cy0 - cr * .2, cr * .9, 0, 7); b.fill();
+    const COL = ['#ffd98a', '#ffe7b5', '#a8dcff', '#ffb57e', '#ffd0f0'];
+    [[.3, .5, '#2c2763', 0], [.28, .62, '#1a1543', .3], [.16, .46, '#0b0a22', .42]].forEach(([h0, h1, col, lit], li) => {
+      let x = -R(0, W * .03); while (x < W) { const bw = W * R(.035, .08) * (li === 2 ? 1.4 : 1), bh = H * R(h0, h1), top = hz - bh; b.fillStyle = col; b.fillRect(x, top, bw, bh);
+        if (li && Math.random() < .5) { b.fillRect(x + bw * .3, top - H * .02, bw * .4, H * .02); }
+        if (bh > H * (h1 - .06)) { b.fillRect(x + bw / 2 - 1, top - H * .05, 2, H * .05); beacons.push({ x: x + bw / 2, y: top - H * .05, o: R(0, 6) }); }
+        if (lit) for (let y = top + cell * 2; y < hz - cell * 2; y += cell * 2.4) for (let wx = x + cell; wx < x + bw - cell * 1.5; wx += cell * 2) wins.push({ x: wx, y, on: Math.random() < lit, c: COL[Math.random() * COL.length | 0] });
+        x += bw + (li === 2 ? R(0, W * .015) : 0); } });
+    b.fillStyle = '#05040f'; b.fillRect(0, hz, W, H - hz); b.fillStyle = '#0c0a1e'; b.fillRect(0, hz - H * .045, W, H * .012);
+    let g = b.createLinearGradient(0, hz - H * .35, 0, H); g.addColorStop(0, 'rgba(255,120,170,0)'); g.addColorStop(1, 'rgba(255,140,120,.18)'); b.fillStyle = g; b.fillRect(0, hz - H * .35, W, H * .45);
+    const paint = q => { w.clearRect(q.x, q.y, cell, cell * 1.4); if (q.on) { w.fillStyle = q.c; w.globalAlpha = .85; w.fillRect(q.x, q.y, cell, cell * 1.4); w.globalAlpha = 1; } };
+    wins.forEach(paint);
+    const n = phone() ? .6 : 1, stars = makeStars(45 * n, H * .4), clouds = makeClouds(3, .05, .3, .06);
+    const lights = [{ x: W * .3, o: 0 }, { x: W * .72, o: 2.4 }], train = { x: -1, at: 3 }, plane = { x: -1, at: 6, y: 0 };
+    return (c, t, dt) => {
+      c.drawImage(base, 0, 0); drawStars(c, stars, t);
+      c.globalCompositeOperation = 'lighter';
+      for (const l of lights) { const a = Math.sin(t * .25 + l.o) * .5, len = H * 1.1, sp = .05; c.save(); c.translate(l.x, hz); c.rotate(a); g = c.createLinearGradient(0, 0, 0, -len); g.addColorStop(0, 'rgba(200,200,255,.12)'); g.addColorStop(1, 'rgba(200,200,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-3, 0); c.lineTo(-len * sp, -len); c.lineTo(len * sp, -len); c.lineTo(3, 0); c.fill(); c.restore(); }
+      c.globalCompositeOperation = 'source-over';
+      drawClouds(c, clouds, dt, '190,160,230');
+      /* windows switch on and off now and then */
+      if (Math.random() < dt * 6) { const q = wins[Math.random() * wins.length | 0]; if (q) { q.on = !q.on; paint(q); } }
+      c.drawImage(win, 0, 0);
+      for (const k of beacons) { const a = Math.max(0, Math.sin(t * 2.2 + k.o)); if (a < .05) continue; g = c.createRadialGradient(k.x, k.y, 0, k.x, k.y, 6); g.addColorStop(0, `rgba(255,60,70,${a})`); g.addColorStop(1, 'rgba(255,60,70,0)'); c.fillStyle = g; c.fillRect(k.x - 6, k.y - 6, 12, 12); }
+      /* a plane crosses the sky now and then, blinking */
+      if (plane.x < 0 && t > plane.at) { plane.x = 0; plane.y = H * R(.08, .26); } if (plane.x >= 0) { plane.x += W * .03 * dt; const px = plane.x, py = plane.y - plane.x * .02; c.fillStyle = `rgba(255,255,255,${Math.sin(t * 6) > .6 ? 1 : .25})`; c.fillRect(px, py, 2, 2); c.fillStyle = 'rgba(255,80,80,.8)'; c.fillRect(px - 4, py + 1, 1.5, 1.5); if (px > W + 10) { plane.x = -1; plane.at = t + R(12, 30); } }
+      /* the train on its bridge, lit windows */
+      if (train.x < 0 && t > train.at) train.x = 0; if (train.x >= 0) { train.x += W * .32 * dt; const len = W * .3, tx = train.x - len, ty = hz - H * .045 - cell * 3.2, th = cell * 3.2; c.fillStyle = '#0c0a1e'; c.fillRect(tx, ty, len, th);
+        c.fillStyle = 'rgba(255,230,170,.9)'; for (let x = tx + cell; x < tx + len - cell * 2; x += cell * 3) if ((x - tx) % (len / 5) > cell * 2) c.fillRect(x, ty + cell * .8, cell * 1.6, cell * 1.2);
+        c.fillStyle = '#fff3c0'; c.fillRect(tx + len - 2, ty + th * .5, 2, 2); if (tx > W) { train.x = -1; train.at = t + R(10, 20); } }
+    };
+  }
+
+  const SC = { tide: sea, city };
+  function size() { const s = phone() ? .55 : .62, w = Math.max(320, Math.round(innerWidth * s)), h = Math.max(240, Math.round(innerHeight * s)); if (w === W && h === H && S) return; W = cv.width = w; H = cv.height = h; S = SC[cur](); }
+  function frame(now) {
+    raf = 0; if (!cur || !S) return;
+    if (now - last < 1000 / (phone() ? 24 : 30) - 2) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(.08, (now - (last || now)) / 1000); last = now; S(cx, now / 1000, dt);
+    if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function start(k) {
+    if (!cv) { cv = document.createElement('canvas'); cv.id = 'night-scene'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); }
+    if (cur !== k) { cur = k; S = null; } if (!cv.isConnected) document.body.prepend(cv); size(); last = 0; if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function stop() { cur = ''; S = null; if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); }
+  const sync = () => { const k = root.dataset.pic; root.dataset.scene && SC[k] ? start(k) : stop(); };
+  addEventListener('resize', () => { if (cur) { size(); if (still()) frame(performance.now()); } });
+  document.addEventListener('visibilitychange', () => { if (cur && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
+  if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
+})();
