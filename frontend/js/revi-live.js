@@ -742,6 +742,21 @@
     return label.replace(/\s+/g,' ');
   }
 
+  // Resolve only consecutive, amount-only edits to a single stated budget.
+  function correctedBudget(content, later) {
+    const amounts = content.match(/\$\d+(?:,\d{3})*(?:\.\d{1,2})?(?![\w]|[.,]\d)/g);
+    if (amounts?.length !== 1 || !/\bbudget\b/i.test(content) || /\d\s*%/.test(content)) return content;
+    let amount = amounts[0];
+    for (const turn of later) {
+      if (turn.role === 'assistant' && !/[?]/.test(turn.content)) continue;
+      if (turn.role !== 'user' || turn.extra || !turn.content || turn.content.length > 90) break;
+      const edit = turn.content.trim().match(/^(?:(?:actually|no|sorry)[, ]+)?(?:make it |change (?:it|that) to |i meant |use )?(\$\d+(?:,\d{3})*(?:\.\d{1,2})?)(?: instead)?[.!]?$/i);
+      if (!edit || /^\$/.test(turn.content.trim()) && !/ instead/i.test(turn.content)) break;
+      amount = edit[1];
+    }
+    return content.replace(amounts[0], () => amount);
+  }
+
   // Only retrieve an older turn when asked to recall it. Never revive attached context.
   function recall(messages) {
     const question = messages.at(-1)?.content || '';
@@ -752,12 +767,14 @@
     const terms = new Set(keys.map(k => k.replace('file name','filename')));
     // A project deadline does not answer a question about a project budget.
     if (terms.size > 1) terms.delete('project');
-    for (const m of messages.slice(-41,-1).reverse()) {
+    const prior = messages.slice(-41,-1);
+    for (let i = prior.length - 1; i >= 0; i--) {
+      const m = prior[i];
       if (m.role !== 'user' || m.extra || !m.content || m.content.length > 400 || /^\s*(?:(?:can|could) you (?:explain|recall|remember|tell me)|what|when|how|why|remind me|do you remember)\b/i.test(m.content) || /\?\s*$/.test(m.content)) continue;
       if (project && projectLabel(m.content.trim()) !== project) continue;
       const words = m.content.toLowerCase().replace(/\bdue\b/g,'deadline').replace(/file name/g,'filename').split(/\W+/);
       if (words.some(w => terms.has(w)) || (terms.has('filename') && /\.(?:pptx|docx|md|csv|json|xlsx|pdf)\b/i.test(m.content))) {
-        return [{role:'user',content:m.content}];
+        return [{role:'user',content:terms.has('budget') ? correctedBudget(m.content, prior.slice(i+1)) : m.content}];
       }
     }
     return [];

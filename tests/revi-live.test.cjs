@@ -343,3 +343,16 @@ test('recall keeps explicit project labels distinct',()=>{
   assert.equal(ask('What is the deadline for Project Atlas 2?'),history[3]);
   assert.equal(ask('What was the budget for Project Ocean?'),undefined);
 });
+
+test('short budget edits respect intervening questions and ambiguous amounts',()=>{
+  const u=content=>({role:'user',content});
+  const a=content=>({role:'assistant',content});
+  const original='My budget is $40';
+  const ask=(...turns)=>live.recall([...turns,u('What was my budget?')])[0]?.content;
+  const edit=u('Actually, make it $60');
+  assert.equal(ask(u(original),a('Got it.'),edit,u('Thanks')),'My budget is $60');
+  assert.equal(ask(u(original),a('How much for lunch?'),edit),original);
+  assert.equal(ask(u(original),u('$80')),original);
+  const range='My budget is $40 to $50';
+  assert.equal(ask(u(range),edit),range);
+});
