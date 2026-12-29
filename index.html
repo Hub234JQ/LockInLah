@@ -9765,10 +9765,10 @@ function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.data
 /* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
 function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=3';s.defer=true;document.head.appendChild(s)}
 if(NEW_DESIGN)auroraLoad();
-/* the small switch on Home: pictures, then times */
+/* the small switch on Home: pictures only; the time of day follows the clock (owner, 30 Dec 2026). Settings > Look still lets you fix a time */
 function sceneBarHTML(){
   const p=scenePicNow(),t=scenePick(),b=(attr,k,label,on)=>`<button type="button" class="${on?'on':''}" ${attr}="${k}" aria-pressed="${on}" title="${label}" aria-label="${label}">${sceneIco(k==='auto'||attr==='data-scene-pick'?k:k)}</button>`;
-  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'||p==='aurora'||p==='hanabi'?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
+  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}</span>`;
 }
 function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
@@ -9780,7 +9780,7 @@ function sceneRedraw(sel){if(VIEW==='start'){startPage();app.querySelector(sel)?
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
   const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();sceneRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);if(e.detail)document.activeElement?.blur();return}
-  const p=e.target.closest?.('[data-scene-pic]');if(p){const k=p.dataset.scenePic;if(k==='off')ls.set(SCENE_KEY,'off');else{ls.set(SCENE_PIC_KEY,k);if(scenePick()==='off')ls.set(SCENE_KEY,'auto')}sceneApply();sceneRedraw(`[data-scene-pic="${k}"]`);if(e.detail)document.activeElement?.blur();return}
+  const p=e.target.closest?.('[data-scene-pic]');if(p){const k=p.dataset.scenePic;if(k==='off')ls.set(SCENE_KEY,'off');else{ls.set(SCENE_PIC_KEY,k);if(scenePick()==='off'||p.closest('.ht-sc'))ls.set(SCENE_KEY,'auto')}sceneApply();sceneRedraw(`[data-scene-pic="${k}"]`);if(e.detail)document.activeElement?.blur();return}
   if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off')setTimeout(sceneApply,0); // the scene follows the new Look
 },true);
 if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneNow())sceneApply()},60000);
