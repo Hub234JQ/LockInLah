@@ -411,3 +411,16 @@ test('listening requests respect safety, quoted phrases and changes of intent',(
   assert.notEqual(live.kind('Hear me out, how do I use SQL?'),'comfort');
   assert.equal(live.kind('I want to hurt myself. Please let me vent'),'care');
 });
+
+test('listening preference survives several exchanges and stops at a task change',()=>{
+  const before=['Can I vent?', 'They walked away', 'And nobody noticed'].flatMap(content=>[{role:'user',content},{role:'assistant',content:'I hear you.'}]);
+  const q='It still hurts';
+  assert.equal(live.kind(q,before),'comfort');
+  assert.match(live.style('comfort',q,before),/They asked you to listen/);
+  for(const task of ['But what should I do?', 'Then calculate 3 + 4','And translate this sentence']){
+    assert.notEqual(live.kind(task,before),'comfort');
+    assert.doesNotMatch(live.style('comfort',task,before),/They asked you to listen/);
+  }
+  assert.equal(live.kind('I want to hurt myself',before),'care');
+  assert.doesNotMatch(live.style('comfort',q,[...before,{role:'user',content:'New topic'}]),/They asked you to listen/);
+});

@@ -708,24 +708,29 @@
   /* Singlish openers and endings around ordinary chat: "eh bro sian lah so tired", "eh coffee or tea better ah" */
   const bare = t => t.replace(/^(?:(?:eh|ehh|oi|yo|bro|sis|walao|wah|aiyo|alamak|hey|hi|hello|revi)[,!.]?\s+)+/i, '').replace(/\s+(?:ah|lah|leh|lor|sia|hor|meh|anot|or not)\W*$/i, '').trim();
   const MAKE_ZH = /^(?:请|請|帮我|幫我)?(?:写|寫|画|畫|作|编|編)(?:一|个|個|篇|首|封|段)/;
+  function listeningRequest(text){
+    const t=text.toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ');
+    const listening = /\b(?:just listen|hear me out(?=[.!? ]*$)|(?:can|could|may) i (?:vent|rant)|let me (?:vent|rant)|i (?:just )?(?:need|want) (?:a listening ear|to (?:vent|rant|be heard))|(?:don't|dont|do not) give me (?:any )?(?:advice|solutions|tips)|listen without (?:judging|giving advice)|no (?:advice|solutions) please)\b/;
+    return listening.test(t) && !/\b(?:translate|define|summari[sz]e|lyrics|meaning of|write a|what does|how to)\b/.test(t);
+  }
   function wantsCompany(text){
     const t=text.toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ');
     if(/^(?:explain|translate|define|write|what does|how do|recommend|search|play)\b/.test(t))return false;
-    const listening = /\b(?:hear me out(?=[.!? ]*$)|(?:can|could|may) i (?:vent|rant)|let me (?:vent|rant)|i (?:just )?(?:need|want) (?:a listening ear|to (?:vent|rant|be heard))|(?:don't|dont|do not) give me (?:any )?(?:advice|solutions|tips)|listen without (?:judging|giving advice)|no (?:advice|solutions) please)\b/;
-    if (listening.test(t) && !/\b(?:translate|define|summari[sz]e|lyrics|meaning of|write a|what does|how to)\b/.test(t)) return true;
+    if (listeningRequest(t)) return true;
     return /\b(?:(?:i(?:'m| am|m| feel| feel so)|im|feeling) (?:really |so |very |a bit )?(?:lonely|alone|left out|isolated)|i (?:don't|dont|do not) (?:want to|wanna) be alone|i (?:need|want) (?:some |a little )?(?:company|comfort|someone to talk to|a hug)|keep me company|comfort me|just listen|sit with me|can i vent|can you stay with me|no advice please)\b/.test(t);
   }
   function continuingSupport(text,before){
-    const continues=t=>/^(?:and |but |then |because |it (?:hurts|happened|feels|was)|that (?:hurt|was|made)|i (?:miss|cried|feel|was|felt|tried|wish)|they |my (?:friends?|family|parents?) |nobody |he |she )/i.test(t)
-      && !/\b(?:advice|should i|how (?:can|do) i|new topic|help me|explain|write|search|recommend)\b/i.test(t);
+    const continues=t=>/^(?:and |but |then |because |it (?:still )?(?:hurts|happened|feels|was)\b|that (?:hurt|was|made)|i (?:just |still )?(?:miss|cried|feel|was|felt|tried|wish|keep thinking about it|don['’]?t know why)\b|they |my (?:friends?|family|parents?) |nobody |he |she )/i.test(t)
+      && !/\b(?:advice|should i|how (?:can|do) i|new topic|help me|explain|write|search|recommend|calculate|translate|generate|create|make (?:me )?a|switch topics)\b/i.test(t);
     if(!continues(text)||!Array.isArray(before))return false;
-    for(const m of before.slice(-4).reverse()){
+    for(const m of before.slice(-10).reverse()){
+      if(m?.newTopic || m?.extra)break;
       if(m?.role==='user'){
         const prior=String(m.content||'').trim();
-        if(wantsCompany(prior))return true;
+        if(wantsCompany(prior))return prior;
         if(!continues(prior))return false;
       }
-      if(m?.newTopic)break;
+
     }
     return false;
   }
@@ -1337,5 +1342,13 @@ You: You're not. Stupid people don't worry about whether they understood somethi
   };
 
   const HEAT = { chat: .7, care: .4, make: .6, think: .1, pick: .7, follow: .5, know: .25 };
-  window.reviLive = { wantsResults, recentTopic, recall, analyse, analysisRequest, markdownRequest, markdownPanel, capabilities, find, tripOf, self, neat, imageQuery, kind, style: k => STYLE[k] || STYLE.know, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
+  function style(k, text, before) {
+    const base = STYLE[k] || STYLE.know;
+    if (k !== 'comfort' || !text) return base;
+    const prior = continuingSupport(text, before);
+    return listeningRequest(text) || (prior && listeningRequest(prior))
+      ? base + 'They asked you to listen. Respond to their latest detail without a question or suggestion. '
+      : base;
+  }
+  window.reviLive = { wantsResults, recentTopic, recall, analyse, analysisRequest, markdownRequest, markdownPanel, capabilities, find, tripOf, self, neat, imageQuery, kind, style, heat: k => HEAT[k] ?? .25, exact, whole, isSiteQuestion, siteContext, isUserWorkQuestion, userWorkContext, persona };
 })();
