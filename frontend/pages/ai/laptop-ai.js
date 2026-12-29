@@ -70,14 +70,23 @@ async function lmsStream(response,onText){
   for(;;){
     const {done,value}=await reader.read();rest+=done?dec.decode():dec.decode(value,{stream:true});
     const lines=rest.split('\n');rest=done?'':lines.pop();
+    // One display and voice update per network read, without waiting for a timer.
+    const start=text.length;
+    let complete=false;
     for(const line of lines){
+      if(/^data:\s*\[DONE\]$/.test(line.trim())){complete=true;break}
       const m=/^data:\s*(\{.*)$/.exec(line.trim());if(!m)continue;
       let part;try{part=JSON.parse(m[1])}catch{continue}
       if(part.error){error=part.error;continue}
       const c=part.choices?.[0];finish=c?.finish_reason||finish;
-      if(c?.delta?.content){text+=c.delta.content;const shown=text.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();if(shown)onText({text:shown})}
+      if(c?.delta?.content)text+=c.delta.content;
     }
-    if(done)return error&&!text?{error}:{choices:[{message:{content:text},finish_reason:finish}]};
+    if(complete&&!done)reader.cancel().catch(()=>{});
+    if(text.length!==start){
+      const shown=text.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();
+      if(shown)onText({text:shown});
+    }
+    if(done||complete)return error&&!text?{error}:{choices:[{message:{content:text},finish_reason:finish}]};
   }
 }
 /* load the model before the first question; it unloads by itself after an hour without use */
