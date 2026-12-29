@@ -6012,8 +6012,10 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   #app .nt-acts :is(button,a):hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
   #app .nt-acts :is(button,a)[data-np*=del]:hover{background:color-mix(in srgb,var(--no,#ef4444) 16%,transparent);color:var(--no,#ef4444)}
   #app .nt-acts svg{width:18px;height:18px}
-  #app .nt-acts [data-np=toggle]{display:none}
+  #app .nt-acts [data-np=toggle]{display:none!important}
 }}
+/* the round tick on the left already marks a note done, so the row shows no second tick; edit and delete only show when you point at the row */
+@media(min-width:701px) and (hover:hover){:root[data-design=new] #app .nt-acts{opacity:0}:root[data-design=new] #app .nt-row:is(:hover,:focus-within) .nt-acts{opacity:1}}
 /*@file frontend/css/new-design/revi.css*/
 /* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
 :root[data-design=new]{
