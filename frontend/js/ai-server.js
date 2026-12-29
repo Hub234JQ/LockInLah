@@ -45,6 +45,7 @@
     }
   }
   function set(state, msg = '') {
+    if (state !== 'on') localOnlineAt = null;
     if (state === 'on') { S.setup = false; if (S.state !== 'on') window.dispatchEvent(new Event('ai-checking')); }
     const was = S.state; S.state = state; S.msg = msg; S.at = Date.now(); draw();
     if (was !== state && (state === 'on' || state === 'off')) window.dispatchEvent(new CustomEvent('ai-server', { detail: { on: state === 'on' } }));
@@ -57,10 +58,26 @@
       } else if (b.dataset.aisWait) { b.disabled = false; delete b.dataset.aisWait; }
     });
   }
-  /* true, false, or true when this page does not need the laptop's AI */
+  let pendingCheck, localOnlineAt = null;
   async function check() {
     if (S.state === 'starting' || S.state === 'stopping') return S.state === 'stopping';
-    const run = S.run, on = await ping(); if (run === S.run && S.state !== 'starting' && S.state !== 'stopping') set(on ? 'on' : 'off', on ? '' : S.msg); return on;
+    // Only reuse positive loopback probes. A paired laptop can change independently.
+    const local = !window.laptopLink?.on, run = S.run;
+    const age = Date.now() - localOnlineAt;
+    if (local && S.state === 'on' && localOnlineAt !== null && age >= 0 && age < 15000) return true;
+    localOnlineAt = null;
+    if (local && pendingCheck?.run === run) return pendingCheck.result;
+    const result = ping().then(on => {
+      if (run !== S.run) return S.state === 'on';
+      if (local === !window.laptopLink?.on) {
+        if (local && on) localOnlineAt = Date.now();
+        set(on ? 'on' : 'off', on ? '' : S.msg);
+      }
+      return on;
+    });
+    if (local) pendingCheck = { run, result };
+    try { return await result; }
+    finally { if (pendingCheck?.result === result) pendingCheck = null; }
   }
   // A successful model refresh or reply supersedes a pending startup poll.
   function connected() {
