@@ -757,6 +757,26 @@
     return content.replace(amounts[0], () => amount);
   }
 
+  // Apply explicit edits to one filename in the retrieved copy only.
+  function correctedFilename(content, later) {
+    const files = content.match(/[\p{L}\d_-][\p{L}\d_.-]*\.(?:pptx|docx|md|csv|json|xlsx|pdf|txt)\b/giu);
+    if (files?.length !== 1) return content;
+    const original = content.match(/(?:\b(?:file ?name (?:is )?|as |to |call it |use ))["“]?([\p{L}\d_-][\p{L}\d_. -]*\.\w+)["”]?[.!]?$/iu)?.[1];
+    if (!original || !original.endsWith(files[0])) return content;
+    let name = original;
+    for (const turn of later) {
+      if (turn.role === 'assistant' && !/\?/.test(turn.content)) continue;
+      if (turn.role !== 'user' || turn.extra || !turn.content || turn.content.length > 160) break;
+      const text = turn.content.trim().replace(/^(?:actually|please)[, ]+/i,'');
+      const rename = text.match(/^(?:rename it to|call it|save it as|use) ["“]?([\p{L}\d_-][\p{L}\d_. -]*\.(?:pptx|docx|md|csv|json|xlsx|pdf|txt))["”]?(?: instead)?[.!]?$/iu);
+      const format = text.match(/^(?:make it|change the format to) (?:a )?\.?(pptx|docx|md|csv|json|xlsx|pdf|txt)(?: instead)?[.!]?$/i);
+      if (rename) name = rename[1];
+      else if (format) name = name.replace(/\.\w+$/, '.' + format[1].toLowerCase());
+      else break;
+    }
+    return content.replace(original, () => name);
+  }
+
   // Only retrieve an older turn when asked to recall it. Never revive attached context.
   function recall(messages) {
     const question = messages.at(-1)?.content || '';
@@ -773,8 +793,11 @@
       if (m.role !== 'user' || m.extra || !m.content || m.content.length > 400 || /^\s*(?:(?:can|could) you (?:explain|recall|remember|tell me)|what|when|how|why|remind me|do you remember)\b/i.test(m.content) || /\?\s*$/.test(m.content)) continue;
       if (project && projectLabel(m.content.trim()) !== project) continue;
       const words = m.content.toLowerCase().replace(/\bdue\b/g,'deadline').replace(/file name/g,'filename').split(/\W+/);
-      if (words.some(w => terms.has(w)) || (terms.has('filename') && /\.(?:pptx|docx|md|csv|json|xlsx|pdf)\b/i.test(m.content))) {
-        return [{role:'user',content:terms.has('budget') ? correctedBudget(m.content, prior.slice(i+1)) : m.content}];
+      if (words.some(w => terms.has(w)) || (terms.has('filename') && /\.(?:pptx|docx|md|csv|json|xlsx|pdf|txt)\b/i.test(m.content))) {
+        let content = m.content;
+        if (terms.has('budget')) content = correctedBudget(content, prior.slice(i+1));
+        else if (terms.has('filename')) content = correctedFilename(content, prior.slice(i+1));
+        return [{role:'user',content}];
       }
     }
     return [];

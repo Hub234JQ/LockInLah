@@ -356,3 +356,15 @@ test('short budget edits respect intervening questions and ambiguous amounts',()
   const range='My budget is $40 to $50';
   assert.equal(ask(u(range),edit),range);
 });
+
+test('project filename recall resolves edits without changing messages',()=>{
+  const u=content=>({role:'user',content});
+  const old=u('Project Atlas filename is First Draft.md');
+  const ask=(...turns)=>live.recall([old,...turns,u('What was the filename for Project Atlas?')])[0]?.content;
+  const edit=u('Rename it to "New Plan.docx"');
+  assert.equal(ask(edit,u('Make it a PDF')),'Project Atlas filename is New Plan.pdf');
+  assert.equal(old.content,'Project Atlas filename is First Draft.md');
+  assert.equal(ask(u('Project Moon filename is brief.md'),edit),old.content);
+  assert.equal(ask({role:'assistant',content:'Which file?'},edit),old.content);
+  assert.equal(ask(u('Compare it to notes.txt')),old.content);
+});
