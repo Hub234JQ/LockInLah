@@ -80,7 +80,13 @@
   const WIDE = { usa: ['New York', 'Chicago', 'Los Angeles'], us: ['New York', 'Chicago', 'Los Angeles'], america: ['New York', 'Chicago', 'Los Angeles'], 'united states': ['New York', 'Chicago', 'Los Angeles'], australia: ['Perth', 'Sydney'], canada: ['Toronto', 'Vancouver'], indonesia: ['Jakarta', 'Bali'], russia: ['Moscow', 'Vladivostok'] };
   let zones; const zone = p => { p = p.trim().replace(/^the /, ''); if (Object.hasOwn(PLACE, p)) return PLACE[p]; zones ||= Object.fromEntries((Intl.supportedValuesOf?.('timeZone') || []).map(z => [z.split('/').pop().replace(/_/g, ' ').toLowerCase(), z])); return Object.hasOwn(zones, p) ? zones[p] : ''; };
   const there = (z, now) => now.toLocaleTimeString('en-SG', { timeZone: z, hour: 'numeric', minute: '2-digit' }), dayIn = (z, now) => now.toLocaleDateString('en-SG', { timeZone: z, weekday: 'long' });
-  const off = (z, now) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(now).map(x => [x.type, +x.value])); return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(now / 6e4) * 6e4) / 6e4); };
+  const zoneFormats = new Map();
+  const off = (z, now) => {
+    if (!zoneFormats.has(z)) {
+      if (zoneFormats.size >= 32) zoneFormats.delete(zoneFormats.keys().next().value);
+      zoneFormats.set(z, new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }));
+    }
+    const p = Object.fromEntries(zoneFormats.get(z).formatToParts(now).map(x => [x.type, +x.value])); return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(now / 6e4) * 6e4) / 6e4); };
   const span = m => `${Math.floor(m / 60) ? `${Math.floor(m / 60)} hour${Math.floor(m / 60) === 1 ? '' : 's'}` : ''}${m % 60 ? `${m >= 60 ? ' ' : ''}${m % 60} minutes` : ''}`;
   function clock(place, now) {
     if (Object.hasOwn(WIDE, place)) return `It depends where: ${WIDE[place].map(c => { const z = zone(c.toLowerCase()); return `**${c}** ${there(z, now)} (${dayIn(z, now)})`; }).join(', ')}.`;
@@ -192,7 +198,27 @@
     if (m = t.match(new RegExp(`^${what}time difference (?:between|from|of) (.+?) (?:and|to|vs) (.+)$`))) { const a = zone(m[1]), b = zone(m[2]); if (!a || !b) return null; const d = off(b, now) - off(a, now), [x, y] = [m[1], m[2]].map(p => p.length < 4 ? p.toUpperCase() : cap(p)); return d ? `${y} is ${span(Math.abs(d))} ${d > 0 ? 'ahead of' : 'behind'} ${x}. It is ${there(a, now)} in ${x} and ${there(b, now)} in ${y} now.` : `${x} and ${y} have the same time.`; }
     return equation(t);
   }
-  const F = window.aiFacts, first = F.sum; F.sum = (q, now) => first(q, now) || exact(q, now);
+  function imageDimensions(q) {
+    if (typeof q !== 'string' || !/aspect ratio|how (?:wide|tall)/i.test(q)) return null;
+    const s = q.trim().replace(/[?.!]+$/, '');
+    const ratio = s.match(/^(?:what(?:'s| is) (?:the )?)?aspect ratio (?:of|for) (\d{1,6})\s*(?:x|×|by)\s*(\d{1,6})(?:\s*(?:px|pixels?))?$/i);
+    const size = ratio || s.match(/^how (wide|tall) is (\d{1,6})\s*(?:x|×|by)\s*(\d{1,6}) at (\d{1,6})\s*(?:px|pixels?)? (wide|tall)$/i);
+    if (!size) return null;
+    const [w, h] = (ratio ? ratio.slice(1) : size.slice(2, 4)).map(Number);
+    if (!w || !h || (!ratio && !Number(size[4]))) return 'Use positive pixel dimensions.';
+    if (ratio) {
+      let a = w, b = h;
+      while (b) [a, b] = [b, a % b];
+      return `${w / a}:${h / a} (width to height).`;
+    }
+    if (size[1].toLowerCase() === size[5].toLowerCase()) return null;
+    const n = Number(size[4]);
+    const [width, height] = /^wide$/i.test(size[5]) ? [n, Math.round(n * h / w)] : [Math.round(n * w / h), n];
+    if (!width || !height) return 'Choose a larger size so both dimensions reach at least one pixel.';
+    return `${width} × ${height} px (width × height, rounded to the nearest pixel).`;
+  }
+
+  const F = window.aiFacts, first = F.sum; F.sum = (q, now) => imageDimensions(q) || first(q, now) || exact(q, now);
 
   /* ---------- 2. live answers ---------- */
   const url = (u, p) => u + '?' + new URLSearchParams(p), kept = new Map();
