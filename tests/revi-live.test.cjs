@@ -497,3 +497,16 @@ test('export follow-ups respect typed topic boundaries even while waiting for a 
   history.push({role:'assistant',content:'# Current notes\n- [ ] Read'});
   assert.equal(live.markdownRequest('Save this as Markdown',history).text,'# Current notes\n- [ ] Read\n');
 });
+
+test('personal checklist and pending items use the open task preview',()=>{
+  const rows=[{text:'Read',day:'2027-01-02',time:'09:30'},{text:'Finished',done:true}];
+  for(const q of ['Show my checklist in a split view','Download my pending items as Markdown','Open my unfinished items beside the chat']){
+    const doc=live.markdownRequest(q,[],()=>rows);
+    assert.equal(doc.tasks,true);
+    assert.equal(doc.text,'# To-do list\n\n- [ ] Read — 2027-01-02 09:30\n');
+  }
+  assert.match(live.markdownRequest('Show my checklist in the sidebar',[],()=>[]).text,/No open tasks/);
+  let reads=0;
+  live.markdownRequest('Create a new checklist as Markdown',[],()=>{reads++;return rows});
+  assert.equal(reads,0);
+});
