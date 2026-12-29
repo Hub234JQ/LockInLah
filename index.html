@@ -6240,12 +6240,18 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
   .ht-top-r{display:contents}
   .ht-status{flex:none;white-space:nowrap;margin-right:auto}
   .ht-top-r>.ht-pill{flex:none}
-  .ht-sc{order:9;flex:1 0 100%;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
-  .ht-head{flex-wrap:nowrap}.ht-tabs{min-width:0;overflow-x:auto;scrollbar-width:none}.ht-tabs button{flex:none;padding:0 9px;font-size:13px}.ht-add{flex:none;padding:0 10px}
+  /* the scene switch is a strip you drag or swipe: the scene in the middle is bigger, and letting go picks it (owner, 30 Dec 2026). JS: sceneStrip() in scene.js */
+  .ht-sc{order:9;flex:1 0 100%;display:flex;justify-content:flex-start;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px calc(50% - 31px);background:none!important;border-color:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;-webkit-mask-image:linear-gradient(90deg,#0000,#000 26%,#000 74%,#0000);mask-image:linear-gradient(90deg,#0000,#000 26%,#000 74%,#0000);cursor:grab;touch-action:pan-x;user-select:none}
+  .ht-sc.drag{cursor:grabbing;scroll-snap-type:none}
   .ht-sc::-webkit-scrollbar{display:none}
-  .ht-sc button{flex:none}
+  .ht-sc button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:62px;height:62px;padding:0;border-radius:18px;scroll-snap-align:center;transform:scale(var(--s,1));opacity:var(--o,1);will-change:transform}
+  .ht-sc button .svi{width:19px;height:19px}
+  .ht-sc em{display:block;font-style:normal;font-size:11px;font-weight:600;line-height:1}
 }}
 :root[data-design=new]:is([data-pic=aurora],[data-pic=hanabi]) .ht-hero::before{display:none}
+
+:root[data-design=new] .ht-sc em{display:none}
+@media(max-width:600px){:root[data-design=new] .ht-sc em{display:block}}
 /*@file frontend/css/new-design/curves.css*/
 /* Curved boxes (owner liked them from the Bloom try, 28 Dec 2026): a rounded floating sidebar on laptops, and every page section
    in one rounded panel with the same corners and padding. Uses each look's own colours. */
@@ -9768,7 +9774,7 @@ if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures only; the time of day follows the clock (owner, 30 Dec 2026). Settings > Look still lets you fix a time */
 function sceneBarHTML(){
   const p=scenePicNow(),t=scenePick(),b=(attr,k,label,on)=>`<button type="button" class="${on?'on':''}" ${attr}="${k}" aria-pressed="${on}" title="${label}" aria-label="${label}">${sceneIco(k==='auto'||attr==='data-scene-pick'?k:k)}</button>`;
-  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}</span>`;
+  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p).replace('</button>',`<em>${k==='off'?'None':n}</em></button>`)).join('')}</span>`;
 }
 function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
@@ -9784,6 +9790,24 @@ document.addEventListener('click',e=>{
   if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off')setTimeout(sceneApply,0); // the scene follows the new Look
 },true);
 if(NEW_DESIGN)setInterval(()=>{if(scenePick()==='auto'&&document.documentElement.dataset.scene!==sceneNow())sceneApply()},60000);
+
+/* Phones: the Home scene switch is a strip you swipe, or drag with a mouse. The scene nearest the middle grows; letting go snaps to it and picks it */
+function sceneStrip(st){
+  if(st.dataset.strip)return;st.dataset.strip='1';
+  const btns=[...st.querySelectorAll('button')],mid=()=>st.scrollLeft+st.clientWidth/2;
+  const near=()=>btns.reduce((a,b)=>Math.abs(b.offsetLeft+b.offsetWidth/2-mid())<Math.abs(a.offsetLeft+a.offsetWidth/2-mid())?b:a);
+  const look=()=>{for(const b of btns){const d=Math.abs(b.offsetLeft+b.offsetWidth/2-mid());b.style.setProperty('--s',(1.15-Math.min(1,d/130)*.4).toFixed(3));b.style.setProperty('--o',(1-Math.min(1,d/150)*.55).toFixed(3))}};
+  const on=st.querySelector('button.on')||btns[0];st.scrollLeft=on.offsetLeft+on.offsetWidth/2-st.clientWidth/2;look();
+  let raf=0,settle=0,down=null,moved=false;
+  const pick=()=>{if(down)return;const b=near();if(!b.classList.contains('on'))b.click()};
+  st.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;look()});clearTimeout(settle);settle=setTimeout(pick,220)},{passive:true});
+  st.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down={x:e.clientX,l:st.scrollLeft};moved=false;st.classList.add('drag');st.setPointerCapture(e.pointerId)});
+  st.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x;if(Math.abs(dx)>4)moved=true;st.scrollLeft=down.l-dx});
+  const up=()=>{if(!down)return;down=null;st.classList.remove('drag');const b=near();st.scrollTo({left:b.offsetLeft+b.offsetWidth/2-st.clientWidth/2,behavior:'smooth'});clearTimeout(settle);settle=setTimeout(pick,320)};
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  st.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+}
+if(NEW_DESIGN&&typeof app!=='undefined')new MutationObserver(()=>{if(innerWidth>600)return;const st=app.querySelector('.ht-sc:not([data-strip])');if(st)sceneStrip(st)}).observe(app,{childList:true,subtree:true});
 /*@file frontend/pages/ai/online-providers.js*/
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
