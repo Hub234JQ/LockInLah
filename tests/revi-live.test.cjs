@@ -463,3 +463,14 @@ test('table follow-ups preserve the latest rows and requested format',()=>{
   }
   for(const q of ['How do I export this table as Excel?', 'Do not save this table as CSV'])assert.equal(live.markdownRequest(q,history),null);
 });
+
+test('PDF follow-ups preserve the latest complete answer',()=>{
+  const content='# Plan\n\n- Review yesterday’s notes.\n- Check answers.';
+  const history=[{role:'assistant',content:'old reply'},{role:'user',content:'Plan my day'},{role:'assistant',content}];
+  for(const q of ['Turn your last reply into a printable PDF','Export this as a PDF copy','Save the previous answer in PDF format']){
+    const doc=live.markdownRequest(q,history);
+    assert.equal(doc.ext,'pdf');
+    assert.equal(doc.text,content);
+  }
+  for(const q of ['How do I export this as a PDF?', 'Do not save this as PDF'])assert.equal(live.markdownRequest(q,history),null);
+});
