@@ -452,3 +452,14 @@ test('Word follow-ups export the latest answer and leave questions alone',()=>{
   }
   for(const q of ['How do I save this as Word?', 'Do not export your answer as DOCX','What is Microsoft Word?'])assert.equal(live.markdownRequest(q,history),null);
 });
+
+test('table follow-ups preserve the latest rows and requested format',()=>{
+  const content='Item,Count\n"Paper, blue",3\n"Binder ""A""",2';
+  const history=[{role:'assistant',content}];
+  for(const [q,ext] of [['Turn this table into a Microsoft Excel workbook','xlsx'],['Export your previous reply as a comma-separated file','csv'],['Put that data in an Excel spreadsheet','xlsx']]){
+    const doc=live.markdownRequest(q,history);
+    assert.equal(doc.ext,ext);
+    assert.equal(doc.text,content);
+  }
+  for(const q of ['How do I export this table as Excel?', 'Do not save this table as CSV'])assert.equal(live.markdownRequest(q,history),null);
+});
