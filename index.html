@@ -8183,7 +8183,7 @@ async function wallTake(file){
     say('Opening your picture…');
     const p=await createImageBitmap(file),k=Math.min(1,2560/Math.max(p.width,p.height)),c=document.createElement('canvas');c.width=Math.round(p.width*k);c.height=Math.round(p.height*k);c.getContext('2d').drawImage(p,0,0,c.width,c.height);
     const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));await wallStore('readwrite',o=>o.put(b,'own'));WALL_PIC=await createImageBitmap(b);
-    ls.set(WALL_KEY,{...ndWallSet(),k:'own',has:true,t:''});applyTheme();lookRedraw('[data-wall-pick="own"]');
+    ls.set(WALL_KEY,{...ndWallSet(),k:'own',has:true,t:''});if(typeof wallOverScene==='function')wallOverScene();applyTheme();lookRedraw('[data-wall-pick="own"]');
   }catch{say('That picture could not be opened. Try a JPG or PNG.')}
 }
 /*@file frontend/pages/shared/basics.js*/
@@ -9335,9 +9335,11 @@ const lookArt=k=>{
 const lookBg=url=>`style="background-image:${esc(url)}"`;
 const lookSeg=(name,list,on,attr)=>`<div class="lk-seg" role="group" aria-label="${name}">${list.map(([v,t])=>`<button type="button"${String(v)===String(on)?' class="on"':''} ${attr}="${v}" aria-pressed="${String(v)===String(on)}">${t}</button>`).join('')}</div>`;
 const lookRow=(icon,name,what,ctl)=>`<div class="lk-row"><div><h4>${ic(icon)}${name}</h4>${what?`<p>${what}</p>`:''}</div>${ctl}</div>`;
+/* a Scene covers the glass picture, so picking a glass picture turns the Scene off (owner: 'is this working', 30 Dec 2026) */
+function wallOverScene(){if(typeof scenePick==='function'&&scenePick()!=='off'){ls.set(SCENE_KEY,'off');sceneApply()}}
 function wallHTML(){
-  const s=ndWallSet(),own=s.k==='own';
-  return `<section class="lk-s"><h3>Behind the glass</h3><div class="lk-walls" role="group" aria-label="Behind the glass">${Object.entries(WALLS).map(([k,t])=>`<button type="button" class="lk-wall${s.k===k?' on':''}" data-wall-pick="${k}" aria-pressed="${s.k===k}"><i ${lookBg(ndWall(k,3,.12))}></i><b>${t}</b></button>`).join('')}
+  const sc=typeof scenePick==='function'&&scenePick()!=='off',s=sc?{...ndWallSet(),k:''}:ndWallSet(),own=s.k==='own';
+  return `<section class="lk-s"><h3>Behind the glass</h3>${sc?'<p class="mut" style="margin:-4px 0 10px">Your Scene is showing behind the glass now. Pick one of these to show it instead (the Scene turns off).</p>':''}<div class="lk-walls" role="group" aria-label="Behind the glass">${Object.entries(WALLS).map(([k,t])=>`<button type="button" class="lk-wall${s.k===k?' on':''}" data-wall-pick="${k}" aria-pressed="${s.k===k}"><i ${lookBg(ndWall(k,3,.12))}></i><b>${t}</b></button>`).join('')}
     ${s.has?`<button type="button" class="lk-wall${own?' on':''}" data-wall-pick="own" aria-pressed="${own}"><i data-wall-own${WALL_URL?` ${lookBg(`url("${WALL_URL}")`)}`:''}></i><b>My picture</b></button>`:`<label class="lk-wall"><i class="lk-add">${ic('plus')}</i><b>My picture</b><input type="file" accept="image/*" data-wall-file aria-label="Use my own picture"></label>`}</div>
     <div class="lk-rows">${s.k==='plain'?'':`<div class="lk-row"><div><h4>${ic('eye')}Blur</h4></div><label class="lk-blur"><span>Clear</span><input type="range" id="wl-blur" min="0" max="40" step="2" value="${s.blur}" aria-label="Blur"><span>Soft</span></label></div>`}
     ${own?(wallCanLine()?lookRow('link','Line up with my screen','Use the same picture as your wallpaper and the window looks see-through. A website cannot see your desktop.',`<button type="button" class="lk-sw${s.line?' on':''}" role="switch" aria-checked="${s.line}" data-wall-line aria-label="Line up with my screen"></button>`):'')+lookRow('film','My picture','Stays on this device.',`<span class="lk-two"><label class="btn alt">Change<input type="file" accept="image/*" data-wall-file aria-label="Change my picture"></label><button type="button" class="btn alt" data-wall-off>Remove</button></span>`):''}</div><p class="lk-say" id="wl-say" role="status"></p></section>`;
@@ -9378,7 +9380,7 @@ function mobPicked(){
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest?.('[data-wall-pick],[data-wall-line],[data-wall-off],[data-lk-tap],[data-lk-main]');if(!t)return;
-  if(t.dataset.wallPick){wallKeep({k:t.dataset.wallPick});applyTheme();lookRedraw(`[data-wall-pick="${t.dataset.wallPick}"]`)}
+  if(t.dataset.wallPick){wallOverScene();wallKeep({k:t.dataset.wallPick});applyTheme();lookRedraw(`[data-wall-pick="${t.dataset.wallPick}"]`)}
   else if('wallLine' in t.dataset){const on=!ndWallSet().line;wallKeep({line:on});wallLine();lookRedraw('[data-wall-line]')}
   else if('wallOff' in t.dataset){void wallStore('readwrite',o=>o.delete('own')).catch(()=>{});WALL_PIC=null;WALL_SIZE=null;if(WALL_URL)URL.revokeObjectURL(WALL_URL);WALL_URL='';wallKeep({k:'evening',has:false});applyTheme();lookRedraw('[data-wall-pick="evening"]')}
   else if(t.dataset.lkTap){ls.set(FAB_TAP_KEY,t.dataset.lkTap);toggleFabMenu(false);const fab=document.getElementById('menufab');if(fab)rvBubble(fab);lookRedraw(`[data-lk-tap="${t.dataset.lkTap}"]`)}

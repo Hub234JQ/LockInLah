@@ -86,6 +86,6 @@ async function wallTake(file){
     say('Opening your picture…');
     const p=await createImageBitmap(file),k=Math.min(1,2560/Math.max(p.width,p.height)),c=document.createElement('canvas');c.width=Math.round(p.width*k);c.height=Math.round(p.height*k);c.getContext('2d').drawImage(p,0,0,c.width,c.height);
     const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));await wallStore('readwrite',o=>o.put(b,'own'));WALL_PIC=await createImageBitmap(b);
-    ls.set(WALL_KEY,{...ndWallSet(),k:'own',has:true,t:''});applyTheme();lookRedraw('[data-wall-pick="own"]');
+    ls.set(WALL_KEY,{...ndWallSet(),k:'own',has:true,t:''});if(typeof wallOverScene==='function')wallOverScene();applyTheme();lookRedraw('[data-wall-pick="own"]');
   }catch{say('That picture could not be opened. Try a JPG or PNG.')}
 }
