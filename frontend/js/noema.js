@@ -2266,6 +2266,11 @@ body.noe-on #lil-global-top{display:none!important}
     if (topic) return research(q, topic);
     if (window.reviResearch?.isOpen() && !/^(?:tell me more|make a quiz on this)$/i.test(q)) window.reviResearch.close();
     if (/^clear the board$/i.test(q)) return say('Cleared.', IDEAS);
+    /* your own routines: "every morning at 8, summarise my inbox" (revi-schedule.js) */
+    const RS = window.reviSchedule, plan = !S.files?.length && RS?.parse(q);
+    if (plan) { const r = RS.add(plan); return say(r ? `Done. ${RS.say(r)}. I’ll do it while LockInLah is open.` : 'You have 20 routines already. Delete one in Settings, My routines.', ['My routines', 'Undo that routine']); }
+    if (RS && /^(?:(?:show |list |open )?(?:my |your )?routines|what are my routines)$/.test(plain(q))) { showSec('plans'); return; }
+    if (RS && /^(?:undo|delete|remove|cancel) (?:that|the|this|last|my last) routine$/.test(plain(q))) { const l = RS.last(); return say(l ? (RS.remove(l.id), `Removed: ${RS.say(l)}.`) : 'You have no routines yet.', IDEAS); }
     if (q && !S.files?.length && !S.draft?.open && pilotTry(q)) return;
     S.waitQ = ''; closePicture(); wake(true);
     if (/^end (?:the |this )?(?:private |temporary )?chat$/.test(plain(q)) && S.session) q = 'New topic';
@@ -3108,7 +3113,8 @@ body.noe-on #lil-global-top{display:none!important}
     btnEl?.setAttribute('aria-expanded', 'true');
   }
   function redraw() { if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); } if ($('.noe-vrm-pop')) vrmPop(true); }
-  function showGrow() { SEC_OPEN.add('grow'); S.drawer = ''; openDrawer('set'); const g = $('.noe-draw [data-sec=grow]'); if (g) { g.open = true; g.scrollIntoView({ block: 'start' }); } }
+  function showSec(id) { SEC_OPEN.add(id); S.drawer = ''; openDrawer('set'); const g = $(`.noe-draw [data-sec=${id}]`); if (g) { g.open = true; g.scrollIntoView({ block: 'start' }); } }
+  const showGrow = () => showSec('grow');
   addEventListener('revi-grow', () => { if (S.mode === 'idle' && $('.noe-ideas')) ideas(['Show improvements', ...smartIdeas().slice(0, 2)]); });
   function openDrawer(which) {
     const d = $('.noe-draw'); S.drawer = S.drawer === which ? '' : which; d.hidden = !S.drawer; if (d.hidden) { d.replaceChildren(); return; }
@@ -3119,7 +3125,7 @@ body.noe-on #lil-global-top{display:none!important}
         + sec('voice', 'Voice', '<div id="noe-voices"></div>')
         ) + personaHTML()
         + (window.reviArt?.setup() || '')
-        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')) + sec('check', 'Self-check and feedback', checkHTML()) + sec('grow', 'Self-improvement', '<div class="noe-grow">' + (window.reviGrow?.html?.() || '<p class="noe-hint">Loading…</p>') + '</div>'));
+        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')) + sec('plans', 'My routines', '<div class="noe-plans">' + (window.reviSchedule?.html?.() || '') + '</div>') + sec('check', 'Self-check and feedback', checkHTML()) + sec('grow', 'Self-improvement', '<div class="noe-grow">' + (window.reviGrow?.html?.() || '<p class="noe-hint">Loading…</p>') + '</div>'));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B()); window.reviMemory?.limit?.().then(() => { const m = $('#noe-meter'); if (m) m.innerHTML = window.reviMemory.meter(window.reviMemory.voiceUse()); }).catch(() => {});}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
@@ -3354,6 +3360,7 @@ body.noe-on #lil-global-top{display:none!important}
     }
     if (a === 'rate-clear') { try { localStorage.removeItem(RATE_KEY); } catch {} const o = b.closest('details'); if (o) o.innerHTML = '<summary>Self-check and feedback</summary>' + checkHTML(); return; }
     if (a === 'grow') { window.reviGrow?.act(b); return; }
+    if (a === 'plan') { window.reviSchedule?.act(b); return; }
     if (a === 'selfcheck') {
       b.disabled = true; b.textContent = 'Checking…';
       loadCheck().then(() => { S.check = window.reviSelfCheck.run(); const o = b.closest('details'); if (o) o.innerHTML = '<summary>Self-check and feedback</summary>' + checkHTML(); }).catch(() => { b.disabled = false; b.textContent = 'Could not load. Try again'; });
@@ -3644,7 +3651,7 @@ body.noe-on #lil-global-top{display:none!important}
         <div class="noe-file" hidden><div class="noe-fchip noe-fone"><img alt="Selected image"><span></span>${btn('remove-file', 'x', 'Remove')}</div><button type="button" class="noe-fchip noe-fdir" data-noe="browse-folder" title="Open the linked folder" hidden>${icon('log')}<span></span><em>Open</em></button></div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
-    const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea'); loadGrow().then(() => { window.reviGrow?.attach({ prompt: () => prompt(), busy: () => ['think', 'speak', 'listen'].includes(S.mode) }); window.reviGrow?.maybe(); }).catch(() => {}); { const ft = root.querySelector('.noe-foot'); const footH = V.footH = () => { if (!ft || !root.isConnected) return; const rb = root.getBoundingClientRect(); let top = ft.getBoundingClientRect().top; const fl = root.querySelector('.rfl'); if (fl && !fl.hidden && fl.offsetHeight) { const r = fl.getBoundingClientRect(); if (r.top > rb.top + rb.height * .5 && r.top < top) top = r.top; } root.style.setProperty('--foot-h', Math.max(0, Math.round(rb.bottom - top)) + 'px'); const tp = root.querySelector('.noe-top'); if (tp) root.style.setProperty('--top-h', tp.offsetHeight + 'px'); }; if (ft && window.ResizeObserver) { const ro = new ResizeObserver(footH); ro.observe(ft); ro.observe(root); const hook = () => { const fl = root.querySelector('.rfl'); if (fl && !fl.__ro) { fl.__ro = 1; ro.observe(fl); new MutationObserver(() => requestAnimationFrame(footH)).observe(fl, { attributes: true, childList: true, subtree: true }); } requestAnimationFrame(footH); }; hook(); new MutationObserver(hook).observe(root, { childList: true }); } }
+    const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea'); window.reviSchedule?.attach({ run: q => askNoema(q), busy: () => ['think', 'speak', 'listen'].includes(S.mode) }); { const go = window.reviSchedule?.take?.(); if (go) setTimeout(() => askNoema(go), 1500); } loadGrow().then(() => { window.reviGrow?.attach({ prompt: () => prompt(), busy: () => ['think', 'speak', 'listen'].includes(S.mode) }); window.reviGrow?.maybe(); }).catch(() => {}); { const ft = root.querySelector('.noe-foot'); const footH = V.footH = () => { if (!ft || !root.isConnected) return; const rb = root.getBoundingClientRect(); let top = ft.getBoundingClientRect().top; const fl = root.querySelector('.rfl'); if (fl && !fl.hidden && fl.offsetHeight) { const r = fl.getBoundingClientRect(); if (r.top > rb.top + rb.height * .5 && r.top < top) top = r.top; } root.style.setProperty('--foot-h', Math.max(0, Math.round(rb.bottom - top)) + 'px'); const tp = root.querySelector('.noe-top'); if (tp) root.style.setProperty('--top-h', tp.offsetHeight + 'px'); }; if (ft && window.ResizeObserver) { const ro = new ResizeObserver(footH); ro.observe(ft); ro.observe(root); const hook = () => { const fl = root.querySelector('.rfl'); if (fl && !fl.__ro) { fl.__ro = 1; ro.observe(fl); new MutationObserver(() => requestAnimationFrame(footH)).observe(fl, { attributes: true, childList: true, subtree: true }); } requestAnimationFrame(footH); }; hook(); new MutationObserver(hook).observe(root, { childList: true }); } }
     { const mic = $('.noe-mic'); let hold = 0; if (mic) { mic.title = 'Tap to talk. Hold to turn hands-free on or off'; mic.addEventListener('pointerdown', () => { clearTimeout(hold); S.held = false; hold = setTimeout(() => { S.held = true; act($('[data-noe="hf"]')); voiceNotice(CFG.ear ? `Hands-free on: just say “${CFG.earName}”.` : 'Hands-free off.'); }, 600); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) mic.addEventListener(ev, () => clearTimeout(hold)); } } // one mic for both ways of talking
     { const sideCheck = V.sideCheck = () => {
         const w = $('.noe-words'), pic = $('.noe-picture'), wide = root.classList.contains('cinematic') && !root.classList.contains('vrm') && !root.classList.contains('anime') && root.clientWidth >= 760;
