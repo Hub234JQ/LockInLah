@@ -474,8 +474,8 @@
     if(file)return file;
     const [command,...body]=raw.split(/:\s*|\n/);
     const format=/(?:\bmarkdown\b|\bmd\b)/i.test(command);
-    const todo=/\b(?:my )?(?:to[- ]?do(?: list|s)?|task(?:s| list)?)(?:\s|$|[?.!])/i.test(command);
-    const side=/\b(?:beside|side(?:bar)?|side[- ]by[- ]side|next to|panel)\b/i.test(command);
+    const todo=/\b(?:my (?:checklist|(?:pending|unfinished|remaining|open) items)|to[- ]?do(?: list|s)?|task(?:s| list)?)(?:\s|$|[?.!])/i.test(command);
+    const side=/\b(?:beside|side(?:bar)?|side[- ]by[- ]side|next to|panel|split[- ]view)\b/i.test(command);
     if(!/^(?:log|save|write|export|download|create|make|give|show|display|open|put|turn|convert|record)\b/i.test(command)||(!format&&!(todo&&side)))return null;
     const newFile=/^(?:create|make|write|give|download|open)(?: me)? (?:an? )?(?:new |blank |downloadable )?(?:markdown|\.?md)(?: file| document)?(?: for me)?(?: to download| that i can download)?(?: please| pls)?[.!?]*$/i.test(command);
     if(newFile&&!body.length&&/\b(?:blank|new)\b/i.test(command))return {name:'notes.md',text:''};
