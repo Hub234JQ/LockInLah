@@ -329,3 +329,11 @@
 }}
 /* the round tick on the left already marks a note done, so the row shows no second tick; edit and delete only show when you point at the row */
 @media(min-width:701px) and (hover:hover){:root[data-design=new] #app .nt-acts{opacity:0}:root[data-design=new] #app .nt-row:is(:hover,:focus-within) .nt-acts{opacity:1}}
+/* Notes rows: the date (and module colour) sit in the middle of the row, in line with edit/delete, not up by the title (owner, 30 Dec 2026) */
+@media(min-width:701px){:root[data-design=new]{
+  #app .nt-row-b{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:10px;row-gap:2px;align-items:center}
+  #app .nt-row-b>b{grid-column:1;grid-row:1}
+  #app .nt-row-b>.nt-row-desc{grid-column:1;grid-row:2}
+  #app .nt-row-b>.d2-tag{grid-column:2;grid-row:1/span 2;align-self:center}
+  #app .nt-row-b>small{grid-column:3;grid-row:1/span 2;align-self:center}
+}}
