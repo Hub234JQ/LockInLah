@@ -434,3 +434,11 @@ test('saved attempts stay out of unrelated corrections and fresh quizzes',()=>{
     'Go through the quiz questions I got wrong. Explain each mistake simply and tell me what to revise first.'])
     assert.equal(live.wantsResults(q),true,q);
 });
+
+test('download the slides retains the requested title and slide points',()=>{
+  for(const q of ['Design a slide with the title Ocean Life','Create a single slide titled Ocean Life','Prepare a title slide for Ocean Life','Make a PowerPoint presentation called Ocean Life']){
+    const file=live.markdownRequest('download the slides',[{role:'user',content:q},{role:'assistant',content:'Slide Title: Ocean Life\n- Coral reefs'}]);
+    assert.equal(file.name,'Ocean-Life.pptx');
+    assert.match(file.text,/Coral reefs/);
+  }
+});

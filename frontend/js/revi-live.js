@@ -356,12 +356,13 @@
   function slideTitle(raw){
     const text=raw.replace(/^(?:(?:hey |hi )?revi[, ]+|please |pls |can you |could you |(?:wrong|no)[, ]+|i mean )+/i,'')
       .replace(/\s+/g,' ').replace(/(?: and download it| for (?:me to )?download| please| pls)?[.!?]*$/i,'');
-    const named=text.match(/^(?:create|generate|make|give|build|prepare) (?:me )?(?:a |an |one )?(?:pptx? slides?|power ?point slides?|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)(?:\s*[:=-]\s*|\s+)(.+)$/i);
-    const match=named
+    const named=text.match(/^(?:create|generate|make|give|build|prepare|design) (?:me )?(?:a |an |one )?(?:single )?(?:pptx? slides?|power ?point slides?|power ?point presentation|slides?|presentation|slide deck|pptx?|power ?point)(?: for me)?[.,: ]+(?:with (?:the )?)?(?:title(?:d| is)?|called|named)(?:\s*[:=-]\s*|\s+)(.+)$/i);
+    const cover = text.match(/^(?:create|generate|make|give|build|prepare|design) (?:me )?(?:a |one )?title slide (?:for|called|titled) (.+)$/i);
+    const match=named||cover
       ||text.match(/^(?:the )?(.{1,120}?)[,. ]+(?:generate|create|make) (?:me )?(?:a )?(?:pptx?|power ?point)(?: slides?)?$/i);
     if(!match)return '';
     // A phrase before “make a PPTX” can be a question or refusal, not a title.
-    if(!named&&/\b(?:never|not|don['’]?t|can['’]?t|stop|cancel|avoid|instead of|how (?:to|do|can|would|should)|why (?:do|would|should)|should i|can i|could i|would you|is it possible to|without|no need to)\b/i.test(match[1]))return '';
+    if(!named&&!cover&&/\b(?:never|not|don['’]?t|can['’]?t|stop|cancel|avoid|instead of|how (?:to|do|can|would|should)|why (?:do|would|should)|should i|can i|could i|would you|is it possible to|without|no need to)\b/i.test(match[1]))return '';
     const title=match[1].replace(/^["“]|["”]$/g,'').trim();
     return title===title.toLowerCase()?title.replace(/\b[a-z]/g,c=>c.toUpperCase()):title;
   }
@@ -436,7 +437,7 @@
     Object.values(formats).join('|')+'|md|markdown)(?: file| version| format| copy)?(?: instead)?(?: please| pls)?[?!.]*$','i');
   function markdownRequest(q,history=[],tasks=()=>window.aiBridge?.openTodos?.()){
     if(typeof q!=='string')return null;
-    const raw=commandText(q);
+    const raw=commandText(q).replace(/^(?:please )?download (?:the |my |these )?slides?(?: please)?[.!?]*$/i,'pptx');
     const boundary=history.findLastIndex(m=>m.newTopic);
     if(boundary>0)history=history.slice(boundary);
     const previous=recentPreview(history);
