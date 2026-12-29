@@ -143,6 +143,10 @@ function makeLMStudio(localModel){
   return model;
 }
 /* LM Studio first on this laptop; when it is off or fails, the online AI you have a key for answers instead */
+let recentDiscovery=null,discoveryRun=0;
+function forgetDiscovery(){recentDiscovery=null;discoveryRun++}
+window.addEventListener('ai-checking',forgetDiscovery);
+window.addEventListener('ai-server',forgetDiscovery);
 function makeLocalFirst(localOnly=false){
   let other=null,otherId='';
   const run=async(how,x,o={})=>{
@@ -154,7 +158,16 @@ function makeLocalFirst(localOnly=false){
     const call=m=>how?m.json(x,opts):m(x,opts);
     w.prov='lmstudio';w.gemini=false;w.switched='';w.why='';w.loading='';if(!localOnly)AINAME=PROVS.lmstudio.name;
     let online=true,ids=[];
-    if(id||target){
+    // Only reuse a confirmed local model list, never a reply or a remote probe.
+    let probeRun;
+    const cached=recentDiscovery,base=window.aiServer?.base;
+    const eligible=target&&!lapOn()&&!o.reviForce;
+    const age=cached?Date.now()-cached.at:Infinity;
+    if(eligible&&age>=0&&age<15000&&cached.selected===selected&&cached.target===target&&cached.base===base){
+      o.signal?.throwIfAborted();
+      ids=cached.ids.slice();ready=cached.ready.slice();
+    }else if(id||target){
+      forgetDiscovery();probeRun=discoveryRun;
       try{
         const signal=requestSignal(AbortSignal.timeout(lapOn()?8000:3000),o.signal),[r,up]=await Promise.all([lmsModels(signal),lmsReady(signal)]);ready=up;
         online=r.ok;
@@ -168,10 +181,14 @@ function makeLocalFirst(localOnly=false){
       for(const model of models){
         try{
           const result=await call(makeLMStudio(model));
+          if(eligible&&online&&ready.includes(model)&&ids.includes(model)&&!lapOn()&&base===window.aiServer?.base){
+            if(probeRun===discoveryRun)recentDiscovery={selected,target,base,ids,ready,at:Date.now()};
+          }else forgetDiscovery();
           if(o.reviSize&&!how)result.reviModel=model;
           if(target===12&&router.size(model)===4&&ids.some(i=>router.size(i)===12))result.reviBigger=true;
           return result;
         }catch(e){
+          forgetDiscovery();
           if(streamed||o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;
           if((e.request||model===models.at(-1))&&!id)throw e;
           w.why='LM Studio had a problem';w.loading='';
