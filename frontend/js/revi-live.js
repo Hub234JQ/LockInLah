@@ -347,7 +347,7 @@
   }
   const formats={
     pptx:'slide|slides|slide deck|presentation|power ?point|pptx?',docx:'(?:microsoft |ms )?word(?: document| doc)?|docx?|document',
-    xlsx:'(?:microsoft |ms )?excel(?: sheet| spreadsheet| workbook)?|spreadsheet|xlsx?',csv:'csv|comma[- ]separated(?: values)?',pdf:'pdf',txt:'text|plain text|txt',
+    xlsx:'(?:microsoft |ms )?excel(?: sheet| spreadsheet| workbook)?|spreadsheet|xlsx?',csv:'csv|comma[- ]separated(?: values)?',pdf:'(?:printable )?pdf(?: document| copy| version| format)?',txt:'text|plain text|txt',
     py:'python|py',js:'javascript|js',ts:'typescript|ts',html:'html',css:'css',json:'json',sql:'sql',java:'java',cpp:'cpp|c\\+\\+',code:'code|source code'
   };
   // Keep edits tied to the actual chat message. Never serialize them into chat history.
@@ -441,7 +441,7 @@
     const raw=commandText(q)
       .replace(/^(?:please |can you |could you )?(?:save|export|download|convert|give me|make|turn|put) (?:this|that|it|the above|(?:your|the|this|that) (?:(?:last|previous) )?(?:answer|response|reply|table|data)) (?:as|into|to|in) (?:a |an )?(?:downloadable )?\.?([a-z -]+?)(?: file)?(?: please| pls)?[.!?]*$/i,
         (request,format)=>{
-          const ext=['docx','xlsx','csv'].find(key=>new RegExp('^(?:'+formats[key]+')$','i').test(format));
+          const ext=['docx','xlsx','csv','pdf'].find(key=>new RegExp('^(?:'+formats[key]+')$','i').test(format));
           return ext?'save this as '+ext:request;
         })
       .replace(/^(?:please )?download (?:the |my |these )?slides?(?: please)?[.!?]*$/i,'pptx');
