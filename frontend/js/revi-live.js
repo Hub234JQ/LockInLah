@@ -731,19 +731,21 @@
 
   function recentTopic(messages) {
     const start = messages.findLastIndex(m => m.role === 'user' &&
-      /^(?:hey revi[, ]+)?(?:new topic|change (?:the )?subject|switch topics|unrelated question|start (?:over|fresh)|forget (?:that|the previous topic))(?=$|[.,!?:\s])/i.test(m.content.trim()));
+      /^(?:hey revi[, ]+)?(?:(?:please|pls|let['’]s|can we)[, ]+){0,2}(?:new topic|change (?:the )?subject|switch topics|unrelated question|start (?:over|fresh)|forget (?:that|the previous topic))(?=$|[.,!?:\s])/i.test((m.content || "").trim()));
     return start < 0 ? messages : messages.slice(start);
   }
 
   // Only retrieve an older turn when asked to recall it. Never revive attached context.
   function recall(messages) {
     const question = messages.at(-1)?.content || '';
-    if (!/\b(?:remember|earlier|previously|what (?:did i|was|were)|(?:what|which) .+ did i)\b/i.test(question)) return [];
-    const keys = question.toLowerCase().match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|nickname|hobby|pet|favourite|favorite)\b/g);
+    if (!/\b(?:remember|remind me|earlier|previously|when (?:is|was)|what (?:did i|was|were|is my)|(?:what|which) .+ did i)\b/i.test(question)) return [];
+    const keys = question.toLowerCase().replace(/\bname (?:the|my|that) file\b/g,'filename').match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|nickname|hobby|pet|favourite|favorite)\b/g);
     if (!keys) return [];
     const terms = new Set(keys.map(k => k.replace('file name','filename')));
+    // A project deadline does not answer a question about a project budget.
+    if (terms.size > 1) terms.delete('project');
     for (const m of messages.slice(-41,-1).reverse()) {
-      if (m.role !== 'user' || m.extra || m.content.length > 400 || /\?\s*$/.test(m.content)) continue;
+      if (m.role !== 'user' || m.extra || !m.content || m.content.length > 400 || /^\s*(?:(?:can|could) you (?:explain|recall|remember|tell me)|what|when|how|why|remind me|do you remember)\b/i.test(m.content) || /\?\s*$/.test(m.content)) continue;
       const words = m.content.toLowerCase().replace(/file name/g,'filename').split(/\W+/);
       if (words.some(w => terms.has(w)) || (terms.has('filename') && /\.(?:pptx|docx|md|csv|json|xlsx|pdf)\b/i.test(m.content))) {
         return [{role:'user',content:m.content}];

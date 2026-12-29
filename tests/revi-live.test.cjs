@@ -322,3 +322,14 @@ test('new topics fence off old details and recall only pulls relevant user text'
   assert.equal(live.recall([...topic,u('What was my budget?')]).length,0);
   assert.equal(live.recall([...topic,u('Tell me a joke')]).length,0);
 });
+
+test('recall prioritizes the corrected detail and respects conversational resets',()=>{
+  const ask=(...lines)=>live.recall(live.recentTopic(lines.map(content=>({role:'user',content}))))[0]?.content;
+  const history=['My project budget is $20','Actually my project budget is $35','Project deadline is Friday','Can you explain the budget'];
+  assert.equal(ask(...history,'Remind me of my project budget'),history[1]);
+  assert.equal(ask(...history,'When is my project deadline?'),history[2]);
+  for(const reset of ['Please start fresh','Let’s switch topics','can we change the subject?']){
+    assert.equal(ask(...history,reset,'What was my budget?'),undefined);
+  }
+  assert.equal(ask('Can you save as tasks.md','What did I name the file?'),'Can you save as tasks.md');
+});
