@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:765,d:'2026-12-30',items:[['fix','file','Notes','The date on each note sits in the middle of the row, in line with edit and delete','Notes','','']]},
 {n:764,d:'2026-12-30',items:[['fix','home','Home','No more hard line across the sky in the Hills, Sea, Neon and wall pictures, and to-do cards fill the row','Home','','']]},
 {n:763,d:'2026-12-30',items:[['better','bell','Alerts','Alert settings is cleaner: a back arrow, each setting in its own panel, one row of options and on/off switches','Alerts','','']]},
 {n:761,d:'2026-12-30',items:[['fix','file','Notes','Note rows are calmer: no second tick, and edit and delete only show when you point at a note','Notes','','']]},{n:760,d:'2026-12-30',items:[['better','bell','Alerts','Routines tab is tidier: Gmail shows only important emails (3 at a time, Show more), hides codes, receipts and newsletters, and old error cards go away','Alerts','','']]},{n:759,d:'2026-12-30',items:[['fix','spark','Revi','Routine cards come back if the page updates itself, and after Connect Gmail the inbox summary starts by itself','Revi','','noema']]},

@@ -35726,7 +35726,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=764; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=765; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47640,6 +47640,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:765,d:'2026-12-30',items:[['fix','file','Notes','The date on each note sits in the middle of the row, in line with edit and delete','Notes','','']]},
 {n:764,d:'2026-12-30',items:[['fix','home','Home','No more hard line across the sky in the Hills, Sea, Neon and wall pictures, and to-do cards fill the row','Home','','']]},
 {n:763,d:'2026-12-30',items:[['better','bell','Alerts','Alert settings is cleaner: a back arrow, each setting in its own panel, one row of options and on/off switches','Alerts','','']]},
 {n:761,d:'2026-12-30',items:[['fix','file','Notes','Note rows are calmer: no second tick, and edit and delete only show when you point at a note','Notes','','']]},{n:760,d:'2026-12-30',items:[['better','bell','Alerts','Routines tab is tidier: Gmail shows only important emails (3 at a time, Show more), hides codes, receipts and newsletters, and old error cards go away','Alerts','','']]},{n:759,d:'2026-12-30',items:[['fix','spark','Revi','Routine cards come back if the page updates itself, and after Connect Gmail the inbox summary starts by itself','Revi','','noema']]},
