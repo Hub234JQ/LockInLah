@@ -1,6 +1,6 @@
 /* Make the Alerts tabs fill the whole bar (override the generic .nt-tabs inline-flex rule above) */
 .nt-rem{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.nt-rem .nt-cfg-row{border:0;padding:0}.nt-rem small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
-.nt-sw{appearance:none;-webkit-appearance:none;flex:none;width:42px!important;height:24px!important;min-height:0!important;margin:0;padding:0!important;border-radius:99px!important;border:1px solid var(--line)!important;background:var(--bg)!important;position:relative;cursor:pointer;transition:background .15s}.nt-sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}.nt-sw:checked{background:var(--co)!important;border-color:var(--co)!important}.nt-sw:checked::after{transform:translateX(18px);background:var(--coi,#111)}
+#nt-modal .nt-sw{appearance:none;-webkit-appearance:none;flex:none;width:42px!important;height:24px!important;min-height:0!important;margin:0;padding:0!important;border-radius:99px!important;border:1px solid var(--line)!important;background:var(--bg)!important;position:relative;cursor:pointer;transition:background .15s}.nt-sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}.nt-sw:checked{background:var(--co)!important;border-color:var(--co)!important}#nt-modal .nt-sw:checked::after{transform:translateX(18px);background:var(--coi,#111)}
 .nt-modal .nt-tabs{display:flex!important;width:100%!important;gap:4px!important;overflow-x:auto!important;scrollbar-width:none}.nt-modal .nt-tabs .nt-cnt{flex:none}.nt-modal .nt-row{border-left-width:3px}.nt-modal .ov-mfoot>.chip{min-height:44px;margin:0}
 .nt-modal .nt-tabs>button{flex:1 0 auto!important;overflow:visible!important;justify-content:center!important;white-space:nowrap}
 .nt-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 12.5px/1.2 inherit;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden}
@@ -234,3 +234,28 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .chpic-wait{display:flex;align-items:center;gap:10px;padding:12px}.chpic-wait span{flex:1;color:var(--mut)}.chpic-wait i{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:chpic-spin 1s linear infinite}
 @keyframes chpic-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.chpic-wait i{animation:none}}
 .chpic-big{max-width:96vw;max-height:94dvh;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:10px}.chpic-big:not([open]){display:none}.chpic-big::backdrop{background:#000c}.chpic-big img{max-width:96vw;max-height:84dvh;object-fit:contain;border-radius:10px}
+
+/* Alert settings, cleaner (owner, 30 Dec 2026): back arrow in the header, each setting in its own soft panel,
+   options as one segmented row, on/off as switches, one Done button */
+.nt-head-t .nt-cfg-back{margin:0 4px 0 -6px}
+#nt-modal .nt-cfg2{display:flex;flex-direction:column;gap:10px;padding:0!important;border:0!important;background:none!important}
+#nt-modal .nt-cfg2 .nt-cfg-grp{display:flex!important;flex-direction:column;gap:10px!important;margin:0!important;padding:14px 16px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+#nt-modal .nt-cfg2 .nt-cfg-lbl{margin:0;font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.01em}
+#nt-modal .nt-cfg2 .nt-add-meta{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);margin:0}
+#nt-modal .nt-cfg2 .nt-add-meta .chip{flex:1 1 auto;min-height:36px;margin:0;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--mut);font-size:14px;font-weight:550;justify-content:center}
+#nt-modal .nt-cfg2 .nt-add-meta .chip:hover{color:var(--ink)}
+#nt-modal .nt-cfg2 .nt-add-meta .chip.on{background:var(--co);color:var(--coi,#fff);box-shadow:0 2px 8px -3px color-mix(in srgb,var(--co) 70%,transparent)}
+#nt-modal .nt-cfg2 select{width:100%;min-height:44px;border-radius:12px}
+#nt-modal .nt-cfg2 .nt-cfg-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0;border:0;cursor:pointer;font-size:15px}
+#nt-modal .nt-cfg2 .nt-cfg-grp>.nt-cfg-row{padding-top:10px;border-top:1px solid var(--line)}
+#nt-modal .nt-cfg2 label.nt-cfg-grp.nt-cfg-row{flex-direction:row;padding:14px 16px;border-top:1px solid var(--line)}
+#nt-modal .nt-cfg2 .nt-cfg-row>span>small{display:inline;margin:0 0 0 6px;font-size:12.5px;color:var(--mut)}
+#nt-modal .nt-cfg2 label.nt-cfg-grp>span>small{display:block;margin:2px 0 0}
+#nt-modal .nt-sw{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 18%,transparent);cursor:pointer;transition:background .2s}
+#nt-modal .nt-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+#nt-modal .nt-sw:checked{background:var(--co)}#nt-modal .nt-sw:checked::after{transform:translateX(18px)}
+#nt-modal .nt-sw:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#nt-modal .nt-sw,#nt-modal .nt-sw::after{transition:none}}
+#nt-modal .nt-cfg2{display:flex!important;gap:10px!important}
+#nt-modal:has(.nt-cfg2) .ov-mfoot{background:none!important;border:0!important;padding-top:4px}
+#nt-modal:has(.nt-cfg2) .ov-mfoot-r{flex:1}#nt-modal:has(.nt-cfg2) .ov-mfoot-r .btn{width:100%;min-height:46px;border-radius:14px;font-size:15px}

@@ -354,33 +354,34 @@ function ntOpenModal(startFilter='all'){
     const updCardHTML=dqCardHTML+(unreadUpds.length&&tab==='all'&&typeof ISADMIN!=='undefined'&&ISADMIN?`<li class="nt-row nt-card-click" data-nt="open-features" role="button" tabindex="0"><span class="nt-row-ic" aria-hidden="true">${ic('star')}</span><div class="nt-row-b"><div class="nt-row-top"><b>What’s new in ${esc(unreadUpds[0].v)}</b></div><div class="nt-row-sub">See what changed</div></div><svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></li>`:'');
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="${showCfg?'Alert settings':'Alerts and notifications'}">
       <div class="ov-mhead">
-        <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${ic(showCfg?'gear':'bell')}</span><span>${showCfg?'Alert Settings':'Alerts'}</span></h3>
+        <h3 class="nt-head-t">${showCfg?`<button type="button" class="ov-mx nt-cfg-back" data-nt="cfg" title="Back to alerts" aria-label="Back to alerts"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>`:`<span class="nt-head-ic" aria-hidden="true">${ic('bell')}</span>`}<span>${showCfg?'Alert settings':'Alerts'}</span></h3>
         <div class="row" style="gap:6px;align-items:center">
-          <button type="button" class="ov-mx${showCfg?' on':''}" data-nt="cfg" title="${showCfg?'Back to alerts':'Alert settings'}" aria-label="Alert settings">${ic('gear')}</button>
+          ${showCfg?'':`<button type="button" class="ov-mx" data-nt="cfg" title="Alert settings" aria-label="Alert settings">${ic('gear')}</button>`}
           <button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button>
         </div>
       </div>
       ${ntNotifBarHTML(showCfg)}
-      ${showCfg?`<div class="nt-cfg-card">
+      ${showCfg?`<div class="nt-cfg-card nt-cfg2">
         <div class="nt-cfg-grp">
           <span class="nt-cfg-lbl" id="nt-reminder-timing">Reminder timing</span>
           ${multiple?`<div class="nt-add-meta" role="group" aria-labelledby="nt-reminder-timing">${NT_LEAD_OPTS.map(([m,lbl])=>`<button type="button" class="chip nt-pre${leads.includes(m)?' on':''}" data-nt="toggle-lead" data-v="${m}" aria-pressed="${leads.includes(m)}">${lbl}</button>`).join('')}</div>`:`<select id="nt-reminder-time" aria-labelledby="nt-reminder-timing">${NT_LEAD_OPTS.map(([m,lbl])=>`<option value="${m}"${leads[0]===m?' selected':''}>${lbl}</option>`).join('')}</select>`}
-          <label class="nt-cfg-row"><span>Multiple reminders${multiple?' · '+leads.length+' selected':''}</span><input type="checkbox" id="nt-multiple"${multiple?' checked':''}></label>
+          <label class="nt-cfg-row"><span>Remind me more than once${multiple?` <small>${leads.length} picked</small>`:''}</span><input type="checkbox" class="nt-sw" role="switch" id="nt-multiple"${multiple?' checked':''}></label>
         </div>
         <div class="nt-cfg-grp">
           <span class="nt-cfg-lbl">Bell count shows</span>
           <div class="nt-add-meta">${[['all','All'],['tt','Tests'],['notes','Notes'],['rem','Daily quiz']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
-          <span class="nt-cfg-lbl">Timetable range</span>
+          </div>
+        <div class="nt-cfg-grp">
+          <span class="nt-cfg-lbl">Show classes and tests for the next</span>
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
         <div class="nt-cfg-grp">
           <span class="nt-cfg-lbl">Daily quiz reminder</span>
           <div class="nt-add-meta">${DQ_MINS.map(([m,l])=>`<button type="button" class="chip nt-pre${dqMin()===m?' on':''}" data-nt="set-dq" data-v="${m}" aria-pressed="${dqMin()===m}">${l}</button>`).join('')}</div>
         </div>
-        <label class="nt-cfg-row"><span>Pause during semester break (Wk 10–11)</span><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}></label>
+        <label class="nt-cfg-row nt-cfg-grp"><span>Pause during semester break<small>Weeks 10 and 11</small></span><input type="checkbox" class="nt-sw" role="switch" id="nt-pause-brk"${pauseBrk?' checked':''}></label>
       </div>
       <div class="ov-mfoot">
-        <button type="button" class="chip" data-nt="cfg">Back to alerts</button>
         <div class="ov-mfoot-r"><button type="button" class="btn" data-nt="cfg">Done</button></div>
       </div>`:`
       <div class="nt-tabs" role="tablist" aria-label="Filter alerts">
