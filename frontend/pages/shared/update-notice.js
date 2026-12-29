@@ -49,7 +49,7 @@ function syncUpdatePop(){
   if(blocker&&!p.hidden){UPD.idleAt=Date.now();sub.textContent=blocker;p.style.setProperty('--p',on?1:0);if(bar)bar.style.width=on?'100%':'0%';return}
   if(!on||p.hidden){sub.textContent='Reload for the latest version.';p.style.setProperty('--p',0);if(bar)bar.style.width='0%';return}
   const left=Math.max(0,5-Math.floor((Date.now()-UPD.idleAt)/1000));
-  p.style.setProperty('--p',left/5);if(bar)bar.style.width=(left/5*100)+'%';
+  p.style.setProperty('--p',Math.max(0,(4000-(Date.now()-UPD.idleAt))/5000).toFixed(3));if(bar)bar.style.width=(left/5*100)+'%';
   if(left<=0){sub.textContent='Reloading now…';doUpdateReload(true);return}
   sub.textContent=`Reloads by itself in ${left}s`;
 }

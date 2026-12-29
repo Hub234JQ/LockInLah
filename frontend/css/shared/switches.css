@@ -143,3 +143,14 @@
 :root[data-tone=light] .upd-pop :is(.upd-tx small,.upd-acts .btn.alt),:root:not([data-design=new]) .upd-pop :is(.upd-tx small,.upd-acts .btn.alt){color:#1d2040a6}
 @media(max-width:600px){.upd-pop,:root[data-design=new] .upd-pop{right:10px}}
 .upd-pop,:root[data-design=new] .upd-pop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* smooth countdown ring (owner, 30 Dec 2026): --p is a registered number so it can glide; JS aims it one second ahead each tick */
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+.upd-pop{transition:--p 1s linear}
+.upd-pop .upd-ic{transition:none}
+.upd-pop .upd-ic svg{transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.upd-pop:hover .upd-ic svg{transform:rotate(-180deg)}
+.upd-pop [data-upd]:disabled~*,.upd-pop:has([data-upd]:disabled) .upd-ic svg{animation:updSpin .9s linear infinite}
+@keyframes updSpin{to{transform:rotate(360deg)}}
+.upd-pop{animation-duration:.42s}
+@media(prefers-reduced-motion:reduce){.upd-pop{transition:none}.upd-pop .upd-ic svg{animation:none!important;transition:none}}
