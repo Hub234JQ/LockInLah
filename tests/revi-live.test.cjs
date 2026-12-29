@@ -333,3 +333,13 @@ test('recall prioritizes the corrected detail and respects conversational resets
   }
   assert.equal(ask('Can you save as tasks.md','What did I name the file?'),'Can you save as tasks.md');
 });
+
+test('recall keeps explicit project labels distinct',()=>{
+  const history=['Project Atlas budget is $12','Project Atlas deadline is Tuesday','Project Atlas 2 budget is $40','Project Atlas 2 deadline is Monday'];
+  const ask=q=>live.recall([...history,q].map(content=>({role:'user',content})))[0]?.content;
+  assert.equal(ask('What was the budget for Project Atlas?'),history[0]);
+  assert.equal(ask('When is project atlas due?'),history[1]);
+  assert.equal(ask('What was Project Atlas 2’s budget?'),history[2]);
+  assert.equal(ask('What is the deadline for Project Atlas 2?'),history[3]);
+  assert.equal(ask('What was the budget for Project Ocean?'),undefined);
+});

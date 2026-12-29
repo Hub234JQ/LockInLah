@@ -735,18 +735,27 @@
     return start < 0 ? messages : messages.slice(start);
   }
 
+  // Compare explicit project labels as a whole so Atlas and Atlas 2 stay separate.
+  function projectLabel(text) {
+    const label = text.toLowerCase().match(/\bproject\s+([\p{L}\d_-]+(?:\s+[\p{L}\d_-]+){0,4}?)(?=(?:['’]s)?\s+(?:deadline|budget|title|file ?name|due|is|was|has|costs)\b|[?:!.,]|$)/u)?.[1];
+    if (!label || /^(?:deadline|budget|title|file|filename|due|is|was|has|costs|name|topic|for|about|called|did|i|we)\b/.test(label)) return '';
+    return label.replace(/\s+/g,' ');
+  }
+
   // Only retrieve an older turn when asked to recall it. Never revive attached context.
   function recall(messages) {
     const question = messages.at(-1)?.content || '';
-    if (!/\b(?:remember|remind me|earlier|previously|when (?:is|was)|what (?:did i|was|were|is my)|(?:what|which) .+ did i)\b/i.test(question)) return [];
-    const keys = question.toLowerCase().replace(/\bname (?:the|my|that) file\b/g,'filename').match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|nickname|hobby|pet|favourite|favorite)\b/g);
+    if (!/\b(?:remember|remind me|earlier|previously|when (?:is|was)|what (?:did i|was|were|is my|is the)|(?:what|which) .+ did i)\b/i.test(question)) return [];
+    const project = projectLabel(question.trim());
+    const keys = question.toLowerCase().replace(/\bdue\b/g,'deadline').replace(/\bname (?:the|my|that) file\b/g,'filename').match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|nickname|hobby|pet|favourite|favorite)\b/g);
     if (!keys) return [];
     const terms = new Set(keys.map(k => k.replace('file name','filename')));
     // A project deadline does not answer a question about a project budget.
     if (terms.size > 1) terms.delete('project');
     for (const m of messages.slice(-41,-1).reverse()) {
       if (m.role !== 'user' || m.extra || !m.content || m.content.length > 400 || /^\s*(?:(?:can|could) you (?:explain|recall|remember|tell me)|what|when|how|why|remind me|do you remember)\b/i.test(m.content) || /\?\s*$/.test(m.content)) continue;
-      const words = m.content.toLowerCase().replace(/file name/g,'filename').split(/\W+/);
+      if (project && projectLabel(m.content.trim()) !== project) continue;
+      const words = m.content.toLowerCase().replace(/\bdue\b/g,'deadline').replace(/file name/g,'filename').split(/\W+/);
       if (words.some(w => terms.has(w)) || (terms.has('filename') && /\.(?:pptx|docx|md|csv|json|xlsx|pdf)\b/i.test(m.content))) {
         return [{role:'user',content:m.content}];
       }
