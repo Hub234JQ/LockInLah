@@ -517,3 +517,11 @@ test('dated conversions handle skipped hours, repeated hours and calendar bounda
   assert.match(sum('What is 11pm in London in Kolkata on 2026-12-31?'), /2027-01-01 04:30/);
   assert.match(sum('Convert 10:00 in Paris to UTC on 2026-02-29'), /check/);
 });
+
+test('image sizing preserves orientation and rounds only the result', () => {
+  assert.match(sum("What's the aspect ratio of 1080 × 1920 pixels?"), /^9:16 /);
+  assert.match(sum('How tall is 1920x1080 at 800px wide?'), /^800 × 450 px/);
+  assert.match(sum('How wide is 3 by 2 at 5 pixels tall?'), /^8 × 5 px/);
+  assert.match(sum('Aspect ratio of 0x500'), /positive/);
+  assert.equal(sum('How tall is the Eiffel Tower?'), null);
+});
