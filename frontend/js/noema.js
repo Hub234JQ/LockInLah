@@ -1866,6 +1866,7 @@ body.noe-on #lil-global-top{display:none!important}
     }
     return { out, todo };
   }
+  window.reviBriefText = () => { try { return briefing().out.map(r => r[1]).join(' '); } catch { return ''; } }; // routines show the briefing in a card on any page
   /* "What is due today?": late and due notes, classes left and the next event, read on this device */
   function dueToday() {
     const d = facts(), s = sums(d), m = nowMin(), out = [];
@@ -2268,7 +2269,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (/^clear the board$/i.test(q)) return say('Cleared.', IDEAS);
     /* your own routines: "every morning at 8, summarise my inbox" (revi-schedule.js) */
     const RS = window.reviSchedule, plan = !S.files?.length && RS?.parse(q);
-    if (plan) { const r = RS.add(plan); return say(r ? `Done. ${RS.say(r)}. I’ll do it while LockInLah is open.` : 'You have 20 routines already. Delete one in Settings, My routines.', ['My routines', 'Undo that routine']); }
+    if (plan) { const r = RS.add(plan); return say(r ? `Done. ${RS.say(r)}. I’ll do it by myself at that time while LockInLah is open.` : 'You have 20 routines already. Delete one in Settings, My routines.', ['My routines', 'Undo that routine']); }
     if (RS && /^(?:(?:show |list |open )?(?:my |your )?routines|what are my routines)$/.test(plain(q))) { showSec('plans'); return; }
     if (RS && /^(?:undo|delete|remove|cancel) (?:that|the|this|last|my last) routine$/.test(plain(q))) { const l = RS.last(); return say(l ? (RS.remove(l.id), `Removed: ${RS.say(l)}.`) : 'You have no routines yet.', IDEAS); }
     if (q && !S.files?.length && !S.draft?.open && pilotTry(q)) return;

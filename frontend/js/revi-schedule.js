@@ -73,7 +73,9 @@
     const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), task: p.task, days: p.days, at: p.at, on: true, made: Date.now() };
     // made after today's time: it starts tomorrow, so it is not offered straight away
     if (p.days.includes(new Date().getDay()) && mins(new Date()) >= toMin(p.at)) { const ran = get(RAN, {}); ran[r.id] = day(); put(RAN, ran); }
-    put(KEY, [...l, r]); paint(); return r;
+    put(KEY, [...l, r]); paint();
+    try { if (W.Notification?.permission === 'default' && !get(RAN, {}).asked) { const ran = get(RAN, {}); ran.asked = 1; put(RAN, ran); W.Notification.requestPermission().then(paint).catch(() => {}); } } catch {}
+    return r;
   }
   const remove = id => { put(KEY, list().filter(x => x.id !== id)); paint(); };
   const toggle = id => { put(KEY, list().map(x => x.id === id ? { ...x, on: x.on === false } : x)); paint(); };
@@ -96,13 +98,32 @@
   }
   /* the Revi page asks for a job that was started from another page */
   const take = () => { let t = ''; try { t = sessionStorage.getItem(GO) || ''; sessionStorage.removeItem(GO); } catch {} return t; };
+  /* what kind of job it is, so it can run by itself away from the Revi page */
+  const MAILY = /\b(?:inbox|e-?mails?|gmail|mail)\b/i, BRIEF = /^(?:brief me|(?:my |the |daily )?briefing|plan my day|what'?s on today|my day)$/i, PAGEY = /^(?:open|go to|start|begin|show me (?:my|the) )\b/i;
+  const kindOf = t => MAILY.test(t) ? 'mail' : BRIEF.test(t.trim()) ? 'brief' : PAGEY.test(t.trim()) ? 'page' : 'ask';
+  const show = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*•] +/gm, '• ').replace(/\n+/g, '<br>');
+  /* the job runs by itself and its answer fills the card. Only opening a page or Google's Connect still needs a tap */
   function card(p, now) {
     if (!D || D.getElementById('rv-plan')) return false;
     const b = D.createElement('div'); b.id = 'rv-plan'; b.setAttribute('role', 'status');
-    const late = mins(new Date(now)) - toMin(p.at) > 10;
-    b.innerHTML = `<b class="rvp-who">Revi · your routine</b><p>${late ? 'You missed ' + esc(ampm(p.at)) : 'It’s ' + esc(ampm(p.at))}: ${esc(p.task)}.</p><div class="rvp-acts"><button type="button" class="btn" data-k="go">Do it</button><button type="button" class="btn" data-k="skip">Skip today</button></div>`;
-    b.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; if (k === 'go') doIt(p); else mark(p); b.remove(); });
-    D.body.append(b); return true;
+    const late = mins(new Date(now)) - toMin(p.at) > 10, k = kindOf(p.task);
+    b.innerHTML = `<b class="rvp-who">Revi · ${late ? 'missed ' : ''}${esc(ampm(p.at))} routine</b><p class="rvp-task">${esc(p.task)}</p><div class="rvp-out"></div><div class="rvp-acts">${k === 'page' ? '<button type="button" class="btn" data-k="go">Do it</button>' : ''}<button type="button" class="btn" data-k="revi">Open in Revi</button><button type="button" class="btn" data-k="close">Close</button></div>`;
+    const out = b.querySelector('.rvp-out'), say2 = t => { if (out.isConnected) out.innerHTML = show(t); };
+    b.addEventListener('click', e => { const c = e.target.closest('[data-k]')?.dataset.k; if (!c) return; if (c === 'go' || c === 'revi') doIt(p); b.remove(); });
+    D.body.append(b); mark(p, now);
+    if (k === 'brief') say2(W.reviBriefText?.() || 'Open Revi for your briefing.');
+    else if (k === 'mail') {
+      const G = W.gmailBox; // email is read by the laptop AI only (gmail-reader.js uses aiBridge.askLocal)
+      if (!G?.asks?.(p.task)) say2('Reading your inbox is only on for admins.');
+      else if (G.on()) { say2('LM Studio is reading your inbox on this laptop…'); G.tell(t => say2(t)).then(t => say2(t || 'No answer. Open in Revi to try again.')).catch(() => say2('Could not read your inbox. Open in Revi to try again.')); }
+      else { out.classList.add('noe-mail'); G.mount(out); } // Google needs one tap on Connect each hour
+    }
+    else if (k === 'ask') {
+      const A = W.aiBridge;
+      if (!A?.ready?.()) say2('Connect an AI in Settings, then I can do this by myself.');
+      else { say2('Working on it…'); Promise.resolve().then(() => A.ask([{ role: 'system', content: 'You are Revi, a friendly study buddy for a polytechnic student. Do the task. Keep it short: at most 6 short lines.' }, { role: 'user', content: p.task }], { onText: c => c?.text && say2(c.text) })).then(r => say2(String(r?.text ?? r ?? '').trim() || 'No answer.')).catch(() => say2('The AI did not answer. Open in Revi to try again.')); }
+    }
+    return true;
   }
   function tick(now = Date.now()) {
     const p = due(now)[0]; if (!p || !D) return null;
@@ -118,7 +139,7 @@
   /* ---------- Revi settings: My routines ---------- */
   function html() {
     const l = list(), perm = W.Notification?.permission;
-    return `<p class="noe-hint">Tell Revi what to do and when, e.g. “every morning at 8, summarise my inbox” or “every Friday at 9 pm, quiz me on this week’s topics”. It runs while LockInLah is open.</p>`
+    return `<p class="noe-hint">Tell Revi what to do and when, e.g. “every morning at 8, summarise my inbox” or “every Friday at 9 pm, quiz me on this week’s topics”. Revi does it by itself at that time while LockInLah is open.</p>`
       + `<div class="noe-plan-add"><input type="text" maxlength="200" placeholder="every weekday at 7 pm, brief me" aria-label="New routine" data-plan-in><button type="button" class="noe-chip" data-noe="plan" data-p="add">Add</button></div><p class="noe-plan-msg" aria-live="polite"></p>`
       + (l.length ? `<ul class="noe-plan-l">${l.map(p => `<li class="${p.on === false ? 'off' : ''}"><span><b>${esc(when(p))}</b>${esc(p.task)}</span><button type="button" data-noe="plan" data-p="run" data-id="${esc(p.id)}" title="Do it now" aria-label="Do it now">▶</button><button type="button" data-noe="plan" data-p="toggle" data-id="${esc(p.id)}" aria-pressed="${p.on !== false}">${p.on === false ? 'Off' : 'On'}</button><button type="button" data-noe="plan" data-p="del" data-id="${esc(p.id)}" title="Delete" aria-label="Delete routine">×</button></li>`).join('')}</ul>` : '<p class="noe-hint">No routines yet.</p>')
       + (W.Notification && perm !== 'granted' ? `<div class="noe-row"><button type="button" class="noe-chip" data-noe="plan" data-p="alerts"${perm === 'denied' ? ' disabled' : ''}>${perm === 'denied' ? 'Alerts are blocked in this browser' : 'Alert me when LockInLah is in the background'}</button></div>` : '');
@@ -142,8 +163,8 @@
   if (D) {
     const css = D.createElement('style');
     css.textContent = `#rv-plan{position:fixed;right:18px;bottom:88px;z-index:71;width:min(320px,calc(100vw - 24px));padding:12px 14px;border:1px solid var(--line,#8884);border-radius:14px;background:var(--card,#1d2030);color:var(--ink,inherit);box-shadow:0 10px 30px #0006}
-#rv-plan .rvp-who{font-size:12px;color:var(--co,#a78bfa)}#rv-plan p{margin:4px 0 10px;line-height:1.4}#rv-plan .rvp-acts{display:flex;gap:8px}#rv-plan .btn{min-height:40px;padding:6px 14px}
-@media(max-width:600px){#rv-plan{left:12px;right:12px;width:auto;bottom:84px}}
+#rv-plan .rvp-who{font-size:12px;color:var(--co,#a78bfa)}#rv-plan p{margin:4px 0 10px;line-height:1.4}#rv-plan .rvp-task{font-weight:600}#rv-plan .rvp-out{max-height:45vh;overflow:auto;margin:0 0 10px;line-height:1.45;font-size:14px}#rv-plan .rvp-out:empty{display:none}#rv-plan .rvp-acts{display:flex;flex-wrap:wrap;gap:8px}#rv-plan .btn{min-height:40px;padding:6px 14px}
+@media(max-width:600px){#rv-plan{left:12px;right:12px;width:auto;bottom:150px}}
 #noe .noe-plan-add{display:flex;gap:8px}#noe .noe-plan-add input{flex:1;min-width:0;min-height:40px;padding:6px 10px;border:1px solid #ffffff2e;border-radius:10px;background:#ffffff0d;color:inherit;font:inherit;font-size:14px}
 #noe .noe-plan-msg{margin:6px 0;font-size:13px;color:#c9bfe6;min-height:1em}#noe .noe-plan-l{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
 #noe .noe-plan-l li{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #ffffff1f;border-radius:10px}#noe .noe-plan-l li.off{opacity:.55}
@@ -154,5 +175,5 @@
     D.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('#noe [data-plan-in]')) { e.preventDefault(); const b = e.target.closest('.noe-plans')?.querySelector('[data-p=add]'); if (b) act(b); } });
     D.addEventListener('visibilitychange', () => { if (!D.hidden) setTimeout(tick, 1500); });
   }
-  W.reviSchedule = { parse, when, say, add, remove, toggle, list, last, due, tick, mark, take, html, paint, act, attach };
+  W.reviSchedule = { kindOf, parse, when, say, add, remove, toggle, list, last, due, tick, mark, take, html, paint, act, attach };
 })();

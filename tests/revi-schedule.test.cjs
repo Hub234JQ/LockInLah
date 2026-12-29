@@ -60,3 +60,11 @@ test('the same routine is not added twice', () => {
   assert.equal(R.list().length, 1);
   assert.equal(R.last().id, a.id);
 });
+
+test('each job knows how it can run by itself', () => {
+  const R = load();
+  assert.equal(R.kindOf('summarise my inbox'), 'mail');
+  assert.equal(R.kindOf('brief me'), 'brief');
+  assert.equal(R.kindOf('open my timetable'), 'page');
+  assert.equal(R.kindOf("quiz me on this week's topics"), 'ask');
+});
