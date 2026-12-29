@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:752,d:'2026-12-30',items:[['better','settings','Updates','The update popup is cleaner: a countdown ring, a quiet Later and a round Update button. On phones it shows at the top so it no longer covers your to-dos','Home','','']]},
 {n:749,d:'2026-12-30',items:[['better','home','Home','On phones, swipe or drag the scene strip: the scene in the middle grows and letting go picks it','Home','','']]},
 {n:748,d:'2026-12-30',items:[['better','home','Home','The scene switch on Home shows pictures only; the time of day now follows the clock by itself','Home','','']]},
 {n:747,d:'2026-12-30',items:[['better','home','Home','On phones the top of Home is tidier: buttons on one row, scenes on their own row you can swipe, and To-do stays beside the tabs','Home','','']]},

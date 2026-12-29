@@ -28,7 +28,7 @@ test('respect model availability, custom selections and manual mode',()=>{
 const html = read('index.html');
 function setup({offline=false,fail=false,partial=false,enabled=true,backup=true}={}){
   const calls=[];
-  const env={window,AbortSignal,PROVS:{lmstudio:{name:'LM Studio',mkey:'model'},openrouter:{name:'OpenRouter'}},
+  const env={window:{...window,addEventListener(){}},AbortSignal,PROVS:{lmstudio:{name:'LM Studio',mkey:'model'},openrouter:{name:'OpenRouter'}},
     ls:{get:k=>k==='model'?small:enabled},provChain:()=>backup?['openrouter']:[],
     requestSignal:t=>t,lapOn:()=>false,lmsModels:async()=>({ok:!offline,json:async()=>({data:[{id:small},{id:large}]})}),
     makeLMStudio:id=>async(x,o)=>{
@@ -39,7 +39,7 @@ function setup({offline=false,fail=false,partial=false,enabled=true,backup=true}
     },
     makeAuto:()=>Object.assign(async()=>{calls.push('online');return {text:'ok'}},{prov:'openrouter'})
   };
-  runInNewContext(html.slice(html.indexOf('function makeLocalFirst('),html.indexOf('function setAI()')),env);
+  runInNewContext(html.slice(html.indexOf('let recentDiscovery='),html.indexOf('function setAI()')),env);
   return {calls,make:env.makeLocalFirst};
 }
 test('retry a second local model before cloud and never replay partial output',async()=>{
