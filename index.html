@@ -48,7 +48,7 @@
   /* Scene (frontend/pages/new-design/scene.js): a mountain picture behind the page; it sets light or dark by itself */
   var sc=get('amlq-bloom-scene'),hr=new Date().getHours();if(sc==='auto')sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night';
   var pic=get('amlq-scene-pic');if(sc==='town'||sc==='sakura'){pic=sc;sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night'}
-  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura|hills|sea|neon|aurora)$/.test(pic||'')?pic:'mtn';if(pic==='aurora')sc='night';d.dataset.scene=sc}
+  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura|hills|sea|neon|aurora|hanabi)$/.test(pic||'')?pic:'mtn';if(pic==='aurora'||pic==='hanabi')sc='night';d.dataset.scene=sc}
   d.dataset.look=look;d.dataset.tone=look==='light'?'light':look==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'dark';d.dataset.themeMode=look==='glass'?'dark':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}
@@ -6326,6 +6326,14 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 #scene-fx{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:-1;pointer-events:none;display:block}
 :root[data-design=new] .ht-hero > .ht-fx{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit}
 :root[data-design=new][data-pic=aurora][data-tone=light] .ht-hero{background:linear-gradient(180deg,#ffffffd9 0%,#ffffff8c 40%,#ffffff33 66%,#ffffff99 100%)!important}
+/* Hanabi (owner asked, 30 Dec 2026): fireworks over mountains and a lake, drawn by part 3 of frontend/js/aurora-scene.js. Always night, same layers as Aurora */
+#hanabi-scene{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:-2;pointer-events:none;display:block}
+:root[data-design=new][data-pic=hanabi]::before{background:#020309}
+:root[data-design=new][data-pic=hanabi][data-scene]::after{background:#ffffff4d}
+:root[data-design=new][data-pic=hanabi][data-scene][data-tone=dark]::after{background:#02030933}
+:root[data-design=new][data-pic=hanabi] .ht-hero{background:linear-gradient(180deg,#020309b3 0%,#02030940 45%,#02030914 66%,#02030966 100%)!important}
+:root[data-design=new][data-pic=hanabi][data-tone=light] .ht-hero{background:linear-gradient(180deg,#ffffffd9 0%,#ffffff8c 40%,#ffffff33 66%,#ffffff99 100%)!important}
+:root[data-design=new] .sc-tile i[data-scene-art=hanabi]{background:radial-gradient(circle at 32% 34%,#ff78aa 0 3%,#ff78aa66 4%,#0000 22%),radial-gradient(circle at 68% 28%,#ffd28c 0 3%,#ffd28c66 4%,#0000 20%),radial-gradient(circle at 52% 48%,#78c8ff 0 2%,#78c8ff55 3%,#0000 14%),linear-gradient(transparent 70%,#090b16 70% 78%,#03040a 78%),#020309}
 /*@file frontend/pages/whole-page/body.html*/
 </style>
 <link rel="stylesheet" href="./frontend/css/privacy.css">
@@ -9713,7 +9721,7 @@ document.addEventListener('click',e=>{
    start.html reads amlq-bloom-scene (time, or 'off') and amlq-scene-pic, and sets <html data-scene data-pic> before drawing.
    Night turns dark; the other times are light. Styles: css/new-design/scene.css */
 const SCENE_KEY='amlq-bloom-scene',SCENE_PIC_KEY='amlq-scene-pic';
-const SCENES=[['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']],SCENE_PICS=[['off','Off'],['mtn','Mountain'],['town','Town'],['sakura','Sakura'],['hills','Hills'],['sea','Sea'],['neon','Neon'],['aurora','Aurora']];
+const SCENES=[['auto','Auto'],['dawn','Dawn'],['day','Day'],['dusk','Dusk'],['night','Night']],SCENE_PICS=[['off','Off'],['mtn','Mountain'],['town','Town'],['sakura','Sakura'],['hills','Hills'],['sea','Sea'],['neon','Neon'],['aurora','Aurora'],['hanabi','Hanabi']];
 {const v=ls.get(SCENE_KEY,'off');if(v==='town'||v==='sakura'){ls.set(SCENE_PIC_KEY,v);ls.set(SCENE_KEY,'auto')}} // v622 kept town and sakura as times
 const SCENE_ICON={
   dawn:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5 9l1.5 1.5M19 9l-1.5 1.5"/>',
@@ -9728,6 +9736,7 @@ const SCENE_ICON={
   sea:'<path d="M3 15c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/><circle cx="12" cy="8" r="3"/>',
   neon:'<path d="M4 21V9h5v12M9 21V4h6v17M15 21v-9h5v9M3 21h18M11.5 7h1M11.5 10h1M6 12h1M17 15h1"/>',
   aurora:'<path d="M3 20h18M4 20l5-6 3 3 3-5 5 8M5 11c2-5 4-7 7-7M9 11c1.5-4 3.5-5.5 6-5.5M13 11c1-3 3-4 5-4"/>',
+  hanabi:'<path d="M12 21v-7M12 10V8M12 4V3M8.5 6.5 7.8 5.8M15.5 6.5l.7-.7M7 10H6M18 10h-1M9 13l-.7.7M15 13l.7.7"/><circle cx="12" cy="10" r="1.2"/>',
   auto:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'};
 const sceneIco=k=>`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SCENE_ICON[k]||''}</svg>`;
 const scenePick=()=>{const v=ls.get(SCENE_KEY,'off');return SCENES.some(([k])=>k===v)?v:'off'};
@@ -9736,21 +9745,21 @@ const scenePicNow=()=>scenePick()==='off'?'off':scenePic();
 function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night'}
 /* Two separate choices (owner, 30 Dec 2026): Look (Light, Dark, Glass) decides the colour of the boxes on every page (<html data-tone>),
    the time of day decides only the picture (<html data-scene>). Aurora is always a night sky */
-function sceneNow(){const v=scenePick();if(v==='off')return '';if(scenePic()==='aurora')return 'night';return v==='auto'?sceneAuto():v}
+function sceneNow(){const v=scenePick();if(v==='off')return '';if(['aurora','hanabi'].includes(scenePic()))return 'night';return v==='auto'?sceneAuto():v}
 function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme();auroraLoad()}
 /* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
-function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=2';s.defer=true;document.head.appendChild(s)}
+function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=3';s.defer=true;document.head.appendChild(s)}
 if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures, then times */
 function sceneBarHTML(){
   const p=scenePicNow(),t=scenePick(),b=(attr,k,label,on)=>`<button type="button" class="${on?'on':''}" ${attr}="${k}" aria-pressed="${on}" title="${label}" aria-label="${label}">${sceneIco(k==='auto'||attr==='data-scene-pick'?k:k)}</button>`;
-  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'||p==='aurora'?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
+  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'||p==='aurora'||p==='hanabi'?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
 }
 function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page. Pick the picture, then the time of day. Auto follows the clock. Light, Dark and Glass above set the colour of the boxes.</p>
     <div class="sc-tiles" role="group" aria-label="Picture">${SCENE_PICS.map(([k,n])=>`<button type="button" class="sc-tile${k===p?' on':''}" data-scene-pic="${k}" aria-pressed="${k===p}"><i data-scene-art="${k}"${SCENE_DRAWN.includes(k)?` style="background:${sceneArt(k)} center bottom/cover"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>
-    ${p==='off'||p==='aurora'?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"${SCENE_DRAWN.includes(p)?` style="--bl-mtn:${sceneArt(p)}"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
+    ${p==='off'||p==='aurora'||p==='hanabi'?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"${SCENE_DRAWN.includes(p)?` style="--bl-mtn:${sceneArt(p)}"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
 }
 function sceneRedraw(sel){if(VIEW==='start'){startPage();app.querySelector(sel)?.focus({preventScroll:true})}else lookRedraw(sel)}
 document.addEventListener('click',e=>{
@@ -35536,7 +35545,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=742; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=743; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47449,7 +47458,8 @@ const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',ic
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
-const WHATS_NEW=[{n:741,d:'2026-12-30',items:[['new','spark','Revi','Revi improves itself: once a day it reviews its own answers with the laptop AI and suggests lessons you approve. Settings > Self-improvement shows them, tests them and charts your progress','Revi','','noema']]},
+const WHATS_NEW=[
+{n:742,d:'2026-12-30',items:[['new','sparkle','Look','Hanabi scene: Japanese fireworks over glowing mountains, a pagoda and a lake. Settings › Look › Scene','Settings','','']]},{n:741,d:'2026-12-30',items:[['new','spark','Revi','Revi improves itself: once a day it reviews its own answers with the laptop AI and suggests lessons you approve. Settings > Self-improvement shows them, tests them and charts your progress','Revi','','noema']]},
 {n:739,d:'2026-12-30',items:[['better','sparkle','Look','Every Scene picture now moves: clouds and birds, stars at night, falling petals on Sakura, sparkles on the Sea, rain on Neon','Settings','',''],['better','sparkle','Look','Light, Dark and Glass now always set the colour of the boxes; the time of day only changes the Scene picture','Settings','','']]},{n:738,d:'2026-12-30',items:[['better','spark','Revi','No dark band behind the text and no arrow before your question','Revi','','noema']]},{n:736,d:'2026-12-30',items:[['fix','spark','Revi','Flow steps now show beside the reply and on phones (as a slim row), and the core has no box around it','Revi','','noema']]},
 {n:735,d:'2026-12-30',items:[['new','sparkle','Look','Aurora scene: moving northern lights over snowy mountains and a lake, with shooting stars. Settings › Look › Scene','Settings','','']]},
 {n:716,d:'2026-12-29',items:[['new','spark','Revi','Thumbs up or down under each reply; Settings › Self-check and feedback runs a check of everyday questions and copies bad answers for the AI team','Revi','','noema']]},

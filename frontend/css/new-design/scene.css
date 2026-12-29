@@ -69,3 +69,11 @@
 #scene-fx{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:-1;pointer-events:none;display:block}
 :root[data-design=new] .ht-hero > .ht-fx{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit}
 :root[data-design=new][data-pic=aurora][data-tone=light] .ht-hero{background:linear-gradient(180deg,#ffffffd9 0%,#ffffff8c 40%,#ffffff33 66%,#ffffff99 100%)!important}
+/* Hanabi (owner asked, 30 Dec 2026): fireworks over mountains and a lake, drawn by part 3 of frontend/js/aurora-scene.js. Always night, same layers as Aurora */
+#hanabi-scene{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:-2;pointer-events:none;display:block}
+:root[data-design=new][data-pic=hanabi]::before{background:#020309}
+:root[data-design=new][data-pic=hanabi][data-scene]::after{background:#ffffff4d}
+:root[data-design=new][data-pic=hanabi][data-scene][data-tone=dark]::after{background:#02030933}
+:root[data-design=new][data-pic=hanabi] .ht-hero{background:linear-gradient(180deg,#020309b3 0%,#02030940 45%,#02030914 66%,#02030966 100%)!important}
+:root[data-design=new][data-pic=hanabi][data-tone=light] .ht-hero{background:linear-gradient(180deg,#ffffffd9 0%,#ffffff8c 40%,#ffffff33 66%,#ffffff99 100%)!important}
+:root[data-design=new] .sc-tile i[data-scene-art=hanabi]{background:radial-gradient(circle at 32% 34%,#ff78aa 0 3%,#ff78aa66 4%,#0000 22%),radial-gradient(circle at 68% 28%,#ffd28c 0 3%,#ffd28c66 4%,#0000 20%),radial-gradient(circle at 52% 48%,#78c8ff 0 2%,#78c8ff55 3%,#0000 14%),linear-gradient(transparent 70%,#090b16 70% 78%,#03040a 78%),#020309}

@@ -108,7 +108,7 @@
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = () => innerWidth < 700;
   const R = (a, b) => a + Math.random() * (b - a);
-  const want = () => root.dataset.scene && root.dataset.pic && root.dataset.pic !== 'aurora' && root.dataset.design === 'new' && !still();
+  const want = () => root.dataset.scene && root.dataset.pic && !/^(aurora|hanabi)$/.test(root.dataset.pic) && root.dataset.design === 'new' && !still();
   const CLOUD = { day: '255,255,255', dawn: '255,228,236', dusk: '255,206,192', night: '190,200,255' };
 
   function build() {
@@ -188,6 +188,95 @@
   const sync = () => (want() ? start() : stop());
   addEventListener('resize', () => { if (cv?.isConnected) size(); });
   document.addEventListener('visibilitychange', () => { if (cv?.isConnected && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
+  if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
+})();
+
+/* Part 3: Hanabi (owner asked, 30 Dec 2026, from a fireworks reel): a Japanese fireworks night. Shells rise and open as peonies,
+   gold chrysanthemums, split shells with small coloured flowers inside and falling willow trails. The bursts light the mountains,
+   a pagoda stands on the left and everything shows again in the lake. Our own drawing on <canvas id="hanabi-scene">. */
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  let cv = null, cx = null, fx = null, fc = null, land = null, dots = null, lit = null, lc = null, raf = 0, last = 0, W = 0, H = 0, hz = 0, on = false, next = 0;
+  let shells = [], sparks = [], flashes = [], glow = [0, 0, 0];
+  const phone = () => innerWidth < 700, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, R = (a, b) => a + Math.random() * (b - a);
+  const COLS = [[255, 120, 170], [120, 200, 255], [255, 210, 120], [170, 140, 255], [120, 255, 190], [255, 150, 90]], GOLD = [255, 205, 140];
+  const pick = () => COLS[Math.random() * COLS.length | 0];
+
+  function size() {
+    const s = phone() ? .55 : .6, w = Math.max(320, Math.round(innerWidth * s)), h = Math.max(240, Math.round(innerHeight * s));
+    if (w === W && h === H) return; W = cv.width = fx.width = w; H = cv.height = fx.height = h; hz = Math.round(H * .74);
+    /* mountains and the pagoda, drawn once as a dark cut-out; the light of the bursts is painted over them each frame */
+    land = document.createElement('canvas'); land.width = W; land.height = hz; const m = land.getContext('2d');
+    const ridge = (base, amp, step, col) => { m.beginPath(); m.moveTo(0, hz); let x = 0; while (x <= W + step) { const y = base - amp * (.45 + .55 * Math.abs(Math.sin(x * .013 + amp) * Math.cos(x * .005 + base))) - Math.random() * amp * .12; m.lineTo(x, y); x += step; } m.lineTo(W, hz); m.closePath(); m.fillStyle = col; m.fill(); };
+    ridge(hz - H * .04, H * .2, Math.max(6, W / 90), '#101426'); ridge(hz, H * .1, Math.max(5, W / 120), '#090b16');
+    const px = W * .07, pw = W * .034, ph = H * .2; m.fillStyle = '#05060d';
+    for (let i = 0; i < 5; i++) { const y = hz - ph * (i + 1) / 5.4, w = pw * (1.25 - i * .17); m.fillRect(px - w * .35, y, w * .7, ph / 5.4 + 1); m.beginPath(); m.moveTo(px - w * .75, y + 2); m.lineTo(px + w * .75, y + 2); m.lineTo(px + w * .45, y - ph * .04); m.lineTo(px - w * .45, y - ph * .04); m.closePath(); m.fill(); m.fillStyle = 'rgba(255,170,90,.55)'; m.fillRect(px - 1, y + ph * .05, 2, 2); m.fillStyle = '#05060d'; }
+    m.fillRect(px - .8, hz - ph * 1.08, 1.6, ph * .2);
+    dots = document.createElement('canvas'); dots.width = W; dots.height = hz; const d = dots.getContext('2d'), px2 = m.getImageData(0, 0, W, hz).data;
+    d.fillStyle = '#fff'; for (let y = 0; y < hz; y += 2) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (px2[i + 3] > 200 && px2[i] > 8 && Math.random() < .55) { d.globalAlpha = R(.35, 1); d.fillRect(x, y, 1, 1); } }
+    lit = document.createElement('canvas'); lit.width = W; lit.height = hz; lc = lit.getContext('2d');
+  }
+  function burst(s) {
+    const n = (phone() ? .55 : 1), a = s.col, add = (k, sp, life, col, drag, grav, x = s.x, y = s.y) => { for (let i = 0; i < k * n; i++) { const t = i / (k * n) * 6.283 + R(-.03, .03), v = sp * R(.85, 1.05); sparks.push({ x, y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, life, age: 0, col, drag, grav, tw: Math.random() < .3 }); } };
+    const big = W * .0008 * R(.8, 1.3);
+    if (s.kind === 'peony') add(140, big * 210, 1.6, a, .975, 30);
+    if (s.kind === 'chrys') add(170, big * 230, 2.2, GOLD, .97, 40);
+    if (s.kind === 'willow') add(110, big * 190, 3.4, GOLD, .955, 55);
+    if (s.kind === 'split') { add(160, big * 240, 2, GOLD, .972, 35); for (let i = 0; i < 6; i++) { const t = i / 6 * 6.283, r = W * .05; shells.push({ kind: 'small', x: s.x + Math.cos(t) * r, y: s.y + Math.sin(t) * r, at: performance.now() + 450 + i * 60, col: pick(), up: false }); } }
+    if (s.kind === 'small') add(55, big * 85, 1.3, s.col, .965, 25);
+    const w = s.kind === 'small' ? .25 : 1; flashes.push({ x: s.x, y: s.y, col: s.kind === 'peony' || s.kind === 'small' ? s.col : GOLD, a: w, r: W * (s.kind === 'small' ? .06 : .22) }); glow = glow.map((g, i) => Math.min(1.6, g + (s.kind === 'peony' || s.kind === 'small' ? a : GOLD)[i] / 255 * w));
+  }
+  function launch(now) {
+    const kinds = ['peony', 'peony', 'chrys', 'split', 'willow'], kind = kinds[Math.random() * kinds.length | 0];
+    shells.push({ kind, x: W * R(.2, .85), y: hz, ty: H * R(.16, .42), col: pick(), up: true, at: now });
+  }
+  function frame(now) {
+    raf = 0; if (!on) return;
+    if (now - last < 1000 / (phone() ? 24 : 30) - 2) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(.08, (now - (last || now)) / 1000); last = now;
+    if (now > next && sparks.length < (phone() ? 700 : 1500)) { launch(now); if (Math.random() < .5) launch(now); if (Math.random() < .2) launch(now); next = now + R(500, 1500); }
+    /* fading trails: the spark layer keeps a little of the last frame */
+    fc.globalCompositeOperation = 'destination-out'; fc.fillStyle = 'rgba(0,0,0,.22)'; fc.fillRect(0, 0, W, H); fc.globalCompositeOperation = 'lighter';
+    shells = shells.filter(s => {
+      if (s.up) { s.y -= (s.y - s.ty) * 2.2 * dt + H * .12 * dt; fc.fillStyle = 'rgba(255,220,170,.9)'; fc.fillRect(s.x + Math.sin(now / 60) * .6, s.y, 1.4, 3); if (s.y - s.ty < 3) { burst(s); return false; } return true; }
+      if (now >= s.at) { burst(s); return false; } return true;
+    });
+    sparks = sparks.filter(p => {
+      p.age += dt; if (p.age > p.life) return false;
+      p.vx *= p.drag; p.vy = p.vy * p.drag + p.grav * dt * (W / 900); p.x += p.vx * dt; p.y += p.vy * dt;
+      const k = 1 - p.age / p.life, a = k * k * (p.tw ? .5 + .5 * Math.sin(p.age * 40) : 1);
+      fc.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${a})`; fc.fillRect(p.x - .6, p.y - .6, 2.4, 2.4); fc.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${a * .22})`; fc.fillRect(p.x - 2, p.y - 2, 5, 5); return true;
+    });
+    glow = glow.map(g => g * Math.pow(.25, dt));
+    /* sky, the burst light on the sky and mountains, then sparks and lake */
+    const c = cx, gl = glow.map(v => Math.round(Math.min(1, v) * 255)), gs = Math.min(1, (glow[0] + glow[1] + glow[2]) / 3);
+    const sky = c.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#020309'); sky.addColorStop(1, `rgb(${8 + gl[0] * .06 | 0},${10 + gl[1] * .05 | 0},${22 + gl[2] * .06 | 0})`);
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = sky; c.fillRect(0, 0, W, hz);
+    flashes = flashes.filter(q => { q.a *= Math.pow(.2, dt); if (q.a < .02) return false; c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r); g.addColorStop(0, `rgba(${q.col},${q.a * .35})`); g.addColorStop(1, `rgba(${q.col},0)`); c.fillStyle = g; c.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2); c.globalCompositeOperation = 'source-over'; return true; });
+    c.drawImage(land, 0, 0);
+    /* the bursts light the mountains: a coloured wash kept only where the dotted ridges are */
+    lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, W, hz); const mc = gl.map((v, i) => Math.max(v, [90, 100, 160][i])), g = lc.createLinearGradient(0, hz * .45, 0, hz); g.addColorStop(0, `rgba(${mc},${.4 + gs * 1.1})`); g.addColorStop(1, `rgba(${mc},${.12 + gs * .4})`); lc.fillStyle = g; lc.fillRect(0, 0, W, hz);
+    lc.globalCompositeOperation = 'destination-in'; lc.drawImage(dots, 0, 0); c.globalCompositeOperation = 'lighter'; c.drawImage(lit, 0, 0); c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'lighter'; c.drawImage(fx, 0, 0); c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#03040a'; c.fillRect(0, hz, W, H - hz);
+    const band = phone() ? 3 : 2, deep = H - hz;
+    for (let y = 0; y < deep; y += band) { const src = hz - y * 1.6 - band; if (src < 0) break; c.globalAlpha = .5 * (1 - y / deep * .8); c.drawImage(cv, 0, src, W, band, Math.sin(y * .5 + now / 300) * (1 + y / deep * 4), hz + y, W, band); }
+    c.globalAlpha = 1;
+    if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function start() {
+    if (on) return; on = true;
+    if (!cv) { cv = document.createElement('canvas'); cv.id = 'hanabi-scene'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); fx = document.createElement('canvas'); fc = fx.getContext('2d'); }
+    document.body.prepend(cv); size(); last = 0; next = 0;
+    if (still()) { launch(performance.now()); shells.forEach(s => { s.y = s.ty; }); for (let i = 0; i < 20; i++) { last = 0; frame(performance.now() + i * 40); } }
+    else raf = requestAnimationFrame(frame);
+  }
+  function stop() { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); shells = []; sparks = []; }
+  const sync = () => (root.dataset.pic === 'hanabi' && root.dataset.scene ? start() : stop());
+  addEventListener('resize', () => { if (on) size(); });
+  document.addEventListener('visibilitychange', () => { if (on && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
   if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
 })();
