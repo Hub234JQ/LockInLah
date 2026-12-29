@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:758,d:'2026-12-30',items:[['fix','file','Notes','Edit and delete on a note sit neatly at the end of the row instead of a dark box over the text','Notes','','']]},
 {n:757,d:'2026-12-30',items:[['better','settings','Updates','The update countdown ring now drains smoothly, and the arrow spins while it updates','Home','','']]},{n:755,d:'2026-12-30',items:[['better','spark','Revi','Routines now run by themselves: at the time, a card shows the answer, briefing or inbox summary on any page, no tap needed','Revi','','noema']]},{n:753,d:'2026-12-30',items:[['new','spark','Revi','Your own routines: tell Revi "every morning at 8, summarise my inbox" and it offers to do it at that time while LockInLah is open. Settings > My routines lists them','Revi','','noema']]},
 {n:752,d:'2026-12-30',items:[['better','settings','Updates','The update popup is cleaner: a countdown ring, a quiet Later and a round Update button. On phones it shows at the top so it no longer covers your to-dos','Home','','']]},
 {n:749,d:'2026-12-30',items:[['better','home','Home','On phones, swipe or drag the scene strip: the scene in the middle grows and letting go picks it','Home','','']]},

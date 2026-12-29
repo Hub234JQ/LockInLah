@@ -5993,6 +5993,21 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 /* every on/off switch uses the colour picked in Settings > Look > Colour (owner, 28 Dec 2026) */
 :root[data-design=new] .ai-toggle.on{background:var(--co);border-color:var(--co)}
 :root[data-design=new] .ai-toggle.on::after{background:var(--coi)}
+
+/* Notes rows: the edit/delete buttons sat in a dark box on top of the text. Now they are part of the row: the text stops before them,
+   they are soft until you point at the row, and each is a round 36 px button with its own hover (owner, 30 Dec 2026) */
+@media(min-width:701px){:root[data-design=new]{
+  #app .nt-row-b{flex:1 1 auto;min-width:0}
+  #app .nt-row-b small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #app .nt-row-desc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #app .nt-acts{position:static;inset:auto;display:flex;flex:none;align-self:center;gap:4px;padding:0;background:none;opacity:.45;transition:opacity .18s}
+  #app .nt-row:is(:hover,:focus-within) .nt-acts{opacity:1}
+  #app .nt-acts :is(button,a){display:inline-grid;place-items:center;width:36px;height:36px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);transition:background .15s,color .15s}
+  #app .nt-acts :is(button,a):hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+  #app .nt-acts :is(button,a)[data-np*=del]:hover{background:color-mix(in srgb,var(--no,#ef4444) 16%,transparent);color:var(--no,#ef4444)}
+  #app .nt-acts svg{width:18px;height:18px}
+  #app .nt-acts [data-np=toggle]{display:none}
+}}
 /*@file frontend/css/new-design/revi.css*/
 /* ---------- NEW DESIGN: Revi's round button, the small chat and the cards beside it (revi-chat.js, revi-cards.js) ---------- */
 :root[data-design=new]{
@@ -35667,7 +35682,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=757; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=758; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47581,6 +47596,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:758,d:'2026-12-30',items:[['fix','file','Notes','Edit and delete on a note sit neatly at the end of the row instead of a dark box over the text','Notes','','']]},
 {n:757,d:'2026-12-30',items:[['better','settings','Updates','The update countdown ring now drains smoothly, and the arrow spins while it updates','Home','','']]},{n:755,d:'2026-12-30',items:[['better','spark','Revi','Routines now run by themselves: at the time, a card shows the answer, briefing or inbox summary on any page, no tap needed','Revi','','noema']]},{n:753,d:'2026-12-30',items:[['new','spark','Revi','Your own routines: tell Revi "every morning at 8, summarise my inbox" and it offers to do it at that time while LockInLah is open. Settings > My routines lists them','Revi','','noema']]},
 {n:752,d:'2026-12-30',items:[['better','settings','Updates','The update popup is cleaner: a countdown ring, a quiet Later and a round Update button. On phones it shows at the top so it no longer covers your to-dos','Home','','']]},
 {n:749,d:'2026-12-30',items:[['better','home','Home','On phones, swipe or drag the scene strip: the scene in the middle grows and letting go picks it','Home','','']]},
