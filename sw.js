@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v761';
+const CACHE = 'revision-quiz-app-shell-v762';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
@@ -168,6 +168,8 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const saved = await cache.match(key);
+      // The page checks sw.js for updates. Keep normal launches off the network.
+      if (saved && key === index && !url.search && request.cache === "default") return saved;
       const latest = (async () => {
         // no-cache: always ask the server, so an update is never hidden by the browser's HTTP cache
         const response = await fetch(new Request(request, { cache: 'no-cache' }));

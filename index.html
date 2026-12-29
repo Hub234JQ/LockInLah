@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="./frontend/css/privacy.css" as="style">
 <title>LockInLah – Free quiz and study tools for polytechnic students</title>
 <meta name="description" content="Free revision quiz for polytechnic students. Practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, track tests and deadlines, and play study games.">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -35690,7 +35691,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=761; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=762; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
