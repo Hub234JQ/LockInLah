@@ -301,3 +301,10 @@ test('discounts and tips round once and percentage changes use the original valu
   assert.match(sum('120% off $100'),/cannot exceed/);
   assert.equal(sum('20% off $1,2'),null);
 });
+
+test('shared bills allocate leftover cents and round the tip only once',()=>{
+  assert.equal(sum('split $100 between 3 people'),'1 person pays $33.34 and 2 people pay $33.33 each.\nTotal: $100.00.');
+  assert.equal(sum('split $1.01 among 2 with a 50% tip'),'2 people pay $0.76 each.\nTotal: $1.52 (tip: $0.51).');
+  assert.match(sum('split $50 between 0 people'),/How many/);
+  for(const q of ['split $12.345 among 2','split $100 among -3','split $20 among 2.5','do not split $5 between 2 people'])assert.equal(sum(q),null,q);
+});

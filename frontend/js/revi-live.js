@@ -89,6 +89,12 @@
   }
   const pick = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
   const hcf = (a, b) => b ? hcf(b, a % b) : a;
+  function roundedAdjustment(price,rate){
+    if(/\.\d{3}/.test(price)||/\.\d{5}/.test(rate))return null;
+    const cents=Math.round(val(price)*100), factor=Math.round(val(rate)*10000);
+    if(cents>1e11||factor>1e8||!Number.isSafeInteger(cents*factor+500000))return null;
+    return {cents,change:Math.floor((cents*factor+500000)/1000000)};
+  }
   function exact(q, now = new Date()) {
     const s = String(q ?? '').trim(); if (!s) return null;
     const t = tidy(s), T = "([\\d,]*\\.?\\d+)"; let m;
@@ -109,14 +115,26 @@
       return `The ${m[1]} is ${num(r, 4)}.\n\nWorking: ${m[1] === 'median' ? `in order, ${o.join(', ')}` : m[1] === 'range' ? `${o.at(-1)} − ${o[0]}` : /sum|total/.test(m[1]) ? l.join(' + ') : `(${l.join(' + ')}) ÷ ${l.length} = ${num(s)} ÷ ${l.length}`}`;
     }
     const amount=String.raw`((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)`;
+    if (/^(?:split|divide) /.test(t) && (m=t.match(new RegExp(String.raw`^(?:split|divide) (?:the bill of )?\$${amount} (?:between|among|by) (\d{1,4})(?: people| friends| persons)?(?: (?:with|plus) (?:a |an )?${amount} ?(?:%|percent) tip)?$`)))) {
+      const count=Number(m[2]), rate=m[3]||'0';
+      if(!count)return 'How many people are sharing the bill?';
+      const bill=roundedAdjustment(m[1],rate);
+      if(!bill)return null;
+      const {cents,change:tip}=bill, total=cents+tip;
+      const base=Math.floor(total/count), extra=total%count;
+      const money=value=>'$'+(value/100).toFixed(2);
+      const share=(n,value)=>n+(n===1?' person pays ':' people pay ')+money(value)+(n===1?'':' each');
+      const shares=extra?[share(extra,base+1),share(count-extra,base)]:[share(count,base)];
+      return shares.join(' and ')+'.\nTotal: '+money(total)+(m[3]?' (tip: '+money(tip)+')':'')+'.';
+    }
     if (m = t.match(new RegExp(`^${what}${amount} ?(?:%|percent) (off|discount (?:on|off|for)|tip (?:on|for)) (?:of )?(\\$?)${amount}$`))) {
       const rate=val(m[1]), tip=m[2].startsWith('tip'), price=val(m[4]);
       if(!Number.isFinite(rate)||!Number.isFinite(price))return null;
       if(!tip&&rate>100)return 'A discount cannot exceed 100%.';
       // Round the adjustment once so both amounts reconcile, even at half a cent.
-      const cents=Math.round(price*100), factor=Math.round(rate*10000);
-      if(!Number.isSafeInteger(cents*factor+500000)||price>1e9||rate>1e4||/\.\d{3}/.test(m[4])||/\.\d{5}/.test(m[1]))return null;
-      const change=Math.floor((cents*factor+500000)/1000000);
+      const bill=roundedAdjustment(m[4],m[1]);
+      if(!bill)return null;
+      const {cents,change}=bill;
       const money=n=>m[3]&&n%100 ? '$'+(n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : m[3]+num(n/100,2);
       return tip ? `Tip: ${money(change)}. Total: ${money(cents+change)}.`
         : `${money(cents-change)}. You save ${money(change)}.`;
