@@ -24,22 +24,23 @@ const scenePick=()=>{const v=ls.get(SCENE_KEY,'off');return SCENES.some(([k])=>k
 const scenePic=()=>{const v=ls.get(SCENE_PIC_KEY,'mtn');return SCENE_PICS.some(([k])=>k===v)&&v!=='off'?v:'mtn'};
 const scenePicNow=()=>scenePick()==='off'?'off':scenePic();
 function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<19?'dusk':'night'}
-/* Light, Dark and Glass in Look decide light or dark (owner, 28 Dec 2026): Dark and Glass show the night picture, Light never does. Same as device follows the time */
-function sceneNow(){const v=scenePick();if(v==='off')return '';if(scenePic()==='aurora')return 'night';const t=v==='auto'?sceneAuto():v,l=typeof ndLook==='function'?ndLook():'system';return l==='dark'||l==='glass'?'night':l==='light'&&t==='night'?'dusk':t}
+/* Two separate choices (owner, 30 Dec 2026): Look (Light, Dark, Glass) decides the colour of the boxes on every page (<html data-tone>),
+   the time of day decides only the picture (<html data-scene>). Aurora is always a night sky */
+function sceneNow(){const v=scenePick();if(v==='off')return '';if(scenePic()==='aurora')return 'night';return v==='auto'?sceneAuto():v}
 function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme();auroraLoad()}
 /* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
-function auroraLoad(){if(document.documentElement.dataset.pic!=='aurora'||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=1';s.defer=true;document.head.appendChild(s)}
+function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=2';s.defer=true;document.head.appendChild(s)}
 if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures, then times */
 function sceneBarHTML(){
   const p=scenePicNow(),t=scenePick(),b=(attr,k,label,on)=>`<button type="button" class="${on?'on':''}" ${attr}="${k}" aria-pressed="${on}" title="${label}" aria-label="${label}">${sceneIco(k==='auto'||attr==='data-scene-pick'?k:k)}</button>`;
-  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'||p==='aurora'||['dark','glass'].includes(ndLook())?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
+  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p)).join('')}${p==='off'||p==='aurora'?'':`<i class="ht-sc-gap" aria-hidden="true"></i>${SCENES.map(([k,n])=>b('data-scene-pick',k,n,k===t)).join('')}`}</span>`;
 }
 function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
-  return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page. Pick the picture, then the time of day. Auto follows the clock. Dark and Glass always show night.</p>
+  return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page. Pick the picture, then the time of day. Auto follows the clock. Light, Dark and Glass above set the colour of the boxes.</p>
     <div class="sc-tiles" role="group" aria-label="Picture">${SCENE_PICS.map(([k,n])=>`<button type="button" class="sc-tile${k===p?' on':''}" data-scene-pic="${k}" aria-pressed="${k===p}"><i data-scene-art="${k}"${SCENE_DRAWN.includes(k)?` style="background:${sceneArt(k)} center bottom/cover"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>
-    ${p==='off'||p==='aurora'||['dark','glass'].includes(ndLook())?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"${SCENE_DRAWN.includes(p)?` style="--bl-mtn:${sceneArt(p)}"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
+    ${p==='off'||p==='aurora'?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"${SCENE_DRAWN.includes(p)?` style="--bl-mtn:${sceneArt(p)}"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
 }
 function sceneRedraw(sel){if(VIEW==='start'){startPage();app.querySelector(sel)?.focus({preventScroll:true})}else lookRedraw(sel)}
 document.addEventListener('click',e=>{

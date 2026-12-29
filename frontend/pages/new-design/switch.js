@@ -25,9 +25,11 @@ function designGo(k){
 }
 const ndLook=()=>{const v=ls.get(LOOK_KEY,'');if(LOOKS.some(([k])=>k===v))return v;const m=ls.get(THEME_MODE,'system');return ['light','dark'].includes(m)?m:'system'};
 /* called by applyTheme() when the new design is on */
+const ndTone=l=>l==='light'?'light':l==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'dark';
+if(NEW_DESIGN)matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>applyTheme());
 function ndApplyLook(root){
-  const sc=root.dataset.scene,look=sc?(sc==='night'?'dark':'light'):ndLook(); // with a Scene, sceneNow() already followed the Look (night = dark)
-  root.dataset.look=look;root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
+  const look=ndLook(); // the Look always decides light or dark; a Scene only changes the picture behind (owner, 30 Dec 2026)
+  root.dataset.look=look;root.dataset.tone=ndTone(look);root.dataset.theme='new';root.dataset.themeMode=look==='glass'?'dark':look;
   for(const k of ['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'])root.style.removeProperty(k);
   const scheme=ndScheme();
   if(scheme==='mono')delete root.dataset.scheme;else root.dataset.scheme=scheme;
