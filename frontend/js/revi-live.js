@@ -281,7 +281,7 @@
     const fmt=n=>{if(!Number.isFinite(n))throw Error('Rescale the values and try again.');return String(Number(n.toPrecision(7)))};
     const n=data.length;
     const out=['# '+(classify?'Classification':trend?'Linear trend prediction':'Linear regression'),'',
-      n+' observations · x = '+fmt(x)+' · observed range '+fmt(lo)+' to '+fmt(hi),''];
+      n+' observations · x = '+x+' · observed range '+lo+' to '+hi,''];
     if(classify){
       if(new Set(data.map(r=>r[1])).size<2)throw Error('Provide at least two classes.');
       const distances=data.map(([v,label])=>[Math.abs(v-x),label]).sort((a,b)=>a[0]-b[0]);
@@ -297,10 +297,14 @@
     }else{
       if(lo===hi)throw Error('Use at least two distinct x values.');
       const sum=f=>data.reduce((s,[a,b])=>s+f(a,b),0);
-      const mx=sum(a=>a)/n,my=sum((a,b)=>b)/n;
-      const xx=sum(a=>(a-mx)**2);fmt(xx);
-      const slope=sum((a,b)=>(a-mx)*(b-my))/xx,intercept=my-slope*mx;
-      const predict=a=>my+slope*(a-mx);
+      // Fit nearby timestamps as offsets so rounding the mean cannot erase small intervals.
+      const origin=hi-lo<Math.abs(lo)?lo:0;
+      const mx=sum(a=>a-origin)/n,my=sum((a,b)=>b)/n;
+      const centered=a=>(a-origin)-mx;
+      const xx=sum(a=>centered(a)**2);fmt(xx);
+      const slope=sum((a,b)=>centered(a)*(b-my))/xx;
+      const predict=a=>my+slope*centered(a);
+      const intercept=predict(0);
       const residual=sum((a,b)=>(b-predict(a))**2),total=sum((a,b)=>(b-my)**2);
       fmt(total);
       out.push('**Predicted y** — '+fmt(predict(x)),'','- Least squares slope '+fmt(slope),'- Intercept '+fmt(intercept),

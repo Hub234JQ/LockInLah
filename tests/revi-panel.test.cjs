@@ -220,3 +220,11 @@ test('polite lead-ins keep the actual question or correction in focus',()=>{
   assert.equal(kind('no advice please',h),'comfort');
   assert.equal(kind('thanks, can we chat?',h),'chat');
 });
+
+test('nearby timestamps preserve regression slope, prediction and visible range',()=>{
+  const result=analyse('regression','1000000000000000,0\n1000000000000001,3\n1000000000000003,9','1000000000000004');
+  assert.match(result,/observed range 1000000000000000 to 1000000000000003/);
+  assert.match(result,/Predicted y\*\* — 12\n/);
+  assert.match(result,/slope 3\n/);
+  assert.match(result,/Training RMSE 0\n/);
+});
