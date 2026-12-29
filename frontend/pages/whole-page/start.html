@@ -48,7 +48,7 @@
   /* Scene (frontend/pages/new-design/scene.js): a mountain picture behind the page; it sets light or dark by itself */
   var sc=get('amlq-bloom-scene'),hr=new Date().getHours();if(sc==='auto')sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night';
   var pic=get('amlq-scene-pic');if(sc==='town'||sc==='sakura'){pic=sc;sc=hr>=5&&hr<8?'dawn':hr>=8&&hr<17?'day':hr>=17&&hr<19?'dusk':'night'}
-  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura|hills|sea|neon)$/.test(pic||'')?pic:'mtn';if(look==='dark'||look==='glass'){sc='night';look='dark'}else if(look==='light'){if(sc==='night')sc='dusk'}else look=sc==='night'?'dark':'light';d.dataset.scene=sc}
+  if(/^(dawn|day|dusk|night)$/.test(sc||'')){d.dataset.scene=sc;d.dataset.pic=/^(town|sakura|hills|sea|neon|aurora)$/.test(pic||'')?pic:'mtn';if(pic==='aurora'){sc='night';if(look!=='glass')look='dark'}if(look==='dark'||look==='glass'){sc='night';look='dark'}else if(look==='light'){if(sc==='night')sc='dusk'}else look=sc==='night'?'dark':'light';d.dataset.scene=sc}
   d.dataset.look=look;d.dataset.themeMode=look==='glass'?'dark':look;
   var w=look==='glass'&&get('rq-wall');if(w&&w.t)d.style.setProperty('--wt',w.t);
   var c=get('amlq-scheme'),o=get('amlq-scheme-own');if(c&&c!=='mono'&&/^[a-z]+$/.test(c))d.dataset.scheme=c;if(c==='own'&&o&&o.l&&o.d){d.style.setProperty('--tl',o.l);d.style.setProperty('--td',o.d)}

@@ -48,3 +48,14 @@
    The Home card shows the picture at full strength on its own. */
 :root[data-design=new][data-scene]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#ffffffa8}
 :root[data-design=new][data-scene=night]::after{background:#121a4ab3}
+/* Aurora (owner asked, 30 Dec 2026): a moving picture drawn on a canvas by frontend/js/aurora-scene.js. Always night.
+   The canvas sits behind the page; the wash on top is lighter than the other scenes so the lights still glow through the panels. */
+#aurora-scene{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:-1;pointer-events:none;display:block}
+:root[data-design=new][data-pic=aurora]::before{background:#030716}
+:root[data-design=new][data-pic=aurora][data-scene]::after{background:#05091d6b}
+:root[data-design=new]{
+  .sc-tile i[data-scene-art=aurora]{background:linear-gradient(transparent 58%,#071226 58%,#030716),repeating-linear-gradient(90deg,#3cffaa00 0 6px,#3cffaa55 6px 9px,#4fd8ff33 9px 14px,#b46eff44 14px 18px,#3cffaa00 18px 24px),linear-gradient(#02040f,#0d2442 58%);position:relative;overflow:hidden}
+  .sc-tile i[data-scene-art=aurora]::after{content:"";position:absolute;inset:auto 0 42% 0;height:30%;background:linear-gradient(160deg,transparent 30%,#2a3a55 31%) left/34% 100% repeat-x,linear-gradient(200deg,transparent 30%,#2a3a55 31%) 17% 0/34% 100% repeat-x}
+}
+/* the Home card lets the moving aurora show through instead of a still picture */
+:root[data-design=new][data-pic=aurora] .ht-hero{background:linear-gradient(180deg,#05091db3 0%,#05091d40 45%,#05091d14 66%,#05091d66 100%)!important}
