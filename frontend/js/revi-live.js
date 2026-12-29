@@ -802,12 +802,33 @@
     return content.slice(0,content.length-initial[1].length-initial[2].length) + date + initial[2];
   }
 
+  // Match the speaker and the whole preference category, including multiword names.
+  function preferenceTopic(text) {
+    const match = text.toLowerCase().match(/\bmy\s+(?:favou?rite|fav|fave)\s+([a-z-]+(?:\s+[a-z-]+){0,3}?)(?=\s+(?:is|was|again|please|now)\b|[?.!,:]|$)/);
+    return match?.[1].replace(/\s+/g,' ').replace(/\bcolour\b/g,'color').replace(/\bmovie\b/g,'film');
+  }
+
+  function recallPreference(messages, topic) {
+    for (const m of messages.slice(-41,-1).reverse()) {
+      if (m.role !== 'user' || m.extra || !m.content || m.content.length > 400 || /\?/.test(m.content)) continue;
+      if (preferenceTopic(m.content.trim()) !== topic) continue;
+      if (/^\s*(?:forget|ignore|disregard)\b/i.test(m.content)) return [];
+      if (/^\s*(?:(?:actually|now|btw|remember|no|well)[, ]+)*my (?:favou?rite|fav|fave) .+? (?:is|was) .+/i.test(m.content) ||
+          /^(?!\s*(?:what|which|do|can|guess|tell|remember)\b).+? (?:is|was) my (?:favou?rite|fav|fave) /i.test(m.content)) {
+        return [{role:'user',content:m.content}];
+      }
+    }
+    return [];
+  }
+
   // Only retrieve an older turn when asked to recall it. Never revive attached context.
   function recall(messages) {
     const question = messages.at(-1)?.content || '';
+    const preference = preferenceTopic(question.trim());
+    if (preference && /\b(?:what(?:['’]s| is| was)|remember|remind me)\b/i.test(question)) return recallPreference(messages, preference);
     if (!/\b(?:remember|remind me|earlier|previously|when (?:is|was)|what (?:did i|was|were|is my|is the)|(?:what|which) .+ did i)\b/i.test(question)) return [];
     const project = projectLabel(question.trim());
-    const keys = question.toLowerCase().replace(/\bdue\b/g,'deadline').replace(/\bname (?:the|my|that) file\b/g,'filename').match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|nickname|hobby|pet|favourite|favorite)\b/g);
+    const keys = question.toLowerCase().replace(/\bdue\b/g,'deadline').replace(/\bname (?:the|my|that) file\b/g,'filename').match(/\b(?:filename|file name|title|deadline|budget|project|topic|appointment|nickname|hobby|pet)\b/g);
     if (!keys) return [];
     const terms = new Set(keys.map(k => k.replace('file name','filename')));
     // A project deadline does not answer a question about a project budget.

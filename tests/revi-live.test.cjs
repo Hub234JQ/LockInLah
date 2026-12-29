@@ -380,3 +380,15 @@ test('deadline recall accepts valid corrections and keeps questions separate',()
   assert.equal(ask({role:'assistant',content:'When is lunch?'},u('Make it Friday')),old.content);
   assert.equal(old.content,'Project Atlas is due on Monday.');
 });
+
+test('personal preferences stay with the speaker and category',()=>{
+  const u=content=>({role:'user',content});
+  const history=['My favourite food is laksa','My favorite color is red','My favourite comfort food is soup','My sister’s favourite food is sushi'];
+  const ask=(...turns)=>live.recall([...history,...turns].map(u))[0]?.content;
+  assert.equal(ask("What's my favorite food?"),history[0]);
+  assert.equal(ask('Remind me of my fav colour'),history[1]);
+  assert.equal(ask('What was my favourite comfort food?'),history[2]);
+  assert.equal(ask('Do you remember my favourite book?'),undefined);
+  assert.equal(ask('Forget my favourite food','What is my favourite food?'),undefined);
+  assert.equal(ask('What was your favourite food?'),undefined);
+});
