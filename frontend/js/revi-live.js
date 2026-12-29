@@ -352,6 +352,7 @@
   };
   // Keep edits tied to the actual chat message. Never serialize them into chat history.
   const previews=new WeakMap();
+  const codeTypes=['py','js','ts','html','css','json','sql','java','cpp'];
   const downloadFollow=/^(?!no (?:pptx?|power ?point|download)\b)(?:(?:no|wrong)[, ]+)?(?:i mean(?:t)? |i (?:want|need) |(?:give|show|send|let) me |can i |where(?:'s| is) )?(?:an? |the |my )?(?:(?:actual|real) )?(pptx?|power ?point|download(?: option| link| button| it(?: again)?| again)?|file)(?: file)?(?: please| pls)?[.!?]*$/i;
   function slideTitle(raw){
     const text=raw.replace(/^(?:(?:hey |hi )?revi[, ]+|please |pls |can you |could you |(?:wrong|no)[, ]+|i mean )+/i,'')
@@ -411,7 +412,11 @@
     const source=match[3]??(/^(blank|new)$/i.test(match[1])?'':prior?.content||'');
     const fences=[...source.matchAll(/^```([^\s`]*)[^\n]*\n([\s\S]*?)^```\s*$/gm)];
     const language=f=>Object.keys(formats).find(k=>new RegExp('^(?:'+formats[k]+')$','i').test(f[1]));
-    const block=fences.find(f=>language(f)===type)||fences.find(f=>!f[1])||fences[0];
+    const matching=fences.find(f=>language(f)===type);
+    if(codeTypes.includes(type)&&!matching&&fences.some(f=>f[1])){
+      return {message:'I couldn’t find a .'+type+' code block in that reply. Which block should I use?'};
+    }
+    const block=matching||fences.find(f=>!f[1])||fences[0];
     let ext=type;
     if(type==='code')ext=block&&language(block)||'txt';
     if(ext==='code'||['pptx','xlsx','docx','pdf'].includes(ext)&&type==='code')ext='txt';
@@ -439,9 +444,9 @@
     if(typeof q!=='string')return null;
     // Resolve explicit references before looking up a preview or the last reply.
     const raw=commandText(q)
-      .replace(/^(?:please |can you |could you )?(?:save|export|download|convert|give me|make|turn|put) (?:this|that|it|the above|(?:your|the|this|that) (?:(?:last|previous) )?(?:answer|response|reply|table|data)) (?:as|into|to|in) (?:a |an )?(?:downloadable )?\.?([a-z -]+?)(?: file)?(?: please| pls)?[.!?]*$/i,
+      .replace(/^(?:please |can you |could you )?(?:save|export|download|convert|give me|make|turn|put) (?:this|that|it|the above|(?:your|the|this|that) (?:(?:last|previous) )?(?:answer|response|reply|table|data|code|code block)) (?:as|into|to|in) (?:a |an )?(?:downloadable )?\.?([a-z+ -]+?)(?: file)?(?: please| pls)?[.!?]*$/i,
         (request,format)=>{
-          const ext=['docx','xlsx','csv','pdf'].find(key=>new RegExp('^(?:'+formats[key]+')$','i').test(format));
+          const ext=['docx','xlsx','csv','pdf',...codeTypes].find(key=>new RegExp('^(?:'+formats[key]+')$','i').test(format));
           return ext?'save this as '+ext:request;
         })
       .replace(/^(?:please )?download (?:the |my |these )?slides?(?: please)?[.!?]*$/i,'pptx');
@@ -454,6 +459,10 @@
         const target=change[1];
         if(/^(md|markdown)$/i.test(target))return {name:'notes.md',text:previous.text};
         const converted=exportRequest('save as '+target,[]);
+        if(converted&&codeTypes.includes(converted.ext)){
+          if(codeTypes.includes(previous.ext)&&converted.ext!==previous.ext)return {message:'The preview is a .'+previous.ext+' file. Ask for a rewrite in '+target+' before downloading.'};
+          return exportRequest('save as '+target,[{role:'assistant',content:previous.text}]);
+        }
         if(converted)return {...converted,text:previous.text};
       }
       const follow=raw.match(downloadFollow);
