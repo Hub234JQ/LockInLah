@@ -35545,7 +35545,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=741; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=742; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -47459,7 +47459,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
-{n:741,d:'2026-12-30',items:[['new','sparkle','Look','Hanabi scene: Japanese fireworks over glowing mountains, a pagoda and a lake. Settings › Look › Scene','Settings','','']]},
+{n:742,d:'2026-12-30',items:[['new','sparkle','Look','Hanabi scene: Japanese fireworks over glowing mountains, a pagoda and a lake. Settings › Look › Scene','Settings','','']]},{n:741,d:'2026-12-30',items:[['new','spark','Revi','Revi improves itself: once a day it reviews its own answers with the laptop AI and suggests lessons you approve. Settings > Self-improvement shows them, tests them and charts your progress','Revi','','noema']]},
 {n:739,d:'2026-12-30',items:[['better','sparkle','Look','Every Scene picture now moves: clouds and birds, stars at night, falling petals on Sakura, sparkles on the Sea, rain on Neon','Settings','',''],['better','sparkle','Look','Light, Dark and Glass now always set the colour of the boxes; the time of day only changes the Scene picture','Settings','','']]},{n:738,d:'2026-12-30',items:[['better','spark','Revi','No dark band behind the text and no arrow before your question','Revi','','noema']]},{n:736,d:'2026-12-30',items:[['fix','spark','Revi','Flow steps now show beside the reply and on phones (as a slim row), and the core has no box around it','Revi','','noema']]},
 {n:735,d:'2026-12-30',items:[['new','sparkle','Look','Aurora scene: moving northern lights over snowy mountains and a lake, with shooting stars. Settings › Look › Scene','Settings','','']]},
 {n:716,d:'2026-12-29',items:[['new','spark','Revi','Thumbs up or down under each reply; Settings › Self-check and feedback runs a check of everyday questions and copies bad answers for the AI team','Revi','','noema']]},
@@ -56137,10 +56137,10 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-models.js?v=5" defer></script>
 <script src="./frontend/js/revi-memory.js?v=5" defer></script>
 <script src="./frontend/js/revi-routines.js?v=1" defer></script>
-<script src="./frontend/js/revi-flow.js?v=34" defer></script>
+<script src="./frontend/js/revi-flow.js?v=35" defer></script>
 <script src="./frontend/js/revi-research.js?v=6" defer></script>
 <script src="./frontend/js/revi-companion.js?v=2" defer></script>
-<script src="./frontend/js/noema.js?v=156" defer></script>
+<script src="./frontend/js/noema.js?v=157" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=16" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>

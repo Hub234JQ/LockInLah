@@ -1434,7 +1434,7 @@ body.noe-on #lil-global-top{display:none!important}
 #noe.cinematic:not(.rfl-big){grid-template-rows:auto minmax(0,1fr) auto!important}
 #noe.cinematic .noe-words>.noe-you,#noe.cinematic .noe-words>.noe-reply,#noe.cinematic .noe-words>.noe-you+.noe-reply,#noe.cinematic .noe-words>.noe-you:last-child{width:100%;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 4px}
 #noe.cinematic .noe-words>.noe-you{margin:0 0 4px;color:#e8cfc699;font-size:13px}
-#noe.cinematic .noe-words>.noe-you::before{content:none}#noe .noe-rate{display:flex;align-items:center;gap:4px;margin-top:6px}#noe .noe-rate button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#ffe7e0;opacity:.5;cursor:pointer}#noe .noe-rate button:hover,#noe .noe-rate button:focus-visible{opacity:1;border-color:#ffffff2e}#noe .noe-rate button[aria-pressed=true]{opacity:1;color:#ff9a6a;border-color:#ff8a6a66}#noe .noe-rate-msg{font-size:12px;color:#e8cfc6b3;margin-left:4px}#noe.cinematic:not(.side) .noe-rate{justify-content:center}#noe .noe-hint{margin:4px 0 8px;font-size:12.5px;line-height:1.45;opacity:.8}#noe .noe-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}#noe .noe-check-out p{margin:4px 0}#noe .noe-check-bad{margin:4px 0 8px;padding-left:18px;font-size:12.5px}#noe.cinematic .noe-words{text-shadow:0 1px 3px #000,0 0 14px #000c}#noe.cinematic .noe-words>.noe-you{font-size:17px!important;font-weight:500;opacity:1!important;color:#ffd6c8!important;margin-bottom:12px!important;line-height:1.4}#noe.cinematic.side .noe-words{padding-top:clamp(24px,16vh,180px)!important}
+#noe.cinematic .noe-words>.noe-you::before{content:none}#noe .noe-rate{display:flex;align-items:center;gap:4px;margin-top:6px}#noe .noe-rate button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#ffe7e0;opacity:.5;cursor:pointer}#noe .noe-rate button:hover,#noe .noe-rate button:focus-visible{opacity:1;border-color:#ffffff2e}#noe .noe-rate button[aria-pressed=true]{opacity:1;color:#ff9a6a;border-color:#ff8a6a66}#noe .noe-rate-msg{font-size:12px;color:#e8cfc6b3;margin-left:4px}#noe.cinematic:not(.side) .noe-rate{justify-content:center}#noe .noe-hint{margin:4px 0 8px;font-size:12.5px;line-height:1.45;opacity:.8}#noe .noe-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}#noe .noe-check-out p{margin:4px 0}#noe .noe-check-bad{margin:4px 0 8px;padding-left:18px;font-size:12.5px}#noe .noe-grow h4{margin:14px 0 6px}#noe .noe-grow-status{margin:6px 0;font-size:13px;color:#c9bfe6}#noe .noe-grow-card{border:1px solid #ffffff22;border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#ffffff08}#noe .noe-grow-card p{margin:0 0 6px;font-size:13.5px;line-height:1.4}#noe .noe-grow-q{color:#b8add8;font-style:italic}#noe .noe-grow-les{list-style:none;margin:0;padding:0;display:grid;gap:6px}#noe .noe-grow-les li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.4}#noe .noe-grow-les li span{flex:1}#noe .noe-grow-les button{flex:none;width:28px;height:28px;border-radius:8px;border:1px solid #ffffff26;background:none;color:inherit;cursor:pointer}#noe .noe-grow-chart{width:100%;height:auto;display:block}#noe .noe-grow-key{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0;font-size:12px;color:#c9bfe6}#noe .noe-grow-key span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k);margin-right:5px}#noe.cinematic .noe-words{text-shadow:0 1px 3px #000,0 0 14px #000c}#noe.cinematic .noe-words>.noe-you{font-size:17px!important;font-weight:500;opacity:1!important;color:#ffd6c8!important;margin-bottom:12px!important;line-height:1.4}#noe.cinematic.side .noe-words{padding-top:clamp(24px,16vh,180px)!important}
 #noe.cinematic .noe-words .noe-reply-head{display:none}
 #noe.cinematic .noe-words,#noe.cinematic .noe-words :is(.noe-say,.noe-reply,.noe-you){text-align:center}
 #noe.cinematic.side .noe-words,#noe.cinematic.side .noe-words :is(.noe-say,.noe-reply,.noe-you){text-align:left}
@@ -1846,9 +1846,11 @@ body.noe-on #lil-global-top{display:none!important}
     if (bad.length) out.push(['', `In Singapore today: ${cutTo(bad[0].t, 140)}.` + (bad.length > 1 ? ` There ${bad.length === 2 ? 'is one more story' : 'are ' + (bad.length - 1) + ' more stories'}. Ask me for the bad news.` : '')]);
     const soon = d.next.find(e => e.days <= 7), daily = d.daily?.remaining > 0;
     const tip = s.late.length ? 'clear the late note first' : soon && s.weak[0] ? `revise ${s.weak[0].name} before ${cutTo(soon.title, 40)}` : daily ? 'do your daily quiz' : s.weak[0] ? `practise ${s.weak[0].name}` : s.all ? 'try a short quiz' : '';
+    const grown = window.reviGrow?.pending?.().length || 0; // Revi's own review found things to improve: the owner approves them
+    if (grown) out.push(['grow', `I reviewed my own answers and found ${grown === 1 ? 'one thing' : grown + ' things'} I could do better. Say show improvements to check ${grown === 1 ? 'it' : 'them'}.`]);
     out.push(['', (tip ? `I suggest you ${tip}. ` : '') + 'What should I handle first?']);
     if (d.notes.length) todo.push('Open notes'); if (daily) todo.push('Start the daily quiz'); else if (s.all) todo.push('Start a quiz');
-    if (s.weak[0]) todo.push(`Explain ${s.weak[0].name} simply`); todo.push('Open timetable');
+    if (s.weak[0]) todo.push(`Explain ${s.weak[0].name} simply`); if (grown) todo.push('Show improvements'); todo.push('Open timetable');
     if (japanese()) {
       const days = n => n <= 0 ? '今日' : n === 1 ? '明日' : n + '日後';
       const lines = {
@@ -1856,6 +1858,7 @@ body.noe-on #lil-global-top{display:none!important}
           + (next ? '次は' + (next.at || next.time) + 'から' + next.name + (next.room ? '、教室は' + next.room : '') + 'です。' : ''),
         todo: d.notes.length ? '未完了のメモは' + d.notes.length + '件です。' + (s.late.length ? '期限切れは' + s.late.length + '件。' + cutTo(s.late[0].text, 60) : s.due.length ? '本日の期限は、' + cutTo(s.due[0].text, 60) : '期限切れはありません。') : '未完了のタスクはありません。',
         next: d.next.slice(0, 2).map(e => days(e.days) + 'の予定は、' + cutTo(e.title, 60) + 'です。').join(''),
+        grow: grown ? '自分の回答を見直して、改善できる点を' + grown + '件見つけました。' : '',
         quiz: s.tried ? s.all + '問中、' + s.tried + '問に回答。正答率は' + s.pct + 'パーセントです。' + (s.weak[0] ? '苦手分野は' + s.weak[0].name + 'です。' : '') : 'まだクイズに回答していません。'
       };
       const suggestion = s.late.length ? 'まず期限切れのメモを確認しましょう。' : soon && s.weak[0] ? soon.title + 'の前に' + s.weak[0].name + 'を復習しましょう。' : daily ? '今日のクイズを始めましょう。' : s.weak[0] ? s.weak[0].name + 'を練習しましょう。' : s.all ? '短いクイズを試しましょう。' : '';
@@ -1997,6 +2000,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (/^(help|what i can do|what can (you|u|i) do( for me| here)?|what do you do|how can you help( me)?|what are your commands)$/.test(t)) {
       say('Ask me several questions at once, compare options, or explore a what-if scenario. I can also show pictures, check dates and add reminders. Say “repeat that” or “new topic” at any time.', ['Brief me', 'Start a quiz', 'Open timetable'], '複数の質問を一度にしたり、選択肢を比べたり、もしもの状況を考えたりできます。画像を見せたり、日付を確認したり、リマインダーを追加したりもできます。いつでも「リピート・ザット」か「ニュー・トピック」と言ってください。'); return true;
     }
+    if (/^((show|see|check|open) (me )?(my |your |the )?improvements?|what (did|have) you learn(ed|t)?( today)?|self improvement)$/.test(t)) { showGrow(); return true; }
     if (/^(brief me|briefing|daily brief(ing)?|give me (my|the|a) (daily )?brief(ing)?|whats (on )?today|what s (on )?today|status( report)?)$/.test(t)) { brief(); return true; }
     if (/^(start|do|begin|open) (a |my |the |todays )?daily quiz$/.test(t)) { openPage('daily-quiz', 'the daily quiz'); return true; }
     if (/^(start|do|begin) (a |my |the )?quiz$/.test(t)) { openPage('home', 'your quiz'); return true; }
@@ -2031,7 +2035,7 @@ body.noe-on #lil-global-top{display:none!important}
     });
   };
   function prompt(kind = 'know') {
-    const b = B(), L = window.reviLive, pBlock = L?.persona?.promptBlock?.() || '';
+    const b = B(), L = window.reviLive, pBlock = (L?.persona?.promptBlock?.() || '') + (window.reviGrow?.block?.() || ''); // approved lessons from Revi's own reviews ride with the persona
     const tone = 'Match the speaker’s tone. When they share good news or a difficulty, respond to the specific detail in one natural phrase before offering advice. Avoid canned reactions. ';
     if (L && kind !== 'know') return L.style(kind) + pBlock + ' ' + tone + 'Your reply is read aloud, so write words that sound natural when spoken, without symbols or lists unless they ask for code. You have no hands here: never say you opened, played or changed something. ' + (japanese() ? 'Write the answer in English. ' : '');
     return 'You are Revi, a warm and perceptive study buddy who explains things the way a good friend would: natural spoken words, contractions, no stiff phrases. If the request is ambiguous, ask one short question about the missing detail before answering. Answer any topic on its own terms. Use study material only when relevant. If the question rests on something that is not true, say that first. Distinguish actions you actually performed from advice. '
@@ -3092,6 +3096,7 @@ body.noe-on #lil-global-top{display:none!important}
   }
   const checkOut = r => `<p><b>${r.passed}/${r.total} passed</b></p>` + (r.passed < r.total ? `<ul class="noe-check-bad">${r.results.filter(x => !x.pass).map(x => `<li>“${esc(x.q)}”: got ${esc(x.got)}</li>`).join('')}</ul><div class="noe-row"><button type="button" class="noe-chip" data-noe="check-copy">Copy for AI</button></div>` : '<p>All good.</p>');
   const loadCheck = () => window.reviSelfCheck ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = './frontend/js/revi-selfcheck.js?v=1'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  const loadGrow = () => window.reviGrow ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = './frontend/js/revi-grow.js?v=1'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   const sec = (id, title, body, cls = '') => `<details class="noe-more${cls}" data-sec="${id}"${SEC_OPEN.has(id) ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
   /* the Waifu settings card under the top bar */
   function vrmPop(force) {
@@ -3103,6 +3108,8 @@ body.noe-on #lil-global-top{display:none!important}
     btnEl?.setAttribute('aria-expanded', 'true');
   }
   function redraw() { if (S.drawer === 'set') { S.drawer = ''; openDrawer('set'); } if ($('.noe-vrm-pop')) vrmPop(true); }
+  function showGrow() { SEC_OPEN.add('grow'); S.drawer = ''; openDrawer('set'); const g = $('.noe-draw [data-sec=grow]'); if (g) { g.open = true; g.scrollIntoView({ block: 'start' }); } }
+  addEventListener('revi-grow', () => { if (S.mode === 'idle' && $('.noe-ideas')) ideas(['Show improvements', ...smartIdeas().slice(0, 2)]); });
   function openDrawer(which) {
     const d = $('.noe-draw'); S.drawer = S.drawer === which ? '' : which; d.hidden = !S.drawer; if (d.hidden) { d.replaceChildren(); return; }
 
@@ -3112,7 +3119,7 @@ body.noe-on #lil-global-top{display:none!important}
         + sec('voice', 'Voice', '<div id="noe-voices"></div>')
         ) + personaHTML()
         + (window.reviArt?.setup() || '')
-        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')) + sec('check', 'Self-check and feedback', checkHTML()));
+        + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')) + sec('check', 'Self-check and feedback', checkHTML()) + sec('grow', 'Self-improvement', '<div class="noe-grow">' + (window.reviGrow?.html?.() || '<p class="noe-hint">Loading…</p>') + '</div>'));
     if (which === 'set') {if (!CFG.textOnly && usingVox() && !voxList.length) void connectVox(); else refreshVoices(); window.reviArt?.bind(d,B()); window.reviMemory?.limit?.().then(() => { const m = $('#noe-meter'); if (m) m.innerHTML = window.reviMemory.meter(window.reviMemory.voiceUse()); }).catch(() => {});}
     if (which === 'log') { drawLog(); d.scrollTop = d.scrollHeight; }
     d.querySelector('button').focus({ preventScroll: true });
@@ -3346,6 +3353,7 @@ body.noe-on #lil-global-top{display:none!important}
       void (window.reviFiles?.copyText ? window.reviFiles.copyText(txt) : navigator.clipboard?.writeText?.(txt)); b.textContent = 'Copied'; return;
     }
     if (a === 'rate-clear') { try { localStorage.removeItem(RATE_KEY); } catch {} const o = b.closest('details'); if (o) o.innerHTML = '<summary>Self-check and feedback</summary>' + checkHTML(); return; }
+    if (a === 'grow') { window.reviGrow?.act(b); return; }
     if (a === 'selfcheck') {
       b.disabled = true; b.textContent = 'Checking…';
       loadCheck().then(() => { S.check = window.reviSelfCheck.run(); const o = b.closest('details'); if (o) o.innerHTML = '<summary>Self-check and feedback</summary>' + checkHTML(); }).catch(() => { b.disabled = false; b.textContent = 'Could not load. Try again'; });
@@ -3636,7 +3644,7 @@ body.noe-on #lil-global-top{display:none!important}
         <div class="noe-file" hidden><div class="noe-fchip noe-fone"><img alt="Selected image"><span></span>${btn('remove-file', 'x', 'Remove')}</div><button type="button" class="noe-fchip noe-fdir" data-noe="browse-folder" title="Open the linked folder" hidden>${icon('log')}<span></span><em>Open</em></button></div>
         <div class="noe-bar">${btn('mic', 'mic', 'Speak', 'noe-mic')}${btn('attach', 'clip', 'Upload file, link folder, or paste')}<input id="noe-upload" hidden multiple type="file" accept="image/*,.pdf,.docx,.pptx,.xlsx,.zip,.csv,.tsv,.txt,.md,.html,.json,.ipynb,.py,.js,.ts,.css,.java,.c,.cpp,.h,.cs,.sql,.r,.xml,.yaml,.yml"><textarea rows="1" maxlength="6000" placeholder="Ask Revi…" aria-label="Ask Revi"></textarea>${btn('send', 'send', 'Send', 'noe-send')}</div></div>
       <aside class="noe-draw" hidden></aside></section>`;
-    const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea'); { const ft = root.querySelector('.noe-foot'); const footH = V.footH = () => { if (!ft || !root.isConnected) return; const rb = root.getBoundingClientRect(); let top = ft.getBoundingClientRect().top; const fl = root.querySelector('.rfl'); if (fl && !fl.hidden && fl.offsetHeight) { const r = fl.getBoundingClientRect(); if (r.top > rb.top + rb.height * .5 && r.top < top) top = r.top; } root.style.setProperty('--foot-h', Math.max(0, Math.round(rb.bottom - top)) + 'px'); const tp = root.querySelector('.noe-top'); if (tp) root.style.setProperty('--top-h', tp.offsetHeight + 'px'); }; if (ft && window.ResizeObserver) { const ro = new ResizeObserver(footH); ro.observe(ft); ro.observe(root); const hook = () => { const fl = root.querySelector('.rfl'); if (fl && !fl.__ro) { fl.__ro = 1; ro.observe(fl); new MutationObserver(() => requestAnimationFrame(footH)).observe(fl, { attributes: true, childList: true, subtree: true }); } requestAnimationFrame(footH); }; hook(); new MutationObserver(hook).observe(root, { childList: true }); } }
+    const root = V.root = document.getElementById('noe'), t = $('.noe-bar textarea'); loadGrow().then(() => { window.reviGrow?.attach({ prompt: () => prompt(), busy: () => ['think', 'speak', 'listen'].includes(S.mode) }); window.reviGrow?.maybe(); }).catch(() => {}); { const ft = root.querySelector('.noe-foot'); const footH = V.footH = () => { if (!ft || !root.isConnected) return; const rb = root.getBoundingClientRect(); let top = ft.getBoundingClientRect().top; const fl = root.querySelector('.rfl'); if (fl && !fl.hidden && fl.offsetHeight) { const r = fl.getBoundingClientRect(); if (r.top > rb.top + rb.height * .5 && r.top < top) top = r.top; } root.style.setProperty('--foot-h', Math.max(0, Math.round(rb.bottom - top)) + 'px'); const tp = root.querySelector('.noe-top'); if (tp) root.style.setProperty('--top-h', tp.offsetHeight + 'px'); }; if (ft && window.ResizeObserver) { const ro = new ResizeObserver(footH); ro.observe(ft); ro.observe(root); const hook = () => { const fl = root.querySelector('.rfl'); if (fl && !fl.__ro) { fl.__ro = 1; ro.observe(fl); new MutationObserver(() => requestAnimationFrame(footH)).observe(fl, { attributes: true, childList: true, subtree: true }); } requestAnimationFrame(footH); }; hook(); new MutationObserver(hook).observe(root, { childList: true }); } }
     { const mic = $('.noe-mic'); let hold = 0; if (mic) { mic.title = 'Tap to talk. Hold to turn hands-free on or off'; mic.addEventListener('pointerdown', () => { clearTimeout(hold); S.held = false; hold = setTimeout(() => { S.held = true; act($('[data-noe="hf"]')); voiceNotice(CFG.ear ? `Hands-free on: just say “${CFG.earName}”.` : 'Hands-free off.'); }, 600); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) mic.addEventListener(ev, () => clearTimeout(hold)); } } // one mic for both ways of talking
     { const sideCheck = V.sideCheck = () => {
         const w = $('.noe-words'), pic = $('.noe-picture'), wide = root.classList.contains('cinematic') && !root.classList.contains('vrm') && !root.classList.contains('anime') && root.clientWidth >= 760;
