@@ -510,3 +510,10 @@ test('personal checklist and pending items use the open task preview',()=>{
   live.markdownRequest('Create a new checklist as Markdown',[],()=>{reads++;return rows});
   assert.equal(reads,0);
 });
+
+test('dated conversions handle skipped hours, repeated hours and calendar boundaries', () => {
+  assert.match(sum('Convert 02:30 in New York to Singapore on 2026-03-08'), /does not exist/);
+  assert.match(sum('Convert 1:30 am in New York to Singapore on 2026-11-01'), /occurs twice.*13:30.*14:30/);
+  assert.match(sum('What is 11pm in London in Kolkata on 2026-12-31?'), /2027-01-01 04:30/);
+  assert.match(sum('Convert 10:00 in Paris to UTC on 2026-02-29'), /check/);
+});

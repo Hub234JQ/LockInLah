@@ -95,8 +95,36 @@
     if(cents>1e11||factor>1e8||!Number.isSafeInteger(cents*factor+500000))return null;
     return {cents,change:Math.floor((cents*factor+500000)/1000000)};
   }
+  function datedTime(s) {
+    const m = s.match(/^(?:convert |what is |what's )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)? (?:in )?([a-z .'-]{1,48}?) (?:to|in) ([a-z .'-]{1,48}?) on (\d{4}-\d{2}-\d{2})[?.!]?$/i);
+    if (!m) return null;
+    const [, hour, minute = '00', period, from, to, date] = m;
+    const midnight = Date.parse(date + 'T00:00:00Z');
+    if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== date ||
+        +minute > 59 || (period ? +hour < 1 || +hour > 12 : +hour > 23))
+      return 'Please check the clock time and calendar date.';
+    const resolve = name => /^kolkata$/i.test(name) ? 'Asia/Kolkata' : /^utc$/i.test(name) ? 'UTC' : zone(name.toLowerCase());
+    const src = resolve(from), dst = resolve(to);
+    if (!src || !dst) return 'Which city should I use for ' + (!src ? from : to) + '?';
+    const h = period ? +hour % 12 + (/pm/i.test(period) ? 12 : 0) : +hour;
+    const wall = midnight + (60 * h + +minute) * 60000;
+    // Try offsets on both sides of a transition and retain only real local times.
+    const offsets = new Set([-1, 0, 1].map(day => off(src, wall + day * 86400000)));
+    const times = [...offsets].map(o => wall - o * 60000)
+      .filter(t => t + off(src, t) * 60000 === wall).sort((a, b) => a - b);
+    if (!times.length) return `That time does not exist in ${from} on ${date} because the clocks move forward.`;
+    const results = times.map(t => {
+      const offset = off(dst, t);
+      const local = new Date(t + offset * 60000).toISOString().slice(0, 16).replace('T', ' ');
+      const delta = new Date(Math.abs(offset) * 60000).toISOString().slice(11, 16);
+      return `${local} (UTC${offset < 0 ? '-' : '+'}${delta})`;
+    });
+    return (times.length > 1 ? `That time occurs twice in ${from}. ` : '') + to + ': ' + results.join(' or ');
+  }
+
   function exact(q, now = new Date()) {
     const s = String(q ?? '').trim(); if (!s) return null;
+    const converted = datedTime(s); if (converted) return converted;
     const t = tidy(s), T = "([\\d,]*\\.?\\d+)"; let m;
     if (/\b\d+!\s*\??$/.test(s) && (m = s.match(/(\d{1,3})!\s*\??$/)) && new RegExp(`^${what}\\d+$`).test(t) || (m = t.match(new RegExp(`^${what}(?:factorial of )?(\\d{1,3})(?: factorial)$`)) || t.match(new RegExp(`^${what}factorial of (\\d{1,3})$`)))) {
       const n = +m[1]; if (n > 170) return null; let r = 1n; for (let i = 2n; i <= n; i++) r *= i; const s = String(r).replace(/\B(?=(\d{3})+$)/g, ','); return `${n}! = ${s}${n > 1 && n < 9 ? `\n\nWorking: ${Array.from({ length: n }, (_, i) => n - i).join(' × ')}` : ''}`;
