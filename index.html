@@ -783,14 +783,20 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 /*@file frontend/css/notes/routines.css*/
 .rt-wrap{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
 .rt-list,.rt-out{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.rt-list li{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.rt-list li{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:12px}
 .rt-b{flex:1;min-width:0;display:flex;flex-direction:column}.rt-b b{overflow-wrap:anywhere}.rt-b small,.rt-out small{color:var(--mut);font-size:12px}
 .rt-out li{padding:10px 12px;border:1px solid var(--line);border-radius:12px}.rt-out li.bad{border-color:color-mix(in srgb,var(--no) 45%,transparent)}
 .rt-out b{margin-right:8px}.rt-out p{margin:6px 0 0;font-size:14px;line-height:1.45}
 .rt-form{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
 .rt-when{display:flex;gap:8px;flex-wrap:wrap}.rt-when select,.rt-when input{min-height:40px}
-.rt-add{align-self:flex-start;min-height:40px}.rt-none,.rt-foot{margin:0;font-size:13px}
+.rt-add{min-height:40px;padding:0 12px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--mut);font:inherit;font-size:14px;cursor:pointer;text-align:left}.rt-add:hover{color:var(--ink);border-color:var(--acc,var(--line))}.rt-none,.rt-foot{margin:0;font-size:13px}
 .rt-mail{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px}
+
+.rt-list .chip{min-height:34px;padding:0 10px;font-size:13px}.rt-list .rt-x{flex:none;width:34px;height:34px;min-width:0}
+.rt-out li{padding:8px 12px}.rt-out p{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.rt-mail{padding:10px 12px}.rt-mail .gm-mail a{padding:6px 0}
+.gm-more{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gm-more .chip{min-height:32px;font-size:13px}.gm-hid{color:var(--mut)}.gm-none{margin:0;font-size:13px}
+@media(max-width:600px){.rt-b small{font-size:11.5px}.rt-list .chip{padding:0 8px}}
 /*@file frontend/css/projects/linked-folders.css*/
 /* Link Local Folders: compact 2-column card grid (was a tall single column) */
 .lf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -53621,22 +53627,24 @@ function rtCheck(){
 setInterval(rtCheck,60000);setTimeout(rtCheck,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(rtCheck,1500)});
 let rtRedraw=null;const rtRefresh=()=>{if(rtRedraw&&document.getElementById('nt-modal'))rtRedraw()};
 function rtHTML(){
-  const l=rtList(),seen=new Set(),out=(ls.get(RT_OUT,[])||[]).filter(o=>!seen.has(o.id)&&seen.add(o.id)).slice(0,5),kinds=RT_KINDS.filter(k=>k[0]!=='mail'||rtMailOK()),d=rtDraft;
+  const l=rtList(),seen=new Set(),ids=new Set(l.map(r=>r.id)),out=(ls.get(RT_OUT,[])||[]).filter(o=>!seen.has(o.id)&&seen.add(o.id)).filter(rtFresh(ids)).slice(0,3),kinds=RT_KINDS.filter(k=>k[0]!=='mail'||rtMailOK()),d=rtDraft;
   const res=out.length?`<ul class="rt-out">${out.map(o=>`<li${o.ok===false?' class="bad"':''}><b>${esc(o.title)}</b><small>${esc(new Date(o.at).toLocaleString('en-GB',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</small><p>${esc(o.body).replace(/\n/g,'<br>')}</p></li>`).join('')}</ul>`:'';
   const rows=l.length?`<ul class="rt-list">${l.map(r=>`<li><span class="rt-b"><b>${esc(rtTitle(r))}</b><small>${esc(rtWhen(r))}</small></span>
     <button type="button" class="chip" data-rt="run" data-v="${esc(r.id)}"${rtBusy?' disabled':''}>${rtBusy===r.id?'Running…':'Run now'}</button>
     <input type="checkbox" role="switch" class="nt-sw" data-rt="on" data-v="${esc(r.id)}" aria-label="${esc(rtTitle(r))} on"${r.on!==false?' checked':''}>
-    <button type="button" class="ov-mx" data-rt="del" data-v="${esc(r.id)}" aria-label="Delete ${esc(rtTitle(r))}">✕</button></li>`).join('')}</ul>`:'<p class="mut rt-none">No routines yet. Add one and Revi does it by itself at that time.</p>';
+    <button type="button" class="ov-mx rt-x" data-rt="del" data-v="${esc(r.id)}" aria-label="Delete ${esc(rtTitle(r))}">✕</button></li>`).join('')}</ul>`:'<p class="mut rt-none">No routines yet. Add one and Revi does it by itself at that time.</p>';
   const form=d?`<div class="rt-form">
     <div class="nt-add-meta" role="group" aria-label="What">${kinds.map(([k,n])=>`<button type="button" class="chip${d.kind===k?' on':''}" data-rt="kind" data-v="${k}" aria-pressed="${d.kind===k}">${n}</button>`).join('')}</div>
     <small class="mut">${esc(rtKind(d.kind)[2])}</small>
     ${d.kind==='ask'?`<input type="text" class="inp" id="rt-text" maxlength="300" placeholder="e.g. Give me one tip to study better" value="${esc(d.text||'')}">`:''}
     <div class="rt-when"><select id="rt-days" aria-label="Which days">${RT_DAYS.map(([k,n])=>`<option value="${k}"${String(d.days)===k?' selected':''}>${n}</option>`).join('')}</select><input type="time" id="rt-time" value="${esc(d.time)}" aria-label="Time"></div>
     <div class="row" style="gap:8px"><button type="button" class="btn" data-rt="save">Save routine</button><button type="button" class="chip" data-rt="cancel">Cancel</button></div>
-  </div>`:`<button type="button" class="btn alt rt-add" data-rt="new">Add routine</button>`;
+  </div>`:`<button type="button" class="rt-add" data-rt="new">+ Add routine</button>`;
   const mail=rtMailOK()&&l.some(r=>r.kind==='mail')?'<div class="rt-mail"><b>Gmail</b><div id="rt-gm"></div></div>':'';
   return `<div class="rt-wrap">${res}${rows}${form}${mail}<p class="mut rt-foot">Routines run while LockInLah is open, or the next time you open it that day.</p></div>`;
 }
+/* old answers and errors that no longer matter stay out of the way */
+const rtFresh=ids=>o=>{const age=Date.now()-o.at,r=rtList().find(x=>x.id===o.id);if(!ids.has(o.id)||age>864e5)return false;if(o.ok!==false)return true;return age<216e5&&!(r?.kind==='mail'&&window.gmailBox?.on?.())};
 /* Alerts calls this after it draws the Routines tab */
 function rtFill(bd,render){
   rtRedraw=render;const list=bd.querySelector('.nt-list');if(!list)return;
@@ -56276,7 +56284,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-sg.js?v=1" defer></script>
 <script src="./frontend/js/revi-actions.js?v=3" defer></script>
 <script src="./frontend/js/sg-news.js?v=4" defer></script>
-<script src="./frontend/js/gmail-reader.js?v=2" defer></script>
+<script src="./frontend/js/gmail-reader.js?v=3" defer></script>
 <script src="./frontend/js/revi-session.js?v=27" defer></script>
 <script src="./frontend/js/revi-models.js?v=5" defer></script>
 <script src="./frontend/js/revi-memory.js?v=5" defer></script>

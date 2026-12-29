@@ -1,7 +1,7 @@
 {"frontend/pages/whole-page/start.html":"c496ec9c48e8",
 "frontend/css/shared/base.css":"6ce455225ab8",
 "frontend/css/shared/alerts.css":"719e4cf07a45",
-"frontend/css/notes/routines.css":"49432ac59293",
+"frontend/css/notes/routines.css":"792c097015b9",
 "frontend/css/projects/linked-folders.css":"1e6cfad18705",
 "frontend/css/shared/switches.css":"94b8d25f4aaa",
 "frontend/css/shared/sidebar.css":"3717703b3c71",
@@ -198,7 +198,7 @@
 "frontend/pages/settings/features.js":"cfd136d95e23",
 "frontend/pages/notes/notes.js":"67ca5e835e29",
 "frontend/pages/notes/bell-and-reminders.js":"d46a7b3fd100",
-"frontend/pages/notes/routines.js":"f6619893c0d2",
+"frontend/pages/notes/routines.js":"65366a0babef",
 "frontend/pages/notes/editor.js":"84735a0ef8e9",
 "frontend/pages/notes/details.js":"d87e3cb2148b",
 "frontend/pages/notes/page.js":"8513d557fb32",
@@ -211,4 +211,4 @@
 "frontend/pages/new-design/revi-chat.js":"dcf7c1018f52",
 "frontend/pages/new-design/revi-cards.js":"48c101fb344a",
 "frontend/pages/shared/first-visit.js":"6594fd1a37ea",
-"frontend/pages/whole-page/end.html":"4634dc6de3c2"}
+"frontend/pages/whole-page/end.html":"73693760b77f"}

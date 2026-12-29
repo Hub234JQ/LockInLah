@@ -51,22 +51,24 @@ function rtCheck(){
 setInterval(rtCheck,60000);setTimeout(rtCheck,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(rtCheck,1500)});
 let rtRedraw=null;const rtRefresh=()=>{if(rtRedraw&&document.getElementById('nt-modal'))rtRedraw()};
 function rtHTML(){
-  const l=rtList(),seen=new Set(),out=(ls.get(RT_OUT,[])||[]).filter(o=>!seen.has(o.id)&&seen.add(o.id)).slice(0,5),kinds=RT_KINDS.filter(k=>k[0]!=='mail'||rtMailOK()),d=rtDraft;
+  const l=rtList(),seen=new Set(),ids=new Set(l.map(r=>r.id)),out=(ls.get(RT_OUT,[])||[]).filter(o=>!seen.has(o.id)&&seen.add(o.id)).filter(rtFresh(ids)).slice(0,3),kinds=RT_KINDS.filter(k=>k[0]!=='mail'||rtMailOK()),d=rtDraft;
   const res=out.length?`<ul class="rt-out">${out.map(o=>`<li${o.ok===false?' class="bad"':''}><b>${esc(o.title)}</b><small>${esc(new Date(o.at).toLocaleString('en-GB',{weekday:'short',hour:'numeric',minute:'2-digit'}))}</small><p>${esc(o.body).replace(/\n/g,'<br>')}</p></li>`).join('')}</ul>`:'';
   const rows=l.length?`<ul class="rt-list">${l.map(r=>`<li><span class="rt-b"><b>${esc(rtTitle(r))}</b><small>${esc(rtWhen(r))}</small></span>
     <button type="button" class="chip" data-rt="run" data-v="${esc(r.id)}"${rtBusy?' disabled':''}>${rtBusy===r.id?'Running…':'Run now'}</button>
     <input type="checkbox" role="switch" class="nt-sw" data-rt="on" data-v="${esc(r.id)}" aria-label="${esc(rtTitle(r))} on"${r.on!==false?' checked':''}>
-    <button type="button" class="ov-mx" data-rt="del" data-v="${esc(r.id)}" aria-label="Delete ${esc(rtTitle(r))}">✕</button></li>`).join('')}</ul>`:'<p class="mut rt-none">No routines yet. Add one and Revi does it by itself at that time.</p>';
+    <button type="button" class="ov-mx rt-x" data-rt="del" data-v="${esc(r.id)}" aria-label="Delete ${esc(rtTitle(r))}">✕</button></li>`).join('')}</ul>`:'<p class="mut rt-none">No routines yet. Add one and Revi does it by itself at that time.</p>';
   const form=d?`<div class="rt-form">
     <div class="nt-add-meta" role="group" aria-label="What">${kinds.map(([k,n])=>`<button type="button" class="chip${d.kind===k?' on':''}" data-rt="kind" data-v="${k}" aria-pressed="${d.kind===k}">${n}</button>`).join('')}</div>
     <small class="mut">${esc(rtKind(d.kind)[2])}</small>
     ${d.kind==='ask'?`<input type="text" class="inp" id="rt-text" maxlength="300" placeholder="e.g. Give me one tip to study better" value="${esc(d.text||'')}">`:''}
     <div class="rt-when"><select id="rt-days" aria-label="Which days">${RT_DAYS.map(([k,n])=>`<option value="${k}"${String(d.days)===k?' selected':''}>${n}</option>`).join('')}</select><input type="time" id="rt-time" value="${esc(d.time)}" aria-label="Time"></div>
     <div class="row" style="gap:8px"><button type="button" class="btn" data-rt="save">Save routine</button><button type="button" class="chip" data-rt="cancel">Cancel</button></div>
-  </div>`:`<button type="button" class="btn alt rt-add" data-rt="new">Add routine</button>`;
+  </div>`:`<button type="button" class="rt-add" data-rt="new">+ Add routine</button>`;
   const mail=rtMailOK()&&l.some(r=>r.kind==='mail')?'<div class="rt-mail"><b>Gmail</b><div id="rt-gm"></div></div>':'';
   return `<div class="rt-wrap">${res}${rows}${form}${mail}<p class="mut rt-foot">Routines run while LockInLah is open, or the next time you open it that day.</p></div>`;
 }
+/* old answers and errors that no longer matter stay out of the way */
+const rtFresh=ids=>o=>{const age=Date.now()-o.at,r=rtList().find(x=>x.id===o.id);if(!ids.has(o.id)||age>864e5)return false;if(o.ok!==false)return true;return age<216e5&&!(r?.kind==='mail'&&window.gmailBox?.on?.())};
 /* Alerts calls this after it draws the Routines tab */
 function rtFill(bd,render){
   rtRedraw=render;const list=bd.querySelector('.nt-list');if(!list)return;
