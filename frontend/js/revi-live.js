@@ -452,6 +452,7 @@
       .replace(/^(?:please )?download (?:the |my |these )?slides?(?: please)?[.!?]*$/i,'pptx');
     const boundary=history.findLastIndex(m=>m.newTopic);
     if(boundary>0)history=history.slice(boundary);
+    history=recentTopic(history);
     const previous=recentPreview(history);
     if(previous){
       const change=raw.match(formatFollow);

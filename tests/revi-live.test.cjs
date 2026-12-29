@@ -485,3 +485,15 @@ test('code export matches language and asks when only another language is presen
   assert.equal(missing.ext,undefined);
   assert.equal(live.markdownRequest('How do I export this as Python?',history),null);
 });
+
+test('export follow-ups respect typed topic boundaries even while waiting for a reply',()=>{
+  const history=[{role:'assistant',content:'Earlier notes'},{role:'user',content:'Please start fresh'},{role:'assistant',content:'',pending:true}];
+  for(const q of ['Save this as Markdown','Export this as PDF','Download this as Word','Turn this into an Excel spreadsheet']){
+    const doc=live.markdownRequest(q,history);
+    assert.ok(doc);
+    assert.doesNotMatch(doc.text||'',/Earlier notes/);
+  }
+  assert.ok(live.markdownRequest('Save this as Markdown',history).message);
+  history.push({role:'assistant',content:'# Current notes\n- [ ] Read'});
+  assert.equal(live.markdownRequest('Save this as Markdown',history).text,'# Current notes\n- [ ] Read\n');
+});
