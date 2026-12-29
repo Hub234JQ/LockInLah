@@ -67,11 +67,28 @@ async function lmsWhy(){
 /* read a reply while the model is still writing it, so the first words show in about a second */
 async function lmsStream(response,onText){
   const reader=response.body.getReader(),dec=new TextDecoder();let rest='',text='',finish=null,error=null;
+  let hidden=false,carry='',visible='',last='';
+  // Scan each fragment once. Only an unfinished tag can span network reads.
+  function append(fragment){
+    const chunk=carry+fragment;
+    carry='';
+    let pos=0;
+    while(pos<chunk.length){
+      const tag=hidden?'</think>':'<think>';
+      const at=chunk.indexOf('<',pos);
+      if(at<0){if(!hidden)visible+=chunk.slice(pos);break}
+      if(!hidden)visible+=chunk.slice(pos,at);
+      const candidate=chunk.slice(at,at+tag.length).toLowerCase();
+      if(candidate===tag){hidden=!hidden;pos=at+tag.length}
+      else if(tag.startsWith(candidate)){carry=chunk.slice(at);break}
+      else{if(!hidden)visible+='<';pos=at+1}
+    }
+  }
   for(;;){
     const {done,value}=await reader.read();rest+=done?dec.decode():dec.decode(value,{stream:true});
     const lines=rest.split('\n');rest=done?'':lines.pop();
     // One display and voice update per network read, without waiting for a timer.
-    const start=text.length;
+    const start=visible.length;
     let complete=false;
     for(const line of lines){
       if(/^data:\s*\[DONE\]$/.test(line.trim())){complete=true;break}
@@ -79,12 +96,13 @@ async function lmsStream(response,onText){
       let part;try{part=JSON.parse(m[1])}catch{continue}
       if(part.error){error=part.error;continue}
       const c=part.choices?.[0];finish=c?.finish_reason||finish;
-      if(c?.delta?.content)text+=c.delta.content;
+      if(c?.delta?.content){text+=c.delta.content;append(c.delta.content)}
     }
     if(complete&&!done)reader.cancel().catch(()=>{});
-    if(text.length!==start){
-      const shown=text.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').trim();
-      if(shown)onText({text:shown});
+    if((done||complete)&&!hidden&&carry)visible+=carry;
+    if(visible.length!==start){
+      const shown=visible.trim();
+      if(shown&&shown!==last){last=shown;onText({text:shown})}
     }
     if(done||complete)return error&&!text?{error}:{choices:[{message:{content:text},finish_reason:finish}]};
   }

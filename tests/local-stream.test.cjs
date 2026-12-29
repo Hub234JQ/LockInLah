@@ -37,3 +37,9 @@ test('preserves errors and streams ending without a newline',async()=>{
   assert.equal((await replay([Buffer.from('data: {"error":"offline"}')])).result.error,'offline');
   assert.equal((await replay([Buffer.from(event('OK').trim())])).shown[0][1],'OK');
 });
+test('fragmented tags stay hidden and ordinary angle brackets survive',async()=>{
+  const parts=['Hello','<Th','InK>','hidden','</thi','nk>',' there','<think>more</think>',' 2 < 3',' <'];
+  const r=await replay(parts.map(p=>Buffer.from(event(p))));
+  assert.deepEqual(r.shown.map(x=>x[1]),['Hello','Hello there','Hello there 2 < 3','Hello there 2 < 3 <']);
+  assert.equal(r.result.choices[0].message.content,parts.join(''));
+});
