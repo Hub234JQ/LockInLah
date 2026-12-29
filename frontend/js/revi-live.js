@@ -108,7 +108,26 @@
       const l = m[2].match(/-?\d*\.?\d+/g).map(Number), s = l.reduce((a, b) => a + b, 0), o = [...l].sort((a, b) => a - b), k = o.length >> 1; const r = /sum|total/.test(m[1]) ? s : m[1] === 'median' ? o.length % 2 ? o[k] : (o[k - 1] + o[k]) / 2 : m[1] === 'range' ? o.at(-1) - o[0] : s / l.length;
       return `The ${m[1]} is ${num(r, 4)}.\n\nWorking: ${m[1] === 'median' ? `in order, ${o.join(', ')}` : m[1] === 'range' ? `${o.at(-1)} − ${o[0]}` : /sum|total/.test(m[1]) ? l.join(' + ') : `(${l.join(' + ')}) ÷ ${l.length} = ${num(s)} ÷ ${l.length}`}`;
     }
-    if (m = t.match(new RegExp(`^${what}${T} ?% (?:off|discount (?:on|off|for)) (?:of )?(\\$?)${T}$`))) { const p = val(m[1]), n = val(m[3]); return `${m[2]}${num(n * (1 - p / 100), 2)}. You save ${m[2]}${num(n * p / 100, 2)}.`; }
+    const amount=String.raw`((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)`;
+    if (m = t.match(new RegExp(`^${what}${amount} ?(?:%|percent) (off|discount (?:on|off|for)|tip (?:on|for)) (?:of )?(\\$?)${amount}$`))) {
+      const rate=val(m[1]), tip=m[2].startsWith('tip'), price=val(m[4]);
+      if(!Number.isFinite(rate)||!Number.isFinite(price))return null;
+      if(!tip&&rate>100)return 'A discount cannot exceed 100%.';
+      // Round the adjustment once so both amounts reconcile, even at half a cent.
+      const cents=Math.round(price*100), factor=Math.round(rate*10000);
+      if(!Number.isSafeInteger(cents*factor+500000)||price>1e9||rate>1e4||/\.\d{3}/.test(m[4])||/\.\d{5}/.test(m[1]))return null;
+      const change=Math.floor((cents*factor+500000)/1000000);
+      const money=n=>m[3]&&n%100 ? '$'+(n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : m[3]+num(n/100,2);
+      return tip ? `Tip: ${money(change)}. Total: ${money(cents+change)}.`
+        : `${money(cents-change)}. You save ${money(change)}.`;
+    }
+    if (m = t.match(new RegExp(`^${what}(?:percentage|percent|%) change from \\$?${amount} to \\$?${amount}$`))) {
+      const start=val(m[1]),end=val(m[2]);
+      if(!start)return 'Percentage change is undefined when the starting value is zero.';
+      const change=(end-start)/start*100;
+      if(!Number.isFinite(change))return null;
+      return `Percentage change: ${num(change,2)}%.`;
+    }
     if (m = t.match(new RegExp(`^${what}(?:percent(?:age)?|%) (?:of ${T} is ${T}|is ${T} (?:out )?of ${T})$`)) || t.match(new RegExp(`^()()${T} (?:is what (?:percent(?:age)?|%) of|(?:out of|over) ) ?${T}(?: (?:in|as (?:a )?) ?(?:percent(?:age)?|%))?$`))) { const n = val(m[2] || m[3]), of = val(m[1] || m[4]); if (of) return `${num(n)} out of ${num(of)} is ${num(n / of * 100, 2)}%.`; }
     if (m = t.match(new RegExp(`^(?:increase|decrease|add|reduce) ${T} (?:by )${T} ?%$`))) { const up = /^(?:inc|add)/.test(t), a = val(m[1]), p = val(m[2]); return `${num(a)} ${up ? 'plus' : 'minus'} ${num(p)}% is ${num(a * (1 + (up ? p : -p) / 100), 4)}.`; }
     if (m = t.match(/^(?:convert |change |turn )?(-?[\d,]*\.?\d+) ?([a-z°/² ]{1,20}?) (?:to|in|into|as|equals? how many) ([a-z°/²0-9 ]{1,20})$/) || (m = t.match(/^how many ([a-z²/ ]{1,20}?) (?:are |is )?(?:there )?(?:in|is|are|equals?) (?:an? |one )?(-?[\d,]*\.?\d*) ?([a-z²/ ]{1,20})$/)) && [0, m[2] || '1', m[3], m[1]]) {

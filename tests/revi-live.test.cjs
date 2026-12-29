@@ -291,3 +291,13 @@ test('calendar arithmetic crosses leap days and year boundaries',()=>{
   assert.equal(api.aiFacts.sum('1 week ago',new Date(2025,0,1,12)),'Wednesday, 25 December 2024.');
   assert.equal(today.getDate(),28);
 });
+
+test('discounts and tips round once and percentage changes use the original value',()=>{
+  assert.equal(sum('50% off $1.01'),'$0.50. You save $0.51.');
+  assert.equal(sum('15% tip on $19.90'),'Tip: $2.99. Total: $22.89.');
+  assert.equal(sum('12.5 percent tip on $1,000'),'Tip: $125. Total: $1,125.');
+  assert.equal(sum('percentage change from 80 to 60'),'Percentage change: -25%.');
+  assert.match(sum('percentage change from 0 to 20'),/undefined/);
+  assert.match(sum('120% off $100'),/cannot exceed/);
+  assert.equal(sum('20% off $1,2'),null);
+});
