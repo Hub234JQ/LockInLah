@@ -273,7 +273,7 @@ const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',ic
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
-const WHATS_NEW=[
+const WHATS_NEW=[{n:753,d:'2026-12-30',items:[['new','spark','Revi','Your own routines: tell Revi "every morning at 8, summarise my inbox" and it offers to do it at that time while LockInLah is open. Settings > My routines lists them','Revi','','noema']]},
 {n:752,d:'2026-12-30',items:[['better','settings','Updates','The update popup is cleaner: a countdown ring, a quiet Later and a round Update button. On phones it shows at the top so it no longer covers your to-dos','Home','','']]},
 {n:749,d:'2026-12-30',items:[['better','home','Home','On phones, swipe or drag the scene strip: the scene in the middle grows and letting go picks it','Home','','']]},
 {n:748,d:'2026-12-30',items:[['better','home','Home','The scene switch on Home shows pictures only; the time of day now follows the clock by itself','Home','','']]},
