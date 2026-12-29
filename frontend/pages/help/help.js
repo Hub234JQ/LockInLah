@@ -274,6 +274,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:766,d:'2026-12-30',items:[['new','home','Home','New moving scenes: a moonlit Sea with a lighthouse and sailboat, and a night City with windows, searchlights, a plane and a train. The flat pictures are gone','Home','','']]},
 {n:765,d:'2026-12-30',items:[['fix','file','Notes','The date on each note sits in the middle of the row, in line with edit and delete','Notes','','']]},
 {n:764,d:'2026-12-30',items:[['fix','home','Home','No more hard line across the sky in the Hills, Sea, Neon and wall pictures, and to-do cards fill the row','Home','','']]},
 {n:763,d:'2026-12-30',items:[['better','bell','Alerts','Alert settings is cleaner: a back arrow, each setting in its own panel, one row of options and on/off switches','Alerts','','']]},
