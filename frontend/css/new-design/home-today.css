@@ -59,9 +59,9 @@
   .ht-empty{grid-column:1/-1;margin:0;padding:16px;border:1px dashed #ffffff59;border-radius:14px;color:#ffffffd0}
 }
 /* light looks and light scenes: a bright morning window, dark text */
-:root[data-design=new]:is([data-theme-mode=light],[data-scene=dawn],[data-scene=day],[data-scene=dusk]) .ht-hero{color:#1d2040;--ink:#1d2040;--mut:#1d2040a6;
+:root[data-design=new][data-tone=light] .ht-hero{color:#1d2040;--ink:#1d2040;--mut:#1d2040a6;
   background:linear-gradient(180deg,#ffffffd9 0%,#ffffff80 34%,#fff0 60%,#ffffff59 100%),var(--bl-art) center 85%/cover no-repeat,#e9e0f8;box-shadow:0 18px 50px #4a3a8a26}
-:root[data-design=new]:is([data-theme-mode=light],[data-scene=dawn],[data-scene=day],[data-scene=dusk]){
+:root[data-design=new][data-tone=light]{
   .ht-hero::before{mix-blend-mode:normal;opacity:.45}
   .ht-status,.ht-pill,.ht-sc,.ht-glass{background:#ffffff8c;border-color:#ffffffb3;color:#1d2040}
   .ht-sc button{color:#1d2040a6}.ht-sc button:hover{color:#1d2040;background:#1d204014}.ht-sc button.on{background:#1d2040;color:#fff}.ht-sc button:focus-visible{box-shadow:0 0 0 2px #1d2040}
@@ -71,7 +71,7 @@
   .ht-card{background:#fffffff0;border-color:#fff}
   .ht-empty{border-color:#1d204033;color:#1d2040a6}
 }
-:root[data-design=new][data-scene=night] .ht-hero{color:#fff}
+:root[data-design=new][data-scene][data-tone=dark] .ht-hero{color:#fff}
 @media(prefers-color-scheme:light){:root[data-design=new][data-look=system]:not([data-scene]) .ht-hero{color:#1d2040;--ink:#1d2040;--mut:#1d2040a6;
   background:linear-gradient(180deg,#ffffffd9 0%,#ffffff80 34%,#fff0 60%,#ffffff59 100%),var(--bl-art) center 85%/cover no-repeat,#e9e0f8}
   :root[data-design=new][data-look=system]:not([data-scene]){
@@ -80,9 +80,9 @@
   .ht-num small{color:#1d2040b3}.ht-say{color:#1d2040cc}.ht-head h3{color:#1d2040}.ht-tabs{background:#1d204012}.ht-tabs button{color:#1d2040a6}.ht-tabs button.on{background:#1d2040;color:#fff}
   .ht-add{background:#ffffffb3;border-color:#1d204026;color:#1d2040}.ht-empty{border-color:#1d204033;color:#1d2040a6}}}
 /* dark looks (and Glass) without a light scene: a real night window, so the drawn hills turn deep blue instead of grey-purple (owner: 'fix the color', 28 Dec 2026) */
-:root[data-design=new][data-scene]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]):not([data-pic=town]):not([data-pic=sakura]):not([data-pic=hills]):not([data-pic=sea]):not([data-pic=neon]) .ht-hero{background:linear-gradient(180deg,#0b1030f2 0%,#101a52a6 45%,#1620607a 70%,#0b1030d9 100%),var(--bl-art) center 85%/cover no-repeat,#141a4a}
-:root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]) .ht-glass{background:#0b10306b;border-color:#ffffff2e}
-:root[data-design=new]:not([data-theme-mode=light]):not([data-scene=dawn]):not([data-scene=day]):not([data-scene=dusk]) .ht-hero[data-glow=day]{--glow:#8fa2ff}
+:root[data-design=new][data-scene][data-tone=dark]:not([data-pic=town]):not([data-pic=sakura]):not([data-pic=hills]):not([data-pic=sea]):not([data-pic=neon]) .ht-hero{background:linear-gradient(180deg,#0b1030f2 0%,#101a52a6 45%,#1620607a 70%,#0b1030d9 100%),var(--bl-art) center 85%/cover no-repeat,#141a4a}
+:root[data-design=new][data-tone=dark] .ht-glass{background:#0b10306b;border-color:#ffffff2e}
+:root[data-design=new][data-tone=dark] .ht-hero[data-glow=day]{--glow:#8fa2ff}
 @media(max-width:1100px){:root[data-design=new] .ht-hero{min-height:500px}}
 @media(max-width:600px){:root[data-design=new] .ht-find{width:34px;padding:0;justify-content:center}:root[data-design=new] .ht-find :is(span,kbd){display:none}
 :root[data-design=new]{
@@ -100,7 +100,7 @@
   .ht-tick{top:50%;right:12px;transform:translateY(-50%)}
 }}
 @media(prefers-reduced-motion:reduce){:root[data-design=new] .ht-card{transition:none}:root[data-design=new] .ht-card:hover{transform:none}}
-:root[data-design=new]:is([data-pic=town],[data-pic=sakura],[data-pic=hills],[data-pic=sea],[data-pic=neon]):not([data-scene=night]) .ht-hero{background:linear-gradient(180deg,#fffffff2 0%,#ffffffd1 48%,#ffffff66 72%,#ffffff40 100%),var(--bl-art) center 70%/cover no-repeat,#f3d9c4}
+:root[data-design=new]:is([data-pic=town],[data-pic=sakura],[data-pic=hills],[data-pic=sea],[data-pic=neon])[data-tone=light] .ht-hero{background:linear-gradient(180deg,#fffffff2 0%,#ffffffd1 48%,#ffffff66 72%,#ffffff40 100%),var(--bl-art) center 70%/cover no-repeat,#f3d9c4}
 
 /* Scene off: the card follows Settings > Look (Light, Dark, Glass) and Colour, with no picture (owner: the old Bloom colours were overriding the Look, 28 Dec 2026) */
 :root[data-design=new][data-design=new]:not([data-scene]) .ht-hero{background:radial-gradient(120% 90% at 85% 0%,color-mix(in oklab,var(--co) 22%,transparent),transparent 62%),var(--zone);border:1px solid var(--line);box-shadow:none;color:var(--ink);--ink:var(--ink);--mut:var(--mut)}

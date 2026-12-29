@@ -1,4 +1,4 @@
-/* Aurora scene (Settings > Look > Scene > Aurora, owner asked 30 Dec 2026, idea from a reel they liked).
+/* Moving Scenes (Settings > Look > Scene). Part 1: Aurora (owner asked 30 Dec 2026, idea from a reel they liked). Part 2 at the end: motion over the other pictures.
    A moving picture behind every page: northern lights over snowy mountains, mirrored in a still lake, stars and the odd shooting star.
    Our own drawing on a <canvas>, no pictures or libraries. It runs only while <html data-pic="aurora"> is set (scene.js),
    draws at reduced size (about 30 frames a second, 24 on phones), stops when the tab is hidden, and draws one still frame
@@ -95,5 +95,99 @@
   document.addEventListener('visibilitychange', () => { if (on && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
   window.auroraScene = { sync };
+  if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
+})();
+
+/* Part 2: the other Scene pictures move (owner asked, 30 Dec 2026). A see-through canvas (#scene-fx) above the picture:
+   clouds and birds by day, twinkling stars and a shooting star at night, falling petals on Sakura, sparkles on the Sea,
+   fireflies on Hills at night and rain on Neon. Half size, about 30 frames a second, nothing when the device asks for less motion. */
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  let cv = null, cx = null, raf = 0, last = 0, W = 0, H = 0, S = 1, key = '', P = null, hero = null, hx = null, heroAt = 0, shoot = null;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = () => innerWidth < 700;
+  const R = (a, b) => a + Math.random() * (b - a);
+  const want = () => root.dataset.scene && root.dataset.pic && root.dataset.pic !== 'aurora' && root.dataset.design === 'new' && !still();
+  const CLOUD = { day: '255,255,255', dawn: '255,228,236', dusk: '255,206,192', night: '190,200,255' };
+
+  function build() {
+    const pic = root.dataset.pic, t = root.dataset.scene, night = t === 'night', n = phone() ? .6 : 1;
+    P = { pic, t, night, clouds: [], stars: [], petals: [], glints: [], flies: [], rain: [], birds: null, birdAt: performance.now() + R(3000, 8000) };
+    if (pic !== 'neon') for (let i = 0; i < 5; i++) P.clouds.push({ x: R(-.2, 1), y: R(.04, .34), w: R(.16, .3), s: R(.004, .01) });
+    if (night && pic !== 'neon') for (let i = 0; i < 60 * n; i++) P.stars.push({ x: Math.random(), y: R(0, .42), r: R(.6, 1.6), f: R(.8, 2.4), o: R(0, 6) });
+    if (pic === 'sakura') for (let i = 0; i < 38 * n; i++) P.petals.push({ x: Math.random(), y: Math.random(), v: R(.03, .07), sw: R(.6, 1.6), a: R(0, 6), sp: R(1, 3), z: R(.7, 1.4) });
+    if (pic === 'sea') for (let i = 0; i < 34 * n; i++) P.glints.push({ x: Math.random(), y: R(.66, .97), w: R(.006, .016), f: R(1, 3), o: R(0, 6) });
+    if (pic === 'hills' && night || pic === 'town' && night) for (let i = 0; i < 18 * n; i++) P.flies.push({ x: Math.random(), y: R(.6, .95), a: R(0, 6), f: R(.5, 1.5) });
+    if (pic === 'neon') for (let i = 0; i < 80 * n; i++) P.rain.push({ x: Math.random(), y: Math.random(), l: R(.015, .03), v: R(.7, 1.1) });
+  }
+  function size() {
+    S = phone() ? .6 : .7; const w = Math.round(innerWidth * S), h = Math.round(innerHeight * S);
+    if (w !== W || h !== H) { W = cv.width = w; H = cv.height = h; }
+  }
+  function cloud(c, x, y, w, col, a) {
+    for (let i = 0; i < 5; i++) {
+      const cx2 = x + (i - 2) * w * .18, cy = y + Math.sin(i * 1.7) * w * .04, r = w * (.16 + .08 * Math.cos(i * 2.1));
+      const g = c.createRadialGradient(cx2, cy, 0, cx2, cy, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g; c.fillRect(cx2 - r, cy - r, r * 2, r * 2);
+    }
+  }
+  function frame(now) {
+    raf = 0; if (!cv) return;
+    if (now - last < 1000 / (phone() ? 24 : 30) - 2) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
+    const k = [root.dataset.pic, root.dataset.scene].join(); if (k !== key) { key = k; build(); }
+    const c = cx, t = now / 1000, light = root.dataset.tone === 'light'; c.clearRect(0, 0, W, H);
+    /* clouds */
+    const col = CLOUD[P.t] || CLOUD.day, ca = P.night ? .1 : light ? .7 : .45;
+    for (const q of P.clouds) { q.x += q.s * dt; if (q.x - q.w > 1.1) { q.x = -q.w; q.y = R(.04, .34); } cloud(c, q.x * W, q.y * H, q.w * W, col, ca); }
+    /* stars and a shooting star */
+    for (const s of P.stars) { c.fillStyle = `rgba(255,255,255,${.25 + .65 * (.5 + .5 * Math.sin(t * s.f + s.o))})`; c.fillRect(s.x * W, s.y * H, s.r, s.r); }
+    if (P.night && P.pic !== 'neon') {
+      if (!shoot && Math.random() < .003) shoot = { x: R(.35, .95), y: R(.04, .22), l: 0 };
+      if (shoot) { const p = shoot.l / 36, x = (shoot.x - p * .3) * W, y = (shoot.y + p * .12) * H, g = c.createLinearGradient(x, y, x + W * .07, y - H * .03); g.addColorStop(0, `rgba(255,255,255,${.9 * (1 - p)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.strokeStyle = g; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + W * .07, y - H * .03); c.stroke(); if (++shoot.l > 36) shoot = null; }
+    }
+    /* birds by day on the open pictures */
+    if (!P.night && /^(mtn|hills|sea|town)$/.test(P.pic)) {
+      if (!P.birds && now > P.birdAt) { const y = R(.12, .3), n = 3 + (Math.random() * 3 | 0); P.birds = Array.from({ length: n }, (_, i) => ({ x: -.05 - i * .03, y: y + (i % 2 ? .02 : 0) * i * .5, f: R(0, 6) })); }
+      if (P.birds) {
+        c.strokeStyle = light ? 'rgba(40,40,70,.55)' : 'rgba(20,20,40,.5)'; c.lineWidth = 1.3;
+        for (const b of P.birds) { b.x += .035 * dt; const x = b.x * W, y = b.y * H, s = 5 * (W / 900 + .5), u = Math.sin(t * 8 + b.f) * s * .6; c.beginPath(); c.moveTo(x - s, y - u); c.quadraticCurveTo(x - s * .4, y - u * .3, x, y); c.quadraticCurveTo(x + s * .4, y - u * .3, x + s, y - u); c.stroke(); }
+        if (P.birds.every(b => b.x > 1.08)) { P.birds = null; P.birdAt = now + R(12000, 25000); }
+      }
+    }
+    /* sakura petals */
+    for (const p of P.petals) {
+      p.y += p.v * dt; p.a += p.sp * dt; const x = (p.x + Math.sin(t * .6 + p.sw * 3) * .02) * W, y = p.y * H;
+      if (p.y > 1.05) { p.y = -.05; p.x = Math.random(); }
+      c.save(); c.translate(x, y); c.rotate(p.a); c.scale(p.z, p.z * (.6 + .4 * Math.abs(Math.sin(p.a)))); c.fillStyle = P.night ? 'rgba(255,190,215,.6)' : 'rgba(255,178,206,.9)';
+      c.beginPath(); c.ellipse(0, 0, 4, 2.4, 0, 0, 6.3); c.fill(); c.restore();
+    }
+    /* sparkles on the sea */
+    for (const g of P.glints) { const a = Math.max(0, Math.sin(t * g.f + g.o)); if (a < .2) continue; c.fillStyle = `rgba(255,255,255,${a * (P.night ? .5 : .85)})`; c.fillRect(g.x * W, g.y * H, g.w * W, 1.2); }
+    /* fireflies */
+    for (const f of P.flies) { f.a += f.f * dt; const x = (f.x + Math.sin(f.a) * .02) * W, y = (f.y + Math.cos(f.a * 1.3) * .015) * H, a = .5 + .5 * Math.sin(t * 2 * f.f + f.a); const g = c.createRadialGradient(x, y, 0, x, y, 7); g.addColorStop(0, `rgba(255,236,140,${a})`); g.addColorStop(1, 'rgba(255,236,140,0)'); c.fillStyle = g; c.fillRect(x - 7, y - 7, 14, 14); }
+    /* rain on Neon */
+    if (P.rain.length) { c.strokeStyle = 'rgba(170,215,255,.35)'; c.lineWidth = 1; c.beginPath(); for (const d of P.rain) { d.y += d.v * dt; if (d.y > 1.03) { d.y = -.03; d.x = Math.random(); } const x = d.x * W, y = d.y * H; c.moveTo(x, y); c.lineTo(x - d.l * H * .18, y + d.l * H); } c.stroke(); }
+    /* the Home card has its own picture: copy the same motion into it */
+    if (now - heroAt > 500) { heroAt = now; const h = document.querySelector('#app .ht-hero'); if (h !== hero?.parentNode) { hero?.remove(); hero = null; if (h) { hero = document.createElement('canvas'); hero.className = 'ht-fx'; hero.setAttribute('aria-hidden', 'true'); h.prepend(hero); hx = hero.getContext('2d'); } } }
+    if (hero?.isConnected) {
+      const r = hero.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.width) {
+        const w = Math.round(r.width * S), h = Math.round(r.height * S); if (hero.width !== w || hero.height !== h) { hero.width = w; hero.height = h; }
+        hx.clearRect(0, 0, w, h); hx.drawImage(cv, -r.left * S, -r.top * S);
+      }
+    }
+    if (!document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function start() {
+    if (!cv) { cv = document.createElement('canvas'); cv.id = 'scene-fx'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); }
+    if (!cv.isConnected) document.body.prepend(cv);
+    size(); key = ''; if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); hero?.remove(); hero = null; }
+  const sync = () => (want() ? start() : stop());
+  addEventListener('resize', () => { if (cv?.isConnected) size(); });
+  document.addEventListener('visibilitychange', () => { if (cv?.isConnected && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
   if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
 })();
