@@ -5,6 +5,7 @@
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const API = 'https://api-open.data.gov.sg/v2/real-time/api/', THREE_URL = 'https://esm.sh/three@0.170.0';
   const DRIVE_JS = './frontend/js/sg-drive.js?v=4';
+  const REAL_JS = './frontend/js/sg-real.js?v=1';
   const SAT_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
   const PHONE = matchMedia('(max-width:700px)').matches || matchMedia('(pointer:coarse)').matches;
   const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -89,12 +90,13 @@
 
   function page() {
     css();
-    const isDrive = S.mode === 'drive';
+    const isDrive = S.mode !== 'map', isReal = S.mode === 'real';
     document.getElementById('app').innerHTML = `<div class="gm-page wx-page${isDrive ? ' wx-drive-on' : ''}" id="weather"><header class="dashboard-head gm-head"><h2>Weather</h2></header>
       <div class="wx-top"><div class="wx-top-l"><b id="wx-time" class="wx-time"></b><span class="mut" id="wx-upd" style="font-size:13px"></span></div>
         <div class="wx-modes" role="tablist" aria-label="Weather view">
           <button type="button" role="tab" class="wx-mode-btn${!isDrive ? ' on' : ''}" data-wx="mode" data-v="map" aria-selected="${!isDrive}">3D Map</button>
-          <button type="button" role="tab" class="wx-mode-btn${isDrive ? ' on' : ''}" data-wx="mode" data-v="drive" aria-selected="${isDrive}">SG Drive</button>
+          <button type="button" role="tab" class="wx-mode-btn${S.mode === 'drive' ? ' on' : ''}" data-wx="mode" data-v="drive" aria-selected="${S.mode === 'drive'}">SG Drive</button>
+          <button type="button" role="tab" class="wx-mode-btn${isReal ? ' on' : ''}" data-wx="mode" data-v="real" aria-selected="${isReal}">Real 3D</button>
         </div></div>
       <div class="wx-now" id="wx-now"></div>
       <div id="wx-map-wrap"${isDrive ? ' hidden' : ''}>
@@ -186,7 +188,7 @@
   };
 
   async function setMode(mode, opts = {}) {
-    if (mode !== 'map' && mode !== 'drive') return;
+    if (mode !== 'map' && mode !== 'drive' && mode !== 'real') return;
     if (mode === S.mode && !opts.force) {
       if (mode === 'drive' && opts.lon != null && opts.lat != null) driveCtl?.driveNear?.(opts.lon, opts.lat);
       return;
@@ -194,12 +196,27 @@
     S.mode = mode;
     const pageEl = $('weather'), mapWrap = $('wx-map-wrap'), host = $('wx-drive-host');
     if (!pageEl || !mapWrap || !host) return;
-    pageEl.classList.toggle('wx-drive-on', mode === 'drive');
+    pageEl.classList.toggle('wx-drive-on', mode !== 'map');
     for (const b of pageEl.querySelectorAll('[data-wx="mode"]')) {
       const on = b.dataset.v === mode;
       b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
     }
+    if (mode === 'real') {
+      S.armed = ''; armUI();
+      G?.dispose?.(); driveCtl?.unmount?.(); driveCtl = null;
+      mapWrap.hidden = true; host.hidden = false;
+      host.innerHTML = '<div class="wx-drive-loading">Starting Real 3D…</div>';
+      try {
+        if (!window.sgRealMount) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = REAL_JS; sc.onload = ok; sc.onerror = () => { sc.remove(); no(Error('load')); }; document.head.append(sc); });
+        if (!$('weather') || S.mode !== 'real') return;
+        driveCtl = window.sgRealMount(host, { bridge: driveBridge });
+      } catch {
+        if ($('wx-drive-host') && S.mode === 'real') host.innerHTML = '<div class="wx-drive-loading">Real 3D could not load. Check your internet connection.</div>';
+      }
+      return;
+    }
     if (mode === 'drive') {
+      driveCtl?.unmount?.(); driveCtl = null;
       S.armed = ''; armUI();
       G?.dispose?.();
       mapWrap.hidden = true;
@@ -253,6 +270,7 @@
     else if (a === 'clouds') { S.clouds = !S.clouds; b.setAttribute('aria-pressed', S.clouds); b.classList.toggle('on', S.clouds); }
     else if (a === 'sound') { S.sound = !S.sound; b.setAttribute('aria-pressed', S.sound); b.classList.toggle('on', S.sound); }
     else if (a === 'region') {
+      if (S.mode === 'real') return;
       if (S.mode === 'drive') {
         driveCtl?.setArea?.(REGION_DRIVE[v] || 'marina');
         $('wx-drive-host')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
