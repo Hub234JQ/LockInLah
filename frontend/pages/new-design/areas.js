@@ -10,6 +10,7 @@ const AREA_VIEWS={
   cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','piano','courts','weather','cooking','fun'],
   ent:['ent','manga','anime-watch','anime-list','watch-folder','bonus-quiz','entertainment','fun-folder:entertainment']
 };
+AREA_VIEWS.cool.push('sg-drive');
 const areasOn=()=>NEW_DESIGN&&FEAT.areas&&FEAT.games&&!signedOutVisitor();
 /* the part a page belongs to, or '' for pages that belong to every part */
 const areaOf=page=>{const a=Object.keys(AREA_VIEWS).find(a=>AREA_VIEWS[a].includes(page))||(String(page||'').startsWith('fun-folder:')?'cool':'');return a==='ent'&&!entOn()?'cool':a};
@@ -40,7 +41,7 @@ function areaPages(area){
   if(area==='games')return ['fun-folder:anime','chess','tcg','puzzles','board-games','sports','ice-breaker','story'];
   if(area==='ent')return ['manga','anime-watch','anime-list','watch-folder'];
   const folders=funLoadFolders().filter(f=>f?.id&&!['games','entertainment','anime'].includes(f.id)&&(f.items?.length||f.layout)).sort((a,b)=>(b.id==='tools')-(a.id==='tools')).map(f=>'fun-folder:'+f.id);
-  return ['booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts','weather','cooking',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
+  return ['booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts','weather','sg-drive','cooking',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
 }
 function areaNav(phone,fresh,area=AREA){
   const kept=fresh?null:navParts()[area||'home'],own=Array.isArray(kept)&&kept.length?navPartFit(kept):null; // changed with the pencil (edit-menu.js) or on the page itself (edit-list.js)
@@ -176,7 +177,7 @@ function areaRights(){
 /* ---------- every page of one part, for All pages ---------- */
 function areaTiles(area){
   const all=new Map(funAllCatalog().map(x=>[x.id,x]));
-  const ids=area==='games'?['fun-folder:anime','chess','tcg','puzzles','board-games','sports','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts','weather','cooking',...(entOn()?[]:['anime-list'])];
+  const ids=area==='games'?['fun-folder:anime','chess','tcg','puzzles','board-games','sports','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts','weather','sg-drive','cooking',...(entOn()?[]:['anime-list'])];
   return ids.map(id=>all.get(id)).filter(x=>x&&(x.id!=='noema'||FEAT.ai)&&(x.id!=='tracker'||trackerUser())&&(!['manga','anime-watch'].includes(x.id)||fabPageAvailable(x.id)));
 }
 function areaPage(area){
@@ -188,3 +189,4 @@ function areaPage(area){
 }
 const AREA_SAY={'fun-folder:anime':'Anime Quiz, Anime Cam and Fog Mirror','video-shrink':'Compress videos on this device','fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings',cooking:'Ingredients and steps from a cooking video','ice-breaker':'Quick games for a new class or group','board-games':'Board and card games for 2 to 4 players',sports:'Bowling, Pool, Table Tennis and Soccer'};
+AREA_SAY['sg-drive']='Live 3D wallpaper: watch a car cruise across Singapore';

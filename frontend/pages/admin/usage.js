@@ -281,6 +281,7 @@ const PAGE_GROUPS={
   Entertainment:['manga','anime-watch','anime-list','watch-folder'],
   Account:['analytics','profile','friends','leaderboard','settings','help']
 };
+PAGE_GROUPS['Cool stuff'].push('sg-drive');
 const PAGE_EXTRA_NAMES={overview:'Overview',note:'Notes',proj:'Projects','daily-quiz':'Daily Quiz',fog:'Fog Mirror'};
 const PAGE_EXTRA_ICONS={proj:'folder','daily-quiz':'zap',fog:'sparkles'};
 const PAGE_NOT_PAGES=['signin','music','chess3d','chess4d','admin','start','fun','entertainment','games']; // sign-in window, music panel, hubs, and aliases
