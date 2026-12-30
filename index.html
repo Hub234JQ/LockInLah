@@ -6210,6 +6210,15 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 .rv-chats button:hover{background:#ffffff12}
 .rv-chats small{opacity:.7;line-height:1.4}
 .rv-len-note{margin:0 0 14px;opacity:.75;line-height:1.45}
+
+/* Quick chat Voice panel (v782) */
+#chsty .rv-vrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px;font-weight:600}
+#chsty .rv-vrow input{width:20px;height:20px}
+#chsty .rv-vcol{display:flex;justify-content:space-between;margin:0 0 6px;font-size:13px;opacity:.85}
+#chsty select{width:100%;margin-bottom:14px}
+#chsty input[type=range]{width:100%;margin-bottom:16px}
+#chsty .rv-vacts{display:flex;flex-wrap:wrap;gap:8px}
+#chsty .rv-vacts .btn{width:auto!important;flex:1 1 40%;margin:0!important}#chsty .rv-vacts [data-len-done]{flex-basis:100%}
 /*@file frontend/css/new-design/home-today.css*/
 /* Home: one cinematic card (frontend/pages/new-design/home-today.js), like a window seat: the drawn scene fills it,
    one big number on top, a status pill, and today's cards on frosted glass. Ambient glow follows the time of day (data-glow). */
@@ -22520,7 +22529,8 @@ function rvPanel(pan){
   };
   $('.cht b').after(side);
   const clr=row($('#chclr'),'Clear chats');clr.classList.add('rv-mi-end');
-  menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),model,clr);
+  const vb=row(ndEl('button'),'Voice');vb.type='button';vb.id='rvvoice';vb.onclick=()=>{const b=$('#chsty');b.hidden=false;rvVoice(b)};
+  menu.append(row($('#chstyb'),'How Revi answers'),vb,$('#chsplit'),model,clr);
   head.after(menu);
   more.onclick=()=>rvMenu();
   menu.addEventListener('click',e=>{if(e.target.closest('button'))rvMenu(false)});
@@ -22551,6 +22561,27 @@ function rvStyle(box){
         if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
   };
   box.querySelector('#ansown').oninput=e=>ansSave({own:e.target.value});
+}
+/* Revi's voice, without leaving Quick chat: read aloud on or off, which voice, how fast, and a test (v782) */
+function rvVoice(box){
+  const R=window.reviSpeech,P=R?.prefs?.();
+  if(!P){box.innerHTML='<h3>Voice</h3><p class="rv-len-note">Voice is still loading. Try again in a moment.</p><button type="button" class="btn" data-len-done>Done</button>';box.onclick=e=>{if(e.target.closest('[data-len-done]'))box.hidden=true};return}
+  const opts=P.list.map(v=>`<option value="${esc(v.id)}"${v.id===P.current?' selected':''}>${esc(v.label)}</option>`).join('');
+  box.innerHTML=`<h3>Voice</h3>
+<label class="rv-vrow"><span>Read replies aloud</span><input type="checkbox" id="rvv-on"${P.on?' checked':''}></label>
+<label class="rv-vcol" for="rvv-voice">Voice</label>${P.list.length?`<select id="rvv-voice">${opts}</select>`:'<p class="rv-len-note">No voices found yet. Open all voice settings to set one up.</p>'}
+<label class="rv-vcol" for="rvv-rate">Speed <output id="rvv-rv">${P.rate.toFixed(1)}×</output></label><input type="range" id="rvv-rate" min="0.6" max="1.6" step="0.1" value="${P.rate}">
+<div class="rv-vacts"><button type="button" class="btn" data-rvv-test>Test voice</button><button type="button" class="btn ghost" data-rvv-all>All voice settings</button><button type="button" class="btn primary" data-len-done>Done</button></div>`;
+  const q=s=>box.querySelector(s);
+  q('#rvv-on').onchange=e=>R.set({on:e.target.checked});
+  if(q('#rvv-voice'))q('#rvv-voice').onchange=e=>R.set({voice:e.target.value});
+  q('#rvv-rate').oninput=e=>{q('#rvv-rv').textContent=(+e.target.value).toFixed(1)+'×'};
+  q('#rvv-rate').onchange=e=>R.set({rate:e.target.value});
+  box.onclick=e=>{
+    if(e.target.closest('[data-rvv-test]')){R.read?.('Hi! This is how I sound.');return}
+    if(e.target.closest('[data-rvv-all]')){box.hidden=true;openReviPage(true,'',false);let k=0;const t=setInterval(()=>{const root=document.getElementById('noe');if(!root&&++k<40)return;clearInterval(t);if(root)setTimeout(()=>window.reviSpeech?.openVoice?.(),300)},100);return}
+    if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
+  };
 }
 /* the paper clip: files, or a whole folder */
 function rvClip(show){
@@ -23159,7 +23190,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-flow.js?v=35" defer></script>
 <script src="./frontend/js/revi-research.js?v=6" defer></script>
 <script src="./frontend/js/revi-companion.js?v=3" defer></script>
-<script src="./frontend/js/noema.js?v=166" defer></script>
+<script src="./frontend/js/noema.js?v=167" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=17" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>

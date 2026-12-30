@@ -100,7 +100,8 @@ function rvPanel(pan){
   };
   $('.cht b').after(side);
   const clr=row($('#chclr'),'Clear chats');clr.classList.add('rv-mi-end');
-  menu.append(row($('#chstyb'),'How Revi answers'),$('#chsplit'),model,clr);
+  const vb=row(ndEl('button'),'Voice');vb.type='button';vb.id='rvvoice';vb.onclick=()=>{const b=$('#chsty');b.hidden=false;rvVoice(b)};
+  menu.append(row($('#chstyb'),'How Revi answers'),vb,$('#chsplit'),model,clr);
   head.after(menu);
   more.onclick=()=>rvMenu();
   menu.addEventListener('click',e=>{if(e.target.closest('button'))rvMenu(false)});
@@ -131,6 +132,27 @@ function rvStyle(box){
         if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
   };
   box.querySelector('#ansown').oninput=e=>ansSave({own:e.target.value});
+}
+/* Revi's voice, without leaving Quick chat: read aloud on or off, which voice, how fast, and a test (v782) */
+function rvVoice(box){
+  const R=window.reviSpeech,P=R?.prefs?.();
+  if(!P){box.innerHTML='<h3>Voice</h3><p class="rv-len-note">Voice is still loading. Try again in a moment.</p><button type="button" class="btn" data-len-done>Done</button>';box.onclick=e=>{if(e.target.closest('[data-len-done]'))box.hidden=true};return}
+  const opts=P.list.map(v=>`<option value="${esc(v.id)}"${v.id===P.current?' selected':''}>${esc(v.label)}</option>`).join('');
+  box.innerHTML=`<h3>Voice</h3>
+<label class="rv-vrow"><span>Read replies aloud</span><input type="checkbox" id="rvv-on"${P.on?' checked':''}></label>
+<label class="rv-vcol" for="rvv-voice">Voice</label>${P.list.length?`<select id="rvv-voice">${opts}</select>`:'<p class="rv-len-note">No voices found yet. Open all voice settings to set one up.</p>'}
+<label class="rv-vcol" for="rvv-rate">Speed <output id="rvv-rv">${P.rate.toFixed(1)}×</output></label><input type="range" id="rvv-rate" min="0.6" max="1.6" step="0.1" value="${P.rate}">
+<div class="rv-vacts"><button type="button" class="btn" data-rvv-test>Test voice</button><button type="button" class="btn ghost" data-rvv-all>All voice settings</button><button type="button" class="btn primary" data-len-done>Done</button></div>`;
+  const q=s=>box.querySelector(s);
+  q('#rvv-on').onchange=e=>R.set({on:e.target.checked});
+  if(q('#rvv-voice'))q('#rvv-voice').onchange=e=>R.set({voice:e.target.value});
+  q('#rvv-rate').oninput=e=>{q('#rvv-rv').textContent=(+e.target.value).toFixed(1)+'×'};
+  q('#rvv-rate').onchange=e=>R.set({rate:e.target.value});
+  box.onclick=e=>{
+    if(e.target.closest('[data-rvv-test]')){R.read?.('Hi! This is how I sound.');return}
+    if(e.target.closest('[data-rvv-all]')){box.hidden=true;openReviPage(true,'',false);let k=0;const t=setInterval(()=>{const root=document.getElementById('noe');if(!root&&++k<40)return;clearInterval(t);if(root)setTimeout(()=>window.reviSpeech?.openVoice?.(),300)},100);return}
+    if(e.target.closest('[data-len-done]')){box.hidden=true;document.getElementById('askin')?.focus({preventScroll:true})}
+  };
 }
 /* the paper clip: files, or a whole folder */
 function rvClip(show){

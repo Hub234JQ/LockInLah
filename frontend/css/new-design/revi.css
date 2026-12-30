@@ -157,3 +157,12 @@
 .rv-chats button:hover{background:#ffffff12}
 .rv-chats small{opacity:.7;line-height:1.4}
 .rv-len-note{margin:0 0 14px;opacity:.75;line-height:1.45}
+
+/* Quick chat Voice panel (v782) */
+#chsty .rv-vrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px;font-weight:600}
+#chsty .rv-vrow input{width:20px;height:20px}
+#chsty .rv-vcol{display:flex;justify-content:space-between;margin:0 0 6px;font-size:13px;opacity:.85}
+#chsty select{width:100%;margin-bottom:14px}
+#chsty input[type=range]{width:100%;margin-bottom:16px}
+#chsty .rv-vacts{display:flex;flex-wrap:wrap;gap:8px}
+#chsty .rv-vacts .btn{width:auto!important;flex:1 1 40%;margin:0!important}#chsty .rv-vacts [data-len-done]{flex-basis:100%}

@@ -239,6 +239,23 @@
     .replace(/^\s*[-*•]\s+/gm, '').replace(/[*_#>~\x60|]/g, ' ').replace(/([^.!?:])\n+/g, '$1. ').replace(/\s+/g, ' ').trim();
   window.reviSpeech={
     enabled:()=>CFG.voice,
+    /* voice settings for Quick chat's Voice panel (v782): the same settings as Revi's page */
+    prefs(){
+      const vox=usingVox(),key=v=>vox?String(v.id):v.name,cur=pickVoice();
+      return {on:!!CFG.voice,rate:CFG.rate||1,engine:vox?'vox':usingEnglish()?'english':'browser',current:cur?key(cur):'',
+        list:voices().map(v=>({id:key(v),label:vox?v.name:(v.group?v.group+' · ':'')+v.name}))};
+    },
+    openVoice(){if(V.root)showSec('voice')},
+    set(p={}){
+      if('on' in p){CFG.voice=!!p.on;if(!CFG.voice)halt()}
+      if('rate' in p)CFG.rate=Math.max(.6,Math.min(1.6,+p.rate||1));
+      if(p.voice){
+        if(usingVox()){const v=voxList.find(x=>String(x.id)===p.voice);if(v)CFG.voxDefault=v}
+        else if(usingEnglish())CFG[englishKey()]=p.voice;
+        else CFG.voiceName=p.voice;
+      }
+      saveCfg();this.warm();
+    },
     /* get the voice ready when Quick chat opens, so the first reply speaks without the model-loading wait (v777) */
     warm(){
       if(CFG.textOnly||!CFG.voice||document.hidden||V.root)return;
