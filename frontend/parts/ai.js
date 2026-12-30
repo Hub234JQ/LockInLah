@@ -778,7 +778,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=23';
+    s.src='./frontend/js/revi-vrm.js?v=24';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -2191,4 +2191,4 @@ async function gen(mix){
 }
 ;({ptDay,usage,aiHeaderBtnHTML,aiTodayLine,requestSignal,gemQuick,geminiSearch,aiUnfiltered,mShort,mName,makeProv,lmsWhy,lmsWarm,lmsPreRead,makeLMStudio,forgetDiscovery,lmsReady,lmStudioSettings,findLMStudioModels,testLMStudio,openSub,lapDrop,lapWho,lapWhoCap,lapAsleep,lmsHere,lapAdopt,lapAdminName,lapAnswer,lapRelay,lapFetch,lmsFetch,lapPick,lapLeave,lapHintHTML,estGet,waitStart,waitEnd,waitHTML,drawWait,curModel,modelSel,saveChatSize,closeChatSideAvatar,chatClose,toggleChatSideAvatar,openReviMode,openReviPage,reviBubble,questionToChat,mistakesToChat,openChatThread,validChatMessage,keepChatMessage,writeChat,chatSave,clearQuestionChats,md,chCopy,chatWhen,deleteShownChats,chatFollow,ansSave,ansGet,ansUI,stripHtml,mgHostIs,safeMediaUrl,reviCollectSiteData,reviCollectUserWork,chImg,rfScope,rfSend,chFolder,chLinkFolder,chBrowseFolder,chDrop,chAttAdd,chAttDraw,askBase,miniReply,ask,chatVoice,chvSpeak,chpicCard,parseQs,mixTotal,mixFields,selectedMix,questionMixPrompt,questionType,avoidQuestions,mixQuestions,webTabs,webQuizPage,generateWebQuiz,askJson,errMsg,genBox,confirmGeneration,cancelGeneration,gen})
 //# sourceURL=lil-part-ai.js
-/*v=9334cff095*/
+/*v=0ed3e3db86*/

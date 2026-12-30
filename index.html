@@ -6432,8 +6432,8 @@ body.nav-rail:not(.nav-collapsed) .d2-sw-pop{left:100%;right:auto;bottom:0;width
 :root[data-design=new][data-pic=aurora][data-scene]::after{background:#ffffff4d}
 :root[data-design=new][data-pic=aurora][data-scene][data-tone=dark]::after{background:#05091d6b}
 :root[data-design=new]{
-  .sc-tile i[data-scene-art=aurora]{background:linear-gradient(transparent 58%,#071226 58%,#030716),repeating-linear-gradient(90deg,#3cffaa00 0 6px,#3cffaa55 6px 9px,#4fd8ff33 9px 14px,#b46eff44 14px 18px,#3cffaa00 18px 24px),linear-gradient(#02040f,#0d2442 58%);position:relative;overflow:hidden}
-  .sc-tile i[data-scene-art=aurora]::after{content:"";position:absolute;inset:auto 0 42% 0;height:30%;background:linear-gradient(160deg,transparent 30%,#2a3a55 31%) left/34% 100% repeat-x,linear-gradient(200deg,transparent 30%,#2a3a55 31%) 17% 0/34% 100% repeat-x}
+  .sc-tile i[data-scene-art=aurora]{background:linear-gradient(transparent 60%,#071226 60%,#030716),radial-gradient(ellipse 90% 45% at 32% 48%,#3cffaa88,#3cffaa00 70%),radial-gradient(ellipse 85% 40% at 68% 40%,#7878ff77,#7878ff00 70%),radial-gradient(ellipse 70% 35% at 50% 56%,#38e8ff55,#38e8ff00 70%),linear-gradient(#02040f,#0d2442 60%);position:relative;overflow:hidden}
+  .sc-tile i[data-scene-art=aurora]::after{content:"";position:absolute;inset:auto 0 40% 0;height:28%;background:linear-gradient(162deg,transparent 34%,#182642 35%) left/36% 100% repeat-x,linear-gradient(198deg,transparent 34%,#121d34 35%) 18% 0/36% 100% repeat-x}
 }
 /* the Home card lets the moving aurora show through instead of a still picture */
 :root[data-design=new][data-pic=aurora] .ht-hero{background:linear-gradient(180deg,#05091db3 0%,#05091d40 45%,#05091d14 66%,#05091d66 100%)!important}
@@ -6630,7 +6630,7 @@ const normalizeCode=function(){return lilPartNeed('quiz').normalizeCode.apply(th
 function looksLikeCode(){return lilPartNeed('quiz').looksLikeCode.apply(this,arguments)}
 function hasProse(){return lilPartNeed('quiz').hasProse.apply(this,arguments)}
 function compareCode(){return lilPartNeed('quiz').compareCode.apply(this,arguments)}
-LIL_PARTS.set('ai','./frontend/parts/ai.js?v=9334cff095');
+LIL_PARTS.set('ai','./frontend/parts/ai.js?v=0ed3e3db86');
 const ptDay=function(){return lilPartNeed('ai').ptDay.apply(this,arguments)}
 function usage(){return lilPartNeed('ai').usage.apply(this,arguments)}
 function aiHeaderBtnHTML(){return lilPartNeed('ai').aiHeaderBtnHTML.apply(this,arguments)}
@@ -10631,7 +10631,7 @@ function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&
 function sceneNow(){const v=scenePick();if(v==='off')return '';return 'night'} // every scene left is a night scene
 function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme();auroraLoad()}
 /* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
-function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=4';s.defer=true;document.head.appendChild(s)}
+function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=5';s.defer=true;document.head.appendChild(s)}
 if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures only; the time of day follows the clock (owner, 30 Dec 2026). Settings > Look still lets you fix a time */
 function sceneBarHTML(){
@@ -13114,7 +13114,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=767; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=769; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17176,7 +17176,8 @@ const HELP_GUIDE=[
   ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Bible</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
-const WHATS_NEW=[
+const WHATS_NEW=[{n:769,d:'2026-12-30',items:[['better','spark','Revi','Tidier top bar: one Voice menu (mode, HUD or Waifu) and one Chat menu (new, private, transcript, memory); full screen removed','Revi','','noema'],['new','spark','Revi','Waifu moves when asked: wave, nod, dance, bow, spin and more. She knows how she looks, and you can talk over her to stop her (Settings > Voice)','Revi','','noema']]},
+{n:768,d:'2026-12-30',items:[['better','home','Home','More realistic moving scenes (Aurora, Hanabi, Sea and City): smoother lights, natural clouds and coastlines, soft water reflections, tiny scale details and no oval moon on phones','Home','','']]},
 {n:766,d:'2026-12-30',items:[['new','home','Home','New moving scenes: a moonlit Sea with a lighthouse and sailboat, and a night City with windows, searchlights, a plane and a train. The flat pictures are gone','Home','','']]},
 {n:765,d:'2026-12-30',items:[['fix','file','Notes','The date on each note sits in the middle of the row, in line with edit and delete','Notes','','']]},
 {n:764,d:'2026-12-30',items:[['fix','home','Home','No more hard line across the sky in the Hills, Sea, Neon and wall pictures, and to-do cards fill the row','Home','','']]},
