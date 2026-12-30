@@ -10657,7 +10657,7 @@ function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&
 function sceneNow(){const v=scenePick();if(v==='off')return '';return 'night'} // every scene left is a night scene
 function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme();auroraLoad()}
 /* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
-function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=5';s.defer=true;document.head.appendChild(s)}
+function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=6';s.defer=true;document.head.appendChild(s)}
 if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures only; the time of day follows the clock (owner, 30 Dec 2026). Settings > Look still lets you fix a time */
 function sceneBarHTML(){
@@ -13155,7 +13155,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=788; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=789; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17227,6 +17227,7 @@ HELP_NO_CLIP.sgdrive='sg-drive';
 const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',boardgames:'puzzles',sports:'puzzles',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',weather:'weather',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
 HELP_GUEST.sgdrive='sg-drive';
 const WHATS_NEW=[
+{n:788,d:'2026-12-31',items:[['new','spark','Look','Every scene now follows the clock: morning, afternoon, evening and night skies','Settings',''],['fix','bolt','Look','The moving scene pauses while the AI is answering and moves slower away from Home, so the site and AI run faster','Settings','','']]},
 {n:787,d:'2026-12-31',items:[['new','map','SG Drive','New 3D live wallpaper: watch a car drive through 10 areas of Singapore (Marina Bay, Orchard, Chinatown, Sentosa, Punggol and more) with wet streets, city lights, traffic and a full-screen Wallpaper mode','Cool stuff → SG Drive','SG Drive','']]},
 {n:786,d:'2026-12-31',items:[['new','spark','Weather','When it rains, the 3D map\'s roads turn dark and shiny, street lights glow on them at night, and the city fills with mist','Weather','','']]},
 {n:785,d:'2026-12-31',items:[['fix','spark','Revi','Revi\'s anime character window now only sends her picture to LockInLah itself','Revi','','']]},
