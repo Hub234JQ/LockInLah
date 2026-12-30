@@ -39,7 +39,9 @@
 .sgr-hint:empty{display:none}
 .sgr-credit{position:absolute;right:8px;bottom:6px;color:#fff;font:11px/1.3 inherit;text-shadow:0 1px 2px #000;max-width:70%;text-align:right;pointer-events:none;opacity:.9}
 .sgr-wx{position:absolute;left:10px;top:10px;background:rgba(8,12,24,.72);color:#fff;padding:7px 12px;border-radius:12px;font:600 13px/1.3 inherit;max-width:46%}.sgr-wx:empty{display:none}
-@media(max-width:700px){.sgr-wx{top:auto;bottom:40px;max-width:70%}.sgr-hint{top:10px}}
+.sgr-hint:empty{display:none}.drv .sgr-mode{display:none}
+@media(max-width:700px){.sgr-stage{height:62svh}.sgr-credit{max-width:44%;font-size:10px;line-height:1.25}.sgr-wx{top:10px;left:10px;font-size:12px;padding:6px 10px;max-width:58%}.sgr-hint{top:auto;bottom:150px;font-size:12px;max-width:86%;white-space:normal;text-align:center}
+.sgr-pad{left:10px;right:auto;bottom:12px;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px)}.sgr-speed{left:auto;right:10px;top:10px;bottom:auto}}
 .sgr-mode{position:absolute;left:10px;bottom:8px;background:rgba(8,12,24,.72);color:#fff;padding:6px 10px;border-radius:10px;font:600 12px/1.2 inherit}
 .sgr-key{margin:12px 0 0;padding:14px;border-radius:16px;border:1px solid var(--line,#8884);background:var(--card,rgba(127,127,127,.06))}
 .sgr-key h3{margin:0 0 6px;font-size:15px}.sgr-key p{margin:0 0 8px;font-size:13px;line-height:1.5}.sgr-key ol{margin:0 0 10px 18px;padding:0;font-size:13px;line-height:1.6}
@@ -433,7 +435,9 @@
     function startDrive(on) {
       drv.on = on; ctl.enabled = !on;
       const b = host.querySelector('[data-sgr="drive"]'); b?.classList.toggle('on', on); b?.setAttribute('aria-pressed', on);
-      $('sgr-pad')?.classList.toggle('on', on);
+      $('sgr-pad')?.classList.toggle('on', on); stage.classList.toggle('drv', on);
+      if (on) stage.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (on && PHONE) setTimeout(() => { if (drv.on) hint(''); }, 4000);
       if (on) {
         if (!drv.car) { drv.car = makeCar(); scene.add(drv.car); }
         drv.car.visible = true; drv.x = ctl.target.x; drv.z = ctl.target.z; drv.y = 2; drv.v = 0; drv.find = true;
@@ -452,10 +456,19 @@
       drv.h += steer * dt * 1.7 * Math.min(1, Math.abs(drv.v) / 5) * (drv.v < 0 ? -1 : 1);
       const fx = Math.sin(drv.h), fz = Math.cos(drv.h), tg = hitTargets(), step = drv.v * dt;
       ray.firstHitOnly = true;
-      if (drv.find && tg.length) { /* drop the car onto whatever is under the view */
-        ray.set(new V(drv.x, 900, drv.z), new V(0, -1, 0)); ray.far = 1200; ray.firstHitOnly = false;
-        let hs = []; try { hs = ray.intersectObjects(tg, true); } catch { }
-        const h = hs[hs.length - 1]; /* lowest hit = the street, not a roof */ ray.firstHitOnly = true; if (h) { drv.y = h.point.y; drv.find = false; }
+      if (drv.find && tg.length) { /* find open street near the view: sample the area, skip roofs (high) and the sea (lowest) */
+        const pts = [];
+        for (let r = 0; r <= 240; r += 30) for (let a = 0; a < (r ? 12 : 1); a++) {
+          const x = drv.x + Math.cos(a / 12 * Math.PI * 2) * r, z = drv.z + Math.sin(a / 12 * Math.PI * 2) * r;
+          ray.set(new V(x, 900, z), new V(0, -1, 0)); ray.far = 1200;
+          const h = castFirst(tg); if (h) pts.push({ x, z, y: h.point.y, r });
+        }
+        if (pts.length > 8) {
+          const low = Math.min(...pts.map(q => q.y));
+          const land = pts.filter(q => q.y > low + 1.2 && q.y < low + 9);
+          const best = land.length ? land.sort((a, b) => a.r - b.r)[0] : pts.sort((a, b) => a.y - b.y)[0];
+          drv.x = best.x; drv.z = best.z; drv.y = best.y; drv.find = false;
+        }
       }
       if (step) { /* bump into walls */
         const sg = Math.sign(step); ray.set(new V(drv.x, drv.y + 1.8, drv.z), new V(fx * sg, 0, fz * sg)); ray.far = Math.abs(step) + 2.4;
@@ -471,7 +484,7 @@
         if (h) { const d = h.point.y - drv.y; drv.y += d > 0 ? Math.min(d, 2.5) : d * Math.min(1, dt * 6); }
       }
       ray.far = Infinity; ray.firstHitOnly = false;
-      const car = drv.car; car.position.set(drv.x, drv.y, drv.z); car.rotation.y = drv.h;
+      const car = drv.car; car.position.set(drv.x, drv.y, drv.z); car.rotation.y = drv.h; car.scale.setScalar(tiles ? 1.6 : 1);
       car.userData.lamp.intensity = dim < 0.7 ? 60 : 0;
       const back = tiles ? 26 : 13, up = tiles ? 11 : 5.5; /* the photo city is made for viewing from a little higher */
       const want = new V(drv.x - fx * back, drv.y + up, drv.z - fz * back);
