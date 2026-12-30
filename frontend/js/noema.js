@@ -11,7 +11,7 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const CFG_KEY = 'rq-noema-settings';
   const chatKey = () => 'rq-noema-chat:' + (B().uid?.() || 'local');
-  const CFG = Object.assign({ panel_todo:true, panel_next:true, panel_day:true, panel_quiz:true, voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, nudge: true, cute: true, display: 'cinematic', online: true, ear: false, earName: 'Revi' }, load(CFG_KEY, {}));
+  const CFG = Object.assign({ panel_todo:true, panel_next:true, panel_day:true, panel_quiz:true, voice: true, sfx: true, hum: true, talk: false, rate: 1, voiceName: '', brief: true, nudge: true, cute: true, display: 'cinematic', online: true, ear: false, earName: 'Revi', talkOver: true }, load(CFG_KEY, {}));
   const saveCfg = () => store(CFG_KEY, CFG);
   if (CFG.display === 'classic' || CFG.display === 'anime') CFG.display = 'cinematic'; // one look now: the HUD ring (Crystal and Anime were merged into it)
 
@@ -576,7 +576,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=23';
+      s.src = './frontend/js/revi-vrm.js?v=24';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);
@@ -589,6 +589,7 @@
   function syncModeBtn() {
     const b = $('#noe-visual');
     if (b) b.querySelector('span').textContent = modeName();
+    const tag = $('.noe-vis-tag'); if (tag) tag.textContent = modeName();
     const dim = $('#noe-waifu-dim'), swap = $('#noe-waifu-swap'), on = isVrm();
     if (dim) { dim.hidden = !on; dim.querySelector('span').textContent = CFG.display === 'vrm2d' ? '2D' : '3D'; dim.setAttribute('aria-pressed', CFG.display === 'vrm2d' ? 'true' : 'false'); }
     if (swap) { swap.hidden = !on; swap.querySelector('span').textContent = CFG.display === 'vrm2d' ? 'Model' : 'Model'; }
@@ -597,6 +598,54 @@
     /* Crystal and Cinematic are one menu item; this button swaps between them */
     const orb = $('#noe-orb-swap'), orbOn = CFG.display === 'classic' || CFG.display === 'cinematic';
     if (orb) { orb.hidden = true || !orbOn; orb.querySelector('span').textContent = '⇄ ' + (CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'); orb.title = 'Switch to ' + (CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'); }
+  }
+  /* one small menu under a top-bar button: radio items, plain items and section lines */
+  /* moves you can ask for */
+  const MOVES = [[/wave|say (?:hi|hello|bye)/, 'wave'], [/nod(?: your head)?/, 'nod'], [/shake your head/, 'shake'], [/(?:do a )?(?:little )?dance/, 'dance'], [/bow/, 'bow'], [/spin(?: around)?|turn around/, 'spin'], [/stretch/, 'stretch'], [/make a heart|heart/, 'heart'], [/smile|look happy/, 'happy'], [/look sad/, 'sad'], [/look surprised/, 'surprised']];
+  const MOVE_LINE = { wave: 'Hi there!', nod: 'Mm-hm, yes!', shake: 'Nope, nope!', dance: 'Ta-da! A little dance for you!', bow: 'Thank you very much!', spin: 'Wheee!', stretch: 'Ahh, that feels good.', heart: 'Here’s a heart for you!', happy: 'Like this?', sad: 'Aww…', surprised: 'Whoa!' };
+  function moveOf(q) {
+    const t = String(q).toLowerCase().replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || t.length > 50) return null;
+    const head = /^(?:(?:hey |hi |ok |okay )?revi )?(?:(?:can|could|will|would) you |please |pls |now |go |try to )*(?:do |give me )?(?:a |an )?/, tail = /(?: (?:at|to|for) me| again| please| now| hello| hi| bye| for us| a bit| a little)*$/;
+    for (const [re, id] of MOVES) if (new RegExp(head.source + '(?:' + re.source + ')' + tail.source).test(t)) return id;
+    return null;
+  }
+  /* what she looks like, so "what do you look like?" gets the truth: an AI that can see pictures looks at her once per character */
+  const LOOK_KEY = 'rq-revi-look';
+  const lookId = () => isVrm() ? 'vrm:' + (window.reviVrm?.avatarId?.() || '') : CFG.display === 'anime' ? 'anime:' + (CFG.animeGirl || 'sori') : '';
+  const looks = () => { try { return JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}; } catch { return {}; } };
+  const selfLook = () => { const id = lookId(); return id && !/:$/.test(id) ? looks()[id] || '' : ''; };
+  async function learnLook() {
+    const id = lookId(); if (!id || /:$/.test(id) || looks()[id] || S.lookBusy || !B().ready?.()) return; S.lookBusy = id;
+    try {
+      let url = id.startsWith('vrm:') ? await window.reviVrm?.ensurePortrait2d?.(id.slice(4)) : './frontend/companion/characters/' + id.slice(6) + '/avatar.png'; if (!url) return; if (url instanceof Blob) url = URL.createObjectURL(url);
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }), k = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/jpeg', .85).split(',')[1];
+      const r = await B().ask([{ role: 'user', content: 'This picture shows you: the character on screen for an AI study buddy. In one short first-person sentence say what you look like: hair colour and style, eye colour and clothes. Example: I have long silver hair, blue eyes and a dark dress with a cream cardigan. If you cannot see a picture, answer only NO PICTURE.' }], { media: [{ mime: 'image/jpeg', data }], temperature: .2, max_tokens: 90 });
+      const t = String(r?.text ?? r ?? '').trim().replace(/^["'“]|["'”]$/g, '').split('\n')[0].slice(0, 240);
+      if (!/no picture/i.test(t) && /\bhair\b/i.test(t) && /\b(?:eyes?|wear|dress|outfit|shirt|jacket|suit|uniform|skirt|hoodie|sweater|cardigan|coat)\b/i.test(t)) { const m = looks(); m[id] = t; localStorage.setItem(LOOK_KEY, JSON.stringify(m)); }
+    } catch {} finally { S.lookBusy = null; }
+  }
+  function topMenu(anchor, items) {
+    const open = document.querySelector('#noe .noe-top-menu'), same = open?.dataset.for === anchor.dataset.noe;
+    document.querySelectorAll('.noe-top-menu,.noe-vis-menu').forEach(el => el.remove()); document.querySelectorAll('#noe [aria-expanded=true][data-noe]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+    if (same) return;
+    const menu = document.createElement('div'); menu.className = 'rf-menu noe-top-menu'; menu.dataset.for = anchor.dataset.noe; menu.setAttribute('role', 'menu');
+    menu.innerHTML = items.map((it, i) => it.head != null ? `<div class="noe-tm-h" role="presentation">${esc(it.head)}</div>` : `<button type="button" class="rf-mi" role="${it.checked != null ? 'menuitemradio' : 'menuitem'}"${it.checked != null ? ` aria-checked="${!!it.checked}"` : ''} data-i="${i}"><strong>${esc(it.label)}</strong>${it.desc ? `<small>${esc(it.desc)}</small>` : ''}${it.checked ? '<span class="rf-chk" aria-hidden="true">✓</span>' : ''}</button>`).join('');
+    (V.root || document.body).append(menu);
+    const r = anchor.getBoundingClientRect(), mw = menu.offsetWidth || 220;
+    menu.style.top = Math.min(innerHeight - menu.offsetHeight - 10, r.bottom + 6) + 'px'; menu.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
+    anchor.setAttribute('aria-expanded', 'true');
+    const close = () => { menu.remove(); anchor.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', out, true); document.removeEventListener('keydown', key, true); };
+    const out = e => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); }, key = e => { if (e.key === 'Escape') { close(); anchor.focus(); } };
+    menu.addEventListener('click', e => { e.stopPropagation(); const x = e.target.closest('[data-i]'); if (!x) return; close(); items[+x.dataset.i].run?.(); });
+    document.addEventListener('pointerdown', out, true); document.addEventListener('keydown', key, true);
+    menu.querySelector('.rf-mi')?.focus();
+  }
+  function pickVis(pick) {
+    const cur = isVrm() ? 'waifu' : 'orb'; if (pick === cur) return;
+    CFG.display = pick === 'waifu' ? (CFG.waifuDim === 'vrm2d' ? 'vrm2d' : 'vrm') : 'cinematic';
+    window.reviLive?.persona?.update?.({ avatarMode: CFG.display }); saveCfg(); displayMode(); redraw();
   }
   function openWaifuVisualMenu(anchor) {
     document.querySelectorAll('.noe-vis-menu').forEach(el => el.remove());
@@ -632,6 +681,7 @@
     document.addEventListener('keydown', onKey, true);
   }
   function displayMode() {
+    setTimeout(() => { if (V.root) void learnLook(); }, 6000);
     const cinema = CFG.display === 'cinematic', girl = CFG.display === 'anime' && !!window.reviAnime, vrm = isVrm();
     V.root.classList.toggle('cinematic', cinema);
     V.root.classList.toggle('anime', girl);
@@ -1558,7 +1608,29 @@ body.noe-on #lil-global-top{display:none!important}
     const go = () => { if (words.matches(':hover,:focus-within') || words.querySelector('.noe-reply.open')) { S.fadeT = setTimeout(go, 1500); return; } words.classList.add('gone'); S.fadeT = 0; };
     S.fadeT = setTimeout(go, wait);
   }
+  /* talk over Revi: while she speaks (after a voice question), the mic listens for you; when you start talking she stops and listens.
+     The browser's echo cancelling keeps her own voice out. If she hears herself twice, it stays off until the page reloads */
+  const TO = { s: null, ctx: null, raf: 0, false: 0, off: false };
+  function talkOverOff() { cancelAnimationFrame(TO.raf); TO.raf = 0; try { TO.s?.getTracks().forEach(t => t.stop()); } catch {} try { TO.ctx?.close(); } catch {} TO.s = TO.ctx = null; }
+  async function talkOverOn() {
+    if (TO.s || TO.off || !CFG.talkOver || CFG.textOnly || S.session || !S.byVoice || !(window.SpeechRecognition || window.webkitSpeechRecognition) || !navigator.mediaDevices?.getUserMedia) return;
+    const p = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null); if (p?.state !== 'granted' || S.phase !== 'speak') return; // never asks for the mic by itself
+    try { TO.s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { return; }
+    if (S.phase !== 'speak') return talkOverOff();
+    const ctx = TO.ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(TO.s).connect(an);
+    const buf = new Float32Array(an.fftSize), start = performance.now(); let loud = 0, last = start;
+    const tick = now => {
+      if (!TO.s) return; an.getFloatTimeDomainData(buf); let e = 0; for (const v of buf) e += v * v; const rms = Math.sqrt(e / buf.length);
+      loud = rms > .045 && now - start > 700 ? loud + (now - last) : Math.max(0, loud - (now - last) * 2); last = now; // about a third of a second of talking, not a cough
+      if (loud > 320) { talkOverOff(); TO.cut = performance.now(); bargeIn(true); return; }
+      TO.raf = requestAnimationFrame(tick);
+    };
+    TO.raf = requestAnimationFrame(tick);
+  }
+  /* she stopped but nothing was said: that was her own voice */
+  function talkOverMiss() { if (!TO.cut || performance.now() - TO.cut > 9000) return; TO.cut = 0; if (++TO.false >= 2) { TO.off = true; voiceNotice('Talk-over is off for now: I kept hearing my own voice. Use headphones to talk over me.'); } }
   function setMode(m, txt) {
+    if (m === 'speak') void talkOverOn(); else if (TO.s) talkOverOff();
     S.phase = m; if (m !== 'idle') { clearTimeout(S.fadeT); S.fadeT = 0; $('.noe-words')?.classList.remove('gone'); if ($('.noe-words')) delete $('.noe-words').dataset.keep; } else if (!S.fadeT && !$('.noe-words')?.classList.contains('gone')) fadeLater(); // idle again while faded: stay faded
     if (m === 'idle') window.reviFlow?.end(); else if (m === 'error') window.reviFlow?.end(true);
     if (CFG.textOnly && m==='speak') txt='Answering';
@@ -2036,7 +2108,7 @@ body.noe-on #lil-global-top{display:none!important}
     });
   };
   function prompt(kind = 'know') {
-    const b = B(), L = window.reviLive, pBlock = (L?.persona?.promptBlock?.() || '') + (window.reviGrow?.block?.() || ''); // approved lessons from Revi's own reviews ride with the persona
+    const b = B(), L = window.reviLive, pBlock = (L?.persona?.promptBlock?.() || '') + (window.reviGrow?.block?.() || '') + (selfLook() ? ` On screen you look like this: ${selfLook()} When asked how you look, describe exactly that.` : (isVrm() || CFG.display === 'anime') ? ' You are shown on screen as an anime character; if asked how you look and you do not know, say you are not sure yet.' : ''); // approved lessons from Revi's own reviews ride with the persona
     const tone = 'Match the speaker’s tone. When they share good news or a difficulty, respond to the specific detail in one natural phrase before offering advice. Avoid canned reactions. ';
     if (L && kind !== 'know') return L.style(kind) + pBlock + ' ' + tone + 'Your reply is read aloud, so write words that sound natural when spoken, without symbols or lists unless they ask for code. You have no hands here: never say you opened, played or changed something. ' + (japanese() ? 'Write the answer in English. ' : '');
     return 'You are Revi, a warm and perceptive study buddy who explains things the way a good friend would: natural spoken words, contractions, no stiff phrases. If the request is ambiguous, ask one short question about the missing detail before answering. Answer any topic on its own terms. Use study material only when relevant. If the question rests on something that is not true, say that first. Distinguish actions you actually performed from advice. '
@@ -2268,6 +2340,11 @@ body.noe-on #lil-global-top{display:none!important}
     if (window.reviResearch?.isOpen() && !/^(?:tell me more|make a quiz on this)$/i.test(q)) window.reviResearch.close();
     if (/^clear the board$/i.test(q)) return say('Cleared.', IDEAS);
     /* your own routines: "every morning at 8, summarise my inbox" (revi-schedule.js) */
+    { const mv = !S.files?.length && moveOf(q); if (mv) { // "can you wave?": she does it instead of saying she has no body
+      const did = isVrm() && window.reviVrm?.act?.(mv), anime = CFG.display === 'anime' && window.reviAnime?.active?.();
+      if (did || anime) return say(MOVE_LINE[mv] || 'Like this?', []);
+      return say(isVrm() ? 'I can’t do that one in this pose. Try wave, nod, dance or bow.' : 'Switch me to Waifu (the Voice menu at the top) and I can do that.', []);
+    } }
     const RS = window.reviSchedule, plan = !S.files?.length && RS?.parse(q);
     if (plan) { const r = RS.add(plan); return say(r ? `Done. ${RS.say(r)}. I’ll do it by myself at that time while LockInLah is open.` : 'You have 20 routines already. Delete one in Settings, My routines.', ['My routines', 'Undo that routine']); }
     if (RS && /^(?:(?:show |list |open )?(?:my |your )?routines|what are my routines)$/.test(plain(q))) { showSec('plans'); return; }
@@ -2515,7 +2592,8 @@ body.noe-on #lil-global-top{display:none!important}
     rec.onerror = e => { bad = S.session && e.error !== 'no-speech' ? 'Check microphone access and install an on-device speech pack, or type here.' : (e.error === 'network' && window.reviMic?.net()) || (HEAR[e.error] ?? 'Listening stopped. Try again, or type your question.'); };
     rec.onend = () => {
       if (!on()) return; S.rec = null;
-      if (heard) { if (inp) { inp.value = ''; grow(inp); } askNoema(heard); return; }
+      if (heard) { if (TO.cut) { TO.cut = 0; TO.false = 0; } if (inp) { inp.value = ''; grow(inp); } askNoema(heard); return; }
+      talkOverMiss();
       if (bad) { SFX.error(); if (S.session) voiceNotice(bad); else showAnswer('', bad, true); } else { SFX.stop(); window.reviMic?.why().then(t => { if (turn === S.turn && !S.rec && S.mode === 'idle') voiceNotice(t); }); } setMode('idle');
     };
     setMode('listen'); SFX.listen(); window.reviFlow?.begin('voice');
@@ -3123,7 +3201,7 @@ body.noe-on #lil-global-top{display:none!important}
     d.innerHTML = `<header><h3>${which === 'log' ? 'This chat' : 'Settings'}</h3>${btn('close', 'x', 'Close')}</header>` + (which === 'log'
       ? `<div class="noe-log"></div>${S.session ? '<button type="button" class="noe-chip" data-noe="temporary">End private chat</button>' : S.chat.length ? '<button type="button" class="noe-chip" data-noe="new">Start a new chat</button>' : ''}`
       : (('')
-        + sec('voice', 'Voice', '<div id="noe-voices"></div>')
+        + sec('voice', 'Voice', '<div id="noe-voices"></div>' + sw('talkOver', 'Talk over Revi', 'Start talking while she speaks and she stops to listen. Best with headphones'))
         ) + personaHTML()
         + (window.reviArt?.setup() || '')
         + sec('page', 'Extras', sw('panels', 'Side panels', 'Classes, to do, quiz and deadlines') + sw('brief', 'Daily briefing', 'Your day, the first time you wake it') + sw('nudge', 'Nudges', 'A short line now and then: break, tests soon, late to-dos, your routines') + (window.reviRoutines?.settingsHTML?.() || '')) + sec('plans', 'My routines', '<div class="noe-plans">' + (window.reviSchedule?.html?.() || '') + '</div>') + sec('check', 'Self-check and feedback', checkHTML()) + sec('grow', 'Self-improvement', '<div class="noe-grow">' + (window.reviGrow?.html?.() || '<p class="noe-hint">Loading…</p>') + '</div>'));
@@ -3209,6 +3287,7 @@ body.noe-on #lil-global-top{display:none!important}
   }
   function status() {
     memRing();
+    { const cb = $('.noe-chatbtn'); if (cb) { cb.classList.toggle('priv', !!S.session); cb.querySelector('span').textContent = S.session ? 'Private' : 'Chat'; } }
     { const pv = $('.noe-priv[data-noe=temporary]'); if (pv) { pv.setAttribute('aria-pressed', String(!!S.session)); pv.title = S.session ? 'Private chat: LM Studio only, stays on this device. Tap to go back to public' : 'Public chat. Tap for a private chat (LM Studio only, stays on this device)'; const sp = pv.querySelector('span'); if (sp) sp.textContent = S.session ? 'Private' : 'Public'; } V.root?.classList.toggle('private', !!S.session); }
     const el = $('.noe-stat'); if (!el) return;
     const brain = S.brain || (B().ready?.() ? (B().local?.() ? 'LM Studio' : B().name?.()) : 'No AI');
@@ -3327,6 +3406,9 @@ body.noe-on #lil-global-top{display:none!important}
 @container(max-width:440px){#noe .noe-mode{padding:6px 10px;font-size:13px}}
 #noe .noe-mem{position:relative;color:#7be0ff}#noe .noe-mem{border-color:transparent;background:none}#noe .noe-mem svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}#noe .noe-mem b{position:relative;font-size:10px;font-weight:700;color:currentColor;letter-spacing:-.02em}
 #noe .noe-mem[data-level=mid]{color:#ffc46b}#noe .noe-mem[data-level=hi]{color:#ff7d7d}
+#noe .noe-old{display:none!important}#noe .noe-vis-tag{font-size:12px;opacity:.65;margin-left:6px;font-weight:500}#noe .noe-chatbtn.priv{background:#7a2614!important;color:#fff!important}
+.noe-top-menu{position:fixed;z-index:60;min-width:220px;max-width:min(300px,calc(100vw - 16px))}.noe-top-menu .noe-tm-h{margin:6px 8px 2px;padding-top:6px;border-top:1px solid #ffffff1f;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
+@container(max-width:440px){#noe .noe-vis-tag{display:none}}
 #noe .noe-draw header{position:sticky;top:-18px;z-index:2;margin:-18px -20px 12px;padding:16px 20px 12px;background:inherit;border-bottom:1px solid #ffffff1a}
 #noe .noe-draw .noe-log{gap:14px;padding-top:2px}
 #noe .noe-draw .noe-log>div{max-width:88%;padding:10px 14px;font-size:15px;line-height:1.5}
@@ -3377,7 +3459,23 @@ body.noe-on #lil-global-top{display:none!important}
       return;
     }
     if (a === 'search') return window.reviAnswers?.open();
-    if (a === 'mode') {
+    if (a === 'mode') return topMenu(b, [
+      { label: 'Voice', desc: 'Talk with Revi here', checked: true },
+      { label: 'Web Search', desc: 'Answers with sources', checked: false, run: () => window.reviAnswers?.open() },
+      { label: 'Quick chat', desc: 'Small chat beside your work', checked: false, run: () => B().bubble?.() },
+      { head: 'Show' },
+      { label: 'HUD', checked: !isVrm(), run: () => pickVis('orb') },
+      { label: 'Waifu', checked: isVrm(), run: () => pickVis('waifu') },
+      ...(isVrm() ? [{ label: CFG.display === 'vrm2d' ? 'Show her in 3D' : 'Show her in 2D', run: () => act($('#noe-waifu-dim')) }, { label: 'Model and pose…', run: () => vrmPop(true) }] : [])
+    ]);
+    if (a === 'chatmenu') { const M = window.reviMemory, n = M?.used ? Math.round(Math.max(0, Math.min(1, M.used(M.voiceUse()))) * 100) : null; return topMenu(b, [
+      { label: 'New chat', desc: 'Start fresh', run: () => act($('[data-noe=new]')) },
+      { label: 'Private chat', desc: 'Laptop AI only, stays on this device', checked: !!S.session, run: () => act($('[data-noe=temporary]')) },
+      { head: '' },
+      { label: 'Transcript', desc: 'Everything said so far', run: () => openDrawer('log') },
+      ...(n == null ? [] : [{ label: `Memory ${n < 1 ? 'under 1' : n}% used`, desc: 'See what Revi remembers', run: () => act($('.noe-mem')) }])
+    ]); }
+    if (a === 'mode-old') {
       return window.reviFiles?.openModeMenu(b, 'voice', {allowText:false,onSelect: m => {
         if (m === 'ask') return window.reviAnswers?.open();
         if (m === 'chat') return B().bubble?.();
@@ -3642,7 +3740,7 @@ body.noe-on #lil-global-top{display:none!important}
     for(const m of S.chat)if(m?.role==='assistant'&&/[\[［]\s*(?:日本語|JA|Japanese)\s*[:：]/i.test(m.content))m.content=splitReply(m.content,true).text;
     S.woke = false; S.subject = ''; S.waitQ = ''; S.ask = null; S.lit = '';
     app.innerHTML = `<section id="noe" aria-label="Revi, AI guide"><canvas class="noe-bg"></canvas><canvas class="noe-fg"></canvas>
-      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Switch Revi AI mode"><span>Voice</span>${icon('chev')}</button><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button><button type="button" class="rf-mode-btn noe-priv noe-newchat" data-noe="new" title="Start a new chat"><span>New chat</span></button><button type="button" class="rf-mode-btn noe-priv" data-noe="temporary" aria-pressed="false" title="Public chat. Tap for a private chat (LM Studio only, stays on this device)"><span>Public</span></button><button type="button" class="noe-ic noe-mem" data-noe="memory" title="Memory used" aria-label="Memory used"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><circle class="noe-mem-arc" cx="18" cy="18" r="15.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg><b>0%</b></button>${btn('mute', 'loud', 'Mute everything')}${btn('log', 'log', 'Transcript')}${btn('set', 'set', 'Settings')}${document.fullscreenEnabled ? btn('full', 'full', 'Full screen') : ''}</div></div>
+      <div class="noe-top"><div class="noe-name"><button type="button" class="noe-ic noe-back" data-noe="back" title="Back to your page, with the small chat">${icon('back')}<span>Back</span></button><b>${esc(activePersona().name || 'Revi')}</b><span class="noe-state" role="status"></span></div><div class="noe-btns"><button type="button" id="noe-mode" class="rf-mode-btn" data-noe="mode" aria-haspopup="menu" aria-expanded="false" title="Mode and how Revi looks"><span>Voice</span><small class="noe-vis-tag">${esc(modeName())}</small>${icon('chev')}</button><button type="button" class="rf-mode-btn noe-chatbtn" data-noe="chatmenu" aria-haspopup="menu" aria-expanded="false" title="New chat, private chat, transcript and memory"><span>Chat</span>${icon('chev')}</button>${btn('mute', 'loud', 'Mute everything')}${btn('set', 'set', 'Settings')}<div class="noe-old" hidden><button type="button" id="noe-visual" class="rf-mode-btn" data-noe="visual" aria-haspopup="menu" aria-expanded="false" title="Switch voice visual"><span>${esc(modeName())}</span>${icon('chev')}</button><button type="button" id="noe-waifu-look" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-look"${isVrm() ? '' : ' hidden'}><span>${CFG.waifuLook === 'side' ? 'Centre' : 'Side by side'}</span></button><button type="button" id="noe-orb-swap" class="rf-mode-btn noe-waifu-btn" data-noe="orb-swap"${CFG.display === 'classic' || CFG.display === 'cinematic' ? '' : ' hidden'}><span>⇄ ${CFG.display === 'cinematic' ? 'Crystal' : 'Cinematic'}</span></button><button type="button" id="noe-waifu-dim" class="rf-mode-btn noe-waifu-btn" data-noe="waifu-dim" title="Switch between 2D and 3D Waifu"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? '2D' : '3D'}</span></button><button type="button" id="noe-waifu-swap" class="rf-mode-btn noe-waifu-btn" data-noe="vrm-panel" title="Pose and avatar settings" aria-haspopup="dialog" aria-expanded="false"${isVrm() ? '' : ' hidden'}><span>${CFG.display === 'vrm2d' ? 'Avatar' : 'Pose'}</span></button><button type="button" class="rf-mode-btn noe-priv noe-newchat" data-noe="new" title="Start a new chat"><span>New chat</span></button><button type="button" class="rf-mode-btn noe-priv" data-noe="temporary" aria-pressed="false" title="Public chat. Tap for a private chat (LM Studio only, stays on this device)"><span>Public</span></button><button type="button" class="noe-ic noe-mem" data-noe="memory" title="Memory used" aria-label="Memory used"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><circle class="noe-mem-arc" cx="18" cy="18" r="15.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg><b>0%</b></button>${btn('log', 'log', 'Transcript')}</div></div></div>
       <div class="noe-hud l"></div><div class="noe-hud r"></div><div class="noe-hud row"></div>
       <button type="button" class="noe-spot" data-noe="core" aria-label="Talk to Revi"></button>
       <section class="noe-picture" aria-label="Picture" hidden></section>

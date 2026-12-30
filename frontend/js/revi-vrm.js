@@ -742,7 +742,7 @@
 
   /* ---------- Body life: weight shift, relaxed arms, small idle moves and hand gestures while talking ---------- */
   const IDLE_MOVES = ['look', 'tilt', 'hip', 'stretch', 'look', 'tilt', 'sway']; // 'hair' left out: the forearm got stuck across the chest on models with big sleeves
-  const TALK_MOVES = ['explain', 'open', 'explain', 'point', 'open', 'heart'];
+  const TALK_MOVES = ['explain', 'still', 'open', 'still', 'explain', 'tilt', 'still', 'point']; // 'still' = no hand move (owner saw a companion that waved its arms all the time and found it odd)
   const ramp = (g, now) => { const a = (now - g.at) / 1000; return a < 0 || a > g.dur ? 0 : Math.min(1, a / .45, (g.dur - a) / .55); };
   const smooth = x => x * x * (3 - 2 * x);
   // Shoulder drop, forward rotation, elbow bend and wrist rotation per side.
@@ -796,7 +796,7 @@
         if (kind === ST.lastMove) kind = list[(list.indexOf(kind) + 1) % list.length];
         ST.lastMove = kind;
         ST.gest = { kind, talk, at: now, dur: talk ? 1.6 + Math.random() * 1.2 : 2.4 + Math.random() * 1.6, side: Math.random() < .5 ? 1 : -1 };
-        ST.nextMove = now + (talk ? 1800 + Math.random() * 1400 : 5000 + Math.random() * 7000);
+        ST.nextMove = now + (talk ? 3200 + Math.random() * 2800 : 5000 + Math.random() * 7000);
       } else if (G && !speaking && G.talk) ST.gest = null;
     }
     const g = ST.gest, e = g ? smooth(ramp(g, now)) : 0, k = g?.kind, lvl = ST.audioLevel || 0;
@@ -810,10 +810,12 @@
     if (k === 'hair') { rz -= 1.55 * e; rx += .55 * e; rb += 1.75 * e; rt = .4 * e; }
     if (k === 'hip') { lz -= .35 * e; lx -= .35 * e; lb += 1.25 * e; }
     if (k === 'stretch') { lz -= 1.9 * e; rz -= 1.9 * e; lb += .5 * e; rb += .5 * e; }
-    if (k === 'explain') { const m = e * (.7 + lvl * .6); (g.side > 0 ? (rz -= .35 * m, rx += .65 * m, rb += 1.2 * m + Math.sin(t * 5) * .15 * m) : (lz -= .35 * m, lx += .65 * m, lb += 1.2 * m + Math.sin(t * 5) * .15 * m)); }
-    if (k === 'open') { const m = e * (.8 + lvl * .4); lz -= .3 * m; rz -= .3 * m; lx += .55 * m; rx += .55 * m; lb += .9 * m; rb += .9 * m; lt = -.6 * m; rt = -.6 * m; }
+    if (k === 'explain') { const m = e * (.5 + lvl * .4); (g.side > 0 ? (rz -= .35 * m, rx += .65 * m, rb += 1.2 * m + Math.sin(t * 5) * .15 * m) : (lz -= .35 * m, lx += .65 * m, lb += 1.2 * m + Math.sin(t * 5) * .15 * m)); }
+    if (k === 'open') { const m = e * (.55 + lvl * .3); lz -= .3 * m; rz -= .3 * m; lx += .55 * m; rx += .55 * m; lb += .9 * m; rb += .9 * m; lt = -.6 * m; rt = -.6 * m; }
     if (k === 'point') { rz -= .55 * e; rx += .9 * e; rb += .35 * e; }
     if (k === 'heart') { lx += .55 * e; rx += .55 * e; lb += 1.35 * e; rb += 1.35 * e; lz -= .2 * e; rz -= .2 * e; }
+    if (k === 'dance') { const b = Math.sin(t * 7); lz -= (.5 + b * .3) * e; rz -= (.5 - b * .3) * e; lx += (.5 + b * .15) * e; rx += (.5 - b * .15) * e; lb += 1.4 * e; rb += 1.4 * e; if (hips) { hips.rotation.z += b * .12 * e; hips.position.y = (ST.hipY0 ??= hips.position.y) - Math.abs(Math.sin(t * 7)) * .03 * e; } if (spine) spine.rotation.z -= b * .1 * e; }
+    if (k === 'bow' && spine) { spine.rotation.x += .55 * e; lx += .3 * e; rx += .3 * e; lb += .6 * e; rb += .6 * e; }
     if (thinking) { rx += .35; rb += 1.05; rz -= .12; } // a hand lifted a little, not across the chest
     // walk cycle: legs step, knees bend, arms swing against the legs, body bobs and faces where she is going
     const lUL = B('leftUpperLeg'), rUL = B('rightUpperLeg'), lLL = B('leftLowerLeg'), rLL = B('rightLowerLeg'), ph = ST.walkPh || 0, sw = Math.sin(ph), T = ST.legTune || 1;
@@ -831,7 +833,7 @@
     if (W && hips) { hips.rotation.y += sw * .07 * W; hips.rotation.z += Math.cos(ph) * .03 * W; }
     if (W && spine) { spine.rotation.y -= sw * .09 * W; spine.rotation.x += .05 * W; }
     if (hips && W) hips.position.y = (ST.hipY0 ??= hips.position.y) + (Math.abs(Math.cos(ph)) - .6) * .018 * W; else if (hips && ST.hipY0 != null) hips.position.y = ST.hipY0;
-    if (ST.vrm?.scene) { const sc = ST.vrm.scene; ST.yaw0 ??= sc.rotation.y; const want = ST.yaw0 + (wDir ? wDir * 1.05 : 0); sc.rotation.y += (want - sc.rotation.y) * Math.min(1, dt * 3.5); }
+    if (ST.vrm?.scene) { const sc = ST.vrm.scene; ST.yaw0 ??= sc.rotation.y; if (ST.spin > 0) { ST.spin = Math.max(0, ST.spin - dt / 1.4); sc.rotation.y = ST.yaw0 + (1 - ST.spin) * Math.PI * 2; } else { const want = ST.yaw0 + (wDir ? wDir * 1.05 : 0); sc.rotation.y += (want - sc.rotation.y) * Math.min(1, dt * 3.5); } }
     if (ST.position && !W) applyPosition(h,s,dt,false);
     else {
       const blend = Math.min(1, dt * 7), mix = (b, ax, v) => { if (b) b.rotation[ax] += (v - b.rotation[ax]) * blend; };
@@ -848,6 +850,12 @@
     if (k === 'stretch') hx -= .15 * e;
     if (k === 'point' || k === 'explain') hy += (g.side > 0 ? -.06 : .06) * e;
     if (listening) hx += Math.max(0, Math.sin(t * 2.2)) * .05;
+    if (k === 'nod') hx += Math.max(0, Math.sin(t * 9)) * .16 * e;
+    if (k === 'shake') hy += Math.sin(t * 10) * .28 * e;
+    if (k === 'dance') hz += Math.sin(t * 7) * .1 * e;
+    if (k === 'bow') hx += .25 * e;
+    // idle: small glances now and then, so she looks alive without moving her arms
+    if (!speaking && !k) { if (!ST.glance || now > ST.glance.until) ST.glance = { x: (Math.random() - .5) * .22, y: (Math.random() - .5) * .08, until: now + 1800 + Math.random() * 3500 }; hy += ST.glance.x * .5; hx += ST.glance.y * .5; }
     return { hx, hy, hz };
   }
 
@@ -1297,6 +1305,18 @@
     word: () => { ST.wordBump = 1; },
     level: (amp, shape) => { ST.audioLevel = Math.max(0, Math.min(1, amp || 0)); ST.levelAt = amp ? performance.now() : 0; ST.audioShape = shape || null; },
     /* a feeling from a reply: happy, sad, surprised, or wave (waves and smiles) */
+    /* a move asked for in the chat ("wave", "nod", "dance"...). Returns false when this model cannot do it */
+    act: name => {
+      if (!ST.vrm || ST.position) return false;
+      const now = performance.now(), body = { nod: 1.6, shake: 1.6, dance: 4.5, bow: 2.2, stretch: 2.6, heart: 2.6, point: 2.2, look: 2.4, tilt: 2.2 };
+      if (name === 'wave') { ST.wave = 1.8; ST.feel = { face: 'happy', amount: .85, hold: 2, at: now }; return true; }
+      if (name === 'spin') { ST.spin = 1; return true; }
+      if (['happy', 'sad', 'surprised'].includes(name)) { ST.feel = { face: name, amount: name === 'happy' ? .85 : .7, hold: 2.4, at: now }; return true; }
+      if (!body[name]) return false;
+      ST.gest = { kind: name, talk: false, at: now, dur: body[name], side: 1, asked: 1 }; ST.nextMove = now + body[name] * 1000 + 1500;
+      if (name === 'dance') ST.feel = { face: 'happy', amount: .8, hold: 4, at: now };
+      return true;
+    },
     feel: mood => {
       const face = { happy: 'happy', sad: 'sad', surprised: 'surprised', wave: 'happy' }[mood];
       if (!face) return;
@@ -1308,6 +1328,7 @@
     hasAvatar: () => !!ST.vrm || (ST.portrait && !!ST.record),
     avatarLabel,
     avatarName: () => ST.record?.name || ST.avatarName || '',
+    avatarId: () => ST.activeId || getActiveId(),
     listAvatars: () => (ST.avatars || []).map(x => ({ id: x.id, name: x.name, active: x.id === ST.activeId })),
     refreshAvatars: listAvatars,
     selectAvatar,
