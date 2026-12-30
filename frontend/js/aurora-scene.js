@@ -18,7 +18,7 @@
     busy++; const done = () => { busy = Math.max(0, busy - 1); until = performance.now() + 1500; };
     const p = real.apply(this, arguments); p.then(done, done); return p;
   };
-  window.sceneFps = base => busy > 0 || performance.now() < until ? 0 : window.VIEW === 'start' ? base : Math.min(base, 12);
+  window.sceneFps = base => busy > 0 || performance.now() < until ? 0 : /^(weather|chess|sports|board-games|jutsu|dance|rhythm|ksing)$/.test(window.VIEW || '') ? 0 : window.VIEW === 'start' ? base : Math.min(base, 12);
 })();
 
 (() => {
@@ -29,12 +29,14 @@
      Night is the scene as drawn; the other times lay a day sky over it and light the land with haze.
      window._scenePhase = 'morning' | 'afternoon' | 'evening' | 'night' forces one (for testing). */
   const PH = {
-    morning: { sky: [[0, '#5b8fc6'], [.6, '#a9c8e3'], [1, '#f4cfa4']], a: .9, haze: 'rgba(172,196,226,', far: .55, near: .3, all: .14 },
-    afternoon: { sky: [[0, '#2e72be'], [.6, '#7db2e2'], [1, '#d3e7f6']], a: .94, haze: 'rgba(178,208,238,', far: .6, near: .34, all: .18 },
+    morning: { sky: [[0, '#5b8fc6'], [.6, '#a9c8e3'], [1, '#f4cfa4']], a: .9, haze: 'rgba(172,196,226,', far: .55, near: .3, all: .26 },
+    afternoon: { sky: [[0, '#2e72be'], [.6, '#7db2e2'], [1, '#d3e7f6']], a: .94, haze: 'rgba(178,208,238,', far: .6, near: .34, all: .32 },
     evening: { sky: [[0, '#252b66'], [.55, '#9a4f7d'], [1, '#f2985a']], a: .8, haze: 'rgba(176,104,122,', far: .42, near: .2, all: .08 }
   };
   const phase = () => { let o = window._scenePhase; try { o = o || localStorage.getItem('rq-scene-time'); } catch {} if (o) return o; const h = new Date().getHours(); return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'afternoon' : h >= 17 && h < 19 ? 'evening' : 'night'; };
   const seen = {}, phaseChanged = k => { const p = phase(); if (seen[k] === p) return false; seen[k] = p; return true; };
+  /* the same city, hills and boats at every time of day: drawing uses a fixed random sequence */
+  const seeded = fn => { const r = Math.random; Math.random = makeRng(4242); try { return fn(); } finally { Math.random = r; } };
   function skyGrade(c, w, hz) { const p = PH[phase()]; if (!p) return; c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = p.a; c.fillStyle = makeGrad(c, 0, 0, 0, hz, p.sky); c.fillRect(0, 0, w, hz); c.restore(); }
   function haze(cvs, k) { const p = PH[phase()]; if (!p || !p[k]) return; const x = cvs.getContext('2d'); x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = p.haze + p[k] + ')'; x.fillRect(0, 0, cvs.width, cvs.height); x.restore(); }
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -335,7 +337,7 @@
 
     function frame(now) {
       raf = 0; if (!on) return;
-      if (phaseChanged('aurora')) { W = 0; size(); }
+      if (phaseChanged('aurora')) { W = 0; seeded(size); }
       const fps = sceneFps(phone() ? 24 : 30);
       if (now - last < 1000 / fps - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
       const dt = Math.min(.08, (now - (last || now)) / 1000); last = now;
@@ -612,7 +614,7 @@
 
     function frame(now) {
       raf = 0; if (!on) return;
-      if (phaseChanged('hanabi')) { W = 0; size(); }
+      if (phaseChanged('hanabi')) { W = 0; seeded(size); }
       if (now - last < 1000 / sceneFps(phone() ? 24 : 30) - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
       const dt = Math.min(.07, (now - (last || now)) / 1000); last = now;
       step(now, dt);
@@ -1041,7 +1043,7 @@
           const q = wins[(Math.random() * wins.length) | 0];
           if (q) { q.on = !q.on; paintWin(q); }
         }
-        c.drawImage(win, 0, 0);
+        c.globalAlpha = { morning: .4, afternoon: .25 }[phase()] || 1; c.drawImage(win, 0, 0); c.globalAlpha = 1; // fewer lit windows by day
 
         // Red aircraft warning beacons on tall spires
         for (const k of beacons) {
@@ -1104,7 +1106,7 @@
     function size() {
       const [w, h] = fitSize(phone() ? .56 : .62, 300);
       if (w === W && h === H && S) return;
-      W = cv.width = w; H = cv.height = h; S = SC[cur]();
+      W = cv.width = w; H = cv.height = h; S = seeded(() => SC[cur]());
     }
     function frame(now) {
       raf = 0; if (!cur || !S) return;

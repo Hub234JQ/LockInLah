@@ -4,7 +4,7 @@
 (function () {
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const API = 'https://api-open.data.gov.sg/v2/real-time/api/', THREE_URL = 'https://esm.sh/three@0.170.0';
-  const DRIVE_JS = './frontend/js/sg-drive.js?v=2';
+  const DRIVE_JS = './frontend/js/sg-drive.js?v=3';
   const SAT_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
   const PHONE = matchMedia('(max-width:700px)').matches || matchMedia('(pointer:coarse)').matches;
   const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -482,7 +482,8 @@
     try { R = new T.WebGLRenderer({ canvas: cv, antialias: !PHONE, powerPreference: 'high-performance' }); if (!R.getContext()) throw 0; }
     catch { const m = $('wx-msg'); if (m) m.textContent = "The 3D map can't load on this device (3D graphics are turned off or not supported). The forecast cards below still work."; return; }
     $('wx-msg')?.remove();
-    R.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 1.75));
+    const Q = { max: Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 1.75), sum: 0, n: 0 }; Q.pr = Math.min(Q.max, 1.25);
+    R.setPixelRatio(Q.pr);
     R.shadowMap.enabled = !PHONE; R.shadowMap.type = T.PCFSoftShadowMap;
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.06;
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.03, 520);
@@ -1810,6 +1811,15 @@
       if (shake > 0 && !CALM) { cam.position.x += (Math.random() - 0.5) * shake * 0.5; cam.position.y += (Math.random() - 0.5) * shake * 0.5; }
       shake = Math.max(0, shake - dt * 1.2);
       R.render(scene, cam);
+      /* smooth first: when frames are slow, draw fewer pixels (then drop soft shadows); give detail back when there is room */
+      Q.sum += dt; Q.n++;
+      if (Q.n >= 90) {
+        const ms = Q.sum / Q.n * 1000; Q.sum = 0; Q.n = 0;
+        if (ms > 24 && Q.pr > 0.75) { Q.pr = Math.max(0.75, Q.pr - 0.25); R.setPixelRatio(Q.pr); R.setSize(stage.clientWidth, stage.clientHeight, false); }
+        else if (ms > 24 && R.shadowMap.autoUpdate) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; } /* shadows redrawn every 4 s, not every frame */
+        else if (ms < 14 && Q.pr < Q.max) { Q.pr = Math.min(Q.max, Q.pr + 0.25); R.setPixelRatio(Q.pr); R.setSize(stage.clientWidth, stage.clientHeight, false); }
+      }
+      if (!R.shadowMap.autoUpdate && frame % 240 === 0) R.shadowMap.needsUpdate = true;
       if (frame % 2 === 0) {
         const w = stage.clientWidth, h = stage.clientHeight, placed = [];
         for (const l of labEls) {

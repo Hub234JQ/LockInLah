@@ -101,3 +101,19 @@ html.scene-back body>*:not(canvas){transition:opacity .35s ease}
 .scene-peek-hint{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;background:#0b1030b3;color:#fff;font:600 14px/1.2 system-ui,sans-serif;pointer-events:none;backdrop-filter:blur(10px);animation:scenePeekHint 2.6s ease forwards}
 @keyframes scenePeekHint{0%{opacity:0;transform:translate(-50%,8px)}12%,70%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){html.scene-only body>*,.scene-peek-hint{transition:none;animation:none}}
+/* Time of day picker under the scene tiles (pill buttons with a small sky swatch) */
+:root[data-design=new]{
+  .sc-sub{margin:18px 0 2px;font-size:1rem}
+  .sc-note{margin:0 0 10px;font-size:.9rem}
+  .sc-times{display:flex;flex-wrap:wrap;gap:8px}
+  .sc-time{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px 6px 7px;border:2px solid transparent;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+  .sc-time:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+  .sc-time.on{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 14%,transparent)}
+  .sc-time i{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #ffffff26}
+  .sc-time i[data-t=auto]{background:conic-gradient(#f4cfa4 0 25%,#7db2e2 0 50%,#f2985a 0 75%,#13113e 0)}
+  .sc-time i[data-t=morning]{background:radial-gradient(circle at 50% 78%,#fff4c8 0 18%,#0000 20%),linear-gradient(#5b8fc6,#a9c8e3 60%,#f4cfa4)}
+  .sc-time i[data-t=afternoon]{background:radial-gradient(circle at 62% 34%,#fffbe6 0 20%,#0000 22%),linear-gradient(#2e72be,#7db2e2 60%,#d3e7f6)}
+  .sc-time i[data-t=evening]{background:radial-gradient(circle at 50% 86%,#ffd08a 0 20%,#0000 22%),linear-gradient(#252b66,#9a4f7d 55%,#f2985a)}
+  .sc-time i[data-t=night]{background:radial-gradient(circle at 64% 36%,#fff4d6 0 15%,#0000 17%),linear-gradient(#040618,#13113e 60%,#381e59)}
+  @media (max-width:600px){.sc-time{padding-right:12px;gap:6px}}
+}

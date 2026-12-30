@@ -667,7 +667,8 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
     catch { const m = $('sgd-msg'); if (m) m.textContent = '3D graphics are turned off or not supported on this device.'; return; }
     const msgEl = $('sgd-msg'); if (msgEl) msgEl.textContent = '';
 
-    R.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2));
+    const Q = { max: Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 1.75), sum: 0, n: 0, f: 0 }; Q.pr = Math.min(Q.max, 1.25);
+    R.setPixelRatio(Q.pr);
     R.shadowMap.enabled = !PHONE; R.shadowMap.type = T.PCFSoftShadowMap;
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.08;
 
@@ -1682,6 +1683,15 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
 
       ctl.update();
       R.render(scene, cam);
+      /* smooth first: when frames are slow, draw fewer pixels and redraw shadows less often; give detail back when there is room */
+      Q.sum += dt; Q.n++; Q.f++;
+      if (!R.shadowMap.autoUpdate && Q.f % 30 === 0) R.shadowMap.needsUpdate = true;
+      if (Q.n >= 90) {
+        const ms = Q.sum / Q.n * 1000, el = R.domElement; Q.sum = 0; Q.n = 0;
+        if (ms > 24 && Q.pr > 0.75) { Q.pr = Math.max(0.75, Q.pr - 0.25); R.setPixelRatio(Q.pr); R.setSize(el.clientWidth, el.clientHeight, false); }
+        else if (ms > 24 && R.shadowMap.autoUpdate) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; }
+        else if (ms < 14 && Q.pr < Q.max) { Q.pr = Math.min(Q.max, Q.pr + 0.25); R.setPixelRatio(Q.pr); R.setSize(el.clientWidth, el.clientHeight, false); }
+      }
     }
 
     raf = requestAnimationFrame(loop);
