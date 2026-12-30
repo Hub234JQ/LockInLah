@@ -315,9 +315,9 @@ test('Revi modes and voice visuals have independent choices',()=>{
   for(const current of ['ask','voice','chat']){
     let selected;
     const menu=ctx.openModeMenu(null,current,{onSelect:id=>selected=id});
-    assert.deepEqual(Array.from(menu,it=>it.label),['Web Search','Voice','Quick chat']);
+    assert.deepEqual(Array.from(menu,it=>it.label),['Voice','Web Search','Quick chat']);
     assert.deepEqual(Array.from(menu.filter(it=>it.checked),it=>it.id),[current]);
-    menu[1].run();
+    menu[0].run();
     assert.equal(selected,'voice');
   }
   let visual;
